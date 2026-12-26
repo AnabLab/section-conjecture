@@ -15,7 +15,8 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.GlobalExistence.NormLim
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/GlobalExistence/Correspondence.lean`.
-Uses earlier ports without the module system.
+Normality for an open subgroup in the quotient is provided locally via
+`globalClassField_normSubgroup`. Uses earlier ports without the module system.
 
 For a number field `K`, global existence and uniqueness identify the open finite-index subgroups
 of the idele class group `C_K` with the finite abelian layers of its absolute Galois group.
@@ -143,6 +144,11 @@ theorem globalClassFieldCorrespondence_symm_apply
     (V : AbelianLayer (AbsoluteGaloisGroup K)) :
     globalClassFieldCorrespondence.symm V = globalNormOpenSubgroup K V.val :=
   (rfl)
+
+local instance normal_globalClassField_subgroup (N : GlobalNormSubgroups K) :
+    N.val.toSubgroup.Normal := by
+  rw [← globalClassField_normSubgroup N]
+  infer_instance
 
 /-- The quotient `C_K / N` is canonically the Galois group of the attached abelian layer. -/
 def globalClassFieldGaloisEquiv (N : GlobalNormSubgroups K) :

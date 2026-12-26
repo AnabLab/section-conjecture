@@ -8,9 +8,11 @@ module
 public import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.Norm.Range
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
+import SectionConjecture.Ported.TauCeti.RingTheory.Norm.Power
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
-import SectionConjecture.Ported.TauCeti.NumberField.InfinitePlace.Completion.RealNorm
+import TauCeti.NumberTheory.NumberField.Global.RayClass.Finite
+import SectionConjecture.Ported.TauCeti.NumberField.InfinitePlace.Completion.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -19,7 +21,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/NumberField/Global/Ideles/Norm/Open.lean`.
-Imports adjusted for the pinned dependencies.
+Import the norm of powers and infer finite index from the kernel of the ray class quotient.
 
 Let `L/K` be a finite extension of number fields. The idele norm group `N_{L/K}(I_L)` contains an
 idele congruence subgroup of `I_K` (`exists_ideleCongruenceSubgroup_le_range_ideleNormMap`), so it
@@ -147,6 +149,9 @@ is the order of the finite ray class group. -/
 theorem finiteIndex_range_ideleClassNormMap :
     (ideleClassNormMap K L).toMonoidHom.range.FiniteIndex := by
   obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_range_ideleClassNormMap K L
+  have : (raySubgroup 𝔪).FiniteIndex := by
+    rw [← ker_rayClassQuotient]
+    infer_instance
   exact Subgroup.finiteIndex_of_le h𝔪
 
 end TauCeti.GlobalNumberFields

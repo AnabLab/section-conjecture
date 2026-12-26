@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude
+-/
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
-module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.ClassField
-public import TauCeti.NumberTheory.ClassFieldTheory.Formation.NormLimitation
-public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Refinement
-public import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.IdeleClass.Norm
-public import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.Norm.Open
+import TauCeti.NumberTheory.ClassFieldTheory.ClassField
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Formation.NormSubgroup
+import TauCeti.NumberTheory.ClassFieldTheory.Formation.Refinement
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.IdeleClass.Norm
+import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.Norm.Open
 
 /-!
 # Global norm subgroups
@@ -17,7 +21,11 @@ public import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.Norm.Op
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/GlobalExistence/NormSubgroup.lean`.
-Imports adjusted for the pinned dependencies.
+Includes the number field instance and fixing subgroup calculation from
+`TauCeti/NumberTheory/ClassFieldTheory/ClassField.lean` at
+`e4721ea70b3301070d39323ed3a4791b423c9e3b`.
+Use the pinned `openNormalSubgroupTop` for the top layer and the earlier ports
+without the module system.
 
 Let `K` be a number field. An open normal subgroup `V` of the absolute Galois group `G_K` cuts out
 the finite Galois extension `classField K V` of `K`. This file attaches to `V` its norm subgroup in
@@ -65,11 +73,34 @@ inclusion of class fields, and the layer `G_K` itself, which cuts out `K`, has n
 * E. Artin and J. Tate, *Class Field Theory*, Chapter XIV, §1.
 -/
 
-public noncomputable section
+noncomputable section
 
 open IntermediateField NumberField
 
 namespace TauCeti.ClassFieldTheory
+
+section
+
+variable {F : Type*} [Field F]
+
+/-- The class field of an open normal subgroup of `G_F` is a number field when `F` is, being a
+finite extension of `F`. -/
+instance numberField_classField [NumberField F] (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
+    NumberField (classField F V) :=
+  .of_module_finite F _
+
+/-- Cutting out the class field of `V` and then taking the open normal subgroup that fixes it
+recovers `V`. -/
+@[simp]
+theorem fixingOpenNormalSubgroup_classField (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
+    fixingOpenNormalSubgroup F (classField F V) = V := by
+  apply OpenNormalSubgroup.toSubgroup_injective
+  -- Expose the underlying subgroups so the finite-extension fixing-subgroup theorem rewrites.
+  change (fixingOpenNormalSubgroup F (classField F V)).toSubgroup = V.toSubgroup
+  rw [fixingOpenNormalSubgroup_toSubgroup (classField F V).val,
+    IntermediateField.fieldRange_val, fixingSubgroup_classField]
+
+end
 
 variable (K : Type) [Field K] [NumberField K]
 
@@ -225,7 +256,7 @@ field itself, whose norm to itself is the identity. This pins the direction of t
 class-field correspondence. -/
 @[simp]
 theorem globalNormSubgroup_top :
-    globalNormSubgroup K ⊤ = ⊤ := by
+    globalNormSubgroup K (openNormalSubgroupTop _) = ⊤ := by
   apply top_unique
   intro c _
   apply mem_globalNormSubgroup_iff.2

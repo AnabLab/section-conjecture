@@ -14,7 +14,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/KummerLayer.lean`.
-Imports adjusted for the pinned dependencies.
+Use the pinned primitive root name and unfold the fixing subgroup criterion
+with the membership lemmas.
 
 Let `K` be a field containing the `n`-th roots of unity and `Δ` a subgroup of `Kˣ` with finite
 image in `Kˣ ⧸ (Kˣ)ⁿ`. The Kummer field `K(Δ^{1/n})` inside the separable closure `Kˢ` is a finite
@@ -94,7 +95,16 @@ theorem mem_kummerLayer_iff {σ : AbsoluteGaloisGroup K} :
   -- Membership in the open normal subgroup is membership in its underlying fixing subgroup.
   have hmem : σ ∈ kummerLayer n Δ ↔ σ ∈ (kummerField (SeparableClosure K) n Δ).fixingSubgroup :=
     Iff.rfl
-  rw [hmem, ← Subgroup.zpowers_le, ← le_fixedField_iff_le_fixingSubgroup, kummerField_le_iff]
+  have hfix (F : IntermediateField K (SeparableClosure K)) (H : Subgroup (AbsoluteGaloisGroup K)) :
+      F ≤ fixedField H ↔ H ≤ F.fixingSubgroup := by
+    constructor
+    · intro h τ hτ
+      exact (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦
+        (mem_fixedField_iff _ _).1 (h hx) τ hτ
+    · intro h x hx
+      exact (mem_fixedField_iff _ _).2 fun τ hτ ↦
+        (IntermediateField.mem_fixingSubgroup_iff _ _).1 (h hτ) x hx
+  rw [hmem, ← Subgroup.zpowers_le, ← hfix, kummerField_le_iff]
   simp only [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   refine forall₄_congr fun _ _ x _ ↦ ⟨fun h ↦ by simpa using h 1, fun h k ↦ ?_⟩
   -- The powers of `σ` fix `x` because they lie in the stabilizer of `x`, which contains `σ`.
@@ -141,7 +151,7 @@ theorem isAbelianClassFieldLayer_kummerLayer : (kummerLayer n Δ).IsAbelianClass
 theorem degree_kummerLayer :
     (NormalLayer.ofOpenNormal (kummerLayer n Δ)).degree =
       (powMonoidHom n : Kˣ →* Kˣ).range.relIndex Δ := by
-  have : NeZero (n : K) := (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n).choose_spec.neZero'
+  have : NeZero (n : K) := (HasEnoughRootsOfUnity.exists_primitiveRoot K n).choose_spec.neZero'
   have : NeZero (n : SeparableClosure K) := .nat_of_injective (algebraMap K _).injective
   rw [NormalLayer.degree_eq_natCard_gal,
     Nat.card_congr (NormalLayer.galOfOpenNormalEquiv (kummerLayer n Δ)).toEquiv,

@@ -14,6 +14,8 @@ import TauCeti.Algebra.Group.PowMonoidHom
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/ExistenceInduction.lean`.
+Includes the power-map lemma and its additive version from
+`TauCeti/Algebra/Group/PowMonoidHom.lean` at the same revision.
 Uses earlier ports without the module system.
 
 Let `F` be a formation on a profinite group `G`, with level `A^W` for an open subgroup `W`, the
@@ -63,6 +65,30 @@ hypothesis, which is an arithmetic statement about each setting.
 -/
 
 noncomputable section
+
+namespace TauCeti
+
+/-- **The `n`th powers of a finite group of order not prime to `n` form a proper subgroup.** By
+Cauchy's theorem some prime dividing both `n` and the order of `G` is the order of an element
+`x ≠ 1`. Then `x ^ n = 1 ^ n`, so the `n`th power map is not injective, hence, `G` being finite,
+not surjective. -/
+@[to_additive /-- **The multiples `n • G` of a finite additive group of order not prime to `n`
+form a proper subgroup.** By Cauchy's theorem some prime dividing both `n` and the order of `G` is
+the order of an element `x ≠ 0`, so multiplication by `n` is not injective, hence not
+surjective. -/]
+theorem powMonoidHom_range_ne_top_of_not_coprime {G : Type*} [CommGroup G] [Finite G] {n : ℕ}
+    (hn : ¬(Nat.card G).Coprime n) : (powMonoidHom n : G →* G).range ≠ ⊤ := by
+  obtain ⟨p, hp, hpG, hpn⟩ := Nat.Prime.not_coprime_iff_dvd.1 hn
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' p hpG
+  intro htop
+  have hx1 : x = 1 := Finite.injective_iff_surjective.2 (MonoidHom.range_eq_top.1 htop) <| by
+    rw [powMonoidHom_apply, powMonoidHom_apply, one_pow, ← orderOf_dvd_iff_pow_eq_one, hx]
+    exact hpn
+  rw [hx1, orderOf_one] at hx
+  exact hp.one_lt.ne hx
+
+end TauCeti
 
 namespace TauCeti.ClassFieldTheory
 

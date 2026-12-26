@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.GlobalExistence.NormSubgroup
-
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Formation.ExistenceInduction
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.ClassFormation
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.GlobalExistence.Kummer
@@ -16,7 +15,9 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.GlobalExistence.Kummer
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/GlobalExistence/Existence.lean`.
-Uses earlier ports without the module system.
+At the bottom field use the norm of the extension map, of degree one. To pass
+to a level with enough roots of unity intersect with the subgroup fixing a
+primitive root. Uses earlier ports without the module system.
 
 Let `K` be a number field. This file proves the **global existence theorem**: every open subgroup
 of finite index of the idele class group `C_K` is the norm subgroup of a finite abelian extension
@@ -117,29 +118,33 @@ private theorem isOpenLevel_globalGroundOrderIso {N : Subgroup (IdeleClassGroup 
     (hN : IsOpen (N : Set (IdeleClassGroup (𝓞 K) K))) :
     IsOpenLevel ⊤ (globalGroundOrderIso K N).toAddSubgroup := by
   intro F _ hF
-  -- The fixed field of `G_K` is the bottom subextension, finite and Galois over `K`.
-  obtain ⟨E, rfl⟩ : ∃ E : FiniteGaloisIntermediateField K (SeparableClosure K),
-      (E : IntermediateField K (SeparableClosure K)) = F :=
-    ⟨⊥, (TauCeti.fixedField_toSubgroup_top K).symm.trans hF⟩
-  -- Read in `C_K`, the level element of `c ∈ C_F` is the norm of `c` from `F` to `K`.
-  have key (c : IdeleClassGroup (𝓞 E) E) :
+  have hbot : F = ⊥ := by
+    rw [← hF, OpenSubgroup.toSubgroup_top, InfiniteGalois.fixedField_bot]
+  -- Since F is the bottom subextension, extension and norm are inverse.
+  have key (c : IdeleClassGroup (𝓞 F) F) :
       ideleClassLevelEquiv hF (.ofMul c) =
-        globalGroundEquiv K (.ofMul (ideleClassNormMap K E c)) := by
-    rw [← levelNorm_top_ideleClassLevelEquiv E le_rfl hF, Formation.levelNorm_self,
-      AddMonoidHom.id_apply]
+        globalGroundEquiv K (.ofMul (ideleClassNormMap K F c)) := by
+    have surj : Function.Surjective (algebraMap K F) := by
+      subst hbot
+      exact fun x ↦ (mem_bot.1 x.2).imp fun _ hc ↦ Subtype.ext hc
+    obtain ⟨a, rfl⟩ := (ideleClassExtension_bijective K F surj).surjective c
+    have hdeg : Module.finrank K F = 1 := by rw [hbot, IntermediateField.finrank_bot]
+    rw [ideleClassNormMap_ideleClassExtension, hdeg, pow_one]
+    subst hbot
+    rfl
   have heq : (levelSubgroup hF (globalGroundOrderIso K N).toAddSubgroup :
-      Set (IdeleClassGroup (𝓞 E) E)) = ideleClassNormMap K E ⁻¹' N := by
+      Set (IdeleClassGroup (𝓞 F) F)) = ideleClassNormMap K F ⁻¹' N := by
     ext c
     -- Compose subgroup membership directly; elaboration identifies the coerced set carriers.
     refine (mem_levelSubgroup (hF := hF)
       (N := (globalGroundOrderIso K N).toAddSubgroup) (c := c)).trans ?_
     rw [key]
     -- The additive subgroup is the underlying carrier of the ground-level integer submodule.
-    change globalGroundEquiv K (.ofMul (ideleClassNormMap K E c)) ∈
-      globalGroundOrderIso K N ↔ ideleClassNormMap K E c ∈ N
+    change globalGroundEquiv K (.ofMul (ideleClassNormMap K F c)) ∈
+      globalGroundOrderIso K N ↔ ideleClassNormMap K F c ∈ N
     rw [mem_globalGroundOrderIso, AddEquiv.symm_apply_apply, toMul_ofMul]
   rw [heq]
-  exact hN.preimage (continuous_ideleClassNormMap K E)
+  exact hN.preimage (continuous_ideleClassNormMap K F)
 
 /-! ### The Kummer case at every level -/
 
@@ -205,9 +210,20 @@ private theorem exists_le_forall_range_levelNorm_le (p : ℕ) (hp : p.Prime)
           ∃ (W'' : OpenSubgroup (AbsoluteGaloisGroup K)) (h : W'' ≤ W'),
             ((globalFormation K).levelNorm h).range ≤ N := by
   have : Fact p.Prime := ⟨hp⟩
-  obtain ⟨W', E, hW', hE, _, _⟩ := exists_le_hasEnoughRootsOfUnity p W
+  -- Intersect W with the subgroup fixing a primitive p-th root of unity.
+  have : NeZero (p : K) := ⟨Nat.cast_ne_zero.2 hp.ne_zero⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (SeparableClosure K) p
+  let L := IntermediateField.adjoin K {ζ}
+  have : FiniteDimensional K L := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral ζ)
+  let V : OpenSubgroup (AbsoluteGaloisGroup K) := ⟨L.fixingSubgroup, L.fixingSubgroup_isOpen⟩
+  let E := fixedField (W ⊓ V).toSubgroup
+  have hζE : ζ ∈ E := (mem_fixedField_iff _ _).2 fun σ hσ ↦
+    (IntermediateField.mem_fixingSubgroup_iff L σ).1 hσ.2 ζ (mem_adjoin_simple_self K ζ)
   have : NumberField E := .of_module_finite K E
-  exact ⟨W', hW', fun N hN _ hpN ↦ exists_range_levelNorm_le_of_pow_mem hE (hN E hE) hpN⟩
+  have : HasEnoughRootsOfUnity E p :=
+    ⟨⟨⟨ζ, hζE⟩, hζ.of_map_of_injective (f := E.val) E.val.injective⟩, inferInstance⟩
+  exact ⟨W ⊓ V, inf_le_left, fun N hN _ hpN ↦
+    exists_range_levelNorm_le_of_pow_mem (E := E) rfl (hN E rfl) hpN⟩
 
 /-! ### Global existence -/
 

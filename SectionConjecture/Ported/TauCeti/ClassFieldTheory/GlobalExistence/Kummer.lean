@@ -19,7 +19,10 @@ import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/GlobalExistence/Kummer.lean`.
-Uses earlier ports without the module system.
+Use strict antitonicity of finite index and enlarge a generating set of primes
+by the support of the modulus and the prime divisors of `p`. The ray subgroup
+inclusion is proved directly from the coordinate descriptions in the earlier
+Kummer port. Uses earlier ports without the module system.
 
 Let `K` be a number field containing the `p`-th roots of unity for a prime `p`. This file proves
 the **Kummer case** of the global existence theorem (Milne, *Class Field Theory*, VII, Lemma 9.3):
@@ -41,8 +44,7 @@ place and units elsewhere. Then:
   norm index theorem `[C_K : N_{M/K}(C_M)] = [M : K]` together with the Kummer degree of `M`;
 * an open subgroup `N` contains a ray subgroup, so once `S` also contains the finite part of its
   modulus, every element of `E_S` is a `p`-th power times an idele of that ray subgroup, and
-  `N ⊇ C_Kᵖ` contains the image of `E_S`
-  (`auxiliaryKummerIdeleClassSubgroup_le_of_raySubgroup_le`).
+  `N ⊇ C_Kᵖ` contains the image of `E_S`.
 
 Hence `N` contains the norm subgroup of `M/K`, and upward closure of global norm subgroups
 (`exists_abelianLayer_globalNormSubgroup_eq_of_le`) realizes `N` itself as a norm subgroup.
@@ -123,7 +125,10 @@ theorem globalNormSubgroup_kummerLayer_sUnits {S : Finset (HeightOneSpectrum (�
       (auxiliaryKummerIdeleClassSubgroup S ∅ p).index := by
     rw [hnorm, hdeg, haux]
   have : (globalNormSubgroup K V).FiniteIndex := finiteIndex_globalNormSubgroup K V
-  exact (Subgroup.eq_of_index_dvd_index hle (hindex ▸ dvd_rfl)).symm
+  by_contra hne
+  have : (auxiliaryKummerIdeleClassSubgroup S ∅ p).FiniteIndex :=
+    ⟨hindex.symm.trans_ne Subgroup.FiniteIndex.index_ne_zero⟩
+  exact (Subgroup.index_strictAnti (lt_of_le_of_ne hle (Ne.symm hne))).ne hindex
 
 /-- **The Kummer case of global existence** (Milne VII, Lemma 9.3). Let `K` be a number field
 containing the `p`-th roots of unity for a prime `p`. Every open subgroup of the idele class group
@@ -137,13 +142,56 @@ theorem exists_abelianLayer_globalNormSubgroup_eq_of_pow_mem
   -- `N` contains a ray subgroup. Choose `S` containing the finite part of its modulus and the
   -- places above `p`, and generating the class group.
   obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen N hN
-  obtain ⟨S, hS₀S, hcl, hpS⟩ := ClassGroup.exists_finset_superset_closure_classGroupMk_image_eq_top
-    𝔪.support (a := (p : 𝓞 K)) (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  obtain ⟨T, hT, hgen⟩ := ClassGroup.exists_finite_closure_classGroupMk_image_eq_top (R := 𝓞 K)
+  have hp0 : Ideal.span ({(p : 𝓞 K)} : Set (𝓞 K)) ≠ ⊥ := by
+    rw [ne_eq, Ideal.span_singleton_eq_bot]
+    exact_mod_cast (Fact.out : p.Prime).ne_zero
+  let S := 𝔪.support ∪ (Ideal.finite_factors hp0).toFinset ∪ hT.toFinset
+  have hcl : Subgroup.closure (HeightOneSpectrum.classGroupMk ''
+      (S : Set (HeightOneSpectrum (𝓞 K)))) = ⊤ := by
+    apply top_unique
+    rw [← hgen]
+    exact Subgroup.closure_mono (Set.image_mono fun v hv ↦
+      Finset.mem_union_right _ (hT.mem_toFinset.mpr hv))
+  have hpS (v : HeightOneSpectrum (𝓞 K)) (hv : (p : 𝓞 K) ∈ v.asIdeal) : v ∈ S :=
+    Finset.mem_union_left _ (Finset.mem_union_right _
+      ((Ideal.finite_factors hp0).mem_toFinset.mpr (Ideal.dvd_span_singleton.mpr hv)))
   -- `N` contains the norm subgroup of `K(U_S^{1/p})/K`, so upward closure applies.
   refine exists_abelianLayer_globalNormSubgroup_eq_of_le
     (V := kummerLayer p ((S : Set (HeightOneSpectrum (𝓞 K))).unit K)) ?_
   rw [globalNormSubgroup_kummerLayer_sUnits hcl hpS]
-  exact auxiliaryKummerIdeleClassSubgroup_le_of_raySubgroup_le hpow h𝔪 hS₀S
+  -- A representative can be divided by a p-th power to make it one on S and at infinity.
+  intro c hc
+  obtain ⟨x, hx, rfl⟩ := (mem_auxiliaryKummerIdeleClassSubgroup_iff _ _ _ _).mp hc
+  obtain ⟨hf, hi, hu⟩ := (mem_auxiliaryKummerIdeleSubgroup_iff _ _ _ _).mp hx
+  let y (v : HeightOneSpectrum (𝓞 K)) : (v.adicCompletion K)ˣ :=
+    if hv : v ∈ S then (hf v hv).choose else 1
+  have hy : ∀ᶠ v in Filter.cofinite, y v ∈ (v.adicCompletionIntegers K).units := by
+    filter_upwards [S.finite_toSet.compl_mem_cofinite] with v hv
+    rw [show y v = 1 from dite_eq_right hv]
+    exact one_mem _
+  let a : IdeleGroup (𝓞 K) K := ideleOfUnits (fun w ↦ (hi w).choose) y hy
+  have heq (v : HeightOneSpectrum (𝓞 K)) (hv : v ∈ S) : v.ideleFiniteCoord (x / a ^ p) = 1 := by
+    rw [map_div, map_pow, div_eq_one]
+    simpa only [a, ideleFiniteCoord_ideleOfUnits, y, dite_eq_left hv, powMonoidHom_apply] using
+      (hf v hv).choose_spec.symm
+  have hdiv : x / a ^ p ∈ ideleCongruenceSubgroup 𝔪 := by
+    refine mem_ideleCongruenceSubgroup_iff.mpr ⟨fun v _ ↦ ?_, fun v hv ↦ ?_, fun w _ ↦ ?_⟩
+    · by_cases hv : v ∈ S
+      · simp [heq v hv]
+      · simpa [a, y, hv] using hu v hv (by simp)
+    · have hv' : v ∈ S := by simp [S, (Modulus.mem_support_iff 𝔪 v).mpr hv]
+      simp [heq v hv']
+    · have hinf : w.1.ideleInfiniteCoord (x / a ^ p) = 1 := by
+        rw [map_div, map_pow, div_eq_one]
+        simpa only [a, ideleInfiniteCoord_ideleOfUnits, powMonoidHom_apply] using
+          (hi w.1).choose_spec.symm
+      simp [hinf]
+  let q := QuotientGroup.mk' (IdeleGroup.principalSubgroup (𝓞 K) K)
+  have hq : q (x / a ^ p) ∈ N := h𝔪 (mem_raySubgroup_iff.mpr ⟨_, hdiv, rfl⟩)
+  rw [map_div, map_pow] at hq
+  change q x ∈ N
+  simpa only [div_mul_cancel] using N.mul_mem hq (hpow (q a))
 
 /-- **The Kummer case of global existence in a separably closed field.** Let `E` be a number field
 containing the `p`-th roots of unity for a prime `p`, and `Ω` a separably closed field over `E`.

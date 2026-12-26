@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 
-import TauCeti.NumberTheory.ClassFieldTheory.Formation.NormLimitation
-import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Formation.AbsoluteArtinMap
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Formation.NormSubgroup
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
 
@@ -16,7 +16,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Reciprocity.lean`.
 Use `ClassFormation.arithmeticArtinMap` on the pin so abelian Artin symbols retain the
-arithmetic sign. The pin uses `Abelianization` for the group abelianization.
+arithmetic sign. The pin uses `Abelianization` for the group abelianization. Apply the
+pinned modular law directly to compute the maximal abelian sublayer of a compositum.
 
 Let `cf` be a class formation on a formation `F` over a profinite group `G`, with ground level
 `A^G`. An open normal subgroup `V` of `G` cuts out the layer `V ◁ G`, whose norm subgroup
@@ -215,10 +216,15 @@ abelian; when `W` is abelian it is the compositum of the maximal abelian sublaye
 `W`, so `V` need not be abelian. -/
 theorem normSubgroup_inf_of_isAbelian (hW : W.IsAbelianClassFieldLayer) :
     F.normSubgroup (V ⊓ W) = F.normSubgroup V ⊓ F.normSubgroup W := by
-  have hmax := OpenNormalSubgroup.maximalAbelianLayer_inf_of_isAbelianClassFieldLayer (V := V) hW
-  rw [← cf.normSubgroup_maximalAbelianLayer (V ⊓ W), hmax,
+  have hmax : (V ⊓ W).maximalAbelianLayer = V.maximalAbelianLayer ⊓ W := by
+    apply OpenNormalSubgroup.toSubgroup_injective
+    simp only [OpenNormalSubgroup.toSubgroup_maximalAbelianLayer, OpenNormalSubgroup.toSubgroup_inf]
+    rw [inf_comm V.toSubgroup, Subgroup.inf_sup_assoc_of_le (by
+      rw [Subgroup.normalizer_eq_top]
+      exact le_top) hW, inf_comm]
+  rw [← cf.groundNormSubgroup_maximalAbelianLayer (V ⊓ W), hmax,
     cf.normSubgroup_inf_of_isAbelian_of_isAbelian V.isAbelianClassFieldLayer_maximalAbelianLayer hW,
-    cf.normSubgroup_maximalAbelianLayer]
+    cf.groundNormSubgroup_maximalAbelianLayer]
 
 include cf in
 /-- **Intersections, for abelian layers.** -/
@@ -268,10 +274,10 @@ limitation every norm subgroup is that of its maximal abelian sublayer, and the 
 sublayer of `V ⊔ W` is the join of those of `V` and `W`. -/
 theorem normSubgroup_sup (V W : OpenNormalSubgroup G) :
     F.normSubgroup (V ⊔ W) = F.normSubgroup V ⊔ F.normSubgroup W := by
-  rw [← cf.normSubgroup_maximalAbelianLayer, OpenNormalSubgroup.maximalAbelianLayer_sup,
+  rw [← cf.groundNormSubgroup_maximalAbelianLayer, OpenNormalSubgroup.maximalAbelianLayer_sup,
     cf.normSubgroup_sup_of_isAbelian V.isAbelianClassFieldLayer_maximalAbelianLayer
       W.isAbelianClassFieldLayer_maximalAbelianLayer,
-    cf.normSubgroup_maximalAbelianLayer, cf.normSubgroup_maximalAbelianLayer]
+    cf.groundNormSubgroup_maximalAbelianLayer, cf.groundNormSubgroup_maximalAbelianLayer]
 
 /-! ### Abelian layers are determined by their norm subgroups -/
 
@@ -304,7 +310,7 @@ has the norm subgroup of its maximal abelian sublayer. -/
 theorem normSubgroup_le_iff_of_isAbelian (hW : W.IsAbelianClassFieldLayer) :
     F.normSubgroup V ≤ F.normSubgroup W ↔ V ≤ W := by
   refine ⟨fun h ↦ ?_, fun h ↦ F.normSubgroup_mono h⟩
-  rw [← cf.normSubgroup_maximalAbelianLayer] at h
+  rw [← cf.groundNormSubgroup_maximalAbelianLayer] at h
   exact V.le_maximalAbelianLayer.trans <|
     cf.le_of_normSubgroup_le_of_isAbelian V.isAbelianClassFieldLayer_maximalAbelianLayer hW h
 
@@ -334,7 +340,7 @@ theorem exists_abelianLayer_normSubgroup_eq_of_le {V : OpenNormalSubgroup G}
   -- replace `V` by its maximal abelian sublayer `U`, which has the same norm subgroup
   set U := V.maximalAbelianLayer
   have hU : U.IsAbelianClassFieldLayer := V.isAbelianClassFieldLayer_maximalAbelianLayer
-  rw [← cf.normSubgroup_maximalAbelianLayer] at h
+  rw [← cf.groundNormSubgroup_maximalAbelianLayer] at h
   have : IsMulCommutative (G ⧸ U.toSubgroup) :=
     (U.isAbelianClassFieldLayer_iff_isMulCommutative).1 hU
   -- the Artin map of `U`, read in `G ⧸ U`, and the image of `N` there
