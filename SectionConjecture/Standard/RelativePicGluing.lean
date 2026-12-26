@@ -232,10 +232,6 @@ private theorem changeParam_mem_range {T U : Over S} (f : T ⟶ U) (x : Total �
       x y hy.symm
     exact ⟨z, rfl⟩
 
-private theorem changeParam_comp {T U V : Over S} (f : T ⟶ U) (g : U ⟶ V) :
-    changeParam 𝒳 (f ≫ g) = changeParam 𝒳 f ≫ changeParam 𝒳 g :=
-  pullback.hom_ext (by simp) (by simp [Category.assoc])
-
 private theorem sliceLeft_changeParam {T U : Over S} (f : T ⟶ U) :
     sliceLeft 𝒳 s T ≫ changeParam 𝒳 f = f.left ≫ sliceLeft 𝒳 s U :=
   pullback.hom_ext (by simp) (by simp)
