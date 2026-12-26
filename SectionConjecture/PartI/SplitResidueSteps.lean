@@ -487,8 +487,11 @@ Proof: from `LocalCover.CoverQuotient.isGalois_functionField`,
 `LocalCover.CoverQuotient.isFinite_etale_toCurve`, `ramificationIdx_eq_one_of_ramIndex_eq_one`,
 `exists_principal_eq_smul_of_pow_eq`, `OverInt.exists_valuation_eq_algebraMap`,
 `surjective_of_isSelected`, `pow_ne_residue_of_isSelected` (`SplitKummer.lean`) and
-`Standard.ramIndex_eq_one_of_etale`. -/
-theorem exists_kummer_of_isSelected (K : IntermediateField k ℂ_[p]) {X : SmoothProjCurve K}
+`Standard.ramIndex_eq_one_of_etale`.
+
+Finiteness of `K/k` ensures that the inertia definition of `multTate` gives `L^⊥` (#2518). -/
+theorem exists_kummer_of_isSelected (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K}
     {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
     {b : ℕ} (hb : 1 ≤ b)
