@@ -319,9 +319,7 @@ theorem injective_kummerPlace {n : ℕ} (hn : n ≠ 0) (hS : ∀ q : ℕ, q.Prim
   rw [key, key] at hxy
   rw [← hleft x, ← hleft y, coeffMap_muToUnits_injective L n hxy]
 
-end KummerInjective
-
-/-! ## Localization of the internal hom
+/-! ### Localization of the internal hom
 
 Evaluation at a place followed by Cartier biduality gives the comparison map
 `cartierIdeleLoc` of Milne, *Arithmetic Duality Theorems*, Chapter I, Lemma 4.13.
@@ -354,9 +352,6 @@ private theorem cup_map_eq_coeffMap_cup {R : Type} [CommRing R] [TopologicalSpac
   exact he.symm
 
 section PlaceEvaluation
-
-variable (K Kb : Type) [Field K] [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb] [CharZero Kb]
-  (S : Finset ℕ) (L : Type) [Field L] [CharZero L] [Algebra K L]
 
 set_option hygiene false in
 local notation "μS[" n "]" =>
@@ -545,6 +540,9 @@ theorem cartierIdeleLoc_cup (r s : ℕ)
     (fun x y ↦ (cartierIdelePlace_spec K Kb S L M p ι hS x y).symm) r s y z
 
 end PlaceEvaluation
+
+end KummerInjective
+
 section Goals
 
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
