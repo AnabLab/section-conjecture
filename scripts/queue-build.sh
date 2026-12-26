@@ -1,31 +1,64 @@
 #!/usr/bin/env bash
-# Build in the merge queue, sharing compiled modules with the other entries.
-#
-#   scripts/queue-build.sh [SECONDS]
-#
-# Takes what other entries have compiled, runs `lake build` (for at most SECONDS), and packs
-# in /tmp/queue-modules what this run has compiled, for the others (scripts/queue-cache.py).
-# Sets the step output `done=true` once everything is built. Stopping `lake build` is safe:
-# Lake compiles the modules it hadn't finished again. A compile error still fails the step.
+# One round of a build in the merge queue. Each run takes over what the others
+# compiled, compiles in its own order and shares the result. PART counts rounds.
+# Only a successful untargeted lake build sets BUILT=true.
 set -euo pipefail
-share() { timeout 150 python3 "$(dirname "$0")/queue-cache.py" "$@" || echo ">> queue-cache.py $1 failed"; }
-# Entries that start together compile the same modules at the same time. So a build without a
-# limit stops now and then to look whether another entry has finished some of them meanwhile. On
-# 26 December the first entry compiled for 100 minutes, when a later one had everything after 60.
-# The last round has no limit, so a module that takes long gets done in any case.
-rounds=(900 1200 1800 0)
-[ $# -eq 0 ] || rounds=("$1")
-for seconds in "${rounds[@]}"; do
-  share get
-  rc=0 # What is compiled doesn't get to see the token.
-  env -u GH_TOKEN timeout -k 20 "$seconds" lake build || rc=$? # 0: no limit
-  case $rc in
-    0) share record; echo "done=true" >> "${GITHUB_OUTPUT:-/dev/null}"; break ;;
-    124 | 137) # Without a limit, something else stopped the build, such as a lack of memory.
-      [ "$seconds" != 0 ] || exit "$rc"
-      echo ">> not everything is built yet" ;;
-    *) exit "$rc" ;;
-  esac
-done
+rounds=(240 300 600 600 720 720 900 900 1200 1200) # seconds; then no limit
+part="${PART:-0}" seconds="${rounds[${PART:-0}]:-0}" here="$(dirname "$0")"
+echo "PART=$((part + 1))" >> "${GITHUB_ENV:-/dev/null}"
+share() { timeout 150 python3 "$here/queue-cache.py" "$@" || echo ">> queue-cache.py $1 failed" >&2; }
+
+# Keep the token out of the toolchain, including the prefix lookup.
+without_token=(env -u GH_TOKEN -u GITHUB_TOKEN)
+wrap() {
+  local prefix
+  prefix=$("${without_token[@]}" lean --print-prefix) &&
+    [[ "$prefix" = /* && -x "$prefix/bin/lean" && -x "$here/queue-lean.sh" ]] &&
+    mkdir "$tools/bin" &&
+    ln -s "$prefix"/{lib,include,share,src} "$tools/" &&
+    ln -s "$prefix"/bin/* "$tools/bin/" &&
+    ln -sfn "$(realpath "$here/queue-lean.sh")" "$tools/bin/lean" &&
+    wrapper=(LAKE_OVERRIDE_LEAN=true LEAN_SYSROOT="$tools" QUEUE_LEAN="$prefix/bin/lean" QUEUE_STOP="$stop")
+}
+
+# The deadline is common to the ordered pass and the untargeted build.
+# A hung compiler gets at most seven extra minutes. Without a wrapper
+# keep the old timeout. The last round runs plain Lake without a limit.
+build() {
+  local left=0 status=0
+  if (( seconds )); then
+    left=$((stop + grace - EPOCHSECONDS))
+    if (( left <= 0 )); then return 124; fi
+  fi
+  "${without_token[@]}" "${wrapper[@]}" timeout -k 20 "$left" lake build "$@" || status=$?
+  if [ "${#wrapper[@]}" -gt 0 ]; then
+    if [ -e "$tools/failed" ]; then echo ">> compilation failed" >&2; return 1; fi
+    if [ -e "$tools/deferred" ] && (( status == 1 || status == 0 )); then
+      echo ">> deferred modules (compiler exit 75) will resume in the next round"
+      return 124
+    fi
+  fi
+  return "$status"
+}
+
+share get
+rc=0 grace=0 wrapper=()
+if (( seconds )); then
+  mapfile -t modules < <(share order)
+  stop=$((EPOCHSECONDS + seconds))
+  if tools=$(mktemp -d); then
+    trap 'rm -rf -- "$tools"' EXIT
+    if wrap; then grace=420; fi
+  fi
+  if [ ${#modules[@]} -gt 0 ]; then build "${modules[@]}" || rc=$?; fi
+fi
+if [ "$rc" = 0 ]; then build || rc=$?; fi
+case $rc in
+  0) share record; echo "BUILT=true" >> "${GITHUB_ENV:-/dev/null}" ;;
+  124 | 137)
+    [ "$seconds" != 0 ] || exit "$rc"
+    echo ">> not everything is built yet" ;;
+  *) exit "$rc" ;;
+esac
 rm -rf /tmp/queue-modules
 share put /tmp/queue-modules

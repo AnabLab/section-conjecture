@@ -2,7 +2,6 @@ import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
 import SectionConjecture.PartI.SpecialFibrePoints
 import SectionConjecture.Standard.NormalModelComponents
-import SectionConjecture.Standard.CurveNormalModelJoin
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.NormalModelExtension
 
@@ -207,6 +206,16 @@ theorem isClosed_center [IsDiscreteValuationRing O] (𝒳 𝒴 : X.NormalModel O
   have hclosed : IsClosed ({ζ} : Set 𝒳.sch.left) := by
     simpa only [ea, hφζ] using hc
   exact (𝒳.isComponentPoint_iff_not_isClosed _ hζ.1).mp hζ hclosed
+
+/-- The generic point `Spec F → 𝒳` of a normal model is flat if `η` is. -/
+theorem flat_genericPoint (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
+    (hη : Flat η.left) : Flat (𝒳.genericPoint η) := by
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr
+      (IsLocalization.flat K (nonZeroDivisors O)))
+  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  unfold genericPoint
+  infer_instance
 
 private theorem mono_spec_fraction (O : ValuationSubring K) :
     Mono (Spec.map (CommRingCat.ofHom (algebraMap O K))) := by
