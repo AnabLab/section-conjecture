@@ -102,9 +102,9 @@ theorem residue_eq {q n : ℕ} (hn : 0 < n) {x : B × C} (hx : x ∈ graph f g r
   · change j (rB (b ^ q)) = rC (c ^ q)
     rw [map_pow, map_pow, map_pow, h]
 
-include hp hkA hkB hkC hsA hsB hsC hpk hpl hjf in
+include hp hkA hkB hkC hsA hsB hsC hpk hpl in
 /-- Every element of the graph is a `q`-th power modulo `π`. -/
-theorem exists_eq_pow_add {n : ℕ} (hn : 0 < n) {x : B × C}
+theorem exists_eq_pow_add {n : ℕ} {x : B × C}
     (hx : x ∈ graph f g rB rC j π (p ^ n) n) :
     ∃ y ∈ graph f g rB rC j π (p ^ n) n, ∃ h ∈ graph f g rB rC j π (p ^ n) n, ∃ b c,
       x = y ^ p ^ n + (f π, g π) * h + (f π ^ n * b, g π ^ n * c) := by
@@ -183,7 +183,7 @@ theorem snd_mem_of_fst_mem {n : ℕ} {i : ℕ} (hi : i ≤ n) {x : B × C}
   | succ i ih =>
     have hn : 0 < n := by omega
     obtain ⟨y, hy, h, hh, b, c, rfl⟩ :=
-      exists_eq_pow_add hp hkA hkB hkC hsA hsB hsC hpk hpl hjf hn hx
+      exists_eq_pow_add hp hkA hkB hkC hsA hsB hsC hpk hpl hx
     obtain ⟨b₁, hb₁⟩ := h1
     simp only [Prod.fst_add, Prod.pow_fst, Prod.fst_mul] at hb₁
     obtain ⟨t, rfl⟩ : ∃ t, n = i + 1 + t := Nat.exists_eq_add_of_le hi
