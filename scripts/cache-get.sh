@@ -8,8 +8,8 @@
 #
 # Use after Lake has fetched the dependencies (`lake exe cache get`, which
 # also brings Mathlib's oleans) and after scripts/patch-oai-deps.sh. Run it
-# again when you import a dependency module for the first time. Uses `gh` if it
-# is authenticated, otherwise anonymous downloads. What no cache has, `lake
+# again when you import a dependency module for the first time. Uses authenticated
+# `gh` locally when available. CI uses public release URLs. What no cache has, `lake
 # build` builds from source; the script says how much that is and exits 0. It
 # also patches TauCeti and Stacks. If build outputs are damaged, delete
 # .lake/deps-cache-key first, so that everything is fetched again.
@@ -20,7 +20,11 @@ key="$("$root/scripts/cache-key.sh")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 gh=""
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then gh=yes; fi
+# One REST request per asset can exhaust the token shared with review and
+# publishing. The public release URLs use the same archives and no token.
+if [ -z "${GITHUB_ACTIONS:-}" ] && command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
+  gh=yes
+fi
 
 # fetch TAG FILE...: download release assets to $tmp.
 fetch() {
@@ -30,7 +34,7 @@ fetch() {
     gh release download "$tag" --repo "$repo" --dir "$tmp" "${patterns[@]}" 2>/dev/null
   else
     for f in "$@"; do
-      curl -fsSL -o "$tmp/$f" "https://github.com/$repo/releases/download/$tag/$f" 2>/dev/null \
+      curl -fsSL --retry 3 --connect-timeout 15 -o "$tmp/$f" "https://github.com/$repo/releases/download/$tag/$f" 2>/dev/null \
         || { rm -f "$tmp/$f"; return 1; }
     done
   fi
