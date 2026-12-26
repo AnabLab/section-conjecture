@@ -20,8 +20,8 @@ This is the comparison of the Weil pairing with Kummer theory (D. Mumford, *Abel
 `Standard/WeilPairing.lean`, which is defined by `f(E) / g(D)`.
 
 Proof. Take a place `Q` of `L` off the support of `div u`, and divide `τ Q - Q` by `n`:
-`div w = τ Q - Q - n Y` with `Y` disjoint from `div u`. For `E` the pushforward of `Y` to `F` and `g`
-the inverse of the norm of `w`, `div g = n E`, and Weil reciprocity on `L` with the projection
+`div w = τ Q - Q - n Y` with `Y` disjoint from `div u`. For `E` the pushforward of `Y` to `F` and
+`g` the inverse of the norm of `w`, `div g = n E`, and Weil reciprocity on `L` with the projection
 formulas gives `g(D) / a(E) = c`. The Abel sum of `E` is `m n Σ_β Y = m (β(τ Q) - β(Q)) = m t`.
 -/
 
