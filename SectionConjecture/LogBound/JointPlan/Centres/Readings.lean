@@ -1,4 +1,6 @@
+import SectionConjecture.LogBound.JointPlan.Centres.ProbeProducts
 import SectionConjecture.LogBound.JointPlan.Centres.Profiles
+import SectionConjecture.LogBound.JointPlan.Centres.ProbeRays
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 
@@ -754,7 +756,16 @@ theorem exists_products (f : Frame S h d) (Q : GridInputs.Input sch)
       ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a ∈ f.good i,
         Arena.Caps ScaleCap.l ScaleCap.u (common i a) ∧
         Arena.Caps ScaleCap.l ScaleCap.u (arc i a) := by
-  sorry
+  obtain ⟨pc, hpc⟩ := ProbeProducts.exists_reps f.common width ε Q hu G hP f.good f.mainFlags
+    (hr.marker.mono fun i hi a ha x => (hi a ha x).1)
+    (hr.flags.mono fun i hi a ha => ⟨(hi a ha).1, (hi a ha).2.1⟩) hc σ
+  obtain ⟨pa, hpa⟩ := ProbeProducts.exists_reps f.arc width ε Q hu G hP f.good f.arcFlags
+    (hr.marker.mono fun i hi a ha x => (hi a ha x).2)
+    (hr.flags.mono fun i hi a ha => ⟨(hi a ha).2.2.1, (hi a ha).2.2.2⟩) ha σ
+  exact ⟨ProbeProducts.capped _ _ Q pc, ProbeProducts.capped _ _ Q pa,
+    ProbeProducts.reps_capped _ _ Q G σ _ _ pc hpc, ProbeProducts.reps_capped _ _ Q G σ _ _ pa hpa,
+    .of_forall fun i a _ => ⟨ProbeProducts.caps_capped _ _ Q pc i a,
+      ProbeProducts.caps_capped _ _ Q pa i a⟩⟩
 
 /-- `Proof-ProbeGrids` §5, item 5 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, with
 the reference rays of `pometric.tex` 176–218. Assume the order bounds of `Frame.Samples` for both
@@ -772,7 +783,9 @@ logarithmic scale is `∑ (2 l + 1) log |Y_l| / log u` (`zoom_speed`), at most `
 exponent by `MeasuredFlags.Orders` (`steps_bound`), with `log u = log height`. Rays leave the
 caps for `t > 1`, so this bound does not follow from `dist_cold_le_of_caps`.
 
-This needs further decomposition. -/
+The proof (`ProbeRays.lean`) takes ordinary kernel charts at every index (`frame_rays`) and bounds
+the distance step by step instead of through the speed: every step moves the ray by at most
+`t * ScaleCap.width` times the square root of a width (`dist_attach_shift_le`, `width_both_le`). -/
 theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
@@ -789,7 +802,35 @@ theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
         (∀ ν, dist (rayV i ν) (commonCold f Q width ε i) ≤
           C * √(Real.log (Q.Z.K.height i))) ∧
         dist (rayH i) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
-  sorry
+  intro F K hOm hOa
+  let D := f.commonDiagram sch.scale width ε
+  have hr (e : Steps D.r) := frame_rays _ (both_antitone e sch.scale) e.pos Q.engine t
+  obtain ⟨rF, hF, hF'⟩ := hr (Steps.F D)
+  obtain ⟨rE, hE, hE'⟩ := hr (Steps.E D.r)
+  obtain ⟨rG, hG, hG'⟩ := hr (Steps.graph D.r)
+  choose rV hV hV' using fun ν : Request h d => hr (Steps.V D ν)
+  obtain ⟨rH, hH, hH'⟩ := frame_rays _ (both_antitone (Steps.H K.a) sch.scale)
+    (Steps.H K.a).pos Q.engine t
+  refine ⟨rF, rE, rG, fun i ν => rV ν i, rH, ?_, ?_⟩
+  · intro u v hu c U hU hl _
+    filter_upwards [hF' hU, hE' hU, hG' hU, Filter.eventually_all.2 fun ν => hV' ν hU, hH' hU]
+      with q h₁ h₂ h₃ h₄ h₅
+    exact ⟨h₁, h₂, h₃, h₄, h₅⟩
+  · have hσ : 0 ≤ (t : ℝ) * ScaleCap.width :=
+      mul_nonneg (Nat.cast_nonneg t) (by rw [rig_width]; norm_num)
+    refine ⟨(D.s + 4 : ℕ) * ((t : ℝ) * ScaleCap.width) * √(F.exponent : ℝ), ?_⟩
+    filter_upwards [width_both_le hOm, width_both_le hOa] with i hm ha
+    have hh : (Q.Z.fuel i).k = ((sch.scale i ^ 2 : ℕ) : ℝ) := Q.height i
+    rw [hh]
+    have hM : (0 : ℝ) ≤ F.exponent := Nat.cast_nonneg _
+    have hle (n : ℕ) (hn : n ≤ D.s + 4) : (n : ℝ) ≤ (D.s + 4 : ℕ) := by exact_mod_cast hn
+    refine ⟨dist_le_of_width (hF i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.F])) hσ hm hM,
+      dist_le_of_width (hE i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.E, Steps.one])) hσ hm hM,
+      dist_le_of_width (hG i) (Nat.cast_nonneg _)
+        (hle _ (by simp [Steps.graph, Steps.one])) hσ hm hM,
+      fun ν => dist_le_of_width (hV ν i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.V])) hσ hm hM,
+      dist_le_of_width (hH i) (Nat.cast_nonneg _)
+        (hle _ (by simp [Steps.H, Steps.one])) hσ ha hM⟩
 
 /-- At a good lift, a distance of the layer is the distance of the ordinary products to the
 reference, in units of the cap width times `√(log u)`. -/
