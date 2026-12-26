@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.IdeleClassFormation.AlphaClosure
 import SectionConjecture.Standard.IdeleClassFormation.LocalSum
 import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
 import SectionConjecture.Standard.CartierDualEvaluation
@@ -589,7 +590,10 @@ theorem bijective_alphaMap_one_ideleClassesS (S : Finset ℕ)
     (hU : IsOpen (U : Set (GalS K Kb S))) (m : ℕ) :
     Function.Bijective
       (DiscreteMod.alphaMap (inv U) (DiscreteMod.trivialZMod U (p ^ m)) 1 (by norm_num)) := by
-  sorry
+  have : NeZero p := ⟨hpp.ne_zero⟩
+  let e := IsAlgClosure.equiv K (SeparableClosure K) Kb
+  exact ((isPClassFormation_closureInvariant e S hp hpp).bijective_alphaMap_one_iff hpp
+    (hinv p hp hpp) U hU m).1 (bijective_alphaMap_one_closureInvariant e S hp hpp U hU (p ^ m))
 
 set_option hygiene false in
 /-- The `S`-units `E_S` of `K_S`, as a type (`unitsS` is `DiscreteMod.of` of it). -/
