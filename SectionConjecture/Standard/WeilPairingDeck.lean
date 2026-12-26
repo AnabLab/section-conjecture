@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.AbelIso
 
 /-!
 # The Weil pairing is the deck action on Kummer roots
