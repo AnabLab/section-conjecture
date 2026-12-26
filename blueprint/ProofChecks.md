@@ -6,6 +6,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ## Questions and sources
 
+The [dependency map](Proof-DependencyMap.md) lists the numbered results in the manuscript and addendum in order. It also links each correction to the deduction that uses it.
+
 ### §2 · [Why large differents control torsion and bounded differents give finitely many jets](Proof-IntegralNorms.md)
 
 [intnorms](../manuscript/intnorms.tex)
@@ -44,6 +46,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
+[Which curve realizes a local open subgroup?](Proof-LocalCover.md) gives the comparison over extensions that may be transcendental and identifies the exact geometric pro-$p$ kernel.
+
 [splitglobal](../manuscript/splitglobal.tex)
 
 [`Approximation`](../SectionConjecture/PartI/Approximation.lean) · [`RegularPairingApprox`](../SectionConjecture/PartI/RegularPairingApprox.lean) · [`MetroTowerProof`](../SectionConjecture/PartI/MetroTowerProof.lean)
@@ -59,6 +63,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+[The domain of descent and avoidance](Proof-DescentDomain.md) checks the image on constants and the common density-zero deletion. [A second proof for the full section](Proof-PointedCovers.md) uses the abelian conclusion on each pointed cover and compares at just one fixed odd place.
 
 ### §7 · [Which fibre bounds enter the Zilber–Pink input and which enter the finite pushdown?](Proof-PrefixFibres.md)
 

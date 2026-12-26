@@ -3,6 +3,7 @@ import SectionConjecture.Standard.GenericFibreDimension
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.RelativePicParam
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.RelativePicSemicontinuity
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
 /-!
@@ -51,6 +52,41 @@ namespace SectionConjecture.ReducedCurve
 
 variable {κ : Type} [Field κ] {X : SchFT κ} {V : Type} [Fintype V] {C : V → SmoothProjCurve κ}
 
+/-- On each smooth component in the tree Jacobian computation of `splitlocal.tex`, lines 136–160
+(#1977), algebraic triviality is degree zero, expressed by equality of Euler characteristics
+(BLR §9.2, Corollary 13). -/
+private lemma algTrivial_iff_euler [IsAlgClosed κ] (D : SmoothProjCurve κ)
+    (y : PicCore.star κ ⟶ D.toSFT) (p : D.toSFT.X.Pic) :
+    PicCore.AlgTrivial D.toSFT p ↔ ∃ M : D.toSFT.X.Line, D.toSFT.X.pic M = p ∧
+      ModSh.euler M.toMod D.toSFT.π = ModSh.euler (RingSh.free D.toSFT.X.𝒪 Unit) D.toSFT.π := by
+  have : IsIntegral D.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton D.toOver.hom
+  have : Smooth D.toSFT.π := D.smooth
+  have : IsProper D.toSFT.π := D.proper
+  have : SmoothOfRelativeDimension 1 D.toSFT.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨D.smooth, fun z ↦ by
+      exact_mod_cast (D.toOver.hom.rdim_eq_dim z).trans D.dim_eq_one⟩
+  have : ConnectedSpace (D.toSFT.π.fiber (IsLocalRing.closedPoint κ)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : IsProjective D.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
+  obtain ⟨J, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep D.toSFT y
+  have : IsProper J.alg.π := hproj.isProper
+  have hd : Order.krullDim D.toSFT.X = 1 :=
+    (Scheme.topologicalKrullDim_eq _).symm.trans D.dim_eq_one
+  let s : (Sp κ).pt κ := ⟨𝟙 _⟩
+  let c : SFT.Cart s.hom D.toSFT D.toSFT := SFT.Cart.id D.toSFT
+  rw [← r.mem_range_onField c, ← r.range_onPt c, r.range_iff_degree hd c]
+  have hdeg (M : D.toSFT.X.Line) : (D.toSFT.X.pic M).degree D.toSFT.π = 0 ↔
+      M.toMod.euler D.toSFT.π = (D.toSFT.X.𝒪.free Unit).euler D.toSFT.π := by
+    rw [Scheme.Pic.degree_pic, LineBundle.degree, sub_eq_zero, LineBundle.euler,
+      LineBundle.euler, LineBundle.toMod_one, (ModSh.freePi _ Unit).euler_eq D.toSFT.π,
+      ModSh.euler_pi D.toSFT.π fun _ ↦ D.toSFT.X.𝒪.vb_self.fp, Fintype.sum_unique]
+  constructor
+  · obtain ⟨M, rfl⟩ := D.toSFT.X.pic_surjective p
+    exact fun h ↦ ⟨M, rfl, (hdeg M).mp h⟩
+  · rintro ⟨M, rfl, h⟩
+    exact (hdeg M).mpr h
+
 /-- **Standard result.** (Piece (b7) of `RelPic.exists_isOpenChart`.) Let `X` be a reduced
 connected proper curve over an algebraically closed field `κ`, with normalizations
 `ν_v : C_v → X` of its components, such that `h¹(𝒪_X) = Σ_v h¹(𝒪_{C_v})`. A line bundle `L` on `X`
@@ -60,15 +96,11 @@ is algebraically trivial exactly when
 
 BLR §9.2, Corollary 13, p. 251: `Pic⁰_{X/κ}` consists of the elements of `Pic_{X/κ}` whose partial
 degree on each irreducible component of `X` is `0`.
-One direction: degrees are locally constant in connected flat families. The other:
-`Pic⁰_{X/κ}` is a connected scheme of finite type carrying a universal line bundle
-(as `X(κ) ≠ ∅`), which links `L` to `𝒪_X`. BLR state this without the hypothesis on `h¹`; under it,
-the statement also follows from two facts that section-worker states for #2231: a class with
-trivial pullbacks to all `C_v` is trivial, and an algebraically trivial class on one `C_v` lifts
-to an algebraically trivial class on `X` with trivial pullbacks to the other components.
-Searched Mathlib and openai/math: openai/math has `PicCore.AlgTrivial` and representability of
-`Pic⁰` for smooth curves (`PicCore.Picard.exists_rep`), but no multidegree criterion for singular
-curves. -/
+
+The equality of `h¹` makes `X` a tree of smooth curves (`isTree`). By `IsTree.algTrivial_iff`,
+`L` is algebraically trivial exactly when each pullback `ν_v^* L` is algebraically trivial.
+On each `C_v`, `algTrivial_iff_euler` expresses this condition as equality of Euler
+characteristics. -/
 theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν)
     (hh : h1 X = ∑ v, h1 (C v).toSFT) (L : X.X.Pic) :
@@ -76,7 +108,10 @@ theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [Connect
       (C v).toSFT.X.pic M = (ν v).hom.picMap L ∧
         ModSh.euler M.toMod (C v).toSFT.π = ModSh.euler (RingSh.free (C v).toSFT.X.𝒪 Unit)
           (C v).toSFT.π := by
-  sorry
+  let y (v : V) := Classical.choice (exists_star (C v))
+  obtain ⟨v, -⟩ := hν.surjective (Classical.arbitrary X.X)
+  rw [(isTree hd hν hh).algTrivial_iff (y v ≫ ν v) y L]
+  exact forall_congr' fun w ↦ algTrivial_iff_euler (C w) (y w) _
 
 end SectionConjecture.ReducedCurve
 
@@ -233,8 +268,8 @@ Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange` trea
 dimension over a noetherian affine base; no semicontinuity statement. -/
 theorem isOpen_hasFibreH_one_zero {R : Type} [CommRing R] [IsNoetherianRing R]
     (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {T : Over (Spec (.of R))}
-    (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} := by
-  sorry
+    (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} :=
+  isOpen_setOf_fibreH_zero 𝒳 L 1
 
 /-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Cohomology and base change
 where `h¹ = 0`: let `D, D′` be relative divisors of degree `g` over `T` with
