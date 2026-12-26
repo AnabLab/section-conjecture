@@ -30,28 +30,27 @@ variable [HasFullValueGroup] {D : Design} {W : ValuedEnvironment ℕ}
     (port : ∀ l, X l ≃ (G.wire l).gen.portLayout.port)
     (pp : Fin P) (l : ℕ)
 
-local notation "G₀" => receiverProduct (P := P) (m := m) G
-
 /-- The actual row data on the receiver bank, for the window at
 position `pp` and the cloud index `l`. -/
-def onBelt (u : Placement D ((G₀).bank l).W.gen.portLayout L K)
-    (last : Bool → (Block ((G₀).bank l).W.gen.portLayout L K)ˣ) :
-    Window D ((G₀).bank l) L K where
+def onBelt (u : Placement D ((receiverProduct (P := P) (m := m) G).bank l).W.gen.portLayout L K)
+    (last : Bool → (Block ((receiverProduct (P := P) (m := m) G).bank l).W.gen.portLayout L K)ˣ) :
+    Window D ((receiverProduct (P := P) (m := m) G).bank l) L K where
   placement := u
   last := last
   present := (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' presentSet pp m X l
   future := (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' futureSet pp m X l
   disjoint := Set.disjoint_left.mpr (fun _ hp hf => hf.2 hp)
 
-variable (u : Placement D ((G₀).bank l).W.gen.portLayout L K)
-  (last : Bool → (Block ((G₀).bank l).W.gen.portLayout L K)ˣ) (R : ℝ) (dir : Bool)
+variable (u : Placement D ((receiverProduct (P := P) (m := m) G).bank l).W.gen.portLayout L K)
+  (last : Bool → (Block ((receiverProduct (P := P) (m := m) G).bank l).W.gen.portLayout L K)ˣ)
+  (R : ℝ) (dir : Bool)
 
 theorem belt_present :
-    ((onBelt G port pp l u last).sheet R dir).present =
+    ((onBelt (D := D) (L := L) (K := K) (m := m) G port pp l u last).sheet R dir).present =
       (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' presentSet pp m X l := rfl
 
 theorem belt_future :
-    ((onBelt G port pp l u last).sheet R dir).future =
+    ((onBelt (D := D) (L := L) (K := K) (m := m) G port pp l u last).sheet R dir).future =
       (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' futureSet pp m X l := rfl
 
 end
