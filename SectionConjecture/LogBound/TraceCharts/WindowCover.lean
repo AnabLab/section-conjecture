@@ -5,8 +5,7 @@ import SectionConjecture.LogBound.TraceCharts.GraphCover
 
 Part of (I4) of #2120: the window `Wc` of the `EtalePatch` family.
 
-* `regular_comp`, `regular_mono`: regular window data pull back along
-  holomorphic maps and restrict to smaller sets.
+* `regular_comp`: regular window data pull back along holomorphic maps.
 * `GraphData.value_add_period`: the value of an element of `D` at a
   marking does not see a period translation downstairs.
 * `GraphData.valueWindow`: a window that depends on the lift only
@@ -15,8 +14,7 @@ Part of (I4) of #2120: the window `Wc` of the `EtalePatch` family.
   over `S` as soon as it is regular in the values
   (`regular_valueWindow`, by `differentiableOn_value`).
 * `GraphData.patchOn`, `GraphData.coverOn`: the patches and the cover
-  of #2835 with the chart `T` cut down to the graph over `S`, so that
-  regularity is needed only there.
+  of #2835 with regularity needed only on the graph over `S`.
 -/
 
 set_option autoImplicit false
@@ -40,13 +38,6 @@ theorem regular_comp {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   gates l a b := (h.gates l a b).comp hf hm
   proj b a c := (h.proj b a c).comp hf hm
   floor _ hz _ hz' := h.floor _ (hm hz) _ (hm hz')
-
-/-- Regular window data stay regular on smaller sets. -/
-theorem regular_mono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {W : E → Window B t A C} {V V' : Set E} (h : Regular W V) (hV : V' ⊆ V) : Regular W V' where
-  gates l a b := (h.gates l a b).mono hV
-  proj b a c := (h.proj b a c).mono hV
-  floor _ hz _ hz' := h.floor _ (hV hz) _ (hV hz')
 
 variable {g : ℕ} {Λ : Trace.Basis g} {S : Set (Space g)} {n : ℕ}
 
@@ -88,35 +79,13 @@ theorem regular_valueWindow (hgen : Algebra.adjoin G.R (Set.range G.coord) = ⊤
 
 variable {Wc : Space g × (Fin G.m → ℂ) → Fin G.w → Window B t A C}
 
-/-- **The local presentation at a point**, with the graph over `S` as
-the chart. -/
+/-- **The local presentation at a point**, with regularity needed only
+on the graph over `S`. -/
 def patchOn [NeZero n] (hS : IsOpen S) (x : Space g) (hx : x ∈ S) (hper : G.Periodic Wc)
     (hreg : ∀ i, ∀ p ∈ G.graph ∩ S ×ˢ Set.univ, ∃ N ∈ 𝓝 p,
       Regular (fun p => Wc p i) (G.graph ∩ S ×ˢ Set.univ ∩ N)) :
     EtalePatch G.proj (G.window Wc) n Λ x :=
-  haveI := G.nonempty (NeZero.ne n) x
-  { R := G.R
-    D := G.D
-    w := G.w
-    count := G.count
-    V := S
-    openSet := hS
-    centre := hx
-    ρ := G.ρ
-    holo := G.holo
-    m := G.m
-    coord := G.coord
-    T := G.graph ∩ S ×ˢ Set.univ
-    inside := fun _ hz q => ⟨⟨q, rfl⟩, hz, trivial⟩
-    read := G.read
-    overBase := fun i p hp => by rw [G.read_of_mem i hp.1]; rfl
-    covers := G.covers x
-    cont := fun i => (G.continuousOn_read i).mono Set.inter_subset_left
-    regular := fun i p hp => by
-      obtain ⟨N, hN, h⟩ := hreg i p hp
-      refine ⟨N, hN, regular_congr h fun p' hp' => ?_⟩
-      change G.window Wc (G.read i p') = Wc p' i
-      rw [G.read_of_mem i hp'.1.1, G.window_mk hper] }
+  G.patchAt hS x hx hper hreg
 
 /-- **The marked cover**, with regularity needed only over `S`. -/
 def coverOn [NeZero n] (hS : IsOpen S) (hper : G.Periodic Wc)

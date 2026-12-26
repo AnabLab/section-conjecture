@@ -20,6 +20,8 @@ the caller.
   ultrametric inequality.
 * `eventually_accuracy`: for `ε < γ / 8`, the accuracy `k ^ (1 + γ / 8)` eventually pays
   `2 k ^ (1 + ε)`.
+* `eventually_deep_correction`: input (4) along the stages, from the patch accuracy and the
+  eventual truncation bound.
 -/
 
 set_option autoImplicit false
@@ -79,5 +81,22 @@ theorem eventually_accuracy {γ ε : ℝ} (hε : ε < γ / 8) :
     ring_nf
   rw [e, le_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
   exact mul_le_mul_of_nonneg_left hk (Real.rpow_nonneg hk0.le _)
+
+/-- **The deep corrections along the stages** (input (4) of
+`PricePlan.PacketBlocks.specialization`; Proof-InternalSpecialization §8, trperiod 999–1009).
+Let `k i → ∞` and `ε < γ / 8`. Suppose eventually:
+* the marked entries `a i` are within `exp (-A / 2)` of the values `b i` at the genuine division
+  point, at the accuracy `A = k i ^ (1 + γ / 8)` (`Mark.Lifted.near`, `Stages.accuracy`);
+* the truncations `c i` at `θ` are within `exp (-k i ^ (1 + ε))` of `b i` (`Rule.deep_tail`, as
+  in `ArcInput.tape`).
+
+Then eventually every `a i` is within `exp (-k i ^ (1 + ε))` of `c i`. -/
+theorem eventually_deep_correction {ι : Type} {k : ℕ → ℝ} (hk : Tendsto k atTop atTop)
+    {γ ε : ℝ} (hε : ε < γ / 8) {a b c : ℕ → ι → ℂ_[p]}
+    (hab : ∀ᶠ i in atTop, ∀ l, ‖a i l - b i l‖ ≤ Real.exp (-k i ^ (1 + γ / 8) / 2))
+    (hbc : ∀ᶠ i in atTop, ∀ l, ‖b i l - c i l‖ ≤ Real.exp (-(k i ^ (1 + ε)))) :
+    ∀ᶠ i in atTop, ∀ l, ‖a i l - c i l‖ ≤ Real.exp (-(k i ^ (1 + ε))) := by
+  filter_upwards [hab, hbc, hk.eventually (eventually_accuracy hε)] with i h₁ h₂ h₃ l
+  exact deep_correction (by simpa only [neg_div] using h₁ l) (h₂ l) h₃ le_rfl
 
 end SectionConjecture.LogBound.MarkedCatalogue
