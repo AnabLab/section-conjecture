@@ -22,6 +22,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/ClassFieldTheory/Global/LocalArtin/FinitePlace.lean`.
 The pinned norm residue symbol uses the opposite Frobenius convention. Invert
 it to get `arithmeticNormResidue` and prove its formula on representatives.
+Accordingly we rename `localArtinAt_eq_map_normResidue` to
+`localArtinAt_eq_map_arithmeticNormResidue`.
 Uses earlier ports without the module system.
 
 Let `L/K` be a finite normal extension of number fields and `v` a finite place of `K` with
