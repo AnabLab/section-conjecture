@@ -145,7 +145,7 @@ jobs:
           git config --global core.checkStat minimal
           git config --global core.trustctime false
           export PATH="$HOME/.elan/bin:$PATH"
-          if python3 scripts/ci-deps.py get && lake env true && python3 scripts/ci-deps.py sources
+          if python3 scripts/ci-deps.py get && scripts/fetch-stacks.sh && lake env true && python3 scripts/ci-deps.py sources
           then
             echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -178,7 +178,9 @@ jobs:
       - name: Fetch dependencies and Mathlib oleans
         if: steps.packed.outputs.ok != 'true'
         timeout-minutes: 20 # it takes 2 to 3; once it hung for hours
-        run: lake exe cache get
+        run: |
+          scripts/fetch-stacks.sh
+          lake exe cache get
 
       - name: Patch dependencies
         if: steps.packed.outputs.ok != 'true'
@@ -221,6 +223,9 @@ jobs:
           restore-keys: |
             project-${{ steps.base.outputs.main }}
             project-
+
+      - name: Check disk space after restoring dependencies and project oleans
+        run: df -h /
 
       # Nine tenths of the compiling for a pull request were for files that only import what it
       # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
