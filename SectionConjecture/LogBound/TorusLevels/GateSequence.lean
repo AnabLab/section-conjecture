@@ -88,12 +88,21 @@ structure GateSequence (r : Stages f C₁) (E : IntermediateField f.π.F ℂ_[p]
 variable {z₀ : Regime}
 
 variable (place pair L hv he) in
+/-- Install receiver matchings on the catalogues made from the given
+gates. Their values may depend on the successful embedding. -/
+abbrev GateSequence.Matching (b : GateSequence r E B t d Y H w z₀) :=
+  ∀ j, ((b.lists j).plan.list
+    ((b.lists j).catalogue L hv place pair he (b.entries j))).Matching
+
+variable (place pair L hv he) in
 /-- The lists and all their tables come from one choice of entries. -/
-def GateSequence.priced (b : GateSequence r E B t d Y H w z₀) :
+def GateSequence.priced (b : GateSequence r E B t d Y H w z₀)
+    (φ : b.Matching L hv place pair he) :
     PriceSequence r E B t d place pair L hv he w where
   plans j := (b.lists j).plan
   grows := b.grows
   catalogue j := (b.lists j).catalogue L hv place pair he (b.entries j)
+  matching := φ
 
 namespace PriceSequence
 
@@ -114,7 +123,7 @@ def Issued (j : ℕ) (M : g.modesAt q u₀ j) : Prop :=
   StrictMono (thin u₀ j) ∧ (∀ᶠ l in (result u₀ j).cloud,
     IsSquare (thin u₀ j ((result u₀ j).index l) + 1)) ∧
   ∃ C : ∀ l : v.pkt.Label, Centre v.pkt l H,
-    (∃ ht hw, (PricePlan.recipes (g.catalogue n) i ht hw v.pkt C).level = v ∧
+    (∃ ht hw, (g.data n).level i ht hw v.pkt C = v ∧
       HEq M ((g.plans n).modes v.pkt ht)) ∧
     (g.data n).Matched v (thin u₀ j) (result u₀ j) C
 
@@ -133,13 +142,13 @@ theorem issued (hs : (design ha q.costs z₀).plan.Selected sel)
     ∃ M : ∀ j, g.modesAt q u₀ j, ∀ j, g.Issued q u₀ j (M j) := by
   apply Classical.axiomOfChoice
   intro j
-  obtain ⟨ht, hsq, C, ⟨ht', hw, h⟩, hc⟩ :=
-    retained_issued q hs u₀ j X hi hk hg (fun n => PricePlan.recipes (g.catalogue n))
   let n := u₀.depth (j + 2)
   let v := retained u₀ j
-  have hp : (g.plans n).params _ v.pkt = v.params := congrArg (fun x => x.params) h
-  obtain ⟨M, hM⟩ := carry hp (RowAssembly.Lists.scale u₀ j) ((g.plans n).modes v.pkt ht')
-  exact ⟨M, ht, hsq, C, ⟨ht', hw, h, hM⟩, hc⟩
+  obtain ⟨C, hp, ⟨ht', hw, h⟩, hc⟩ := same (g.data n) v X hi hk (hg _) (q.satisfies _ _ _)
+  have hp' : (g.plans n).params _ v.pkt = v.params := hp.symm
+  obtain ⟨M, hM⟩ := carry hp' (RowAssembly.Lists.scale u₀ j) ((g.plans n).modes v.pkt ht')
+  exact ⟨M, (hs _ _ (u₀.valid (j + 2))).1, retained_isSquare q hs u₀ j,
+    C, ⟨ht', hw, h, hM⟩, hc _ _⟩
 
 end PriceSequence
 end

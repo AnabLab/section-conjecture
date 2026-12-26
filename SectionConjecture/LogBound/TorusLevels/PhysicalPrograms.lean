@@ -117,7 +117,8 @@ def PhysicalPrograms (ha : r.Affine) (E : IntermediateField f.π.F ℂ_[p])
     let z₀ := PhysicalPrograms.regime r.window.toBand (2 * f.π.a) d hδ
       (JointPlan.Frame.distanceCap_nonneg.trans hB) hl hc
     ∃ b : GateSequence r E B t d Y H w z₀,
-      let g := b.priced L hv place pair he
+    ∃ φ : b.Matching L hv place pair he,
+      let g := b.priced L hv place pair he φ
       ∀ q : Selected g.data, ∀ sel, (design ha q.costs z₀).plan.Selected sel →
       ∀ u₀ : ((design ha q.costs z₀).plan.experiments sel).s.Schedule,
       ∀ M : ∀ j, g.modesAt q u₀ j, (∀ j, g.Issued q u₀ j (M j)) →
@@ -137,9 +138,9 @@ theorem PhysicalPrograms.lists {hδ : 0 < δ}
       ∀ q : Selected g.data, ∀ sel, (design ha q.costs z₀).plan.Selected sel →
       ∀ u₀ : ((design ha q.costs z₀).plan.experiments sel).s.Schedule,
         g.Realizes q u₀ S width R₀ t₀ δ Bc := by
-  obtain ⟨Bc, D₀, C, hB, hl, hc, b, hb⟩ := h
+  obtain ⟨Bc, D₀, C, hB, hl, hc, b, φ, hb⟩ := h
   have hn := JointPlan.Frame.distanceCap_nonneg.trans hB
-  exact ⟨Bc, _, b.priced L hv place pair he, hB,
+  exact ⟨Bc, _, b.priced L hv place pair he φ, hB,
     PhysicalPrograms.accuracy r.window.toBand _ _ hδ hn hl hc,
     fun q sel hs u₀ => PriceSequence.realizes_of_installed hs X hi hk hg (hb q sel hs u₀)⟩
 
