@@ -1,5 +1,6 @@
-import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.AbelIso
 import SectionConjecture.Standard.MultiplicativeTate
+import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
 # The Weil pairing of Abel data on Tate modules
@@ -15,7 +16,8 @@ For Abel data `ab : AbelIso hF M` over an algebraically closed field `Ω` of cha
   `M[p]` from the points outside `H`.
 
 `GaloisAbelData.tatePairing` (`Standard/TatePairing.lean`) is the same construction for an algebraic
-closure of `K`; here `Ω` can be larger, for example `ℂ_p`.
+closure of `K`; here `Ω` can be larger, for example `ℂ_p`. That file is not imported, since it
+brings in the Galois cohomology of `Standard/TateDuality.lean`.
 -/
 
 open TauCeti TauCeti.Divisor SectionConjecture.WeilPairing SectionConjecture.AbelKummer
@@ -109,7 +111,18 @@ theorem tateLevel_compat (m : ℕ) (x y : TateModuleLevel p M (m + 1)) :
 /-- **The Weil pairing on Tate modules** `T_pM × T_pM → ℤ_p(1)`, `(x, y) ↦ (e_{p^m}(x_m, y_m))_m`,
 for Abel data with values in `M`. -/
 def tateForm : TateModule p M →ₗ[ℤ_[p]] TateModule p M →ₗ[ℤ_[p]] PadicTateTwist p Ω :=
-  TateModule.tatePair (ab.tateLevel p) (ab.tateLevel_compat p)
+  LinearMap.mk₂ ℤ_[p]
+    (fun x y ↦ TateModule.mk (fun m ↦ ab.tateLevel p m (TateModule.proj m x) (TateModule.proj m y))
+      fun m ↦ by rw [tateLevel_compat, TateModule.proj_succ, TateModule.proj_succ])
+    (fun x₁ x₂ y ↦ TateModule.ext fun m ↦ by
+      simp only [TateModule.proj_mk, map_add, AddMonoidHom.add_apply])
+    (fun c x y ↦ TateModule.ext fun m ↦ by
+      simp only [TateModule.proj_mk, TateModule.proj_smul]
+      exact ZMod.map_smul ((ab.tateLevel p m).flip (TateModule.proj m y)) _ _)
+    (fun x y₁ y₂ ↦ TateModule.ext fun m ↦ by simp only [TateModule.proj_mk, map_add])
+    (fun c x y ↦ TateModule.ext fun m ↦ by
+      simp only [TateModule.proj_mk, TateModule.proj_smul]
+      exact ZMod.map_smul (ab.tateLevel p m (TateModule.proj m x)) _ _)
 
 theorem proj_tateForm (m : ℕ) (x y : TateModule p M) :
     TateModule.proj m (ab.tateForm p x y) =

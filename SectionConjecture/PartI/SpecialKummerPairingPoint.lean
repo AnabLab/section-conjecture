@@ -1,4 +1,3 @@
-import SectionConjecture.Standard.TateModuleH1
 import SectionConjecture.Standard.WeilPairingTate
 
 /-!
@@ -45,12 +44,13 @@ theorem exists_mem_connectedTate_proj_one_eq {k Ω : Type} [Field k] [CharZero k
   obtain ⟨r, hr⟩ := AV.tate_card A Ω p
   obtain ⟨u, rfl⟩ := TateModule.proj_surjective (fun i ↦
     TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : p.Prime).ne_zero hr i) 1 P
-  obtain ⟨w, hw⟩ := (TateModule.proj_eq_zero_iff 1 (𝒜.tateReduction hW p u)).1 (Subtype.ext hP)
+  obtain ⟨w, hw⟩ := LocalTate.exists_pow_nsmul_eq_of_proj_eq_zero (k := 1)
+    (x := 𝒜.tateReduction hW p u) (Subtype.ext hP)
   obtain ⟨v, rfl⟩ := tateReduction_surjective 𝒜 hW p w
-  refine ⟨u - (p : ℤ_[p]) ^ 1 • v, ?_, ?_⟩
+  refine ⟨u - p ^ 1 • v, ?_, ?_⟩
   · change 𝒜.tateReduction hW p _ = 0
-    rw [map_sub, map_smul, hw, sub_self]
-  · rw [map_sub, (TateModule.proj_eq_zero_iff 1 _).2 ⟨v, rfl⟩, sub_zero]
+    rw [map_sub, map_nsmul, hw, sub_self]
+  · rw [map_sub, map_nsmul, AddSubgroup.torsionBy.nsmul, sub_zero]
 
 /-- If a character `χ` of `M[p^b]`, `b ≥ 1`, takes a unit value at `t`, then `p^{b-1} t` differs
 from `p^{b-1} s` for every `s ∈ ker χ`: otherwise `p^{b-1} χ(t) = 0` in `ℤ/p^b`. -/
