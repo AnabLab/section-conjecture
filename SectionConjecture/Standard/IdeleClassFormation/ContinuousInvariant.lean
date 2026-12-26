@@ -30,11 +30,13 @@ def restrictTwo (A : Type) [AddCommGroup A] [DistribMulAction G A] [TopologicalS
     (AddMonoidHom.id _) continuous_id (fun _ _ ↦ rfl)
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+/-- Restriction from an open subgroup to itself fixes each class. -/
 @[simp]
 theorem restrictTwo_self (x : H2 U.toSubgroup A) : restrictTwo A le_rfl x = x :=
   DFunLike.congr_fun (explicitMap2_id U.toSubgroup A) x
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+/-- Successive restrictions between open subgroups agree with direct restriction. -/
 theorem restrictTwo_trans (h : V ≤ U) (h' : W ≤ V) (x : H2 U.toSubgroup A) :
     restrictTwo A h' (restrictTwo A h x) = restrictTwo A (h'.trans h) x :=
   DFunLike.congr_fun (explicitMap2_comp U.toSubgroup A V.toSubgroup A

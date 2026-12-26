@@ -53,7 +53,6 @@ private def levelMap (hq : Function.Surjective q) :
   Rep.ofHom ⟨(c.levelEquiv U hU V hq).toIntLinearEquiv.toLinearMap,
     fun g ↦ LinearMap.ext (c.levelEquiv_smul hq U hU V g)⟩
 
-
 omit [ContinuousSMul H M] in
 private theorem h2Equiv_mk (z : Z2 (U ⧸ V.toSubgroup) P) :
     c.h2Equiv U hU V hq (z : H2 _ _) = groupCohomology.H2π _
