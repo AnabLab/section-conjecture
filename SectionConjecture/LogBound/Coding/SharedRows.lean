@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.RationalRows.RowsOver
 import SectionConjecture.LogBound.Coding.GroundRows
 
 /-!
@@ -32,7 +33,7 @@ private theorem include_point {g : MvPolynomial S F} (h : ∀ d, IsIntegral ℤ 
 
 /-- Padded positions need no additional cost. The witness g has the
 exact support of the row before it is embedded into the point slots. -/
-theorem shared_rows (hι : (L.ground.field : Set k) ⊆ Set.range ι) (R : ℕ) :
+theorem shared_rows_over (hι : RowsOver ι f) (R : ℕ) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ (t : ℝ) (l : ℕ), 1 ≤ t → ((2 : ℝ) ^ l) ^ e ≤ t →
       ∀ P : MvPolynomial S k, (P = 0 ∨ ∃ j, P = L.rows l R j) →
         ∃ g : MvPolynomial S F, map ι g = P ∧ g.support = P.support ∧
@@ -54,7 +55,7 @@ theorem shared_rows (hι : (L.ground.field : Set k) ⊆ Set.range ι) (R : ℕ) 
       by simpa using mul_nonneg hc (zero_le_one.trans ht),
       by simpa using (exp_pos (c * t)).le⟩
   obtain ⟨g, hg, hs, hi⟩ := descend ι (f := L.rows l R j)
-    (fun d => ⟨hι (L.coefficients l R j d).1, (L.coefficients l R j d).2⟩)
+    (fun d => ⟨hι.coeff L l R j d, (L.coefficients l R j d).2⟩)
   have ho : (L.order l R : ℝ) ≤ a * t := by
     rw [Bound.order, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
     exact mul_le_mul_of_nonneg_left hl ha
@@ -73,6 +74,16 @@ theorem shared_rows (hι : (L.ground.field : Set k) ⊆ Set.range ι) (R : ℕ) 
     change b + _ ≤ c * t
     unfold c
     linarith only [ht₂, ht₁, mul_le_mul_of_nonneg_right ho hC]
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem shared_rows (hι : (L.ground.field : Set k) ⊆ Set.range ι) (R : ℕ) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ (t : ℝ) (l : ℕ), 1 ≤ t → ((2 : ℝ) ^ l) ^ e ≤ t →
+      ∀ P : MvPolynomial S k, (P = 0 ∨ ∃ j, P = L.rows l R j) →
+        ∃ g : MvPolynomial S F, map ι g = P ∧ g.support = P.support ∧
+          (∀ m, IsIntegral ℤ ((rename some g).coeff m)) ∧
+          ((rename some g).totalDegree : ℝ) ≤ c * t ∧
+          (∑ σ : F →ₐ[ℚ] ℂ, ‖map σ.toRingHom (rename some g)‖) ≤ exp (c * t) :=
+  shared_rows_over ι L (RowsOver.of_bound L hι) R
 
 end
 end SectionConjecture.LogBound.Coding.GroundRows
