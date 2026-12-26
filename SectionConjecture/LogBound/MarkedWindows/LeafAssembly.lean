@@ -22,6 +22,8 @@ by definition. All rows are placed in one small space by the relabellings of Sec
 * `LeafRows.ofMarkings`: the contract from the markings and charts into a common space.
 * `LeafMarking.exists_charts`, `LeafRows.exists_charts`: charts into one space for registers of
   equal sizes.
+* `LeafMarking.card_register`, `LeafMarking.card_register_eq`: the size of the register of a
+  marking, and equal sizes for markings with the same frequency and cutoffs.
 -/
 
 namespace SectionConjecture.LogBound.MarkedWindows
@@ -144,6 +146,34 @@ def row (E : Bool → SignalTerms.Tree L) {X : Type} [PseudoMetricSpace X]
   m := M.m
   seed := (M.reset.passive (belt P M.m)).act (M.array E)
   chart := chart
+
+omit [OperatorBounds] in
+/-- **The size of the register of a marking**: the retained frequency, the step cutoffs of its
+scalar run, the ambient register on the pages, and the two terminal cutoffs. -/
+theorem card_register (k : ℕ) :
+    Fintype.card (M.register k) =
+      M.m k * ((∏ j ∈ Finset.range (M.runs k).n, ((M.runs k).D j : ℕ)) *
+        Fintype.card (Ambient b (Fin (pageLen (fun y => (τ y).succ) l k)) K)) *
+          ((M.second k : ℕ) * (M.first k : ℕ)) := by
+  rw [Fintype.card_eq_nat_card]
+  change Nat.card ((Fin (M.m k) × ((M.runs k).shared
+    (FI.of (Fin (pageLen (fun y => (τ y).succ) l k)))).run.labels) ×
+      (Fin (M.second k) × Fin (M.first k))) = _
+  rw [Nat.card_prod, Nat.card_prod, Nat.card_prod, Nat.card_eq_fintype_card,
+    Nat.card_eq_fintype_card, ScalarRun.card_shared]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
+
+omit [OperatorBounds] in
+/-- Markings with the same retained frequency, the same product of step cutoffs and the same
+terminal cutoffs at `k` have registers of the same size there: the hypothesis of
+`exists_charts`. -/
+theorem card_register_eq (M' : LeafMarking b K C i P β s p R n l τ L) (k : ℕ)
+    (hm : M.m k = M'.m k)
+    (hD : ∏ j ∈ Finset.range (M.runs k).n, ((M.runs k).D j : ℕ) =
+      ∏ j ∈ Finset.range (M'.runs k).n, ((M'.runs k).D j : ℕ))
+    (h₁ : M.first k = M'.first k) (h₂ : M.second k = M'.second k) :
+    Fintype.card (M.register k) = Fintype.card (M'.register k) := by
+  rw [card_register, card_register, hm, hD, h₁, h₂]
 
 /-- **One small space for all markings** (Section 16, `SmallSpaces.common`): if the registers of
 the markings have the same size at every index, their spaces are isometric to one metric
