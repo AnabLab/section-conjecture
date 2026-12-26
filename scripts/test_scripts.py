@@ -999,8 +999,9 @@ class Sync(unittest.TestCase):
 
 class Enqueue(unittest.TestCase):
     def pr(self, build="2026-01-01T12:00:00Z", **kw):
+        kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
-                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
+                "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
@@ -1019,16 +1020,58 @@ class Enqueue(unittest.TestCase):
                                     ([refused, failed, refused], True), ([failed, refused, refused], True)):
                 self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
             later = self.pr(build="2026-01-01T14:00:00Z", timelineItems={"nodes": [failed, refused]})
-            self.assertFalse(enqueue.removal_reasons(later))
+            self.assertFalse(enqueue.removals(later))
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
 
+    def test_older_removals(self):
+        def page(reason, before=None, at="12:30", count=1):
+            return {"nodes": [{"createdAt": f"2026-01-01T{at}:00Z", "reason": reason}] * count,
+                    "pageInfo": {"hasPreviousPage": bool(before), "startCursor": before}}
+
+        def response(items, head="current"):
+            return json.dumps({"data": {"node": {"headRefOid": head, "timelineItems": items}}})
+
+        def pr():
+            return self.pr(id="ID", headRefOid="current", timelineItems=page("invalid_merge_commit", "c", "13:00", 3))
+
+        for reason in ("manual", "failed_checks", "invalid_merge_commit"):
+            p = pr()
+            with mock.patch.object(gate, "gh", return_value=response(page(reason))) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), reason != "invalid_merge_commit")
+                self.assertEqual(gh.call_count, 1)
+                self.assertIn("cursor=c", gh.call_args.args)
+        for reason, at, blocked in (("failed_checks", "12:10", True), ("manual", "11:50", False)):
+            p = pr()
+            with mock.patch.object(gate, "gh", side_effect=[response(page("invalid_merge_commit", "b")),
+                                                           response(page(reason, "a", at))]) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), blocked)
+                self.assertEqual(gh.call_count, 2)  # stop at the blocker or the build cutoff
+        for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
+                    response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
+            with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
+                enqueue.main([])
+            replay.assert_not_called()
+
+    def test_refusal_cooldown(self):
+        events = [{"reason": "invalid_merge_commit", "createdAt": f"2026-01-01T12:{m:02}:00Z"} for m in range(1, 8)]
+        last = dt.datetime(2026, 1, 1, 12, 7, tzinfo=dt.timezone.utc)
+        for count in (2, 3, 7):
+            p = self.pr(timelineItems={"nodes": events[-count:]})
+            self.assertEqual(enqueue.cooldown(p, last + dt.timedelta(seconds=3599)), count >= 3)
+            self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
+        later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
+        self.assertFalse(enqueue.cooldown(later, last))
+
     def test_refused_stack_waits_then_retries(self):
         # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
         # and stop the whole stack after 1 lands.
-        def run(numbers, reasons):
+        def run(numbers, reasons, cooling=False):
             prs = []
             for n in numbers:
                 if n == 1:
@@ -1038,6 +1081,7 @@ class Enqueue(unittest.TestCase):
                 prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
                                    closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
             with (mock.patch.object(enqueue, "pulls", return_value=prs),
+                  mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
                   mock.patch.object(gate, "trusted", return_value=True),
                   mock.patch.object(enqueue, "squashes", return_value=False),
                   mock.patch.object(enqueue, "Replay") as replay,
@@ -1054,6 +1098,8 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(run([2], refused), ["head=head2"])
         self.assertEqual(run([1, 2, 3], refused), [])
         self.assertEqual(run([2, 3], refused), ["head=head3"])
+        self.assertEqual(run([2], refused, cooling=True), [])
+        self.assertEqual(run([2, 3], refused, cooling=True), ["head=head3"])
         self.assertEqual(run([2, 3], ["failed_checks", *refused[:2]]), [])
 
     def test_change_request(self):
@@ -1170,6 +1216,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
         self.assertEqual(plan([1, 2], [9], inside={(8, 1)}, broken=[8]), ([2], [1]))  # 8 failed in the queue
         self.assertEqual(plan([8, 2], [9], broken=[8]), ([8, 2], []))
+        self.assertEqual(plan([1, 2], [], inside={(1, 2), (8, 2)}, broken=[8]), ([1], [2]))
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""

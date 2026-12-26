@@ -31,7 +31,8 @@ hours, phase 2 counts as much as phase 1. A pull request also waits
 - while it contains one that is still in the queue: GitHub refuses it with the reason
   "invalid_merge_commit" until that one has landed;
 - after such a refusal, while it shares commits outside main with one ahead of it.
-  Two branches can build on the same unmerged work without either containing the other;
+  Two branches can build on the same unmerged work without either containing the other.
+  After three refusals since the last successful build, allow an hour between attempts;
 - while it contains one that failed in the queue and hasn't been fixed;
 - while it conflicts with one that is ahead of it: the queue would only remove it,
   and test everything behind it again;
@@ -72,8 +73,16 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
    ... on CheckRun{name conclusion completedAt}
    ... on StatusContext{context state createdAt}}}}}}}
   timelineItems(last:3,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+   pageInfo{hasPreviousPage startCursor}
    nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  }}}}"""
+OLDER = """
+query($id:ID!,$cursor:String!){node(id:$id){... on PullRequest{
+ headRefOid
+ timelineItems(last:30,before:$cursor,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+  pageInfo{hasPreviousPage startCursor}
+  nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
+}}}"""
 MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
  mergeQueueEntry{position}}}"""
@@ -139,20 +148,50 @@ def report_failure(pr):
             "this pull request, a maintainer can queue it again.")
 
 
-def removal_reasons(pr):
+def last_build(pr):
+    return max((c["completedAt"] for c in checks(pr)
+                if c.get("name") == "build" and c["conclusion"] == "SUCCESS"), default="")
+
+
+def removals(pr):
     """Removals before the latest successful build concern an older attempt.
     A manual removal counts until the review succeeds again."""
     approved = max((c["createdAt"] for c in checks(pr)
                     if c.get("context") == "review" and c["state"] == "SUCCESS"), default="")
-    passed = max((c["completedAt"] for c in checks(pr)
-                  if c.get("name") == "build" and c["conclusion"] == "SUCCESS"), default="")
-    return {e.get("reason") for e in pr["timelineItems"]["nodes"]
-            if e["createdAt"] > passed and (e.get("reason") != "manual" or e["createdAt"] > approved)}
+    passed = last_build(pr)
+    return [e for e in pr["timelineItems"]["nodes"]
+            if e["createdAt"] > passed and (e.get("reason") != "manual" or e["createdAt"] > approved)]
 
 
 def was_removed(pr):
     """Even repeated invalid_merge_commit refusals say nothing about CI."""
-    return bool(removal_reasons(pr) - {"invalid_merge_commit"})
+    return any(e.get("reason") != "invalid_merge_commit" for e in removals(pr))
+
+
+def complete_history(pr):
+    """A real failure may precede all three visible refusals. Look back only as far
+    as needed. If a page is unavailable, stop before enqueueing anything."""
+    page = pr["timelineItems"]
+    seen = set()
+    while page["pageInfo"]["hasPreviousPage"] and not was_removed(pr):
+        if page["nodes"] and page["nodes"][0]["createdAt"] <= last_build(pr):
+            break
+        cursor = page["pageInfo"]["startCursor"]
+        if not cursor or cursor in seen:
+            raise RuntimeError(f"cannot read earlier removals for #{pr['number']}")
+        seen.add(cursor)
+        reply = json.loads(gate.gh("api", "graphql", "-f", f"query={OLDER}",
+                                   "-f", f"id={pr['id']}", "-f", f"cursor={cursor}"))
+        if reply.get("errors") or reply["data"]["node"]["headRefOid"] != pr["headRefOid"]:
+            raise RuntimeError(f"cannot verify removal history for #{pr['number']}")
+        page = reply["data"]["node"]["timelineItems"]
+        pr["timelineItems"]["nodes"][:0] = page["nodes"]
+
+
+def cooldown(pr, now):
+    times = [e["createdAt"] for e in removals(pr) if e.get("reason") == "invalid_merge_commit"]
+    return len(times) >= 3 and now - datetime.datetime.fromisoformat(
+        max(times).replace("Z", "+00:00")) < datetime.timedelta(hours=1)
 
 
 def skip_reason(pr, retry=()):
@@ -306,14 +345,20 @@ def ask_for_merge(pr):
             f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
 
 
-def plan(ready, queued, replay, room, broken=(), refused=()):
+def plan(ready, queued, replay, room, broken=(), refused=(), cooling=()):
     """(pull request, why it waits or None) for each of `ready`, which is sorted by
     rank. `queued` are the numbers in the queue, in order. `broken` failed there.
     GitHub refused to form a merge commit for `refused`."""
     for number in queued:
         replay.add(number)
     ahead = list(queued)
-    numbers = queued + [pr["number"] for pr in ready]
+    # A top that cannot enter the queue must not hold back a clean lower branch.
+    blocked = {}
+    for pr in ready:
+        n = pr["number"]
+        if failed := next((m for m in broken if m != n and replay.contains(n, m)), None):
+            blocked[n] = failed
+    numbers = queued + [p["number"] for p in ready if p["number"] not in blocked and p["number"] not in cooling]
     for pr in ready:
         n = pr["number"]
         outer = next((m for m in numbers if m != n and replay.contains(m, n)), None)
@@ -322,12 +367,14 @@ def plan(ready, queued, replay, room, broken=(), refused=()):
             yield pr, f"waits: #{outer} contains it"
         elif inner:
             yield pr, f"waits: it contains #{inner}, which has to land first"
-        elif failed := next((m for m in broken if m != n and replay.contains(n, m)), None):
-            yield pr, f"waits: it contains #{failed}, which failed in the queue"
+        elif n in blocked:
+            yield pr, f"waits: it contains #{blocked[n]}, which failed in the queue"
         elif room <= 0:
             yield pr, "waits: the queue is long enough"
         elif n in refused and replay.shares_unmerged(n, ahead):
             yield pr, "waits: shares unmerged commits with an entry ahead (invalid_merge_commit)"
+        elif n in cooling:
+            yield pr, "waits: less than an hour since repeated invalid_merge_commit refusals"
         elif replay.bases(n) > 1:
             yield pr, SEVERAL_BASES
         elif not replay.add(n):
@@ -380,6 +427,9 @@ def main(argv):
             failed = True
             print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)
         prs.remove(pr)
+    for p in prs:
+        if not p["mergeQueueEntry"]:
+            complete_history(p)
     broken = [p["number"] for p in [*([pr] if pr else []), *prs]
               if p is pr or not p["mergeQueueEntry"] and p["number"] not in retry and was_removed(p)]
     ready = []
@@ -406,8 +456,9 @@ def main(argv):
             except RuntimeError as e:
                 failed = True
                 print(f"#{pr['number']}: could not close: {e}", file=sys.stderr)
-        refused = {p["number"] for p in ready if "invalid_merge_commit" in removal_reasons(p)}
-        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken, refused):
+        refused = {p["number"] for p in ready if any(e.get("reason") == "invalid_merge_commit" for e in removals(p))}
+        cooling = {p["number"] for p in ready if cooldown(p, now)}
+        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken, refused, cooling):
             if why or dry:
                 print(f"#{pr['number']}: {why or 'would enqueue'}")
                 try:  # If the other pull request is still in the queue, merging main doesn't help yet.
