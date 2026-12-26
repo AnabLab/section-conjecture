@@ -5,6 +5,7 @@
 # (see scripts/extra-cache.py). <key> comes from scripts/cache-key.sh.
 #
 #   scripts/cache-get.sh
+#   scripts/cache-get.sh --file FILE.lean   # only direct Mathlib and Lean imports
 #
 # Use after Lake has fetched the dependencies (`lake exe cache get`, which
 # also brings Mathlib's oleans) and after scripts/patch-oai-deps.sh. Run it
@@ -15,6 +16,13 @@
 # .lake/deps-cache-key first, so that everything is fetched again.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "$#" -gt 0 ]; then
+  if [ "$#" = 2 ] && [ "$1" = --file ]; then
+    exec python3 "$root/scripts/first-file.py" "$2"
+  fi
+  echo "Usage: scripts/cache-get.sh [--file FILE.lean]" >&2
+  exit 2
+fi
 repo="${CACHE_REPO:-AnabLab/section-conjecture}"
 key="$("$root/scripts/cache-key.sh")"
 tmp="$(mktemp -d)"

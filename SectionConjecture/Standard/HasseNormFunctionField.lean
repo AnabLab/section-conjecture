@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.HasseNormFunctionField.Injective
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.Norm.Defs
@@ -36,7 +37,7 @@ is inert in `L` and the valuation of `t` there is `1`.
 Searched Mathlib, openai/math, ClassFieldTheory, TauCeti and the other pinned dependencies:
 openai/math (`OAI.NumberTheory.Transcendence.Arith.CFT.HasseNorm.assemblyStep`) and
 ClassFieldTheory (`ClassFieldTheory.cyclicHasseNormTheorem`) have the theorem for number fields,
-but nothing was found for function fields. This needs further decomposition. -/
+but nothing was found for function fields. The proof below uses finite Galois factor sets. -/
 theorem exists_norm_eq_of_forall_decompositionField (k K : Type) [Field k] [Finite k] [Field K]
     [Algebra k K] (hK : TauCeti.IsFunctionField k K) (Λ : Type) [Field Λ] [Algebra K Λ]
     [IsAlgClosure K Λ] (L : IntermediateField K Λ) [FiniteDimensional K L] [IsGalois K L]
@@ -46,6 +47,14 @@ theorem exists_norm_eq_of_forall_decompositionField (k K : Type) [Field k] [Fini
         (L : Set Λ), Algebra.norm (IntermediateField.fixedField (decompositionSubgroup K w)) z =
           algebraMap K (IntermediateField.fixedField (decompositionSubgroup K w)) a) :
     ∃ z : L, Algebra.norm K z = a := by
-  sorry
+  by_cases ha : a = 0
+  · exact ⟨0, by rw [ha, Algebra.norm_zero]⟩
+  obtain ⟨u⟩ := HasseNorm.Numbering.exists_of_cyclic (G := Gal(L/K))
+  apply u.norm_of_splits ha
+  apply HasseNorm.FactorSet.splits_of_local k K hK Λ L
+  intro w hw
+  obtain ⟨z, hz⟩ := h w hw
+  obtain ⟨b, hb⟩ := u.splitBy_of_norm ha _ z hz
+  exact (u.factor ha).separable_splitBy _ hL hb
 
 end SectionConjecture.Standard

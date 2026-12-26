@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerPairsPush
+import SectionConjecture.Ported.TauCeti.Topology.Algebra.ContinuousMonoidHom.SubgroupComap
 
 /-!
 # Shapiro–Kummer characters at an arbitrary level

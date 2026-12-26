@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 import SectionConjecture.PartI.OuterGalS
 
 /-!
