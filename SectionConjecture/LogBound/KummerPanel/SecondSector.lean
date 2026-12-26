@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.KummerPanel.Panel
+import SectionConjecture.LogBound.KummerPanel.SectorComparison
 import SectionConjecture.LogBound.KummerPanel.LaurentChange
 import SectionConjecture.LogBound.KummerPanel.BentSector
 
