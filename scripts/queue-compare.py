@@ -41,7 +41,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
-WAIT = 60  # minutes
+WAIT = 150  # minutes. An entry that gives up is removed, and all behind it start again. The job may take 300.
 MAINTENANCE = "no review needed: a maintainer's change"  # as scripts/review-gate.py says
 
 
