@@ -116,7 +116,12 @@ theorem localArtinEquiv_eq_of_iota (ι ι' : L →ₐ[K] SeparableClosure K) :
 
 /-- The **local Artin map** `Kˣ → Gal(L/K)^ab` of a finite Galois extension `L/K` of a
 nonarchimedean local field: the class modulo `N_{L/K}(Lˣ)` followed by finite local reciprocity
-`localArtinEquiv K L ι`. -/
+`localArtinEquiv K L ι`.
+
+This map uses the sign of `NormalLayer.tateHMinusTwoEquivAbelianization` in TauCeti
+at `3bed7e37`. The identification at `e4721ea7` composes it with negation.
+For the arithmetic Frobenius convention, use `arithmeticLocalArtinMap` in
+`Local/ArtinMap`, which is the negative of this map. -/
 def localArtinMap (ι : L →ₐ[K] SeparableClosure K) :
     Additive Kˣ →+ Additive (Abelianization Gal(L/K)) :=
   (localArtinEquiv K L ι).toAddMonoidHom.comp
