@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.ExtCoinduced
+import SectionConjecture.Standard.ExtInflation
 import SectionConjecture.Standard.ExtInternalHomRestriction
 import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
 import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions

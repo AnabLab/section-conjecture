@@ -3,7 +3,17 @@ import SectionConjecture.Standard.HochschildSerreFinite
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Exact
 
 /-!
-# Shapiro's lemma for `Ext` along homomorphisms with acyclic kernel
+# Shapiro's lemma for `Ext` and a finite family of closed subgroups
+
+Let `φ j : H j → G` be homomorphisms of topological groups and `X` a discrete `G`-module.
+`IsCoinducedFamily φ π` says that the maps `π j : X → Y j` present `X` as the product of the modules
+coinduced from the discrete `H j`-modules `Y j`.
+
+* `IsCoinducedFamily.bijective_hom`: Frobenius reciprocity.
+* `IsCoinducedFamily.injective`: a product of modules coinduced from injective ones is injective.
+* `bijective_extRes_succ`: the dimension shift for the restriction maps `extRes`.
+* `bijective_extRes_of_subgroups`: `Extʳ_G(A, X) ≅ ∏_j Extʳ_{D j}(A, Y j)` for finitely many closed
+  subgroups `D j` of a profinite group.
 -/
 
 namespace SectionConjecture.Standard
@@ -298,59 +308,6 @@ theorem bijective_extRes_of_subgroups [Finite ι] (hD : ∀ j, IsClosed (D j : S
 end Subgroups
 
 end Family
-
-section Surjection
-
-variable {H D : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H]
-  [TotallyDisconnectedSpace H] [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
-  [CompactSpace D] [T2Space D]
-
-/-- **`Ext` along a surjection whose kernel is acyclic up to `n`.** Let `φ : H → D` be a continuous
-surjection of profinite groups with kernel `N`, `B` a discrete `H`-module on whose cohomology
-`Hⁱ(N, B)`, `i ≥ 1`, multiplication by `n` is bijective, and `F = B ^ N` (via `j : F → B`). Then
-`Extʳ_D(A, F) → Extʳ_H(A, B)` is bijective for every discrete `D`-module `A` killed by `n`. -/
-theorem bijective_extRes_of_surjective (φ : H →ₜ* D) (hφ : Function.Surjective φ) {n : ℕ}
-    (A : DiscreteMod D) (hA : n • 𝟙 A = 0) (r : ℕ)
-    (F : Type) [AddCommGroup F] [TopologicalSpace F] [DiscreteTopology F] [DistribMulAction D F]
-    [ContinuousSMul D F] (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
-    [DistribMulAction H B] [ContinuousSMul H B] (j : F →+ B)
-    (hj : ∀ (h : H) (x : F), j (φ h • x) = h • j x) (hinj : Function.Injective j)
-    (hfix : ∀ b : B, (∀ h : H, φ h = 1 → h • b = b) → ∃ x, j x = b)
-    (hn : ∀ i, Function.Bijective fun x : continuousCohomology (i + 1)
-      (ofDiscreteModule ℤ (φ : H →* D).ker B) ↦ n • x) :
-    Function.Bijective (extRes φ A j hj r) := by
-  sorry
-
-end Surjection
-
-section Main
-
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TotallyDisconnectedSpace G]
-  {ι : Type} [Finite ι] {H : ι → Type} [∀ j, Group (H j)] [∀ j, TopologicalSpace (H j)]
-  [∀ j, IsTopologicalGroup (H j)] [∀ j, CompactSpace (H j)] [∀ j, TotallyDisconnectedSpace (H j)]
-
-/-- **Shapiro's lemma for `Ext` along homomorphisms with acyclic kernels.** Let `φ j : H j → G` be
-finitely many homomorphisms of profinite groups and `X` the product of the modules coinduced from
-discrete `H j`-modules `Y j`. Suppose that multiplication by `n` is bijective on `Hⁱ(ker φ j, Y j)`
-for `i ≥ 1`. Then `Extʳ_G(A, X) ≅ ∏_j Extʳ_{H j}(A, Y j)` for every discrete `G`-module `A` killed
-by `n`.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter 0, (0.9) and (0.11),
-as used in Chapter I, proof of Lemma 4.13. -/
-theorem bijective_extRes_of_coinduced (φ : ∀ j, H j →ₜ* G) {n : ℕ} (A : DiscreteMod G)
-    (hA : n • 𝟙 A = 0) (r : ℕ) (X : Type) [AddCommGroup X] [TopologicalSpace X]
-    [DiscreteTopology X] [DistribMulAction G X] [ContinuousSMul G X]
-    (Y : ι → Type) [∀ j, AddCommGroup (Y j)] [∀ j, TopologicalSpace (Y j)]
-    [∀ j, DiscreteTopology (Y j)] [∀ j, DistribMulAction (H j) (Y j)]
-    [∀ j, ContinuousSMul (H j) (Y j)] (π : ∀ j, X →+ Y j)
-    (hπ : ∀ j (h : H j) (x : X), π j (φ j h • x) = h • π j x) (hX : IsCoinducedFamily φ π)
-    (hn : ∀ j i, Function.Bijective fun x : continuousCohomology (i + 1)
-      (ofDiscreteModule ℤ (φ j : H j →* G).ker (Y j)) ↦ n • x) :
-    Function.Bijective fun (e : Ext A (of G X) r) j ↦ extRes (φ j) A (π j) (hπ j) r e := by
-  sorry
-
-end Main
 
 end DiscreteMod
 
