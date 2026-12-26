@@ -47,15 +47,6 @@ namespace SectionConjecture
 
 /-! ### The function field of a quotient of a local cover -/
 
-/-- An étale morphism is locally quasi-finite. This copies the private lemma of the same name in
-`LocalCoverCurve.lean`. -/
-private theorem locallyQuasiFinite_of_etale {X Y : Scheme} (f : X ⟶ Y) [Etale f] :
-    LocallyQuasiFinite f := by
-  refine ⟨fun {U} hU {V} hV e => ?_⟩
-  let := (f.appLE U V e).hom.toAlgebra
-  have := (Etale.etale_appLE (f := f) hU hV e).toAlgebra
-  exact inferInstanceAs (Algebra.QuasiFinite Γ(Y, U) Γ(X, V))
-
 namespace LocalCover.CoverQuotient
 
 variable {K : Type} [Field K] {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem}
@@ -164,15 +155,7 @@ theorem exists_principal_eq_smul_of_pow_eq {k F E : Type} [Field k] [Field F] [F
     have h1 := TauCeti.Place.ord_algebraMap_restrict k F P' (f : F)
     rw [hram P', Nat.cast_one, one_mul, ← hu, TauCeti.Place.ord_pow] at h1
     exact h1.symm
-  refine ⟨(TauCeti.Divisor.principal hF f).mapRange (fun m ↦ m / (n : ℤ)) (by simp), ?_⟩
-  ext P
-  have h1 : TauCeti.AlgebraicGeometry.WeilDivisor.coeff
-      ((TauCeti.Divisor.principal hF f).mapRange (fun m ↦ m / (n : ℤ)) (by simp)) P =
-        P.ord (f : F) / n := by
-    rw [← TauCeti.Divisor.coeff_principal hF f P]
-    rfl
-  rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_zsmul, h1, TauCeti.Divisor.coeff_principal,
-    Int.mul_ediv_cancel' (hdvd P)]
+  exact AbelKummer.exists_principal_eq_zsmul hF hdvd
 
 /-! ### The values of a point of type II -/
 
