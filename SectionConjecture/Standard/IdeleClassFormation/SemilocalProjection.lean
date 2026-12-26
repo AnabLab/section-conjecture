@@ -19,9 +19,7 @@ namespace SectionConjecture.Standard
 open NumberField IsDedekindDomain HeightOneSpectrum TauCeti TauCeti.GlobalNumberFields
 open scoped TensorProduct AdicCompletionExtension
 
-local instance primeOfFilter {S : Finset ℕ} (p : S.filter Nat.Prime) :
-    Fact (p : ℕ).Prime :=
-  ⟨(Finset.mem_filter.mp p.2).2⟩
+attribute [local instance] fact_prime_of_mem_filter_prime
 
 variable {E L : Type} [Field E] [Field L] [CharZero E] [CharZero L] (S : Finset ℕ)
 
@@ -32,6 +30,7 @@ def sAdeleMap (f : E →ₐ[ℚ] L) : SAdeleRing E S →+* SAdeleRing L S :=
       ((Pi.evalRingHom _ p).comp (RingHom.fst _ _)))
     ((Algebra.TensorProduct.map f (AlgHom.id ℚ ℝ)).toRingHom.comp (RingHom.snd _ _))
 
+/-- Changing the field of an S-adèle respects the diagonal. -/
 @[simp]
 theorem sAdeleMap_diag (f : E →ₐ[ℚ] L) (x : E) :
     sAdeleMap S f (sAdeleDiag E S x) = sAdeleDiag L S (f x) := by
@@ -78,6 +77,7 @@ def semilocalFlip (e : A ≃ₐ[ℚ] B) : A ⊗[ℚ] E ≃ₐ[ℚ] E ⊗[ℚ] B 
   (Algebra.TensorProduct.comm ℚ A E).trans
     (Algebra.TensorProduct.congr AlgEquiv.refl e)
 
+/-- The factor switch on a pure tensor. -/
 @[simp]
 theorem semilocalFlip_tmul (e : A ≃ₐ[ℚ] B) (a : A) (x : E) :
     semilocalFlip E e (a ⊗ₜ[ℚ] x) = x ⊗ₜ[ℚ] e a := rfl
@@ -85,6 +85,7 @@ theorem semilocalFlip_tmul (e : A ≃ₐ[ℚ] B) (a : A) (x : E) :
 private theorem semilocalFlip_apply (e : A ≃ₐ[ℚ] B) (z : A ⊗[ℚ] E) :
     (semilocalFlip E e).toRingHom z = semilocalFlip E e z := rfl
 
+/-- Switching the factors commutes with a map on the number field. -/
 theorem semilocalFlip_map (e : A ≃ₐ[ℚ] B) (f : E →ₐ[ℚ] L) (z : A ⊗[ℚ] E) :
     semilocalFlip L e (Algebra.TensorProduct.map (AlgHom.id A A) f z) =
       Algebra.TensorProduct.map f (AlgHom.id ℚ B) (semilocalFlip E e z) := by
@@ -119,6 +120,7 @@ def adeleProjection : AdeleRing (𝓞 E) E →+* SAdeleRing E S :=
     (finiteAdeleProjection E p).comp (RingHom.snd _ _))
     ((infiniteAdeleProjection E).comp (RingHom.fst _ _))
 
+/-- The projection carries diagonal elements to diagonal S-adèles. -/
 theorem adeleProjection_diagonal (x : E) :
     adeleProjection S E (algebraMap E _ x) = sAdeleDiag E S x := by
   apply Prod.ext
