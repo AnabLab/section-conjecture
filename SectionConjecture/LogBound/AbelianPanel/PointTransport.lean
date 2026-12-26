@@ -47,21 +47,25 @@ private theorem qbar_unit (σ : GQ) :
       (Sp.map (algebraMap ℚ qbar)).pt v = Sp.pt (algebraMap ℚ ℂ) := by
     rw [Sp.map_pt]
     exact congrArg Sp.pt (Subsingleton.elim ..)
-  have e := (unitAlong (algebraMap ℚ qbar)).expresses_etTrans 2 (σ := σ)
-    (h _) (h _) (unitBBasis (algebraMap ℚ ℂ)) (unitBBasis (algebraMap ℚ ℂ))
-  rw [et_unit, Units.val_one] at e
+  -- Keep the target literally the single base cell when comparing étale classes.
+  let b := (Basis.singleton Unit ℚ).map (unitB (Sp.pt (algebraMap ℚ ℂ)) ℚ)
+  have he : (single (SFT.base (Sp ℚ))).etTrans 2 σ b b = 1 := et_unit σ
+  have e := (Along.singleCart (SFT.Cart.base (Sp.map (algebraMap ℚ qbar)))).expresses_etTrans
+    2 (σ := σ) (h _) (h _) b b
+  rw [he, Units.val_one] at e
   have w := congrFun (e.left_unique (.one _)) ()
-  simp only [unitBBasis_apply, Along.etLift_apply] at w
-  erw [Along.pullB_unitB, Along.pullB_unitB] at w
+  simp only [b, Basis.map_apply, Basis.singleton_apply, Along.etLift_apply, Along.pullB_unitB] at w
   exact w
 
 omit [EmptyNatural] [Frames.Existence] in
 private theorem bet_unit_pull {K L : Type} [Field K] [Field L] [IsAlgClosed K] [IsAlgClosed L]
     (f : K →+* L) {s : (Sp L).pt ℂ} {t : (Sp K).pt ℂ} (h : (Sp.map f).pt s = t) :
     (single (SFT.base (Sp L))).BET s 2 0 (unitB _ ℚ 1) =
-      (unitAlong f).pullET 2 0 ((single (SFT.base (Sp K))).BET t 2 0 (unitB _ ℚ 1)) := by
-  erw [← Along.BET_pullB (unitAlong f) 2 0 h, Along.pullB_unitB]
-  rfl
+      (Along.singleCart (SFT.Cart.base (Sp.map f))).pullET 2 0
+        ((single (SFT.base (Sp K))).BET t 2 0 (unitB _ ℚ 1)) := by
+  have he := (Along.singleCart (SFT.Cart.base (Sp.map f))).BET_pullB 2 0 h (unitB t ℚ 1)
+  rw [Along.pullB_unitB] at he
+  exact he
 
 private theorem bet_unit (σ : GalC) :
     (single (SFT.base (Sp ℂ))).BET (Sp.pt (RingHom.id ℂ)) 2 0 (unitB _ ℚ 1) =
@@ -72,7 +76,10 @@ private theorem bet_unit (σ : GalC) :
   have h' : (Sp.map (algebraMap qbar ℂ)).pt (Sp.pt σ.toRingHom) = qbarPtAt (galCRes σ)⁻¹ := by
     rw [Sp.map_pt, Sp.toRingHom_pt, qbarPtAt, inv_inv]
     exact congrArg Sp.pt (RingHom.ext fun a => (galCRes_coe σ a).symm)
-  rw [bet_unit_pull _ h, bet_unit_pull _ h', qbar_unit]
+  exact (bet_unit_pull _ h).trans ((congrArg
+    ((Along.singleCart (SFT.Cart.base (Sp.map (algebraMap qbar ℂ)))).pullET 2 0)
+    (qbar_unit (galCRes σ)⁻¹).symm).trans
+    (bet_unit_pull _ h').symm)
 
 end
 
