@@ -59,7 +59,8 @@ bound.
 * the diagonal energy `k H(W(p,q), W(p+1,q-1))` is nonnegative, and at most
   `2^d (log k / (n + 1) + K)` for `d = |p + q - 1|` and `|p| + d ≤ n`;
 * `X ≥ 0`; the rightward `X` from `(p, q)` is at most `1000 (1 + 50²)` when the diagonal energies
-  `H` from `(p, q + 1)` and from `(p, q)` are at most one; `X ≤ 2 (100 · 2^s)²` from `(u, v)` down to `(p, q)` when
+  `H` from `(p, q + 1)` and from `(p, q)` are at most one; `X ≤ 2 (100 · 2^s)²` from `(u, v)`
+  down to `(p, q)` when
   `u + v ≤ 1`, with `s = u + v - p - q`;
 * every finite family of cells of depth at most `d` has orbit bound `m² 16^d exp(k / 2)`, with
   `m` the number of cells. -/
@@ -175,7 +176,8 @@ private theorem tile_good (p q : ℤ) :
       StateSpace.Maxwell_sliceLow (StateSpace.Maxwell_sliceHigh b _) _⟩
 
 private theorem tile_dial (p q : ℤ) : DilationSpeedBound (tile (clampPath D C x) p q) 50 := by
-  have d := Speed.atA.local_dial (tile_good (D := D) (C := C) h p q).2 (tile_good (D := D) (C := C) h p q).1
+  have g := tile_good (D := D) (C := C) h p q
+  have d := Speed.atA.local_dial g.2 g.1
   rwa [rig_width, show (100 : ℝ) * (1 / 2) = 50 by norm_num] at d
 
 private theorem tile_shear {d : ℕ} {p q u v : ℤ} (a : depth p q ≤ d) (b : depth u v ≤ d) :
@@ -188,7 +190,8 @@ private theorem tile_shear {d : ℕ} {p q u v : ℤ} (a : depth p q ≤ d) (b : 
       exact StateSpace.Maxwell_sliceLow
         (StateSpace.Maxwell_sliceHigh (clamped_clampPath (D := D) (C := C) h i).maxwell _) _
     · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-      have s := SweepEstimates.Clamped.shear (clamped_clampPath (D := D) (C := C) h i) (clamped_clampPath (D := D) (C := C) h j)
+      have s := SweepEstimates.Clamped.shear (clamped_clampPath (D := D) (C := C) h i)
+        (clamped_clampPath (D := D) (C := C) h j)
         (one_le_clampHeight e C)
       exact (MoreSpeed.atA.shear_slice (MoreSpeed.atA.shear_slice s _).2 _).1
   exact (Speed.atA.finite seed d).2.2 _ (tile_mem_rounds _ _ _ _ a) _
@@ -304,7 +307,8 @@ private theorem signs' (p q : ℤ)
     rw [edgeCost, add_sub_cancel_right] at a
     exact (DD.other (tile_edge h hl h50 ..) (tile_dial (D := D) (C := C) h ..)).lo_XY.trans (mono a)
   · rw [tile_high _ (by omega : p + 1 + q > 1), add_sub_cancel_right]
-    exact (DD.diamond' (tile_edge h hl h50 ..) (tile_dial (D := D) (C := C) h ..)).hi_XY.trans (mono b)
+    exact (DD.diamond' (tile_edge h hl h50 ..) (tile_dial (D := D) (C := C) h ..)).hi_XY.trans
+      (mono b)
 
 omit hl h50 in
 private theorem down' {u v : ℤ} (uv : u + v ≤ 1) (p q : ℤ) (hp : p ≤ u) (hq : q ≤ v) :
@@ -315,11 +319,13 @@ private theorem down' {u v : ℤ} (uv : u + v ≤ 1) (p q : ℤ) (hp : p ≤ u) 
     by_cases eq : p + q = u + v
     · obtain ⟨rfl, rfl⟩ : p = u ∧ q = v := by omega
       rw [sub_self, Int.toNat_zero, pow_zero, one_mul]
-      have s := MoreSpeed.atA.shear_self (tile_good (D := D) (C := C) h p q).2 (tile_dial (D := D) (C := C) h ..)
+      have s := MoreSpeed.atA.shear_self (tile_good (D := D) (C := C) h p q).2
+        (tile_dial (D := D) (C := C) h ..)
       rwa [show (100 : ℝ) = 2 * 50 by norm_num]
     rw [tile_low _ lt]
     have s := Speed.atA.shear_in
-      (tile_good (D := D) (C := C) h p (q + 1)).2 (tile_good (D := D) (C := C) h (p + 1) q).2 (tile_good (D := D) (C := C) h u v).2 true
+      (tile_good (D := D) (C := C) h p (q + 1)).2 (tile_good (D := D) (C := C) h (p + 1) q).2
+      (tile_good (D := D) (C := C) h u v).2 true
     by_cases a : q + 1 ≤ v
     · rw [show ((u + v) - (p + q)).toNat = ((u + v) - (p + (q + 1))).toNat + 1 by omega,
         pow_succ', mul_assoc]
@@ -331,7 +337,8 @@ private theorem down' {u v : ℤ} (uv : u + v ≤ 1) (p q : ℤ) (hp : p ≤ u) 
   | case3 p q _ _ =>
     obtain ⟨rfl, rfl⟩ : p = u ∧ q = v := by omega
     rw [sub_self, Int.toNat_zero, pow_zero, one_mul]
-    have s := MoreSpeed.atA.shear_self (tile_good (D := D) (C := C) h p q).2 (tile_dial (D := D) (C := C) h ..)
+    have s := MoreSpeed.atA.shear_self (tile_good (D := D) (C := C) h p q).2
+      (tile_dial (D := D) (C := C) h ..)
     rwa [show (100 : ℝ) = 2 * 50 by norm_num]
 
 /-- `Proof-ProbeRate` §4: at an index where the path is certified and the height is large enough,

@@ -216,7 +216,8 @@ theorem eventually_base (hu : ∀ i, (u i : ℝ) = (E i).k) (hn : Tendsto n L at
     (hU : Tendsto Stage.world U.toFilter World.good) (hl : indices hU = L)
     (hz : PreservesZero U L) :
     ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
-      ∃ b : Base (engineOf E s.i), b.W = sheetOf E (fun i => Tuning.wave (x i)) s.i ∧ b.Subgrid := by
+      ∃ b : Base (engineOf E s.i), b.W = sheetOf E (fun i => Tuning.wave (x i)) s.i ∧
+        b.Subgrid := by
   have hS : ∀ᶠ s in U.toFilter, let : World := s.world
       test {i | Tuning.Ellipse (E i) (n i) (x i)} s.i := by
     have h : {i | Tuning.Ellipse (E i) (n i) (x i)} ∈ indices hU := hl ▸ hx
@@ -237,8 +238,8 @@ theorem eventually_base (hu : ∀ i, (u i : ℝ) = (E i).k) (hn : Tendsto n L at
   obtain ⟨b, hb⟩ := hla (hc s.i hs) hk' hn'
   exact ⟨b, hb, ⟨hce b, hbu b (hfo b)⟩⟩
 
-/-- `Proof-ProbeRate` §5: sequences of errors in `[0, 1]` indexed by the sites, each tending to zero,
-have a weighted supremum `sup_j g_i(j) / (1 + |p| + |q|)` tending to zero. -/
+/-- `Proof-ProbeRate` §5: sequences of errors in `[0, 1]` indexed by the sites, each tending to
+zero, have a weighted supremum `sup_j g_i(j) / (1 + |p| + |q|)` tending to zero. -/
 theorem tendsto_weighted_iSup {g : ℕ → ℤ × ℤ → ℝ} (h0 : ∀ i j, 0 ≤ g i j) (h1 : ∀ i j, g i j ≤ 1)
     (hg : ∀ j, Tendsto (fun i => g i j) L (𝓝 0)) :
     Tendsto (fun i => ⨆ j : ℤ × ℤ, g i j / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|)) L (𝓝 0) := by
@@ -546,7 +547,8 @@ theorem eventually_frameFields (hu : ∀ i, (u i : ℝ) = (E i).k) (hc : 1 ≤ c
     (hU : Tendsto Stage.world U.toFilter World.good) (hl : indices hU = L)
     (hz : PreservesZero U L) :
     ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
-      FrameFields (engineK (engineOf E s.i)) (engineArena (engineOf E s.i)) c (sheetOf E W s.i) := by
+      FrameFields (engineK (engineOf E s.i)) (engineArena (engineOf E s.i)) c
+        (sheetOf E W s.i) := by
   have hS : ∀ᶠ s in U.toFilter, let : World := s.world
       test {i | BoundsAt (E i) (n i) (W i) K} s.i := by
     have h : {i | BoundsAt (E i) (n i) (W i) K} ∈ indices hU := hl ▸ hb
