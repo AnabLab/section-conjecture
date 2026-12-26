@@ -150,6 +150,17 @@ def take(artifact, want, state):
     return found
 
 
+def recent_candidates(runs):
+    """Look one page further only if the first has too few eligible runs."""
+    path = f"repos/{REPO}/actions/artifacts?per_page=100&page="
+    artifacts = api(path + "1")["artifacts"]
+    found = candidates(artifacts, runs, PREFIX, RUN)
+    if len(found) < MOST and len(artifacts) == 100:
+        # One run may have artifacts on both pages. Keep only its newest.
+        found = candidates(artifacts + api(path + "2")["artifacts"], runs, PREFIX, RUN)
+    return found[:MOST]
+
+
 def get():
     want = wanted()
     state = load(want)
@@ -161,9 +172,7 @@ def get():
             # Only runs of this event use the workflow and the sources of reviewed pull requests.
             runs = {r["id"] for r in api(f"repos/{REPO}/actions/workflows/ci.yml/runs?event=merge_group"
                                          f"&created=%3E%3D{since}&per_page=100")["workflow_runs"]}
-            artifacts = [a for page in (1, 2)
-                         for a in api(f"repos/{REPO}/actions/artifacts?per_page=100&page={page}")["artifacts"]]
-            for a in candidates(artifacts, runs, PREFIX, RUN)[:MOST]:
+            for a in recent_candidates(runs):
                 found = take(a, want, state)
                 missing -= found
                 print(f">> {len(found)} modules from {a['workflow_run']['head_branch']}, {len(missing)} left")

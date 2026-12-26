@@ -20,7 +20,9 @@ This script takes it out as soon as the one ahead of it has passed, and says so 
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
 more can go first: phase 1 (an issue with the label `priority`) and upkeep go
-before phase 2, and then the one that has been ready for longest. After PATIENCE
+before phase 2. The log bound is the project's priority, so its pull requests
+and upkeep go first alongside those ready for more than three hours.
+Within each group the oldest ready pull request goes first. After PATIENCE
 hours, phase 2 counts as much as phase 1. A pull request also waits
 
 - while another one that is ready or queued contains all its commits: a stack
@@ -56,6 +58,7 @@ _spec.loader.exec_module(gate)
 
 QUEUE_LENGTH = 34  # GitHub tests up to 35 at once
 PATIENCE = 6  # hours
+LOGBOUND_PATIENCE = 3  # hours
 
 QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
@@ -209,10 +212,12 @@ def rank(pr, labels, now):
     since = ready_since(pr)
     known = [labels[n] for n in issues(pr) if n in labels]
     later = bool(known) and not any("priority" in names for names in known)
-    if later and since:
+    behind_logbound = bool(known) and not any("area:logbound" in names for names in known)
+    if since:
         waited = now - datetime.datetime.fromisoformat(since.replace("Z", "+00:00"))
-        later = waited < datetime.timedelta(hours=PATIENCE)
-    return later, since, pr["number"]
+        later = later and waited < datetime.timedelta(hours=PATIENCE)
+        behind_logbound = behind_logbound and waited <= datetime.timedelta(hours=LOGBOUND_PATIENCE)
+    return later, behind_logbound, since, pr["number"]
 
 
 class Replay:
