@@ -39,7 +39,7 @@ $$
  |U_m|^2\ge |H_m|.
 $$
 
-The size formula follows by taking characters of $H_m/U_m$. In fact the one-way exactness needed here suffices. Even if the finite theorem supplies injective invariant maps without a simultaneous normalization, all tested cups at $v$ vanish in cohomology by local duality and the other entries are zero. This matches [the one-place formulation](../SectionConjecture/Standard/PoitouTateSinglePlace.lean#L306-L336) of [the finite exactness input](../SectionConjecture/Standard/PoitouTateSequence.lean#L305-L321).
+The size formula follows by taking characters of $H_m/U_m$. In fact the one-way exactness needed here suffices. Even if the finite theorem supplies injective invariant maps without a simultaneous normalization, all tested cups at $v$ vanish in cohomology by local duality and the other entries are zero. This matches [the one-place formulation](https://github.com/AnabLab/section-conjecture/blob/78cc902192f7e4e2ca6a1be438398a93689c661a/SectionConjecture/Standard/PoitouTateSinglePlace.lean#L307-L337) of [the finite exactness input](https://github.com/AnabLab/section-conjecture/blob/78cc902192f7e4e2ca6a1be438398a93689c661a/SectionConjecture/Standard/PoitouTateGlobal.lean#L279-L316).
 
 By the local Euler characteristic,
 
