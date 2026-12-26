@@ -183,48 +183,6 @@ local instance isScalarTower_rat_of_charZero (A B : Type*) [Field A] [CharZero A
 
 variable {K : Type} [Field K] {Kb : Type} [Field Kb] [Algebra K Kb] [CharZero Kb]
 
-/-- An element of `K̄ ⊗_ℚ A` fixed by a set `H` of automorphisms of `K̄` comes from `F ⊗_ℚ A`, for
-a finite extension `F ⊆ K̄^H` of `K`: write it as `∑ cᵢ ⊗ aᵢ` in a `ℚ`-basis `(aᵢ)` of `A`, then
-each `cᵢ` is fixed by `H`. -/
-theorem exists_intermediateField_of_tensor_fixed [Algebra.IsAlgebraic K Kb]
-    (H : Set Gal(Kb/K)) (A : Type) [CommRing A] [Algebra ℚ A] (u : Kb ⊗[ℚ] A)
-    (hu : ∀ σ ∈ H, tensorGal K A σ u = u) :
-    ∃ F : IntermediateField K Kb, FiniteDimensional K F ∧ (∀ σ ∈ H, ∀ x ∈ F, σ x = x) ∧
-      ∃ w : F ⊗[ℚ] A,
-        Algebra.TensorProduct.map (F.val : F →+* Kb).toRatAlgHom (AlgHom.id ℚ A) w = u := by
-  classical
-  let b := Module.Basis.ofVectorSpace ℚ A
-  let e := TensorProduct.equivFinsuppOfBasisRight (M := Kb) b
-  have he (σ : Gal(Kb/K)) (t : Kb ⊗[ℚ] A) (i) : e (tensorGal K A σ t) i = σ (e t i) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a r =>
-      rw [tensorGal_tmul, TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply,
-        TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply, map_rat_smul]
-    | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
-  have hfix (σ) (hσ : σ ∈ H) (i) : σ (e u i) = e u i := by
-    rw [← he, hu σ hσ]
-  let s : Set Kb := ↑((e u).support.image (e u))
-  refine ⟨IntermediateField.adjoin K s, IntermediateField.finiteDimensional_adjoin
-    fun x _ ↦ (Algebra.IsAlgebraic.isAlgebraic x).isIntegral, fun σ hσ x hx ↦ ?_, ?_⟩
-  · let φ : IntermediateField.adjoin K s →ₐ[K] Kb :=
-      (σ : Kb →ₐ[K] Kb).comp (IntermediateField.adjoin K s).val
-    have : φ = (IntermediateField.adjoin K s).val := by
-      refine IntermediateField.adjoin_algHom_ext K fun y hy ↦ ?_
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
-      exact hfix σ hσ i
-    exact congrArg (fun f ↦ f ⟨x, hx⟩) this
-  · refine ⟨∑ i ∈ (e u).support.attach,
-      (⟨e u i, IntermediateField.subset_adjoin _ _
-        (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ i.2))⟩ :
-          IntermediateField.adjoin K s) ⊗ₜ b i, ?_⟩
-    have hval (x : IntermediateField.adjoin K s) :
-        ((IntermediateField.adjoin K s).val : _ →+* Kb).toRatAlgHom x = x := rfl
-    rw [map_sum]
-    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, hval]
-    rw [Finset.sum_attach (e u).support (fun i ↦ e u i ⊗ₜ[ℚ] b i)]
-    conv_rhs => rw [← e.symm_apply_apply u]
-    rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply, Finsupp.sum]
-
 /-- In a reduced finite `ℚ_p`-algebra `B`, an element `b` whose image under every `ℚ_p`-algebra
 map `ψ : B → ℚ̄_p` is the `n`-th power of an element of `ψ(B)` is an `n`-th power: `B` is a
 finite product of finite extensions of `ℚ_p`, each of which embeds into `ℚ̄_p`. -/
