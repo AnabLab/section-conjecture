@@ -32,43 +32,6 @@ theorem period_action (v : H.Mark)
   refine Eq.trans ?_ ((h.map qC).eq j).symm
   exact Finset.sum_congr rfl fun i _ => congrArg ((F.P.P v).val i j * ·) (hcoeff _).symm
 
-/-- The unit class at a mark has period one. -/
-lemma point_period (H : Hall) (v : H.Mark) :
-    (single (SFT.base (Sp H.A))).periodN (H.eval v) 0
-      ((Along.singleCart (SFT.Cart.base (Sp.map (algebraMap H.E H.A)))).pullN 0
-        (fieldUnit H ())) = unitB (H.seat (H.loc v)) ℂ 1 := by
-  have h := (FitsPeriod.expresses (s := H.eval v) (unit_period_mark H v)).eq ()
-  simp only [Function.comp_apply, Fintype.sum_unique, Units.val_one,
-    Matrix.one_apply_eq, one_smul] at h
-  refine h.trans ?_
-  change (single (SFT.base (Sp H.A))).castB (H.seat (H.loc v)) 0 ℚ ℂ
-    (pointBetti (H.seat (H.loc v)) ()) = _
-  rw [pointBetti_apply, castB_unitB, map_one]
-
-attribute [local irreducible] DiffSpace.derived LogFam.space LogFam.Map.space LogFam.spaceScalar
-
-private lemma boundary_period {X : SchFT H.A} (s t : SFT.base (Sp H.A) ⟶ X)
-    (u : H.A →+* ℂ) (x : (single (SFT.base (Sp H.A))).HN 0) :
-    (pointsCell s t).periodN u 1 (boundary s t x) =
-      δB (Sp.pt u) ℂ (difference s t) (show (0 : ℤ) + 1 = 1 from rfl)
-        ((single (SFT.base (Sp H.A))).periodN u 0 x) := by
-  have := Geo.Comparison.assembled
-  have e : boundary s t x = coneδ (Geo.N H.A) (difference s t)
-      (show (0 : ℤ) + 1 = 1 from rfl) x := rfl
-  rw [e]
-  unfold pointsCell
-  unfold difference
-  rw [period_delta]
-
-/-- The image of the first de Rham basis element under the period comparison. -/
-lemma period_first (v : H.Mark) :
-    (relative Y).periodN (H.eval v) 1 (F.c (.inl ())) =
-      δB (H.seat (H.loc v)) ℂ (difference (sectionOf G 0) (sectionOf G Y))
-        (show (0 : ℤ) + 1 = 1 from rfl) (unitB (H.seat (H.loc v)) ℂ 1) := by
-  unfold relative
-  rw [F.firstN, boundary_period, point_period H v]
-  rfl
-
 /-- The complexified first Betti basis element is the period of the first column. -/
 lemma cast_first (h : G.AbVar) (v : H.Mark) :
     (relative Y).castB (H.seat (H.loc v)) 1 ℚ ℂ (F.m.b v (.inl ())) =
@@ -81,31 +44,39 @@ lemma cast_first (h : G.AbVar) (v : H.Mark) :
     Matrix.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, one_smul] at e
   exact e.symm
 
-/-- Rational normalization of the path functional at any mark. -/
-theorem action_first (h : G.AbVar) (v : H.Mark)
-    (q : (relative Y).HB (H.seat (H.loc v)) ℚ 1 →ₗ[ℚ] ℚ)
-    (qC : (relative Y).HB (H.seat (H.loc v)) ℂ 1 →ₗ[ℂ] ℂ)
-    (hcoeff : ∀ x, qC ((relative Y).coeffB (H.seat (H.loc v)) 1 (algebraMap ℚ ℂ) x) =
-      (q x : ℂ))
-    (hδ : qC (δB (H.seat (H.loc v)) ℂ (difference (sectionOf G 0) (sectionOf G Y))
-      (show (0 : ℤ) + 1 = 1 from rfl) (unitB (H.seat (H.loc v)) ℂ 1)) = 1) :
-    q (F.m.b v (.inl ())) = 1 := by
-  apply (algebraMap ℚ ℂ).injective
-  rw [map_one]
-  exact (hcoeff _).symm.trans
-    ((congrArg qC ((F.cast_first h v).trans (F.period_first v))).trans hδ)
+attribute [local irreducible] DiffSpace.derived LogFam.space LogFam.Map.space LogFam.spaceScalar
 
+set_option maxHeartbeats 400000 in
 /-- The boundary description of the rational first basis vector holds at every mark. -/
-theorem first_at (h : G.AbVar) (v : H.Mark) :
+theorem first_at (v : H.Mark) :
     F.m.b v (.inl ()) = boundaryB (sectionOf G 0) (sectionOf G Y)
       (H.seat (H.loc v)) (unitB (H.seat (H.loc v)) ℚ 1) := by
-  apply (relative Y).castB_injective (H.seat (H.loc v)) 1 ℚ ℂ
-  rw [F.cast_first h v, F.period_first v]
-  let s := H.seat (H.loc v)
-  have hu : (single (SFT.base (Sp H.A))).castB s 0 ℚ ℂ (unitB s ℚ 1) = unitB s ℂ 1 := by
-    rw [castB_unitB, map_one]
-  rw [← hu]
-  exact δS_postS (SFT.anFunctor s) ℚ (difference (sectionOf G 0) (sectionOf G Y))
-    (algebraMap ℚ ℂ).toAddMonoidHom (show (0 : ℤ) + 1 = 1 from rfl) _
+  suffices ∀ B : Matrix (Unit ⊕ ι) Unit ℚ, Expresses B
+      (boundaryB (sectionOf G 0) (sectionOf G Y) (H.seat (H.loc v)) ∘
+        pointBetti (H.seat (H.loc v))) (F.m.b v) →
+      F.m.b v (.inl ()) = boundaryB (sectionOf G 0) (sectionOf G Y)
+        (H.seat (H.loc v)) (unitB (H.seat (H.loc v)) ℚ 1) from
+    this _ (Expresses.basis _ _)
+  intro B hb
+  have := CohomologyFiberLaws.holds
+  have h : Keeps (X := single (SFT.base (Sp H.A))) (Y := relative Y) (i := 0) (j := 1)
+      (H.eval v) (H.eval v) (boundaryB (sectionOf G 0) (sectionOf G Y) (Sp.pt (H.eval v)))
+      (boundary (sectionOf G 0) (sectionOf G Y)) :=
+    CohomologyFiberLaws.delta (H.eval v) (difference (sectionOf G 0) (sectionOf G Y))
+      (show (0 : ℤ) + 1 = 1 from rfl)
+  have e := h.period (b := pointBetti (H.seat (H.loc v))) (b' := F.m.b v)
+    (P := 1) (P' := F.P.P v) (d' := F.c) (D := inclusion H.A ι) (β := B)
+    (d := fun i => (Along.singleCart (SFT.Cart.base (Sp.map (algebraMap H.E H.A)))).pullN 0
+      (fieldUnit H i))
+    (unit_period_mark H v) (F.frame.period v) hb (expresses_inclusion F.firstN)
+  rw [F.first v, Units.val_one, Matrix.mul_one, Matrix.mul_one] at e
+  have he : inclusion ℚ ι = B := by
+    ext i j
+    exact (algebraMap ℚ ℂ).injective (congrArg (fun m : Matrix (Unit ⊕ ι) Unit ℂ => m i j) e)
+  subst B
+  have e₀ := expresses_inclusion (R := ℚ) (b := F.m.b v) (x := fun _ => F.m.b v (.inl ())) rfl
+  have he₀ := congrFun (e₀.left_unique hb) ()
+  rw [Function.comp_apply, pointBetti_apply] at he₀
+  exact he₀
 
 end SectionConjecture.LogBound.AbelianPanel.Framed

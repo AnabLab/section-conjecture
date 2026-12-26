@@ -33,7 +33,7 @@ theorem normalized (h : G.AbVar) (L : C(H.Mark, ι → ℂ))
       ∀ Ω : GL ι ℂ, FitsPeriod (base H) a d Ω → ∀ v,
         (F'.P.P v).val = Matrix.fromBlocks 1 (Matrix.of fun _ j => L v j) 0 Ω.val := by
   obtain ⟨F', he, hz⟩ := F.corrected h (q H.zero) (hδ H.zero)
-  have first (v : H.Mark) : q v (F'.m.b v (.inl ())) = 1 := by rw [F'.first_at h, hδ]
+  have first (v : H.Mark) : q v (F'.m.b v (.inl ())) = 1 := by rw [F'.first_at, hδ]
   have act (v : H.Mark) (j : ι) :
       ∑ i, (F'.P.P v).val i (.inr j) * (q v (F'.m.b v i) : ℂ) = L v j := by
     rw [F'.period_action v _ _ (hc v), he, ha]

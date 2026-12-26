@@ -83,7 +83,7 @@ private lemma logRead_first [ExpTheory] (h : G.AbVar)
   rw [← F.cast_first h v]
   refine (TwoMarks.reading_cast (extensionMap E Z) (fieldAlong Z (H.eval v))
     (logRoute v Z z hz) (F.m.b v (.inl ()))).trans ?_
-  rw [F.first_at h v]
+  rw [F.first_at v]
   exact (congrArg (algebraMap ℚ ℂ) (logRead_unit E Z v z hz)).trans (map_one _)
 
 set_option maxHeartbeats 400000 in

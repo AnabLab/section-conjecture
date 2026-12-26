@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.AbelianPanel.Frame
+import OAI.NumberTheory.Transcendence.PeriodRelations.Marked.Calibration
 
 /-!
 # Functoriality of the sections and the absolute classes over a Hall
@@ -33,23 +34,24 @@ lemma section_zero :
 attribute [local irreducible] DiffSpace.derived LogFam.space LogFam.Map.space
   LogFam.spaceScalar
 
-private lemma natural {A B : Type} [CommRing A] [CommRing B] {σ : A →+* B}
-    {X Y : Cell (SchFT A)} {X' Y' : Cell (SchFT B)}
-    {f : Along X' X (Sp.map σ)} {g : Along Y' Y (Sp.map σ)} {u : X' ⟶ Y'} {v : X ⟶ Y}
-    (h : f.Comm g u v) (x : Y.HN 1) :
-    pullN 1 u (g.pullN 1 x) = f.pullN 1 (pullN 1 v x) := by
-  simp only [Along.pullN_apply, pullN, Cx.Hom.HLinear_apply]
-  rw [← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply,
-    ← Cx.Hom.comp_H, ← Cx.Hom.comp_H, h.pull (P := Geo.N B) (Q := Geo.N A) (Geo.Nbase σ)]
+private lemma natural_cart {A B : Type} [CommRing A] [CommRing B] (σ : A →+* B)
+    {X Y : SchFT A} (u : X ⟶ Y) (x : (single Y).HN 1) :
+    pullN 1 (singleMap (u.baseChange (Sp.map σ)))
+        ((Along.singleCart (Y.cart (Sp.map σ))).pullN 1 x) =
+      (Along.singleCart (X.cart (Sp.map σ))).pullN 1
+        (pullN 1 (singleMap u) x) :=
+  PeriodRelations.Marked.pullN_comm (A := A) (B := B) (i := 1) (u := σ)
+    (X := single X) (Y := single Y)
+    (U := single (X.baseChange (Sp.map σ))) (V := single (Y.baseChange (Sp.map σ)))
+    (x := Along.singleCart (X.cart (Sp.map σ))) (y := Along.singleCart (Y.cart (Sp.map σ)))
+    (a := singleMap (u.baseChange (Sp.map σ))) (b := singleMap u)
+    (Along.comm_singleCart (SFT.comm_baseChange u (Sp.map σ))) x
 
 lemma pull_absolute (v : (single G.alg).HN 1) :
     pullN 1 (singleMap (p.alg.baseChange (Sp.map (algebraMap H.E H.A))))
         ((Along.singleCart (G.alg.cart (Sp.map (algebraMap H.E H.A)))).pullN 1 v) =
       (Along.singleCart (T.alg.cart (Sp.map (algebraMap H.E H.A)))).pullN 1
         (pullN 1 (singleMap p.alg) v) :=
-  natural (A := H.E) (B := H.A) (σ := algebraMap H.E H.A)
-    (X := single T.alg) (Y := single G.alg)
-    (X' := single (overHall T)) (Y' := single (overHall G))
-    (Along.comm_singleCart (SFT.comm_baseChange p.alg (Sp.map (algebraMap H.E H.A)))) v
+  natural_cart (algebraMap H.E H.A) p.alg v
 
 end SectionConjecture.LogBound.AbelianPanel
