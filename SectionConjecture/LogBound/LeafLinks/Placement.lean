@@ -32,7 +32,7 @@ theorem thru_origin {ι : Type} {F : Pod ι} {r : Pitch F} {s : r.Stock}
   refine (place_thru (s := s) h (x ⊠ hallO F.C t.reg)).trans ?_
   exact (Whole.place_pack_o F.C r.l t x).trans (Whole.place_pack_o F.C r.l u x).symm
 
-private theorem weave_twice {ι : Type} {W : Env ι} {X Y D H : ThermalReg W.thermalScale}
+theorem weave_twice {ι : Type} {W : Env ι} {X Y D H : ThermalReg W.thermalScale}
     (x : Cell W ((X ◇ Y) ◇ D ◇ H)) : run weaveG (run weaveG x) = x := by
   unfold weaveG wakeG
   circuit
