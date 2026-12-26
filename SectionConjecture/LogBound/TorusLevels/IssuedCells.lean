@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.TorusLevels.MatchedCopies
 import SectionConjecture.LogBound.OperandTests.Physical
 import SectionConjecture.LogBound.TorusLevels.PacketCounts
+import SectionConjecture.LogBound.TorusLevels.GateSequence
 
 /-!
 # The physical operand test on every matched cell
@@ -16,6 +17,13 @@ program weights at each of its cloud indices. For the packet programs
 of `packetCounts`, the common bound of `packetCounts.fits` installs the
 menu, and the price of a cell is the weight of the issued pair of
 terms at the window count of its raw index, in both orders.
+
+At the retained reports, `PriceSequence.Issued.induction` eliminates
+issuance as `ListData.Recovered.induction` does. For a gate sequence with
+a physical matching rule, `GateSequence.issued_induction` identifies the
+issued level with the augmented cloud of the packet programs and the
+reports of their matched table, which are the reports of
+`Prescribed.Strikes.matchedMenu`.
 -/
 
 set_option autoImplicit false
@@ -272,5 +280,144 @@ theorem cell_weight (e : (s₀.menu hr hsel hok hsq hf).Cell) (ν : Request (2 *
 
 end packetCounts
 end PricePlan
+
+open Construction ProductDisks PassiveWindows
+open OAI.AlgebraicGeometry.ZilberPink.Nonstandard
+
+local instance issuedCellsDigit : Digit := ⟨2, Nat.prime_two⟩
+local instance issuedCellsArena : Arena.Facts := Arena.Facts.holds
+
+section Retained
+
+variable {U : Opens D} {w : Working U} {z₀ : Regime} {a : PreparedPlan r E B t w z₀}
+  {hi : a.plan.threshold ≤ i} {P : Packet r E D B U.W t i w.w.q}
+
+/-- The packet programs of the gate data at one accurate packet, with the
+original unsigned blocks, exactly as `PreparedPlan.catalogue` installs them
+through `PricePlan.ofGates`. -/
+abbrev PreparedPlan.Entries.programs (e : a.Entries i hi P d Y) :
+    a.plan.WindowPrograms P d Y :=
+  (e.blocks.gates e.slices).programs (a.ready i hi) a.bound (e.blocks.prices e.slices e.depths)
+
+end Retained
+
+variable {O : ℕ → Opens D} {w : ∀ j, Working (O j)} {z₀ : Regime}
+
+namespace GateSequence
+
+variable (b : GateSequence r E B t d Y H w z₀)
+
+variable (L hv place pair he) in
+/-- A physical matching rule (`WindowPrograms.Matching`) for the packet
+programs at every accurate packet and family of centres of every list, on
+the marked cloud of those centres. -/
+abbrev PhysicalMatching :=
+  ∀ n i (hi : (b.lists n).plan.threshold ≤ i) (ha : Accurate r D (b.lists n).plan.watch i)
+    (P : Packet r E D B (O n).W t i (w n).w.q) (C : ∀ a : P.Label, Centre P a H),
+    let _ := place.valuation
+    let l := (b.lists n).plan.list ((b.lists n).catalogue L hv place pair he (b.entries n))
+    (b.entries n i hi ha P C).programs.Matching place.phases
+      (baseLevel (l.base i P C).level C l.order pair).cloud
+
+/-- The receiver matchings of a physical rule on the actual tables. The
+same geometric bijection is registered at every repetition
+(`WindowPrograms.padded`). -/
+def toMatching (φ : b.PhysicalMatching L hv place pair he) : b.Matching L hv place pair he :=
+  fun n i hi ha P C =>
+    let _ := place.valuation
+    Prescribed.matching _ ((b.entries n i hi ha P C).programs.padded (φ n i hi ha P C))
+
+end GateSequence
+
+namespace PriceSequence
+
+variable {g : PriceSequence r E B t d place pair L hv he w} {q : Selected g.data}
+  {ha : r.Affine} {sel : ℕ → ℕ → ℕ → ℕ}
+  {u₀ : ((design ha q.costs z₀).plan.experiments sel).s.Schedule} {j : ℕ}
+
+/-- **Eliminate issuance at the retained reports.** The retained level,
+thinning and outcome may be replaced by the level issued at the centres of
+the two frame estimates, for any packet and family of centres of the list at
+the retained depth. The outcomes then live on the augmented marked cloud of
+that level. As in `ListData.Recovered.induction`, no probe labels or
+observations are transported. -/
+theorem Issued.induction {M : g.modesAt q u₀ j} (h : g.Issued q u₀ j M)
+    {R : ∀ (v : Level r E B t d Y (g.data (u₀.depth (j + 2))).frame.plan
+        (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2)))) (t₁ : ℕ → ℕ),
+      (v.stage.T.retain t₁).experiment.Outcome → Prop}
+    (step : ∀ (ht : (g.data (u₀.depth (j + 2))).threshold ≤
+          q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2)))
+        (hw : Accurate r D (g.data (u₀.depth (j + 2))).watch
+          (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))))
+        (P : Packet r E D B (O (u₀.depth (j + 2))).W t
+          (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))) (w (u₀.depth (j + 2))).w.q)
+        (C : ∀ a : P.Label, Centre P a H),
+        let v := (g.data (u₀.depth (j + 2))).level
+          (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))) ht hw P C
+        ∀ t₁ (u₁ : (v.stage.T.retain t₁).experiment.Outcome), StrictMono t₁ →
+          (∀ᶠ l in u₁.cloud, IsSquare (t₁ (u₁.index l) + 1)) →
+          (g.data (u₀.depth (j + 2))).Matched v t₁ u₁ C → R v t₁ u₁) :
+    R (retained u₀ j) (thin u₀ j) (result u₀ j) := by
+  obtain ⟨ht₁, hsq, C, ⟨ht, hw, he, -⟩, hC⟩ := h
+  have transfer (P : Packet r E D B (O (u₀.depth (j + 2))).W t
+        (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))) (w (u₀.depth (j + 2))).w.q)
+      (C : ∀ a : P.Label, Centre P a H) (v)
+      (he : (g.data _).level _ ht hw P C = v) :
+      ∀ t₁ (u₁ : (v.stage.T.retain t₁).experiment.Outcome), StrictMono t₁ →
+        (∀ᶠ l in u₁.cloud, IsSquare (t₁ (u₁.index l) + 1)) →
+        (g.data _).Matched v t₁ u₁ (congrArg Level.pkt he ▸ C) → R v t₁ u₁ := by
+    cases he
+    exact step ht hw P C
+  exact transfer _ C _ he _ _ ht₁ hsq hC
+
+end PriceSequence
+
+namespace GateSequence
+
+variable {b : GateSequence r E B t d Y H w z₀} {φ : b.PhysicalMatching L hv place pair he}
+  {q : Selected (b.priced L hv place pair he (b.toMatching φ)).data}
+  {ha : r.Affine} {sel : ℕ → ℕ → ℕ → ℕ}
+  {u₀ : ((design ha q.costs z₀).plan.experiments sel).s.Schedule} {j : ℕ}
+
+/-- **The retained reports are the matched packet tables.** After a
+physical matching rule is installed, an issued retained level may be
+replaced by the level of the packet programs at any accurate packet and
+family of centres. Its cloud is the augmented marked cloud of their series
+and its reports are those of the matched prescribed table, exactly the
+reports of `Prescribed.Strikes.matchedMenu` for the alignment
+`WindowPrograms.padded`. There `packetCounts.menu_fits` installs the menu,
+`packetCounts.cell_weight` gives the price equality on each cell, and
+`unmatchedCell` with `physicalTest` turns physical rows into both orders of
+every strike. -/
+theorem issued_induction {M} (h : (b.priced L hv place pair he (b.toMatching φ)).Issued q u₀ j M)
+    {R : ∀ (v : Level r E B t d Y
+        ((b.priced L hv place pair he (b.toMatching φ)).data (u₀.depth (j + 2))).frame.plan
+        (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2)))) (t₁ : ℕ → ℕ),
+      (v.stage.T.retain t₁).experiment.Outcome → Prop}
+    (step : ∀ (ht : (b.lists (u₀.depth (j + 2))).plan.threshold ≤
+          q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2)))
+        (hw : Accurate r D (b.lists (u₀.depth (j + 2))).plan.watch
+          (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))))
+        (P : Packet r E D B (O (u₀.depth (j + 2))).W t
+          (q.lists.index (u₀.index (j + 2)) (u₀.depth (j + 2))) (w (u₀.depth (j + 2))).w.q)
+        (C : ∀ a : P.Label, Centre P a H),
+        let _ := place.valuation
+        let n := u₀.depth (j + 2)
+        let i := q.lists.index (u₀.index (j + 2)) n
+        let dn := (b.priced L hv place pair he (b.toMatching φ)).data n
+        let x := (b.entries n i ht hw P C).programs
+        let c := (baseLevel (dn.base i P C).level C dn.order pair).cloud
+        let hr := (x.priced L hv place pair he C).loss
+        let v : Level r E B t d Y dn.frame.plan i :=
+          ⟨P, dn.params i P, augmented c (x.rows.series place.phases),
+            ((x.rows.table place.phases c hr).matched
+              (Prescribed.matching hr (x.padded (φ n i ht hw P C)))).reports⟩
+        ∀ t₁ (u₁ : (v.stage.T.retain t₁).experiment.Outcome), StrictMono t₁ →
+          (∀ᶠ l in u₁.cloud, IsSquare (t₁ (u₁.index l) + 1)) →
+          dn.Matched v t₁ u₁ C → R v t₁ u₁) :
+    R (retained u₀ j) (thin u₀ j) (result u₀ j) :=
+  h.induction (R := R) fun ht hw P C t₁ u₁ h₁ h₂ h₃ => step ht hw P C t₁ u₁ h₁ h₂ h₃
+
+end GateSequence
 end
 end SectionConjecture.LogBound.TorusLevels
