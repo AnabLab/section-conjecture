@@ -28,37 +28,28 @@ open scoped TensorProduct
 
 variable {S : Bottom} (U : Coords S) {W : Type*} [Field W]
 
-/-- **A point of the chart over algebraic coordinates takes algebraic values.** -/
-theorem mem_range_of_coords (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → qbar)
-    (hx : ∀ i, x (U.u i) = σ (c i)) (a : S.A) : x a ∈ σ.range := by
-  let R := MvPolynomial U.V ℚ
-  let _ : Algebra R S.A := (MvPolynomial.aeval (R := ℚ) U.u).toRingHom.toAlgebra
-  have : Algebra.Etale R S.A := U.etale
-  let pt : R →+* qbar := (MvPolynomial.aeval (R := ℚ) c).toRingHom
+/-- Base change to an algebraic point of an étale algebra gives a finite
+algebra over the algebraic closure. In particular all values lie in that closure. -/
+theorem mem_range_of_etale {R T : Type} [CommRing R] [CommRing T] [Algebra R T]
+    [Algebra.Etale R T] (σ : qbar →+* W) (x : T →+* W) (pt : R →+* qbar)
+    (hxp : x.comp (algebraMap R T) = σ.comp pt) (a : T) : x a ∈ σ.range := by
   let _ : Algebra R qbar := pt.toAlgebra
   let _ : Algebra R W := (σ.comp pt).toAlgebra
-  have hxp : x.comp (algebraMap R S.A) = σ.comp pt := by
-    refine MvPolynomial.ringHom_ext (fun r => ?_) (fun i => ?_)
-    · exact RingHom.congr_fun (RingHom.ext_rat ((x.comp (algebraMap R S.A)).comp
-        MvPolynomial.C) ((σ.comp pt).comp MvPolynomial.C)) r
-    · change x (MvPolynomial.aeval U.u (MvPolynomial.X i)) =
-        σ (MvPolynomial.aeval c (MvPolynomial.X i))
-      simp [hx i]
   let f : qbar →ₐ[R] W := { σ with commutes' := fun _ => rfl }
-  let g : S.A →ₐ[R] W := { x with commutes' := fun r => RingHom.congr_fun hxp r }
-  let φ : qbar ⊗[R] S.A →ₐ[R] W := Algebra.TensorProduct.lift f g fun _ _ => Commute.all _ _
-  have hφ : ∀ l : qbar, φ (algebraMap qbar (qbar ⊗[R] S.A) l) = σ l := fun l => by
+  let g : T →ₐ[R] W := { x with commutes' := fun r => RingHom.congr_fun hxp r }
+  let φ : qbar ⊗[R] T →ₐ[R] W := Algebra.TensorProduct.lift f g fun _ _ => Commute.all _ _
+  have hφ : ∀ l : qbar, φ (algebraMap qbar (qbar ⊗[R] T) l) = σ l := fun l => by
     change φ (l ⊗ₜ 1) = σ l
     simp [φ, f]
-  have : Module.Finite qbar (qbar ⊗[R] S.A) :=
-    Algebra.FormallyUnramified.finite_of_free qbar (qbar ⊗[R] S.A)
+  have : Module.Finite qbar (qbar ⊗[R] T) :=
+    Algebra.FormallyUnramified.finite_of_free qbar (qbar ⊗[R] T)
   obtain ⟨p, hpm, hp⟩ := Algebra.IsIntegral.isIntegral (R := qbar) ((1 : qbar) ⊗ₜ[R] a)
   have hroot : eval₂ σ (x a) p = 0 := by
     have h := congrArg φ hp
     rw [map_zero] at h
-    have h' := Polynomial.hom_eval₂ p (algebraMap qbar (qbar ⊗[R] S.A))
-      (φ : qbar ⊗[R] S.A →+* W) ((1 : qbar) ⊗ₜ[R] a)
-    have hc : (φ : qbar ⊗[R] S.A →+* W).comp (algebraMap qbar (qbar ⊗[R] S.A)) = σ :=
+    have h' := Polynomial.hom_eval₂ p (algebraMap qbar (qbar ⊗[R] T))
+      (φ : qbar ⊗[R] T →+* W) ((1 : qbar) ⊗ₜ[R] a)
+    have hc : (φ : qbar ⊗[R] T →+* W).comp (algebraMap qbar (qbar ⊗[R] T)) = σ :=
       RingHom.ext hφ
     have ha : φ ((1 : qbar) ⊗ₜ[R] a) = x a := by simp [φ, f, g]
     rw [hc, RingHom.coe_coe, ha] at h'
@@ -67,11 +58,10 @@ theorem mem_range_of_coords (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → q
   exact (IsAlgClosed.splits p).mem_range_of_isRoot hpm.ne_zero
     (by rw [IsRoot, eval_map]; exact hroot)
 
-/-- **A point of the chart over algebraic coordinates is algebraic**: it is the image of a point
-`S.A →+* qbar`. -/
-theorem exists_algebraic (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → qbar)
-    (hx : ∀ i, x (U.u i) = σ (c i)) : ∃ q : S.A →+* qbar, σ.comp q = x := by
-  have h := mem_range_of_coords U σ x c hx
+/-- Descend the entire point through the embedding. -/
+theorem exists_of_mem_range {T : Type} [CommRing T]
+    (σ : qbar →+* W) (x : T →+* W) (h : ∀ a, x a ∈ σ.range) :
+    ∃ q : T →+* qbar, σ.comp q = x := by
   choose q hq using h
   refine ⟨{ toFun := q
             map_one' := σ.injective (by rw [hq, map_one, map_one])
@@ -79,6 +69,28 @@ theorem exists_algebraic (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → qbar
             map_zero' := σ.injective (by rw [hq, map_zero, map_zero])
             map_add' := fun a b => σ.injective (by rw [hq, map_add, map_add, hq, hq]) }, ?_⟩
   exact RingHom.ext hq
+
+/-- **A point of the chart over algebraic coordinates takes algebraic values.** -/
+theorem mem_range_of_coords (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → qbar)
+    (hx : ∀ i, x (U.u i) = σ (c i)) (a : S.A) : x a ∈ σ.range := by
+  let R := MvPolynomial U.V ℚ
+  let _ : Algebra R S.A := (MvPolynomial.aeval (R := ℚ) U.u).toRingHom.toAlgebra
+  have : Algebra.Etale R S.A := U.etale
+  let pt : R →+* qbar := (MvPolynomial.aeval (R := ℚ) c).toRingHom
+  have hxp : x.comp (algebraMap R S.A) = σ.comp pt := by
+    refine MvPolynomial.ringHom_ext (fun r => ?_) (fun i => ?_)
+    · exact RingHom.congr_fun (RingHom.ext_rat ((x.comp (algebraMap R S.A)).comp
+        MvPolynomial.C) ((σ.comp pt).comp MvPolynomial.C)) r
+    · change x (MvPolynomial.aeval U.u (MvPolynomial.X i)) =
+        σ (MvPolynomial.aeval c (MvPolynomial.X i))
+      simp [hx i]
+  exact mem_range_of_etale σ x pt hxp a
+
+/-- **A point of the chart over algebraic coordinates is algebraic**: it is the image of a point
+`S.A →+* qbar`. -/
+theorem exists_algebraic (σ : qbar →+* W) (x : S.A →+* W) (c : U.V → qbar)
+    (hx : ∀ i, x (U.u i) = σ (c i)) : ∃ q : S.A →+* qbar, σ.comp q = x := by
+  exact exists_of_mem_range σ x (mem_range_of_coords U σ x c hx)
 
 end
 
