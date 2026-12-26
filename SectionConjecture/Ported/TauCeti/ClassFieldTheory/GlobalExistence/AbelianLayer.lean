@@ -16,6 +16,7 @@ import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/GlobalExistence/AbelianLayer.lean`.
+Uses earlier ports without the module system.
 Use the arithmetic normalization (`ClassFormation.arithmeticArtinMap`) and the pin's
 `Abelianization` namespace.
 

@@ -29,8 +29,10 @@ The lattice and refinement lemmas are from the same revision in
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/AbelianLayer.lean` and
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Refinement.lean`.
 Includes the ground-level norm subgroups and their comparison with the level norm.
-The norm limitation formula on the common ground level is deduced from the pinned
-`ClassFormation.normSubgroup_maximalAbelianLayer`. Uses an earlier port without the module system.
+The norm limitation formula on the common ground level is named
+`ClassFormation.groundNormSubgroup_maximalAbelianLayer` here. Its proof uses the
+pinned `ClassFormation.normSubgroup_maximalAbelianLayer` on the map between levels.
+Uses an earlier port without the module system.
 -/
 
 noncomputable section

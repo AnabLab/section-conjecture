@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.Abelian
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Global/Reciprocity.lean`.
+Uses earlier ports without the module system.
 Includes the finite reciprocity isomorphism, the Artin map and its norm criterion, and the
 norm index theorem for abelian extensions. To match the arithmetic convention, compose the
 pinned `ClassFormation.artinEquiv` with negation, so that `globalArtinEquiv_mk` uses

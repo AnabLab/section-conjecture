@@ -15,6 +15,7 @@ import Mathlib.Topology.Separation.Connected
 Ported from the TauCetiProject/TauCeti repository at
 `946f51ba1a8d53a65af9af53956768254531a388`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Reciprocity.lean`.
+Uses earlier ports without the module system.
 Use `ClassFormation.arithmeticArtinMap` on the pin so abelian Artin symbols retain the
 arithmetic sign. The pin uses `Abelianization` for the group abelianization. Apply the
 pinned modular law directly to compute the maximal abelian sublayer of a compositum.
