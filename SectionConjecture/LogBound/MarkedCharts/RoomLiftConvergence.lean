@@ -46,7 +46,8 @@ theorem convergent_roomLift (L : M.RoomLift U) (σ₀ : qbar →+* ℂ)
     (hTaylor : ∀ a : S.A, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
         ‖MvPowerSeries.coeff n (MvPowerSeries.map σ₀ (U.taylor M.q a))‖ ≤ C * ρ ^ Finsupp.degree n))
     (hX : (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (MvPowerSeries.X none : MvPowerSeries U.Var ℂ)‖ ≤ C * ρ ^ Finsupp.degree n))
+        ‖MvPowerSeries.coeff n (MvPowerSeries.X none : MvPowerSeries U.Var ℂ)‖ ≤
+          C * ρ ^ Finsupp.degree n))
     (hadd : ∀ {f g : MvPowerSeries U.Var ℂ},
       (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n, ‖MvPowerSeries.coeff n f‖ ≤ C * ρ ^ Finsupp.degree n) →
       (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
@@ -62,7 +63,8 @@ theorem convergent_roomLift (L : M.RoomLift U) (σ₀ : qbar →+* ℂ)
     (hetale : ∀ {R B : Type} [CommRing R] [CommRing B] [Algebra R B] [Algebra.Etale R B]
       (φ : B →+* MvPowerSeries U.Var ℂ),
       (∀ a : R, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (φ (algebraMap R B a))‖ ≤ C * ρ ^ Finsupp.degree n)) → ∀ b : B, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
+        ‖MvPowerSeries.coeff n (φ (algebraMap R B a))‖ ≤ C * ρ ^ Finsupp.degree n)) →
+      ∀ b : B, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
         ‖MvPowerSeries.coeff n (φ b)‖ ≤ C * ρ ^ Finsupp.degree n))
     (x : L.r.E) :
     (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
