@@ -197,7 +197,7 @@ abbrev finiteSIdelesRep : Rep ℤ (L ≃ₐ[K] L) :=
 `v ∈ S` and of the integral semi-local units `∏_{w ∣ v} 𝒪_wˣ` for `v ∉ S`, as an integral
 representation of `Aut(L/K)`. -/
 abbrev finiteSIdelesPiRep : Rep ℤ (L ≃ₐ[K] L) :=
-  Rep.pi (Sum.elim (fun v : S ↦ semilocalUnitsRep L v.1)
+  Rep.Pointwise.pi (Sum.elim (fun v : S ↦ semilocalUnitsRep L v.1)
     (fun v : {v : HeightOneSpectrum (𝒪 K) // v ∉ S} ↦ semilocalIntegralUnitsRep L v.1))
 
 variable {L S} in
@@ -225,7 +225,7 @@ private def finiteSIdelesToSemilocalIntegralUnits (v : HeightOneSpectrum (𝒪 K
 /-- The semi-local components of a finite `S`-idele, as a morphism to the product of the
 semi-local factors. -/
 private def finiteSIdelesPiHom : finiteSIdelesRep L S ⟶ finiteSIdelesPiRep L S :=
-  Rep.piLift fun
+  Rep.Pointwise.piLift fun
     | Sum.inl v => finiteSIdelesToSemilocalUnits v.1
     | Sum.inr v => finiteSIdelesToSemilocalIntegralUnits v.1 v.2
 
@@ -233,14 +233,14 @@ private theorem finiteSIdelesPiHom_apply_inl (a : finiteSIdeles L S) (v : S) :
     (finiteSIdelesPiHom L S).hom (Additive.ofMul a) (Sum.inl v) =
       (Additive.ofMul (finiteIdeleSemilocalHom L v.1 a) :
         Additive (v.1.adicCompletion K ⊗[K] L)ˣ) :=
-  Rep.piLift_hom_apply _ _ _
+  Rep.Pointwise.piLift_hom_apply _ _ _
 
 private theorem finiteSIdelesPiHom_apply_inr (a : finiteSIdeles L S)
     (v : {v : HeightOneSpectrum (𝒪 K) // v ∉ S}) :
     (finiteSIdelesPiHom L S).hom (Additive.ofMul a) (Sum.inr v) =
       (Additive.ofMul ⟨finiteIdeleSemilocalHom L v.1 a, mem_finiteSIdeles_iff.1 a.2 v.1 v.2⟩ :
         Additive (semilocalIntegralUnits L v.1)) :=
-  Rep.piLift_hom_apply _ _ _
+  Rep.Pointwise.piLift_hom_apply _ _ _
 
 private theorem finiteSIdelesPiHom_injective :
     Function.Injective (finiteSIdelesPiHom L S).hom := by

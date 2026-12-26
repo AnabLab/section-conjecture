@@ -29,7 +29,7 @@ Includes the vanishing and connecting map lemmas used below from
 at the same revision.
 
 Let `G` be a finite group and `M i` a family of representations of `G`, indexed by an arbitrary
-type `ι`. This file shows that Tate cohomology commutes with the product `Rep.pi M` in every
+type `ι`. Tate cohomology commutes with the product `Rep.Pointwise.pi M` in every
 integer degree:
 
 `H-hat^n(G, ∏ i, M i) ≃ ∏ i, H-hat^n(G, M i)`,
@@ -114,18 +114,18 @@ end
 omit [Fintype G] in
 /-- The projection of a product onto a factor, as a compatible pair along the identity of `G`. -/
 private theorem isIntertwiningMap_proj (i : ι) :
-    (Rep.pi M).ρ.IsIntertwiningMap ((M i).ρ.comp ((MulEquiv.refl G : G ≃* G) : G →* G))
+    (Rep.Pointwise.pi M).ρ.IsIntertwiningMap ((M i).ρ.comp ((MulEquiv.refl G : G ≃* G) : G →* G))
       (LinearMap.proj i) :=
   ⟨fun _ _ ↦ by simp⟩
 
 /-! ### Degree zero -/
 
 /-- The family of the maps `H-hat^0(G, ∏ j, M j) → H-hat^0(G, M i)` induced by the projections. -/
-private def H0ToPi : tateCohomology (Rep.pi M) 0 →ₗ[R] ∀ i, tateCohomology (M i) 0 :=
+private def H0ToPi : tateCohomology (Rep.Pointwise.pi M) 0 →ₗ[R] ∀ i, tateCohomology (M i) 0 :=
   LinearMap.pi fun i ↦ (map (isIntertwiningMap_proj M i) 0).hom
 
-private theorem H0ToPi_H0π (y : (Rep.pi M).ρ.invariants) (i : ι) :
-    H0ToPi M (H0π (Rep.pi M) y) i =
+private theorem H0ToPi_H0π (y : (Rep.Pointwise.pi M).ρ.invariants) (i : ι) :
+    H0ToPi M (H0π (Rep.Pointwise.pi M) y) i =
       H0π (M i) ⟨y.1 i, ((Representation.mem_invariants_pi_iff _).1 y.2) i⟩ := by
   simp only [H0ToPi, LinearMap.pi_apply]
   exact (H0π_comp_map_apply (isIntertwiningMap_proj M i) y).trans
@@ -147,7 +147,7 @@ private theorem H0ToPi_bijective : Function.Bijective (H0ToPi M) := by
     have h (i : ι) : ∃ y : (M i).ρ.invariants, H0π (M i) y = x i :=
       H0_induction_on (C := fun x ↦ ∃ y, H0π (M i) y = x) (x i) fun y ↦ ⟨y, rfl⟩
     choose y hy using h
-    refine ⟨H0π (Rep.pi M) ⟨fun i ↦ (y i).1, (Representation.mem_invariants_pi_iff _).2
+    refine ⟨H0π (Rep.Pointwise.pi M) ⟨fun i ↦ (y i).1, (Representation.mem_invariants_pi_iff _).2
       fun i ↦ (y i).2⟩, funext fun i ↦ ?_⟩
     rw [H0ToPi_H0π, ← hy i]
 
@@ -155,11 +155,12 @@ private theorem H0ToPi_bijective : Function.Bijective (H0ToPi M) := by
 
 /-- The family of the maps `H-hat^(-1)(G, ∏ j, M j) → H-hat^(-1)(G, M i)` induced by the
 projections. -/
-private def HNegOneToPi : tateCohomology (Rep.pi M) (-1) →ₗ[R] ∀ i, tateCohomology (M i) (-1) :=
+private def HNegOneToPi :
+    tateCohomology (Rep.Pointwise.pi M) (-1) →ₗ[R] ∀ i, tateCohomology (M i) (-1) :=
   LinearMap.pi fun i ↦ (map (isIntertwiningMap_proj M i) (-1)).hom
 
-private theorem HNegOneToPi_HNegOneπ (y : ker (Rep.pi M).ρ.norm) (i : ι) :
-    HNegOneToPi M (HNegOneπ (Rep.pi M) y) i =
+private theorem HNegOneToPi_HNegOneπ (y : ker (Rep.Pointwise.pi M).ρ.norm) (i : ι) :
+    HNegOneToPi M (HNegOneπ (Rep.Pointwise.pi M) y) i =
       HNegOneπ (M i) ⟨y.1 i, (Representation.mem_ker_norm_pi_iff _).1 y.2 i⟩ := by
   simp only [HNegOneToPi, LinearMap.pi_apply]
   exact (HNegOneπ_comp_map_apply (isIntertwiningMap_proj M i) y).trans
@@ -179,7 +180,7 @@ private theorem HNegOneToPi_bijective : Function.Bijective (HNegOneToPi M) := by
     have h (i : ι) : ∃ y : ker (M i).ρ.norm, HNegOneπ (M i) y = x i :=
       HNegOne_induction_on (C := fun x ↦ ∃ y, HNegOneπ (M i) y = x) (x i) fun y ↦ ⟨y, rfl⟩
     choose y hy using h
-    refine ⟨HNegOneπ (Rep.pi M) ⟨fun i ↦ (y i).1,
+    refine ⟨HNegOneπ (Rep.Pointwise.pi M) ⟨fun i ↦ (y i).1,
       (Representation.mem_ker_norm_pi_iff _).2 fun i ↦ (y i).2⟩, funext fun i ↦ ?_⟩
     rw [HNegOneToPi_HNegOneπ, ← hy i]
 
@@ -193,17 +194,18 @@ theorem isZero_res_pi [Finite G]
     (hM : ∀ i (S : Subgroup G) [Fintype S] (n : ℤ),
       IsZero (tateCohomology (Rep.res S.subtype (M i)) n))
     (S : Subgroup G) [Fintype S] (n : ℤ) :
-    IsZero (tateCohomology (Rep.res S.subtype (Rep.pi M)) n) := by
-  refine isZero_of_forall_isPGroup (Rep.pi M) (q := -1) (fun p _ P _ _ ↦ ?_)
+    IsZero (tateCohomology (Rep.res S.subtype (Rep.Pointwise.pi M)) n) := by
+  refine isZero_of_forall_isPGroup (Rep.Pointwise.pi M) (q := -1) (fun p _ P _ _ ↦ ?_)
     (fun p _ P _ _ ↦ ?_) S n
   -- Restricting the product to `P` gives the product of the restrictions.
-  · refine IsZero.of_iso ?_ ((tateCohomologyFunctor (-1)).mapIso (Rep.resPiIso M P.subtype))
+  · refine IsZero.of_iso ?_
+      ((tateCohomologyFunctor (-1)).mapIso (Rep.Pointwise.resPiIso M P.subtype))
     have (i : ι) := ModuleCat.subsingleton_of_isZero (hM i P (-1))
     have :=
       (Equiv.ofBijective _ (HNegOneToPi_bijective fun i ↦ Rep.res P.subtype (M i))).subsingleton
     exact ModuleCat.isZero_of_subsingleton _
   · rw [neg_add_cancel]
-    refine IsZero.of_iso ?_ ((tateCohomologyFunctor 0).mapIso (Rep.resPiIso M P.subtype))
+    refine IsZero.of_iso ?_ ((tateCohomologyFunctor 0).mapIso (Rep.Pointwise.resPiIso M P.subtype))
     have (i : ι) := ModuleCat.subsingleton_of_isZero (hM i P 0)
     have := (Equiv.ofBijective _ (H0ToPi_bijective fun i ↦ Rep.res P.subtype (M i))).subsingleton
     exact ModuleCat.isZero_of_subsingleton _
@@ -212,21 +214,23 @@ theorem isZero_res_pi [Finite G]
 theorem isZero_pi
     (hM : ∀ i (S : Subgroup G) [Fintype S] (n : ℤ),
       IsZero (tateCohomology (Rep.res S.subtype (M i)) n))
-    (n : ℤ) : IsZero (tateCohomology (Rep.pi M) n) :=
+    (n : ℤ) : IsZero (tateCohomology (Rep.Pointwise.pi M) n) :=
   isZero_of_forall_isZero_res _ (isZero_res_pi M hM) n
 
 /-! ### Every degree -/
 
 /-- The family of the maps `H-hat^n(G, ∏ j, M j) → H-hat^n(G, M i)` induced by the projections. -/
-private def toPi (n : ℤ) : tateCohomology (Rep.pi M) n →ₗ[R] ∀ i, tateCohomology (M i) n :=
-  LinearMap.pi fun i ↦ ((tateCohomologyFunctor n).map (Rep.piProj M i)).hom
+private def toPi (n : ℤ) :
+    tateCohomology (Rep.Pointwise.pi M) n →ₗ[R] ∀ i, tateCohomology (M i) n :=
+  LinearMap.pi fun i ↦ ((tateCohomologyFunctor n).map (Rep.Pointwise.piProj M i)).hom
 
 private theorem map_isIntertwiningMap_proj (n : ℤ) (i : ι) :
-    map (isIntertwiningMap_proj M i) n = (tateCohomologyFunctor n).map (Rep.piProj M i) := by
+    map (isIntertwiningMap_proj M i) n =
+      (tateCohomologyFunctor n).map (Rep.Pointwise.piProj M i) := by
   rw [map_refl]
   congr 1
   ext x
-  exact (Rep.piProj_hom_apply i x).symm
+  exact (Rep.Pointwise.piProj_hom_apply i x).symm
 
 private theorem toPi_zero : toPi M 0 = H0ToPi M := by
   ext x i
@@ -245,7 +249,7 @@ private theorem toPi_bijective_of_shortExact {A B C : ι → Rep R G} (f : ∀ i
       IsZero (tateCohomology (Rep.res S.subtype (B i)) n))
     (n : ℤ) :
     Function.Bijective (toPi C n) ↔ Function.Bijective (toPi A (n + 1)) := by
-  have hP := Rep.shortExact_pi (fun i ↦ ShortComplex.mk (f i) (g i) (hfg i)) hS
+  have hP := Rep.Pointwise.shortExact_pi (fun i ↦ ShortComplex.mk (f i) (g i) (hfg i)) hS
   have hB' (i : ι) := isZero_of_forall_isZero_res _ (hB i)
   -- the connecting map of the product, and the product of the connecting maps
   have hδ := δ_bijective_of_isZero_X₂ hP n (isZero_pi _ hB n)
@@ -257,8 +261,10 @@ private theorem toPi_bijective_of_shortExact {A B C : ι → Rep R G} (f : ∀ i
     funext x
     funext i
     exact congr($(_root_.TateCohomology.δ_naturality hP (hS i)
-      { τ₁ := Rep.piProj A i, τ₂ := Rep.piProj B i, τ₃ := Rep.piProj C i
-        comm₁₂ := (Rep.piMap_piProj f i).symm, comm₂₃ := (Rep.piMap_piProj g i).symm } n).hom x)
+      { τ₁ := Rep.Pointwise.piProj A i, τ₂ := Rep.Pointwise.piProj B i,
+        τ₃ := Rep.Pointwise.piProj C i
+        comm₁₂ := (Rep.Pointwise.piMap_piProj f i).symm,
+        comm₂₃ := (Rep.Pointwise.piMap_piProj g i).symm } n).hom x)
   rw [← Function.Bijective.of_comp_iff' (Equiv.piCongrRight e).bijective, ← hcomm,
     Function.Bijective.of_comp_iff _ hδ]
 
@@ -286,27 +292,28 @@ private theorem toPi_bijective (n : ℤ) : ∀ M : ι → Rep R G, Function.Bije
 /-- **Tate cohomology commutes with products** in every integer degree:
 `H-hat^n(G, ∏ i, M i) ≃ ∏ i, H-hat^n(G, M i)`, the `i`-th component being induced by the
 projection onto `M i`. -/
-def linearEquivPi (n : ℤ) : tateCohomology (Rep.pi M) n ≃ₗ[R] ∀ i, tateCohomology (M i) n :=
+def linearEquivPi (n : ℤ) :
+    tateCohomology (Rep.Pointwise.pi M) n ≃ₗ[R] ∀ i, tateCohomology (M i) n :=
   LinearEquiv.ofBijective (toPi M n) (toPi_bijective n M)
 
 /-- The `i`-th component of `linearEquivPi` is induced by the projection onto `M i`. -/
 @[simp]
-theorem linearEquivPi_apply (n : ℤ) (x : tateCohomology (Rep.pi M) n) (i : ι) :
-    linearEquivPi M n x i = ((tateCohomologyFunctor n).map (Rep.piProj M i)).hom x :=
+theorem linearEquivPi_apply (n : ℤ) (x : tateCohomology (Rep.Pointwise.pi M) n) (i : ι) :
+    linearEquivPi M n x i = ((tateCohomologyFunctor n).map (Rep.Pointwise.piProj M i)).hom x :=
   (rfl)
 
 /-- In degree `0`, `linearEquivPi` sends the class of an invariant element of the product to the
 family of the classes of its components. -/
-theorem linearEquivPi_zero_H0π (y : (Rep.pi M).ρ.invariants) (i : ι) :
-    linearEquivPi M 0 (H0π (Rep.pi M) y) i =
+theorem linearEquivPi_zero_H0π (y : (Rep.Pointwise.pi M).ρ.invariants) (i : ι) :
+    linearEquivPi M 0 (H0π (Rep.Pointwise.pi M) y) i =
       H0π (M i) ⟨y.1 i, ((Representation.mem_invariants_pi_iff _).1 y.2) i⟩ := by
   rw [← H0ToPi_H0π, ← toPi_zero]
   rfl
 
 /-- In degree `-1`, `linearEquivPi` sends the class of a norm-zero element of the product to the
 family of the classes of its components. -/
-theorem linearEquivPi_negOne_HNegOneπ (y : ker (Rep.pi M).ρ.norm) (i : ι) :
-    linearEquivPi M (-1) (HNegOneπ (Rep.pi M) y) i =
+theorem linearEquivPi_negOne_HNegOneπ (y : ker (Rep.Pointwise.pi M).ρ.norm) (i : ι) :
+    linearEquivPi M (-1) (HNegOneπ (Rep.Pointwise.pi M) y) i =
       HNegOneπ (M i) ⟨y.1 i, (Representation.mem_ker_norm_pi_iff _).1 y.2 i⟩ := by
   rw [← HNegOneToPi_HNegOneπ, ← toPi_negOne]
   rfl
@@ -320,7 +327,7 @@ all the Herbrand quotients. -/
 theorem herbrandQuotient_pi (s : Finset ι)
     (h0 : ∀ i ∉ s, Subsingleton (tateCohomology (M i) 0))
     (h1 : ∀ i ∉ s, Subsingleton (tateCohomology (M i) (-1))) :
-    herbrandQuotient (Rep.pi M) = ∏ i ∈ s, herbrandQuotient (M i) := by
+    herbrandQuotient (Rep.Pointwise.pi M) = ∏ i ∈ s, herbrandQuotient (M i) := by
   simp only [herbrandQuotient_def]
   rw [Nat.card_congr (linearEquivPi M 0).toEquiv, Nat.card_congr (linearEquivPi M (-1)).toEquiv,
     Nat.card_pi_eq_prod_of_card_eq_one s fun i hi ↦ have := h0 i hi; Nat.card_of_subsingleton 0,

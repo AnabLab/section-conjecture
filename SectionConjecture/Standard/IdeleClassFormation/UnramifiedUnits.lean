@@ -24,7 +24,7 @@ any Galois extension of number fields unramified outside `S`. -/
 theorem isZero_groupCohomology_unitsOutside {S : Set (HeightOneSpectrum (𝓞 K))}
     (hS : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∉ S →
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) (n : ℕ) [NeZero n] :
-    IsZero (groupCohomology (Rep.pi fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦
+    IsZero (groupCohomology (Rep.Pointwise.pi fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦
       semilocalIntegralUnitsRep L v.1) n) := by
   let M := fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦ semilocalIntegralUnitsRep L v.1
   have (v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}) :
@@ -34,7 +34,7 @@ theorem isZero_groupCohomology_unitsOutside {S : Set (HeightOneSpectrum (𝓞 K)
     have := hS w hv
     exact ModuleCat.subsingleton_of_isZero
       (isZero_tateCohomology_semilocalIntegralUnitsRep_of_neZero (w.under (𝓞 K)) w n)
-  have ht : IsZero (tateCohomology (Rep.pi M) n) :=
+  have ht : IsZero (tateCohomology (Rep.Pointwise.pi M) n) :=
     ModuleCat.isZero_iff_subsingleton.2
       (TauCeti.TateCohomology.linearEquivPi M n).toEquiv.subsingleton
   exact ht.of_iso ((_root_.TateCohomology.isoGroupCohomology n).app _).symm

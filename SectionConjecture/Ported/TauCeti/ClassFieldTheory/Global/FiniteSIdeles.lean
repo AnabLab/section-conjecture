@@ -144,7 +144,7 @@ theorem finiteSIdelesTateCohomologyEquiv_apply (S : Finset (HeightOneSpectrum (�
     (x : tateCohomology (finiteSIdelesRep L S) n) (v : S) :
     finiteSIdelesTateCohomologyEquiv S hS n x v =
       ((tateCohomologyFunctor n).map
-        ((finiteSIdelesPiIso L S).hom ≫ Rep.piProj _ (Sum.inl v))).hom x := by
+        ((finiteSIdelesPiIso L S).hom ≫ Rep.Pointwise.piProj _ (Sum.inl v))).hom x := by
   rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
     ← TateCohomology.linearEquivPi_apply]
   -- the definition of `finiteSIdelesTateCohomologyEquiv`, read at the component `Sum.inl v`

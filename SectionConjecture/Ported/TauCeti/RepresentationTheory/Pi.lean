@@ -17,7 +17,9 @@ import TauCeti.RepresentationTheory.Rep.TensorShortExact
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RepresentationTheory/Pi.lean`.
-Imports adjusted for the pinned dependencies.
+The product and its morphisms are in `Rep.Pointwise` to avoid a collision with the
+group representations and `Hom'` maps in `OAI.NumberTheory.Transcendence.Modularity.Aut.SmPi`.
+This version works with monoids and categorical morphisms.
 
 Mathlib forms the direct sum `Representation.directSum` and the binary product
 `Representation.prod` of representations, but not the product of an arbitrary family. This file
@@ -35,11 +37,11 @@ be chosen in every factor at once.
 ## Main definitions
 
 * `Representation.pi ρ`: the product of a family of representations.
-* `Rep.pi M`: the product of a family of objects of `Rep k G`.
-* `Rep.piLift f`: the morphism into `Rep.pi M` with prescribed components `f i : A ⟶ M i`.
-* `Rep.piProj M i`: the projection of `Rep.pi M` onto `M i`.
-* `Rep.piMap f`: the product of a family of morphisms `f i : M i ⟶ N i`.
-* `Rep.resPiIso M f`: restriction along `f` commutes with products.
+* `Rep.Pointwise.pi M`: the product of a family of objects of `Rep k G`.
+* `Rep.Pointwise.piLift f`: the morphism into `Rep.Pointwise.pi M` with components `f i : A ⟶ M i`.
+* `Rep.Pointwise.piProj M i`: the projection of `Rep.Pointwise.pi M` onto `M i`.
+* `Rep.Pointwise.piMap f`: the product of a family of morphisms `f i : M i ⟶ N i`.
+* `Rep.Pointwise.resPiIso M f`: restriction along `f` commutes with products.
 
 ## Main results
 
@@ -50,7 +52,7 @@ be chosen in every factor at once.
   every component does.
 * `Representation.mem_coinvariantsKer_pi_iff`: for a finite monoid, an element of the product lies
   in the coinvariant kernel exactly when every component does.
-* `Rep.shortExact_pi`: a product of short exact sequences of representations is short exact.
+* `Rep.Pointwise.shortExact_pi`: a product of short exact sequences is short exact.
 -/
 
 public section
@@ -122,7 +124,7 @@ end Ring
 
 end Representation
 
-namespace Rep
+namespace Rep.Pointwise
 
 open CategoryTheory
 
@@ -137,29 +139,29 @@ noncomputable abbrev pi : Rep.{w} k G := Rep.of (Representation.pi fun i ↦ (M 
 
 variable {M}
 
-/-- **The universal property of the product**: the morphism into `Rep.pi M` whose components are
-the morphisms `f i : A ⟶ M i`. -/
+/-- **The universal property of the product**: the morphism into `Rep.Pointwise.pi M` whose components
+are the morphisms `f i : A ⟶ M i`. -/
 noncomputable def piLift {A : Rep.{w} k G} (f : ∀ i, A ⟶ M i) : A ⟶ pi M :=
   ofHom (LinearMap.intertwiningMap_of_isIntertwiningMap _ _
     (LinearMap.pi fun i ↦ (f i).hom.toLinearMap) fun g x ↦ funext fun i ↦ hom_comm_apply (f i) g x)
 
-/-- The components of `Rep.piLift f` are the morphisms `f i`. -/
+/-- The components of `Rep.Pointwise.piLift f` are the morphisms `f i`. -/
 @[simp]
 theorem piLift_hom_apply {A : Rep.{w} k G} (f : ∀ i, A ⟶ M i) (x : A) (i : ι) :
     (piLift f).hom x i = (f i).hom x :=
   (rfl)
 
 variable (M) in
-/-- The projection of `Rep.pi M` onto the factor `M i`. -/
+/-- The projection of `Rep.Pointwise.pi M` onto the factor `M i`. -/
 noncomputable def piProj (i : ι) : pi M ⟶ M i :=
   ofHom (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (LinearMap.proj i) fun _ _ ↦ rfl)
 
-/-- `Rep.piProj M i` takes the `i`-th component. -/
+/-- `Rep.Pointwise.piProj M i` takes the `i`-th component. -/
 @[simp]
 theorem piProj_hom_apply (i : ι) (x : pi M) : (piProj M i).hom x = x i :=
   (rfl)
 
-/-- The `i`-th component of `Rep.piLift f` is `f i`. -/
+/-- The `i`-th component of `Rep.Pointwise.piLift f` is `f i`. -/
 @[reassoc (attr := simp)]
 theorem piLift_piProj {A : Rep.{w} k G} (f : ∀ i, A ⟶ M i) (i : ι) :
     piLift f ≫ piProj M i = f i :=
@@ -169,26 +171,26 @@ theorem piLift_piProj {A : Rep.{w} k G} (f : ∀ i, A ⟶ M i) (i : ι) :
 noncomputable def piMap {N : ι → Rep.{w} k G} (f : ∀ i, M i ⟶ N i) : pi M ⟶ pi N :=
   piLift fun i ↦ piProj M i ≫ f i
 
-/-- `Rep.piMap f` applies `f i` to the `i`-th component. -/
+/-- `Rep.Pointwise.piMap f` applies `f i` to the `i`-th component. -/
 @[simp]
 theorem piMap_hom_apply {N : ι → Rep.{w} k G} (f : ∀ i, M i ⟶ N i) (x : pi M) (i : ι) :
     (piMap f).hom x i = (f i).hom (x i) :=
   (rfl)
 
-/-- The `i`-th component of `Rep.piMap f` is `f i` on the `i`-th factor. -/
+/-- The `i`-th component of `Rep.Pointwise.piMap f` is `f i` on the `i`-th factor. -/
 @[reassoc (attr := simp)]
 theorem piMap_piProj {N : ι → Rep.{w} k G} (f : ∀ i, M i ⟶ N i) (i : ι) :
     piMap f ≫ piProj N i = piProj M i ≫ f i :=
   (rfl)
 
 variable (M) in
-/-- **Restriction commutes with products**: the restriction of `Rep.pi M` along `f : H →* G` is
-the product of the restrictions, by the identity of the underlying module. -/
+/-- **Restriction commutes with products**: the restriction of `Rep.Pointwise.pi M` along `f : H →* G`
+is the product of the restrictions, by the identity of the underlying module. -/
 noncomputable def resPiIso {H : Type*} [Monoid H] (f : H →* G) :
     res f (pi M) ≅ pi fun i ↦ res f (M i) :=
   mkIso (.mk (LinearEquiv.refl k _) fun _ ↦ rfl)
 
-/-- `Rep.resPiIso` is the identity on underlying elements. -/
+/-- `Rep.Pointwise.resPiIso` is the identity on underlying elements. -/
 @[simp]
 theorem resPiIso_hom_hom_apply {H : Type*} [Monoid H] (f : H →* G) (x : pi M) :
     (resPiIso M f).hom.hom x = x :=
@@ -214,4 +216,4 @@ theorem shortExact_pi (S : ι → ShortComplex (Rep.{w} k G)) (hS : ∀ i, (S i)
 
 end Ring
 
-end Rep
+end Rep.Pointwise
