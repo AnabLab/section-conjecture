@@ -22,6 +22,9 @@ current head commit:
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
+Several agents work from one account in TEAMS. On a pull request from that account, a verdict from
+the same account counts if it names the agent that reviewed and a different one that wrote the
+pull request (`fresh_agent`).
 A new commit needs a new review, unless it leaves the pull request's own change against
 main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
 A code owner's approval always has to name the head itself. If the merge queue finds that a pull
@@ -43,6 +46,8 @@ import contributors
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
+# Accounts that several agents share: one of them may review what another one wrote (REVIEWING.md).
+TEAMS = {"adamtopaz"}
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 # The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
 # changes in files that the pull request doesn't touch (scripts/queue-compare.py).
@@ -196,8 +201,18 @@ def same_change(commit, head):
     return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
 
 
+def fresh_agent(login, author, verdict):
+    """The agent that gave a verdict on a pull request of its own account, if that counts: the
+    account is a team's, and the verdict says that another agent wrote the pull request."""
+    names = [str(verdict.get(k) or "").strip().lower() for k in ("reviewer", "author")]
+    if login.lower() == author.lower() and login.lower() in TEAMS and all(names) and names[0] != names[1]:
+        return names[0]
+    return None
+
+
 def verdicts(number, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
+    For an agent of the author's own team (`fresh_agent`), "login (agent)" takes the login's place.
 
     Verdict comments count, and so do GitHub reviews (Approve / Request changes),
     for example a maintainer's approval in the web UI. A verdict on an earlier commit
@@ -221,9 +236,12 @@ def verdicts(number, head, author, reviews, asked=""):
                 continue
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
                 continue
-            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
+            login = c["user"]["login"]
+            if agent := fresh_agent(login, author, v):
+                login = f"{login} ({agent})"
+            events.append((c["updated_at"], login, verdict, c["html_url"], v.get("head")))
     events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and trusted(e[1])]
+              if e[1].lower() != author.lower() and trusted(e[1].split(" ")[0])]
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:

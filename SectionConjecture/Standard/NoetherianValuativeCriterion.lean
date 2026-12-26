@@ -2,6 +2,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import SectionConjecture.Standard.DVRSpecialization
 
 /-!
 # The valuative criterion of separatedness with discrete valuation rings
@@ -14,7 +15,7 @@ rings (`AlgebraicGeometry.IsSeparated.of_valuativeCriterion`).
 
 namespace SectionConjecture.Standard
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing
 
 universe u
 
@@ -41,7 +42,9 @@ valuation rings (`AlgebraicGeometry.IsSeparated.of_valuativeCriterion`, Stacks 0
 header of `Mathlib/AlgebraicGeometry/ValuativeCriterion.lean` lists the reduction to discrete
 valuation rings over a noetherian base as a future project; none of the others has it.
 
-This needs further decomposition. -/
+Proof: from `AlgebraicGeometry.isClosedMap_iff_specializingMap`,
+`Standard.exists_isDiscreteValuationRing_of_specializes` and
+`Standard.comp_fst_eq_comp_snd_of_mem_range_diagonal`. -/
 theorem isSeparated_of_valuativeCriterion_dvr {X Y : Scheme.{u}} (f : X ⟶ Y)
     [IsLocallyNoetherian Y] [LocallyOfFiniteType f]
     (h : ∀ (A : Type u) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
@@ -49,6 +52,22 @@ theorem isSeparated_of_valuativeCriterion_dvr {X Y : Scheme.{u}} (f : X ⟶ Y)
       Spec.map (CommRingCat.ofHom (algebraMap A (FractionRing A))) ≫ a =
         Spec.map (CommRingCat.ofHom (algebraMap A (FractionRing A))) ≫ b → a = b) :
     IsSeparated f := by
-  sorry
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  refine ⟨IsClosedImmersion.of_isPreimmersion _ (IsClosedMap.isClosed_range
+    ((AlgebraicGeometry.isClosedMap_iff_specializingMap _).mpr fun x' z hz ↦ ?_))⟩
+  obtain ⟨x, rfl⟩ : z ∈ Set.range (pullback.diagonal f) := by
+    by_cases hzx : pullback.diagonal f x' = z
+    · exact ⟨x', hzx⟩
+    obtain ⟨A, _, _, _, g, hg₀, hgK⟩ := exists_isDiscreteValuationRing_of_specializes hz hzx
+    have hab := h A (g ≫ pullback.fst f f) (g ≫ pullback.snd f f)
+      (by simp [pullback.condition])
+      (by simpa using comp_fst_eq_comp_snd_of_mem_range_diagonal f _ ⟨x', hgK.symm⟩)
+    have hgΔ : (g ≫ pullback.fst f f) ≫ pullback.diagonal f = g := by
+      apply pullback.hom_ext <;> simp [hab]
+    exact ⟨(g ≫ pullback.fst f f) (closedPoint A),
+      (congrArg (fun φ : Spec (.of A) ⟶ _ ↦ φ (closedPoint A)) hgΔ).trans hg₀⟩
+  refine ⟨x, ?_, rfl⟩
+  have := hz.map (pullback.fst f f).continuous
+  rwa [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, pullback.diagonal_fst] at this
 
 end SectionConjecture.Standard

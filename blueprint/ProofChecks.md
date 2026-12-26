@@ -2,7 +2,7 @@
 
 These notes explain individual steps of [Sections, covers and abelian logarithms](../manuscript/traced.tex). Each one gives the hypotheses used, the deduction and the limits of the conclusion. The file links point to Lean definitions or results relevant to that step. A link alone says nothing about whether a proof is complete.
 
-For the complete chain of implications, start with [the assembly check](Proof-Assembly.md). For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
+Start with the [audit conclusion and corrections](Proof-Conclusions.md) for the route to Theorem 1.1 and its assumptions. The [assembly check](Proof-Assembly.md) identifies the interfaces between the two halves of the argument. For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
 
 ## Questions and sources
 
@@ -13,6 +13,14 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 [intnorms](../manuscript/intnorms.tex)
 
 [`LargeDifferent`](../SectionConjecture/PartI/LargeDifferent.lean) · [`FirstJets`](../SectionConjecture/PartI/FirstJets.lean) · [`UniformTrace`](../SectionConjecture/PartI/UniformTrace.lean)
+
+### §§2 and 4 · [How uniform is the trace divisibility bound?](Proof-TraceDivisibility.md)
+
+The group trace is divisible before completion, with constants independent of dimension and residue degree given a bound on the ramification of the good field. Examples test the sharp slope, growing wild fields, unramified points outside the packet and stabilization modulo $p^m$.
+
+### §§2–4 · [When does one finite extension suffice in the local tower?](Proof-RegularTower.md)
+
+[First jets](../manuscript/intnorms.tex#L235-L310) · [Disk count](../manuscript/metrodisks.tex#L77-L217) · [Fixed cyclic covers](../manuscript/splitlocal.tex#L87-L201)
 
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
@@ -36,6 +44,10 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
 
+### §5 · [Which cohomology, ring and duality inputs suffice at one level?](Proof-GrowthInputs.md)
+
+[The fixed ramification set](../manuscript/splitglobal.tex#L83-L130) · [Integral classes and matrix ranks](../manuscript/splitglobal.tex#L185-L306) · [The unrestricted global class](../manuscript/splitglobal.tex#L483-L497)
+
 ### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
 
 [Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
@@ -55,6 +67,10 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 ### §§6–9 · [How much local information suffices for the final step on every pointed cover?](Proof-SinglePrime.md)
 
 [Finite ambiguity](Proof-SinglePrime.md#1-the-finite-ambiguity) · [One global point](Proof-SinglePrime.md#2-recover-the-global-point) · [Counterexamples to weaker tests](Proof-SinglePrime.md#3-why-different-local-tests-cannot-be-substituted)
+
+### §§5–8 · [How much growth is needed for the finite-level criterion?](Proof-SeveralLevels.md)
+
+[Generation using several levels](Proof-SeveralLevels.md#2-generation-on-a-common-component) · [Stable character list](Proof-SeveralLevels.md#4-which-character-list-has-to-be-stable) · [Why graph descent matters](Proof-SeveralLevels.md#5-why-one-still-descends-at-an-isomorphism-graph)
 
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
@@ -76,11 +92,27 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 
 Three examples explain the use of the normalization, the finite-index loss in monodromy and the dependence on the locus. Two nonisomorphic conjugate curves of genus four share primitive differentials through a common quotient at every level. The tests in Proposition 7.2 remove them.
 
+### §9 · [How little information about a point on each cover suffices?](Proof-CofinalPoints.md)
+
+[Finiteness from the non-density input](Proof-CofinalPoints.md#2-the-rational-points-form-a-finite-set) · [Choice of one point and one conjugator](Proof-CofinalPoints.md#3-choose-the-point-and-the-conjugator) · [Quotient groups](Proof-CofinalPoints.md#4-why-iteration-depends-on-the-quotient)
+
+### §§10–24 · [Which tensor results can be used at the stated parameters?](Proof-CitationScope.md)
+
+[Citation inventory](systems-inputs.md) · [Scope of the inputs](../manuscript/exactintro.tex#L102-L122)
+
+### §§6–14 · [Where does the degree of the varying field enter the Kummer arguments?](Proof-KummerFields.md)
+
+[Division over the joint locus](../manuscript/layerfinite.tex#L39-L65) · [Homotheties on the product](../manuscript/cutjoint.tex#L52-L86) · [The graph and the field of constants](../manuscript/trperiod.tex#L221-L280)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
 
 [`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
+
+### §§10–13 · [How to ensure a nonzero local direction and one admissible closed point](Proof-GenuineDivision.md)
+
+[Point choice](../manuscript/trperiod.tex) · [Division points](Proof-DivisionPoints.md)
 
 ### §§12–14 and 17 · [Which ranks can be fixed across the lifts?](Proof-LiftRanks.md)
 
@@ -138,6 +170,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 
 [`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
 
+### §§18, 21 and Appendix B · [Which endpoint representatives give the small scalar energy?](Proof-ScalarEnergy.md)
+
+Checks the Taylor transport at the two junctions. The actual lifted data on the holes enter the energy test, while changes of representative at a junction are charged in distance. Includes the distinction between a label and an evaluation point.
+
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
 
 [Continuation across the normalized cusp and uniform price bounds](Proof-RootCharts.md) checks the missing step through the origin, the Taylor costs, the time slope at the selected prime and the use of the cyclic-difference estimate on the two scalar lists.
@@ -145,6 +181,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
 
 [`Actual`](../SectionConjecture/LogBound/MarkedAgreement/Actual.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Receiver`](../SectionConjecture/LogBound/PadicMatch/Receiver.lean)
+
+### §§19–21 and Appendix A · [How can first moments suffice to recover the moving seed?](Proof-SeedSquare.md)
+
+Checks both signs of the tail estimate, the loss from conditioning on the inner circle and the common diagonal bound used before the maximum over the markings.
 
 ### §§19–21 and Appendix A · [How to prepare one disk and one set of windows for all lifts and markings](Proof-ComplexWindow.md)
 
@@ -181,6 +221,18 @@ Explicit functions on elliptic curves show why Theorem 22.3 takes the positive p
 ### §23 · [Which bounds hold on every successful draw?](Proof-UniversalPrices.md)
 
 Derives the logarithmic loss, proves local estimates after setting time and error coordinates, and distinguishes pointwise evaluations from the almost-everywhere identities used in the trace integral.
+
+### §§22–23 · [Which stationary choices and density factors belong to the same sample?](Proof-CommonSample.md)
+
+[Sampling](../manuscript/trsync.tex) · [Full-fibre trace](Proof-InternalTrace.md)
+
+### §§22–23 · [What extra information gives the determinant, score and placewise bounds?](Proof-PricePremises.md)
+
+[Addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) · [Estimates](../manuscript/trchoice.tex)
+
+### §23.7 · [Why does one unit tuple suffice for every hub position?](Proof-UnitGrid.md)
+
+The calculation bounds the fraction of failed grid points for the finite family. It covers the limit of the hub suprema, the order of the two limits, and the distinction between nonzero minors and the scored pivots in the application.
 
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
