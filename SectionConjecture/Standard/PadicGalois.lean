@@ -3,6 +3,7 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Standard.PadicGaloisLevel
 import SectionConjecture.Standard.HenselianGalois
+import SectionConjecture.Standard.PadicGaloisResidueChar
 import SectionConjecture.Standard.PadicGaloisValueGroup
 import SectionConjecture.Standard.PadicallyClosed
 import SectionConjecture.Standard.PadicallyClosedCriterion
@@ -65,7 +66,9 @@ and `0`. For finite `k` this is part of J. Koenigsmann, *From p-rigid elements t
 (with a Galois-characterization of p-adic fields)*, J. reine angew. Math. 465 (1995), 165–182,
 proof of Thm. 4.1, and of F. Pop, J. reine angew. Math. 392 (1988), 145–175, (1.4).
 
-This needs further decomposition. -/
+The proof (`PadicGaloisResidueChar.lean`) is more direct: already `v_q`, for any one `q ≠ p`, has
+residue characteristic `p`. Otherwise adjoining a `q`-th root of an element whose value is not
+divisible by `q` would not change the number of `p`-th power classes. -/
 theorem exists_henselian_residueChar_of_galois_equiv
     (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [Field N] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] [Algebra k N] [IsAlgClosed N] [Algebra.IsAlgebraic k N]
@@ -76,7 +79,10 @@ theorem exists_henselian_residueChar_of_galois_equiv
       (q : IsLocalRing.ResidueField V) ≠ 0 ∧
       ∃ x : E, x ≠ 0 ∧ ∀ y : E, V.valuation x ≠ V.valuation y ^ q) :
     ∃ V : ValuationSubring E, HenselianLocalRing V ∧ V.valuation (p : E) < 1 := by
-  sorry
+  obtain ⟨q, hpq, hq⟩ := Nat.exists_infinite_primes (p + 1)
+  have hqp : q ≠ p := by omega
+  obtain ⟨V, hV, -, x, hx0, hx⟩ := hE q hq hqp
+  exact ⟨V, hV, valuation_natCast_lt_one_of_galois_equiv e he he' V hq hqp hx0 hx⟩
 
 /-- **Standard result.** If the absolute Galois group of `E` is that of a finite extension `k`
 of `ℚ_p`, and `V` is a henselian valuation of `E` with `|p| < 1`, then some value `γ` with
