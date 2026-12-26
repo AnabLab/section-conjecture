@@ -6,11 +6,17 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ## Questions and sources
 
+The [dependency map](Proof-DependencyMap.md) lists the numbered results in the manuscript and addendum in order. It also links each correction to the deduction that uses it.
+
 ### §2 · [Why large differents control torsion and bounded differents give finitely many jets](Proof-IntegralNorms.md)
 
 [intnorms](../manuscript/intnorms.tex)
 
 [`LargeDifferent`](../SectionConjecture/PartI/LargeDifferent.lean) · [`FirstJets`](../SectionConjecture/PartI/FirstJets.lean) · [`UniformTrace`](../SectionConjecture/PartI/UniformTrace.lean)
+
+### §§2 and 4 · [How uniform is the trace divisibility bound?](Proof-TraceDivisibility.md)
+
+The group trace is divisible before completion, with constants independent of dimension and residue degree given a bound on the ramification of the good field. Examples test the sharp slope, growing wild fields, unramified points outside the packet and stabilization modulo $p^m$.
 
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
@@ -34,6 +40,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
 
+### §5 · [Which cohomology, ring and duality inputs suffice at one level?](Proof-GrowthInputs.md)
+
+[The fixed ramification set](../manuscript/splitglobal.tex#L83-L130) · [Integral classes and matrix ranks](../manuscript/splitglobal.tex#L185-L306) · [The unrestricted global class](../manuscript/splitglobal.tex#L483-L497)
+
 ### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
 
 [Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
@@ -43,6 +53,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [The growing local obstruction](Proof-IntegralPairing.md#1-the-obstruction-on-the-regular-quotients) · [Examples](Proof-IntegralPairing.md#2-checks-at-small-primes) · [Coefficient choices](Proof-IntegralPairing.md#3-where-each-coefficient-system-is-used)
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
+
+[Which curve realizes a local open subgroup?](Proof-LocalCover.md) gives the comparison over extensions that may be transcendental and identifies the exact geometric pro-$p$ kernel.
 
 [splitglobal](../manuscript/splitglobal.tex)
 
@@ -59,6 +71,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+[The domain of descent and avoidance](Proof-DescentDomain.md) checks the image on constants and the common density-zero deletion. [A second proof for the full section](Proof-PointedCovers.md) uses the abelian conclusion on each pointed cover and compares at just one fixed odd place.
 
 ### §7 · [Which fibre bounds enter the Zilber–Pink input and which enter the finite pushdown?](Proof-PrefixFibres.md)
 
@@ -132,6 +146,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 
 [`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
 
+### §§18, 21 and Appendix B · [Which endpoint representatives give the small scalar energy?](Proof-ScalarEnergy.md)
+
+Checks the Taylor transport at the two junctions. The actual lifted data on the holes enter the energy test, while changes of representative at a junction are charged in distance. Includes the distinction between a label and an evaluation point.
+
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
 
 [Continuation across the normalized cusp and uniform price bounds](Proof-RootCharts.md) checks the missing step through the origin, the Taylor costs, the time slope at the selected prime and the use of the cyclic-difference estimate on the two scalar lists.
@@ -139,6 +157,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
 
 [`Actual`](../SectionConjecture/LogBound/MarkedAgreement/Actual.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Receiver`](../SectionConjecture/LogBound/PadicMatch/Receiver.lean)
+
+### §§19–21 and Appendix A · [How can first moments suffice to recover the moving seed?](Proof-SeedSquare.md)
+
+Checks both signs of the tail estimate, the loss from conditioning on the inner circle and the common diagonal bound used before the maximum over the markings.
 
 ### §§19–21 and Appendix A · [How to prepare one disk and one set of windows for all lifts and markings](Proof-ComplexWindow.md)
 

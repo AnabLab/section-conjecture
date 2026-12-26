@@ -4,6 +4,7 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Module.Torsion.TateModule
 import SectionConjecture.Foundations.PositiveInvolution
+import SectionConjecture.Standard.EndFinite.Main
 import SectionConjecture.LogBound.Projection.Recovery
 
 /-!
@@ -80,13 +81,12 @@ endomorphisms of the geometric points: since `k` is algebraically closed and `G`
 morphism `G → G` is determined by its action on `G(k)`, and one that fixes `0` is a
 homomorphism (Mumford, §4, Corollary 1), so this group is `End(G)`.
 
-Searched for a Lean proof in Mathlib, TauCeti, openai/math and this project: the project proves
-a finite span for group endomorphisms in characteristic zero only
-(`Standard/EndomorphismRing.lean`, from the complex uniformization), and nothing covers positive
-characteristic or `LogBound.Projection.ring`. -/
+The proof is in `Standard/EndFinite/`: `End(G) / ℓ` acts faithfully on the finite group
+`G(k)[ℓ]` for `ℓ` invertible in `k`, and degrees of line bundles on curves in `G` give
+homomorphisms `End(G) → ℤ` that separate points. The bound `4 g²` is not proved. -/
 theorem module_finite_ring [IsAlgClosed k] (G : AbVar k) :
-    Module.Finite ℤ (LogBound.Projection.ring G k) := by
-  sorry
+    Module.Finite ℤ (LogBound.Projection.ring G k) :=
+  EndFinite.finite_ring G
 
 /-- **Standard result.** Positivity of the Rosati involution, for the `ℓ`-adic trace. Let `G`
 be an abelian variety over an algebraically closed field `k` and `ℓ` a prime different from the
