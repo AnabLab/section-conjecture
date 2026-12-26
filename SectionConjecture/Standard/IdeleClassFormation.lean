@@ -1,4 +1,5 @@
-import SectionConjecture.Standard.IdeleClassFormation.PlaceMaps
+import SectionConjecture.Standard.IdeleClassFormation.LocalSum
+import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
 import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.CycloLevels
@@ -552,7 +553,18 @@ theorem exists_isPClassFormation_ideleClassesS (S : Finset ℕ)
           DiscreteMod.invTop inv (t.comp (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S)))
             (add_zero 2)) =
             ∑ p, ∑ i, invL p i (resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS t)) := by
-  sorry
+  let e := IsAlgClosure.equiv K (SeparableClosure K) Kb
+  let c₀ := Classical.choice (nonempty_extComparison (GalS K (SeparableClosure K) S))
+  obtain ⟨invL, hi, hsum⟩ := exists_localInvariants_ideleClassesS K S I Lw hL
+    (fun p i ↦ (ι p i).comp e.toAlgHom) c₀
+  refine ⟨closureInvariant e S, fun _ hpS hp ↦ isPClassFormation_closureInvariant e S hpS hp,
+    invL, hi, fun t ht ↦ ?_⟩
+  obtain ⟨m, hm, hmt⟩ := ht
+  have h₀ : m • idelesExtChange e S t = 0 := by rw [← map_nsmul, hmt, _root_.map_zero]
+  refine (invTop_closureInvariant e S t).trans
+    ((hsum (idelesExtChange e S t) ⟨m, hm, h₀⟩).trans ?_)
+  refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  exact congrArg (invL p i) (resPlace_idelesExtChange e S p (Lw p i) (ι p i) c c₀ t)
 
 /-- **Standard result.** The reciprocity input of Tate–Nakayama for `(G_S, C_S)`: for any
 invariant maps making `(G_S, C_S)` a `p`-class formation for every prime `p ∈ S`, every prime
