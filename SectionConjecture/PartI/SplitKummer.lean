@@ -3,6 +3,9 @@ import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import SectionConjecture.PartI.KummerResidue
 import SectionConjecture.PartI.RowCoverPullback
 import SectionConjecture.PartI.SelectedRow
+import SectionConjecture.PartI.SpecialKummerPairing
+import SectionConjecture.PartI.SpecialKummerReduction
+import SectionConjecture.PartI.SpecialKummerRoot
 import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitPullback
 import SectionConjecture.Standard.CurveFunctionFieldBaseChange
@@ -329,14 +332,16 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ
 root belongs to the cover field and whose reduction has divisor `p D` for a
 nonprincipal divisor `D`.
 
-Indeed `T_mult = L^⊥` for the Weil pairing over a finite extension of the local
-field. Thus the mod-`p` character corresponds to a point outside `L/pL`, and its
-specialization is nonzero. Extend the corresponding torsion line bundle and its
-trivialized `p`-th power to the good model. The equation in a frame at the generic
-point of the special fibre gives `a`. Its reduction represents the specialized class,
-and the degree-`p` quotient of the cyclic cover supplies the root.
-
-This needs further decomposition. -/
+Proof, with the Abel–Jacobi values `α` at the centres of the places of `F_X`, which are Abel data
+with an equivariant action of `Aut(ℂ_p/K)` (`SplitLocal.exists_abelIso_centreAbel`):
+* (B)–(C) `T_mult ⊆ L^⊥` for the Weil pairing, so the mod-`p` character is `e_p(p^{b-1} ·, P)`
+  for a point `P ∈ J[p]` that does not reduce to `0` (`exists_weilPairing_point`);
+* (D) Jacobi inversion: `P = Σ_α D` with `deg D = 0`, and `p D = div a`; scaling by a constant
+  makes `a` a unit at `O_X` (`OverInt.exists_valuation_eq_algebraMap`);
+* (E) the deck formula on the cover `C_b → D_χ` gives the `p`-th root of `a` in `F_{D_χ}`
+  (`exists_root_of_weilPairing_eq_zero`);
+* (F) the divisor of `ā` is the reduction of `p D`, and its quotient by `p` is not principal, as
+  `P` does not reduce to `0` (`exists_specialDivisor_of_reduction_ne_zero`). -/
 theorem exists_specialKummerDivisor_of_isUnit (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K}
     {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
@@ -361,7 +366,38 @@ theorem exists_specialKummerDivisor_of_isUnit (K : IntermediateField k ℂ_[p])
       residue OX.1 ⟨a, (OX.1.valuation_le_one_iff _).mp ha.le⟩ = a₀ ∧
       TauCeti.Divisor.principal hF₀ a₀ = (p : ℤ) • D ∧
       ¬ ∃ v, TauCeti.Divisor.principal hF₀ v = D := by
-  sorry
+  have : NeZero ((p : ℕ) : ℂ_[p]) := ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero⟩
+  have hFX : TauCeti.IsFunctionField ℂ_[p] FX :=
+    (X.baseChangeCurve ℂ_[p]).isFunctionField_of_flat_mono ηX hηX
+  obtain ⟨ab, aut, haut, hα, hgal⟩ := exists_abelIso_centreAbel 𝒥 z hFX ηX hηX
+  obtain ⟨P, hPred, hPw⟩ := exists_weilPairing_point p K 𝒢 hb χ' hunit ab aut haut hgal
+  -- (D) `P = Σ_α D` with `deg D = 0`, and `p D = div f`
+  obtain ⟨D, hD, hDP⟩ := ab.exists_abelSum (P : (ofTC 𝒥.J).Point ℂ_[p])
+  have hpP : (p : ℤ) • (P : (ofTC 𝒥.J).Point ℂ_[p]) = 0 :=
+    (Submodule.mem_torsionBy_iff _ _).1 P.2
+  obtain ⟨f, hf⟩ := ab.exists_principal ((p : ℤ) • D)
+    (by rw [TauCeti.Divisor.degree_zsmul, hD, mul_zero]) (by rw [map_zsmul, hDP, hpP])
+  -- scale `f` by a constant to a unit at `O_X`
+  obtain ⟨c, hc⟩ := OverInt.exists_valuation_eq_algebraMap OX.2 hFX.trdeg_eq_one hF₀ f.ne_zero
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [map_zero, map_zero] at hc
+    exact f.ne_zero ((map_eq_zero _).mp hc)
+  let a : FXˣ := f * (Units.mk0 (algebraMap ℂ_[p] FX c) ((map_ne_zero _).mpr hc0))⁻¹
+  have ha1 : OX.1.valuation (a : FX) = 1 := by
+    simp only [a, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0, map_mul, map_inv₀, hc]
+    exact mul_inv_cancel₀ (by rw [← hc]; simp)
+  have hdiv : TauCeti.Divisor.principal hFX a = (p : ℤ) • D := by
+    have h0 : TauCeti.Divisor.principal hFX
+        (Units.mk0 (algebraMap ℂ_[p] FX c) ((map_ne_zero _).mpr hc0)) = 0 :=
+      TauCeti.Divisor.principal_eq_zero_of_isAlgebraic hFX (isAlgebraic_algebraMap c)
+    rw [TauCeti.Divisor.principal_mul, TauCeti.Divisor.principal_inv, h0, neg_zero, add_zero, hf]
+  -- (E) the root, (F) the special divisor
+  obtain ⟨y, hy⟩ := exists_root_of_weilPairing_eq_zero p K hb χ' qχ hFX ηX hηX ab hα ηχ hηχ hχX
+    hdiv P hDP.symm hPw
+  obtain ⟨a₀, D₀, h1, h2, h3⟩ := exists_specialDivisor_of_reduction_ne_zero p K 𝒢 hFX ηX hηX
+    OX hOX hF₀ ab hα ha1 (D := D) (by rw [← hdiv]; rfl) (by rwa [hDP])
+  exact ⟨a, ha1, y, a₀, D₀, hy, h1, h2, h3⟩
 
 /-- **(b), the residue: the residue of a Kummer function of a selected row is not a `p`-th power**
 (`splitlocal.tex` l.98–104, `metrodisks.tex` l.28–47 and l.62–73). Setting of
