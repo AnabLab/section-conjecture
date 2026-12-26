@@ -4,30 +4,32 @@ import TauCeti.Algebra.Module.CharacterModule
 /-!
 # A reciprocity criterion for the bijectivity of `α¹(G, ℤ/n)`
 
-Let `M` be a discrete `G`-module with `H¹(G, M) = 0` and let `ι : H²(G, M) → ℚ/ℤ`. Milne's map
-`α¹(G, ℤ/n) : Ext¹_G(ℤ/n, M) → Hom(H¹(G, ℤ/n), ℚ/ℤ)` is bijective as soon as there is a
+Let `C` be a discrete `G`-module with `H¹(G, C) = 0` and let `ι : H²(G, C) → ℚ/ℤ`. Milne's map
+`α¹(G, ℤ/n) : Ext¹_G(ℤ/n, C) → Hom(H¹(G, ℤ/n), ℚ/ℤ)` is bijective as soon as there is a
 reciprocity map with the expected properties. Precisely, suppose:
 
-* the invariants `M^G` are the image of a group `A`, by `π : A → M`;
+* `cls : A → Ext⁰_G(ℤ, C) = C^G` is a surjection from an abelian group `A`;
 * `r : A → Q` is a surjection onto a finite abelian group;
 * `ψ` assigns to each `y ∈ H¹(G, ℤ/n)` a character `ψ_y` of `Q`, injectively in `y`, and the
   characters `ψ_y` separate the points of `Q`;
-* the **character formula** `ι((y ∘ e) ∘ π a) = ψ_y(r a)` holds, where `e ∈ Ext¹_G(ℤ/n, ℤ)` is the
-  class of `0 → ℤ → ℤ → ℤ/n → 0`;
-* `π (ker r) ⊆ n · π(A)`.
+* the **character formula** `ι((y ∘ e) ∘ cls a) = ψ_y(r a)` holds, where `e ∈ Ext¹_G(ℤ/n, ℤ)` is
+  the class of `0 → ℤ → ℤ → ℤ/n → 0`;
+* `cls (ker r) ⊆ n · C^G`.
 
-Then `α¹(G, ℤ/n)` is bijective (`bijective_alphaMap_one_of_reciprocity`).
+Then `α¹(G, ℤ/n)` is bijective (`bijective_alphaMap_one_of_reciprocity`). For a module of the
+form `of G M`, `pointClass` identifies `M^G` with `Ext⁰_G(ℤ, of G M)`.
 
-The proof uses `Ext¹_G(ℤ/n, M) = M^G / n` and `α¹(e ∘ a)(y) = ι((y ∘ e) ∘ a)` from
+The proof uses `Ext¹_G(ℤ/n, C) = C^G / n` and `α¹(e ∘ a)(y) = ι((y ∘ e) ∘ a)` from
 `AlphaCarry.lean`. For surjectivity it also uses the duality of finite abelian groups: a
 character of `H¹(G, ℤ/n)` is `y ↦ ψ_y(q)` for some `q ∈ Q`. This comes from counting, using
 `|Hom(X, ℚ/ℤ)| = |X|` for finite `X` (TauCeti's `natCard_characterModule`).
 
 In the application to the `S`-idèle classes (Milne, *Arithmetic Duality Theorems*, 2nd ed.,
-Chapter I, Lemma 4.5), `G` is an open subgroup `U` of `G_S` with fixed field `L`. Then `A` is the
-idèle class group `C_L`, `π` is the projection onto `C_S(L)`, and `Q` is the Galois group of the
-maximal abelian extension of `L` of exponent `n` inside `K_S`. The map `r` is the Artin map, and
-the condition on its kernel is the existence theorem.
+Chapter I, Lemma 4.5), `G` is an open subgroup `U` of `G_S` with fixed field `L`, and `A` is the
+group of `U`-invariant idèle classes of `K_S`, which is `C_L`. The map `cls` is the projection
+onto `C_S(L)`, and `Q` is the Galois group of the maximal abelian extension of `L` of exponent `n`
+inside `K_S`. The map `r` is the Artin map, and the condition on its kernel is the existence
+theorem.
 -/
 
 noncomputable section
@@ -73,49 +75,54 @@ theorem exists_mk₀_pointHom_eq (b : Ext (trivialZ G) (of G M) 0) :
   rw [map_zsmul]
   rfl
 
-/-- The class `1 ↦ n • a` is `n` times the class `1 ↦ a`. -/
-theorem mk₀_pointHom_nsmul (n : ℕ) (a : M) (ha : ∀ g : G, g • a = a)
-    (hna : ∀ g : G, g • (n • a) = n • a) :
-    (Ext.mk₀ (ofHom (pointHom M (n • a) hna)) : Ext (trivialZ G) (of G M) 0) =
-      n • Ext.mk₀ (ofHom (pointHom M a ha)) := by
-  refine Eq.trans ?_ (map_nsmul Ext.addEquiv₀.symm n (ofHom (pointHom M a ha)))
-  refine congrArg Ext.mk₀ ((smooth G).ι.map_injective (Rep.hom_ext ?_))
-  refine DFunLike.ext _ _ fun k ↦ ?_
-  change k.down • (n • a) = (n • ofHom (pointHom M a ha)).hom.hom k
-  rw [smul_comm]
-  rfl
+/-- The class of `1 ↦ a` in `Ext⁰_G(ℤ, M) = Hom_G(ℤ, M)`, as an additive map of `a ∈ M^G`. -/
+def pointClass : FixedPoints.addSubgroup G M →+ Ext (trivialZ G) (of G M) 0 where
+  toFun a := Ext.mk₀ (ofHom (pointHom M a a.2))
+  map_zero' := by
+    refine Eq.trans (congrArg Ext.mk₀ ((smooth G).ι.map_injective (Rep.hom_ext ?_)))
+      (Ext.mk₀_zero _ _)
+    exact DFunLike.ext _ _ fun k ↦ smul_zero k.down
+  map_add' a b := by
+    refine Eq.trans (congrArg Ext.mk₀ ((smooth G).ι.map_injective (Rep.hom_ext ?_)))
+      (Ext.mk₀_add _ _)
+    exact DFunLike.ext _ _ fun k ↦ smul_add k.down (a : M) b
+
+theorem pointClass_apply (a : FixedPoints.addSubgroup G M) :
+    pointClass M a = Ext.mk₀ (ofHom (pointHom M a a.2)) := rfl
+
+/-- Every class of `Ext⁰_G(ℤ, M)` is the class of a point of `M^G`. -/
+theorem pointClass_surjective : Function.Surjective (pointClass (G := G) M) := fun b ↦ by
+  obtain ⟨a, ha, rfl⟩ := exists_mk₀_pointHom_eq M b
+  exact ⟨⟨a, ha⟩, rfl⟩
 
 variable (n : ℕ) [NeZero n]
 
-/-- **A reciprocity criterion for `α¹(G, ℤ/n)`.** Let `H¹(G, M) = 0`. Suppose that `π : A → M`
-maps onto the invariants `M^G`, that `r : A → Q` is a surjection onto a finite abelian group, and
-that the characters `ψ_y` of `Q`, for `y ∈ H¹(G, ℤ/n)`, depend injectively on `y` and separate the
-points of `Q`. If the character formula `ι((y ∘ e) ∘ π a) = ψ_y(r a)` holds and `π` maps `ker r`
-into `n · π(A)`, then `α¹(G, ℤ/n)` is bijective. -/
-theorem bijective_alphaMap_one_of_reciprocity
-    (ι : Ext (trivialZ G) (of G M) 2 →+ AddCircle (1 : ℚ))
-    (h₁ : Subsingleton (Ext (trivialZ G) (of G M) 1))
+/-- **A reciprocity criterion for `α¹(G, ℤ/n)`.** Let `C` be a discrete `G`-module with
+`H¹(G, C) = 0`. Suppose that `cls : A → Ext⁰_G(ℤ, C) = C^G` is surjective, that `r : A → Q` is a
+surjection onto a finite abelian group, and that the characters `ψ_y` of `Q`, for
+`y ∈ H¹(G, ℤ/n)`, depend injectively on `y` and separate the points of `Q`. If the character
+formula `ι((y ∘ e) ∘ cls a) = ψ_y(r a)` holds and `cls` maps `ker r` into `n · C^G`, then
+`α¹(G, ℤ/n)` is bijective. -/
+theorem bijective_alphaMap_one_of_reciprocity {C : DiscreteMod G}
+    (ι : Ext (trivialZ G) C 2 →+ AddCircle (1 : ℚ))
+    (h₁ : Subsingleton (Ext (trivialZ G) C 1))
     {A Q : Type*} [AddCommGroup A] [AddCommGroup Q] [Finite Q]
-    (π : A →+ M) (hπ : ∀ (a : A) (g : G), g • π a = π a)
-    (hπ_surj : ∀ m : M, (∀ g : G, g • m = m) → ∃ a : A, π a = m)
+    (cls : A →+ Ext (trivialZ G) C 0) (hcls : Function.Surjective cls)
     (r : A →+ Q) (hr : Function.Surjective r)
     (ψ : Ext (trivialZ G) (trivialZMod G n) 1 → CharacterModule Q)
     (hψ_inj : Function.Injective ψ) (hψ_sep : ∀ q : Q, (∀ y, ψ y q = 0) → q = 0)
-    (hker : ∀ a : A, r a = 0 → ∃ a' : A, π a = n • π a')
+    (hker : ∀ a : A, r a = 0 → ∃ a' : A, cls a = n • cls a')
     (hform : ∀ (y : Ext (trivialZ G) (trivialZMod G n) 1) (a : A),
-      ι ((y.comp (cyclicClass n) (by norm_num : 1 + 1 = 2)).comp
-        (Ext.mk₀ (ofHom (pointHom M (π a) (hπ a)))) (add_zero 2)) = ψ y (r a)) :
+      ι ((y.comp (cyclicClass n) (by norm_num : 1 + 1 = 2)).comp (cls a) (add_zero 2)) =
+        ψ y (r a)) :
     Function.Bijective (alphaMap ι (trivialZMod G n) 1 (by norm_num)) := by
   set α := alphaMap ι (trivialZMod G n) 1 (by norm_num)
-  let cls : A → Ext (trivialZMod G n) (of G M) 1 := fun a ↦
-    (cyclicClass n).comp (Ext.mk₀ (ofHom (pointHom M (π a) (hπ a)))) (add_zero 1)
-  have hcls : ∀ x, ∃ a : A, cls a = x := by
+  have hcl : ∀ x, ∃ a : A, (cyclicClass n).comp (cls a) (add_zero 1) = x := by
     intro x
     obtain ⟨b, rfl⟩ := exists_cyclicClass_comp_eq n h₁ x
-    obtain ⟨m, hm, rfl⟩ := exists_mk₀_pointHom_eq M b
-    obtain ⟨a, rfl⟩ := hπ_surj m hm
+    obtain ⟨a, rfl⟩ := hcls b
     exact ⟨a, rfl⟩
-  have hα : ∀ a y, α (cls a) y = ψ y (r a) := fun a y ↦
+  have hα : ∀ a y, α ((cyclicClass n).comp (cls a) (add_zero 1)) y = ψ y (r a) := fun a y ↦
     (alphaMap_cyclicClass_comp n ι _ y).trans (hform y a)
   let j : Ext (trivialZ G) (trivialZMod G n) 1 →+ CharacterModule Q :=
     { toFun := ψ
@@ -130,18 +137,15 @@ theorem bijective_alphaMap_one_of_reciprocity
   constructor
   · rw [injective_iff_map_eq_zero]
     intro x hx
-    obtain ⟨a, rfl⟩ := hcls x
+    obtain ⟨a, rfl⟩ := hcl x
     have hra : r a = 0 := hψ_sep _ fun y ↦ by
       rw [← hα a y, hx]
       rfl
     obtain ⟨a', ha'⟩ := hker a hra
-    refine (cyclicClass_comp_eq_zero_iff n _).2 ⟨Ext.mk₀ (ofHom (pointHom M (π a') (hπ a'))), ?_⟩
-    refine (mk₀_pointHom_nsmul M n (π a') (hπ a') (fun g ↦ by rw [← ha', hπ])).symm.trans ?_
-    congr 3
-    exact ha'.symm
+    exact (cyclicClass_comp_eq_zero_iff n _).2 ⟨cls a', ha'.symm⟩
   · intro φ
     obtain ⟨q, hq⟩ := exists_apply_eq_of_injective j hψ_inj hψ_sep φ
     obtain ⟨a, rfl⟩ := hr q
-    exact ⟨cls a, DFunLike.ext _ _ fun y ↦ (hα a y).trans (hq y)⟩
+    exact ⟨_, DFunLike.ext _ _ fun y ↦ (hα a y).trans (hq y)⟩
 
 end SectionConjecture.Standard.DiscreteMod
