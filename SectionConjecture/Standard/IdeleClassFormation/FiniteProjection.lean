@@ -138,13 +138,16 @@ theorem sIdeles_placesAboveS (K : Type) [Field K] [NumberField K] [Algebra K E] 
 
 /-- Every S-idèle at E lifts to a full idèle that is a unit at the places
 outside S. In fact the construction takes the value 1 there. -/
-theorem exists_idele_of_projection (K : Type) [Field K] [NumberField K] [Algebra K E]
+theorem exists_idele_of_projection_with_support (K : Type) [Field K] [NumberField K]
+    [Algebra K E]
     (x : (SAdeleRing E S)ˣ) :
     ∃ a : IdeleGroup (𝓞 E) E, a ∈ sIdeles E (placesAboveS K S) ∧
-      Units.map (adeleProjection S E).toMonoidHom a = x := by
+      Units.map (adeleProjection S E).toMonoidHom a = x ∧
+      ∀ v ∉ placesAboveS ℚ S, finiteIdeleSemilocalHom E v
+        (IdeleGroup.toFiniteIdele (𝓞 E) E a) = 1 := by
   obtain ⟨a, ha, ha'⟩ := liftFiniteComponents S E x
   obtain ⟨b, hb⟩ := liftInfiniteComponents S E x
-  refine ⟨MulEquiv.prodUnits.symm (b, a), ?_, Units.ext (Prod.ext (funext ha) hb)⟩
+  refine ⟨MulEquiv.prodUnits.symm (b, a), ?_, Units.ext (Prod.ext (funext ha) hb), ha'⟩
   have hfin : (placesAboveS ℚ S).Finite := by
     rw [placesAboveS_rat]
     exact Set.finite_range _
@@ -154,5 +157,13 @@ theorem exists_idele_of_projection (K : Type) [Field K] [NumberField K] [Algebra
   refine mem_finiteSIdeles_iff.mpr fun v hv ↦ ?_
   rw [ha' v (by simpa using hv)]
   exact one_mem _
+
+/-- Every S-idèle admits a lift to an idèle that is a unit away from S. -/
+theorem exists_idele_of_projection (K : Type) [Field K] [NumberField K] [Algebra K E]
+    (x : (SAdeleRing E S)ˣ) :
+    ∃ a : IdeleGroup (𝓞 E) E, a ∈ sIdeles E (placesAboveS K S) ∧
+      Units.map (adeleProjection S E).toMonoidHom a = x := by
+  obtain ⟨a, ha, hx, _⟩ := exists_idele_of_projection_with_support S E K x
+  exact ⟨a, ha, hx⟩
 
 end SectionConjecture.Standard

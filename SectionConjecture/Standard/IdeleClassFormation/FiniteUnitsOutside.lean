@@ -26,9 +26,11 @@ local notation "J" => IdeleGroup (𝓞 E) E
 local notation "finitePart" => IdeleGroup.toFiniteIdele (𝓞 E) E
 local notation "T" => placesAboveS F S
 
-private theorem trivialOnPlaces_iff (x : J) :
-    (∀ v ∈ T, finiteIdeleSemilocalHom E v (finitePart x) = 1) ↔
-      ∀ w ∈ placesAboveS E S, x.val.2 w = 1 := by
+/-- Test triviality on the places over a given rational support, or its complement,
+using semilocal components for any base field. -/
+theorem trivialOnPlaces_iff (P : Prop → Prop) (x : J) :
+    (∀ v, P (v ∈ T) → finiteIdeleSemilocalHom E v (finitePart x) = 1) ↔
+      ∀ w, P (w ∈ placesAboveS E S) → x.val.2 w = 1 := by
   rw [← primesAbove_placesAboveS F S E]
   constructor
   · intro h w hw
@@ -49,7 +51,7 @@ private theorem trivialOnPlaces_iff (x : J) :
 private theorem finiteProjection_eq_one_iff (x : J) :
     (∀ p : S.filter Nat.Prime, finiteAdeleProjection E p x.val.2 = 1) ↔
       ∀ w ∈ placesAboveS E S, x.val.2 w = 1 := by
-  rw [← trivialOnPlaces_iff S ℚ E, placesAboveS_rat]
+  rw [← trivialOnPlaces_iff S ℚ E (fun a ↦ a), placesAboveS_rat]
   have key (p : S.filter Nat.Prime) :
       finiteAdeleProjection E p x.val.2 = 1 ↔
         finiteIdeleSemilocalHom E (padicPrime p) (finitePart x) = 1 := by
@@ -93,7 +95,7 @@ theorem mem_unitsOutsideAt_iff_semilocal (x : J) :
     x ∈ unitsOutsideAt S E ↔ x.val.1 = 1 ∧
       (∀ v ∈ T, finiteIdeleSemilocalHom E v (finitePart x) = 1) ∧
       ∀ v ∉ T, finiteIdeleSemilocalHom E v (finitePart x) ∈ semilocalIntegralUnits E v := by
-  rw [mem_unitsOutsideAt_iff S F, adeleProjection_eq_one_iff, trivialOnPlaces_iff,
+  rw [mem_unitsOutsideAt_iff S F, adeleProjection_eq_one_iff, trivialOnPlaces_iff S F E (fun a ↦ a),
     integralAway_iff]
   exact ⟨fun h ↦ ⟨h.2.1, h.2.2, h.1⟩, fun h ↦ ⟨h.2.2, h.1, h.2.1⟩⟩
 

@@ -115,20 +115,33 @@ theorem exists_sIdele_layer (x : FixedPoints.addSubgroup Nₛ Jₛ) :
 
 variable (K)
 
-/-- Projection to the S-idèles of the maximal extension unramified outside S
-is surjective on the restricted idèles. -/
-theorem restrictedProjection_surjective : Function.Surjective (restrictedProjection K S) := by
-  intro x
+open TauCeti.GlobalNumberFields Semilocal in
+/-- The lift can be chosen to have all components outside S equal to one in
+a single finite layer. -/
+theorem exists_restrictedProjection_lift (x : FixedPoints.addSubgroup Nₛ Jₛ) :
+    ∃ y : restrictedIdeles (S : Set ℕ) (placesAboveS K S), restrictedProjection K S y = x ∧
+      ∃ (E : Ω) (_ : NumberField E) (a : IdeleGroup (𝓞 E) E),
+        ideleCoeffOfIntermediateField K E (.ofMul a) = y.val.val ∧
+        ∀ v ∉ placesAboveS ℚ S, finiteIdeleSemilocalHom E v
+          (IdeleGroup.toFiniteIdele (𝓞 E) E a) = 1 := by
   obtain ⟨E, _, _, hE, y, hy⟩ := exists_sIdele_layer S x
-  obtain ⟨a, ha, hay⟩ := exists_idele_of_projection S E K y
+  obtain ⟨a, ha, hay, hs⟩ := exists_idele_of_projection_with_support S E K y
   let z : FixedPoints.addSubgroup Nₛ (ClassFieldTheory.IdeleCoeff K) :=
     ⟨ideleCoeffOfIntermediateField K E (.ofMul a), fun σ ↦
       smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup (hE σ.2) a⟩
-  refine ⟨⟨z, E, inferInstance, inferInstance, hE, a, ha, rfl⟩, Subtype.ext ?_⟩
+  refine ⟨⟨z, E, inferInstance, inferInstance, hE, a, ha, rfl⟩,
+    Subtype.ext ?_, E, inferInstance, a, rfl, hs⟩
   change ideleProjection K S (ideleCoeffOfIntermediateField K E (.ofMul a)) = x.1
   rw [ideleProjection_of]
   apply Additive.toMul.injective
   rw [← hy, ← hay]
   rfl
+
+/-- Projection to the S-idèles of the maximal extension unramified outside S
+is surjective on the restricted idèles. -/
+theorem restrictedProjection_surjective : Function.Surjective (restrictedProjection K S) := by
+  intro x
+  obtain ⟨y, hy, _⟩ := exists_restrictedProjection_lift K S x
+  exact ⟨y, hy⟩
 
 end SectionConjecture.Standard
