@@ -1,6 +1,9 @@
 import SectionConjecture.Standard.SIdeles
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.PoitouTateSequence
+import SectionConjecture.Standard.CycloLevels
+import SectionConjecture.Standard.GlobalEulerProduct
+import SectionConjecture.Standard.ExtInternalHom
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
 
 /-!
@@ -203,6 +206,120 @@ noncomputable def kummerPlace (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
 
 end PlaceMaps
 
+section KummerInjective
+
+/-! ### The local Kummer maps are injective
+
+`kummerPlace : H²(L, μ_n(K_S)) → Br L` is injective when every prime factor of `n` lies in `S`
+(`injective_kummerPlace`). In that case `K_S` contains `μ_n(K̄)`
+(`fixedPoints_ramKernel_rootsOfUnity_eq_top`), so `ι` identifies `μ_n(K_S)` with `μ_n(L̄)` as
+`G_L`-modules (`bijective_rootsPlaceMu`), and `H²(L, μ_n) → Br L` is injective by Hilbert 90
+(`coeffMap_muToUnits_injective`). -/
+
+variable (K : Type) [Field K] (Kb : Type) [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb]
+  [CharZero Kb] (S : Finset ℕ) (L : Type) [Field L] [CharZero L] [Algebra K L]
+
+/-- The place map `μ_n(K_S) → μ_n(L̄)` given by a `K`-embedding `ι : K̄ → L̄`, written
+additively. -/
+noncomputable def rootsPlaceMu (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
+    FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n) →+ MuCoeff L n :=
+  (MonoidHom.toAdditive (restrictRootsOfUnity ι n)).comp (AddSubgroup.subtype _)
+
+omit [IsAlgClosure K Kb] [CharZero Kb] [CharZero L] in
+theorem coe_rootsPlaceMu (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L)
+    (x : FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n)) :
+    (((Additive.toMul (rootsPlaceMu K Kb S L n ι x) : rootsOfUnity n (AlgebraicClosure L)) :
+      (AlgebraicClosure L)ˣ) : AlgebraicClosure L) =
+      ι (((Additive.toMul (x : RootsCoeff Kb n) : rootsOfUnity n Kb) : Kbˣ) : Kb) :=
+  restrictRootsOfUnity_coe_apply ι _
+
+/-- **The place map** `μ_n(K_S) → μ_n(L̄)` given by `ι`, as a morphism of coefficient objects for
+`G_L` along `decompHomS`. -/
+noncomputable def rootsPlaceMuHom (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
+    TopRep.res (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
+      (ofDiscreteModule ℤ (GalS K Kb S)
+        (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n))) ⟶ muRep L n :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        ⟨(rootsPlaceMu K Kb S L n ι).toIntLinearMap, continuous_of_discreteTopology⟩
+      isIntertwining' σ := by
+        ext x
+        exact (coe_rootsPlaceMu K Kb S L n ι _).trans
+          ((decompHom_spec ι σ _).trans
+            (muRep_ρ_apply (n := n) σ (rootsPlaceMu K Kb S L n ι x)).symm) }
+
+omit [CharZero Kb] in
+/-- `rootsPlaceHom` is `rootsPlaceMuHom` followed by the inclusion `μ_n(L̄) ⊆ (Lˢ)ˣ`. -/
+theorem rootsPlaceHom_eq_comp (n : ℕ) [NeZero (n : L)] (ι : Kb →ₐ[K] AlgebraicClosure L) :
+    rootsPlaceHom K Kb S L n ι = rootsPlaceMuHom K Kb S L n ι ≫ muToUnits L n := by
+  ext x
+  apply Additive.toMul.injective
+  apply Units.ext
+  exact (sepClosureEquivAlgClosure L).injective ((AlgEquiv.apply_symm_apply _ _).trans rfl)
+
+/-- If every prime factor of `n` lies in `S`, the place map `μ_n(K_S) → μ_n(L̄)` is bijective: `K_S`
+contains `μ_n(K̄)`, and both groups have `n` elements. -/
+theorem bijective_rootsPlaceMu {n : ℕ} (hn : n ≠ 0) (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
+    (ι : Kb →ₐ[K] AlgebraicClosure L) : Function.Bijective (rootsPlaceMu K Kb S L n ι) := by
+  have hinj : Function.Injective (rootsPlaceMu K Kb S L n ι) := by
+    intro x y h
+    have h' := congrArg (fun z : MuCoeff L n ↦ (((Additive.toMul z : rootsOfUnity n
+      (AlgebraicClosure L)) : (AlgebraicClosure L)ˣ) : AlgebraicClosure L)) h
+    simp only [coe_rootsPlaceMu] at h'
+    exact Subtype.ext (Additive.toMul.injective (Subtype.ext (Units.ext (ι.injective h'))))
+  have : NeZero n := ⟨hn⟩
+  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
+  have : NeZero (n : Kb) := ⟨Nat.cast_ne_zero.2 hn⟩
+  refine hinj.bijective_of_nat_card_le ?_
+  have htop := fixedPoints_ramKernel_rootsOfUnity_eq_top K Kb (S : Set ℕ) hn hS
+  calc Nat.card (MuCoeff L n) = Nat.card (rootsOfUnity n (AlgebraicClosure L)) := rfl
+    _ ≤ n := card_rootsOfUnity _ _
+    _ = Nat.card (rootsOfUnity n Kb) := (HasEnoughRootsOfUnity.natCard_rootsOfUnity Kb n).symm
+    _ = Nat.card (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n)) := by
+      rw [htop, AddSubgroup.card_top]
+      rfl
+
+/-- **The local Kummer maps are injective.** Let `n ≠ 0` have all its prime factors in `S`, `L` a
+field of characteristic zero containing `K`, and `ι : K̄ → L̄` a `K`-embedding. Then the map
+`H²(L, μ_n(K_S)) → Br L` induced by `ι` (`kummerPlace`) is injective. Since `K_S` contains
+`μ_n(K̄)`, the place map identifies `μ_n(K_S)` with `μ_n(L̄)` as `G_L`-modules, and the map
+`H²(L, μ_n) → Br L` is injective by Hilbert 90 (`coeffMap_muToUnits_injective`). -/
+theorem injective_kummerPlace {n : ℕ} (hn : n ≠ 0) (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
+    (ι : Kb →ₐ[K] AlgebraicClosure L) : Function.Injective (kummerPlace K Kb S L n ι) := by
+  have : NeZero (n : L) := ⟨Nat.cast_ne_zero.2 hn⟩
+  let e := AddEquiv.ofBijective (rootsPlaceMu K Kb S L n ι)
+    (bijective_rootsPlaceMu K Kb S L hn hS ι)
+  let g : muRep L n ⟶ TopRep.res
+      (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
+      (ofDiscreteModule ℤ (GalS K Kb S)
+        (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n))) :=
+    TopRep.ofHom
+      { toContinuousLinearMap :=
+          ⟨e.symm.toAddMonoidHom.toIntLinearMap, continuous_of_discreteTopology⟩
+        isIntertwining' σ := by
+          refine ContinuousLinearMap.ext fun y ↦ e.injective ?_
+          refine (e.apply_symm_apply _).trans ?_
+          refine Eq.trans ?_ (TopRep.hom_comm_apply (rootsPlaceMuHom K Kb S L n ι) σ
+            (e.symm y)).symm
+          exact congrArg _ (e.apply_symm_apply y).symm }
+  have hfg : rootsPlaceMuHom K Kb S L n ι ≫ g = 𝟙 _ := by
+    ext x
+    exact e.symm_apply_apply x
+  have key (z) : kummerPlace K Kb S L n ι z = ContinuousCohomology.coeffMap (muToUnits L n) 2
+      (ContinuousCohomology.coeffMap (rootsPlaceMuHom K Kb S L n ι) 2 z) := by
+    simp only [kummerPlace, rootsPlaceHom_eq_comp, ContinuousCohomology.coeffMap_comp]
+    rfl
+  have hleft (z) : ContinuousCohomology.coeffMap g 2
+      (ContinuousCohomology.coeffMap (rootsPlaceMuHom K Kb S L n ι) 2 z) = z := by
+    rw [← ConcreteCategory.comp_apply, ← ContinuousCohomology.coeffMap_comp, hfg,
+      ContinuousCohomology.coeffMap_id]
+    rfl
+  intro x y hxy
+  rw [key, key] at hxy
+  rw [← hleft x, ← hleft y, coeffMap_muToUnits_injective L n hxy]
+
+end KummerInjective
+
 section Goals
 
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
@@ -323,6 +440,87 @@ theorem bijective_alphaMap_one_ideleClassesS (S : Finset ℕ)
       (DiscreteMod.alphaMap (inv U) (DiscreteMod.trivialZMod U (p ^ m)) 1 (by norm_num)) := by
   sorry
 
+set_option hygiene false in
+/-- The `S`-units `E_S` of `K_S`, as a type (`unitsS` is `DiscreteMod.of` of it). -/
+local notation "ES" => FixedPoints.addSubgroup (ramKernel K Kb S) (SUnitCoeff Kb S)
+
+/-- **Standard result.** `E_S` is divisible by every integer whose prime factors lie in `S`: if
+`x ∈ E_S` and `n` is such an integer, then `x = n • y` for some `y ∈ E_S` (written additively).
+The `n`-th roots of `x` generate an extension of `K_S` unramified outside `S` and the infinite
+places (Kummer theory), so they lie in `K_S`, and they are again `S`-units.
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, proof of
+Lemma 4.12 (a), p. 59 ("`E_S` is divisible by all integers that are units in `R_{K,S}`"). Piece
+C-2 of the split on issue #2380. Searched Mathlib, TauCeti and openai/math: none has `E_S`. -/
+theorem exists_nsmul_eq_of_unitsS (S : Finset ℕ) {n : ℕ} (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
+    (x : ES) : ∃ y : ES, n • y = x := by
+  sorry
+
+/-- **Standard result.** `J_S` is divisible by every odd integer whose prime factors lie in `S`:
+if `x ∈ J_S` and `n` is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively).
+At the real places this holds because `ℝˣ` is divisible by odd integers. At the places above
+`p ∈ S`, the multiplicative group of the completion of `K_S` is `q`-divisible for every prime
+`q ∈ S`; since `(K_S ⊗_ℚ ℚ_p)ˣ` is the colimit of the groups `∏_{w ∣ p} L_wˣ` over the finite
+extensions `L ⊆ K_S` of `K`, the `n`-th roots already lie in one of them.
+
+J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
+Corollary 10.11.6 and its proof, p. 710 (if `S ⊇ S_q ∪ S_∞`, then `(k_S)_𝔭ˣ` is `q`-divisible for
+every `𝔭 ∈ S(k_S)`), applied to each prime `q ∣ n`. Piece C-2 of the split on issue #2380.
+Searched Mathlib, TauCeti and openai/math: none has `J_S`. -/
+theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
+  sorry
+
+/-- The cohomology of `Hom(M^D, E_S)` and `Hom(M^D, J_S)`, the Galois-cohomological form of
+`exists_ext_dual_ideles_equiv_cup`. Let `K`, `S`, `M` (finite, of odd order with prime factors
+in `S`), `M^D`, `L_{p,i}` and `ι p i` be as there. Then there are
+* isomorphisms `e_r : H^r(G_S, Hom(M^D, E_S)) ≃+ H^r(G_S, M)`;
+* maps `κ_r : H^r(G_S, Hom(M^D, J_S)) → ∏_{p,i} H^r(L_{p,i}, M)`, bijective for `r = 1, 2`,
+  while `H^r(G_S, Hom(M^D, J_S)) = 0` for `r ≥ 3`;
+
+such that `κ_r` composed with `E_S → J_S` is the localization of `e_r`, and such that for
+`z ∈ H^{2-r}(G_S, M^D)` and `y ∈ H^r(G_S, Hom(M^D, J_S))` (`r = 1, 2`), the local component of the
+cup product `y ∪ z ∈ H²(G_S, J_S)` (through the evaluation pairing `Hom(M^D, J_S) × M^D → J_S`) at
+`(p, i)` is the image under the Kummer map of the local cup product of `κ_r(y)_{p,i}` and the
+localization of `z`, in the same order.
+
+Behind it: `Hom(M^D, E_S) = M` because `μ_{#M} ⊆ E_S` (double duality); `Hom(M^D, J_S)` is the
+product over the places of `S` of modules induced from the decomposition groups, so its cohomology
+is the product of the cohomology of the decomposition groups (Shapiro); those agree with the
+cohomology of the local Galois groups `G_{L_{p,i}}` on `#M`-torsion modules, and
+`H^r(L_{p,i}, M) = 0` for `r ≥ 3`. J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+Lemmas 4.12 and 4.13, p. 59, and the proof of Theorem 4.10 for the cup products. Piece C-4 of the
+split on issue #2380. The signs are conventions; `e` and `κ` are only asked to exist. -/
+theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
+    ∃ (e : ∀ r, HG[r, InternalHom (GalS K Kb S) MD ES] ≃+ HG[r, M])
+      (κ : ∀ r, HG[r, InternalHom (GalS K Kb S) MD JS] →+ ∀ p i, HL[r, p, i]),
+      Function.Bijective (κ 1) ∧ Function.Bijective (κ 2) ∧
+      (∀ r, 3 ≤ r → Subsingleton HG[r, InternalHom (GalS K Kb S) MD JS]) ∧
+      (∀ r (y : HG[r, InternalHom (GalS K Kb S) MD ES]) p i,
+        κ r ((ContinuousCohomology.coeffMap
+          (internalHomPostcomp MD (fixedPointsMap (sUnitsToIdeles Kb S K))) r).hom y) p i =
+          LOC[r, M, p, i] (e r y)) ∧
+      (∀ (z : HG[1, MD]) (y : HG[1, InternalHom (GalS K Kb S) MD JS]) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 1 1 y z) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 1 1 (κ 1 y p i) (LOC[1, MD, p, i] z))) ∧
+      ∀ (z : HG[0, MD]) (y : HG[2, InternalHom (GalS K Kb S) MD JS]) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 2 0 y z) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 2 0 (κ 2 y p i) (LOC[0, MD, p, i] z)) := by
+  sorry
+
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose
 prime factors lie in `S`, `M^D = Hom(M, μ_{#M})` its Cartier dual, and `L_{p,i}`, `ι p i` as in
@@ -335,7 +533,7 @@ such that `ε_r` composed with `E_S → J_S` is the localization of `η_r`, and 
 `z ∈ Ext^{2-r}(ℤ, M^D) = H^{2-r}(G_S, M^D)` and `w ∈ Ext^r(M^D, J_S)` (`r = 1, 2`), the local
 component (`resPlace`) of the Yoneda product `z ∘ w ∈ H²(G_S, J_S)` at `(p, i)` is the image under
 the Kummer map `H²(L_{p,i}, μ_{#M}) → Br L_{p,i}` (`kummerPlace`) of the local cup product of
-`ε_r(w)_{p,i}` and the localization of `z`. The Kummer maps are injective (Hilbert 90).
+`ε_r(w)_{p,i}` and the localization of `z`.
 
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Lemma 4.12 (a)
 and Lemma 4.13, p. 59, applied to `M^D`, for which Milne's `(M^D)^d = Hom(M^D, E_S)` is `M`
@@ -344,8 +542,67 @@ real places contribute nothing for `M` of odd order, and `H^r(K_v, M) = 0` for `
 localization maps `β^r_S` of p. 56, and the compatibility of Yoneda products with cup products
 through the evaluation pairing used in the proof of Theorem 4.10 (Milne, Chapter I, §4). The
 signs of these identifications are conventions; `η` and `ε` are only asked to exist. Piece C of
-the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and
+the plan on issue #1768, without the injectivity of the Kummer maps, which is
+`injective_kummerPlace`. Proved from `exists_ext_equiv_internalHom` (C-1, `Ext` into a divisible
+module is the cohomology of the internal hom), `exists_nsmul_eq_of_unitsS` and
+`exists_nsmul_eq_of_idelesS` (C-2, `E_S` and `J_S` are `#M`-divisible) and
+`exists_cohomology_internalHom_dual_ideles_equiv` (C-4, the statement for the cohomology of the
+internal homs), following the split on issue #2380. Searched Mathlib, TauCeti, openai/math and
 ClassFieldTheory: none has `Ext` of discrete modules into `E_S` or `J_S`. -/
+theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (c : ExtComparison (GalS K Kb S)) :
+    ∃ (η : ∀ r, Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r ≃+ HG[r, M])
+      (ε : ∀ r, Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) r →+
+        ∀ p i, HL[r, p, i]),
+      Function.Bijective (ε 1) ∧ Function.Bijective (ε 2) ∧
+      (∀ r, 3 ≤ r → Subsingleton (Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) r)) ∧
+      (∀ r (u : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r) p i,
+        ε r (u.comp (Ext.mk₀ (unitsToIdelesS K Kb S)) (add_zero r)) p i =
+          LOC[r, M, p, i] (η r u)) ∧
+      (∀ (z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) 1)
+        (w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 1) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS (z.comp w rfl)) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 1 1 (ε 1 w p i) (LOC[1, MD, p, i] (c.iso 1 MD z)))) ∧
+      (∀ (z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) 0)
+        (w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 2) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS (z.comp w rfl)) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 2 0 (ε 2 w p i) (LOC[0, MD, p, i] (c.iso 0 MD z)))) := by
+  have hMD (χ : MD) : Nat.card M • χ = 0 := by
+    refine InternalHom.ext (AddMonoidHom.ext fun m ↦ ?_)
+    rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero,
+      AddMonoidHom.nsmul_apply, AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero',
+      _root_.map_zero]
+  have h1 := exists_ext_equiv_internalHom c MD ES JS (fixedPointsMap (sUnitsToIdeles Kb S K))
+    hMD (exists_nsmul_eq_of_unitsS K Kb S hS) (exists_nsmul_eq_of_idelesS K Kb S hodd hS)
+  obtain ⟨φ, φ', hnat, -, hcup⟩ := h1
+  have h4 := exists_cohomology_internalHom_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι
+  obtain ⟨e, κ, hκ₁, hκ₂, hκ₃, hloc, hcup₁, hcup₂⟩ := h4
+  refine ⟨fun r ↦ (φ r).trans (e r), fun r ↦ (κ r).comp (φ' r).toAddMonoidHom,
+    hκ₁.comp (φ' 1).bijective, hκ₂.comp (φ' 2).bijective,
+    fun r hr ↦ (φ' r).toEquiv.subsingleton_congr.mpr (hκ₃ r hr), fun r u p i ↦ ?_,
+    fun z w p i ↦ ?_, fun z w p i ↦ ?_⟩
+  · exact (congrArg (fun t ↦ κ r t p i) (hnat r u)).trans (hloc r (φ r u) p i)
+  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 1 1 z w)).trans
+      (hcup₁ (c.iso 1 MD z) (φ' 1 w) p i)
+  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 0 2 z w)).trans
+      (hcup₂ (c.iso 0 MD z) (φ' 2 w) p i)
+
+
+/-- `Ext` from the Cartier dual into `E_S` and `J_S`, as in `exists_ext_dual_ideles_equiv_cup`,
+together with the injectivity of the local Kummer maps `H²(L_{p,i}, μ_{#M}) → Br L_{p,i}`
+(`injective_kummerPlace`). Piece C of the plan on issue #1768. -/
 theorem exists_ext_dual_ideles_equiv (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -377,7 +634,10 @@ theorem exists_ext_dual_ideles_equiv (S : Finset ℕ)
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 2 0 (ε 2 w p i) (LOC[0, MD, p, i] (c.iso 0 MD z)))) ∧
       ∀ p i, Function.Injective (kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)) := by
-  sorry
+  have key := exists_ext_dual_ideles_equiv_cup K Kb S M hS hodd I Lw hL ι c
+  obtain ⟨η, ε, h⟩ := key
+  refine ⟨η, ε, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2, fun p i ↦ ?_⟩
+  exact injective_kummerPlace K Kb S (Lw p i) Nat.card_pos.ne' hS (ι p i)
 
 end Goals
 
