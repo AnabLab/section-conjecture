@@ -1552,7 +1552,7 @@ c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
         lake, clear = (lambda n: f"{n} lake build token:none"), "rm -rf /tmp/queue-modules"
         self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", clear, "put"], 0, True))
         # The last round has no limit.
-        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-4:], ["get", lake(0), "record", clear, "put"])
+        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-5:], ["get", lake(0), "record", clear, "put"])
         # So if it's stopped, something went wrong.
         called, code, done = self.run_build([124, 124, 124, 137])
         self.assertEqual((called[-1], code, done), (lake(0), 137, False))
