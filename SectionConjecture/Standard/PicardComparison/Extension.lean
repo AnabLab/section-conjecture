@@ -120,7 +120,11 @@ theorem on_both (rD : RelPic.RepresentsZero Z t D Q)
     (d : (Over.pullback q).obj ((Over.pullback p).obj A) ≅ X.baseChange L)
     (hd : d.inv.left ≫ pullback.fst ((Over.pullback p).obj A).hom q ≫ m =
       ((X.toSFT.cart l).comp c).hom)
-    (hT : (Over.pullback q).map T.hom ≫ d.hom = d.hom ≫ τ.hom)
+    (G : Over U ⥤ Over (Spec (.of L))) (hG : G = Over.pullback q)
+    (C : Over U) (hC : C = (Over.pullback p).obj A)
+    (T' : Aut C) (hT' : HEq T T')
+    (d' : G.obj C ≅ (X.baseChangeCurve L).toOver) (hd' : HEq d d')
+    (hT : G.map T'.hom ≫ d'.hom = d'.hom ≫ τ.hom)
     (α : Y ⟶ Y) (b : Y.X ⟶ ((Over.pullback p).obj A).left)
     (hb : b ≫ m = c₀.hom) (hb' : b ≫ ((Over.pullback p).obj A).hom = Y.π ≫ j)
     (hα : α.hom ≫ b = b ≫ T.inv.left) :
@@ -131,6 +135,9 @@ theorem on_both (rD : RelPic.RepresentsZero Z t D Q)
       (let F := fibreLine c₀ D Q
        PicCore.specializeLine _ (onFibre h₀ n) F =
          PicCore.normalize y (PicCore.restrictLine α F)) := by
+  subst G C
+  obtain rfl := eq_of_heq hT'
+  obtain rfl := eq_of_heq hd'
   let B := (Over.pullback p).obj A
   obtain ⟨n, hn⟩ := exists_onFibre p (Z := B) hm T.inv rD
   refine ⟨n, ?_, hn c₀ j h₀ b hb hb' α hα y hy⟩
