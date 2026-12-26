@@ -1,6 +1,5 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.ClosedFibreCurve
-import SectionConjecture.Standard.RelativeJacobian
 import SectionConjecture.PartI.SpecialFibreAbelInertia
 import SectionConjecture.Standard.NeronMapping
 import SectionConjecture.Standard.SplitPlace
