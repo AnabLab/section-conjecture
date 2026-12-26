@@ -34,7 +34,7 @@ namespace SectionConjecture.RelPic
 
 section Fibre
 
-variable {S : Scheme.{0}} {𝒳 : SFT S} {s : SFT.base S ⟶ 𝒳} {W : SFT S} {Q : Lines 𝒳 (over W)}
+variable {S : Scheme.{0}} {𝒳 : SFT S} {s : SFT.base S ⟶ 𝒳} {W : SFT S} {Q : Lines 𝒳 («over» W)}
   {L : Type} [Field L] {u : Sp L ⟶ S} {Y : SchFT L}
 
 /-- The base change of the section `s` to a fibre `Y` of `𝒳`. -/
@@ -45,11 +45,11 @@ theorem exists_basePoint (c : SFT.Cart u Y 𝒳) (s : SFT.base S ⟶ 𝒳) :
     exact Category.comp_id _), c.pb.lift_snd _ _ _⟩, c.pb.lift_fst _ _ _⟩
 
 variable (hn : Neutral 𝒳 Q) (hb : Based 𝒳 s Q)
-  (hinj : ∀ {T : Over S} (g g' : T ⟶ over W),
+  (hinj : ∀ {T : Over S} (g g' : T ⟶ «over» W),
     specializeLine 𝒳 g Q = specializeLine 𝒳 g' Q → g = g')
   (hloc : ∀ {T : Over S} (M : Lines 𝒳 T), Neutral 𝒳 M → Based 𝒳 s M →
     ∃ V : T.left.Opens, ∀ {T' : Over S} (f : T' ⟶ T),
-      (∃ g : T' ⟶ over W, specializeLine 𝒳 g Q = specializeLine 𝒳 f M) ↔
+      (∃ g : T' ⟶ «over» W, specializeLine 𝒳 g Q = specializeLine 𝒳 f M) ↔
         Set.range f.left ⊆ (V : Set T.left))
 
 include hn hb hinj hloc
@@ -105,8 +105,8 @@ theorem exists_finite_translates_fibre [IsAlgClosed L] (c : SFT.Cart u Y 𝒳)
             Set.range b.hom ⊆ (O : Set (W.baseChange u).X)) :
     ∃ F : Set (SFT.base S ⟶ W), F.Finite ∧ ∀ {T : Over S} (M : Lines 𝒳 T), Neutral 𝒳 M →
       Based 𝒳 s M → ∀ t : T.left, T.hom t ∈ Set.range u → ∃ w ∈ F, ∃ (T' : Over S) (f : T' ⟶ T)
-        (g : T' ⟶ over W), t ∈ Set.range f.left ∧ specializeLine 𝒳 g Q = specializeLine 𝒳 f
-          (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ over (SFT.base S))
+        (g : T' ⟶ «over» W), t ∈ Set.range f.left ∧ specializeLine 𝒳 g Q = specializeLine 𝒳 f
+          (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ «over» (SFT.base S))
             (specializeLine 𝒳 (toOver w) Q)) := by
   let d := W.cart u
   obtain ⟨y, hy⟩ := exists_basePoint c s
@@ -175,19 +175,19 @@ theorem exists_finite_translates {R : Type} [CommRing R] [IsDomain R]
     (hη : ∃ (y : PicCore.star _ ⟶ 𝒳.baseChange uK) (D : AGp (Sp (FractionRing R)))
       (P : PicCore.Lines (𝒳.baseChange uK) (PicCore.over D.alg)),
       PicCore.RepresentsZero (𝒳.baseChange uK) y D P)
-    {W : SFT (Spec (.of R))} {Q : Lines 𝒳 (over W)} (hn : Neutral 𝒳 Q) (hb : Based 𝒳 s Q)
-    (hinj : ∀ {T : Over (Spec (.of R))} (g g' : T ⟶ over W),
+    {W : SFT (Spec (.of R))} {Q : Lines 𝒳 («over» W)} (hn : Neutral 𝒳 Q) (hb : Based 𝒳 s Q)
+    (hinj : ∀ {T : Over (Spec (.of R))} (g g' : T ⟶ «over» W),
       specializeLine 𝒳 g Q = specializeLine 𝒳 g' Q → g = g')
     (hloc : ∀ {T : Over (Spec (.of R))} (M : Lines 𝒳 T), Neutral 𝒳 M → Based 𝒳 s M →
       ∃ V : T.left.Opens, ∀ {T' : Over (Spec (.of R))} (f : T' ⟶ T),
-        (∃ g : T' ⟶ over W, specializeLine 𝒳 g Q = specializeLine 𝒳 f M) ↔
+        (∃ g : T' ⟶ «over» W, specializeLine 𝒳 g Q = specializeLine 𝒳 f M) ↔
           Set.range f.left ⊆ (V : Set T.left))
     [Smooth W.π] [Surjective W.π] :
     ∃ (n : ℕ) (w : Fin n → (SFT.base (Spec (.of R)) ⟶ W)),
       ∀ {T : Over (Spec (.of R))} (M : Lines 𝒳 T), Neutral 𝒳 M → Based 𝒳 s M → ∀ t : T.left,
-        ∃ (i : Fin n) (T' : Over (Spec (.of R))) (f : T' ⟶ T) (g : T' ⟶ over W),
+        ∃ (i : Fin n) (T' : Over (Spec (.of R))) (f : T' ⟶ T) (g : T' ⟶ «over» W),
           t ∈ Set.range f.left ∧ specializeLine 𝒳 g Q = specializeLine 𝒳 f
-            (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ over (SFT.base _))
+            (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ «over» (SFT.base _))
               (specializeLine 𝒳 (toOver (w i)) Q)) := by
   -- the closed point
   obtain ⟨y₁, D₁, P₁, r₁⟩ := hs
@@ -206,9 +206,9 @@ theorem exists_finite_translates {R : Type} [CommRing R] [IsDomain R]
     fun _ O hO ↦ HenselianSections.exists_geometric W (Ω := Ω) (by rw [huK]) O hO
   obtain ⟨n, w, -, hw⟩ := (hF₁.union hF₂).fin_param
   refine ⟨n, w, fun {T} M hM hMs t ↦ ?_⟩
-  have key : ∃ w' ∈ F₁ ∪ F₂, ∃ (T' : Over (Spec (.of R))) (f : T' ⟶ T) (g : T' ⟶ over W),
+  have key : ∃ w' ∈ F₁ ∪ F₂, ∃ (T' : Over (Spec (.of R))) (f : T' ⟶ T) (g : T' ⟶ «over» W),
       t ∈ Set.range f.left ∧ specializeLine 𝒳 g Q = specializeLine 𝒳 f
-        (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ over (SFT.base _))
+        (M - specializeLine 𝒳 (Over.homMk T.hom (by simp) : T ⟶ «over» (SFT.base _))
           (specializeLine 𝒳 (toOver w') Q)) := by
     by_cases ht : (show PrimeSpectrum R from T.hom t).asIdeal = ⊥
     · obtain ⟨w', hw', h⟩ := h₂ M hM hMs t ⟨(⊥ : PrimeSpectrum Ω), by
