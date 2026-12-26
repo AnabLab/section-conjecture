@@ -1,4 +1,6 @@
+import SectionConjecture.Standard.MilnorPatchingLines
 import SectionConjecture.Standard.ReducedCurve
+import SectionConjecture.Standard.ReducedCurveExact
 import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.IntegralClosedSupport
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
@@ -47,7 +49,10 @@ constants (`Standard.h_free_zero_eq_one`). Finally `H¹(𝒪_Z) = 0`, as `Z` is 
 openai/math has the tools in `AlgebraicGeometry/FunctionFieldBSD/CoherentSheaves/`: the dimensions
 in the cohomology sequence of a short exact sequence (`ModSh.ShortExact.h_split`), and the
 cohomology of the pushforward along an affine morphism (`ModSh.h_fwd`). I found the sequence of a
-union of two closed subschemes neither there nor in Mathlib or TauCeti. -/
+union of two closed subschemes neither there nor in Mathlib or TauCeti.
+
+Proof: from `Standard.ReducedCurveExact.h_one_add_h_one_add_h_zero` and
+`Standard.ReducedCurveExact.finrank_eq_h_zero`. -/
 theorem h1_add_h1_of_union [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     [IsReduced X'.X] [ConnectedSpace X'.X] [IsReduced X''.X] [ConnectedSpace X''.X]
     (i' : X' ⟶ X) (i'' : X'' ⟶ X) [IsClosedImmersion i'.hom] [IsClosedImmersion i''.hom]
@@ -56,7 +61,16 @@ theorem h1_add_h1_of_union [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [Con
     (sq : IsPullback p'.hom p''.hom i'.hom i''.hom) :
     letI := ((Scheme.ΓSpecIso (.of κ)).inv ≫ Z.π.appTop).hom.toAlgebra
     h1 X' + h1 X'' + Module.finrank κ Γ(Z.X, ⊤) = h1 X + 1 := by
-  sorry
+  have : IsProper X'.π := by rw [← i'.over]; infer_instance
+  have : IsProper X''.π := by rw [← i''.over]; infer_instance
+  have : IsFinite (p'.hom ≫ i'.hom ≫ X.π) := by rw [i'.over, p'.over]; infer_instance
+  have h := Standard.ReducedCurveExact.h_one_add_h_one_add_h_zero X.π i'.hom i''.hom hs p'.hom
+    p''.hom sq
+  rw [i'.over, i''.over, p'.over] at h
+  simp only [h1]
+  rw [Standard.ReducedCurveExact.finrank_eq_h_zero Z.π, Standard.ReducedCurveH1.h_free_unit,
+    Standard.ReducedCurveH1.h_free_unit, Standard.ReducedCurveH1.h_free_unit]
+  exact h
 
 /-- (N2b.2 of the split of S1, #1977.) Let `X` be a reduced connected proper curve over an
 algebraically closed field `κ` with one irreducible component, and `ν : C → X` its normalization.
@@ -69,12 +83,31 @@ Hence `Q = 0`, and the finite morphism `ν` is an isomorphism. See R. Hartshorne
 Geometry*, Springer GTM 52, 1977, IV, Exercise 1.8.
 
 For the cohomology see the lemmas of openai/math named in `h1_add_h1_of_union`. I found no
-comparison of a curve with its normalization in Mathlib, TauCeti or openai/math. -/
+comparison of a curve with its normalization in Mathlib, TauCeti or openai/math.
+
+Proof: from `Standard.ReducedCurveExact.isIso_of_h_eq` and
+`Standard.spSections_bijective_of_isProper`. -/
 theorem isIso_of_h1_eq [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) {C : SmoothProjCurve κ} (ν : C.toSFT ⟶ X)
     (hν : IsNormalization (C := fun _ : Unit => C) fun _ => ν) (hh : h1 X = h1 C.toSFT) :
     IsIso ν := by
-  sorry
+  have : IsIntegral C.toSFT.X :=
+    GeometricallyIntegral.geometrically_isIntegral (𝟙 (Spec (.of κ))) (𝟙 C.toOver.left)
+      C.toOver.hom (.of_horiz_isIso ⟨(Category.id_comp _).trans (Category.comp_id _).symm⟩)
+  have : IsFinite ν.hom := hν.finite ()
+  obtain ⟨U, hU, hoi, -⟩ := hν.birational
+  have : IsOpenImmersion (ν.hom ∣_ U) := hoi ()
+  have hsurj : Function.Surjective ν.hom.base := fun x => by
+    obtain ⟨_, y, hy⟩ := hν.surjective x
+    exact ⟨y, hy⟩
+  have h0 : X.X.𝒪.self.h X.π 0 = C.toSFT.X.𝒪.self.h (ν.hom ≫ X.π) 0 := by
+    rw [ν.over, ModSh.h_self_of_spSections _ (Standard.spSections_bijective_of_isProper _),
+      ModSh.h_self_of_spSections _ (Standard.spSections_bijective_of_isProper _)]
+  have h1' : X.X.𝒪.self.h X.π 1 = C.toSFT.X.𝒪.self.h (ν.hom ≫ X.π) 1 := by
+    rw [ν.over, ← Standard.ReducedCurveH1.h_free_unit, ← Standard.ReducedCurveH1.h_free_unit]
+    exact hh
+  have := Standard.ReducedCurveExact.isIso_of_h_eq X.π hd ν.hom hsurj hU h0 h1'
+  exact SFT.isIso_of_hom ν
 
 open PicCore in
 /-- (N2b.3 of the split of S1, #1977.) **Line bundles on a union at one point.** Let `X` be a
@@ -94,7 +127,9 @@ M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Example 8.
 
 Searched Mathlib, TauCeti and openai/math for gluing of line bundles or modules along closed
 subschemes: nothing found. In openai/math a line bundle is a family of frames in the stalks
-(`X.Line`), and `X.pic_eq` says when two of them are isomorphic. -/
+(`X.Line`), and `X.pic_eq` says when two of them are isomorphic.
+
+Proof: from `Standard.MilnorPatching.exists_picMap_eq` and `picMap_eq_of_retraction`. -/
 theorem existsUnique_line_of_union [IsReduced X.X] (i' : X' ⟶ X) (i'' : X'' ⟶ X)
     [IsClosedImmersion i'.hom] [IsClosedImmersion i''.hom]
     (hs : Set.range i'.hom.base ∪ Set.range i''.hom.base = Set.univ)
@@ -102,7 +137,16 @@ theorem existsUnique_line_of_union [IsReduced X.X] (i' : X' ⟶ X) (i'' : X'' �
     {T : Over (Sp κ)} (L' : Lines X' T) (L'' : Lines X'' T) (h' : Based X' p' L')
     (h'' : Based X'' p'' L'') :
     ∃! M : Lines X T, restrictLine i' M = L' ∧ restrictLine i'' M = L'' := by
-  sorry
+  have := Standard.MilnorPatching.isClosedImmersion_restrictObj i' T
+  have := Standard.MilnorPatching.isClosedImmersion_restrictObj i'' T
+  have sqT := Standard.MilnorPatching.isPullback_sliceLeft sq T
+  have hu := Standard.MilnorPatching.ker_restrictObj_inf_ker_eq_bot
+    (Standard.MilnorPatching.ker_inf_ker_eq_bot i'.hom i''.hom hs) T
+  have h₁ : (sliceLeft X' p' T).picMap L' = 0 := h'
+  have h₂ : (sliceLeft X'' p'' T).picMap L'' = 0 := h''
+  obtain ⟨M, hM', hM''⟩ := Standard.MilnorPatching.exists_picMap_eq sqT hu L' L'' (h₁.trans h₂.symm)
+  exact ⟨M, ⟨hM', hM''⟩, fun N hN => Standard.MilnorPatching.picMap_eq_of_retraction sqT hu
+    (pullback.snd X''.π T.hom) (sliceLeft_snd p'' T) (hN.1.trans hM'.symm) (hN.2.trans hM''.symm)⟩
 
 end Goals
 
