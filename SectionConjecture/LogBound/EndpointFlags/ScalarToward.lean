@@ -20,6 +20,8 @@ it.
 * `ScalarStep.toward_size_le`: the size bound of `ScalarRun.fits`.
 * `ScalarStep.toward_D_le`, `ScalarRun.toward_bounds`: the bounds that `ScalarRun.fits` needs.
 * `ScalarRun.toward`: the ordered scalar run along these steps.
+* `ScalarRun.Toward`, `ScalarRun.Toward.fits`: the data of such runs, and the cost bound of a
+  cloud of them.
 -/
 
 namespace SectionConjecture.LogBound
@@ -31,7 +33,7 @@ open OAI.NumberTheory.Transcendence PeriodBounds Groups
 open OAI.NumberTheory.Transcendence.PadicSchanuel
 open MarkedWires TorusCovariance TerminalFrames LocalWeights
 open UltrametricAbsoluteValue
-open Polylogarithm TorusActions
+open Polylogarithm TorusActions Schanuel.Presentation
 open scoped Classical
 
 namespace EndpointFlags
@@ -227,6 +229,68 @@ theorem toward_bounds (final : Correction C i K.len) (aligned : final.Aligned)
     exact_mod_cast ScalarStep.toward_D_le e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D j,
     fun j _ => ScalarStep.toward_size_le e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D ζ hζ
       hy hu hB j⟩
+
+/-- **The data of a run toward the junction** (Proof-OrdinaryRun §9.2), as `ScalarRun.toward`
+takes it: the final correction and the common endpoint, the generator, the order of the visits,
+the ramp coordinate with its start value and roots, the shared code and the cutoff of the ramp
+step, and smallness of the shared code before and after the ramp step. -/
+structure Toward (b : RegisterMatch.Layout Z S I d₀) (K : Region) (C : b.shape.Code) (i : S.Q)
+    where
+  /-- The final correction. -/
+  final : Correction C i K.len
+  aligned : final.Aligned
+  /-- The common endpoint at the final point. -/
+  common : TorusActions.Endpoint (2 ^ K.len) final.start
+  /-- The generator of both markings. -/
+  ζ : ℂˣ
+  hζ : IsPrimitiveRoot ζ (2 ^ K.len)
+  /-- The number of coordinates. -/
+  q : ℕ
+  /-- The order of the visits. -/
+  e : Fin q ≃ b.shape.Q
+  /-- The ramp coordinate. -/
+  a₀ : b.shape.Q
+  /-- The start value of the ramp. -/
+  u₀ : ℂˣ
+  /-- Its root in the first marking. -/
+  ρ₁ : ℂˣ
+  /-- Its root in the second marking. -/
+  ρ₂ : ℂˣ
+  h₁ : ρ₁ ^ 2 ^ K.len = u₀
+  h₂ : ρ₂ ^ 2 ^ K.len = u₀
+  /-- The shared code of the ramp step. -/
+  c : b.shape.Code
+  /-- The Taylor cutoff of the ramp step. -/
+  D : ℕ+
+  hz₁ : common.ζ = ζ
+  hz₂ : final.reference.left.ζ = ζ
+  hl : Small ν c a₀ (Function.update final.start a₀ u₀)
+  hr : Small ν c a₀ final.start
+
+/-- The ordered scalar run of the data. -/
+def Toward.run (T : Toward b K C i) : ScalarRun b K C i :=
+  toward T.final T.aligned T.common T.ζ T.hζ T.e T.a₀ T.u₀ T.ρ₁ T.ρ₂ T.h₁ T.h₂ T.c T.D T.hz₁ T.hz₂
+    T.hl T.hr
+
+/-- **The cost bound of a cloud of runs toward the junction** (`ScalarRun.fits`): eventually the
+number of coordinates is bounded, the temperature times the cutoff of the ramp step is at most
+`A`, and the final coordinates and the start values of the ramp have size at most `B`. -/
+theorem Toward.fits {W : ValuedEnvironment ℕ} (T : ℕ → Toward b K C i) (τ : ℕ → ℕ) (l : ℕ)
+    (first second : ℕ → ℕ+) {N : ℕ} {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hq : ∀ᶠ k in W.U, (T k).q + 1 ≤ N) (hD : ∀ᶠ k in W.U, W.t k * ((T k).D : ℝ) ≤ A)
+    (hy : ∀ᶠ k in W.U, (∀ a, |Real.log (ν ((T k).final.start a).val)| ≤ B) ∧
+      |Real.log (ν (T k).u₀.val)| ≤ B) :
+    OrderedBounds.Fits W (cloud (fun k => (T k).run) τ l first second).cost := by
+  refine ScalarRun.fits (fun k => (T k).run) τ l first second hA hB hq ?_ ?_
+  · filter_upwards [hD] with k hk j hj
+    have hb : (((T k).run.D j : ℕ) : ℝ) ≤ (T k).D := by
+      exact_mod_cast ScalarStep.toward_D_le (T k).e (T k).common (T k).final.reference.left
+        (T k).a₀ (T k).u₀ (T k).ρ₁ (T k).ρ₂ (T k).h₁ (T k).h₂ (T k).c (T k).D j
+    exact le_trans (mul_le_mul_of_nonneg_left hb (W.t_pos k).le) hk
+  · filter_upwards [hy] with k hk j hj
+    exact (toward_bounds (T k).final (T k).aligned (T k).common (T k).ζ (T k).hζ (T k).e
+      (T k).a₀ (T k).u₀ (T k).ρ₁ (T k).ρ₂ (T k).h₁ (T k).h₂ (T k).c (T k).D (T k).hz₁ (T k).hz₂
+      (T k).hl (T k).hr hk.1 hk.2 hB).2.2 j hj
 
 end ScalarRun
 
