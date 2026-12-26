@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TraceCharts.ModelOverSpread
 import SectionConjecture.LogBound.MarkedCharts.CageTorsors
+import OAI.ArithmeticGeometry.Models.SpreadingOut.TensorDomain
 
 /-!
 # A hall on the moving chart, and the level torsors of the actual block
@@ -51,6 +52,14 @@ instance (A : RationalChart f) (σ : k →+* ℂ) : FiniteDimensional ℚ (A.fie
 def RationalChart.kAlg (A : RationalChart f) (σ : k →+* ℂ) : Algebra (A.field σ) k :=
   ((algebraMap A.F k).comp
     (IntermediateField.equivMap A.F σ.toRatAlgHom).symm.toAlgHom.toRingHom).toAlgebra
+
+open OAI.ArithmeticGeometry.Models.SpreadingOut.TensorDomain.Construction in
+/-- Over an algebraically closed field every domain is geometrically integral
+(openai/math `tensor_domain_over_algClosed`). This is the form of `hT` used below. -/
+theorem isDomain_tensor_of_isAlgClosed {k R : Type} [Field k] [IsAlgClosed k] [CommRing R]
+    [IsDomain R] [Algebra k R] (Ω : Type) [Field Ω] [Algebra k Ω] : IsDomain (R ⊗[k] Ω) :=
+  have := tensor_domain_over_algClosed k Ω R
+  (Algebra.TensorProduct.comm k R Ω).toMulEquiv.isDomain _
 
 /-- **Geometric integrality descends along an injective base change.** Let `R` be an algebra
 over a field `E`, let `k` be a field over `E`, and let `T` be a `k`-algebra with `T ⊗[k] Ω` a
@@ -417,5 +426,26 @@ theorem LineModel.exists_block_of_fibre (M : LineModel B.spreadChart p q Q c C.w
         Reduces 2 F F₀ ∧ (M.D.coords M.line M.cusp F₀).Adapted ∧
         Nonempty (OverSpread (M.D.bottom M.line M.cusp F₀) (M.D.coords M.line M.cusp F₀) C) :=
   LineModel.exists_block M hB hc hQ h _ _ _ hX G2 h0 hb
+
+/-- `exists_block_of_fibre` when `k` is algebraically closed (as where the centre is chosen,
+`choose_with_lines`) and the étale neighbourhood `T` is a domain. The only remaining input is the
+pass `G2`. -/
+theorem LineModel.exists_block_of_isDomain [IsAlgClosed k] [IsDomain T]
+    (M : LineModel B.spreadChart p q Q c C.w)
+    (hB : Nonempty B.Fibre) (hc : c ∈ Q.holes)
+    (hQ : q '' (Q.holes : Set T) = P.holes) (h : C.Listed P (q c))
+    {m : Type} [Fintype m] [DecidableEq m] {H₁ : Hall} {X : ArithmeticSystem 2 H₁ m}
+    (hX : X.Integral)
+    (G2 : Pass (show Cage (LineModel.hall M hB
+      (letI : Algebra k T :=
+        (p.comp (Polynomial.C.comp (B.spreadChart.comp MvPolynomial.C))).toAlgebra
+      isDomain_tensor_of_isAlgClosed (R := T))) from M.line).W H₁)
+    {b₀ b : ℕ} (h0 : 1 ≤ b₀) (hb : b₀ ≤ b) :
+    ∃ (F₀ : Torsor M.line.B (GL m (ZMod (2 ^ b₀))))
+      (F : Torsor M.line.B (GL m (ZMod (2 ^ b)))),
+      IsFrameTorsor (hX.pull G2).onAnchorZ b₀ F₀ ∧ IsFrameTorsor (hX.pull G2).onAnchorZ b F ∧
+        Reduces 2 F F₀ ∧ (M.D.coords M.line M.cusp F₀).Adapted ∧
+        Nonempty (OverSpread (M.D.bottom M.line M.cusp F₀) (M.D.coords M.line M.cusp F₀) C) :=
+  LineModel.exists_block_of_fibre M hB hc hQ h _ hX G2 h0 hb
 
 end SectionConjecture.LogBound.TraceCharts
