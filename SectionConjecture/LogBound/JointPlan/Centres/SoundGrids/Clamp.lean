@@ -19,8 +19,11 @@ take the wave of the clamped path:
   the sites;
 * `SoundGrids.bounds`: the clamped wave satisfies them at almost every index as soon as
   `C > 2 max(load D, 50)`;
-* `SoundGrids.exists_clamp_same`: for a suitable choice of `D` and `C` the clamped wave and the
-  original wave represent the same limiting objects at every fixed site (§§1–3).
+* `SoundGrids.exists_clamp_endpoint`: for a suitable `D` and every `C > 2 max(load D, 50)` the
+  two waves represent the same limiting object at the site `(1, 0)` (§§1–2 and the endpoint in §3);
+* `SoundGrids.tendsto_clamp_of_endpoint`: then they represent the same limiting objects at every
+  fixed site (§3);
+* `SoundGrids.exists_clamp_same`: both together.
 -/
 
 namespace SectionConjecture.LogBound.GridInputs.SoundGrids
@@ -379,21 +382,63 @@ theorem bounds (hk : Tendsto (fun i => (E i).k) L atTop)
       linarith
   · linarith [Real.add_one_le_exp ((E i).k / 2)]
 
-/-- `Proof-ProbeRate` §§1–3, for the Hodge grids of §23.8, `trsync.tex` 112–116: let `x_i` be
-certified paths at depths `n_i` tending to infinity on engines whose heights tend to infinity.
-For a suitable clamp parameter `D` and a constant `C > 2 max(load D, 50)`, the clamped wave
-`W'_i = wave(clamp(h_i, D, x_i))` and the original wave `W_i = wave(x_i)` represent the same
-limiting objects at every fixed site: both directional defects, divided by `log k_i`, tend to
-zero.
+/-- `Proof-ProbeRate` §§1–2 and the first paragraph of §3, for the Hodge grids of §23.8,
+`trsync.tex` 112–116 (the clamped meter and the endpoint): let `x_i` be certified paths at depths
+`n_i` tending to infinity on engines whose heights `k_i` tend to infinity. There is a clamp
+parameter `D` such that for every constant `C > 2 max(load D, 50)` the clipped endpoints at the
+site `(1, 0)` of the clamped wave `W'_i = wave(clamp(h_i, D, x_i))`, `h_i = max(1, k_i / C)`, and
+of the original wave `W_i = wave(x_i)` represent the same limiting object: both directional
+defects, divided by `log k_i`, tend to zero.
 
 On paper: `D = girth(g)` for a bond `g` dominating the visibility bond and the central pole
-budget. The phase meter rescaled by `λ_i = max(C⁻¹, k_i⁻¹)` obeys the meter laws at the heights
-`h_i` (§1); the positive beacon clamped at `h_i` has the object of the beacon, which is the unit
-positive object of an actual activation (§2, `brackets` and `repeatable.fixed`); so the clipped
-endpoints `x'_i(1)` and `x_i(1)` lie between the same halves of the beacon and have the same
-object, and conservation of defect along the two antidiagonal paths, whose consecutive pairs are
-sweepable at `k_i`, gives equality of the objects at every fixed site (§3). This needs further
-decomposition. -/
+budget at `-1/2`. The phase meter rescaled by `λ_i = max(C⁻¹, k_i⁻¹)` obeys the meter laws at the
+heights `h_i` (§1, with `Paths.tiny` at `b = 1/C` for the `tiny` field). The positive beacon
+`b_i` and the auxiliary positive activation at `h_i` both have the physical optimum, hence the
+object of the unit positive object of an actual activation; by `brackets` and `repeatable.fixed`
+the clamped beacon `clamp(h_i, D, b_i)` has the same object (§2). The endpoint bounds of the
+ellipse and `Gate.defect` bound both shifted defects between `x'_i(1)` and the clamped beacon by
+`16 log k_i / (n_i + 1) + 2`, so the endpoint test puts both clipped endpoints between the same two
+rebased halves of the beacon, which have equal length (§3). This needs further decomposition. -/
+theorem exists_clamp_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
+    (hn : Tendsto n L atTop) (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) :
+    ∃ D : ℝ, ∀ C : ℝ, 2 * max (SweepEstimates.load D) 50 < C →
+      Tendsto (fun i => ((Tuning.wave (x i) (1, 0)).D (clampSheet D C (x i) (1, 0))).toReal /
+        Real.log (E i).k) L (𝓝 0) ∧
+      Tendsto (fun i => ((clampSheet D C (x i) (1, 0)).D (Tuning.wave (x i) (1, 0))).toReal /
+        Real.log (E i).k) L (𝓝 0) := by
+  sorry
+
+/-- `Proof-ProbeRate` §3 (the second sheet), for the Hodge grids of §23.8, `trsync.tex` 112–116:
+let `x_i` be certified paths at depths `n_i` tending to infinity on engines whose heights `k_i`
+tend to infinity, `D` a clamp parameter and `C > 2 max(load D, 50)`. If the original wave
+`W_i = wave(x_i)` and the clamped wave `W'_i = wave(clamp(h_i, D, x_i))` represent the same limiting
+object at the site `(1, 0)` (both directional defects, divided by `log k_i`, tend to zero), then
+they do so at every fixed site.
+
+On paper: at a fixed position `j` of the antidiagonal both consecutive pairs `(x_i(j), x_i(j+1))`
+and their clamps are sweepable at `k_i`: the states are localized by one bond (uniform
+localization of the clipped states, amplified from `h_i` to `k_i`), the pairs have orbit bounds,
+and the normalized costs are at most `1 / (n_i + 1)` and `1 / (n_i + 1) + 5000 C / log k_i`
+(`H_clamp`). Conservation of defect at shift zero along the two antidiagonal paths, in both orders
+(`GridInputs.Dshift_along`), carries the equality from `(1, 0)` to the whole antidiagonal, and the
+normalized state laws carry it to every site by induction on the depth `|p + q - 1|`. This needs
+further decomposition. -/
+theorem tendsto_clamp_of_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
+    (hn : Tendsto n L atTop) (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i))
+    {D C : ℝ} (hC : 2 * max (SweepEstimates.load D) 50 < C)
+    (h₁ : Tendsto (fun i => ((Tuning.wave (x i) (1, 0)).D (clampSheet D C (x i) (1, 0))).toReal /
+      Real.log (E i).k) L (𝓝 0))
+    (h₂ : Tendsto (fun i => ((clampSheet D C (x i) (1, 0)).D (Tuning.wave (x i) (1, 0))).toReal /
+      Real.log (E i).k) L (𝓝 0)) (j : ℤ × ℤ) :
+    Tendsto (fun i => ((Tuning.wave (x i) j).D (clampSheet D C (x i) j)).toReal /
+      Real.log (E i).k) L (𝓝 0) ∧
+    Tendsto (fun i => ((clampSheet D C (x i) j).D (Tuning.wave (x i) j)).toReal /
+      Real.log (E i).k) L (𝓝 0) := by
+  sorry
+
+/-- `Proof-ProbeRate` §§1–3: for a suitable clamp parameter `D` and a constant
+`C > 2 max(load D, 50)`, the clamped wave and the original wave represent the same limiting objects
+at every fixed site. -/
 theorem exists_clamp_same (hk : Tendsto (fun i => (E i).k) L atTop)
     (hn : Tendsto n L atTop) (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) :
     ∃ D C : ℝ, 2 * max (SweepEstimates.load D) 50 < C ∧ ∀ j : ℤ × ℤ,
@@ -401,7 +446,11 @@ theorem exists_clamp_same (hk : Tendsto (fun i => (E i).k) L atTop)
         Real.log (E i).k) L (𝓝 0) ∧
       Tendsto (fun i => ((clampSheet D C (x i) j).D (Tuning.wave (x i) j)).toReal /
         Real.log (E i).k) L (𝓝 0) := by
-  sorry
+  obtain ⟨D, hD⟩ := exists_clamp_endpoint hk hn hx
+  have hC : 2 * max (SweepEstimates.load D) 50 < 2 * max (SweepEstimates.load D) 50 + 1 :=
+    lt_add_one _
+  obtain ⟨h₁, h₂⟩ := hD _ hC
+  exact ⟨D, _, hC, tendsto_clamp_of_endpoint hk hn hx hC h₁ h₂⟩
 
 end
 
