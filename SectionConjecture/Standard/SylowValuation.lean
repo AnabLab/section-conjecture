@@ -29,7 +29,8 @@ closed. -/
 theorem isAlgClosed_residueField (U : ValuationSubring M) :
     IsAlgClosed (IsLocalRing.ResidueField U) := by
   refine IsAlgClosed.of_exists_root _ fun p hp hpi => ?_
-  obtain ⟨P, hP, hPd, hPm⟩ := Polynomial.lifts_and_natDegree_eq_and_monic (f := IsLocalRing.residue U)
+  obtain ⟨P, hP, hPd, hPm⟩ := Polynomial.lifts_and_natDegree_eq_and_monic
+    (f := IsLocalRing.residue U)
     ((Polynomial.mem_lifts p).mpr (Polynomial.map_surjective _ IsLocalRing.residue_surjective p)) hp
   obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (P.map (algebraMap U M)) (by
     rw [Polynomial.degree_map_eq_of_injective (IsFractionRing.injective U M),

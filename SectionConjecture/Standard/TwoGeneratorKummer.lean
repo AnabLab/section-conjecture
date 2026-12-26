@@ -216,9 +216,11 @@ theorem pow_mem_iff [Fact q.Prime] (hc : IsCyc q H H₁ h₀) {k : ℕ} (hk : h�
 end IsCyc
 
 /-- A proper closed subgroup of a pro-`q` group lies in a normal subgroup of index `q`. -/
-theorem exists_isCyc [Algebra.IsAlgebraic K M] [CompactSpace Gal(M/K)] {q : ℕ} [Fact q.Prime] {H C : Subgroup Gal(M/K)}
+theorem exists_isCyc [Algebra.IsAlgebraic K M] [CompactSpace Gal(M/K)] {q : ℕ}
+    [Fact q.Prime] {H C : Subgroup Gal(M/K)}
     (hH : IsClosed (H : Set Gal(M/K))) (hq : IsProP q H) (hC : IsClosed (C : Set Gal(M/K)))
-    (hCH : C < H) : ∃ (H₁ : Subgroup Gal(M/K)) (h₀ : Gal(M/K)), IsClosed (H₁ : Set Gal(M/K)) ∧ C ≤ H₁ ∧ IsCyc q H H₁ h₀ := by
+    (hCH : C < H) : ∃ (H₁ : Subgroup Gal(M/K)) (h₀ : Gal(M/K)),
+      IsClosed (H₁ : Set Gal(M/K)) ∧ C ≤ H₁ ∧ IsCyc q H H₁ h₀ := by
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   let C' := C.subgroupOf H
   have hC'c : IsClosed (C' : Set H) := hC.preimage continuous_subtype_val
@@ -308,7 +310,8 @@ theorem normal : Normal K M := normal_iff.mpr fun x =>
 /-- Below a proper closed subgroup there is a subgroup of index `q` whose fixed field contains an
 element that is not fixed by `H`. -/
 theorem exists_fixed_ne [CompactSpace Gal(M/K)] (hH : TwoGen q H) {g : Gal(M/K)}
-    (hg : g ∈ H) : ∃ (H₁ : Subgroup Gal(M/K)) (h₀ : Gal(M/K)), IsCyc q H H₁ h₀ ∧ g ∈ H₁ ∧ ∃ y, Fixed H₁ y ∧ h₀ y ≠ y := by
+    (hg : g ∈ H) : ∃ (H₁ : Subgroup Gal(M/K)) (h₀ : Gal(M/K)),
+      IsCyc q H H₁ h₀ ∧ g ∈ H₁ ∧ ∃ y, Fixed H₁ y ∧ h₀ y ≠ y := by
   obtain ⟨C, hC, hgC, hCH⟩ := hH.exists_lt g hg
   obtain ⟨H₁, h₀, hH₁, hCH₁, hc⟩ := exists_isCyc hH.isClosed hH.isProP hC hCH
   have : Normal K M := normal
@@ -355,7 +358,8 @@ theorem exists_natCast_mul (hq : (q : M) = 0) {c t : M} (hc : c ^ q = c) (hc0 : 
   simp
 
 /-- An Artin–Schreier generator. -/
-theorem exists_artinSchreier [CompactSpace Gal(M/K)] (hH : TwoGen q H) (hq : (q : M) = 0) {g : Gal(M/K)} (hg : g ∈ H) :
+theorem exists_artinSchreier [CompactSpace Gal(M/K)] (hH : TwoGen q H) (hq : (q : M) = 0)
+    {g : Gal(M/K)} (hg : g ∈ H) :
     ∃ z, g z = z ∧ Fixed H (z ^ q - z) ∧ ¬ Fixed H z := by
   have hchar : CharP M q := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hq
   obtain ⟨H₁, h₀, hc, hgH, y, hy, hy'⟩ := hH.exists_fixed_ne hg
