@@ -13,7 +13,8 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Layer/Equiv.lean`.
-Uses earlier ports without the module system.
+Uses earlier ports without the module system. Omits the example of conjugation
+and adds the transport formula for the arithmetic normalization of the Artin map.
 
 Let `F` be a formation on `G` and `F'` a formation on `G'`, with finite normal layers `V ◁ U` of
 `G` and `V' ◁ U'` of `G'`. A **layer isomorphism** `LayerEquiv F L F' L'` is an isomorphism of
@@ -25,8 +26,6 @@ or over a different base field) induces a layer isomorphism once the coefficient
 to the two extensions are identified compatibly. The motivating example is a finite extension
 `L/K` of local fields, whose absolute Galois group `G_L` is an open subgroup of `G_K`, so that each
 finite Galois extension of `L` is a layer both of the formation of `L` and of that of `K`.
-Conjugation of a layer by an element of `G` is another example
-(`NormalLayer.conjugateLayerEquiv`).
 
 A layer isomorphism is in particular a layer morphism (`LayerEquiv.toLayerHom`), so everything a
 layer morphism acts on is transported by it, and here the transports are isomorphisms: ordinary
@@ -60,8 +59,6 @@ the two invariant maps are compared.
 * `TauCeti.ClassFieldTheory.LayerEquiv.groundEquiv`,
   `TauCeti.ClassFieldTheory.LayerEquiv.normQuotientEquiv`: the induced isomorphisms of ground
   levels and of norm quotients.
-* `TauCeti.ClassFieldTheory.NormalLayer.conjugateLayerEquiv`: conjugation by `g` as a layer
-  isomorphism.
 
 ## Main statements
 
@@ -306,23 +303,6 @@ theorem tateHZeroEquivNormQuotient_tateCohomologyIso_apply (x : L.TateH F 0) :
 
 end LayerEquiv
 
-/-! ### Conjugation -/
-
-/-- **Conjugation by `g` as a layer isomorphism** from `V ◁ U` to `gVg⁻¹ ◁ gUg⁻¹`, within one
-formation. -/
-def NormalLayer.conjugateLayerEquiv (L : NormalLayer G) (F : Formation G) (g : G) :
-    LayerEquiv F L F (L.conjugate g) where
-  galEquiv := L.conjugateGalEquiv g
-  coeffEquiv := L.conjugateCoefficientEquiv F g
-  isIntertwiningMap := L.isIntertwiningMap_conjugateCoefficientEquiv F g
-
-/-- On ordinary cohomology, conjugation as a layer isomorphism is `conjugateCohomologyIso`. -/
-theorem NormalLayer.conjugateLayerEquiv_cohomologyIso (L : NormalLayer G) (F : Formation G)
-    (g : G) (n : ℕ) :
-    (L.conjugateLayerEquiv F g).cohomologyIso n = L.conjugateCohomologyIso F g n := by
-  rw [LayerEquiv.cohomologyIso_def, NormalLayer.conjugateCohomologyIso_def]
-  rfl
-
 /-! ### Class formations -/
 
 namespace ClassFormation
@@ -347,6 +327,14 @@ theorem artinMap_layerEquiv
   have hu := fundamentalClass_layerEquiv cf cf' E hinv
   rw [LayerEquiv.cohomologyIso_hom] at hu
   simpa using artinMap_layerHom cf cf' E.toLayerHom hu a
+
+/-- The arithmetic convention is natural under the same hypothesis. -/
+theorem arithmeticArtinMap_layerEquiv
+    (hinv : ∀ x, cf'.inv L' ((E.cohomologyIso 2).hom x) = cf.inv L x) (a : F.level L.ground) :
+    cf'.arithmeticArtinMap L' (E.groundEquiv a) =
+      E.galEquiv.abelianizationCongr.toAdditive (cf.arithmeticArtinMap L a) := by
+  rw [arithmeticArtinMap_apply, arithmeticArtinMap_apply, map_neg,
+    artinMap_layerEquiv cf cf' E hinv]
 
 end ClassFormation
 

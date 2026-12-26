@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/ChangeOfGroup.lean`.
-Imports adjusted for the pinned dependencies.
+Evaluate the restricted tensor maps directly. The pin supplies the corresponding
+restriction lemma for subgroup inclusions only.
 
 Let `φ : G →* Q` be a homomorphism of finite groups. For classes `x` and `y` of positive degrees in
 the Tate cohomology of `Q`-representations `M` and `N`, and morphisms `f : Res_φ M ⟶ M'` and

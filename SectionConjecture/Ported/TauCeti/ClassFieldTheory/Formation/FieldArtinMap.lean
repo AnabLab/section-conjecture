@@ -14,7 +14,9 @@ import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/FieldArtinMap.lean`.
-Uses earlier ports without the module system.
+Uses earlier ports without the module system. Includes the fixed field of the full
+Galois group from `TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean`, deduced from the pinned
+`fixedField_ground_ofOpenNormal`.
 
 Let `F` be a class formation on the formation `unitsFormation K` of `(Kˢ)ˣ` over the absolute
 Galois group `G_K = Gal(Kˢ/K)` of a field `K`. Its ground level is `Kˣ`, and its absolute Artin
@@ -48,6 +50,24 @@ This is the common construction behind the nonarchimedean local Artin map
 -/
 
 noncomputable section
+
+namespace TauCeti.ClassFieldTheory
+
+open IntermediateField
+
+variable {K : Type} [Field K]
+
+variable (K) in
+/-- The fixed field of the whole group `G_K` is `K`, the image of the structure map
+`K →ₐ[K] Kˢ`. This is the hypothesis under which `unitsLevelEquiv` identifies the level
+`((Kˢ)ˣ)^{G_K}` with `Kˣ`. -/
+theorem fixedField_toSubgroup_top_eq_fieldRange :
+    fixedField (⊤ : OpenSubgroup (AbsoluteGaloisGroup K)).toSubgroup =
+      (Algebra.ofId K (SeparableClosure K)).fieldRange := by
+  simpa only [NormalLayer.ground_ofOpenNormal] using
+    fixedField_ground_ofOpenNormal K (fixingOpenNormalSubgroup K K)
+
+end TauCeti.ClassFieldTheory
 
 namespace TauCeti.ClassFieldTheory.ClassFormation
 

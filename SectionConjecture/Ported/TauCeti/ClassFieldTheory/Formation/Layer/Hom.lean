@@ -14,7 +14,9 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Layer/Hom.lean`.
-Uses earlier ports without the module system.
+Uses earlier ports without the module system. The degree `-2` naturality proof uses the
+pinned identification with the abelianization. Its signs agree on both sides. Congruence
+alone proves the last coefficient comparison on the pin.
 
 Let `F` be a formation on `G` and `F'` a formation on `G'`, with finite normal layers `V ◁ U` of
 `G` and `V' ◁ U'` of `G'`. A **layer morphism** `LayerHom F L F' L'` is an isomorphism of Galois
@@ -202,7 +204,7 @@ theorem tateHMinusTwoEquivAbelianization_trivialTateCohomologyIso_apply
     L'.tateHMinusTwoEquivAbelianization ((E.trivialTateCohomologyIso (-2)).hom x) =
       E.galEquiv.abelianizationCongr.toAdditive (L.tateHMinusTwoEquivAbelianization x) := by
   rw [trivialTateCohomologyIso_hom, NormalLayer.tateHMinusTwoEquivAbelianization_apply,
-    NormalLayer.tateHMinusTwoEquivAbelianization_apply, map_neg, neg_inj]
+    NormalLayer.tateHMinusTwoEquivAbelianization_apply]
   exact TateCohomology.HNegTwoAddEquivAbelianization_map _ x
 
 /-! ### The ground level and the norm -/
@@ -305,10 +307,6 @@ theorem cohomologyMap_artinCharacterCup (a : F.level L.ground)
     ContCohomology.characterCarry_comp, map_zsmul, MonoidHom.coe_coe,
     abelianizationCongr_of, MulEquiv.apply_symm_apply]
   congr 2
-  rw [TateCohomology.mapInvariants_apply_coe]
-  -- `ofRes` acts on vectors as the coefficient homomorphism.
-  exact LinearMap.congr_fun
-    (Representation.IsIntertwiningMap.ofRes_hom_toLinearMap E.isIntertwiningMap) _
 
 end LayerHom
 

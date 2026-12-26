@@ -72,6 +72,7 @@ public noncomputable section
 
 open CategoryTheory MonoidalCategory Rep groupHomology
 
+-- Use the module structure of the representation for invariants over ℤ.
 attribute [local instance 2000] Rep.hV2
 
 namespace TauCeti.TateCohomology

@@ -3,6 +3,16 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude
+-/
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti AI contributors
+-/
 
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Formation.NormQuotient
 import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
@@ -16,7 +26,11 @@ import TauCeti.Topology.Algebra.Group.Profinite.Limit
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/AbsoluteArtinMap.lean`.
-The declarations are unchanged.
+Uses the arithmetic normalization `arithmeticArtinMap` from the ported character formula
+and the pinned name `Abelianization.commutator_subset_ker`. Includes the density criterion
+from `TauCeti/Topology/Algebra/Group/Profinite/Limit.lean` and the ground-level comparison
+from `TauCeti/NumberTheory/ClassFieldTheory/Formation/Refinement.lean` at the same revision.
+Uses the earlier ports without the module system.
 
 Let `cf` be a class formation on a formation `F` over a profinite group `G`, with ground level
 `A^G`. Every open normal subgroup `V` of `G` gives a finite normal layer `V ◁ G`, with Artin map
@@ -78,6 +92,29 @@ homomorphism.
 
 noncomputable section
 
+namespace TauCeti
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G]
+
+/-- A map into a profinite group has dense range exactly when its composite with the quotient map
+onto every finite quotient is surjective: the cosets of the open normal subgroups form a basis of
+the topology. -/
+theorem denseRange_iff_forall_surjective_mk {X : Type*} {f : X → G} :
+    DenseRange f ↔ ∀ U : OpenNormalSubgroup G,
+      Function.Surjective fun x ↦ (f x : G ⧸ U.toSubgroup) := by
+  refine ⟨fun hf U ↦ denseRange_discrete.mp <|
+    (QuotientGroup.mk'_surjective U.toSubgroup).denseRange.comp hf QuotientGroup.continuous_mk,
+    fun h ↦ dense_iff_inter_open.mpr fun W hW ⟨g, hg⟩ ↦ ?_⟩
+  -- An open normal subgroup `U` small enough that the coset `g * U` stays inside `W`; a point of
+  -- the range in the class of `g` modulo `U` then lies in `W`.
+  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (hW.preimage (f := fun y ↦ g * y) (continuous_const.mul continuous_id)) (by simpa using hg)
+  obtain ⟨x, hx⟩ := h U (g : G ⧸ U.toSubgroup)
+  exact ⟨f x, by simpa using hU (QuotientGroup.eq.mp hx.symm), x, rfl⟩
+
+end TauCeti
+
 namespace TauCeti.ClassFieldTheory
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -88,6 +125,19 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Compa
 attribute [local instance] Subgroup.isClosed_topologicalClosure
 
 /-! ### The projections of the topological abelianization -/
+
+namespace LayerRefinement
+
+/-- For nested open normal subgroups `V' ≤ V`, the identifications of `A^G` with the ground levels
+of the layers `V ◁ G` and `V' ◁ G` agree along the refinement of the first layer by the second. -/
+@[simp]
+theorem groundEquiv_groundEquivOfOpenNormal (F : Formation G) {V V' : OpenNormalSubgroup G}
+    (h : V' ≤ V) (a : F.level ⊤) :
+    (ofOpenNormal h).groundEquiv F (NormalLayer.groundEquivOfOpenNormal F V a) =
+      NormalLayer.groundEquivOfOpenNormal F V' a :=
+  Subtype.ext (by simp)
+
+end LayerRefinement
 
 namespace NormalLayer
 
