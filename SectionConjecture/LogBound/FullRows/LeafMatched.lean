@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.FullRows.Leaf
 import SectionConjecture.LogBound.FullRows.ReadingGates
 import SectionConjecture.LogBound.FourierPump.LocalEval
+import SectionConjecture.LogBound.MovingGates.Eval
 
 /-!
 # Matched leaf gates at a finite place
@@ -24,6 +25,8 @@ the Fourier projection of the evaluations at the phased arguments (`FourierPump.
 * `frozenUnit_congr`, `frozenUnit_downU`: frozen units agree when the relabelled evaluations
   agree, in particular for a stored gate and its gate over the number field.
 * `leafGate_matched`: the frozen units of two matched leaf gates agree.
+* `evalM_movingGate_congr`, `phase_comp_eq`: the inputs of `leafGate_matched`, for moving gates
+  with equal evaluated markings and for one seed gate on both sides.
 -/
 
 namespace SectionConjecture.LogBound
@@ -31,7 +34,7 @@ namespace SectionConjecture.LogBound
 noncomputable section
 
 open OAI.NumberTheory.Transcendence VolumeComparison PeriodBounds Puiseux Groups
-open HodgeBounds FourierGates Matrix OAI.Analysis.PermutationMatrix
+open HodgeBounds FourierGates Matrix OAI.Analysis.PermutationMatrix MarkedSystems MarkedCharts
 open PadicSchanuel.LocalWeights PadicSchanuel.LocalWeights.UltrametricAbsoluteValue
 open scoped Kronecker
 
@@ -246,6 +249,41 @@ theorem leafGate_matched (E : LocalPriceExtension p) (σ : qbar →+* ℂ_[p]) {
   rfl
 
 end Matched
+
+section Inputs
+
+variable {W : Type} [NormedField W]
+
+/-- **Moving gates with equal evaluated markings have equal evaluations**, in possibly different
+variables. At every phased argument this is the input `eqM` of `leafGate_matched` for moving
+leaf gates. -/
+theorem evalM_movingGate_congr [CompleteSpace W] {S : Bottom} {M : MarkedChart S} {L : Type}
+    [Fintype L] [DecidableEq L] {J J' : Type} [Fintype J] [Fintype J'] (σ : qbar →+* W)
+    {z : J → W} {z' : J' → W} (ρ : M.G → Equiv.Perm L) (D m : ℕ) {n : ℕ}
+    (shear : Fin (n + 1) → Equiv.Perm L) {γ : Fin (n + 1) → (M.F.A →+* Puiseux J qbar)}
+    {γ' : Fin (n + 1) → (M.F.A →+* Puiseux J' qbar)} (hγ : ∀ i f, Absolute σ z (γ i f))
+    (hγ' : ∀ i f, Absolute σ z' (γ' i f)) (h : ∀ i f, eval σ z (γ i f) = eval σ z' (γ' i f)) :
+    evalM σ z (MovingGates.gate HahnSeries.C ρ D m shear γ).val =
+      evalM σ z' (MovingGates.gate HahnSeries.C ρ D m shear γ').val := by
+  have he : MovingGates.evalMarkings σ z hγ = MovingGates.evalMarkings σ z' hγ' :=
+    funext fun i => RingHom.ext (h i)
+  rw [MovingGates.evalM_gate σ z ρ D m shear hγ, MovingGates.evalM_gate σ z' ρ D m shear hγ', he]
+
+/-- **Phasing commutes with matching renamings.** If two renamings of the variables `I` agree on
+the tuples and send the same variables to the sampling variables and to the cusp roots, the
+phased tuples agree on `I`. For one seed gate on both sides this gives the input `eqS` of
+`leafGate_matched`. -/
+theorem phase_comp_eq {I J J' : Type} [DecidableEq J] [DecidableEq J'] (js jc : J) (js' jc' : J')
+    (n d : ℕ) (ω θ : W) {y : J → W} {y' : J' → W} {ψ : I → J} {ψ' : I → J'}
+    (hy : y ∘ ψ = y' ∘ ψ') (hs : ∀ i, ψ i = js ↔ ψ' i = js') (hc : ∀ i, ψ i = jc ↔ ψ' i = jc')
+    (m : Fin n) (b : Fin d) :
+    FourierPump.phase js jc n d ω θ y m b ∘ ψ = FourierPump.phase js' jc' n d ω θ y' m b ∘ ψ' := by
+  funext i
+  have hi := congrFun hy i
+  simp only [Function.comp_apply] at hi ⊢
+  simp only [FourierPump.phase, hi, hs i, hc i]
+
+end Inputs
 
 end FullRows
 
