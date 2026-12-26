@@ -6,7 +6,18 @@ import OAI.NumberTheory.Transcendence.PeriodBounds.SweepEstimates.LengthConserva
 /-!
 # The clamped beacon has the same limiting object
 
-`Proof-ProbeRate` §§2–3 (blueprint, #2349), for the Hodge grids of §23.8, `trsync.tex` 112–116.
+`Proof-ProbeRate` §2 (blueprint, #2349), for the Hodge grids of §23.8, `trsync.tex` 112–116.
+Let `b_i` be the positive beacon (`Grid.Theta.activation`) of the engine `E_i` of height
+`k_i → ∞`, on one batch of weight `1 / log k_i`.
+
+* `SoundGrids.Optimal`, `SoundGrids.Optimal.obj_eq`: two localized Maxwell families which attain
+  the optimum of the phase test for the same meters have the same limiting object;
+* `SoundGrids.beacons_optimal`: the positive beacons do so for the physical phase meters;
+* `SoundGrids.exists_clamp_beacons`: for a clamp parameter `D` chosen before the constant `C`,
+  clamping the beacons at the heights `max(1, k_i / C)` does not change their limiting object. An
+  auxiliary activation for the scaled meters of `ScaledMeter.lean` is localized at these heights,
+  so that the clamp fixes it in the limit, and it has the same limiting object as the beacons;
+* `SoundGrids.length_halves`: the two halves of a pure object have equal length.
 -/
 
 namespace SectionConjecture.LogBound.GridInputs.SoundGrids
@@ -99,6 +110,12 @@ theorem length_halves {x : ComplexBand B .unit Unit} (hx : x.Pure) :
   apply B.below_strictMono.injective
   rw [← el, ← eh]
   linear_combination 2 * lx - 2 * lm - vx + vm + (x.full.length - m.full.length) * two
+
+/-- Rebasing an object to an interval of the same width does not change its length. -/
+theorem length_rebase_obj {t t' : Therm} (h : t'.width = t.width) (a : ComplexBand B t Unit) :
+    (a.rebase t').length = a.length := by
+  rw [← (a.shows.rebase h).length, ← a.shows.length]
+  simp only [BandFamily.length, BandFamily.rebase, StateSpace.length_rebase h.symm]
 
 end Generic
 
