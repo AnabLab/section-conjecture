@@ -10,14 +10,15 @@ import TauCeti.Algebra.Module.CharacterModule
 /-!
 # Local duality in terms of explicit cocycles with values in `K̄ˣ`
 
-Let `k` be a finite extension of `ℚ_p` and `K̄` any algebraic closure of `k`. This file restates
-two facts on the cohomology of `G = Gal(K̄/k)` for explicit cochains, so that they can be applied
-to cochains made from functions on a curve.
+Let `k` be a finite extension of `ℚ_p` and `K̄` any algebraic closure of `k`. This file and
+`Standard/IsotropicCocycles.lean` restate two facts on the cohomology of `G = Gal(K̄/k)` for explicit
+cochains, so that they can be applied to cochains made from functions on a curve.
 
 * `exists_unitCocycle_invariant`: the Brauer group of `k` embeds in `ℚ/ℤ`. There is an additive
   map from the locally constant two-cocycles `G × G → K̄ˣ` to `ℚ/ℤ` whose kernel consists of the
   coboundaries of locally constant cochains.
-* `mem_of_forall_cup_isUnitCoboundary`: let `M` be a finite `G`-module with an equivariant
+* `mem_of_forall_isUnitCoboundary_cup` (in `Standard/IsotropicCocycles.lean`, from
+  `mem_of_forall_pairing_eq_zero` below): let `M` be a finite `G`-module with an equivariant
   nondegenerate pairing `e : M × M → μ_n`, and `S` a group of one-cocycles `G → M` containing the
   coboundaries, such that `(σ, τ) ↦ e(a σ, σ b τ)` is a coboundary in `K̄ˣ` for `a, b ∈ S`. If `S`
   has at least `|H¹(G, M)|^{1/2}` classes, a cocycle orthogonal to `S` lies in `S`. This is Tate's

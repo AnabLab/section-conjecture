@@ -8,7 +8,7 @@ Let `X` be a smooth projective curve over a field `k` of characteristic zero wit
 `F`, and `L` the function field of `X_{K̄}`. A place `Q` of `L` lies over a place `v` of `F`, and
 evaluation at `Q` embeds the residue field `κ(v)` in `K̄`. An element of `Gal(K̄/k)` that fixes `Q`
 fixes the image of `κ(v)`, so `[κ(v) : k]` divides the length of the orbit of `Q`
-(`exists_place_degree_dvd_card_orbit`). Hence an integer that divides the degree of every divisor
+(`degree_placeUnder_dvd`). Hence an integer that divides the degree of every divisor
 on `X` divides the degree of every Galois invariant divisor on `X_{K̄}` (`dvd_degree_of_invariant`).
 -/
 
