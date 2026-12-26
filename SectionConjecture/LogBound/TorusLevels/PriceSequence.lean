@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.CatalogueLevels.RealizedLayer
 import SectionConjecture.LogBound.TorusLevels.PricePlan
+import SectionConjecture.LogBound.TorusLevels.ReceiverOrder
 
 /-!
 # Prescribed prices and geometry on the selected schedules
@@ -86,6 +87,10 @@ structure PriceSequence (r : Stages f C₁) (E : IntermediateField f.π.F ℂ_[p
   plans : ∀ j, PricePlan r E B t (w j)
   grows : Tendsto (fun j => (plans j).depth) atTop atTop
   catalogue : ∀ j, (plans j).Catalogue L hv place pair he d
+  /-- A function of the successful draw, installed before selection.
+  At H the negative receiver order can depend on the image of the
+  marked lifts at the actual receiver embedding (trchoice 406–421). -/
+  matching : ∀ j, ((plans j).list (catalogue j)).Matching
 
 namespace PriceSequence
 
@@ -93,7 +98,7 @@ variable (g : PriceSequence r E B t d place pair L hv he w)
 
 /-- Install the actual priced tables and their readings at success. -/
 def data (j : ℕ) : ListData r E B t d place pair L hv he (w j) :=
-  (g.plans j).list (g.catalogue j)
+  ((g.plans j).list (g.catalogue j)).matched (g.matching j)
 
 variable (q : Selected g.data) {ha : r.Affine} {z₀ : Regime}
   {sel : ℕ → ℕ → ℕ → ℕ}
