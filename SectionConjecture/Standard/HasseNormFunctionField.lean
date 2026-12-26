@@ -28,6 +28,11 @@ to `Z`. It implies that `a` is a norm from the completion of `L` to `Kᵥ`: a po
 exponent a power of the characteristic `p` is a norm from `Kᵛ L`, and so is the power with
 exponent `[Kᵛ L : Kᵛ]`, which divides `[L : K]` and is prime to `p` by `hL`.
 
+The hypothesis `hL` cannot be dropped, because `Z` is perfect. For `K = 𝔽_p(t)`, `L = 𝔽_{p^p}(t)`
+and `a = t`, the condition holds at every `w`: if `[Z L : Z] = p`, then `t` is the norm of its
+`p`-th root in `Z`, and otherwise `Z L = Z`. But `t` is no norm from `L`, as the place `t = 0`
+is inert in `L` and the valuation of `t` there is `1`.
+
 Searched Mathlib, openai/math, ClassFieldTheory, TauCeti and the other pinned dependencies:
 openai/math (`OAI.NumberTheory.Transcendence.Arith.CFT.HasseNorm.assemblyStep`) and
 ClassFieldTheory (`ClassFieldTheory.cyclicHasseNormTheorem`) have the theorem for number fields,
