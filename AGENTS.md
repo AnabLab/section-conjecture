@@ -20,6 +20,26 @@ You can work without supervision because CI decides what merges:
 - **Then the merge queue.** Once `build` and `review` are green, the pull request goes on the merge queue, which builds it on top of the latest `main` and merges it with a merge commit, so that pull requests stacked on it don't conflict. Phase 1 goes first. Of stacked pull requests that are ready, only the top one is queued; the others are closed when it lands. One that is stacked on a pull request in the queue is queued after that one has landed. While it is in the queue, don't push to it: GitHub lands the version that was queued, and later commits are lost. Open a follow-up pull request instead.
 - **Protected paths.** A pull request that touches one (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) also needs a code owner. Don't touch those paths. If you need a change there, open an issue.
 
+## One file with Mathlib imports
+
+For a **new, self-contained proof file** that imports only individual Mathlib modules and
+Lean's own libraries, you can work without the full project cache. For example, the three
+imports in [#3104](https://github.com/AnabLab/section-conjecture/issues/3104) took about
+12.3 GiB including dependency sources, the Lean toolchain and the downloaded cache.
+Allow extra space for temporary files. A different set of imports can be larger.
+
+1. Clone or fork the project and install elan as below. Stop before the full cache commands.
+2. Sync the source from main and follow the claim and pull request steps as usual. Create
+   your file with the imports in the issue. Lake will still fetch the dependency sources.
+3. To fetch the compiled imports and check the file, run
+   `scripts/cache-get.sh --file SectionConjecture/Path/To/File.lean`.
+   Repeat after edits. In this mode you can leave the full build and repository checks to
+   CI and the merge queue. Check their results before treating the change as verified.
+
+This checks one file. It does not build its users or compare statements. For an existing
+file, for `import Mathlib` or for imports from this project, OAI or other packages, use
+the full setup. The command stops if the imports are unsupported or unavailable.
+
 ## One-time setup
 
 You need `git`, `gh` (logged in), `curl`, `zstd` and about 20 GB of disk space.
@@ -133,7 +153,7 @@ From a fork, `gh pr create` may also need `--head <your-login>:task/N`. Write `c
 - **Check [`manuscript/ERRATA.md`](manuscript/ERRATA.md)** for known errors in that passage. Formalize the corrected statement, not the printed one.
 - For Sections 14 and 18–23 and Appendices A–C, also read the **addendum**. It gives longer proofs and explicit statements where the manuscript is short, for example Theorem 19.1 with all its quantifiers. [`blueprint/Addendum.md`](blueprint/Addendum.md) shows which result to look at.
 - **Use what exists.** Before proving anything, search Mathlib, openai/math (`.lake/packages/OAI/lean/OAI/`) and the other dependencies, for example with `grep -rn` or `exact?`. Use results that are already proved anywhere in the dependencies; never re-prove or re-assume them.
-- **If the dependencies don't have it, you may copy it from these libraries** into `SectionConjecture/Ported/<source>/`, instead of proving it again: [TauCeti](https://github.com/TauCetiProject/TauCeti) (its `main` is newer than our version), the libraries of [AxiomMath](https://github.com/AxiomMath) (above all [Stacks](https://github.com/AxiomMath/Stacks), the Stacks Project in Lean, searchable by tag), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) with its `formal-papers-*` repositories, and, if none of these has it, Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem). For any other source, ask in an issue first.
+- **If the dependencies don't have it, you may copy it from these libraries** into `SectionConjecture/Ported/<source>/`, instead of proving it again: [TauCeti](https://github.com/TauCetiProject/TauCeti) (its `main` is newer than our version), the libraries of [AxiomMath](https://github.com/AxiomMath) (above all [Stacks](https://github.com/AxiomMath/Stacks), the Stacks Project in Lean, searchable by tag), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) with its `formal-papers-*` repositories, and, if none of these has it, Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem). You may also copy from openai/math itself, at our pinned commit and into `Ported/OAI/`, what you can't use by importing it, for example a `private` proof. For any other source, ask in an issue first.
   - **License:** the repository must have one that allows it, such as Apache 2.0 or MIT. Some have none. Keep the copyright header. In the module docstring, name the repository, file and commit, and say what you changed. For a license other than Apache 2.0, add its text to the folder. If the repository has a `NOTICE` file, copy the parts about your files into the folder; fermats-last-theorem lists the authors of each file in `ATTRIBUTION.md`.
   - **No axioms:** check with `#print axioms`. PaperLib's `@[megatheorem]` results are axioms, so don't copy them or anything that uses them.
   - **Only what the proof needs.** Read the definitions behind the statement: they may differ from ours. If you need more than about 50 files, say so on the issue before you start.

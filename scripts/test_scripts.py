@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -30,6 +31,102 @@ gate = enqueue.gate
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+first = load("first-file")
+
+
+def import_header(*names):
+    # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
+    items = [{"module": m} for m in ("Init", "Init", *names)]
+    return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
+
+
+class FirstFile(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.file = pathlib.Path(tmp.name, "one file.lean").resolve()
+        self.file.write_text("import Mathlib.Foo\n")
+        self.calls = []
+        self.output = import_header("Mathlib.Foo")
+        self.fail = None
+        launcher = mock.patch.object(first.subprocess, "run", self.command)
+        launcher.start()
+        self.addCleanup(launcher.stop)
+
+    def command(self, args, **kwargs):
+        self.assertEqual(kwargs["cwd"], first.ROOT)
+        self.assertTrue(kwargs["check"])
+        self.assertEqual(kwargs["env"]["MATHLIB_NO_CACHE_ON_UPDATE"], "1")
+        self.calls.append(args)
+        if self.fail and args[:len(self.fail)] == self.fail:
+            raise subprocess.CalledProcessError(3, args)
+        return subprocess.CompletedProcess(args, 0, self.output)
+
+    def test_exact_roots(self):
+        self.output = import_header("Mathlib.Foo", "Std", "Lean.Data", "Mathlib.Bar.Baz", "Mathlib.Foo")
+        first.main(self.file)
+        f = str(self.file)
+        self.assertEqual(self.calls, [
+            ("scripts/check-sources.sh", f),
+            ("lean", "--deps-json", f),
+            ("scripts/fetch-stacks.sh",),
+            ("lake", "exe", "cache", "get", "Mathlib.Foo", "Mathlib.Bar.Baz"),
+            ("scripts/patch-oai-deps.sh",),
+            ("scripts/patch-compat.sh", "TauCeti", "Stacks"),
+            ("lake", "env", "lean", *first.OPTIONS, f),
+        ])
+
+    def test_no_mathlib(self):
+        for self.output in (import_header(), import_header("Lean", "Std.Data")):
+            self.calls.clear()
+            first.main(self.file)
+            self.assertEqual(self.calls[-1], ("lean", *first.OPTIONS, str(self.file)))
+            self.assertEqual(len(self.calls), 3)
+
+    def test_no_fallback(self):
+        for name in ("Mathlib", "Mathlib.*", "Mathlib.lean", "Mathlib.Hidden.+",
+                     "Mathlib.«two words»", "OAI.Group", "SectionConjecture.Other",
+                     "Mathlib/Y.lean", "-h", "Mathlib..Bar"):
+            with self.subTest(name=name):
+                self.output = import_header("Mathlib.Foo", name)
+                self.calls.clear()
+                with self.assertRaises(SystemExit):
+                    first.main(self.file)
+                self.assertEqual(len(self.calls), 2)
+
+    def test_parse_errors(self):
+        for self.output in ("not JSON", "{}", '{"imports":[]}', import_header(None),
+                            '{"imports":[{"errors":["bad header"]}]}'):
+            self.calls.clear()
+            with self.assertRaises(SystemExit):
+                first.main(self.file)
+            self.assertEqual(len(self.calls), 2)
+
+    def test_changed_while_checking(self):
+        with mock.patch.object(pathlib.Path, "read_bytes", side_effect=[b"one", b"two"]), \
+                self.assertRaisesRegex(SystemExit, "changed during the check"):
+            first.main(self.file)
+
+    def test_every_command_must_succeed(self):
+        for self.fail in [("scripts/check-sources.sh",), ("lean", "--deps-json"),
+                          ("scripts/fetch-stacks.sh",), ("lake", "exe"),
+                          ("scripts/patch-oai-deps.sh",), ("scripts/patch-compat.sh",),
+                          ("lake", "env")]:
+            self.calls.clear()
+            with self.assertRaises(subprocess.CalledProcessError):
+                first.main(self.file)
+            self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
+
+
+class CacheGet(unittest.TestCase):
+    def test_bad_arguments_do_not_fetch_everything(self):
+        # Keep the full-cache scripts out of reach even if argument checking regresses.
+        with tempfile.TemporaryDirectory() as tmp:
+            script = shutil.copy(os.path.join(HERE, "cache-get.sh"), tmp)
+            for args in (["--file"], ["--file", "one", "two"], ["--files"]):
+                r = subprocess.run([script, *args], capture_output=True)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(b"Usage:", r.stderr)
 
 
 class FakeIssues:
@@ -1578,6 +1675,42 @@ class WorkItems(unittest.TestCase):
         self.assertEqual(done, {1: 20})
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
+
+    def test_reserved(self):
+        done, changes = work.plan([
+            self.item(1, "reserved", prs=[(20, True)]),
+            self.item(2, "reserved", "blocked", waits=[(1, "OPEN")]),
+            self.item(3, "reserved", "available", waits=[(2, "OPEN")]),
+            self.item(4, "reserved", "available"),
+            self.item(5, "reserved"),
+            self.item(6, "reserved", "claimed", "by:ann", waits=[(2, "OPEN")])])
+        self.assertEqual(done, {1: 20})
+        self.assertEqual(changes, [(2, None, "blocked", []), (3, "blocked", "available", [2]),
+                                   (4, None, "available", [])])
+        # Maintenance makes item 5 available once the maintainer removes its reservation.
+        self.assertEqual(work.plan([self.item(5)]), ({}, [(5, "available", "blocked", [])]))
+
+    def test_reserved_removes_stale_labels_only(self):
+        item = self.item(1, "reserved", "available", "blocked")
+        with mock.patch.object(work, "gh", side_effect=[json.dumps(item), ""]) as gh, \
+                contextlib.redirect_stdout(io.StringIO()):
+            work.main()
+        self.assertEqual(gh.call_args, mock.call("issue", "edit", "1", "--repo", work.REPO,
+                                                "--remove-label", "available,blocked"))
+
+    def test_reserved_dashboard(self):
+        dashboard = load("dashboard/build")
+        now = "2026-12-26T00:00:00Z"
+        item = {"state": "OPEN", "title": "Item", "createdAt": now, "holders": [],
+                "waits": [], "labels": ["work-item", "reserved", "available"]}
+        page = dashboard.render({"generated": now, "work_items": [
+            dict(item, number=1), dict(item, number=2, waits=[1]),
+            dict(item, number=3, holders=["ann"]), dict(item, number=4, labels=["work-item"])]})
+        self.assertIn('aria-label="1 claimed, 1 available, 1 blocked, 1 reserved"', page)
+        self.assertIn("</span>reserved</td>", page)
+        self.assertIn("waits for ", page)
+        fallback = dashboard.render({"generated": now, "tasks": [dict(item, number=1)]})
+        self.assertIn('aria-label="0 claimed, 0 available, 0 blocked, 1 reserved"', fallback)
 
 
 
