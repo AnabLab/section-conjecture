@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.FullRows.PointRows
 import SectionConjecture.LogBound.TraceCharts.Endpoints
+import SectionConjecture.LogBound.Specialize.Run
 
 /-!
 # The complex window of the rows with explicit point gates
@@ -13,8 +14,10 @@ complex moving and seed gates at all samples.
   moving and seed gates at the sample `(l, b)` are the evaluations of the moving and the seed
   gate of the leaf at the phased argument `FourierPump.read … l b`. This combines
   `evaluates_complexWindow`, `evalM_point` (#2819) and `PointLeaf.upU_point` (#2870).
-* With `evalUnit_gate` (#2819), the moving gates are the gates of the evaluated markings, which
-  `RoomEndpoint.eval_marking_eq_sheetMarks` identifies with the continued markings.
+* `evalUnit_gate_subst`: for the moving gate of substituted markings (`PointLeaf.moving`), the
+  evaluated moving gate is the gate of the markings read at the substituted point
+  `Specialize.subPt` (`evalUnit_gate` of #2819 and `Specialize.eval_run`). For markings of room
+  lifts, `RoomEndpoint.eval_marking_eq_sheetMarks` identifies these with the continued markings.
 -/
 
 set_option autoImplicit false
@@ -76,6 +79,37 @@ theorem evaluates_ofLeaves (hj : js ≠ jc) (leaf : I → PointLeaf n d L B.W.ge
     congr 3
     funext l b
     rw [hGM, hGS]
+
+section Moving
+
+open MarkedCharts MovingGates Specialize
+
+variable {S₀ : Bottom} {M : MarkedChart S₀} {J₀ J' : Type} [Fintype J₀] [DecidableEq J₀]
+  [Fintype J'] [DecidableEq J'] {Lm : Type} [Fintype Lm] [DecidableEq Lm]
+  (s : Subst J₀ J' qbar) (ρ : M.G → Equiv.Perm Lm) (D m : ℕ) {k : ℕ}
+  (shear : Fin (k + 1) → Equiv.Perm Lm) {γ : Fin (k + 1) → (M.F.A →+* Puiseux J₀ qbar)}
+  (hγ : ∀ i y, γ i y ∈ s.Rooted) (σ₀ : qbar →+* ℂ) (w : J' → ℂ)
+
+/-- **The evaluated moving gate of substituted markings** is the gate of the markings read at
+the substituted point, as soon as the substitution converges (the majorant condition of
+`Specialize.eval_run`). -/
+theorem evalUnit_gate_subst (hU : ∀ j ∈ s.moved, Absolute σ₀ w (s.U j))
+    (hreg : ∀ i y, ∀ a ∈ (γ i y).support, ∀ j, j ∉ s.moved → w (s.ι j) = 0 → 0 ≤ a j)
+    (hmaj : ∀ i y, Summable fun a => ‖σ₀ ((γ i y).coeff a)‖ * mon (majPt s σ₀ w) a)
+    (hg : AbsoluteGate σ₀ w
+      (MovingGates.gate HahnSeries.C ρ D m shear fun i => substMarking s (γ i) (hγ i)))
+    (Γ : Fin (k + 1) → (M.F.A →+* ℂ)) (hΓ : ∀ i y, Γ i y = eval σ₀ (subPt s σ₀ w) (γ i y)) :
+    evalUnit σ₀ w _ hg = MovingGates.gate σ₀ ρ D m shear Γ := by
+  have hrun (i : Fin (k + 1)) (y : M.F.A) :=
+    eval_run s (γ i y) (hγ i y) hU (hreg i y) (hmaj i y)
+  have hγ' : ∀ i y, Absolute σ₀ w (substMarking s (γ i) (hγ i) y) := fun i y => (hrun i y).1
+  rw [evalUnit_gate σ₀ ρ D m shear w hγ' hg]
+  congr 1
+  funext i
+  ext y
+  rw [evalMarkings_apply, substMarking_apply, (hrun i y).2, hΓ]
+
+end Moving
 
 end
 
