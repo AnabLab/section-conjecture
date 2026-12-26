@@ -5,7 +5,7 @@ import SectionConjecture.LogBound.PlaneAnchor.MarkedStrip
 /-!
 # A marked strip from the three types of rows
 
-The reference slit and the original marks determine the same regular
+The reference slice and the original marks determine the same regular
 factor at the face. Only the component and the corrected jump blocks
 require separate invertibility tests. The waist block is evaluated on
 the individual non-tree seams with the signed incidence convention.
