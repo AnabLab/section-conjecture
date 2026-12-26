@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+import SectionConjecture.Standard.BrauerReciprocity.CyclotomicPrimePower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
 /-!
@@ -44,15 +45,12 @@ degree `2 ^ (a - 2)` and totally complex for `a ≥ 3`. Then `Gal(E/K)` embeds i
 `Gal(L(ℓ ^ a)/ℚ)`. Over a rational prime `p`, the local degree of `L(ℓ ^ a)` is `[L(ℓ^a) : ℚ]` if
 `p = ℓ` (total ramification), and otherwise the order of `p` in `(ℤ/ℓ^a)ˣ` modulo a subgroup of
 order prime to `ℓ` or of order `2`; both are unbounded powers of `ℓ` as `a` grows, and
-`[E_w : K_v] [K_v : ℚ_p]` is a multiple of it. TauCeti proves the local degree bound for the full
-cyclotomic extension and its subfields of index at most `2`
-(`IsCyclotomicExtension.eventually_pow_dvd_finrank_adicCompletion_of_finrank_le`,
-`TauCeti/NumberTheory/NumberField/Cyclotomic/LocalDegree.lean`), and a totally complex cyclic
-subfield of index at most `2`
-(`TauCeti.NumberField.exists_isTotallyComplex_isCyclic_subextension_prime_pow`,
-`TauCeti/NumberTheory/NumberField/Cyclotomic/CyclicSubextension.lean`), upstream on `main`, not in
-the pinned version; neither gives a subfield of `ℓ`-power degree. Searched Mathlib, TauCeti
-and openai/math. This needs further decomposition. -/
+`[E_w : K_v] [K_v : ℚ_p]` is a multiple of it. The proof uses two ports from TauCeti: the local
+degree bound for subfields of bounded index in cyclotomic extensions of level `ℓ ^ a`
+(`IsCyclotomicExtension.eventually_pow_dvd_finrank_adicCompletion_of_finrank_le`), applied to a
+cyclic subfield of `ℓ`-power degree and index at most `ℓ`, and for `ℓ = 2` the totally complex
+cyclic subfield of index at most `2`
+(`TauCeti.NumberField.exists_isTotallyComplex_isCyclic_subextension_prime_pow`). -/
 theorem exists_isCyclic_prime_pow_dvd_ramificationIdx_mul_inertiaDeg (K : Type) [Field K]
     [NumberField K] (S : Finset (HeightOneSpectrum (𝓞 K))) {ℓ : ℕ} (hℓ : ℓ.Prime) (j : ℕ) :
     ∃ a : ℕ, ∀ (N : ℕ) (_ : NeZero N), ℓ ^ a ∣ N →
@@ -60,7 +58,27 @@ theorem exists_isCyclic_prime_pow_dvd_ramificationIdx_mul_inertiaDeg (K : Type) 
         (∃ b, Module.finrank K E = ℓ ^ b) ∧ (ℓ = 2 → IsTotallyComplex E) ∧
         ∀ v ∈ S, ∀ (w : Ideal (𝓞 E)) [w.IsPrime] [w.LiesOver v.asIdeal],
           ℓ ^ j ∣ w.ramificationIdx (𝓞 K) * w.inertiaDeg (𝓞 K) := by
-  sorry
+  obtain ⟨a, ha⟩ :=
+    exists_forall_isCyclic_prime_pow_dvd_ramificationIdx_mul_inertiaDeg K S hℓ j
+  refine ⟨a, fun N _ ⟨c, hc⟩ ↦ ?_⟩
+  -- The subfield `F = K(ζ_{ℓ ^ a})` of `K(ζ_N)`.
+  have hζ := (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)).pow (NeZero.pos N)
+    (hc.trans (mul_comm _ _))
+  have : NeZero (ℓ ^ a) := ⟨pow_ne_zero _ hℓ.ne_zero⟩
+  let F := IntermediateField.adjoin K {IsCyclotomicExtension.zeta N K (CyclotomicField N K) ^ c}
+  have : IsCyclotomicExtension {ℓ ^ a} K F := hζ.intermediateField_adjoin_isCyclotomicExtension K
+  obtain ⟨E, hcyc, ⟨b, hb⟩, hcx, hdeg⟩ := ha F
+  -- The field `E ⊆ F`, regarded as a subfield of `K(ζ_N)`.
+  let e := IntermediateField.liftAlgEquiv E
+  let : Algebra E (IntermediateField.lift E) := e.toRingHom.toAlgebra
+  have : IsScalarTower K E (IntermediateField.lift E) :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (e.commutes x).symm
+  refine ⟨IntermediateField.lift E, isCyclic_of_surjective (AlgEquiv.autCongr e).toMonoidHom
+    (AlgEquiv.autCongr e).surjective, ⟨b, e.toLinearEquiv.finrank_eq.symm.trans hb⟩, fun h2 ↦ ?_,
+    fun v hv w _ _ ↦ dvd_ramificationIdx_mul_inertiaDeg_of_dvd_under (E₁ := E) (v := v) w
+      (hdeg v hv (w.under (𝓞 E)))⟩
+  have := hcx h2
+  exact isTotallyComplex_of_algebra E _
 
 /-- Let `K` be a number field, `S` a finite set of finite places of `K` and `n ≠ 0`. There is
 `a ≠ 0` such that every cyclotomic extension `K(ζ_N)` of level `N` divisible by `a` contains a
