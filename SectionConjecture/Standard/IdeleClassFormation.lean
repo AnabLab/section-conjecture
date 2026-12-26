@@ -2,6 +2,8 @@ import SectionConjecture.Standard.SIdeles
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
+import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
+import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.PoitouTateSequence
 import SectionConjecture.Standard.CycloLevels
 import SectionConjecture.Standard.GlobalEulerProduct
@@ -911,6 +913,19 @@ theorem bijective_cartierIdeleDecomp (S : Finset ℕ)
     (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
     Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
       fun p i ↦ cartierIdeleDecomp K Kb S (Lw p i) M p (ι p i) hS r y) := by
+  classical
+  -- Embeddings for the archimedean places, and evaluation of an idèle at such a place.
+  let κ (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : Kb →ₐ[K] AlgebraicClosure (ArchField K w) :=
+    IsAlgClosed.lift
+  let q∞ (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : JS →+ UnitsCoeff (ArchField K w) :=
+    (MonoidHom.toAdditive (Units.map
+      ((sepClosureEquivAlgClosure (ArchField K w)).symm.toRingEquiv.toRingHom.comp
+        ((semilocalPlace K ℝ (ArchField K w) (κ w)).toRingHom.comp
+          (RingHom.snd (∀ q : S.filter Nat.Prime, Kb ⊗[ℚ] ℚ_[q]) (Kb ⊗[ℚ] ℝ)))).toMonoidHom)).comp
+      (AddSubgroup.subtype _)
+  let π∞ (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : InternalHom (GalS K Kb S) MD JS →+ M :=
+    (cartierEvalPlace K Kb S (ArchField K w) M (κ w) hS).symm.toAddMonoidHom.comp
+      ((AddMonoidHom.compHom (q∞ w)).comp (InternalHom.evalPairing (GalS K Kb S)))
   sorry
 
 /-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
