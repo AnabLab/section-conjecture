@@ -146,7 +146,8 @@ variable {k : Type} [Field k] {p : ℕ} [Fact p.Prime] [Algebra k (PadicAlgCl p)
   {G : AbVar k} (P : Projector G p)
   {A : Type} [CommRing A] [Algebra k A]
 
-private theorem projected_zero :
+/-- The projection of the geometric origin is the model origin over the inclusion. -/
+theorem projected_zero :
     (Additive.toMul (0 : (target P).Point k)).left ≫
         pullback.fst P.A.sch.hom (Projection.Geometry.ground P) =
       Sp.map P.incl ≫ (Additive.toMul (0 : P.A.Point P.F)).left := by
