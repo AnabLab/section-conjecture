@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The extra dependency cache: build outputs that only some files need.
 
-The dependency cache (scripts/cache-get.sh) holds what main imports. The extra
-cache, release `deps-extra-<key>`, holds further modules, in one archive per
-group (a prefix of module names), so that nobody downloads what they don't use.
+The dependency cache (scripts/cache-get.sh) holds what main imports, except
+Stacks. The extra cache, release `deps-extra-<key>`, holds further modules
+grouped by prefix and Stacks modules grouped by the targets that import them.
 
   scripts/extra-cache.py missing
       The dependency modules that the project's files import, directly or not,
@@ -24,6 +24,9 @@ group (a prefix of module names), so that nobody downloads what they don't use.
   scripts/extra-cache.py add ARCHIVE BASE OUT
       Add the modules of ARCHIVE that neither BASE nor the extra cache OUT has.
       They go into new archives; the ones that OUT has stay as they are.
+  scripts/extra-cache.py stacks OUT MODULE...
+      Add just the Stacks modules needed for these targets, built here, to
+      the existing extra cache OUT. Shared imports go in their own archive.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -40,7 +43,7 @@ SETUP = ".setup.json"
 
 def imports(text):
     """The modules a Lean file imports. Stops at the first other command."""
-    found, comment = [], 0
+    found, comment, pending = [], 0, ""
     for line in text.splitlines():
         bare = line.strip()
         if comment or bare.startswith("/-"):
@@ -48,7 +51,12 @@ def imports(text):
             continue
         if not bare or bare.startswith("--") or bare in ("module", "prelude"):
             continue
-        m = IMPORT.match(line)
+        # Stacks wraps long module names onto the next line after "import".
+        if bare in ("import", "public import", "meta import", "public meta import"):
+            pending = bare + " "
+            continue
+        m = IMPORT.match(pending + line)
+        pending = ""
         if not m:
             break
         found.append(m.group(1).replace("«", "").replace("»", ""))
@@ -57,7 +65,8 @@ def imports(text):
 
 def source_dirs():
     """(package directory, source directory) pairs of all dependencies but Mathlib."""
-    manifest = json.load(open(os.path.join(ROOT, "lake-manifest.json")))
+    with open(os.path.join(ROOT, "lake-manifest.json")) as f:
+        manifest = json.load(f)
     pairs = []
     for p in manifest["packages"]:
         name = p["name"].strip("«»")
@@ -85,7 +94,7 @@ def project():
     return out
 
 
-def closure():
+def closure(roots=None):
     """The dependency modules that the project imports, directly or not, and
     whether each has an .olean here."""
     pairs, tops = source_dirs(), {}
@@ -93,7 +102,7 @@ def closure():
         if os.path.isdir(src):
             for entry in os.listdir(src):
                 tops.setdefault(entry.removesuffix(".lean"), []).append((base, src))
-    stack = [i for found in project().values() for i in found]
+    stack = list(roots) if roots is not None else [i for found in project().values() for i in found]
     seen, out = set(), {}
     while stack:
         module = stack.pop()
@@ -106,7 +115,8 @@ def closure():
             if os.path.exists(file):
                 out[module] = os.path.exists(
                     os.path.join(base, ".lake/build/lib/lean", path + ".olean"))
-                stack += imports(open(file, errors="replace").read())
+                with open(file, errors="replace") as f:
+                    stack += imports(f.read())
                 break
     return out
 
@@ -130,12 +140,14 @@ def module_of(path):
     return (folder + "/" + name.split(".")[0]).strip("/").replace("/", ".")
 
 
-def files():
+def files(include_stacks=True):
     """The build outputs of the modules that the project imports, of Mathlib's
     own dependencies, and those of no particular module."""
     wanted, out = closure(), []
     for folder, _, names in os.walk(PACKAGES):
         path = os.path.relpath(folder, ROOT) + "/"
+        if not include_stacks and path.startswith(".lake/packages/Stacks/"):
+            continue
         if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
             everything = path.split("/")[2] in MATHLIB_DEPS
             out += [path + n for n in names if not n.endswith(SETUP)
@@ -143,10 +155,16 @@ def files():
     return sorted(out)
 
 
+def is_stacks(module):
+    return module.split(".", 1)[0] in ("Stacks", "StacksCore", "StacksFrontier")
+
+
 def assets(index):
     groups = index["groups"]
     prefixes = [g for g in groups if g != "rest"]
-    needed = {group(m, prefixes) for m in missing()}
+    absent = set(missing())
+    needed = {group(m, prefixes) for m in absent if not is_stacks(m)}
+    needed.update(g for g, modules in index.get("stacks", {}).items() if not absent.isdisjoint(modules))
     return [a for g in sorted(needed & set(groups)) for a in groups[g]]
 
 
@@ -196,13 +214,53 @@ def write_groups(tree, members, out, index, first):
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         list(pool.map(one, enumerate(sorted(members.items()), first)))
-    json.dump(index, open(os.path.join(out, "extra-index.json"), "w"), indent=1, sort_keys=True)
+    with open(os.path.join(out, "extra-index.json"), "w") as f:
+        json.dump(index, f, indent=1, sort_keys=True)
     size = sum(os.path.getsize(os.path.join(out, a)) for g in index["groups"].values() for a in g)
     print(f"{len(index['groups'])} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
 
 
 def next_number(index):
-    return 1 + max(int(a.split("-")[1]) for g in index["groups"].values() for a in g)
+    return 1 + max((int(a.split("-")[1]) for g in index["groups"].values() for a in g), default=-1)
+
+
+def stacks(out, targets):
+    """Group by the exact set of targets using each module. Grouping by prefix
+    would make a target with 18 imports fetch hundreds of unrelated modules."""
+    with open(os.path.join(out, "extra-index.json")) as f:
+        index = json.load(f)
+    known = {m for modules in index.setdefault("stacks", {}).values() for m in modules}
+    first, users = next_number(index), {}
+    for i, target in enumerate(targets):
+        deps = closure([target])
+        if not is_stacks(target) or target not in deps:
+            sys.exit(f"unknown Stacks module: {target}")
+        for m, built in deps.items():
+            if is_stacks(m) and m not in known:
+                if not built:
+                    sys.exit(f"not compiled: {m}")
+                users.setdefault(m, []).append(i)
+
+    groups, members = {}, {}
+    for m, ids in sorted(users.items()):
+        g = f"Stacks-{first}-" + "-".join(map(str, ids))
+        groups[m] = g
+        index["stacks"].setdefault(g, []).append(m)
+    build = os.path.join(PACKAGES, "Stacks", ".lake", "build")
+    for m in groups:
+        path = m.replace(".", "/")
+        if not all(os.path.isfile(os.path.join(build, folder, path + suffix))
+                   for folder, suffix in [("lib/lean", ".trace"), ("lib/lean", ".ilean"), ("ir", ".c")]):
+            sys.exit(f"incomplete build outputs: {m}")
+    for folder, _, names in os.walk(build):
+        for name in names:
+            path = os.path.relpath(os.path.join(folder, name), ROOT)
+            g = groups.get(module_of(path))
+            if g and not name.endswith(SETUP):
+                members.setdefault(g, []).append(path)
+    for names in members.values():
+        names.sort()
+    write_groups(ROOT, members, out, index, first)
 
 
 def pack_tree(tree, files, out, library=""):
@@ -301,7 +359,7 @@ if __name__ == "__main__":
     if command == "missing" and not args:
         print("\n".join(missing()))
     elif command == "files" and not args:
-        print("\n".join(files()))
+        print("\n".join(files(include_stacks=False)))
     elif command == "assets" and len(args) == 1:
         print("\n".join(assets(json.load(open(args[0])))))
     elif command == "pack" and len(args) >= 3:
@@ -310,5 +368,7 @@ if __name__ == "__main__":
         repack(*args)
     elif command == "add" and len(args) == 3:
         add(*args)
+    elif command == "stacks" and len(args) >= 2:
+        stacks(args[0], args[1:])
     else:
         sys.exit(__doc__)
