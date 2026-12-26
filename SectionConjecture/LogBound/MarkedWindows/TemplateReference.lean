@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.MarkedWindows.Inputs
+import SectionConjecture.LogBound.MarkedWindows.TemplateDigits
 import SectionConjecture.LogBound.MarkedWindows.TemplateProducts
 
 /-!
@@ -19,7 +20,7 @@ the physical register by a conversion `π` from digit to physical coordinates.
 * `TapPrices.realize_reindex`: a point that shows given tests, carried to another register,
   realizes every presentation of the carried tests (`TapPrices.value`, `TapWindows.measured`).
 * `MarkedWindows.Row.digits`: the digit coordinates in which the full tests of the flag of `j`
-  factor (sorried).
+  factor, from `EndpointFlags.Cloud.exists_digits` (`MarkedWindows/TemplateDigits.lean`).
 * `MarkedWindows.Row.target_eq_templates`: the reference of a test is the product of the templates
   of the digits of its flag, relabelled to the physical register.
 
@@ -243,7 +244,9 @@ charts of `RaySizes.adapted` already give such coordinates, two per column with 
 their profile (`RaySizes.same`, `TapCharts.split`, `TapCharts.tests`); here they are grouped by
 their heights, cut at `b`.
 
-This needs further decomposition. -/
+This needs further decomposition.
+
+Proof: from `EndpointFlags.Cloud.exists_digits`. -/
 theorem digits {kd : DenseValueField} (c : Cloud b K C i ι) (v : ∀ k, Paths (c.data k) h d)
     (j : Test) (n : ℕ) {m u v₀ : ℝ}
     (hr : Tendsto (fun k => β.step k ^ 2 * Fintype.card (c.data k).positions.α) β.U (𝓝 v₀)) :
@@ -255,7 +258,8 @@ theorem digits {kd : DenseValueField} (c : Cloud b K C i ι) (v : ∀ k, Paths (
           t (π k x) (π k y) ↔
         (∀ r : Fin (2 * (n + 4) + 1), TapTemplates.digit m u r (β.step k) t (x.1 r) (y.1 r)) ∧
           (t = 0 → x.2 = y.2) := by
-  sorry
+  unfold PhysicalWindows.flag
+  split <;> exact c.exists_digits _ _ _ j _ m u _ _ hr
 
 variable {P : ℕ} [NeZero P]
 
@@ -291,9 +295,9 @@ conversion `π` from digit to physical coordinates.
 
 The point on the right is of the form of `hpoint` of `paid_of_templates` for a leaf with the
 digit registers `B_r`, so with `Program.right_eq` this is the right half of W1 at the receiver.
-The digits and the conversion depend on the test. This strengthens `Row.reference`, which gives
-only the membership `TapPrices.Here` of the same reference, and it needs neither the split chart
-nor its ingress.
+The digits and the conversion depend on the test. Where `Row.reference` gives the membership
+`TapPrices.Here` of the same reference, this identifies the reference with the template product,
+and it needs neither the split chart nor its ingress.
 
 Proof: from `Row.digits`, `ValuedProducts.shows_reference` and `TapPrices.realize_reindex`. -/
 theorem target_eq_templates {kd : DenseValueField} (a : Row b K C i h d P (β.envₚ s p) Xc)
