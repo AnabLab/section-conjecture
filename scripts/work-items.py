@@ -15,7 +15,8 @@ This script does the rest:
 
 - An item closes when a merged pull request says `closes #N`. (GitHub doesn't do
   it, because goals close only when their `sorry` is gone from main.)
-- An unclaimed item is `blocked` while a blocker is open, and `available` otherwise.
+- An unclaimed item is `blocked` while a blocker is open. Once unblocked it is
+  `available` unless a maintainer has marked it `reserved`.
 
 Goals need none of this: a goal on main can be proved whatever else is open.
 """
@@ -38,7 +39,8 @@ def gh(*args):
 
 def plan(items):
     """What to do: ({item: pull request that finished it}, [(item, label to add, label to
-    remove, open blockers)]). An item that closes now blocks nothing any more."""
+    remove, open blockers)]). An item that closes now blocks nothing any more.
+    If the label to add is None, only remove the listed labels."""
     done = {}
     for i in items:
         merged = [p["number"] for p in i["closedByPullRequestsReferences"]["nodes"] if p["merged"]]
@@ -51,6 +53,11 @@ def plan(items):
             continue
         waits = sorted(b["number"] for b in i["blockedBy"]["nodes"]
                        if b["state"] == "OPEN" and b["number"] not in done)
+        if not waits and "reserved" in labels:
+            stale = labels & {"available", "blocked"}
+            if stale:
+                changes.append((i["number"], None, ",".join(sorted(stale)), waits))
+            continue
         want, other = ("blocked", "available") if waits else ("available", "blocked")
         if want not in labels or other in labels:
             changes.append((i["number"], want, other, waits))
@@ -66,8 +73,9 @@ def main():
         gh("issue", "close", str(n), "--repo", REPO, "--comment", f"Done in #{pr}. Closing.")
         print(f"closed #{n} (#{pr})")
     for n, add, remove, waits in changes:
-        gh("issue", "edit", str(n), "--repo", REPO, "--add-label", add, "--remove-label", remove)
-        print(f"#{n}: {add}" + (f", waits for {', '.join(f'#{w}' for w in waits)}" if waits else ""))
+        args = ["--add-label", add] if add else []
+        gh("issue", "edit", str(n), "--repo", REPO, *args, "--remove-label", remove)
+        print(f"#{n}: {add or 'reserved'}" + (f", waits for {', '.join(f'#{w}' for w in waits)}" if waits else ""))
 
 
 if __name__ == "__main__":
