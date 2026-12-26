@@ -25,6 +25,11 @@ import SectionConjecture
    proofs and without the names of auxiliary constants of every declaration to
    `.lake/check/decls.lock`. CI uses it to recognize pull requests that only add
    proofs (`scripts/classify-pr.py`).
+5. **Open goals that the main result uses.** Only when every file is checked (not with
+   `CHECK_MODULES`): the open goals that `neededRoots` use, transitively, through statements,
+   bodies and constructors. Writes them to `.lake/check/needed.txt` and marks the entries of
+   `sorries.json` with `"needed"`; the dashboard shows them. Information only: if a root is missing
+   or the walk fails, the check prints a line and goes on, and it never fails because of this.
 -/
 
 open Lean Elab Command
@@ -234,6 +239,31 @@ def kindOf : ConstantInfo → String
 def jsonEscape (s : String) : String :=
   (Json.str s).compress
 
+/-- The roots for item 5: the main theorem and Part I's reduction to the logarithm bound. -/
+def neededRoots : List Name :=
+  [`SectionConjecture.section_conjecture, `SectionConjecture.section_conjecture_of_logBound]
+
+/-- The constants of the project that `roots` use, transitively: through types, bodies (proofs
+included) and the constructors of inductive types. Only constants in `sorryUsers`, those that depend
+on `sorryAx` (item 1 found them), can lead to an open goal; the walk does not look into the others. -/
+def usedConstants (ctx : Ctx) (sorryUsers : Std.HashSet Name) (roots : List Name) :
+    Std.HashSet Name := Id.run do
+  let mut seen : Std.HashSet Name := {}
+  let mut todo : Array Name := roots.toArray
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n || !sorryUsers.contains n then continue
+    let some ci := ctx.env.find? n | continue
+    seen := seen.insert n
+    let body := (valueOf? ci).map (·.getUsedConstants) |>.getD #[]
+    let ctors := match ci with
+      | .inductInfo i => i.ctors.toArray
+      | _ => #[]
+    for d in ci.type.getUsedConstants ++ body ++ ctors do
+      unless seen.contains d do todo := todo.push d
+  return seen
+
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let ctx := mkCtx env
@@ -242,10 +272,12 @@ def jsonEscape (s : String) : String :=
   -- 1 and 2: axioms and sorries
   let mut bad : Array String := #[]
   let mut sorries : Array (Name × ConstantInfo) := #[]
+  let mut sorryUsers : Std.HashSet Name := {}  -- for item 5
   for (n, _) in all do
     for a in ← liftCoreM <| collectAxioms n do
       unless allowedAxioms.contains a do
         bad := bad.push s!"{n} depends on axiom {a}"
+      if a == ``sorryAx then sorryUsers := sorryUsers.insert n
   for (n, ci) in decls do
     if let some v := valueOf? ci then
       if v.getUsedConstants.contains ``sorryAx then
@@ -263,6 +295,27 @@ def jsonEscape (s : String) : String :=
       s!"{n} {(hashOf env (env.find? n).get!).toNat}") |>.toArray.qsort (· < ·)
   IO.FS.createDirAll ".lake/check"
   IO.FS.writeFile ".lake/check/interfaces.lock" (String.intercalate "\n" lock.toList ++ "\n")
+  -- 5: open goals that the main result uses (information only)
+  let mut needed : Option NameSet := none
+  unless part do
+    try
+      let t0 ← IO.monoMsNow
+      let missing := neededRoots.filter (!env.contains ·)
+      if missing.isEmpty then
+        let used := usedConstants ctx sorryUsers neededRoots
+        let names := used.toArray.filter (fun n =>
+          match (env.find? n).bind valueOf? with
+          | some v => v.getUsedConstants.contains ``sorryAx
+          | none => false) |>.qsort (·.toString < ·.toString)
+        IO.FS.writeFile ".lake/check/needed.txt"
+          (String.intercalate "\n" (names.toList.map toString) ++ "\n")
+        needed := some (names.foldl (·.insert ·) {})
+        logInfo m!"{names.size} open goals are used by {neededRoots} \
+          ({(← IO.monoMsNow) - t0} ms)"
+      else
+        logInfo m!"open goals of the main result left out: {missing} not found"
+    catch e =>
+      logInfo m!"open goals of the main result left out: {e.toMessageData}"
   let sorted := sorries.qsort (·.1.toString < ·.1.toString)
   let mut entries : Array String := #[]
   let mut tasks : Array String := #[]
@@ -282,7 +335,10 @@ def jsonEscape (s : String) : String :=
     let (stable, c) := (stableExprs ctx [ci.type] >>= stableHash ctx fun _ => true).run cache
     cache := c
     tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} {stableVersion}{stable.toNat}"
-    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
+    let neededField := match needed with
+      | some s => s!", \"needed\": {s.contains n}"
+      | none => ""
+    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]{neededField}" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
