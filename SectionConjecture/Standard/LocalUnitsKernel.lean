@@ -102,7 +102,7 @@ Hilbert 90. In degree two it is `Br(F)`, whose `q`-torsion vanishes because `q ^
 degree `[F : K]`. In higher degrees one uses that `G_K` has cohomological dimension two.
 
 J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
-proof of (8.5.5), p. 477, and Corollary 7.1.6 and Theorem 7.1.8.
+proof of (8.5.5), and Corollary 7.1.6 and Theorem 7.1.8.
 The proof applies Kummer exactness after killing `Hʲ(H, μ_q)` for every `j ≥ 2`. -/
 theorem bijective_nsmul_continuousCohomology_unitsCoeff
     (hH : IsClosed (H : Set (AbsoluteGaloisGroup K))) {n : ℕ} (hn : n ≠ 0)
