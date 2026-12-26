@@ -83,7 +83,8 @@ variable (φ : ρ.Alignment pool a) (hsel : StrictMono sel) (hok : ∀ᶠ l in u
     ∀ z, Success a (ρ.series pool) j (n := n) z → s₀.Fits hr c₀ n hn)
 
 /-- Same positions, lengths and prices in the matched table. -/
-def matchedMenu (φ : ρ.Alignment pool a) (hsel : StrictMono sel) (hok : ∀ᶠ l in u.cloud, u.ok j l j₀)
+def matchedMenu (φ : ρ.Alignment pool a) (hsel : StrictMono sel)
+    (hok : ∀ᶠ l in u.cloud, u.ok j l j₀)
     (hsq : ∀ᶠ l in u.cloud, IsSquare (sel (u.index l) + 1))
     (h : ∀ᶠ n in atTop, IsSquare (n + 1) → ∀ hn : ρ.start j ≤ n,
       ∀ z, Success a (ρ.series pool) j (n := n) z → s₀.Fits hr c₀ n hn) :
