@@ -1,8 +1,10 @@
 import SectionConjecture.Standard.CurveNormalModels
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.CurveAutDescent
+import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import SectionConjecture.AbelianVarieties.GoodModelBaseChangeExtension
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
@@ -371,6 +373,116 @@ theorem exists_classifying {κ : Type} [Field κ] {Y : SchFT κ} {x : PicCore.st
 
 /-! ### Bookkeeping -/
 
+-- Keep the pullback functors abstract while manipulating the composite. This avoids
+-- unfolding the iterated pullback of the good model when comparing morphisms.
+private def fibreConj {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
+    {A : Over T} {Y Z : Over S} {B : Over U} (θ : Y ≅ Z) (e : G.obj Z ≅ B)
+    (i : H.obj A ≅ G.obj Y) (F : A ⟶ A) : B ⟶ B :=
+  e.inv ≫ G.map θ.inv ≫ i.inv ≫ H.map F ≫ i.hom ≫ G.map θ.hom ≫ e.hom
+
+private lemma fibreConj_eq {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
+    {A : Over T} {Y Z : Over S} {B : Over U} (θ : Y ≅ Z) (e : G.obj Z ≅ B)
+    (i : H.obj A ≅ G.obj Y) (F : A ⟶ A) (N : Y ⟶ Y)
+    (hnat : G.map N ≫ i.inv = i.inv ≫ H.map F) :
+    fibreConj H G θ e i F = e.inv ≫ G.map (θ.inv ≫ N ≫ θ.hom) ≫ e.hom := by
+  rw [fibreConj, ← Category.assoc i.inv, ← hnat]
+  simp only [CategoryTheory.Functor.map_comp, Category.assoc, Iso.inv_hom_id_assoc]
+
+-- Specialize a given extension, so that uniqueness can be applied before taking its fibre.
+private def specialEndOfExtension (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
+    (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
+    {L : Type} [Field L] [Algebra K L] {O' : ValuationSubring L}
+    (hO' : O'.comap (algebraMap K L) = O)
+    (ρ' : O' →+* ResidueField O)
+    (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
+    (F : (goodModelBaseChange 𝒥X 𝒜 hO').sch ⟶ (goodModelBaseChange 𝒥X 𝒜 hO').sch) :
+    (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over ⟶
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over :=
+  fibreConj (Over.pullback (Spec.map (CommRingCat.ofHom ρ')))
+    (Over.pullback (Spec.map (CommRingCat.ofHom (residue O))))
+    θ e (goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ') F
+
+private lemma exists_specialEnd_eq (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
+    (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
+    {L : Type} [Field L] [Algebra K L] {O' : ValuationSubring L}
+    (hO' : O'.comap (algebraMap K L) = O) [IsDiscreteValuationRing O']
+    (ρ' : O' →+* ResidueField O)
+    (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
+    (f : 𝒥X.J.baseChange L ⟶ 𝒥X.J.baseChange L) :
+    ∃ F, specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' f =
+      specialEndOfExtension 𝒥X 𝒜 θ e hO' ρ' hρ' F ∧
+      (goodModelBaseChange 𝒥X 𝒜 hO').IsExtension (goodModelBaseChange 𝒥X 𝒜 hO') f F := by
+  refine ⟨_, specialEnd.eq_def 𝒥X 𝒜 θ e hO' ρ' hρ' f, ?_⟩
+  exact Classical.choose_spec ((goodModelBaseChange 𝒥X 𝒜 hO').existsUnique_isExtension
+    (goodModelBaseChange 𝒥X 𝒜 hO') f).exists
+
+private lemma pullbackCompIso_refl_hom {S T U : Scheme.{0}} {a : U ⟶ T} {b : T ⟶ S}
+    {c : U ⟶ S} (h : c = a ≫ b) (Y : Over S) :
+    (SAVGoodModel.pullbackCompIso h Y (Iso.refl _)).hom =
+      eqToHom (pullback_obj_congr h Y) ≫ ((Over.pullbackComp a b).app Y).hom := by
+  rw [SAVGoodModel.pullbackCompIso, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom,
+    Iso.refl_hom, CategoryTheory.Functor.map_id]
+  erw [Category.comp_id]
+  rfl
+
+private lemma isMonHom_of_inv {S : Scheme.{0}} {A B : Over S} [MonObj A] [MonObj B]
+    (i : A ≅ B) (h : IsMonHom i.inv) : IsMonHom i.hom := by
+  have : IsMonHom i.symm.hom := h
+  exact inferInstanceAs (IsMonHom i.symm.inv)
+
+private lemma isMonHom_pullbackCompIso_refl {S T U : Scheme.{0}} {a : U ⟶ T} {b : T ⟶ S}
+    {c : U ⟶ S} (h : c = a ≫ b) (Y : Over S) [MonObj Y] :
+    IsMonHom (SAVGoodModel.pullbackCompIso h Y (Iso.refl _)).hom :=
+  @SAVGoodModel.isMonHom_pullbackCompIso _ _ _ _ _ _ h Y _ _ _ (Iso.refl _)
+    (inferInstanceAs (IsMonHom (𝟙 ((Over.pullback b).obj Y))))
+
+-- The model's underlying scheme and group law are definitionally the pullbacks.
+-- Transport both at once to use the group law on the pullback comparison.
+private lemma compIso_isMonHom {S T U : Scheme.{0}} {a : U ⟶ T} {b : T ⟶ S}
+    {c : U ⟶ S} (h : c = a ≫ b) (Y : Over S) [MonObj Y] {Z : Over T} [m : MonObj Z]
+    (hZ : (Over.pullback b).obj Y = Z)
+    (hm : HEq (inferInstance : MonObj ((Over.pullback b).obj Y)) m)
+    (i : (Over.pullback a).obj Z ≅ (Over.pullback c).obj Y)
+    (hi : HEq (SAVGoodModel.pullbackCompIso h Y (Iso.refl _)).hom i.inv) :
+    IsMonHom i.hom := by
+  subst hZ
+  obtain rfl := eq_of_heq hm
+  apply isMonHom_of_inv
+  rw [← eq_of_heq hi]
+  exact isMonHom_pullbackCompIso_refl h Y
+
+-- The inverse comparison is the pullback along a composite with the identity on the model.
+private lemma goodModelBaseChangeFibreIso_inv (𝒥X : X.AbelJacobiSystem)
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O) {L : Type} [Field L] [Algebra K L]
+    {O' : ValuationSubring L} (hO' : O'.comap (algebraMap K L) = O)
+    (ρ' : O' →+* ResidueField O)
+    (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
+    (h : Spec.map (CommRingCat.ofHom (residue O)) = Spec.map (CommRingCat.ofHom ρ') ≫
+      Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))) :
+    HEq (SAVGoodModel.pullbackCompIso h 𝒜.sch (Iso.refl _)).hom
+      (goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ').inv := by
+  rw [pullbackCompIso_refl_hom]
+  exact HEq.rfl
+
+-- Transport the naturality square to the underlying scheme of the good model.
+private lemma compIso_naturality {S T U : Scheme.{0}} {a : U ⟶ T} {b : T ⟶ S}
+    {c : U ⟶ S} (h : c = a ≫ b) {Y : Over S} {Z : Over T}
+    (hZ : (Over.pullback b).obj Y = Z) (N : Y ⟶ Y) (F : Z ⟶ Z)
+    (hF : HEq ((Over.pullback b).map N) F)
+    {G : Over S ⥤ Over U} {H : Over T ⥤ Over U} (hG : Over.pullback c = G)
+    (hH : Over.pullback a = H) (i : G.obj Y ⟶ H.obj Z)
+    (hi : HEq (SAVGoodModel.pullbackCompIso h Y (Iso.refl _)).hom i) :
+    G.map N ≫ i = i ≫ H.map F := by
+  subst hG hH hZ
+  obtain rfl := eq_of_heq hF
+  obtain rfl := eq_of_heq hi
+  exact SAVGoodModel.pullbackCompIso_naturality h (Iso.refl _) (Iso.refl _) N _
+    ((Category.comp_id _).trans (Category.id_comp _).symm)
+
 /-- **Special fibres commute with base change.** If `Ν` extends `ν` to `𝒜` over `O`, then the
 special fibre of the extension of `ν_L` to `𝒜 ⊗_O O'`, along `ρ'`, is the special fibre of `Ν`:
 the base change of `Ν` extends `ν_L`, extensions are unique, and the fibre of `𝒜 ⊗_O O'` along
@@ -389,8 +501,48 @@ theorem specialEnd_baseChange (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.o
         (AbelianVariety.End.toHom (AbelianVariety.End.baseChange 𝒥X.J L νE)) =
       e.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map
         (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom := by
-  sorry
+  let 𝒜' := goodModelBaseChange 𝒥X 𝒜 hO'
+  let F : 𝒜'.sch ⟶ 𝒜'.sch :=
+    (Over.pullback (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO')))).map Ν
+  have hF : 𝒜'.IsExtension 𝒜' (AbelianVariety.Hom.baseChange
+      (AbelianVariety.End.toHom νE) L) F :=
+    SAVGoodModel.isExtension_baseChange hΝ (algebraMap K L) hO'
+      (SAVGoodModel.ofTCBaseChangeIso 𝒥X.J L) (SAVGoodModel.ofTCBaseChangeIso 𝒥X.J L) _
+      (SAVGoodModel.pullback_map_ofTCHom_comp_ofTCBaseChangeIso _ L)
+  have h : Spec.map (CommRingCat.ofHom (residue O)) = Spec.map (CommRingCat.ofHom ρ') ≫
+      Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO')) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hρ']
+  rw [AbelianVariety.End.toHom_baseChange]
+  obtain ⟨F₀, heq, hF₀⟩ := exists_specialEnd_eq 𝒥X 𝒜 θ e hO' ρ' hρ'
+    (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom νE) L)
+  rw [heq, hF₀.unique hF, specialEndOfExtension.eq_def]
+  apply fibreConj_eq
+  apply compIso_naturality h
+  · rfl
+  · exact HEq.rfl
+  · rfl
+  · rfl
+  · exact goodModelBaseChangeFibreIso_inv 𝒥X 𝒜 hO' ρ' hρ' h
 
+private lemma fibreConj_prod {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
+    [H.Monoidal] [G.Monoidal] {A : Over T} [MonObj A] [IsCommMonObj A]
+    {Y Z : Over S} [MonObj Y] [MonObj Z] {B : Over U} [MonObj B] [IsCommMonObj B]
+    (θ : Y ≅ Z) (e : G.obj Z ≅ B) (i : H.obj A ≅ G.obj Y)
+    [IsMonHom i.hom] [IsMonHom θ.hom] [IsMonHom e.hom]
+    {M : Type} (s : Finset M) (f : M → (A ⟶ A)) :
+    fibreConj H G θ e i (∏ j ∈ s, f j) = ∏ j ∈ s, fibreConj H G θ e i (f j) := by
+  let g : (A ⟶ A) →* (B ⟶ B) :=
+    { toFun := fibreConj H G θ e i
+      map_one' := by
+        unfold fibreConj
+        rw [Functor.map_one, MonObj.one_comp, MonObj.comp_one, MonObj.comp_one, MonObj.comp_one]
+      map_mul' := by
+        intro F F'
+        unfold fibreConj
+        rw [Functor.map_mul, MonObj.mul_comp, MonObj.comp_mul, MonObj.comp_mul, MonObj.comp_mul] }
+  exact map_prod g f s
+
+open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in
 /-- **Special fibres of sums are products.** The extension of a sum is the product of the
 extensions (`GoodModel.IsExtension.prod`, extensions being unique), and pulling back along `ρ'`
 and conjugating by isomorphisms of group schemes preserve products. -/
@@ -406,14 +558,91 @@ theorem specialEnd_sum (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
     {M : Type} (S : Finset M) (f : M → AbelianVariety.End (𝒥X.J.baseChange L)) :
     specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (∑ s ∈ S, f s)) =
       ∏ s ∈ S, specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (f s)) := by
-  sorry
+  have h : Spec.map (CommRingCat.ofHom (residue O)) = Spec.map (CommRingCat.ofHom ρ') ≫
+      Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO')) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hρ']
+  let 𝒜' := goodModelBaseChange 𝒥X 𝒜 hO'
+  let i := goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ'
+  have hi : IsMonHom i.hom :=
+    compIso_isMonHom h 𝒜.sch (Z := 𝒜'.sch) rfl HEq.rfl i
+      (goodModelBaseChangeFibreIso_inv 𝒥X 𝒜 hO' ρ' hρ' h)
+  choose F hEq hF using fun s ↦ exists_specialEnd_eq 𝒥X 𝒜 θ e hO' ρ' hρ'
+    (AbelianVariety.End.toHom (f s))
+  obtain ⟨F₀, heq, hF₀⟩ := exists_specialEnd_eq 𝒥X 𝒜 θ e hO' ρ' hρ'
+    (∏ s ∈ S, AbelianVariety.End.toHom (f s))
+  rw [AbelianVariety.End.toHom_sum, heq, hF₀.unique (SAV.AbVar.GoodModel.IsExtension.prod S hF)]
+  simp only [hEq, specialEndOfExtension.eq_def]
+  apply fibreConj_prod
+
+private lemma endBaseChange_injective (J : AbelianVariety K) (L : Type) [Field L] [Algebra K L] :
+    Function.Injective (AbelianVariety.End.baseChange J L) := by
+  intro x y h
+  apply AbelianVariety.End.toHom_injective
+  apply AbelianVariety.baseChange_injective (L := L)
+  simpa only [AbelianVariety.End.toHom_baseChange] using congrArg AbelianVariety.End.toHom h
+
+open TauCeti.AlgebraicGeometry.AbelianVariety in
+private lemma endBaseChange_tower (J : AbelianVariety K) {Ω : Type} [Field Ω] [Algebra K Ω]
+    (L : IntermediateField K Ω) (f : AbelianVariety.End J) :
+    AbelianVariety.End.congr (avTowerIso L Ω J)
+      (AbelianVariety.End.baseChange _ Ω (AbelianVariety.End.baseChange J L f)) =
+        AbelianVariety.End.baseChange J Ω f := by
+  apply AbelianVariety.End.toHom_injective
+  rw [AbelianVariety.End.toHom_congr, Iso.inv_comp_eq]
+  simp only [AbelianVariety.End.toHom_baseChange]
+  apply Hom.toOverHom_injective
+  simp only [Hom.toOverHom_comp, Hom.toOverHom_baseChange, toOverHom_avTowerIso_hom]
+  exact towerIso_hom_naturality (Hom.toOverHom _)
+
+-- Compare the two Abel–Jacobi maps over the intermediate field, using the projections
+-- to the original Jacobian and to the spectrum of the intermediate field.
+private lemma abelJacobi_tower_fst (𝒥X : X.AbelJacobiSystem) {Ω : Type} [Field Ω] [Algebra K Ω]
+    (L : IntermediateField K Ω) (y : X.Point L) :
+    (𝒥X.abelJacobi Ω (extendPoint L.val y)).left ≫ (avTowerOver L Ω 𝒥X.J).inv.left ≫
+      baseChangeFst (𝒥X.J.baseChange L) Ω =
+        baseChangeProj X.toOver L.val ≫ (𝒥X.abelJacobi L y).left := by
+  apply av_ext (L := L)
+  · simp only [Category.assoc, avTowerOver_inv_fst]
+    exact (𝒥X.abelJacobi_baseChange L Ω L.val _ _ (extendPoint_left_baseChangeProj L.val y)).symm
+  · simp only [Category.assoc, left_baseChangeFst_hom, Over.w, Over.w_assoc, baseChangeProj_hom]
+    rfl
+
+open TauCeti.AlgebraicGeometry.AbelianVariety in
+private lemma autAction_tower (𝒥X : X.AbelJacobiSystem) {Ω : Type} [Field Ω] [Algebra K Ω]
+    (L : IntermediateField K Ω) (τ : Aut (X.baseChange Ω)) (τL : Aut (X.baseChange L))
+    (hτ : τ.hom.left ≫ baseChangeProj X.toOver L.val =
+      baseChangeProj X.toOver L.val ≫ τL.hom.left)
+    (y₀ : X.Point Ω) (y : X.Point L) :
+    AbelianVariety.End.congr (avTowerIso L Ω 𝒥X.J)
+      (AbelianVariety.End.baseChange _ Ω (𝒥X.autAction L y τL)) =
+        𝒥X.autAction Ω y₀ τ := by
+  let z : X.Point Ω := extendPoint L.val y
+  have hz : (z ≫ τ.hom).left ≫ baseChangeProj X.toOver L.val =
+      Spec.map (CommRingCat.ofHom L.val.toRingHom) ≫ (y ≫ τL.hom).left := by
+    rw [Over.comp_left, Over.comp_left, Category.assoc, hτ, ← Category.assoc,
+      extendPoint_left_baseChangeProj L.val y, Category.assoc]
+  rw [𝒥X.autAction_eq Ω y₀ z]
+  apply AbelianVariety.End.toHom_injective
+  rw [AbelianVariety.End.toHom_congr, AbelianVariety.End.toHom_baseChange,
+    𝒥X.autAction_apply, 𝒥X.autAction_apply]
+  apply (𝒥X.isAlbanese Ω z).hom_ext
+  rw [𝒥X.abelJacobi_pushforwardAt, Hom.toOverHom_comp, Hom.toOverHom_comp,
+    toOverHom_avTowerIso_inv, toOverHom_avTowerIso_hom]
+  ext1
+  apply av_ext (L := Ω)
+  · have hL := congrArg Over.Hom.left (𝒥X.abelJacobi_pushforwardAt 𝒥X L τL.hom y)
+    simp only [Over.comp_left] at hL
+    simp only [Over.comp_left, Category.assoc, avTowerOver_hom_fst, toOverHom_baseChange_fst_assoc]
+    rw [reassoc_of% (abelJacobi_tower_fst 𝒥X L y), reassoc_of% hL,
+      ← 𝒥X.abelJacobi_baseChange L Ω L.val _ _ hz, reassoc_of% hτ]
+  · rw [Over.w, Over.w]
 
 /-- **`ν_L = Σ_s τ_{s,L,*}`.** If `ν_Ω = Σ_s τ_{s,*}` for finitely many automorphisms `τ_s` of
 `X_Ω` that are base changes of automorphisms `τ_{s,L}` of `X_L`, then `ν_L = Σ_s τ_{s,L,*}`.
 
-`τ_{s,L,*}` base changes to `τ_{s,*}` (`autAction_baseChange_avTowerIso`, after moving base points
-with `autAction_eq`), `ν_L` base changes to `ν_Ω`, and base change of endomorphisms along the field
-extension `Ω/L` is injective. -/
+The coherent Abel–Jacobi maps identify the base change of `τ_{s,L,*}` with `τ_{s,*}` under the
+tower isomorphism (`autAction_tower`). The same holds for `ν_L` and `ν_Ω` by naturality. Now use
+injectivity of base change along `Ω/L`. -/
 theorem baseChange_eq_sum_autAction (𝒥X : X.AbelJacobiSystem) {Ω : Type} [Field Ω]
     [IsAlgClosed Ω] [Algebra K Ω] (L : IntermediateField K Ω) {M : Type} [Fintype M]
     (τ : M → Aut (X.baseChange Ω)) (τL : M → Aut (X.baseChange L))
@@ -422,14 +651,16 @@ theorem baseChange_eq_sum_autAction (𝒥X : X.AbelJacobiSystem) {Ω : Type} [Fi
     (y₀ : X.Point Ω) (y : X.Point L) (νE : AbelianVariety.End 𝒥X.J)
     (hνE : AbelianVariety.End.baseChange 𝒥X.J Ω νE = ∑ᶠ s, 𝒥X.autAction Ω y₀ (τ s)) :
     AbelianVariety.End.baseChange 𝒥X.J L νE = ∑ s, 𝒥X.autAction L y (τL s) := by
-  sorry
+  apply endBaseChange_injective _ Ω
+  apply (AbelianVariety.End.congr (avTowerIso L Ω 𝒥X.J)).injective
+  rw [endBaseChange_tower, hνE, finsum_eq_sum_of_fintype, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun s _ ↦ (autAction_tower 𝒥X L _ _ (hτL s) y₀ y).symm
 
 /-- **Infinitely many automorphisms.** If `M` is infinite, both sides of the action law of step 5
-are `0`. The automorphisms `τ_{s,*}` are nonzero (`J ≠ 0` as `g ≥ 2`), so the finite sum has
-infinite support and is `0` by convention; then `ν = 0` (base change of endomorphisms is
-injective), its extension `Ν` is the trivial homomorphism (`GoodModel.IsExtension.unique`, `O` being
-a DVR), so `A = 0`, while `|M| = 0` by the
-convention of `Nat.card`. -/
+are `0`. In a nontrivial endomorphism ring the automorphisms act by units, so the sum has
+infinite support and vanishes by the convention of `finsum`. Otherwise it vanishes automatically.
+Injectivity of base change gives `ν = 0`, hence `Ν` is the trivial homomorphism by uniqueness of
+extensions over the DVR. Thus `A = 0`, and `Nat.card M` is zero as well. -/
 theorem action_of_infinite [IsDiscreteValuationRing O] (𝒥X : X.AbelJacobiSystem)
     (hF : IsCurveFunctionField K F) (ηX : SAV.spec K F ⟶ X.toOver)
     (hη : Flat ηX.left ∧ Mono ηX.left)
@@ -450,6 +681,24 @@ theorem action_of_infinite [IsDiscreteValuationRing O] (𝒥X : X.AbelJacobiSyst
     (φ : 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶ D')
     (ψ : D' ⟶ 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))) :
     A ≫ φ = Nat.card M • φ ∧ ψ ≫ A = Nat.card M • ψ := by
-  sorry
+  clear hF hη hg
+  have hzero : νE = 0 := by
+    apply endBaseChange_injective _ Ω
+    rw [map_zero, hνE]
+    cases subsingleton_or_nontrivial (AbelianVariety.End (𝒥X.J.baseChange Ω)) with
+    | inl h => exact Subsingleton.elim _ _
+    | inr h =>
+      apply finsum_of_infinite_support
+      apply Set.infinite_univ.mono
+      intro s _
+      exact ((Group.isUnit (τ s)).map (𝒥X.autAction Ω y₀)).ne_zero
+  rw [hzero, AbelianVariety.End.toHom_zero] at hΝ
+  have hAz : A = 0 := by
+    apply AGp.asOver_injective
+    rw [hA, hΝ.unique (𝒜.isExtension_one 𝒜), MonObj.one_comp, MonObj.comp_one,
+      Functor.map_one, MonObj.one_comp, MonObj.comp_one]
+    symm
+    simpa using AGp.asOver_add (0 : _ ⟶ _) (0 : _ ⟶ _)
+  simp [hAz, Nat.card_eq_zero_of_infinite]
 
 end SectionConjecture.SmoothProjCurve
