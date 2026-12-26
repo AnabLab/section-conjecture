@@ -6,6 +6,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ## Questions and sources
 
+The [dependency map](Proof-DependencyMap.md) lists the numbered results in the manuscript and addendum in order. It also links each correction to the deduction that uses it.
+
 ### §2 · [Why large differents control torsion and bounded differents give finitely many jets](Proof-IntegralNorms.md)
 
 [intnorms](../manuscript/intnorms.tex)
