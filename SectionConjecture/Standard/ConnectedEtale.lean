@@ -30,8 +30,9 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
 * `SmoothProjCurve.HasGoodReduction.jacobian`: the Jacobian of a curve with good reduction has
   good reduction, because it is an Albanese variety of the curve over every extension with a
   point (`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`). That result rests
-  on the relative Jacobian of the good model (`SmoothProjCurve.GoodModel.exists_relativeJacobian`)
-  and on Néron–Ogg–Shafarevich (`hasGoodReduction_of_inertia_fixes_torsion`), which remain open.
+  on the relative Jacobian over the valuation ring of the inertia field
+  (`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`) and descent of good
+  reduction (`Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`).
 
 Searched Mathlib, TauCeti and openai/math. openai/math has `p`-divisible groups over fields
 (`OAI/AlgebraicGeometry/GroupSchemes/`) and the Néron extension property of homomorphisms of
