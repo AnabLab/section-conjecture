@@ -103,8 +103,9 @@ omit [Arena.Facts] in
 /-- **Row S5, eventually.** Along a filter `F` of height indices (the outer height index of
 the log scale, with `ks s = K.height s` and the fuel arena of the retained sample `smp s`),
 if every estimate holds eventually, then eventually there is a choice of `Paired` with these
-programs, states and calibrations (`Paired.assemble`). The eventual sets are intersected
-before the index is chosen. For recentred blocks, `defect` and `still` are the conclusions
+programs, states and calibrations (`Paired.assemble`). The disk estimate `geom` has the form
+of the descent `DiskDescent.eventually_spec`: eventually some field `y` with `SpecAt`.
+The eventual sets are intersected before the index is chosen. For recentred blocks, `defect` and `still` are the conclusions
 of `HodgeState.still` (MarkedBlocks.lean): `HodgeState.states (fun j => W j s) (x s θ)` is
 by definition `HodgeState.blocks W R x s θ`. -/
 theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι → Ultrafilter ℕ}
@@ -115,7 +116,7 @@ theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι
     (moving : ∀ s, Program (ks s) η J ε) (η' : ι → ℝ) (scalar : ∀ s, Program (ks s) (η' s) J ε)
     (exponent : e ≤ w.βmax)
     (state : ∀ s, ℂ → ℝ → BlockStates (moving s).ι (moving s).R (smp s).c.fuel.A)
-    (arg : ι → Spin → ℝ) (y : ∀ s, ℂ → (smp s).c.fuel.A (moving s).Y)
+    (arg : ι → Spin → ℝ)
     (move : ∀ s, (moving s).Calibration (retained (smp s)) (Is s)
       (Budget.phases ((moving s).ℓ.S true) (state s) (arg s)))
     (paths : ∀ s z, CuspPath.Family (scalar s).P (scalar s).o (scalar s).d
@@ -130,9 +131,10 @@ theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι
     (power : ∀ᶠ s in F, (moving s).ℓ.S true = ks s ^ e)
     (span : ∀ᶠ s in F,
       Lengths.span (((moving s).N : ℝ) * (moving s).N) (moving s).temp.width J (ε / 4) ≤ w.L)
-    (geom : ∀ᶠ s in F, SpecAt (moving s).temp.width (ks s) ((moving s).ℓ.S true) w.C (ε / 16)
-      (fun z u => (moving s).m.sample (moving s).temp.width (state s z u)) (y s)
-      (Set.range (arg s)))
+    (geom : ∀ᶠ s in F, ∃ y : ℂ → (smp s).c.fuel.A (moving s).Y,
+      SpecAt (moving s).temp.width (ks s) ((moving s).ℓ.S true) w.C (ε / 16)
+        (fun z u => (moving s).m.sample (moving s).temp.width (state s z u)) y
+        (Set.range (arg s)))
     (defect : ∀ᶠ s in F, ∀ θ, (Budget.phases ((moving s).ℓ.S true) (state s) (arg s) θ).Still
       (moving s).temp.width ((moving s).budget.η * Real.log (ks s)))
     (hd : ∀ᶠ s in F, 0 ≤ δ s)
@@ -145,8 +147,8 @@ theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι
       ((scalar s).budget.η * Real.log (ks s))) :
     ∀ᶠ s in F, Nonempty (Paired (smp s) (Is s) w η J ε e) := by
   filter_upwards [power, span, geom, defect, hd, mark, close, room, height, still]
-    with s p sp g de d m c r he st
-  exact ⟨assemble (moving s) (η' s) (scalar s) p exponent sp (state s) (arg s) (y s) g de
+    with s p sp ⟨y, g⟩ de d m c r he st
+  exact ⟨assemble (moving s) (η' s) (scalar s) p exponent sp (state s) (arg s) y g de
     (move s) (paths s) (cusp s) (ω s) (x s) (f s) d m c r he st (fixed s)⟩
 
 end Paired
