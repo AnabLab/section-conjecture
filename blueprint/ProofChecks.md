@@ -2,7 +2,7 @@
 
 These notes explain individual steps of [Sections, covers and abelian logarithms](../manuscript/traced.tex). Each one gives the hypotheses used, the deduction and the limits of the conclusion. The file links point to Lean definitions or results relevant to that step. A link alone says nothing about whether a proof is complete.
 
-For the complete chain of implications, start with [the assembly check](Proof-Assembly.md). For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
+Start with the [audit conclusion and corrections](Proof-Conclusions.md) for the route to Theorem 1.1 and its assumptions. The [assembly check](Proof-Assembly.md) identifies the interfaces between the two halves of the argument. For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
 
 ## Questions and sources
 
@@ -17,6 +17,10 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 ### §§2 and 4 · [How uniform is the trace divisibility bound?](Proof-TraceDivisibility.md)
 
 The group trace is divisible before completion, with constants independent of dimension and residue degree given a bound on the ramification of the good field. Examples test the sharp slope, growing wild fields, unramified points outside the packet and stabilization modulo $p^m$.
+
+### §§2–4 · [When does one finite extension suffice in the local tower?](Proof-RegularTower.md)
+
+[First jets](../manuscript/intnorms.tex#L235-L310) · [Disk count](../manuscript/metrodisks.tex#L77-L217) · [Fixed cyclic covers](../manuscript/splitlocal.tex#L87-L201)
 
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
@@ -64,6 +68,10 @@ The group trace is divisible before completion, with constants independent of di
 
 [Finite ambiguity](Proof-SinglePrime.md#1-the-finite-ambiguity) · [One global point](Proof-SinglePrime.md#2-recover-the-global-point) · [Counterexamples to weaker tests](Proof-SinglePrime.md#3-why-different-local-tests-cannot-be-substituted)
 
+### §§5–8 · [How much growth is needed for the finite-level criterion?](Proof-SeveralLevels.md)
+
+[Generation using several levels](Proof-SeveralLevels.md#2-generation-on-a-common-component) · [Stable character list](Proof-SeveralLevels.md#4-which-character-list-has-to-be-stable) · [Why graph descent matters](Proof-SeveralLevels.md#5-why-one-still-descends-at-an-isomorphism-graph)
+
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
 [The local section theorem and descent of marks](Proof-LocalMarks.md) checks the full local splittings, the abelian comparison and the extra descent at places over 2.
@@ -84,11 +92,27 @@ The group trace is divisible before completion, with constants independent of di
 
 Three examples explain the use of the normalization, the finite-index loss in monodromy and the dependence on the locus. Two nonisomorphic conjugate curves of genus four share primitive differentials through a common quotient at every level. The tests in Proposition 7.2 remove them.
 
+### §9 · [How little information about a point on each cover suffices?](Proof-CofinalPoints.md)
+
+[Finiteness from the non-density input](Proof-CofinalPoints.md#2-the-rational-points-form-a-finite-set) · [Choice of one point and one conjugator](Proof-CofinalPoints.md#3-choose-the-point-and-the-conjugator) · [Quotient groups](Proof-CofinalPoints.md#4-why-iteration-depends-on-the-quotient)
+
+### §§10–24 · [Which tensor results can be used at the stated parameters?](Proof-CitationScope.md)
+
+[Citation inventory](systems-inputs.md) · [Scope of the inputs](../manuscript/exactintro.tex#L102-L122)
+
+### §§6–14 · [Where does the degree of the varying field enter the Kummer arguments?](Proof-KummerFields.md)
+
+[Division over the joint locus](../manuscript/layerfinite.tex#L39-L65) · [Homotheties on the product](../manuscript/cutjoint.tex#L52-L86) · [The graph and the field of constants](../manuscript/trperiod.tex#L221-L280)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
 
 [`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
+
+### §§10–13 · [How to ensure a nonzero local direction and one admissible closed point](Proof-GenuineDivision.md)
+
+[Point choice](../manuscript/trperiod.tex) · [Division points](Proof-DivisionPoints.md)
 
 ### §§12–14 and 17 · [Which ranks can be fixed across the lifts?](Proof-LiftRanks.md)
 
@@ -197,6 +221,18 @@ Explicit functions on elliptic curves show why Theorem 22.3 takes the positive p
 ### §23 · [Which bounds hold on every successful draw?](Proof-UniversalPrices.md)
 
 Derives the logarithmic loss, proves local estimates after setting time and error coordinates, and distinguishes pointwise evaluations from the almost-everywhere identities used in the trace integral.
+
+### §§22–23 · [Which stationary choices and density factors belong to the same sample?](Proof-CommonSample.md)
+
+[Sampling](../manuscript/trsync.tex) · [Full-fibre trace](Proof-InternalTrace.md)
+
+### §§22–23 · [What extra information gives the determinant, score and placewise bounds?](Proof-PricePremises.md)
+
+[Addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) · [Estimates](../manuscript/trchoice.tex)
+
+### §23.7 · [Why does one unit tuple suffice for every hub position?](Proof-UnitGrid.md)
+
+The calculation bounds the fraction of failed grid points for the finite family. It covers the limit of the hub suprema, the order of the two limits, and the distinction between nonzero minors and the scored pivots in the application.
 
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
