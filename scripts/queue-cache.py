@@ -201,7 +201,9 @@ def ordered(imports, missing, seed):
 def order():
     want = wanted()
     state = load(want)
-    print("\n".join(ordered(project_cache.extra.project(), {m for m in want if want[m] != state["have"].get(m)}, RUN)))
+    missing = {m for m in want if want[m] != state["have"].get(m)}
+    if missing:
+        print("\n".join(ordered(project_cache.extra.project(), missing, RUN)))
 
 
 def record():

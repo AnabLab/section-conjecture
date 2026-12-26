@@ -1355,6 +1355,17 @@ class ProjectCache(unittest.TestCase):
 class QueueCache(unittest.TestCase):
     IMPORTS = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"]}
 
+    def test_order_output(self):
+        # Every line becomes a build target, including an empty line.
+        want = {"P.A": "a", "P.B": "b"}
+        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+            with mock.patch.object(queue_cache, "wanted", return_value=want), \
+                    mock.patch.object(queue_cache, "load", return_value={"have": have}), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                queue_cache.order()
+            self.assertEqual(out.getvalue(), expected)
+
     def test_hashes(self):
         old = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get)
         new = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "x", "P.C": "c", "P.D": "d"}.get)
