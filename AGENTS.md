@@ -31,6 +31,7 @@ gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 
 curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
 source ~/.elan/env
+scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
@@ -132,6 +133,10 @@ From a fork, `gh pr create` may also need `--head <your-login>:task/N`. Write `c
 - **Check [`manuscript/ERRATA.md`](manuscript/ERRATA.md)** for known errors in that passage. Formalize the corrected statement, not the printed one.
 - For Sections 14 and 18–23 and Appendices A–C, also read the **addendum**. It gives longer proofs and explicit statements where the manuscript is short, for example Theorem 19.1 with all its quantifiers. [`blueprint/Addendum.md`](blueprint/Addendum.md) shows which result to look at.
 - **Use what exists.** Before proving anything, search Mathlib, openai/math (`.lake/packages/OAI/lean/OAI/`) and the other dependencies, for example with `grep -rn` or `exact?`. Use results that are already proved anywhere in the dependencies; never re-prove or re-assume them.
+- **If the dependencies don't have it, you may copy it from these libraries** into `SectionConjecture/Ported/<source>/`, instead of proving it again: [TauCeti](https://github.com/TauCetiProject/TauCeti) (its `main` is newer than our version), the libraries of [AxiomMath](https://github.com/AxiomMath) (above all [Stacks](https://github.com/AxiomMath/Stacks), the Stacks Project in Lean, searchable by tag), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) with its `formal-papers-*` repositories, and, if none of these has it, Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem). For any other source, ask in an issue first.
+  - **License:** the repository must have one that allows it, such as Apache 2.0 or MIT. Some have none. Keep the copyright header. In the module docstring, name the repository, file and commit, and say what you changed. For a license other than Apache 2.0, add its text to the folder. If the repository has a `NOTICE` file, copy the parts about your files into the folder; fermats-last-theorem lists the authors of each file in `ATTRIBUTION.md`.
+  - **No axioms:** check with `#print axioms`. PaperLib's `@[megatheorem]` results are axioms, so don't copy them or anything that uses them.
+  - **Only what the proof needs.** Read the definitions behind the statement: they may differ from ours. If you need more than about 50 files, say so on the issue before you start.
 - **When you import a dependency module for the first time,** run `scripts/cache-get.sh` again before you build. It downloads the compiled files if there are any, and says how many modules `lake build` would have to compile itself. A few are fine. If it is more than about 50, ask for them in an issue titled `[infra] ...`.
 
 ### 5. Prove it, or reduce it
@@ -156,7 +161,7 @@ lake env lean SectionConjecture/Path/To/File.lean
   - If a new lemma is itself large, write "needs further decomposition" in its docstring. Its issue then gets the label `needs-decomposition`.
   - A false auxiliary lemma wastes everyone's time. If you are not sure that a lemma is true, don't push it.
 - **If a goal is far harder than the step it serves,** look at where it is used (`git grep`). Perhaps a weaker statement is enough there, or a hypothesis that every caller has anyway makes it unnecessary. Say so on the issue, or propose the change in a pull request of its own.
-- **If a goal needs a well-known theorem that no dependency has,** state that theorem as a lemma with `sorry` in its own file under `SectionConjecture/Standard/`, and use it.
+- **If a goal needs a well-known theorem that neither a dependency nor one of the libraries in step 4 has,** state that theorem as a lemma with `sorry` in its own file under `SectionConjecture/Standard/`, and use it.
   - Search first, and use what exists: [#99](https://github.com/AnabLab/section-conjecture/issues/99) lists what was found so far.
   - In openai/math, a class such as `HeightSpec` or a theorem with such a class as hypothesis can look like an unproved specification. Usually it is proved elsewhere: search for its name with `.assemblyStep` and `.assembled`, for example in `OAI/NumberTheory/Transcendence/Proofs/`. If openai/math or another dependency proves the result in any form, derive yours from it.
   - Start its docstring with `**Standard result.**` and cite the literature precisely (book or paper, theorem number). Say where you searched for a Lean proof.
