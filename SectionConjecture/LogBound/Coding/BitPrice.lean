@@ -32,11 +32,11 @@ private theorem fee_nonneg (hg : g.Funded n) : 0 ≤ g.fee n :=
 
 /-- The cost of repeating a compressed response, including the polynomial
 used to divide by powers of the repeat index. -/
-theorem correction_le (hg : g.Funded n) :
+theorem correction_le_of_mild (h : Mild g.k g.a) (hr : 0 < g.R) :
     g.fee n * (g.K * integerDivisionNormBound g.R g.H) ≤ exp (correction g n) := by
-  have hk := cutoff_pos hg.mild
-  have hr := hg.r_pos.trans_le hg.r_le
-  have hf := fee_nonneg hg
+  have hk := cutoff_pos h
+  have hf : 0 ≤ g.fee n :=
+    mul_nonneg (room_nonneg n h.nonneg _) (integerEncodingNormBound_nonneg ..)
   have hh : 0 < g.H := pow_pos (Nat.factorial_pos _) _
   have h1 : 1 ≤ (g.H : ℝ) := by exact_mod_cast hh
   have h2 : log g.H ≤ g.R * g.K * log g.K := by
@@ -58,6 +58,11 @@ theorem correction_le (hg : g.Funded n) :
   unfold correction
   linarith only [h2, mul_le_mul_of_nonneg_left (h3.trans (add_le_add le_rfl h2))
     (Nat.cast_nonneg (α := ℝ) g.R)]
+
+/-- A funded encoder in particular satisfies the logarithmic bound. -/
+theorem correction_le (hg : g.Funded n) :
+    g.fee n * (g.K * integerDivisionNormBound g.R g.H) ≤ exp (correction g n) :=
+  correction_le_of_mild hg.mild (hg.r_pos.trans_le hg.r_le)
 
 /-- A strict threshold in bits for exp A. -/
 def bits (A : ℝ) : ℕ := ⌊A / log 2⌋₊ + 1
