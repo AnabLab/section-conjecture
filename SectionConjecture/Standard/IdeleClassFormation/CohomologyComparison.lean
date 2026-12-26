@@ -40,20 +40,27 @@ theorem resSub_cohSubMap {U V : Subgroup G} (h : V ≤ U) (f : B ⟶ C) (n : ℕ
     resSub h C n (cohSubMap U f n x) = cohSubMap V f n (resSub h B n x) :=
   resExt_comp_mk₀ (subgroupInclusion h) ((res (subgroupIncl U)).map f) n x
 
+/-- A short exact sequence induces a bijection on Ext if the first object has
+zero Ext in the two adjacent degrees. -/
+theorem bijective_postcomp_of_shortExact {D : ShortComplex (DiscreteMod G)} (hD : D.ShortExact)
+    (n : ℕ) (hn : Subsingleton (Ext (trivialZ G) D.X₁ n))
+    (hs : Subsingleton (Ext (trivialZ G) D.X₁ (n + 1))) :
+    Function.Bijective ((Ext.mk₀ D.g).postcomp (trivialZ G) (add_zero n)) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+    obtain ⟨y, hy⟩ := Ext.covariant_sequence_exact₂ (trivialZ G) hD x hx
+    have hy0 : y = 0 := hn.elim _ _
+    rw [← hy, hy0, Ext.zero_comp]
+  · intro x
+    exact Ext.covariant_sequence_exact₃ (trivialZ G) hD x rfl (hs.elim _ _)
+
 /-- For a short exact sequence, vanishing in the two adjacent degrees for the
 kernel makes the map on cohomology an isomorphism. -/
 theorem bijective_cohSubMap {D : ShortComplex (DiscreteMod G)} (hD : D.ShortExact)
     (U : Subgroup G) (n : ℕ) (hn : Subsingleton (cohSub U D.X₁ n))
     (hs : Subsingleton (cohSub U D.X₁ (n + 1))) :
-    Function.Bijective (cohSubMap U D.g n) := by
-  have h := hD.map_of_exact (res (subgroupIncl U))
-  constructor
-  · refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    obtain ⟨y, hy⟩ := Ext.covariant_sequence_exact₂ (trivialZ U) h x hx
-    have hy0 : y = 0 := hn.elim _ _
-    rw [← hy, hy0, Ext.zero_comp]
-  · intro x
-    exact Ext.covariant_sequence_exact₃ (trivialZ U) h x rfl (hs.elim _ _)
+    Function.Bijective (cohSubMap U D.g n) :=
+  bijective_postcomp_of_shortExact (hD.map_of_exact (res (subgroupIncl U))) n hn hs
 
 variable (f : B ⟶ C) (inv : ∀ U : Subgroup G, cohSub U B 2 →+ AddCircle (1 : ℚ))
 
@@ -115,7 +122,7 @@ open DiscreteMod NumberField PartI
 
 variable (K : Type) [Field K] [NumberField K] (S : Finset ℕ)
 local notation "G" => GalS K (SeparableClosure K) S
-local notation "M" => DiscreteMod.of G (unitsOutside K S)
+local notation "M" => DiscreteMod.of G (unitsOutsideLimit K S)
 local notation "C" => ShortComplex.X₃ (restrictedSequence K S)
 local notation "Cₛ" => ideleClassesS K (SeparableClosure K) S
 

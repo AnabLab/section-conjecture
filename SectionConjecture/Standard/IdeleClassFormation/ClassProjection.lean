@@ -74,31 +74,32 @@ local notation "T" => placesAboveS K S
 local notation "J" => restrictedIdeles (S : Set ℕ) T
 
 /-- The unit coordinates away from S in the extension unramified outside S. -/
-def unitsOutside : AddSubgroup J := (restrictedProjection K S).toAddMonoidHom.ker
+def unitsOutsideLimit : AddSubgroup J := (restrictedProjection K S).toAddMonoidHom.ker
 
-private theorem unitsOutside_stable (g : G) (x : J) (hx : x ∈ unitsOutside K S) :
-    g • x ∈ unitsOutside K S := by
+private theorem unitsOutside_stable (g : G) (x : J) (hx : x ∈ unitsOutsideLimit K S) :
+    g • x ∈ unitsOutsideLimit K S := by
   change restrictedProjection K S x = 0 at hx
   change restrictedProjection K S (g • x) = 0
   rw [map_smul, hx, smul_zero]
 
 /-- The Galois action on the unit coordinates outside S. -/
-instance distribMulActionUnitsOutside : DistribMulAction G (unitsOutside K S) :=
-  (unitsOutside K S).restrictDistribMulAction (unitsOutside_stable K S)
+instance distribMulActionUnitsOutside : DistribMulAction G (unitsOutsideLimit K S) :=
+  (unitsOutsideLimit K S).restrictDistribMulAction (unitsOutside_stable K S)
 
 /-- This is a discrete continuous Galois module. -/
-instance continuousSMulUnitsOutside : ContinuousSMul G (unitsOutside K S) :=
-  (unitsOutside K S).restrictDistribMulAction_continuousSMul (unitsOutside_stable K S)
+instance continuousSMulUnitsOutside : ContinuousSMul G (unitsOutsideLimit K S) :=
+  (unitsOutsideLimit K S).restrictDistribMulAction_continuousSMul (unitsOutside_stable K S)
 
 /-- Projecting the restricted idèles onto the S-idèles has kernel the units
 outside S. -/
 def projectionShortExact :
-    ContCohomology.DiscreteShortExact G (unitsOutside K S) J (FixedPoints.addSubgroup Nₛ Jₛ) where
-  incl := (unitsOutside K S).subtype
+    ContCohomology.DiscreteShortExact G (unitsOutsideLimit K S) J
+      (FixedPoints.addSubgroup Nₛ Jₛ) where
+  incl := (unitsOutsideLimit K S).subtype
   proj := (restrictedProjection K S).toAddMonoidHom
   incl_equivariant _ _ := rfl
   proj_equivariant := map_smul (restrictedProjection K S)
-  incl_injective := (unitsOutside K S).subtype_injective
+  incl_injective := (unitsOutsideLimit K S).subtype_injective
   proj_surjective := restrictedProjection_surjective K S
   exact x := ⟨fun h ↦ ⟨⟨x, h⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
 
@@ -152,7 +153,10 @@ theorem classProjection_mk : (fullSeq).g ≫ classProjection K S = (projSeq).g �
 /-- The unit components outside S embed into the full idèle classes. -/
 def classProjectionSequence : ShortComplex (DiscreteMod G) :=
   ShortComplex.mk ((projSeq).f ≫ (fullSeq).g) (classProjection K S) (by
-    erw [Category.assoc, classProjection_mk, ← Category.assoc, (projSeq).zero, zero_comp])
+    refine (Category.assoc (projSeq).f (fullSeq).g (classProjection K S)).trans ?_
+    refine (congrArg ((projSeq).f ≫ ·) (classProjection_mk K S)).trans ?_
+    exact (Category.assoc (projSeq).f (projSeq).g (localSeq).g).symm.trans
+      ((congrArg (· ≫ (localSeq).g) (projSeq).zero).trans zero_comp))
 
 /-- The comparison on classes is surjective with kernel the same units outside S
 as for the projection on idèles. -/
