@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.LevelCoverDeck
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.QuotientNormTorsion
 import SectionConjecture.PartI.SplitField.Point
@@ -79,7 +80,8 @@ group `A` with `Z_n = C_n / A`, under which `π_n` is invariant (`CoverQuotient.
 `g(AJ_{c₀}(y)) = AJ_{π_n φ(c₀)}(π_n φ(y))`, as the Jacobian norm is compatible with the
 Abel–Jacobi maps (`AbelJacobiSystem.abelJacobi_pushforward`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_mem_rationalPointOfSpec_tensorCentre_eq`,
+`CoverTower.deck_comp_baseChangeMap_eq` and `CoverTower.zQuotient_coverAbel_eq_of_deck`. -/
 theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -114,7 +116,20 @@ theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctio
         (levelCoverField f p n (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)))) :
     𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R) =
       𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R') := by
-  sorry
+  have := isFractionRing_coverGeomField (hE n)
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let : Algebra K Ωv := Algebra.compHom Ωv (algebraMap K k)
+  have : IsScalarTower K k Ωv := IsScalarTower.of_algebraMap_eq' rfl
+  -- The centres of `R` and `R'` differ by a deck transformation `τ_n(θ_n d)`, `d ∈ Δ_H`.
+  obtain ⟨d, hd, hc⟩ := 𝒞.exists_mem_rationalPointOfSpec_tensorCentre_eq hF hcont hres
+    (fun g h ↦ hab g h n) ι (hE n) (hθ n) _ hR
+  obtain ⟨σ', hσ'⟩ := SmoothProjCurve.exists_aut_baseChange (k := k) (𝒞.C n)
+    ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom))
+    (𝒞.τ n (θ n ((d : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n))))
+  exact 𝒞.zQuotient_coverAbel_eq_of_deck ι hE ιv j qZ 𝒥Z isoC 𝒥C φ σ' hσ'
+    (𝒞.deck_comp_baseChangeMap_eq (ιv.comp ι.symm.toAlgHom) j (hθT n) hLθ qZ isoC φ hφ
+      ((inclK_mem_levelStab_gammaSubgroup (s.comap ιG hιc)
+        (isImageStable_bnSubgroup hL b n) d).mp hd) σ' hσ') hc
 
 /-- **`Pic⁰(B_H) → J'_n(k̄)` is well defined and injective** (draft §5, splitglobal.tex
 l.174–183; splitlocal.tex l.52–60). In the setting of
