@@ -17,6 +17,8 @@ index they stay the same, as the defect bound `HodgeState.still` needs.
   `install_cusps`, with `mesh = tateMesh paths` by `rfl` and convergence.
 * `MovingPoints.install`: the moving paths from two-variable vertex points,
   given the elementary step bounds for every pair and per-vertex prices.
+  `MovingPoints.fresh_of` reduces the step bounds to tags with one field,
+  prices and agreement on base functions, as `CuspRoute.fresh` does.
 -/
 
 set_option autoImplicit false
@@ -157,6 +159,33 @@ def labels {Z : Type} (ρ : v.M.G →* Equiv.Perm Z) (s : Fin (v.r.n + 1) → Eq
   r := v.r.withShear s
   point := v.point
   C := v.C
+
+omit [Fintype X] [DecidableEq X] in
+/-- The moving step bounds as in `CuspRoute.fresh`: from tags of the steps
+with one field, prices of the points, and agreement of the points on the
+base functions. The clip bound comes from `clip_steps`. -/
+theorem fresh_of (good : Pool → Prop) (laws : v.M.frame.Laws)
+    (tags : ∃ (f : CompositeHeights.Fare) (t : Finset qbar), ∀ P, good P →
+      ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (ρ : v.M.G →* Equiv.Perm Z) (D : ℕ)
+        (i j : Fin (v.r.n + 1)),
+        CompositeHeights.Tag P.w P.e (f + P.w.tick (P.tax * D))
+          (step HahnSeries.C ρ D (v.C * D) (v.point i) (v.point j)) ∧
+        ∀ {K : Type} [Field K] [NumberField K] (φ : K →+* qbar), ↑t ⊆ Set.range φ →
+          OnM φ (step HahnSeries.C ρ D (v.C * D) (v.point i) (v.point j)))
+    (priced : ∀ P, good P → ∀ i, Priced P (v.point i))
+    (same : ∀ i j a,
+      v.point i (Jet.origin v.S.C v.M.F a) = v.point j (Jet.origin v.S.C v.M.F a)) :
+    ∃ o : Extras, ∀ P, good P →
+      ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (ρ : v.M.G →* Equiv.Perm Z) (D : ℕ)
+        (i j : Fin (v.r.n + 1)),
+        P.bits o D (step HahnSeries.C ρ D (v.C * D) (v.point i) (v.point j)) := by
+  obtain ⟨f, t, ht⟩ := tags
+  obtain ⟨L, clip⟩ := clip_steps laws
+  refine ⟨(f, t, L), ?_⟩
+  intro P hP Z _ _ ρ D i j
+  obtain ⟨tag, fixed⟩ := ht P hP ρ D i j
+  refine ⟨tag, fixed, fun σ γ an wet _ => ?_⟩
+  exact clip (priced P hP i) (priced P hP j) (same i j) ρ D (v.C * D) σ γ an wet
 
 omit [Fintype X] [DecidableEq X] in
 /-- **Moving install.** Suppose one set of offsets `o` gives the
