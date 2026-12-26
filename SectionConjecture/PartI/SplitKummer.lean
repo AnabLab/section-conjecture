@@ -1,7 +1,9 @@
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.SchemeFlatCompositionDescent
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import SectionConjecture.PartI.CoverQuotientGalois
+import SectionConjecture.PartI.KummerResidue
 import SectionConjecture.PartI.RowCoverPullback
+import SectionConjecture.PartI.SelectedRow
 import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitPullback
 import SectionConjecture.Standard.CurveFunctionFieldBaseChange
@@ -27,6 +29,8 @@ Step (b) of the D3 + D4 assembly (`SplitPieces.exists_kummer_of_isSelected`,
   `n`-th root has its divisor in `n Div(F)`;
 * `OverInt.exists_valuation_eq_algebraMap`: every value of `O_X` on `F_X` is a value of `ℂ_p`;
 * `SplitPieces.surjective_of_isSelected`: an extension of a selected row is onto;
+* `SplitPieces.exists_specialKummerDivisor_of_isUnit`: the geometric input, a degree-`p` root
+  with nontrivial special divisor class;
 * `SplitPieces.pow_ne_residue_of_isSelected`: the residue of a Kummer generator of `D_χ → X` which
   is a unit at `O_X` is not a `p`-th power.
 -/
@@ -325,6 +329,46 @@ theorem surjective_of_isSelected {K : Type} [Field K] {X : SmoothProjCurve K}
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
+/-- **Special Kummer divisor at level one** (`splitlocal.tex`, lines 98–104,
+`metrodisks.tex`, lines 28–47 and 62–73). The character is nonzero modulo `p` on
+`T_mult`. There is a unit `a` at the generic point of the special fibre whose `p`-th
+root belongs to the cover field and whose reduction has divisor `p D` for a
+nonprincipal divisor `D`.
+
+Indeed `T_mult = L^⊥` for the Weil pairing over a finite extension of the local
+field. Thus the mod-`p` character corresponds to a point outside `L/pL`, and its
+specialization is nonzero. Extend the corresponding torsion line bundle and its
+trivialized `p`-th power to the good model. The equation in a frame at the generic
+point of the special fibre gives `a`. Its reduction represents the specialized class,
+and the degree-`p` quotient of the cyclic cover supplies the root.
+
+This needs further decomposition. -/
+theorem exists_specialKummerDivisor_of_isUnit (K : IntermediateField k ℂ_[p])
+    [FiniteDimensional k K] {X : SmoothProjCurve K}
+    {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) {b : ℕ} (hb : 1 ≤ b)
+    (χ' : Torsion 𝒥 ℂ_[p] (p ^ b) →+ ZMod (p ^ b))
+    (qχ : CoverQuotient 𝒥 z ℂ_[p] (p ^ b) χ'.ker)
+    (hunit : ∃ t ∈ Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p,
+      IsUnit (χ' (torsionPoint 𝒥 p b t)))
+    {FX : Type} [Field FX] [Algebra ℂ_[p] FX]
+    (ηX : SAV.spec ℂ_[p] FX ⟶ X.baseChange ℂ_[p]) (hηX : Flat ηX.left ∧ Mono ηX.left)
+    (OX : OverInt p FX)
+    (hOX : GoodModel.IsSpecialFibreValuation
+      (𝒢.curve.toPadicComplexInt (X.baseChangeCurve ℂ_[p]) (Iso.refl _)) ηX OX)
+    (hF₀ : TauCeti.IsFunctionField (κ p) (ResidueField OX.1))
+    {FDχ : Type} [Field FDχ] [Algebra ℂ_[p] FDχ] [Algebra FX FDχ] [IsScalarTower ℂ_[p] FX FDχ]
+    (ηχ : SAV.spec ℂ_[p] FDχ ⟶ qχ.curve.baseChange ℂ_[p]) (hηχ : Flat ηχ.left ∧ Mono ηχ.left)
+    (hχX : ηχ ≫ (baseChangeOver K ℂ_[p]).map (qχ.toCurve ≫ (curveSelfIso (X := X)).hom) =
+      SAV.specMap (IsScalarTower.toAlgHom ℂ_[p] FX FDχ) ≫ ηX) :
+    ∃ (a : FX) (ha : OX.1.valuation a = 1) (y : FDχ) (a₀ : (ResidueField OX.1)ˣ)
+      (D : TauCeti.Divisor (κ p) (ResidueField OX.1)),
+      y ^ p = algebraMap FX FDχ a ∧
+      residue OX.1 ⟨a, (OX.1.valuation_le_one_iff _).mp ha.le⟩ = a₀ ∧
+      TauCeti.Divisor.principal hF₀ a₀ = (p : ℤ) • D ∧
+      ¬ ∃ v, TauCeti.Divisor.principal hF₀ v = D := by
+  sorry
+
 /-- **(b), the residue: the residue of a Kummer function of a selected row is not a `p`-th power**
 (`splitlocal.tex` l.98–104, `metrodisks.tex` l.28–47 and l.62–73). Setting of
 `exists_kummer_of_isSelected`: `χ₀` is a row of `L` at level `b`, the restriction of a selected
@@ -333,17 +377,14 @@ row (`hsel`), `χ'` an extension of `χ₀` to `J[p^b](ℂ_p)`, `D_χ = C_b / ke
 special fibre of the good model of `X` (`hOX`). Let `F_{D_χ} = F_X(u)` with `u^{p^b} = f`, for
 `f` a unit at `O_X`. Then the residue `f̄` is not a `p`-th power.
 
-Why: the row modulo `p` is nonzero on `T_mult`, as `χ` is selected. Under the Weil pairing
-`L^⊥ = T_mult`, so the Kummer class of the row modulo `p` lies outside `L/pL`, the kernel of the
-reduction, and it specializes to a nonzero class on the special fibre (`metrodisks.tex` l.28–37,
-`splitlocal.tex` l.102–104). On the good model the cover is `u^{p^b} = a` for an integral unit `a`
-whose special differential `dā/ā` is nonzero, so `ā` is not a `p`-th power (`metrodisks.tex`
-l.39–45, l.62–73). As `F_{D_χ}/F_X` is cyclic of degree `p^b` (`χ'` is onto), Kummer theory gives
-`f = a^j c^{p^b}` with `j` prime to `p` and `c` a unit at `O_X`, so `f̄ = ā^j c̄^{p^b}` is not a
-`p`-th power either.
+Selection gives a unit value on the multiplicative part (`exists_isUnit_of_isSelected`).
+Take the degree-`p` witness from `exists_specialKummerDivisor_of_isUnit`. Its residue cannot
+be a `p`-th power, since the special divisor class would then vanish. Transfer this to
+the given generator by `pow_ne_residue_of_root`.
 
-This needs further decomposition. -/
-theorem pow_ne_residue_of_isSelected (K : IntermediateField k ℂ_[p]) {X : SmoothProjCurve K}
+Finiteness of `K/k` ensures that the inertia definition of `multTate` gives `L^⊥` (#2518). -/
+theorem pow_ne_residue_of_isSelected (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K}
     {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) {b : ℕ}
     (χ₀ : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b))
@@ -370,7 +411,34 @@ theorem pow_ne_residue_of_isSelected (K : IntermediateField k ℂ_[p]) {X : Smoo
     {f : FX} (hfX : OX.1.valuation f = 1) (pb : PowerBasis FX FDχ)
     (hpb : pb.gen ^ (p ^ b) = algebraMap FX FDχ f) (c : ResidueField OX.1) :
     c ^ p ≠ residue OX.1 ⟨f, (OX.1.valuation_le_one_iff _).mp hfX.le⟩ := by
-  sorry
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have hp : p.Prime := Fact.out
+  have hpbpos := pow_pos hp.pos b
+  obtain ⟨hfin, hgal, ⟨e⟩⟩ := qχ.isGalois_functionField hpbpos ηX hηX ηχ hηχ hχX
+  let e' := e.trans (AddEquiv.toMultiplicative
+    (QuotientAddGroup.quotientKerEquivOfSurjective χ' (surjective_of_isSelected hχ' hsel)))
+  have hdeg : Module.finrank FX FDχ = p ^ b := by
+    rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr e'.toEquiv]
+    exact (Nat.card_congr Multiplicative.toAdd).trans (Nat.card_zmod _)
+  obtain ⟨n, hbn, χ, hχ, hs⟩ := hsel
+  obtain ⟨hb, hunit⟩ := exists_isUnit_of_isSelected (χ'.comp (torsionPoint 𝒥 p b))
+    hbn (fun x ↦ (hχ x).trans (hχ' x).symm) hs
+  obtain ⟨η₀, hη₀⟩ := hOX.exists_generic
+  have hF₀ : TauCeti.IsFunctionField (κ p) (ResidueField OX.1) :=
+    SmoothProjCurve.isFunctionField_of_flat_mono _ η₀ hη₀
+  obtain ⟨a, ha, y, a₀, D, hy, ha₀, hD, hnp⟩ :=
+    exists_specialKummerDivisor_of_isUnit p K 𝒢 hb χ' qχ hunit ηX hηX OX hOX hF₀ ηχ hηχ hχX
+  have hbar : ∀ z : ResidueField OX.1,
+      z ^ p ≠ residue OX.1 ⟨a, (OX.1.valuation_le_one_iff _).mp ha.le⟩ := by
+    intro z hz
+    exact hnp (WeilPairing.Cover.principal_of_pow hF₀ hp.pos D a₀ hD z (hz.trans ha₀))
+  -- Only the degree-p layer is needed, even when the chosen root generates a larger cover.
+  have : NeZero ((p ^ b : ℕ) : ℂ_[p]) := ⟨by exact_mod_cast hpbpos.ne'⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot ℂ_[p] (p ^ b)
+  have hζ' := hζ.map_of_injective (algebraMap ℂ_[p] FX).injective
+  have he : p ^ b = p ^ (b - 1) * p := by rw [← pow_succ, Nat.sub_add_cancel hb]
+  rw [he] at hdeg hζ' hpb
+  exact pow_ne_residue_of_root (pow_pos hp.pos _) hdeg hζ' OX.1 ha hfX pb hpb hy hbar c
 
 end SplitPieces
 

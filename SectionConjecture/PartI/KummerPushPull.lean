@@ -364,8 +364,8 @@ theorem exists_algEquiv_of_forall_mem {E : IntermediateField (Kbar K F) (Ω F)}
        rw [← res_apply_coe, MonoidHom.mem_ker.mp hδ, AlgEquiv.one_apply]) }, fun _ ↦ rfl⟩
 
 /-- **The norm of divisors commutes with transport** along `K̄`-automorphisms `τ` of `K̄ · F_n` and
-`τ_B` of `B_U` with `τ|_{B_U} = τ_B` (`place_restrict_equivOfRingEquiv`). Unlike in
-`divisorRestrict_transport`, `τ` need not fix `F_n`. -/
+`τ_B` of `B_U` with `τ|_{B_U} = τ_B` (`divisorRestrict_transport_semilinear` with `σ = id`).
+Unlike in `divisorRestrict_transport`, `τ` need not fix `F_n`. -/
 theorem divisorRestrict_transport_of_restrict (U : Subgroup (GeomProP K F p))
     (τ : coverGeomField f p n ≃ₐ[Kbar K F] coverGeomField f p n)
     (τB : levelCoverField f p n U ≃ₐ[Kbar K F] levelCoverField f p n U)
@@ -375,19 +375,8 @@ theorem divisorRestrict_transport_of_restrict (U : Subgroup (GeomProP K F p))
     divisorRestrict f p n U (AbelKummer.transport (RingEquiv.refl (Kbar K F)) τ.toRingEquiv
         (fun c ↦ τ.commutes c) D) =
       AbelKummer.transport (RingEquiv.refl (Kbar K F)) τB.toRingEquiv (fun c ↦ τB.commutes c)
-        (divisorRestrict f p n U D) := by
-  induction D using Finsupp.induction_linear with
-  | zero => simp only [map_zero, divisorRestrict, Finsupp.mapDomain_zero]
-  | add D E hD hE =>
-    rw [map_add]
-    simp only [divisorRestrict, Finsupp.mapDomain_add] at hD hE ⊢
-    rw [hD, hE, map_add]
-  | single P m =>
-    rw [AbelKummer.transport_single _ τ.toRingEquiv (fun c ↦ τ.commutes c), divisorRestrict,
-      Finsupp.mapDomain_single, divisorRestrict, Finsupp.mapDomain_single,
-      AbelKummer.transport_single _ τB.toRingEquiv (fun c ↦ τB.commutes c),
-      place_restrict_equivOfRingEquiv (RingEquiv.refl (Kbar K F)) τB.toRingEquiv τ.toRingEquiv
-        (fun c ↦ τB.commutes c) (fun c ↦ τ.commutes c) hcomp P]
+        (divisorRestrict f p n U D) :=
+  divisorRestrict_transport_semilinear _ τ.toRingEquiv τB.toRingEquiv _ _ hcomp D
 
 /-- A divisor `D` of `K̄ · F_n` with `N • N(D)` principal, `N ≠ 0`, has degree zero
 (`degree_divisorRestrict`). -/
