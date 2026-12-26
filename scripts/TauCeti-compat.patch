@@ -1,4 +1,4 @@
-Make a hundred and seven TauCeti files compile with our Mathlib version.
+Make a hundred and twelve TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -6,6 +6,7 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `IsConcreteLE.le_iff` is `SetLike.le_def`,
 - `IsConcreteLE.not_le_iff_exists` is `SetLike.not_le_iff_exists`,
 - `IsConcreteLE.exists_of_lt` is `SetLike.exists_of_lt`,
+- `AlgHom.toRingHom_injective` is `AlgHom.coe_ringHom_injective`,
 - `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
 - `MonoidHom.ofClass` is `MonoidHomClass.toMonoidHom`, and `MonoidHom.coe_ofClass` is
   `MonoidHom.coe_coe` (also additively),
@@ -70,6 +71,9 @@ The local degree `[L_w : K_v] = e f` of a completion, `AdicValuation/LocalDegree
 Crossed products, central simple algebras and their Brauer classes (`Algebra/CrossedProduct`,
 `Algebra/CentralSimple`, `Algebra/BrauerGroup`), and the Kummer character and the tame quotient
 of a local field (`FieldTheory/Kummer/Character`, `LocalField/Tame`) need twelve (#1529).
+
+Global class field theory (#1768, #2524) needs five more files for idèle extensions
+and conjugation on finite layers, with only the above changes of names.
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -1913,3 +1917,94 @@ If you change a file that the cache already holds in compiled form, change the k
        hpow] at h'
      exact ofAdd.injective h'
    · intro hu
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Formation/Conjugation.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Formation/Conjugation.lean
+@@ -696,7 +696,7 @@ theorem conjugateCohomologyIso_trans_conjugateCohomologyIso (n : ℕ) :
+     ← groupCohomology.map_comp]
+   refine L.groupCohomologyMap_eq_conjugateCohomologyIso_hom F (g * h)
+     (L.conjugate_conjugate g h).symm _ _ (fun u v huv ↦ ?_) (fun x ↦ ?_) n
+-  · rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
++  · rw [MonoidHom.comp_apply, MonoidHom.coe_coe, MonoidHom.coe_coe,
+       MulEquiv.symm_apply_eq, MulEquiv.symm_apply_eq, conjugateGalEquiv_mk, conjugateGalEquiv_mk]
+     exact congrArg QuotientGroup.mk <| Subtype.ext <| by
+       rw [huv, conjugateGroundEquiv_conjugateGroundEquiv_apply_coe, conjugateGroundEquiv_apply_coe]
+--- a/TauCeti/NumberTheory/NumberField/Global/Ideles/Extension.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Ideles/Extension.lean
+@@ -92,7 +92,7 @@ theorem ideleInfiniteCoord_ideleExtension (w : InfinitePlace L) (x : IdeleGroup
+   apply Units.ext
+   simp only [InfinitePlace.coe_ideleInfiniteCoord, coe_ideleExtension,
+     NumberField.adeleExtension_fst, NumberField.infiniteAdeleExtension_apply, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+
+ /-- The finite coordinate of an extended idele is the image of the source coordinate at the
+ place below under the adic completion extension. -/
+@@ -105,7 +105,7 @@ theorem ideleFiniteCoord_ideleExtension (w : HeightOneSpectrum (𝓞 L))
+   apply Units.ext
+   simp only [HeightOneSpectrum.coe_ideleFiniteCoord, coe_ideleExtension,
+     NumberField.adeleExtension_snd, finiteAdeleExtension_apply, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+
+ variable {K L}
+
+@@ -131,7 +131,7 @@ private theorem prod_infiniteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K)
+     have hw' : w.comap (algebraMap K L) = v := hw
+     subst v
+     rw [ideleInfiniteCoord_ideleExtension, Units.coe_map,
+-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+     -- The subtype equivalence preserves the place; its lies-over witnesses are proof-irrelevant.
+     rfl
+   simp_rw [h]
+--- a/TauCeti/NumberTheory/NumberField/Global/Ideles/Norm/Basic.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Ideles/Norm/Basic.lean
+@@ -327,7 +327,7 @@ theorem ideleNorm_unitEmbedding (x : Kˣ) : ideleNorm (IdeleGroup.unitEmbedding
+     rw [normalizedAbsValue_inl, ← FinitePlace.norm_embedding]
+     simp only [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding, Units.coe_map,
+       RingHom.toMonoidHom_eq_coe,
+-      MonoidHom.coe_ofClass]
++      MonoidHom.coe_coe]
+     rw [IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
+       FinitePlace.embedding_apply]
+     simp
+@@ -335,7 +335,7 @@ theorem ideleNorm_unitEmbedding (x : Kˣ) : ideleNorm (IdeleGroup.unitEmbedding
+   rw [coe_ideleNorm, finprod_congr hfin, finprod_normalizedAbsValue_inl x.ne_zero]
+   simp only [InfinitePlace.ideleInfiniteCoord_unitEmbedding, Units.coe_map,
+     RingHom.toMonoidHom_eq_coe,
+-    MonoidHom.coe_ofClass, infiniteCompletionNormalizedAbsValue_algebraMap,
++    MonoidHom.coe_coe, infiniteCompletionNormalizedAbsValue_algebraMap,
+     InfinitePlace.prod_eq_abs_norm]
+   have h0 : |Algebra.norm ℚ (x : K)| ≠ 0 := by simp [Algebra.norm_eq_zero_iff]
+   push_cast
+--- a/TauCeti/NumberTheory/NumberField/LocalGlobal/Completion.lean
++++ b/TauCeti/NumberTheory/NumberField/LocalGlobal/Completion.lean
+@@ -117,7 +117,7 @@ theorem completionAlgHom_self (v : HeightOneSpectrum (𝒪 K)) :
+       -- As in the statement, normalize the self-extension algebra map to `RingHom.id`.
+       change v.asIdeal = Ideal.comap (RingHom.id _) v.asIdeal
+       simp⟩
+-  apply AlgHom.toRingHom_injective
++  apply AlgHom.coe_ringHom_injective
+   symm
+   apply v.eq_adicCompletionExtension_of_continuous K K v
+   · exact continuous_id
+@@ -161,7 +161,7 @@ theorem completionAlgHom_comp {M L : Type*} [Field M] [NumberField M] [Algebra K
+     ((completionAlgHom u w).restrictScalars K).comp (completionAlgHom v u) =
+       completionAlgHom v w := by
+   let _ : w.asIdeal.LiesOver v.asIdeal := Ideal.LiesOver.trans w.asIdeal u.asIdeal v.asIdeal
+-  apply AlgHom.toRingHom_injective
++  apply AlgHom.coe_ringHom_injective
+   -- After forgetting the `AlgHom` structure, `restrictScalars` and `AlgHom.comp` reduce to the
+   -- composition of the underlying canonical completion ring maps.
+   change (u.adicCompletionExtension M L w).comp (v.adicCompletionExtension K M u) =
+--- a/TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing/ClassGroup.lean
++++ b/TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing/ClassGroup.lean
+@@ -260,7 +260,7 @@ theorem mem_integralUnits_iff_forall_mem_adicCompletionIntegers {x : 𝔸ᶠ[R,
+     unitEmbedding R K (Units.map (algebraMap R K) u) ∈ integralUnits R K := by
+   refine mem_integralUnits_iff.mpr fun v ↦ ?_
+   rw [unitEmbedding_apply, algebraMap_apply, valuedAdicCompletion_eq_valuation', Units.coe_map,
+-    MonoidHom.coe_ofClass, valuation_eq_one_iff_notMem]
++    MonoidHom.coe_coe, valuation_eq_one_iff_notMem]
+   exact fun h ↦ v.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h u.isUnit)
+
+ /-- The finite ideles defining the trivial fractional ideal are exactly the everywhere-integral

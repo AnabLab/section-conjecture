@@ -1,6 +1,6 @@
 # A cleared isogeny and the measured moving lattice
 
-The [opening of the comparison](../manuscript/trmark.tex#L7-L63) identifies sizes on central subquotients. It also instructs us to retain the original wires of $Z_0$ in measurements made before the central maps. The distinction matters for the five distances. Here are a check of that instruction and an optional presentation compatible with the ordinary raw columns of [`Presentation`](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean#L30-L50).
+The [opening of the comparison](../manuscript/trmark.tex#L7-L63) identifies sizes on central subquotients. It also instructs us to retain the original wires of $Z_0$ in measurements made before the central maps. The distinction matters for the five distances. Here are a check of that instruction and an optional presentation compatible with the ordinary raw columns of [`Presentation`](https://github.com/AnabLab/section-conjecture/blob/c2a564d29a1f088c4d1c8af2fe1d925409413ad7/SectionConjecture/LogBound/JointPlan/Centres/Source.lean#L30-L50).
 
 ## The calculation with the original wires
 

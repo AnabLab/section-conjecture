@@ -11,7 +11,7 @@
 # again when you import a dependency module for the first time. Uses `gh` if it
 # is authenticated, otherwise anonymous downloads. What no cache has, `lake
 # build` builds from source; the script says how much that is and exits 0. It
-# also applies scripts/TauCeti-compat.patch. If build outputs are damaged, delete
+# also patches TauCeti and Stacks. If build outputs are damaged, delete
 # .lake/deps-cache-key first, so that everything is fetched again.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,14 +39,11 @@ fetch() {
 # unpack STEM: the archive whose parts are $tmp/STEM00, $tmp/STEM01, ...
 unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
 
-# Some files of TauCeti need small changes to compile with our Mathlib. File by
-# file, because an older version of the patch may be applied already.
-tauceti="$root/.lake/packages/TauCeti" patch="$root/scripts/TauCeti-compat.patch"
-for f in $(sed -n 's#^+++ b/##p' "$patch"); do
-  git -C "$tauceti" apply --check --reverse --include="$f" "$patch" 2>/dev/null \
-    || git -C "$tauceti" apply --include="$f" "$patch" \
-    || echo ">> ${patch##*/} doesn't apply to $f, which has other changes" >&2
-done
+# An existing checkout can pick up the Stacks pin with git pull. Materialize
+# the source before looking for imports or unpacking files into its directory.
+"$root/scripts/fetch-stacks.sh" 2>/dev/null \
+  || echo ">> could not fetch Stacks sources; Lake will fetch the dependency" >&2
+"$root/scripts/patch-compat.sh" TauCeti Stacks
 
 # The dependency cache is large: don't fetch it again while it is the same.
 base="deps-$key.tar.zst.part" stamp="$root/.lake/deps-cache-key"
@@ -74,7 +71,7 @@ fetch_base() {
 fetch_extra() {
   local parts=() part stem
   missing="$(python3 "$root/scripts/extra-cache.py" missing)"
-  if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
+  if [ -n "$missing" ] && { [ -f "$tmp/extra-index.json" ] || fetch "deps-extra-$key" extra-index.json; }; then
     # Not mapfile: the bash of macOS is too old for it.
     while IFS= read -r part; do parts+=("$part"); done \
       < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
@@ -89,6 +86,9 @@ fetch_extra() {
   fi
 }
 
+# Stacks is only in the extra cache. Fetching a newer base cannot supply it.
+missing_base() { grep -Ev '^(Stacks(Core|Frontier)?(\.|$)|$)' <<< "$missing" || true; }
+
 # This project's own compiled modules. CI has its own copy, and a failure here only
 # means that `lake build` has more to do.
 project_build() {
@@ -101,7 +101,7 @@ project_build() {
 # CI also accepts up to CACHE_BUILD_AT_MOST modules that `lake build` then compiles.
 if [ "$(cut -d' ' -f1 "$stamp" 2>/dev/null)" = "$key" ] \
     && [ "$(cat "$stamp")" != "$version" ] && fetch_extra \
-    && [ "$(grep -c . <<< "$missing")" -le "${CACHE_BUILD_AT_MOST:-0}" ]; then
+    && [ "$(missing_base | wc -l)" -le "${CACHE_BUILD_AT_MOST:-0}" ]; then
   if [ -z "$missing" ]; then
     echo ">> all dependency modules are here; the newer dependency cache isn't needed"
   else
@@ -121,9 +121,10 @@ elif fetch_base; then
 else
   echo ">> no dependency cache for key $key"
 fi
-# CI looks for this line, and then completes the cache (.github/workflows/ci.yml).
+# CI looks for this line and then completes the base cache. Stacks stays in
+# the extra cache even after main imports it.
 missing="$(python3 "$root/scripts/extra-cache.py" missing)"
-if [ -n "$missing" ]; then
+if [ -n "$(missing_base)" ]; then
   echo ">> the dependency cache lacks modules that this checkout imports"
 fi
 fetch_extra
