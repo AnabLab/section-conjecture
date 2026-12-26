@@ -87,6 +87,72 @@ level of `D`, followed by TauCeti's arithmetic Artin map `rec_D`. -/
 def layerArtin (a : M) (ha : ∀ u : U, u • a = a) : Additive (Abelianization (D).Gal) :=
   cf.arithmeticArtinMap (D) ((D).groundLevelEquiv F (c.layerInvariant hq U hU V a ha))
 
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+theorem layerInvariant_zero (h : ∀ u : U, u • (0 : M) = 0) :
+    c.layerInvariant hq U hU V 0 h = 0 :=
+  Subtype.ext (map_zero (c.levelEquiv U hU V hq))
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+theorem layerInvariant_add (a b : M) (ha : ∀ u : U, u • a = a) (hb : ∀ u : U, u • b = b)
+    (hab : ∀ u : U, u • (a + b) = a + b) :
+    c.layerInvariant hq U hU V (a + b) hab =
+      c.layerInvariant hq U hU V a ha + c.layerInvariant hq U hU V b hb :=
+  Subtype.ext (map_add (c.levelEquiv U hU V hq) (⟨a, fun v ↦ ha v⟩ : P) ⟨b, fun v ↦ hb v⟩ :)
+
+/-- `layerArtin` as an additive map on the invariants `M^U`. -/
+def layerArtinHom : FixedPoints.addSubgroup U M →+ Additive (Abelianization (D).Gal) where
+  toFun a := c.layerArtin hq cf U hU V a a.2
+  map_zero' := by
+    refine (congrArg (fun x ↦ cf.arithmeticArtinMap (D) ((D).groundLevelEquiv F x))
+      (c.layerInvariant_zero hq U hU V _)).trans ?_
+    rw [map_zero, map_zero]
+  map_add' a b := by
+    refine (congrArg (fun x ↦ cf.arithmeticArtinMap (D) ((D).groundLevelEquiv F x))
+      (c.layerInvariant_add hq U hU V a b a.2 b.2 _)).trans ?_
+    rw [map_add, map_add]
+    rfl
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+theorem layerArtinHom_apply (a : FixedPoints.addSubgroup U M) :
+    c.layerArtinHom hq cf U hU V a = c.layerArtin hq cf U hU V a a.2 := rfl
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+/-- Every element of the ground level of the layer comes from an invariant of `M^U`. -/
+theorem exists_groundLevelEquiv_eq (x : F.level (D).ground) :
+    ∃ a : FixedPoints.addSubgroup U M,
+      (D).groundLevelEquiv F (c.layerInvariant hq U hU V a a.2) = x := by
+  have hx := F.mem_level.mp x.2
+  obtain ⟨m, hm⟩ := c.of_fixed x.val fun g hg ↦ hx g (show q g ∈ U by rw [hg]; exact U.one_mem)
+  have hfix : ∀ u : U, u • m = m := by
+    intro u
+    obtain ⟨g, hg⟩ := hq u.val
+    apply c.injective
+    have hu : u • m = q g • m := by rw [hg]; rfl
+    rw [hu, c.smul, hm]
+    exact hx g (show q g ∈ U by rw [hg]; exact u.2)
+  exact ⟨⟨m, hfix⟩, Subtype.ext hm⟩
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+/-- The reciprocity map `M^U → Gal(D)^ab` is surjective. -/
+theorem layerArtinHom_surjective : Function.Surjective (c.layerArtinHom hq cf U hU V) := by
+  intro σ
+  obtain ⟨x, rfl⟩ := cf.surjective_arithmeticArtinMap (D) σ
+  obtain ⟨a, ha⟩ := c.exists_groundLevelEquiv_eq hq U hU V x
+  exact ⟨a, congrArg (cf.arithmeticArtinMap (D)) ha⟩
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+/-- The kernel of the reciprocity map is the norm subgroup of the layer. -/
+theorem layerArtinHom_eq_zero_iff (a : FixedPoints.addSubgroup U M) :
+    c.layerArtinHom hq cf U hU V a = 0 ↔
+      (D).groundLevelEquiv F (c.layerInvariant hq U hU V a a.2) ∈ (D).normSubgroup F :=
+  cf.arithmeticArtinMap_eq_zero_iff (D) _
+
 variable (n : ℕ) [NeZero n]
 
 /-- **The character formula for `extInv`.** Let `y ∈ H¹(U, ℤ/n)` have character `χ = y / n`
