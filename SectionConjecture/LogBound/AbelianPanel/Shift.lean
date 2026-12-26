@@ -59,4 +59,43 @@ theorem betti_shift {G : AGp (Sp H.E)} {Y : G.pt (Sp.pt (algebraMap H.E H.A))}
   change _ = _ + b.repr (L t - L s) j
   rw [map_sub, Finsupp.sub_apply, add_sub_cancel]
 
+section PathCoordinates
+
+variable {K : Type} [CommRing K]
+
+/-- Relative homology coordinates for paths *from the moving point to zero*,
+as in trperiod §14.1. Our cohomology basis starts with the boundary class
+for the opposite orientation, so the first coordinate in its dual is `-t`. -/
+def pathRow (t : K) (x : ι → K) : Unit ⊕ ι → K := Sum.elim (fun _ => -t) x
+
+omit [DecidableEq ι] in
+/-- Equation `eq:path` in trperiod §14.1. The periods are rows, so homology
+acts on the left. With `Ω = 1` this also gives the subtraction of the shift
+under a change of logarithm. -/
+theorem path_period {P : Matrix (Unit ⊕ ι) (Unit ⊕ ι) K}
+    {Ω : Matrix ι ι K} {L : ι → K}
+    (hp : P = Matrix.fromBlocks 1 (Matrix.of fun _ j => L j) 0 Ω)
+    (t : K) (x : ι → K) :
+    pathRow t x ᵥ* P = pathRow t (x ᵥ* Ω - t • L) := by
+  rw [hp, vecMul_fromBlocks]
+  have h : (pathRow t x ∘ Sum.inl) ᵥ* (Matrix.of fun (_ : Unit) j => L j) = -(t • L) := by
+    ext j
+    simp [pathRow, vecMul, dotProduct]
+  rw [vecMul_one, vecMul_zero, add_zero, h, add_comm, ← sub_eq_add_neg]
+  rfl
+
+/-- The vector evaluated in trperiod `eq:relative`. Thus the symmetric
+power evaluates a polynomial at the coordinates of `L - v`. -/
+theorem relative_coordinates {P : GL (Unit ⊕ ι) K}
+    {Ω : GL ι K} {L : ι → K}
+    (hp : P.val = Matrix.fromBlocks 1 (Matrix.of fun _ j => L j) 0 Ω.val)
+    (v : ι → K) :
+    pathRow 1 (-v) ᵥ* P⁻¹.val = pathRow 1 ((L - v) ᵥ* Ω⁻¹.val) := by
+  have h := path_period hp 1 ((L - v) ᵥ* Ω⁻¹.val)
+  rw [vecMul_vecMul, Units.inv_mul, vecMul_one, one_smul,
+    sub_right_comm, sub_self, zero_sub] at h
+  rw [← h, vecMul_vecMul, Units.mul_inv, vecMul_one]
+
+end PathCoordinates
+
 end SectionConjecture.LogBound.AbelianPanel
