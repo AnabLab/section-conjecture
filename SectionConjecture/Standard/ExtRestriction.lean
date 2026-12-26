@@ -135,6 +135,34 @@ theorem extRes_comp_extClass (S : DiscreteShortExact G X I Q) (T : DiscreteShort
   refine (congrArg (fun y ↦ (e.mapExactFunctor (res φ)).comp y rfl) h).trans ?_
   exact (Ext.comp_assoc_of_second_deg_zero _ _ _ _).symm
 
+/-- The connecting map `Extʳ(A, Q) → Extʳ⁺¹(A, X)` of a short exact sequence. -/
+noncomputable def extConnecting (A : DiscreteMod G) (S : DiscreteShortExact G X I Q) (r : ℕ) :
+    Ext A (of G Q) r →+ Ext A (of G X) (r + 1) :=
+  (shortExact_shortComplexOf S).extClass.postcomp A rfl
+
+theorem extConnecting_surjective (A : DiscreteMod G) (S : DiscreteShortExact G X I Q)
+    [hI : Injective (of G I)] (r : ℕ) : Function.Surjective (extConnecting A S r) := fun x ↦
+  have : Injective (shortComplexOf S).X₂ := hI
+  Ext.covariant_sequence_exact₁ _ (shortExact_shortComplexOf S) x (Ext.eq_zero_of_injective _) rfl
+
+theorem mk₀_comp_extConnecting {A A' : DiscreteMod G} (S : DiscreteShortExact G X I Q) (i : A' ⟶ A)
+    {r : ℕ} (e : Ext A (of G Q) r) :
+    (Ext.mk₀ i).comp (extConnecting A S r e) (zero_add (r + 1)) =
+      extConnecting A' S r ((Ext.mk₀ i).comp e (zero_add r)) :=
+  (Ext.comp_assoc (Ext.mk₀ i) e (shortExact_shortComplexOf S).extClass (zero_add r) rfl
+    (by lia)).symm
+
+theorem extRes_extConnecting (S : DiscreteShortExact G X I Q) (T : DiscreteShortExact H Y J P)
+    (φ : H →ₜ* G) (A : DiscreteMod G) (a : X →+ Y) (b : I →+ J) (c : Q →+ P)
+    (ha : ∀ (h : H) (x : X), a (φ h • x) = h • a x)
+    (hb : ∀ (h : H) (x : I), b (φ h • x) = h • b x)
+    (hc : ∀ (h : H) (x : Q), c (φ h • x) = h • c x)
+    (hincl : ∀ x, b (S.incl x) = T.incl (a x)) (hproj : ∀ x, c (S.proj x) = T.proj (b x)) {r : ℕ}
+    (e : Ext A (of G Q) r) :
+    extRes φ A a ha (r + 1) (extConnecting A S r e) =
+      extConnecting ((res φ).obj A) T r (extRes φ A c hc r e) :=
+  extRes_comp_extClass S T φ A a b c ha hb hc hincl hproj e
+
 end Delta
 
 end DiscreteMod

@@ -83,7 +83,7 @@ private lemma exists_nsmul_eq_injCoind (M : Type) [AddCommGroup M] {n : ℕ} (hn
     DiscreteCoind.ext fun g ↦ hσ (f g)⟩
 
 /-- The quotient `C(G, D) ⧸ M` is divisible. -/
-private lemma exists_nsmul_eq_injCoindQuotient (M : Type) [AddCommGroup M] [TopologicalSpace M]
+lemma exists_nsmul_eq_injCoindQuotient (M : Type) [AddCommGroup M] [TopologicalSpace M]
     [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M] {n : ℕ} (hn : n ≠ 0)
     (q : InjCoindQuotient G M) : ∃ q₀, n • q₀ = q := by
   obtain ⟨f, rfl⟩ := (injCoindShortExact G M).proj_surjective q
