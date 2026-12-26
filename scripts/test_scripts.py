@@ -1579,6 +1579,42 @@ class WorkItems(unittest.TestCase):
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
 
+    def test_reserved(self):
+        done, changes = work.plan([
+            self.item(1, "reserved", prs=[(20, True)]),
+            self.item(2, "reserved", "blocked", waits=[(1, "OPEN")]),
+            self.item(3, "reserved", "available", waits=[(2, "OPEN")]),
+            self.item(4, "reserved", "available"),
+            self.item(5, "reserved"),
+            self.item(6, "reserved", "claimed", "by:ann", waits=[(2, "OPEN")])])
+        self.assertEqual(done, {1: 20})
+        self.assertEqual(changes, [(2, None, "blocked", []), (3, "blocked", "available", [2]),
+                                   (4, None, "available", [])])
+        # Maintenance makes item 5 available once the maintainer removes its reservation.
+        self.assertEqual(work.plan([self.item(5)]), ({}, [(5, "available", "blocked", [])]))
+
+    def test_reserved_removes_stale_labels_only(self):
+        item = self.item(1, "reserved", "available", "blocked")
+        with mock.patch.object(work, "gh", side_effect=[json.dumps(item), ""]) as gh, \
+                contextlib.redirect_stdout(io.StringIO()):
+            work.main()
+        self.assertEqual(gh.call_args, mock.call("issue", "edit", "1", "--repo", work.REPO,
+                                                "--remove-label", "available,blocked"))
+
+    def test_reserved_dashboard(self):
+        dashboard = load("dashboard/build")
+        now = "2026-12-26T00:00:00Z"
+        item = {"state": "OPEN", "title": "Item", "createdAt": now, "holders": [],
+                "waits": [], "labels": ["work-item", "reserved", "available"]}
+        page = dashboard.render({"generated": now, "work_items": [
+            dict(item, number=1), dict(item, number=2, waits=[1]),
+            dict(item, number=3, holders=["ann"]), dict(item, number=4, labels=["work-item"])]})
+        self.assertIn('aria-label="1 claimed, 1 available, 1 blocked, 1 reserved"', page)
+        self.assertIn("</span>reserved</td>", page)
+        self.assertIn("waits for ", page)
+        fallback = dashboard.render({"generated": now, "tasks": [dict(item, number=1)]})
+        self.assertIn('aria-label="0 claimed, 0 available, 0 blocked, 1 reserved"', fallback)
+
 
 
 class OmittedVariables(unittest.TestCase):
