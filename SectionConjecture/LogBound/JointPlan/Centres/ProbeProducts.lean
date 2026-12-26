@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Profiles
 import SectionConjecture.LogBound.JointPlan.Centres.ProbePairing
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
+import SectionConjecture.LogBound.JointPlan.Centres.ProbeState
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 
 /-!
@@ -21,6 +22,9 @@ The statements spell out `GridInputs.Input.pointAt` and `ScalarCopy.Labels.Full.
   every value outside the caps by the cold anchor keeps the representation and gives the caps;
 * `ProbeProducts.LongReps`, `ProbeProducts.ShortReps`: the transfers of ordinary band points
   represent the measurements of the full list and of the scalar sublist of these grids;
+* `ProbeProducts.longPoint`, `ProbeProducts.shortPoint`, `ProbeProducts.rep_long`,
+  `ProbeProducts.rep_short`: the ordinary band points (`ProbeState.probe`) and what their transfers
+  represent;
 * `ProbeProducts.exists_long`, `ProbeProducts.exists_short`: §5, items 1–3, for the two lists;
 * `ProbeProducts.exists_reps`: §5, items 1–4, for one family, from items 1–3 for the two lists and
   the relabeled product of item 4 (`ProbePairing.rep_product_cast`).
@@ -243,6 +247,170 @@ def ShortReps (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch
 
 /-! ### §5, items 1–4 -/
 
+/-- `Proof-ProbeGrids` §5, items 1–3: the ordinary band point of the full list for a display `D`,
+the band of the state `ProbeState.probe` of its flags and markers. -/
+def longPoint (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (i : ℕ) (D : Display S) :
+    (Q.engine i).arena (bandWireAt (sch := sch) a s (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X :=
+  (ProbeState.probe (K := Groups.FI.of (S.extra.α ⊕ S.shared.α)) (W i) P (u i) (σ i)
+    D.active D.dormant D.marker).restrict (((a.labels s sch.scale).region i).all _)
+
+/-- `Proof-ProbeGrids` §5, items 1–3: the ordinary band point of the scalar sublist for a display
+`D`, as in `longPoint` with the induced flags and markers on the shared coordinates. -/
+def shortPoint (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (i : ℕ) (D : Display S) :
+    (Q.engine i).arena (bandWireAt (sch := sch) a s S.shared i).X :=
+  (ProbeState.probe (K := S.shared) (W i) P (u i) (σ i)
+    (FlagInterpolation.pull (Groups.matInr S.extra.α S.shared.α ℂ) D.active)
+    (FlagInterpolation.pull (Groups.matInr S.extra.α S.shared.α ℂ) D.dormant)
+    (D.marker ∘ Sum.inr)).restrict (((a.labels s sch.scale).region i).all _)
+
+/-- Squares of sites grow with the radius. -/
+theorem in_mono {r r' : ℕ} (hr : r ≤ r') {j : ℤ × ℤ} (hj : Grid.In r j) : Grid.In r' j := by
+  unfold Grid.In at *
+  omega
+
+/-- `Proof-ProbeGrids` §5, items 1–3, at an internal index: the transferred points `longPoint`
+represent the measurement of every case with the transferred flags and markers of the displays, on
+a grid system for whose nodes the cells of `W` are sound up to radius `P`. -/
+theorem rep_long (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (D : ℕ → Display S) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] [Finite (columns S.extra).E] [Finite (columns S.shared).E]
+      (i : ★ ℕ) {ar : ★ Arena} (e : Q.arenaAt i = ar) {c : ℕ}
+      (m : GridSystem (Active.value u i) ar c) {β : ★ ℝ} (hβ : m.Generic β)
+      {v : (columns S.extra).E ⊕ (columns S.shared).E → ℝ}
+      {Y : Availability.Case ((columns S.extra).E ⊕ (columns S.shared).E)} {R : ℕ},
+      β = Active.Stage.sample σ i →
+      test {n | Fits P (D n).active ∧ Fits P (D n).dormant} i →
+      test {n | ∀ x, |(D n).marker x| ≤ P} i →
+      (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (e ▸ Q.sheetAt W i) j) (m.node j)) →
+      Y.F = asFlt ℂ _ ✧((D i).active) → Y.G = asFlt ℂ _ ✧((D i).dormant) →
+      Markers (Active.value u i) Y v → (∀ j, v j = st (asVec ℝ _ ✧((D i).marker) j)) →
+      Y.Costs (Active.value u i) R →
+      m.toRegisterModel.Rep
+        (cast (congrArg (fun ar => (((a.labels s sch.scale).band i).wire
+          ((columns S.extra).sum (columns S.shared))).Register ar) e)
+          (longAt a s Q (fun n => longPoint a s Q P W u σ n (D n)) i))
+        ((measure m hβ).run ((a.labels s sch.scale).band i) Y) := by
+  eventually M =>
+  intro _ _ _ _ i ar e c m β hβ v Y R hb hF hm hW hYF hYG hM hv hc
+  subst e hb
+  have hw := ‡(abs_asVec_le D P) i hm
+  obtain ⟨F, hF'⟩ : ∃ F : iFlt ℂ ((columns S.extra).E ⊕ (columns S.shared).E),
+      F = ✧((D i).active) := ⟨_, rfl⟩
+  obtain ⟨G, hG'⟩ : ∃ G : iFlt ℂ ((columns S.extra).E ⊕ (columns S.shared).E),
+      G = ✧((D i).dormant) := ⟨_, rfl⟩
+  obtain ⟨w, hw'⟩ : ∃ w : iVec ℝ ((columns S.extra).E ⊕ (columns S.shared).E),
+      w = ✧((D i).marker) := ⟨_, rfl⟩
+  rw [← hF'] at hYF
+  rw [← hG'] at hYG
+  rw [← hw'] at hv hw
+  unfold test at hF
+  have h := ‡(ProbeState.rep_probe P) _ m hβ (Q.sheetAt W i) F G w
+    ((a.labels s sch.scale).band i) hW
+    (by transfer [hF, hF']; subst hF'; exact hF.1)
+    (by transfer [hF, hG']; subst hG'; exact hF.2) hw hYF hYG hM hv hc
+  have hp : longAt a s Q (fun n => longPoint a s Q P W u σ n (D n)) i =
+      (ProbeState.probeAt (Q.sheetAt W i) P (Active.value u i) (Active.Stage.sample σ i)
+        F G w).band ((a.labels s sch.scale).band i) := by
+    unfold ProbeState.probeAt longAt longPoint Labels.band GridInputs.Input.sheetAt
+      Active.value Active.Stage.sample
+    transfer +merge [hF', hG', hw']
+    subst hF' hG' hw'
+    rfl
+  rw [cast_eq, hp]
+  exact h
+
+/-- `rep_long` for the scalar sublist: the case `X` has the flags induced from the full list
+(`ScalarCopy.Shared`) and the markers of the shared coordinates. -/
+theorem rep_short (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (D : ℕ → Display S) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] [Finite (columns S.extra).E] [Finite (columns S.shared).E]
+      (i : ★ ℕ) {ar : ★ Arena} (e : Q.arenaAt i = ar) {c : ℕ}
+      (m : GridSystem (Active.value u i) ar c) {β : ★ ℝ} (hβ : m.Generic β)
+      {v : (columns S.extra).E ⊕ (columns S.shared).E → ℝ}
+      {Y : Availability.Case ((columns S.extra).E ⊕ (columns S.shared).E)}
+      {X : Availability.Case (columns S.shared).E} {R : ℕ},
+      β = Active.Stage.sample σ i →
+      test {n | Fits P (D n).active ∧ Fits P (D n).dormant} i →
+      test {n | ∀ x, |(D n).marker x| ≤ P} i →
+      (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (e ▸ Q.sheetAt W i) j) (m.node j)) →
+      Y.F = asFlt ℂ _ ✧((D i).active) → Y.G = asFlt ℂ _ ✧((D i).dormant) → Shared X Y →
+      Markers (Active.value u i) X (v ∘ Sum.inr) →
+      (∀ j, v j = st (asVec ℝ _ ✧((D i).marker) j)) →
+      X.Costs (Active.value u i) R →
+      m.toRegisterModel.Rep
+        (cast (congrArg (fun ar => (((a.labels s sch.scale).band i).wire
+          (columns S.shared)).Register ar) e)
+          (shortAt a s Q (fun n => shortPoint a s Q P W u σ n (D n)) i))
+        ((measure m hβ).run ((a.labels s sch.scale).band i) X) := by
+  eventually M =>
+  intro _ _ _ _ i ar e c m β hβ v Y X R hb hF hm hW hYF hYG hs hM hv hc
+  subst e hb
+  have hw := ‡(abs_asVec_le D P) i hm
+  obtain ⟨F, hF'⟩ : ∃ F : iFlt ℂ ((columns S.extra).E ⊕ (columns S.shared).E),
+      F = ✧((D i).active) := ⟨_, rfl⟩
+  obtain ⟨G, hG'⟩ : ∃ G : iFlt ℂ ((columns S.extra).E ⊕ (columns S.shared).E),
+      G = ✧((D i).dormant) := ⟨_, rfl⟩
+  obtain ⟨w, hw'⟩ : ∃ w : iVec ℝ ((columns S.extra).E ⊕ (columns S.shared).E),
+      w = ✧((D i).marker) := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B : iMat ℂ ((columns S.extra).E ⊕ (columns S.shared).E) (columns S.shared).E,
+      B = ✧(Groups.matInr S.extra.α S.shared.α ℂ) := ⟨_, rfl⟩
+  obtain ⟨F₁, hF₁⟩ : ∃ F₁ : iFlt ℂ (columns S.shared).E,
+      F₁ = ✧(FlagInterpolation.pull B F) := ⟨_, rfl⟩
+  obtain ⟨G₁, hG₁⟩ : ∃ G₁ : iFlt ℂ (columns S.shared).E,
+      G₁ = ✧(FlagInterpolation.pull B G) := ⟨_, rfl⟩
+  obtain ⟨w₁, hw₁⟩ : ∃ w₁ : iVec ℝ (columns S.shared).E, w₁ = ✧(w ∘ Sum.inr) := ⟨_, rfl⟩
+  rw [← hF'] at hYF
+  rw [← hG'] at hYG
+  rw [← hw'] at hv hw
+  unfold test at hF
+  have hBe : Groups.matInr (columns S.extra).E (columns S.shared).E (★ ℂ) =
+      asMat ℂ _ _ B := by
+    rw [‡(asMat_matInr ℂ) (columns S.extra).E (columns S.shared).E, hB]
+    congr 1
+    transfer +merge
+    rfl
+  have hwe (j : (columns S.shared).E) : asVec ℝ _ w₁ j = asVec ℝ _ w (Sum.inr j) := by
+    have hj := toIx_inr (columns S.extra).E (columns S.shared).E j
+    unfold asVec
+    transfer +merge [hw₁, hj]
+    rw [hw₁, hj]
+    rfl
+  have hXF : X.F = asFlt ℂ _ F₁ := by
+    rw [← hs.active, hYF, hBe, hF₁]
+    refine (‡(asFlt_pull ℂ) _ _ B F).trans ?_
+    congr 1
+    transfer
+    rfl
+  have hXG : X.G = asFlt ℂ _ G₁ := by
+    rw [← hs.dormant, hYG, hBe, hG₁]
+    refine (‡(asFlt_pull ℂ) _ _ B G).trans ?_
+    congr 1
+    transfer
+    rfl
+  have h := ‡(ProbeState.rep_probe P) _ m hβ (Q.sheetAt W i) F₁ G₁ w₁
+    ((a.labels s sch.scale).band i) hW
+    (by
+      transfer +merge [hF, hF', hB, hF₁]
+      subst hF₁ hF' hB
+      exact hF.1.preimage Groups.minj_matInr)
+    (by
+      transfer +merge [hF, hG', hB, hG₁]
+      subst hG₁ hG' hB
+      exact hF.2.preimage Groups.minj_matInr)
+    (fun j => (hwe j).symm ▸ hw _) hXF hXG hM (fun j => (hv _).trans (by rw [hwe])) hc
+  have hp : shortAt a s Q (fun n => shortPoint a s Q P W u σ n (D n)) i =
+      (ProbeState.probeAt (Q.sheetAt W i) P (Active.value u i) (Active.Stage.sample σ i)
+        F₁ G₁ w₁).band ((a.labels s sch.scale).band i) := by
+    unfold ProbeState.probeAt shortAt shortPoint Labels.band GridInputs.Input.sheetAt
+      Active.value Active.Stage.sample
+    transfer +merge [hF', hG', hw', hB, hF₁, hG₁, hw₁]
+    subst hF₁ hG₁ hw₁ hF' hG' hw' hB
+    rfl
+  rw [cast_eq, hp]
+  exact h
+
 /-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the full list, for Lemma 17.1,
 `trrank.tex` 293–360, and the two-flag operation of §14, `trperiod.tex` 1173–1232 (pinned
 construction, preprint "Monodromy and algebraic relations among periods", `main.tex` 5503–5525),
@@ -270,7 +438,9 @@ square of radius `P`, on which the cells of `G` are sound for the nodes of the g
 and the laws `PadCalculus.Sound` (`Grid/Pad/Calculus.lean` 233–273) carry the representation
 through each operation.
 
-This needs further decomposition. -/
+In the proof (`rep_long`, `ProbeState.rep_probe`) the diagonal of item 1 has the entries
+`k_i ^ (-m_j)` themselves; they have the same levels, and no rounding is needed. The hypothesis
+`hroom` is not used. -/
 theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
     {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
     (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
@@ -282,16 +452,29 @@ theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInp
     ∃ x : ∀ i, Γ i → (Q.engine i).arena (bandWireAt (sch := sch) a ((S.format width).levels ε)
       (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X,
       LongReps a ((S.format width).levels ε) Q G σ good disp x := by
-  sorry
+  refine ⟨fun i z => longPoint a _ Q P G.sheet u σ i (disp i z), ?_⟩
+  intro u' v hu' c U hU hl hz l hgood
+  obtain rfl : u' = u := funext fun i => (hu' i).trans (hu i).symm
+  have h₁ : {i | Fits P (disp i (l i)).active ∧ Fits P (disp i (l i)).dormant} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hf, hgood] with i hi hi' using hi _ hi'
+  have h₂ : {i | ∀ x, |(disp i (l i)).marker x| ≤ P} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hm, hgood] with i hi hi' using hi _ hi'
+  filter_upwards [(mem hU).mp h₁, (mem hU).mp h₂,
+    hU.eventually (rep_long a ((S.format width).levels ε) Q P G.sheet u' σ
+      fun i => disp i (l i))] with q t₁ t₂ hq
+  intro _ _ _ g y hg hs e
+  obtain ⟨hb, e', hs⟩ := hs
+  exact hq q.i e g.m g.generic hb t₁ t₂ (fun j hj => hs j (in_mono (by omega) hj)) hg.active
+    hg.dormant g.markers hg.marker g.costs
 
 /-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the scalar sublist, under the
 hypotheses of `exists_long`: there are ordinary band points at every lift whose transfers represent
 the measurement `(measure g.m g.generic).run (p.band i) g.X` of the scalar sublist of every grid as
 in `LongReps` (`ShortReps`). The construction is that of `exists_long` with the submatrix of the
 diagonal of item 1 and the induced flags on the shared coordinates (`ScalarCopy.sublist`,
-`ScalarCopy.Labels.Full.copied`).
-
-This needs further decomposition. -/
+`ScalarCopy.Labels.Full.copied`); see `rep_short`. -/
 theorem exists_short (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
     {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
     (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
@@ -303,7 +486,22 @@ theorem exists_short (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridIn
     ∃ x : ∀ i, Γ i → (Q.engine i).arena
       (bandWireAt (sch := sch) a ((S.format width).levels ε) S.shared i).X,
       ShortReps a ((S.format width).levels ε) Q G σ good disp x := by
-  sorry
+  refine ⟨fun i z => shortPoint a _ Q P G.sheet u σ i (disp i z), ?_⟩
+  intro u' v hu' c U hU hl hz l hgood
+  obtain rfl : u' = u := funext fun i => (hu' i).trans (hu i).symm
+  have h₁ : {i | Fits P (disp i (l i)).active ∧ Fits P (disp i (l i)).dormant} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hf, hgood] with i hi hi' using hi _ hi'
+  have h₂ : {i | ∀ x, |(disp i (l i)).marker x| ≤ P} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hm, hgood] with i hi hi' using hi _ hi'
+  filter_upwards [(mem hU).mp h₁, (mem hU).mp h₂,
+    hU.eventually (rep_short a ((S.format width).levels ε) Q P G.sheet u' σ
+      fun i => disp i (l i))] with q t₁ t₂ hq
+  intro _ _ _ g y hg hs e
+  obtain ⟨hb, e', hs⟩ := hs
+  exact hq q.i e g.m g.generic hb t₁ t₂ (fun j hj => hs j (in_mono (by omega) hj)) hg.active
+    hg.dormant g.copied.1 g.copied.2.1 hg.marker g.copied.2.2.1
 
 /-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
 the two-flag operation of §14, `trperiod.tex` 1173–1232, for one marked family `a` with the levels

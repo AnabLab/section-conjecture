@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Standard.SectionBrauerIndex
 import SectionConjecture.Standard.SectionBrauerSylow
 import Mathlib.Algebra.Central.Defs
 import Mathlib.GroupTheory.Sylow
@@ -22,7 +23,7 @@ field of `sectionPreimage s`, the preimage of `s(G_k)` in `Gal(Ω/F)`.
 
 namespace SectionConjecture.Standard
 
-open ValuationSubring
+open _root_.ValuationSubring
 open scoped TensorProduct
 
 /-- The preimage in `Gal(Ω/F)` of the image `s(G_k) ⊆ π₁` of a section. Its fixed field is
@@ -46,15 +47,21 @@ subcovers, a class of order `ℓ` in `Br(k)` stays nonzero in the Brauer group o
 field `M` of `X̃ˢ`. This is the first input of the proof of Theorem 25 (p. 16). For a central
 division algebra `D` of prime degree `ℓ` this says that `D ⊗_k M` is a domain.
 
-Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for Brauer groups of
-curves and of their function fields: TauCeti has the Brauer group of a local field only. -/
+The proof here: `M` is the union of the function fields of the finite covers `X'` to which `s`
+lifts. If `D` is no domain over `k(X')`, then `ℓ` divides the degree of every divisor of `X'`, by
+specialization at the places. But the index of `X'` is a power of `p`
+(`exists_index_eq_prime_pow_of_section`, Theorem 15 of J. Stix, arXiv:0802.4125). -/
 theorem isDomain_tensor_fixedField_sectionPreimage (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F)
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ≠ p) (D : Type) [DivisionRing D] [Algebra k D]
     [Algebra.IsCentral k D] [FiniteDimensional k D] (hD : Module.finrank k D = ℓ ^ 2) :
     IsDomain (D ⊗[k] IntermediateField.fixedField (sectionPreimage s)) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  refine SectionBrauerIndex.isDomain_tensor_of_forall_finite D _ fun E hE _ => ?_
+  obtain ⟨H, hs, hEH⟩ := SectionBrauerIndex.exists_neighbourhood_of_le s E hE
+  exact ⟨_, hEH, SectionBrauerIndex.isDomain_tensor_neighbourhood p hF (by omega) s H hs
+    Fact.out hℓ D hD⟩
 
 /-- **Standard result.** F. Pop and J. Stix, arXiv:1111.1354v1, Theorem 20 (§4.1, p. 14;
 F. Pop, *Galoissche Kennzeichnung p-adisch abgeschlossener Körper*, J. reine angew. Math.
