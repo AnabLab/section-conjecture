@@ -75,7 +75,7 @@ theorem exists_representsZero [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [
     (hh : h1 X = ∑ v, h1 (C v).toSFT) (x : PicCore.star κ ⟶ X) :
     ∃ (D : AGp (Sp κ)) (P : PicCore.Lines X (PicCore.over D.alg)),
       PicCore.RepresentsZero X x D P := by
-  sorry
+  exact (isTree hd hν hh).exists_representsZero x (fun v ↦ (exists_star (C v)).some)
 
 end SectionConjecture.ReducedCurve
 
