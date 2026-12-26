@@ -792,6 +792,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
+class CancelStaleGroups(unittest.TestCase):
+    cancel = load("cancel-stale-groups")
+
+    def run_group(self, runs, refs, *, landed=(), dry=False):
+        replies = [{"workflow_runs": runs}, {"workflow_runs": []}, refs, None]
+        with mock.patch.object(self.cancel, "api", side_effect=replies) as api, \
+                mock.patch.object(self.cancel, "mainline", return_value=landed) as history, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.cancel.main(["--dry-run"] if dry else []), 0)
+        return api, history
+
+    def test_no_history_for_empty_or_live_queue(self):
+        api, history = self.run_group([], [])
+        self.assertEqual(api.call_count, 2)
+        history.assert_not_called()
+        branch = "gh-readonly-queue/main/pr-1"
+        api, history = self.run_group([{"head_branch": branch}], [{"ref": "refs/heads/" + branch}])
+        self.assertEqual(api.call_count, 3)
+        history.assert_not_called()
+
+    def test_keep_landed_and_cancel_only_missing(self):
+        runs = [{"name": "CI", "id": n, "head_sha": str(n),
+                 "head_branch": f"gh-readonly-queue/main/pr-{n}"} for n in (1, 2, 3)]
+        refs = [{"ref": "refs/heads/" + runs[0]["head_branch"]}]
+        api, history = self.run_group(runs, refs, landed=["2"])
+        history.assert_called_once_with()
+        self.assertEqual(api.call_count, 4)
+        api.assert_called_with("actions/runs/3/cancel", "-X", "POST")
+        api, _ = self.run_group(runs, refs, landed=["2"], dry=True)
+        self.assertEqual(api.call_count, 3)
+
+
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
 
@@ -1371,6 +1403,27 @@ class QueueCache(unittest.TestCase):
              a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
             {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
         self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_artifact_pages(self):
+        def artifact(run, time):
+            return {"name": f"queue-modules-{run}", "workflow_run": {"id": run},
+                    "created_at": time, "expired": False}
+
+        def find(pages):
+            with mock.patch.object(queue_cache, "api", side_effect=[{"artifacts": p} for p in pages]) as api, \
+                    mock.patch.object(queue_cache, "RUN", 1), mock.patch.object(queue_cache, "MOST", 2):
+                found = queue_cache.recent_candidates({1, 2, 3, 4})
+                self.assertEqual([c.args[0].split("&page=")[-1] for c in api.call_args_list],
+                                 [str(i + 1) for i in range(len(pages))])
+                return found
+
+        a, b, c = artifact(2, "10:00"), artifact(3, "10:02"), artifact(4, "10:01")
+        self.assertEqual(find([[a, b, c] + [a] * 97]), [b, c])
+        self.assertEqual(find([[a]]), [a])
+        # Duplicates, our own run, untrusted runs and expired entries do not fill the quota.
+        page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
+        newer = artifact(2, "10:03")
+        self.assertEqual(find([page, [c, newer, b]]), [newer, b])
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
