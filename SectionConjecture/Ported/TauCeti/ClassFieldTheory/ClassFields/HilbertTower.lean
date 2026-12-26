@@ -18,6 +18,7 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/ClassFieldTheory/ClassFields/HilbertTower.lean`.
 Excerpts for the ordinary Hilbert class field and the idelic principal ideal theorem.
 Compute the preimage of the commutator directly using the quotient map.
+Identify the fixed fields of open normal subgroups with their class fields by definition.
 For finite primes, transport unramifiedness using restriction of scalars and the pinned
 algebra equivalence lemma. Uses earlier ports without the module system.
 -/

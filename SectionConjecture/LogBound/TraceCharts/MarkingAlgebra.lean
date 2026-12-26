@@ -4,17 +4,20 @@ import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.RingTheory.Smooth.Flat
+import Mathlib.RingTheory.Flat.EquationalCriterion
 import OAI.NumberTheory.Transcendence.AffineSol
 
 /-!
 # The algebra of joint markings
 
 Part of the étale cover of the window index (#2120). The markings
-at the named vertices are solutions of finite free étale algebras
-`A i` over the cover ring `E` of the base. A joint marking is one
+at the named vertices are solutions of finite étale algebras `A i`
+over the cover ring `E` of the base. A joint marking is one
 solution of each `A i` above the same solution of `E`. Its algebra
-is the tensor product `⨂[E] i, A i`. Over `E` it is finite free
-étale of rank `∏ i, rank (A i)`. Its solutions over `u : E →+* L`
+is the tensor product `⨂[E] i, A i`. Over `E` it is finite étale
+(`etale`, through `projective`); if the `A i` are free, it is free
+of rank `∏ i, rank (A i)`. Its solutions over `u : E →+* L`
 are the families of solutions of the `A i`. Over a base `R` below
 `E`, a solution is a solution of `E` and a family above it.
 
@@ -108,11 +111,30 @@ theorem finrank_eq [Nontrivial R] [∀ i, Module.Free R (A i)] [∀ i, Module.Fi
     (Basis.piTensorProduct fun i => Module.Free.chooseBasis R (A i)), Fintype.card_pi]
   simp [Module.finrank_eq_card_chooseBasisIndex]
 
-/-- A finite tensor product of finite free étale algebras is étale. -/
-instance etale [∀ i, Algebra.Etale R (A i)] [∀ i, Module.Free R (A i)]
-    [∀ i, Module.Finite R (A i)] : Algebra.Etale R (⨂[R] i, A i) where
+/-- A finite tensor product of projective modules is projective: it is
+a retract of the tensor product of the free modules on the factors. -/
+instance projective [∀ i, Module.Projective R (A i)] : Module.Projective R (⨂[R] i, A i) := by
+  choose s hs using fun i => (Module.projective_def' (R := R) (P := A i)).mp inferInstance
+  have : Module.Free R (⨂[R] i, (A i →₀ R)) :=
+    .of_basis (Basis.piTensorProduct fun i => Finsupp.basisSingleOne)
+  refine Module.Projective.of_split (M := ⨂[R] i, (A i →₀ R)) (PiTensorProduct.map s)
+    (PiTensorProduct.map fun i => Finsupp.linearCombination R id) ?_
+  rw [← PiTensorProduct.map_comp]
+  simp only [hs, PiTensorProduct.map_id]
+
+/-- A finite étale algebra is projective (it is flat and finitely presented). -/
+theorem projective_of_etale (B : Type*) [CommRing B] [Algebra R B] [Algebra.Etale R B]
+    [Module.Finite R B] : Module.Projective R B := by
+  have : Module.FinitePresentation R B :=
+    Module.FinitePresentation.of_finite_of_finitePresentation R B
+  exact Module.Flat.projective_of_finitePresentation
+
+/-- A finite tensor product of finite étale algebras is étale. -/
+instance etale [∀ i, Algebra.Etale R (A i)] [∀ i, Module.Finite R (A i)] :
+    Algebra.Etale R (⨂[R] i, A i) where
   formallyEtale := inferInstance
   finitePresentation := by
+    have := fun i => projective_of_etale (R := R) (A i)
     have := Module.finitePresentation_of_projective R (⨂[R] i, A i)
     infer_instance
 
@@ -192,7 +214,7 @@ def jointEquiv (χ : R →+* L) :
 
 /-- The joint marking algebra is étale over the base. -/
 theorem etale_joint [Algebra.Etale R F] [∀ i, Algebra.Etale F (A i)]
-    [∀ i, Module.Free F (A i)] [∀ i, Module.Finite F (A i)] :
+    [∀ i, Module.Finite F (A i)] :
     Algebra.Etale R (⨂[F] i, A i) :=
   Algebra.Etale.comp R F _
 
