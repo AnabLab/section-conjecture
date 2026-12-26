@@ -16,6 +16,12 @@ absolutely at `w`:
   `w none` of the root variable;
 * `eval_series_eq_baseFamily`: hence `hbase` for any base family `RoomMarks.baseFamily` that is
   at that point (by `TaylorPoint.eval_chartSeries_eq`, the lifted point of the moving chart).
+* `evalPoint_eq_of_ray`, `eval_marking_eq_mark_of_ray`: **the endpoint comparison along the
+  ray** `τ • w`. A continuous family of points of the chart (the moving chart) and of the room
+  (a continued sheet) along the ray, through the constant terms of the lift, gives the evaluated
+  lift and the evaluated mixed marking at the endpoint. This uses only absolute convergence at
+  the endpoint (`TaylorPoint.eval_eq_of_ray`), not the corners of
+  `RoomEndpoint.eval_marking_eq_sheetMarks`.
 -/
 
 set_option autoImplicit false
@@ -115,6 +121,83 @@ theorem eval_series_eq_baseFamily {T : Type} (a : T → S.A →+* ℂ) (t : T �
     rfl
   rw [RoomMarks.baseFamily_of_ne L.r a t p₀ hne, key _ _ hne ha ht,
     ← evalPoint_algebraMap L σ₀ habs, RingHom.comp_apply, RoomEndpoint.evalPoint_apply]
+
+/-! ### The endpoint comparison along the ray -/
+
+/-- **Along the ray to the endpoint, the evaluated lift is the continued point of the room.**
+Let the lift converge absolutely at `w`. Let `b τ` (`‖τ‖ ≤ 1`) be a continuous family of points
+of the chart over the coordinates `q (u i) + τ w (some i)` with `b 0 = q` (the moving chart), and
+`v τ` a continuous family of points of the room over `(b τ, τ w none)` (a continued sheet), with
+the constant terms of the lift at `τ = 0`. Then the evaluated lift at `w` is `v 1`. -/
+theorem evalPoint_eq_of_ray (b : ℂ → S.A →+* ℂ)
+    (hb : ∀ f, ContinuousOn (fun τ => b τ f) (Metric.closedBall 0 1)) (hb0 : b 0 = σ₀.comp M.q)
+    (hbu : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ i,
+      b τ (U.u i) = σ₀ (M.q (U.u i)) + τ * w (some i))
+    (v : ℂ → L.r.E →+* ℂ) (hv : ∀ x, ContinuousOn (fun τ => v τ x) (Metric.closedBall 0 1))
+    (hvb : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ P : S.A[X],
+      v τ (L.r.rail P) = P.eval₂ (b τ) (τ * w none))
+    (hv0 : ∀ x, v 0 x = σ₀ (MvPowerSeries.constantCoeff (L.δ x))) :
+    RoomEndpoint.evalPoint L σ₀ w habs = v 1 := by
+  have hsupp : ∀ x, ∀ i ∈ (RoomEndpoint.series L x).support, 0 ≤ i :=
+    fun _ _ hi => by_contra fun h => hi (coeff_sew_of_not_nonneg _ h)
+  have hτ : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ x,
+      Absolute σ₀ (τ • w) (RoomEndpoint.series L x) :=
+    fun τ h x => TaylorPoint.absolute_smul σ₀ (hsupp x) (habs x) (by simpa using h)
+  have hmul : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ τ' ∈ Metric.closedBall (0 : ℂ) 1,
+      τ' * τ ∈ Metric.closedBall (0 : ℂ) 1 := by
+    intro τ h τ' h'
+    simp only [Metric.mem_closedBall, dist_zero_right, norm_mul] at h h' ⊢
+    nlinarith [norm_nonneg τ, norm_nonneg τ']
+  have hchart : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ f,
+      eval σ₀ (τ • w) (TaylorPoint.chartSeries U M.q f) = b τ f := by
+    intro τ h f
+    have := TaylorPoint.eval_chartSeries_eq U M.q σ₀ (τ • w)
+      (fun f => series_rail_C L f ▸ hτ τ h _) (fun τ' => b (τ' * τ))
+      (fun f => (hb f).comp (continuous_id.mul continuous_const).continuousOn
+        fun τ' h' => hmul τ h τ' h')
+      (by simp [hb0]) (fun τ' h' i => by
+        rw [hbu _ (hmul τ h τ' h') i, Pi.smul_apply, smul_eq_mul, mul_assoc]) f
+    simpa using this
+  ext x
+  rw [RoomEndpoint.evalPoint_apply]
+  refine TaylorPoint.eval_eq_of_ray σ₀ (P := L.r.D) (RoomEndpoint.series L) hsupp habs v hv
+    (fun τ h d => ?_) (fun x => ?_) x
+  · have e : (v τ).comp (algebraMap L.r.D L.r.E) =
+        (RoomEndpoint.evalPoint L σ₀ (τ • w) (hτ τ h)).comp (algebraMap L.r.D L.r.E) := by
+      have := L.r.ld
+      refine IsLocalization.ringHom_ext (Submonoid.powers (shade S.C S.c M.e))
+        (Polynomial.ringHom_ext (fun f => ?_) ?_)
+      · change v τ (L.r.rail (C f)) = RoomEndpoint.evalPoint L σ₀ (τ • w) _ (L.r.rail (C f))
+        rw [hvb τ h, eval₂_C, RoomEndpoint.evalPoint_apply, series_rail_C, hchart τ h f]
+      · change v τ (L.r.rail X) = RoomEndpoint.evalPoint L σ₀ (τ • w) _ (L.r.rail X)
+        rw [hvb τ h, eval₂_X, RoomEndpoint.evalPoint_apply, series_rail_X, eval_sew_X_none,
+          Pi.smul_apply, smul_eq_mul]
+    exact DFunLike.congr_fun e d
+  · rw [hv0, RoomEndpoint.series, RingHom.comp_apply,
+      show (0 : U.Var → ℤ) = Sew.extend U.Var 0 from (map_zero _).symm, coeff_sew,
+      MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+include habs in
+/-- **The endpoint comparison along the ray.** Under the hypotheses of `evalPoint_eq_of_ray`,
+where the mixed marking converges and the peg does not vanish at the endpoint, the evaluated
+mixed marking is the marking of the continued point `v 1` of the room. Only the absolute
+convergence at the endpoint is used. -/
+theorem eval_marking_eq_mark_of_ray (b : ℂ → S.A →+* ℂ)
+    (hb : ∀ f, ContinuousOn (fun τ => b τ f) (Metric.closedBall 0 1)) (hb0 : b 0 = σ₀.comp M.q)
+    (hbu : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ i,
+      b τ (U.u i) = σ₀ (M.q (U.u i)) + τ * w (some i))
+    (v : ℂ → L.r.E →+* ℂ) (hv : ∀ x, ContinuousOn (fun τ => v τ x) (Metric.closedBall 0 1))
+    (hvb : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ P : S.A[X],
+      v τ (L.r.rail P) = P.eval₂ (b τ) (τ * w none))
+    (hv0 : ∀ x, v 0 x = σ₀ (MvPowerSeries.constantCoeff (L.δ x))) (f : M.F.A)
+    (hm : Absolute σ₀ w (L.marking f)) (hpeg : v 1 L.r.peg ≠ 0) :
+    eval σ₀ w (L.marking f) = RoomMarks.mark L.r (v 1) hpeg f := by
+  have he := evalPoint_eq_of_ray L σ₀ habs b hb hb0 hbu v hv hvb hv0
+  have hpeg' : RoomEndpoint.evalPoint L σ₀ w habs L.r.peg ≠ 0 := by
+    rw [he]
+    exact hpeg
+  rw [RoomEndpoint.eval_marking_eq_mark L σ₀ w habs f hm hpeg',
+    RoomEndpoint.mark_congr L.r he hpeg' hpeg]
 
 end EndpointBase
 
