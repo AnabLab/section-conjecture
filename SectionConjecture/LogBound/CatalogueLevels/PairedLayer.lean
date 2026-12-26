@@ -78,7 +78,7 @@ theorem paired_displays (hN : band.radius + 1 ≤ N)
     Y.Displays (P.pairedFrame common arc v energy (Register.schedule u r.round).scale
       (Register.retained u r.round).k (fun i => (q.σ i : ℝ)) C n T distances)
       band.width (fun i => (q.σ i : ℝ)) := by
-  have hg := (Register.retained u r.round).grows.mono_left Y.free
+  have hg := (Register.retained u r.round).increasing.tendsto_atTop.mono_left Y.free
   have hit := (ht.and (q.modes mode)).mono fun i hi => hi.1 hi.2
   obtain ⟨hfit, hloss, hd, hc, ha, hord, hcost⟩ :=
     P.pairedFrame_displays common arc v energy (Register.schedule u r.round).scale
