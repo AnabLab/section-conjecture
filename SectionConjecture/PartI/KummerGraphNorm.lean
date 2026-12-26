@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.LevelCoverDeck
 import SectionConjecture.PartI.MetroComparisonLocal
+import SectionConjecture.PartI.QuotientNormTorsion
 import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.GaloisLocalization
 import SectionConjecture.Standard.GaloisTensor
@@ -78,7 +80,8 @@ group `A` with `Z_n = C_n / A`, under which `π_n` is invariant (`CoverQuotient.
 `g(AJ_{c₀}(y)) = AJ_{π_n φ(c₀)}(π_n φ(y))`, as the Jacobian norm is compatible with the
 Abel–Jacobi maps (`AbelJacobiSystem.abelJacobi_pushforward`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_mem_rationalPointOfSpec_tensorCentre_eq`,
+`CoverTower.deck_comp_baseChangeMap_eq` and `CoverTower.zQuotient_coverAbel_eq_of_deck`. -/
 theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -113,7 +116,20 @@ theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctio
         (levelCoverField f p n (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)))) :
     𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R) =
       𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R') := by
-  sorry
+  have := isFractionRing_coverGeomField (hE n)
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let : Algebra K Ωv := Algebra.compHom Ωv (algebraMap K k)
+  have : IsScalarTower K k Ωv := IsScalarTower.of_algebraMap_eq' rfl
+  -- The centres of `R` and `R'` differ by a deck transformation `τ_n(θ_n d)`, `d ∈ Δ_H`.
+  obtain ⟨d, hd, hc⟩ := 𝒞.exists_mem_rationalPointOfSpec_tensorCentre_eq hF hcont hres
+    (fun g h ↦ hab g h n) ι (hE n) (hθ n) _ hR
+  obtain ⟨σ', hσ'⟩ := SmoothProjCurve.exists_aut_baseChange (k := k) (𝒞.C n)
+    ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom))
+    (𝒞.τ n (θ n ((d : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n))))
+  exact 𝒞.zQuotient_coverAbel_eq_of_deck ι hE ιv j qZ 𝒥Z isoC 𝒥C φ σ' hσ'
+    (𝒞.deck_comp_baseChangeMap_eq (ιv.comp ι.symm.toAlgHom) j (hθT n) hLθ qZ isoC φ hφ
+      ((inclK_mem_levelStab_gammaSubgroup (s.comap ιG hιc)
+        (isImageStable_bnSubgroup hL b n) d).mp hd) σ' hσ') hc
 
 /-- **`Pic⁰(B_H) → J'_n(k̄)` is well defined and injective** (draft §5, splitglobal.tex
 l.174–183; splitlocal.tex l.52–60). In the setting of
@@ -186,7 +202,10 @@ variety do not change under extension of algebraically closed fields of characte
 (`Standard.tateMapEquiv`); `J_n(k̄) = J_{n,k}(k̄) → J_{C_n}(k̄)` is the Jacobian norm along an
 isomorphism, hence bijective; and the Jacobian norm `π_{n,*}` along the finite surjective quotient
 map `π_n : C_n → Z_n` is onto the `p^m`-torsion: `π_{n,*} π_n^* = [deg π_n]`, and
-`[deg π_n]` is onto `J'_n[p^∞](k̄)`, which is divisible. -/
+`[deg π_n]` is onto `J'_n[p^∞](k̄)`, which is divisible.
+
+Proof: from `LocalCover.CoverQuotient.exists_pointHom_pushforward_eq` and
+`SmoothProjCurve.AbelJacobiSystem.exists_pointHom_pushforward_toBaseChange_map_eq`. -/
 theorem CoverTower.exists_zQuotientHom_eq_of_torsion (ι : Kbar K F ≃ₐ[K] k̄ K) {k : Type}
     [Field k] [CharZero k] [Algebra K k] (ιv : Kbar K F →ₐ[K] k̄ k)
     {z : (𝒞.X.baseChangeCurve k).Point k} {O : ValuationSubring k}
@@ -198,7 +217,24 @@ theorem CoverTower.exists_zQuotientHom_eq_of_torsion (ι : Kbar K F ≃ₐ[K] k�
     (x : TateModuleLevel p ((ofTC 𝒥Z.J).Point (k̄ k)) m) :
     ∃ y : (ofTC (𝒞.𝒥 n).J).Point (Kbar K F),
       𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ y = (x : (ofTC 𝒥Z.J).Point (k̄ k)) := by
-  sorry
+  have hp (i : ℕ) : 0 < p ^ i := pow_pos (Fact.out : p.Prime).pos i
+  obtain ⟨M, hM, w, hw, hwx⟩ := LocalCover.CoverQuotient.exists_pointHom_pushforward_eq (hp n) qZ
+    𝒥Z isoC 𝒥C (IsAlgClosed.lift : k̄ k →ₐ[k] Ωv) (hp m) _
+    (AddSubgroup.torsionBy.nsmul_iff.mp x.2)
+  obtain ⟨u, hu⟩ := SmoothProjCurve.AbelJacobiSystem.exists_pointHom_pushforward_toBaseChange_map_eq
+    (𝒞.𝒥 n) 𝒥C φ (ιv.comp ι.symm.toAlgHom) hM w hw
+  refine ⟨(ofTC (𝒞.𝒥 n).J).map ι.symm.toAlgHom u, ?_⟩
+  have hι : (ofTC (𝒞.𝒥 n).J).map ι.toAlgHom ((ofTC (𝒞.𝒥 n).J).map ι.symm.toAlgHom u) = u := by
+    rw [← SAV.AbVar.map_comp,
+      show ι.toAlgHom.comp ι.symm.toAlgHom = AlgHom.id K (k̄ K) from
+        AlgHom.ext fun a ↦ ι.apply_symm_apply a,
+      SAV.AbVar.map_id]
+  change AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z (isoC.hom ≫ qZ.π)) (k̄ k)
+    (AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom) (k̄ k)
+      (AV.toBaseChange (k := k) (L := k̄ k) (ofTC (𝒞.𝒥 n).J)
+        ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom)
+          ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom ((ofTC (𝒞.𝒥 n).J).map ι.symm.toAlgHom u))))) = _
+  rw [hι, hu, hwx]
 
 end Geometry
 
