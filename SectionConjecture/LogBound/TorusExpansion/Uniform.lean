@@ -34,14 +34,16 @@ attribute [local instance] FixedField.number
 
 variable [Algebra.IsAlgebraic ℚ k] [Finite σ] [Finite ρ] [Finite τ]
 
-theorem uniform (U₀ : V.Presentation u) (z : ρ → l.T.R)
+/-- Choose one field and clearing scale, with all the group entries
+centred at the origin independently of the level and multiple. -/
+theorem uniform_centered (U₀ : V.Presentation u) (z : ρ → l.T.R)
     (hu : Algebra.adjoin k (Set.range u) = ⊤) :
     ∃ (b : Parameters l.T.origin u) (a : ℕ) (F : IntermediateField ℚ k),
       0 < a ∧ FiniteDimensional ℚ F ∧
       ∀ {K : IntermediateField ℚ k}, F ≤ K → ∀ {I : Finset (PadicAlgCl p)} (D : FixedField K I)
         {B : Disk l.T ℂ_[p]} (hv : V.Fits B) {T : Tower l.sectionAtZero u}
         {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
-        (∀ i, u i ∈ W.ball.s) → Nonempty (OnTower D hv hw z b a) := by
+        (∀ i, u i ∈ W.ball.s) → ∃ X : OnTower D hv hw z b a, X.Centered := by
   let := Fintype.ofFinite σ
   obtain ⟨b, f, hf, D₁, hg⟩ := bounded_group U₀ hu
   obtain ⟨A⟩ := Vertical.Family.law l.sectionAtZero ℂ_[p]
@@ -58,8 +60,22 @@ theorem uniform (U₀ : V.Presentation u) (z : ρ → l.T.R)
   have h := hK.trans D.contains
   obtain ⟨L, g, hL, h₁⟩ := hg D.F (le_sup_left.trans h) a ha (dvd_mul_right ..)
   obtain ⟨M, w, _, h₂⟩ := hh D.F (le_sup_right.trans h) a ha (dvd_mul_left ..)
-  exact of_series D hv hw z hf A R U₀ hu hs ha hL
+  exact of_series_centered D hv hw z hf A R U₀ hu hs ha hL
     (fun i => ⟨(h₁ i).1, (h₁ i).2 D.φ⟩) (fun i => ⟨(h₂ i).1, (h₂ i).2 D.φ⟩)
+
+theorem uniform (U₀ : V.Presentation u) (z : ρ → l.T.R)
+    (hu : Algebra.adjoin k (Set.range u) = ⊤) :
+    ∃ (b : Parameters l.T.origin u) (a : ℕ) (F : IntermediateField ℚ k),
+      0 < a ∧ FiniteDimensional ℚ F ∧
+      ∀ {K : IntermediateField ℚ k}, F ≤ K → ∀ {I : Finset (PadicAlgCl p)} (D : FixedField K I)
+        {B : Disk l.T ℂ_[p]} (hv : V.Fits B) {T : Tower l.sectionAtZero u}
+        {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
+        (∀ i, u i ∈ W.ball.s) → Nonempty (OnTower D hv hw z b a) := by
+  obtain ⟨b, a, F, ha, hF, h⟩ := uniform_centered U₀ z hu
+  refine ⟨b, a, F, ha, hF, ?_⟩
+  intro K hK I D B hv T W hw hs
+  obtain ⟨X, _⟩ := h hK D hv hw hs
+  exact ⟨X⟩
 
 end
 end SectionConjecture.LogBound.TorusExpansion

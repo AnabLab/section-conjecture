@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.PairClasses
 import SectionConjecture.PartI.RegularPairing
 import SectionConjecture.PartI.TranslationDifferences
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
@@ -53,11 +54,6 @@ def trivialRepMap {A B : Type} [AddCommGroup A] [Module R A] [TopologicalSpace A
   TopRep.ofHom
     { toContinuousLinearMap := f
       isIntertwining' := fun _ ↦ rfl }
-
-omit [IsTopologicalRing R] in
-theorem ite_proj_apply {X : Type} (c : Prop) [Decidable c] (x : X) (φ : X → R) :
-    (if c then ContinuousLinearMap.proj x else 0 : (X → R) →L[R] R) φ = if c then φ x else 0 := by
-  split_ifs <;> rfl
 
 theorem quotientMapOfLE_eq_mapOfLE {Γ : Type} [Group Γ] {U V : Subgroup Γ} [U.Normal] [V.Normal]
     (h : U ≤ V) (x : Γ ⧸ U) : Subgroup.quotientMapOfLE h x = QuotientGroup.mapOfLE h x := by
@@ -169,19 +165,6 @@ theorem gammaPush_single_one {H H' : Subgroup (Gamma ρ)} [H.Normal] [H'.Normal]
     rw [ite_proj_apply]
     split_ifs <;> simp [hb]
   · simp
-
-open scoped Classical in
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-theorem gammaPush_apply_eq {H H' : Subgroup (Gamma ρ)} (h : H ≤ H') [Finite (Gamma ρ ⧸ H)]
-    (φ : Gamma ρ ⧸ H → ℤ_[p]) (y : Gamma ρ ⧸ H') :
-    (gammaPush p h).hom.toContinuousLinearMap φ y =
-      ∑ x ∈ @Finset.univ _ (Fintype.ofFinite (Gamma ρ ⧸ H)),
-        if Subgroup.quotientMapOfLE h x = y then φ x else 0 := by
-  let := Fintype.ofFinite (Gamma ρ ⧸ H)
-  change (∑ x, (if Subgroup.quotientMapOfLE h x = y then ContinuousLinearMap.proj x else 0 :
-      (Gamma ρ ⧸ H → ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) φ = _
-  rw [FunLike.coe_sum, Finset.sum_apply]
-  simp only [ite_proj_apply]
 
 variable [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
   (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
@@ -339,12 +322,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
   (p : ℕ) [Fact p.Prime]
 
-variable (ρ) in
-/-- **`R_ℋ = ∏_{H ∈ ℋ}(δ_{a_H} − 1)`** (`eq:diffprod`, splitglobal.tex l.426–432) for a list `as`
-of translations `a_H ∈ T`. "All the factors commute in the translation subgroup." -/
-def diffProd (as : List (TopologicalAbelianization D)) : Lam ρ p :=
-  (as.map fun a ↦ completedGroupAlgebra.of ℤ_[p] (Gamma ρ) (SemidirectProduct.inl a) - 1).prod
-
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **`μ' = μ·R_ℋ ≠ 0`** (splitglobal.tex l.434–443, "Apply this successively to all factors"),
 for translations of infinite order whose closures are pro-`p`. -/
@@ -364,30 +341,6 @@ theorem mul_diffProd_ne_zero [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamm
       fun b hb ↦ has b (List.mem_cons_of_mem a hb)
 
 end DiffProd
-
-section Classes
-
-variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
-  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
-  [CompactSpace (OuterPullback ρ)] [TotallyDisconnectedSpace (OuterPullback ρ)]
-  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q : ℕ)
-  [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
-  (hρ : Continuous ρ) (hχ : Continuous χ) (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ)))
-  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
-  (U : OpenNormalSubgroup (Gamma ρ)) (hU : U.toSubgroup ≤ gammaLevel ρ q)
-  (x : Gamma ρ ⧸ gammaLevel ρ q → ℤ_[p])
-
-/-- **The classes `c_{n,x}`** (splitglobal.tex l.444–450): "For a standard basis vector `x` of
-`ℚ_p[T_n]` the map `δ_β ↦ ρ_n(β)x` specializes `c'` to the permutation specialization at `n` of a
-right translate of `c'`. Denote the integral edge of this specialization by `c_{n,x}` and extend
-linearly to `x ∈ M_n = ℤ_p[T_n]`." Here `c' = c·R_ℋ` (`eq:diffprod`), `q = p^n`, and the class is
-the system over `m` of `metroClassSystem` at the vector `x`, which is linear in `x`. -/
-def pairClassSystem (as : List (TopologicalAbelianization D)) (c : metroCohomology p s χ) :
-    ∀ m, LevelEdgeH p s χ (gammaLevel ρ q) hρ hχ hq m :=
-  metroClassSystem p s χ q hρ hχ hq U hU x
-    (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ (diffProd ρ p as)) 2 c)
-
-end Classes
 
 section Measure
 

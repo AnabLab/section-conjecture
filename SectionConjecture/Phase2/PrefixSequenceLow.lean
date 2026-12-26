@@ -61,9 +61,449 @@ theorem HeightDecomposition.tendsto_rounded_sum_slower (D : HeightDecomposition 
 
 end Rounded
 
+section ProductCut
+
+variable {k : Type} [Field k]
+
+namespace LowIndex
+
+open MvPolynomial
+
+/-- An affine chart of the product in §8, `eq:cut-polynomial-index`, has one variable for
+each of the `d l` local coordinates in block `l`. -/
+abbrev Variables {r : ℕ} (d : Fin r → ℕ) := (l : Fin r) × Fin (d l)
+
+variable {r : ℕ} {d : Fin r → ℕ}
+
+/-- Total order in one block of a multi-index, §7, `eq:weighted-index`. -/
+def orderIn (a : Variables d →₀ ℕ) (l : Fin r) : ℕ :=
+  ∑ j : Fin (d l), a ⟨l, j⟩
+
+/-- The affine expression for the index bound in §8, `eq:cut-polynomial-index`.
+Substituting `X + x` gives the Taylor coefficients at `x`. -/
+def HasIndex (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k) (x : Variables d → k)
+    (η : ℝ) : Prop :=
+  ∀ a ∈ (bind₁ (fun j => X j + C (x j)) P).support,
+    η ≤ ∑ l, (orderIn a l : ℝ) / D l
+
+/-- The reduced ideal of an index locus on the chosen affine chart, §8, “Components of
+separated index loci”. At an irrational level, ≥ and > coincide for the rational weights. -/
+def indexIdeal (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k) (σ : ℝ) :
+    Ideal (MvPolynomial (Variables d) k) :=
+  vanishingIdeal k {x | HasIndex D P x σ}
+
+/-- At positive index the constant Taylor coefficient vanishes. Thus the index locus
+is proper for a nonzero form, as used in §8 before `eq:cut-product-threshold`. -/
+theorem mem_indexIdeal (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k)
+    {σ : ℝ} (hσ : 0 < σ) : P ∈ indexIdeal D P σ := by
+  apply mem_vanishingIdeal_iff.mpr
+  intro x hx
+  have ht : constantCoeff.comp (bind₁ (fun j => X j + C (x j))).toRingHom = eval x := by
+    ext <;> simp
+  change eval x P = 0
+  rw [← ht, RingHom.comp_apply, constantCoeff_eq]
+  by_contra hne
+  have h := hx 0 (mem_support_iff.mpr hne)
+  exact hσ.not_ge (by simpa [orderIn] using h)
+
+private theorem common_minimal_prime {ι : Type} [Finite ι]
+    (I : ℕ → Ideal (MvPolynomial ι k)) (hI : Monotone I) (x : ι → k)
+    (hx : I (Nat.card ι + 1) ≤ vanishingIdeal k {x}) :
+    ∃ j : ℕ, ∃ p ≤ vanishingIdeal k {x},
+      (I j).IsMinimalPrime p ∧ (I (j + 1)).IsMinimalPrime p := by
+  by_contra h
+  have bound (j : ℕ) (p : Ideal (MvPolynomial ι k)) (hpx : p ≤ vanishingIdeal k {x})
+      (hp : (I j).IsMinimalPrime p) : (j : ℕ∞) ≤ p.height := by
+    induction j generalizing p with
+    | zero => simp
+    | succ j ih =>
+      have : p.IsPrime := hp.isPrime
+      obtain ⟨q, hq, hqp⟩ := Ideal.exists_minimalPrimes_le ((hI j.le_succ).trans hp.le)
+      have : q.IsPrime := hq.isPrime
+      have hne : q ≠ p := by
+        rintro rfl
+        exact h ⟨j, q, hpx, hq, hp⟩
+      rw [Nat.cast_succ]
+      exact (add_le_add_left (ih q (hqp.trans hpx) hq) 1).trans
+        (Ideal.height_add_one_le_of_lt_of_isPrime (lt_of_le_of_ne hqp hne))
+  obtain ⟨p, hp, hpx⟩ := Ideal.exists_minimalPrimes_le hx
+  have hu := Ideal.height_le_ringKrullDim_of_ne_top hp.isPrime.ne_top
+  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite,
+    ringKrullDim_eq_zero_of_isField (Field.toIsField k), zero_add] at hu
+  have hl := (WithBot.coe_le_coe.mpr (bound _ p hpx hp)).trans hu
+  norm_cast at hl
+  omega
+
+/-- The component argument of §8, between `eq:cut-ratios` and `eq:cut-product-threshold`.
+Start at a small irrational level and use a fixed rational gap. A strictly nested chain
+through the point would exceed the dimension of the affine space. -/
+theorem exists_common_component {η : ℝ} (hη : 0 < η) (d : Fin r → ℕ) :
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 ∧
+      ∀ (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k) (x : Variables d → k),
+        HasIndex D P x η → ∃ σ : ℝ, 0 < σ ∧ Irrational σ ∧ Irrational (σ + ε) ∧
+          ∃ p ≤ vanishingIdeal k {x},
+            (indexIdeal D P σ).IsMinimalPrime p ∧
+            (indexIdeal D P (σ + ε)).IsMinimalPrime p := by
+  let N := Nat.card (Variables d)
+  have hN : 0 < ((N + 1 + 1 : ℕ) : ℝ) := by positivity
+  obtain ⟨ε, hε, hu⟩ := exists_rat_btwn (lt_min one_pos (div_pos hη hN))
+  obtain ⟨hε₁, hεη⟩ := lt_min_iff.mp hu
+  obtain ⟨τ, hirr, hτ, hτε⟩ := exists_irrational_btwn hε
+  let σ (j : ℕ) := τ + (j : ℝ) * ε
+  have hσ (j : ℕ) : Irrational (σ j) := by
+    simpa [σ] using hirr.add_ratCast ((j : ℚ) * ε)
+  refine ⟨ε, hε, hε₁.le, fun D P x hx => ?_⟩
+  have hI : Monotone (fun j => indexIdeal D P (σ j)) := by
+    intro i j hij
+    refine vanishingIdeal_anti_mono ?_
+    intro y hy a ha
+    have : σ i ≤ σ j :=
+      add_le_add_right (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) hε.le) _
+    exact this.trans (hy a ha)
+  have htop : indexIdeal D P (σ (N + 1)) ≤ vanishingIdeal k {x} := by
+    refine vanishingIdeal_anti_mono (Set.singleton_subset_iff.mpr ?_)
+    intro a ha
+    have ht : σ (N + 1) < η := by
+      calc
+        _ < (ε : ℝ) + ((N + 1 : ℕ) : ℝ) * ε := add_lt_add_left hτε _
+        _ = ((N + 1 + 1 : ℕ) : ℝ) * ε := by push_cast; ring
+        _ < η := (lt_div_iff₀' hN).mp hεη
+    exact ht.le.trans (hx a ha)
+  obtain ⟨j, p, hpx, h₁, h₂⟩ := common_minimal_prime _ hI x htop
+  have hs : σ j + ε = σ (j + 1) := by
+    simp only [σ, Nat.cast_succ, add_mul, one_mul, add_assoc]
+  refine ⟨σ j, by unfold σ; positivity, hσ j, ?_, p, hpx, h₁, ?_⟩
+  · rw [hs]
+    exact hσ _
+  · rw [hs]
+    exact h₂
+
+/-- The weighted order of a local section in factorwise parameters, §7,
+`eq:weighted-index`. The weights here are the reciprocals of `w l = n * b l ^ 2`. -/
+def HasLocalIndex (w : Fin r → ℕ) (s : MvPowerSeries (Variables d) k) (η : ℝ) : Prop :=
+  ∀ a, MvPowerSeries.coeff a s ≠ 0 → η ≤ ∑ l, (orderIn a l : ℝ) / w l
+
+/-- Transfer the index from a local divisor of the norm to the norm itself, allowing the
+bounded multiplier of all weights' denominators in §8, `eq:cut-polynomial-index`. -/
+theorem hasIndex_of_local_dvd {u U : ℕ} (hu : 0 < u) (huU : u ≤ U)
+    {w : Fin r → ℕ} {s : MvPowerSeries (Variables d) k} {η : ℝ} (hη : 0 < η)
+    (hs : HasLocalIndex w s η) {P : MvPolynomial (Variables d) k} {x : Variables d → k}
+    (hdvd : s ∣ (bind₁ (fun j => X j + C (x j)) P : MvPowerSeries (Variables d) k)) :
+    HasIndex (fun l => u * w l) P x (η / U) := by
+  intro a ha
+  obtain ⟨g, hg⟩ := hdvd
+  have hc := mem_support_iff.mp ha
+  rw [← MvPolynomial.coeff_coe, hg, MvPowerSeries.coeff_mul] at hc
+  obtain ⟨b, hb, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
+  have hba : b.1 ≤ a := by
+    rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hb]
+    exact le_self_add
+  have hor (l : Fin r) : orderIn b.1 l ≤ orderIn a l :=
+    Finset.sum_le_sum fun _ _ => hba _
+  have hp : (0 : ℝ) < u := Nat.cast_pos.mpr hu
+  have h' : η ≤ ∑ l, (orderIn a l : ℝ) / w l := by
+    refine (hs b.1 (left_ne_zero_of_mul hne)).trans (Finset.sum_le_sum fun l _ => ?_)
+    exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (hor l)) (Nat.cast_nonneg _)
+  calc
+    η / U ≤ η / (u : ℝ) := div_le_div_of_nonneg_left hη.le hp (Nat.cast_le.mpr huU)
+    _ ≤ (∑ l, (orderIn a l : ℝ) / w l) / u := div_le_div_of_nonneg_right h' hp.le
+    _ = _ := by
+      rw [Finset.sum_div]
+      exact Finset.sum_congr rfl fun l _ => by rw [div_div, Nat.cast_mul, mul_comm]
+
+private theorem eventually_separated_degrees (u n : ℕ → ℕ) (b : ℕ → Fin r → ℕ)
+    (hb : ∀ i l, 0 < b i l)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => (b i l : ℝ) / b i j) atTop (𝓝 0))
+    (B : ℕ) :
+    ∀ᶠ i in atTop, ∀ j l, j < l →
+      B * (u i * (n i * b i l ^ 2)) ≤ u i * (n i * b i j ^ 2) := by
+  refine Filter.eventually_all.mpr fun j => Filter.eventually_all.mpr fun l => ?_
+  by_cases hjl : j < l
+  · have ht : Tendsto (fun i => (B : ℝ) * ((b i l : ℝ) / b i j) ^ 2) atTop (𝓝 0) := by
+      simpa using ((hsep j l hjl).pow 2).const_mul (B : ℝ)
+    filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with i hi
+    intro _
+    have hp : (0 : ℝ) < b i j := Nat.cast_pos.mpr (hb _ _)
+    rw [div_pow, ← mul_div_assoc, div_lt_iff₀ (pow_pos hp 2), one_mul] at hi
+    have hle : B * b i l ^ 2 ≤ b i j ^ 2 := by exact_mod_cast hi.le
+    rw [mul_left_comm B, mul_left_comm B]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hle)
+  · exact Filter.Eventually.of_forall fun _ h => (hjl h).elim
+
+/-- A polynomial defined over a particular coefficient field inside `k`. -/
+def DefinedOver {F ι : Type} [Field F] [Algebra F k] (K : IntermediateField F k)
+    (P : MvPolynomial ι k) : Prop :=
+  ∃ Q : MvPolynomial ι K, MvPolynomial.map K.val.toRingHom Q = P
+
+/-- The dehomogenization of a form of multidegree `D` has these block degree bounds.
+Conversely each monomial can be completed to multidegree `D` in the omitted coordinates. -/
+def HasDegrees (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k) : Prop :=
+  ∀ a ∈ P.support, ∀ l, orderIn a l ≤ D l
+
+/-- Product components in the affine chart of §8 of *The Abelian Zilber–Pink Conjecture*
+(24 September 2026, `08-cut.tex`, `eq:cut-product-threshold`). A point lies in the locus
+if each of its blocks occurs there. For a nonempty closed locus this makes each block
+image closed, by fixing the other coordinates at one point of the locus. -/
+def IsProduct (p : Ideal (MvPolynomial (Variables d) k)) : Prop :=
+  ∀ x : Variables d → k, (∀ l, ∃ y ∈ zeroLocus k p, ∀ j : Fin (d l), y ⟨l, j⟩ = x ⟨l, j⟩) →
+    x ∈ zeroLocus k p
+
+/-- The single factor case of §8, `08-cut.tex`, lines 164–165. A witness for block
+zero agrees with the proposed point at every coordinate. -/
+theorem isProduct_one {d : Fin 1 → ℕ} (p : Ideal (MvPolynomial (Variables d) k)) :
+    IsProduct p := by
+  intro x hx
+  obtain ⟨y, hy, he⟩ := hx 0
+  have h : y = x := by
+    funext ⟨l, j⟩
+    obtain rfl : l = 0 := Subsingleton.elim _ _
+    exact he j
+  rwa [← h]
+
+variable [CharZero k]
+
+/-- The affine charts for the finite projections in §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, lines 47–73), after omitting the factors
+of dimension zero. In each block use projective coordinates over `K i` starting with
+the forms defining the projection. The first form is nonzero at the marked point and
+defines both charts. Thus the projection just reads off some coordinates. The charts
+can vary with `i`. The image of the source chart is the whole target chart. -/
+structure ProjectedProducts (k : Type) [Field k] [CharZero k] where
+  r : ℕ
+  pos : 0 < r
+  d : Fin r → ℕ
+  dim_pos : ∀ l, 0 < d l
+  N : Fin r → ℕ
+  coord : ∀ l, Fin (d l) → Fin (N l)
+  K : ℕ → IntermediateField ℚ k
+  finite : ∀ i, FiniteDimensional ℚ (K i)
+  Z : ℕ → (l : Fin r) → Set (Fin (N l) → k)
+  y : ℕ → (l : Fin r) → Fin (N l) → k
+  mem : ∀ i l, y i l ∈ Z i l
+  onto : ∀ i l (x : Fin (d l) → k), ∃ z ∈ Z i l, z ∘ coord l = x
+
+namespace ProjectedProducts
+
+variable (T : ProjectedProducts k)
+
+/-- The projected point in §8, `eq:cut-polynomial-index`. -/
+def point (i : ℕ) (a : Variables T.d) : k := T.y i a.1 (T.coord a.1 a.2)
+
+/-- The bounded cut exclusion of §5, `prop:minimal-products` (1), in the chosen charts.
+Both bounds are fixed before the eventual quantifier. The extension and the equation
+may vary with the index, with no bound on the degree of the marked point. -/
+def AvoidsCuts : Prop :=
+  ∀ D B : ℕ, ∀ᶠ i in atTop, ∀ (l : Fin T.r) (L : IntermediateField (T.K i) k),
+    FiniteDimensional (T.K i) L → Module.finrank (T.K i) L ≤ B →
+    ∀ Q : MvPolynomial (Fin (T.N l)) k, Q.totalDegree ≤ D → DefinedOver L Q →
+      eval (T.y i l) Q = 0 → ∀ z ∈ T.Z i l, eval z Q = 0
+
+/-- Pullback through the finite projection in the last paragraph of the proof of
+`prop:product-cut` in §8, `08-cut.tex`, lines 321–330. Surjectivity detects a nonzero
+target equation, and renaming variables preserves the field of definition. -/
+theorem avoids_projected_cuts (h : T.AvoidsCuts) (D B : ℕ) :
+    ∀ᶠ i in atTop, ∀ (l : Fin T.r) (L : IntermediateField (T.K i) k),
+      FiniteDimensional (T.K i) L → Module.finrank (T.K i) L ≤ B →
+      ∀ Q : MvPolynomial (Fin (T.d l)) k, Q.totalDegree ≤ D → DefinedOver L Q →
+        eval (T.point i ∘ Sigma.mk l) Q = 0 → Q = 0 := by
+  filter_upwards [h D B] with i hi
+  intro l L hfin hB Q hQ hL hzero
+  have hQ' : DefinedOver L (rename (T.coord l) Q) := by
+    obtain ⟨Q', rfl⟩ := hL
+    exact ⟨rename (T.coord l) Q', map_rename _ _ _⟩
+  have hzero' : eval (T.y i l) (rename (T.coord l) Q) = 0 := by
+    rw [eval_rename]
+    exact hzero
+  have he := hi l L hfin hB _ ((totalDegree_rename_le _ _).trans hQ) hQ' hzero'
+  apply MvPolynomial.funext
+  intro x
+  obtain ⟨z, hz, rfl⟩ := T.onto i l x
+  rw [map_zero, ← eval_rename]
+  exact he z hz
+
+end ProjectedProducts
+
+variable [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+
+/-- The affine component step of §8 of *The Abelian Zilber–Pink Conjecture* (24 September
+2026, `08-cut.tex`, `eq:cut-product-threshold` and `prop:product-cut`, lines 301–305).
+
+For at least two positive-dimensional blocks, multihomogenize to the given block degrees.
+The Taylor loci on the chart are the restrictions of the projective derivative loci,
+since neither irrational level is a derivative weight. By the Nullstellensatz the common
+minimal prime gives a component on this chart. Its closure is a component at both levels.
+Apply Evertse's explicit product theorem (Acta Arith. 73 (1995), Theorem 1) with the
+fixed gap and sufficiently separated degrees, then restrict the product to the chart.
+This needs further decomposition. -/
+theorem exists_product_threshold (hr : 2 ≤ r) (hd : ∀ l, 0 < d l)
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∃ A : ℕ, ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) → (∀ j l, j < l → A * D l ≤ D j) →
+      ∀ P : MvPolynomial (Variables d) k, P ≠ 0 → HasDegrees D P →
+        ∀ σ : ℝ, 0 < σ → Irrational σ → Irrational (σ + ε) →
+          ∀ p : Ideal (MvPolynomial (Variables d) k),
+            (indexIdeal D P σ).IsMinimalPrime p →
+            (indexIdeal D P (σ + ε)).IsMinimalPrime p → IsProduct p := by
+  sorry
+
+/-- The equation on a proper product component in §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, `lemma:conjugate-product-degree`
+and `prop:product-cut`, lines 307–320). No separation of the degrees is required here.
+
+Close the affine product in the product of projective spaces. Both index loci descend
+to the number field `K`. Slice all conjugates transversely and compare the local
+multiplicity from the index gap with multihomogeneous Bézout. This bounds the conjugate
+count times the product of the factor degrees. Galois descent gives a common field
+of that relative degree (the conjugate count). Since the prime is nonzero, some factor
+is proper. Project it to a hypersurface over this field, pull back its equation and
+dehomogenize. The Nullstellensatz gives membership in the prime.
+This needs further decomposition. -/
+theorem exists_bounded_equation_of_isProduct (hr : 0 < r) (hd : ∀ l, 0 < d l)
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∃ B : ℕ, ∀ (K : IntermediateField ℚ k), FiniteDimensional ℚ K →
+      ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) →
+        ∀ P : MvPolynomial (Variables d) k, P ≠ 0 → DefinedOver K P → HasDegrees D P →
+          ∀ σ : ℝ, 0 < σ → Irrational σ → Irrational (σ + ε) →
+            ∀ p : Ideal (MvPolynomial (Variables d) k), p ≠ ⊥ →
+              (indexIdeal D P σ).IsMinimalPrime p →
+              (indexIdeal D P (σ + ε)).IsMinimalPrime p → IsProduct p →
+              ∃ (l : Fin r) (L : IntermediateField K k), FiniteDimensional K L ∧
+                Module.finrank K L ≤ B ∧ ∃ Q : MvPolynomial (Fin (d l)) k,
+                  Q ≠ 0 ∧ Q.totalDegree ≤ B ∧ DefinedOver L Q ∧ rename (Sigma.mk l) Q ∈ p := by
+  sorry
+
+/-- The bounded factor equation on a common component, §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, `prop:product-cut`, lines 301–320).
+For two or more blocks take the maximum of the product threshold and the bound from
+conjugate counting. For one block only the second bound is needed. -/
+theorem exists_bounded_factor_equation (hr : 0 < r) (hd : ∀ l, 0 < d l)
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∃ B : ℕ, ∀ (K : IntermediateField ℚ k), FiniteDimensional ℚ K →
+      ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) → (∀ j l, j < l → B * D l ≤ D j) →
+        ∀ P : MvPolynomial (Variables d) k, P ≠ 0 → DefinedOver K P → HasDegrees D P →
+          ∀ σ : ℝ, 0 < σ → Irrational σ → Irrational (σ + ε) →
+            ∀ p : Ideal (MvPolynomial (Variables d) k), p ≠ ⊥ →
+              (indexIdeal D P σ).IsMinimalPrime p →
+              (indexIdeal D P (σ + ε)).IsMinimalPrime p →
+              ∃ (l : Fin r) (L : IntermediateField K k), FiniteDimensional K L ∧
+                Module.finrank K L ≤ B ∧ ∃ Q : MvPolynomial (Fin (d l)) k,
+                  Q ≠ 0 ∧ Q.totalDegree ≤ B ∧ DefinedOver L Q ∧ rename (Sigma.mk l) Q ∈ p := by
+  obtain ⟨B, hB⟩ := exists_bounded_equation_of_isProduct (k := k) hr hd hε hε₁
+  by_cases hm : 2 ≤ r
+  · obtain ⟨A, hA⟩ := exists_product_threshold (k := k) hm hd hε hε₁
+    refine ⟨max A B, ?_⟩
+    intro K hK D hD hsep P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂
+    have hprod := hA D hD (fun j l hjl =>
+      (Nat.mul_le_mul_right _ (le_max_left A B)).trans (hsep j l hjl))
+      P hne hdeg σ hσ hσ₁ hσ₂ p hp₁ hp₂
+    obtain ⟨l, L, hfin, hLB, Q, hQ, hQB, hL, hQp⟩ :=
+      hB K hK D hD P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ hprod
+    exact ⟨l, L, hfin, hLB.trans (le_max_right _ _), Q, hQ,
+      hQB.trans (le_max_right _ _), hL, hQp⟩
+  · have : r = 1 := by omega
+    subst r
+    exact ⟨B, fun K hK D hD _ P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ =>
+      hB K hK D hD P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ (isProduct_one p)⟩
+
+namespace ProjectedProducts
+
+variable (T : ProjectedProducts k)
+
+/-- Data of the norm before changing weights in §8, `eq:cut-multidegrees`. The multiplier
+`u i = e i * t₀` is bounded. The local section `s` is written in the parameters from the
+étale projections, so the Taylor expansion of the norm is a multiple of `s`. -/
+def HasNormForms : Prop :=
+  ∃ (u n : ℕ → ℕ) (b : ℕ → Fin T.r → ℕ) (U : ℕ),
+    (∀ i, 0 < u i ∧ u i ≤ U) ∧ (∀ i, 0 < n i) ∧ (∀ i l, 0 < b i l) ∧
+    (∀ j l, j < l → Tendsto (fun i => (b i l : ℝ) / b i j) atTop (𝓝 0)) ∧
+    ∃ η : ℝ, 0 < η ∧ ∀ i, ∃ P : MvPolynomial (Variables T.d) k,
+      P ≠ 0 ∧ DefinedOver (T.K i) P ∧ HasDegrees (fun l => u i * (n i * b i l ^ 2)) P ∧
+      ∃ s : MvPowerSeries (Variables T.d) k, HasLocalIndex (fun l => n i * b i l ^ 2) s η ∧
+        s ∣ (bind₁ (fun j => X j + C (T.point i j)) P : MvPowerSeries (Variables T.d) k)
+
+/-- The contradiction of `prop:product-cut`, §8, `08-cut.tex`, lines 286–330. A common
+component at two index levels gives an equation for one block. The two uniform bounds
+let us rule this out even when the block, field and equation all vary. -/
+theorem not_hasNormForms (h : T.AvoidsCuts) : ¬ T.HasNormForms := by
+  rintro ⟨u, n, b, U, hu, hn, hb, hsep, η, hη, hP⟩
+  have hU : (0 : ℝ) < U := Nat.cast_pos.mpr ((hu 0).1.trans_le (hu 0).2)
+  obtain ⟨ε, hε, hε₁, hcomp⟩ :=
+    exists_common_component (k := k) (div_pos hη hU) T.d
+  obtain ⟨B, hB⟩ := exists_bounded_factor_equation (k := k) T.pos T.dim_pos hε hε₁
+  obtain ⟨i, hi, hi'⟩ := ((eventually_separated_degrees u n b hb hsep B).and
+    (T.avoids_projected_cuts h B B)).exists
+  obtain ⟨P, hne, hK, hdeg, s, hs, hdvd⟩ := hP i
+  have hind := hasIndex_of_local_dvd (hu i).1 (hu i).2 hη hs hdvd
+  obtain ⟨σ, hσ, hσ₁, hσ₂, p, hpx, hp₁, hp₂⟩ := hcomp _ _ _ hind
+  have hpos (l : Fin T.r) : 0 < u i * (n i * b i l ^ 2) :=
+    Nat.mul_pos (hu i).1 (Nat.mul_pos (hn i) (pow_pos (hb i l) 2))
+  have hp : p ≠ ⊥ := by
+    have hmem := hp₁.le (mem_indexIdeal _ _ hσ)
+    rintro rfl
+    exact hne (Ideal.mem_bot.mp hmem)
+  obtain ⟨l, L, hfin, hLB, Q, hQ, hQB, hL, hQp⟩ :=
+    hB (T.K i) (T.finite i) _ hpos hi P hne hK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂
+  apply hQ
+  refine hi' l L hfin hLB Q hQB hL ?_
+  have hzero := (mem_vanishingIdeal_singleton_iff _ _).mp (hpx hQp)
+  rw [aeval_rename] at hzero
+  exact hzero
+
+end ProjectedProducts
+
+end LowIndex
+
+end ProductCut
+
 section Low
 
 variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+
+/-- Construction up to the norm in §8 of *The Abelian Zilber–Pink Conjecture* (24
+September 2026), from the low-factor hypotheses of `thm:sequence` on one ambient variety.
+
+Pass from the complementary idempotent to the orthogonal projector by §2,
+`lemma:real-calculus`. Choose a counterexample of minimal ambient dimension among the
+sequence data of §2, allowing different ambient varieties at different indices as required
+by §3, `lemma:projection`. In §5, `prop:minimal-products` yields the cut exclusion and
+`lemma:fixed-low-point` excludes a zero-dimensional low factor via the all-high theorem
+on the repeated product. In particular at least one positive-dimensional block remains.
+Both uses of heterogeneous data are part of this construction.
+
+The small sections of §6, `lemma:small-sections`, have positive weighted index by §7,
+`prop:index`. Use the ample difference, finite projections and norm of §8, `08-cut.tex`,
+lines 14–96, through the local divisibility preceding `eq:cut-polynomial-index`. The
+projection coordinates are defined over the same fields as the auxiliary products.
+Dehomogenizing in such coordinates preserves the cut exclusion, by homogenizing any
+violating equation back over its field. This needs further decomposition. -/
+theorem exists_minimal_products_with_norm_forms (G : AbVar k)
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    {s : ℕ} (e : Fin s → (G.Point k →+ G.Point k)) (he : ∀ l, Represented (e l))
+    (hne : ∀ l, e l ≠ 0) {n : ℕ} (hn : 0 < n) (hsum : ∑ l, e l = n • AddMonoidHom.id _)
+    (hsquare : ∀ l, (e l).comp (e l) = n • e l)
+    (hdisj : ∀ j l, j ≠ l → (e j).comp (e l) = 0)
+    (W : Fin s → Subvariety G) (hW : ∀ l p, p ∈ (W l).points ↔ ∃ t, e l t = p)
+    (l₀ : Fin s) (hfirst : ∀ l, l₀ ≤ l)
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (hYW : Y l₀ ⊆ (W l₀).carrier)
+    (μ : Fin s → ℕ) (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (havoid : ∀ C : TorsionCoset G, C.B.dim < (W l₀).dim →
+      ∀ᶠ i in atTop, y i l₀ ∉ C.points)
+    (R : ℕ → Fin s → ℝ) (hR : ∀ i l, 1 ≤ R i l) (hR₀ : ∀ i, R i l₀ = 1)
+    (hfib : ∀ᶠ i in atTop, ∀ l,
+      LocalDimLE (Y l ∩ (shift (y i l)).left ⁻¹' (W l).carrier) (image (y i l)) (μ l))
+    (hbound : ∃ C : ℝ, ∀ᶠ i in atTop, ∀ l, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (hgrow : ∀ l, l ≠ l₀ → Tendsto (fun i => R i l) atTop atTop)
+    (hnd : ∀ l, l ≠ l₀ → ∀ g : G.Point k →+ G.Point k, Represented g → g.comp (e l) ≠ 0 →
+      ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R i l)⁻¹ • h (g (y i l))‖)
+    (d : ℕ) (hd : ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
+    (hΦ : ∀ l, Tendsto (fun i => ((n : ℝ) ^ 2 * (R i l)⁻¹) • h (y i l) -
+      ∑ a, ∑ l', (z a * (R i l')⁻¹) • h (e l (E a (e l' (y i l'))))) atTop (𝓝 0)) :
+    ∃ T : LowIndex.ProjectedProducts k, T.AvoidsCuts ∧ T.HasNormForms := by
+  sorry
 
 /-- **The sequence theorem with a low factor on one ambient variety**, §2 of *The Abelian
 Zilber–Pink Conjecture* (24 September 2026, `02-sequences.tex`): `def:sequence-data` and
@@ -86,7 +526,8 @@ idempotent and has complex Lie rank at most `d`, by continuity of minors. Hence
 `∑ l, μ l` in `Lie (∏ W l)`. The last hypothesis says that `n ^ 2` times the complementary
 idempotent `1 - j P ρ`, whose kernel is `V`, sends the normalized points `(y i l / R i l)_l`
 to zero. By `lemma:real-calculus` so does the orthogonal projector with kernel `V`. This is
-`eq:forbidden-sequence`. This needs further decomposition. -/
+`eq:forbidden-sequence`. The local norm forms on the resulting minimal products
+contradict cut exclusion by `LowIndex.ProjectedProducts.not_hasNormForms`. -/
 theorem no_forbidden_sequence_low (G : AbVar k)
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h)
@@ -115,7 +556,10 @@ theorem no_forbidden_sequence_low (G : AbVar k)
     (hΦ : ∀ l, Tendsto (fun i => ((n : ℝ) ^ 2 * (R i l)⁻¹) • h (y i l) -
       ∑ a, ∑ l', (z a * (R i l')⁻¹) • h (e l (E a (e l' (y i l'))))) atTop (𝓝 0)) :
     False := by
-  sorry
+  obtain ⟨T, hcut, hnorm⟩ := exists_minimal_products_with_norm_forms G h hh e he hne hn
+    hsum hsquare hdisj W hW l₀ hfirst Y hYc hYi hYW μ y hy havoid R hR hR₀ hfib
+    hbound hsep hgrow hnd d hd E hE z hz hΦ
+  exact T.not_hasNormForms hcut hnorm
 
 /-- **Prefix data with a low factor whose parent lies in its subgroup**, §2 of *The Abelian
 Zilber–Pink Conjecture* (24 September 2026, `02-sequences.tex`): the enlargement in the proof
