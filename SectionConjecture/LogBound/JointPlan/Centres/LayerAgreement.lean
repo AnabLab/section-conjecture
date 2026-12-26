@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.LayerWaves
 import SectionConjecture.LogBound.JointPlan.Centres.SheetCells
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 
@@ -43,7 +44,8 @@ length (`FullBand.eq_of_length_le`); conservation of defect carries both defects
 antidiagonal; the meet and join laws of the layer and the normalized state laws of the wave carry
 them to the square `[1 - N, N]²`.
 
-This needs further decomposition. -/
+Proof: from `Layer.node_square`, which rests on `Input.beacon_obj` and `Input.obj_clip_one`, and
+`tendsto_D_div_log`. -/
 theorem Layer.tendsto_defect (G : Layer Q N vr) {n : ℕ → ℕ} (hn : Tendsto n Q.Z.U atTop)
     {x : ∀ i, Tuning.Path (Q.engine i)}
     (hx : ∀ᶠ i in (Q.Z.U : Filter ℕ), Tuning.Ellipse (Q.engine i) (n i) (x i))
@@ -52,7 +54,13 @@ theorem Layer.tendsto_defect (G : Layer Q N vr) {n : ℕ → ℕ} (hn : Tendsto 
         Real.log (Q.Z.K.height i)) Q.Z.U (𝓝 0) ∧
       Tendsto (fun i => ((Tuning.wave (x i) j).D (G.sheet i j)).toReal /
         Real.log (Q.Z.K.height i)) Q.Z.U (𝓝 0) := by
-  sorry
+  have hN := G.data.size
+  obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hj
+  have e := G.node_square hn hx (p := j.1) (q := j.2) (by omega) (by omega) (by omega)
+    (by omega)
+  have hg := G.data.good (i := j) ⟨⟨by omega, by omega⟩, by omega, by omega⟩
+  exact ⟨tendsto_D_div_log hg (Q.waves_good hx j) e,
+    tendsto_D_div_log (Q.waves_good hx j) hg e.symm⟩
 
 /-- `Proof-ProbeGrids` §3 ("At the stage"), for the same representatives of `trwindow.tex`
 118–133: let `W, W'` be sheets on the arenas of the engines, the cells of `W` at a site `j`
