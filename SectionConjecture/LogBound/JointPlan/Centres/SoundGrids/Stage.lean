@@ -170,6 +170,58 @@ theorem eventually_base (hu : ∀ i, (u i : ℝ) = (E i).k) (hn : Tendsto n L at
   obtain ⟨b, hb⟩ := hla (hc s.i hs) hk' hn'
   exact ⟨b, hb, ⟨hce b, hbu b (hfo b)⟩⟩
 
+/-- `Proof-ProbeRate` §5: sequences of errors in `[0, 1]` indexed by the sites, each tending to zero,
+have a weighted supremum `sup_j g_i(j) / (1 + |p| + |q|)` tending to zero. -/
+theorem tendsto_weighted_iSup {g : ℕ → ℤ × ℤ → ℝ} (h0 : ∀ i j, 0 ≤ g i j) (h1 : ∀ i j, g i j ≤ 1)
+    (hg : ∀ j, Tendsto (fun i => g i j) L (𝓝 0)) :
+    Tendsto (fun i => ⨆ j : ℤ × ℤ, g i j / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|)) L (𝓝 0) := by
+  have hw (j : ℤ × ℤ) : 1 ≤ 1 + |(j.1 : ℝ)| + |(j.2 : ℝ)| := by
+    have := abs_nonneg (j.1 : ℝ); have := abs_nonneg (j.2 : ℝ); linarith
+  have hle (i : ℕ) (j : ℤ × ℤ) : g i j / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|) ≤ 1 :=
+    (div_le_one (zero_lt_one.trans_le (hw j))).mpr ((h1 i j).trans (hw j))
+  have hbdd (i : ℕ) : BddAbove (Set.range fun j : ℤ × ℤ =>
+      g i j / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|)) := ⟨1, by rintro _ ⟨j, rfl⟩; exact hle i j⟩
+  have hnn (i : ℕ) : 0 ≤ ⨆ j : ℤ × ℤ, g i j / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|) :=
+    (div_nonneg (h0 i 0) (zero_le_one.trans (hw 0))).trans (le_ciSup (hbdd i) 0)
+  rw [tendsto_order]
+  refine ⟨fun a ha => .of_forall fun i => ha.trans_le (hnn i), fun ε hε => ?_⟩
+  obtain ⟨M, hM⟩ := exists_nat_gt (2 / ε)
+  let S : Finset (ℤ × ℤ) := Finset.Icc (-(M : ℤ), -(M : ℤ)) (M, M)
+  have hS : ∀ᶠ i in L, ∀ j ∈ S, g i j < ε / 2 :=
+    (Filter.eventually_all_finset S).2 fun j _ => (hg j).eventually (gt_mem_nhds (half_pos hε))
+  filter_upwards [hS] with i hi
+  refine (ciSup_le fun j => ?_).trans_lt (half_lt_self hε)
+  by_cases hj : j ∈ S
+  · exact (div_le_self (h0 i j) (hw j)).trans (hi j hj).le
+  · have hbig : (M : ℝ) < |(j.1 : ℝ)| + |(j.2 : ℝ)| := by
+      simp only [S, Finset.mem_Icc, Prod.le_def, not_and_or, not_le] at hj
+      have a1 := abs_nonneg (j.1 : ℝ)
+      have a2 := abs_nonneg (j.2 : ℝ)
+      rcases hj with (h | h) | (h | h)
+      · have : (M : ℝ) < |(j.1 : ℝ)| := by
+          rw [abs_of_neg (by exact_mod_cast (show j.1 < 0 by omega))]
+          have : (j.1 : ℝ) < -(M : ℝ) := by exact_mod_cast h
+          linarith
+        linarith
+      · have : (M : ℝ) < |(j.2 : ℝ)| := by
+          rw [abs_of_neg (by exact_mod_cast (show j.2 < 0 by omega))]
+          have : (j.2 : ℝ) < -(M : ℝ) := by exact_mod_cast h
+          linarith
+        linarith
+      · have : (M : ℝ) < |(j.1 : ℝ)| := by
+          rw [abs_of_pos (by exact_mod_cast (show 0 < j.1 by omega))]
+          exact_mod_cast h
+        linarith
+      · have : (M : ℝ) < |(j.2 : ℝ)| := by
+          rw [abs_of_pos (by exact_mod_cast (show 0 < j.2 by omega))]
+          exact_mod_cast h
+        linarith
+    have hpos : 0 < 1 + |(j.1 : ℝ)| + |(j.2 : ℝ)| := zero_lt_one.trans_le (hw j)
+    rw [div_le_iff₀ hpos]
+    have h2 : 2 / ε < 1 + |(j.1 : ℝ)| + |(j.2 : ℝ)| := by linarith
+    rw [div_lt_iff₀ hε] at h2
+    nlinarith [h1 i j]
+
 /-- `Proof-ProbeRate` §5, first part: let `W, W'` be sheets on the arenas of the engines, the cells
 of `W` localized and Maxwell at almost every index, and both directional defects between the cells
 of `W` and `W'` at every fixed site, divided by `log k_i`, tending to zero. At almost every stage,
@@ -181,7 +233,7 @@ infinitesimal, and transfer of `min(1, E_i(j)) ≤ (1 + |p| + |q|) F_i` makes `E
 at every standard site on the same stage event. A cell of `W^*` is viable, so it is sound for some
 object (`sound_for`); both gaps between that object and the node vanish (`Sound.gap`), so they
 are equal. -/
-theorem eventually_sound (hu : ∀ i, (u i : ℝ) = (E i).k) {W W' : ∀ i, LocalScale (E i).arena}
+theorem eventually_sound {W W' : ∀ i, LocalScale (E i).arena}
     (hv : ∀ᶠ i in (L : Filter ℕ), ∀ j, (W i j).Localized ∧ (W i j).Maxwell)
     (hs : ∀ j : ℤ × ℤ,
       Tendsto (fun i => ((W i j).D (W' i j)).toReal / Real.log (E i).k) L (𝓝 0) ∧
@@ -193,7 +245,109 @@ theorem eventually_sound (hu : ∀ i, (u i : ℝ) = (E i).k) {W W' : ∀ i, Loca
         (N : ℤ × ℤ → P.Orb Unit),
         (∀ j, P.Sound (cellAt (sheetOf E W' s.i) j) (N j)) →
           ∀ j, P.Sound (cellAt (sheetOf E W s.i) j) (N j) := by
-  sorry
+  let e : ℕ → ℤ → ℤ → ℝ := fun i p q =>
+    (((W i (p, q)).D (W' i (p, q))).toReal + ((W' i (p, q)).D (W i (p, q))).toReal) /
+      Real.log (E i).k
+  let G : ℕ → ℤ → ℤ → ℝ := fun i p q => min 1 (e i p q)
+  let F : ℕ → ℝ := fun i => ⨆ j : ℤ × ℤ, G i j.1 j.2 / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|)
+  have he0 (i : ℕ) (p q : ℤ) : 0 ≤ e i p q :=
+    div_nonneg (add_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
+      (Real.log_nonneg (E i).fuel.k_one)
+  have hF : Tendsto F L (𝓝 0) := by
+    refine tendsto_weighted_iSup (g := fun i j => G i j.1 j.2)
+      (fun i j => le_min zero_le_one (he0 ..)) (fun i j => min_le_left _ _) fun j => ?_
+    have h := (hs j).1.add (hs j).2
+    rw [add_zero] at h
+    have h' : Tendsto (fun i => e i j.1 j.2) L (𝓝 0) := by
+      refine h.congr fun i => ?_
+      simp only [e, add_div]
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).min h'
+  have hGF (i : ℕ) (p q : ℤ) : G i p q ≤ (1 + |(p : ℝ)| + |(q : ℝ)|) * F i := by
+    have hw (p q : ℤ) : 1 ≤ 1 + |(p : ℝ)| + |(q : ℝ)| := by
+      have := abs_nonneg (p : ℝ); have := abs_nonneg (q : ℝ); linarith
+    have hb : BddAbove (Set.range fun j : ℤ × ℤ =>
+        G i j.1 j.2 / (1 + |(j.1 : ℝ)| + |(j.2 : ℝ)|)) := by
+      refine ⟨1, ?_⟩
+      rintro _ ⟨j, rfl⟩
+      exact div_le_one_of_le₀ ((min_le_left _ _).trans (hw j.1 j.2))
+        (zero_le_one.trans (hw j.1 j.2))
+    have h := le_ciSup hb (p, q)
+    rw [div_le_iff₀ (zero_lt_one.trans_le (hw p q))] at h
+    linarith
+  have hS : ∀ᶠ s in U.toFilter, let : World := s.world
+      test {i | ∀ j, (W i j).Localized ∧ (W i j).Maxwell} s.i := by
+    have h : {i | ∀ j, (W i j).Localized ∧ (W i j).Maxwell} ∈ indices hU := hl ▸ hv
+    exact (mem hU).mp h
+  have law : ∀ᵂ M, ∀ i : ★ ℕ, test {i | ∀ j, (W i j).Localized ∧ (W i j).Maxwell} i →
+      Tiny (sample F i) → ∀ p q : ℤ,
+        (cell (sheetOf E W i) p q).Viable ∧
+        Tiny ((cell (sheetOf E W i) p q).D (cell (sheetOf E W' i) p q) /
+          sLog (engineK (engineOf E i))) ∧
+        Tiny ((cell (sheetOf E W' i) p q).D (cell (sheetOf E W i) p q) /
+          sLog (engineK (engineOf E i))) := by
+    eventually M =>
+    intro i hv hF p q
+    unfold test at hv
+    have hvi (p q : ★ ℤ) : (cell (sheetOf E W i) p q).Viable := by
+      unfold sheetOf at *
+      transfer [hv]
+      exact hv _
+    have hGF' (p q : ★ ℤ) : ☆(G i p q) ≤ (1 + |(p : ★ ℝ)| + |(q : ★ ℝ)|) * sample F i := by
+      unfold sample
+      transfer
+      exact hGF ..
+    have hGe (p q : ★ ℤ) : ☆(G i p q) = min 1 (((cell (sheetOf E W i) p q).D
+        (cell (sheetOf E W' i) p q) + (cell (sheetOf E W' i) p q).D (cell (sheetOf E W i) p q)) /
+          sLog (engineK (engineOf E i))) := by
+      unfold sheetOf engineOf
+      transfer +merge
+      rfl
+    have hD0 (p q : ★ ℤ) : 0 ≤ (cell (sheetOf E W i) p q).D (cell (sheetOf E W' i) p q) ∧
+        0 ≤ (cell (sheetOf E W' i) p q).D (cell (sheetOf E W i) p q) := by
+      unfold sheetOf
+      transfer
+      exact ⟨ENNReal.toReal_nonneg, ENNReal.toReal_nonneg⟩
+    have hlog : 0 ≤ sLog (engineK (engineOf E i)) := by
+      unfold engineOf
+      transfer
+      exact Real.log_nonneg (E i).fuel.k_one
+    have hcp : (((p : ★ ℤ) : ★ ℝ)) = (p : ★ ℝ) := by
+      transfer
+      simp
+    have hcq : (((q : ★ ℤ) : ★ ℝ)) = (q : ★ ℝ) := by
+      transfer
+      simp
+    have hw : Limited ((1 : ★ ℝ) + |((p : ★ ℤ) : ★ ℝ)| + |((q : ★ ℤ) : ★ ℝ)|) := by
+      rw [hcp, hcq]
+      exact (Limited.one.add (Limited.intCast p).abs).add (Limited.intCast q).abs
+    obtain ⟨d1, d2⟩ := hD0 p q
+    have hX0 := div_nonneg (add_nonneg d1 d2) hlog
+    have hmin := (hw.mul_tiny hF).of_le (le_min zero_le_one hX0) ((hGe p q).symm.trans_le
+      (hGF' p q))
+    have hX := hmin
+    rw [min_eq_right] at hX
+    · refine ⟨hvi p q, hX.of_le (div_nonneg d1 hlog) ?_, hX.of_le (div_nonneg d2 hlog) ?_⟩
+      · exact div_le_div_of_nonneg_right (le_add_of_nonneg_right d2) hlog
+      · exact div_le_div_of_nonneg_right (le_add_of_nonneg_left d1) hlog
+    · by_contra h
+      rw [min_eq_left (le_of_not_ge h)] at hmin
+      exact not_tiny_one hmin
+  have hw : ∀ᵂ M, rig.width = 1 / 2 := rig_w
+  filter_upwards [hS, hz _ hF, hU.eventually law, hU.eventually hw] with s hs hf hl hw
+  intro _ P N hN j
+  obtain ⟨hvj, t1, t2⟩ := hl s.i hs hf j.1 j.2
+  obtain ⟨X, hX⟩ := P.sound_for Unit hvj
+  have key {a b : Roll (engineArena (engineOf E s.i)) rig .unit}
+      (h : Tiny (a.D b / sLog (engineK (engineOf E s.i)))) :
+      zoom (rig.unit (sLog (engineK (engineOf E s.i)))) (a.D b) = 0 := by
+    rw [zoom_zero_iff]
+    unfold Temp.unit
+    rw [hw, div_mul_eq_div_div_swap, div_div_eq_mul_div, div_one]
+    exact h.mul_limited (Limited.ofNat 2)
+  have g1 := (hX.gap (hN j)).trans (key t1)
+  have g2 := ((hN j).gap hX).trans (key t2)
+  have e : X = N j := le_antisymm (gap_zero.mp g1) (gap_zero.mp g2)
+  exact e ▸ hX
 
 /-- `Proof-ProbeRate` §5, transfer of the bounds of §4: at an internal index where the transferred
 bounds hold, with huge height and huge depth, the transferred sheet has the fields of a grid frame
@@ -358,7 +512,7 @@ theorem sound_grids (hu : ∀ i, (u i : ℝ) = (E i).k) (hn : Tendsto n L atTop)
           (m.node j) := by
   have hs' (j : ℤ × ℤ) := (hs j).symm
   filter_upwards [eventually_base hu hn hx hU hl hz,
-    eventually_sound hu (hb.mono fun _ h => h.good) hs' hU hl hz,
+    eventually_sound (hb.mono fun _ h => h.good) hs' hU hl hz,
     eventually_frameFields hu hc hn hb hU hl hz, eventually_engineK hu hU,
     hU.eventually (exists_system (c := c))] with s hb' hs'' hf hk hsys
   let : World := s.world
