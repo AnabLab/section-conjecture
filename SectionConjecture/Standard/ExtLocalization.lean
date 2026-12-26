@@ -162,4 +162,34 @@ theorem exists_ext_equiv_localization {cG : ExtComparison G} {cH : ExtComparison
     rw [h1, h6, ← h5]
     exact (P.cup_coeffMap (evalTopPairing A Y).flip f a k hk r s _ _).symm
 
+omit [DistribMulAction H A] [ContinuousSMul H A] in
+/-- `exists_ext_equiv_localization` for the action of `H` on `A` through `φ`. -/
+theorem exists_ext_equiv_localization_of_hom {cG : ExtComparison G}
+    {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0) (kG : ExtInternalHomComparison cG A n)
+    (φ : H →ₜ* G)
+    (hY : ∀ y : Y, ∃ y₀, n • y₀ = y) (π : X →+ Y) (hπ : ∀ (h : H) (x : X), π (φ h • x) = h • π x)
+    (ev : M ≃+ (A →+ Y)) (hev : ∀ (h : H) (m : M) (a : A), ev (φ h • m) (φ h • a) = h • ev m a) :
+    ∃ θ : ∀ r, Ext ((res φ).obj (of G A)) (of H Y) r ≃+ continuousCohomology r RES[M],
+      (∀ (E : Type) [AddCommGroup E] [TopologicalSpace E] [DiscreteTopology E]
+        [DistribMulAction G E] [ContinuousSMul G E] (hE : ∀ y : E, ∃ y₀, n • y₀ = y)
+        (d : E →+[G] X) (e₀ : M →+[G] InternalHom G A E)
+        (_ : ∀ m a, π (d ((e₀ m).toAddMonoidHom a)) = ev m a) (r : ℕ)
+        (u : Ext (of G A) (of G E) r) (x : continuousCohomology r (ofDiscreteModule ℤ G M)),
+        coeffMap (ofDiscreteModuleMap e₀.toAddMonoidHom.toIntLinearMap
+          fun g m ↦ map_smul e₀ g m) r x = kG.iso r E hE u →
+        θ r (extRes φ (of G A) π hπ r (u.comp (Ext.mk₀ (ofHom d)) (add_zero r))) =
+          _root_.ContinuousCohomology.map φ (𝟙 RES[M]) r x) ∧
+      ∀ {Z : TopRep ℤ H} (P : TopPairing RES[M] RES[A] Z) (k : Z ⟶ ofDiscreteModule ℤ H Y)
+        (_ : ∀ (m : M) (a : A), k (P.bil m a) = ev m a) (r s : ℕ)
+        (z : Ext (trivialZ G) (of G A) s) (w : Ext (of G A) (of G X) r),
+        _root_.ContinuousCohomology.map φ (ofDiscreteModulePair (φ : H →* G) π.toIntLinearMap hπ)
+            (r + s) (cG.iso (r + s) X (z.comp w (add_comm s r))) =
+          coeffMap k (r + s) (P.cup r s (θ r (extRes φ (of G A) π hπ r w))
+            (_root_.ContinuousCohomology.map φ (𝟙 RES[A]) s (cG.iso s A z))) := by
+  let : DistribMulAction H A := DistribMulAction.compHom A (φ : H →* G)
+  have : ContinuousSMul H A := ⟨(φ.continuous.comp continuous_fst).smul continuous_snd⟩
+  obtain ⟨cH⟩ := nonempty_extComparison H
+  obtain ⟨kH⟩ := nonempty_extInternalHomComparison cH A hn hA
+  exact exists_ext_equiv_localization hn hA kG kH φ (fun _ _ ↦ rfl) hY π hπ ev hev
+
 end SectionConjecture.Standard
