@@ -25,7 +25,7 @@ private theorem eval_zero_of_eventually {q : ℂ[X]} {m j : ℕ} {g : ℂ → �
 
 /-- A polynomial that agrees near zero, away from zero, with `w ^ k` times a function
 continuous at zero has that function's value at zero as its `k`-th coefficient. -/
-private theorem coeff_eq_of_eventually {p : ℂ[X]} {k : ℕ} {g : ℂ → ℂ}
+theorem coeff_eq_of_eventually_eval {p : ℂ[X]} {k : ℕ} {g : ℂ → ℂ}
     (hg : ContinuousAt g 0) (h : ∀ᶠ w in 𝓝[≠] (0 : ℂ), p.eval w = w ^ k * g w) :
     p.coeff k = g 0 := by
   have hdvd : ∀ m ≤ k, X ^ m ∣ p := by
@@ -70,7 +70,7 @@ theorem matrix_at_face {A S n : Type} [CommRing A]
       w ^ k i j * (((H i j).map (σ s)).eval w * T s w i j) := by
     filter_upwards [hPH i j s, same s] with w h₁ h₂
     rw [h₁, h₂, mul_assoc]
-  have key := coeff_eq_of_eventually hg hev
+  have key := coeff_eq_of_eventually_eval hg hev
   simp only [coeff_map, ← coeff_zero_eq_eval_zero] at key
   simp only [Matrix.map_apply, Matrix.of_apply]
   rw [map_mul, key, mul_comm (σ s _) (T s 0 i j), mul_assoc, ← map_mul,
