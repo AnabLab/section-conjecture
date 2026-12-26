@@ -35,7 +35,12 @@ namespace TauCeti.ClassFieldTheory.ClassFormation
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [TotallyDisconnectedSpace G] {F : Formation G} (cf : ClassFormation F) (L : NormalLayer G)
 
-/-- The finite Artin map with the arithmetic Frobenius convention of the character formula. -/
+/-- The finite Artin map with the arithmetic Frobenius convention of the character formula.
+
+At the pin `3bed7e37`, `NormalLayer.tateHMinusTwoEquivAbelianization` is
+`TateCohomology.HNegTwoAddEquivAbelianization`. At `e4721ea7` the same definition
+composes that equivalence with `AddEquiv.neg`. Thus the newer `ClassFormation.artinMap`
+is the negative of the pinned `ClassFormation.artinMap`. -/
 def arithmeticArtinMap : F.level L.ground →+ Additive (Abelianization L.Gal) :=
   -cf.artinMap L
 
