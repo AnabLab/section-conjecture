@@ -1,4 +1,5 @@
-import SectionConjecture.Standard.PadicallyClosed
+import SectionConjecture.Standard.PadicallyClosedDefs
+import SectionConjecture.Standard.PadicValuationRing
 
 /-!
 # Extensions of p-valuations of the same p-rank

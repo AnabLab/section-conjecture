@@ -848,6 +848,7 @@ class Enqueue(unittest.TestCase):
         ok, wait, bad = "MERGEABLE", "AWAITING_CHECKS", "UNMERGEABLE"
         self.assertEqual(found(wait, ok, bad, bad, wait), 3)
         self.assertIsNone(found(wait, ok, wait))
+        self.assertIsNone(found(ok, wait, bad, bad))  # the one ahead may be to blame
         self.assertIsNone(found(bad, bad))  # GitHub takes out the first one itself
         self.assertIsNone(found(wait, bad, bad, base={2: "gone"}))  # tested behind one that has left
         self.assertIsNone(found(wait, wait, bad, base={2: "gone"}))
@@ -858,7 +859,7 @@ class Enqueue(unittest.TestCase):
 
     def test_take_out_culprit(self):
         for argv, calls in (([], 3), (["--dry-run"], 0)):
-            with mock.patch.object(enqueue, "pulls", lambda: self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")), \
+            with mock.patch.object(enqueue, "pulls", lambda: self.queue("MERGEABLE", "UNMERGEABLE", "UNMERGEABLE")), \
                     mock.patch.object(gate, "gh", return_value="https://log\n") as gh, mock.patch("builtins.print"):
                 self.assertEqual(enqueue.main(argv), 0)
             self.assertEqual(gh.call_count, calls)
