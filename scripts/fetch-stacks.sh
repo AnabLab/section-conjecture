@@ -6,9 +6,17 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$root/.lake/packages/Stacks"
 paths="$root/scripts/Stacks-sources.txt"
 marker="$dir/.git/section-conjecture-sparse"
-if [ ! -e "$dir/.git" ]; then
+
+# On a failed first fetch leave the directory free for Lake to clone.
+cleanup() {
+  if [ -f "$marker" ] && ! git -C "$dir" rev-parse --verify HEAD >/dev/null 2>&1; then
+    rm -rf "$dir"
+  fi
+}
+if [ ! -e "$dir" ]; then
   git init -q "$dir"
   touch "$marker"
+  trap cleanup EXIT
 elif [ ! -f "$marker" ]; then
   exit 0
 fi
@@ -25,10 +33,18 @@ if ! git remote get-url origin >/dev/null 2>&1; then
   git config remote.origin.promisor true
   git config remote.origin.partialclonefilter blob:none
 fi
-if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
-  git fetch -q --depth=1 --filter=blob:none --no-tags origin "$rev"
-  git sparse-checkout set --no-cone --stdin < "$paths"
-  git checkout -q --detach "$rev"
-elif ! cmp -s .git/info/sparse-checkout "$paths"; then
-  git sparse-checkout set --no-cone --stdin < "$paths"
+head="$(git rev-parse --verify HEAD 2>/dev/null || true)"
+if [ "$head" = "$rev" ] && cmp -s "$marker" "$paths"; then
+  exit 0
 fi
+# Git 2.34 (Ubuntu 22.04) lacks sparse-checkout set --no-cone.
+git config core.sparseCheckout true
+mkdir -p .git/info
+cp "$paths" .git/info/sparse-checkout
+if [ "$head" != "$rev" ]; then
+  git fetch -q --depth=1 --filter=blob:none --no-tags origin "$rev"
+  git checkout -q --detach "$rev"
+else
+  git read-tree -mu HEAD
+fi
+cp "$paths" "$marker"

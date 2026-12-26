@@ -5,6 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 for name in "$@"; do
   dir="$root/.lake/packages/$name" patch="$root/scripts/$name-compat.patch"
+  [ -e "$dir/.git" ] || continue
   if git -C "$dir" apply --check --reverse "$patch" 2>/dev/null ||
      git -C "$dir" apply --whitespace=nowarn "$patch" 2>/dev/null; then
     continue

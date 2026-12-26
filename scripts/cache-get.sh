@@ -41,7 +41,8 @@ unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
 
 # An existing checkout can pick up the Stacks pin with git pull. Materialize
 # the source before looking for imports or unpacking files into its directory.
-"$root/scripts/fetch-stacks.sh"
+"$root/scripts/fetch-stacks.sh" 2>/dev/null \
+  || echo ">> could not fetch Stacks sources; Lake will fetch the dependency" >&2
 "$root/scripts/patch-compat.sh" TauCeti Stacks
 
 # The dependency cache is large: don't fetch it again while it is the same.
