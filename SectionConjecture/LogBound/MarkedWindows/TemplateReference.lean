@@ -1,6 +1,8 @@
 import SectionConjecture.LogBound.MarkedWindows.Inputs
 import SectionConjecture.LogBound.MarkedWindows.TemplateDigits
 import SectionConjecture.LogBound.MarkedWindows.TemplateProducts
+import SectionConjecture.LogBound.TapPrices.Reindex
+import SectionConjecture.LogBound.TapTemplates.Shown
 
 /-!
 # The reference of a test at the receiver is a product of templates
@@ -11,18 +13,17 @@ lines 53–60; Addendum, lines 1194–1223, W1): at the receiver the reference `
 `B_r` of the flag of `j`, with the belt and the remaining coordinates at the origin, carried to
 the physical register by a conversion `π` from digit to physical coordinates.
 
-* `TapTemplates.Shows.congr`, `TapTemplates.Represents.congr`, `TapTemplates.shows_hallO`: the
-  row tests of a point or a presentation may be replaced by equivalent ones, and the origin shows
-  the test at zero alone.
 * `ValuedProducts.shows_templates`: the shared-label law (`TapTemplates.shows_digit`) on each
   digit, after the factorization, and `TapTemplates.Shows.prod`: the product of the templates of
   heights `e r` shows the digit tests of these heights.
-* `TapPrices.realize_reindex`: a point that shows given tests, carried to another register,
-  realizes every presentation of the carried tests (`TapPrices.value`, `TapWindows.measured`).
 * `MarkedWindows.Row.digits`: the digit coordinates in which the full tests of the flag of `j`
   factor, from `EndpointFlags.Cloud.exists_digits` (`MarkedWindows/TemplateDigits.lean`).
 * `MarkedWindows.Row.target_eq_templates`: the reference of a test is the product of the templates
   of the digits of its flag, relabelled to the physical register.
+
+The generic facts used here are in `TapTemplates/Shown.lean` (equivalent row tests, and the tests
+the origin shows) and `TapPrices/Reindex.lean` (`TapPrices.realize_reindex`: a shown point carried
+to another register realizes the carried tests).
 
 **How it feeds `hy` at the test `j`.** The digits `D`, the remaining coordinates `Y` and the
 conversion `π` are chosen for each test. The right-hand side of `target_eq_templates` is a point
@@ -32,51 +33,6 @@ of `a.full`, of the form of `hpoint` of `paid_of_templates` for a leaf with the 
 test `j`: the right input of the program on `a.target j δ` is this point, a reference leaf `x₁` of
 `paid_of_template_ref`.
 -/
-
-namespace SectionConjecture.LogBound.TapTemplates
-
-noncomputable section
-open OAI.NumberTheory.Transcendence PeriodBounds
-open Schanuel Schanuel.Presentation Schanuel.Circuit Schanuel.ShiftedLattice FlagTests
-open Matrix Filter
-open PadicSchanuel.LocalWeights
-open scoped Classical
-
-section Shows
-
-variable [OperatorBounds] {ι : Type} {C : PriceSystem ι} {X : Safe C.mood}
-
-/-- A point shows any row tests equivalent to those it shows. -/
-theorem Shows.congr {x : Hall C X} {R S : ∀ i, Tests (X i)} (hx : Shows x R)
-    (h : ∀ i a u v, R i a u v ↔ S i a u v) : Shows x S := by
-  have e : R = S := funext fun i => funext fun a => funext fun u => funext fun v =>
-    propext (h i a u v)
-  exact e ▸ hx
-
-/-- The origin shows the test at zero alone, with no condition on the register. -/
-theorem shows_hallO (C : PriceSystem ι) (X : Safe C.mood) :
-    Shows (hallO C X) (fun _ a x y => a = 0 → x = y) := by
-  refine ⟨vol_roomO C X, Track.wireAt X 0, (Track.lat_wire_zero ..).symm, ?_⟩
-  intro i
-  change Reads (Gen.wire (0 * C.step i) (X i)) _
-  rw [zero_mul]
-  refine ⟨id, ?_, fun _ _ _ => Iff.rfl⟩
-  rw [Gen.wire_mat]
-  ext i j
-  simp [one_apply, probe_apply]
-
-end Shows
-
-/-- A presentation represents any row tests equivalent to those it represents. -/
-theorem Represents.congr [HasFullValueGroup] {ι : Type} {W : ValuedEnvironment ι} {Z : Frame ι}
-    {d : Bulk ι} {p : ValuedPresentation W d Z} {R S : ∀ i, Tests (Z i)} (hp : Represents p R)
-    (h : ∀ i a u v, R i a u v ↔ S i a u v) : Represents p S := by
-  have e : R = S := funext fun i => funext fun a => funext fun u => funext fun v =>
-    propext (h i a u v)
-  exact e ▸ hp
-
-end
-end SectionConjecture.LogBound.TapTemplates
 
 namespace SectionConjecture.LogBound.ValuedProducts
 
@@ -123,48 +79,6 @@ theorem shows_reference (l : Laced C) (w : FlagTemplateLaws C) (hm : 0 ≤ m) (h
 
 end
 end SectionConjecture.LogBound.ValuedProducts
-
-namespace SectionConjecture.LogBound.TapPrices
-
-noncomputable section
-open Matrix
-open OAI.NumberTheory.Transcendence
-open Tensor Schanuel Schanuel.Presentation
-open PadicSchanuel.LocalWeights PadicSchanuel.LocalWeights.UltrametricAbsoluteValue
-open PadicSchanuel.LatticeGeometry Schanuel.ShiftedLattice
-open OAI.Analysis Filter
-open scoped Classical ValuedScan
-open ValuedCenter
-
-open PeriodBounds Schanuel.Circuit FlagTests TapTemplates
-
-variable [OperatorBounds] [HasFullValueGroup] {ι : Type} {b : ChargeScale ι}
-    {k : DenseValueField} (s : ι → Side) (p : ∀ i, NonarchimedeanPrice ℂ (b.t i))
-    {X : Safe (b.frost k)}
-
-/-- **A shown point carried to another register realizes the carried tests** (Section 16;
-`blueprint/Proof-TemplateProducts.md` §1, "this proves membership in the required component as
-well as equality with the centered realization"). If a point `x` of the price space shows the
-tests `R`, and a presentation `r` on a register `T` represents the tests `R` carried by `e`, then
-`r` is centered in the origin component and its realization is the image of `x` under the
-reindexing by `e`. This is `TapPrices.point` across a relabelling of the register. -/
-theorem realize_reindex {T : Reg ι} (e : ∀ i, X i ≃ T i) {R : ∀ i, Tests (X i)}
-    {x : Hall (PriceSystem.frost b k s p) X} (hx : Shows x R)
-    {r : ValuedPresentation (b.envₚ s p) T.bulk T}
-    (hr : Represents r fun i t u v => R i t ((e i).symm u) ((e i).symm v)) :
-    Here r ∧ realize r = SmallSpaces.reindex s p X.toReg T e x.point := by
-  obtain ⟨h₀, q, hq, ht⟩ := hx
-  have hF := tests s p ht
-  have hv : x.point.val = center (bare s p q).lat := value s p ⟨h₀, q, hq, ht⟩ hF
-  have hm := TapWindows.measured e s p hF hr x.point hv
-  have h : Here r := by
-    unfold Here
-    rw [← hm]
-    exact Component.same _
-  exact ⟨h, Component.ext (h.realized.trans hm.symm)⟩
-
-end
-end SectionConjecture.LogBound.TapPrices
 
 namespace SectionConjecture.LogBound.MarkedWindows
 
@@ -231,20 +145,19 @@ the test `j` (`PhysicalWindows.flag`: the terminal flag for H, the source flag o
 actual schedule `window` with base zero, levels `0, …, b`, `b = 2 (n + 4)`, and sites
 `(m + l u) z_k`. At each cloud index `k` its subgroups `F_0 ⊇ ⋯ ⊇ F_b` (the chain
 `Registers.reference j`, antitone with `F_0 = ⊤`) and `F_{b+1} = 0` give the digits
-`B_r = (F_r / F_{r+1})^`, `r ≤ b`. Set sections of the restrictions of characters give a
-bijection of the characters of the register with `∏_r B_r`, with `χ|_{F_l} = χ'|_{F_l}` if and
-only if `b_r(χ) = b_r(χ')` for all `r ≥ l`. Grouped over the string positions, with the fibre of
-the label map (`TapCoordinates.fibres`) and the Taylor modes as the remaining coordinates `Y`,
-this gives digit registers `D r` and a conversion `π` from digit to physical coordinates in which
-the full tests of the flag say exactly: the digit `D r` agrees at zero and at every site
-`(m + l u) z_k` with `l ≤ r` (`TapTemplates.digit`), and `Y` agrees at zero. The digits are warm:
-their sizes divide powers of the size of `Register Z K`, a power of two allowed by the odd prime
-(`TapDistances.allowed`), and they have finite rate by the page bound `hr`. At each index the
-charts of `RaySizes.adapted` already give such coordinates, two per column with the heights of
-their profile (`RaySizes.same`, `TapCharts.split`, `TapCharts.tests`); here they are grouped by
-their heights, cut at `b`.
+`B_r = (F_r / F_{r+1})^`, `r ≤ b`. Grouped over the string positions, with the fibre of the label
+map (`TapCoordinates.fibres`) and the Taylor modes as the remaining coordinates `Y`, they give
+digit registers `D r` and a conversion `π` from digit to physical coordinates in which the full
+tests of the flag say exactly: the digit `D r` agrees at zero and at every site `(m + l u) z_k`
+with `l ≤ r` (`TapTemplates.digit`), and `Y` agrees at zero. The digits are warm: their sizes
+divide powers of the size of `Register Z K`, a power of two allowed by the odd prime (as in
+`TapDistances.allowed`), and they have finite rate by the page bound `hr`.
 
-This needs further decomposition.
+The proof takes set sections of the successive quotients of the chain of annihilators of the
+`F_l` in the characters of the register, which gives a bijection with `∏_r B_r` in which
+`χ|_{F_l} = χ'|_{F_l}` if and only if `b_r(χ) = b_r(χ')` for all `r ≥ l` (`Flags.exists_digits`,
+`JointFlags.exists_digits`). `EndpointFlags.Cloud.exists_digits` adds the fibre and the Taylor
+modes at each index, in the same way for the terminal and the source flag.
 
 Proof: from `EndpointFlags.Cloud.exists_digits`. -/
 theorem digits {kd : DenseValueField} (c : Cloud b K C i ι) (v : ∀ k, Paths (c.data k) h d)
