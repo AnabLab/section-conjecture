@@ -763,11 +763,18 @@ def render(data):
     mod_data = (data.get("code") or {}).get("modules") or {}
     mods = {k: frozenset(v) for k, v in mod_data.items() if isinstance(v, list)}
     input_mods = {root: frozenset(v) for root, v in (mod_data.get("inputs") or {}).items()}
+    # CI marks the goals that the main theorem uses, transitively (scripts/Check.lean, item 5). With
+    # these marks, phase 1 is exactly those goals; without them, every goal in a file it imports.
+    needed_mode = any("needed" in g for g in goals)
     for r in rows:
+        if needed_mode and r["g"].get("needed"):
+            continue
         if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"], mods):
             r["area"] = PHASE2_LABEL
     rows2 = [r for r in rows if r["area"] == PHASE2_LABEL]
     rows = [r for r in rows if r not in rows2]  # phase 1 from here on, unless it says otherwise
+    unused = [r for r in rows if needed_mode and not r["g"].get("needed")]
+    rows = [r for r in rows if r not in unused]
     tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"], mods)]
     tasks = [t for t in tasks if t not in tasks2]
 
@@ -879,7 +886,9 @@ def render(data):
         "build, cache or CI" if infra else "none open", infra_q)))
 
     # hero
-    if open_then is not None:
+    if needed_mode:  # the history counts every goal in the imported files: no comparable net change
+        delta = f'<span class="delta">{created_24} goals opened, {closed_24} closed in 24 h</span>'
+    elif open_then is not None:
         d = n_open - open_then
         delta = f'{"+" if d > 0 else ""}{d} in 24 h' if d else "unchanged in 24 h"
         delta = f'<span class="delta">{esc(delta)} ({created_24} new, {closed_24} closed)</span>'
@@ -918,7 +927,8 @@ def render(data):
                              "Lines of Lean", "lines") if lines_ev else ""
 
     charts = [
-        card("Open goals over time", "Phase 1. Each goal is a declaration on main whose proof uses sorry. "
+        card("Open goals over time", "Phase 1, every goal in the files that the main theorem imports. "
+             "Each goal is a declaration on main whose proof uses sorry. "
              "Splitting a large goal into smaller lemmas raises the count; that is progress too.",
              spark, table_view(["time (UTC)", "open goals"], [[tlabel(t), v] for t, v in open_ev[-200:]])),
         card("Goals opened and closed", "Phase 1, cumulative. The gap between the lines is the number of open goals.",
@@ -969,6 +979,12 @@ def render(data):
                 f'<tbody>{"".join(trs)}</tbody></table></div>' if trs else empty)
 
     goals_html = goal_table(rows, "goals1", '<p class="done">No open phase-1 goals on main.</p>')
+    if unused:
+        goals_html += (f'<details class="more"><summary>{len(unused)} more open goal{"s" if len(unused) != 1 else ""} '
+                       f'in files that the main theorem imports, but doesn\'t use</summary>'
+                       f'<p class="sub">Not needed for phase 1 as the proof stands; '
+                       f'a change of the proof could need them again.</p>'
+                       + goal_table(unused, "goals1-unused", "") + '</details>')
     n2_claimed, n2_available, n2_reserved = counts(rows2)
     n2_closed = sum(1 for t in tasks2 if t["state"] == "CLOSED")
     # shared plans (label `project`): the parts of a large result, each claimed on its own
@@ -1187,7 +1203,9 @@ def render(data):
     sha = rel.get("sha") or head.get("sha", "")
     err_html = ("<p class='warn'>Some data could not be read: " +
                 "; ".join(f"{esc(k)} ({esc(v)})" for k, v in errors.items()) + "</p>") if errors else ""
-    phase = (f"Phase 1 is complete when no phase-1 goals remain: then <code>section_conjecture</code> "
+    phase = (f"Phase 1 is complete when the main theorem uses no open goal: then <code>section_conjecture</code> "
+             f"is proved from the inputs listed below, with only the standard axioms." if needed_mode else
+             f"Phase 1 is complete when no phase-1 goals remain: then <code>section_conjecture</code> "
              f"is proved from the inputs listed below, with only the standard axioms.")
     if n_work1:
         phase += (f" It also depends on the {n_work1} definitions and statements listed as work items, which "
@@ -1212,8 +1230,11 @@ def render(data):
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
         health="".join(health), n_open=n_open, delta=delta, phase=phase,
+        hero_what="open goals that the main theorem uses" if needed_mode else "phase-1 goals open",
+        goals_title="Phase 1: open goals that the main theorem uses" if needed_mode else "Phase 1: open goals",
         breakdown=((f"{n_large} large (need splitting)" if n_large else "none large") if n_open
                    else "all phase-1 goals closed")
+        + (f" · {len(unused)} more in imported files" if unused else "")
         + (f' · <a href="#work-items">{n_work1} work item{"s" if n_work1 != 1 else ""}</a> to write'
            if n_work1 else ""),
         hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, projects=proj_html, work=work_html, phase2=phase2_html,
@@ -1272,6 +1293,7 @@ font-weight:700;color:#fff;margin-top:1px}
 .card,.hero{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
 .hero .big{font-size:56px;font-weight:650;line-height:1}
 .hero .what{font-size:16px;margin:2px 0 6px}
+details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--ink2)}
 .delta{color:var(--ink2)}
 .phase{color:var(--ink2);font-size:13px;margin:10px 0 0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -1407,13 +1429,13 @@ PAGE = """<!doctype html>
 <div class="statusrow">{health}</div>
 {note}
 <div class="top">
-<section class="hero"><div class="big">{n_open}</div><div class="what">phase-1 goals open</div>
+<section class="hero"><div class="big">{n_open}</div><div class="what">{hero_what}</div>
 <div>{breakdown} · {delta}</div>{hero_bar}
 <p class="phase">{phase}</p></section>
 <div class="tiles">{tiles}</div>
 </div>
 <div class="grid2">{charts}</div>
-<section class="card" style="margin-top:14px"><h2>Phase 1: open goals ({n_goals})</h2>
+<section class="card" style="margin-top:14px"><h2>{goals_title} ({n_goals})</h2>
 <p class="sub">Priority goals first. Claim one by commenting <code>/claim</code> on its issue (see AGENTS.md). "large" goals need to be reduced to smaller lemmas first.</p>
 <div class="filters" role="group" aria-label="Filter by area"><button data-area="all" aria-pressed="true">All</button><button data-area="area:part-i" aria-pressed="false">Part I</button><button data-area="area:logbound" aria-pressed="false">Logarithm bound</button><button data-area="area:foundations" aria-pressed="false">Foundations</button><button data-area="area:inputs" aria-pressed="false">Inputs</button></div>
 {goals}</section>
