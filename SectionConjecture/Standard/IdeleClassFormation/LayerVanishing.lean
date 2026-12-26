@@ -116,7 +116,7 @@ def unitsOutsideLayerCohomologyIso (hE : fixedField (D).top.toSubgroup = E)
 
 include hU in
 /-- Positive cohomology of the V-fixed kernel vanishes over U/V. -/
-theorem isZero_groupCohomology_unitsOutsideLimit (n : ℕ) [NeZero n] :
+theorem isZero_groupCohomology_fixedPoints_unitsOutsideLimit (n : ℕ) [NeZero n] :
     IsZero (groupCohomology (Rep.ofDistribMulAction ℤ (U ⧸ V.toSubgroup) P) n) := by
   let F := fixedField (D).ground.toSubgroup
   let M := fixedField (D).top.toSubgroup

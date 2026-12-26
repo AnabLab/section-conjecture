@@ -76,7 +76,7 @@ local notation "J" => restrictedIdeles (S : Set ℕ) T
 /-- The unit coordinates away from S in the extension unramified outside S. -/
 def unitsOutsideLimit : AddSubgroup J := (restrictedProjection K S).toAddMonoidHom.ker
 
-private theorem unitsOutside_stable (g : G) (x : J) (hx : x ∈ unitsOutsideLimit K S) :
+private theorem unitsOutsideLimit_stable (g : G) (x : J) (hx : x ∈ unitsOutsideLimit K S) :
     g • x ∈ unitsOutsideLimit K S := by
   change restrictedProjection K S x = 0 at hx
   change restrictedProjection K S (g • x) = 0
@@ -84,11 +84,11 @@ private theorem unitsOutside_stable (g : G) (x : J) (hx : x ∈ unitsOutsideLimi
 
 /-- The Galois action on the unit coordinates outside S. -/
 instance distribMulActionUnitsOutside : DistribMulAction G (unitsOutsideLimit K S) :=
-  (unitsOutsideLimit K S).restrictDistribMulAction (unitsOutside_stable K S)
+  (unitsOutsideLimit K S).restrictDistribMulAction (unitsOutsideLimit_stable K S)
 
 /-- This is a discrete continuous Galois module. -/
 instance continuousSMulUnitsOutside : ContinuousSMul G (unitsOutsideLimit K S) :=
-  (unitsOutsideLimit K S).restrictDistribMulAction_continuousSMul (unitsOutside_stable K S)
+  (unitsOutsideLimit K S).restrictDistribMulAction_continuousSMul (unitsOutsideLimit_stable K S)
 
 /-- Projecting the restricted idèles onto the S-idèles has kernel the units
 outside S. -/

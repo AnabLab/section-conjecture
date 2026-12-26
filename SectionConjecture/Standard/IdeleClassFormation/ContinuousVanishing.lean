@@ -15,7 +15,9 @@ namespace SectionConjecture.Standard
 
 open CategoryTheory Abelian DiscreteMod TauCeti TauCeti.ContCohomology NumberField PartI
 
-private theorem subsingleton_of_finiteQuotients
+/-- A discrete module has zero Ext from the trivial module in degree n when every
+finite quotient has zero cohomology with the corresponding fixed coefficients. -/
+theorem subsingleton_ext_of_finiteQuotients
     {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [CompactSpace G] [TotallyDisconnectedSpace G]
     (M : Type) [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace M]
@@ -57,8 +59,8 @@ local notation "Cₛ" => ideleClassesS K (SeparableClosure K) S
 theorem subsingleton_cohSub_unitsOutsideLimit (U : Subgroup G) (hU : IsOpen (U : Set G))
     (n : ℕ) [NeZero n] : Subsingleton (cohSub U (DiscreteMod.of G M) n) := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
-  exact subsingleton_of_finiteQuotients M n
-    (fun V ↦ isZero_groupCohomology_unitsOutsideLimit S U hU V n)
+  exact subsingleton_ext_of_finiteQuotients M n
+    (fun V ↦ isZero_groupCohomology_fixedPoints_unitsOutsideLimit S U hU V n)
 
 /-- The corresponding vanishing over the whole Galois group. -/
 theorem subsingleton_ext_unitsOutsideLimit (n : ℕ) [NeZero n] :
