@@ -38,6 +38,9 @@ by #2231. For infinitely many automorphisms both sides are `0` (`action_of_infin
 The separatedness argument of the plan (S9) is `GoodModel.IsExtension.unique` here, which is
 proved: extensions to good models over a DVR are unique.
 
+S5 and S8 are stated in `Standard/CompactTypeModel.lean`, because their arguments use lemmas of that
+file (step 1, and the properness of `𝒥` with its good model). The other steps are in this file.
+
 **Why the goal divides here.** Each goal is a separate argument: descent of automorphisms (S1),
 commutative algebra of `O'` (S2) and of the components (S4), the step-1 lemma (S5), the geometry of
 the special fibre (S6), and the comparison of the Albanese variety with the
@@ -216,8 +219,9 @@ valuation ring of a field `K` of characteristic `0` with algebraically closed re
 ring, and its residue field is `κ`: it is algebraically closed, separable over `κ`, and there is
 `ρ' : O' → κ` over the residue map of `O`.
 
-`L/K` is separable, so `O'` is finite over `O`, local as `O` is henselian, hence a discrete
-valuation ring and henselian. Its residue field is finite over the algebraically closed `κ`
+`O'` is a discrete valuation ring by `isDiscreteValuationRing_of_comap_eq`
+(`Foundations/GaussValuation.lean`). `L/K` is separable, so the integral closure of `O` in `L` is
+finite over `O`; it is local as `O` is henselian, so it is `O'`, and `O'` is henselian. Its residue field is finite over the algebraically closed `κ`
 (roed-math on #2313). -/
 theorem comap_finite_facts [CharZero K] [IsDiscreteValuationRing O] [HenselianLocalRing O]
     [IsAlgClosed (ResidueField O)] {L : Type} [Field L] [Algebra K L] [FiniteDimensional K L]
@@ -228,7 +232,7 @@ theorem comap_finite_facts [CharZero K] [IsDiscreteValuationRing O] [HenselianLo
       ∃ ρ' : O' →+* ResidueField O, ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O := by
   sorry
 
-/-! ### The components of the base change and the extension of automorphisms -/
+/-! ### The components of the base change -/
 
 /-- (S4 of step 5.) **The components of `𝒳 ⊗_O O'`.** Let `𝒳` be a normal model whose components
 are exactly the centres of the distinct valuations `v_j` (ramification index `1`, function fields
@@ -294,35 +298,6 @@ theorem NormalModel.components_baseChange [CharZero K] [IsDiscreteValuationRing 
         ((w i).comap (algebraMap FL FΩ)) ζ) ∧
       ∀ ζ, (𝒳.baseChange hO' h7).IsComponentPoint ζ → ∃ i,
         (𝒳.baseChange hO' h7).IsComponentValuation ηL ((w i).comap (algebraMap FL FΩ)) ζ := by
-  sorry
-
-/-- (S5 of step 5.) **Automorphisms permute the components.** Let `𝒳` be a normal model over a
-henselian DVR with algebraically closed residue field whose components are exactly the centres of
-the distinct valuations `v_j` (ramification index `1`, function fields of positive genus,
-`Σ_j g(κ(v_j)) = g(F)`). Then every automorphism `τ` of `X` maps component valuations to component
-valuations: this is the hypothesis `hV` of N5a (`NormalModel.exists_extend_aut`).
-
-A component valuation `u` is some `v_j`. As `τ` is `K`-linear, `u ∘ τ_F` is a valuation over `O`
-with ramification index `1` and residue field `κ`-isomorphic to `κ(u)`, of the same positive genus.
-By the first missing step of #2313 (`NormalModel.exists_isComponentValuation_of_genus_pos`) it is a
-component valuation. -/
-theorem NormalModel.isComponentValuation_comap_aut [CharZero K] [IsDiscreteValuationRing O]
-    [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
-    (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
-    (hF : IsCurveFunctionField K F) {V : Type} [Fintype V] (v : V → ValuationSubring F)
-    (hinj : Function.Injective v) (hv : ∀ i, (v i).comap (algebraMap K F) = O)
-    (he : ∀ i, ∀ x : F, x ≠ 0 → ∃ c : K, (v i).valuation x = (v i).valuation (algebraMap K F c))
-    (hκ : ∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.IsFunctionField (ResidueField O) (ResidueField (v i)))
-    (hpos : ∀ i, 0 < (letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.genus (ResidueField O) (ResidueField (v i))))
-    (hsum : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.genus (ResidueField O) (ResidueField (v i))) = TauCeti.genus K F)
-    (hcomp : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ)
-    (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
-    (τ : Aut X.toOver) (τF : F ≃ₐ[K] F) (hτ : ηX ≫ τ.hom = SAV.specMap τF.toAlgHom ≫ ηX) :
-    ∀ u ξ, 𝒳.IsComponentValuation ηX u ξ →
-      ∃ ξ', 𝒳.IsComponentValuation ηX (u.comap (τF : F →+* F)) ξ' := by
   sorry
 
 /-! ### The special fibre of the extended automorphisms -/
@@ -393,102 +368,6 @@ theorem exists_classifying {κ : Type} [Field κ] {Y : SchFT κ} {x : PicCore.st
     (PicCore.based_normalize _ _) (by
       simp only [PicCore.IsPrimitive, PicCore.specialize_normalize, PicCore.specialize_restrict,
         r.add, map_add])
-
-/-! ### The comparisons -/
-
-/-- (S8 and S10 of step 5.) **The comparisons `θ` and `e`, and the special fibre of `τ_*`.**
-Assume the setting of `NormalModel.action_specialFibre`: `𝒳` is a normal model whose components
-are the `v_j` (`e = 1`, positive genus, `Σ_j g(κ(v_j)) = g(F)`), `(𝒥, P)` represents its
-rigidified relative `Pic⁰` along the section `s`, `𝒜` is a good model of `J`, and `(𝒥_κ, P₀)`
-represents `Pic⁰` of `𝒳_κ` at `x`. Then there are isomorphisms of group schemes `θ : 𝒜 ≅ 𝒥` and
-`e : 𝒥 ×_O κ ≅ 𝒥_κ` such that, for every finite extension `L` of `K`, valuation subring `O' ⊆ L`
-over `O` (a DVR), `ρ' : O' → κ` over the residue map, `L`-point `y` and automorphism `τ_L` of `X_L`
-extending to an automorphism `T` of `𝒳 ⊗_O O'`: if `α` is the special fibre of `T⁻¹` and `a`
-classifies the normalized pullback of `P₀` along `α` (S7), then the special fibre of the extension
-of `τ_{L,*}` is `a` (`specialEnd`).
-
-**`𝒥` is an abelian scheme.** The special fibre `𝒳_κ` is reduced, as every component has `e = 1`,
-and `h¹(𝒳_κ) = g(F) = Σ_j g(κ(v_j))` (`hsum`), so it is a tree of smooth curves and its `Pic⁰`,
-which is `𝒥_κ` by `r₀`, is a direct factor of the product of the Jacobians of the components
-(`ReducedCurve.exists_picZero_splitting`, #2231). So `𝒥_κ` is proper (`AGp.isProper_of_sum_eq_id`),
-hence `𝒥` is proper (N3); it is smooth with connected fibres by P1′. Without `hsum` the statement is
-false: representing `Pic⁰` does not make `𝒥` proper. For `y² = x⁵ − t¹⁰` over `ℂ[[t]]` the Jacobian
-has good reduction, but `𝒥_κ` is the generalized Jacobian of the cuspidal curve `y² = x⁵`, which is
-unipotent, so `𝒜` and `𝒥` are not isomorphic (riccardobrasca on #2458).
-
-**The choices.** They are made once, over `O`, before `L` and `τ_L` are given; that is why the
-statement holds for all of them at once.
-* `θ` is the unique extension to the good models `𝒜` and `𝒥` (homomorphisms of abelian schemes
-  extend uniquely, BLR 1.2/8) of the
-  isomorphism `J ≅ 𝒥_K` of Albanese varieties under which the Abel–Jacobi map of `X` at the
-  generic point `s_K` of the section is the map classifying the normalized family `𝒪(z − s_K)`
-  (`isAbelianVariety_albanese` of `PicCore`, `AbelJacobiSystem.isAlbanese`). This identification
-  is unique, as Albanese varieties are unique up to unique isomorphism.
-* `e` is the comparison under which the base change of `P` to `𝒳_κ`, normalized along `x`, is
-  `P₀`; it is unique by the universal property of `P₀`.
-
-**Why the compatibility follows.** Base change of `θ` to `L` is the identification for `X_L` at
-the image of `s_K` (`AbelJacobiSystem.abelJacobi_baseChange` and uniqueness of Albanese
-identifications), so it does not depend on `L` beyond base change. Under it `τ_{L,*}` is the map
-classifying the normalized `(τ_L⁻¹)^* P_L` (roed-math on #2313: `α(τx) = (τ⁻¹)^* α(x) + const`).
-Its unique extension to `𝒥 ⊗ O'` is the map classifying the normalized `(T⁻¹)^* P_{O'}`, as both
-are homomorphisms of abelian schemes with the same generic fibre. Its fibre along `ρ'` classifies
-the pullback of `P_κ` along `α`, normalized along the image of `s`; the classifying map does not
-depend on the normalization point (two normalizations differ by a line bundle from the base), so
-through `e` it is `a`. The first version of step 5 took `θ` and `e` as arbitrary inputs, for which
-this fails (riccardobrasca on #2321).
-
-This needs further decomposition: the Albanese comparison over `K` and its base change; the
-relative `Pic⁰` of `𝒳 ⊗ O'` as the base change of `(𝒥, P)`; independence of the normalization
-point; and the special fibre of the classifying map. -/
-theorem NormalModel.exists_comparisons [CharZero K] [IsDiscreteValuationRing O]
-    [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
-    (𝒥X : X.AbelJacobiSystem) (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
-    (hF : IsCurveFunctionField K F) (hg : 2 ≤ TauCeti.genus K F) {V : Type} [Fintype V]
-    (v : V → ValuationSubring F) (hinj : Function.Injective v)
-    (hv : ∀ i, (v i).comap (algebraMap K F) = O)
-    (he : ∀ i, ∀ x : F, x ≠ 0 → ∃ c : K, (v i).valuation x = (v i).valuation (algebraMap K F c))
-    (hκ : ∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.IsFunctionField (ResidueField O) (ResidueField (v i)))
-    (hpos : ∀ i, 0 < (letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.genus (ResidueField O) (ResidueField (v i))))
-    (hsum : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
-      TauCeti.genus (ResidueField O) (ResidueField (v i))) = TauCeti.genus K F)
-    (hcomp : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ)
-    (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
-    {s : SFT.base _ ⟶ 𝒳.toSFT} {𝒥 : AGp (Spec (.of O))}
-    {P : RelPic.Lines 𝒳.toSFT (RelPic.over 𝒥.alg)} (r : RelPic.RepresentsZero 𝒳.toSFT s 𝒥 P)
-    (𝒜 : (ofTC 𝒥X.J).GoodModel O)
-    {x : PicCore.star (ResidueField O) ⟶ RelPic.specialFibre 𝒳.toSFT}
-    {P₀ : PicCore.Lines (RelPic.specialFibre 𝒳.toSFT)
-      (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).alg)}
-    (r₀ : PicCore.RepresentsZero (RelPic.specialFibre 𝒳.toSFT) x
-      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))) P₀) :
-    ∃ (θ : 𝒜.sch ≅ 𝒥.over)
-      (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
-        (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over),
-      IsMonHom θ.hom ∧ IsMonHom e.hom ∧
-      ∀ (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L] (O' : ValuationSubring L)
-        (hO' : O'.comap (algebraMap K L) = O) [IsDiscreteValuationRing O']
-        (ρ' : O' →+* ResidueField O)
-        (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
-        (h7 : IsIntegral (pullback 𝒳.sch.hom
-            (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))) ∧
-          OAI.NumericalDimensionOne.StalkwiseNormal (pullback 𝒳.sch.hom
-            (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))))
-        (y : X.Point L) (τL : Aut (X.baseChange L)) (T : Aut (𝒳.baseChange hO' h7).sch),
-        (genericFibre O').map T.hom ≫ (𝒳.baseChange hO' h7).generic.hom =
-          (𝒳.baseChange hO' h7).generic.hom ≫ τL.hom →
-        ∀ (α : RelPic.specialFibre 𝒳.toSFT ⟶ RelPic.specialFibre 𝒳.toSFT) [IsIso α],
-          α.hom ≫ 𝒳.specialFibreToBaseChange hO' ρ' hρ' =
-            𝒳.specialFibreToBaseChange hO' ρ' hρ' ≫ T.inv.left →
-        ∀ a : 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶
-            𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))),
-          PicCore.specializeLine _ (PicCore.toOver a.alg) P₀ =
-            PicCore.normalize x (PicCore.restrictLine α P₀) →
-          specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (𝒥X.autAction L y τL)) =
-            a.asOver := by
-  sorry
 
 /-! ### Bookkeeping -/
 
