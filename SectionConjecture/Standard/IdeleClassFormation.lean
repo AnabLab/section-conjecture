@@ -65,6 +65,19 @@ theorem sepClosureEquivAlgClosure_symm_apply_smul (σ : Gal(AlgebraicClosure L/L
 
 end SepClosure
 
+/-- The decomposition subgroup of `G_S` at the place specified by `ι`. -/
+noncomputable abbrev decompGroupS {K Kb L : Type} [Field K] [Field Kb] [Algebra K Kb]
+    [IsAlgClosure K Kb] [Field L] [Algebra K L] (ι : Kb →ₐ[K] AlgebraicClosure L) (S : Set ℕ) :
+    Subgroup (GalS K Kb S) :=
+  (decompHomS ι S : Field.absoluteGaloisGroup L →* GalS K Kb S).range
+
+/-- The surjection of the absolute local Galois group onto its image in `G_S`. -/
+noncomputable def toDecompGroupS {K Kb L : Type} [Field K] [Field Kb] [Algebra K Kb]
+    [IsAlgClosure K Kb] [Field L] [Algebra K L] (ι : Kb →ₐ[K] AlgebraicClosure L) (S : Set ℕ) :
+    Field.absoluteGaloisGroup L →ₜ* decompGroupS ι S where
+  __ := (decompHomS ι S : Field.absoluteGaloisGroup L →* GalS K Kb S).rangeRestrict
+  continuous_toFun := (decompHomS ι S).continuous.subtype_mk _
+
 section PlaceMaps
 
 variable (K : Type) [Field K] (Kb : Type) [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb]
@@ -495,6 +508,42 @@ noncomputable def cartierIdeleLoc (r : ℕ) :
   (_root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ))
     (cartierIdelePlaceHom K Kb S L M p ι hS) r).hom
 
+set_option hygiene false in
+local notation "DRES[" X "]" => TopRep.res (decompGroupS ι (S : Set ℕ)).subtype
+  (ofDiscreteModule ℤ (GalS K Kb S) X)
+
+/-- The place map intertwines the action of the decomposition subgroup. -/
+noncomputable def cartierIdeleDecompHom :
+    DRES[InternalHom (GalS K Kb S) MD JS] ⟶ DRES[M] :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        ⟨(cartierIdelePlace K Kb S L M p ι hS).toIntLinearMap, continuous_of_discreteTopology⟩
+      isIntertwining' g := by
+        obtain ⟨g, σ, rfl⟩ := g
+        ext x
+        exact cartierIdelePlace_smul K Kb S L M p ι hS σ x }
+
+/-- Restrict to the decomposition subgroup and evaluate the idèle there. -/
+noncomputable def cartierIdeleDecomp (r : ℕ) :
+    HG[r, InternalHom (GalS K Kb S) MD JS] →+ continuousCohomology r DRES[M] :=
+  (_root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype
+    (decompGroupS ι (S : Set ℕ))) (cartierIdeleDecompHom K Kb S L M p ι hS) r).hom
+
+/-- Inflation from the decomposition subgroup to the absolute local Galois group. -/
+noncomputable def decompInflation (r : ℕ) :
+    continuousCohomology r DRES[M] →+ continuousCohomology r RES[M] :=
+  (_root_.ContinuousCohomology.map (X := DRES[M]) (Y := RES[M])
+    (toDecompGroupS ι (S : Set ℕ)) (𝟙 _) r).hom
+
+/-- Localization is the decomposition group map followed by local inflation. -/
+theorem cartierIdeleLoc_eq_inflation (r : ℕ)
+    (y : HG[r, InternalHom (GalS K Kb S) MD JS]) :
+    cartierIdeleLoc K Kb S L M p ι hS r y =
+      decompInflation K Kb S L M ι r (cartierIdeleDecomp K Kb S L M p ι hS r y) := by
+  exact ConcreteCategory.congr_hom (_root_.ContinuousCohomology.map_comp (Z := RES[M])
+    (ContinuousMonoidHom.subgroupSubtype (decompGroupS ι (S : Set ℕ)))
+    (toDecompGroupS ι (S : Set ℕ)) (cartierIdeleDecompHom K Kb S L M p ι hS) (𝟙 _) r) y
+
 /-- Localization commutes with the diagonal inclusion of the global units. -/
 theorem cartierIdeleLoc_diagonal (r : ℕ)
     (y : HG[r, InternalHom (GalS K Kb S) MD
@@ -811,6 +860,57 @@ theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
     (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
   sorry
 
+/-- **Local inflation for the decomposition subgroup.** Suppose `L` is a completion of `K`
+above a prime of `S`, expressed by surjectivity of `ℚ_p ⊗_ℚ K → L`. For finite discrete
+`G_S`-modules of odd order supported on `S`, inflation from the image of `G_L` to `G_L`
+is bijective in positive degrees.
+
+This is the local passage in Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+proof of Lemma 4.13, p. 60. The kernel acts trivially on `M`. For each prime `q ∣ #M`,
+the fixed field of the kernel contains the `q`-th roots of unity and has
+`q`-divisible multiplicative group (Neukirch–Schmidt–Wingberg, *Cohomology of Number
+Fields*, 2nd ed., Corollary 10.11.6 and its proof). Kummer theory kills degree one,
+and the local invariant kills degree two in the limit along the cyclotomic tower.
+Higher degrees vanish by local cohomological dimension. Apply Hochschild–Serre.
+This needs further decomposition. -/
+theorem bijective_decompInflation (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (p : S.filter Nat.Prime) (L : Type) [Field L] [CharZero L] [Algebra K L]
+    [Algebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L]
+    (hL : Function.Surjective (Algebra.TensorProduct.productMap
+      (algebraMap ℚ_[p] L).toRatAlgHom (algebraMap K L).toRatAlgHom))
+    (ι : Kb →ₐ[K] AlgebraicClosure L) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (decompInflation K Kb S L M ι r) := by
+  sorry
+
+/-- **Shapiro for idèles with Cartier dual coefficients.** Restriction to the decomposition
+subgroups followed by evaluation gives an isomorphism in every positive degree.
+
+This is the Shapiro step in Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+proof of Lemma 4.13, pp. 59–60, applied to `M^D`. On a finite Galois layer splitting `M`
+and containing the roots of unity of order `#M`, the factors above each finite place are
+permuted transitively. Evaluation identifies the factor of the internal Hom at a chosen
+place with `M`. Apply Shapiro on these layers and pass to the limit. The archimedean
+terms have zero positive cohomology since the order of `M` is odd.
+This needs further decomposition. -/
+theorem bijective_cartierIdeleDecomp (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
+      fun p i ↦ cartierIdeleDecomp K Kb S (Lw p i) M p (ι p i) hS r y) := by
+  sorry
+
 /-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
 `M` of odd order with all prime factors in `S`, the product of the place maps
 `cartierIdeleLoc` is bijective in every positive degree.
@@ -820,8 +920,8 @@ This is the internal Hom form of the comparison in Milne, *Arithmetic Duality Th
 use the cohomology of the internal hom as in Chapter 0, Example 0.8. On finite Galois
 layers the factors above one place are induced from a decomposition group. In the limit
 the local comparison must also identify its cohomology with that of the absolute local
-Galois group. The archimedean terms vanish since `M` has odd order. This part of #2561
-needs further decomposition. -/
+Galois group. See `bijective_cartierIdeleDecomp` for Shapiro and
+`bijective_decompInflation` for the local comparison. -/
 theorem bijective_cartierIdeleLoc (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -836,7 +936,19 @@ theorem bijective_cartierIdeleLoc (S : Finset ℕ)
     (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
     Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
       fun p i ↦ cartierIdeleLoc K Kb S (Lw p i) M p (ι p i) hS r y) := by
-  sorry
+  have hs (p : S.filter Nat.Prime) (i : I p) :
+      Function.Surjective (Algebra.TensorProduct.productMap
+        (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom (algebraMap K (Lw p i)).toRatAlgHom) := by
+    intro y
+    classical
+    obtain ⟨x, hx⟩ := (hL p).surjective (Pi.single i y)
+    exact ⟨x, (congrFun hx i).trans (Pi.single_eq_same i y)⟩
+  have hi (p : S.filter Nat.Prime) (i : I p) :=
+    bijective_decompInflation K Kb S M hS hodd p (Lw p i) (hs p i) (ι p i) r hr
+  have h := (Function.Bijective.piMap fun p ↦ Function.Bijective.piMap (hi p)).comp
+    (bijective_cartierIdeleDecomp K Kb S M hS hodd I Lw hL ι r hr)
+  simp only [cartierIdeleLoc_eq_inflation]
+  exact h
 
 /-- The cohomology of `Hom(M^D, E_S)` and `Hom(M^D, J_S)`, the Galois-cohomological form of
 `exists_ext_dual_ideles_equiv_cup`. Let `K`, `S`, `M` (finite, of odd order with prime factors
