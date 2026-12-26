@@ -2,6 +2,7 @@ import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import SectionConjecture.PartI.SplitIsogeny
 import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitPullback
+import SectionConjecture.PartI.FibreProductFunctionField
 import SectionConjecture.Standard.CurveFunctionFieldBaseChange
 import SectionConjecture.Standard.EtaleUnramified
 import SectionConjecture.Standard.SpecialFibreGenus
@@ -521,9 +522,9 @@ inputs `hFDn` and `hdeg` of D4 (`exists_residueCurves_pullback`).
 
 Why: `Y_n → X` is finite étale, and so is its base change `D_{χ,n} → D_χ`, of the same degree. The
 generic fibre of `D_{χ,n} → D_χ` is `Spec (F_{D_χ} ⊗_{F_X} F_Y)`, a localisation of the integral
-curve `D_{χ,n}` that is finite over `F_{D_χ}`, so `F = F_{D_χ} ⊗_{F_X} F_Y`.
-
-This needs further decomposition. -/
+curve `D_{χ,n}` that is finite over `F_{D_χ}`, so `F = F_{D_χ} ⊗_{F_X} F_Y`. The proof for any
+fibre product of curves is in `PartI/FibreProductFunctionField.lean`; it only needs that the maps
+to `X` are surjective, hence finite. -/
 theorem finrank_eq_of_isPullback (K : IntermediateField k ℂ_[p])
     {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     {𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))} {b n : ℕ} (hn : b ≤ n)
@@ -551,7 +552,34 @@ theorem finrank_eq_of_isPullback (K : IntermediateField k ℂ_[p])
       SAV.specMap (IsScalarTower.toAlgHom ℂ_[p] FDχ F) ≫ ηχ) :
     FiniteDimensional FX FY ∧ IntermediateField.adjoin FDχ (Set.range (algebraMap FY F)) = ⊤ ∧
       Module.finrank FDχ F = Module.finrank FX FY := by
-  sorry
+  have hpos (m : ℕ) : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
+  -- the maps `Y_n → X` and `D_χ → X` over `ℂ_p` are surjective
+  have hsurj {C : SmoothProjCurve K} (t : C.toOver ⟶ X.baseChange K) (ht : Surjective t.left) :
+      Surjective ((baseChangeOver K ℂ_[p]).map (t ≫ (curveSelfIso (X := X)).hom)).left := by
+    have : IsIso (curveSelfIso (X := X)).hom.left :=
+      inferInstanceAs (IsIso ((Over.forget _).map (curveSelfIso (X := X)).hom))
+    have : Surjective (t ≫ (curveSelfIso (X := X)).hom).left := by
+      rw [Over.comp_left]
+      infer_instance
+    exact MorphismProperty.of_isPullback (isPullback_overPullback_map _ _) this
+  have hsY := hsurj qY.toCurve (qY.surjective_toCurve (hpos n))
+  have hsχ := hsurj qχ.toCurve (qχ.surjective_toCurve (hpos b))
+  -- the map `F_X → F_{D_χ}`
+  obtain ⟨φ, hφ⟩ := SmoothProjCurve.exists_algHom_of_surjective
+    (Y := qχ.curve.baseChangeCurve ℂ_[p]) (Y' := X.baseChangeCurve ℂ_[p])
+    ((baseChangeOver K ℂ_[p]).map (qχ.toCurve ≫ (curveSelfIso (X := X)).hom)) ηχ hηχ ηX hηX
+  let : Algebra FX FDχ := φ.toRingHom.toAlgebra
+  have : IsScalarTower ℂ_[p] FX FDχ := IsScalarTower.of_algebraMap_eq fun c ↦ (φ.commutes c).symm
+  -- the square over `ℂ_p`
+  have hpbX : IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁)
+      (qD.map qχ (pow_mul_pow_sub p hn).symm h₂) (qY.toCurve ≫ (curveSelfIso (X := X)).hom)
+      (qχ.toCurve ≫ (curveSelfIso (X := X)).hom) :=
+    hpb.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (curveSelfIso (X := X))
+      (by simp) (by simp) (by simp) (by simp)
+  have hpb' := (hpbX.map (baseChangeOver K ℂ_[p])).map (Over.forget _)
+  exact FibreProductFunctionField.finrank_eq (X := X.baseChangeCurve ℂ_[p])
+    (Y := qY.curve.baseChangeCurve ℂ_[p]) (D := qχ.curve.baseChangeCurve ℂ_[p])
+    (Z := qD.curve.baseChangeCurve ℂ_[p]) hpb' hηX hηY hηχ hηΩ hYX hφ hDY hDχ
 
 /-- **D4's input `het`: étale generators** (`splitlocal.tex` l.136–141: "Pull back the regular
 model along the finite étale map `𝒴_n → 𝒳` over `E'`"; plan on #2208). Setting of
