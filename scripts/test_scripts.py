@@ -350,6 +350,91 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainState(unittest.TestCase):
+    base, parent = "a" * 40, "b" * 40
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+        def script(name, body):
+            path = os.path.join(self.tmp, name)
+            with open(path, "w") as f:
+                f.write("#!/usr/bin/env bash\nset -eu\n" + body)
+            os.chmod(path, 0o755)
+
+        script("git", f"echo {self.base}\n")
+        script("curl", """while [ "$1" != -o ]; do shift; done
+echo "${3##*/}" >> calls
+cp "public/${3##*/}" "$2"
+""")
+        script("gh", f"""echo "$*" >> calls
+case "$1 $2" in
+  'release view') cd api; ls ;;
+  'release download') cat "api/$7" ;;
+  'api repos/example/project/git/commits/{self.base}') echo {self.parent} ;;
+  *) exit 1 ;;
+esac
+""")
+
+    def archive(self, name, sha, location="public", omit=None):
+        os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
+        data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        data.pop(omit, None)
+        for f, text in data.items():
+            with open(os.path.join(self.tmp, f), "w") as out:
+                out.write(text)
+        subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
+
+    def fetch(self, event="pull_request", ok=True):
+        env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+        r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
+                           env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr)
+        if not ok:
+            self.assertIn("::error::", r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "main")))
+            return
+        with open(os.path.join(self.tmp, "main", "main.sha")) as f:
+            return f.read().strip()
+
+    def test_public_urls_need_no_api(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.archive("check.tar.gz", self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_first_published_parent(self):
+        self.archive(f"check-{self.parent}.tar.gz", self.parent, "api")
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.assertEqual(self.fetch(), self.parent)
+        self.assertEqual(self.fetch("merge_group"), "c" * 40)
+
+    def test_unavailable(self):
+        self.fetch(ok=False)
+        self.fetch("merge_group", ok=False)
+        # An unrelated new main is no substitute for the parent of a pull request.
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.fetch(ok=False)
+
+    def test_bad_archive_never_leaves_a_partial_state(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.fetch()
+        for omit in ("decls.lock", "tasks.lock", "main.sha"):
+            self.archive(name, self.base, omit=omit)
+            self.fetch(ok=False)
+        self.archive(name, self.parent)
+        self.fetch(ok=False)
+        self.archive("check.tar.gz", "bad")
+        self.fetch("merge_group", ok=False)
+
+
 class QueueCompare(unittest.TestCase):
     def test_changes(self):
         """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
@@ -490,6 +575,23 @@ class QueueCompare(unittest.TestCase):
         self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
         self.assertEqual(ask(maintenance, b, b), (0, ""))
         self.assertEqual(ask(maintenance, error="no results"), (0, ""))
+
+    def test_retry_whole_comparison(self):
+        # If the token runs out reading comments, the old review may no longer count.
+        rate = RuntimeError("gh: API rate limit exceeded for installation")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", side_effect=[queue_compare.MAINTENANCE, rate]) as review,
+              mock.patch.object(queue_compare.gate, "asked_for_review", side_effect=rate),
+              mock.patch.object(queue_compare.gate, "gh", return_value=quota) as api,
+              mock.patch.object(queue_compare.classify, "git", return_value=""),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            self.assertEqual(review.call_count, 2)
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
 
     def test_patient(self):
         answers = [RuntimeError("x"), RuntimeError("x"), 5]

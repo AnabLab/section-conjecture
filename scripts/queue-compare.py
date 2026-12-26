@@ -57,7 +57,7 @@ classify = load("classify-pr")
 gate = load("review-gate")
 
 
-class Unknown(Exception):
+class Unknown(RuntimeError):
     """The comparison isn't possible. That says nothing about the pull request."""
 
 
@@ -67,7 +67,7 @@ def patient(f, *args):
         try:
             return f(*args)
         except Exception as e:
-            if attempt == 6:
+            if attempt == 6 or gate.rate_limited(e):
                 raise Unknown(str(e)) from e
             time.sleep(5 * 2 ** attempt)
 
@@ -162,9 +162,13 @@ def objections(text, listed, all_changes, other, fingerprint):
 
 
 def main(check_dir, main_dir):
-    number = re.search(r"/pr-(\d+)-", os.environ["GITHUB_REF"]).group(1)
+    number = int(re.search(r"/pr-(\d+)-", os.environ["GITHUB_REF"]).group(1))
     text = ""
-    try:
+
+    def compare(number):
+        # After a quota reset, recheck even the review: it may have changed in the meantime.
+        nonlocal text
+        text = ""
         text = patient(review, number, classify.git("rev-parse", "HEAD^2").strip())
         listed = patient(gate.asked_for_review, number)[1]
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,6 +176,10 @@ def main(check_dir, main_dir):
             files = classify.git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
             found = changes(base, check_dir, files, classify.owned_patterns(".github/CODEOWNERS"))
             other, fingerprint = elsewhere(base, check_dir, files)
+        return listed, found, other, fingerprint
+
+    try:
+        listed, found, other, fingerprint = gate.queue_check(number, compare)
     except Unknown as e:
         maintenance = text.startswith(MAINTENANCE)
         print(f"::{'warning' if maintenance else 'error'}::Can't find out whether #{number} changes "
