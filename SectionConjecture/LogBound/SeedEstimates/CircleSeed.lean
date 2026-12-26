@@ -2,7 +2,6 @@ import SectionConjecture.LogBound.SeedEstimates.CentralPages
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Measurement.Relabeling
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Induction.Resolution
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Sector
-import OAI.AlgebraicGeometry.ZilberPink.Transport.RegularSamples
 
 /-!
 # One emitted seed on the moving circle
@@ -131,12 +130,12 @@ theorem recentered : ∀ᵂ M, ∀ [BandRules M] {a : ★ Arena} (W : Sheet a)
   rfl
 
 /-- Uniform comparison for an arbitrary visitor of the very same
-powered symbol, on the recentered input itself. -/
-theorem phases [Tangent.Current] : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
+weight-zero symbol, on the recentered input itself. -/
+theorem phases : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
     {S : Transport.Scale} (h : S.Good) {I : Type} [FrameIx I] [DecidableEq I] [Fintype I]
     {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I}
     {D : S.Pick → GL I (★ℝ)} {x : S.PhaseSection (ixOf I)},
-    S.Symbol X F D 0 x → S.Powered x →
+    S.Symbol X F D 0 x → (∀ q, ☆((⬡(x q)).Regular)) →
     ∃ P : ℕ, ∀ (q : S.Visitor) (l : S.Pool q.p) {a c}
       (e : OrientationData S.k q.β a c) {K : Band} {t : Temp}
       (width : rig.width = t.width),
@@ -145,23 +144,23 @@ theorem phases [Tangent.Current] : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
       (e.toRegisterModel.recast t width).Rep (readout e.W K (x q))
         (untwist (X.move q.p q.phase.turn) (e.meter.run K (sectorCase X F D h q l))) := by
   eventually M =>
-  intro _ _ S h I _ _ _ X F D x s pow
+  intro _ _ S h I _ _ _ X F D x s reg
   obtain ⟨P, height, gauge, costs⟩ := budget h s
   refine ⟨P, ?_⟩
   intro q l a c e K t width lo warm depth wide
   rw [‡recentered]
-  exact ‡seed e width lo warm (‡Transport.Scale.regular_powered pow q)
+  exact ‡seed e width lo warm (reg q)
     (s.gloss q) (height q) (gauge _) wide (costs q l).good
     (close h q l (‡Transport.Scale.Phase.normal h _) s depth) (s.move q)
 
 /-- Once cusp monodromy cancels, the dyadic marking, frozen flag
 and gauge are independent of both the moving point and its lift.
 The lift may still enter the actual emitted sample. -/
-theorem circle [Tangent.Current] : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
+theorem circle : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
     {S : Transport.Scale}, S.Good → ∀ {I : Type} [FrameIx I] [DecidableEq I] [Fintype I]
     {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I}
     {D : S.Pick → GL I (★ℝ)} {x : S.PhaseSection (ixOf I)},
-    S.Symbol X F D 0 x → S.Powered x → X.Still →
+    S.Symbol X F D 0 x → (∀ q, ☆((⬡(x q)).Regular)) → X.Still →
     ∃ P : ℕ, ∀ (p : S.Pick) (l : S.Pool p) {β} (window : β ∈ Set.Icc S.b₀ S.b₁)
       {a c} (e : OrientationData S.k β a c) {K : Band} {t : Temp}
       (width : rig.width = t.width) {Θ : Type} (sample : ★ℂ → Θ → (K.line I).Register a)
@@ -175,8 +174,8 @@ theorem circle [Tangent.Current] : ∀ᵂ M, ∀ [BandRules M] [AutWorld M]
         (untwist (X.move p 0) (e.meter.run K ⟨A z, quiescent (X.H p), D p⟩)) ∧
         Near (sLog S.k) v (sample z θ) := by
   eventually M =>
-  intro _ _ S h I _ _ _ X F D x s pow still
-  obtain ⟨P, cmp⟩ := ‡phases h s pow
+  intro _ _ S h I _ _ _ X F D x s reg still
+  obtain ⟨P, cmp⟩ := ‡phases h s reg
   refine ⟨P, ?_⟩
   intro p l β window a c e K t width Θ sample A lo warm depth wide view emit z hz θ
   obtain ⟨u, rfl, near⟩ := emit z hz θ
