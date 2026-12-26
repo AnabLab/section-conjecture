@@ -32,6 +32,30 @@ open LeafLinks HodgeBounds LeafPlacement LeafTemplates
 
 open BoundaryCosts.Physical
 
+section
+
+variable {P d : ℕ} [NeZero P] {w : Regime} {k : ℝ} {c : ProductDisks.Chart w k P d}
+    {p : Factors c} {z : UnitAddTorus (Fin d)} {R : Type} {m m' : Menu} {q : ℕ}
+
+namespace Columns
+
+variable {j : Columns p z m m' R q}
+    {t C K ζ : ℝ} {r : R → List ℝ} {fit : Fits (Sum.elim (pairSites k m m') r) t}
+    {F : SignalTerms.Tree R} {hc : 0 < C} {hz : 0 < ζ}
+
+/-- All signal estimates paid by the cast itself, before the choice
+of the final gates or the comparison of the two central points. -/
+structure Charts.OnScale (v : j.Charts fit F hc K hz) (l : ℕ) : Prop where
+  scale : c.R = signal k (l + 3)
+  rate : j.X.rate * t ^ 2 ≤ (signal k l * C) ^ 2
+  gates : ∀ i, ArchDecay.Within (v.letters i) (signal k l * K)
+  moving : c.s.bends p.t p.x = c.A z
+  scalar : dist (c.v.place p.q p.a) (c.scalar z) = 0
+
+end Columns
+
+end
+
 open ShiftedLattice WindowErrors Volume OperandTests
 open BoundaryCosts.Physical.Installed
 
@@ -103,20 +127,16 @@ theorem geometric_issued :
 /-- Supply both pointwise estimates and the three cost fields of the
 marked source with the same array, placement and final transports. -/
 def marked_issued (hε : 0 < ε)
-    (hr : ∀ i, (j i).X.rate * t ^ 2 ≤ (signal k l * C) ^ 2)
-    (hv : ∀ i b, ArchDecay.Within ((v i).letters b) (signal k l * K))
+    (h : ∀ i, (v i).OnScale l)
     (hβ : ζ + C / √(2 ^ q) ≤ β)
     (e : Fin n ≃ Fin g.n) (hn : 0 < n) (same : prices A₀ e hn hs = op)
-    (scale : ∀ i, (g.v i).R = signal k (l + 3))
-    (hm : ∀ i, (g.v i).s.bends (p i).t (p i).x = (g.v i).A z)
-    (ha : ∀ i, dist ((g.v i).v.place (p i).q (p i).a) ((g.v i).scalar z) = 0)
     (hc₀ : ∀ i, dist (g.v i).target ((g.v i).s.place (W i).t (W i).y) ≤ ε / 128 * signal k l)
     (hb : ∀ i, dist (g.v i).split ((g.v i).v.place (p i).q (p i).b) ≤ ε / 32 * signal k l) :
     MarkedSource g l z X op β ε := by
   refine marked (pairDesign fit F q hc K hz) hs A₀
-    (fun i => (v i).control hs (T i) (U i) (hr i) (hv i) hβ)
-    e lift hn same (fun i => (p i).b) scale ?_ ?_ ?_
-  · refine exact_cost hs hε hm ha ?_ hb
+    (fun i => (v i).control hs (T i) (U i) (h i).rate (h i).gates hβ)
+    e lift hn same (fun i => (p i).b) (fun i => (h i).scale) ?_ ?_ ?_
+  · refine exact_cost hs hε (fun i => (h i).moving) (fun i => (h i).scalar) ?_ hb
     intro i
     rw [hy, place_thru]
     exact hc₀ i
