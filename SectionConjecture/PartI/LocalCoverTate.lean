@@ -1,6 +1,6 @@
 import SectionConjecture.PartI.LocalCoverPi1
 import SectionConjecture.PartI.MetroClasses
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 import SectionConjecture.PartI.LocalTateFixed
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.PartI.TatePairingH1

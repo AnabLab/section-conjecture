@@ -50,11 +50,43 @@ structure OnTower where
     expansion.Evaluates ((algebraMap k ℂ_[p]).comp D.F.val.toRingHom)
       (fun j => differenceAt d n b.index j / (↑a : ℂ_[p])) (completion k p ∘ input hv hw d n)
 
+/-- At every group entry the constant coefficient represents the
+value of its generator at the origin of the group. -/
+def OnTower.Centered {D : FixedField K I} {hv : V.Fits B} {hw : Nested W B}
+    {z : ρ → l.T.R} {b : Parameters l.T.origin u} {a : ℕ}
+    (A : OnTower D hv hw z b a) : Prop :=
+  ∀ i, (A.expansion.chart.center (.inl (.inl i))).val = l.T.origin (u i)
+
 variable [Fintype σ] [Finite ρ] [Finite τ] {b} {a}
   {f : l.T.R →ₐ[k] b.Series} (hf : b.IsInverse f)
   {r : ℕ} {e : b.J ⊕ Fin P.a ≃ Fin r}
   (A : Law l.sectionAtZero ℂ_[p]) (R : Primitive l.sectionAtZero e)
   (U₀ : V.Presentation u)
+
+include A U₀ in
+/-- Keep the closed point when assembling the local tower. -/
+theorem of_series_centered (hu : Algebra.adjoin k (Set.range u) = ⊤) (hs : ∀ i, u i ∈ W.ball.s)
+    (ha : 0 < a) {L M : ℝ} (hL : 0 ≤ L) {g : σ ⊕ τ → MvPowerSeries b.J D.F}
+    {h : ρ ⊕ Fin P.a → MvPowerSeries b.J D.F}
+    (hg : ∀ i, MvPowerSeries.map D.F.val.toRingHom (g i) =
+      groupValues u V ((scale b.J (a ^ 2 : k)).comp f) (regular_scale hf V _) i ∧
+      ∀ w, Ground.Bounded D.φ w (g i) L)
+    (hh : ∀ i, MvPowerSeries.map D.F.val.toRingHom (h i) =
+      scale b.J (a ^ 2 : k) (RegularForms.entries R z i) ∧ Ground.Bounded D.φ 1 (h i) M) :
+    ∃ X : OnTower D hv hw z b (a ^ 2), X.Centered := by
+  obtain ⟨H, hH, hval⟩ := tower_values D hv hw hf A R U₀ hu hs ha
+    (fun i => ⟨(hg i).1, (hg i).2 0⟩) (fun i => (hh i).1)
+  obtain ⟨m, C, hm, hC, E, hE⟩ := Ground.exists_expansion
+    (assembled_bounds (fun i => (hg i).2) (fun i => (hh i).2))
+  refine ⟨⟨m, C, _, hm, hC, add_nonneg (by positivity) (hL.trans (le_max_left ..)),
+    E, H, hH, fun s h d n i => ?_⟩, fun i => ?_⟩
+  · rw [hE]
+    exact hval s h d n i
+  · change D.F.val.toRingHom (MvPowerSeries.coeff 0 (E.series (.inl (.inl i)))) = _
+    rw [hE]
+    change D.F.val.toRingHom (MvPowerSeries.coeff 0 (g (.inl i))) = _
+    rw [← MvPowerSeries.coeff_map, (hg (.inl i)).1, MvPowerSeries.coeff_zero_eq_constantCoeff]
+    exact (scale_constant _ _).trans (hf.origin _)
 
 include A U₀ in
 theorem of_series (hu : Algebra.adjoin k (Set.range u) = ⊤) (hs : ∀ i, u i ∈ W.ball.s)
@@ -66,14 +98,8 @@ theorem of_series (hu : Algebra.adjoin k (Set.range u) = ⊤) (hs : ∀ i, u i �
     (hh : ∀ i, MvPowerSeries.map D.F.val.toRingHom (h i) =
       scale b.J (a ^ 2 : k) (RegularForms.entries R z i) ∧ Ground.Bounded D.φ 1 (h i) M) :
     Nonempty (OnTower D hv hw z b (a ^ 2)) := by
-  obtain ⟨H, hH, hval⟩ := tower_values D hv hw hf A R U₀ hu hs ha
-    (fun i => ⟨(hg i).1, (hg i).2 0⟩) (fun i => (hh i).1)
-  obtain ⟨m, C, hm, hC, E, hE⟩ := Ground.exists_expansion
-    (assembled_bounds (fun i => (hg i).2) (fun i => (hh i).2))
-  refine ⟨m, C, _, hm, hC, add_nonneg (by positivity) (hL.trans (le_max_left ..)),
-    E, H, hH, fun s h d n i => ?_⟩
-  rw [hE]
-  exact hval s h d n i
+  obtain ⟨X, _⟩ := of_series_centered D hv hw z hf A R U₀ hu hs ha hL hg hh
+  exact ⟨X⟩
 
 end
 end SectionConjecture.LogBound.TorusExpansion

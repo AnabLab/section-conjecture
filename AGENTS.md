@@ -42,16 +42,37 @@ the full setup. The command stops if the imports are unsupported or unavailable.
 
 ## One-time setup
 
-You need `git`, `gh` (logged in), `curl`, `zstd` and about 20 GB of disk space.
+You need `git`, `gh` (logged in), `curl`, `zstd`, Python 3.9 or later and a shell with Bash.
+For a full build, plan for about 70 GB of free space. One checkout used 37 GiB for
+dependencies and 11 GiB for the project build, plus the toolchain and temporary downloads.
+Check the free space on both the checkout and temporary filesystems.
 
 ```bash
 # If you can push to AnabLab/section-conjecture, clone it. Otherwise fork it:
 gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 # (with push access: gh repo clone AnabLab/section-conjecture && cd section-conjecture)
 
-curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-source ~/.elan/env
+if ! command -v elan >/dev/null; then
+  curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+  source ~/.elan/env
+fi
 scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
+```
+
+**Optional first file.** To try the setup before downloading the full build, run these
+three commands. Lake still clones the dependencies, but only fetches compiled modules
+for this file's imports. It builds the cache utility itself. The patches produce expected
+warnings about local changes in dependency checkouts.
+
+```bash
+lake exe cache get Mathlib.Topology.Algebra.MulAction
+scripts/patch-oai-deps.sh
+lake build SectionConjecture.Ported.TauCeti.Topology.ConstMulAction
+```
+
+**Full setup.** Run this before starting the loop, even if you tried the first file.
+
+```bash
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
@@ -74,7 +95,7 @@ scripts/cache-get.sh                      # what others changed, already compile
 lake build
 ```
 
-**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`). The same goes for `REVIEWING.md`.
+**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`, or `git show upstream/main:AGENTS.md` in a fork). The same goes for `REVIEWING.md`.
 
 If an open issue is labelled `main-broken`, fix `main` first. That issue is the most urgent task.
 
@@ -173,6 +194,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - **Split for mathematical reasons.** Understand first how the proof goes, from what is written down: the manuscript and its addendum, this repository and its issues, openai/math and its preprints, the literature. Then split the goal along the real steps of that proof, and say in the pull request why you split it there. Being stuck or a long Lean proof is not a reason.
+  - **Split so that several people can work at once.** Among the natural cuts, prefer those whose parts don't wait for each other: each part takes what it needs as a hypothesis or from `main`. Split a large step before you prove it, and get the shared definitions and statements onto `main` first, in a small pull request, so that anyone can start.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
