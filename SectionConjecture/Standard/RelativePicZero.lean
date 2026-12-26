@@ -14,17 +14,16 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.DescChar
 /-!
 # The relative `Pic⁰` of a curve over a discrete valuation ring
 
-The inputs of `SmoothProjCurve.GoodModel.exists_relativeJacobian`
-(`Standard/RelativeJacobian.lean`), stated with openai/math's Picard schemes over fields
+The inputs of `SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`
+(`Standard/RelativeJacobianHenselian.lean`), stated with openai/math's Picard schemes over fields
 (`OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes`), and the deduction of its fibre
 statements from them.
 
 * `JacobianExistence.abelFamily Y q`: for a curve `Y` over a field with a rational point `q`,
   the class of `L^q = O(Δ − {q} × Y − Y × {q})` on `Y × Y`. The map `Y → Pic⁰_Y` that it
   classifies is the Abel map `t ↦ [t − q]` (J. S. Milne, *Jacobian Varieties*, §2).
-* `JacobianExistence.exists_picZero_abelianScheme` (standard result): a smooth proper curve with
-  a section over a discrete valuation ring has a relative `Pic⁰`, an abelian scheme whose base
-  change to every field represents the `Pic⁰` of the fibre, and an Abel map into it.
+* `JacobianExistence.exists_picZero_abelianScheme_of` constructs the Abel map from a given
+  abelian scheme representing the relative `Pic⁰` and identifies its pullback on each fibre.
 * `JacobianExistence.existsUnique_comp_eq_of_abelFamily`: the Abel map
   `t ↦ [t − q]` of a curve into its `Pic⁰` is an Albanese map (Milne, Proposition 6.1).
 * `JacobianExistence.exists_isAlbanese_fibre`: hence every fibre of the relative `Pic⁰` is an
@@ -256,11 +255,12 @@ abbrev sectionBaseChange {S T : Scheme.{0}} {A : SFT T} (s : SFT.base T ⟶ A) (
     rw [Category.assoc, s.over]; exact (Category.comp_id u).trans (Category.id_comp u).symm),
     pullback.lift_snd _ _ _⟩
 
-/-- `exists_picZero_abelianScheme` from a relative `Pic⁰` of `𝒳` that is an abelian scheme
-(`h𝒥`), as `RelPic.exists_representsZero_abelianScheme` gives over any discrete valuation ring.
-`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian` uses it with the relative `Pic⁰`
-built from the special fibre over a strictly henselian base
-(`SmoothProjCurve.GoodModel.exists_representsZero_of_henselian`). -/
+/-- Suppose an abelian scheme represents the rigidified relative `Pic⁰` of `𝒳`. The Abel map
+`a : 𝒳 → 𝒥` classified by the diagonal family commutes with base change to every field.
+On each fibre, it pulls the universal family back to the pointed Abel family.
+`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian` applies this to the scheme
+constructed from the special fibre by `SmoothProjCurve.GoodModel.exists_representsZero_of_henselian`.
+-/
 theorem exists_picZero_abelianScheme_of {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳)
@@ -292,46 +292,10 @@ theorem exists_picZero_abelianScheme_of {R : Type} [CommRing R] [IsDomain R]
     exact RelPic.baseLine_abelFamily s hd (𝒳.cart u) hy hM hσ hΔ
   · exact absurd ⟨this, hdY⟩ h
 
-/-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
-over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰` is an abelian scheme
-`𝒥` over `R` (a commutative group scheme, proper and smooth with geometrically connected
-fibres) that commutes with base change: for every field `L` and ring map `φ : R → L`, the base
-change `𝒥_L` with a family `P` represents the `Pic⁰` of the fibre `𝒳_L` rigidified along `s_L`
-(`PicCore.RepresentsZero`). The Abel map `a : 𝒳 → 𝒥` is the point of `𝒥` over `𝒳` given by
-`O(Δ − s × 𝒳 − 𝒳 × s)` on `𝒳 ×_R 𝒳`. The diagonal and this class commute with base change, so
-`a_L` pulls `P` back to the Abel family `abelFamily 𝒳_L s_L` of the fibre.
-
-S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.3 and §9.4,
-Proposition 4; J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry* (G. Cornell,
-J. H. Silverman, eds.), Springer 1986, Theorem 8.1, p. 192, and the discussion following it,
-p. 193: for a projective flat family of integral curves, `Pic⁰` is represented when there is a
-section, commutes with base change, and is an abelian scheme when the family is smooth. `𝒳` is
-projective over `R`, being a regular proper curve over a Dedekind scheme (Q. Liu, *Algebraic
-Geometry and Arithmetic Curves*, Oxford 2002, §8.3).
-
-`JacobianExistence.exists_good_picZero` (`Standard/RelativePicard.lean`) comes from the same
-source, for a curve without a section and without the Abel map; neither statement implies the
-other. Searched Mathlib, TauCeti, openai/math and this repository. openai/math represents `Pic⁰`
-only over fields (`PicCore.Picard.exists_rep`); its relative fppf Picard sheaf
-(`AbelianModuli.HilbertConstruction.Picard.PicardSheaf`) comes with no representing scheme.
-This needs further decomposition. -/
-theorem exists_picZero_abelianScheme {R : Type} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
-    [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳) :
-    ∃ (𝒥 : AGp (Spec (.of R))) (a : 𝒳 ⟶ 𝒥.alg), IsProper 𝒥.alg.π ∧ Smooth 𝒥.alg.π ∧
-      GeometricallyConnected 𝒥.alg.π ∧ ∀ (L : Type) [Field L] (φ : R →+* L),
-        ∃ P : Lines (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))
-            (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))).alg),
-          RepresentsZero (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))
-            (sectionBaseChange s _) (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))) P ∧
-          specializeLine _ (PicCore.toOver (a.baseChange (Spec.map (CommRingCat.ofHom φ)))) P =
-            abelFamily _ (sectionBaseChange s _) :=
-  exists_picZero_abelianScheme_of 𝒳 hd s (RelPic.exists_representsZero_abelianScheme 𝒳 hd s)
-
 variable {R : Type} [CommRing R] {L : Type} [Field L]
 
 /-- **The fibres of the relative `Pic⁰`.** Given the conclusion of
-`exists_picZero_abelianScheme` over a field `L` with `φ : R → L`, the fibre of `𝒥` over `L` is an
+`exists_picZero_abelianScheme_of` at a field `L` with `φ : R → L`, the fibre of `𝒥` over `L` is an
 abelian variety, and for every rational point `x₀` of the fibre of `𝒳`, the translate
 `x ↦ a(x) − a(x₀)` of the Abel map is an Albanese map for the fibre based at `x₀`. -/
 theorem exists_isAlbanese_fibre (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
