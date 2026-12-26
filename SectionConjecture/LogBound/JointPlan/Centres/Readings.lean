@@ -773,7 +773,9 @@ logarithmic scale is `∑ (2 l + 1) log |Y_l| / log u` (`zoom_speed`), at most `
 exponent by `MeasuredFlags.Orders` (`steps_bound`), with `log u = log height`. Rays leave the
 caps for `t > 1`, so this bound does not follow from `dist_cold_le_of_caps`.
 
-This needs further decomposition. -/
+The proof (`ProbeRays.lean`) takes ordinary kernel charts at every index (`frame_rays`) and bounds
+the distance step by step instead of through the speed: every step moves the ray by at most
+`t * ScaleCap.width` times the square root of a width (`dist_attach_shift_le`, `width_both_le`). -/
 theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
