@@ -32,7 +32,7 @@ variable {P Q : V.ratPt} {n : ℕ} {J : JoiningSection V P Q n} [Fintype J.ι]
     (hX : (J.L ^ n).Generates (J.axisPair c d))
     {D : SchFT ℂ} (a : SFT.Cart (Sp.map σ) D V)
 
-local instance : Fintype (J.baseChange a).ι := inferInstanceAs (Fintype J.ι)
+local instance poleValuesFintype : Fintype (J.baseChange a).ι := inferInstanceAs (Fintype J.ι)
 
 /-- The polynomial at infinity vanishes at every pole, with the coordinates
 chosen by the original plane triple. -/
@@ -86,7 +86,7 @@ theorem separable_infinity_of_card
     {G : K[X][X]} (hg : G.Monic)
     (hk : let := (axisAlgebraMap (reverse_axis hX)).toAlgebra
           aeval (axisOrdinate (plane_of_axis (reverse_axis hX))) G = 0)
-    [Fintype {x : D.ratPt // x.val.eval ((J.baseChange a).planeSection (σ ∘ c)) = 0}]
+    [ft : Fintype {x : D.ratPt // x.val.eval ((J.baseChange a).planeSection (σ ∘ c)) = 0}]
     (hcard : G.natDegree ≤
       Fintype.card {x : D.ratPt // x.val.eval ((J.baseChange a).planeSection (σ ∘ c)) = 0}) :
     let f := X * G.map (evalRingHom 0)

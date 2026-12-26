@@ -18,6 +18,12 @@ namespace SectionConjecture.LogBound.PlaneAnchor
 
 open Polynomial
 
+/-- The derivative is invertible on a separable fibre. -/
+theorem derivative_unit {K : Type} [Field K] {f : K[X]} (hs : f.Separable) :
+    IsUnit (AdjoinRoot.mk f (derivative f)) := by
+  have h := IsCoprime.map ((separable_def _).mp hs) (AdjoinRoot.mk f)
+  rwa [AdjoinRoot.mk_self, isCoprime_zero_left] at h
+
 /-- The distinct nonzero poles exhaust the monic equation. Including zero
 gives a separable equation with invertible derivative in its quotient. -/
 theorem pole_product {K I : Type} [Field K] [Fintype I] (σ : K →+* ℂ)
@@ -37,8 +43,6 @@ theorem pole_product {K I : Type} [Field K] [Fintype I] (σ : K →+* ℂ)
     refine separable_X.mul (separable_prod_X_sub_C_iff.mpr hz)
       (IsCoprime.prod_right fun i _ => ?_)
     simpa using isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr (hne i).symm).isUnit
-  refine ⟨hp, hs, ?_⟩
-  have h := IsCoprime.map ((separable_def _).mp hs) (AdjoinRoot.mk (X * f))
-  rwa [AdjoinRoot.mk_self, isCoprime_zero_left] at h
+  exact ⟨hp, hs, derivative_unit hs⟩
 
 end SectionConjecture.LogBound.PlaneAnchor
