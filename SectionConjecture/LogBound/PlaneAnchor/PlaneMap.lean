@@ -5,7 +5,7 @@ import SectionConjecture.LogBound.PlaneAnchor.PlaneChart
 
 The coefficient map fixes the time and all free coordinates. It extends
 uniquely across the two principal opens, first by inverting the defining
-polynomial and then by inverting time. The second map admits a lift to
+polynomial and then by inverting time. The second map will be lifted to
 the marking spaces.
 -/
 
@@ -87,19 +87,5 @@ lemma planeStarMap_p (p : MvPolynomial (Option τ) S.A) :
       P'.star.loc.ψ (P'.p (MvPolynomial.map f.ψ p)) := by
   rw [← planeMap_p]
   exact RingHom.congr_fun (congrArg Hom.ψ (planeStarMap_loc P f P')) _
-
-/-- A continuous lift of the punctured plane map to the marking spaces. -/
-def planePass : Pass P'.star.U.H P.star.U.H :=
-  let g := planeStarMap P f P'
-  let q := g.exists_pass.choose
-  ⟨g, q.lift, fun s => (q.loc_lift s).trans
-    (congrArg (fun h => Hom.pt h (P'.star.U.H.loc s)) g.exists_pass.choose_spec)⟩
-
-@[simp] lemma planePass_toHom : (planePass P f P').toHom = planeStarMap P f P' := rfl
-
-lemma planePass_p (p : MvPolynomial (Option τ) S.A) :
-    (planePass P f P').ψ (P.star.loc.ψ (P.p p)) =
-      P'.star.loc.ψ (P'.p (MvPolynomial.map f.ψ p)) :=
-  planeStarMap_p P f P' p
 
 end SectionConjecture.LogBound.PlaneAnchor
