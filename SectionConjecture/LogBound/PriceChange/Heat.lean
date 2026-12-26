@@ -45,17 +45,22 @@ private theorem both_scale (k : ℝ) (m : Menu) (r : R → List ℝ) (l : Slot (
   | inl i => exact sites_scale k m i
   | inr => rfl
 
-/-- Scale both lists and the common temperature together. -/
-theorem scaled_fits (h : Fits (Sum.elim (sites 1 m) r) T) (hk : 0 < k) :
-    Fits (Sum.elim (sites k m) (fun l => (r l).map (k * ·))) (k * T) := by
+/-- Every entry of a scaled list satisfies the same relative bound. -/
+theorem fits_scale {L : Type} {a b : L → List ℝ}
+    (h : Fits a T) (hk : 0 < k) (hs : ∀ l, b l = (a l).map (k * ·)) : Fits b (k * T) := by
   refine ⟨mul_pos hk h.1, fun l j => ?_⟩
-  have hm := List.get_mem (Sum.elim (sites k m) (fun i => (r i).map (k * ·)) l) j
-  generalize (Sum.elim (sites k m) (fun i => (r i).map (k * ·)) l).get j = x at hm ⊢
-  rw [both_scale] at hm
+  have hm := List.get_mem (b l) j
+  generalize (b l).get j = x at hm ⊢
+  rw [hs] at hm
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hm
   obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hy
   rw [mul_div_assoc]
   exact ⟨mul_nonneg hk.le (h.2 l i).1, mul_le_mul_of_nonneg_left (h.2 l i).2 hk.le⟩
+
+/-- Scale both lists and the common temperature together. -/
+theorem scaled_fits (h : Fits (Sum.elim (sites 1 m) r) T) (hk : 0 < k) :
+    Fits (Sum.elim (sites k m) (fun l => (r l).map (k * ·))) (k * T) :=
+  fits_scale h hk (both_scale k m r)
 
 private theorem angles_eq {L : Type} {g g' : L → ℕ}
     (a : ∀ l, Fin (g l) → unitInterval) (b : ∀ l, Fin (g' l) → unitInterval)
@@ -64,7 +69,7 @@ private theorem angles_eq {L : Type} {g g' : L → ℕ}
   subst g'
   exact heq_of_eq (funext fun l => funext fun i => h l i i rfl)
 
-private theorem get_scale {x y : List ℝ} (he : x = y.map (k * ·))
+theorem get_scale {x y : List ℝ} (he : x = y.map (k * ·))
     {i : Fin x.length} {j : Fin y.length} (h : i.val = j.val) :
     x.get i = k * y.get j := by
   subst x
