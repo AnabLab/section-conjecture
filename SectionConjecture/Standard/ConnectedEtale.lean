@@ -185,9 +185,11 @@ S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.4, P
 §9.3 for the representability of the relative Picard functor).
 Proof: the Jacobian is an Albanese variety of the curve over every extension with a point
 (`SmoothProjCurve.isAlbanese_abelJacobi`), so
-`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese` applies. -/
+`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese` applies; like that result, this
+assumes that the residue field of `O` is perfect. -/
 theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.jacobian
-    {X : SmoothProjCurve k} [IsDiscreteValuationRing O] (h : X.HasGoodReduction O) :
+    {X : SmoothProjCurve k} [IsDiscreteValuationRing O] [PerfectField (IsLocalRing.ResidueField O)]
+    (h : X.HasGoodReduction O) :
     X.jacobian.HasGoodReduction O := by
   obtain ⟨𝒳⟩ := h
   exact 𝒳.hasGoodReduction_of_forall_isAlbanese (J := X.jacobian.toTC)
