@@ -40,14 +40,15 @@ the map `G(k_v(q)|k_v) → G(k_S(q)|k)` is injective, that is, the maximal `q`-e
 Corollary 10.11.6, p. 708). The places over `S` here are the places of `K` above the primes
 of `S` together with the archimedean places, which is what the book calls `S` when `S ⊇ S_q ∪ S_∞`.
 
-An elementary proof: `K_S ⊇ K(μ_{q^∞})` realizes the unramified `q`-tower of `L_w` (`p ≠ q`);
-the units of `L_w` become `q`-th powers in it (`U^1` is pro-`p`, roots of unity of order prime
-to `p` through the residue field). For the uniformizer, let `h` be the order of the class of the
-prime `w` in the class group of `L ⊇ μ_q`, `(u) = 𝔭_w^h` and `q^a ∥ h`; then
-`L(μ_{q^{a+1}}, u^{1/q^{a+1}}) ⊆ K_S` (Kummer theory; `u` is a unit outside `w`) is tamely
-ramified of index `q` above `w`; iterating gives ramification index `q^n` above `w` inside `K_S`,
-and the principal units are `q`-divisible by Hensel's lemma. This uses neither global duality nor
-the divisibility of the idèle classes. Needs further decomposition. Searched Mathlib, TauCeti,
+An elementary proof: `F = ℚ_p(ι(K_S))` contains `μ_{q^∞}` and a `q^n`-th root of `p` for
+every `n`, since `X^{q^n} - 1` and `X^{q^n} - p` have discriminants divisible only by `p` and `q`,
+both in `S`, and `K_S/K` is normal. Let `t ∈ F^×`, in a finite extension `E/ℚ_p` with
+ramification index `e = q^c b`, `q ∤ b`. Then `t^b = s^q u` with `s` a power of `p^{1/q^{c+1}}`
+and `u` a unit of a finite extension `E'/ℚ_p` inside `F`. Now `u = ζ ζ' u₁` with `ζ` of `q`-power
+order (in `μ_{q^∞}`, which is `q`-divisible), `ζ'` of order prime to `pq` (a `q`-th power of a
+power of itself) and `u₁` a principal unit (`q`-divisible, `1 + 𝔪_{E'}` being a `ℤ_p`-module).
+So `t^b`, hence `t`, is a `q`-th power in `F`. This uses neither global duality nor the
+divisibility of the idèle classes. Needs further decomposition. Searched Mathlib, TauCeti,
 openai/math and this project: none has `K_S` or its completions. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_of_ne (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     {q : ℕ} (hq : q.Prime) (hqS : q ∈ S) (hpq : p ≠ q) (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p])
