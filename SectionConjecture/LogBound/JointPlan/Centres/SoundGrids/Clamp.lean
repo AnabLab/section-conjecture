@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.Active.Vanishing
 import SectionConjecture.LogBound.GridInputs.Assembly
 import SectionConjecture.LogBound.JointPlan.Centres.SoundGrids.Endpoint
-import OAI.AlgebraicGeometry.ZilberPink.Grid.Scale.EdgeCost
+import SectionConjecture.LogBound.JointPlan.Centres.SoundGrids.WavePropagation
 import OAI.NumberTheory.Transcendence.PeriodBounds.SweepEstimates.SlowClassProofs
 import OAI.NumberTheory.Transcendence.PeriodBounds.SweepEstimates.ClampedSpeedsProofs
 
@@ -361,6 +361,32 @@ end ClampedPath
 
 variable {E : ℕ → Engine} {L : Ultrafilter ℕ} {n : ℕ → ℕ} {x : ∀ i, Tuning.Path (E i)}
 
+private theorem bounds_and_edges (hk : Tendsto (fun i => (E i).k) L atTop)
+    (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) {D C : ℝ}
+    (hC : 2 * max (SweepEstimates.load D) 50 < C) :
+    ∀ᶠ i in (L : Filter ℕ), BoundsAt (E i) (n i) (clampSheet D C (x i)) (5000 * C) ∧
+      ∀ p q u v, Vec.Edge (Tuning.tile (clampPath D C (x i)) p q)
+        (Tuning.tile (clampPath D C (x i)) u v) := by
+  have hl0 := SweepEstimates.load_nonneg D
+  have hC0 : 0 < C := by
+    have := le_max_right (SweepEstimates.load D) 50
+    linarith
+  filter_upwards [hx, hk.eventually_ge_atTop (max (2 * SweepEstimates.load D) 98)] with i hi hki
+  have hk1 : 2 * SweepEstimates.load D ≤ (E i).k := (le_max_left _ _).trans hki
+  have hk2 : 98 ≤ (E i).k := (le_max_right _ _).trans hki
+  suffices hh : SweepEstimates.load D * clampHeight (E i) C ≤ (E i).k / 2 ∧
+      50 ≤ Real.exp ((E i).k / 2) from
+    ⟨boundsAt_clampSheet hi hh.1 hh.2 hC0, tile_edge hi hh.1 hh.2⟩
+  constructor
+  · unfold clampHeight
+    rcases le_total 1 ((E i).k / C) with h | h
+    · rw [max_eq_right h, mul_div_assoc', div_le_iff₀ hC0]
+      have := le_max_left (SweepEstimates.load D) 50
+      nlinarith
+    · rw [max_eq_left h]
+      linarith
+  · linarith [Real.add_one_le_exp ((E i).k / 2)]
+
 /-- `Proof-ProbeRate` §4 ("Bounds uniform in the site variables"): for `C > 2 max(load D, 50)`
 the clamped wave satisfies the ordinary bounds, with `K = 5000 C`. The clamped states are
 Maxwell and localized at the height `h_i ≥ 1`, the clip and the normalized operations preserve
@@ -373,22 +399,7 @@ theorem bounds (hk : Tendsto (fun i => (E i).k) L atTop)
     (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) {D C : ℝ}
     (hC : 2 * max (SweepEstimates.load D) 50 < C) :
     ∀ᶠ i in (L : Filter ℕ), BoundsAt (E i) (n i) (clampSheet D C (x i)) (5000 * C) := by
-  have hl0 := SweepEstimates.load_nonneg D
-  have hC0 : 0 < C := by
-    have := le_max_right (SweepEstimates.load D) 50
-    linarith
-  filter_upwards [hx, hk.eventually_ge_atTop (max (2 * SweepEstimates.load D) 98)] with i hi hki
-  have hk1 : 2 * SweepEstimates.load D ≤ (E i).k := (le_max_left _ _).trans hki
-  have hk2 : 98 ≤ (E i).k := (le_max_right _ _).trans hki
-  refine boundsAt_clampSheet hi ?_ ?_ hC0
-  · unfold clampHeight
-    rcases le_total 1 ((E i).k / C) with h | h
-    · rw [max_eq_right h, mul_div_assoc', div_le_iff₀ hC0]
-      have := le_max_left (SweepEstimates.load D) 50
-      nlinarith
-    · rw [max_eq_left h]
-      linarith
-  · linarith [Real.add_one_le_exp ((E i).k / 2)]
+  exact (bounds_and_edges hk hx hC).mono fun _ h => h.1
 
 /-- `Proof-ProbeRate` §§1–2 and the first paragraph of §3, for the Hodge grids of §23.8,
 `trsync.tex` 112–116 (the clamped meter and the endpoint): let `x_i` be certified paths at depths
@@ -431,14 +442,14 @@ object at the site `(1, 0)` (both directional defects, divided by `log k_i`, ten
 they do so at every fixed site. The defects are finite wherever the certificate holds, since all
 the cells are localized (`StateSpace.Ds_lt_top`), so nothing is lost by taking `toReal`.
 
-On paper: at a fixed position `j` of the antidiagonal both consecutive pairs `(x_i(j), x_i(j+1))`
+Proof. At a fixed position `j` of the antidiagonal both consecutive pairs `(x_i(j), x_i(j+1))`
 and their clamps are sweepable at `k_i`: the states are localized by one bond (uniform
 localization of the clipped states, amplified from `h_i` to `k_i`), the pairs have orbit bounds,
 and the normalized costs are at most `1 / (n_i + 1)` and `1 / (n_i + 1) + 5000 C / log k_i`
 (`H_clamp`). Conservation of defect at shift zero along the two antidiagonal paths, in both orders
 (`GridInputs.Dshift_along`), carries the equality from `(1, 0)` to the whole antidiagonal, and the
-normalized state laws carry it to every site by induction on the depth `|p + q - 1|`. This needs
-further decomposition. -/
+normalized state laws carry it to every site by induction on the depth `|p + q - 1|`
+(`tendsto_wave_of_endpoint`). -/
 theorem tendsto_clamp_of_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
     (hn : Tendsto n L atTop) (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i))
     {D C : ℝ} (hC : 2 * max (SweepEstimates.load D) 50 < C)
@@ -450,7 +461,35 @@ theorem tendsto_clamp_of_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
       Real.log (E i).k) L (𝓝 0) ∧
     Tendsto (fun i => ((clampSheet D C (x i) j).D (Tuning.wave (x i) j)).toReal /
       Real.log (E i).k) L (𝓝 0) := by
-  sorry
+  obtain ⟨a, ha⟩ := Tuning.ready_close
+  have sx : SweepableWave L x := by
+    refine sweepableWave_of_bounds (K := 0) hk hn
+      ⟨a, hx.mono fun i h p => ha _ _ (h.ready p)⟩ (hx.mono fun i h => h.edge) ?_
+    filter_upwards [hx] with i h
+    intro p hp
+    have hd : Tuning.depth p (1 - p) = 0 := by simp [Tuning.depth]
+    have hdiag := h.diagonal p (1 - p) (by rwa [hd, add_zero])
+    rw [hd, pow_zero, one_mul] at hdiag
+    exact ⟨h.edgeCost_nonneg p (1 - p), by rwa [add_zero]⟩
+  have hb := bounds_and_edges hk hx hC
+  have sy : SweepableWave L (fun i => clampPath D C (x i)) := by
+    refine sweepableWave_of_bounds (K := 5000 * C) hk hn ?_ (hb.mono fun _ h => h.2) ?_
+    · let : StateLaws := StateLaws.holds
+      obtain ⟨b, h⟩ := SweepEstimates.clamp_close D
+      refine ⟨b, .of_forall fun i p => ?_⟩
+      have hC1 : 1 ≤ C := by linarith [le_max_right (SweepEstimates.load D) 50]
+      have hk1 := (E i).fuel.k_one
+      have hs : clampHeight (E i) C ≤ (E i).k :=
+        max_le hk1 (div_le_self (zero_le_one.trans hk1) hC1)
+      exact SweepEstimates.amplify (h (one_le_clampHeight (E i) C) (x i p)) hs
+    · filter_upwards [hb] with i h
+      intro p hp
+      have hd : Tuning.depth p (1 - p) = 0 := by simp [Tuning.depth]
+      have hdiag := h.1.diagonal p (1 - p) (by rwa [hd, add_zero])
+      rw [hd, pow_zero, one_mul] at hdiag
+      exact ⟨h.1.nonneg p (1 - p), hdiag⟩
+  exact tendsto_wave_of_endpoint hk (hx.mono fun _ h => h.good)
+    (hb.mono fun _ h p q => h.1.good (p, q)) sx sy h₁ h₂ j
 
 /-- `Proof-ProbeRate` §§1–3: for a suitable clamp parameter `D` and a constant
 `C > 2 max(load D, 50)`, the clamped wave and the original wave represent the same limiting objects
