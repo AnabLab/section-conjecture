@@ -23,17 +23,17 @@ open scoped NumberField
 
 variable {K Kb : Type} [Field K] [Field Kb] [Algebra K Kb] [IsGalois K Kb]
 
-/-- If `F` is fixed by the inertia groups outside `S`, then so is a Galois layer `E` over
-`K` containing `F` and unramified over it at every finite place. -/
-theorem ramKernel_le_fixingSubgroup_of_isUnramifiedAt
+omit [IsGalois K Kb] in
+/-- Inertia away from `S` fixes a Galois extension of `F` unramified away from `S`,
+provided the ramification kernel already fixes `F`. -/
+theorem inertiaOutside_subset_fixingSubgroup
     (S : Set ℕ) (F : Type) [Field F] [NumberField F] [Algebra F Kb]
-    (E : IntermediateField K Kb) [NumberField E] [IsGalois K E]
+    (E : IntermediateField K Kb) [NumberField E]
     [Algebra F E] [IsScalarTower F E Kb] [IsGalois F E]
     (hF : ∀ σ ∈ ramKernel K Kb S, ∀ x : F, σ (algebraMap F Kb x) = algebraMap F Kb x)
-    (hur : ∀ Q : HeightOneSpectrum (𝓞 E), Algebra.IsUnramifiedAt (𝓞 F) Q.asIdeal) :
-    ramKernel K Kb S ≤ E.fixingSubgroup := by
-  apply Subgroup.topologicalClosure_minimal _ _ (InfiniteGalois.fixingSubgroup_isClosed E)
-  apply Subgroup.normalClosure_le_normal
+    (hur : ∀ Q : HeightOneSpectrum (𝓞 E), (∀ p ∈ S, p.Prime → (p : 𝓞 E) ∉ Q.asIdeal) →
+      Algebra.IsUnramifiedAt (𝓞 F) Q.asIdeal) :
+    inertiaOutside K Kb S ⊆ E.fixingSubgroup := by
   rintro _ ⟨W, hW, τ, hτ, rfl⟩
   have hmem : (τ : Gal(Kb/K)) ∈ ramKernel K Kb S :=
     Subgroup.le_topologicalClosure _ <| Subgroup.subset_normalClosure ⟨W, hW, τ, hτ, rfl⟩
@@ -68,13 +68,30 @@ theorem ramKernel_le_fixingSubgroup_of_isUnramifiedAt
     by_cases hQ : Q = ⊥
     · simpa only [hQ] using
         (Algebra.isUnramifiedAt_bot : Algebra.IsUnramifiedAt (𝓞 F) (⊥ : Ideal (𝓞 E)))
-    exact hur ⟨Q, inferInstance, hQ⟩
+    apply hur ⟨Q, inferInstance, hQ⟩
+    intro p hp hp' hpQ
+    have hz : (p : IsLocalRing.ResidueField W) = 0 := by
+      simpa only [map_natCast] using (RingHom.mem_ker.mp (show (p : 𝓞 E) ∈ RingHom.ker f from hpQ))
+    exact hW ((CharP.ringChar_of_prime_eq_zero hp' hz).symm ▸ hp)
   rw [hbot, Subgroup.mem_bot] at hI
   apply (IntermediateField.mem_fixingSubgroup_iff E _).2
   intro y hy
   have h := σ.restrictNormal_commutes E (⟨y, hy⟩ : E)
   rw [hI] at h
   exact h.symm
+
+/-- If `F` is fixed by the inertia groups outside `S`, then so is a Galois layer `E` over
+`K` containing `F` and unramified over it at every finite place. -/
+theorem ramKernel_le_fixingSubgroup_of_isUnramifiedAt
+    (S : Set ℕ) (F : Type) [Field F] [NumberField F] [Algebra F Kb]
+    (E : IntermediateField K Kb) [NumberField E] [IsGalois K E]
+    [Algebra F E] [IsScalarTower F E Kb] [IsGalois F E]
+    (hF : ∀ σ ∈ ramKernel K Kb S, ∀ x : F, σ (algebraMap F Kb x) = algebraMap F Kb x)
+    (hur : ∀ Q : HeightOneSpectrum (𝓞 E), Algebra.IsUnramifiedAt (𝓞 F) Q.asIdeal) :
+    ramKernel K Kb S ≤ E.fixingSubgroup := by
+  apply Subgroup.topologicalClosure_minimal _ _ (InfiniteGalois.fixingSubgroup_isClosed E)
+  apply Subgroup.normalClosure_le_normal
+  exact inertiaOutside_subset_fixingSubgroup S F E hF (fun Q _ ↦ hur Q)
 
 open NumberField IntermediateField TauCeti TauCeti.ClassFieldTheory TauCeti.GlobalNumberFields
 

@@ -1,5 +1,8 @@
 # Section conjecture over number fields: formalization
 
+> [!WARNING]
+> **Consider the proof of the section conjecture unverified until this formalization is complete.** The Lean proof still has open goals (`sorry`s). The main theorem `section_conjecture` also still assumes the two results in `OpenAIInputs`, the p-adic section conjecture and relative abelian Zilber–Pink, which phase 2 has yet to prove (see below). Until both phases are done, nothing in this repository confirms the proof. The [dashboard](https://anablab.github.io/section-conjecture/) shows what is left.
+
 This is a Lean 4 formalization of the statement and proof of Grothendieck's section conjecture for curves of genus at least 2 over number fields. It follows the frozen draft *Sections, covers and abelian logarithms* (21 December 2026), which is in [`manuscript/`](manuscript/) (`traced.pdf`, with LaTeX source). The aim is to **verify** that proof.
 
 **Status at a glance:** the [dashboard](https://anablab.github.io/section-conjecture/) shows the open goals of each phase, who is working on what, CI and the merge queue, progress over time, and a short note on the state of the project. `.github/workflows/dashboard.yml` rebuilds it from `scripts/dashboard/build.py` after CI runs on `main` and after claims.
