@@ -336,8 +336,11 @@ l.39–45, l.62–73). As `F_{D_χ}/F_X` is cyclic of degree `p^b` (`χ'` is ont
 `f = a^j c^{p^b}` with `j` prime to `p` and `c` a unit at `O_X`, so `f̄ = ā^j c̄^{p^b}` is not a
 `p`-th power either.
 
-This needs further decomposition. -/
-theorem pow_ne_residue_of_isSelected (K : IntermediateField k ℂ_[p]) {X : SmoothProjCurve K}
+This needs further decomposition.
+
+Finiteness of `K/k` ensures that the inertia definition of `multTate` gives `L^⊥` (#2518). -/
+theorem pow_ne_residue_of_isSelected (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K}
     {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) {b : ℕ}
     (χ₀ : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b))
