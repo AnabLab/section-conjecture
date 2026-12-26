@@ -999,8 +999,9 @@ class Sync(unittest.TestCase):
 
 class Enqueue(unittest.TestCase):
     def pr(self, build="2026-01-01T12:00:00Z", **kw):
+        kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
-                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
+                "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
@@ -1015,12 +1016,91 @@ class Enqueue(unittest.TestCase):
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
             refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
             failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
-            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+            for events, skipped in (([refused], False), ([refused] * 3, False), ([failed, refused], True),
+                                    ([refused, failed, refused], True), ([failed, refused, refused], True)):
                 self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
+            later = self.pr(build="2026-01-01T14:00:00Z", timelineItems={"nodes": [failed, refused]})
+            self.assertFalse(enqueue.removals(later))
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_older_removals(self):
+        def page(reason, before=None, at="12:30", count=1):
+            return {"nodes": [{"createdAt": f"2026-01-01T{at}:00Z", "reason": reason}] * count,
+                    "pageInfo": {"hasPreviousPage": bool(before), "startCursor": before}}
+
+        def response(items, head="current"):
+            return json.dumps({"data": {"node": {"headRefOid": head, "timelineItems": items}}})
+
+        def pr():
+            return self.pr(id="ID", headRefOid="current", timelineItems=page("invalid_merge_commit", "c", "13:00", 3))
+
+        for reason in ("manual", "failed_checks", "invalid_merge_commit"):
+            p = pr()
+            with mock.patch.object(gate, "gh", return_value=response(page(reason))) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), reason != "invalid_merge_commit")
+                self.assertEqual(gh.call_count, 1)
+                self.assertIn("cursor=c", gh.call_args.args)
+        for reason, at, blocked in (("failed_checks", "12:10", True), ("manual", "11:50", False)):
+            p = pr()
+            with mock.patch.object(gate, "gh", side_effect=[response(page("invalid_merge_commit", "b")),
+                                                           response(page(reason, "a", at))]) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), blocked)
+                self.assertEqual(gh.call_count, 2)  # stop at the blocker or the build cutoff
+        for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
+                    response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
+            with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
+                enqueue.main([])
+            replay.assert_not_called()
+
+    def test_refusal_cooldown(self):
+        events = [{"reason": "invalid_merge_commit", "createdAt": f"2026-01-01T12:{m:02}:00Z"} for m in range(1, 8)]
+        last = dt.datetime(2026, 1, 1, 12, 7, tzinfo=dt.timezone.utc)
+        for count in (2, 3, 7):
+            p = self.pr(timelineItems={"nodes": events[-count:]})
+            self.assertEqual(enqueue.cooldown(p, last + dt.timedelta(seconds=3599)), count >= 3)
+            self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
+        later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
+        self.assertFalse(enqueue.cooldown(later, last))
+
+    def test_refused_stack_waits_then_retries(self):
+        # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
+        # and stop the whole stack after 1 lands.
+        def run(numbers, reasons, cooling=False):
+            prs = []
+            for n in numbers:
+                if n == 1:
+                    prs.extend(self.queue("AWAITING_CHECKS"))
+                    continue
+                events = [{"createdAt": "2026-01-01T13:00:00Z", "reason": r} for r in reasons] if n == 2 else []
+                prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                                   closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
+            with (mock.patch.object(enqueue, "pulls", return_value=prs),
+                  mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
+                  mock.patch.object(gate, "trusted", return_value=True),
+                  mock.patch.object(enqueue, "squashes", return_value=False),
+                  mock.patch.object(enqueue, "Replay") as replay,
+                  mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
+                replay.return_value.contains.side_effect = lambda outer, inner: outer > inner
+                replay.return_value.landed.return_value = False
+                replay.return_value.bases.return_value = 1
+                replay.return_value.shares_unmerged.return_value = False
+                self.assertEqual(enqueue.main([]), 0)
+                return [call.args[-1] for call in gh.call_args_list]
+
+        refused = ["invalid_merge_commit"] * 3
+        self.assertEqual(run([1, 2], refused), [])
+        self.assertEqual(run([2], refused), ["head=head2"])
+        self.assertEqual(run([1, 2, 3], refused), [])
+        self.assertEqual(run([2, 3], refused), ["head=head3"])
+        self.assertEqual(run([2], refused, cooling=True), [])
+        self.assertEqual(run([2, 3], refused, cooling=True), ["head=head3"])
+        self.assertEqual(run([2, 3], ["failed_checks", *refused[:2]]), [])
 
     def test_change_request(self):
         def pr(state, at, queued=False, removed=()):
@@ -1136,6 +1216,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
         self.assertEqual(plan([1, 2], [9], inside={(8, 1)}, broken=[8]), ([2], [1]))  # 8 failed in the queue
         self.assertEqual(plan([8, 2], [9], broken=[8]), ([8, 2], []))
+        self.assertEqual(plan([1, 2], [], inside={(1, 2), (8, 2)}, broken=[8]), ([1], [2]))
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""
@@ -1169,19 +1250,36 @@ class Enqueue(unittest.TestCase):
             commit(1, "main", "a", "one\n")
             commit(2, "refs/pull/1/head", "b", "two\n")
             commit(3, "main", "a", "three\n")
+            commit(4, "refs/pull/1/head", "d", "four\n")
             real = subprocess.run
 
             def local(args, **kw):
                 return real([repo if str(a).startswith("https://") else a for a in args], **kw)
             with mock.patch.object(enqueue.subprocess, "run", local):
-                replay = enqueue.Replay(scratch, [1, 2, 3])
+                replay = enqueue.Replay(scratch, [1, 2, 3, 4])
                 self.assertTrue(replay.contains(2, 1))
                 self.assertFalse(replay.contains(1, 2))
                 self.assertFalse(replay.contains(3, 1))
+                # Like #2953 and #3032, 2 and 4 diverge after an unmerged commit.
+                self.assertFalse(replay.contains(2, 4) or replay.contains(4, 2))
+                self.assertTrue(replay.shares_unmerged(4, [3, 2]))
+                self.assertFalse(replay.shares_unmerged(4, [3]))
+                self.assertFalse(replay.shares_unmerged(4, []))
+                ready = [{"number": 4}]
+                start = replay.main
+                why = list(enqueue.plan(ready, [2], replay, 1, refused={4}))[0][1]
+                self.assertIn("shares unmerged commits", why)
+                replay.main = start
+                planned = list(enqueue.plan([{"number": 2}, *ready], [], replay, 2, refused={4}))
+                self.assertIsNone(planned[0][1])
+                self.assertIn("shares unmerged commits", planned[1][1])
+                replay.main = start
                 self.assertEqual([replay.add(n) for n in (1, 2, 3)], [True, True, False])
                 self.assertFalse(replay.landed(1))
                 replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
                 self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
+                self.assertFalse(replay.shares_unmerged(4, [2]))
+                self.assertIsNone(list(enqueue.plan(ready, [], replay, 1, refused={4}))[0][1])
 
     def test_stack(self):
         """After #1, #2 changes the same line again. That conflicts only if #1 was squashed."""
