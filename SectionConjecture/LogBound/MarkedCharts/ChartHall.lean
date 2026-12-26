@@ -44,6 +44,67 @@ instance (A : RationalChart f) (σ : k →+* ℂ) : FiniteDimensional ℚ (A.fie
   haveI := A.finite
   (IntermediateField.equivMap A.F σ.toRatAlgHom).toLinearEquiv.finiteDimensional
 
+/-- The ground field `k` as an algebra over the chart field inside `ℂ`. -/
+@[instance_reducible]
+def RationalChart.kAlg (A : RationalChart f) (σ : k →+* ℂ) : Algebra (A.field σ) k :=
+  ((algebraMap A.F k).comp
+    (IntermediateField.equivMap A.F σ.toRatAlgHom).symm.toAlgHom.toRingHom).toAlgebra
+
+/-- **Geometric integrality descends along an injective base change.** Let `R` be an algebra
+over a field `E`, let `k` be a field over `E`, and let `T` be a `k`-algebra with `T ⊗[k] Ω` a
+domain for every field `Ω` over `k`. If some `k`-algebra map `k ⊗[E] R → T` is injective, then
+`R ⊗[E] K` is a domain for every field `K` over `E`. Proof: take a field `Ω` over both `k` and
+`K`; then `R ⊗[E] K ⊆ Ω ⊗[E] R = Ω ⊗[k] (k ⊗[E] R) ⊆ Ω ⊗[k] T`, by flatness over fields. -/
+theorem isDomain_tensor_of_injective {E R k T : Type} [Field E] [CommRing R] [Algebra E R]
+    [Field k] [Algebra E k] [CommRing T] [Algebra k T]
+    (φ : k ⊗[E] R →ₐ[k] T) (hφ : Function.Injective φ)
+    (hT : ∀ (Ω : Type) [Field Ω] [Algebra k Ω], IsDomain (T ⊗[k] Ω))
+    (K : Type) [Field K] [Algebra E K] : IsDomain (R ⊗[E] K) := by
+  have : Nontrivial (k ⊗[E] K) :=
+    Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_flat_right E k K
+      (algebraMap E k).injective
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (k ⊗[E] K)
+  let : Field (k ⊗[E] K ⧸ m) := Ideal.Quotient.field m
+  have : Module.Free k (k ⊗[E] K ⧸ m) := Module.Free.of_divisionRing k _
+  have : Module.Flat k (k ⊗[E] K ⧸ m) := Module.Flat.of_free
+  let g : K →ₐ[E] (k ⊗[E] K ⧸ m) :=
+    (Ideal.Quotient.mkₐ E m).comp Algebra.TensorProduct.includeRight
+  let j₁ : R ⊗[E] K →ₐ[E] (k ⊗[E] K ⧸ m) ⊗[E] R :=
+    (Algebra.TensorProduct.map g (AlgHom.id E R)).comp
+      (Algebra.TensorProduct.comm E R K).toAlgHom
+  have hj₁ : Function.Injective j₁ :=
+    (Module.Flat.rTensor_preserves_injective_linearMap (M := R) g.toLinearMap
+      g.toRingHom.injective).comp (Algebra.TensorProduct.comm E R K).injective
+  let j₂ := (Algebra.TensorProduct.cancelBaseChange E k k (k ⊗[E] K ⧸ m) R).symm
+  let j₃ : (k ⊗[E] K ⧸ m) ⊗[k] (k ⊗[E] R) →ₐ[k] (k ⊗[E] K ⧸ m) ⊗[k] T :=
+    Algebra.TensorProduct.map (AlgHom.id k _) φ
+  have hj₃ : Function.Injective j₃ :=
+    Module.Flat.lTensor_preserves_injective_linearMap (M := k ⊗[E] K ⧸ m) φ.toLinearMap hφ
+  let j₄ := Algebra.TensorProduct.comm k (k ⊗[E] K ⧸ m) T
+  have := hT (k ⊗[E] K ⧸ m)
+  exact Function.Injective.isDomain
+    (j₄.toRingHom.comp (j₃.toRingHom.comp (j₂.toRingHom.comp j₁.toRingHom)))
+    (j₄.injective.comp (hj₃.comp (j₂.injective.comp hj₁)))
+
+/-- On constants, the inclusion of the rational chart is `f`. This follows from the base-change
+field of `RationalChart`. -/
+theorem RationalChart.incl_algebraMap (A : RationalChart f) (y : MvPolynomial (Fin g) A.F) :
+    letI := A.param
+    A.incl (algebraMap (MvPolynomial (Fin g) A.F) A.R y) =
+      f (MvPolynomial.map (algebraMap A.F k) y) := by
+  let := A.param
+  let := f.toAlgebra
+  let : Algebra (MvPolynomial (Fin g) A.F) (MvPolynomial (Fin g) k) :=
+    MvPolynomial.algebraMvPolynomial
+  obtain ⟨e, he⟩ := A.baseChange
+  have h1 := he 1 (algebraMap _ A.R y)
+  have h2 := he (algebraMap (MvPolynomial (Fin g) A.F) (MvPolynomial (Fin g) k) y) 1
+  rw [map_one, one_mul] at h1
+  rw [map_one, mul_one] at h2
+  rw [← h1, Algebra.algebraMap_eq_smul_one y, ← TensorProduct.smul_tmul,
+    ← Algebra.algebraMap_eq_smul_one]
+  exact h2
+
 namespace MovingChart
 
 variable {A : RationalChart f} {p : E[X] →+* T} {q : T →+* E} (D : MovingChart A p q)
@@ -99,6 +160,34 @@ def hall (σ : k →+* ℂ)
       rw [hpt]
       exact congrArg Subtype.val
         ((IntermediateField.equivMap A.F σ.toRatAlgHom).apply_symm_apply r)⟩ }
+
+/-- A complex point of the moving chart: a complex point `χ` of the spread on the zero section. -/
+def point (χ : E →+* ℂ) : D.R →+* ℂ := χ.comp D.toSpread
+
+/-- (G1, `pt`) If `χ` is `σ` on the constants of the spread, then `D.point χ` is `σ` on `A.F`. -/
+theorem point_fieldMap {σ : k →+* ℂ} {χ : E →+* ℂ}
+    (hχ : ∀ a : k, χ (f (MvPolynomial.C a)) = σ a) (x : A.F) :
+    D.point χ (D.fieldMap x) = σ x := by
+  let := A.param
+  change χ (D.toSpread (D.ψ (Polynomial.C _))) = _
+  rw [D.toSpread_ψ, Polynomial.eval_C, RingHom.comp_apply, A.incl_algebraMap,
+    MvPolynomial.map_C]
+  exact hχ x
+
+/-- (G1, `geo`) **The hall hypothesis `geo` from the étale neighbourhood.** Give `T` a
+`k`-algebra structure with `T ⊗[k] Ω` a domain for every field `Ω`. If some `k`-algebra map
+`k ⊗ D.R → T` over the chart field is injective, then `geo` holds. For the base change
+`d ⊗ a ↦ a · incl d` this injectivity follows from the `baseChange` fields of `RationalChart`
+and `MovingChart`; it is not proved here. -/
+theorem geo_of_injective (σ : k →+* ℂ) [Algebra k T]
+    (hT : ∀ (Ω : Type) [Field Ω] [Algebra k Ω], IsDomain (T ⊗[k] Ω))
+    (φ : letI := A.kAlg σ; letI := D.hallAlg σ; k ⊗[A.field σ] D.R →ₐ[k] T)
+    (hφ : Function.Injective φ) :
+    letI := D.hallAlg σ
+    ∀ (F : Type) [Field F] [Algebra (A.field σ) F], IsDomain (D.R ⊗[A.field σ] F) := by
+  let := A.kAlg σ
+  let := D.hallAlg σ
+  exact fun F _ _ => isDomain_tensor_of_injective φ hφ hT F
 
 end MovingChart
 
