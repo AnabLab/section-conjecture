@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.RationalRows.RowsOver
 import SectionConjecture.LogBound.Coding.GroundArc
 
 /-!
@@ -40,7 +41,7 @@ variable [Fintype S] [Algebra.IsAlgebraic ℚ k] {F : Type} [Field F] [NumberFie
 
 /-- The same complex cost and denominator exponent work for all
 equations, division levels and arcs with the specified bounds. -/
-theorem evaluate_rows (ha : 0 < a) (hι : (b.ground.field : Set k) ⊆ Set.range ι)
+theorem evaluate_rows_over (ha : 0 < a) (hι : RowsOver ι f)
     (hB : 0 ≤ B) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (r R : ℕ) (j) (x : S → PowerSeries F),
       (∀ i, Clears p (w i) (PowerSeries.C (a : qbar) * PowerSeries.map τ (x i))) →
@@ -54,9 +55,20 @@ theorem evaluate_rows (ha : 0 < a) (hι : (b.ground.field : Set k) ⊆ Set.range
   rw [scaled_rows, mul_add]
   obtain ⟨hd, hw⟩ := b.degrees r R j
   refine GroundRows.evaluate ι τ a hB (fun d => ?_) hd hw ?_ hx h
-  · exact ⟨hι (b.coefficients r R j d).1, (b.coefficients r R j d).2⟩
+  · exact ⟨hι.coeff b r R j d, (b.coefficients r R j d).2⟩
   · rw [← scaled_rows b ha]
     exact hm r R j
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem evaluate_rows (ha : 0 < a) (hι : (b.ground.field : Set k) ⊆ Set.range ι)
+    (hB : 0 ≤ B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (r R : ℕ) (j) (x : S → PowerSeries F),
+      (∀ i, Clears p (w i) (PowerSeries.C (a : qbar) * PowerSeries.map τ (x i))) →
+      (∀ i, Arch B L (PowerSeries.map τ (x i))) →
+      ∃ g : MvPolynomial S F, map ι g = (b.scaled ha).rows r R j ∧
+        Clears p (R + b.size) (PowerSeries.map τ (eval₂ PowerSeries.C x g)) ∧
+        Arch (b.order r R * C) (L + 1) (PowerSeries.map τ (eval₂ PowerSeries.C x g)) :=
+  evaluate_rows_over b ι τ ha (RowsOver.of_bound b hι) hB
 
 end
 end SectionConjecture.LogBound.RationalRows.Bound

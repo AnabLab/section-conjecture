@@ -45,8 +45,9 @@ variable [Algebra.IsAlgebraic ℚ k] {τ : Type} {P : Data k (Slots σ ρ f.π.a
   {F : Type} [Field F] [NumberField F] (ι : F →+* k) (φ : F →+* qbar)
 
 /-- A uniform price for evaluation in every slot, including the padding. -/
-theorem arc_rows (r : Stages f C₁) (L : RationalRows.ListBound H P)
-    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+theorem arc_rows_over (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : RationalRows.RowsOver ι (P.graph ∘ RationalRows.core T H.forms))
+    (he : α.exponent ≤ C₁)
     (R : ℕ) {a : ℕ} (ha : 0 < a) {B D₀ : ℝ} (hB : 0 ≤ B) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ᶠ i in atTop, ∀ x : (Slots σ ρ f.π.a ⊕ τ) → PowerSeries F,
       (∀ j, Clears ⟨p, Fact.out⟩ (RationalRows.weight lie j)
@@ -58,7 +59,7 @@ theorem arc_rows (r : Stages f C₁) (L : RationalRows.ListBound H P)
         Arch (A * (r.round.k i : ℝ) ^ (r.window.τ₁ / 2)) (D₀ + 1)
           (PowerSeries.map φ (eval₂ PowerSeries.C x g)) := by
   let _ := Fintype.ofFinite (Slots σ ρ f.π.a ⊕ τ)
-  obtain ⟨C, hC, hc⟩ := L.evaluate_rows ι φ (p := ⟨p, Fact.out⟩) (L := D₀) ha hι hB
+  obtain ⟨C, hC, hc⟩ := L.evaluate_rows_over ι φ (p := ⟨p, Fact.out⟩) (L := D₀) ha hι hB
   refine ⟨(R + (L.size : ℝ)) * C, by positivity, ?_⟩
   have hk : Tendsto (fun i => (r.round.k i : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp r.round.increasing.tendsto_atTop
@@ -90,6 +91,21 @@ theorem arc_rows (r : Stages f C₁) (L : RationalRows.ListBound H P)
         (Nat.zero_le _)
     · intro v hv n
       simpa using (Real.exp_pos _).le
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem arc_rows (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+    (R : ℕ) {a : ℕ} (ha : 0 < a) {B D₀ : ℝ} (hB : 0 ≤ B) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ᶠ i in atTop, ∀ x : (Slots σ ρ f.π.a ⊕ τ) → PowerSeries F,
+      (∀ j, Clears ⟨p, Fact.out⟩ (RationalRows.weight lie j)
+        (PowerSeries.C (a : qbar) * PowerSeries.map φ (x j))) →
+      (∀ j, Arch B D₀ (PowerSeries.map φ (x j))) →
+      ∀ j, ∃ g : MvPolynomial (Slots σ ρ f.π.a ⊕ τ) F,
+        map ι g = reservedRows (L.scaled ha) (r.level i) R j ∧
+        Clears ⟨p, Fact.out⟩ (R + L.size) (PowerSeries.map φ (eval₂ PowerSeries.C x g)) ∧
+        Arch (A * (r.round.k i : ℝ) ^ (r.window.τ₁ / 2)) (D₀ + 1)
+          (PowerSeries.map φ (eval₂ PowerSeries.C x g)) :=
+  arc_rows_over ι φ r L (RationalRows.RowsOver.of_bound L hι) he R ha hB
 
 end
 end SectionConjecture.LogBound.TorusSamples

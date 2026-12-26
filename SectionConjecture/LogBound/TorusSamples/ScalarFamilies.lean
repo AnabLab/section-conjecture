@@ -52,8 +52,9 @@ open OAI.NumberTheory.Transcendence SmallColumns
 /-- The parameter types precede the level. The Lie multiples,
 constant and scaled monomial inputs are fixed throughout the run.
 The arc series may vary at each index. -/
-theorem scalar_families (r : Stages f C₁) (L : RationalRows.ListBound H P)
-    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+theorem scalar_families_over (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : RationalRows.RowsOver ι (P.graph ∘ RationalRows.core T H.forms))
+    (he : α.exponent ≤ C₁)
     (W : FI) {h : ℕ} (d : ℕ) (hR : 1 < R)
     (sel v : Fin h → (Reserved.points (Slots σ ρ f.π.a) τ).α) (anchor : Fin h)
     (scale : ScalarInputs (Reserved.points (Slots σ ρ f.π.a) τ).α R → ℕ)
@@ -71,9 +72,25 @@ theorem scalar_families (r : Stages f C₁) (L : RationalRows.ListBound H P)
     scale r.window.toBand M hθ hp hA hB
   refine ⟨C, hC, ?_⟩
   filter_upwards [hk.eventually ht,
-    transmit_reserved ι q polys r L hι he (Nat.zero_lt_of_lt hR) le_rfl W h d] with i hi hrow
+    transmit_reserved_over ι q polys r L hι he (Nat.zero_lt_of_lt hR) le_rfl W h d] with i hi hrow
   obtain ⟨u, hu⟩ := hrow
   exact hi _ (fun j => ⟨u j, hu j⟩)
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem scalar_families (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+    (W : FI) {h : ℕ} (d : ℕ) (hR : 1 < R)
+    (sel v : Fin h → (Reserved.points (Slots σ ρ f.π.a) τ).α) (anchor : Fin h)
+    (scale : ScalarInputs (Reserved.points (Slots σ ρ f.π.a) τ).α R → ℕ)
+    (φ : F →+* qbar) (hθ : θ ≠ 0)
+    (hp : ∀ o : Emb qbar, o.base ≠ none → o.abv (φ θ) < 1 → o.base = some ⟨p, Fact.out⟩)
+    (M : ℕ) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ i in atTop,
+      Available ι φ q polys (Reserved.generators (Slots σ ρ f.π.a) τ T.chart.count)
+        W d hR sel v anchor scale r.window.toBand M A B C (r.round.k i)
+        (reservedRows L (r.level i) R) :=
+  scalar_families_over ι q polys r L (RationalRows.RowsOver.of_bound L hι) he W d hR sel v anchor
+    scale φ hθ hp M hA hB
 
 end
 end SectionConjecture.LogBound.TorusSamples

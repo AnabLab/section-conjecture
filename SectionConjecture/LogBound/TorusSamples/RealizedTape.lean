@@ -54,8 +54,9 @@ open PeriodBounds MovingGates.Radial
 
 /-- Uniform transmission of the actual scalar table. The common
 point denominator is chosen before the cost and the level. -/
-theorem realized_tape (r : Stages f C₁) (L : RationalRows.ListBound H P)
-    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+theorem realized_tape_over (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : RationalRows.RowsOver ι (P.graph ∘ RationalRows.core T H.forms))
+    (he : α.exponent ≤ C₁)
     (W : FI) {h : ℕ} (d : ℕ) (hR : 1 < R)
     (sel v : Fin h → (Reserved.points (Slots σ ρ f.π.a) τ).α) (anchor : Fin h)
     (φ : F →+* qbar) (hθ : θ ≠ 0)
@@ -70,10 +71,10 @@ theorem realized_tape (r : Stages f C₁) (L : RationalRows.ListBound H P)
       SmallColumns.Realized ι q polys (Reserved.generators (Slots σ ρ f.π.a) τ T.chart.count)
         W d hR sel v anchor a r.window.toBand (R + L.size) C (r.round.k i)
         (reservedRows (L.scaled ha) (r.level i) R) x := by
-  obtain ⟨A, hA, hrow⟩ := arc_rows ι φ r L hι he R (D₀ := D₀) ha hB
+  obtain ⟨A, hA, hrow⟩ := arc_rows_over ι φ r L hι he R (D₀ := D₀) ha hB
   let U := max A ((a : ℝ) ^ R + R * (1 + B))
   have hU : 0 ≤ U := hA.trans (le_max_left ..)
-  obtain ⟨C, hC, ht⟩ := scalar_families ι q polys r (L.scaled ha) hι he W d hR sel v anchor
+  obtain ⟨C, hC, ht⟩ := scalar_families_over ι q polys r (L.scaled ha) hι he W d hR sel v anchor
     (SmallColumns.scale a) φ hθ hp (R + L.size) hU (show 0 ≤ D₀ + 1 by positivity)
   have hk : Tendsto (fun i => (r.round.k i : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp r.round.increasing.tendsto_atTop
@@ -90,6 +91,26 @@ theorem realized_tape (r : Stages f C₁) (L : RationalRows.ListBound H P)
   obtain ⟨g, hg, hd, hu⟩ := hr x hx hy j
   refine ⟨g, hg, hd, fun v hv n => (hu v hv n).trans (Real.exp_le_exp.mpr ?_)⟩
   exact add_le_add_left (mul_le_mul_of_nonneg_right (le_max_left ..) (by positivity)) _
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem realized_tape (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+    (W : FI) {h : ℕ} (d : ℕ) (hR : 1 < R)
+    (sel v : Fin h → (Reserved.points (Slots σ ρ f.π.a) τ).α) (anchor : Fin h)
+    (φ : F →+* qbar) (hθ : θ ≠ 0)
+    (hp : ∀ o : Emb qbar, o.base ≠ none → o.abv (φ θ) < 1 → o.base = some ⟨p, Fact.out⟩)
+    {a : ℕ} (ha : 0 < a) {B D₀ : ℝ} (hB : 0 ≤ B) (hD : 0 ≤ D₀) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ i in atTop, ∀ x : (Slots σ ρ f.π.a ⊕ τ) → PowerSeries F,
+      (∀ j, Clears ⟨p, Fact.out⟩ (RationalRows.weight Complexity.lie j)
+        (PowerSeries.C (a : qbar) * PowerSeries.map φ (x j))) →
+      (∀ j, Arch B D₀ (PowerSeries.map φ (x j))) →
+      (∀ j, SmallColumns.Vanishes (V := Reserved.points (Slots σ ρ f.π.a) τ) ι φ θ R x
+        (reservedRows (L.scaled ha) (r.level i) R j)) →
+      SmallColumns.Realized ι q polys (Reserved.generators (Slots σ ρ f.π.a) τ T.chart.count)
+        W d hR sel v anchor a r.window.toBand (R + L.size) C (r.round.k i)
+        (reservedRows (L.scaled ha) (r.level i) R) x :=
+  realized_tape_over ι q polys r L (RationalRows.RowsOver.of_bound L hι) he W d hR sel v anchor
+    φ hθ hp ha hB hD
 
 end
 end SectionConjecture.LogBound.TorusSamples
