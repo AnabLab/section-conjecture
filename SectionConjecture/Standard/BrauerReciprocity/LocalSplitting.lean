@@ -1,6 +1,7 @@
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.InvariantSum
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BaseChangeKernel
 
@@ -39,11 +40,11 @@ containing the places ramified in `E`, and the cohomology of the units of an unr
 extension vanishes (Milne, Chapter III, Proposition 1.1, p. 97). TauCeti proves this upstream as
 `TauCeti.ClassFieldTheory.hasFiniteSupport_finiteInvAt`
 (`TauCeti/NumberTheory/ClassFieldTheory/Global/InvariantSum.lean`), not in the pinned version;
-the project has no port yet. This needs further decomposition. -/
+the proof here uses its port in `Ported/TauCeti/ClassFieldTheory/Global/InvariantSum.lean`. -/
 theorem finite_setOf_brBaseChange_adicCompletion_ne_zero (K : Type) [Field K] [NumberField K]
     (x : Br K) :
-    {v : HeightOneSpectrum (𝓞 K) | brBaseChange K (v.adicCompletion K) x ≠ 0}.Finite := by
-  sorry
+    {v : HeightOneSpectrum (𝓞 K) | brBaseChange K (v.adicCompletion K) x ≠ 0}.Finite :=
+  (hasFiniteSupport_finiteInvAt K x).subset fun v hv ↦ mt (finiteInvAt_eq_zero_iff K v x).1 hv
 
 /-- **Standard result.** Let `L/K` be an extension of number fields and `x` a Brauer class of `K`
 killed by `m`. If `m` divides the local degree `[L_w : K_v]` at every finite place `w` of `L`
