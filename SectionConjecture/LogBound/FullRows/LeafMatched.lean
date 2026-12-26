@@ -21,7 +21,8 @@ the Fourier projection of the evaluations at the phased arguments (`FourierPump.
 * `leafGate_val`, `leafGate_inv_val`, `evalM_leafGate`, `absoluteM_leafGate`,
   `absoluteM_leafGate_inv`: the leaf gate and its inverse, their evaluation and absolute
   convergence.
-* `frozenUnit_congr`: frozen units agree when the relabelled evaluations agree.
+* `frozenUnit_congr`, `frozenUnit_downU`: frozen units agree when the relabelled evaluations
+  agree, in particular for a stored gate and its gate over the number field.
 * `leafGate_matched`: the frozen units of two matched leaf gates agree.
 -/
 
@@ -174,6 +175,21 @@ theorem frozenUnit_congr (E : LocalPriceExtension p) {J J' K K' X' P P' : Type} 
     (hG : (evalM σ y G.val).submatrix rel rel = (evalM σ' y' G'.val).submatrix rel' rel') :
     frozenUnit E σ y rel G h h' = frozenUnit E σ' y' rel' G' k k' :=
   Units.ext <| Matrix.ext fun x x' => congrArg E.ι (congrFun (congrFun hG x) x')
+
+/-- **Frozen units over a subfield.** A gate with coefficients in `L` that comes from a gate over
+`K` along `φ` (for instance a stored gate over `qbar`) has the same frozen unit along `σ` as its
+gate over `K` along `σ ∘ φ`. -/
+theorem frozenUnit_downU (E : LocalPriceExtension p) {J K L X' P : Type} [Field K] [Field L]
+    [Fintype J] [Fintype X'] [DecidableEq X'] [Fintype P] [DecidableEq P] (φ : K →+* L)
+    (σ : L →+* ℂ_[p]) (y : J → ℂ_[p]) (rel : X' ≃ P) {G : (Matrix P P (Puiseux J L))ˣ}
+    (hG : upU φ (downU φ G) = G) (k : AbsoluteM (σ.comp φ) y (downU φ G).val)
+    (k' : AbsoluteM (σ.comp φ) y (downU φ G).inv) (h : AbsoluteM σ y G.val)
+    (h' : AbsoluteM σ y G.inv) :
+    frozenUnit E (σ.comp φ) y rel (downU φ G) k k' = frozenUnit E σ y rel G h h' := by
+  refine frozenUnit_congr E k k' h h' ?_
+  have hv : G.val = (downU φ G).val.map (up φ) := by rw [← upU_val, hG]
+  rw [hv]
+  rfl
 
 variable {n d : ℕ} [NeZero n] [NeZero d] {XM XS A P R : Type} [Fintype XM] [DecidableEq XM]
   [Fintype XS] [DecidableEq XS] [Fintype A] [DecidableEq A] [Fintype P] [DecidableEq P]
