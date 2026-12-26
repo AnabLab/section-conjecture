@@ -1,5 +1,6 @@
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.SchemeFlatCompositionDescent
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
+import SectionConjecture.PartI.CoverQuotientGalois
 import SectionConjecture.PartI.RowCoverPullback
 import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitPullback
@@ -69,7 +70,8 @@ the universal property `descΩ`, `(C_N / H)_Ω` is the quotient of `(C_N)_Ω` by
 `H`, whose function field is the fixed field of `H`; as `J[N](Ω)` is abelian, it is Galois over
 `F_X` with group `J[N](Ω)/H`.
 
-This needs further decomposition. -/
+Proof: from `exists_functionField_cover`, `exists_addMonoidHom_algEquiv` and
+`isGalois_of_finrank_le_card`. -/
 theorem isGalois_functionField [CharZero K] {z : X.Point K} {Ω : Type} [Field Ω] [IsAlgClosed Ω]
     [Algebra K Ω] {N : ℕ} (hN : 0 < N) {H : AddSubgroup (Torsion 𝒥 Ω N)}
     (q : CoverQuotient 𝒥 z Ω N H) {FX FD : Type} [Field FX] [Field FD] [Algebra Ω FX]
@@ -80,7 +82,11 @@ theorem isGalois_functionField [CharZero K] {z : X.Point K} {Ω : Type} [Field �
       SAV.specMap (IsScalarTower.toAlgHom Ω FX FD) ≫ ηX) :
     FiniteDimensional FX FD ∧ IsGalois FX FD ∧
       Nonempty ((FD ≃ₐ[FX] FD) ≃* Multiplicative (Torsion 𝒥 Ω N ⧸ H)) := by
-  sorry
+  obtain ⟨_, _⟩ := hηX
+  obtain ⟨_, _⟩ := hηD
+  obtain ⟨FC, _, _, _, _, _, hC, σ, hσ⟩ := q.exists_functionField_cover hN ηX ηD h
+  obtain ⟨τ, hτ⟩ := q.exists_addMonoidHom_algEquiv hN ηX ηD h
+  exact isGalois_of_finrank_le_card hC σ hσ τ hτ
 
 /-- **`C_N / H → X_k` is finite étale** (`splitlocal.tex` l.98–104: `D_χ → X` is a cyclic étale
 cover), for `char k = 0`, `Ω` algebraically closed and `N > 0`. As `H` is stable under `Aut(Ω/k)`
