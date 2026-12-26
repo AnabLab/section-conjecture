@@ -380,6 +380,466 @@ theorem embeddable_sSup {c : Set (Subfield L)} (hc : IsChain (· ≤ ·) c) (hne
       · exact h1 hb
       · exact hs b' hb'
 
+section Steps
+
+variable {M : ElemExt N} {F : Subfield L} {φ : F →+* M}
+
+/-- The coarse valuation ring of `L`. -/
+local notation "𝒱" => coarse W (p : L) (natCast_mem W p)
+
+include hpW
+
+/-- An approximation compares values in the same way. -/
+theorem IsApprox.lt_iff (hφ : T.IsApprox φ) (b c : F) :
+    (T.coarseRing M).valuation (φ b) < (T.coarseRing M).valuation (φ c) ↔
+      (𝒱).valuation (b : L) < (𝒱).valuation (c : L) := by
+  obtain ⟨ψ, hψ⟩ := T.exists_residueHom M
+  exact ((T.isApprox_iff_good hpW hψ φ).mp hφ).lt_iff
+    (T.residueHom_eq_zero hpW hψ fun x ↦ T.lt_one_iff M) b c
+
+omit hpW [CharZero N] [CharZero L] [Fact p.Prime] in
+/-- An extension of an approximation shows that a bigger field is embeddable. -/
+theorem embeddable_of_extension (hκ : ∀ κ, i κ ∈ F) (hφκ : ∀ κ, φ ⟨i κ, hκ κ⟩ = M.hom (e κ))
+    {F' : Subfield L} (hF : F ≤ F') {φ' : F' →+* M} (hφ' : T.IsApprox φ')
+    (h : ∀ a : F, φ' ⟨a, hF a.2⟩ = φ a) : T.Embeddable i e F' :=
+  ⟨M, φ', hφ', fun κ _ ↦ (h ⟨i κ, hκ κ⟩).trans (hφκ κ)⟩
+
+/-- If `x` has no best approximation in `F`, some element of an elementary extension of `M` has the
+same approximations. -/
+theorem exists_same_approximations (hφ : T.IsApprox φ) {x : L}
+    (hclose : ∀ a : F, ∃ b : F, (𝒱).valuation (x - b) < (𝒱).valuation (x - a)) :
+    ∃ (M' : ElemExt M) (y : M.trans M'), ∀ a b : F,
+      (𝒱).valuation (x - b) < (𝒱).valuation (x - a) →
+        (T.coarseRing (M.trans M')).valuation (y - M.transHom M' (φ b)) <
+          (T.coarseRing (M.trans M')).valuation (M.transHom M' (φ b) - M.transHom M' (φ a)) := by
+  classical
+  have hsub : ∀ {a b c : F}, (𝒱).valuation (x - b) < (𝒱).valuation (x - a) →
+      (𝒱).valuation ((b - a : F) : L) = (𝒱).valuation (x - a) := by
+    intro a b c h
+    push_cast
+    rw [show (b - a : L) = (x - a) - (x - b) by ring]
+    exact Valuation.map_sub_eq_of_lt_left _ h
+  have hne : ∀ {a b : F}, (𝒱).valuation (x - b) < (𝒱).valuation (x - a) → φ b - φ a ≠ 0 := by
+    intro a b h h0
+    rw [sub_eq_zero] at h0
+    rw [φ.injective h0] at h
+    exact lt_irrefl _ h
+  let P : F × F × ℕ → ∀ (F' : Type) [Field F'], (M ⊕ Unit → F') → Prop := fun q F' _ v ↦
+    (𝒱).valuation (x - q.2.1) < (𝒱).valuation (x - q.1) →
+      ValueLE T.D F' (v (.inr ()) - v (.inl (φ q.2.1)))
+        (p ^ q.2.2 * (v (.inl (φ q.2.1)) - v (.inl (φ q.1))))
+  obtain ⟨M', y, hy⟩ := ElemExt.exists_of_finite P
+    (fun q ↦ (IsRingFormula.const _).imp (T.isRingPredicate.valueLE (.sub (.var _) (.var _))
+      (.mul (.pow (.natCast p) _) (.sub (.var _) (.var _)))))
+    (fun s ↦ by
+      obtain ⟨c, hc⟩ : ∃ c : F, ∀ q ∈ s, (𝒱).valuation (x - c) < (𝒱).valuation (x - q.2.1) := by
+        induction s using Finset.induction_on with
+        | empty => exact ⟨0, by simp⟩
+        | insert q s _ ih =>
+          obtain ⟨c, hc⟩ := ih
+          obtain ⟨c', hc'⟩ := hclose q.2.1
+          rcases le_total ((𝒱).valuation (x - c)) ((𝒱).valuation (x - c')) with h | h
+          · exact ⟨c, fun r hr ↦ (Finset.mem_insert.mp hr).elim
+              (fun h' ↦ h' ▸ h.trans_lt hc') (hc r)⟩
+          · exact ⟨c', fun r hr ↦ (Finset.mem_insert.mp hr).elim
+              (fun h' ↦ h' ▸ hc') fun h' ↦ h.trans_lt (hc r h')⟩
+      refine ⟨ElemExt.refl M, fun _ ↦ φ c, fun q hq h ↦ ?_⟩
+      have h1 := (hφ.lt_iff T hpW (c - q.2.1) (q.2.1 - q.1)).mpr (by
+        rw [hsub (c := 0) h, hsub (c := 0) (hc q hq)]
+        exact h)
+      rw [map_sub φ, map_sub φ, T.lt_iff M (hne h)] at h1
+      exact h1 q.2.2)
+  refine ⟨M', y (), fun a b h ↦ (T.lt_iff (M.trans M') ?_).mpr fun n ↦ hy ⟨a, b, n⟩ h⟩
+  rw [← map_sub]
+  exact (_root_.map_ne_zero (M.transHom M')).mpr (hne h)
+
+/-- If the value of `x` is not a value of `F`, some element of an elementary extension of `M` lies in
+the same cut. -/
+theorem exists_same_cut (hφ : T.IsApprox φ)
+    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, (𝒱).valuation (a : L) =
+      (𝒱).valuation (b : L) ^ n) {x : L} :
+    ∃ (M' : ElemExt M) (y : M.trans M'), y ≠ 0 ∧ ∀ c : F, c ≠ 0 →
+      ((𝒱).valuation x < (𝒱).valuation (c : L) → (T.coarseRing (M.trans M')).valuation y <
+        (T.coarseRing (M.trans M')).valuation (M.transHom M' (φ c))) ∧
+      ((𝒱).valuation (c : L) < (𝒱).valuation x →
+        (T.coarseRing (M.trans M')).valuation (M.transHom M' (φ c)) <
+          (T.coarseRing (M.trans M')).valuation y) := by
+  classical
+  have hp0 := natCast_ne_zero (p := p) M
+  let P : F × ℕ → ∀ (F' : Type) [Field F'], (M ⊕ Unit → F') → Prop := fun q F' _ v ↦
+    v (.inr ()) ≠ 0 ∧ (q.1 ≠ 0 → ((𝒱).valuation x < (𝒱).valuation (q.1 : L) →
+      ValueLE T.D F' (v (.inr ())) (p ^ q.2 * v (.inl (φ q.1)))) ∧
+      ((𝒱).valuation (q.1 : L) < (𝒱).valuation x →
+        ValueLE T.D F' (v (.inl (φ q.1))) (p ^ q.2 * v (.inr ()))))
+  obtain ⟨M', y, hy⟩ := ElemExt.exists_of_finite P
+    (fun q ↦ (IsRingFormula.eq (.var _) .zero).not.and ((IsRingFormula.const _).imp
+      (((IsRingFormula.const _).imp (T.isRingPredicate.valueLE (.var _)
+        (.mul (.pow (.natCast p) _) (.var _)))).and
+      ((IsRingFormula.const _).imp (T.isRingPredicate.valueLE (.var _)
+        (.mul (.pow (.natCast p) _) (.var _)))))))
+    (fun s ↦ by
+      let s₁ := s.filter fun q ↦ q.1 ≠ 0 ∧ (𝒱).valuation (q.1 : L) < (𝒱).valuation x
+      let s₂ := s.filter fun q ↦ q.1 ≠ 0 ∧ (𝒱).valuation x < (𝒱).valuation (q.1 : L)
+      suffices ∃ y : M, y ≠ 0 ∧ (∀ q ∈ s₁, ValueLE T.D M (φ q.1) (p ^ q.2 * y)) ∧
+          ∀ q ∈ s₂, ValueLE T.D M y (p ^ q.2 * φ q.1) by
+        obtain ⟨y, hy0, h1, h2⟩ := this
+        exact ⟨ElemExt.refl M, fun _ ↦ y, fun q hq ↦ ⟨hy0, fun hq0 ↦
+          ⟨fun h ↦ h2 q (Finset.mem_filter.mpr ⟨hq, hq0, h⟩),
+            fun h ↦ h1 q (Finset.mem_filter.mpr ⟨hq, hq0, h⟩)⟩⟩⟩
+      have hφ0 : ∀ {c : F}, c ≠ 0 → φ c ≠ 0 := fun h ↦ (_root_.map_ne_zero φ).mpr h
+      rcases s₁.eq_empty_or_nonempty with h₁ | h₁ <;> rcases s₂.eq_empty_or_nonempty with h₂ | h₂
+      · exact ⟨1, one_ne_zero, by simp [h₁], by simp [h₂]⟩
+      · -- only upper bounds
+        obtain ⟨q, hq, hmin⟩ := s₂.exists_min_image
+          (fun q ↦ (T.ring M).valuation ((p : M) ^ q.2 * φ q.1)) h₂
+        exact ⟨p ^ q.2 * φ q.1, mul_ne_zero (pow_ne_zero _ hp0)
+          (hφ0 (Finset.mem_filter.mp hq).2.1), by simp [h₁], fun r hr ↦
+          (T.valueLE_iff M _ _).mpr (hmin r hr)⟩
+      · -- only lower bounds
+        obtain ⟨q, hq, hmax⟩ := s₁.exists_max_image
+          (fun q ↦ (T.ring M).valuation (φ q.1 / (p : M) ^ q.2)) h₁
+        refine ⟨φ q.1 / p ^ q.2, div_ne_zero (hφ0 (Finset.mem_filter.mp hq).2.1)
+          (pow_ne_zero _ hp0), fun r hr ↦ (T.valueLE_iff M _ _).mpr ?_, by simp [h₂]⟩
+        have h3 := hmax r hr
+        have h4 : 0 < (T.ring M).valuation ((p : M) ^ r.2) :=
+          (Valuation.pos_iff _).mpr (pow_ne_zero _ hp0)
+        rwa [map_div₀, div_le_iff₀ h4, ← map_mul, mul_comm (φ q.1 / _)] at h3
+      · -- both
+        obtain ⟨q₁, hq₁, hmax⟩ := s₁.exists_max_image (fun q ↦ (𝒱).valuation (q.1 : L)) h₁
+        obtain ⟨q₂, hq₂, hmin⟩ := s₂.exists_min_image (fun q ↦ (𝒱).valuation (q.1 : L)) h₂
+        obtain ⟨-, h10, h11⟩ := Finset.mem_filter.mp hq₁
+        obtain ⟨-, h20, h21⟩ := Finset.mem_filter.mp hq₂
+        obtain ⟨b, hb⟩ := hdiv (q₁.1 * q₂.1) (mul_ne_zero h10 h20) 2 two_ne_zero
+        have hlt := h11.trans h21
+        have hpos : 0 < (𝒱).valuation (q₁.1 : L) :=
+          (Valuation.pos_iff _).mpr fun h ↦ h10 (Subtype.ext h)
+        have hpos' := hpos.trans hlt
+        push_cast at hb
+        rw [map_mul] at hb
+        have hb1 : (𝒱).valuation (q₁.1 : L) < (𝒱).valuation (b : L) := by
+          refine lt_of_pow_lt_pow_left₀ 2 zero_le ?_
+          rw [← hb, pow_two]
+          exact mul_lt_mul_of_pos_left hlt hpos
+        have hb2 : (𝒱).valuation (b : L) < (𝒱).valuation (q₂.1 : L) := by
+          refine lt_of_pow_lt_pow_left₀ 2 zero_le ?_
+          rw [← hb, pow_two]
+          exact mul_lt_mul_of_pos_right hlt hpos'
+        have hb0 : b ≠ 0 := by rintro rfl; simp at hb1
+        refine ⟨φ b, hφ0 hb0, fun q hq ↦ ?_, fun q hq ↦ ?_⟩
+        · exact (T.lt_iff M (hφ0 hb0)).mp ((hφ.lt_iff T hpW q.1 b).mpr
+            ((hmax q hq).trans_lt hb1)) q.2
+        · exact (T.lt_iff M (hφ0 (Finset.mem_filter.mp hq).2.1)).mp ((hφ.lt_iff T hpW b q.1).mpr
+            (hb2.trans_le (hmin q hq))) q.2)
+  have hy0 : (y () : M') ≠ 0 := (hy ⟨0, 0⟩).1
+  exact ⟨M', y (), hy0, fun c hc ↦
+    ⟨fun h ↦ (T.lt_iff (M.trans M') ((_root_.map_ne_zero (M.transHom M')).mpr
+      ((_root_.map_ne_zero φ).mpr hc))).mpr fun n ↦ ((hy ⟨c, n⟩).2 hc).1 h,
+    fun h ↦ (T.lt_iff (M.trans M') hy0).mpr fun n ↦ ((hy ⟨c, n⟩).2 hc).2 h⟩⟩
+
+theorem valuation_natCast {n : ℕ} (hn : n ≠ 0) : (𝒱).valuation (n : L) = 1 :=
+  valuation_coarse_natCast Fact.out hpW _ hn
+
+omit T [CharZero N] in
+/-- If `F` has the residues of `L`, and the value group of `L` is divisible, every `s ∈ L` is an
+`n`-th power up to a factor in `F`. -/
+theorem exists_pow_eq_mul [HenselianLocalRing W]
+    (hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1)
+    (hdiv : ∀ a : L, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : L, (𝒱).valuation a = (𝒱).valuation b ^ n)
+    {s : L} (hs : s ≠ 0) {n : ℕ} (hn : n ≠ 0) : ∃ (t : L) (d : F), t ≠ 0 ∧ d ≠ 0 ∧ t ^ n = d * s := by
+  have hV := hasStableExtension_coarse W (natCast_mem W p)
+  obtain ⟨u, hu⟩ := hdiv s hs n hn
+  have hsv := (Valuation.pos_iff (𝒱).valuation).mpr hs
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    rw [map_zero, zero_pow hn] at hu
+    exact hsv.ne' hu
+  have h1 : (𝒱).valuation (s / u ^ n) = 1 := by
+    rw [map_div₀, map_pow, ← hu, div_self hsv.ne']
+  obtain ⟨d, hd⟩ := hres (s / u ^ n) ((𝒱).mem_of_valuation_le_one _ h1.le)
+  have hd1 : (𝒱).valuation (d : L) = 1 := by
+    have := Valuation.map_sub_eq_of_lt_left (𝒱).valuation (hd.trans_eq h1.symm)
+    rwa [sub_sub_cancel, h1] at this
+  have hd0 : (d : L) ≠ 0 := fun h ↦ by rw [h, map_zero] at hd1; exact zero_ne_one hd1
+  obtain ⟨w, hw, hw1⟩ := hV.exists_pow_eq (valuation_natCast hpW hn) (u := s / u ^ n / d) (by
+    rw [div_sub_one hd0, map_div₀, hd1, div_one]; exact hd)
+  have hun : u ^ n ≠ 0 := pow_ne_zero _ hu0
+  have h2 : (u * w) ^ n = (d⁻¹ : F) * s := by
+    rw [mul_pow, hw]; push_cast; field_simp
+  refine ⟨u * w, d⁻¹, fun h ↦ ?_, inv_ne_zero fun h ↦ hd0 (by rw [h]; rfl), h2⟩
+  rw [h, zero_pow hn, eq_comm, mul_eq_zero] at h2
+  refine h2.elim (fun h3 ↦ ?_) hs
+  push_cast at h3
+  exact inv_ne_zero hd0 h3
+
+/-- The subfields that we consider: embeddable, containing `K`, with divisible value group. -/
+structure IsAdmissible (i : K →+* L) (e : K →+* N) (F : Subfield L) : Prop where
+  embeddable : T.Embeddable i e F
+  mem : ∀ κ, i κ ∈ F
+  divisible : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, (𝒱).valuation (a : L) =
+    (𝒱).valuation (b : L) ^ n
+
+omit hpW [Fact p.Prime] [CharZero N] [CharZero L] in
+/-- An embeddable extension with the same values is admissible. -/
+theorem IsAdmissible.of_values {T : Approximation p W N} (hF : T.IsAdmissible i e F)
+    {F' : Subfield L} (h : F ≤ F') (hF' : T.Embeddable i e F')
+    (hval : ∀ z ∈ F', z ≠ 0 → ∃ c : F, (𝒱).valuation z = (𝒱).valuation (c : L)) :
+    T.IsAdmissible i e F' := by
+  refine ⟨hF', fun κ ↦ h (hF.mem κ), fun a ha n hn ↦ ?_⟩
+  have ha' : (a : L) ≠ 0 := fun h ↦ ha (Subtype.ext h)
+  obtain ⟨c, hc⟩ := hval a a.2 ha'
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [ZeroMemClass.coe_zero, map_zero, map_eq_zero] at hc
+    exact ha' hc
+  obtain ⟨b, hb⟩ := hF.divisible c hc0 n hn
+  exact ⟨⟨b, h b.2⟩, hc.trans hb⟩
+
+variable [HenselianLocalRing W]
+
+/-- An admissible subfield can be enlarged by a given residue. -/
+theorem IsAdmissible.exists_residue {T : Approximation p W N} (hF : T.IsAdmissible i e F) {r : L}
+    (hr : r ∈ 𝒱) : ∃ F' : Subfield L, F ≤ F' ∧ T.IsAdmissible i e F' ∧
+      ∃ x ∈ F', (𝒱).valuation (x - r) < 1 := by
+  obtain ⟨M, φ, hφ, hκ⟩ := hF.embeddable
+  obtain ⟨ψ, hψ⟩ := T.exists_residueHom M
+  have hψ0 := T.residueHom_eq_zero hpW hψ fun x ↦ T.lt_one_iff M
+  have := charZero M
+  have := T.henselian M
+  obtain ⟨F', h, φ', h1, h2, h3, h4⟩ := ((T.isApprox_iff_good hpW hψ φ).mp hφ).exists_residue hψ0
+    (hasStableExtension_coarse W _) (hasStableExtension_coarse (T.ring M) _)
+    (fun n hn ↦ valuation_natCast hpW hn) hr
+  exact ⟨F', h, hF.of_values h (T.embeddable_of_extension hF.mem (fun κ ↦ hκ κ _) h
+    ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2) h4, h3⟩
+
+/-- An admissible subfield with the residues of `L` can be enlarged to its relative algebraic
+closure. -/
+theorem IsAdmissible.exists_algebraic {T : Approximation p W N} (hF : T.IsAdmissible i e F)
+    (hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1) :
+    ∃ F' : Subfield L, F ≤ F' ∧ T.IsAdmissible i e F' ∧ ∀ x, IsAlgebraic F x → x ∈ F' := by
+  obtain ⟨M, φ, hφ, hκ⟩ := hF.embeddable
+  obtain ⟨ψ, hψ⟩ := T.exists_residueHom M
+  have hψ0 := T.residueHom_eq_zero hpW hψ fun x ↦ T.lt_one_iff M
+  have := charZero M
+  have := T.henselian M
+  obtain ⟨F', h, φ', h1, h2, h3⟩ := ((T.isApprox_iff_good hpW hψ φ).mp hφ).exists_algebraic hψ0
+    (hasStableExtension_coarse W _) (hasStableExtension_coarse (T.ring M) _)
+    (fun n hn ↦ valuation_natCast hpW hn) hres hF.divisible
+  refine ⟨F', h, hF.of_values h (T.embeddable_of_extension hF.mem (fun κ ↦ hκ κ _) h
+    ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2) fun z hz hz0 ↦ ?_, fun x hx ↦ (h3 x).mpr hx⟩
+  obtain ⟨f, hf, hfz⟩ := (h3 z).mp hz
+  exact exists_valuation_eq_of_algebraic hF.divisible hf hfz hz0
+
+/-- An admissible subfield that is relatively algebraically closed can be enlarged by an element
+without a best approximation. -/
+theorem IsAdmissible.exists_immediate {T : Approximation p W N} (hF : T.IsAdmissible i e F)
+    (halg : ∀ z : L, IsAlgebraic F z → z ∈ F) {x : L} (hx : x ∉ F)
+    (hclose : ∀ a : F, ∃ b : F, (𝒱).valuation (x - b) < (𝒱).valuation (x - a)) :
+    ∃ F' : Subfield L, F ≤ F' ∧ T.IsAdmissible i e F' ∧ x ∈ F' := by
+  obtain ⟨M₀, φ₀, hφ₀, hκ₀⟩ := hF.embeddable
+  obtain ⟨M', y, hy⟩ := T.exists_same_approximations hpW hφ₀ hclose
+  let M := M₀.trans M'
+  let φ : F →+* M := (M₀.transHom M').comp φ₀
+  have hφ : T.IsApprox φ := hφ₀.trans T M'
+  have hκ : ∀ κ, φ ⟨i κ, hF.mem κ⟩ = M.hom (e κ) := fun κ ↦
+    congrArg (M₀.transHom M') (hκ₀ κ _)
+  obtain ⟨ψ, hψ⟩ := T.exists_residueHom M
+  have hψ0 := T.residueHom_eq_zero hpW hψ fun x ↦ T.lt_one_iff M
+  have := T.henselian M
+  obtain ⟨F', h, φ', h1, h2, h3, h4⟩ :=
+    ((T.isApprox_iff_good hpW hψ φ).mp hφ).exists_immediate hψ0
+      (hasStableExtension_coarse W _) (hasStableExtension_coarse (T.ring M) _)
+      (fun n hn ↦ valuation_natCast hpW hn) halg hx hclose hy
+  exact ⟨F', h, hF.of_values h (T.embeddable_of_extension hF.mem hκ h
+    ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2) h4, h3⟩
+
+omit [HenselianLocalRing W] in
+/-- An admissible subfield can be enlarged by an element `x` with a new value, but the result need not
+be admissible. -/
+theorem IsAdmissible.exists_value {T : Approximation p W N} (hF : T.IsAdmissible i e F) {x : L}
+    (hx0 : x ≠ 0) (hx : ∀ c : F, (𝒱).valuation x ≠ (𝒱).valuation (c : L)) :
+    ∃ F' : Subfield L, F ≤ F' ∧ T.Embeddable i e F' ∧ x ∈ F' ∧ ∀ z ∈ F', z ≠ 0 →
+      ∃ (c : F) (m : ℤ), c ≠ 0 ∧ (𝒱).valuation z = (𝒱).valuation (c * x ^ m) := by
+  obtain ⟨M₀, φ₀, hφ₀, hκ₀⟩ := hF.embeddable
+  obtain ⟨M', y, hy0, hy⟩ := T.exists_same_cut hpW hφ₀ hF.divisible (x := x)
+  let M := M₀.trans M'
+  let φ : F →+* M := (M₀.transHom M').comp φ₀
+  have hφ : T.IsApprox φ := hφ₀.trans T M'
+  have hκ : ∀ κ, φ ⟨i κ, hF.mem κ⟩ = M.hom (e κ) := fun κ ↦
+    congrArg (M₀.transHom M') (hκ₀ κ _)
+  obtain ⟨ψ, hψ⟩ := T.exists_residueHom M
+  have hψ0 := T.residueHom_eq_zero hpW hψ fun x ↦ T.lt_one_iff M
+  obtain ⟨F', h, φ', h1, h2, h3, h4⟩ :=
+    ((T.isApprox_iff_good hpW hψ φ).mp hφ).exists_value hψ0 hF.divisible hx0 hy0 hx
+      (fun c hc ↦ (hy c hc).1) fun c hc ↦ (hy c hc).2
+  exact ⟨F', h, T.embeddable_of_extension hF.mem hκ h
+    ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2, h3, h4⟩
+
+/-- An admissible subfield with the residues of `L` can be enlarged by an element with a new value. We
+adjoin a divisible system `x = t₀, t₁, …`, where `t_{k+1} ^ (k+1)` is `t_k` up to a factor in `F`. -/
+theorem IsAdmissible.exists_value' {T : Approximation p W N} (hF : T.IsAdmissible i e F)
+    (hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1)
+    (hdiv : ∀ a : L, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : L, (𝒱).valuation a = (𝒱).valuation b ^ n)
+    {x : L} (hx0 : x ≠ 0) (hx : ∀ c : F, (𝒱).valuation x ≠ (𝒱).valuation (c : L)) :
+    ∃ F' : Subfield L, F ≤ F' ∧ T.IsAdmissible i e F' ∧ x ∈ F' := by
+  -- the divisible system
+  have hstep : ∀ (k : ℕ) (s : {s : L // s ≠ 0}), ∃ t : {s : L // s ≠ 0}, ∃ d : F, d ≠ 0 ∧
+      (t : L) ^ (k + 1) = d * s := fun k s ↦ by
+    obtain ⟨t, d, h1, h2, h3⟩ := exists_pow_eq_mul hpW hres hdiv s.2 (Nat.succ_ne_zero k)
+    exact ⟨⟨t, h1⟩, d, h2, h3⟩
+  choose f d hd hf using hstep
+  let t' : ℕ → {s : L // s ≠ 0} := fun k ↦ Nat.rec ⟨x, hx0⟩ f k
+  let t : ℕ → L := fun k ↦ (t' k).1
+  have ht0 : t 0 = x := rfl
+  have htne : ∀ k, t k ≠ 0 := fun k ↦ (t' k).2
+  have ht : ∀ k, ∃ d : F, d ≠ 0 ∧ t (k + 1) ^ (k + 1) = d * t k := fun k ↦ ⟨_, hd k _, hf k _⟩
+  clear_value t
+  clear t' hd hf f d
+  have hnew : ∀ k, ∀ c : F, (𝒱).valuation (t k) ≠ (𝒱).valuation (c : L) := by
+    intro k
+    induction k with
+    | zero => rw [ht0]; exact hx
+    | succ k ih =>
+      intro c hc
+      obtain ⟨d, hd, h⟩ := ht k
+      have hd' : (d : L) ≠ 0 := fun h ↦ hd (Subtype.ext h)
+      refine ih (c ^ (k + 1) / d) ?_
+      push_cast
+      rw [map_div₀, map_pow, ← hc, ← map_pow, h, ← map_div₀, mul_div_cancel_left₀ _ hd']
+  choose G' hFG' hG' htG' hvG' using fun k ↦ hF.exists_value hpW (htne k) (hnew k)
+  let G : ℕ → Subfield L := fun k ↦ Subfield.closure (insert (t k) (F : Set L))
+  have hFG : ∀ k, F ≤ G k := fun k a ha ↦ Subfield.subset_closure (Set.mem_insert_of_mem _ ha)
+  have htG : ∀ k, t k ∈ G k := fun k ↦ Subfield.subset_closure (Set.mem_insert _ _)
+  have hGle : ∀ k (F' : Subfield L), F ≤ F' → t k ∈ F' → G k ≤ F' := fun k F' h h' ↦
+    Subfield.closure_le.mpr (Set.insert_subset h' h)
+  have hGG' : ∀ k, G k ≤ G' k := fun k ↦ hGle k _ (hFG' k) (htG' k)
+  have hmono : Monotone G := monotone_nat_of_le_succ fun k ↦ hGle k _ (hFG _) (by
+    obtain ⟨d, hd, h⟩ := ht k
+    have hd' : (d : L) ≠ 0 := fun h ↦ hd (Subtype.ext h)
+    rw [show t k = t (k + 1) ^ (k + 1) / d by rw [h, mul_div_cancel_left₀ _ hd']]
+    exact div_mem (pow_mem (htG _) _) (hFG _ d.2))
+  have hchain : IsChain (· ≤ ·) (Set.range G) := hmono.isChain_range
+  have hmem : ∀ z, z ∈ sSup (Set.range G) ↔ ∃ k, z ∈ G k := fun z ↦ by
+    rw [Subfield.mem_sSup_of_directedOn (Set.range_nonempty G) hchain.directedOn]
+    simp
+  have hle : ∀ k, G k ≤ sSup (Set.range G) := fun k ↦ le_sSup ⟨k, rfl⟩
+  -- values of `t k` in terms of a later one
+  have hlater : ∀ k j, k ≤ j → ∃ (a : F) (m : ℕ), a ≠ 0 ∧ t k = a * t j ^ m := by
+    intro k j hkj
+    induction j, hkj using Nat.le_induction with
+    | base => exact ⟨1, 1, one_ne_zero, by simp⟩
+    | succ j _ ih =>
+      obtain ⟨a, m, ha, h⟩ := ih
+      obtain ⟨d, hd, h'⟩ := ht j
+      have hd' : (d : L) ≠ 0 := fun h ↦ hd (Subtype.ext h)
+      refine ⟨a / d ^ m, (j + 1) * m, div_ne_zero ha (pow_ne_zero _ hd), ?_⟩
+      rw [h, pow_mul, h', mul_pow]
+      push_cast
+      field_simp
+  have hroot : ∀ k n, n ≠ 0 → ∃ w ∈ sSup (Set.range G),
+      (𝒱).valuation (t k) = (𝒱).valuation w ^ n := by
+    intro k n hn
+    have hpos : 0 < n * (k + 1) := Nat.mul_pos (Nat.pos_of_ne_zero hn) k.succ_pos
+    obtain ⟨j, hj⟩ : ∃ j, n * (k + 1) = j + 1 := Nat.exists_eq_succ_of_ne_zero hpos.ne'
+    have hkj : k ≤ j := by
+      have : 1 * (k + 1) ≤ n * (k + 1) := Nat.mul_le_mul_right _ (Nat.pos_of_ne_zero hn)
+      omega
+    obtain ⟨a, m, ha, h⟩ := hlater k j hkj
+    obtain ⟨d, hd, h'⟩ := ht j
+    have hd' : (d : L) ≠ 0 := fun h ↦ hd (Subtype.ext h)
+    obtain ⟨b, hb⟩ := hF.divisible (a / d ^ m) (div_ne_zero ha (pow_ne_zero _ hd)) n hn
+    refine ⟨b * t (j + 1) ^ ((k + 1) * m), mul_mem (hle 0 (hFG 0 b.2))
+      (pow_mem (hle _ (htG _)) _), ?_⟩
+    have h2 : t k = ((a / d ^ m : F) : L) * (t (j + 1) ^ ((k + 1) * m)) ^ n := by
+      rw [← pow_mul, show (k + 1) * m * n = (j + 1) * m by rw [← hj]; ring, pow_mul, h', mul_pow, h]
+      push_cast
+      field_simp
+    rw [h2, map_mul, hb, map_mul, mul_pow, map_pow _ (t (j + 1) ^ _)]
+  refine ⟨sSup (Set.range G), (hFG 0).trans (hle 0), ⟨?_, fun κ ↦ hle 0 (hFG 0 (hF.mem κ)), ?_⟩,
+    hle 0 (ht0 ▸ htG 0)⟩
+  · refine T.embeddable_sSup hchain (Set.range_nonempty G) ?_
+    rintro _ ⟨k, rfl⟩
+    exact ⟨(hG' k).mono T (hGG' k), fun κ ↦ hFG k (hF.mem κ)⟩
+  · intro a ha n hn
+    have ha' : (a : L) ≠ 0 := fun h ↦ ha (Subtype.ext h)
+    obtain ⟨k, hk⟩ := (hmem a).mp a.2
+    obtain ⟨c, m, hc, h⟩ := hvG' k a (hGG' k hk) ha'
+    obtain ⟨b, hb⟩ := hF.divisible c hc n hn
+    obtain ⟨w, hw, hw'⟩ := hroot k n hn
+    refine ⟨⟨b * w ^ m, mul_mem (hle 0 (hFG 0 b.2)) (zpow_mem hw m)⟩, ?_⟩
+    rw [h, map_mul, map_zpow₀, hb, hw', map_mul, map_zpow₀, mul_pow, ← zpow_natCast, ← zpow_natCast,
+      ← zpow_natCast, zpow_comm]
+
+/-- **The embedding theorem.** If the value groups of `K` and `L` are divisible for the coarse
+valuations, and `a` agrees with `e` on `K`, some embedding of `L` in an elementary extension of `N`
+agrees with `a` modulo all powers of `p`, and with `e` on `K`. -/
+theorem exists_ringHom
+    (hdiv : ∀ a : L, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : L, (𝒱).valuation a = (𝒱).valuation b ^ n)
+    (hdivK : ∀ a : K, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : K, (𝒱).valuation (i a) =
+      (𝒱).valuation (i b) ^ n)
+    (hae : ∀ κ, i κ ∈ W → ∀ n : ℕ, ValueLE T.D N (e κ - T.a (i κ)) (p ^ n)) :
+    ∃ (M : ElemExt N) (φ : L →+* M), (∀ κ, φ (i κ) = M.hom (e κ)) ∧
+      ∀ b ∈ W, ∀ n : ℕ, ValueLE T.D M (φ b - M.hom (T.a b)) (p ^ n) := by
+  -- the subfield `K` is admissible
+  have hK : T.IsAdmissible i e i.fieldRange := by
+    let θ : i.fieldRange →+* K := i.rangeRestrictFieldEquiv.symm
+    have hθ : ∀ b, i (θ b) = b := fun b ↦
+      congrArg Subtype.val (i.rangeRestrictFieldEquiv.apply_symm_apply b)
+    refine ⟨⟨ElemExt.refl N, e.comp θ, fun b hb n ↦ ?_, fun κ h ↦ ?_⟩, fun κ ↦ ⟨κ, rfl⟩,
+      fun a ha n hn ↦ ?_⟩
+    · have := hae (θ b) (by rwa [hθ]) n
+      rw [hθ] at this
+      exact this
+    · exact congrArg e (i.injective (hθ ⟨i κ, h⟩))
+    · obtain ⟨b, hb⟩ := hdivK (θ a) ((_root_.map_ne_zero θ).mpr ha) n hn
+      exact ⟨⟨i b, b, rfl⟩, by rw [← hb, hθ]⟩
+  obtain ⟨F, -, hF, hmax⟩ := zorn_le_nonempty₀ {F | T.IsAdmissible i e F}
+    (fun c hc hchain G hG ↦ by
+      have hne : c.Nonempty := ⟨G, hG⟩
+      refine ⟨sSup c, ⟨T.embeddable_sSup hchain hne fun G hG ↦ ⟨(hc hG).embeddable, (hc hG).mem⟩,
+        fun κ ↦ le_sSup hG ((hc hG).mem κ), fun a ha n hn ↦ ?_⟩, fun G hG ↦ le_sSup hG⟩
+      obtain ⟨G', hG', haG⟩ := (Subfield.mem_sSup_of_directedOn hne hchain.directedOn).mp a.2
+      obtain ⟨b, hb⟩ := (hc hG').divisible ⟨a, haG⟩
+        (fun h ↦ ha (Subtype.ext (congrArg (Subtype.val : G' → L) h))) n hn
+      exact ⟨⟨b, le_sSup hG' b.2⟩, hb⟩) _ hK
+  replace hF : T.IsAdmissible i e F := hF
+  replace hmax : ∀ F' : Subfield L, F ≤ F' → T.IsAdmissible i e F' → F' ≤ F :=
+    fun F' h h' ↦ hmax h' h
+  have hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1 := by
+    intro b hb
+    obtain ⟨F', h, h', x, hx, hxb⟩ := hF.exists_residue hpW hb
+    exact ⟨⟨x, hmax F' h h' hx⟩, by rwa [Valuation.map_sub_swap]⟩
+  have halg : ∀ z : L, IsAlgebraic F z → z ∈ F := by
+    intro z hz
+    obtain ⟨F', h, h', hF'⟩ := hF.exists_algebraic hpW hres
+    exact hmax F' h h' (hF' z hz)
+  have htop : ∀ x : L, x ∈ F := by
+    intro x
+    by_contra hx
+    by_cases hclose : ∀ a : F, ∃ b : F, (𝒱).valuation (x - b) < (𝒱).valuation (x - a)
+    · obtain ⟨F', h, h', hF'⟩ := hF.exists_immediate hpW halg hx hclose
+      exact hx (hmax F' h h' hF')
+    push Not at hclose
+    obtain ⟨a, ha⟩ := hclose
+    have hxa : x - a ≠ 0 := fun h ↦ hx (by rw [sub_eq_zero.mp h]; exact a.2)
+    obtain ⟨F', h, h', hF'⟩ := hF.exists_value' hpW hres hdiv hxa fun c hc ↦ by
+      -- otherwise `x - a` is close to `c d` for some `d ∈ F`
+      have hcv : 0 < (𝒱).valuation (c : L) := hc ▸ (Valuation.pos_iff _).mpr hxa
+      have hc0 : (c : L) ≠ 0 := (Valuation.pos_iff _).mp hcv
+      obtain ⟨d, hd⟩ := hres ((x - a) / c) ((𝒱).mem_of_valuation_le_one _ (by
+        rw [map_div₀, hc, div_self hcv.ne']))
+      refine (ha (a + c * d)).not_gt ?_
+      rw [show x - ((a + c * d : F) : L) = c * ((x - a) / c - d) by push_cast; field_simp; ring,
+        map_mul, hc]
+      exact mul_lt_of_lt_one_right hcv hd
+    refine hx ?_
+    have := add_mem (hmax F' h h' hF') a.2
+    rwa [sub_add_cancel] at this
+  obtain ⟨M, φ, h1, h2⟩ := hF.embeddable
+  let ι : L →+* F := (RingHom.id L).codRestrict F htop
+  exact ⟨M, φ.comp ι, fun κ ↦ h2 κ _, fun b hb n ↦ h1 (ι b) hb n⟩
+
+end Steps
+
 end Approximation
 
 end SectionConjecture.Standard
