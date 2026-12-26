@@ -16,15 +16,16 @@ a smooth projective curve of genus `g > 0` over a finite extension `k` of `ℚ_p
 `π₁(X/k)` splits. Then the index of `X` is a power of `p`. In other words, for some `n` there is a
 divisor of degree `p ^ n`, and `p ^ n` divides the degree of every divisor.
 
-The genus must be positive: for a conic without rational points `π₁(X) = G_k` splits, and the
-index is `2`.
+The genus must be positive: for `p` odd, a conic without rational points has `π₁(X) = G_k`, which
+splits, and index `2`.
 
-The proof of the source: by Mattuck's theorem and the vanishing of the Brauer obstruction on
-torsion classes (Proposition 12, from the section), the relative Brauer group of `Pic⁰` is a
-`p`-group, so the period is a power of `p` (Corollary 14, with S. Lichtenbaum, *Duality theorems
-for curves over p-adic fields*, Invent. Math. 7 (1969), Theorem 3). Lichtenbaum's relations
-between period, index and genus (loc. cit., Theorem 7), applied to a cover of even degree to which
-the section lifts, then give the index.
+The proof of the source: by the section, the Brauer obstruction vanishes on torsion classes
+(Proposition 12), so by Mattuck's theorem `Br⁰(X/k) = Pic⁰_X(k)/Pic⁰(X)` is a `p`-group. Its order
+is the period (Theorem 9; S. Lichtenbaum, *Duality theorems for curves over p-adic fields*,
+Invent. Math. 7 (1969), Theorem 3), so that is a power of `p` (Corollary 14). As `Br(X/k)`, of
+order the index, embeds in `Br(X'/k)` for a finite étale cover `X'`, one may pass to an `X'` of even
+degree to which the section lifts. Its genus is odd, and Lichtenbaum's relations between period,
+index and genus (Theorem 10; loc. cit., Theorem 7) show that its index is a power of `p`.
 
 Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for the period and the
 index of curves and for Lichtenbaum's duality: none is formalized. This needs further
