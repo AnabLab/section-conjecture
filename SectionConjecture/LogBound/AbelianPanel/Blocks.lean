@@ -121,7 +121,6 @@ theorem exists_period_matrix (h : G.AbVar) :
         Matrix.fromBlocks 1 (Matrix.of fun _ j => ℓ v j) 0 Ω.val := by
   obtain ⟨Ω, hΩ⟩ := ground_period h a d
   refine ⟨Ω, hΩ, ⟨fun v j => (F.P.P v).val (.inl ()) (.inr j), ?_⟩, F.period_matrix hΩ⟩
-  exact continuous_pi fun j => (continuous_apply (.inr j)).comp
-    ((continuous_apply (.inl ())).comp (Units.continuous_val.comp F.sound.cont))
+  exact continuous_pi fun j => (Units.continuous_val.comp F.sound.cont).matrix_elem (.inl ()) (.inr j)
 
 end SectionConjecture.LogBound.AbelianPanel.Framed
