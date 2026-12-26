@@ -4,6 +4,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Real
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.InvariantMap
 import SectionConjecture.Standard.BrauerReciprocity.CyclotomicSplitting
 import SectionConjecture.Standard.BrauerReciprocity.RealCyclic
+import SectionConjecture.Standard.BrauerReciprocity.LocalInvariant
 import SectionConjecture.Standard.BrauerReciprocity.Corestriction
 import SectionConjecture.Standard.BrauerReciprocity.Factors
 import SectionConjecture.Standard.BrauerReciprocity.Padic
@@ -91,13 +92,31 @@ unit acts by its inverse on the `p`-power factor and trivially on the others.
 Milne, *Class Field Theory*, ch. III, §3 (invariant and Artin pairing), ch. VII,
 Example 8.2 and the proof of Lemma 8.5. The comparison needed here is between
 TauCeti's `invMap` on a restricted cyclic class and this explicit local character
-evaluation, including the ramified factors. This needs further decomposition. -/
+evaluation, including the ramified factors. The factors prime to `p` are unramified at `p`; the
+`p`-power factor is treated in `LocalInvariant.invMap_charClass_pow` by class field theory. -/
 theorem finiteInv_cyclicBr (p : Nat.Primes) (a : ℚˣ) (d : ℤ) (b : ℤ)
     (u : (ZMod (p.val ^ c.k p))ˣ) (hb : ¬(p.val : ℤ) ∣ b)
     (hu : (u : ZMod (p.val ^ c.k p)) = b) (ha : (a : ℚ) = (p.val : ℚ) ^ d * b) :
     finiteInv p (cyclicBr σ hg (.ofMul a)) =
       d • (∑ ℓ ∈ c.S, frobTerm c p ℓ) - if p ∈ c.S then c.ψ p (.ofMul u) else 0 := by
-  sorry
+  have hp : Fact p.val.Prime := ⟨p.property⟩
+  have hv : padicValRat p.val a = d := by
+    have hp0 : (p.val : ℚ) ≠ 0 := Nat.cast_ne_zero.2 p.property.ne_zero
+    have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.2 fun h ↦ hb (h ▸ dvd_zero _)
+    rw [ha, padicValRat.mul (zpow_ne_zero _ hp0) hb0, padicValRat.zpow,
+      padicValRat.self p.property.one_lt, padicValRat.of_int, padicValInt.eq_zero_of_not_dvd hb]
+    simp
+  have hterm (ℓ : Nat.Primes) : LocalInvariant.localTerm c p ℓ a =
+      d • frobTerm c p ℓ - if p = ℓ then c.ψ p (.ofMul u) else 0 := by
+    rcases eq_or_ne p ℓ with rfl | h
+    · have h0 : frobTerm c p p = 0 := by
+        rw [frobTerm, primePart, dite_eq_left rfl]
+        exact map_zero (c.ψ p)
+      rw [LocalInvariant.localTerm_self c p a d b u hb hu ha, h0, smul_zero, zero_sub,
+        ite_eq_left rfl]
+    · rw [LocalInvariant.localTerm_of_ne c h, hv, ite_eq_right h, sub_zero]
+  rw [LocalInvariant.finiteInv_cyclicBr_eq_sum, Finset.sum_congr rfl fun ℓ _ ↦ hterm ℓ,
+    Finset.sum_sub_distrib, Finset.smul_sum, Finset.sum_ite_eq]
 
 /-- A positive prime contributes a Frobenius term at that prime and the negative
 unit terms at the other primes dividing the conductor. -/

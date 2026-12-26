@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeExtension
+import SectionConjecture.Standard.CompactTypeComponentsBaseChange
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 import OAI.NumberTheory.Transcendence.Deep.Et.Integral
@@ -449,7 +450,31 @@ theorem NormalModel.components_baseChange [CharZero K] [IsDiscreteValuationRing 
         ((w i).comap (algebraMap FL FΩ)) ζ) ∧
       ∀ ζ, (𝒳.baseChange hO' h7).IsComponentPoint ζ → ∃ i,
         (𝒳.baseChange hO' h7).IsComponentValuation ηL ((w i).comap (algebraMap FL FΩ)) ζ := by
-  sorry
+  have hcomm := algebraMap_comp_eq_of_genericPoint hηLX
+  have hv' (i : V) : ((w i).comap (algebraMap FL FΩ)).comap (algebraMap L FL) =
+      W.comap (algebraMap L Ω) := by
+    rw [ValuationSubring.comap_comap, hLFL, ← ValuationSubring.comap_comap, hwW]
+  have hw (i : V) : ((w i).comap (algebraMap FL FΩ)).comap (algebraMap F FL) = v i := by
+    rw [ValuationSubring.comap_comap, hFFL, hwv]
+  refine ⟨hv', ?_⟩
+  -- the projection `𝒳 ⊗_O O' → 𝒳`, which is flat
+  let q := Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))
+  have hq : Flat q := flat_specMap_comapRingHom hO'
+  let p : (𝒳.baseChange hO' h7).sch.left ⟶ 𝒳.sch.left := pullback.fst 𝒳.sch.hom q
+  have hpf : Flat p := inferInstanceAs (Flat (pullback.fst 𝒳.sch.hom q))
+  have hp : p ≫ 𝒳.sch.hom = (𝒳.baseChange hO' h7).sch.hom ≫ q := pullback.condition
+  have hgen : (𝒳.baseChange hO' h7).genericPoint ηL ≫ p =
+      Spec.map (CommRingCat.ofHom (algebraMap F FL)) ≫ 𝒳.genericPoint ηX := by
+    have h1 := genericFibre_baseChange_inv_fst (algebraMap K L) hO' 𝒳.sch 𝒳.generic
+    refine (Category.assoc _ _ _).trans ?_
+    refine (congrArg (ηL.left ≫ ·) ((Category.assoc _ _ _).trans h1)).trans ?_
+    exact (reassoc_of% hηLX) _
+  refine components_of_flat hO' hηL hF hFL hcomm
+    (adjoin_range_eq_top_of_genericPoint hηL.2 hηLX) p hp hgen (fun ζ hζ ↦ ?_) hinj hv he hpos
+    hsum hcomp hall hw hv'
+  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := 𝒳.sch.hom) (g := q) ζ
+    (closedPoint _) (hζ.1.trans ((specMap_comapRingHom_eq_closedPoint_iff hO' _).mpr rfl).symm)
+  exact ⟨z, hz⟩
 
 /-! ### The special fibre of the extended automorphisms -/
 
