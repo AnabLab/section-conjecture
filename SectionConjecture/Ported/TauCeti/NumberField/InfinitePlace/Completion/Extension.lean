@@ -19,6 +19,9 @@ This excerpt uses implicit arguments for the pinned completion maps. It includes
 transitivity of lying over and the indexing equivalence from
 `TauCeti/NumberTheory/NumberField/InfinitePlace/Basic.lean` and
 `TauCeti/NumberTheory/NumberField/InfinitePlace/Tower.lean` at the same commit.
+The lying-over instance for a subtype and finite dimensionality of the completed
+extension come from the pinned `TauCeti.NumberTheory.NumberField.Global.Places.Completion`,
+imported through `Completion.DecompositionGroup`.
 -/
 
 public section
@@ -30,18 +33,6 @@ open scoped NumberField.LiesOver
 namespace NumberField.InfinitePlace
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-
-/-- A place indexed by the places above `v` carries its proof of lying over `v` as an instance. -/
-instance instLiesOverSubtype (v : InfinitePlace K)
-    (w : {w : InfinitePlace L // w.LiesOver v}) : w.1.LiesOver v := w.2
-
-/-- A completed extension at an infinite place is finite dimensional: its degree is one or two. -/
-instance (v : InfinitePlace K) (w : InfinitePlace L) [w.LiesOver v] :
-    FiniteDimensional v.Completion w.Completion := by
-  apply Module.finite_of_finrank_pos
-  have h := mult_ne_zero (w := w)
-  rw [← mult_mul_finrank v w, mul_ne_zero_iff] at h
-  exact Nat.pos_of_ne_zero h.2
 
 /-- Lying over is transitive for infinite places in a field tower. -/
 theorem LiesOver.trans {k L : Type*} [Field k] [Field L]
