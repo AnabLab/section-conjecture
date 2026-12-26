@@ -27,9 +27,11 @@ variable {S : Bottom} {U : Coords S}
 /-- The Taylor expansion of the chart at a centre converges. -/
 theorem convergent_taylor (q : S.A →+* qbar) (σ₀ : qbar →+* ℂ)
     (hC : ∀ c : ℂ, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (MvPowerSeries.C c : MvPowerSeries U.V ℂ)‖ ≤ C * ρ ^ Finsupp.degree n))
+        ‖MvPowerSeries.coeff n (MvPowerSeries.C c : MvPowerSeries U.V ℂ)‖ ≤
+          C * ρ ^ Finsupp.degree n))
     (hX : ∀ i : U.V, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (MvPowerSeries.X i : MvPowerSeries U.V ℂ)‖ ≤ C * ρ ^ Finsupp.degree n))
+        ‖MvPowerSeries.coeff n (MvPowerSeries.X i : MvPowerSeries U.V ℂ)‖ ≤
+          C * ρ ^ Finsupp.degree n))
     (hadd : ∀ {f g : MvPowerSeries U.V ℂ},
       (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n, ‖MvPowerSeries.coeff n f‖ ≤ C * ρ ^ Finsupp.degree n) →
       (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
@@ -45,11 +47,13 @@ theorem convergent_taylor (q : S.A →+* qbar) (σ₀ : qbar →+* ℂ)
     (hetale : ∀ {R B : Type} [CommRing R] [CommRing B] [Algebra R B] [Algebra.Etale R B]
       (φ : B →+* MvPowerSeries U.V ℂ),
       (∀ a : R, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (φ (algebraMap R B a))‖ ≤ C * ρ ^ Finsupp.degree n)) → ∀ b : B, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
+        ‖MvPowerSeries.coeff n (φ (algebraMap R B a))‖ ≤ C * ρ ^ Finsupp.degree n)) →
+      ∀ b : B, (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
         ‖MvPowerSeries.coeff n (φ b)‖ ≤ C * ρ ^ Finsupp.degree n))
     (a : S.A) :
     (∃ C ρ : ℝ, 0 < ρ ∧ ∀ n,
-        ‖MvPowerSeries.coeff n (MvPowerSeries.map σ₀ (U.taylor q a))‖ ≤ C * ρ ^ Finsupp.degree n) := by
+        ‖MvPowerSeries.coeff n (MvPowerSeries.map σ₀ (U.taylor q a))‖ ≤
+          C * ρ ^ Finsupp.degree n) := by
   let _ := (MvPolynomial.aeval (R := ℚ) U.u).toRingHom.toAlgebra
   have : Algebra.Etale (MvPolynomial U.V ℚ) S.A := U.etale
   refine hetale (R := MvPolynomial U.V ℚ) ((MvPowerSeries.map σ₀).comp (U.taylor q))
