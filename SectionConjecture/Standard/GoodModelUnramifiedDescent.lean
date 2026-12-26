@@ -12,8 +12,12 @@ the route by normal models): S1 is first proved over the valuation ring of the s
 unramified extension `T = E^{ur}` of `E`, where the normal model of the curve has a section
 through its smooth locus. This file states that the good model over `O_T` descends to the
 henselian `O_E`, with the same geometric special fibre, compatibly with the extensions of
-endomorphisms. It replaces the descent along `hasGoodReduction_of_baseChange_le_fixedField` for
-non-Galois `L`, which fails without henselianity (riccardobrasca, roed-math on #2175).
+endomorphisms. The good model over `O_E` comes from `hasGoodReduction_of_unramified`, which
+descends along `hasGoodReduction_of_baseChange_le_fixedField` without henselianity: the inertia
+group fixes `T` (`fieldRange_le_fixedField_inertia_of_unramified`). What fails without
+henselianity is the passage to the Galois closure of `T`, which can ramify: `ℚ(α)` with
+`α³ = α + 1` is unramified over `ℤ_(23)` at the place where `α ≡ 3`, but its Galois closure
+contains `√-23` (riccardobrasca, roed-math on #2175).
 -/
 
 noncomputable section
@@ -34,10 +38,10 @@ to the fibre of `𝒜_T` at `ρ`, and `θ` intertwines the extensions of every e
 
 Proof in the literature.
 * Good reduction descends. Embed `T` into an algebraic closure `Ω` of `E`, and let `W` be a
-  valuation ring of `Ω` over `O_T`. As `O_E` is henselian, `W` is the only extension of `O_E`,
-  the inertia field of `W` is Galois over `E`, and it contains every subextension that is
-  unramified with separable residue extension, such as `T` (J.-P. Serre, *Local Fields*,
-  Springer GTM 67, 1979, I, §7, and III, §5). So
+  valuation ring of `Ω` over `O_T`. The inertia group of `W` over `E` fixes `T`, as `T` is
+  unramified over `E` with separable residue extension (J.-P. Serre, *Local Fields*, Springer
+  GTM 67, 1979, I, §7, Propositions 21 a) and 22 a);
+  `fieldRange_le_fixedField_inertia_of_unramified`). So
   `hasGoodReduction_of_baseChange_le_fixedField` applies (étale descent along a Galois
   extension: S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §6.1,
   Theorem 7, and §7.2, Theorem 1).

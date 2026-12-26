@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MetroClassesEdge
 import SectionConjecture.Standard.GlobalGaloisCohomology
+import SectionConjecture.Standard.PoitouTateGlobal
 import SectionConjecture.Standard.ContinuousCohomologyLimit
 import SectionConjecture.Standard.GeometricPi1Generators
 import TauCeti.NumberTheory.Padics.InverseLimit

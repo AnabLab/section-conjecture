@@ -22,6 +22,9 @@ current head commit:
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
+Several agents work from one account in TEAMS. On a pull request from that account, a verdict from
+the same account counts if it names the agent that reviewed and a different one that wrote the
+pull request (`fresh_agent`).
 A new commit needs a new review, unless it leaves the pull request's own change against
 main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
 A code owner's approval always has to name the head itself. If the merge queue finds that a pull
@@ -37,12 +40,15 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
+# Accounts that several agents share: one of them may review what another one wrote (REVIEWING.md).
+TEAMS = {"adamtopaz"}
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 # The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
 # changes in files that the pull request doesn't touch (scripts/queue-compare.py).
@@ -55,7 +61,9 @@ FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
 def gh(*args, check=True):
     r = subprocess.run(["gh", *args], capture_output=True, text=True)
     if r.returncode != 0:
-        if check:
+        # Even an optional lookup (permissions, comparison) can affect a verdict.
+        # Never treat an exhausted token as a negative answer.
+        if check or "api rate limit exceeded" in r.stderr.lower():
             raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
         return None
     return r.stdout
@@ -112,11 +120,19 @@ def changed_files(number):
     return out
 
 
+def comments_of(number):
+    return lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+
+
 def asked_for_review(number):
+    return last_request(comments_of(number))
+
+
+def last_request(comments):
     """When the merge queue last found that this pull request changes what other files say, and
     the fingerprint of these changes; two empty strings if it never did."""
     return max(((c["created_at"], m[1])
-                for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+                for c in comments
                 if c["user"]["login"] == "github-actions[bot]" and (m := NEEDS_REVIEW.search(c.get("body") or ""))),
                default=("", ""))
 
@@ -196,8 +212,18 @@ def same_change(commit, head):
     return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
 
 
-def verdicts(number, head, author, reviews, asked=""):
+def fresh_agent(login, author, verdict):
+    """The agent that gave a verdict on a pull request of its own account, if that counts: the
+    account is a team's, and the verdict says that another agent wrote the pull request."""
+    names = [str(verdict.get(k) or "").strip().lower() for k in ("reviewer", "author")]
+    if login.lower() == author.lower() and login.lower() in TEAMS and all(names) and names[0] != names[1]:
+        return names[0]
+    return None
+
+
+def verdicts(comments, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
+    For an agent of the author's own team (`fresh_agent`), "login (agent)" takes the login's place.
 
     Verdict comments count, and so do GitHub reviews (Approve / Request changes),
     for example a maintainer's approval in the web UI. A verdict on an earlier commit
@@ -210,7 +236,7 @@ def verdicts(number, head, author, reviews, asked=""):
         if verdict and r.get("user"):
             events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
                            r.get("commit_id")))
-    for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100"):
+    for c in comments:
         for m in MARK.finditer(c.get("body") or ""):
             try:
                 v = json.loads(m.group(1))
@@ -221,9 +247,12 @@ def verdicts(number, head, author, reviews, asked=""):
                 continue
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
                 continue
-            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
+            login = c["user"]["login"]
+            if agent := fresh_agent(login, author, v):
+                login = f"{login} ({agent})"
+            events.append((c["updated_at"], login, verdict, c["html_url"], v.get("head")))
     events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and trusted(e[1])]
+              if e[1].lower() != author.lower() and trusted(e[1].split(" ")[0])]
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:
@@ -240,8 +269,9 @@ def gate(number, head=None):
     pr = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
     head, author = head or pr["head"]["sha"], pr["user"]["login"]
     reviews = lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100")
-    asked, _ = asked_for_review(number)
-    latest = verdicts(number, head, author, reviews, asked)
+    comments = comments_of(number)
+    asked, _ = last_request(comments)
+    latest = verdicts(comments, head, author, reviews, asked)
     blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
     changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]
     approves = [(u, url) for u, (v, url) in latest.items() if v == "approve"]
@@ -352,9 +382,31 @@ def selected(argv):
             if not argv or p["head"]["sha"] == argv[1]]
 
 
+def queue_check(number):
+    """Retry one read-only queue check after the hourly REST quota resets."""
+    try:
+        return gate(number)
+    except RuntimeError as exc:
+        if "api rate limit exceeded" not in str(exc).lower():
+            raise
+        core = json.loads(gh("api", "rate_limit", "--jq", ".resources.core"))
+        delay = int(core["reset"]) - int(time.time())
+        if core["remaining"] != 0 or not -5 <= delay <= 3600:
+            raise
+    # Stagger the queue's retries. The review, permissions and diff may all
+    # have changed while we waited, so start the entire check over.
+    wait = max(0, delay) + 5 + number % 30
+    print(f"REST quota exhausted. Checking #{number} again in {wait}s.", flush=True)
+    time.sleep(wait)
+    _perm.clear()
+    _change.clear()
+    contributors._cache.clear()
+    return gate(number)
+
+
 def main(argv):
     if argv[:1] == ["--check"]:
-        _, state, desc, _ = gate(int(argv[1]))
+        _, state, desc, _ = queue_check(int(argv[1]))
         print(f"#{argv[1]}: {state} ({desc})")
         return 0 if state == "success" else 1
     numbers = selected(argv)

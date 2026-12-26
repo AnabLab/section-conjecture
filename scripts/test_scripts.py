@@ -505,6 +505,42 @@ class QueueCompare(unittest.TestCase):
             self.assertRaises(queue_compare.Unknown, queue_compare.patient, f)
 
 
+class QueueReview(unittest.TestCase):
+    def test_retry_after_reset(self):
+        rate = RuntimeError("gh: API rate limit exceeded for installation (HTTP 403)")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        rejected = ({}, "failure", "changes requested", "url")
+        with (mock.patch.object(gate, "gate", side_effect=[rate, rejected]) as check,
+              mock.patch.object(gate, "gh", return_value=quota) as api,
+              mock.patch.object(gate.time, "time", return_value=1000),
+              mock.patch.object(gate.time, "sleep") as sleep,
+              mock.patch.dict(gate._perm, {"bob": True}),
+              mock.patch.dict(gate._change, {"head": "change"}),
+              mock.patch.object(gate.contributors, "_cache", [{"bob"}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(gate.main(["--check", "7"]), 1)
+            self.assertEqual(check.call_args_list, [mock.call(7), mock.call(7)])
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+            self.assertFalse(gate._perm or gate._change or gate.contributors._cache)
+
+    def test_limits_do_not_bypass_checks(self):
+        err = "gh: API rate limit exceeded for installation (HTTP 403)"
+        failure = subprocess.CompletedProcess([], 1, "", err)
+        with mock.patch.object(gate.subprocess, "run", return_value=failure):
+            self.assertRaises(RuntimeError, gate.gh, "api", "compare", check=False)
+        for message, remaining, calls in [(err, 0, 2), (err, 40, 1), ("Forbidden", 0, 1)]:
+            quota = json.dumps({"remaining": remaining, "reset": 1100})
+            with (mock.patch.object(gate, "gate", side_effect=RuntimeError(message)) as check,
+                  mock.patch.object(gate, "gh", return_value=quota),
+                  mock.patch.object(gate.time, "time", return_value=1000),
+                  mock.patch.object(gate.time, "sleep") as sleep,
+                  contextlib.redirect_stdout(io.StringIO())):
+                self.assertRaises(RuntimeError, gate.queue_check, 7)
+                self.assertEqual(check.call_count, calls)
+                self.assertEqual(sleep.call_count, calls - 1)
+
+
 class Gate(unittest.TestCase):
     HEAD = "a" * 40
 
@@ -534,8 +570,8 @@ class Gate(unittest.TestCase):
     def state(self):
         return gate.gate(1)[1]
 
-    def verdict(self, login, verdict, when="1", head=None):
-        body = json.dumps({"head": head or self.HEAD, "verdict": verdict,
+    def verdict(self, login, verdict, when="1", head=None, **more):
+        body = json.dumps({"head": head or self.HEAD, "verdict": verdict, **more,
                            "rubrics": {k: "green" for k in gate.RUBRICS}})
         self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
                               "body": f"x <!-- sc-review:v1 {body} -->"})
@@ -543,6 +579,15 @@ class Gate(unittest.TestCase):
     def run_ok(self, conclusion="success", app="github-actions", i=1, when="0"):
         self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r",
                           "started_at": when})
+
+    def test_one_comment_snapshot_per_check(self):
+        self.verdict("bob", "approve")
+        with mock.patch.object(gate, "comments_of", wraps=gate.comments_of) as comments:
+            self.assertEqual(self.state(), "success")
+            comments.assert_called_once_with(1)
+            self.verdict("bob", "request_changes", "2")
+            self.assertEqual(self.state(), "failure")
+            self.assertEqual(comments.call_count, 2)
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -555,6 +600,32 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent(self):
+        self.files = ["SectionConjecture/A.lean"]
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.verdict("ann", "approve")
+            self.verdict("ann", "approve", reviewer="worker-2")
+            self.verdict("ann", "approve", reviewer="worker-3", author=" Worker-3")
+            self.assertEqual(self.state(), "pending")
+            self.verdict("ann", "approve", "2", reviewer="worker-2", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("ann", "request_changes", "3", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "failure")
+            self.verdict("ann", "approve", "4", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("bob", "block", "5")
+            self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent_only_in_a_team(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("ann", "approve", reviewer="one", author="two")  # ann is no team
+        self.assertEqual(self.state(), "pending")
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.author = "bob"  # another contributor's pull request: the account counts
+            self.comments.clear()
+            self.verdict("bob", "approve", reviewer="one", author="two")
+            self.assertEqual(self.state(), "pending")
 
     def test_change(self):
         def diff(at, before, text, after=" theorem b", index="1..2"):
@@ -848,6 +919,7 @@ class Enqueue(unittest.TestCase):
         ok, wait, bad = "MERGEABLE", "AWAITING_CHECKS", "UNMERGEABLE"
         self.assertEqual(found(wait, ok, bad, bad, wait), 3)
         self.assertIsNone(found(wait, ok, wait))
+        self.assertIsNone(found(ok, wait, bad, bad))  # the one ahead may be to blame
         self.assertIsNone(found(bad, bad))  # GitHub takes out the first one itself
         self.assertIsNone(found(wait, bad, bad, base={2: "gone"}))  # tested behind one that has left
         self.assertIsNone(found(wait, wait, bad, base={2: "gone"}))
@@ -858,7 +930,7 @@ class Enqueue(unittest.TestCase):
 
     def test_take_out_culprit(self):
         for argv, calls in (([], 3), (["--dry-run"], 0)):
-            with mock.patch.object(enqueue, "pulls", lambda: self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")), \
+            with mock.patch.object(enqueue, "pulls", lambda: self.queue("MERGEABLE", "UNMERGEABLE", "UNMERGEABLE")), \
                     mock.patch.object(gate, "gh", return_value="https://log\n") as gh, mock.patch("builtins.print"):
                 self.assertEqual(enqueue.main(argv), 0)
             self.assertEqual(gh.call_count, calls)
@@ -1013,6 +1085,93 @@ class ExtraCache(unittest.TestCase):
         text = ("/- Copyright\nimport Not.This\n-/\nmodule\n\npublic import A.B -- why\n"
                 "import all C\nimport «D-e».F\n\n/-! doc -/\nopen X\nimport Too.Late\n")
         self.assertEqual(extra.imports(text), ["A.B", "C", "D-e.F"])
+        self.assertEqual(extra.imports("module\npublic import\n  StacksFrontier.A\nimport B\n"),
+                         ["StacksFrontier.A", "B"])
+
+    def test_stacks(self):
+        # Two targets share one import. Fetch exactly the missing groups, and
+        # leave the existing dependency cache and prefix groups alone.
+        with tempfile.TemporaryDirectory() as tmp:
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            out = os.path.join(tmp, "out")
+            os.makedirs(out)
+            with open(os.path.join(tmp, "lake-manifest.json"), "w") as f:
+                json.dump({"packages": [{"name": "Stacks"}]}, f)
+            index = os.path.join(out, "extra-index.json")
+            with open(index, "w") as f:
+                json.dump({"groups": {"rest": ["extra-001-rest.tar.zst.part00"]},
+                           "modules": {"rest": 1}}, f)
+            open(os.path.join(out, "extra-001-rest.tar.zst.part00"), "w").close()
+            a, b, c, unused = ("StacksFrontier." + m for m in "ABCD")
+            for m in (a, b, c, unused):
+                path = m.replace(".", "/")
+                for prefix, ext in [("", ".lean"), (".lake/build/lib/lean", ".olean"),
+                                    (".lake/build/lib/lean", ".trace"), (".lake/build/lib/lean", ".ilean"),
+                                    (".lake/build/ir", ".c"), (".lake/build/ir", ".setup.json")]:
+                    name = os.path.join(package, prefix, path + ext)
+                    os.makedirs(os.path.dirname(name), exist_ok=True)
+                    with open(name, "w") as f:
+                        if not prefix and m in (a, b):
+                            f.write(f"public import\n  {c}\n")
+            with mock.patch.object(extra, "ROOT", tmp), mock.patch.object(extra, "PACKAGES", packages), \
+                    mock.patch.object(extra, "project", lambda: {"S": [a]}):
+                self.assertEqual(extra.files(include_stacks=False), [])
+                self.assertEqual(len(extra.files()), 8)  # needed for CI
+                extra.stacks(out, [a, b])
+                with open(index) as f:
+                    data = json.load(f)
+
+                def fetch(*missing):
+                    with mock.patch.object(extra, "missing", lambda: list(missing)):
+                        return extra.assets(data)
+
+                self.assertEqual(fetch("OAI.Unknown"), ["extra-001-rest.tar.zst.part00"])
+                self.assertEqual(fetch(unused), [])
+                self.assertEqual(len(fetch(a, b, c)), 3)
+                self.assertEqual(len(fetch(a, c)), 2)
+                self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
+                contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
+                self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                # Publish {A, C} together, then add B, which needs only C.
+                partial = os.path.join(tmp, "partial")
+                os.makedirs(partial)
+                with open(os.path.join(partial, "extra-index.json"), "w") as f:
+                    json.dump({"groups": {}, "modules": {}}, f)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    old = json.load(f)
+                # An already published module can be absent from the packer's checkout.
+                a_olean = os.path.join(package, ".lake/build/lib/lean/StacksFrontier/A.olean")
+                os.remove(a_olean)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    self.assertEqual(json.load(f), old)
+                open(a_olean, "w").close()
+                extra.stacks(partial, [a, b])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    data = json.load(f)
+                for key, entries in old.items():
+                    for g, value in entries.items():
+                        self.assertEqual(data[key][g], value)
+                original = next(iter(old["groups"].values()))
+                self.assertEqual(fetch(a, c), original)
+                for wanted in [(b, c), (a,), (c,), (a, b, c)]:
+                    files = [name for part in fetch(*wanted)
+                             for name in extra.listing(os.path.join(partial, part))]
+                    self.assertCountEqual(map(extra.module_of, files), list(wanted) * 4)
+                # A missing part falls back to the intact group.
+                part = next(p for parts in data["stacksParts"].values()
+                            for p, ms in parts.items() if c in ms)
+                with mock.patch.dict(data["groups"]):
+                    del data["groups"][part]
+                    self.assertEqual(fetch(c), original)
+                # The old client ignores the partial groups.
+                del data["stacksParts"]
+                self.assertEqual(set(fetch(b, c)), set(fetch(a, b, c)))
+                os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
+                with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
+                    extra.stacks(out, [unused])
 
     def test_module_of(self):
         base = ".lake/packages/OAI/lean/.lake/build/"

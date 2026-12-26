@@ -145,7 +145,7 @@ echo ">> building: ${targets[*]:-(default targets)}"
 cat > "$tmp/build.sh" <<REMOTE
 export PATH=\$HOME/.elan/bin:\$PATH
 cd '$root' || exit 1
-{ lake exe cache get && scripts/patch-oai-deps.sh && scripts/cache-get.sh; } > /root/setup.log 2>&1 \\
+{ scripts/fetch-stacks.sh && lake exe cache get && scripts/patch-oai-deps.sh && scripts/cache-get.sh; } > /root/setup.log 2>&1 \\
   || { echo setup-failed > /root/exit-code; exit 1; }
 timeout '$limit' lake build ${targets[*]} > /root/build.log 2>&1
 echo \$? > /root/exit-code

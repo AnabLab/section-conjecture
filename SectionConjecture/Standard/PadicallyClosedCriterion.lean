@@ -1,7 +1,7 @@
 import SectionConjecture.Standard.HenselianDescent
 import SectionConjecture.Standard.HenselianExtension
 import SectionConjecture.Standard.HenselianModelComplete
-import SectionConjecture.Standard.PadicallyClosed
+import SectionConjecture.Standard.PadicallyClosedDefs
 import SectionConjecture.Standard.PadicValueGroup
 
 /-!
