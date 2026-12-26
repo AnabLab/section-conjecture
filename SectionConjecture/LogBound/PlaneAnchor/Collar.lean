@@ -49,12 +49,15 @@ def rot (s : ℂ) : (Y × ℂ × ℂ) →L[ℂ] (Y × ℂ × ℂ) :=
 /-- The generator `(y, u, v) ↦ (0, u, -v)` of the action `rot`. -/
 def gen (z : Y × ℂ × ℂ) : Y × ℂ × ℂ := (0, z.2.1, -z.2.2)
 
+/-- The action `rot` in coordinates. -/
 theorem rot_apply (s : ℂ) (z : Y × ℂ × ℂ) :
     rot s z = (z.1, Complex.exp s * z.2.1, Complex.exp (-s) * z.2.2) := rfl
 
+/-- The generator commutes with the action. -/
 theorem gen_rot (s : ℂ) (z : Y × ℂ × ℂ) : gen (rot s z) = rot s (gen z) := by
   simp [gen, rot_apply]
 
+/-- The derivative of `s ↦ rot s z` is the generator at the moved point. -/
 theorem hasDerivAt_rot (s : ℂ) (z : Y × ℂ × ℂ) :
     HasDerivAt (fun s ↦ rot s z) (gen (rot s z)) s := by
   have h1 := (Complex.hasDerivAt_exp s).mul_const z.2.1
@@ -80,6 +83,7 @@ theorem hasDerivAt_comp_rot {H : Y × ℂ × ℂ → ℂ} (l : ℂ) (t : ℝ) (z
     simpa using (hasDerivAt_id (t : ℂ)).mul_const l
   exact (h1.comp (t : ℂ) h2).comp_ofReal
 
+/-- `exp (-(t * I))` has norm one for real `t`. -/
 theorem norm_exp_ofReal_mul_I_neg (t : ℝ) : ‖Complex.exp (-(t * Complex.I))‖ = 1 := by
   simpa using Complex.norm_exp_ofReal_mul_I (-t)
 
@@ -100,11 +104,13 @@ def orbitMap (f : Y × ℂ × ℂ → ℂ) (z : Y × ℂ × ℂ) : C(Period, ℂ
 
 variable {f : Y × ℂ × ℂ → ℂ} {r : ℝ}
 
+/-- The circle action preserves balls around the origin. -/
 theorem rot_mem {z : Y × ℂ × ℂ} (hz : z ∈ ball 0 r) (t : ℝ) :
     rot (t * Complex.I) z ∈ ball 0 r := by
   rw [mem_ball_zero_iff] at hz ⊢
   rwa [norm_rot]
 
+/-- The value of `orbitMap f z` at time `t`, for `z` in the ball. -/
 theorem orbitMap_apply (hf : ContinuousOn f (ball 0 r)) {z : Y × ℂ × ℂ} (hz : z ∈ ball 0 r)
     (t : Period) : orbitMap f z t = f (rot ((t : ℝ) * Complex.I) z) := by
   have hg : Continuous fun t : Period ↦ rot ((t : ℝ) * Complex.I) z :=
@@ -113,6 +119,7 @@ theorem orbitMap_apply (hf : ContinuousOn f (ball 0 r)) {z : Y × ℂ × ℂ} (h
     hf.comp_continuous hg fun t ↦ rot_mem hz t
   simp [orbitMap, h]
 
+/-- The orbit map is continuous on the ball, with values in `C(Period, ℂ)`. -/
 theorem continuousOn_orbitMap (hf : ContinuousOn f (ball 0 r)) :
     ContinuousOn (orbitMap f) (ball 0 r) := by
   rw [continuousOn_iff_continuous_domRestrict]
@@ -184,6 +191,7 @@ def weighted (w : C(ℝ, ℂ)) : C(Period, ℂ) →L[ℂ] ℂ :=
     rw [norm_mul]
     exact mul_le_mul h (g.norm_coe_le_norm _) (norm_nonneg _) ((norm_nonneg _).trans h)
 
+/-- The functional `weighted w` as an interval integral over `[0, 2π]`. -/
 theorem weighted_eq (w : C(ℝ, ℂ)) (g : C(Period, ℂ)) (F : ℝ → ℂ)
     (h : ∀ t : Period, g t = F t) :
     weighted w g = ∫ t in (0 : ℝ)..2 * Real.pi, w t * F t := by
@@ -192,6 +200,7 @@ theorem weighted_eq (w : C(ℝ, ℂ)) (g : C(Period, ℂ)) (F : ℝ → ℂ)
   rw [uIcc_of_le Real.two_pi_pos.le] at ht
   simp only [IccExtend_of_mem _ _ ht, h ⟨t, ht⟩]
 
+/-- Weighted circle averages of a holomorphic function are holomorphic. -/
 theorem analyticAt_weighted (hf : AnalyticOnNhd ℂ f (ball 0 r)) (w : C(ℝ, ℂ))
     {z : Y × ℂ × ℂ} (hz : z ∈ ball 0 r) :
     AnalyticAt ℂ (fun z ↦ weighted w (orbitMap f z)) z :=
