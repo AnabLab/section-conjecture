@@ -1,6 +1,6 @@
 import OAI.AlgebraicGeometry.ZilberPink.Coefficients.ModerateGrowth
 import OAI.NumberTheory.Transcendence.Geo.Point.ExtGeom
-import OAI.NumberTheory.Transcendence.MixedTate.AV.Basic
+import OAI.NumberTheory.Transcendence.MixedTate.AV.CoordsExp
 
 /-!
 # A ring of polynomially bounded functions
@@ -85,5 +85,39 @@ lemma ext_pt {G : AGp S} {s : S.pt (ring g)} {t : S.pt ℂ} (e : ∀ x, s.map (e
   apply Scheme.pt.ext
   exact ext_hom g G.alg.π (congrArg Scheme.pt.hom (u.property.trans v.property.symm))
     (fun x => congrArg AGp.pt.val (h x))
+
+/-- The difference of two bounded-growth sections has a bounded-growth logarithm in
+the vector fibre. Exactness over the ring of functions produces all fibre coordinates
+at once, and exactness of the Lie sequence identifies them with the given logarithm. -/
+lemma bound_difference [AGp.ExpTheory] {G : AGp S} (E : G.VecExt)
+    {r : S.pt (ring g)} {s : S.pt ℂ} (e : ∀ x, r.map (eval g x) = s)
+    (Z T : E.total.pt r) (w : X → E.total.Lie s)
+    (hp : ∀ x, E.p.d s (w x) = 0)
+    (hw : ∀ x, E.total.exp s (w x) =
+      E.total.map (eval g x) (e x) Z - E.total.map (eval g x) (e x) T)
+    (φ : Module.Dual ℂ (E.total.Lie s)) : g.Bound (fun x => φ (w x)) := by
+  have hz : E.p.pt r (Z - T) = 0 := by
+    apply ext_pt g e
+    intro x
+    rw [map_zero, ← E.p.naturality, map_sub, ← hw, AGp.pt_exp, hp, map_zero]
+  obtain ⟨V, hV⟩ := (E.seq.exact r _).mp hz
+  choose u hu using fun x => (E.seq.exact_d s _).mp (hp x)
+  have hlog (x : X) : E.ker.exp s (u x) = E.ker.map (eval g x) (e x) V := by
+    apply E.seq.inj s
+    rw [AGp.pt_exp, hu, hw, E.i.naturality, hV, map_sub]
+  obtain ⟨ι, _, ⟨c⟩⟩ := E.vector
+  have hcoord (i : ι) : g.Bound (fun x => c.lie s (u x) i) := by
+    refine (bound g (c.pt r V i)).congr ?_
+    intro x
+    rw [← c.pt_exp, hlog, c.naturality (eval g x) (e x)]
+  classical
+  let := Fintype.ofFinite ι
+  let ψ := (φ.comp (E.i.d s)).comp (c.lie s).symm.toLinearMap
+  refine (Growth.sum (s := Finset.univ) (fun i _ =>
+    (hcoord i).mul (Growth.const (ψ (Pi.basisFun ℂ ι i))))).congr ?_
+  intro x
+  have hx := congrArg ψ ((Pi.basisFun ℂ ι).sum_repr (c.lie s (u x)))
+  simpa only [map_sum, map_smul, Pi.basisFun_repr, smul_eq_mul, ψ, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, hu] using hx
 
 end SectionConjecture.LogBound.AbelianPanel.Budget
