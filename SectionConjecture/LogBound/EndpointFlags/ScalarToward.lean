@@ -18,6 +18,7 @@ it.
 * `ScalarStep.toward_left`, `ScalarStep.toward_right`: smallness at both ends of every step,
   from smallness of the shared code at the two ends of the ramp step.
 * `ScalarStep.toward_size_le`: the size bound of `ScalarRun.fits`.
+* `ScalarStep.toward_D_le`, `ScalarRun.toward_bounds`: the bounds that `ScalarRun.fits` needs.
 * `ScalarRun.toward`: the ordered scalar run along these steps.
 -/
 
@@ -107,7 +108,8 @@ theorem toward_junction (ζ : ℂˣ) (hζ : IsPrimitiveRoot ζ n) (hz₁ : e₁.
       · exact toward_last e e₁ e₂ a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D a k' hk' hq
       · rw [toward_q]
         exact fun h => ha h.symm
-    · rw [toward_lt_w e e₁ e₂ a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D hk, he, ite_eq_right_of_eq_false _ _ (eq_false ha)]
+    · rw [toward_lt_w e e₁ e₂ a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D hk, he,
+        ite_eq_right_of_eq_false _ _ (eq_false ha)]
       exact ⟨rfl, rfl, rfl⟩
 
 /-- **The tuple before the ramp step** is the final tuple with the ramp coordinate at `u₀`. -/
@@ -172,6 +174,15 @@ theorem toward_size_le (ζ : ℂˣ) (hζ : IsPrimitiveRoot ζ n) {B : ℝ}
   · exact hy _
   · exact hy _
 
+omit [HasFullValueGroup] in
+/-- The Taylor cutoffs of the steps are at most the cutoff `D` of the ramp step. -/
+theorem toward_D_le (j : ℕ) : ((toward e e₁ e₂ a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D j).D : ℕ) ≤ D := by
+  unfold toward
+  split_ifs
+  · exact D.2
+  · exact D.2
+  · exact le_rfl
+
 end ScalarStep
 
 variable {K : Region} {Z : Systems} {S : Polylogarithm.Shape}
@@ -197,6 +208,25 @@ def toward (final : Correction C i K.len) (aligned : final.Aligned)
     (ScalarStep.toward_junction e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D ζ hζ hz₁ hz₂)
     (ScalarStep.toward_left e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D ζ hζ hl)
     (ScalarStep.toward_right e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D ζ hζ hz₁ hz₂ hr)
+
+/-- **The cost bounds of the run toward the junction**, the hypotheses of `ScalarRun.fits` at one
+index: it has `q + 1` steps, their Taylor cutoffs are at most `D`, and their sizes are at most
+`B` if the final coordinates and the start value of the ramp are. -/
+theorem toward_bounds (final : Correction C i K.len) (aligned : final.Aligned)
+    (common : TorusActions.Endpoint (2 ^ K.len) final.start) (ζ : ℂˣ)
+    (hζ : IsPrimitiveRoot ζ (2 ^ K.len)) {q : ℕ} (e : Fin q ≃ b.shape.Q) (a₀ : b.shape.Q)
+    (u₀ ρ₁ ρ₂ : ℂˣ) (h₁ : ρ₁ ^ 2 ^ K.len = u₀) (h₂ : ρ₂ ^ 2 ^ K.len = u₀) (c : b.shape.Code)
+    (D : ℕ+) (hz₁ : common.ζ = ζ) (hz₂ : final.reference.left.ζ = ζ)
+    (hl : Small ν c a₀ (Function.update final.start a₀ u₀)) (hr : Small ν c a₀ final.start)
+    {B : ℝ} (hy : ∀ a, |Real.log (ν (final.start a).val)| ≤ B) (hu : |Real.log (ν u₀.val)| ≤ B)
+    (hB : 0 ≤ B) :
+    let a := toward final aligned common ζ hζ e a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D hz₁ hz₂ hl hr
+    a.n = q + 1 ∧ (∀ j < a.n, (a.D j : ℝ) ≤ D) ∧
+      ∀ j < a.n, OrderedBounds.size ((a.x j).y (a.axis j)) ((a.x (j + 1)).y (a.axis j)) ≤ B :=
+  ⟨rfl, fun j _ => by
+    exact_mod_cast ScalarStep.toward_D_le e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D j,
+    fun j _ => ScalarStep.toward_size_le e common final.reference.left a₀ u₀ ρ₁ ρ₂ h₁ h₂ c D ζ hζ
+      hy hu hB j⟩
 
 end ScalarRun
 
