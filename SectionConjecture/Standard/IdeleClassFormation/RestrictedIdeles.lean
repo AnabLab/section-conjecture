@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.IdeleClassFormation.Principalization
 import SectionConjecture.Standard.SIdeles
+import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.PrincipalSIdeles
 
 /-!
@@ -107,12 +108,16 @@ of the restricted idèles under the principal idèle map. -/
 def restrictedUnits : AddSubgroup (FixedPoints.addSubgroup Nₛ (UnitsCoeff K)) :=
   (restrictedIdeles S T).comap (fixedPointsMap (N := Nₛ) (principalIdele K)).toAddMonoidHom
 
+private theorem smul_mem_restrictedUnits (g : GalS K (SeparableClosure K) S)
+    (x : FixedPoints.addSubgroup Nₛ (UnitsCoeff K)) (hx : x ∈ restrictedUnits S T) :
+    g • x ∈ restrictedUnits S T := by
+  change fixedPointsMap (N := Nₛ) (principalIdele K) (g • x) ∈ restrictedIdeles S T
+  rw [map_smul]
+  exact smul_mem_restrictedIdeles g _ hx
+
 instance distribMulActionRestrictedUnits :
     DistribMulAction (GalS K (SeparableClosure K) S) (restrictedUnits S T) :=
-  (restrictedUnits S T).restrictDistribMulAction fun g x hx ↦ by
-    change fixedPointsMap (N := Nₛ) (principalIdele K) (g • x) ∈ restrictedIdeles S T
-    rw [map_smul]
-    exact smul_mem_restrictedIdeles g _ hx
+  (restrictedUnits S T).restrictDistribMulAction (smul_mem_restrictedUnits S T)
 
 /-- A restricted unit is exactly the image of a T-unit of a finite Galois layer
 fixed by the inertia groups outside `S`. -/
@@ -144,28 +149,15 @@ theorem mem_restrictedUnits_iff (u : FixedPoints.addSubgroup Nₛ (UnitsCoeff K)
     rw [← principalIdele_ofMul_map_algebraMap, hau]
     rfl
 
-private theorem continuousSMul_restrict {G A : Type} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-    [DistribMulAction G A] [ContinuousSMul G A] (B : AddSubgroup A)
-    [DistribMulAction G B] (h : ∀ (g : G) (x : B), (↑(g • x) : A) = g • (x : A)) :
-    ContinuousSMul G B := by
-  rw [continuousSMul_iff_stabilizer_isOpen]
-  intro x
-  have he : MulAction.stabilizer G x = MulAction.stabilizer G (x : A) := by
-    ext g
-    rw [MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff, ← h, Subtype.coe_inj]
-  rw [he]
-  exact stabilizer_isOpen G _
-
 instance continuousSMulRestrictedIdeles :
     ContinuousSMul (GalS K (SeparableClosure K) S) (restrictedIdeles S T) :=
   have := continuousSMul_quotient_fixedPoints_addSubgroup Nₛ J
-  continuousSMul_restrict _ fun _ _ ↦ rfl
+  (restrictedIdeles S T).restrictDistribMulAction_continuousSMul smul_mem_restrictedIdeles
 
 instance continuousSMulRestrictedUnits :
     ContinuousSMul (GalS K (SeparableClosure K) S) (restrictedUnits S T) :=
   have := continuousSMul_quotient_fixedPoints_addSubgroup Nₛ (UnitsCoeff K)
-  continuousSMul_restrict _ fun _ _ ↦ rfl
+  (restrictedUnits S T).restrictDistribMulAction_continuousSMul (smul_mem_restrictedUnits S T)
 
 /-- The idèle class of a restricted idèle, as a class fixed by inertia outside `S`. -/
 def restrictedIdeleClassMk :
