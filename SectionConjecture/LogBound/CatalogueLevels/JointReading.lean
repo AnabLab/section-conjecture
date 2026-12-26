@@ -266,6 +266,50 @@ def readings :
     fun ν j a b => Link.endpoint j ((w.planted i hi).2 ν j a b).1, w.entry i hi⟩
 
 end JointReading
+
+namespace Planted
+
+variable {i : ℕ} {n : Request (2 * f.π.a) d → Test → ℕ+}
+  {e : Request (2 * f.π.a) d → Test → ℝ}
+
+/-- Apply the chart test at the original product, even on a discarded lift.
+Only H reads the arc register, and only V varies its ray with the request. -/
+private def entry (P : Planted L δ Bc i n e)
+    (ho : ProbeReadings.OrdinaryRays frame (ThermalSamples.input u y.V y.free)
+      width r.window.lambda₀ t₀ L.rayF L.rayE L.rayGraph L.rayV L.rayH)
+    (ν : Request (2 * f.π.a) d) (j : Test) (a : frame.Γ i) (b : Fin (n ν j)) :
+    letI := (y.V i).c.fuel.regular
+    letI := (y.V i).laws
+    {q : Physical.CentreTest (P.1.seed ν j a b) (allowance (δ / 100) Bc) (L.fullProbe i ν j a) //
+      q.y = Link.endpoint j (P.2 ν j a b).1} := by
+  letI := (y.V i).c.fuel.regular
+  letI := (y.V i).laws
+  have rays := ho i
+  let l := (P.2 ν j a b).1
+  cases j with
+  | H => exact ⟨Link.test l rays.2.2.2.2, Link.test_y l rays.2.2.2.2⟩
+  | F => exact ⟨Link.test l rays.1, Link.test_y l rays.1⟩
+  | E => exact ⟨Link.test l rays.2.1, Link.test_y l rays.2.1⟩
+  | graph => exact ⟨Link.test l rays.2.2.1, Link.test_y l rays.2.2.1⟩
+  | V => exact ⟨Link.test l (rays.2.2.2.1 ν), Link.test_y l (rays.2.2.2.1 ν)⟩
+
+/-- Install all five full readings for this one issued array. The allowance
+only needs a nonnegative parameter. The array and its marking counts can
+be fixed before the replica tail, separately at each retained index. -/
+def readings (P : Planted L δ Bc i n e) (hδ : 0 < δ) (hB : 0 ≤ Bc)
+    (ho : ProbeReadings.OrdinaryRays frame (ThermalSamples.input u y.V y.free)
+      width r.window.lambda₀ t₀ L.rayF L.rayE L.rayGraph L.rayV L.rayH) :
+    letI := (y.V i).c.fuel.regular
+    letI := (y.V i).laws
+    Plant.Readings (y.V i) P.1 e (L.fullProbe i) (allowance (δ / 100) Bc) := by
+  letI := (y.V i).c.fuel.regular
+  letI := (y.V i).laws
+  have hε := allowance_pos (div_pos hδ (by norm_num : (0 : ℝ) < 100)) hB
+  exact ⟨JointReading.lifts_nonempty (frame := frame) i, hε, fun ν j a b => (P.2 ν j a b).2,
+    fun ν j a b => Link.endpoint j (P.2 ν j a b).1, entry P ho⟩
+
+end Planted
+
 end CatalogueLevels.PhysicalLayer
 end SectionConjecture.LogBound
 end
