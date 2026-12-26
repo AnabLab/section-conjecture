@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BaseChangeKernel
+import SectionConjecture.Standard.BrauerReciprocity.CyclotomicLocalDegree
 
 /-!
 # Local splitting of global Brauer classes by cyclic cyclotomic extensions
@@ -93,7 +94,16 @@ theorem exists_isCyclic_cyclotomic_dvd_finrank_adicCompletion (K : Type) [Field 
       ∀ (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L))
         [w.asIdeal.LiesOver v.asIdeal], v ∈ S →
           m ∣ Module.finrank (v.adicCompletion K) (w.adicCompletion L) := by
-  sorry
+  obtain ⟨N, hN, h⟩ := exists_isCyclic_dvd_ramificationIdx_mul_inertiaDeg K S (n := 2 * m)
+    (mul_ne_zero two_ne_zero hm)
+  have hN : NeZero N := ⟨hN⟩
+  obtain ⟨E, hcyc, -, hcx, hdeg⟩ := h N hN dvd_rfl
+  have := IsCyclotomicExtension.isAbelianGalois {N} K (CyclotomicField N K)
+  refine ⟨E, inferInstance, inferInstance, inferInstance, inferInstance, hcyc,
+    ⟨N, hN, ⟨E.val⟩⟩, hcx (dvd_mul_right 2 m), fun v w _ hv ↦ ?_⟩
+  have : Finite (𝓞 E ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
+  rw [HeightOneSpectrum.finrank_adicCompletion]
+  exact (dvd_mul_left m 2).trans (hdeg v hv w.asIdeal)
 
 /-- A totally complex field has no real embedding. -/
 theorem isEmpty_ringHom_real_of_isTotallyComplex (L : Type) [Field L] [IsTotallyComplex L] :
