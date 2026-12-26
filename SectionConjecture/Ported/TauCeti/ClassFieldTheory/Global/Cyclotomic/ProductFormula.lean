@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.Cyclotomic.ArtinNorm
 import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.Data.Nat.Prime.Basic
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ProductFormula
 import TauCeti.NumberTheory.Padics.PadicIntegers
@@ -18,7 +19,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/ClassFieldTheory/Global/Cyclotomic/ProductFormula.lean`.
 Includes the unit criterion for coprime integers from
 `TauCeti/NumberTheory/Padics/PadicIntegers.lean`.
-Uses earlier ports without the module system.
+Reuses the pinned `Nat.Primes.instFactPrime` for prime indices and
+imports earlier ports without the module system.
 
 Let `K` be a number field, `p` a prime and `x ∈ Kˣ`. At every place `v` of `K` the local Artin
 symbol `Art_v(x)` of the image of `x` in the completion `K_v` acts on the roots of unity of
@@ -85,8 +87,6 @@ variable (p : ℕ) [Fact p.Prime]
 section Rat
 
 open Rat.HeightOneSpectrum
-
-local instance (ℓ : Nat.Primes) : Fact (ℓ : ℕ).Prime := ⟨ℓ.2⟩
 
 /-- The `p`-adic cyclotomic character of the local Artin symbol of `a ∈ ℚˣ` at the prime `ℓ`. -/
 private abbrev ratLocalFactor (ℓ : ℕ) [Fact ℓ.Prime] (a : ℚˣ) : ℤ_[p]ˣ :=
