@@ -638,6 +638,380 @@ theorem natCast_ne_zero [CompactSpace Gal(M/K)] (hH : TwoGen q H) : (q : M) ≠ 
 
 end CharQ
 
+/-! ### Kummer theory -/
+
+section Kummer
+
+omit [IsAlgClosed M] [Algebra.IsAlgebraic K M] in
+theorem coe_zpow_units {L : IntermediateField K M} (a : Lˣ) (n : ℤ) :
+    (((a ^ n : Lˣ) : L) : M) = ((a : L) : M) ^ n := by
+  rw [Units.val_zpow_eq_zpow_val]
+  exact map_zpow₀ L.val (a : L) n
+
+omit [IsAlgClosed M] in
+/-- `H` fixes the `q`-th roots of unity. -/
+theorem fixed_root [CompactSpace Gal(M/K)] (hH : TwoGen q H) {ω : M} (hω : ω ^ q = 1) :
+    Fixed H ω := by
+  intro h hh
+  obtain ⟨k, hk⟩ := exists_pow_pow_apply_eq hH.isProP hh ω
+  rw [coe_pow_apply] at hk
+  exact apply_root_of_unity hω (h : M →+* M) hk
+
+omit [IsAlgClosed M] [Algebra.IsAlgebraic K M] [Fact q.Prime] in
+theorem div_pow_eq_one {α : M} (hα0 : α ≠ 0) (hx : Fixed H (α ^ q)) {h : Gal(M/K)}
+    (hh : h ∈ H) : (h α / α) ^ q = 1 := by
+  rw [div_pow, ← map_pow, hx h hh, div_self (pow_ne_zero _ hα0)]
+
+omit [IsAlgClosed M] in
+/-- The stabilizer of a `q`-th root of an element fixed by `H` has index `q`. -/
+theorem isCyc_stabilizer [CompactSpace Gal(M/K)] (hH : TwoGen q H) {α : M} (hα0 : α ≠ 0)
+    (hx : Fixed H (α ^ q)) {h₁ : Gal(M/K)} (hh₁ : h₁ ∈ H) (hh₁α : h₁ α ≠ α) :
+    IsPrimitiveRoot (h₁ α / α) q ∧ (∀ k : ℕ, (h₁ ^ k) α = (h₁ α / α) ^ k * α) ∧
+      IsCyc q H (H ⊓ MulAction.stabilizer Gal(M/K) α) h₁ := by
+  have hroot : ∀ {h : Gal(M/K)}, h ∈ H → (h α / α) ^ q = 1 := fun hh =>
+    div_pow_eq_one hα0 hx hh
+  set c := h₁ α / α with hc
+  have hc1 : c ≠ 1 := fun h => hh₁α ((div_eq_one_iff_eq hα0).mp h)
+  have hprim : IsPrimitiveRoot c q := by
+    have := IsPrimitiveRoot.orderOf c
+    rwa [orderOf_eq_prime (hroot hh₁) hc1] at this
+  have hpow : ∀ k : ℕ, (h₁ ^ k) α = c ^ k * α := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, hH.fixed_root (hroot hh₁) _ hh₁,
+        pow_succ, mul_assoc, hc, div_mul_cancel₀ _ hα0]
+  have hmem : ∀ {g : Gal(M/K)}, g ∈ H ⊓ MulAction.stabilizer Gal(M/K) α ↔ g ∈ H ∧ g α = α :=
+    Iff.rfl
+  refine ⟨hprim, hpow, inf_le_left, hh₁, fun h => hh₁α h.2, fun h hh g hg => ?_, ?_,
+    fun h hh => ?_⟩
+  · refine hmem.mpr ⟨H.mul_mem (H.mul_mem hh hg.1) (H.inv_mem hh), ?_⟩
+    have h1 : (h⁻¹ : Gal(M/K)) α = (h⁻¹ α / α) * α := (div_mul_cancel₀ _ hα0).symm
+    rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, h1, map_mul,
+      hH.fixed_root (hroot (H.inv_mem hh)) g hg.1, (hmem.mp hg).2, ← h1,
+      ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+  · refine hmem.mpr ⟨H.pow_mem hh₁ q, ?_⟩
+    rw [hpow, hroot hh₁, one_mul]
+  · obtain ⟨k, -, hk⟩ := hprim.eq_pow_of_pow_eq_one (hroot hh)
+    refine ⟨k, (h₁ ^ k)⁻¹ * h, hmem.mpr ⟨H.mul_mem (H.inv_mem (H.pow_mem hh₁ k)) hh, ?_⟩,
+      by simp⟩
+    have h1 : h α = (h₁ ^ k) α := by rw [hpow, hk, div_mul_cancel₀ _ hα0]
+    rw [AlgEquiv.mul_apply, h1, ← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
+
+/-- An eigenvector fixed by `H₁`. -/
+theorem _root_.SectionConjecture.Standard.TwoGeneratorKummer.IsCyc.exists_eigenvector
+    [CompactSpace Gal(M/K)] {H₁ : Subgroup Gal(M/K)} {h₀ : Gal(M/K)} (hc : IsCyc q H H₁ h₀)
+    (hH : TwoGen q H) {y : M} (hy : Fixed H₁ y) (hy' : h₀ y ≠ y) :
+    ∃ ζ : M, ζ ^ q = 1 ∧ ∃ a, a = ∑ i ∈ Finset.range q, ζ ^ i * (h₀ ^ i) y ∧ a ≠ 0 ∧
+      Fixed H₁ a ∧ Fixed H (a ^ q) ∧ h₀ a ≠ a := by
+  have hq := hH.natCast_ne_zero
+  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot hq
+  obtain ⟨j, a, ha, ha0, ω, hω, hω1, hωa⟩ := IndependentValuations.exists_eigenvector hq hζ
+    (h₀ : M →+* M) (hH.fixed_root hζ.pow_eq_one h₀ hc.mem) (y := y)
+    (by rw [← coe_pow_apply]; exact hc.pow_apply hy) hy'
+  have hζj : (ζ⁻¹ ^ j) ^ q = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, inv_pow, hζ.pow_eq_one, inv_one, one_pow]
+  have hωa' : h₀ a = ω * a := hωa
+  have haF : Fixed H₁ a := by
+    rw [ha]
+    refine Fixed.sum _ _ fun i _ => (((hH.fixed_root hζj).mono hc.le).pow i).mul ?_
+    rw [← coe_pow_apply]
+    exact hc.fixed_pow_apply hy i
+  refine ⟨ζ⁻¹ ^ j, hζj, a, ?_, ha0, haF, hc.fixed (haF.pow q) ?_, fun h => ?_⟩
+  · rw [ha]
+    exact Finset.sum_congr rfl fun i _ => by rw [coe_pow_apply]
+  · rw [map_pow, hωa', mul_pow, hω, one_mul]
+  · rw [hωa'] at h
+    exact hω1 (mul_right_cancel₀ ha0 (h.trans (one_mul a).symm))
+
+/-- For each `x` there is an element that is not in `⟨x⟩ Eˣ ^ q`. -/
+theorem exists_indep [CompactSpace Gal(M/K)] (hH : TwoGen q H) {x : M} (hx0 : x ≠ 0)
+    (hx : Fixed H x) : ∃ y, y ≠ 0 ∧ Fixed H y ∧ ∀ (i : ℤ) (t : M), Fixed H t →
+      y ≠ x ^ i * t ^ q := by
+  have hqp := (Fact.out : q.Prime)
+  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_pow_nat_eq x hqp.pos
+  have hξ0 : ξ ≠ 0 := by rintro rfl; exact hx0 (by rw [← hξ, zero_pow hqp.ne_zero])
+  obtain ⟨g, hg, hgξ⟩ : ∃ g ∈ H, g ξ = ξ → Fixed H ξ := by
+    by_cases h : Fixed H ξ
+    · exact ⟨1, H.one_mem, fun _ => h⟩
+    · simp only [Fixed, not_forall] at h
+      obtain ⟨g, hg, h'⟩ := h
+      exact ⟨g, hg, fun h => (h' h).elim⟩
+  obtain ⟨H₁, h₀, hc, hgH, z, hz, hz'⟩ := hH.exists_fixed_ne hg
+  obtain ⟨-, -, a, -, ha0, haF, haq, hha⟩ := hc.exists_eigenvector hH hz hz'
+  refine ⟨a ^ q, pow_ne_zero _ ha0, haq, fun i t ht h => ?_⟩
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hqp.ne_zero, mul_zero] at h
+    exact pow_ne_zero _ ha0 h
+  have hη : (a / (ξ ^ i * t)) ^ q = 1 := by
+    rw [div_pow, h, mul_pow, ← hξ, ← zpow_natCast (ξ ^ i), ← zpow_mul, mul_comm i, zpow_mul,
+      zpow_natCast, div_self]
+    exact mul_ne_zero (zpow_ne_zero _ (pow_ne_zero _ hξ0)) (pow_ne_zero _ ht0)
+  have hηF := hH.fixed_root hη
+  have hξa : ξ ^ i = a / (a / (ξ ^ i * t)) / t := by
+    have := zpow_ne_zero i hξ0
+    field_simp
+  have hgi : g (ξ ^ i) = ξ ^ i := by
+    rw [hξa]
+    exact ((haF.div (hηF.mono hc.le)).div (ht.mono hc.le)) g hgH
+  have hξF : Fixed H (ξ ^ i) := by
+    by_cases h1 : g ξ = ξ
+    · exact (hgξ h1).zpow i
+    · have hxq : Fixed H (ξ ^ q) := by rwa [hξ]
+      obtain ⟨hprim, -, -⟩ := hH.isCyc_stabilizer hξ0 hxq hg h1
+      have h2 : (g ξ / ξ) ^ i = 1 := by
+        rw [div_zpow, ← map_zpow₀, hgi, div_self (zpow_ne_zero _ hξ0)]
+      obtain ⟨m, rfl⟩ := (hprim.zpow_eq_one_iff_dvd i).mp h2
+      rw [zpow_mul, zpow_natCast]
+      exact hxq.zpow m
+  apply hha
+  have h3 : a = a / (ξ ^ i * t) * (ξ ^ i * t) := by
+    rw [div_mul_cancel₀ _ (mul_ne_zero (zpow_ne_zero _ hξ0) ht0)]
+  rw [h3]
+  exact (hηF.mul (hξF.mul ht)) h₀ hc.mem
+
+/-- **Rigidity.** If `x` is not a `q`-th power in the fixed field `E` of `H`, then
+`1 - x ∈ ⟨x⟩ Eˣ ^ q`. -/
+theorem exists_one_sub_eq [CompactSpace Gal(M/K)] (hH : TwoGen q H)
+    (hneg : ∃ e : M, Fixed H e ∧ e ^ q = -1) {x : M} (hx0 : x ≠ 0) (hx : Fixed H x)
+    (hxq : ∀ t, Fixed H t → x ≠ t ^ q) :
+    ∃ (i : ℤ) (t : M), Fixed H t ∧ 1 - x = x ^ i * t ^ q := by
+  have hqp := (Fact.out : q.Prime)
+  have hq := hH.natCast_ne_zero
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq x hqp.pos
+  have hα0 : α ≠ 0 := by rintro rfl; exact hx0 (by rw [← hα, zero_pow hqp.ne_zero])
+  have hαH : ¬ Fixed H α := fun h => hxq α h hα.symm
+  obtain ⟨h₁, hh₁, hh₁α⟩ : ∃ h ∈ H, h α ≠ α := by
+    by_contra! h; exact hαH h
+  have hαq : Fixed H (α ^ q) := by rwa [hα]
+  obtain ⟨hprim, hpow, hc⟩ := hH.isCyc_stabilizer hα0 hαq hh₁ hh₁α
+  set c := h₁ α / α
+  set H₁ := H ⊓ MulAction.stabilizer Gal(M/K) α
+  have hH₁c : IsClosed (H₁ : Set Gal(M/K)) := hH.isClosed.inter (isClosed_stabilizer α)
+  have hαF : Fixed H₁ α := fun g hg => hg.2
+  obtain ⟨y, hy0, hy, hxy⟩ := hH.exists_indep hx0 hx
+  -- the norm
+  let N : M → M := fun z => ∏ i ∈ Finset.range q, (h₁ ^ i) z
+  have hNF : ∀ {z}, Fixed H₁ z → Fixed H (N z) := fun hz => hc.fixed_norm hz
+  have hNmul : ∀ u v, N (u * v) = N u * N v := fun u v => by
+    simp only [N, map_mul, Finset.prod_mul_distrib]
+  have hNzpow : ∀ (u) (n : ℤ), N (u ^ n) = N u ^ n := fun u n => by
+    simp only [N, map_zpow₀, Finset.prod_zpow]
+  have hNpow : ∀ (u) (n : ℕ), N (u ^ n) = N u ^ n := fun u n => by
+    simp only [N, map_pow, Finset.prod_pow]
+  have hNy : N y = y ^ q := by
+    simp only [N]
+    rw [Finset.prod_congr rfl fun i _ => hy _ (H.pow_mem hh₁ i), Finset.prod_const,
+      Finset.card_range]
+  have hpoly := X_pow_sub_C_eq_prod hprim hqp.pos hα
+  obtain ⟨τ, hτF, hτ0, hNα⟩ : ∃ τ, Fixed H τ ∧ τ ≠ 0 ∧ N α = x * τ ^ q := by
+    obtain ⟨e, he, heq⟩ := hneg
+    have he0 : e ≠ 0 := by
+      rintro rfl
+      rw [zero_pow hqp.ne_zero] at heq
+      exact one_ne_zero (neg_eq_zero.mp heq.symm)
+    refine ⟨e ^ (q + 1), he.pow _, pow_ne_zero _ he0, ?_⟩
+    have h1 := congrArg (Polynomial.eval 0) hpoly
+    rw [Polynomial.eval_prod] at h1
+    simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
+      zero_pow hqp.ne_zero, zero_sub, Finset.prod_neg, Finset.card_range] at h1
+    have h2 : N α = ∏ i ∈ Finset.range q, c ^ i * α :=
+      Finset.prod_congr rfl fun i _ => hpow i
+    rw [h2, ← pow_mul, mul_comm (q + 1), pow_mul, heq]
+    have h3 : ((-1 : M) ^ q) * (-1) ^ q = 1 := by rw [← mul_pow]; simp
+    rw [pow_succ]
+    linear_combination (-(-1 : M) ^ q) * h1 - (∏ i ∈ Finset.range q, c ^ i * α) * h3
+  have hN1 : N (1 - α) = 1 - x := by
+    have h1 := congrArg (Polynomial.eval 1) hpoly
+    rw [Polynomial.eval_prod] at h1
+    simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
+      one_pow] at h1
+    rw [h1]
+    exact Finset.prod_congr rfl fun i _ => by rw [map_sub, map_one, hpow]
+  -- the classes of `α` and `y` are independent
+  have hind : ∀ (i j : ℤ) (t : M), Fixed H₁ t → α ^ i * y ^ j = t ^ q →
+      (q : ℤ) ∣ i ∧ (q : ℤ) ∣ j := by
+    intro i j t ht h
+    have ht0 : t ≠ 0 := by
+      rintro rfl
+      rw [zero_pow hqp.ne_zero] at h
+      exact mul_ne_zero (zpow_ne_zero _ hα0) (zpow_ne_zero _ hy0) h
+    -- a power of `z` with exponent prime to `q` determines `z` up to `q`-th powers
+    have hbez : ∀ {z w : M} {n : ℤ}, z ≠ 0 → ¬ (q : ℤ) ∣ n →
+        ∃ a b : ℤ, z = (z ^ n) ^ a * (z ^ b) ^ q := by
+      intro z w n hz hn
+      have h1 : IsCoprime (q : ℤ) n :=
+        (Nat.prime_iff_prime_int.mp hqp).coprime_iff_not_dvd.mpr hn
+      obtain ⟨a, b, hab⟩ := h1
+      refine ⟨b, a, ?_⟩
+      rw [← zpow_natCast (z ^ a), ← zpow_mul, ← zpow_mul, ← zpow_add₀ hz, mul_comm n, add_comm,
+        hab, zpow_one]
+    have hi : (q : ℤ) ∣ i := by
+      by_contra hi
+      have h1 := congrArg N h
+      rw [hNmul, hNzpow, hNzpow, hNpow, hNα, hNy, mul_zpow] at h1
+      have h2 : x ^ i = (N t / (τ ^ i * y ^ j)) ^ q := by
+        have h3 : (τ ^ q) ^ i = (τ ^ i) ^ q := by
+          rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+        have h4 : (y ^ q) ^ j = (y ^ j) ^ q := by
+          rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+        rw [h3, h4] at h1
+        have h5 := zpow_ne_zero i hτ0
+        have h6 := zpow_ne_zero j hy0
+        rw [div_pow, ← h1, mul_pow]
+        field_simp
+      obtain ⟨a, b, hab⟩ := hbez (w := 1) hx0 hi
+      refine hxq ((N t / (τ ^ i * y ^ j)) ^ a * x ^ b)
+        ((((hNF ht).div ((hτF.zpow _).mul (hy.zpow _))).zpow _).mul (hx.zpow _)) ?_
+      rw [mul_pow, ← zpow_natCast (_ ^ a), ← zpow_mul, mul_comm a, zpow_mul, zpow_natCast, ← h2]
+      exact hab
+    refine ⟨hi, ?_⟩
+    by_contra hj
+    obtain ⟨m, rfl⟩ := hi
+    rw [zpow_mul, zpow_natCast, hα] at h
+    have htq : Fixed H (t ^ q) := by rw [← h]; exact (hx.zpow _).mul (hy.zpow _)
+    obtain ⟨k, -, hk⟩ := hprim.eq_pow_of_pow_eq_one (div_pow_eq_one ht0 htq hh₁)
+    have h1 : Fixed H (t / α ^ k) := by
+      refine hc.fixed (ht.div (hαF.pow k)) ?_
+      have h2 : h₁ α = c * α := by simpa using hpow 1
+      have h3 : h₁ t = c ^ k * t := by rw [hk, div_mul_cancel₀ _ ht0]
+      have hc0 : c ≠ 0 := hprim.ne_zero hqp.ne_zero
+      rw [map_div₀, map_pow, h2, h3, mul_pow, mul_div_mul_left _ _ (pow_ne_zero _ hc0)]
+    have h2 : y ^ j = x ^ ((k : ℤ) - m) * (t / α ^ k) ^ q := by
+      have h3 : (α ^ k) ^ q = x ^ k := by rw [← hα, ← pow_mul, ← pow_mul, mul_comm]
+      rw [div_pow, h3, ← h, zpow_sub₀ hx0, zpow_natCast]
+      have := zpow_ne_zero m hx0
+      field_simp
+    obtain ⟨a, b, hab⟩ := hbez (w := 1) hy0 hj
+    refine hxy (((k : ℤ) - m) * a) ((t / α ^ k) ^ a * y ^ b) ((h1.zpow _).mul (hy.zpow _)) ?_
+    refine hab.trans ?_
+    rw [h2, mul_zpow, mul_pow, zpow_mul, mul_assoc]
+    congr 2
+    rw [← zpow_natCast, ← zpow_natCast ((t / α ^ k) ^ a), ← zpow_mul, ← zpow_mul, mul_comm]
+  -- the counting argument in the fixed field `L` of `H₁`
+  let L := IntermediateField.fixedField H₁
+  have hL : ∀ z : L, Fixed H₁ (z : M) := fun z => Fixed.mem_fixedField.mp z.2
+  let S : Subgroup Lˣ :=
+    { carrier := {z | ∃ t : M, Fixed H₁ t ∧ ((z : L) : M) = t ^ q}
+      mul_mem' := by
+        rintro a b ⟨s, hs, hsa⟩ ⟨t, ht, htb⟩
+        exact ⟨s * t, hs.mul ht, by rw [mul_pow]; push_cast; rw [hsa, htb]⟩
+      one_mem' := ⟨1, Fixed.one, by simp⟩
+      inv_mem' := by
+        rintro a ⟨s, hs, hsa⟩
+        exact ⟨s⁻¹, hs.inv, by rw [inv_pow, ← hsa]; push_cast; rfl⟩ }
+  obtain ⟨g₁, hg₁, g₂, hg₂, hgen⟩ := hH.exists_gen' inf_le_left hH₁c
+  choose b hb using fun z : M => IsAlgClosed.exists_pow_nat_eq z hqp.pos
+  have hb0 : ∀ z : Lˣ, b ((z : L) : M) ≠ 0 := fun z h => by
+    have h1 := hb ((z : L) : M)
+    rw [h, zero_pow hqp.ne_zero] at h1
+    exact z.ne_zero (Subtype.ext h1.symm)
+  let T := {t : M // t ^ q = 1}
+  have hTsurj : Function.Surjective fun k : Fin q =>
+      (⟨c ^ (k : ℕ), by rw [← pow_mul, mul_comm, pow_mul, hprim.pow_eq_one, one_pow]⟩ : T) := by
+    rintro ⟨t, ht⟩
+    obtain ⟨k, hk, hkt⟩ := hprim.eq_pow_of_pow_eq_one ht
+    exact ⟨⟨k, hk⟩, Subtype.ext hkt⟩
+  have hTf : Finite T := Finite.of_surjective _ hTsurj
+  have hTc : Nat.card T ≤ q := by
+    simpa using Nat.card_le_card_of_surjective _ hTsurj
+  let κ : Lˣ → T × T := fun z =>
+    (⟨g₁ (b ((z : L) : M)) / b ((z : L) : M),
+        div_pow_eq_one (H := H₁) (hb0 z) (by rw [hb]; exact hL _) hg₁⟩,
+      ⟨g₂ (b ((z : L) : M)) / b ((z : L) : M),
+        div_pow_eq_one (H := H₁) (hb0 z) (by rw [hb]; exact hL _) hg₂⟩)
+  have hκ : ∀ z z', κ z = κ z' → z * z'⁻¹ ∈ S := by
+    intro z z' h
+    have h1 := congrArg (fun p : T × T => (p.1 : M)) h
+    have h2 := congrArg (fun p : T × T => (p.2 : M)) h
+    simp only [κ] at h1 h2
+    have hz := hb0 z
+    have hz' := hb0 z'
+    have aux : ∀ g : Gal(M/K), g (b ((z : L) : M)) / b ((z : L) : M) =
+        g (b ((z' : L) : M)) / b ((z' : L) : M) →
+        g (b ((z : L) : M) / b ((z' : L) : M)) = b ((z : L) : M) / b ((z' : L) : M) := by
+      intro g hg
+      have h3 : g (b ((z' : L) : M)) ≠ 0 := (map_ne_zero g).mpr hz'
+      rw [map_div₀]
+      field_simp at hg ⊢
+      linear_combination hg
+    refine ⟨b ((z : L) : M) / b ((z' : L) : M), hgen _ (aux _ h1) (aux _ h2), ?_⟩
+    rw [div_pow, hb, hb]
+    push_cast
+    rw [div_eq_mul_inv]
+  have hu : ∀ {z : M}, z ≠ 0 → Fixed H₁ z → ∃ u : Lˣ, ((u : L) : M) = z := fun {z} hz h =>
+    ⟨Units.mk0 ⟨z, Fixed.mem_fixedField.mpr h⟩ fun h' => hz (congrArg Subtype.val h'), rfl⟩
+  obtain ⟨a₁, ha₁⟩ := hu hα0 hαF
+  obtain ⟨a₂, ha₂⟩ := hu hy0 (hy.mono hc.le)
+  have h1α : 1 - α ≠ 0 := fun h => hαH (by rw [← sub_eq_zero.mp h]; exact Fixed.one)
+  obtain ⟨a₃, ha₃⟩ := hu h1α (Fixed.one.sub hαF)
+  obtain ⟨i, j, s, ⟨t, ht, hst⟩, hz⟩ := exists_eq_zpow_mul (q := q) (T := T × T)
+    (by rw [Nat.card_prod, sq]; exact Nat.mul_le_mul hTc hTc) S κ hκ (a := a₁) (b := a₂) (by
+      rintro i j ⟨t, ht, hst⟩
+      refine hind i j t ht ?_
+      rw [← hst]
+      rw [Units.val_mul, MulMemClass.coe_mul, coe_zpow_units, coe_zpow_units, ha₁, ha₂]) a₃
+  have hz' : 1 - α = α ^ i * y ^ j * t ^ q := by
+    rw [← ha₃, hz, ← hst]
+    rw [Units.val_mul, Units.val_mul, MulMemClass.coe_mul, MulMemClass.coe_mul, coe_zpow_units,
+      coe_zpow_units, ha₁, ha₂]
+  refine ⟨i, τ ^ i * y ^ j * N t, ((hτF.zpow _).mul (hy.zpow _)).mul (hNF ht), ?_⟩
+  rw [← hN1, hz', hNmul, hNmul, hNzpow, hNzpow, hNpow, hNα, hNy, mul_zpow, mul_pow, mul_pow]
+  have h3 : (τ ^ q) ^ i = (τ ^ i) ^ q := by
+    rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+  have h4 : (y ^ q) ^ j = (y ^ j) ^ q := by
+    rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+  rw [h3, h4]
+  ring
+
+/-- The valuation ring on the fixed field of `H` that comes from the rigid elements. -/
+theorem exists_valuationSubring [CompactSpace Gal(M/K)] (hH : TwoGen q H)
+    (hneg : ∃ e : M, Fixed H e ∧ e ^ q = -1) :
+    ∃ O : ValuationSubring (IntermediateField.fixedField H),
+      (∀ u, O.valuation (1 - u) < 1 → ∃ t, u = t ^ q) ∧
+        ∃ x, x ≠ 0 ∧ ∀ y, O.valuation x ≠ O.valuation y ^ q := by
+  have hqp := (Fact.out : q.Prime)
+  set E := IntermediateField.fixedField H
+  have hE : ∀ z : E, Fixed H (z : M) := fun z => Fixed.mem_fixedField.mp z.2
+  let S : Subgroup Eˣ := (powMonoidHom q : Eˣ →* Eˣ).range
+  have hS : ∀ {u : Eˣ} {t : M}, Fixed H t → ((u : E) : M) = t ^ q → u ∈ S := by
+    intro u t ht h
+    have ht0 : t ≠ 0 := by
+      rintro rfl
+      rw [zero_pow hqp.ne_zero] at h
+      exact u.ne_zero (Subtype.ext h)
+    exact ⟨Units.mk0 ⟨t, Fixed.mem_fixedField.mpr ht⟩ fun h' => ht0 (congrArg Subtype.val h'),
+      Units.ext (Subtype.ext h.symm)⟩
+  have hrigid : RigidElements.IsRigid q S := by
+    refine ⟨?_, fun x => ⟨x, rfl⟩, fun x hx u hu => ?_⟩
+    · obtain ⟨e, he, heq⟩ := hneg
+      exact hS he (by rw [heq]; simp)
+    · obtain ⟨i, t, ht, h⟩ := hH.exists_one_sub_eq hneg (x := ((x : E) : M))
+        (fun h => x.ne_zero (Subtype.ext h)) (hE _) (fun t ht h => hx (hS ht h))
+      refine RigidElements.mem_line.mpr ⟨i, (x ^ i)⁻¹ * u, hS ht ?_, by simp⟩
+      rw [← zpow_neg, Units.val_mul, MulMemClass.coe_mul, coe_zpow_units, hu]
+      push_cast
+      rw [h, zpow_neg, inv_mul_cancel_left₀]
+      exact zpow_ne_zero _ fun h => x.ne_zero (Subtype.ext h)
+  obtain ⟨O, hO, hOx⟩ := RigidElements.exists_valuationSubring hrigid fun x => by
+    obtain ⟨y, hy0, hy, hxy⟩ := hH.exists_indep (x := ((x : E) : M))
+      (fun h => x.ne_zero (Subtype.ext h)) (hE _)
+    refine ⟨Units.mk0 ⟨y, Fixed.mem_fixedField.mpr hy⟩ fun h' => hy0 (congrArg Subtype.val h'),
+      fun h => ?_⟩
+    obtain ⟨i, -, ⟨t, rfl⟩, h⟩ := RigidElements.mem_line.mp h
+    refine hxy i ((t : E) : M) (hE _) ?_
+    have := congrArg (fun u : Eˣ => ((u : E) : M)) h
+    simp only [Units.val_mul, MulMemClass.coe_mul, coe_zpow_units] at this
+    exact this
+  refine ⟨O, fun u hu => ?_, hOx⟩
+  have hu0 : u ≠ 0 := by rintro rfl; simp at hu
+  obtain ⟨t, ht⟩ := hO (Units.mk0 u hu0) hu
+  exact ⟨t, (congrArg Units.val ht).symm⟩
+
+end Kummer
+
 end TwoGen
 
 end SectionConjecture.Standard.TwoGeneratorKummer
