@@ -8,14 +8,9 @@ import Mathlib.Tactic.LinearCombination
 
 Let `V`, `U` be valuation rings of the fields `L`, `M`, and `ψ` a homomorphism from the residue
 field of `V` to that of `U`. A homomorphism `φ : F → M` on a subfield `F` of `L` is `Good` if it maps
-`F ∩ V` to `U` and induces `ψ` on residues. We extend good homomorphisms to `F(x)` in two cases,
-which are the first two steps in the proof of the embedding theorem of Ax–Kochen and Ershov
-(L. van den Dries, *Lectures on the model theory of valued fields*, LNM 2111, §5):
-
-* for an element `x` that generates a given extension of the residue field, if `V` and `U` satisfy
-  Hensel's lemma (`Good.exists_residue`);
-* for an element `x` whose value is not a rational multiple of a value of `F`, if the image is
-  chosen in the corresponding cut (`Good.exists_value`).
+`F ∩ V` to `U` and induces `ψ` on residues. Then it compares values in the same way
+(`Good.le_iff`). We give a criterion for extending it to `F(x)` (`Good.exists_extension`), which is
+applied in `SectionConjecture.Standard.SimpleEmbedding`.
 -/
 
 namespace SectionConjecture.Standard.PartialEmbedding

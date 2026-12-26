@@ -14,7 +14,7 @@ valuation ring in each elementary extension `M` of `N`.
 We show (`Approximation.exists_ringHom`) that there is an embedding `φ` of `L` in an elementary
 extension of `N` with `φ(b) ≡ a(b)` modulo all powers of `p`, for all `b ∈ W`. This is the embedding
 theorem of Ax–Kochen and Ershov for the coarse valuations; see L. van den Dries, *Lectures on the
-model theory of valued fields*, LNM 2111, §5, for the case of residue characteristic zero. Instead of
+model theory of valued fields*, LNM 2111, for the case of residue characteristic zero. Instead of
 one saturated extension we use the compactness theorem in each step: a subfield `F` of `L` is
 `Embeddable` if it has such an embedding in some elementary extension, and we take a maximal
 embeddable `F` with divisible value group.

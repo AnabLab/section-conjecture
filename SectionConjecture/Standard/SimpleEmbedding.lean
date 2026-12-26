@@ -10,7 +10,7 @@ a value of `F` (`Good.exists_value`), and to `F(x)` when `x` has no best approxi
 respect to `φ(F)` is that of `x` with respect to `F`.
 
 These are the steps in the proof of the embedding theorem of Ax–Kochen and Ershov, see L. van den
-Dries, *Lectures on the model theory of valued fields*, LNM 2111, §§4–5. In the last case we replace
+Dries, *Lectures on the model theory of valued fields*, LNM 2111. In the last case we replace
 Kaplansky's theory of pseudo-Cauchy sequences by averages over Galois orbits.
 -/
 

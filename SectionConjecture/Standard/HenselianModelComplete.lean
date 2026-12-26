@@ -2,6 +2,8 @@ import Mathlib.FieldTheory.Perfect
 import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.RingTheory.Henselian
+import SectionConjecture.Standard.ApproximateLift
+import SectionConjecture.Standard.EmbeddingTheorem
 import SectionConjecture.Standard.ValuationRingFormula
 import Mathlib.RingTheory.Valuation.ValuationSubring
 
@@ -11,7 +13,9 @@ import Mathlib.RingTheory.Valuation.ValuationSubring
 We follow J. Derakhshan and A. Macintyre, Confluentes Math. 15 (2023), 137–147. Their Lemma 2.3
 (the valuation ring is defined by `∃ y, 1 + p xⁿ = yⁿ`) and Corollary 2.4 (an embedding of
 models is an embedding of valued fields) are proved here. Model completeness then follows from
-the transfer of the hypotheses to every model, and from the embedding theorem of their §3.
+the transfer of the hypotheses to every model, and from the embedding theorem of their §3
+(`exists_elementaryEmbedding_of_henselian`), for which we give a different proof, without saturated
+models.
 -/
 
 namespace SectionConjecture.Standard
@@ -226,23 +230,266 @@ theorem exists_valuationSubring_of_elementarilyEquivalent (p : ℕ) [Fact p.Prim
     henselianLocalRing_of_elementarilyEquivalent hD hA hn hW, hperf, hpW, hfin, hcard,
     presburger_of_elementarilyEquivalent hD hA hn hW hZ, hres⟩
 
+section Uniformizer
+
+/-- A valuation ring whose value group is a `ℤ`-group has a uniformizer. -/
+theorem exists_uniformizer {K : Type*} [Field K] (V : ValuationSubring K)
+    (hZ : IsPresburgerGroup V.ValueGroupˣ) :
+    ∃ π : K, π ≠ 0 ∧ ∀ x, V.valuation x < 1 ↔ V.valuation x ≤ V.valuation π := by
+  obtain ⟨ϖ, hϖ, hmin, -⟩ := hZ
+  obtain ⟨π, hπ⟩ := V.valuation_surjective ((ϖ⁻¹ : V.ValueGroupˣ) : V.ValueGroup)
+  have hπ1 : V.valuation π < 1 := by
+    rw [hπ, ← Units.val_one, Units.val_lt_val]
+    exact inv_lt_one'.mpr hϖ
+  refine ⟨π, fun h ↦ (ϖ⁻¹).ne_zero (by rw [← hπ, h, map_zero]), fun x ↦ ⟨fun hx ↦ ?_,
+    fun hx ↦ hx.trans_lt hπ1⟩⟩
+  rcases eq_or_ne (V.valuation x) 0 with h0 | h0
+  · rw [h0]; exact zero_le
+  have h1 : (Units.mk0 _ h0)⁻¹ > 1 := one_lt_inv'.mpr (by rwa [← Units.val_lt_val])
+  have h2 := le_inv'.mp (hmin _ h1)
+  rw [hπ]
+  exact Units.val_le_val.mpr h2
+
+/-- If the value group is a `ℤ`-group, every nonzero element is an `n`-th power up to a factor whose
+value is bounded by powers of `p`: the value group modulo that of `p` is divisible. -/
+theorem exists_root_mod_pow {K : Type*} [Field K] (V : ValuationSubring K) {ϖ : K}
+    (hϖ : V.valuation ϖ < 1) (hϖ0 : ϖ ≠ 0) (hZ : IsPresburgerGroup V.ValueGroupˣ) {a : K}
+    (ha : a ≠ 0) {n : ℕ} (hn : n ≠ 0) :
+    ∃ b : K, b ≠ 0 ∧ ϖ ^ n * (a / b ^ n) ∈ V ∧ ϖ ^ n * (b ^ n / a) ∈ V := by
+  obtain ⟨τ, hτ, hmin, hdiv⟩ := hZ
+  obtain ⟨k, hk, δ, hδ⟩ := hdiv n (Nat.pos_of_ne_zero hn)
+    (Units.mk0 (V.valuation a) ((map_ne_zero _).mpr ha))
+  obtain ⟨b, hb⟩ := V.valuation_surjective (δ : V.ValueGroup)
+  have hb0 : b ≠ 0 := fun h ↦ δ.ne_zero (by rw [← hb, h, map_zero])
+  let ρ : V.ValueGroupˣ := Units.mk0 (V.valuation ϖ) ((map_ne_zero _).mpr hϖ0)
+  have hρ : τ ≤ ρ⁻¹ := hmin _ (one_lt_inv'.mpr (by rwa [← Units.val_lt_val]))
+  have hρ1 : ρ * τ ≤ 1 := by
+    have := mul_le_mul_right hρ ρ
+    rwa [mul_inv_cancel] at this
+  have ha' : V.valuation (a / b ^ n) = ((τ ^ k : V.ValueGroupˣ) : V.ValueGroup) := by
+    have h1 := congrArg Units.val hδ
+    rw [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val δ, ← hb] at h1
+    rw [map_div₀, h1, map_pow, mul_div_cancel_right₀ _
+      (pow_ne_zero _ ((map_ne_zero _).mpr hb0))]
+  have hρn : V.valuation (ϖ ^ n) = ((ρ ^ n : V.ValueGroupˣ) : V.ValueGroup) := by
+    rw [map_pow, Units.val_pow_eq_pow_val]; rfl
+  refine ⟨b, hb0, ?_, ?_⟩
+  · rw [← V.valuation_le_one_iff, map_mul, ha', hρn, ← Units.val_mul, ← Units.val_one,
+      Units.val_le_val]
+    calc ρ ^ n * τ ^ k ≤ ρ ^ n * τ ^ n := mul_le_mul_right (pow_le_pow_right' hτ.le hk.le) _
+      _ = (ρ * τ) ^ n := (mul_pow _ _ _).symm
+      _ ≤ 1 := pow_le_one' hρ1 n
+  · rw [show b ^ n / a = (a / b ^ n)⁻¹ by rw [inv_div], ← V.valuation_le_one_iff, map_mul, map_inv₀,
+      ha', hρn, ← Units.val_inv_eq_inv_val, ← Units.val_mul, ← Units.val_one, Units.val_le_val]
+    refine mul_le_one' (pow_le_one' ?_ n) (inv_le_one'.mpr (one_le_pow_of_one_le' hτ.le k))
+    rw [← Units.val_le_val]; exact hϖ.le
+
+variable {K L : Type*} [Field K] [Field L] {V : ValuationSubring K} {W : ValuationSubring L}
+  (i : K →+* L) (hi : ∀ x : K, x ∈ V ↔ i x ∈ W)
+include hi
+
+theorem valuation_le_iff_of_mem_iff (x y : K) :
+    W.valuation (i x) ≤ W.valuation (i y) ↔ V.valuation x ≤ V.valuation y := by
+  have h : W.comap i = V := ValuationSubring.ext _ _ fun x ↦ (hi x).symm
+  rw [valuation_map_le_iff, h]
+
+/-- A uniformizer of `V` is a uniformizer of `W` if the ramification indices are the same: the map
+between the sets of values in `[|p|, 1)` is bijective. -/
+theorem uniformizer_of_natCard_eq {p : ℕ} (hpW : W.valuation (p : L) < 1)
+    (hramW : {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1}.Finite)
+    (he : Nat.card {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1} =
+      Nat.card {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1})
+    (hZW : IsPresburgerGroup W.ValueGroupˣ) {π : K}
+    (hπ : ∀ x, V.valuation x < 1 ↔ V.valuation x ≤ V.valuation π) (x : L) :
+    W.valuation x < 1 ↔ W.valuation x ≤ W.valuation (i π) := by
+  have hle := valuation_le_iff_of_mem_iff i hi
+  have hlt : ∀ x : K, W.valuation (i x) < 1 ↔ V.valuation x < 1 := fun x ↦ by
+    have := not_congr (hle 1 x)
+    simpa using this
+  obtain ⟨ω, -, hω⟩ := exists_uniformizer W hZW
+  let S := {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1}
+  let S' := {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1}
+  choose u hu using V.valuation_surjective
+  have hmaps : Set.MapsTo (fun γ ↦ W.valuation (i (u γ))) S S' := fun γ hγ ↦ by
+    refine ⟨?_, (hlt _).mpr (by rw [hu]; exact hγ.2)⟩
+    rw [← map_natCast i, hle, hu]
+    exact hγ.1
+  have hinj : Set.InjOn (fun γ ↦ W.valuation (i (u γ))) S := fun γ _ γ' _ h ↦ by
+    have h1 := (hle _ _).mp h.le
+    have h2 := (hle _ _).mp h.ge
+    rw [hu, hu] at h1 h2
+    exact le_antisymm h1 h2
+  have hsurj : (fun γ ↦ W.valuation (i (u γ))) '' S = S' :=
+    Set.eq_of_subset_of_ncard_le hmaps.image_subset (by
+      rw [hinj.ncard_image, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
+      exact he.ge) hramW
+  obtain ⟨γ, hγ, hγω⟩ := hsurj.ge
+    (show W.valuation ω ∈ S' from ⟨(hω _).mp hpW, (hω ω).mpr le_rfl⟩)
+  have h1 : W.valuation ω ≤ W.valuation (i π) := by
+    rw [← hγω]
+    refine (hle _ _).mpr ((hπ _).mp ?_)
+    rw [hu]; exact hγ.2
+  have h2 : W.valuation (i π) < 1 := (hlt π).mpr ((hπ π).mpr le_rfl)
+  exact ⟨fun hx ↦ ((hω x).mp hx).trans h1, fun hx ↦ hx.trans_lt h2⟩
+
+end Uniformizer
+
+/-- The hypotheses of the theorem below, for the formula `∃ y, 1 + p xⁿ = yⁿ`. -/
+def IsHenselianPair (p n : ℕ) (K L : Type) [Field K] [Field L] (i : K →+* L) : Prop :=
+  ∃ (V : ValuationSubring K) (W : ValuationSubring L),
+    (∀ x : K, x ∈ V ↔ ∃ y : K, 1 + p * x ^ n = y ^ n) ∧
+    (∀ x : L, x ∈ W ↔ ∃ y : L, 1 + p * x ^ n = y ^ n) ∧
+    (CharZero K ∧ CharZero L) ∧ (HenselianLocalRing V ∧ HenselianLocalRing W) ∧
+    (PerfectField (IsLocalRing.ResidueField V) ∧ PerfectField (IsLocalRing.ResidueField W)) ∧
+    (V.valuation (p : K) < 1 ∧ W.valuation (p : L) < 1) ∧
+    ({γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1}.Finite ∧
+      {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1}.Finite) ∧
+    (Nat.card {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1} =
+      Nat.card {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1} ∧
+      Nat.card {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1} < n) ∧
+    (IsPresburgerGroup V.ValueGroupˣ ∧ IsPresburgerGroup W.ValueGroupˣ) ∧
+    ∃ hi : ∀ x : K, x ∈ V ↔ i x ∈ W,
+      ∃ f : IsLocalRing.ResidueField V ↪ₑ[Language.ring] IsLocalRing.ResidueField W,
+        ∀ x : V, f (IsLocalRing.residue V x) = IsLocalRing.residue W ⟨i x, (hi x).mp x.2⟩
+
+/-- The main step: `L` embeds over `K` in an elementary extension `M` of `K`, and `L → M` satisfies
+the same hypotheses as `K → L`. -/
+theorem IsHenselianPair.exists_extension {p n : ℕ} [Fact p.Prime] {K L : Type} [Field K] [Field L]
+    {i : K →+* L} (h : IsHenselianPair p n K L i) :
+    ∃ (M : ElemExt K) (φ : L →+* M), (∀ x, φ (i x) = M.hom x) ∧ IsHenselianPair p n L M φ := by
+  obtain ⟨V, W, hV, hW, ⟨_, _⟩, ⟨_, _⟩, ⟨_, _⟩, ⟨hpV, hpW⟩, ⟨hramV, hramW⟩,
+    ⟨he, hen⟩, ⟨hZV, hZW⟩, hi, f, hf⟩ := h
+  let D : ∀ (F : Type) [Field F], F → Prop := fun F _ x ↦ ∃ y : F, 1 + p * x ^ n = y ^ n
+  have hD : IsRingPredicate D :=
+    .ex (.eq (.add .one (.mul (.natCast p) (.pow (.var _) n))) (.pow (.var _) n))
+  have hpK : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hpL : (p : L) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  -- the valuation rings of the elementary extensions of `K`
+  have hext := fun M : ElemExt K ↦ exists_valuationSubring_of_elementarilyEquivalent p V hpV hramV
+    hZV n hV M M.elementarilyEquivalent
+  choose R hR hchar hhens hperf hpR hramR heR hZR hresR using hext
+  -- embed the residue field of `L` in that of an elementary extension `M₀`
+  obtain ⟨M₀, a₀, ha₀, ha₀f, ha₀κ⟩ := exists_residue_extension hD V hV f
+  obtain ⟨j, hj⟩ := exists_elementary_residue hD (R M₀) (hR M₀) a₀ (fun r ↦ (hR M₀ _).mpr (ha₀ r))
+    ha₀f
+  -- lift the embedding modulo the powers of `p`
+  have hroots : ∀ {F : Type} [Field F] [CharZero F] (V : ValuationSubring F)
+      [PerfectField (IsLocalRing.ResidueField V)], V.valuation (p : F) < 1 →
+      ∀ x : IsLocalRing.ResidueField V, ∃ y, y ^ p = x := by
+    intro F _ _ V _ hp
+    have := charP_residueField_of_valuation_lt_one p V hp
+    have := PerfectField.toPerfectRing (K := IsLocalRing.ResidueField V) p
+    exact surjective_frobenius (IsLocalRing.ResidueField V) p
+  obtain ⟨π, hπ0, hπ⟩ := exists_uniformizer V hZV
+  have hπm := (pow_lt_valuation_of_natCard_lt V hramV ((map_ne_zero _).mpr hpK) (Nat.lt_succ_self _)
+    ((hπ π).mpr le_rfl)).le
+  rw [← map_pow] at hπm
+  obtain ⟨N₁, a, ha, haκ, hadd, hmul, hares⟩ := exists_approximate_hom hD hV i hi hπ0 hπ
+    (uniformizer_of_natCard_eq i hi hpW hramW he hZW hπ) hpV hπm (hroots V hpV) (hroots W hpW)
+    (hR M₀) (ringHomOfElementary j) a₀ (fun r ↦ (hR M₀ _).mpr (ha₀ r)) hj
+    (fun κ h ↦ by
+      have := ha₀κ ⟨κ, (hi κ).mpr h⟩
+      rwa [hf] at this)
+  -- the embedding theorem
+  let N : ElemExt K := M₀.trans N₁
+  let T : Approximation p W N :=
+    { D := D
+      isRingPredicate := hD
+      ring := fun M ↦ R (N.trans M)
+      mem_ring := fun M ↦ hR (N.trans M)
+      henselian := fun M ↦ hhens (N.trans M)
+      valuation_lt_one := fun M ↦ hpR (N.trans M)
+      a := a
+      a_mem := ha
+      a_one := fun n ↦ by
+        have := haκ 1 (one_mem V) n
+        rwa [map_one, map_one, map_one] at this
+      a_add := hadd
+      a_mul := hmul }
+  have : CharZero N := hchar N
+  have hcoarse : ∀ {a b : L}, b ≠ 0 → ∀ n m : ℕ, a ≠ 0 → (p : L) ^ m * (a / b ^ n) ∈ W →
+      (p : L) ^ m * (b ^ n / a) ∈ W → (coarse W (p : L) (natCast_mem _ p)).valuation a =
+        (coarse W (p : L) (natCast_mem _ p)).valuation b ^ n := by
+    intro a b hb n m ha h1 h2
+    have h3 : 0 < (coarse W (p : L) (natCast_mem _ p)).valuation a := (Valuation.pos_iff _).mpr ha
+    have h4 : 0 < (coarse W (p : L) (natCast_mem _ p)).valuation (b ^ n) :=
+      (Valuation.pos_iff _).mpr (pow_ne_zero _ hb)
+    have h5 : a / b ^ n ∈ coarse W (p : L) (natCast_mem _ p) := ⟨m, h1⟩
+    have h6 : b ^ n / a ∈ coarse W (p : L) (natCast_mem _ p) := ⟨m, h2⟩
+    rw [← ValuationSubring.valuation_le_one_iff, map_div₀, div_le_one₀ h4] at h5
+    rw [← ValuationSubring.valuation_le_one_iff, map_div₀, div_le_one₀ h3] at h6
+    rw [← map_pow]
+    exact le_antisymm h5 h6
+  obtain ⟨M₂, φ, hφκ, hφ⟩ := T.exists_ringHom (i := i) (e := N.hom) hpW
+    (fun a ha n hn ↦ by
+      obtain ⟨b, hb, h1, h2⟩ := exists_root_mod_pow W hpW hpL hZW ha hn
+      exact ⟨b, hcoarse hb n n ha h1 h2⟩)
+    (fun a ha n hn ↦ by
+      obtain ⟨b, hb, h1, h2⟩ := exists_root_mod_pow V hpV hpK hZV ha hn
+      refine ⟨b, hcoarse ((map_ne_zero i).mpr hb) n n ((map_ne_zero i).mpr ha) ?_ ?_⟩
+      · simpa using (hi _).mp h1
+      · simpa using (hi _).mp h2)
+    (fun κ hκ n ↦ by
+      have := haκ κ ((hi κ).mpr hκ) n
+      rw [valueLE_iff (D := D) (hR N), Valuation.map_sub_swap, ← valueLE_iff (D := D) (hR N)]
+      exact this)
+  let M : ElemExt K := N.trans M₂
+  have : CharZero M := hchar M
+  -- the embedding of residue fields
+  let t : M₀ →+* M := (N.transHom M₂).comp (M₀.transHom N₁)
+  have ht : ∀ {P : ∀ (F : Type) [Field F], (IsLocalRing.ResidueField W → F) → Prop},
+      IsRingFormula P → P M₀ a₀ → P M fun r ↦ t (a₀ r) := fun hP h ↦
+    (ElemExt.iff_of_isRingFormula (N := N) hP M₂ _).mpr
+      ((ElemExt.iff_of_isRingFormula hP N₁ _).mpr h)
+  have hta₀ : ∀ r, t (a₀ r) ∈ R M := fun r ↦
+    (hR M _).mpr (ht (hD.comp (.var r)) (ha₀ r))
+  obtain ⟨f', hf'⟩ := exists_elementary_residue hD (R M) (hR M) (fun r ↦ t (a₀ r)) hta₀
+    fun χ hχ ↦ ht (isRingFormula_residueRealize hD χ) (ha₀f χ hχ)
+  have hφi : ∀ x : L, x ∈ W ↔ φ x ∈ R M := mem_iff_map_mem_of_forall_mem_iff p W (R M) hramW hen
+    (Fact.out : p.Prime).ne_zero (hpR M) hW (hR M) φ
+  refine ⟨M, φ, hφκ, W, R M, hW, hR M, ⟨‹_›, ‹_›⟩, ⟨‹_›, hhens M⟩, ⟨‹_›, hperf M⟩, ⟨hpW, hpR M⟩,
+    ⟨hramW, hramR M⟩, ⟨he.symm.trans (heR M).symm, (heR M).trans_lt (he ▸ hen)⟩, ⟨hZW, hZR M⟩, hφi,
+    f', fun x ↦ ?_⟩
+  rw [hf', eq_comm, ← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff,
+    ValuationSubring.valuation_lt_one_iff]
+  let φ' : L →+* M := φ
+  have h1 : (R M).valuation (φ' x - N.transHom M₂ (a x)) < 1 := by
+    have h2 := (valueLE_iff (D := D) (hR M) _ _).mp (hφ x x.2 1)
+    rw [pow_one] at h2
+    exact h2.trans_lt (hpR M)
+  have h2 : (R M).valuation (N.transHom M₂ (a x) - t (a₀ (IsLocalRing.residue W x))) < 1 := by
+    rw [← valueLTOne_iff (D := D) (hR M)]
+    let y : N := a x
+    let z : N := M₀.transHom N₁ (a₀ (IsLocalRing.residue W x))
+    have h3 : ValueLTOne D M₂ (M₂.hom (y - z)) :=
+      (ElemExt.iff_of_isRingFormula (α := Unit) (P := fun F _ v ↦ ValueLTOne D F (v ()))
+      (hD.valueLTOne (.var _)) M₂ fun _ ↦ y - z).mpr (hares x)
+    have h4 : M₂.hom (y - z) = M₂.hom y - M₂.hom z := map_sub _ _ _
+    rw [h4] at h3
+    exact h3
+  have h3 := Valuation.map_add_lt _ h1 h2
+  rw [sub_add_sub_cancel] at h3
+  exact h3
+
 /-- **Standard result.** J. Derakhshan and A. Macintyre, Confluentes Math. 15 (2023), 137–147,
 §3, proof of Theorem 1.1, pp. 141–143. Let `K ⊆ L` be Henselian valued fields of characteristic
 zero with perfect residue fields of characteristic `p`, value groups `ℤ`-groups and the same
 finite ramification index. If the extension of residue fields is elementary in the language of
 rings, then so is `K ⊆ L`.
 
-The proof there only uses these properties of an embedding of models of `Th(K)`: Step 1 passes
-to `ℵ₁`-saturated ultrapowers; Step 2 reduces to the core fields by the Ax–Kochen–Ershov
-theorem for the coarse valuations (residue characteristic zero, divisible value groups);
-Step 3 writes the core fields as `W(kᵢ)(π)` with the same Eisenstein polynomial (J.-P. Serre,
-*Local fields*, Ch. II, Theorem 4, p. 37, and Claim 3.1), and `W(k₁) → W(k₂)` is elementary
-(Claim 3.2, via L. van den Dries, *Lectures on the model theory of valued fields*, LNM 2111,
-Theorem 7.2, p. 143); Step 4 interprets `W(kᵢ)(π)` in `W(kᵢ)ᵉ`.
+As there, the main tool is the embedding theorem of Ax–Kochen and Ershov for the coarse valuations,
+of residue characteristic zero and with divisible value groups. But we don't use saturated models or
+the structure of the core fields (J.-P. Serre, *Local fields*, Ch. II, Theorem 4, p. 37):
 
-Searched Mathlib, openai/math and TauCeti for Ax–Kochen–Ershov, coarsenings
-(`TauCeti.RingTheory.Valuation.Coarsen` has the coarsened valuation) and Witt vectors.
-This needs further decomposition. -/
+1. By induction on formulas, it is enough to embed `L` over `K` in an elementary extension `M` of
+  `K` such that `L ⊆ M` satisfies the same hypotheses (`exists_elementaryEmbedding_of_forall`).
+2. The residue field of `L` embeds over that of `K` in the residue field of an elementary extension
+  of `K` (`exists_residue_extension`).
+3. The embedding lifts modulo each power of `p`, by an elementary argument with Teichmüller
+  representatives, and hence, by compactness, to a map `a` from `W` to an elementary extension that
+  is a homomorphism modulo all powers of `p` (`exists_approximate_hom`).
+4. The embedding theorem gives an embedding `L → M` that agrees with `a` modulo all powers of `p`
+  (`Approximation.exists_ringHom`). -/
 theorem exists_elementaryEmbedding_of_henselian (p : ℕ) [Fact p.Prime] {K L : Type} [Field K]
     [Field L] [CharZero K] [CharZero L] (V : ValuationSubring K) (W : ValuationSubring L)
     [HenselianLocalRing V] [HenselianLocalRing W] [PerfectField (IsLocalRing.ResidueField V)]
@@ -257,7 +504,15 @@ theorem exists_elementaryEmbedding_of_henselian (p : ℕ) [Fact p.Prime] {K L : 
     (hres : ∃ f : IsLocalRing.ResidueField V ↪ₑ[Language.ring] IsLocalRing.ResidueField W,
       ∀ x : V, f (IsLocalRing.residue V x) = IsLocalRing.residue W ⟨i x, (hi x).mp x.2⟩) :
     ∃ f : K ↪ₑ[Language.ring] L, ∀ a, f a = i a := by
-  sorry
+  set e := Nat.card {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1}
+  have hpn : ¬ p ∣ p * (e + 1) + 1 := fun h ↦ (Fact.out : p.Prime).one_lt.ne'
+    (Nat.dvd_one.mp ((Nat.dvd_add_right (dvd_mul_right p _)).mp h))
+  have hen : e < p * (e + 1) + 1 := by nlinarith [(Fact.out : p.Prime).one_lt]
+  refine exists_elementaryEmbedding_of_forall (IsHenselianPair p (p * (e + 1) + 1))
+    (fun K L _ _ i h ↦ h.exists_extension) i ?_
+  exact ⟨V, W, mem_iff_exists_one_add_mul_pow_eq_pow V p hpV hramV hen hpn,
+    mem_iff_exists_one_add_mul_pow_eq_pow W p hpW hramW (he ▸ hen) hpn, ⟨‹_›, ‹_›⟩, ⟨‹_›, ‹_›⟩,
+    ⟨‹_›, ‹_›⟩, ⟨hpV, hpW⟩, ⟨hramV, hramW⟩, ⟨he, he ▸ hen⟩, ⟨hZV, hZW⟩, hi, hres⟩
 
 /-- **Standard result.** J. Derakhshan and A. Macintyre, *Model completeness for finitely
 ramified Henselian fields valued in a `Z`-group and for pseudo-algebraically closed fields*,
@@ -268,8 +523,7 @@ residue field is model complete in the language of rings, so is the theory of `K
 homomorphism between fields elementarily equivalent to `K` is elementary.
 
 Searched Mathlib, openai/math and the other pinned dependencies for model completeness,
-Ax–Kochen–Ershov, Derakhshan–Macintyre and Prestel–Roquette. This needs further
-decomposition. -/
+Ax–Kochen–Ershov, Derakhshan–Macintyre and Prestel–Roquette. -/
 theorem modelComplete_of_henselian (p : ℕ) [Fact p.Prime] (K : Type) [Field K] [CharZero K]
     (V : ValuationSubring K) [HenselianLocalRing V]
     [PerfectField (IsLocalRing.ResidueField V)]

@@ -167,7 +167,7 @@ theorem exists_restrict [CharZero F] (e : E →+* A) (τ : A ≃+* A)
 end Closure
 
 /-- The subgroup of automorphisms preserving `S`. -/
-def stabilizer {F E : Type*} [Field F] [Field E] [Algebra F E] (S : ValuationSubring E) :
+def valuationStabilizer {F E : Type*} [Field F] [Field E] [Algebra F E] (S : ValuationSubring E) :
     Subgroup (E ≃ₐ[F] E) where
   carrier := {σ | ∀ x, σ x ∈ S ↔ x ∈ S}
   mul_mem' {σ τ} hσ hτ x := (hσ (τ x)).trans (hτ x)
@@ -280,7 +280,7 @@ theorem exists_algebraic (hV : HasStableExtension V) (hU : HasStableExtension U)
       (W.valuation z < W.valuation z' ↔ U.valuation y < U.valuation y') := by
     intro z z' y y' h h'
     rw [← not_le, ← not_le, hle₂ _ _ _ _ h' h]
-  let D : Subgroup (E ≃ₐ[F] E) := stabilizer W
+  let D : Subgroup (E ≃ₐ[F] E) := valuationStabilizer W
   have hcharW : ∀ n : ℕ, n ≠ 0 → W.valuation (n : E) = 1 := by
     intro n hn
     have h1 := hchar n hn
