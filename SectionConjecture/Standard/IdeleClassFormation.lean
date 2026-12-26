@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.SIdeles
+import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.PoitouTateSequence
@@ -808,8 +809,9 @@ Corollary 10.11.6 and its proof, p. 710 (if `S ⊇ S_q ∪ S_∞`, then `(k_S)_�
 every `𝔭 ∈ S(k_S)`), applied to each prime `q ∣ n`. Piece C-2 of the split on issue #2380.
 Searched Mathlib, TauCeti and openai/math: none has `J_S`. -/
 theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
-    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
-  sorry
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x :=
+  exists_nsmul_eq_of_forall_prime hn.pos.ne' (fun q hq hqn y ↦
+    exists_nsmul_eq_of_idelesS_prime K Kb S hq (hS q hq hqn) (hn.of_dvd_nat hqn) y) x
 
 /-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
 `M` of odd order with all prime factors in `S`, the product of the place maps

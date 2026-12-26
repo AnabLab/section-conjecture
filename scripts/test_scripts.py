@@ -505,6 +505,42 @@ class QueueCompare(unittest.TestCase):
             self.assertRaises(queue_compare.Unknown, queue_compare.patient, f)
 
 
+class QueueReview(unittest.TestCase):
+    def test_retry_after_reset(self):
+        rate = RuntimeError("gh: API rate limit exceeded for installation (HTTP 403)")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        rejected = ({}, "failure", "changes requested", "url")
+        with (mock.patch.object(gate, "gate", side_effect=[rate, rejected]) as check,
+              mock.patch.object(gate, "gh", return_value=quota) as api,
+              mock.patch.object(gate.time, "time", return_value=1000),
+              mock.patch.object(gate.time, "sleep") as sleep,
+              mock.patch.dict(gate._perm, {"bob": True}),
+              mock.patch.dict(gate._change, {"head": "change"}),
+              mock.patch.object(gate.contributors, "_cache", [{"bob"}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(gate.main(["--check", "7"]), 1)
+            self.assertEqual(check.call_args_list, [mock.call(7), mock.call(7)])
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+            self.assertFalse(gate._perm or gate._change or gate.contributors._cache)
+
+    def test_limits_do_not_bypass_checks(self):
+        err = "gh: API rate limit exceeded for installation (HTTP 403)"
+        failure = subprocess.CompletedProcess([], 1, "", err)
+        with mock.patch.object(gate.subprocess, "run", return_value=failure):
+            self.assertRaises(RuntimeError, gate.gh, "api", "compare", check=False)
+        for message, remaining, calls in [(err, 0, 2), (err, 40, 1), ("Forbidden", 0, 1)]:
+            quota = json.dumps({"remaining": remaining, "reset": 1100})
+            with (mock.patch.object(gate, "gate", side_effect=RuntimeError(message)) as check,
+                  mock.patch.object(gate, "gh", return_value=quota),
+                  mock.patch.object(gate.time, "time", return_value=1000),
+                  mock.patch.object(gate.time, "sleep") as sleep,
+                  contextlib.redirect_stdout(io.StringIO())):
+                self.assertRaises(RuntimeError, gate.queue_check, 7)
+                self.assertEqual(check.call_count, calls)
+                self.assertEqual(sleep.call_count, calls - 1)
+
+
 class Gate(unittest.TestCase):
     HEAD = "a" * 40
 
@@ -543,6 +579,15 @@ class Gate(unittest.TestCase):
     def run_ok(self, conclusion="success", app="github-actions", i=1, when="0"):
         self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r",
                           "started_at": when})
+
+    def test_one_comment_snapshot_per_check(self):
+        self.verdict("bob", "approve")
+        with mock.patch.object(gate, "comments_of", wraps=gate.comments_of) as comments:
+            self.assertEqual(self.state(), "success")
+            comments.assert_called_once_with(1)
+            self.verdict("bob", "request_changes", "2")
+            self.assertEqual(self.state(), "failure")
+            self.assertEqual(comments.call_count, 2)
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
