@@ -22,6 +22,9 @@ absolutely at `w`:
   lift and the evaluated mixed marking at the endpoint. This uses only absolute convergence at
   the endpoint (`TaylorPoint.eval_eq_of_ray`), not the corners of
   `RoomEndpoint.eval_marking_eq_sheetMarks`.
+* `eval_marking_eq_markFamily_of_ray`: the same on a polydisk of sheets of the room, along a
+  ray slice: the evaluated mixed marking is the continued marking of the sheet through the
+  constant terms of the lift.
 -/
 
 set_option autoImplicit false
@@ -198,6 +201,56 @@ theorem eval_marking_eq_mark_of_ray (b : ℂ → S.A →+* ℂ)
     exact hpeg
   rw [RoomEndpoint.eval_marking_eq_mark L σ₀ w habs f hm hpeg',
     RoomEndpoint.mark_congr L.r he hpeg' hpeg]
+
+/-! ### Along a ray slice of a polydisk of sheets -/
+
+variable {ι : Type} [Fintype ι] {c₀ : ι → ℂ} {ρ : ℝ} {a : (ι → ℂ) → S.A →+* ℂ}
+  {t : (ι → ℂ) → ℂ} {p₀ : L.r.D →+* ℂ}
+
+include habs in
+/-- **The endpoint comparison on a polydisk of sheets, along a ray slice.** Let the room have
+its sheets `Sh` over a polydisk, above the base family of points `a` of the chart and values `t`
+of the root variable, where `shade` does not vanish. Let a slice `emb` of the closed unit disc
+into the polydisk run along the ray: the chart coordinates at `emb τ` are `q (u i) + τ w (some
+i)` and the root variable is `τ w none`. If the sheet `i` passes through the constant terms of
+the lift at `emb 0`, the evaluated mixed marking at `w` is the continued marking of that sheet
+at `emb 1`. Only the absolute convergence of the lift at the endpoint is used. -/
+theorem eval_marking_eq_markFamily_of_ray
+    (Sh : DiskSheets L.r.E c₀ ρ (RoomMarks.baseFamily L.r a t p₀))
+    (ha : ∀ f, ContinuousOn (fun y => a y f) (Metric.ball c₀ ρ))
+    (hshade : ∀ y ∈ Metric.ball c₀ ρ, (shade S.C S.c M.e).eval₂ (a y) (t y) ≠ 0)
+    {emb : ℂ → ι → ℂ} (hemb : ContinuousOn emb (Metric.closedBall 0 1))
+    (hmaps : Set.MapsTo emb (Metric.closedBall 0 1) (Metric.ball c₀ ρ))
+    (hau : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ i,
+      a (emb τ) (U.u i) = σ₀ (M.q (U.u i)) + τ * w (some i))
+    (ht : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, t (emb τ) = τ * w none)
+    (i : Fin (Module.finrank L.r.D L.r.E))
+    (hi : ∀ x, Sh.b i (emb 0) x = σ₀ (MvPowerSeries.constantCoeff (L.δ x)))
+    (q₀ : M.F.A →+* ℂ) (f : M.F.A) (hm : Absolute σ₀ w (L.marking f))
+    (hpeg : Sh.b i (emb 1) L.r.peg ≠ 0) :
+    eval σ₀ w (L.marking f) = RoomMarks.markFamily L.r (Sh.b i) q₀ (emb 1) f := by
+  have habove : ∀ τ (h : τ ∈ Metric.closedBall (0 : ℂ) 1), ∀ x,
+      Sh.b i (emb τ) (algebraMap L.r.D L.r.E x) =
+        RoomMarks.basePoint L.r (a (emb τ)) (t (emb τ)) (hshade _ (hmaps h)) x := by
+    intro τ h x
+    rw [Sh.above i (hmaps h) x, RoomMarks.baseFamily_of_ne L.r a t p₀ (hshade _ (hmaps h))]
+  have h0 : (0 : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := Metric.mem_closedBall_self zero_le_one
+  have h1 : (1 : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := by simp
+  -- at the start of the ray, the chart point is the centre of the chart
+  have ha0 : a (emb 0) = σ₀.comp M.q := by
+    ext g
+    have e := RoomMarks.rail_of_above L.r (habove 0 h0) (C g)
+    rw [eval₂_C, hi] at e
+    have e' := TaylorPoint.eval_chartSeries_zero U M.q σ₀ g
+    rw [TaylorPoint.eval_zero_point, ← series_rail_C L g, RoomEndpoint.series,
+      RingHom.comp_apply, show (0 : U.Var → ℤ) = Sew.extend U.Var 0 from (map_zero _).symm,
+      coeff_sew, MvPowerSeries.coeff_zero_eq_constantCoeff_apply] at e'
+    rw [← e, e', RingHom.comp_apply]
+  rw [eval_marking_eq_mark_of_ray L σ₀ habs (fun τ => a (emb τ))
+      (fun g => (ha g).comp hemb hmaps) ha0 hau (fun τ => Sh.b i (emb τ))
+      (fun x τ h => (Sh.holo i x _ (hmaps h)).continuousAt.comp_continuousWithinAt (hemb τ h))
+      (fun τ h P => by rw [RoomMarks.rail_of_above L.r (habove τ h), ht τ h]) hi f hm hpeg,
+    RoomMarks.markFamily_of_ne L.r _ q₀ hpeg]
 
 end EndpointBase
 
