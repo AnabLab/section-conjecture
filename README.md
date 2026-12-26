@@ -22,6 +22,7 @@ The work comes in two phases:
 
 - **openai/math**, pinned at commit `25d68c071b4859f800ddbe07a3d51f37830104d2`. This is the `\oaicommit` that the draft cites. Its Lean package `OAI` lives in `lean/`.
 - **Lean `v4.34.1`, Mathlib and the other libraries**, all at openai/math's pins, so the versions stay compatible.
+- **[AxiomMath/Stacks](https://github.com/AxiomMath/Stacks/tree/012108f61d7f92a6ffc35ec3f263b6da5d438125)**, pinned at `012108f61d7f92a6ffc35ec3f263b6da5d438125` and adapted to the same Mathlib by [`scripts/Stacks-compat.patch`](scripts/Stacks-compat.patch). Import individual modules. The umbrella import `Stacks` would build the entire library.
 
 Results from openai/math are taken as correct.
 
@@ -48,6 +49,7 @@ Pull requests go through CI and, if they add open goals or change existing state
 ## Building
 
 ```
+scripts/fetch-stacks.sh       # sparse checkout of the supported Stacks modules
 lake exe cache get            # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh     # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh          # compiled files of the dependencies and of this project's main
@@ -56,7 +58,9 @@ lake build                    # builds what is left of this project
 
 **Never build openai/math or Mathlib from source.** If `lake build` starts compiling files under `.lake/packages/`, stop it and follow [AGENTS.md](AGENTS.md) (One-time setup). Lean uses a lot of memory, up to 8–16 GB for a large file: on a shared machine, set `LEAN_NUM_THREADS=4`, run at most two Lean processes at a time, and build only the targets you need.
 
-**Caches.** CI publishes what `main` needs, already compiled: the dependency modules that `main` imports (GitHub releases `deps-<key>`, made by `scripts/cache-put.sh`) and this project's modules at each commit on `main`. `scripts/cache-get.sh` downloads both. In the merge queue, each entry contains the entries ahead of it, so the entries share the modules they compile (`scripts/queue-build.sh`, `scripts/queue-cache.py`). `scripts/cache-get.sh` also applies [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch), which adapts the TauCeti files the project uses to our Mathlib version. `scripts/do-build.sh` builds other targets on a temporary DigitalOcean droplet.
+**Caches.** `scripts/cache-get.sh` downloads the dependencies compiled for `main` (GitHub releases `deps-<key>`, made by `scripts/cache-put.sh`) and this project's modules at each commit on `main`. It applies the [TauCeti](scripts/TauCeti-compat.patch) and [Stacks](scripts/Stacks-compat.patch) compatibility patches. Stacks modules stay in `deps-extra-<key>`, grouped by which targets need them, so introducing a new target leaves the large dependency cache intact. Run `scripts/cache-get.sh` again after adding an import.
+
+In the merge queue, each entry contains the entries ahead of it, so the entries share the modules they compile (`scripts/queue-build.sh`, `scripts/queue-cache.py`). `scripts/do-build.sh` builds other targets on a temporary DigitalOcean droplet.
 
 **openai/math as a dependency.** openai/math patches about 27 of its dependencies so they build on Lean v4.34.1 (`lean/patches/`). Its lakefile assumes it is the root workspace, which causes two problems when it is a dependency:
 
@@ -90,3 +94,5 @@ lake build                    # builds what is left of this project
 ## License
 
 Apache License 2.0; see [LICENSE](LICENSE).
+
+The Stacks compatibility patch includes changes from [AxiomMath/Stacks at `5ed82d146`](https://github.com/AxiomMath/Stacks/commit/5ed82d14634e8d9576bb844c7bd4e3da66d450e7), under the [Apache License 2.0](https://github.com/AxiomMath/Stacks/blob/012108f61d7f92a6ffc35ec3f263b6da5d438125/LICENSE).

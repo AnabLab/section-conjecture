@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("CACHE_REPO", "AnabLab/section-conjecture")
 TAG = "ci-deps"
 PARTS = 16
-KEEP = {"lakefile.lean", "lakefile.toml", "lean-toolchain", "lake-manifest.json"}
+KEEP = {"lakefile.lean", "lakefile.toml", "lean-toolchain", "lake-manifest.json", "LICENSE", "NOTICE"}
 
 
 def load(name):
@@ -273,6 +273,16 @@ def sources():
     """Repeat until every module that is imported, directly or not, is there."""
     if not os.path.exists(LEFT_OUT):
         return 0
+    # The old cache can predate a patch. Restore its files and apply it
+    # before following imports, which the patch may itself change.
+    stacks = os.path.join(extra.PACKAGES, "Stacks")
+    if os.path.isdir(stacks):
+        with open(os.path.join(HERE, "Stacks-compat.patch")) as patch:
+            files = [line[6:].rstrip() for line in patch if line.startswith("+++ b/")]
+        missing = [f for f in files if not os.path.exists(os.path.join(stacks, f))]
+        if missing:
+            restore(stacks, missing)
+        run(os.path.join(HERE, "patch-compat.sh"), "Stacks")
     left = {}  # module -> (package, file); a package may have several source folders
     folders, dirs = {}, extra.source_dirs()
     for base, src in dirs:
@@ -302,14 +312,13 @@ def sources():
         seen |= todo
         packages, read = {}, []
         for m in todo:
-            if m in left:
+            if m in left and not os.path.exists(os.path.join(extra.PACKAGES, *left[m])):
                 packages.setdefault(left[m][0], []).append(left[m][1])
             elif file := not_compiled(m):
                 read.append(file)
         todo = set()
         for name, files in packages.items():
             package = os.path.join(extra.PACKAGES, name)
-            files = [f for f in files if not os.path.exists(os.path.join(package, f))]
             if files:
                 restore(package, files)
                 count += len(files)

@@ -1,0 +1,16 @@
+Adapt the Stacks modules used by section-conjecture to Lean 4.34.1 and
+Mathlib d13f23b723b8a846827a245b89c10fc7d3f11612.
+
+Source: https://github.com/AxiomMath/Stacks (Apache License 2.0, see LICENSE).
+Base: 012108f61d7f92a6ffc35ec3f263b6da5d438125.
+Changes from upstream 5ed82d14634e8d9576bb844c7bd4e3da66d450e7.
+
+diff --git a/StacksFrontier/RingTheory/Ideal/Over/HeightOne.lean b/StacksFrontier/RingTheory/Ideal/Over/HeightOne.lean
+index 9ab44032d..ac1e4c93e 100644
+--- a/StacksFrontier/RingTheory/Ideal/Over/HeightOne.lean
++++ b/StacksFrontier/RingTheory/Ideal/Over/HeightOne.lean
+@@ -796,3 +796,3 @@ public theorem finite_residueField_of_quasiFiniteAt
+   let _ := Localization.AtPrime.algebraOfLiesOver (q.under A) q
+-  have _ : Localization.AtPrime.IsLiesOverAlgebra (q.under A) q := ⟨rfl⟩
++  have _ : Localization.AtPrime.IsLiesOverAlgebra (q.under A) q := inferInstance
+   exact finite_residueField_of_finite_residueField_liesOver (q.under A) q hdim
