@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.ProbeProducts
 import SectionConjecture.LogBound.JointPlan.Centres.Profiles
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeRays
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
@@ -755,7 +756,16 @@ theorem exists_products (f : Frame S h d) (Q : GridInputs.Input sch)
       ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a ∈ f.good i,
         Arena.Caps ScaleCap.l ScaleCap.u (common i a) ∧
         Arena.Caps ScaleCap.l ScaleCap.u (arc i a) := by
-  sorry
+  obtain ⟨pc, hpc⟩ := ProbeProducts.exists_reps f.common width ε Q hu G hP f.good f.mainFlags
+    (hr.marker.mono fun i hi a ha x => (hi a ha x).1)
+    (hr.flags.mono fun i hi a ha => ⟨(hi a ha).1, (hi a ha).2.1⟩) hc σ
+  obtain ⟨pa, hpa⟩ := ProbeProducts.exists_reps f.arc width ε Q hu G hP f.good f.arcFlags
+    (hr.marker.mono fun i hi a ha x => (hi a ha x).2)
+    (hr.flags.mono fun i hi a ha => ⟨(hi a ha).2.2.1, (hi a ha).2.2.2⟩) ha σ
+  exact ⟨ProbeProducts.capped _ _ Q pc, ProbeProducts.capped _ _ Q pa,
+    ProbeProducts.reps_capped _ _ Q G σ _ _ pc hpc, ProbeProducts.reps_capped _ _ Q G σ _ _ pa hpa,
+    .of_forall fun i a _ => ⟨ProbeProducts.caps_capped _ _ Q pc i a,
+      ProbeProducts.caps_capped _ _ Q pa i a⟩⟩
 
 /-- `Proof-ProbeGrids` §5, item 5 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, with
 the reference rays of `pometric.tex` 176–218. Assume the order bounds of `Frame.Samples` for both
