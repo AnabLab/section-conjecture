@@ -1,11 +1,11 @@
 import SectionConjecture.Standard.SIdeles
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
+import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
+import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.PoitouTateSequence
 import SectionConjecture.Standard.CycloLevels
-import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
-import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.GlobalEulerProduct
 import SectionConjecture.Standard.ExtInternalHom
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
