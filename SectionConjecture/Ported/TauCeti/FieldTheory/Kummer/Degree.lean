@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.FieldTheory.KummerExtension
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
-import SectionConjecture.Ported.TauCeti.Algebra.Polynomial.XPowSubC
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
@@ -21,7 +21,7 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/FieldTheory/Kummer/Degree.lean`.
 Includes the finiteness instance and the bound on character counts from
 `TauCeti/LinearAlgebra/LinearIndependent/MonoidHom.lean` at the same commit.
-Uses the pinned spelling `HasEnoughRootsOfUnity.exists_primitiveRoot`.
+Uses the root set criterion from the pinned Kummer extension file and the spelling `HasEnoughRootsOfUnity.exists_primitiveRoot`.
 
 Let `K` be a field containing the `n`-th roots of unity, that is, with `n` distinct `n`-th roots of
 unity (`HasEnoughRootsOfUnity K n`), and let `Δ` be a subgroup of `Kˣ`. Inside an extension `E` of
