@@ -25,7 +25,11 @@ Ported from the TauCetiProject/TauCeti repository at
 Includes the base change of a carry class from
 `TauCeti/NumberTheory/ClassFieldTheory/Brauer/BaseChange.lean` and the inverse quotient formula from
 `TauCeti/NumberTheory/ClassFieldTheory/Formation/Basic.lean`.
-Uses the arithmetic normalization of the finite Artin map and the earlier ports without the module system.
+Uses the arithmetic normalization of the finite Artin map, renaming
+`ClassFormation.apply_artinMap_eq_finsum_of_inv_eq_ideleSumLocalInv` to
+`ClassFormation.apply_arithmeticArtinMap_eq_finsum_of_inv_eq_ideleSumLocalInv`.
+Both the finite and infinite localization formulas supply the group `H` and coefficients `N`
+explicitly to `explicitMap0`. Uses earlier ports without the module system.
 
 Let `K` be a number field and let `χ : G_K → ℚ / ℤ` be a character with open kernel. For an
 invariant idele `a ∈ I_{Kˢ}^{G_K}`, the carry cocycle of `χ` and `a` represents the class usually

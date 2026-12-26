@@ -173,20 +173,10 @@ abbrev longScalar : FI :=
   FI.of ((Z.duplicate.α ⊕ Z.equations.α) ⊕ Z.shape.shared.α)
 
 /-- **The rebracketing `π`** of the long labels: the moving labels followed by the scalar labels
-of the long list are the labels `Z.shape.extra ⊕ Z.shape.shared` of the long list. -/
-def longPerm : Z.moving.α ⊕ (longScalar Z).α ≃ Z.shape.extra.α ⊕ Z.shape.shared.α where
-  toFun
-    | .inl a => .inl (.inl (.inl a))
-    | .inr (.inl (.inl a)) => .inl (.inl (.inr a))
-    | .inr (.inl (.inr a)) => .inl (.inr a)
-    | .inr (.inr a) => .inr a
-  invFun
-    | .inl (.inl (.inl a)) => .inl a
-    | .inl (.inl (.inr a)) => .inr (.inl (.inl a))
-    | .inl (.inr a) => .inr (.inl (.inr a))
-    | .inr a => .inr (.inr a)
-  left_inv := by rintro (_ | ((_ | _) | _)) <;> rfl
-  right_inv := by rintro (((_ | _) | _) | _) <;> rfl
+of the long list are the labels `Z.shape.extra ⊕ Z.shape.shared` of the long list. It is the same
+composite of associators as `WireSide.listOrder` of #2841. -/
+def longPerm : Z.moving.α ⊕ (longScalar Z).α ≃ Z.shape.extra.α ⊕ Z.shape.shared.α :=
+  (Equiv.sumAssoc _ _ _).symm.trans (Equiv.sumCongr (Equiv.sumAssoc _ _ _).symm (Equiv.refl _))
 
 /-- **The regrouping of a stitched long point** at the level of column tags: stitch a moving and
 a long scalar tag, rebracket along `π`, put the short tag next to it and regroup; the result is
