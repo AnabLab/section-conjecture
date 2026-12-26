@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.MarkedCatalogue.PlusWindow
 import SectionConjecture.LogBound.InternalSheets.GateEndpoints
 import SectionConjecture.LogBound.WireScan.Interval
 import SectionConjecture.LogBound.ValuedWindow.Samples
+import SectionConjecture.LogBound.PriceRows.Scores
 
 /-!
 # The H receiver reading on the cloud
@@ -13,15 +14,20 @@ the active register, with the unused belt at temperature zero (`WireScan.compile
 row at `l` is a sheet row on that very bank (`InternalSheets.SheetRow`). So the port layout
 and the sites of the row are those of the bank, by definition.
 
-* `ReceiverReading`: the physical product, the two floors, the letters, the last gates and,
-  at every sample, the lead row on the bank, with its present and future ports and its two
-  fills read off the product.
+* `bellEnv`, `bellEnv_bell`: the environment with the price `E.up (Pr l)` on the east side at
+  the receiver charge `θ l`, so the bell of `PlusWindow` holds by definition.
+* `ReceiverReading`: the physical product with a plain port equivalence, the two floors, the
+  letters, the last gates and, at every sample, the lead row on the bank, with its present and
+  future ports and its two fills read off the product.
 * `ReceiverReading.code`, `ReceiverReading.reading`: the compiled pair and its reading, with
   the identity transfer.
-* `ReceiverReading.plusWindow`: the bank identification, the identity transfer, the
-  temperature and the sites hold by construction. With the gate convergences, `hV`, the plain
-  port equivalence, the replicated last gates, the bell and the scores this gives
-  `FullRows.PlusWindow` at every sample, hence `RowData.PositiveAt` of the lead row.
+* `ReceiverReading.plusWindow`: the bank identification (`data_eq`), the identity transfer,
+  the temperature, the sites and the plain port equivalence (`plain_bank`) hold by
+  construction. With the gate convergences, `hV`, the replicated last gates, the bell and the
+  scores this gives `FullRows.PlusWindow` at every sample, hence `RowData.PositiveAt` of the
+  lead row (`ReceiverReading.positiveAt`).
+* `ReceiverReading.replicate_eq`: the replicated last gates from the replicated form `1 ⊗ L'`
+  of the last gates of the lead row; `scored_frost_exact`: exact column scalars at `p`.
 * `ReceiverReading.samples`: the actual terms read at the samples give
   `ValuedWindow.Samples` with the identity sample map, the field `receiver` of
   `ValuedWindow.Rows`.
@@ -42,19 +48,66 @@ variable [HasFullValueGroup] {p : ℕ} [Fact p.Prime] {J K : Type} [Field K] [Nu
   [Fintype J] {I R : Type} {u v : Term (Atom I R)} [Nonempty (Rows u v)] {N' : ℕ}
   {W : ValuedEnvironment ℕ} {P : ℕ} [NeZero P] {m : ℕ → ℕ} [∀ i, NeZero (m i)] {X : Reg ℕ}
 
+/-! ### Exact column scalars -/
+
+/-- **Exact column scalars for a price extension** (`PriceRows.scored_frostScalars_exact` with
+the embedding of a price extension `E`): if every score divided by the temperature `t > 0` lies
+in `ℚ · log p`, the rounded scalars `PriceRows.frostScalars` are scored with tolerance `0`. -/
+theorem scored_frost_exact (box : DenseValueField) (E : LocalPriceExtension p)
+    {M : PortLayout} {Y : Finset ℝ} {Q C J' K' : Type} [Field K']
+    (T : VolumeComparison.Test M Y Q C J' K') {t : ℝ} (ht : 0 < t)
+    (hq : ∀ c, ∃ q : ℚ, T.score c / t = q * Real.log p) :
+    T.Scored (.frost box) t 0 (E.ι ∘ PriceRows.frostScalars p T.score t) where
+  nonzero c h := by
+    have h' := E.norm (PriceRows.frostScalars p T.score t c)
+    rw [show E.ι (PriceRows.frostScalars p T.score t c) = 0 from h, AbsoluteValue.map_zero] at h'
+    exact PriceRows.padicRound_ne_zero p _ (norm_eq_zero.1 h'.symm)
+  bound c := by
+    change |t * Real.log (UltrametricAbsoluteValue.ν
+      (E.ι (PriceRows.frostScalars p T.score t c))) - T.score c| ≤ 0
+    rw [E.norm, PriceRows.frostScalars, PriceRows.norm_padicRound_of_mem p (hq c), Real.log_exp,
+      mul_div_cancel₀ _ ht.ne', sub_self, abs_zero]
+
 /-- The physical product of the receiver: the unused belt at temperature zero and the product
 `G` on the active register. -/
 abbrev receiverProduct (G : ValuedReading.Product W X) :
     ValuedReading.Product W ((belt P m).prod X) :=
   (ValuedReading.Product.origin W (belt P m)).prod G
 
+/-- The port equivalence of the receiver bank: the identity on the unused belt times a port
+equivalence `s l` of the product on the active register. -/
+abbrev receiverLeg (G : ValuedReading.Product W X) (s : ∀ l, X l ≃ (G.wire l).gen.portLayout.port)
+    (l : ℕ) : (belt P m) l × X l ≃ ((receiverProduct (P := P) (m := m) G).bank l).Leg :=
+  (Equiv.refl _).prodCongr (s l)
+
+/-- **The environment of the receiver** (Proof-InternalSpecialization §8, "Identify the
+reading"): the pace `V` of the cloud, the temperature `θ l` at the sample `l` and the price
+`E.up (Pr l)` on the east side. So the bell of `PlusWindow` holds by `bellEnv_bell`. -/
+def bellEnv (V : Pace ℕ) (E : LocalPriceExtension p) {θ : ℕ → ℝ}
+    (Pr : ∀ l, NonarchimedeanPrice ℂ_[p] (θ l)) (hθ : ∀ l, θ l ≤ V.eps l) :
+    ValuedEnvironment ℕ where
+  toPace := V
+  t := θ
+  price l := E.up (Pr l)
+  side _ := .east
+  t_le := hθ
+
+/-- The bell of the receiver environment at the receiver charge `θ l` (the fields `charge`
+and `bell` of `PlusWindow`, with `charge := rfl`). -/
+theorem bellEnv_bell (V : Pace ℕ) (E : LocalPriceExtension p) {θ : ℕ → ℝ}
+    (Pr : ∀ l, NonarchimedeanPrice ℂ_[p] (θ l)) (hθ : ∀ l, θ l ≤ V.eps l) (l : ℕ) :
+    (bellEnv V E Pr hθ).bell l = ⟨(bellEnv V E Pr hθ).t l,
+      E.up (RowLaws.Parameters.atCharge (Pr l) (rfl : (bellEnv V E Pr hθ).t l = θ l).symm),
+      .east⟩ :=
+  rfl
+
 variable (W P m X) in
 /-- **The H receiver reading on the cloud** (Proof-InternalSpecialization §8, Proof-OrdinaryRun
 §14). One physical product `G` on the active register, which plays. Two floors sealing the
 two terms at the base atom, the letters `V` with the identity at the base atom, and the two
-last gates `T`. At every sample `l` the plain port equivalence `leg l` and the lead row on the
-bank of the product, whose present and future ports are those of the window `pp` and whose
-fills are the two floors. -/
+last gates `T`. A plain port equivalence `port l` of the product at every sample `l`, and the
+lead row on the bank of the receiver product, whose present and future ports are those of the
+window `pp` and whose fills are the two floors. -/
 structure ReceiverReading [ValuedLatticeLaws] (pp : Fin P) (u v : Term (Atom I R))
     (J K : Type) [Fintype J] [Field K] [NumberField K] where
   /-- The physical product on the active register. -/
@@ -73,14 +126,18 @@ structure ReceiverReading [ValuedLatticeLaws] (pp : Fin P) (u v : Term (Atom I R
   base : V .base = ValuedAction.Gate.identity W _
   /-- The two last gates on the active register. -/
   T : Bool → ValuedAction.Gate W X
-  /-- The port equivalence at every sample. -/
-  leg : ∀ l, (belt P m) l × X l ≃ ((receiverProduct (P := P) (m := m) G).bank l).Leg
+  /-- The port equivalence of the product at every sample. -/
+  port : ∀ l, X l ≃ (G.wire l).gen.portLayout.port
+  /-- It is plain: the wire matrix is the identity after relabelling. -/
+  plain : ∀ l, (G.wire l).Plain (port l)
   /-- The lead row at every sample, on the bank of the product. -/
   rows : ∀ l, InternalSheets.SheetRow ((receiverProduct (P := P) (m := m) G).bank l) u v J K
   /-- Its present ports are those of the window. -/
-  present : ∀ l, (rows l).present = (leg l).symm ⁻¹' presentSet pp m X l
+  present : ∀ l, (rows l).present =
+    (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' presentSet pp m X l
   /-- Its future ports are those of the window. -/
-  future : ∀ l, (rows l).future = (leg l).symm ⁻¹' futureSet pp m X l
+  future : ∀ l, (rows l).future =
+    (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' futureSet pp m X l
   /-- Its first fill is the first floor. -/
   fill₁ : ∀ l, (rows l).C₁ = r false
   /-- Its second fill is the second floor. -/
@@ -97,6 +154,16 @@ def code : ValuedReading.Compiled W ((belt P m).prod X) u v :=
 /-- The receiver reading, with the identity transfer. -/
 def reading : ValuedWindow.Reading u v P :=
   A.code.reading pp A.T (ValuedAction.Gate.identity W _)
+
+/-- The port equivalence of the receiver bank at a sample. -/
+abbrev leg (l : ℕ) : (belt P m) l × X l ≃ (A.code.bank l).Leg :=
+  receiverLeg A.G A.port l
+
+omit [Nonempty (Rows u v)] in
+/-- **The receiver bank is plain** (`Scored.Wire.plain_atom`, `Scored.Wire.Plain.prod`): the
+unused belt carries the one-leg identity. -/
+theorem plain_bank (l : ℕ) : (A.code.bank l).W.Plain (A.leg l) :=
+  (Scored.Wire.plain_atom _ _).prod (A.plain l)
 
 omit [Nonempty (Rows u v)] in
 /-- The bank of the compiled pair at a sample is the bank of the lead row there. -/
@@ -115,9 +182,10 @@ theorem data_eq (l : ℕ) : (A.rows l).data = ⟨(A.code.bank l).W.gen.portLayou
 omit [Nonempty (Rows u v)] in
 /-- **The positive window of the receiver at a sample** (§8 of Proof-InternalSpecialization,
 "Identify the reading"; Lemma 22.1, (23.3)). The bank identification (`data_eq`), the identity
-transfer, the temperature, the sites and the flag hold by construction. The other fields of
-`PlusWindow` are the gate convergences at the tuple, the plain port equivalence, the leaf
-identity `hV`, the two replicated last gates, the bell at the receiver charge and the scores. -/
+transfer, the temperature, the sites, the flag and the plain port equivalence (`plain_bank`)
+hold by construction. The other fields of `PlusWindow` are the gate convergences at the
+tuple, the leaf identity `hV`, the two replicated last gates, the bell at the receiver charge
+(see `bellEnv`) and the scores. -/
 theorem plusWindow (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPriceExtension p)
     (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ) (slot : J → Fin N')
     (z : UnitGrid.Torus p N') {θ : ℝ} (Pr : NonarchimedeanPrice ℂ_[p] θ)
@@ -133,7 +201,6 @@ theorem plusWindow (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPriceEx
       (A.rows l).second.val)
     (hA₂' : AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j)
       (A.rows l).second.inv)
-    (plain : (A.code.bank l).W.Plain (A.leg l))
     (hV : ∀ b, (A.V b).matrix l = frozenUnit E σ
       (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) (A.leg l)
       (atomGate (A.rows l).point (fun j => glPerm (Puiseux J K) ((A.rows l).perm j)) b)
@@ -153,7 +220,7 @@ theorem plusWindow (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPriceEx
     PlusWindow A.code pp A.T (ValuedAction.Gate.identity W _) q l (A.rows l).data box E σ x
       wind slot z Pr :=
   .intro (W.t_pos l).ne' rfl (A.rows l).hY (A.rows l).point (A.rows l).perm (A.rows l).first
-    (A.rows l).second (A.leg l) (A.data_eq l) hG hG' hA₁ hA₁' hA₂ hA₂' plain hV hT₁ hT₂
+    (A.rows l).second (A.leg l) (A.data_eq l) hG hG' hA₁ hA₁' hA₂ hA₂' (A.plain_bank l) hV hT₁ hT₂
     ⟨_, (A.rows l).hY.choose_spec⟩ w hw charge bell scored
 
 /-- **The receiver lead row is positive at the value of the reading** (Lemma 22.1, (23.3)),
@@ -165,6 +232,32 @@ theorem positiveAt {q : ℝ} {l : ℕ} {box : DenseValueField} {E : LocalPriceEx
       x wind slot z Pr) :
     (A.rows l).data.PositiveAt q box E σ x wind slot Pr z (A.reading.plus q l) :=
   h.positiveAt
+
+omit [Nonempty (Rows u v)] in
+/-- **The replicated last gates** (Proof-InternalSpecialization §8; Lemma 22.1, (22.3)). If a
+last gate `L` of the lead row has the replicated form `1 ⊗ L'` and the last gate `T b` of the
+reading is the frozen unit of `L'` at the sample, then `1 ⊗ T b` is the frozen unit of `L`: the
+fields `hT₁`, `hT₂` of `plusWindow`. -/
+theorem replicate_eq (b : Bool) {l : ℕ} (E : LocalPriceExtension p) (σ : K →+* ℂ_[p])
+    (y : J → ℂ_[p]) (L' : (Matrix (A.G.wire l).gen.portLayout.port
+      (A.G.wire l).gen.portLayout.port (Puiseux J K))ˣ)
+    (h : AbsoluteM σ y L'.val) (h' : AbsoluteM σ y L'.inv)
+    (hT : (A.T b).matrix l = frozenUnit E σ y (A.port l) L' h h')
+    (L : (Block (A.code.bank l).W.gen.portLayout J K)ˣ)
+    (hL : L.val = (1 : Matrix (Fin (P * m l)) (Fin (P * m l)) (Puiseux J K)) ⊗ₖ L'.val)
+    (hA : AbsoluteM σ y L.val) (hA' : AbsoluteM σ y L.inv) :
+    ScanReading.replicate (P * m l) ((A.T b).matrix l) = frozenUnit E σ y (A.leg l) L hA hA' := by
+  rw [hT]
+  refine Units.ext ?_
+  ext ⟨a, x⟩ ⟨c, z⟩
+  change (1 : Matrix (Fin (P * m l)) (Fin (P * m l)) ℂ) a c *
+      E.ι (eval σ y (L'.val (A.port l x) (A.port l z))) =
+    E.ι (eval σ y (L.val (a, A.port l x) (c, A.port l z)))
+  rw [hL]
+  change _ = E.ι (eval σ y ((1 : Matrix (Fin (P * m l)) (Fin (P * m l)) (Puiseux J K)) a c *
+    L'.val (A.port l x) (A.port l z)))
+  rw [Matrix.one_apply, Matrix.one_apply]
+  split_ifs <;> simp
 
 end ReceiverReading
 
