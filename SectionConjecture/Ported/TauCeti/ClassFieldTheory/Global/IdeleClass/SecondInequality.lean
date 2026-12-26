@@ -18,7 +18,7 @@ Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Global/IdeleClass/SecondInequality.lean`.
 Uses earlier ports without the module system.
-Use the pinned name `HasEnoughRootsOfUnity.exists_primitiveRoot`.
+Use the pinned names `HasEnoughRootsOfUnity.exists_primitiveRoot` and `IntermediateField.le_iff_le`.
 
 Let `K` be a number field. The **second fundamental inequality** for the idele-class formation
 `globalFormation K` says that `#H²(U/V, C_L) ∣ [U : V]` on every finite normal layer `V ◁ U`, and it
@@ -115,7 +115,7 @@ private theorem natCard_normQuotient_le_of_le_fixingSubgroup
   have : NeZero (p : K) := ⟨Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (SeparableClosure K) p
   have hζF : ζ ∈ fixedField Lay.ground.toSubgroup :=
-    (le_fixedField_iff_le_fixingSubgroup _ _).2 hμ (subset_adjoin K _ hζ.pow_eq_one)
+    (IntermediateField.le_iff_le _ _).2 hμ (subset_adjoin K _ hζ.pow_eq_one)
   have : HasEnoughRootsOfUnity (fixedField Lay.ground.toSubgroup) p :=
     ⟨⟨⟨ζ, hζF⟩, hζ.of_map_of_injective (f := (fixedField Lay.ground.toSubgroup).val)
       (fixedField Lay.ground.toSubgroup).val.injective⟩, inferInstance⟩

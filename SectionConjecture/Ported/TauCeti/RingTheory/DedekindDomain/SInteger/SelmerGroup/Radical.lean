@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Basic
 
 /-!
@@ -14,7 +15,12 @@ public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Basic
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RingTheory/DedekindDomain/SInteger/SelmerGroup/Radical.lean`.
-The declarations are unchanged.
+Convert the ramification index hypothesis to the two-ideal form used by the pinned
+`valuation_liesOver`. Includes the trivial class group criterion from
+`TauCeti/RingTheory/DedekindDomain/SInteger/ClassGroup.lean` and the two surjectivity
+and representative lemmas from
+`TauCeti/RingTheory/DedekindDomain/SInteger/SelmerGroup/Basic.lean` at the same revision.
+Use the pinned computation rule `coe_fromSUnit` for the quotient representative.
 
 Let `R ⊆ B` be Dedekind domains with fraction fields `K ⊆ L`, let `S` be a set of height-one
 primes of `R` and let `a ∈ Kˣ` have an `n`-th root `α ∈ L`. If a height-one prime `w` of `B`
@@ -48,6 +54,52 @@ open IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain
 
+section
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
+  [IsFractionRing R K] (S : Set (HeightOneSpectrum R)) (n : ℕ)
+
+/-- **The `S`-integers have trivial class group exactly when the classes of the primes in `S`
+generate the class group of `R`.** -/
+theorem subsingleton_integer_classGroup_iff :
+    Subsingleton (ClassGroup (S.integer K)) ↔
+      Subgroup.closure (HeightOneSpectrum.classGroupMk '' S) = ⊤ := by
+  rw [(integerClassGroupEquiv K S).toEquiv.subsingleton_congr, QuotientGroup.subsingleton_iff]
+
+namespace selmerGroup
+
+/-- **Every Selmer class comes from an `S`-unit when `S` generates the class group.** If the
+classes of the primes in `S` generate the class group of `R`, `fromSUnit` is surjective: every
+Selmer class is represented by an `S`-unit. -/
+theorem fromSUnit_surjective
+    (hS : Subgroup.closure (HeightOneSpectrum.classGroupMk '' S) = ⊤) :
+    Function.Surjective (fromSUnit K S n) := by
+  have := (subsingleton_integer_classGroup_iff K S).mpr hS
+  intro x
+  rw [← MonoidHom.mem_range, ← ker_toClassGroup]
+  exact Subsingleton.elim _ _
+
+/-- **A Selmer representative is an `S`-unit up to an `n`-th power** when the classes of the
+primes in `S` generate the class group of `R`: if the class of `a` lies in `K⟮S, n⟯`, then
+`a * c ^ n` is an `S`-unit for some `c ∈ Kˣ`. -/
+theorem exists_mul_pow_mem_unit
+    (hS : Subgroup.closure (HeightOneSpectrum.classGroupMk '' S) = ⊤) {a : Kˣ}
+    (ha : (QuotientGroup.mk a : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) ∈
+      selmerGroup (R := R) (K := K) (S := S) (n := n)) :
+    ∃ c : Kˣ, a * c ^ n ∈ S.unit K := by
+  obtain ⟨u, hu⟩ := fromSUnit_surjective K S n hS ⟨_, ha⟩
+  have hu' := congrArg Subtype.val hu
+  rw [coe_fromSUnit] at hu'
+  obtain ⟨c, hc⟩ := QuotientGroup.eq.mp hu'
+  refine ⟨c⁻¹, ?_⟩
+  rw [powMonoidHom_apply] at hc
+  rw [inv_pow, hc, mul_inv_rev, inv_inv, mul_inv_cancel_left]
+  exact u.2
+
+end selmerGroup
+
+end
+
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] {L : Type*} [Field L] [Algebra K L] {B : Type*} [CommRing B]
   [IsDedekindDomain B] [Algebra R B] [Module.IsTorsionFree R B] [Algebra R L]
@@ -61,6 +113,7 @@ namespace HeightOneSpectrum
 theorem valuation_eq_pow_of_pow_eq (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
     [w.asIdeal.LiesOver v.asIdeal] (hw : w.asIdeal.ramificationIdx R = 1) {n : ℕ} {α : L} {a : K}
     (h : α ^ n = algebraMap K L a) : v.valuation K a = w.valuation L α ^ n := by
+  rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot] at hw
   rw [← pow_one (v.valuation K a), ← hw, valuation_liesOver L v w, ← h, map_pow]
 
 end HeightOneSpectrum
