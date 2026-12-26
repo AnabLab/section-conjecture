@@ -260,6 +260,7 @@ private theorem isDivisibleAt_kerSep (hp : p ∈ S)
     exact (coe_absoluteGaloisGroupRestrictEquiv_apply L σ z).trans
       (hy σ ((restrict_mem_kerSep_iff ι σ).1 hg))
 
+open TauCeti.ContinuousCohomology in
 /-- **The kernel of `G_L → G_S` is acyclic for finite trivial modules supported on `S`.** Let `L`
 be the completion of `K` at a place above `p ∈ S` (`hL`: `ℚ_p ⊗_ℚ K → L` is onto), and `M` a finite
 trivial module over `N = ker (G_L → G_S)` whose order has its prime factors in `S`. Then
@@ -305,7 +306,7 @@ theorem subsingleton_continuousCohomology_ker_decompHomS [FiniteDimensional ℚ_
       continuous_toFun := Continuous.subtype_mk (r.continuous.comp continuous_subtype_val) hr
       continuous_invFun :=
         Continuous.subtype_mk (r.symm.continuous.comp continuous_subtype_val) fun h ↦ h.2 }
-  exact TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_continuousMulEquiv
+  exact subsingleton_continuousCohomology_ofDiscreteModule_of_continuousMulEquiv
     e (LinearEquiv.refl ℤ M) (fun g m ↦ (htriv g m).symm) (i + 1)
 
 end Kernel

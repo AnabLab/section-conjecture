@@ -1,4 +1,6 @@
 import SectionConjecture.Standard.SIdeles
+import SectionConjecture.Standard.DecompositionKernelVanishing
+import SectionConjecture.Standard.InflationAcyclicKernel
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
@@ -874,7 +876,8 @@ the fixed field of the kernel contains the `q`-th roots of unity and has
 Fields*, 2nd ed., Corollary 10.11.6 and its proof). Kummer theory kills degree one,
 and the local invariant kills degree two in the limit along the cyclotomic tower.
 Higher degrees vanish by local cohomological dimension. Apply Hochschild–Serre.
-This needs further decomposition. -/
+See `subsingleton_continuousCohomology_ker_decompHomS` for the vanishing on the kernel and
+`bijective_map_of_surjective` for the comparison. -/
 theorem bijective_decompInflation (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -885,7 +888,27 @@ theorem bijective_decompInflation (S : Finset ℕ)
       (algebraMap ℚ_[p] L).toRatAlgHom (algebraMap K L).toRatAlgHom))
     (ι : Kb →ₐ[K] AlgebraicClosure L) (r : ℕ) (hr : 1 ≤ r) :
     Function.Bijective (decompInflation K Kb S L M ι r) := by
-  sorry
+  have hp := Finset.mem_coe.2 (Finset.mem_filter.1 p.2).1
+  have hker : (toDecompGroupS ι (S : Set ℕ) :
+      Field.absoluteGaloisGroup L →* decompGroupS ι (S : Set ℕ)).ker =
+      (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S).ker :=
+    MonoidHom.ker_rangeRestrict _
+  -- the kernel acts trivially on `M`, and its cohomology vanishes
+  have hvan (N : Subgroup (Field.absoluteGaloisGroup L))
+      (hN : N = (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S).ker)
+      [DistribMulAction N M] (htriv : ∀ (g : N) (m : M), g • m = m) (i : ℕ) :
+      Subsingleton (continuousCohomology (i + 1) (ofDiscreteModule ℤ N M)) := by
+    subst hN
+    exact subsingleton_continuousCohomology_ker_decompHomS ι hp hL M htriv hS i
+  let : DistribMulAction (toDecompGroupS ι (S : Set ℕ) :
+      Field.absoluteGaloisGroup L →* decompGroupS ι (S : Set ℕ)).ker M :=
+    DistribMulAction.compHom M ((toDecompGroupS ι (S : Set ℕ) :
+      Field.absoluteGaloisGroup L →* decompGroupS ι (S : Set ℕ)).comp (Subgroup.subtype _))
+  refine bijective_map_of_surjective (toDecompGroupS ι (S : Set ℕ))
+    (MonoidHom.rangeRestrict_surjective _) M (fun i ↦ ?_) hr
+  refine hvan _ hker (fun g m ↦ ?_) i
+  change toDecompGroupS ι (S : Set ℕ) g.1 • m = m
+  rw [show toDecompGroupS ι (S : Set ℕ) g.1 = 1 from g.2, one_smul]
 
 /-- **Shapiro for idèles with Cartier dual coefficients.** Restriction to the decomposition
 subgroups followed by evaluation gives an isomorphism in every positive degree.
