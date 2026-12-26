@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.CoordEndo
+import SectionConjecture.PartI.KummerDeckTranslate
 import SectionConjecture.PartI.LocalCoverQuotient
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.MetroLocal
@@ -21,11 +22,9 @@ completion `K_v`), a field `Ω` over `k` and a `K`-embedding `e : K̄ → Ω`, i
 * `SmoothProjCurve.AbelJacobiSystem.symm_toBaseChange_endPointHom_autAction`: the pushforward
   along `σ` on `J_Y(K̄)` and the pushforward along its base change `σ'` on `J_{Y_k}(Ω)` agree
   along `e`.
-
-Stated with `sorry`:
 * `CoverTower.deck_baseChange_comp_eq_translateT`: a map `C_{n,k} → X_k ×_{J,[p^n]} J` over `X_k`
   carries the base change of the deck transformation `τ_n(t)` to the translation by the image of
-  `t`.
+  `t` (`KummerDeckTranslate.lean`).
 -/
 
 noncomputable section
@@ -238,7 +237,8 @@ constant (`abelJacobi_translate`). So their quotient is a map from the connected
 (`LocalCover.translateBy_toJac`). Maps into the cover agree when both coordinates agree
 (`LocalCover.hom_ext`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.map_comp_projΩ_π`, `CoverTower.map_comp_eq_mul_pointMorph` and
+`LocalCover.hom_ext`. -/
 theorem CoverTower.deck_baseChange_comp_eq_translateT [CharZero k] [IsAlgClosed Ω]
     (e : k̄ K →ₐ[K] Ω) (n : ℕ) {z : (𝒞.X.baseChangeCurve k).Point k}
     (χ : ((𝒞.C n).baseChangeCurve k).toOver ⟶ cover (𝒞.𝒥X.baseChange k) z (p ^ n))
@@ -255,6 +255,21 @@ theorem CoverTower.deck_baseChange_comp_eq_translateT [CharZero k] [IsAlgClosed 
         SmoothProjCurve.baseChangeProj (𝒞.C n).toOver e ≫ (𝒞.τ n t).hom.left) :
     σ'.hom ≫ (baseChangeOver k Ω).map χ =
       (baseChangeOver k Ω).map χ ≫ translateT (𝒞.𝒥X.baseChange k) z t' := by
-  sorry
+  have hχ' : χ ≫ toCurve (𝒞.𝒥X.baseChange k) z (p ^ n) =
+      (baseChangeOver K k).map (𝒞.π n) ≫ (curveSelfIso (X := 𝒞.X.baseChangeCurve k)).inv := by
+    rw [Iso.eq_comp_inv, Category.assoc, hχ]
+  apply hom_ext_projΩ
+  rw [Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, map_baseChange_projΩ,
+    map_translateΩ_fstΩ, comp_translateBy]
+  refine LocalCover.hom_ext (𝒞.𝒥X.baseChange k) z ?_ ?_
+  · rw [translateBy_toCurve]
+    simp only [Category.assoc]
+    rw [map_baseChange_projΩ_assoc, hχ', 𝒞.map_comp_projΩ_π_assoc e n t σ' hσ]
+  · rw [translateBy_toJac]
+    simp only [Category.assoc]
+    rw [map_baseChange_projΩ_assoc, map_baseChange_projSpecΩ_assoc]
+    refine 𝒞.map_comp_eq_mul_pointMorph e n (z := z) _ ?_ t t' ht σ' hσ
+    rw [← comp_mulMap, Category.assoc, Category.assoc, ← toCurve_abelEmbedding,
+      reassoc_of% hχ']
 
 end SectionConjecture
