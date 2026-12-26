@@ -115,22 +115,6 @@ theorem exists_residueField_map {K : Type*} [Field K] [Algebra K L] (τ : L ≃�
     simp [hb']⟩
   exact ⟨ResidueField.map f, fun x hx hτx ↦ ResidueField.map_residue f ⟨x, hx⟩⟩
 
-/-- An automorphism lies in the decomposition group of `W` exactly when it preserves `W`. -/
-theorem mem_decompositionSubgroup_iff_stab {K : Type*} [Field K] [Algebra K L]
-    {W : ValuationSubring L} {σ : L ≃ₐ[K] L} :
-    σ ∈ ValuationSubring.decompositionSubgroup K W ↔ IndependentValuations.Stab W σ := by
-  constructor
-  · intro h x
-    have h' : σ • W = W := h
-    conv_lhs => rw [← h']
-    exact ValuationSubring.smul_mem_pointwise_smul_iff
-  · intro h
-    change σ • W = W
-    ext x
-    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← h]
-    change σ (σ⁻¹ x) ∈ W ↔ _
-    rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
-
 /-- A valuation subring `W ≠ L` of an algebraic extension `L / M` meets `M` in a valuation subring
 `≠ M`: a valuation subring containing `M` contains all elements integral over `M`. -/
 theorem comap_ne_top {M : Type*} [Field M] [Algebra M L] [Algebra.IsAlgebraic M L]
@@ -221,7 +205,8 @@ theorem exists_le_decompositionSubgroup_eq (p : ℕ) [Fact p.Prime] (k : Type) [
     rw [norm_inv, Padic.norm_p, inv_inv] at h
     exact absurd h (not_le.mpr (by exact_mod_cast (Fact.out : p.Prime).one_lt))
   · ext σ
-    rw [mem_decompositionSubgroup_iff_stab, mem_decompositionSubgroup_iff_stab]
+    rw [IndependentValuations.mem_decompositionSubgroup_iff_stab,
+      IndependentValuations.mem_decompositionSubgroup_iff_stab]
     refine ⟨stab_of_le (composite_le V), fun hσ x ↦ ?_⟩
     -- `σ` induces `σ'` on the residue field, which fixes `ℚ_p`, so `σ'⁻¹ V = V`.
     obtain ⟨σ', hσ'⟩ := exists_residueField_map σ hσ
