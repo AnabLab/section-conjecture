@@ -24,7 +24,8 @@ variable {n : Type} [DecidableEq n] [Fintype n]
 local notation "ψ" => algebraMap ℚ ℚ_[2]
 local notation "ι" => GeneralLinearGroup.map ψ
 
-private theorem pair (B B' K : GL n ℚ) (C C' : GL (Fin 2) ℚ)
+/-- Tensor the two corrected transports before passing to the quotient. -/
+theorem pair (B B' K : GL n ℚ) (C C' : GL (Fin 2) ℚ)
     (U : GL n ℚ_[2]) (V : GL (Fin 2) ℚ_[2])
     (hu : ι B' * U = ι K * ι B) (hv : ι C' * V = ι C) :
     ι (change B' C') * glTens (U, glDual V) =
