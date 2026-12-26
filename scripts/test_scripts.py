@@ -792,6 +792,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
+class CancelStaleGroups(unittest.TestCase):
+    cancel = load("cancel-stale-groups")
+
+    def run_group(self, runs, refs, *, landed=(), dry=False):
+        replies = [{"workflow_runs": runs}, {"workflow_runs": []}, refs, None]
+        with mock.patch.object(self.cancel, "api", side_effect=replies) as api, \
+                mock.patch.object(self.cancel, "mainline", return_value=landed) as history, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.cancel.main(["--dry-run"] if dry else []), 0)
+        return api, history
+
+    def test_no_history_for_empty_or_live_queue(self):
+        api, history = self.run_group([], [])
+        self.assertEqual(api.call_count, 2)
+        history.assert_not_called()
+        branch = "gh-readonly-queue/main/pr-1"
+        api, history = self.run_group([{"head_branch": branch}], [{"ref": "refs/heads/" + branch}])
+        self.assertEqual(api.call_count, 3)
+        history.assert_not_called()
+
+    def test_keep_landed_and_cancel_only_missing(self):
+        runs = [{"name": "CI", "id": n, "head_sha": str(n),
+                 "head_branch": f"gh-readonly-queue/main/pr-{n}"} for n in (1, 2, 3)]
+        refs = [{"ref": "refs/heads/" + runs[0]["head_branch"]}]
+        api, history = self.run_group(runs, refs, landed=["2"])
+        history.assert_called_once_with()
+        self.assertEqual(api.call_count, 4)
+        api.assert_called_with("actions/runs/3/cancel", "-X", "POST")
+        api, _ = self.run_group(runs, refs, landed=["2"], dry=True)
+        self.assertEqual(api.call_count, 3)
+
+
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
 
@@ -858,12 +890,12 @@ class Sync(unittest.TestCase):
 
 
 class Enqueue(unittest.TestCase):
-    def pr(self, **kw):
+    def pr(self, build="2026-01-01T12:00:00Z", **kw):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
-                         "completedAt": "2026-01-01T12:00:00Z"}]}}}}]}, **kw}
+                         "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
         with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
@@ -955,6 +987,27 @@ class Enqueue(unittest.TestCase):
                pr(3, "CI: less waiting"), pr(4, "Prove c (#5)", [6]), pr(7, "Prove d", [6], "2026-01-01T10:00:00Z")]
         order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
+
+    def test_logbound_priority(self):
+        labels = {5: {"priority"}, 6: {"priority", "area:logbound"}, 7: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+
+        def pr(number, title, build):
+            return self.pr(number=number, title=title, body=None, closingIssuesReferences={"nodes": []},
+                           build=f"2026-01-01T{build}Z")
+
+        prs = [pr(1, "Phase 1 (#5)", "14:00:00"), pr(2, "Both #5 and #6", "16:00:00"),
+               pr(3, "CI", "15:00:00"), pr(4, "Older (#5)", "13:59:59"),
+               pr(5, "Phase 2 (#7)", "12:00:00"), pr(6, "Log bound (#6)", "16:00:00")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [4, 3, 2, 6, 1, 5])
+
+        # With one slot left, the top of the log bound stack goes before the older phase 1 change.
+        replay = mock.Mock()
+        replay.contains.side_effect = lambda outer, inner: (outer, inner) == (6, 2)
+        replay.bases.return_value = 1
+        ready = [p for p in order if p["number"] in (1, 2, 6)]
+        self.assertEqual([p["number"] for p, why in enqueue.plan(ready, [], replay, 1) if not why], [6])
 
     def test_plan(self):
         def plan(ready, queued, room=9, inside=(), conflicts=(), several=(), broken=()):
@@ -1133,6 +1186,42 @@ class ExtraCache(unittest.TestCase):
                 self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
                 contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
                 self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                # Publish {A, C} together, then add B, which needs only C.
+                partial = os.path.join(tmp, "partial")
+                os.makedirs(partial)
+                with open(os.path.join(partial, "extra-index.json"), "w") as f:
+                    json.dump({"groups": {}, "modules": {}}, f)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    old = json.load(f)
+                # An already published module can be absent from the packer's checkout.
+                a_olean = os.path.join(package, ".lake/build/lib/lean/StacksFrontier/A.olean")
+                os.remove(a_olean)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    self.assertEqual(json.load(f), old)
+                open(a_olean, "w").close()
+                extra.stacks(partial, [a, b])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    data = json.load(f)
+                for key, entries in old.items():
+                    for g, value in entries.items():
+                        self.assertEqual(data[key][g], value)
+                original = next(iter(old["groups"].values()))
+                self.assertEqual(fetch(a, c), original)
+                for wanted in [(b, c), (a,), (c,), (a, b, c)]:
+                    files = [name for part in fetch(*wanted)
+                             for name in extra.listing(os.path.join(partial, part))]
+                    self.assertCountEqual(map(extra.module_of, files), list(wanted) * 4)
+                # A missing part falls back to the intact group.
+                part = next(p for parts in data["stacksParts"].values()
+                            for p, ms in parts.items() if c in ms)
+                with mock.patch.dict(data["groups"]):
+                    del data["groups"][part]
+                    self.assertEqual(fetch(c), original)
+                # The old client ignores the partial groups.
+                del data["stacksParts"]
+                self.assertEqual(set(fetch(b, c)), set(fetch(a, b, c)))
                 os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
                 with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
                     extra.stacks(out, [unused])
@@ -1335,6 +1424,27 @@ class QueueCache(unittest.TestCase):
              a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
             {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
         self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_artifact_pages(self):
+        def artifact(run, time):
+            return {"name": f"queue-modules-{run}", "workflow_run": {"id": run},
+                    "created_at": time, "expired": False}
+
+        def find(pages):
+            with mock.patch.object(queue_cache, "api", side_effect=[{"artifacts": p} for p in pages]) as api, \
+                    mock.patch.object(queue_cache, "RUN", 1), mock.patch.object(queue_cache, "MOST", 2):
+                found = queue_cache.recent_candidates({1, 2, 3, 4})
+                self.assertEqual([c.args[0].split("&page=")[-1] for c in api.call_args_list],
+                                 [str(i + 1) for i in range(len(pages))])
+                return found
+
+        a, b, c = artifact(2, "10:00"), artifact(3, "10:02"), artifact(4, "10:01")
+        self.assertEqual(find([[a, b, c] + [a] * 97]), [b, c])
+        self.assertEqual(find([[a]]), [a])
+        # Duplicates, our own run, untrusted runs and expired entries do not fill the quota.
+        page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
+        newer = artifact(2, "10:03")
+        self.assertEqual(find([page, [c, newer, b]]), [newer, b])
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""

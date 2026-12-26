@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.Active.Vanishing
 import SectionConjecture.LogBound.GridInputs.Assembly
+import SectionConjecture.LogBound.JointPlan.Centres.SoundGrids.Endpoint
 import SectionConjecture.LogBound.JointPlan.Centres.SoundGrids.WavePropagation
 import OAI.NumberTheory.Transcendence.PeriodBounds.SweepEstimates.SlowClassProofs
 import OAI.NumberTheory.Transcendence.PeriodBounds.SweepEstimates.ClampedSpeedsProofs
@@ -416,7 +417,9 @@ object of the unit positive object of an actual activation; by `brackets` and `r
 the clamped beacon `clamp(h_i, D, b_i)` has the same object (§2). The endpoint bounds of the
 ellipse and `Gate.defect` bound both shifted defects between `x'_i(1)` and the clamped beacon by
 `16 log k_i / (n_i + 1) + 2`, so the endpoint test puts both clipped endpoints between the same two
-rebased halves of the beacon, which have equal length (§3). This needs further decomposition. -/
+rebased halves of the beacon, which have equal length (§3).
+
+Proof: `exists_tendsto_clip_clamp`, on the state `x_i(1)`. -/
 theorem exists_clamp_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
     (hn : Tendsto n L atTop) (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) :
     ∃ D : ℝ, ∀ C : ℝ, 2 * max (SweepEstimates.load D) 50 < C →
@@ -424,7 +427,12 @@ theorem exists_clamp_endpoint (hk : Tendsto (fun i => (E i).k) L atTop)
         Real.log (E i).k) L (𝓝 0) ∧
       Tendsto (fun i => ((clampSheet D C (x i) (1, 0)).D (Tuning.wave (x i) (1, 0))).toReal /
         Real.log (E i).k) L (𝓝 0) := by
-  sorry
+  obtain ⟨D, hD⟩ := exists_tendsto_clip_clamp
+  refine ⟨D, fun C hC => ?_⟩
+  have h1 : 1 ≤ C := by linarith [le_max_right (SweepEstimates.load D) 50]
+  have mid (i : ℕ) (y : Tuning.Path (E i)) : Tuning.wave y (1, 0) = Rig.clip (y 1) :=
+    Tuning.tile_mid y (by norm_num)
+  simpa only [clampSheet, clampPath, clampHeight, mid] using hD C h1 hk hn hx
 
 /-- `Proof-ProbeRate` §3 (the second sheet), for the Hodge grids of §23.8, `trsync.tex` 112–116:
 let `x_i` be certified paths at depths `n_i` tending to infinity on engines whose heights `k_i`
