@@ -13,9 +13,10 @@ take the wave of the clamped path:
 
 * `SoundGrids.clampHeight`, `SoundGrids.clampPath`, `SoundGrids.clampSheet`: `h_i`, `x'_i` and
   `W'_i = wave(x'_i)` (`Proof-ProbeRate` §3);
-* `SoundGrids.Bounds`: the ordinary bounds of `Proof-ProbeRate` §4 for a sheet, at almost every
-  index and uniformly in the sites;
-* `SoundGrids.bounds`: the clamped wave satisfies them as soon as `C > 2 max(load D, 50)`;
+* `SoundGrids.BoundsAt`: the ordinary bounds of `Proof-ProbeRate` §4 for a sheet, uniformly in
+  the sites;
+* `SoundGrids.bounds`: the clamped wave satisfies them at almost every index as soon as
+  `C > 2 max(load D, 50)`;
 * `SoundGrids.exists_clamp_same`: for a suitable choice of `D` and `C` the clamped wave and the
   original wave represent the same limiting objects at every fixed site (§§1–3).
 -/
@@ -42,12 +43,14 @@ def clampPath {e : Engine} (D C : ℝ) (x : Tuning.Path e) : Tuning.Path e :=
 def clampSheet {e : Engine} (D C : ℝ) (x : Tuning.Path e) : LocalScale e.arena :=
   Tuning.wave (clampPath D C x)
 
-/-- `Proof-ProbeRate` §4: the ordinary bounds on a sheet `W_i` on the arenas of engines `e_i`,
-at almost every index and uniformly in the sites, which give the fields of the grid frame at
-every rate after transfer. `K` is the additive constant in the diagonal energy (`5000 C` in the
-note), and `n_i` the depth of the certificates.
+/-- `Proof-ProbeRate` §4: the ordinary bounds on a sheet `W` on the arena of an engine `e` of height
+`k`, uniformly in the sites, which give the fields of the grid frame at every rate after transfer.
+`K` is the additive constant in the diagonal energy (`5000 C` in the note), and `n` the depth of
+the certificate. They are those of a certified wave (`Tuning.Ellipse.good`, `diagonal`, `X0`,
+`signs`, `Xlow`, `Tuning.orbit`), up to the constant `K` and the exponent `1 / 2` in the orbit
+bound.
 
-* the cells are localized and Maxwell, and have dilation bound `50`;
+* the cells are localized and Maxwell;
 * the diagonal energy `k H(W(p,q), W(p+1,q-1))` is nonnegative, and at most
   `2^d (log k / (n + 1) + K)` for `d = |p + q - 1|` and `|p| + d ≤ n`;
 * `X ≥ 0`; the rightward `X` is at most `1000 (1 + 50²)` when the three neighbouring diagonal
@@ -55,26 +58,24 @@ note), and `n_i` the depth of the certificates.
   `u + v ≤ 1`, with `s = u + v - p - q`;
 * every finite family of cells of depth at most `d` has orbit bound `m² 16^d exp(k / 2)`, with
   `m` the number of cells. -/
-structure Bounds (E : ℕ → Engine) (L : Filter ℕ) (n : ℕ → ℕ)
-    (W : ∀ i, LocalScale (E i).arena) (K : ℝ) : Prop where
-  good : ∀ᶠ i in L, ∀ j, (W i j).Localized ∧ (W i j).Maxwell
-  dial : ∀ᶠ i in L, ∀ j, Vec.DilationSpeedBound (W i j) 50
-  nonneg : ∀ᶠ i in L, ∀ p q : ℤ, 0 ≤ Vec.gauge.H (W i (p, q)) (W i (p + 1, q - 1))
-  diagonal : ∀ᶠ i in L, ∀ p q : ℤ, p.natAbs + Tuning.depth p q ≤ n i →
-    (E i).k * Vec.gauge.H (W i (p, q)) (W i (p + 1, q - 1)) ≤
-      2 ^ Tuning.depth p q * (Tuning.rho (E i) / (n i + 1) + K)
-  X0 : ∀ᶠ i in L, ∀ j j', 0 ≤ Vec.gauge.X (W i j) (W i j')
-  signs : ∀ᶠ i in L, ∀ p q : ℤ,
-    Vec.gauge.H (W i (p, q + 1)) (W i (p + 1, q)) ≤ 1 →
-    Vec.gauge.H (W i (p, q)) (W i (p + 1, q - 1)) ≤ 1 →
-    Vec.gauge.H (W i (p - 1, q + 1)) (W i (p, q)) ≤ 1 →
-      Vec.gauge.X (W i (p, q)) (W i (p + 1, q)) ≤ 1000 * (1 + 50 ^ 2)
-  Xlow : ∀ᶠ i in L, ∀ p q u v : ℤ, u + v ≤ 1 → p ≤ u → q ≤ v →
-    Vec.gauge.X (W i (u, v)) (W i (p, q)) ≤ 2 * (2 ^ ((u + v) - (p + q)).toNat * 100) ^ 2
-  orbit : ∀ᶠ i in L, ∀ (I : Type) [Fintype I] [DecidableEq I] (js : I → ℤ × ℤ) (d : ℕ),
+structure BoundsAt (e : Engine) (n : ℕ) (W : LocalScale e.arena) (K : ℝ) : Prop where
+  good : ∀ j, (W j).Localized ∧ (W j).Maxwell
+  nonneg : ∀ p q : ℤ, 0 ≤ Vec.gauge.H (W (p, q)) (W (p + 1, q - 1))
+  diagonal : ∀ p q : ℤ, p.natAbs + Tuning.depth p q ≤ n →
+    e.k * Vec.gauge.H (W (p, q)) (W (p + 1, q - 1)) ≤
+      2 ^ Tuning.depth p q * (Tuning.rho e / (n + 1) + K)
+  X0 : ∀ j j', 0 ≤ Vec.gauge.X (W j) (W j')
+  signs : ∀ p q : ℤ,
+    Vec.gauge.H (W (p, q + 1)) (W (p + 1, q)) ≤ 1 →
+    Vec.gauge.H (W (p, q)) (W (p + 1, q - 1)) ≤ 1 →
+    Vec.gauge.H (W (p - 1, q + 1)) (W (p, q)) ≤ 1 →
+      Vec.gauge.X (W (p, q)) (W (p + 1, q)) ≤ 1000 * (1 + 50 ^ 2)
+  Xlow : ∀ {p q u v : ℤ}, u + v ≤ 1 → p ≤ u → q ≤ v →
+    Vec.gauge.X (W (u, v)) (W (p, q)) ≤ 2 * (2 ^ ((u + v) - (p + q)).toNat * 100) ^ 2
+  orbit : ∀ (I : Type) [Fintype I] [DecidableEq I] (js : I → ℤ × ℤ) (d : ℕ),
     (∀ a, Tuning.depth (js a).1 (js a).2 ≤ d) →
-      OrbitBound (StateSpace.cfamily fun a => W i (js a))
-        ((Fintype.card I : ℝ) ^ 2 * 16 ^ d * Real.exp ((E i).k / 2))
+      OrbitBound (StateSpace.cfamily fun a => W (js a))
+        ((Fintype.card I : ℝ) ^ 2 * 16 ^ d * Real.exp (e.k / 2))
 
 variable {E : ℕ → Engine} {L : Ultrafilter ℕ} {n : ℕ → ℕ} {x : ∀ i, Tuning.Path (E i)}
 
@@ -89,7 +90,7 @@ doubles at each depth; the two `X` bounds are the diamond inequalities. -/
 theorem bounds (hk : Tendsto (fun i => (E i).k) L atTop)
     (hx : ∀ᶠ i in (L : Filter ℕ), Tuning.Ellipse (E i) (n i) (x i)) {D C : ℝ}
     (hC : 2 * max (SweepEstimates.load D) 50 < C) :
-    Bounds E L n (fun i => clampSheet D C (x i)) (5000 * C) := by
+    ∀ᶠ i in (L : Filter ℕ), BoundsAt (E i) (n i) (clampSheet D C (x i)) (5000 * C) := by
   sorry
 
 /-- `Proof-ProbeRate` §§1–3, for the Hodge grids of §23.8, `trsync.tex` 112–116: let `x_i` be
