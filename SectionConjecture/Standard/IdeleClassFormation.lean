@@ -1,10 +1,11 @@
-import SectionConjecture.Standard.SIdeles
+import SectionConjecture.Standard.IdeleClassFormation.LocalSum
+import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
+import SectionConjecture.Standard.SIdelesDivisible
+import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
-import SectionConjecture.Standard.PoitouTateSequence
 import SectionConjecture.Standard.CycloLevels
 import SectionConjecture.Standard.GlobalEulerProduct
 import SectionConjecture.Standard.ExtInternalHom
-import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
 
 /-!
 # The class formation of `S`-idèle classes and the local terms of Poitou–Tate duality
@@ -37,174 +38,18 @@ open CategoryTheory Abelian Limits PartI TauCeti TauCeti.ContCohomology TauCeti.
   TauCeti.ContinuousCohomology
 open scoped TensorProduct
 
-section SepClosure
+/-- The decomposition subgroup of `G_S` at the place specified by `ι`. -/
+noncomputable abbrev decompGroupS {K Kb L : Type} [Field K] [Field Kb] [Algebra K Kb]
+    [IsAlgClosure K Kb] [Field L] [Algebra K L] (ι : Kb →ₐ[K] AlgebraicClosure L) (S : Set ℕ) :
+    Subgroup (GalS K Kb S) :=
+  (decompHomS ι S : Field.absoluteGaloisGroup L →* GalS K Kb S).range
 
-variable (L : Type) [Field L] [CharZero L]
-
-/-- In characteristic zero, TauCeti's separable closure `Lˢ`, a subfield of `AlgebraicClosure L`,
-is all of `AlgebraicClosure L`. -/
-noncomputable def sepClosureEquivAlgClosure : SeparableClosure L ≃ₐ[L] AlgebraicClosure L :=
-  (IntermediateField.equivOfEq (Iff.mpr (separableClosure.eq_top_iff (F := L)
-    (E := AlgebraicClosure L)) inferInstance)).trans
-    IntermediateField.topEquiv
-
-theorem coe_sepClosureEquivAlgClosure (x : SeparableClosure L) :
-    sepClosureEquivAlgClosure L x = (x : AlgebraicClosure L) :=
-  rfl
-
-/-- `σ ∈ G_L` acts on `Lˢ` as on `AlgebraicClosure L`. -/
-theorem sepClosureEquivAlgClosure_symm_apply_smul (σ : Gal(AlgebraicClosure L/L))
-    (x : AlgebraicClosure L) :
-    (sepClosureEquivAlgClosure L).symm (σ x) =
-      absoluteGaloisGroupRestrictEquiv L σ • (sepClosureEquivAlgClosure L).symm x := by
-  apply (sepClosureEquivAlgClosure L).injective
-  rw [AlgEquiv.apply_symm_apply, coe_sepClosureEquivAlgClosure, AlgEquiv.smul_def,
-    coe_absoluteGaloisGroupRestrictEquiv_apply, ← coe_sepClosureEquivAlgClosure,
-    AlgEquiv.apply_symm_apply]
-
-end SepClosure
-
-section PlaceMaps
-
-variable (K : Type) [Field K] (Kb : Type) [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb]
-  [CharZero Kb] (S : Finset ℕ)
-
-local instance : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
-
-/-- The elements of `S.filter Nat.Prime` are prime. -/
-local instance fact_prime_of_mem_filter_prime' {S : Finset ℕ} (p : S.filter Nat.Prime) :
-    Fact (p : ℕ).Prime :=
-  ⟨(Finset.mem_filter.mp p.2).2⟩
-
-local instance (A : Type) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-    [DistribMulAction Gal(Kb/K) A] [ContinuousSMul Gal(Kb/K) A] :
-    ContinuousSMul (GalS K Kb S) (FixedPoints.addSubgroup (ramKernel K Kb S) A) :=
-  continuousSMul_quotient_fixedPoints_addSubgroup _ _
-
-variable (p : S.filter Nat.Prime) (L : Type) [Field L] [CharZero L] [Algebra K L]
-  [Algebra ℚ_[p] L]
-
-/-- The map `K̄ ⊗_ℚ ℚ_p → L̄`, `a ⊗ b ↦ ι(a) b`, given by a `K`-embedding `ι : K̄ → L̄`. -/
-noncomputable def tensorPlace (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    Kb ⊗[ℚ] ℚ_[p] →ₐ[ℚ] AlgebraicClosure L :=
-  Algebra.TensorProduct.lift ι.toRingHom.toRatAlgHom
-    (algebraMap ℚ_[p] (AlgebraicClosure L)).toRatAlgHom fun _ _ ↦ Commute.all _ _
-
-theorem tensorPlace_tensorGal (ι : Kb →ₐ[K] AlgebraicClosure L) (σ : Gal(AlgebraicClosure L/L))
-    (y : Kb ⊗[ℚ] ℚ_[p]) :
-    tensorPlace K Kb S p L ι (tensorGal K ℚ_[p] (decompHom ι σ) y) =
-      σ (tensorPlace K Kb S p L ι y) := by
-  induction y with
-  | add y z hy hz =>
-    simp only [_root_.map_add, hy, hz]
-  | tmul a b =>
-    rw [tensorGal_tmul]
-    simp only [tensorPlace, Algebra.TensorProduct.lift_tmul, RingHom.toRatAlgHom_apply]
-    change ι _ * _ = σ (ι a * _)
-    rw [map_mul]
-    refine congrArg₂ (· * ·) (decompHom_spec ι σ a) ?_
-    rw [IsScalarTower.algebraMap_apply ℚ_[p] L (AlgebraicClosure L), AlgEquiv.commutes]
-
-/-- The `p`-component of an `S`-adèle of `K̄`, sent to `L̄` by `tensorPlace`. -/
-noncomputable def sAdelePlace (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    SAdeleRing Kb S →+* AlgebraicClosure L :=
-  (tensorPlace K Kb S p L ι).toRingHom.comp
-    ((Pi.evalRingHom (fun q : S.filter Nat.Prime ↦ Kb ⊗[ℚ] ℚ_[q]) p).comp
-      (RingHom.fst _ (Kb ⊗[ℚ] ℝ)))
-
-/-- The place map `J_{K̄,S} → (Lˢ)ˣ` on units of `S`-adèles, written additively. -/
-noncomputable def idelePlace (ι : Kb →ₐ[K] AlgebraicClosure L) : IdeleCoeff Kb S →+ UnitsCoeff L :=
-  MonoidHom.toAdditive (Units.map
-    ((sepClosureEquivAlgClosure L).symm.toRingEquiv.toRingHom.comp
-      (sAdelePlace K Kb S p L ι)).toMonoidHom)
-
-theorem idelePlace_smul (ι : Kb →ₐ[K] AlgebraicClosure L) (σ : Field.absoluteGaloisGroup L)
-    (x : IdeleCoeff Kb S) :
-    idelePlace K Kb S p L ι (decompHom ι σ • x) =
-      absoluteGaloisGroupRestrictEquiv L σ • idelePlace K Kb S p L ι x := by
-  apply Additive.toMul.injective
-  apply Units.ext
-  exact (congrArg (sepClosureEquivAlgClosure L).symm
-    (tensorPlace_tensorGal K Kb S p L ι σ _)).trans
-    (sepClosureEquivAlgClosure_symm_apply_smul L σ _)
-
-theorem idelePlace_decompHomS_smul (ι : Kb →ₐ[K] AlgebraicClosure L)
-    (σ : Field.absoluteGaloisGroup L)
-    (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
-    idelePlace K Kb S p L ι (decompHomS ι (S : Set ℕ) σ • x : FixedPoints.addSubgroup _ _) =
-      absoluteGaloisGroupRestrictEquiv L σ • idelePlace K Kb S p L ι x :=
-  idelePlace_smul K Kb S p L ι σ x
-
-/-- **The place map** `J_S → (L̄)ˣ` at the place of `K` given by `ι`, as a morphism of
-coefficient objects for `G_L` along the decomposition map `G_L → G_S` (`decompHomS`). -/
-noncomputable def idelePlaceHom (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    TopRep.res (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
-      (ofDiscreteModule ℤ (GalS K Kb S)
-        (FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S))) ⟶ unitsRep L :=
-  TopRep.ofHom
-    { toContinuousLinearMap :=
-        ⟨((idelePlace K Kb S p L ι).comp (AddSubgroup.subtype _)).toIntLinearMap,
-          continuous_of_discreteTopology⟩
-      isIntertwining' σ := by
-        ext x
-        exact idelePlace_decompHomS_smul K Kb S p L ι σ x }
-
-/-- The place map `μ_n(K̄) → (Lˢ)ˣ` given by `ι`, written additively. -/
-noncomputable def rootsPlace (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    RootsCoeff Kb n →+ UnitsCoeff L :=
-  MonoidHom.toAdditive ((Units.map
-    ((sepClosureEquivAlgClosure L).symm.toRingEquiv.toRingHom.comp
-      ι.toRingHom).toMonoidHom).comp (rootsOfUnity n Kb).subtype)
-
-omit [CharZero Kb] in
-theorem rootsPlace_smul (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L)
-    (σ : Field.absoluteGaloisGroup L) (x : RootsCoeff Kb n) :
-    rootsPlace K Kb L n ι (decompHom ι σ • x) =
-      absoluteGaloisGroupRestrictEquiv L σ • rootsPlace K Kb L n ι x := by
-  apply Additive.toMul.injective
-  apply Units.ext
-  exact (congrArg (sepClosureEquivAlgClosure L).symm (decompHom_spec ι σ _)).trans
-    (sepClosureEquivAlgClosure_symm_apply_smul L σ _)
-
-omit [CharZero Kb] in
-theorem rootsPlace_decompHomS_smul (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L)
-    (σ : Field.absoluteGaloisGroup L)
-    (x : FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n)) :
-    rootsPlace K Kb L n ι (decompHomS ι (S : Set ℕ) σ • x : FixedPoints.addSubgroup _ _) =
-      absoluteGaloisGroupRestrictEquiv L σ • rootsPlace K Kb L n ι x :=
-  rootsPlace_smul K Kb L n ι σ x
-
-/-- **The Kummer place map** `μ_n(K_S) → (L̄)ˣ` at the place of `K` given by `ι`, as a morphism
-of coefficient objects for `G_L` along `decompHomS`. -/
-noncomputable def rootsPlaceHom (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    TopRep.res (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
-      (ofDiscreteModule ℤ (GalS K Kb S)
-        (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n))) ⟶ unitsRep L :=
-  TopRep.ofHom
-    { toContinuousLinearMap :=
-        ⟨((rootsPlace K Kb L n ι).comp (AddSubgroup.subtype _)).toIntLinearMap,
-          continuous_of_discreteTopology⟩
-      isIntertwining' σ := by
-        ext x
-        exact rootsPlace_decompHomS_smul K Kb S L n ι σ x }
-
-/-- **The local component** `H²(G_S, J_S) → Br L` at the place of `K` given by `ι`: restriction
-along `G_L → G_S` followed by the place map `idelePlaceHom`. -/
-noncomputable def resPlace (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    continuousCohomology 2 (ofDiscreteModule ℤ (GalS K Kb S)
-      (FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S))) →+ Br L :=
-  (_root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ)) (idelePlaceHom K Kb S p L ι) 2).hom
-
-/-- **The local Kummer map** `H²(K_v, μ_n) → Br L` at the place of `K` given by `ι`, induced by
-`rootsPlaceHom`. -/
-noncomputable def kummerPlace (n : ℕ) (ι : Kb →ₐ[K] AlgebraicClosure L) :
-    continuousCohomology 2 (TopRep.res
-      (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
-      (ofDiscreteModule ℤ (GalS K Kb S)
-        (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n)))) →+ Br L :=
-  (coeffMap (rootsPlaceHom K Kb S L n ι) 2).hom
-
-end PlaceMaps
+/-- The surjection of the absolute local Galois group onto its image in `G_S`. -/
+noncomputable def toDecompGroupS {K Kb L : Type} [Field K] [Field Kb] [Algebra K Kb]
+    [IsAlgClosure K Kb] [Field L] [Algebra K L] (ι : Kb →ₐ[K] AlgebraicClosure L) (S : Set ℕ) :
+    Field.absoluteGaloisGroup L →ₜ* decompGroupS ι S where
+  __ := (decompHomS ι S : Field.absoluteGaloisGroup L →* GalS K Kb S).rangeRestrict
+  continuous_toFun := (decompHomS ι S).continuous.subtype_mk _
 
 section KummerInjective
 
@@ -318,7 +163,352 @@ theorem injective_kummerPlace {n : ℕ} (hn : n ≠ 0) (hS : ∀ q : ℕ, q.Prim
   rw [key, key] at hxy
   rw [← hleft x, ← hleft y, coeffMap_muToUnits_injective L n hxy]
 
+/-! ### Localization of the internal hom
+
+Evaluation at a place followed by Cartier biduality gives the comparison map
+`cartierIdeleLoc` of Milne, *Arithmetic Duality Theorems*, Chapter I, Lemma 4.13.
+Its compatibility with the diagonal and with cup products uses only the defining
+property of evaluation. The Shapiro comparison is needed for bijectivity.
+-/
+
+/-- Naturality of the cup product when both pairings map into a common target. -/
+private theorem cup_map_eq_coeffMap_cup {R : Type} [CommRing R] [TopologicalSpace R]
+    {G H : Type} [Group G] [Group H]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H]
+    {X Y Z : TopRep R G} {X' Y' Z' W : TopRep R H} (P : TopPairing X Y Z)
+    (Q : TopPairing X' Y' Z') (φ : H →ₜ* G)
+    (f : TopRep.res (φ : H →* G) X ⟶ X') (g : TopRep.res (φ : H →* G) Y ⟶ Y')
+    (h : TopRep.res (φ : H →* G) Z ⟶ W) (k : Z' ⟶ W)
+    (hc : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = k (Q.bil (f x) (g y))) (r s : ℕ)
+    (a : continuousCohomology r X) (b : continuousCohomology s Y) :
+    _root_.ContinuousCohomology.map φ h (r + s) (P.cup r s a b) =
+      coeffMap k (r + s) (Q.cup r s (_root_.ContinuousCohomology.map φ f r a)
+        (_root_.ContinuousCohomology.map φ g s b)) := by
+  let T : TopPairing X' Y' W :=
+    { bil := Q.bil.compr₂ k.hom.toLinearMap
+      cont := k.hom.continuous.comp Q.cont
+      equivariant := fun σ x y ↦ (congrArg k.hom (Q.equivariant σ x y)).trans
+        (TopRep.hom_comm_apply k σ _) }
+  refine (P.cup_map T φ f g h hc r s a b).trans ?_
+  have he := Q.cup_coeffMap T (𝟙 _) (𝟙 _) k (fun x y ↦ rfl) r s
+    (_root_.ContinuousCohomology.map φ f r a) (_root_.ContinuousCohomology.map φ g s b)
+  rw [coeffMap_id, coeffMap_id] at he
+  exact he.symm
+
+section PlaceEvaluation
+
+set_option hygiene false in
+local notation "μS[" n "]" =>
+  FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb n)
+
+/-- The place map takes the global roots of unity onto the `n`-torsion of the local units. -/
+theorem rootsPlace_range (ι : Kb →ₐ[K] AlgebraicClosure L) {n : ℕ} (hn : n ≠ 0)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (u : UnitsCoeff L) (hu : n • u = 0) :
+    ∃ x : μS[n], rootsPlace K Kb L n ι x.val = u := by
+  let v := Units.map (sepClosureEquivAlgClosure L).toRingEquiv.toRingHom.toMonoidHom u.toMul
+  have hv : v ∈ rootsOfUnity n (AlgebraicClosure L) := by
+    rw [mem_rootsOfUnity]
+    unfold v
+    rw [← map_pow, show u.toMul ^ n = 1 from congrArg Additive.toMul hu, map_one]
+  obtain ⟨x, hx⟩ := (bijective_rootsPlaceMu K Kb S L hn hS ι).surjective
+    (Additive.ofMul (⟨v, hv⟩ : rootsOfUnity n (AlgebraicClosure L)))
+  refine ⟨x, Additive.toMul.injective (Units.ext ?_)⟩
+  change (sepClosureEquivAlgClosure L).symm (ι ((x.val.toMul.val : Kbˣ) : Kb)) = u.toMul.val
+  rw [← coe_rootsPlaceMu K Kb S L n ι x, hx]
+  exact (sepClosureEquivAlgClosure L).symm_apply_apply _
+
+variable (M : Type) [AddCommGroup M] [DistribMulAction (GalS K Kb S) M] [Finite M]
+
+set_option hygiene false in
+local notation "MD" => InternalHom (GalS K Kb S) M μS[Nat.card M]
+
+/-- Evaluating a character at a point and applying the place map gives every local
+units-valued character of the Cartier dual exactly once. -/
+noncomputable def cartierEvalPlace (ι : Kb →ₐ[K] AlgebraicClosure L)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) :
+    M ≃+ (MD →+ UnitsCoeff L) := by
+  let n := Nat.card M
+  have hn : n ≠ 0 := Nat.card_pos.ne'
+  let f : μS[n] →+ UnitsCoeff L := (rootsPlace K Kb L n ι).comp (AddSubgroup.subtype _)
+  have hi : Function.Injective f := by
+    intro x y h
+    have hxy := congrArg (fun u : UnitsCoeff L ↦ u.toMul.val) h
+    exact Subtype.ext (Additive.toMul.injective (Subtype.ext (Units.ext
+      (ι.injective ((sepClosureEquivAlgClosure L).symm.injective hxy)))))
+  have hpost := AddMonoidHom.compHom_bijective_of_forall_nsmul_eq_zero (M := MD) hi
+    (InternalHom.nsmul_eq_zero_of_domain (n := n) fun _ ↦ card_nsmul_eq_zero')
+    (rootsPlace_range K Kb S L ι hn hS)
+  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
+  let e : μS[n] ≃+ RootsCoeff Kb n := by
+    rw [fixedPoints_ramKernel_rootsOfUnity_eq_top K Kb (S : Set ℕ) hn hS]
+    exact AddSubgroup.topEquiv
+  have hbid := bijective_cartierBidual (G := GalS K Kb S) (M := M) e fun _ ↦ card_nsmul_eq_zero'
+  have hev : Function.Bijective ((InternalHom.evalPairing (GalS K Kb S) (M := M)
+      (N := ↥μS[n])).flip) :=
+    ⟨fun _ _ h ↦ hbid.injective (InternalHom.ext h), fun ψ ↦ by
+      obtain ⟨x, hx⟩ := hbid.surjective (InternalHom.of _ ψ)
+      exact ⟨x, congrArg InternalHom.toAddMonoidHom hx⟩⟩
+  exact AddEquiv.ofBijective ((AddMonoidHom.compHom f).comp
+    (InternalHom.evalPairing (GalS K Kb S)).flip) (hpost.comp hev)
+
+local instance {S : Finset ℕ} (p : S.filter Nat.Prime) : Fact (p : ℕ).Prime :=
+  ⟨(Finset.mem_filter.mp p.2).2⟩
+
+set_option hygiene false in
+local notation "JS" => FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)
+
+variable (p : S.filter Nat.Prime) [Algebra ℚ_[p] L] (ι : Kb →ₐ[K] AlgebraicClosure L)
+  (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+
+/-- The map `Hom(M^D, J_S) → M` at a place, obtained by evaluating the idèle there. -/
+noncomputable def cartierIdelePlace :
+    InternalHom (GalS K Kb S) MD JS →+ M :=
+  (cartierEvalPlace K Kb S L M ι hS).symm.toAddMonoidHom.comp
+    ((AddMonoidHom.compHom ((idelePlace K Kb S p L ι).comp (AddSubgroup.subtype _))).comp
+      (InternalHom.evalPairing (GalS K Kb S)))
+
+/-- Evaluation commutes with the place map. -/
+theorem cartierIdelePlace_spec (f : InternalHom (GalS K Kb S) MD JS) (φ : MD) :
+    rootsPlace K Kb L (Nat.card M) ι
+      (φ.toAddMonoidHom (cartierIdelePlace K Kb S L M p ι hS f)).val =
+    idelePlace K Kb S p L ι (f.toAddMonoidHom φ).val :=
+  DFunLike.congr_fun ((cartierEvalPlace K Kb S L M ι hS).apply_symm_apply
+    (((idelePlace K Kb S p L ι).comp (AddSubgroup.subtype _)).comp f.toAddMonoidHom)) φ
+
+/-- The coefficient map at a place is equivariant along the decomposition map. -/
+theorem cartierIdelePlace_smul (σ : Field.absoluteGaloisGroup L)
+    (f : InternalHom (GalS K Kb S) MD JS) :
+    cartierIdelePlace K Kb S L M p ι hS (decompHomS ι (S : Set ℕ) σ • f) =
+      decompHomS ι (S : Set ℕ) σ • cartierIdelePlace K Kb S L M p ι hS f := by
+  apply (cartierEvalPlace K Kb S L M ι hS).injective
+  let g := decompHomS ι (S : Set ℕ) σ
+  refine AddMonoidHom.ext fun φ ↦ ?_
+  obtain ⟨ψ, rfl⟩ := MulAction.surjective g φ
+  refine (cartierIdelePlace_spec K Kb S L M p ι hS (g • f) (g • ψ)).trans ?_
+  have hf : (g • f).toAddMonoidHom (g • ψ) = g • f.toAddMonoidHom ψ :=
+    InternalHom.evalPairing_equivariant g f ψ
+  have hψ (x : M) : (g • ψ).toAddMonoidHom (g • x) = g • ψ.toAddMonoidHom x :=
+    InternalHom.evalPairing_equivariant g ψ x
+  change _ = rootsPlace K Kb L (Nat.card M) ι
+    ((g • ψ).toAddMonoidHom (g • cartierIdelePlace K Kb S L M p ι hS f)).val
+  rw [hf, hψ]
+  exact (idelePlace_decompHomS_smul K Kb S p L ι σ _).trans
+    ((congrArg (absoluteGaloisGroupRestrictEquiv L σ • ·)
+      (cartierIdelePlace_spec K Kb S L M p ι hS f ψ).symm).trans
+        (rootsPlace_decompHomS_smul K Kb S L (Nat.card M) ι σ _).symm)
+
+/-- The place map composed with the diagonal at the level of coefficients. -/
+theorem cartierIdelePlace_diagonal (m : M) :
+    cartierIdelePlace K Kb S L M p ι hS
+      (InternalHom.postcomp _ (fixedPointsMap (sUnitsToIdeles Kb S K))
+        (cartierEvalUnits K Kb S M (n := Nat.card M) Nat.card_pos.ne' m)) = m := by
+  apply (cartierEvalPlace K Kb S L M ι hS).injective
+  refine AddMonoidHom.ext fun φ ↦ ?_
+  refine (cartierIdelePlace_spec K Kb S L M p ι hS _ φ).trans ?_
+  apply Additive.toMul.injective
+  apply Units.ext
+  let a : Kb := ((φ.toAddMonoidHom m).val.toMul.val : Kbˣ)
+  change (sepClosureEquivAlgClosure L).symm (tensorPlace K Kb S p L ι (a ⊗ₜ[ℚ] 1)) =
+    (sepClosureEquivAlgClosure L).symm (ι a)
+  simp [tensorPlace]
+
+variable [TopologicalSpace M] [DiscreteTopology M]
+
+set_option hygiene false in
+local notation "RES[" X "]" => TopRep.res
+  (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
+  (ofDiscreteModule ℤ (GalS K Kb S) X)
+
+/-- Evaluation at the place as a morphism of coefficient objects over the local group. -/
+noncomputable def cartierIdelePlaceHom :
+    RES[InternalHom (GalS K Kb S) MD JS] ⟶ RES[M] :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        ⟨(cartierIdelePlace K Kb S L M p ι hS).toIntLinearMap, continuous_of_discreteTopology⟩
+      isIntertwining' σ := by
+        ext x
+        exact cartierIdelePlace_smul K Kb S L M p ι hS σ x }
+
+set_option hygiene false in
+local notation "HG[" n ", " X "]" =>
+  continuousCohomology n (ofDiscreteModule ℤ (GalS K Kb S) X)
+
+/-- Restriction to a place followed by evaluation on the Cartier dual. -/
+noncomputable def cartierIdeleLoc (r : ℕ) :
+    HG[r, InternalHom (GalS K Kb S) MD JS] →+ continuousCohomology r RES[M] :=
+  (_root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ))
+    (cartierIdelePlaceHom K Kb S L M p ι hS) r).hom
+
+set_option hygiene false in
+local notation "DRES[" X "]" => TopRep.res (decompGroupS ι (S : Set ℕ)).subtype
+  (ofDiscreteModule ℤ (GalS K Kb S) X)
+
+/-- The place map intertwines the action of the decomposition subgroup. -/
+noncomputable def cartierIdeleDecompHom :
+    DRES[InternalHom (GalS K Kb S) MD JS] ⟶ DRES[M] :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        ⟨(cartierIdelePlace K Kb S L M p ι hS).toIntLinearMap, continuous_of_discreteTopology⟩
+      isIntertwining' g := by
+        obtain ⟨g, σ, rfl⟩ := g
+        ext x
+        exact cartierIdelePlace_smul K Kb S L M p ι hS σ x }
+
+/-- Restrict to the decomposition subgroup and evaluate the idèle there. -/
+noncomputable def cartierIdeleDecomp (r : ℕ) :
+    HG[r, InternalHom (GalS K Kb S) MD JS] →+ continuousCohomology r DRES[M] :=
+  (_root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype
+    (decompGroupS ι (S : Set ℕ))) (cartierIdeleDecompHom K Kb S L M p ι hS) r).hom
+
+/-- Inflation from the decomposition subgroup to the absolute local Galois group. -/
+noncomputable def decompInflation (r : ℕ) :
+    continuousCohomology r DRES[M] →+ continuousCohomology r RES[M] :=
+  (_root_.ContinuousCohomology.map (X := DRES[M]) (Y := RES[M])
+    (toDecompGroupS ι (S : Set ℕ)) (𝟙 _) r).hom
+
+/-- Localization is the decomposition group map followed by local inflation. -/
+theorem cartierIdeleLoc_eq_inflation (r : ℕ)
+    (y : HG[r, InternalHom (GalS K Kb S) MD JS]) :
+    cartierIdeleLoc K Kb S L M p ι hS r y =
+      decompInflation K Kb S L M ι r (cartierIdeleDecomp K Kb S L M p ι hS r y) := by
+  exact ConcreteCategory.congr_hom (_root_.ContinuousCohomology.map_comp (Z := RES[M])
+    (ContinuousMonoidHom.subgroupSubtype (decompGroupS ι (S : Set ℕ)))
+    (toDecompGroupS ι (S : Set ℕ)) (cartierIdeleDecompHom K Kb S L M p ι hS) (𝟙 _) r) y
+
+/-- Localization commutes with the diagonal inclusion of the global units. -/
+theorem cartierIdeleLoc_diagonal (r : ℕ)
+    (y : HG[r, InternalHom (GalS K Kb S) MD
+      (FixedPoints.addSubgroup (ramKernel K Kb S) (SUnitCoeff Kb S))]) :
+    cartierIdeleLoc K Kb S L M p ι hS r
+      ((coeffMap (internalHomPostcomp MD (fixedPointsMap (sUnitsToIdeles Kb S K))) r).hom y) =
+      (locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) M) r).hom
+        (cartierUnitsCohomologyEquiv K Kb S M hS r y) := by
+  let e := cartierEvalUnitsIso K Kb S M hS
+  let d := internalHomPostcomp MD (fixedPointsMap (N := ramKernel K Kb S)
+    (sUnitsToIdeles Kb S K))
+  let f := cartierIdelePlaceHom K Kb S L M p ι hS
+  let φ := decompHomS ι (S : Set ℕ)
+  have he : (TopRep.resFunctor (φ : Field.absoluteGaloisGroup L →* GalS K Kb S)).map
+      (e.hom ≫ d) ≫ f = 𝟙 _ ≫ 𝟙 _ := by
+    ext m
+    exact cartierIdelePlace_diagonal K Kb S L M p ι hS m
+  have h := map_comp_coeffMap (X := ofDiscreteModule ℤ (GalS K Kb S) M) φ (𝟙 _)
+    f (e.hom ≫ d) (𝟙 _) he r
+  rw [coeffMap_id, Category.comp_id, coeffMap_comp, Category.assoc] at h
+  let z := cartierUnitsCohomologyEquiv K Kb S M hS r y
+  have hy : (coeffMap e.hom r).hom z = y :=
+    (cartierUnitsCohomologyEquiv K Kb S M hS r).symm_apply_apply _
+  have hx := congrArg (fun g ↦ TopModuleCat.Hom.hom g z) h
+  rw [ConcreteCategory.comp_apply, hy] at hx
+  exact hx.symm
+
+/-- The two local evaluations intertwine the cup products, in arbitrary degrees. -/
+theorem cartierIdeleLoc_cup (r s : ℕ)
+    (y : HG[r, InternalHom (GalS K Kb S) MD JS]) (z : HG[s, MD]) :
+    _root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ)) (idelePlaceHom K Kb S p L ι)
+      (r + s) ((evalTopPairing MD JS).flip.cup r s y z) =
+    coeffMap (rootsPlaceHom K Kb S L (Nat.card M) ι) (r + s)
+      (((cartierPairing K Kb (S : Set ℕ) M).res
+        (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)).cup r s
+          (cartierIdeleLoc K Kb S L M p ι hS r y)
+          ((locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) MD) s).hom z)) :=
+  cup_map_eq_coeffMap_cup (evalTopPairing MD JS).flip
+    ((cartierPairing K Kb (S : Set ℕ) M).res
+      (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S))
+    (decompHomS ι (S : Set ℕ)) (cartierIdelePlaceHom K Kb S L M p ι hS) (𝟙 _)
+    (idelePlaceHom K Kb S p L ι) (rootsPlaceHom K Kb S L (Nat.card M) ι)
+    (fun x y ↦ (cartierIdelePlace_spec K Kb S L M p ι hS x y).symm) r s y z
+
+end PlaceEvaluation
+
 end KummerInjective
+
+section SUnitRoots
+
+variable {Kb : Type} [Field Kb] {S : Finset ℕ} {n : ℕ}
+
+/-- Clearing denominators by the same power of the primes in `S` works for an `n`-th root. -/
+private theorem sUnits_of_pow (hn : 0 < n) {u : Kbˣ} (hu : u ^ n ∈ sUnits Kb S) :
+    u ∈ sUnits Kb S := by
+  obtain ⟨k, h, h'⟩ := hu
+  let a := (∏ p ∈ S.filter Nat.Prime, (p : Kb)) ^ k
+  have ha : IsIntegral ℤ a := (IsIntegral.prod _ fun p _ ↦ isIntegral_natCast p).pow k
+  have aux (z : Kb) (hz : IsIntegral ℤ (a * z ^ n)) : IsIntegral ℤ (a * z) := by
+    apply IsIntegral.of_pow hn
+    rw [mul_pow, show a ^ n = a ^ (n - 1) * a by
+      rw [← pow_succ, Nat.sub_add_cancel hn], mul_assoc]
+    exact (ha.pow _).mul hz
+  refine ⟨k, aux _ ?_, aux _ ?_⟩
+  · rwa [← Units.val_pow_eq_pow_val]
+  · rwa [← Units.val_pow_eq_pow_val, inv_pow]
+
+/-- An `S`-unit is a unit in every valuation ring of residue characteristic outside `S`. -/
+private theorem sUnits_isUnit (W : ValuationSubring Kb)
+    (hW : ringChar (IsLocalRing.ResidueField W) ∉ S) (u : sUnits Kb S) :
+    ∃ z : W, (z : Kb) = (u : Kbˣ) ∧ IsUnit z := by
+  obtain ⟨k, h, h'⟩ := u.2
+  let N : ℕ := ∏ p ∈ S.filter Nat.Prime, p
+  have hN : IsUnit ((N : W) ^ k) := by
+    apply IsUnit.pow
+    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast]
+    unfold N
+    rw [Nat.cast_prod]
+    refine Finset.prod_ne_zero_iff.mpr fun p hp hzero ↦ hW ?_
+    obtain ⟨hpS, hpp⟩ := Finset.mem_filter.mp hp
+    rwa [CharP.ringChar_of_prime_eq_zero hpp hzero]
+  obtain ⟨b, hb⟩ := hN.exists_left_inv
+  have mem (x : Kb) (hx : IsIntegral ℤ ((∏ p ∈ S.filter Nat.Prime, (p : Kb)) ^ k * x)) :
+      x ∈ W := by
+    obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp (hx.tower_top (A := W))
+    have he : algebraMap W Kb (b * y) = x := by
+      rw [map_mul, hy, ← mul_assoc, ← Nat.cast_prod]
+      have hbk := congrArg (algebraMap W Kb) hb
+      rw [map_mul, map_pow, map_natCast, map_one] at hbk
+      exact (congrArg (· * x) hbk).trans (one_mul _)
+    exact he ▸ (b * y).property
+  exact ⟨⟨_, mem _ h⟩, rfl, IsUnit.of_mul_eq_one ⟨_, mem _ h'⟩
+    (Subtype.ext (Units.mul_inv (u : Kbˣ)))⟩
+
+/-- Inertia fixes an `S`-unit if it fixes its `n`-th power and `n` is supported on `S`. -/
+private theorem inertia_fix_sUnit {K : Type} [Field K] [Algebra K Kb] (hn : n ≠ 0)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) {σ : Gal(Kb/K)} (hσ : σ ∈ inertiaOutside K Kb S)
+    (y : SUnitCoeff Kb S) (h : σ • (n • y) = n • y) : σ • y = y := by
+  obtain ⟨W, hW, τ, hτ, rfl⟩ := hσ
+  have hnW : (n : IsLocalRing.ResidueField W) ≠ 0 := by
+    intro he
+    have hdvd := (ringChar.spec _ n).mp he
+    rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField W)
+        (ringChar (IsLocalRing.ResidueField W)) with hp | hp
+    · exact hW (hS _ hp hdvd)
+    · rw [hp] at hdvd
+      exact hn (Nat.eq_zero_of_zero_dvd hdvd)
+  let u := (Additive.toMul y : sUnits Kb S)
+  obtain ⟨z, hz, hu⟩ := sUnits_isUnit W hW u
+  have hpow : (τ • z) ^ n = z ^ n := by
+    have he := congrArg (fun a : SUnitCoeff Kb S ↦
+      ((Additive.toMul a : sUnits Kb S) : Kbˣ).val) h
+    change τ.1 (((u : Kbˣ) : Kb) ^ n) = ((u : Kbˣ) : Kb) ^ n at he
+    rw [← hz, map_pow] at he
+    apply Subtype.ext
+    simpa using! he
+  have hres : IsLocalRing.residue W (τ • z) = IsLocalRing.residue W z := by
+    rw [IsLocalRing.ResidueField.residue_smul]
+    exact congrArg (fun f : IsLocalRing.ResidueField W ≃+* IsLocalRing.ResidueField W ↦
+      f (IsLocalRing.residue W z)) hτ
+  -- The other factor of (τz)ⁿ − zⁿ reduces to n zⁿ⁻¹, a unit.
+  have heq : τ • z = z := by
+    have hs := geom_sum₂_mul (τ • z) z n
+    rw [hpow, sub_self] at hs
+    refine sub_eq_zero.mp ((mul_eq_zero.mp hs).resolve_left fun hzero ↦ ?_)
+    have hsum := congrArg (IsLocalRing.residue W) hzero
+    simp only [map_sum, map_mul, map_pow, hres, geom_sum₂_self, _root_.map_zero] at hsum
+    exact mul_ne_zero hnW (pow_ne_zero _ ((IsLocalRing.residue_ne_zero_iff_isUnit z).mpr hu)) hsum
+  refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
+  change τ.1 ((u : Kbˣ) : Kb) = ((u : Kbˣ) : Kb)
+  rw [← hz]
+  exact congrArg Subtype.val heq
+
+end SUnitRoots
 
 section Goals
 
@@ -413,7 +603,18 @@ theorem exists_isPClassFormation_ideleClassesS (S : Finset ℕ)
           DiscreteMod.invTop inv (t.comp (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S)))
             (add_zero 2)) =
             ∑ p, ∑ i, invL p i (resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS t)) := by
-  sorry
+  let e := IsAlgClosure.equiv K (SeparableClosure K) Kb
+  let c₀ := Classical.choice (nonempty_extComparison (GalS K (SeparableClosure K) S))
+  obtain ⟨invL, hi, hsum⟩ := exists_localInvariants_ideleClassesS K S I Lw hL
+    (fun p i ↦ (ι p i).comp e.toAlgHom) c₀
+  refine ⟨closureInvariant e S, fun _ hpS hp ↦ isPClassFormation_closureInvariant e S hpS hp,
+    invL, hi, fun t ht ↦ ?_⟩
+  obtain ⟨m, hm, hmt⟩ := ht
+  have h₀ : m • idelesExtChange e S t = 0 := by rw [← map_nsmul, hmt, _root_.map_zero]
+  refine (invTop_closureInvariant e S t).trans
+    ((hsum (idelesExtChange e S t) ⟨m, hm, h₀⟩).trans ?_)
+  refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  exact congrArg (invL p i) (resPlace_idelesExtChange e S p (Lw p i) (ι p i) c c₀ t)
 
 /-- **Standard result.** The reciprocity input of Tate–Nakayama for `(G_S, C_S)`: for any
 invariant maps making `(G_S, C_S)` a `p`-class formation for every prime `p ∈ S`, every prime
@@ -444,6 +645,8 @@ set_option hygiene false in
 /-- The `S`-units `E_S` of `K_S`, as a type (`unitsS` is `DiscreteMod.of` of it). -/
 local notation "ES" => FixedPoints.addSubgroup (ramKernel K Kb S) (SUnitCoeff Kb S)
 
+-- Keep `[NumberField K]` and `[CharZero Kb]` in the statement, though the proof is more general.
+set_option linter.unusedSectionVars false in
 /-- **Standard result.** `E_S` is divisible by every integer whose prime factors lie in `S`: if
 `x ∈ E_S` and `n` is such an integer, then `x = n • y` for some `y ∈ E_S` (written additively).
 The `n`-th roots of `x` generate an extension of `K_S` unramified outside `S` and the infinite
@@ -454,7 +657,35 @@ Lemma 4.12 (a), p. 59 ("`E_S` is divisible by all integers that are units in `R_
 C-2 of the split on issue #2380. Searched Mathlib, TauCeti and openai/math: none has `E_S`. -/
 theorem exists_nsmul_eq_of_unitsS (S : Finset ℕ) {n : ℕ} (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
     (x : ES) : ∃ y : ES, n • y = x := by
-  sorry
+  have hn : 0 < n := by
+    by_contra! h
+    obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (S.sup id + 1)
+    have hpS := hS p hprime (by rw [Nat.eq_zero_of_le_zero h]; exact dvd_zero _)
+    exact Nat.not_succ_le_self _ (hp.trans (Finset.le_sup (f := id) hpS))
+  let u := (Additive.toMul x.val : sUnits Kb S)
+  let := IsAlgClosure.isAlgClosed K (K := Kb)
+  obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq ((u : Kbˣ) : Kb) hn
+  have ha0 : a ≠ 0 := fun h ↦ (u : Kbˣ).ne_zero (ha.symm.trans (by rw [h, zero_pow hn.ne']))
+  let v := Units.mk0 a ha0
+  have hv : v ^ n = (u : Kbˣ) := Units.ext ha
+  let y : SUnitCoeff Kb S := Additive.ofMul
+    (⟨v, sUnits_of_pow hn (hv.symm ▸ u.property)⟩ : sUnits Kb S)
+  have hy : n • y = x.val := Additive.toMul.injective (Subtype.ext hv)
+  -- Every conjugate of y is fixed by inertia since its n-th power is a conjugate of x.
+  let T := MulAction.stabilizer Gal(Kb/K) y
+  have hle : ramKernel K Kb S ≤ T := by
+    refine Subgroup.topologicalClosure_minimal _ ?_
+      (Subgroup.isClosed_of_isOpen T (stabilizer_isOpen _ _))
+    refine le_trans (Subgroup.normalClosure_le_normal ?_) T.normalCore_le
+    intro σ hσ g
+    have hmem : σ ∈ ramKernel K Kb S :=
+      Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hσ)
+    have hg : σ • (n • (g⁻¹ • y)) = n • (g⁻¹ • y) := by
+      rw [smul_comm n g⁻¹, hy]
+      exact (g⁻¹ • x : ES).property ⟨σ, hmem⟩
+    rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, inertia_fix_sUnit hn.ne' hS hσ _ hg,
+      smul_inv_smul]
+  exact ⟨⟨y, fun σ ↦ hle σ.property⟩, Subtype.ext hy⟩
 
 /-- **Standard result.** `J_S` is divisible by every odd integer whose prime factors lie in `S`:
 if `x ∈ J_S` and `n` is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively).
@@ -468,8 +699,99 @@ Corollary 10.11.6 and its proof, p. 710 (if `S ⊇ S_q ∪ S_∞`, then `(k_S)_�
 every `𝔭 ∈ S(k_S)`), applied to each prime `q ∣ n`. Piece C-2 of the split on issue #2380.
 Searched Mathlib, TauCeti and openai/math: none has `J_S`. -/
 theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
-    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x :=
+  exists_nsmul_eq_of_forall_prime hn.pos.ne' (fun q hq hqn y ↦
+    exists_nsmul_eq_of_idelesS_prime K Kb S hq (hS q hq hqn) (hn.of_dvd_nat hqn) y) x
+
+/-- **Local inflation for the decomposition subgroup.** Suppose `L` is a completion of `K`
+above a prime of `S`, expressed by surjectivity of `ℚ_p ⊗_ℚ K → L`. For finite discrete
+`G_S`-modules of odd order supported on `S`, inflation from the image of `G_L` to `G_L`
+is bijective in positive degrees.
+
+This is the local passage in Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+proof of Lemma 4.13, p. 60. The kernel acts trivially on `M`. For each prime `q ∣ #M`,
+the fixed field of the kernel contains the `q`-th roots of unity and has
+`q`-divisible multiplicative group (Neukirch–Schmidt–Wingberg, *Cohomology of Number
+Fields*, 2nd ed., Corollary 10.11.6 and its proof). Kummer theory kills degree one,
+and the local invariant kills degree two in the limit along the cyclotomic tower.
+Higher degrees vanish by local cohomological dimension. Apply Hochschild–Serre.
+This needs further decomposition. -/
+theorem bijective_decompInflation (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (p : S.filter Nat.Prime) (L : Type) [Field L] [CharZero L] [Algebra K L]
+    [Algebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L]
+    (hL : Function.Surjective (Algebra.TensorProduct.productMap
+      (algebraMap ℚ_[p] L).toRatAlgHom (algebraMap K L).toRatAlgHom))
+    (ι : Kb →ₐ[K] AlgebraicClosure L) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (decompInflation K Kb S L M ι r) := by
   sorry
+
+/-- **Shapiro for idèles with Cartier dual coefficients.** Restriction to the decomposition
+subgroups followed by evaluation gives an isomorphism in every positive degree.
+
+This is the Shapiro step in Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+proof of Lemma 4.13, pp. 59–60, applied to `M^D`. On a finite Galois layer splitting `M`
+and containing the roots of unity of order `#M`, the factors above each finite place are
+permuted transitively. Evaluation identifies the factor of the internal Hom at a chosen
+place with `M`. Apply Shapiro on these layers and pass to the limit. The archimedean
+terms have zero positive cohomology since the order of `M` is odd.
+This needs further decomposition. -/
+theorem bijective_cartierIdeleDecomp (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
+      fun p i ↦ cartierIdeleDecomp K Kb S (Lw p i) M p (ι p i) hS r y) := by
+  sorry
+
+/-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
+`M` of odd order with all prime factors in `S`, the product of the place maps
+`cartierIdeleLoc` is bijective in every positive degree.
+
+This is the internal Hom form of the comparison in Milne, *Arithmetic Duality Theorems*,
+2nd ed., Chapter I, proof of Lemma 4.13, pp. 59–61, for finite `S` and the module `M^D`. We
+use the cohomology of the internal hom as in Chapter 0, Example 0.8. On finite Galois
+layers the factors above one place are induced from a decomposition group. In the limit
+the local comparison must also identify its cohomology with that of the absolute local
+Galois group. See `bijective_cartierIdeleDecomp` for Shapiro and
+`bijective_decompInflation` for the local comparison. -/
+theorem bijective_cartierIdeleLoc (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
+      fun p i ↦ cartierIdeleLoc K Kb S (Lw p i) M p (ι p i) hS r y) := by
+  have hs (p : S.filter Nat.Prime) (i : I p) :
+      Function.Surjective (Algebra.TensorProduct.productMap
+        (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom (algebraMap K (Lw p i)).toRatAlgHom) := by
+    intro y
+    classical
+    obtain ⟨x, hx⟩ := (hL p).surjective (Pi.single i y)
+    exact ⟨x, (congrFun hx i).trans (Pi.single_eq_same i y)⟩
+  have hi (p : S.filter Nat.Prime) (i : I p) :=
+    bijective_decompInflation K Kb S M hS hodd p (Lw p i) (hs p i) (ι p i) r hr
+  have h := (Function.Bijective.piMap fun p ↦ Function.Bijective.piMap (hi p)).comp
+    (bijective_cartierIdeleDecomp K Kb S M hS hodd I Lw hL ι r hr)
+  simp only [cartierIdeleLoc_eq_inflation]
+  exact h
 
 /-- The cohomology of `Hom(M^D, E_S)` and `Hom(M^D, J_S)`, the Galois-cohomological form of
 `exists_ext_dual_ideles_equiv_cup`. Let `K`, `S`, `M` (finite, of odd order with prime factors
@@ -519,7 +841,24 @@ theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
         resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 2 0 y z) =
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 2 0 (κ 2 y p i) (LOC[0, MD, p, i] z)) := by
-  sorry
+  let κ (r : ℕ) : HG[r, InternalHom (GalS K Kb S) MD JS] →+ ∀ p i, HL[r, p, i] :=
+    AddMonoidHom.pi fun p ↦ AddMonoidHom.pi fun i ↦
+      cartierIdeleLoc K Kb S (Lw p i) M p (ι p i) hS r
+  have hκ (r : ℕ) (hr : 1 ≤ r) : Function.Bijective (κ r) :=
+    bijective_cartierIdeleLoc K Kb S M hS hodd I Lw hL ι r hr
+  refine ⟨cartierUnitsCohomologyEquiv K Kb S M hS, κ, hκ 1 le_rfl, hκ 2 (by decide), ?_,
+    fun r y p i ↦ cartierIdeleLoc_diagonal K Kb S (Lw p i) M p (ι p i) hS r y,
+    fun z y p i ↦ cartierIdeleLoc_cup K Kb S (Lw p i) M p (ι p i) hS 1 1 y z,
+    fun z y p i ↦ cartierIdeleLoc_cup K Kb S (Lw p i) M p (ι p i) hS 2 0 y z⟩
+  intro r hr
+  refine ⟨fun x y ↦ (hκ r (by omega)).injective (funext fun p ↦ funext fun i ↦ ?_)⟩
+  have : Subsingleton HL[r, p, i] := by
+    refine subsingleton_continuousCohomology_padic p (Lw p i) _ ?_ hr
+    refine ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), ?_⟩
+    change Continuous fun x : Field.absoluteGaloisGroup (Lw p i) × M ↦
+      decompHomS (ι p i) (S : Set ℕ) x.1 • x.2
+    exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
+  exact Subsingleton.elim _ _
 
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose

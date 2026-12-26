@@ -2,6 +2,7 @@
 """Share compiled modules between the entries of the merge queue that are being tested.
 
     python3 scripts/queue-cache.py get           # before a build, or a part of one
+    python3 scripts/queue-cache.py order         # the modules to compile, in an order for this run
     python3 scripts/queue-cache.py record        # after a whole build that succeeded
     python3 scripts/queue-cache.py put FOLDER    # after a build, or a part of one
 
@@ -22,6 +23,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import random
 import subprocess
 import sys
 import tempfile
@@ -45,7 +47,7 @@ def dependencies():
     """A key for everything outside the project's own files."""
     out = hashlib.sha256()
     for name in ("lean-toolchain", "lakefile.lean", "lake-manifest.json", "scripts/patch-oai-deps.sh",
-                 "scripts/TauCeti-compat.patch"):
+                 "scripts/TauCeti-compat.patch", "scripts/Stacks-compat.patch"):
         with open(os.path.join(ROOT, name), "rb") as f:
             out.update(f.read() + b"\0")
     return out.hexdigest()
@@ -150,6 +152,17 @@ def take(artifact, want, state):
     return found
 
 
+def recent_candidates(runs):
+    """Look one page further only if the first has too few eligible runs."""
+    path = f"repos/{REPO}/actions/artifacts?per_page=100&page="
+    artifacts = api(path + "1")["artifacts"]
+    found = candidates(artifacts, runs, PREFIX, RUN)
+    if len(found) < MOST and len(artifacts) == 100:
+        # One run may have artifacts on both pages. Keep only its newest.
+        found = candidates(artifacts + api(path + "2")["artifacts"], runs, PREFIX, RUN)
+    return found[:MOST]
+
+
 def get():
     want = wanted()
     state = load(want)
@@ -161,9 +174,7 @@ def get():
             # Only runs of this event use the workflow and the sources of reviewed pull requests.
             runs = {r["id"] for r in api(f"repos/{REPO}/actions/workflows/ci.yml/runs?event=merge_group"
                                          f"&created=%3E%3D{since}&per_page=100")["workflow_runs"]}
-            artifacts = [a for page in (1, 2)
-                         for a in api(f"repos/{REPO}/actions/artifacts?per_page=100&page={page}")["artifacts"]]
-            for a in candidates(artifacts, runs, PREFIX, RUN)[:MOST]:
+            for a in recent_candidates(runs):
                 found = take(a, want, state)
                 missing -= found
                 print(f">> {len(found)} modules from {a['workflow_run']['head_branch']}, {len(missing)} left")
@@ -172,6 +183,36 @@ def get():
     except (subprocess.CalledProcessError, zipfile.BadZipFile, KeyError, ValueError) as e:
         print(f">> can't fetch modules, so lake build compiles them: {e}")
     save(state)
+
+
+def ordered(imports, missing, seed):
+    """The missing modules in the order in which this run should compile them: roughly those first that the longest
+    chains of others wait for, but mixed differently for each seed. In a simulation with the compile times of
+    26 December, 8 entries that start together and share after each round then need 76 minutes instead of 105."""
+    users = {m: [] for m in missing}
+    for m in missing:
+        for i in imports[m]:
+            if i in users:
+                users[i].append(m)
+    height, todo = {}, sorted(missing)
+    while todo:
+        m = todo[-1]
+        above = [u for u in users[m] if u not in height]
+        if above:
+            todo += above
+        else:
+            height[m] = 1 + max((height[u] for u in users[m]), default=0)
+            todo.pop()
+    mix = random.Random(seed)
+    return sorted(sorted(missing), key=lambda m: -height[m] * (0.25 + mix.random()))
+
+
+def order():
+    want = wanted()
+    state = load(want)
+    missing = {m for m in want if want[m] != state["have"].get(m)}
+    if missing:
+        print("\n".join(ordered(project_cache.extra.project(), missing, RUN)))
 
 
 def record():
@@ -209,6 +250,8 @@ def put(folder):
 if __name__ == "__main__":
     if sys.argv[1:] == ["get"]:
         get()
+    elif sys.argv[1:] == ["order"]:
+        order()
     elif sys.argv[1:] == ["record"]:
         record()
     elif len(sys.argv) == 3 and sys.argv[1] == "put":

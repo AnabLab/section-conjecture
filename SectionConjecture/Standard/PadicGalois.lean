@@ -1,10 +1,14 @@
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
+import SectionConjecture.Standard.PadicGaloisLevel
 import SectionConjecture.Standard.HenselianGalois
+import SectionConjecture.Standard.PadicGaloisResidueChar
 import SectionConjecture.Standard.PadicGaloisValueGroup
 import SectionConjecture.Standard.PadicallyClosed
 import SectionConjecture.Standard.PadicallyClosedCriterion
+import SectionConjecture.Standard.KummerFinite
+import SectionConjecture.Standard.PopLemma
 import SectionConjecture.Standard.PadicSylow
 
 /-!
@@ -62,7 +66,9 @@ and `0`. For finite `k` this is part of J. Koenigsmann, *From p-rigid elements t
 (with a Galois-characterization of p-adic fields)*, J. reine angew. Math. 465 (1995), 165–182,
 proof of Thm. 4.1, and of F. Pop, J. reine angew. Math. 392 (1988), 145–175, (1.4).
 
-This needs further decomposition. -/
+The proof (`PadicGaloisResidueChar.lean`) is more direct: already `v_q`, for any one `q ≠ p`, has
+residue characteristic `p`. Otherwise adjoining a `q`-th root of an element whose value is not
+divisible by `q` would not change the number of `p`-th power classes. -/
 theorem exists_henselian_residueChar_of_galois_equiv
     (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [Field N] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] [Algebra k N] [IsAlgClosed N] [Algebra.IsAlgebraic k N]
@@ -73,7 +79,38 @@ theorem exists_henselian_residueChar_of_galois_equiv
       (q : IsLocalRing.ResidueField V) ≠ 0 ∧
       ∃ x : E, x ≠ 0 ∧ ∀ y : E, V.valuation x ≠ V.valuation y ^ q) :
     ∃ V : ValuationSubring E, HenselianLocalRing V ∧ V.valuation (p : E) < 1 := by
-  sorry
+  obtain ⟨q, hpq, hq⟩ := Nat.exists_infinite_primes (p + 1)
+  have hqp : q ≠ p := by omega
+  obtain ⟨V, hV, -, x, hx0, hx⟩ := hE q hq hqp
+  exact ⟨V, hV, valuation_natCast_lt_one_of_galois_equiv e he he' V hq hqp hx0 hx⟩
+
+/-- **Standard result.** If the absolute Galois group of `E` is that of a finite extension `k`
+of `ℚ_p`, and `V` is a henselian valuation of `E` with `|p| < 1`, then some value `γ` with
+`|p| ≤ γ < 1` is not a `p`-th power in the value group of `V`.
+
+L. Gitin, J. Koenigsmann and B. Stock, arXiv:2602.08095v2, §5, Step 2.1, p. 79, for `k = ℚ_p`:
+in the standard decomposition `E → Ev₀ → Ev_p → Ev` of `V` at `p` (Thm. 2.46, Rem. 2.47,
+pp. 23–24) the rank-one valuation `v̄_p` of `Ev₀` has value group not `p`-divisible, since
+otherwise the Transfer Lemma (Cor. 4.10, p. 61, by tilting) would make `G_{Ev₀}` the absolute
+Galois group of a field of characteristic `p`. For finite `k` this is part of J. Koenigsmann,
+*From p-rigid elements to valuations (with a Galois-characterization of p-adic fields)*, J. reine
+angew. Math. 465 (1995), 165–182, proof of Thm. 4.1.
+
+The proof here (`PadicGaloisLevel.lean`) uses the Hilbert symbol instead of tilting. If there is
+no such `γ`, the units of the extension of `V` to any finite extension `E₂ / E` containing the
+`p`-th roots of unity are isotropic for the symbol that `E₂` inherits from the corresponding finite
+extension `k₂ / k`. So `p ^ ([k₂ : ℚ_p] + 2) = #(k₂ˣ / p) = #(E₂ˣ / p) ≤ #(Γ / p)²` for the value
+group `Γ` of `V`, for all `k₂`, which is absurd. -/
+theorem exists_valuation_not_pow_of_galois_equiv
+    (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [Field N] [Algebra ℚ_[p] k]
+    [FiniteDimensional ℚ_[p] k] [Algebra k N] [IsAlgClosed N] [Algebra.IsAlgebraic k N]
+    (E M : Type) [Field E] [CharZero E] [Field M] [Algebra E M]
+    [IsAlgClosed M] [Algebra.IsAlgebraic E M]
+    (e : Gal(M/E) ≃* Gal(N/k)) (he : Continuous e) (he' : Continuous e.symm)
+    (V : ValuationSubring E) [HenselianLocalRing V] (hp : V.valuation (p : E) < 1) :
+    ∃ x : E, V.valuation (p : E) ≤ V.valuation x ∧ V.valuation x < 1 ∧
+      ∀ y : E, V.valuation x ≠ V.valuation y ^ p := by
+  exact exists_valuation_not_pow_of_absoluteGaloisGroup_equiv e he he' V hp
 
 /-- If the absolute Galois group of `E` is that of a finite extension `k` of `ℚ_p`, a henselian
 valuation of `E` of residue characteristic `p` is a p-valuation: `V / pV` is finite.
@@ -82,9 +119,9 @@ Step 3, pp. 79–80, for `k = ℚ_p`: in the standard decomposition at `p` (Thm.
 part is not `p`-divisible by the Transfer Lemma (Cor. 4.10), hence discrete with finite residue
 field by Pop's Lemma (Lem. 3.20), and the valuation it induces on that finite field is trivial.
 For finite `k` this is part of J. Koenigsmann, J. reine angew. Math. 465 (1995), proof of
-Thm. 4.1.
-
-This needs further decomposition. -/
+Thm. 4.1. Here `Eˣ / Eˣᵖ` is finite by Kummer theory, some value in `[|p|, 1)` is not a `p`-th
+power (`exists_valuation_not_pow_of_galois_equiv`), and Pop's Lemma in the form
+`exists_isPValuation_of_finiteIndex` concludes. -/
 theorem exists_isPValuation_of_galois_equiv
     (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [Field N] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] [Algebra k N] [IsAlgClosed N] [Algebra.IsAlgebraic k N]
@@ -93,7 +130,9 @@ theorem exists_isPValuation_of_galois_equiv
     (e : Gal(M/E) ≃* Gal(N/k)) (he : Continuous e) (he' : Continuous e.symm)
     (V : ValuationSubring E) [HenselianLocalRing V] (hp : V.valuation (p : E) < 1) :
     ∃ d : ℕ, IsPValuation p d V := by
-  sorry
+  have := finiteIndex_range_pow_of_galois_equiv' (p := p) e he he'
+  exact exists_isPValuation_of_finiteIndex V
+    (exists_valuation_not_pow_of_galois_equiv p k N E M e he he' V hp)
 
 /-- If the absolute Galois group of `E` is that of a finite extension `k` of `ℚ_p`, a henselian
 p-valuation of `E` has a `ℤ`-group as value group. L. Gitin, J. Koenigsmann and B. Stock,

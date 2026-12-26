@@ -46,7 +46,7 @@ def SupportsTameInertia {G C : Type} [Group G] [MulAction G C]
       iSupIndep I ∧ f ≠ 0 ∧
         ∀ g : G, ∃ z : ℚ_[ℓ], z ≠ 0 ∧ f z ∈ ⨆ i ∈ S, I (g • i)
 
-open ValuationSubring in
+open _root_.ValuationSubring in
 /-- The section-free part of the proof of Pop–Stix, arXiv:1111.1354v1, Theorem 27, §5.2,
 pp. 18–20: the sturdy stable model of a cover, the fibers over its points, and the inertia in
 the kernel of specialisation, for a valuation `W` of `Ω` over `ℤ_p`.
@@ -103,7 +103,7 @@ theorem exists_sturdy_model_inertia (p : ℕ) [Fact p.Prime] (k : Type) [Field k
         ((n : Gal(Ω F / F)) : Pi1 k F) = t.toHom (g * h * g⁻¹) → (ρ n).toAdd ∈ ℚ_[ℓ] ∙ v := by
   sorry
 
-open ValuationSubring in
+open _root_.ValuationSubring in
 /-- The model and inertia data in the proof of Pop–Stix, arXiv:1111.1354v1,
 Theorem 27, §5.2, pp. 18–20, from a valuation `w̃` as in Theorem 25. As there,
 `W` prolongs `w̃` to `Ω`, `P` is an `ℓ`-Sylow subgroup of `G_k`, and `s` sends

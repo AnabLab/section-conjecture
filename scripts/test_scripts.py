@@ -505,6 +505,42 @@ class QueueCompare(unittest.TestCase):
             self.assertRaises(queue_compare.Unknown, queue_compare.patient, f)
 
 
+class QueueReview(unittest.TestCase):
+    def test_retry_after_reset(self):
+        rate = RuntimeError("gh: API rate limit exceeded for installation (HTTP 403)")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        rejected = ({}, "failure", "changes requested", "url")
+        with (mock.patch.object(gate, "gate", side_effect=[rate, rejected]) as check,
+              mock.patch.object(gate, "gh", return_value=quota) as api,
+              mock.patch.object(gate.time, "time", return_value=1000),
+              mock.patch.object(gate.time, "sleep") as sleep,
+              mock.patch.dict(gate._perm, {"bob": True}),
+              mock.patch.dict(gate._change, {"head": "change"}),
+              mock.patch.object(gate.contributors, "_cache", [{"bob"}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(gate.main(["--check", "7"]), 1)
+            self.assertEqual(check.call_args_list, [mock.call(7), mock.call(7)])
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+            self.assertFalse(gate._perm or gate._change or gate.contributors._cache)
+
+    def test_limits_do_not_bypass_checks(self):
+        err = "gh: API rate limit exceeded for installation (HTTP 403)"
+        failure = subprocess.CompletedProcess([], 1, "", err)
+        with mock.patch.object(gate.subprocess, "run", return_value=failure):
+            self.assertRaises(RuntimeError, gate.gh, "api", "compare", check=False)
+        for message, remaining, calls in [(err, 0, 2), (err, 40, 1), ("Forbidden", 0, 1)]:
+            quota = json.dumps({"remaining": remaining, "reset": 1100})
+            with (mock.patch.object(gate, "gate", side_effect=RuntimeError(message)) as check,
+                  mock.patch.object(gate, "gh", return_value=quota),
+                  mock.patch.object(gate.time, "time", return_value=1000),
+                  mock.patch.object(gate.time, "sleep") as sleep,
+                  contextlib.redirect_stdout(io.StringIO())):
+                self.assertRaises(RuntimeError, gate.queue_check, 7)
+                self.assertEqual(check.call_count, calls)
+                self.assertEqual(sleep.call_count, calls - 1)
+
+
 class Gate(unittest.TestCase):
     HEAD = "a" * 40
 
@@ -543,6 +579,15 @@ class Gate(unittest.TestCase):
     def run_ok(self, conclusion="success", app="github-actions", i=1, when="0"):
         self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r",
                           "started_at": when})
+
+    def test_one_comment_snapshot_per_check(self):
+        self.verdict("bob", "approve")
+        with mock.patch.object(gate, "comments_of", wraps=gate.comments_of) as comments:
+            self.assertEqual(self.state(), "success")
+            comments.assert_called_once_with(1)
+            self.verdict("bob", "request_changes", "2")
+            self.assertEqual(self.state(), "failure")
+            self.assertEqual(comments.call_count, 2)
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -747,6 +792,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
+class CancelStaleGroups(unittest.TestCase):
+    cancel = load("cancel-stale-groups")
+
+    def run_group(self, runs, refs, *, landed=(), dry=False):
+        replies = [{"workflow_runs": runs}, {"workflow_runs": []}, refs, None]
+        with mock.patch.object(self.cancel, "api", side_effect=replies) as api, \
+                mock.patch.object(self.cancel, "mainline", return_value=landed) as history, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.cancel.main(["--dry-run"] if dry else []), 0)
+        return api, history
+
+    def test_no_history_for_empty_or_live_queue(self):
+        api, history = self.run_group([], [])
+        self.assertEqual(api.call_count, 2)
+        history.assert_not_called()
+        branch = "gh-readonly-queue/main/pr-1"
+        api, history = self.run_group([{"head_branch": branch}], [{"ref": "refs/heads/" + branch}])
+        self.assertEqual(api.call_count, 3)
+        history.assert_not_called()
+
+    def test_keep_landed_and_cancel_only_missing(self):
+        runs = [{"name": "CI", "id": n, "head_sha": str(n),
+                 "head_branch": f"gh-readonly-queue/main/pr-{n}"} for n in (1, 2, 3)]
+        refs = [{"ref": "refs/heads/" + runs[0]["head_branch"]}]
+        api, history = self.run_group(runs, refs, landed=["2"])
+        history.assert_called_once_with()
+        self.assertEqual(api.call_count, 4)
+        api.assert_called_with("actions/runs/3/cancel", "-X", "POST")
+        api, _ = self.run_group(runs, refs, landed=["2"], dry=True)
+        self.assertEqual(api.call_count, 3)
+
+
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
 
@@ -813,12 +890,12 @@ class Sync(unittest.TestCase):
 
 
 class Enqueue(unittest.TestCase):
-    def pr(self, **kw):
+    def pr(self, build="2026-01-01T12:00:00Z", **kw):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
-                         "completedAt": "2026-01-01T12:00:00Z"}]}}}}]}, **kw}
+                         "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
         with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
@@ -910,6 +987,27 @@ class Enqueue(unittest.TestCase):
                pr(3, "CI: less waiting"), pr(4, "Prove c (#5)", [6]), pr(7, "Prove d", [6], "2026-01-01T10:00:00Z")]
         order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
+
+    def test_logbound_priority(self):
+        labels = {5: {"priority"}, 6: {"priority", "area:logbound"}, 7: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+
+        def pr(number, title, build):
+            return self.pr(number=number, title=title, body=None, closingIssuesReferences={"nodes": []},
+                           build=f"2026-01-01T{build}Z")
+
+        prs = [pr(1, "Phase 1 (#5)", "14:00:00"), pr(2, "Both #5 and #6", "16:00:00"),
+               pr(3, "CI", "15:00:00"), pr(4, "Older (#5)", "13:59:59"),
+               pr(5, "Phase 2 (#7)", "12:00:00"), pr(6, "Log bound (#6)", "16:00:00")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [4, 3, 2, 6, 1, 5])
+
+        # With one slot left, the top of the log bound stack goes before the older phase 1 change.
+        replay = mock.Mock()
+        replay.contains.side_effect = lambda outer, inner: (outer, inner) == (6, 2)
+        replay.bases.return_value = 1
+        ready = [p for p in order if p["number"] in (1, 2, 6)]
+        self.assertEqual([p["number"] for p, why in enqueue.plan(ready, [], replay, 1) if not why], [6])
 
     def test_plan(self):
         def plan(ready, queued, room=9, inside=(), conflicts=(), several=(), broken=()):
@@ -1040,6 +1138,93 @@ class ExtraCache(unittest.TestCase):
         text = ("/- Copyright\nimport Not.This\n-/\nmodule\n\npublic import A.B -- why\n"
                 "import all C\nimport «D-e».F\n\n/-! doc -/\nopen X\nimport Too.Late\n")
         self.assertEqual(extra.imports(text), ["A.B", "C", "D-e.F"])
+        self.assertEqual(extra.imports("module\npublic import\n  StacksFrontier.A\nimport B\n"),
+                         ["StacksFrontier.A", "B"])
+
+    def test_stacks(self):
+        # Two targets share one import. Fetch exactly the missing groups, and
+        # leave the existing dependency cache and prefix groups alone.
+        with tempfile.TemporaryDirectory() as tmp:
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            out = os.path.join(tmp, "out")
+            os.makedirs(out)
+            with open(os.path.join(tmp, "lake-manifest.json"), "w") as f:
+                json.dump({"packages": [{"name": "Stacks"}]}, f)
+            index = os.path.join(out, "extra-index.json")
+            with open(index, "w") as f:
+                json.dump({"groups": {"rest": ["extra-001-rest.tar.zst.part00"]},
+                           "modules": {"rest": 1}}, f)
+            open(os.path.join(out, "extra-001-rest.tar.zst.part00"), "w").close()
+            a, b, c, unused = ("StacksFrontier." + m for m in "ABCD")
+            for m in (a, b, c, unused):
+                path = m.replace(".", "/")
+                for prefix, ext in [("", ".lean"), (".lake/build/lib/lean", ".olean"),
+                                    (".lake/build/lib/lean", ".trace"), (".lake/build/lib/lean", ".ilean"),
+                                    (".lake/build/ir", ".c"), (".lake/build/ir", ".setup.json")]:
+                    name = os.path.join(package, prefix, path + ext)
+                    os.makedirs(os.path.dirname(name), exist_ok=True)
+                    with open(name, "w") as f:
+                        if not prefix and m in (a, b):
+                            f.write(f"public import\n  {c}\n")
+            with mock.patch.object(extra, "ROOT", tmp), mock.patch.object(extra, "PACKAGES", packages), \
+                    mock.patch.object(extra, "project", lambda: {"S": [a]}):
+                self.assertEqual(extra.files(include_stacks=False), [])
+                self.assertEqual(len(extra.files()), 8)  # needed for CI
+                extra.stacks(out, [a, b])
+                with open(index) as f:
+                    data = json.load(f)
+
+                def fetch(*missing):
+                    with mock.patch.object(extra, "missing", lambda: list(missing)):
+                        return extra.assets(data)
+
+                self.assertEqual(fetch("OAI.Unknown"), ["extra-001-rest.tar.zst.part00"])
+                self.assertEqual(fetch(unused), [])
+                self.assertEqual(len(fetch(a, b, c)), 3)
+                self.assertEqual(len(fetch(a, c)), 2)
+                self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
+                contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
+                self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                # Publish {A, C} together, then add B, which needs only C.
+                partial = os.path.join(tmp, "partial")
+                os.makedirs(partial)
+                with open(os.path.join(partial, "extra-index.json"), "w") as f:
+                    json.dump({"groups": {}, "modules": {}}, f)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    old = json.load(f)
+                # An already published module can be absent from the packer's checkout.
+                a_olean = os.path.join(package, ".lake/build/lib/lean/StacksFrontier/A.olean")
+                os.remove(a_olean)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    self.assertEqual(json.load(f), old)
+                open(a_olean, "w").close()
+                extra.stacks(partial, [a, b])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    data = json.load(f)
+                for key, entries in old.items():
+                    for g, value in entries.items():
+                        self.assertEqual(data[key][g], value)
+                original = next(iter(old["groups"].values()))
+                self.assertEqual(fetch(a, c), original)
+                for wanted in [(b, c), (a,), (c,), (a, b, c)]:
+                    files = [name for part in fetch(*wanted)
+                             for name in extra.listing(os.path.join(partial, part))]
+                    self.assertCountEqual(map(extra.module_of, files), list(wanted) * 4)
+                # A missing part falls back to the intact group.
+                part = next(p for parts in data["stacksParts"].values()
+                            for p, ms in parts.items() if c in ms)
+                with mock.patch.dict(data["groups"]):
+                    del data["groups"][part]
+                    self.assertEqual(fetch(c), original)
+                # The old client ignores the partial groups.
+                del data["stacksParts"]
+                self.assertEqual(set(fetch(b, c)), set(fetch(a, b, c)))
+                os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
+                with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
+                    extra.stacks(out, [unused])
 
     def test_module_of(self):
         base = ".lake/packages/OAI/lean/.lake/build/"
@@ -1223,6 +1408,17 @@ class ProjectCache(unittest.TestCase):
 class QueueCache(unittest.TestCase):
     IMPORTS = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"]}
 
+    def test_order_output(self):
+        # Every line becomes a build target, including an empty line.
+        want = {"P.A": "a", "P.B": "b"}
+        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+            with mock.patch.object(queue_cache, "wanted", return_value=want), \
+                    mock.patch.object(queue_cache, "load", return_value={"have": have}), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                queue_cache.order()
+            self.assertEqual(out.getvalue(), expected)
+
     def test_hashes(self):
         old = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get)
         new = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "x", "P.C": "c", "P.D": "d"}.get)
@@ -1239,6 +1435,27 @@ class QueueCache(unittest.TestCase):
              a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
             {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
         self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_artifact_pages(self):
+        def artifact(run, time):
+            return {"name": f"queue-modules-{run}", "workflow_run": {"id": run},
+                    "created_at": time, "expired": False}
+
+        def find(pages):
+            with mock.patch.object(queue_cache, "api", side_effect=[{"artifacts": p} for p in pages]) as api, \
+                    mock.patch.object(queue_cache, "RUN", 1), mock.patch.object(queue_cache, "MOST", 2):
+                found = queue_cache.recent_candidates({1, 2, 3, 4})
+                self.assertEqual([c.args[0].split("&page=")[-1] for c in api.call_args_list],
+                                 [str(i + 1) for i in range(len(pages))])
+                return found
+
+        a, b, c = artifact(2, "10:00"), artifact(3, "10:02"), artifact(4, "10:01")
+        self.assertEqual(find([[a, b, c] + [a] * 97]), [b, c])
+        self.assertEqual(find([[a]]), [a])
+        # Duplicates, our own run, untrusted runs and expired entries do not fill the quota.
+        page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
+        newer = artifact(2, "10:03")
+        self.assertEqual(find([page, [c, newer, b]]), [newer, b])
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
@@ -1388,6 +1605,69 @@ end A
         self.assertIn("A.lost omits the section variables", old)
         self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
         self.assertNotIn("A.kept", out)
+
+
+class QueueBuild(unittest.TestCase):
+    def run_round(self, part, codes, modules="P.B P.A"):
+        """Run queue-build.sh with stand-ins; `codes`: how each `lake build` ends.
+        What was called, the exit code, and what the next steps get to know."""
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(os.path.join(HERE, "queue-build.sh"), tmp)
+            log, env = os.path.join(tmp, "log"), os.path.join(tmp, "env")
+            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n"
+                        f"if sys.argv[1] == 'order': print({modules!r}.replace(' ', '\\n'), end='')\n")
+            with open(os.path.join(tmp, "codes"), "w") as f:
+                f.write("".join(f"{c}\n" for c in codes))
+            # `timeout 150 python3 ...` runs the command; `timeout -k 20 SECONDS lake build` takes the next code.
+            with open(os.path.join(tmp, "timeout"), "w") as f:
+                f.write(f'''#!/usr/bin/env bash
+if [ "$1" != -k ]; then shift; exec "$@"; fi
+echo "$(($3 > 5 ? ($3 + 5) / 10 * 10 : $3)) ${{*:4}} token:${{GH_TOKEN:-none}}" >> {log}
+c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
+''')
+            with open(os.path.join(tmp, "rm"), "w") as f:  # The script empties a folder outside `tmp`.
+                f.write(f'#!/usr/bin/env bash\necho "rm $*" >> {log}\n')
+            for name in ("timeout", "rm"):
+                os.chmod(os.path.join(tmp, name), 0o755)
+            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh")], capture_output=True, text=True,
+                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t",
+                                    "GITHUB_ENV": env, **({"PART": str(part)} if part else {})})
+            read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout.split("\n")[:-1]
+            return read(log), r.returncode, read(env)
+
+    def test_rounds(self):
+        lake = lambda n, *m: " ".join([str(n), "lake build", *m, "token:none"])
+        clear, some = "rm -rf /tmp/queue-modules", ("P.B", "P.A")
+        # The time is over: share what there is.
+        self.assertEqual(self.run_round(0, [124]),
+                         (["get", "order", lake(240, *some), clear, "put"], 0, ["PART=1"]))
+        # The modules of this round's order are done, and so is everything.
+        self.assertEqual(self.run_round(2, [0, 0]),
+                         (["get", "order", lake(600, *some), lake(600), "record", clear, "put"], 0, ["PART=3", "BUILT=true"]))
+        # Nothing is missing.
+        self.assertEqual(self.run_round(1, [0], "")[0], ["get", "order", lake(300), "record", clear, "put"])
+        # A compile error ends the build at once.
+        self.assertEqual(self.run_round(1, [1]), (["get", "order", lake(300, *some)], 1, ["PART=2"]))
+        # The last round has no limit. So if it's stopped, something went wrong.
+        self.assertEqual(self.run_round(10, [0]), (["get", lake(0), "record", clear, "put"], 0, ["PART=11", "BUILT=true"]))
+        self.assertEqual(self.run_round(10, [137])[1:], (137, ["PART=11"]))
+
+    def test_the_workflow_has_all_rounds(self):
+        with open(os.path.join(HERE, "queue-build.sh")) as f:
+            timed = len(re.search(r"rounds=\(([\d ]+)\)", f.read())[1].split())
+        with open(os.path.join(HERE, "..", ".github", "workflows", "ci.yml")) as f:
+            self.assertEqual(len(re.findall(r"- [*&]queue-round\n", f.read())), timed + 1)
+
+    def test_order(self):
+        imports = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], **{f"P.X{i}": ["P.A"] for i in range(20)}}
+        orders = [queue_cache.ordered(imports, set(imports) - {"P.B"}, seed) for seed in range(8)]
+        for o in orders:
+            self.assertEqual(sorted(o), sorted(set(imports) - {"P.B"}))
+        self.assertGreater(len({tuple(o) for o in orders}), 6)
+        self.assertEqual(orders[3], queue_cache.ordered(dict(reversed(imports.items())), set(imports) - {"P.B"}, 3))
+        chain = {f"P.M{i}": [f"P.M{i - 1}"] for i in range(5000)}  # deeper than Python may recurse
+        self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
 if __name__ == "__main__":

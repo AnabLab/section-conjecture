@@ -1,6 +1,13 @@
 import SectionConjecture.Standard.ClosedFibreCurve
-import SectionConjecture.Standard.RelativeJacobian
+import SectionConjecture.Standard.GoodReductionDescent.Ample
 import SectionConjecture.Standard.RelativePicGluing
+import SectionConjecture.Standard.RelativePicZero
+import OAI.AlgebraicGeometry.FunctionFieldBSD.FinitelyGeneratedFields.Cartier
+import OAI.AlgebraicGeometry.FunctionFieldBSD.KummerCohomology.CurveGeometry
+import OAI.NumberTheory.Transcendence.Geo.Ideal.Line
+import OAI.NumberTheory.Transcendence.Geo.Proj.AmplePowers
+import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Ample
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # The relative Jacobian over a strictly henselian discrete valuation ring
@@ -10,9 +17,8 @@ Let `O` be a henselian discrete valuation ring with algebraically closed residue
 relative `Pic⁰` of `𝒳` is built from its special fibre by
 `RelPic.exists_representsZero_of_h1_eq`: the special fibre is the smooth curve
 `𝒳.closedCurve`, which is its own normalization. This gives the relative Jacobian of `𝒳`
-(`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`) without
-`RelPic.exists_representsZero`. `hasGoodReduction_of_isAlbanese` only needs it over such a
-base: the valuation ring of the inertia field.
+(`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`). The good reduction argument
+applies this over the valuation ring of the inertia field.
 
 `𝒳` is projective over `O` (`SmoothProjCurve.GoodModel.isProjective`), which
 `RelPic.exists_representsZero_of_h1_eq` assumes.
@@ -27,18 +33,113 @@ namespace SectionConjecture
 
 variable {k : Type} [Field k] {O : ValuationSubring k}
 
-/-- **Standard result.** A smooth proper model `𝒳` of a curve over a discrete valuation ring
-`O` is projective over `O`. `𝒳` is regular, being smooth over the regular scheme `Spec O`, and
-proper and flat over `O` of relative dimension `1`, and a regular proper flat curve over a
-discrete valuation ring is projective: Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
-Oxford 2002, Theorem 8.3.16 (Lichtenbaum), together with Proposition 8.3.11 for the reduction
-to a normal fibred surface.
+section Projectivity
 
-Searched Mathlib, TauCeti and openai/math: none has projectivity of proper curves over a
-discrete valuation ring; openai/math proves `IsProjective` for curves over a field. -/
+open Standard.GoodReductionDescent
+open IsLocalRing (closedPoint)
+open OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings
+open PeriodRelations.CycleClass
+
+/-- A closed point of the generic curve has codimension one in the model. -/
+private theorem exists_horizontal_point [IsDiscreteValuationRing O] {X : SmoothProjCurve k}
+    (𝒳 : X.GoodModel O) :
+    ∃ p : 𝒳.sch.left, 𝒳.sch.hom p ≠ closedPoint O ∧ Order.coheight p = 1 := by
+  have := QuasiCompact.compactSpace_of_compactSpace X.toOver.hom
+  obtain ⟨x, -, hx⟩ := (isClosed_univ (X := X.toOver.left)).exists_closed_singleton
+    Set.univ_nonempty
+  let j := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  have : IsOpenImmersion j := isOpenImmersion_specMap
+  have : IsIso 𝒳.generic.inv.left := (Over.forget _).map_isIso 𝒳.generic.inv
+  let i := 𝒳.generic.inv.left ≫ pullback.fst 𝒳.sch.hom j
+  refine ⟨i x, (mem_range_specMap _).mp ?_, ?_⟩
+  · refine ⟨pullback.snd 𝒳.sch.hom j (𝒳.generic.inv.left x), ?_⟩
+    rw [← Scheme.Hom.comp_apply, ← pullback.condition]
+    rfl
+  · rw [coheight_eq_of_isOpenImmersion i, ← WithBot.coe_eq_coe,
+      ← ringKrullDim_stalk_eq_coheight,
+      ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed X.toOver.hom hx, X.dim_eq_one]
+    rfl
+
+/-- A horizontal prime divisor meets the special fibre of a good model in a finite set. -/
+private theorem finite_horizontal_intersection [IsDiscreteValuationRing O]
+    {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) {p : 𝒳.sch.left}
+    (hp : 𝒳.sch.hom p ≠ closedPoint O) (hc : Order.coheight p = 1) :
+    {x | 𝒳.sch.hom x = closedPoint O ∧ x ∈ closure {p}}.Finite := by
+  let f := 𝒳.sch.hom
+  let b : Spec (.of O) := closedPoint O
+  let i := f.fiberι b
+  let K := IsLocalRing.ResidueField ((Spec (.of O)).presheaf.stalk b)
+  let g : f.fiber b ⟶ Spec (.of K) := f.fiberToSpecResidueField b
+  have : ConnectedSpace 𝒳.sch.left := GeometricallyConnected.connectedSpace f f.isOpenMap
+  have := isIntegral_of_smooth_dvr f
+  have := LocallyOfFiniteType.isLocallyNoetherian f
+  have := QuasiCompact.compactSpace_of_compactSpace f
+  have : AlgebraicGeometry.IsNoetherian 𝒳.sch.left := {}
+  obtain ⟨q, hq, hd⟩ := LocalRings.exists_codimension_one_in_special_fiber f
+  have hq' : q ∉ closure {p} := by
+    intro h
+    have hle : q ≤ p := specializes_iff_mem_closure.mpr h
+    have hlt : q < p := lt_of_le_not_ge hle fun hge ↦
+      hp ((congrArg f (Specializes.antisymm hle hge).eq).trans hq)
+    have := Order.coheight_add_one_le hlt
+    rw [hc, hd] at this
+    exact absurd this (by decide)
+  have : SmoothOfRelativeDimension 1 f :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨𝒳.smooth, 𝒳.rdim_eq_one⟩
+  have : SmoothOfRelativeDimension 1 g :=
+    MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1)
+      (IsPullback.of_hasPullback f _) ‹SmoothOfRelativeDimension 1 f›
+  have : Smooth g := (Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mp
+    ‹SmoothOfRelativeDimension 1 g›).1
+  have : IsProper g := MorphismProperty.of_isPullback (P := @IsProper)
+    (IsPullback.of_hasPullback f _) 𝒳.proper
+  have : ConnectedSpace (f.fiber b) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have := g.isIntegral_of_smooth
+  have := LocallyOfFiniteType.isLocallyNoetherian g
+  have := QuasiCompact.compactSpace_of_compactSpace g
+  have : AlgebraicGeometry.IsNoetherian (f.fiber b) := {}
+  have hr : Set.range i = f ⁻¹' {b} := f.range_fiberι b
+  have hfin : (i ⁻¹' closure {p}).Finite := by
+    refine Mu.CurveGeom.finite (Mu.CurveGeom.dim_one g).le
+      (isClosed_closure.preimage i.continuous) ?_
+    obtain ⟨y, rfl⟩ : q ∈ Set.range i := hr.symm ▸ hq
+    exact fun e ↦ hq' (show y ∈ i ⁻¹' closure {p} from e.symm ▸ Set.mem_univ y)
+  apply (hfin.image i).subset
+  rintro x ⟨hx, hx'⟩
+  obtain ⟨y, rfl⟩ : x ∈ Set.range i := hr.symm ▸ hx
+  exact ⟨y, hx', rfl⟩
+
+/-- A smooth proper model of a curve over a discrete valuation ring is projective. The closure
+of a closed point of the generic curve is an effective Cartier divisor by regularity. It meets
+the special fibre by properness, in finitely many points by dimension. Its associated line
+bundle is therefore ample by `PeriodRelations.Proper.Curve.ample_section`. -/
 theorem SmoothProjCurve.GoodModel.isProjective [IsDiscreteValuationRing O]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) : IsProjective 𝒳.sch.hom := by
-  sorry
+  have := LocallyOfFiniteType.isLocallyNoetherian 𝒳.sch.hom
+  have : SmoothOfRelativeDimension 1 𝒳.sch.hom :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨𝒳.smooth, 𝒳.rdim_eq_one⟩
+  obtain ⟨p, hp, hc⟩ := exists_horizontal_point 𝒳
+  obtain ⟨L, e, he, heq⟩ :=
+    (Fld.cartier (isRegularLocalRing_stalk 𝒳.sch.hom) p hc).exists_line
+  have hz : ∀ x, ¬IsUnit (e x) ↔ x ∈ closure {p} := by
+    intro x
+    change _ ↔ x ∈ (TopologicalSpace.Closeds.closure {p} : Set 𝒳.sch.left)
+    rw [← support_pointIdeal, SetLike.mem_coe, Scheme.IdealSheafData.mem_support_iff_stalk_ne_top,
+      heq, Ne, Ideal.span_singleton_eq_top]
+  have : ConnectedSpace (𝒳.sch.hom.fiber (closedPoint O)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  apply LineBundle.IsAmple.isProjective (L := L)
+  apply PeriodRelations.Proper.Curve.ample_section 𝒳.sch.hom he
+  · have h := (IsLocalRing.specializes_closedPoint (𝒳.sch.hom p)).mem_closed
+      (𝒳.sch.hom.isClosedMap _ (isClosed_closure (s := {p})))
+      (Set.mem_image_of_mem _ (subset_closure (Set.mem_singleton p)))
+    obtain ⟨x, hx, hx'⟩ := h
+    exact ⟨x, hx', (hz x).mpr hx⟩
+  · simp only [hz]
+    exact finite_horizontal_intersection 𝒳 hp hc
+
+end Projectivity
 
 /-- **The relative `Pic⁰` of a smooth proper model over a strictly henselian base.** Let `O` be
 a henselian discrete valuation ring with algebraically closed residue field, `𝒳` a smooth proper
@@ -84,10 +185,15 @@ theorem SmoothProjCurve.GoodModel.exists_representsZero_of_henselian [IsDiscrete
   exact ⟨𝒥, P, r, r.isProper hd', r.smooth (RelPic.topologicalKrullDim_fiber_le_one 𝒳S hd'),
     r.geometricallyConnected⟩
 
-/-- **The relative Jacobian over a strictly henselian base.** `exists_relativeJacobian` for a
-henselian discrete valuation ring `O` with algebraically closed residue field, with the relative
-`Pic⁰` from `exists_representsZero_of_henselian` in place of `RelPic.exists_representsZero`.
-Proof: as `exists_relativeJacobian`, from `JacobianExistence.exists_picZero_abelianScheme_of`. -/
+/-- **The relative Jacobian over a henselian DVR with algebraically closed residue field.**
+Extend the rational point `x` to a section. The abelian scheme representing `Pic⁰` rigidified
+along this section (`exists_representsZero_of_henselian`) carries an Abel map
+(`JacobianExistence.exists_picZero_abelianScheme_of`). On the generic and special fibres,
+translating the map to send any rational point `x₀` to zero gives an Albanese map based at
+`x₀` (`JacobianExistence.exists_isAlbanese_fibre`).
+
+See Milne, *Jacobian Varieties*, §§6 and 8, and Bosch, Lütkebohmert and Raynaud,
+*Néron Models*, §9.4, Proposition 4. -/
 theorem SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian [IsDiscreteValuationRing O]
     [HenselianLocalRing O] [IsAlgClosed (IsLocalRing.ResidueField O)]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) :

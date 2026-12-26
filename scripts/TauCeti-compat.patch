@@ -1,4 +1,4 @@
-Make a hundred and twelve TauCeti files compile with our Mathlib version.
+Make a hundred and twenty-two TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -8,6 +8,7 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `IsConcreteLE.exists_of_lt` is `SetLike.exists_of_lt`,
 - `AlgHom.toRingHom_injective` is `AlgHom.coe_ringHom_injective`,
 - `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
+- `AlgEquiv.toRingEquiv_injective` is `AlgEquiv.coe_ringEquiv_injective`,
 - `MonoidHom.ofClass` is `MonoidHomClass.toMonoidHom`, and `MonoidHom.coe_ofClass` is
   `MonoidHom.coe_coe` (also additively),
 - `MulEquiv.toMonoidHom_trans` is `MulEquiv.coe_monoidHom_trans`, and
@@ -37,6 +38,8 @@ for `⇑e` but expected for the coerced homomorphism `⇑(e : G →* H)` (`Shapi
 `LowerCentralSeries/Graded/Basic`, `CompletedGroupAlgebra/DyadicCoordinate` and
 `CharacterDivision`); these now give the lemma its arguments or use `erw`. A `rw` in
 `Brauer/Basic` (`relBrInfl_map`) ran out of heartbeats; it is now a `congrArg`.
+In `TateCohomology/Cup/Cyclic`, one theorem uses `Rep.hV2` with local priority to select
+the representation’s module structure on the invariant vectors over ℤ.
 `LocalField/Logarithm` defines the logarithm by its series, because our Mathlib has no
 `Mathlib.Analysis.Normed.Algebra.Logarithm`; `UnitFiltration/GaloisAction` derives that the field
 is Hausdorff; `GroupTheory/Solvable` proves `Group.isSimpleGroup_of_isCoatom`, which is missing.
@@ -2008,3 +2011,135 @@ If you change a file that the cache already holds in compiled form, change the k
    exact fun h ↦ v.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h u.isUnit)
 
  /-- The finite ideles defining the trivial fractional ideal are exactly the everywhere-integral
+--- a/TauCeti/NumberTheory/NumberField/LocalGlobal/DecompositionGroup.lean
++++ b/TauCeti/NumberTheory/NumberField/LocalGlobal/DecompositionGroup.lean
+@@ -105,7 +105,7 @@ theorem valuation_apply_eq_of_asIdeal_eq_smul (σ : L ≃ₐ[K] L)
+     -- `e` and `MulSemiringAction.toRingHom _ _ σ` bundle the same map, as an equivalence and as
+     -- a homomorphism respectively
+     rfl
+-  rw [← valuation_ringEquivOfRingEquiv (K := L) (K' := L) e hw x, hσ, AlgEquiv.coe_toRingEquiv]
++  rw [← valuation_ringEquivOfRingEquiv (K := L) (K' := L) e hw x, hσ, AlgEquiv.coe_ringEquiv]
+
+ variable [NumberField K] (v : HeightOneSpectrum (𝒪 K))
+
+@@ -140,7 +140,7 @@ theorem completionCongr_algebraMap (σ : L ≃ₐ[K] L) (h : w'.asIdeal = σ •
+     completionCongr v σ h (algebraMap L (w.adicCompletion L) x) =
+       algebraMap L (w'.adicCompletion L) (σ x) := by
+   rw [completionCongr, AlgEquiv.ofRingEquiv_apply, adicCompletionCongr_algebraMap,
+-    AlgEquiv.coe_toRingEquiv]
++    AlgEquiv.coe_ringEquiv]
+
+ variable (v) in
+ /-- `completionCongr` is continuous. -/
+@@ -178,7 +178,7 @@ private theorem completionCongr_congr {σ σ' : L ≃ₐ[K] L} (hσσ' : σ = σ
+ theorem completionCongr_one :
+     completionCongr (w := w) (w' := w) v (1 : L ≃ₐ[K] L)
+       (by simp) = AlgEquiv.refl :=
+-  AlgEquiv.toRingEquiv_injective adicCompletionCongr_one
++  AlgEquiv.coe_ringEquiv_injective adicCompletionCongr_one
+
+ /-- `completionCongr` is multiplicative: transporting along `σ` and then along `τ` is
+ transporting along `τ * σ`. -/
+@@ -187,7 +187,7 @@ theorem completionCongr_trans {w'' : HeightOneSpectrum (𝒪 L)} [w''.asIdeal.Li
+     (σ τ : L ≃ₐ[K] L) (hσ : w'.asIdeal = σ • w.asIdeal) (hτ : w''.asIdeal = τ • w'.asIdeal) :
+     (completionCongr v σ hσ).trans (completionCongr v τ hτ) =
+       completionCongr v (τ * σ) (by rw [hτ, hσ, mul_smul]) :=
+-  AlgEquiv.toRingEquiv_injective (adicCompletionCongr_trans _ _ _ _)
++  AlgEquiv.coe_ringEquiv_injective (adicCompletionCongr_trans _ _ _ _)
+
+ /-- The inverse of `completionCongr v σ h` is `completionCongr` of `σ⁻¹`. -/
+ @[simp]
+@@ -195,7 +195,7 @@ theorem completionCongr_symm (σ : L ≃ₐ[K] L) (h : w'.asIdeal = σ • w.asI
+     (completionCongr v σ h).symm =
+       completionCongr v σ⁻¹
+         (by rw [h, inv_smul_smul]) :=
+-  AlgEquiv.toRingEquiv_injective (adicCompletionCongr_symm _)
++  AlgEquiv.coe_ringEquiv_injective (adicCompletionCongr_symm _)
+
+ end completionCongr
+
+--- a/TauCeti/RingTheory/DedekindDomain/SelmerGroup.lean
++++ b/TauCeti/RingTheory/DedekindDomain/SelmerGroup.lean
+@@ -64,7 +64,7 @@ theorem valuationOfNeZeroMod_mk_eq_one_iff (v : HeightOneSpectrum R) (n : ℕ) (
+   -- the two `MonoidHom`s are not syntactically composable. Mathlib's own
+   -- `valuation_of_unit_mod_eq` unfolds it the same way.
+   erw [valuationOfNeZeroMod, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+-    MonoidHom.coe_ofClass, EmbeddingLike.map_eq_one_iff]
++    MonoidHom.coe_coe, EmbeddingLike.map_eq_one_iff]
+   refine (QuotientGroup.eq_one_iff _).trans ?_
+   rw [Multiplicative.mem_toSubgroup, AddSubgroup.mem_zmultiples_iff]
+   exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [← hk]; ring⟩, fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; ring⟩⟩
+--- a/TauCeti/NumberTheory/DedekindDomain/RelNorm.lean
++++ b/TauCeti/NumberTheory/DedekindDomain/RelNorm.lean
+@@ -154,5 +154,5 @@ theorem relNorm_eq_of_forall_inertiaDeg_eq_one {p : Ideal A} [p.IsMaximal] (hp :
+     Nat.mul_le_mul_right _ (hs_pos Q (Set.mem_toFinset.mp hQ))).mp (hsum₂.trans hsum₁.symm) P
+     (Set.mem_toFinset.mpr hP)
+-  rw [hs P hP, ← Nat.eq_of_mul_eq_mul_right (ramificationIdx_pos A P) key, pow_one]
++  rw [hs P hP, ← Nat.eq_of_mul_eq_mul_right (ramificationIdx_pos P A) key, pow_one]
+
+ end Ideal
+--- a/TauCeti/NumberTheory/NumberField/Discriminant/Ramification.lean
++++ b/TauCeti/NumberTheory/NumberField/Discriminant/Ramification.lean
+@@ -44,5 +44,5 @@ theorem dvd_relDiscr_iff_exists_one_lt_ramificationIdx {p : Ideal (𝓞 K)} [p.I
+   · intro hPram
+     refine Nat.one_lt_iff_ne_zero_and_ne_one.mpr
+-      ⟨(Ideal.ramificationIdx_pos (𝓞 K) (P : Ideal (𝓞 L))).ne', ?_⟩
++      ⟨(Ideal.ramificationIdx_pos (P : Ideal (𝓞 L)) (𝓞 K)).ne', ?_⟩
+     exact fun h => hPram (Ideal.ramificationIdx_eq_one_iff.mp h)
+   · intro he hur
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Formation/ArtinMap.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Formation/ArtinMap.lean
+@@ -203,5 +203,5 @@ theorem isGenerator_artinMap_iff (a : F.level L.ground) :
+     AddSubgroup.zmultiples (cf.artinMap L a) = ⊤ ↔
+       AddSubgroup.zmultiples (L.normQuotientMk F a) = ⊤ := by
+-  rw [artinMap_apply, ← AddMonoidHom.coe_ofClass, ← AddMonoidHom.map_zmultiples,
++  rw [artinMap_apply, ← AddMonoidHom.coe_coe, ← AddMonoidHom.map_zmultiples,
+     ← AddSubgroup.map_equiv_top (cf.artinEquiv L),
+     (AddSubgroup.map_injective (cf.artinEquiv L).injective).eq_iff]
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Formation/GaloisMaps.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Formation/GaloisMaps.lean
+@@ -185,5 +185,5 @@ theorem transferHom_trans (T : LayerRestriction a b) (T' : LayerRestriction b c)
+       MonoidHom.transfer ((Abelianization.of.comp
+         (MonoidHom.ofInjective (T.trans T').galHom_injective).symm.toMonoidHom).comp
+-        (MonoidHom.ofClass (Subgroup.subgroupOfEquivOfLe hle))) := by
++        (MonoidHomClass.toMonoidHom (Subgroup.subgroupOfEquivOfLe hle))) := by
+     ext z
+     obtain ⟨m, rfl⟩ := (MonoidHom.ofInjective T'.galHom_injective).surjective z
+--- a/TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean
+@@ -188,5 +188,5 @@ theorem norm_unitsLevelEquiv (ι : L →ₐ[K] SeparableClosure K) (y : Additive
+       congr 1
+       refine Additive.toMul.injective (Units.ext ?_)
+-      simp only [toMul_sum, Units.coe_prod, Units.coe_map, MonoidHom.coe_ofClass, toMul_ofMul,
++      simp only [toMul_sum, Units.coe_prod, Units.coe_map, MonoidHom.coe_coe, toMul_ofMul,
+         AlgEquiv.smul_units_def, Algebra.coe_normUnits, Algebra.ofId_apply]
+       rw [← map_prod, ← Algebra.norm_eq_prod_automorphisms, AlgHom.commutes]
+--- a/TauCeti/NumberTheory/NumberField/Global/Ideles/Congruence.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Ideles/Congruence.lean
+@@ -407,5 +407,5 @@ theorem unitEmbedding_mem_ideleCongrOneSubgroup_iff {𝔪 : Modulus K} {x : Kˣ}
+     intro v
+     rw [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding, Units.coe_map]
+-    simp only [MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe]
++    simp only [MonoidHom.coe_coe, RingHom.toMonoidHom_eq_coe]
+     rw [← map_one (algebraMap K (v.adicCompletion K)), ← map_sub]
+     simp only [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
+--- a/TauCeti/RingTheory/DedekindDomain/SInteger/Spectrum.lean
++++ b/TauCeti/RingTheory/DedekindDomain/SInteger/Spectrum.lean
+@@ -212,7 +212,6 @@ lemma valuation_integerPrimeOverOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S
+   -- the extended ideal *is* the prime above, so Mathlib's `ramificationIdx'_map_self_eq_one` gives
+   -- the index directly
+-  have hone : (integerPrimeOverOfNotMem K S hv).asIdeal.ramificationIdx R = 1 := by
+-    rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal _ v.ne_bot,
+-      integerPrimeOverOfNotMem_asIdeal]
++  have hone : v.asIdeal.ramificationIdx' (integerPrimeOverOfNotMem K S hv).asIdeal = 1 := by
++    rw [integerPrimeOverOfNotMem_asIdeal]
+     exact Ideal.ramificationIdx'_map_self_eq_one (integer_map_asIdeal_ne_top K S hv)
+       (Ideal.map_ne_bot_of_ne_bot v.ne_bot)
+--- a/TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/Cyclic.lean
++++ b/TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/Cyclic.lean
+@@ -139,4 +139,5 @@ theorem characterConnectingClass_eq_groupCohomologyπEven
+   rw [characterConnectingClass_def, δ_H1IsoOfIsTrivial_inv_eq_groupCohomologyπEven hg χ hχ x hx]
+
++attribute [local instance 2000] Rep.hV2 in
+ /-- **Cup product with `δχ` is two-periodicity.** For a finite cyclic group generated by `g`, a
+ character `χ` with `χ(g) = 1/n` and an invariant `a` of a representation `A`, the cup product
