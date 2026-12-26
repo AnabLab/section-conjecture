@@ -151,5 +151,34 @@ theorem eventually_physical (R : Readings a p₀ e X (allowance σ B))
   refine ⟨M, hM, fun c => ⟨fun ν => ?_, htest c⟩⟩
   exact (congrFun (c.fixed_length (len := fun l => len (sel (u.index l)) m) hL hlen) ν).symm
 
+/-- A single comparison package on the issued readings. The seed
+array and its tests are chosen together for this sample. Any extra
+condition on the cast stays local to those two programs. -/
+def Supplied (a : ThermalSamples.Sample (((k i) ^ 2 : ℕ) : ℝ) u.cloud (sel ∘ u.index) T)
+    (place : Reverse.Place p) (r : Reports v) (P : ℕ → Flags.Presentation) (t : ℝ)
+    (X : Request h d → Test → Γ i → ℝ) (σ B : ℝ) (w : Regime) : Prop :=
+    letI := a.c.fuel.regular
+    letI := a.laws
+    ∃ (n : Request h d → Test → ℕ+) (e : Request h d → Test → ℝ)
+      (p₀ : Plant a.c w (Book.accuracy (allowance σ B / 4 / 2) (5 * Request.count h d)) (Γ i) n)
+      (R : Readings a p₀ e X (allowance σ B))
+      (Y : ℕ → Type) (fy : ∀ m, Fintype (Y m))
+      (len : ℕ → ∀ m, Request h d → Y m → ℕ)
+      (extra : (fest p₀.I p₀.M).Cast → Prop),
+      letI := fy
+      Compare (i := i) (Γ := Γ) (k := k) (σ := σ) (B := B) R place r P t len extra
+
+/-- The replica tail starts after the seed array. -/
+theorem supplied_physical
+    (a : ThermalSamples.Sample (((k i) ^ 2 : ℕ) : ℝ) u.cloud (sel ∘ u.index) T)
+    (place : Reverse.Place p) (r : Reports v)
+    (P : ℕ → Flags.Presentation) (t : ℝ)
+    (hr : Supplied (i := i) (Γ := Γ) (k := k) a place r P t X σ B w) :
+    ∀ᶠ m in atTop, u.success m → PhysicalReplica (Γ := Γ) place r sel u m P k t i X σ B w := by
+  let := a.c.fuel.regular
+  let := a.laws
+  obtain ⟨n, e, p₀, R, Y, fy, len, extra, h⟩ := hr
+  exact eventually_physical R place r P t len h
+
 end
 end SectionConjecture.LogBound.Plant.Readings

@@ -95,15 +95,12 @@ open JointPlan MeasuredFlags
 
 variable {N l₀ : ℕ} (y : PhysicalLayer u₀ N l₀)
 
-open OAI.NumberTheory.Transcendence.Schanuel
-open Schanuel.ThermalPrice
-open HodgeBounds HodgeBounds.DiagramBounds
-
-/-- Keep the seed array fixed through the replica tail. The price
+/-- Apply `Planted.readings` to supply a linked array, fixed
+through the replica tail. The price
 accuracy and the five tests are read on this one array at the actual
 ordinary products. The chart signal is taken three levels above the
 replica index. Success and both arithmetic lists stay at the index. -/
-theorem physicalChecks_of_planted (hδ : 0 < δ)
+theorem physicalChecks_of_supplied
     (frame : JointPlan.Frame S (2 * f.π.a) d) (slope : ℕ → ℝ) :
     let ε := r.window.lambda₀
     let cap := JointPlan.Frame.distanceCap S width ε t₀
@@ -115,31 +112,18 @@ theorem physicalChecks_of_planted (hδ : 0 < δ)
       ∀ L₀ : frame.LayerDistances grid y.g width ε slope t₀,
       L₀.common = frame.commonProduct y.g P size slope width ε →
       L₀.arc = frame.arcProduct y.g P size slope width ε →
-      ∀ ho : ProbeReadings.OrdinaryRays frame grid width ε t₀
-        L₀.rayF L₀.rayE L₀.rayGraph L₀.rayV L₀.rayH,
+      ProbeReadings.OrdinaryRays frame grid width ε t₀
+        L₀.rayF L₀.rayE L₀.rayGraph L₀.rayV L₀.rayH →
       ∀ᶠ i in y.L.toFilter, (∀ a j, L₀.distance i a j ^ 2 ≤ cap ^ 2) →
         (∀ ν j a, |L₀.fullProbe i ν j a| ≤ cap) →
-        letI := (y.V i).c.fuel.regular
-        letI := (y.V i).laws
-        ∃ (n : Request (2 * f.π.a) d → Test → ℕ+)
-          (e : Request (2 * f.π.a) d → Test → ℝ) (A : PhysicalLayer.Planted L₀ δ cap i n e)
-          (Y₀ : ℕ → Type) (fy : ∀ m, Fintype (Y₀ m))
-          (len : ℕ → ∀ m, Request (2 * f.π.a) d → Y₀ m → ℕ)
-          (extra : (fest A.1.I A.1.M).Cast → Prop),
-          letI := fy
-          Plant.Readings.Compare (Γ := frame.Γ) (i := i) (k := w₀) (σ := δ / 100) (B := cap)
-            (A.readings hδ JointPlan.Frame.distanceCap_nonneg ho)
-            place (retained u₀ i).reports (frame.presentation w₀ width ε) t₀ len extra) →
+        Plant.Readings.Supplied (Γ := frame.Γ) (i := i) (k := w₀) (y.V i) place
+          (retained u₀ i).reports (frame.presentation w₀ width ε) t₀ (L₀.fullProbe i) (δ / 100)
+          cap z₀) →
       g.PhysicalChecks q u₀ y frame width t₀ δ slope := by
-  intro ε cap size w₀ grid h
-  intro P hp hd hc ha L₀ hm ha' ho
+  intro ε cap size w₀ grid h P hp hd hc ha L₀ hm ha' ho
   filter_upwards [h P hp hd hc ha L₀ hm ha' ho] with i hi hx hb
-  let := (y.V i).c.fuel.regular
-  let := (y.V i).laws
-  obtain ⟨n, e, A, Y₀, fY, len, extra, compare⟩ := hi hx hb
-  exact Plant.Readings.eventually_physical
-    (A.readings hδ JointPlan.Frame.distanceCap_nonneg ho)
-    place (retained u₀ i).reports (frame.presentation w₀ width ε) t₀ len compare
+  exact Plant.Readings.supplied_physical (y.V i) place (retained u₀ i).reports
+    (frame.presentation w₀ width ε) t₀ (hi hx hb)
 
 end PriceSequence
 
