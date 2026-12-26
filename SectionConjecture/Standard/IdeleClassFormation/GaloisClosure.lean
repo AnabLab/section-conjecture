@@ -20,7 +20,8 @@ open PartI
 variable {K A B : Type} [Field K] [Field A] [Field B] [Algebra K A] [Algebra K B]
   (e : A ≃ₐ[K] B) (S : Set ℕ)
 
-private theorem autCongr_inertiaOutside {σ : Gal(A/K)} (hσ : σ ∈ inertiaOutside K A S) :
+/-- Conjugation preserves the set of inertia elements away from `S`. -/
+theorem autCongr_inertiaOutside {σ : Gal(A/K)} (hσ : σ ∈ inertiaOutside K A S) :
     e.autCongr σ ∈ inertiaOutside K B S := by
   obtain ⟨W, hW, τ, hτ, rfl⟩ := hσ
   let := e.symm.toRingHom.toAlgebra
