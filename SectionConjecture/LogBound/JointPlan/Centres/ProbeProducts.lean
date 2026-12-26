@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Profiles
+import SectionConjecture.LogBound.JointPlan.Centres.ProbePairing
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 
@@ -18,7 +19,11 @@ The statements spell out `GridInputs.Input.pointAt` and `ScalarCopy.Labels.Full.
   grids that read the displays of an eventually good lift sequence and are measured on the layer;
 * `ProbeProducts.capped`, `ProbeProducts.reps_capped`, `ProbeProducts.caps_capped`: replacing
   every value outside the caps by the cold anchor keeps the representation and gives the caps;
-* `ProbeProducts.exists_reps`: §5, items 1–4, for one family.
+* `ProbeProducts.LongReps`, `ProbeProducts.ShortReps`: the transfers of ordinary band points
+  represent the measurements of the full list and of the scalar sublist of these grids;
+* `ProbeProducts.exists_long`, `ProbeProducts.exists_short`: §5, items 1–3, for the two lists;
+* `ProbeProducts.exists_reps`: §5, items 1–4, for one family, from items 1–3 for the two lists and
+  the relabeled product of item 4 (`ProbePairing.rep_product_cast`).
 -/
 
 namespace SectionConjecture.LogBound.JointPlan.ProbeProducts
@@ -167,29 +172,144 @@ theorem reps_capped (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Inp
 
 end Caps
 
+/-! ### The two measured lists -/
+
+/-- The ordinary band wire of the labels of the family `a` with `s` cuts at the index `i` of the
+schedule, on the coordinates `K` (`Grid.Band.wire` of `ScalarCopy.Labels.band`). -/
+abbrev bandWireAt (a : MarkedWires.Family S h d) (s : ℕ) (K : Groups.FI) (i : ℕ) :
+    DigitWindows.PairedData :=
+  Band.regionWire ((a.labels s sch.scale).region i) K
+
+/-- The transfer of an ordinary band point of the full list, at an internal index. -/
+def longAt [M : World] (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x : ∀ i, (Q.engine i).arena
+      (bandWireAt (sch := sch) a s (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X) (i : ★ ℕ) :
+    (((a.labels s sch.scale).band i).wire
+      ((columns S.extra).sum (columns S.shared))).Register (Q.arenaAt i) :=
+  ☆(x i)
+
+/-- The transfer of an ordinary band point of the scalar sublist, at an internal index. -/
+def shortAt [M : World] (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x : ∀ i, (Q.engine i).arena (bandWireAt (sch := sch) a s S.shared i).X) (i : ★ ℕ) :
+    (((a.labels s sch.scale).band i).wire (columns S.shared)).Register (Q.arenaAt i) :=
+  ☆(x i)
+
+/-- The transfers of the ordinary band points `x` represent the measurement of the full list
+(`ScalarCopy.Labels.Full.Y`) of every grid as in `Reps`. -/
+def LongReps (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) {N : ℕ}
+    {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (σ : ℕ → ℝ) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (x : ∀ i, Γ i → (Q.engine i).arena
+      (bandWireAt (sch := sch) a s (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X) : Prop :=
+  ∀ {u v : ℕ → ℕ}, (∀ i, u i = sch.scale i ^ 2) → ∀ {c : ℕ}
+    (U : Ultrafilter (Active.Stage u v c)) (hU : Tendsto Active.Stage.world U.toFilter World.good),
+    indices hU = Q.Z.U → PreservesZero U Q.Z.U → ∀ l : ∀ i, Γ i,
+    (∀ᶠ i in (Q.Z.U : Filter ℕ), l i ∈ good i) →
+    ∀ᶠ (q : Active.Stage u v c) in U.toFilter, let : World := q.world
+      ∀ [Finite (columns S.extra).E] [Finite (columns S.shared).E]
+        (g : Labels.Full (I := S.extra) (J := S.shared) (a.labels s sch.scale) u q.i c)
+        (y : RankProfiles.Data),
+        OnGrid (fun i => disp i (l i)) g y →
+        (g.β = Active.Stage.sample σ q.i ∧ ∃ e : Q.arenaAt q.i = g.a, ∀ j, Grid.In (N - 1) j →
+          g.m.Sound (I := Unit) (cellAt (e ▸ Q.sheetAt G.sheet q.i) j) (g.m.node j)) →
+        ∀ e : Q.arenaAt q.i = g.a, g.m.toRegisterModel.Rep
+          (cast (congrArg (fun ar => (((a.labels s sch.scale).band q.i).wire
+            ((columns S.extra).sum (columns S.shared))).Register ar) e)
+            (longAt a s Q (fun i => x i (l i)) q.i))
+          ((measure g.m g.generic).run ((a.labels s sch.scale).band q.i) g.Y)
+
+/-- The transfers of the ordinary band points `x` represent the measurement of the scalar sublist
+(`ScalarCopy.Labels.Full.X`) of every grid as in `Reps`. -/
+def ShortReps (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) {N : ℕ}
+    {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (σ : ℕ → ℝ) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (x : ∀ i, Γ i → (Q.engine i).arena (bandWireAt (sch := sch) a s S.shared i).X) : Prop :=
+  ∀ {u v : ℕ → ℕ}, (∀ i, u i = sch.scale i ^ 2) → ∀ {c : ℕ}
+    (U : Ultrafilter (Active.Stage u v c)) (hU : Tendsto Active.Stage.world U.toFilter World.good),
+    indices hU = Q.Z.U → PreservesZero U Q.Z.U → ∀ l : ∀ i, Γ i,
+    (∀ᶠ i in (Q.Z.U : Filter ℕ), l i ∈ good i) →
+    ∀ᶠ (q : Active.Stage u v c) in U.toFilter, let : World := q.world
+      ∀ [Finite (columns S.extra).E] [Finite (columns S.shared).E]
+        (g : Labels.Full (I := S.extra) (J := S.shared) (a.labels s sch.scale) u q.i c)
+        (y : RankProfiles.Data),
+        OnGrid (fun i => disp i (l i)) g y →
+        (g.β = Active.Stage.sample σ q.i ∧ ∃ e : Q.arenaAt q.i = g.a, ∀ j, Grid.In (N - 1) j →
+          g.m.Sound (I := Unit) (cellAt (e ▸ Q.sheetAt G.sheet q.i) j) (g.m.node j)) →
+        ∀ e : Q.arenaAt q.i = g.a, g.m.toRegisterModel.Rep
+          (cast (congrArg (fun ar => (((a.labels s sch.scale).band q.i).wire
+            (columns S.shared)).Register ar) e)
+            (shortAt a s Q (fun i => x i (l i)) q.i))
+          ((measure g.m g.generic).run ((a.labels s sch.scale).band q.i) g.X)
+
 /-! ### §5, items 1–4 -/
 
-/-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
-the two-flag operation of §14, `trperiod.tex` 1173–1232 (pinned construction, preprint
-"Monodromy and algebraic relations among periods", `main.tex` 5503–5525), for one marked family `a`
-with the levels of the format of `width` and the displays `disp`. Assume that the active size is
-the height (`hu`), that `G` is a marked layer of radius `N > P` (`hP`), that the displays of the
-good lifts have markers and flag ranges at most `P` (`hm`, `hf`, as in `Frame.Ranged`), and that
-the band of `a` holds the margin of `P` (`hroom`). Then there are ordinary paired products at every
-lift whose transfers represent the measured products of every grid that reads the displays of an
-eventually good lift sequence and is measured on `G` up to radius `N - 1` at `σ^*` (`Reps`).
+/-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the full list, for Lemma 17.1,
+`trrank.tex` 293–360, and the two-flag operation of §14, `trperiod.tex` 1173–1232 (pinned
+construction, preprint "Monodromy and algebraic relations among periods", `main.tex` 5503–5525),
+for one marked family `a` with the levels of the format of `width` and the displays `disp`. Assume
+that the active size is the height (`hu`), that `G` is a marked layer of radius `N > P` (`hP`),
+that the displays of the good lifts have markers and flag ranges at most `P` (`hm`, `hf`, as in
+`Frame.Ranged`), and that the band of `a` holds the margin of `P` (`hroom`). Then there are
+ordinary band points at every lift whose transfers represent the measurement
+`(measure g.m g.generic).run (p.band i) g.Y` of the full list of every grid that reads the
+displays of an eventually good lift sequence and is measured on `G` up to radius `N - 1` at `σ^*`
+(`LongReps`).
 
-On paper: (1) take the diagonal `2 ^ a_j` with `a_j` a nearest integer to `-m_j log₂ k_i`, the same
-on the copy; its transferred levels are the negatives of the markers, so it differs from the gauge
-of a measured grid by ratios of level zero (`OnGrid.marker`, `Full.markers`, openai/math
-`Availability/Width.lean` 75–82), and the scalar sublist uses the same diagonal; (2) choose
-orthonormal bases of `D⁻¹F` and `D⁻¹G` by successive complements; (3) form
-`B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the cells of `G` with
-`z = exp (-k_i ^ σ_i)`; the measurement reads only the square of radius `P` (`weigh_eq`,
-`Availability/Measurement/Assignment.lean` 80–88), on which the cells of `G` are sound for the nodes
-of the grid (`OnSheet`); (4) relabel and take the product with the actual labels.
+On paper: (1) take the diagonal `2 ^ a_j` with `a_j` a nearest integer to `-m_j log₂ k_i`; its
+transferred levels are the negatives of the markers, so it differs from the gauge of a measured
+grid by ratios of level zero (`OnGrid.marker`, `Full.markers`) and does not change the measurement
+(`BandSelector.regauge`, openai/math `Availability/Width.lean` 75–82); (2) choose orthonormal bases
+of `D⁻¹F` and `D⁻¹G` by successive complements, which act on the stacks of nodes `(d_j, -P)`
+(`OrientationData.row_eq`); (3) form `B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the
+ordinary cells of `G` with `z = exp (-k_i ^ σ_i)`, with normalized high and low for joins and
+meets, and take the band afterwards; the measurement reads only the square of radius `P`
+(`weigh_eq`, `Availability/Measurement/Assignment.lean` 80–88), on which the cells of `G` are sound
+for the nodes of the grid (`OnSheet`), and the laws `PadCalculus.Sound` (`Grid/Pad/Calculus.lean`
+233–273) carry the representation through each operation.
 
 This needs further decomposition. -/
+theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (hroom : a.Room sch.scale u P Q.Z.U) (σ : ℕ → ℝ) :
+    ∃ x : ∀ i, Γ i → (Q.engine i).arena (bandWireAt (sch := sch) a ((S.format width).levels ε)
+      (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X,
+      LongReps a ((S.format width).levels ε) Q G σ good disp x := by
+  sorry
+
+/-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the scalar sublist, under the
+hypotheses of `exists_long`: there are ordinary band points at every lift whose transfers represent
+the measurement `(measure g.m g.generic).run (p.band i) g.X` of the scalar sublist of every grid as
+in `LongReps` (`ShortReps`). The construction is that of `exists_long` with the submatrix of the
+diagonal of item 1 and the induced flags on the shared coordinates (`ScalarCopy.sublist`,
+`ScalarCopy.Labels.Full.copied`).
+
+This needs further decomposition. -/
+theorem exists_short (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (hroom : a.Room sch.scale u P Q.Z.U) (σ : ℕ → ℝ) :
+    ∃ x : ∀ i, Γ i → (Q.engine i).arena
+      (bandWireAt (sch := sch) a ((S.format width).levels ε) S.shared i).X,
+      ShortReps a ((S.format width).levels ε) Q G σ good disp x := by
+  sorry
+
+/-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
+the two-flag operation of §14, `trperiod.tex` 1173–1232, for one marked family `a` with the levels
+of the format of `width` and the displays `disp`, under the hypotheses of `exists_long`: there are
+ordinary paired products at every lift whose transfers represent the measured products of every
+grid that reads the displays of an eventually good lift sequence and is measured on `G` up to
+radius `N - 1` at `σ^*` (`Reps`). Items 1–3 give band points for the full list (`exists_long`) and
+for the scalar sublist (`exists_short`); item 4 relabels them by the labels and takes their product
+(`ProbePairing.product`, `ProbePairing.rep_product_cast`). -/
 theorem exists_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
     {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
     (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
@@ -200,8 +320,17 @@ theorem exists_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInp
     (hroom : a.Room sch.scale u P Q.Z.U) (σ : ℕ → ℝ) :
     ∃ prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a ((S.format width).levels ε) sch.scale i).X,
       Reps a ((S.format width).levels ε) Q G σ good disp prod := by
-  sorry
-
+  obtain ⟨x, hx⟩ := exists_long a width ε Q hu G hP good disp hm hf hroom σ
+  obtain ⟨y, hy⟩ := exists_short a width ε Q hu G hP good disp hm hf hroom σ
+  refine ⟨fun i z => ProbePairing.product (a.labels _ sch.scale) i (x i z) (y i z), ?_⟩
+  intro u v hu' c U hU hl hz l hgood
+  filter_upwards [hx hu' U hU hl hz l hgood, hy hu' U hU hl hz l hgood,
+    hU.eventually RelabelKit.event, hU.eventually PackKit.event,
+    hU.eventually (ProbePairing.rep_product_cast (a.labels _ sch.scale)
+      Q.engine (fun i => x i (l i)) (fun i => y i (l i)))]
+    with q h₁ h₂ k₁ k₂ hp
+  intro _ _ _ g y' hg hs e
+  exact hp q.i e (h₁ g y' hg hs e) (h₂ g y' hg hs e)
 end
 
 end SectionConjecture.LogBound.JointPlan.ProbeProducts
