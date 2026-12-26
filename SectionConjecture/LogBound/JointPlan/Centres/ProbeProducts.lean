@@ -1,0 +1,207 @@
+import SectionConjecture.LogBound.JointPlan.Centres.Profiles
+import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
+import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
+
+/-!
+# The ordinary paired products of one marked family
+
+`Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and the
+two-flag operation of §14, `trperiod.tex` 1173–1232. The construction of §5 is the same for the
+common and for the arc register: "at each ordinary lift do the following for the appropriate common
+or arc register". This file states it once, for one marked family `a` and one family of displays,
+and enforces the caps of `ScaleCap` on any system of representing products.
+
+The statements spell out `GridInputs.Input.pointAt` and `ScalarCopy.Labels.Full.OnSheet` of
+`Readings.lean`, which imports this file.
+
+* `ProbeProducts.Reps`: the transfers of ordinary products represent the measured products of the
+  grids that read the displays of an eventually good lift sequence and are measured on the layer;
+* `ProbeProducts.capped`, `ProbeProducts.reps_capped`, `ProbeProducts.caps_capped`: replacing
+  every value outside the caps by the cold anchor keeps the representation and gives the caps;
+* `ProbeProducts.exists_reps`: §5, items 1–4, for one family.
+-/
+
+namespace SectionConjecture.LogBound.JointPlan.ProbeProducts
+
+noncomputable section
+
+open OAI.AlgebraicGeometry.ZilberPink
+open OAI.NumberTheory.Transcendence PeriodBounds
+open Nonstandard Grid ValuedLattice
+open scoped Alphabet
+open Filter Topology
+open Active Active.Stage Realization MeasuredFlags ScalarCopy ScalarCopy.Labels
+open FlagInterpolation (Fits)
+open Centres
+
+attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
+
+variable {S : MarkedWires.Shape} {V : Flags.Survey} {sch : V.Schedule} {h d : ℕ}
+
+/-- The doubled register of the family `a` with `s` cuts at the index `i` of the schedule, as an
+ordinary wire (`Centres.registerAt` of `(a.diagram s).r`). -/
+abbrev wireAt (a : MarkedWires.Family S h d) (s : ℕ) (w : ℕ → ℕ) (i : ℕ) :
+    DigitWindows.PairedData :=
+  DigitWindows.PairedData.ofW
+    (Shear.whole (fun j => ((a.diagram s).r (w j)).A) (fun j => ((a.diagram s).r (w j)).B) i)
+
+/-- The transfer of an ordinary point of the doubled register, at an internal index
+(`GridInputs.Input.pointAt`). -/
+def pointAt [M : World] (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x : ∀ i, (Q.engine i).arena (wireAt a s sch.scale i).X) (i : ★ ℕ) :
+    (Register.wire (Shear.whole (fun j => ((a.diagram s).r (sch.scale j)).A)
+      (fun j => ((a.diagram s).r (sch.scale j)).B)) i).Register (Q.arenaAt i) :=
+  ☆(x i)
+
+/-- `Proof-ProbeGrids` §5, items 1–4: the transfers of the ordinary products `prod` represent the
+measured products (`Shear.Two.combined`) of every grid of the labels of `a` that reads the displays
+`disp` of an eventually good lift sequence (`OnGrid`) and is measured on the sheet of the layer `G`
+up to radius `N - 1` at `σ^*` (`ScalarCopy.Labels.Full.OnSheet`). For the common family with the
+main displays this is `ProbeReadings.CommonReps`, for the arc family with the arc displays
+`ProbeReadings.ArcReps`. -/
+def Reps (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) {N : ℕ}
+    {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (σ : ℕ → ℝ) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a s sch.scale i).X) : Prop :=
+  ∀ {u v : ℕ → ℕ}, (∀ i, u i = sch.scale i ^ 2) → ∀ {c : ℕ}
+    (U : Ultrafilter (Active.Stage u v c)) (hU : Tendsto Active.Stage.world U.toFilter World.good),
+    indices hU = Q.Z.U → PreservesZero U Q.Z.U → ∀ l : ∀ i, Γ i,
+    (∀ᶠ i in (Q.Z.U : Filter ℕ), l i ∈ good i) →
+    ∀ᶠ (q : Active.Stage u v c) in U.toFilter, let : World := q.world
+      ∀ [Finite (columns S.extra).E] [Finite (columns S.shared).E]
+        (g : Labels.Full (I := S.extra) (J := S.shared) (a.labels s sch.scale) u q.i c)
+        (y : RankProfiles.Data),
+        OnGrid (fun i => disp i (l i)) g y →
+        (g.β = Active.Stage.sample σ q.i ∧ ∃ e : Q.arenaAt q.i = g.a, ∀ j, Grid.In (N - 1) j →
+          g.m.Sound (I := Unit) (cellAt (e ▸ Q.sheetAt G.sheet q.i) j) (g.m.node j)) →
+        ∀ e : Q.arenaAt q.i = g.a, g.point.b.Rep
+          (cast (congrArg (fun a => (Register.wire _ q.i).Register a) e)
+            (pointAt a s Q (fun i => prod i (l i)) q.i)) g.point.combined.point
+
+/-! ### The caps -/
+
+section Caps
+
+attribute [local instance] OAI.NumberTheory.Transcendence.PeriodBounds.Arena.Facts.holds
+
+open Classical in
+/-- The products with every value outside the caps of `ScaleCap` replaced by the cold anchor. -/
+def capped (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) {Γ : ℕ → Type}
+    (prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a s sch.scale i).X) :
+    ∀ i, Γ i → (Q.engine i).arena (wireAt a s sch.scale i).X := fun i x =>
+  if Arena.Caps ScaleCap.l ScaleCap.u (prod i x) then prod i x
+  else Wire.Register.baseAnchor (Q.engine i).arena (wireAt a s sch.scale i) ScaleCap.l
+
+/-- The capped products lie between the caps. -/
+theorem caps_capped (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    {Γ : ℕ → Type} (prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a s sch.scale i).X) (i : ℕ)
+    (x : Γ i) : Arena.Caps ScaleCap.l ScaleCap.u (capped a s Q prod i x) := by
+  unfold capped
+  split_ifs with hx
+  · exact hx
+  · exact Arena.caps_anchor _ le_rfl (by norm_num [ScaleCap])
+
+/-- Two ordinary points agree at an internal index that tests their agreement. -/
+theorem pointAt_congr (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x y : ∀ i, (Q.engine i).arena (wireAt a s sch.scale i).X) :
+    ∀ᵂ M, ∀ i : ★ ℕ, test {j | x j = y j} i → pointAt a s Q x i = pointAt a s Q y i := by
+  eventually M =>
+  intro i hi
+  unfold test at hi
+  unfold pointAt
+  transfer +merge [hi]
+  exact hi
+
+/-- An ordinary point outside the caps at every tested index has a transfer outside the caps of
+`rig`. -/
+theorem not_caps (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x : ∀ i, (Q.engine i).arena (wireAt a s sch.scale i).X) :
+    ∀ᵂ M, ∀ i : ★ ℕ, test {j | ¬ Arena.Caps ScaleCap.l ScaleCap.u (x j)} i →
+      ¬ (pointAt a s Q x i).Caps rig := by
+  eventually M =>
+  intro i hi
+  unfold test at hi
+  unfold pointAt Wire.Register.Caps rig
+  transfer +merge [hi]
+  exact hi
+
+/-- A cast along an equality of arenas keeps the caps. -/
+theorem caps_cast [M : World] {B : Wire} {a a' : ★ Arena} (e : a = a') (x : B.Register a)
+    (t : Temp) : (cast (congrArg (fun a => B.Register a) e) x).Caps t ↔ x.Caps t := by
+  subst e
+  rfl
+
+/-- `Proof-ProbeGrids` §5, the caps: replacing the values outside the caps by the cold anchor keeps
+the representation. At a stage where a representation is required the transfer is live, hence
+between the caps of `rig` (`RegisterModel.Rep.caps`), so the ordinary value was between the caps
+and was not replaced. -/
+theorem reps_capped (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) {N : ℕ}
+    {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (σ : ℕ → ℝ) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a s sch.scale i).X)
+    (h : Reps a s Q G σ good disp prod) : Reps a s Q G σ good disp (capped a s Q prod) := by
+  intro u v hu c U hU hl hz l hgood
+  have hS := Ultrafilter.em (Q.Z.U) {j | Arena.Caps ScaleCap.l ScaleCap.u (prod j (l j))}
+  rcases hS with hS | hS
+  · have hS' : {j | capped a s Q prod j (l j) = prod j (l j)} ∈ indices hU := by
+      rw [hl]
+      filter_upwards [hS] with j hj
+      have hj' : Arena.Caps ScaleCap.l ScaleCap.u (prod j (l j)) := hj
+      show capped a s Q prod j (l j) = prod j (l j)
+      simp [capped, hj']
+    filter_upwards [h hu U hU hl hz l hgood, (mem hU).mp hS',
+      hU.eventually (pointAt_congr a s Q (fun j => capped a s Q prod j (l j))
+        (fun j => prod j (l j)))] with q hq ht hc
+    intro _ _ _ g y hg hs e
+    rw [hc q.i ht]
+    exact hq g y hg hs e
+  · have hS' : {j | ¬ Arena.Caps ScaleCap.l ScaleCap.u (prod j (l j))} ∈ indices hU := by
+      rw [hl]
+      exact hS
+    filter_upwards [(mem hU).mp hS', hU.eventually (not_caps a s Q (fun j => prod j (l j))),
+      h hu U hU hl hz l hgood] with q ht hn hq
+    intro _ _ _ g y hg hs e
+    exfalso
+    have hr := hq g y hg hs e
+    exact hn q.i ht ((caps_cast e _ rig).1 hr.caps)
+
+end Caps
+
+/-! ### §5, items 1–4 -/
+
+/-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
+the two-flag operation of §14, `trperiod.tex` 1173–1232 (pinned construction, preprint
+"Monodromy and algebraic relations among periods", `main.tex` 5503–5525), for one marked family `a`
+with the levels of the format of `width` and the displays `disp`. Assume that the active size is
+the height (`hu`), that `G` is a marked layer of radius `N > P` (`hP`), that the displays of the
+good lifts have markers and flag ranges at most `P` (`hm`, `hf`, as in `Frame.Ranged`), and that
+the band of `a` holds the margin of `P` (`hroom`). Then there are ordinary paired products at every
+lift whose transfers represent the measured products of every grid that reads the displays of an
+eventually good lift sequence and is measured on `G` up to radius `N - 1` at `σ^*` (`Reps`).
+
+On paper: (1) take the diagonal `2 ^ a_j` with `a_j` a nearest integer to `-m_j log₂ k_i`, the same
+on the copy; its transferred levels are the negatives of the markers, so it differs from the gauge
+of a measured grid by ratios of level zero (`OnGrid.marker`, `Full.markers`, openai/math
+`Availability/Width.lean` 75–82), and the scalar sublist uses the same diagonal; (2) choose
+orthonormal bases of `D⁻¹F` and `D⁻¹G` by successive complements; (3) form
+`B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the cells of `G` with `z = exp (-k_i ^ σ_i)`;
+the measurement reads only the square of radius `P` (`weigh_eq`,
+`Availability/Measurement/Assignment.lean` 80–88), on which the cells of `G` are sound for the nodes
+of the grid (`OnSheet`); (4) relabel and take the product with the actual labels.
+
+This needs further decomposition. -/
+theorem exists_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (hroom : a.Room sch.scale u P Q.Z.U) (σ : ℕ → ℝ) :
+    ∃ prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a ((S.format width).levels ε) sch.scale i).X,
+      Reps a ((S.format width).levels ε) Q G σ good disp prod := by
+  sorry
+
+end
+
+end SectionConjecture.LogBound.JointPlan.ProbeProducts
