@@ -18,9 +18,12 @@ vertex or system, the joint markings are the solutions of
 * `Evaluation.ρ`: the evaluation of `R` obtained from it, periodic and
   holomorphic on `S` (`ρ_periodic`, `ρ_holo`).
 * `graphData`: the `GraphData` of #2835 for `D = ⨂[E] j, A j` with `P`
-  windows over each joint marking. Its count is
-  `finrank K L * (∏ j, finrank E (A j)) * P`, that of
-  `Centre.Paths.OnCover.marks_eq` times `P`.
+  windows over each joint marking. The `A j` need not be free over `E`
+  (a finite étale level is only locally free); each has a fixed number
+  `r j` of markings over every point of `E`. Its count is
+  `finrank K L * (∏ j, r j) * P` (`card_joint`); for free `A j`,
+  `r j = finrank E (A j)` and this is `Centre.Paths.OnCover.marks_eq`
+  times `P`. Its coordinates are module generators (`exists_coord`).
 -/
 
 set_option autoImplicit false
@@ -120,8 +123,7 @@ section Graph
 
 variable {T : Type} [Fintype T] [DecidableEq T] (A : T → Type) [∀ j, CommRing (A j)]
   [∀ j, Algebra (C.P.Cover B.ring) (A j)]
-  [∀ j, Module.Finite (C.P.Cover B.ring) (A j)] [∀ j, Module.Free (C.P.Cover B.ring) (A j)]
-  [∀ j, Algebra.Etale (C.P.Cover B.ring) (A j)]
+  [∀ j, Module.Finite (C.P.Cover B.ring) (A j)] [∀ j, Algebra.Etale (C.P.Cover B.ring) (A j)]
 
 /-- The cover ring is free over the translated open. -/
 theorem free_cover : Module.Free (Localization.Away C.P.d) (C.P.Cover B.ring) := by
@@ -139,52 +141,76 @@ theorem finrank_cover (χ : Localization.Away C.P.d →+* ℂ) :
   have := Fintype.ofFinite (Sol χ (C.P.Cover B.ring))
   rw [← Sol.card χ, ← Nat.card_eq_fintype_card, C.card_at χ]
 
+/-- The joint marking algebra is finite over the base. -/
+instance finite_joint : Module.Finite (Localization.Away C.P.d) (⨂[C.P.Cover B.ring] j, A j) :=
+  have := C.P.finite B.ring
+  MarkingAlgebra.finite_joint
+
+/-- The joint marking algebra is étale over the base, without freeness. -/
+instance etale_joint : Algebra.Etale (Localization.Away C.P.d) (⨂[C.P.Cover B.ring] j, A j) :=
+  have := C.P.etale B.ring
+  MarkingAlgebra.etale_joint
+
+omit [DecidableEq T] [∀ j, Algebra.Etale (C.P.Cover B.ring) (A j)] in
+/-- Finitely many generators of the joint marking algebra over the base: module generators,
+since it is finite. They are the coordinates of the graph. -/
+theorem exists_coord : ∃ (m : ℕ) (c : Fin m → ⨂[C.P.Cover B.ring] j, A j),
+    Algebra.adjoin (Localization.Away C.P.d) (Set.range c) = ⊤ := by
+  obtain ⟨m, c, hc⟩ := Module.Finite.exists_fin (R := Localization.Away C.P.d)
+    (M := ⨂[C.P.Cover B.ring] j, A j)
+  exact ⟨m, c, eq_top_iff.2 fun _ _ =>
+    Algebra.span_le_adjoin (Localization.Away C.P.d) _ (hc ▸ Submodule.mem_top)⟩
+
+/-- **The number of joint markings** over a point of the base: one marking of the cover ring and
+one marking of each `A j` above it. Each `A j` has `r j` markings over every point of the cover
+ring; it need not be free. -/
+theorem card_joint [FiniteDimensional K L] (r : T → ℕ)
+    (hr : ∀ j (u : C.P.Cover B.ring →+* ℂ), Nat.card (Sol u (A j)) = r j)
+    (χ : Localization.Away C.P.d →+* ℂ) :
+    Nat.card (Sol χ (⨂[C.P.Cover B.ring] j, A j)) = finrank K L * ∏ j, r j := by
+  have : Finite (Sol χ (C.P.Cover B.ring)) :=
+    (Nat.card_pos_iff.mp (by rw [C.card_at χ]; exact Module.finrank_pos)).2
+  have := Fintype.ofFinite (Sol χ (C.P.Cover B.ring))
+  have (e : Sol χ (C.P.Cover B.ring)) : Finite (∀ j, Sol e.toRingHom (A j)) :=
+    @Pi.finite _ _ _ fun j => LocalFree.finite_sol (D := A j) e.toRingHom
+  rw [Nat.card_congr (MarkingAlgebra.jointEquiv χ), Nat.card_sigma]
+  simp only [Nat.card_pi, hr, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+  rw [← Nat.card_eq_fintype_card, C.card_at χ]
+
 variable {C Λ S} [FiniteDimensional K L]
 
 /-- **The graph data of the joint markings** over the translated open,
-with `P` windows over each joint marking. -/
-def graphData (ev : Evaluation C Λ S) {x₀ : Space g} (h₀ : x₀ ∈ S) (P : ℕ) :
-    GraphData g Λ S (finrank K L * (∏ j, finrank (C.P.Cover B.ring) (A j)) * P) :=
-  have := free_cover C
-  have := C.P.finite B.ring
-  have := C.P.etale B.ring
-  have : Nontrivial (Localization.Away C.P.d) := (ev.ρ h₀ x₀).domain_nontrivial
-  have : Nontrivial (C.P.Cover B.ring) :=
-    Module.nontrivial_of_finrank_pos (R := Localization.Away C.P.d)
-      (by rw [finrank_cover C (ev.ρ h₀ x₀)]; exact Module.finrank_pos)
-  have := MarkingAlgebra.free_joint (R := Localization.Away C.P.d)
-    (F := C.P.Cover B.ring) (A := A)
-  have := MarkingAlgebra.finite_joint (R := Localization.Away C.P.d)
-    (F := C.P.Cover B.ring) (A := A)
-  have := MarkingAlgebra.etale_joint (R := Localization.Away C.P.d)
-    (F := C.P.Cover B.ring) (A := A)
+with `P` windows over each joint marking. Each `A j` has `r j` markings over every point of the
+cover ring. -/
+def graphData (ev : Evaluation C Λ S) {x₀ : Space g} (h₀ : x₀ ∈ S) (r : T → ℕ)
+    (hr : ∀ j (u : C.P.Cover B.ring →+* ℂ), Nat.card (Sol u (A j)) = r j) (P : ℕ) :
+    GraphData g Λ S (finrank K L * (∏ j, r j) * P) :=
   { R := Localization.Away C.P.d
     D := ⨂[C.P.Cover B.ring] j, A j
-    etale := MarkingAlgebra.etale_joint
-    finite := MarkingAlgebra.finite_joint
-    free := MarkingAlgebra.free_joint
     w := P
-    count := by
-      rw [MarkingAlgebra.finrank_joint, finrank_cover C (ev.ρ h₀ x₀)]
     ρ := ev.ρ h₀
+    count := fun x _ => by rw [card_joint C A r hr (ev.ρ h₀ x)]
     periodic := fun m x => ev.ρ_periodic h₀ m x
     holo := ev.ρ_holo h₀
-    m := finrank (Localization.Away C.P.d) (⨂[C.P.Cover B.ring] j, A j)
-    coord := Module.finBasis _ _
+    m := (exists_coord C A).choose
+    coord := (exists_coord C A).choose_spec.choose
     separates := fun _ =>
-      MarkingAlgebra.sol_injective _ (MarkingAlgebra.adjoin_basis (Module.finBasis _ _)) _ }
+      MarkingAlgebra.sol_injective _ (exists_coord C A).choose_spec.choose_spec _ }
+
+variable (r : T → ℕ) (hr : ∀ j (u : C.P.Cover B.ring →+* ℂ), Nat.card (Sol u (A j)) = r j)
 
 theorem graphData_ρ (ev : Evaluation C Λ S) {x₀ : Space g} (h₀ : x₀ ∈ S) (P : ℕ) :
-    (graphData A ev h₀ P).ρ = ev.ρ h₀ := rfl
+    (graphData A ev h₀ r hr P).ρ = ev.ρ h₀ := rfl
 
 theorem graphData_w (ev : Evaluation C Λ S) {x₀ : Space g} (h₀ : x₀ ∈ S) (P : ℕ) :
-    (graphData A ev h₀ P).w = P := rfl
+    (graphData A ev h₀ r hr P).w = P := rfl
 
 /-- The coordinates generate the joint marking algebra, as
 `GraphData.differentiableOn_value` asks. -/
 theorem graphData_adjoin (ev : Evaluation C Λ S) {x₀ : Space g} (h₀ : x₀ ∈ S) (P : ℕ) :
-    Algebra.adjoin (graphData A ev h₀ P).R (Set.range (graphData A ev h₀ P).coord) = ⊤ :=
-  MarkingAlgebra.adjoin_basis _
+    Algebra.adjoin (graphData A ev h₀ r hr P).R
+      (Set.range (graphData A ev h₀ r hr P).coord) = ⊤ :=
+  (exists_coord C A).choose_spec.choose_spec
 
 end Graph
 

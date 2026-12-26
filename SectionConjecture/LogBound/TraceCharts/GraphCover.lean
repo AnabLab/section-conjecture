@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.InternalSheets.EtaleCover
 import SectionConjecture.LogBound.TraceRows.Grid
+import SectionConjecture.LogBound.TraceCharts.LocalFree
 
 /-!
 # The marked cover from one presentation in period coordinates
@@ -14,8 +15,12 @@ The points of the cover are the triples of a point of the torus, the coordinates
 over it, and a window index (`GraphData.Point`). The coordinate of the torus point is named by
 the period basis; it is never differentiated. Since `ρ` is periodic, the marking over a torus
 point does not depend on the lift used to read it, so every fibre is listed once
-(`GraphData.covers`, from `TraceRows.differs`). The local presentation at each point
-(`GraphData.patch`) uses the graph of the coordinates (`GraphData.graph`) as its chart. The
+(`GraphData.covers`, from `TraceRows.differs`). `D` need not be free over `R`; only the number
+of markings in each fibre over `S` is fixed (`GraphData.count`). The local presentation at each
+point (`GraphData.patchAt`) inverts a regular function `GraphData.unit x` that does not vanish at
+`x` and after whose inversion `D` is free (`LocalFree.exists_free`); its chart is the graph of the
+coordinates (`GraphData.graph`) over the neighbourhood `GraphData.nbhd x` where it does not
+vanish. The
 window is given on the graph, periodically (`GraphData.window`); its regularity on the graph is
 the only analytic input besides `ρ`. For it, `GraphData.differentiableOn_value`: if the
 coordinates generate the markings over `R`, the value of every element of `D` at the marking is
@@ -42,6 +47,13 @@ theorem regular_congr {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {V 
   proj b := (hf.proj b).congr fun z hz => by rw [he z hz]
   floor z hz z' hz' := by rw [he z hz, he z' hz']; exact hf.floor z hz z' hz'
 
+/-- Regular window data stay regular on smaller sets. -/
+theorem regular_mono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {W : E → Window B t A C} {V V' : Set E} (h : Regular W V) (hV : V' ⊆ V) : Regular W V' where
+  gates l a b := (h.gates l a b).mono hV
+  proj b a c := (h.proj b a c).mono hV
+  floor _ hz _ hz' := h.floor _ (hV hz) _ (hV hz')
+
 variable {g : ℕ}
 
 theorem continuous_project (Λ : Trace.Basis g) : Continuous (project Λ) :=
@@ -59,12 +71,12 @@ structure GraphData (g : ℕ) (Λ : Trace.Basis g) (S : Set (Space g)) (n : ℕ)
   [alg : Algebra R D]
   [etale : Algebra.Etale R D]
   [finite : Module.Finite R D]
-  [free : Module.Free R D]
   /-- Number of windows over each joint marking. -/
   w : ℕ
-  count : Module.finrank R D * w = n
   /-- Evaluation of regular functions downstairs in period coordinates. -/
   ρ : Space g → (R →+* ℂ)
+  /-- Every fibre over `S` has the same number of markings; `D` need not be free over `R`. -/
+  count : ∀ x ∈ S, Nat.card (Sol (ρ x) D) * w = n
   periodic : ∀ k z, ρ (z + period Λ k) = ρ z
   holo : ∀ r, ContDiffOn ℂ 1 (fun z => ρ z r) S
   m : ℕ
@@ -73,7 +85,7 @@ structure GraphData (g : ℕ) (Λ : Trace.Basis g) (S : Set (Space g)) (n : ℕ)
 
 namespace GraphData
 
-attribute [instance] base ring alg etale finite free
+attribute [instance] base ring alg etale finite
 
 variable {Λ : Trace.Basis g} {S : Set (Space g)} {n : ℕ} (G : GraphData g Λ S n)
 
@@ -164,15 +176,12 @@ theorem window_mk {Wc : Space g × (Fin G.m → ℂ) → Fin G.w → Window B t 
   rw [← hk]
   exact hper k p hp i
 
-/-- Every fibre is nonempty if the degree is positive. -/
-theorem nonempty (hn : n ≠ 0) (x : Space g) : Nonempty G.Point := by
-  have hfr : Module.finrank G.R G.D ≠ 0 := fun h => hn (by rw [← G.count, h, zero_mul])
-  have hw : G.w ≠ 0 := fun h => hn (by rw [← G.count, h, mul_zero])
-  have : Finite (Sol (G.ρ x) G.D) := Sol.finite _
-  let := Fintype.ofFinite (Sol (G.ρ x) G.D)
-  have hc := Sol.card (A := G.D) (G.ρ x)
-  obtain ⟨q⟩ : Nonempty (Sol (G.ρ x) G.D) := Fintype.card_pos_iff.mp (by omega)
-  exact ⟨G.mkPoint ⟨0, Nat.pos_of_ne_zero hw⟩ (x, G.coords q) ⟨q, rfl⟩⟩
+/-- Every fibre over `S` is nonempty if the degree is positive. -/
+theorem nonempty (hn : n ≠ 0) {x : Space g} (hx : x ∈ S) : Nonempty G.Point := by
+  have hc := G.count x hx
+  obtain ⟨⟨q⟩, -⟩ := Nat.card_ne_zero.mp (left_ne_zero_of_mul (hc ▸ hn))
+  exact ⟨G.mkPoint ⟨0, Nat.pos_of_ne_zero (right_ne_zero_of_mul (hc ▸ hn))⟩ (x, G.coords q)
+    ⟨q, rfl⟩⟩
 
 /-- The point of the cover at a point of the graph, anything elsewhere. -/
 def read [Nonempty G.Point] (i : Fin G.w) (p : Space g × (Fin G.m → ℂ)) : G.Point :=
@@ -214,35 +223,84 @@ theorem covers [Nonempty G.Point] (x : Space g) (y : G.Point) (hy : G.proj y = p
     have hq' : q' = q := G.separates x (h1.1.trans hq.symm)
     rw [hq', h1.2]
 
+/-! ### A free presentation near each point
+
+`D` is free over `R` after inverting a regular function `unit x` that does not vanish at `x`
+(`LocalFree.exists_free`). Over the open set `nbhd x` where it does not vanish, the points of
+`D_f` over `R_f` are the points of `D` over `R` (`LocalFree.solEquiv`). -/
+
+/-- A regular function that does not vanish at `x`, after whose inversion `D` is free. -/
+def unit (x : Space g) : G.R := (LocalFree.exists_free (D := G.D) (G.ρ x)).choose
+
+theorem unit_ne (x : Space g) : G.ρ x (G.unit x) ≠ 0 :=
+  (LocalFree.exists_free (D := G.D) (G.ρ x)).choose_spec.1
+
+instance free_unit (x : Space g) :
+    Module.Free (Localization.Away (G.unit x)) (LocalFree.Away G.D (G.unit x)) :=
+  (LocalFree.exists_free (D := G.D) (G.ρ x)).choose_spec.2
+
+/-- The points of `S` where `unit x` does not vanish. -/
+def nbhd (x : Space g) : Set (Space g) := S ∩ {z | G.ρ z (G.unit x) ≠ 0}
+
+theorem isOpen_nbhd (hS : IsOpen S) (x : Space g) : IsOpen (G.nbhd x) :=
+  ((G.holo (G.unit x)).continuousOn).isOpen_inter_preimage hS isOpen_compl_singleton
+
+/-- The evaluation of `R_f` in period coordinates, for `f = unit x`. -/
+def evalAt (x : Space g) : Space g → (Localization.Away (G.unit x) →+* ℂ) :=
+  LocalFree.evalAway G.ρ (G.unit_ne x)
+
+/-- The points of `D_f` over `evalAt x z` are the points of `D` over `ρ z`, near `x`. -/
+def solAt (x : Space g) {z : Space g} (hz : z ∈ G.nbhd x) :
+    Sol (G.evalAt x z) (LocalFree.Away G.D (G.unit x)) ≃ Sol (G.ρ z) G.D :=
+  LocalFree.solEquiv (LocalFree.evalAway_algebraMap G.ρ (G.unit_ne x) hz.2)
+
 variable {Wc : Space g × (Fin G.m → ℂ) → Fin G.w → Window B t A C}
 
-/-- **The local presentation at a point**, with the graph as the chart. -/
+/-- **The local presentation at a point**, with the graph over a neighbourhood of `x` in `S` as
+the chart and the free presentation `D_f` over `R_f` near `x`. -/
+def patchAt [NeZero n] (hS : IsOpen S) (x : Space g) (hx : x ∈ S) (hper : G.Periodic Wc)
+    (hreg : ∀ i, ∀ p ∈ G.graph ∩ S ×ˢ Set.univ, ∃ N ∈ 𝓝 p,
+      Regular (fun p => Wc p i) (G.graph ∩ S ×ˢ Set.univ ∩ N)) :
+    EtalePatch G.proj (G.window Wc) n Λ x :=
+  haveI := G.nonempty (NeZero.ne n) hx
+  have hxV : x ∈ G.nbhd x := ⟨hx, G.unit_ne x⟩
+  { R := Localization.Away (G.unit x)
+    D := LocalFree.Away G.D (G.unit x)
+    w := G.w
+    count := by
+      have := Sol.finite (A := LocalFree.Away G.D (G.unit x)) (G.evalAt x x)
+      let := Fintype.ofFinite (Sol (G.evalAt x x) (LocalFree.Away G.D (G.unit x)))
+      rw [← Sol.card (G.evalAt x x), ← Nat.card_eq_fintype_card, Nat.card_congr (G.solAt x hxV)]
+      exact G.count x hx
+    V := G.nbhd x
+    openSet := G.isOpen_nbhd hS x
+    centre := hxV
+    ρ := G.evalAt x
+    holo := LocalFree.contDiffOn_evalAway (G.unit_ne x)
+      (fun r => (G.holo r).mono Set.inter_subset_left) fun _ hz => hz.2
+    m := G.m
+    coord := fun j => algebraMap G.D _ (G.coord j)
+    T := G.graph ∩ G.nbhd x ×ˢ Set.univ
+    inside := fun _ hz q => ⟨⟨G.solAt x hz q, rfl⟩, hz, trivial⟩
+    read := G.read
+    overBase := fun i p hp => by rw [G.read_of_mem i hp.1]; rfl
+    covers := fun y hy =>
+      ((G.solAt x hxV).prodCongr (Equiv.refl _)).existsUnique_congr_right.mpr (G.covers x y hy)
+    cont := fun i => (G.continuousOn_read i).mono Set.inter_subset_left
+    regular := fun i p hp => by
+      obtain ⟨N, hN, h⟩ := hreg i p ⟨hp.1, hp.2.1.1, trivial⟩
+      refine ⟨N, hN, regular_congr (regular_mono h ?_) fun p' hp' => ?_⟩
+      · exact fun p' hp' => ⟨⟨hp'.1.1, hp'.1.2.1.1, trivial⟩, hp'.2⟩
+      · change G.window Wc (G.read i p') = Wc p' i
+        rw [G.read_of_mem i hp'.1.1, G.window_mk hper] }
+
+/-- **The local presentation at a point**, with regularity on the graph. -/
 def patch [NeZero n] (hS : IsOpen S) (x : Space g) (hx : x ∈ S) (hper : G.Periodic Wc)
     (hreg : ∀ i, ∀ p ∈ G.graph, ∃ N ∈ 𝓝 p, Regular (fun p => Wc p i) (G.graph ∩ N)) :
     EtalePatch G.proj (G.window Wc) n Λ x :=
-  haveI := G.nonempty (NeZero.ne n) x
-  { R := G.R
-    D := G.D
-    w := G.w
-    count := G.count
-    V := S
-    openSet := hS
-    centre := hx
-    ρ := G.ρ
-    holo := G.holo
-    m := G.m
-    coord := G.coord
-    T := G.graph
-    inside := fun _ _ q => ⟨q, rfl⟩
-    read := G.read
-    overBase := fun i p hp => by rw [G.read_of_mem i hp]; rfl
-    covers := G.covers x
-    cont := G.continuousOn_read
-    regular := fun i p hp => by
-      obtain ⟨N, hN, h⟩ := hreg i p hp
-      refine ⟨N, hN, regular_congr h fun p' hp' => ?_⟩
-      change G.window Wc (G.read i p') = Wc p' i
-      rw [G.read_of_mem i hp'.1, G.window_mk hper] }
+  G.patchAt hS x hx hper fun i p hp => by
+    obtain ⟨N, hN, h⟩ := hreg i p hp.1
+    exact ⟨N, hN, regular_mono h fun p' hp' => ⟨hp'.1.1, hp'.2⟩⟩
 
 /-- **The marked cover** from one presentation in period coordinates. -/
 def cover [NeZero n] (hS : IsOpen S) (hper : G.Periodic Wc)
