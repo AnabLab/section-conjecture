@@ -2,7 +2,6 @@ import SectionConjecture.Standard.RelativePicZero
 import SectionConjecture.Standard.PicardZeroReduction
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Morph
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Eval
-import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # The Picard variety of a curve and its reduction
@@ -37,46 +36,18 @@ field `K` with a rational point `y`. A group scheme `D` over `K` representing th
 fibrewise algebraically trivial line bundles on `Y` trivial along `y` (that is, `Pic⁰_{Y/K}`)
 is smooth over `K`.
 
-By the relative Picard theorem on the constant family over `K⟦t⟧`, the special fibre is
-a smooth group scheme representing the same functor. Compare along the cartesian
-identification of the pointed special fibre with `(Y, y)` (draft §4, `splitlocal.tex`,
-lines 5–21). -/
+Over a field the universal property is the one in `RelPic.RepresentsZero`. The Artinian
+lifting criterion therefore gives smoothness directly (draft §4, `splitlocal.tex`, lines 5–21). -/
 theorem smooth_of_representsZero {K : Type} [Field K] {Y : SchFT K} [IsProjective Y.π]
     [SmoothOfRelativeDimension 1 Y.π] [GeometricallyConnected Y.π] {y : star K ⟶ Y}
     {D : AGp (Sp K)} {P : Lines Y (PicCore.over D.alg)} (r : RepresentsZero Y y D P) :
     Smooth D.alg.π := by
-  let u := Spec.map (CommRingCat.ofHom (PowerSeries.C : K →+* PowerSeries K))
-  let v := Spec.map (CommRingCat.ofHom (PowerSeries.constantCoeff : PowerSeries K →+* K))
-  have vu : v ≫ u = 𝟙 (Sp K) := by
-    unfold v u
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, PowerSeries.constantCoeff_comp_C]
-    exact Spec.map_id _
   have := SmoothOfRelativeDimension.smooth 1 Y.π
   have := IsProjective.isProper Y.π
-  let X := Y.baseChange u
-  have : Smooth X.π := MorphismProperty.of_isPullback (Y.cart u).pb inferInstance
-  have : IsProper X.π := MorphismProperty.of_isPullback (Y.cart u).pb inferInstance
-  have : GeometricallyConnected X.π :=
-    MorphismProperty.of_isPullback (Y.cart u).pb inferInstance
-  have hd : ∀ t, X.π.rdim t = 1 := fun t ↦
-    (Scheme.Hom.rdim_baseChange (Y.cart u).pb t).trans
-      ((Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mp
-        (inferInstance : SmoothOfRelativeDimension 1 Y.π)).2 _)
-  let q : SFT.base _ ⟶ X := sectionBaseChange y u
-  have hq : q.hom ≫ (Y.cart u).hom = u ≫ y.hom :=
-    pullback.lift_fst _ _ _
-  obtain ⟨𝒥, _, _, hs, _, hrep⟩ := exists_picZero_abelianScheme X hd q
-  obtain ⟨Q, hQ, _⟩ := hrep K PowerSeries.constantCoeff
-  let z := sectionBaseChange q v
-  have hz : z.hom ≫ (X.cart v).hom = v ≫ q.hom := pullback.lift_fst _ _ _
-  have hE : Smooth (𝒥.baseChange v).alg.π :=
-    MorphismProperty.of_isPullback (𝒥.cart v).alg.pb hs
-  let c : SFT.Cart (𝟙 (Sp K)) (X.baseChange v) Y :=
-    ((X.cart v).comp (Y.cart u)).cast vu
-  have hzy : z.hom ≫ c.hom = y.hom := by
-    change z.hom ≫ (X.cart v).hom ≫ (Y.cart u).hom = _
-    rw [← Category.assoc, hz, Category.assoc, hq, ← Category.assoc, vu, Category.id_comp]
-  exact smooth_of_representsZero_cart c hzy r hQ hE
+  have h : RelPic.RepresentsZero Y y D P := ⟨r.neutral, r.based, r.universal, r.add⟩
+  exact h.smooth_of_isNoetherian (RelPic.topologicalKrullDim_fiber_le_one Y
+    (Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mp
+      (inferInstance : SmoothOfRelativeDimension 1 Y.π)).2)
 
 variable {k : Type} [Field k]
 
@@ -101,6 +72,7 @@ without one, `𝒳` has a section only after an étale extension of `O`.
 Proof: from `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`, applied to the
 dual `J` of `C`, and `hasGoodReduction_of_isDual`. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) {C : AGp (Sp k)} (hC : C.AbVar)
     (hpic : ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
       ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P) :

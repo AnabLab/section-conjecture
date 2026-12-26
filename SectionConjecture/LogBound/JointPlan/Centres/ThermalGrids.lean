@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.Active.Vanishing
 import SectionConjecture.LogBound.GridInputs.Assembly
+import SectionConjecture.LogBound.JointPlan.Centres.SoundGrids.Stage
 
 /-!
 # Thermal grids at every rate
@@ -122,7 +123,7 @@ sound by `PreservesZero` on the one weighted supremum of §5; the speed bounds t
 lists. No countable intersection is needed, `hu` identifies the active size with the height, and
 the load inequality only serves to produce the certificates.
 
-This needs further decomposition. -/
+The proof assembles the steps in `JointPlan/Centres/SoundGrids/`. -/
 theorem Input.exists_sound_grids (Q : Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
     {n : ℕ → ℕ} (hn : Tendsto n Q.Z.U atTop) {x : ∀ i, Tuning.Path (Q.engine i)}
     (hx : ∀ᶠ i in (Q.Z.U : Filter ℕ), Tuning.Ellipse (Q.engine i) (n i) (x i)) :
@@ -133,7 +134,13 @@ theorem Input.exists_sound_grids (Q : Input sch) (hu : ∀ i, u i = sch.scale i 
           ∃ m : GridSystem (value u q.i) (Q.arenaAt q.i) c, m.W = Q.sheetAt W' q.i ∧
             ∀ j, m.Sound (I := Unit) (cellAt (Q.sheetAt (fun i => Tuning.wave (x i)) q.i) j)
               (m.node j) := by
-  sorry
+  have hu' (i : ℕ) : (u i : ℝ) = (Q.engine i).k := by
+    rw [hu i]
+    exact (Q.height i).symm
+  have hk : Tendsto (fun i => (Q.engine i).k) Q.Z.U atTop := Q.Z.grows
+  obtain ⟨D, C, hC, hs⟩ := SoundGrids.exists_clamp_same hk hn hx
+  exact ⟨fun i => SoundGrids.clampSheet D C (x i), fun c hc U hU hl hz =>
+    SoundGrids.sound_grids hu' hn hx (SoundGrids.bounds hk hx hC) hs hc hU hl hz⟩
 
 end GridInputs
 
