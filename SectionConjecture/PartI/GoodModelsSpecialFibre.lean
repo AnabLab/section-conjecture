@@ -57,6 +57,7 @@ theorem GoodModels.exists_specialFibre_abel (𝒢 : GoodModels 𝒥 z O_k) :
       𝒥₀.J.dim = 𝒥.J.dim ∧
         (specialFibre O_k).map 𝒢.abel = e.hom ≫ 𝒥₀.abelJacobi κ z₀ ≫ e'.inv := by
   have := isDiscreteValuationRing_placeSubring_algebraMap p k
+  have := Standard.perfectField_residueField_placeSubring p (algebraMap k ℂ_[p])
   exact exists_closedFibre_abel 𝒥 z 𝒢
 
 /-- The Abel map of good models of a curve of positive genus is a closed immersion
