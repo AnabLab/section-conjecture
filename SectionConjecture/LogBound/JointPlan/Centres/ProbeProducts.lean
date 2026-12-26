@@ -184,8 +184,8 @@ on the copy; its transferred levels are the negatives of the markers, so it diff
 of a measured grid by ratios of level zero (`OnGrid.marker`, `Full.markers`, openai/math
 `Availability/Width.lean` 75–82), and the scalar sublist uses the same diagonal; (2) choose
 orthonormal bases of `D⁻¹F` and `D⁻¹G` by successive complements; (3) form
-`B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the cells of `G` with `z = exp (-k_i ^ σ_i)`;
-the measurement reads only the square of radius `P` (`weigh_eq`,
+`B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the cells of `G` with
+`z = exp (-k_i ^ σ_i)`; the measurement reads only the square of radius `P` (`weigh_eq`,
 `Availability/Measurement/Assignment.lean` 80–88), on which the cells of `G` are sound for the nodes
 of the grid (`OnSheet`); (4) relabel and take the product with the actual labels.
 
