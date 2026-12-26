@@ -8,8 +8,8 @@ import SectionConjecture.Standard.ResidueRefinement
 Let `L` be an extension of `ℚ_p` and `W` a valuation ring of `L` with `ℤ_p ⊆ W` and `1/p ∉ W`. For
 elements `c ∈ L` algebraic over `ℚ_p`: if `c ∈ W`, then the residue of `c` is algebraic over `𝔽_p`
 (`exists_pow_sub_mem_of_isAlgebraic`), and if `c ≠ 0`, then a power of `c` has the value of a power
-of `p` (`exists_valuation_pow_eq_zpow`). If `L` has transcendence degree at most one over `ℚ_p`, then
-so has the residue field of `W` over `𝔽_p` (`isAlgebraic_adjoin_residue`).
+of `p` (`exists_valuation_pow_eq_zpow`). If `L` has transcendence degree at most one over `ℚ_p`,
+then so has the residue field of `W` over `𝔽_p` (`isAlgebraic_adjoin_residue`).
 -/
 
 namespace SectionConjecture.Standard.PadicResidue

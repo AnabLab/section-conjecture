@@ -1,9 +1,9 @@
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Standard.BrauerDecompositionField
-import SectionConjecture.Standard.ResidueDetection
 import SectionConjecture.Standard.SectionBrauerIndex
 import SectionConjecture.Standard.SectionBrauerSylow
 import Mathlib.Algebra.Central.Defs
+import SectionConjecture.Standard.ResidueDetection
 import Mathlib.GroupTheory.Sylow
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.TensorProduct.Basic

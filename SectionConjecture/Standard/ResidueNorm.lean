@@ -37,7 +37,8 @@ theorem isAlgClosed_residueField {Ω : Type*} [Field Ω] [IsAlgClosed Ω] (W : V
   obtain ⟨y, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
   refine ⟨residue W y, ?_⟩
   have hy : g.eval y = 0 := by
-    refine (injective_iff_map_eq_zero (algebraMap W Ω)).mp (FaithfulSMul.algebraMap_injective W Ω) _ ?_
+    refine (injective_iff_map_eq_zero (algebraMap W Ω)).mp
+      (FaithfulSMul.algebraMap_injective W Ω) _ ?_
     rw [← Polynomial.eval₂_hom, ← Polynomial.eval_map]
     exact hx
   change f.eval _ = 0
@@ -203,7 +204,8 @@ theorem exists_refinement {W : ValuationSubring Ω} (hp : (p : Ω) ∈ W.nonunit
   let red₀ (σ : E) : κ ≃+* κ := MulSemiringAction.toRingEquiv (W.decompositionSubgroup F) κ
     ⟨σ, hE σ.2⟩
   have hred₀ (σ : E) (x : Ω) (hx : x ∈ W) : red₀ σ (R ⟨x, hx⟩) = R ⟨σ • x, hEW' σ x hx⟩ :=
-    (ResidueField.residue_smul (R := W) (G := W.decompositionSubgroup F) (⟨σ, hE σ.2⟩ : W.decompositionSubgroup F) ⟨x, hx⟩).symm
+    (ResidueField.residue_smul (R := W) (G := W.decompositionSubgroup F)
+      (⟨σ, hE σ.2⟩ : W.decompositionSubgroup F) ⟨x, hx⟩).symm
   let red (σ : E) : κ ≃ₐ[Mb] κ := { red₀ σ with
     commutes' := by
       rintro ⟨r, hr⟩

@@ -59,8 +59,8 @@ theorem prod_sub_prod_mem {ι : Type*} (s : Finset ι) {a b : ι → X} (ha : �
   | insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.prod_insert hi]
     have h1 := h i (mem_insert_self i s)
-    have h2 := ih (fun j hj => ha j (mem_insert_of_mem hj)) (fun j hj => hb j (mem_insert_of_mem hj))
-      fun j hj => h j (mem_insert_of_mem hj)
+    have h2 := ih (fun j hj => ha j (mem_insert_of_mem hj))
+      (fun j hj => hb j (mem_insert_of_mem hj)) fun j hj => h j (mem_insert_of_mem hj)
     have h3 : ∏ i ∈ s, a i ∈ w := prod_mem fun j hj => ha j (mem_insert_of_mem hj)
     rw [show a i * ∏ i ∈ s, a i - b i * ∏ i ∈ s, b i =
       (∏ i ∈ s, a i) * (a i - b i) + b i * (∏ i ∈ s, a i - ∏ i ∈ s, b i) by ring]

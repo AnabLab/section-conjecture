@@ -59,7 +59,8 @@ theorem exists_pow_sub_mem_of_aeval {Λ : Type*} [Field Λ] {p : ℕ} [Fact p.Pr
     rw [Module.card_eq_pow_finrank (K := ZMod p), ZMod.card]
   refine ⟨Module.finrank (ZMod p) F₂, Module.finrank_pos, ?_⟩
   rw [sub_mem_nonunits_iff w (pow_mem hx _) hx]
-  have h3 := congrArg (algebraMap F₂ κ) (FiniteField.pow_card (AdjoinSimple.gen (ZMod p) (R ⟨x, hx⟩)))
+  have h3 := congrArg (algebraMap F₂ κ)
+    (FiniteField.pow_card (AdjoinSimple.gen (ZMod p) (R ⟨x, hx⟩)))
   rw [hcard, map_pow, AdjoinSimple.algebraMap_gen] at h3
   exact h3
 
@@ -223,7 +224,8 @@ theorem exists_valuation_of_fg (K : IntermediateField (ZMod p) Λ) (hK : K.FG) {
   have hwD (σ : decompositionSubgroup K w) (x : Λ) (hx : x ∈ w) : σ • x ∈ w :=
     (DecompositionFieldLimit.mem_decompositionSubgroup_iff.mp σ.2 x).mpr hx
   have hG : IsCyclicOn (decompositionSubgroup K w) ω ℓ :=
-    isCyclicOn_of_finrank (K := K) (G := decompositionSubgroup K w) (fun σ x => (σ : Λ ≃ₐ[K] Λ).commutes x) hn hω hℓ hdeg
+    isCyclicOn_of_finrank (K := K) (G := decompositionSubgroup K w)
+      (fun σ x => (σ : Λ ≃ₐ[K] Λ).commutes x) hn hω hℓ hdeg
   have hu (σ : decompositionSubgroup K w) : σ • (u : Λ) = u := (σ : Λ ≃ₐ[K] Λ).commutes u
   have hp : (p : Λ) ∈ w.nonunits := by simp
   have hωw : ω ∈ w := (w.valuation_le_one_iff ω).mp

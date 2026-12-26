@@ -111,7 +111,8 @@ theorem exists_subgroup_of_isDomain_tensor (W : ValuationSubring (Ω F))
   have : IsGalois k k⟮ω⟯ := isGalois_adjoin hn hω
   have : FiniteDimensional k k⟮ω⟯ := adjoin.finiteDimensional (isIntegral_of_isPrimitiveRoot hn hω)
   obtain ⟨a, ha0, ha⟩ := CyclicPresentation.exists_isDomain_tensor_fixedField_iff (F := F) (D := D)
-    hℓ' hD ω hdeg fun h => not_isDomain_tensor_of_dvd_finrank p k D ℓ hℓ'.one_lt hD k⟮ω⟯ hdeg.symm.dvd
+    hℓ' hD ω hdeg fun h =>
+      not_isDomain_tensor_of_dvd_finrank p k D ℓ hℓ'.one_lt hD k⟮ω⟯ hdeg.symm.dvd
       (Function.Injective.isDomain (Algebra.TensorProduct.comm k D k⟮ω⟯).toRingEquiv.toRingHom
         (Algebra.TensorProduct.comm k D k⟮ω⟯).injective)
   -- make the image in `G_k` pro-`ℓ`

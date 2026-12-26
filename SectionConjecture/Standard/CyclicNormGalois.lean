@@ -146,7 +146,8 @@ theorem IsCyclicOn.exists_polynomial {X G : Type*} [Field X] [Group G] [MulSemir
     ∃ f : Polynomial X, (∀ (τ : G) (m : ℕ), τ • f.coeff m = f.coeff m) ∧ f.eval ω = z := by
   classical
   have hωω : ∀ τ : G, τ • ω = ω → τ • ω = ω := fun _ h => h
-  have hper {y : X} (hy : ∀ τ : G, τ • ω = ω → τ • y = y) (m : ℕ) : σ ^ m • y = σ ^ (m % ℓ) • y := by
+  have hper {y : X} (hy : ∀ τ : G, τ • ω = ω → τ • y = y) (m : ℕ) :
+      σ ^ m • y = σ ^ (m % ℓ) • y := by
     have h1 (q : ℕ) : (σ ^ ℓ) ^ q • y = y := by
       induction q with
       | zero => simp
@@ -230,8 +231,8 @@ theorem IsNormAt.exists_norm_adjoin {K Λ : Type*} [Field K] [Field Λ] [Algebra
   push Not at hfix
   obtain ⟨σ, hσ⟩ := hfix
   have hintK := isIntegral_of_isPrimitiveRoot (K := K) hn hω
-  have hG : IsCyclicOn H ω ℓ := isCyclicOn_of_finrank (G := H) (fun σ x => (σ : Λ ≃ₐ[K] Λ).commutes x)
-    hn hω hℓ hdeg
+  have hG : IsCyclicOn H ω ℓ := isCyclicOn_of_finrank (G := H)
+    (fun σ x => (σ : Λ ≃ₐ[K] Λ).commutes x) hn hω hℓ hdeg
   have hdegZ : Module.finrank Z Z⟮ω⟯ = ℓ :=
     hG.finrank_adjoin hZ hℓ hσ (f := (minpoly K ω).map (algebraMap K Z))
       (Polynomial.map_ne_zero (minpoly.ne_zero hintK))
