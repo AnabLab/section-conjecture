@@ -306,17 +306,6 @@ theorem sample_sq_div (f : ℕ → ℝ) (u : ℕ → ℕ) :
   transfer +merge
   rfl
 
-/-- Transferred sequences agree at an index that tests their agreement. -/
-theorem sample_congr (f g : ℕ → ℝ) :
-    ∀ᵂ M, ∀ i : ★ ℕ, test {j | f j = g j} i →
-      Active.Stage.sample f i = Active.Stage.sample g i := by
-  eventually M =>
-  intro i h
-  unfold test at h
-  unfold Active.Stage.sample
-  transfer +merge [h]
-  exact h
-
 /-! ### Measured representatives -/
 
 section Measured
@@ -384,9 +373,9 @@ private theorem sq_div_sqrt (x T : ℝ) (k : ℕ) :
   ring
 
 /-- `Proof-ProbeGrids` §6, for one reference: on a sampling whose representatives are transferred
-ordinary products, a chart whose ray at the time `t` is a transferred ordinary reference, and whose
-squared speed gives the anchor, reads the anchor and the normalized squared distances from the
-products to the reference in every slot. -/
+ordinary products, a chart whose ray at the time `t` is a transferred ordinary reference reads the
+anchor and the normalized squared distances from the products to the reference in every slot,
+provided every chart of these steps has the anchor `anc` (`anchor_of_charts`). -/
 theorem sees_of_rays (Q : GridInputs.Input sch) (z : ∀ i, WeightedSample (Γ i) n)
     (X : Points r w u v c) {U : Ultrafilter (Active.Stage u v c)}
     (hU : Tendsto Active.Stage.world U.toFilter World.good)
@@ -399,7 +388,10 @@ theorem sees_of_rays (Q : GridInputs.Input sch) (z : ∀ i, WeightedSample (Γ i
     (e : Steps r) (R : ∀ i, (Q.engine i).arena (registerAt r w i).X) (anc : ℕ → ℝ)
     (hR : ∀ᶠ (q : Active.Stage u v c) in U.toFilter, let : World := q.world
       ∃ F : FlagLimits.Charts (fun k => Register.both w (e.Y k)) e.n q,
-        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt R q.i ∧
+        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt R q.i)
+    (hA : ∀ᶠ (q : Active.Stage u v c) in U.toFilter, let : World := q.world
+      ∀ {a : ★ Arena} {tt : Temp} (_ : RegisterModel (sLog (Active.value u q.i)) a tt)
+        (F : FlagLimits.Charts (fun k => Register.both w (e.Y k)) e.n q),
         (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) = q.read anc)
     {N : ℝ} (hfit : ∀ᶠ (q : Active.Stage u v c) in U.toFilter, Register.Fits (M := q.world) u
       (Shear.whole (fun j => (r (w j)).A) (fun j => (r (w j)).B)) q.i N)
@@ -435,18 +427,18 @@ theorem sees_of_rays (Q : GridInputs.Input sch) (z : ∀ i, WeightedSample (Γ i
       hU.eventually (sample_sq_div _ u)] with q h₁ h₂ h₃ h₄ h₅
     exact ⟨h₄ q.i, h₅ q.i, h₁.1, h₃ q.i h₂⟩
   unfold Sees FlagLimits.Sampling.Observes
-  filter_upwards [P.large, hR, hfit, hU.eventually FlagMetric.Rules.event,
+  filter_upwards [P.large, hR, hA, hfit, hU.eventually FlagMetric.Rules.event,
     hU.eventually FlagMetric.Discard.event,
-    Filter.eventually_all.2 hj] with q hq hRq hf hr hk hjq
+    Filter.eventually_all.2 hj] with q hq hRq hAq hf hr hk hjq
   let : World := q.world
   let : FlagMetric.Rules q.world := hr
   let : FlagMetric.Discard q.world := hk
-  obtain ⟨F, hray, hanc⟩ := hRq
+  obtain ⟨F, hray⟩ := hRq
   refine ⟨hq, F, fun (j : Fin n) => ?_⟩
   have hcap := F.chain.cap_of_mass (P.points q hq j).b.huge.nonneg hf.1 hf.2 (le_of_eq F.count)
   funext k
   cases k
-  · rw [ProbeReadings.square_anchor _ F hcap, hanc]
+  · rw [ProbeReadings.square_anchor _ F hcap, hAq (P.points q hq j).b F]
     exact (hxa q j).symm
   · obtain ⟨e', ht, hx⟩ := hP q hq j
     apply (show Function.Injective (realEmbed : ℝ → ★ ℝ) from fun a b hab => by
@@ -518,10 +510,9 @@ def ArcReps (f : Frame S h d) (Q : GridInputs.Input sch) {N : ℕ} {vr : Grid.Ra
           (cast (congrArg (fun a => (Register.wire _ q.i).Register a) e)
             (Q.pointAt (fun i => arc i (l i)) q.i)) g.point.combined.point
 
-/-- `Proof-ProbeGrids` §5, item 5, and §6 (the anchors): at almost every stage, each of the five
-references is the ray at the time `t` of restriction charts whose squared speed, normalized by
-`log u`, gives the anchor recorded by the frame. -/
-def AnchoredRays (f : Frame S h d) (Q : GridInputs.Input sch) (width ε : ℝ) (t : ℕ)
+/-- `Proof-ProbeGrids` §5, item 5: at almost every stage, each of the five references is the ray at
+the time `t` of restriction charts of its steps (the field `Frame.LayerDistances.rays`). -/
+def RaysAt (f : Frame S h d) (Q : GridInputs.Input sch) (width ε : ℝ) (t : ℕ)
     (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
     (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i) :
     Prop :=
@@ -532,78 +523,257 @@ def AnchoredRays (f : Frame S h d) (Q : GridInputs.Input sch) (width ε : ℝ) (
       (∃ F : FlagLimits.Charts
           (fun k => Register.both sch.scale ((Steps.F (f.commonDiagram sch.scale width ε)).Y k))
           (Steps.F (f.commonDiagram sch.scale width ε)).n q,
-        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayF q.i ∧
-        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
-          q.read (anchorAt f sch.scale width ε t .F)) ∧
+        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayF q.i) ∧
       (∃ F : FlagLimits.Charts
           (fun k => Register.both sch.scale ((Steps.E (f.commonDiagram sch.scale width ε).r).Y k))
           (Steps.E (f.commonDiagram sch.scale width ε).r).n q,
-        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayE q.i ∧
-        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
-          q.read (anchorAt f sch.scale width ε t .E)) ∧
+        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayE q.i) ∧
       (∃ F : FlagLimits.Charts (fun k => Register.both sch.scale
             ((Steps.graph (f.commonDiagram sch.scale width ε).r).Y k))
           (Steps.graph (f.commonDiagram sch.scale width ε).r).n q,
-        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayGraph q.i ∧
-        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
-          q.read (anchorAt f sch.scale width ε t .graph)) ∧
+        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayGraph q.i) ∧
       (∀ ν : Request h d, ∃ F : FlagLimits.Charts
           (fun k => Register.both sch.scale ((Steps.V (f.commonDiagram sch.scale width ε) ν).Y k))
           (Steps.V (f.commonDiagram sch.scale width ε) ν).n q,
         F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) =
-          Q.pointAt (fun i => rayV i ν) q.i ∧
-        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
-          q.read (anchorAt f sch.scale width ε t .V)) ∧
+          Q.pointAt (fun i => rayV i ν) q.i) ∧
       ∃ F : FlagLimits.Charts
           (fun k => Register.both sch.scale ((Steps.H (f.wires sch.scale width ε).a).Y k))
           (Steps.H (f.wires sch.scale width ε).a).n q,
-        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayH q.i ∧
+        F.chain.ray (Q.arenaAt q.i) rig (FlagMetric.tick rig t) = Q.pointAt rayH q.i
+
+/-- The normalized log orders of the doubled restrictions of a flag are bounded by the order
+exponent (`MeasuredFlags.Orders.total`). -/
+theorem steps_bound {r : ℕ → Flags.Registers} [∀ k, Alphabet (r k).A] [∀ k, Alphabet (r k).B]
+    (e : Steps r) {w : ℕ → ℕ} {l : Filter ℕ} {M : ℕ}
+    (hO : MeasuredFlags.Orders (fun k => (r k).A) (fun k => (r k).B) w l M)
+    (hu : ∀ᶠ j in l, u j = w j ^ 2) :
+    ∀ᶠ j in l, ∀ m < e.n, |Real.log (Nat.card (Register.both w (e.Y m) j) : ℝ) /
+      Real.log (u j)| ≤ M := by
+  filter_upwards [hO.total hu] with j hj m _
+  rw [abs_of_nonneg (div_nonneg (Real.log_natCast_nonneg _) (Real.log_natCast_nonneg _))]
+  refine le_trans (div_le_div_of_nonneg_right (Real.log_le_log (by exact_mod_cast Nat.card_pos)
+    (by exact_mod_cast Nat.card_le_card_of_injective _ Subtype.val_injective))
+    (Real.log_natCast_nonneg _)) hj
+
+/-- `Proof-ProbeGrids` §6 (around l. 124–130), for one reference of a frame: if the orders of its
+steps match the levels of the recorded reference chain (and the chain is trivial beyond the steps),
+then at almost every stage every chart of these steps has the recorded anchor. -/
+theorem eventually_anchor (f : Frame S h d) (Q : GridInputs.Input sch)
+    (hu : ∀ i, u i = sch.scale i ^ 2) {r : ℕ → Flags.Registers} [∀ k, Alphabet (r k).A]
+    [∀ k, Alphabet (r k).B] (e : Steps r) (a : Test) {M : ℕ}
+    (hO : MeasuredFlags.Orders (fun k => (r k).A) (fun k => (r k).B) sch.scale Q.Z.U M)
+    (hstep : ∀ᶠ j in (Q.Z.U : Filter ℕ),
+      e.n ≤ 2 * ((f.presentation sch.scale width ε j).s + 4) ∧
+      (∀ l < e.n, Nat.card ((f.presentation sch.scale width ε j).registers.reference a (l + 1)) =
+        Nat.card (e.Y l (sch.scale j))) ∧
+      ∀ l, e.n ≤ l → l < 2 * ((f.presentation sch.scale width ε j).s + 4) →
+        Nat.card ((f.presentation sch.scale width ε j).registers.reference a (l + 1)) = 1)
+    {c : ℕ} (U : Ultrafilter (Active.Stage u v c))
+    (hU : Tendsto Active.Stage.world U.toFilter World.good) (hl : indices hU = Q.Z.U) :
+    ∀ᶠ q in U.toFilter, let : World := q.world
+      ∀ {a' : ★ Arena} {tt : Temp} (_ : RegisterModel (sLog (Active.value u q.i)) a' tt)
+        (F : FlagLimits.Charts (fun k => Register.both sch.scale (e.Y k)) e.n q),
         (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
-          q.read (anchorAt f sch.scale width ε t .H)
+          q.read (anchorAt f sch.scale width ε t a) := by
+  refine anchor_of_charts hU _ e.n t _ (B := M) ?_ ?_
+  · rw [hl]
+    filter_upwards [hstep] with j hj
+    rw [anchorAt, cost_steps _ hj.1 _ hj.2.1 hj.2.2, hu j]
+    rfl
+  · rw [hl]
+    exact steps_bound e hO (.of_forall hu)
 
-/-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), with the size bound of §6, for Lemma 17.1,
-`trrank.tex` 293–360, and the two-flag operation of §14, `trperiod.tex` 1173–1232: under the
-hypotheses of `Frame.probes_of_measured`, there are ordinary paired products of the common and of
-the arc register at every lift, built from the cells of the marked layer `G` (nearest dyadic
-markers, bases of the two flags, the cells of `G` with `exp (-k_i ^ σ_i)`, products with the actual
-labels), whose transfers represent the measured products of every grid measured on `G` up to
-radius `N - 1` at `σ^*` that reads the displays of an eventually good lift sequence, and whose
-distance to the cold anchor is `O(√(log k_i))` at the good lifts. The gauge of a measured grid
-and the nearest dyadic gauge differ by ratios of level zero (`OnGrid.marker`, `Full.markers`,
-`BandSelector.regauge`, openai/math `Availability/Width.lean` 75–82), and the measurement reads only
-the square of radius `P` (`weigh_eq`, `Availability/Measurement/Assignment.lean` 80–88).
-
-This needs further decomposition. -/
-theorem exists_products (f : Frame S h d) (Q : GridInputs.Input sch) {N : ℕ} {vr : Grid.Rates}
-    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) (hr : f.Ranged P Q.Z.U)
-    (hc : f.common.Room sch.scale u P Q.Z.U) (ha : f.arc.Room sch.scale u P Q.Z.U)
-    (σ : ℕ → ℝ) :
+/-- `Proof-ProbeGrids` §6 (around l. 124–130, "the speed recursion on the doubled groups", with
+the energy identity of `FrameEnergy` for `V ν` and the arc ingress for `H`): at almost every stage,
+every chart of the steps of each of the five references has the anchor recorded by the frame. The
+orders of the steps of `V ν` do not depend on `ν` (`sameOrders_atRequest`), and the `H` steps of
+the arc register have the order of the common `H` by `Frame.ArcOrders`. -/
+theorem eventually_anchors (f : Frame S h d) (Q : GridInputs.Input sch)
+    (hu : ∀ i, u i = sch.scale i ^ 2) (hH : f.ArcOrders sch.scale width ε Q.Z.U) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
     MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
     MeasuredFlags.Orders (fun k => (K.a k).A) (fun k => (K.a k).B) sch.scale Q.Z.U
       F.exponent →
-    ∃ (common : ∀ i, f.Γ i → f.CommonAt Q width ε i) (arc : ∀ i, f.Γ i → f.ArcAt Q width ε i),
-      CommonReps f Q G width ε σ common ∧ ArcReps f Q G width ε σ arc ∧
-      ∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a ∈ f.good i,
-        dist (common i a) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
-        dist (arc i a) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
-  sorry
+    ∀ {c : ℕ} (U : Ultrafilter (Active.Stage u v c))
+      (hU : Tendsto Active.Stage.world U.toFilter World.good), indices hU = Q.Z.U →
+    ∀ᶠ q in U.toFilter, let : World := q.world
+      ∀ {a' : ★ Arena} {tt : Temp} (_ : RegisterModel (sLog (Active.value u q.i)) a' tt),
+      (∀ F : FlagLimits.Charts
+          (fun k => Register.both sch.scale ((Steps.F (f.commonDiagram sch.scale width ε)).Y k))
+          (Steps.F (f.commonDiagram sch.scale width ε)).n q,
+        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
+          q.read (anchorAt f sch.scale width ε t .F)) ∧
+      (∀ F : FlagLimits.Charts
+          (fun k => Register.both sch.scale ((Steps.E (f.commonDiagram sch.scale width ε).r).Y k))
+          (Steps.E (f.commonDiagram sch.scale width ε).r).n q,
+        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
+          q.read (anchorAt f sch.scale width ε t .E)) ∧
+      (∀ F : FlagLimits.Charts (fun k => Register.both sch.scale
+            ((Steps.graph (f.commonDiagram sch.scale width ε).r).Y k))
+          (Steps.graph (f.commonDiagram sch.scale width ε).r).n q,
+        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
+          q.read (anchorAt f sch.scale width ε t .graph)) ∧
+      (∀ ν : Request h d, ∀ F : FlagLimits.Charts
+          (fun k => Register.both sch.scale ((Steps.V (f.commonDiagram sch.scale width ε) ν).Y k))
+          (Steps.V (f.commonDiagram sch.scale width ε) ν).n q,
+        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
+          q.read (anchorAt f sch.scale width ε t .V)) ∧
+      ∀ F : FlagLimits.Charts
+          (fun k => Register.both sch.scale ((Steps.H (f.wires sch.scale width ε).a).Y k))
+          (Steps.H (f.wires sch.scale width ε).a).n q,
+        (t : ℝ) ^ 2 * st (zoom (sLog (Active.value u q.i)) F.chain.speed) =
+          q.read (anchorAt f sch.scale width ε t .H) := by
+  intro F K hOm hOa c U hU hl
+  have hs (j : ℕ) :
+      (f.presentation sch.scale width ε j).s = (f.commonDiagram sch.scale width ε).s := rfl
+  have hr (j : ℕ) : (f.presentation sch.scale width ε j).registers =
+      (f.commonDiagram sch.scale width ε).r (sch.scale j) := rfl
+  have hrs (j : ℕ) : ((f.commonDiagram sch.scale width ε).r (sch.scale j)).s =
+      (f.commonDiagram sch.scale width ε).s := (f.commonDiagram sch.scale width ε).count _
+  have hF := eventually_anchor (t := t) f Q hu (Steps.F (f.commonDiagram sch.scale width ε)) .F hOm
+    (.of_forall fun j => by
+      rw [hs, hr]
+      refine ⟨by simp only [Steps.F]; omega, fun l _ => rfl, fun l hl _ => ?_⟩
+      rw [Flags.Registers.reference, F_bot _ (by rw [hrs]; exact hl), AddSubgroup.card_bot])
+    U hU hl
+  have hone {S' : Ranks.Restrictions (fun k => ((f.commonDiagram sch.scale width ε).r k).AB)}
+      (a : Test) (ha : ∀ j, Nat.card ((f.presentation sch.scale width ε j).registers.reference a
+        1) = Nat.card (S' (sch.scale j)))
+      (hb : ∀ j l, 1 ≤ l →
+        (f.presentation sch.scale width ε j).registers.reference a (l + 1) = ⊥) :=
+    eventually_anchor (t := t) f Q hu (Steps.one S') a hOm
+      (.of_forall fun j => ⟨by simp only [Steps.one]; omega, fun l hl' => by
+        obtain rfl : l = 0 := by simpa [Steps.one] using hl'
+        exact ha j, fun l hl _ => by
+        rw [hb j l (by simpa [Steps.one] using hl), AddSubgroup.card_bot]⟩) U hU hl
+  have hE := hone (S' := fun k => ((f.commonDiagram sch.scale width ε).r k).E) .E (fun j => rfl)
+    (fun j l hl => single_bot _ hl)
+  have hG := hone (S' := fun k => ((f.commonDiagram sch.scale width ε).r k).graph) .graph
+    (fun j => rfl) (fun j l hl => single_bot _ hl)
+  have hV (ν : Request h d) := eventually_anchor (t := t) f Q hu
+    (Steps.V (f.commonDiagram sch.scale width ε) ν) .V hOm
+    (.of_forall fun j => by
+      rw [hs, hr]
+      refine ⟨by simp only [Steps.V]; omega, fun l _ => ?_, fun l hl _ => ?_⟩
+      · exact diagram_card_V _ _ _ ν (l + 1)
+      · rw [Flags.Registers.reference, V_bot _ (by rw [hrs]; exact hl), AddSubgroup.card_bot])
+    U hU hl
+  have hH' := eventually_anchor (t := t) f Q hu (Steps.H (f.wires sch.scale width ε).a) .H hOa
+    (hH.mono fun j hj => ⟨by simp only [Steps.H, Steps.one]; omega, fun l hl' => by
+      obtain rfl : l = 0 := by simpa [Steps.H, Steps.one] using hl'
+      exact hj.symm, fun l hl _ => by
+      rw [Flags.Registers.reference, single_bot _ (by simpa [Steps.H, Steps.one] using hl),
+        AddSubgroup.card_bot]⟩) U hU hl
+  filter_upwards [hF, hE, hG, Filter.eventually_all.2 hV, hH'] with q h₁ h₂ h₃ h₄ h₅
+  intro _ _ _ b
+  exact ⟨h₁ b, h₂ b, h₃ b, fun ν => h₄ ν b, h₅ b⟩
 
-/-- `Proof-ProbeGrids` §5, item 5, and §6 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360,
-with the reference rays of `pometric.tex` 176–218 and the readings of `trwindow.tex` 118–133:
-there are ordinary references for `F`, `E`, the graph, every `V ν` and `H`, the rays at the time
-`t` of ordinary successive restriction charts on the doubled groups (cold anchor, increments `T t`,
-the complementary cold factor at every step), whose transfers are the rays of transferred charts
-(the finite induction of `FlagLimits.cuts`, with these charts in place of the existential
-choices). The speed recursion of `FlagMetric.Chain` on the doubled groups gives the anchors
-recorded by the frame (the energy identity of `SameOrders.energy_eq` and `sameOrders` for the
-common references, `energy_diagram` and `Frame.ArcOrders` for `H`), and the cap and the order
-bounds give distance `O(√(log k_i))` to the cold anchor.
+
+/-- A finite group and its characters have the same order. -/
+theorem card_chars (W : Type) [AddCommGroup W] [Alphabet W] :
+    Nat.card (DigitWindows.PairedData.ofW W).X = Nat.card W := by
+  have : Finite W := Nat.finite_of_card_ne_zero (by
+    obtain ⟨n, hn⟩ := Alphabet.card (X := W)
+    rw [hn]; exact pow_ne_zero _ Digit.prime.ne_zero)
+  exact Nat.card_congr (DigitWindows.finite_chars W).some.toEquiv
+
+/-- `Proof-ProbeGrids` §6 (the size bound): under the order bounds, a point of the doubled register
+between the caps of `ScaleCap` is within `ScaleCap.width √(M log (w_i ^ 2))` of the cold anchor
+(`dist_anchor_sq_le`: the squared distance is at most `ScaleCap.width ^ 2` times the log order of
+the register, and that log order is at most `M log (w_i ^ 2)` by `MeasuredFlags.Orders`). -/
+theorem dist_cold_le_of_caps {r : ℕ → Flags.Registers} [∀ k, Alphabet (r k).A]
+    [∀ k, Alphabet (r k).B] {w : ℕ → ℕ} {l : Filter ℕ} {M : ℕ} (A : ℕ → Arena)
+    (hO : MeasuredFlags.Orders (fun k => (r k).A) (fun k => (r k).B) w l M) :
+    ∀ᶠ i in l, ∀ x : A i (registerAt r w i).X, Arena.Caps ScaleCap.l ScaleCap.u x →
+      dist x (Wire.Register.baseAnchor (A i) (registerAt r w i) ScaleCap.l) ≤
+        ScaleCap.width * √M * √(Real.log ((w i ^ 2 : ℕ) : ℝ)) := by
+  filter_upwards [hO] with i hi x hx
+  have h₁ := dist_anchor_sq_le hx
+  have hc : Nat.card (registerAt r w i).X =
+      (Nat.card (r (w i)).A * Nat.card (r (w i)).B) ^ 2 := by
+    rw [registerAt, card_chars, Shear.whole, Nat.card_prod, Nat.card_prod, sq]
+  have hpos : 0 < Nat.card (registerAt r w i).X := by
+    rw [card_chars]
+    have : Finite (Shear.whole (fun j => (r (w j)).A) (fun j => (r (w j)).B) i) :=
+      Nat.finite_of_card_ne_zero (by
+        obtain ⟨n, hn⟩ := Alphabet.card
+          (X := Shear.whole (fun j => (r (w j)).A) (fun j => (r (w j)).B) i)
+        rw [hn]; exact pow_ne_zero _ Digit.prime.ne_zero)
+    exact Nat.card_pos
+  have hw : width (registerAt r w i).X ≤ M * Real.log ((w i ^ 2 : ℕ) : ℝ) := by
+    unfold width
+    rw [← Real.log_pow]
+    refine Real.log_le_log (by exact_mod_cast hpos) ?_
+    rw [hc]
+    have : (Nat.card (r (w i)).A * Nat.card (r (w i)).B) ^ 2 ≤ (w i ^ 2) ^ M := by
+      rw [← pow_mul, mul_comm 2 M, pow_mul]
+      exact Nat.pow_le_pow_left hi 2
+    exact_mod_cast this
+  have hT : (0 : ℝ) ≤ ScaleCap.width := by
+    rw [show ScaleCap.width = 1 / 2 by norm_num [ScaleCap,
+      Therm.width]]
+    norm_num
+  rw [mul_assoc, ← Real.sqrt_mul (Nat.cast_nonneg M), ← Real.sqrt_sq hT,
+    ← Real.sqrt_mul (sq_nonneg _)]
+  refine Real.le_sqrt_of_sq_le (h₁.trans ?_)
+  exact mul_le_mul_of_nonneg_left hw (sq_nonneg _)
+
+/-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
+the two-flag operation of §14, `trperiod.tex` 1173–1232. Assume that the active size is the height
+(`hu`), that `G` is a marked layer of radius `N > P` (`hP`), that the displays of the good lifts
+have markers and flag ranges at most `P` (`hr`), and that both bands hold the margin of `P` (`hc`,
+`ha`).
+Then there are ordinary paired products of the common and of the arc register at every lift, built
+from the cells of the marked layer `G` (nearest dyadic markers, bases of the two flags, the cells of
+`G` with `exp (-k_i ^ σ_i)`, products with the actual labels), such that
+* their transfers represent the measured products of every grid measured on `G` up to radius
+  `N - 1` at `σ^*` that reads the displays of an eventually good lift sequence (`CommonReps`,
+  `ArcReps`, the fields `common_rep` and `arc_rep` of `Frame.LayerDistances`);
+* eventually, at every good lift, they lie between the caps of `ScaleCap`.
+
+The gauge of a measured grid and the nearest dyadic gauge differ by ratios of level zero
+(`OnGrid.marker`, `Full.markers`, `BandSelector.regauge`, openai/math `Availability/Width.lean`
+75–82), and the measurement reads only the square of radius `P` (`weigh_eq`,
+`Availability/Measurement/Assignment.lean` 80–88).
+
+The caps cost nothing: a representative is live, hence between the caps of its temperature
+(`Wire.Register.Rep.caps`, the transfer of `Arena.Caps` at `ScaleCap`), and where no measured grid
+is read the product may be replaced by the cold anchor, which lies between the caps
+(`Arena.caps_anchor`). They give the size bound of §6 (`dist_cold_le_of_caps`).
 
 This needs further decomposition. -/
-theorem exists_anchoredRays (f : Frame S h d) (Q : GridInputs.Input sch)
-    (hH : f.ArcOrders sch.scale width ε Q.Z.U) :
+theorem exists_products (f : Frame S h d) (Q : GridInputs.Input sch)
+    (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) (hr : f.Ranged P Q.Z.U)
+    (hc : f.common.Room sch.scale u P Q.Z.U) (ha : f.arc.Room sch.scale u P Q.Z.U)
+    (σ : ℕ → ℝ) :
+    ∃ (common : ∀ i, f.Γ i → f.CommonAt Q width ε i) (arc : ∀ i, f.Γ i → f.ArcAt Q width ε i),
+      CommonReps f Q G width ε σ common ∧ ArcReps f Q G width ε σ arc ∧
+      ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a ∈ f.good i,
+        Arena.Caps ScaleCap.l ScaleCap.u (common i a) ∧
+        Arena.Caps ScaleCap.l ScaleCap.u (arc i a) := by
+  sorry
+
+/-- `Proof-ProbeGrids` §5, item 5 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, with
+the reference rays of `pometric.tex` 176–218. Assume the order bounds of `Frame.Samples` for both
+registers. Then there are ordinary references for `F`, `E`, the graph, every `V ν` and `H`, the rays
+at the time `t` of ordinary successive restriction charts on the doubled groups (cold anchor,
+increments `T t`, the complementary cold factor at every step), such that
+* their transfers are the rays of transferred charts of the steps (`RaysAt`, the field `rays` of
+  `Frame.LayerDistances`: the finite induction of `FlagLimits.cuts`, with these charts in place of
+  the existential choices);
+* eventually they are within `C √(log height)` of the cold anchor.
+
+The bound is that of a ray: its squared distance to the cold anchor is `(T t) ^ 2` times the speed
+of its chart (`FlagMetric.Chain.distance`, `Chain.start`), and the speed normalized by the
+logarithmic scale is `∑ (2 l + 1) log |Y_l| / log u` (`zoom_speed`), at most `n ^ 2` times the order
+exponent by `MeasuredFlags.Orders` (`steps_bound`), with `log u = log height`. Rays leave the
+caps for `t > 1`, so this bound does not follow from `dist_cold_le_of_caps`.
+
+This needs further decomposition. -/
+theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
     MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
@@ -611,7 +781,7 @@ theorem exists_anchoredRays (f : Frame S h d) (Q : GridInputs.Input sch)
       F.exponent →
     ∃ (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
       (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i),
-      AnchoredRays f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      RaysAt f Q width ε t rayF rayE rayGraph rayV rayH ∧
       ∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ),
         dist (rayF i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
         dist (rayE i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
@@ -639,16 +809,17 @@ private theorem distance_eq (f : Frame S h d) (Q : GridInputs.Input sch)
   simp only [ha, ↓reduceIte, Nat.cast_pow]
 
 /-- `Proof-ProbeGrids` §6 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, with the
-readings of `trwindow.tex` 118–133: with references anchored as in `AnchoredRays` and eventually
-bounded distances, the frame with the distances of the layer has probes for all points measured
-on the layer, in every slot including the slots of weight zero. One sampling of each register uses
-the transferred products as representatives (`Frame.LayerDistances.common_rep`,
-`Frame.LayerDistances.arc_rep`), and one chart per reference serves all slots. -/
-theorem probes_of_anchored (f : Frame S h d) (Q : GridInputs.Input sch)
+readings of `trwindow.tex` 118–133: if the arc register has the order of the common `H` and the
+distances of the layer are eventually bounded, the frame with these distances has probes for all
+points measured on the layer, in every slot including the slots of weight zero. One sampling of
+each register uses the transferred products as representatives (`Frame.LayerDistances.common_rep`,
+`Frame.LayerDistances.arc_rep`), one chart per reference (`Frame.LayerDistances.rays`) serves all
+slots, and its anchor is the recorded one (`eventually_anchors`). -/
+theorem probes_of_rays (f : Frame S h d) (Q : GridInputs.Input sch)
     (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr)
     (σ : ℕ → ℝ) (L : f.LayerDistances Q G width ε σ t)
-    (hL : AnchoredRays f Q width ε t L.rayF L.rayE L.rayGraph L.rayV L.rayH)
-    {C : ℝ} (hC : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a j, L.distance i a j ≤ C) :
+    (hH : f.ArcOrders sch.scale width ε Q.Z.U) {C : ℝ}
+    (hC : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a j, L.distance i a j ≤ C) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
     MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
@@ -675,7 +846,8 @@ theorem probes_of_anchored (f : Frame S h d) (Q : GridInputs.Input sch)
     (fun j => L.common_rep hu U hU hl hz (fun i => (z i).index j) (hgood' j)) hX
   obtain ⟨Pa, hPa⟩ := exists_sampling K.e Q f.arcFlags z G.sheet (N - 1) σ U Y L.arc
     (fun j => L.arc_rep hu U hU hl hz (fun i => (z i).index j) (hgood' j)) hY
-  have hR := hL hu U hU hl hz
+  have hR := L.rays hu U hU hl hz
+  have hA := eventually_anchors (t := t) f Q hu hH hOm hOa U hU hl
   have hCd (j : Reference h d) : ∀ᶠ i in indices hU, ∀ a, |L.distance i a j| ≤ C := by
     rw [hl]
     filter_upwards [hC] with i hi a
@@ -690,28 +862,33 @@ theorem probes_of_anchored (f : Frame S h d) (Q : GridInputs.Input sch)
     exact congrArg (· ^ 2) (L.withDistances_distance i ((z i).index k) j)
   refine ⟨⟨Pm, Pa, ?_, ?_, ?_, ?_, fun ν => ?_⟩⟩
   · exact sees_of_rays Q z Y hU L.arc Pa hPa _ L.rayH _
-      ((hR.mono fun q hq => hq.2.2.2.2)) hNa _ (hCd .H) (fun k => by
+      ((hR.mono fun q hq => hq.2.2.2.2))
+      (hA.mono fun q hq {_ _} b => (hq b).2.2.2.2) hNa _ (hCd .H) (fun k => by
         rw [hl]
         filter_upwards [hgood' k] with i hi
         exact distance_eq f Q hu L hi .H) _ (fun _ _ => rfl) (hxd .H)
   · exact sees_of_rays Q z X hU L.common Pm hPm _ L.rayF _
-      ((hR.mono fun q hq => hq.1)) hNm _ (hCd .F) (fun k => by
+      ((hR.mono fun q hq => hq.1))
+      (hA.mono fun q hq {_ _} b => (hq b).1) hNm _ (hCd .F) (fun k => by
         rw [hl]
         filter_upwards [hgood' k] with i hi
         exact distance_eq f Q hu L hi .F) _ (fun _ _ => rfl) (hxd .F)
   · exact sees_of_rays Q z X hU L.common Pm hPm _ L.rayE _
-      ((hR.mono fun q hq => hq.2.1)) hNm _ (hCd .E) (fun k => by
+      ((hR.mono fun q hq => hq.2.1))
+      (hA.mono fun q hq {_ _} b => (hq b).2.1) hNm _ (hCd .E) (fun k => by
         rw [hl]
         filter_upwards [hgood' k] with i hi
         exact distance_eq f Q hu L hi .E) _ (fun _ _ => rfl) (hxd .E)
   · exact sees_of_rays Q z X hU L.common Pm hPm _ L.rayGraph _
-      ((hR.mono fun q hq => hq.2.2.1)) hNm _ (hCd .graph) (fun k => by
+      ((hR.mono fun q hq => hq.2.2.1))
+      (hA.mono fun q hq {_ _} b => (hq b).2.2.1) hNm _ (hCd .graph) (fun k => by
         rw [hl]
         filter_upwards [hgood' k] with i hi
         exact distance_eq f Q hu L hi .graph) _ (fun _ _ => rfl)
       (hxd .graph)
   · exact sees_of_rays Q z X hU L.common Pm hPm _ (fun i => L.rayV i ν) _
-      ((hR.mono fun q hq => hq.2.2.2.1 ν)) hNm _ (hCd (.V ν)) (fun k => by
+      ((hR.mono fun q hq => hq.2.2.2.1 ν))
+      (hA.mono fun q hq {_ _} b => (hq b).2.2.2.1 ν) hNm _ (hCd (.V ν)) (fun k => by
         rw [hl]
         filter_upwards [hgood' k] with i hi
         exact distance_eq f Q hu L hi (.V ν)) _ (fun _ _ => rfl)
@@ -748,10 +925,11 @@ the square of radius `P` (`weigh_eq`, `Availability/Measurement/Assignment.lean`
 bounding the range `g.P` of the grid. Choose one restriction chart per reference for all slots,
 including those of weight zero.
 
-The proof builds `L` from `ProbeReadings.exists_products` (§5, items 1–4) and
-`ProbeReadings.exists_anchoredRays` (§5, item 5, and the anchors of §6), bounds its distances by
-the triangle inequality through the cold anchors, and reads the probes by
-`ProbeReadings.probes_of_anchored`. -/
+The proof builds `L` from `ProbeReadings.exists_products` (§5, items 1–4: products between the
+caps) and `ProbeReadings.exists_rays` (§5, item 5: rays with the size bound), bounds its distances
+by the triangle inequality through the cold anchors (`ProbeReadings.dist_cold_le_of_caps` for the
+products), and reads the probes by `ProbeReadings.probes_of_rays`, whose anchors are computed from
+the steps (`ProbeReadings.eventually_anchors`). -/
 theorem Frame.probes_of_measured (f : Frame S h d) (Q : GridInputs.Input sch)
     (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr)
     {P : ℕ} (hP : P + 1 ≤ N) (hr : f.Ranged P Q.Z.U) (hc : f.common.Room sch.scale u P Q.Z.U)
@@ -775,10 +953,9 @@ theorem Frame.probes_of_measured (f : Frame S h d) (Q : GridInputs.Input sch)
             Nonempty (Probes (F.diagram ε K.P) z X Y U t
               (slots z ((f.withDistances L.distance).lifts sch.scale width ε t).x)) := by
   intro F K hOm hOa
-  obtain ⟨common, arc, hcom, harc, C₁, hC₁⟩ :=
-    ProbeReadings.exists_products (width := width) (ε := ε) f Q G hP hr hc ha σ hOm hOa
-  obtain ⟨rF, rE, rG, rV, rH, hR, C₂, hC₂⟩ :=
-    ProbeReadings.exists_anchoredRays (t := t) f Q hH hOm hOa
+  obtain ⟨common, arc, hcom, harc, hcaps⟩ :=
+    ProbeReadings.exists_products (width := width) (ε := ε) f Q hu G hP hr hc ha σ
+  obtain ⟨rF, rE, rG, rV, rH, hR, C₂, hC₂⟩ := ProbeReadings.exists_rays (t := t) f Q hOm hOa
   let L : f.LayerDistances Q G width ε σ t :=
     { common := common
       arc := arc
@@ -789,9 +966,18 @@ theorem Frame.probes_of_measured (f : Frame S h d) (Q : GridInputs.Input sch)
       rayH := rH
       common_rep := hcom
       arc_rep := harc
-      rays := fun {u v} hu {c} U hU hl hz => (hR hu U hU hl hz).mono fun _ hq =>
-        ⟨hq.1.imp fun _ h => h.1, hq.2.1.imp fun _ h => h.1, hq.2.2.1.imp fun _ h => h.1,
-          fun ν => (hq.2.2.2.1 ν).imp fun _ h => h.1, hq.2.2.2.2.imp fun _ h => h.1⟩ }
+      rays := hR }
+  let C₁ := ScaleCap.width * √(F.exponent : ℝ)
+  have hC₁ : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a ∈ f.good i,
+      dist (common i a) (ProbeReadings.commonCold f Q width ε i) ≤
+        C₁ * √(Real.log (Q.Z.K.height i)) ∧
+      dist (arc i a) (ProbeReadings.arcCold f Q width ε i) ≤
+        C₁ * √(Real.log (Q.Z.K.height i)) := by
+    refine (hcaps.and ((ProbeReadings.dist_cold_le_of_caps (fun i => (Q.engine i).arena) hOm).and
+      (ProbeReadings.dist_cold_le_of_caps (fun i => (Q.engine i).arena) hOa))).mono
+      fun i ⟨hi, hm, ha'⟩ a hg => ?_
+    rw [Q.height i]
+    exact ⟨hm _ (hi a hg).1, ha' _ (hi a hg).2⟩
   have hT : (0 : ℝ) < ScaleCap.width := by rw [rig_width]; norm_num
   have hbound : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a j,
       L.distance i a j ≤ max 0 ((C₁ + C₂) / ScaleCap.width) := by
@@ -819,7 +1005,7 @@ theorem Frame.probes_of_measured (f : Frame S h d) (Q : GridInputs.Input sch)
         linarith [dist_triangle_right (L.common i a) (L.rayV i ν)
           (ProbeReadings.commonCold f Q width ε i), h₂.2.2.2.1 ν]
     · exact le_max_left _ _
-  exact ⟨L, ⟨_, hbound⟩, ProbeReadings.probes_of_anchored f Q hu G σ L hR hbound hOm hOa⟩
+  exact ⟨L, ⟨_, hbound⟩, ProbeReadings.probes_of_rays f Q hu G σ L hH hbound hOm hOa⟩
 
 end JointPlan
 
