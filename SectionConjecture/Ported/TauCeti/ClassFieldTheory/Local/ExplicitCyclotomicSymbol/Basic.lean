@@ -21,7 +21,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/ClassFieldTheory/Local/ExplicitCyclotomicSymbol/Basic.lean`.
 Includes the reduction lemma from `TauCeti/NumberTheory/Padics/RingHoms.lean` and
 the valuation calculation from `TauCeti/NumberTheory/LocalField/Padic.lean`
-at the same revision.
+at the same revision. The proof of `normalizedValuation_padicPrimeUnit` uses the pinned
+`Padic.valuation_p` after rewriting the normalized valuation as the additive valuation.
 
 For a prime `p` and a positive modulus `m`, this file defines the explicit homomorphism
 

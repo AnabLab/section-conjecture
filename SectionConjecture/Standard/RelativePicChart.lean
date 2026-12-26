@@ -972,41 +972,8 @@ fibre of `𝒳 ×_S T′ → T′` at `t` is the base change of the fibre of `�
 (`ModSh.Map.IsBC.h_eq`). -/
 theorem hasFibreH_specializeLine_iff {S : Scheme.{0}} (𝒳 : SFT S) {T T' : Over S} (f : T' ⟶ T)
     (L : Lines 𝒳 T) (t : T'.left) (i : ℤ) (n : ℕ) :
-    HasFibreH 𝒳 (specializeLine 𝒳 f L) t i n ↔ HasFibreH 𝒳 L (f.left t) i n := by
-  obtain ⟨q, sq, hq⟩ : ∃ q, IsPullback q ((pullback.snd 𝒳.π T'.hom).fiberToSpecResidueField t)
-      ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField (f.left t))
-      (Spec.map (f.left.residueFieldMap t)) ∧
-      q ≫ (pullback.snd 𝒳.π T.hom).fiberι (f.left t) =
-        (pullback.snd 𝒳.π T'.hom).fiberι t ≫ changeParam 𝒳 f :=
-    ⟨_, isPullback_fiberToSpecResidueField_of_isPullback (isPullback_changeParam 𝒳 f) t,
-      pullback.lift_fst ..⟩
-  have : QuasiSeparatedSpace ((pullback.snd 𝒳.π T.hom).fiber (f.left t)) :=
-    (quasiSeparatedSpace_of_quasiSeparated (pullback.snd (pullback.snd 𝒳.π T.hom)
-      (T.left.fromSpecResidueField (f.left t))) : QuasiSeparatedSpace
-        ↥(pullback (pullback.snd 𝒳.π T.hom) (T.left.fromSpecResidueField (f.left t))))
-  have hh (M : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).Line) :
-      ModSh.h (k := T'.left.residueField t) (q.lineMap M).toMod
-        ((pullback.snd 𝒳.π T'.hom).fiberToSpecResidueField t) i =
-      ModSh.h (k := T.left.residueField (f.left t)) M.toMod
-        ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField (f.left t)) i :=
-    (q.map𝒪.isBC_mapLine M).h_eq sq M.qc i
-  have hpic (M : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).Line)
-      (hM : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).pic M =
-        ((pullback.snd 𝒳.π T.hom).fiberι (f.left t)).picMap L) :
-      ((pullback.snd 𝒳.π T'.hom).fiber t).pic (q.lineMap M) =
-        ((pullback.snd 𝒳.π T'.hom).fiberι t).picMap (specializeLine 𝒳 f L) := by
-    rw [← Scheme.Hom.picMap_pic, hM, specializeLine, Scheme.Hom.picMap_picMap,
-      Scheme.Hom.picMap_picMap, hq]
-  constructor
-  · rintro ⟨M', hM', hn⟩
-    obtain ⟨M, hM⟩ := Scheme.pic_surjective _
-      (((pullback.snd 𝒳.π T.hom).fiberι (f.left t)).picMap L)
-    refine ⟨M, hM, ?_⟩
-    obtain ⟨e⟩ := LineBundle.isomorphic_iff_equiv.mp
-      (Scheme.pic_eq _ |>.mp ((hpic M hM).trans hM'.symm))
-    rw [← hh, e.h_eq, hn]
-  · rintro ⟨M, hM, hn⟩
-    exact ⟨q.lineMap M, hpic M hM, (hh M).trans hn⟩
+    HasFibreH 𝒳 (specializeLine 𝒳 f L) t i n ↔ HasFibreH 𝒳 L (f.left t) i n :=
+  fibreH_specialize_iff 𝒳 f L t i n
 
 /-- Let `D′` be a relative divisor over `T′` whose closed subscheme is the pullback, along
 `f : T′ → T`, of the zero scheme `Z` of a section `σ` of a line bundle `M` on `𝒳 ×_S T`. Then
