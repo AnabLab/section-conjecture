@@ -65,8 +65,12 @@ The reading is the same for all markings of one lift. -/
 structure Readings (a : ThermalSamples.Sample k U τ T) [a.c.fuel.Policy]
     [Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)] (p : Plant a.c w α Γ m)
     (e : Request h d → Test → ℝ) (X : Request h d → Test → Γ → ℝ) (ε : ℝ) where
+  inhabited : Nonempty Γ
+  tolerance : 0 < ε
   sample : ∀ ν j x b, Physical.SamplingData (a := a) (p.seed ν j x b) (e ν j)
-  test : ∀ ν j x b, Physical.CentreTest (p.seed ν j x b) ε (X ν j x)
+  target : ∀ ν j x b, a.c.fuel.A (p.seed ν j x b).Y'
+  comparison : ∀ ν j x b, {t : Physical.CentreTest (p.seed ν j x b) ε (X ν j x) //
+    t.y = target ν j x b}
 
 namespace Readings
 
@@ -88,6 +92,16 @@ theorem count_pos (Γ : Type) [Fintype Γ] [Nonempty Γ] (m : Request h d → Te
   Nat.mul_pos Fintype.card_pos (m i.1 i.2).pos
 
 variable (R : Readings a p e X ε)
+
+/-- Read at the nominated scalar endpoint on the specified seed. -/
+def test (ν : Request h d) (j : Test) (x : Γ) (b : Fin (m ν j)) :
+    Physical.CentreTest (p.seed ν j x b) ε (X ν j x) :=
+  (R.comparison ν j x b).1
+
+omit [Fintype Γ] [Nonempty Γ] in
+theorem test_y (ν : Request h d) (j : Test) (x : Γ) (b : Fin (m ν j)) :
+    (R.test ν j x b).y = R.target ν j x b :=
+  (R.comparison ν j x b).2
 
 /-- The installed charts for this particular cast, with the original
 seed, reference, split scalar, transported scalar and reading. The phase
@@ -113,17 +127,20 @@ def AtCast (r : ℕ) (b : (fest p.I p.M).Cast) (hb : b.n = r + 3) : Prop :=
           z.y = (fest p.I u.M').target u.d' u.J b (t i j).y ∧
           z.z = (fest p.I u.M').target u.d' u.J' b u.y'
 
+omit [Nonempty Γ] in
 /-- One cast works for every marking of every lift and all five tests.
 Intersect the additional requirements before choosing the common cast. -/
-theorem paid (hε : 0 < ε) {extra : (fest p.I p.M).Cast → Prop}
+theorem paid {extra : (fest p.I p.M).Cast → Prop}
     (he : ∀ᶠ b in p.I.season.L, extra b) :
+    letI := R.inhabited
     ∀ᶠ r : ℕ in atTop, ∃ (b : (fest p.I p.M).Cast) (hb : b.n = r + 3),
       extra b ∧ R.AtCast r b hb :=
+  let := R.inhabited
   Physical.paid_groups (a := a) (e := fun i : A => e i.1 i.2) (count_pos Γ m)
     (fun i j => p.seed i.1 i.2 (entry Γ m i j).1 (entry Γ m i j).2)
     (fun i j => R.sample i.1 i.2 (entry Γ m i j).1 (entry Γ m i j).2)
     (fun i j => X i.1 i.2 (entry Γ m i j).1)
-    (fun i j => R.test i.1 i.2 (entry Γ m i j).1 (entry Γ m i j).2) hε he
+    (fun i j => R.test i.1 i.2 (entry Γ m i j).1 (entry Γ m i j).2) R.tolerance he
 
 end Readings
 end

@@ -54,6 +54,16 @@ theorem Link.test_y {s : Seeds I M w α} {x r : c.fuel.A Z} {η : ℝ}
       rw [← hq, FlagMetric.RayCharts.shift_ray, add_neg_cancel]
     rw [he]
 
+open MeasuredFlags
+
+variable {W : Type} [PeriodBounds.Alphabet W] [AddCommGroup W] {η : ℝ}
+  {s : Seeds I M w α} {x : c.fuel.A Z} {y : c.fuel.A W}
+
+/-- The endpoint in the register dictated by the test. -/
+def Link.endpoint (j : Test)
+    (l : if j = .H then Link s y η else Link s x η) : c.fuel.A s.Y' := by
+  cases j <;> exact Link.v l
+
 end
 
 namespace Plant
@@ -66,10 +76,6 @@ variable {k η J α ε : ℝ} {w : Regime} {U : Ultrafilter ℕ} {τ : ℕ → �
   {e : Request h d → Test → ℝ}
   {Z W : Type} [PeriodBounds.Alphabet Z] [AddCommGroup Z]
   [PeriodBounds.Alphabet W] [AddCommGroup W]
-
-/-- The filter of casts for these programs and their common shift. -/
-abbrev castFilter (p : Plant a.c w α Γ m) : Filter (fest p.I p.M).Cast :=
-  p.I.season.L
 
 /-- The two original programs for every marking with geometric links on
 those very seeds, before any phases or windows are chosen. -/
@@ -142,13 +148,9 @@ abbrev Planted (L : frame.LayerDistances (ThermalSamples.input u y.V y.free) y.g
   let α := Book.accuracy (η / 4 / 2) (5 * Request.count (2 * f.π.a) d)
   Plant.Linked (y.V i) z α η n e (L.common i) (L.arc i)
 
-/-- Ordinary readings on the entire lift population and the corresponding
-array at each index of one large set. The four common tests have the same
-number of markings. The arc count may differ. -/
-structure JointReading (L : frame.LayerDistances (ThermalSamples.input u y.V y.free) y.g
-    width r.window.lambda₀ σ t₀) (δ Bc : ℝ)
-    (n : ℕ → Request (2 * f.π.a) d → Bool → ℕ+)
-    (e : ℕ → Request (2 * f.π.a) d → Test → ℝ) where
+/-- Conditions on the ordinary representatives, independent of the marking counts. -/
+structure OrdinaryData (L : frame.LayerDistances (ThermalSamples.input u y.V y.free) y.g
+    width r.window.lambda₀ σ t₀) (δ Bc : ℝ) : Prop where
   small : 0 < δ
   budget : JointPlan.Frame.sourceCap S width r.window.lambda₀ t₀ ≤ Bc
   displays : y.Displays frame width σ
@@ -156,29 +158,54 @@ structure JointReading (L : frame.LayerDistances (ThermalSamples.input u y.V y.f
   ordinary : ProbeReadings.OrdinaryRays frame (ThermalSamples.input u y.V y.free)
     width r.window.lambda₀ t₀ L.rayF L.rayE L.rayGraph L.rayV L.rayH
   speed : L.RayBounds (raySpeed S width r.window.lambda₀ t₀)
+
+/-- Choose one witness at each index of a fixed large set. -/
+structure LargeFamily (U : Filter ℕ) (valid : Prop) (P : ℕ → Type*) where
+  conditions : valid
   domain : Set ℕ
-  large : ∀ᶠ i in y.L.toFilter, i ∈ domain
-  planted : ∀ i, i ∈ domain → Planted L δ Bc i (fun ν j => n i ν (decide (j = .H))) (e i)
+  large : ∀ᶠ i in U, i ∈ domain
+  planted : ∀ i, i ∈ domain → P i
+
+/-- Ordinary readings on the entire lift population and the corresponding
+array at each index of one large set. The four common tests have the same
+number of markings. The arc count may differ. -/
+abbrev JointReading (L : frame.LayerDistances (ThermalSamples.input u y.V y.free) y.g
+    width r.window.lambda₀ σ t₀) (δ Bc : ℝ)
+    (n : ℕ → Request (2 * f.π.a) d → Bool → ℕ+)
+    (e : ℕ → Request (2 * f.π.a) d → Test → ℝ) :=
+  LargeFamily y.L.toFilter (OrdinaryData L δ Bc)
+    (fun i => Planted L δ Bc i (fun ν j => n i ν (decide (j = .H))) (e i))
 
 /-- Apply the chart test at the original product, even on a discarded lift.
 Only H reads the arc register, and only V varies its ray with the request. -/
+private def JointReading.entry {n e} (w : JointReading L δ Bc n e) (i : ℕ) (hi : i ∈ w.domain)
+    (ν : Request (2 * f.π.a) d) (j : Test) (a : frame.Γ i)
+    (b : Fin (n i ν (decide (j = .H)))) :
+    letI := (y.V i).c.fuel.regular
+    letI := (y.V i).laws
+    {q : Physical.CentreTest ((w.planted i hi).1.seed ν j a b)
+      (allowance (δ / 100) Bc) (L.fullProbe i ν j a) //
+      q.y = Link.endpoint j ((w.planted i hi).2 ν j a b).1} := by
+  letI := (y.V i).c.fuel.regular
+  letI := (y.V i).laws
+  have rays := w.conditions.ordinary i
+  let l := ((w.planted i hi).2 ν j a b).1
+  cases j with
+  | H => exact ⟨Link.test l rays.2.2.2.2, Link.test_y l rays.2.2.2.2⟩
+  | F => exact ⟨Link.test l rays.1, Link.test_y l rays.1⟩
+  | E => exact ⟨Link.test l rays.2.1, Link.test_y l rays.2.1⟩
+  | graph => exact ⟨Link.test l rays.2.2.1, Link.test_y l rays.2.2.1⟩
+  | V => exact ⟨Link.test l (rays.2.2.2.1 ν), Link.test_y l (rays.2.2.2.1 ν)⟩
+
+/-- The chart on this very marking at the full reading. -/
 def JointReading.test {n e} (w : JointReading L δ Bc n e) (i : ℕ) (hi : i ∈ w.domain)
     (ν : Request (2 * f.π.a) d) (j : Test) (a : frame.Γ i)
     (b : Fin (n i ν (decide (j = .H)))) :
     letI := (y.V i).c.fuel.regular
     letI := (y.V i).laws
     Physical.CentreTest ((w.planted i hi).1.seed ν j a b)
-      (allowance (δ / 100) Bc) (L.fullProbe i ν j a) := by
-  letI := (y.V i).c.fuel.regular
-  letI := (y.V i).laws
-  have rays := w.ordinary i
-  let l := ((w.planted i hi).2 ν j a b).1
-  cases j with
-  | H => exact Link.test l rays.2.2.2.2
-  | F => exact Link.test l rays.1
-  | E => exact Link.test l rays.2.1
-  | graph => exact Link.test l rays.2.2.1
-  | V => exact Link.test l (rays.2.2.2.1 ν)
+      (allowance (δ / 100) Bc) (L.fullProbe i ν j a) :=
+  (w.entry i hi ν j a b).1
 
 /-- The same product and ray choices satisfy both source bounds and the
 comparison with the prescribed rank distances on the good set. -/
@@ -190,7 +217,8 @@ theorem JointReading.bounds {n e} (w : JointReading L δ Bc n e)
         (∀ j a, a ∈ frame.good i →
           |L.fullProbe i ν j a - L.distance i a (Reference.probe ν j)| ≤ allowance (δ / 100) Bc / 2) ∧
         (∀ j a, |L.fullProbe i ν j a| ≤ Bc) :=
-  w.displays.source_bounds w.products w.speed h H (div_pos w.small (by norm_num)) w.budget
+  w.conditions.displays.source_bounds w.conditions.products w.conditions.speed h H
+    (div_pos w.conditions.small (by norm_num)) w.conditions.budget
 
 /-- Keep any further identifications of the issued gates with the actual
 preparations when selecting a single array for every later test.
@@ -207,7 +235,7 @@ theorem JointReading.assemble {n : ℕ → Request (2 * f.π.a) d → Bool → �
     ∃ w : JointReading L δ Bc n e, ∀ i hi, extra i (w.planted i hi) := by
   let A := {i | ∃ p, extra i p}
   let choose (i : ℕ) (hi : i ∈ A) := Classical.choose (show ∃ p, extra i p from hi)
-  exact ⟨⟨hδ, hb, g, hp, ho, hv, A, h, choose⟩,
+  exact ⟨⟨⟨hδ, hb, g, hp, ho, hv⟩, A, h, choose⟩,
     fun i hi => Classical.choose_spec (show ∃ p, extra i p from hi)⟩
 
 namespace JointReading
@@ -216,7 +244,15 @@ variable {n : ℕ → Request (2 * f.π.a) d → Bool → ℕ+}
   {e : ℕ → Request (2 * f.π.a) d → Test → ℝ}
   (w : JointReading L δ Bc n e) (i : ℕ) (hi : i ∈ w.domain)
 
-/-- The sampling data and the five tests refer to the same entry. -/
+omit [NumberField f.π.F] [Algebra f.π.F ℂ] in
+private theorem lifts_nonempty : Nonempty (frame.Γ i) := by
+  by_contra h
+  rw [not_nonempty_iff] at h
+  simpa using frame.law.total i
+
+/-- The sampling data and the five tests refer to the same entry.
+Use `(w.readings i hi).paid` to choose one cast after intersecting with
+all further eventual conditions on the programs. -/
 def readings :
     letI := (y.V i).c.fuel.regular
     letI := (y.V i).laws
@@ -224,61 +260,10 @@ def readings :
       (allowance (δ / 100) Bc) := by
   letI := (y.V i).c.fuel.regular
   letI := (y.V i).laws
-  exact ⟨fun ν j a b => ((w.planted i hi).2 ν j a b).2, w.test i hi⟩
-
-/-- The final scalar nominated for the Taylor comparison, on the same
-marking and with the register dictated by the test. -/
-def finalScalar (ν : Request (2 * f.π.a) d) (j : Test) (a : frame.Γ i)
-    (b : Fin (n i ν (decide (j = .H)))) :
-    letI := (y.V i).c.fuel.regular
-    letI := (y.V i).laws
-    (y.V i).c.fuel.A ((w.planted i hi).1.seed ν j a b).Y' := by
-  letI := (y.V i).c.fuel.regular
-  letI := (y.V i).laws
-  let l := ((w.planted i hi).2 ν j a b).1
-  cases j <;> exact Link.v l
-
-/-- The test pays for the transported scalar, with no assumption comparing
-it to the point of the split disk. -/
-theorem readings_y (ν : Request (2 * f.π.a) d) (j : Test) (a : frame.Γ i)
-    (b : Fin (n i ν (decide (j = .H)))) :
-    letI := (y.V i).c.fuel.regular
-    letI := (y.V i).laws
-    ((w.readings i hi).test ν j a b).y = w.finalScalar i hi ν j a b := by
-  let := (y.V i).c.fuel.regular
-  let := (y.V i).laws
-  have rays := w.ordinary i
-  let l := ((w.planted i hi).2 ν j a b).1
-  cases j with
-  | H => exact Link.test_y l rays.2.2.2.2
-  | F => exact Link.test_y l rays.1
-  | E => exact Link.test_y l rays.2.1
-  | graph => exact Link.test_y l rays.2.2.1
-  | V => exact Link.test_y l (rays.2.2.2.1 ν)
-
-omit [NumberField f.π.F] [Algebra f.π.F ℂ] in
-private theorem lifts_nonempty : Nonempty (frame.Γ i) := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  simpa using frame.law.total i
-
-/-- Choose the cast simultaneously on the full marked arrays, keeping the
-extra event needed for the gate and Taylor comparisons. The labels, reference
-and three operands of each chart are those of `w.readings` at the same slot. -/
-theorem paid :
-    letI := (y.V i).c.fuel.regular
-    letI := (y.V i).laws
-    letI := lifts_nonempty (frame := frame) i
-    let p := (w.planted i hi).1
-    ∀ extra : (fest p.I p.M).Cast → Prop, (∀ᶠ b in Plant.castFilter (a := y.V i) p, extra b) →
-      ∀ᶠ r : ℕ in atTop, ∃ (b : (fest p.I p.M).Cast) (hb : b.n = r + 3),
-        extra b ∧ (w.readings i hi).AtCast r b hb := by
-  let := (y.V i).c.fuel.regular
-  let := (y.V i).laws
-  let := lifts_nonempty (frame := frame) i
-  have hε := allowance_pos (div_pos w.small (by norm_num : (0 : ℝ) < 100))
-    (JointPlan.Frame.sourceCap_nonneg.trans w.budget)
-  exact fun _ he => (w.readings i hi).paid hε he
+  have hε := allowance_pos (div_pos w.conditions.small (by norm_num : (0 : ℝ) < 100))
+    (JointPlan.Frame.sourceCap_nonneg.trans w.conditions.budget)
+  exact ⟨lifts_nonempty (frame := frame) i, hε, fun ν j a b => ((w.planted i hi).2 ν j a b).2,
+    fun ν j a b => Link.endpoint j ((w.planted i hi).2 ν j a b).1, w.entry i hi⟩
 
 end JointReading
 end CatalogueLevels.PhysicalLayer
