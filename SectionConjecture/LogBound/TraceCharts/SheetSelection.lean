@@ -12,9 +12,12 @@ continuations agree by uniqueness". Two facts about the sheets `S : DiskSheets A
 * `eqOn_of_subset` (**restriction**): over a smaller polydisk inside `ball c ρ`, the sheet
   through a point of `S.b i` is `S.b i`. So continued sheets over moving polydisks agree on
   overlaps.
-* `eventually_eqOn_through`: both together. Continued sheets over moving polydisks, through a
-  continuous family of central points, are near each parameter one sheet of a fixed polydisk;
-  in particular they are holomorphic in the parameter as well.
+* `eqOn_slice`: the same along a continuous map into the polydisk, for instance the inclusion
+  of a slice: the sheets of a polydisk in `(z, w)` restricted to `z = z₁` are the sheets of
+  that slice.
+* `eventually_eqOn_through`: separation and restriction together. Continued sheets over
+  moving polydisks, through a continuous family of central points, are near each parameter one
+  sheet of a fixed polydisk; in particular they are holomorphic in the parameter as well.
 -/
 
 set_option autoImplicit false
@@ -84,6 +87,24 @@ theorem eqOn_of_subset {c' : σ → ℂ} {ρ' : ℝ} (S' : DiskSheets A c' ρ' p
     (fun a => ((S.holo i a).continuousOn).mono hsub) (fun z hz x => S.above i (hsub hz) x)
     (S'.b_through hρ' (S.b i c') fun x => S.above i (hsub (mem_ball_self hρ')) x).symm
   exact fun z hz => (h hz).symm
+
+/-- **Restriction to a slice.** Let `S'` be sheets over a polydisk `ball c' ρ'` in other
+coordinates, mapped into `ball c ρ` by a continuous `emb` along which the base points agree.
+Then the sheet of `S'` through a point of `S.b i` is `S.b i ∘ emb`. For example `emb` puts a
+fixed value in some of the coordinates: the sheets of a polydisk in `(z, w)`, restricted to the
+slice `z = z₁`, are the sheets of that slice. -/
+theorem eqOn_slice {κ : Type} [Fintype κ] {c' : κ → ℂ} {ρ' : ℝ} {p' : (κ → ℂ) → R →+* ℂ}
+    (S' : DiskSheets A c' ρ' p') (hρ' : 0 < ρ') {emb : (κ → ℂ) → σ → ℂ}
+    (hemb : ContinuousOn emb (ball c' ρ')) (hmaps : Set.MapsTo emb (ball c' ρ') (ball c ρ))
+    (hp : ∀ w ∈ ball c' ρ', p (emb w) = p' w) (i : Fin (Module.finrank R A))
+    (hδ : ∀ x, S.b i (emb c') (algebraMap R A x) = p' c' x) :
+    Set.EqOn (S'.b (S'.through hρ' (S.b i (emb c')) hδ)) (fun w => S.b i (emb w))
+      (ball c' ρ') := by
+  have h := S'.eqOn_of_centre hρ' (fun w => S.b i (emb w))
+    (fun a => ((S.holo i a).continuousOn).comp hemb hmaps)
+    (fun w hw x => by rw [S.above i (hmaps hw), hp w hw])
+    (S'.b_through hρ' _ hδ).symm
+  exact fun w hw => (h hw).symm
 
 /-- **Continued sheets over moving polydisks are locally one sheet.** Let `S' t` be sheets
 over polydisks `ball (π t) ρ'` that lie in `ball c ρ` near `t₀`, and let `q t` be central points
