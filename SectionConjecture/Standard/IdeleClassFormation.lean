@@ -1,11 +1,11 @@
 import SectionConjecture.Standard.SIdeles
-import SectionConjecture.Standard.DecompositionKernelVanishing
-import SectionConjecture.Standard.InflationAcyclicKernel
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.PoitouTateSequence
 import SectionConjecture.Standard.CycloLevels
+import SectionConjecture.Standard.DecompositionKernelVanishing
+import SectionConjecture.Standard.InflationAcyclicKernel
 import SectionConjecture.Standard.GlobalEulerProduct
 import SectionConjecture.Standard.ExtInternalHom
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
