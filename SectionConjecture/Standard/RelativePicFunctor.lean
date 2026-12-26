@@ -632,13 +632,13 @@ lemma isPullback_changeParam {S : Scheme.{0}} (𝒳 : SFT S) {T U : Over S} (f :
   rw [changeParam_fst, Over.w]
   exact IsPullback.of_hasPullback _ _
 
-/-- **Standard result.** Let `𝒳` be a proper flat scheme over a discrete valuation ring `R` whose
+/-- **Standard result.** Let `𝒳` be a proper flat scheme over a Noetherian base `S` whose
 fibres have dimension at most `1`, with a section `s`. Every group scheme `𝒥` representing the
-rigidified relative `Pic⁰` of `𝒳` (`RelPic.RepresentsZero`) is smooth over `R`.
+rigidified relative `Pic⁰` of `𝒳` (`RelPic.RepresentsZero`) is smooth over `S`.
 
-The functor is formally smooth. Let `T₀ ⊆ T` be a square-zero thickening of affine `R`-schemes
-with ideal `I`. A family on `𝒳 ×_R T₀` extends to `𝒳 ×_R T`: the obstruction lies in
-`H²(𝒳 ×_R T₀, I ⊗ O)`, which vanishes because the fibres have dimension at most `1`. The
+The functor is formally smooth. Let `T₀ ⊆ T` be a square-zero thickening of affine `S`-schemes
+with ideal `I`. A family on `𝒳 ×_S T₀` extends to `𝒳 ×_S T`: the obstruction lies in
+`H²(𝒳 ×_S T₀, I ⊗ O)`, which vanishes because the fibres have dimension at most `1`. The
 extension is algebraically trivial on geometric fibres, because the geometric points of `T` and
 `T₀` agree, and it can be normalized along `s`. A formally smooth morphism locally of finite
 presentation is smooth. S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990,
@@ -651,23 +651,23 @@ Searched Mathlib, TauCeti and openai/math: openai/math treats square-zero deform
 bundles over a field (`PicardSchemes.SquareZero`, `PicardSchemes.Tangent`), not over a base.
 
 Proof: the same argument with thickenings `Spec B₀ ⊆ Spec B` of local Artinian schemes, which
-suffice as `R` is Noetherian (`ArtinianLifting.smooth_of_artinian_lift`). There `𝒳 ×_R Spec B` is
+suffice as `S` is Noetherian (`ArtinianLifting.smooth_of_artinian_lift`). There `𝒳 ×_S Spec B` is
 a Noetherian scheme of dimension at most `1`, and line bundles lift by an elementary gluing
 argument (`LineBundleLifting.picMap_surjective`), without cohomology. -/
-theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Flat 𝒳.π] [IsProper 𝒳.π]
+theorem RepresentsZero.smooth_of_isNoetherian {S : Scheme.{0}} [IsNoetherian S]
+    {𝒳 : SFT S} [Flat 𝒳.π] [IsProper 𝒳.π]
     (hd : ∀ t, topologicalKrullDim (𝒳.π.fiber t) ≤ 1) {s : SFT.base _ ⟶ 𝒳}
-    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
+    {𝒥 : AGp S} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     Smooth 𝒥.alg.π := by
   have : CompactSpace 𝒥.alg.X := QuasiCompact.compactSpace_of_compactSpace 𝒥.alg.π
   refine ArtinianLifting.smooth_of_artinian_lift 𝒥.alg.π fun B B₀ _ _ _ _ _ g hg a b hb e ↦ ?_
-  -- The thickening `T₀ → T` and the family `L₀` on `𝒳 ×_R T₀` classified by `a`.
-  let T : Over (Spec (.of R)) := Over.mk b
-  let T₀ : Over (Spec (.of R)) := Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b)
+  -- The thickening `T₀ → T` and the family `L₀` on `𝒳 ×_S T₀` classified by `a`.
+  let T : Over S := Over.mk b
+  let T₀ : Over S := Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b)
   let j : T₀ ⟶ T := Over.homMk (Spec.map (CommRingCat.ofHom g)) rfl
   let f₀ : T₀ ⟶ «over» 𝒥.alg := Over.homMk a e
   let L₀ : Lines 𝒳 T₀ := specializeLine 𝒳 f₀ P
-  -- `L₀` lifts to `𝒳 ×_R T`, a Noetherian scheme of dimension at most `1`.
+  -- `L₀` lifts to `𝒳 ×_S T`, a Noetherian scheme of dimension at most `1`.
   have hpb := isPullback_changeParam 𝒳 j
   have : IsClosedImmersion (changeParam 𝒳 j) := MorphismProperty.of_isPullback hpb.flip
     (IsClosedImmersion.spec_of_surjective (CommRingCat.ofHom g) hg)
@@ -708,6 +708,14 @@ theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
     beta_reduce
     rw [← specializeLine_specializeLine, hf, hL])).trans (huniq f₀ rfl).symm
   exact congrArg CommaMorphism.left h₁
+
+/-- Smoothness of the relative `Pic⁰` over a discrete valuation ring. -/
+theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Flat 𝒳.π] [IsProper 𝒳.π]
+    (hd : ∀ t, topologicalKrullDim (𝒳.π.fiber t) ≤ 1) {s : SFT.base _ ⟶ 𝒳}
+    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
+    Smooth 𝒥.alg.π := by
+  exact r.smooth_of_isNoetherian hd
 
 /-- The `n`-fold fibre power `𝒳 ×_S ⋯ ×_S 𝒳` of an `S`-scheme of finite type. -/
 def fibrePow {S : Scheme.{0}} (𝒳 : SFT S) : ℕ → SFT S

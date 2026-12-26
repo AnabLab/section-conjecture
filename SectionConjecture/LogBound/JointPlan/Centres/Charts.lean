@@ -704,8 +704,8 @@ theorem pc_core (j : ℕ) (v : Columns (Source L h d R) (a.band (w j))) (i) :
       (∃ x, mv (R := ℤ) (shift (σ j) * select (pcLabels (L := L) (h := h) (d := d) (R := R))) x =
         v) ∧
         ∃ x, mv (R := ℤ) (select (Empty.elim : Empty → S.equations.α)) x = i := by
-  rw [core_mem_pc, (e j).polynomial, act_mem_constant, mem_constant_iff, pc_source,
-    exists_select_empty]
+  rw [core_mem_pc, (e j).polynomial, act_mem_constant,
+    ShortTranslations.fromMonomial_mem_constant, mem_constant_iff, pc_source, exists_select_empty]
 
 /-- pc: the constant line with the equations zero, no scalars. -/
 def pcChart : RankTests.Chart (a.labels s w).left
