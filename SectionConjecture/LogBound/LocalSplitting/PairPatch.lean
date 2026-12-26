@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.Extension.Regular
+import SectionConjecture.LogBound.LocalSplitting.PairOpen
 import SectionConjecture.LogBound.InverseChart.Chart
 import SectionConjecture.LogBound.InverseChart.EtaleCoordinates
 import SectionConjecture.LogBound.InverseChart.Quadratic
@@ -73,13 +74,13 @@ theorem exists_sum {T : Type} [CommRing T] [Algebra k T] (q : T →ₐ[k] k) (l 
 
 /-- Once the sum is defined on an étale chart at the pair origin, invert the pullback of the
 denominator to obtain the patch. -/
-theorem nonempty_of_sum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} {delta : I → O.R}
+private def patchOfSum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} {delta : I → O.R}
     [CommRing E] [Algebra k E] [Algebra.FinitePresentation k E] (q : E →ₐ[k] k)
     (l r g : O.R →ₐ[k] E) (hl : q.comp l = O.origin) (hr : q.comp r = O.origin)
     (hg : q.comp g = O.origin)
     (hs : G.map g (chartPoint O) = G.map l (chartPoint O) + G.map r (chartPoint O))
     (hE : (algebraMap k E).FormalChart (Sum.elim (l ∘ slot) (r ∘ delta)))
-    (d : O.R) (hd : O.origin d ≠ 0) : Nonempty (PairPatch O d slot delta) := by
+    (d : O.R) (hd : O.origin d ≠ 0) : PairPatch O d slot delta := by
   have hgd : IsUnit (q (g d)) :=
     isUnit_iff_ne_zero.mpr (by rwa [← DFunLike.congr_fun hg d] at hd)
   let m : E →ₐ[k] Localization.Away (g d) := IsScalarTower.toAlgHom k E _
@@ -92,7 +93,7 @@ theorem nonempty_of_sum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} 
     convert h using 1
     exact funext (Sum.rec (fun _ => rfl) fun _ => rfl)
   have : Algebra.FinitePresentation k (Localization.Away (g d)) := .trans k E _
-  exact ⟨{
+  exact {
     A := Localization.Away (g d)
     atOrigin := Fractions.lift (g d) q hgd
     left := m.comp l
@@ -104,13 +105,29 @@ theorem nonempty_of_sum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} 
     add := by rw [Fractions.lift_comp, G.map_comp, hs, map_add, ← G.map_comp, ← G.map_comp]
     zero := fun a => by
       rw [Fractions.lift_apply]
-      exact (DFunLike.congr_fun hm (g a)).trans (DFunLike.congr_fun hg a) }⟩
+      exact (DFunLike.congr_fun hm (g a)).trans (DFunLike.congr_fun hg a) }
 
-/-- The patch lands in any given principal neighbourhood of the origin of the chart. The
-parameters are étale coordinates on a principal neighbourhood of the origin, and the sum of the
-two arguments factors through the chart on a principal open of the product. -/
-theorem exists_pairPatch_of_ne_zero (b : Parameters O.origin u) (d : O.R)
-    (hd : O.origin d ≠ 0) : Nonempty (PairPatch O d (u ∘ b.index) b.coord) := by
+/-- Invert the pullback of the denominator on the given chart. -/
+theorem nonempty_of_sum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} {delta : I → O.R}
+    [CommRing E] [Algebra k E] [Algebra.FinitePresentation k E] (q : E →ₐ[k] k)
+    (l r g : O.R →ₐ[k] E) (hl : q.comp l = O.origin) (hr : q.comp r = O.origin)
+    (hg : q.comp g = O.origin)
+    (hs : G.map g (chartPoint O) = G.map l (chartPoint O) + G.map r (chartPoint O))
+    (hE : (algebraMap k E).FormalChart (Sum.elim (l ∘ slot) (r ∘ delta)))
+    (d : O.R) (hd : O.origin d ≠ 0) : Nonempty (PairPatch O d slot delta) :=
+  ⟨patchOfSum q l r g hl hr hg hs hE d hd⟩
+
+attribute [local instance] PairPatch.ring PairPatch.alg
+
+/-- Retain the open immersion in the product for the compactness
+argument and the principal étale chart of the independent variables
+for the change of centre. -/
+theorem exists_open_pairPatch (b : Parameters O.origin u) (d : O.R) (hd : O.origin d ≠ 0) :
+    ∃ P : PairPatch O d (u ∘ b.index) b.coord,
+      AlgebraicGeometry.IsOpenImmersion (Pullback.pairMap O P.left P.right) ∧
+      ∃ h : O.R, IsUnit (P.right h) ∧
+        (MvPolynomial.aeval (R := k)
+          (algebraMap O.R (Localization.Away h) ∘ b.coord)).toRingHom.Etale := by
   have := smooth O
   obtain ⟨f, hf, hL⟩ := exists_formalChart (z := u ∘ b.index) b.basis b.selected
   obtain ⟨f', hf', hR⟩ := exists_formalChart (z := b.coord) b.basis
@@ -134,11 +151,26 @@ theorem exists_pairPatch_of_ne_zero (b : Parameters O.origin u) (d : O.R)
     .trans k (Localization.Away f ⊗[k] Localization.Away f') _
   have hE := hT.postcomp (.localization (A := Localization.Away e) (.powers e))
   rw [← IsScalarTower.algebraMap_eq] at hE
-  refine nonempty_of_sum (Fractions.lift e q he) _ _ g ?_ ?_ hg hs ?_ d hd
+  refine ⟨patchOfSum (Fractions.lift e q he) _ _ g ?_ ?_ hg hs ?_ d hd, ?_, f', ?_, ?_⟩
   · rw [← AlgHom.comp_assoc, hj, hl]
   · rw [← AlgHom.comp_assoc, hj, hr]
   · convert hE using 1
     exact funext (Sum.rec (fun _ => rfl) fun _ => rfl)
+  · exact Pullback.pairMap_away (Pullback.pairMap_away (Pullback.pairMap_principal O f f') e)
+      (g d)
+  · let m := IsScalarTower.toAlgHom k
+      (Localization.Away f ⊗[k] Localization.Away f') (Localization.Away e)
+    let m' := IsScalarTower.toAlgHom k (Localization.Away e) (Localization.Away (g d))
+    have h : IsUnit (i' f') := IsLocalization.Away.algebraMap_isUnit f'
+    exact h.map (m'.comp (m.comp includeRight))
+  · exact etale_aeval hR
+
+/-- The patch lands in any given principal neighbourhood of the origin of the chart. The
+parameters are étale coordinates on a principal neighbourhood of the origin, and the sum of the
+two arguments factors through the chart on a principal open of the product. -/
+theorem exists_pairPatch_of_ne_zero (b : Parameters O.origin u) (d : O.R)
+    (hd : O.origin d ≠ 0) : Nonempty (PairPatch O d (u ∘ b.index) b.coord) :=
+  (exists_open_pairPatch b d hd).elim fun P _ => ⟨P⟩
 
 -- The generation hypothesis is part of the interface: it is what makes the parameters exist.
 set_option linter.unusedVariables false in
