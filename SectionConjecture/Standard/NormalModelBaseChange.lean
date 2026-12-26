@@ -1,6 +1,8 @@
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Standard.CurveCoverEtale
+import SectionConjecture.Standard.NormalModelReducedFibre
+import SectionConjecture.Standard.NormalOverDVR
 
 /-!
 # Inputs for the base change of a normal model (N7 of the split of S1)
@@ -81,7 +83,9 @@ theorem isIntegral_stalkwiseNormal_of_flat_of_isReduced {R : Type} [CommRing R] 
     (hnormal : StalkwiseNormal (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R L)))))
     (hred : IsReduced (pullback f (Spec.map (CommRingCat.ofHom (residue R))))) :
     IsIntegral Y ∧ StalkwiseNormal Y := by
-  sorry
+  obtain ⟨h₁, h₂⟩ := NormalOverDVR.isIntegral_and_isIntegrallyClosed_stalk L f hgen
+    (@StalkwiseNormal.integrallyClosed_stalk _ hnormal) hred
+  exact ⟨h₁, ⟨h₂⟩⟩
 
 namespace SmoothProjCurve.NormalModel
 
@@ -99,13 +103,40 @@ of `O` is a uniformizer of `v`, so the special fibre is reduced at `ξ` (`R₀`)
 hence `S₂`, and the special fibre is a Cartier divisor in it, so it is `S₁` and has no embedded
 points (the quotient of an `S₂` local ring by a nonzerodivisor is `S₁`). Reduced is `R₀` and
 `S₁`: The Stacks Project, Lemma 10.157.3 (Tag 031R). Unlike `NormalModel.isReduced_specialFibre`,
-this is the fibre over `κ(O)` itself, so no perfectness of `κ(O)` is needed. -/
+this is the fibre over `κ(O)` itself, so no perfectness of `κ(O)` is needed.
+
+Proof: from `NormalModel.isReduced_quotient_of_isOpenImmersion` on an affine cover, since
+`S ⊗_O κ(O) = S/ϖ`. -/
 theorem isReduced_fibre_residueField [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
     IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X := by
-  sorry
+  change IsReduced
+    (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O)))))
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  let 𝒰 := 𝒳.sch.left.affineOpenCover
+  apply +allowSynthFailures @IsReduced.of_openCover (𝒰 := 𝒰.openCover.pullback₁ (pullback.fst _ _))
+  intro i
+  let S : CommRingCat := 𝒰.X i
+  let j : Spec (.of S) ⟶ 𝒳.sch.left := 𝒰.f i
+  have : IsOpenImmersion j := 𝒰.map_prop i
+  let g : CommRingCat.of O ⟶ .of S := Spec.preimage (j ≫ 𝒳.sch.hom)
+  let : Algebra O S := g.hom.toAlgebra
+  have hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)) :=
+    (Spec.map_preimage _).symm
+  have := 𝒳.isReduced_quotient_of_isOpenImmersion j hj η he hϖ
+  have e₁ : (S ⊗[O] ResidueField O) ≃+* S ⧸ Ideal.span {algebraMap O S ϖ} :=
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (maximalIdeal O)).symm.toRingEquiv.trans
+      (Ideal.quotEquivOfEq (by rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]))
+  have : _root_.IsReduced (S ⊗[O] ResidueField O) := isReduced_of_injective e₁ e₁.injective
+  have : IsReduced (Spec (.of (S ⊗[O] ResidueField O))) := inferInstance
+  let e : pullback (pullback.fst 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) j ≅
+      Spec (.of (S ⊗[O] ResidueField O)) :=
+    pullbackSymmetry _ _ ≪≫ pullbackRightPullbackFstIso _ _ _ ≪≫
+      pullback.congrHom hj rfl ≪≫ pullbackSpecIso O S (ResidueField O)
+  exact (isReduced_of_isOpenImmersion e.hom :)
 
 end SmoothProjCurve.NormalModel
 

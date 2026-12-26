@@ -1,5 +1,7 @@
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.Standard.GoodModelUnramifiedDescent
+import SectionConjecture.Standard.CompactTypeModel
+import SectionConjecture.Standard.StrictHenselianUnramified
 import SectionConjecture.PartI.UnramifiedArc.Integers
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.Foundations.DeckAction
@@ -43,6 +45,41 @@ open OAI.NumberTheory.Transcendence
 open scoped MonObj CategoryTheory.Obj
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- (Transport for #2313.) **A splitting of the special fibre transports along an isomorphism of
+residue fields.** Let `R` be a local ring, `σ : κ(R) ≃ κ'` an isomorphism of fields, `G` a
+commutative group object over `R`, and `A_i` abelian varieties over `κ'`. Homomorphisms
+`φ'_i : G_{κ(R)} → (A_i)_{κ(R)}` and `ψ'_i` with `Σ_i ψ'_i φ'_i = 1` give homomorphisms
+`φ_i : G_ρ → A_i` and `ψ_i` with `Σ_i ψ_i φ_i = 1`, where `ρ = σ ∘ residue`; and every relation
+`Ν φ'_i = n φ'_i` or `ψ'_i Ν = n ψ'_i` for an endomorphism `Ν` of `G` carries over.
+
+`Spec σ` is an isomorphism of schemes. Pullback along it is an equivalence of the categories over
+`Spec κ(R)` and over `Spec κ'` that preserves finite products, hence monoid objects and their
+morphisms. It maps `G_{κ(R)}` to `G_ρ` (`Over.pullbackComp`) and `(A_i)_{κ(R)}` to `A_i`. -/
+theorem transport_splitting_residue {R : Type} [CommRing R] [IsLocalRing R] {κ' : Type}
+    [Field κ'] (σ : ResidueField R ≃+* κ') (G : Over (Spec (.of R))) [GrpObj G] [IsCommMonObj G]
+    {V : Type} [Fintype V] (A : V → AbelianVariety κ') :
+    letI : Algebra κ' (ResidueField R) := σ.symm.toRingHom.toAlgebra
+    ∀ (φ' : ∀ i, (Over.pullback (Spec.map (CommRingCat.ofHom (residue R)))).obj G ⟶
+        (ofTC ((A i).baseChange (ResidueField R))).sch)
+      (ψ' : ∀ i, (ofTC ((A i).baseChange (ResidueField R))).sch ⟶
+        (Over.pullback (Spec.map (CommRingCat.ofHom (residue R)))).obj G),
+      (∀ i, IsMonHom (φ' i)) → (∀ i, IsMonHom (ψ' i)) → ∏ i, (φ' i ≫ ψ' i) = 𝟙 _ →
+      ∃ (φ : ∀ i, (Over.pullback (Spec.map
+          (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).obj G ⟶ (ofTC (A i)).sch)
+        (ψ : ∀ i, (ofTC (A i)).sch ⟶ (Over.pullback (Spec.map
+          (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).obj G),
+        (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ ∏ i, (φ i ≫ ψ i) = 𝟙 _ ∧
+        ∀ (Ν : G ⟶ G) [IsMonHom Ν] (i : V) (n : ℕ),
+          ((Over.pullback (Spec.map (CommRingCat.ofHom (residue R)))).map Ν ≫ φ' i =
+              φ' i ^ n →
+            (Over.pullback (Spec.map (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).map Ν ≫
+              φ i = φ i ^ n) ∧
+          (ψ' i ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue R)))).map Ν =
+              ψ' i ^ n →
+            ψ i ≫ (Over.pullback (Spec.map
+              (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).map Ν = ψ i ^ n) := by
+  sorry
 
 section CompactType
 
@@ -92,22 +129,16 @@ valuation ring with separably closed residue field, unramified over `O_E` (every
 a value on `E^×`, and the residue extension is separable), together with a geometric point
 `ρ : O_T → κ̄_E` over the special point of `O_E` such that `j ∘ ρ` is the residue map of `O_T`.
 
-Proof in the literature: J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Ch. III, §5 (the
-maximal unramified extension, whose residue field is the separable closure of the residue field
-of `E`, and whose value group is that of `E`). `O_T` is henselian as an increasing union of the
-henselian rings `O_{E'}`, `E'/E` finite unramified (Stacks Project, Tag 04GH and Tag 0FWT). `ρ` is
-`j⁻¹` on the residue field of `O_T`, which `j` maps into the algebraic closure of the residue field
-of `O_E` in `κ`, that is onto the image of `j`.
+Reference: J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Ch. III, §5 (the maximal unramified
+extension, whose residue field is the separable closure of the residue field of `E`, and whose
+value group is that of `E`).
 
-Searched Mathlib, TauCeti and openai/math. TauCeti has the maximal unramified extension of a
-nonarchimedean local field `K` in an extension `Ω`: `TauCeti.maximalUnramifiedExtension K Ω`
-(`NumberTheory/LocalField/Unramified/Maximal.lean`; see `mem_maximalUnramifiedExtension_iff`).
-This repository has its finite levels (`CpExt.maxUnramified`), and for the inertia field inside an
-algebraic closure, which applies to the algebraic closure of `E` in `ℂ_p`:
-`Standard.henselianLocalRing_inertiaField`, `Standard.isDiscreteValuationRing_inertiaField`, and
-`Standard.exists_mem_mul_zpow_of_mem_inertiaField` (`Standard/InertiaFieldUnramified.lean`) for
-the value group. What is left is the comparison of valuation rings and residue fields inside
-`ℂ_p`, with the compatible geometric point `ρ`; none of the three has this. -/
+Proof. `T` is `E` adjoined with the roots of unity of order prime to `p`
+(`CpExt.unramifiedClosure`). Its value group is that of `E`, so `O_T` is a discrete valuation ring;
+`O_T` is henselian as the union of the complete rings `O_{E'}`, `E'/E` finite. The nonzero elements
+of the residue field `κ` of `ℂ_p` are roots of unity of order prime to `p` and lift to `T`, so
+`κ(O_T) = κ` is algebraically closed, and separable over `κ_E` (`StrictHenselianUnramified.lean`).
+For the same reason `j` is an isomorphism, and `ρ` is `j⁻¹` composed with the residue map. -/
 theorem exists_strictHenselian_unramified :
     ∃ (T : IntermediateField k ℂ_[p]) (_ : Algebra E T) (_ : IsScalarTower E T ℂ_[p]),
       Algebra.IsAlgebraic E T ∧ IsDiscreteValuationRing (intSubring p T) ∧
@@ -120,7 +151,54 @@ theorem exists_strictHenselian_unramified :
         ∃ ρ : intSubring p T →+* AlgebraicClosure (ResidueField (intSubring p E)),
           ρ.comp (integralMap hT) = specialGeometric (intSubring p E) ∧
             j.comp ρ = residueMap (comap_padicComplexInt_intSubring T) := by
-  sorry
+  have : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
+  have : IsScalarTower ℚ_[p] E ℂ_[p] := ⟨fun a b x ↦ by
+    simp only [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ_[p] k E, map_mul, mul_assoc,
+      ← IsScalarTower.algebraMap_apply k E ℂ_[p], ← IsScalarTower.algebraMap_apply ℚ_[p] k ℂ_[p]]⟩
+  -- `T = E^{ur}`, whose valuation ring maps onto the residue field of `ℂ_p`
+  let T : IntermediateField k ℂ_[p] := (unramifiedClosure p E).restrictScalars k
+  let iT : Algebra E (unramifiedClosure p E) := inferInstance
+  have hiT : IsScalarTower E (unramifiedClosure p E) ℂ_[p] := inferInstance
+  let _ : Algebra E T := iT
+  have _ : IsScalarTower E T ℂ_[p] := hiT
+  have halg : Algebra.IsAlgebraic E T := isAlgebraic_unramifiedClosure p
+  have hT : (intSubring p T).comap (algebraMap E T) = intSubring p E := rfl
+  have hr : Function.Surjective (residueMap (comap_padicComplexInt_intSubring T)) :=
+    surjective_residueMap_unramifiedClosure p
+  -- `κ(O_T) = κ`
+  have := FundamentalInequality.isLocalHom_toMap (comap_padicComplexInt_intSubring T)
+  let e : ResidueField (intSubring p T) →+* ResidueField (PadicComplexInt p) :=
+    ResidueField.map (FundamentalInequality.toMap (comap_padicComplexInt_intSubring T))
+  have he : Function.Bijective e := ⟨e.injective, fun c ↦ by
+    obtain ⟨x, hx⟩ := hr c
+    exact ⟨residue _ x, hx⟩⟩
+  -- `j` is an isomorphism, as `κ` is algebraic over every subfield
+  let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+    (ResidueField (PadicComplexInt p)) := j.toAlgebra
+  have := isSeparable_residueField_padicComplexInt p
+    (κ := AlgebraicClosure (ResidueField (intSubring p E)))
+  have hjb : Function.Bijective j := IsAlgClosed.algebraMap_bijective_of_isIntegral
+  let j' := RingEquiv.ofBijective j hjb
+  refine ⟨T, inferInstance, inferInstance, halg, isDiscreteValuationRing_unramifiedClosure p,
+    henselianLocalRing_of_isAlgebraic p (unramifiedClosure p E), ?_, fun t ht ↦ ?_, hT, ?_,
+    (j'.symm : ResidueField (PadicComplexInt p) →+* _).comp
+      (residueMap (comap_padicComplexInt_intSubring T)), ?_, ?_⟩
+  · have := IsAlgClosed.of_ringEquiv _ (ResidueField (intSubring p T))
+      (RingEquiv.ofBijective e he).symm
+    infer_instance
+  · obtain ⟨c, hc⟩ := exists_norm_eq_of_mem_unramifiedClosure p (F := E) t.2
+      (fun h ↦ ht (Subtype.ext h))
+    exact ⟨c, valuation_intSubring_eq_of_norm_eq p hc.symm⟩
+  · let _ := FundamentalInequality.residueAlgebra hT
+    let _ : Algebra (ResidueField (intSubring p E)) (ResidueField (PadicComplexInt p)) :=
+      (e.comp (algebraMap _ (ResidueField (intSubring p T)))).toAlgebra
+    have := isSeparable_residueField_padicComplexInt p (κ := ResidueField (intSubring p E))
+    exact Algebra.IsSeparable.of_algHom _ _
+      ({ e with commutes' := fun _ ↦ rfl } : ResidueField (intSubring p T) →ₐ[
+        ResidueField (intSubring p E)] ResidueField (PadicComplexInt p))
+  · refine RingHom.ext fun x ↦ hjb.1 ?_
+    exact (j'.apply_symm_apply _).trans (RingHom.congr_fun hj x).symm
+  · exact RingHom.ext fun x ↦ j'.apply_symm_apply _
 
 variable (T : IntermediateField k ℂ_[p]) [Algebra E T] [IsScalarTower E T ℂ_[p]]
   [Algebra.IsAlgebraic E T] [IsDiscreteValuationRing (intSubring p T)]
@@ -131,6 +209,282 @@ variable (T : IntermediateField k ℂ_[p]) [Algebra E T] [IsScalarTower E T ℂ_
   (ρ : intSubring p T →+* AlgebraicClosure (ResidueField (intSubring p E)))
   (hjρ : j.comp ρ = residueMap (comap_padicComplexInt_intSubring T))
 
+include hsc hjρ in
+/-- (Transport for #2313.) **`ρ` identifies the residue field of `O_T` with `κ̄_E`.** There is a
+ring isomorphism `σ : κ(O_T) ≃ κ̄_E` with `σ ∘ residue = ρ`.
+
+`ρ` vanishes exactly on the maximal ideal, as `j ∘ ρ` is the residue map of `O_T` and `j` is
+injective, so `ρ` induces an embedding `σ : κ(O_T) → κ̄_E`. `κ(O_T)` is separably closed (`hsc`)
+and algebraic over `𝔽_p`, as it embeds in the residue field of `𝒪_{ℂ_p}`, so it is perfect, hence
+algebraically closed. `κ̄_E` is algebraic over `𝔽_p ⊆ σ(κ(O_T))`, so `σ` is onto. -/
+theorem exists_residueField_ringEquiv :
+    ∃ σ : ResidueField (intSubring p T) ≃+* AlgebraicClosure (ResidueField (intSubring p E)),
+      σ.toRingHom.comp (residue (intSubring p T)) = ρ := by
+  sorry
+
+include hFK hηK hF hgen hηΩ hηΩη hFE in
+/-- (Step 1 of #2313, the function field.) **The function field of `D_T`.** There is a function
+field `F_T ⊆ F` of `D_T = (D_E)_T` over `T`, generated by `F_E` and `T`, with a generic point
+`η_T`, compatible with `η_Ω` through `(D_T)_{ℂ_p} ≅ D_{ℂ_p}`, of the same genus as `F`.
+
+`F_T` is the fraction field of `T ⊗_{K₀} F_{K₀}` (`ConstantExtension`, as in
+`Standard.CurveAutDescent.tensorGenericPoint`), and it embeds in `F` as `F` is the fraction field
+of `ℂ_p ⊗_{K₀} F_{K₀}` (`hgen`). The genus does not change under the separable constant field
+extension `ℂ_p / T` (`TauCeti.genus`, `CurveFunctionFieldBaseChange`). -/
+theorem exists_functionField_strictHenselian :
+    ∃ (FT : Type) (_ : Field FT) (_ : Algebra T FT) (_ : Algebra FT F) (_ : IsScalarTower T FT F)
+      (ηT : SAV.spec T FT ⟶ ((D.baseChangeCurve E).baseChangeCurve T).toOver),
+      IsCurveFunctionField T FT ∧ (Flat ηT.left ∧ Mono ηT.left) ∧
+      TauCeti.genus T FT = TauCeti.genus ℂ_[p] F ∧
+      Set.range (algebraMap FT F) =
+        (Subfield.closure (Set.range (algebraMap FE F) ∪ Set.range (algebraMap T F)) : Set F) ∧
+      IntermediateField.adjoin ℂ_[p] (Set.range (algebraMap FT F)) = ⊤ ∧
+      (ηΩ ≫ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).inv ≫
+          (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).inv).left ≫
+            pullback.fst _ _ =
+        Spec.map (CommRingCat.ofHom (algebraMap FT F)) ≫ ηT.left := by
+  sorry
+
+include hF hw hκ hgenus hinj hdef hsc hun in
+/-- (Step 1 of #2313, the valuations.) **The restrictions `v_i = w_i ∩ F_T`.** For the function
+field `F_T ⊆ F` generated by `F_E` and `T`, the valuations `v_i = w_i ∩ F_T` lie over `O_T`, are
+distinct, have ramification index `1` over `O_T`, and their residue fields are function fields over
+`κ(O_T)` of the same genus as `κ(w_i)` over `κ = 𝒪_{ℂ_p}/𝔪`.
+
+`e = 1`: every value of `w_i` on `F_E^×` is a value on `E^×` (`IsDefinedOver`), and every value on
+`T^×` is one on `E^×` (`hun`); `F_T` is generated by `F_E` and `T`, and `w_i` restricted to `F_T` is
+the Gauss extension. `κ(w_i)` is generated over `κ` by the residues of `F_E` (`IsDefinedOver`), and
+`κ(O_T) → κ` is an isomorphism (`hsc`, both are algebraic closures of `𝔽_p`), so
+`κ(v_i) → κ(w_i)` is an isomorphism compatible with the constants.
+
+Injectivity uses that `F_T` generates `F` over `ℂ_p` (`hgenT`). If `v_i = v_j`, then `w_i` and
+`w_j` agree on the compositum `T̂ F_T` of `F_T` with the completion `T̂ ⊆ ℂ_p` of `T`, since
+`F_T` is dense in it for both. `T̂` is complete and discretely valued with residue field `κ`, so
+every finite-dimensional `T̂`-subspace of `T̂ F_T` has an orthogonal basis; by `e = 1` and
+`κ(v_i) ≅ κ(w_i)` it can be taken of value `0` with residues linearly independent over `κ`. Then
+`w_i (Σ c_k g_k) = min_k v(c_k)` for `c_k ∈ ℂ_p`, so `w_i` is determined by its restriction on
+`ℂ_p[F_T]`, whose fraction field is `F` (`hgenT`). Hence `w_i = w_j`, and `i = j` (`hinj`).
+Without `hgenT` this fails: for `F = ℂ_3(x)`, `F_T = T(t)` with `t = x(x - 1)/3`, the Gauss
+valuations in `x/3` and in `(x - 1)/3` have the same restriction to `F_T`. -/
+theorem valuations_functionField {FT : Type} [Field FT] [Algebra T FT] [Algebra FT F]
+    [IsScalarTower T FT F] (hFTc : IsCurveFunctionField T FT)
+    (hFT : Set.range (algebraMap FT F) =
+      (Subfield.closure (Set.range (algebraMap FE F) ∪ Set.range (algebraMap T F)) : Set F))
+    (hgenT : IntermediateField.adjoin ℂ_[p] (Set.range (algebraMap FT F)) = ⊤) :
+    ∃ hv : ∀ i, ((w i).comap (algebraMap FT F)).comap (algebraMap T FT) = intSubring p T,
+      Function.Injective (fun i => (w i).comap (algebraMap FT F)) ∧
+      (∀ i, ∀ x : FT, x ≠ 0 → ∃ c : T, ((w i).comap (algebraMap FT F)).valuation x =
+        ((w i).comap (algebraMap FT F)).valuation (algebraMap T FT c)) ∧
+      (∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
+        TauCeti.IsFunctionField (ResidueField (intSubring p T))
+          (ResidueField ((w i).comap (algebraMap FT F)))) ∧
+      ∀ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+        TauCeti.genus (ResidueField (intSubring p T))
+          (ResidueField ((w i).comap (algebraMap FT F)))) =
+        (letI := residueAlgebra (hw i)
+        TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i))) := by
+  sorry
+
+include hw hdef hηC hsc hjρ in
+/-- (Transport for #2313.) **The residue curves over `κ(O_T)`.** Let `σ : κ(O_T) ≃ κ̄_E` with
+`σ ∘ residue = ρ`. The base change of `C_i` along `σ⁻¹` has function field `κ(v_i)`, for
+`v_i = w_i ∩ F_T`: there is a generic point `Spec κ(v_i) → (C_i)_{κ(O_T)}`.
+
+The function field of `(C_i)_{κ(O_T)}` is `κ(w_i)`, with `κ(O_T)` acting through `j ∘ σ`, which is
+the residue map of `O_T` by `hjρ`. `κ(v_i) → κ(w_i)` is an isomorphism compatible with these
+constants (`IsDefinedOver` and `hsc`, as in `valuations_functionField`). -/
+theorem exists_genericPoint_residueCurve
+    (σ : ResidueField (intSubring p T) ≃+* AlgebraicClosure (ResidueField (intSubring p E)))
+    (hσ : σ.toRingHom.comp (residue (intSubring p T)) = ρ) {FT : Type} [Field FT]
+    [Algebra T FT] [Algebra FT F] [IsScalarTower T FT F]
+    (hFT : Set.range (algebraMap FT F) =
+      (Subfield.closure (Set.range (algebraMap FE F) ∪ Set.range (algebraMap T F)) : Set F))
+    (i : I) (hv : ((w i).comap (algebraMap FT F)).comap (algebraMap T FT) = intSubring p T) :
+    let : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+      (ResidueField (intSubring p T)) := σ.symm.toRingHom.toAlgebra
+    letI := FundamentalInequality.residueAlgebra hv
+    ∃ ηC' : SAV.spec (ResidueField (intSubring p T))
+        (ResidueField ((w i).comap (algebraMap FT F))) ⟶
+          ((C i).baseChangeCurve (ResidueField (intSubring p T))).toOver,
+      Flat ηC'.left ∧ Mono ηC'.left := by
+  sorry
+
+include hw hηC hsc hjρ in
+/-- (Transport for #2313.) **The Jacobian of a residue curve of genus `0` is trivial**, so it
+splits off any commutative group scheme `Y` over `κ̄_E` with zero maps: if `κ(w_i)` has genus `0`,
+there are homomorphisms `φ : Y → J(C_i)` and `ψ : J(C_i) → Y` with `ψ φ = 1` (the unit), on which
+every endomorphism of `Y` acts as any power.
+
+`C_i` has genus `0` (`κ̄_E ≅ κ` through `j`, by `hsc` and `hjρ`), so `J(C_i)` has dimension `0`
+(`JacobianGenus`) and is the trivial group scheme: every morphism into it is the same. -/
+theorem exists_trivial_splitting_of_genus_eq_zero (i : I)
+    (h0 : (letI := residueAlgebra (hw i)
+      TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i))) = 0)
+    (Y : Over (Spec (.of (AlgebraicClosure (ResidueField (intSubring p E))))))
+    [GrpObj Y] [IsCommMonObj Y] :
+    ∃ (φ0 : Y ⟶ (ofTC (𝒥C i).J).sch) (ψ0 : (ofTC (𝒥C i).J).sch ⟶ Y),
+      IsMonHom φ0 ∧ IsMonHom ψ0 ∧ φ0 ≫ ψ0 = 1 ∧
+        ∀ (Ν : Y ⟶ Y) [IsMonHom Ν] (n : ℕ), Ν ≫ φ0 = φ0 ^ n ∧ ψ0 ≫ Ν = ψ0 ^ n := by
+  sorry
+
+/-- (Transport for #2313.) **The action hypotheses over `D_T`.** Automorphisms `τ_s` of `D_{ℂ_p}`
+compatible with `η_Ω` give automorphisms `τ'_s` of `(D_T)_{ℂ_p}`, conjugate through
+`(D_T)_{ℂ_p} ≅ D_{ℂ_p}` (`SmoothProjCurve.curveTowerIso`) and compatible with the transported
+generic point. If `ν_{ℂ_p} = Σ_s τ_{s,*}`, then also `(ν_T)_{ℂ_p} = Σ_s τ'_{s,*}` for the Jacobian
+`J_T = (J_E)_T` of the Abel–Jacobi system `(𝒥_E)_T`, at the point `y'_0` over `y₀`.
+
+The second part follows from `AbelJacobiSystem.autAction_baseChange_avTowerIso`, applied to the two
+steps `K₀ ⊆ E ⊆ T`, and the compatibility of base change of homomorphisms with
+`avTowerIso`. -/
+theorem exists_aut_strictHenselian (M : Type) (τ : M → Aut (D.baseChange ℂ_[p]))
+    (τF : M → F ≃ₐ[ℂ_[p]] F) (hτ : ∀ s, ηΩ ≫ (τ s).hom = SAV.specMap (τF s).toAlgHom ≫ ηΩ)
+    (y₀ : D.Point ℂ_[p]) (ν : AbelianVariety.End 𝒥.J)
+    (hν : AbelianVariety.End.baseChange 𝒥.J ℂ_[p] ν = ∑ᶠ s, 𝒥.autAction ℂ_[p] y₀ (τ s)) :
+    ∃ (τ' : M → Aut (((D.baseChangeCurve E).baseChangeCurve T).baseChange ℂ_[p]))
+      (y₀' : ((D.baseChangeCurve E).baseChangeCurve T).Point ℂ_[p]),
+      (∀ s, (ηΩ ≫ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).inv ≫
+          (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).inv) ≫ (τ' s).hom =
+        SAV.specMap (τF s).toAlgHom ≫ ηΩ ≫ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).inv ≫
+          (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).inv) ∧
+      AbelianVariety.End.baseChange ((𝒥.baseChange E).baseChange T).J ℂ_[p]
+          (AbelianVariety.End.ofHom (AbelianVariety.Hom.baseChange
+            (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) T)) =
+        ∑ᶠ s, ((𝒥.baseChange E).baseChange T).autAction ℂ_[p] y₀' (τ' s) := by
+  sorry
+
+omit [Fintype I] in
+/-- Flatness and monomorphy of a morphism are kept under composition with two isomorphisms. -/
+private theorem flat_mono_comp_iso {S : Scheme.{0}} {X Y Z W : Over S} (f : X ⟶ Y) (e₁ : Y ≅ Z)
+    (e₂ : Z ≅ W) (h : Flat f.left ∧ Mono f.left) :
+    Flat (f ≫ e₁.hom ≫ e₂.hom).left ∧ Mono (f ≫ e₁.hom ≫ e₂.hom).left := by
+  have := h.1
+  have := h.2
+  have e : (f ≫ e₁.hom ≫ e₂.hom).left = f.left ≫ ((Over.forget S).mapIso (e₁ ≪≫ e₂)).hom := by
+    simp
+  rw [e]
+  exact ⟨inferInstance, inferInstance⟩
+
+omit [Fintype I] in
+/-- Two families of splittings, indexed by the indices where `q` holds and where it fails, glue to
+one family indexed by all indices. -/
+private theorem exists_splitting_dite {𝒞 : Type*} [Category 𝒞] [CartesianMonoidalCategory 𝒞]
+    [BraidedCategory 𝒞] {Idx : Type} [Fintype Idx] (q : Idx → Prop) [DecidablePred q] {Y : 𝒞}
+    [GrpObj Y] [IsCommMonObj Y] {Z : Idx → 𝒞} [∀ i, MonObj (Z i)]
+    (φT : ∀ i : {i // q i}, Y ⟶ Z i) (ψT : ∀ i : {i // q i}, Z i ⟶ Y)
+    (hφT : ∀ i, IsMonHom (φT i)) (hψT : ∀ i, IsMonHom (ψT i))
+    (hprodT : ∏ i, (φT i ≫ ψT i) = 𝟙 Y)
+    (φ0 : ∀ i : {i // ¬ q i}, Y ⟶ Z i) (ψ0 : ∀ i : {i // ¬ q i}, Z i ⟶ Y)
+    (hφ0 : ∀ i, IsMonHom (φ0 i)) (hψ0 : ∀ i, IsMonHom (ψ0 i)) (h10 : ∀ i, φ0 i ≫ ψ0 i = 1) :
+    ∃ (φ : ∀ i, Y ⟶ Z i) (ψ : ∀ i, Z i ⟶ Y), (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧
+      ∏ i, (φ i ≫ ψ i) = 𝟙 Y ∧ (∀ i (h : q i), φ i = φT ⟨i, h⟩ ∧ ψ i = ψT ⟨i, h⟩) ∧
+      ∀ i (h : ¬ q i), φ i = φ0 ⟨i, h⟩ ∧ ψ i = ψ0 ⟨i, h⟩ := by
+  let φ : ∀ i, Y ⟶ Z i := fun i => if h : q i then φT ⟨i, h⟩ else φ0 ⟨i, h⟩
+  let ψ : ∀ i, Z i ⟶ Y := fun i => if h : q i then ψT ⟨i, h⟩ else ψ0 ⟨i, h⟩
+  have hT : ∀ i (h : q i), φ i = φT ⟨i, h⟩ ∧ ψ i = ψT ⟨i, h⟩ := fun i h =>
+    ⟨dite_eq_left h, dite_eq_left h⟩
+  have h0 : ∀ i (h : ¬ q i), φ i = φ0 ⟨i, h⟩ ∧ ψ i = ψ0 ⟨i, h⟩ := fun i h =>
+    ⟨dite_eq_right h, dite_eq_right h⟩
+  refine ⟨φ, ψ, fun i => ?_, fun i => ?_, ?_, hT, h0⟩
+  · by_cases h : q i
+    · rw [(hT i h).1]; exact hφT _
+    · rw [(h0 i h).1]; exact hφ0 _
+  · by_cases h : q i
+    · rw [(hT i h).2]; exact hψT _
+    · rw [(h0 i h).2]; exact hψ0 _
+  · rw [← Fintype.prod_subtype_mul_prod_subtype q]
+    have e1 : ∏ i : {i // q i}, (φ i.1 ≫ ψ i.1) = 𝟙 Y := by
+      rw [← hprodT]
+      exact Finset.prod_congr rfl fun i _ => by rw [(hT i.1 i.2).1, (hT i.1 i.2).2]
+    have e2 : ∏ i : {i // ¬ q i}, (φ i.1 ≫ ψ i.1) = 1 :=
+      Finset.prod_eq_one fun i _ => by rw [(h0 i.1 i.2).1, (h0 i.1 i.2).2]; exact h10 i
+    rw [e1, e2, mul_one]
+
+set_option maxHeartbeats 400000 in
+include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hηC hsc hun hjρ in
+/-- `exists_goodModel_specialFibre_splitting_of_strictHenselian` when all `C_i` have positive
+genus: the core `SmoothProjCurve.exists_goodModel_splitting_of_valuations` over `O_T`, transported
+along `ρ`. -/
+private theorem exists_goodModel_specialFibre_splitting_of_strictHenselian_pos
+    (hpos : ∀ i, 0 < (letI := residueAlgebra (hw i)
+      TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i)))) :
+    ∃ (𝒜 : (ofTC ((𝒥.J.baseChange E).baseChange T)).GoodModel (intSubring p T))
+      (φ : ∀ i, (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch ⟶
+        (ofTC (𝒥C i).J).sch)
+      (ψ : ∀ i, (ofTC (𝒥C i).J).sch ⟶
+        (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch),
+      (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ ∏ i, (φ i ≫ ψ i) = 𝟙 _ ∧
+      ∀ (M : Type) (τ : M → Aut (D.baseChange ℂ_[p])) (τF : M → F ≃ₐ[ℂ_[p]] F),
+        (∀ s, ηΩ ≫ (τ s).hom = SAV.specMap (τF s).toAlgHom ≫ ηΩ) →
+        ∀ i, (∀ s, (w i).comap (τF s : F →+* F) = w i) →
+          (∀ s, ∀ x ∈ w i, (w i).valuation (τF s x - x) < 1) →
+          ∀ (y₀ : D.Point ℂ_[p]) (ν : AbelianVariety.End 𝒥.J),
+            AbelianVariety.End.baseChange 𝒥.J ℂ_[p] ν = ∑ᶠ s, 𝒥.autAction ℂ_[p] y₀ (τ s) →
+            ∀ Ν : 𝒜.sch ⟶ 𝒜.sch,
+              𝒜.IsExtension 𝒜 (AbelianVariety.Hom.baseChange
+                (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) T) Ν →
+              (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν ≫ φ i =
+                  φ i ^ Nat.card M ∧
+                ψ i ≫ (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν =
+                  ψ i ^ Nat.card M := by
+  classical
+  -- Step 1: the function field `F_T` of `D_T` and the valuations `v_i = w_i ∩ F_T`.
+  have h1 :=
+    exists_functionField_strictHenselian (E := E) (hFK := hFK) (ηK := ηK) (hηK := hηK) (hF := hF)
+      (hgen := hgen) (ηΩ := ηΩ) (hηΩ := hηΩ) (hηΩη := hηΩη) (hFE := hFE) (T := T)
+  obtain ⟨FT, _, _, _, _, ηT, hFT, hηT, hgT, hrange, hgenT, hηΩT⟩ := h1
+  have h2 :=
+    valuations_functionField (E := E) (w := w) (hinj := hinj) (hw := hw) (hκ := hκ)
+      (hgenus := hgenus) (hdef := hdef) (T := T) (hsc := hsc) (hun := hun) (hF := hF)
+      (hFTc := hFT) (hFT := hrange) (hgenT := hgenT)
+  obtain ⟨hv, hinjT, heT, hκT, hgenusT⟩ := h2
+  -- The residue field of `O_T` is `κ̄_E`, along `ρ`.
+  have h3 := exists_residueField_ringEquiv (E := E) (j := j) (T := T) (hsc := hsc)
+    (ρ := ρ) (hjρ := hjρ)
+  obtain ⟨σ, hσ⟩ := h3
+  subst hσ
+  let : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+      (ResidueField (intSubring p T)) := σ.symm.toRingHom.toAlgebra
+  have : IsAlgClosed (ResidueField (intSubring p T)) := IsAlgClosed.of_ringEquiv _ _ σ.symm
+  have hCT := fun i => exists_genericPoint_residueCurve (E := E) (w := w) (hw := hw)
+    (hdef := hdef) (j := j) (C := C) (ηC := ηC) (hηC := hηC) (T := T) (hsc := hsc) (hjρ := hjρ)
+    (σ := σ) (hσ := rfl) (hFT := hrange) (i := i) (hv := hv i)
+  have : Nonempty I := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    rw [Finset.univ_eq_empty, Finset.sum_empty] at hgenus
+    omega
+  have hsumV : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField (intSubring p T))
+        (ResidueField ((w i).comap (algebraMap FT F)))) = TauCeti.genus T FT := by
+    rw [Finset.sum_congr rfl fun i _ => hgenusT i, hgT, hgenus]
+  -- The core over `O_T` (`SmoothProjCurve.exists_goodModel_splitting_of_valuations`).
+  have hcore :=
+    SmoothProjCurve.exists_goodModel_splitting_of_valuations (O := intSubring p T)
+      ((𝒥.baseChange E).baseChange T) ηT hηT hFT (by rw [hgT]; exact hg)
+      (fun i => (w i).comap (algebraMap FT F)) (fun a b hab => hinjT hab) hv heT hκT
+      (fun i => by rw [hgenusT i]; exact hpos i) hsumV
+      (fun i => (C i).baseChangeCurve (ResidueField (intSubring p T)))
+      (fun i => (𝒥C i).baseChange (ResidueField (intSubring p T)))
+      (fun i => (hCT i).choose) (fun i => (hCT i).choose_spec)
+  obtain ⟨𝒜, φV, ψV, hφV, hψV, hprodV, hactV⟩ := hcore
+  -- Transport along `σ`.
+  have h4 :=
+    transport_splitting_residue σ 𝒜.sch (fun i => (𝒥C i).J) φV ψV hφV hψV hprodV
+  obtain ⟨φT, ψT, hφT, hψT, hprodT, hNT⟩ := h4
+  refine ⟨𝒜, φT, ψT, hφT, hψT, hprodT, ?_⟩
+  intro M τ τF hτ i hfix htriv y₀ ν hν Ν hΝ
+  have h5 := exists_aut_strictHenselian (E := E) (𝒥 := 𝒥) (ηΩ := ηΩ) (T := T)
+    (M := M) (τ := τ) (τF := τF) (hτ := hτ) (y₀ := y₀) (ν := ν) (hν := hν)
+  obtain ⟨τ', y₀', hτ', hν'⟩ := h5
+  have h6 := hactV (PadicComplexInt p) (comap_padicComplexInt_intSubring T) hF hgenT _
+    (flat_mono_comp_iso ηΩ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).symm
+      (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).symm hηΩ) hηΩT w
+    (fun _ => rfl) hw M τ' τF hτ' i hfix htriv y₀' _ hν' Ν hΝ
+  obtain ⟨h1, h2⟩ := h6
+  have := hΝ.1
+  exact ⟨(hNT Ν i (Nat.card M)).1 h1, (hNT Ν i (Nat.card M)).2 h2⟩
+
+set_option maxHeartbeats 400000 in
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hηC hsc hun hjρ in
 /-- S1 over a strictly henselian base: the main step of the split of S1 (#1977). Assume the
 hypotheses of `exists_goodModel_specialFibre_splitting`. Let moreover `T ⊆ ℂ_p` be an algebraic
@@ -188,49 +542,42 @@ theorem exists_goodModel_specialFibre_splitting_of_strictHenselian :
                   φ i ^ Nat.card M ∧
                 ψ i ≫ (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν =
                   ψ i ^ Nat.card M := by
-  sorry
-
-/-- Composition distributes over finite products in a commutative monoid object. -/
-private theorem comp_finsetProd_monObj {C : Type*} [Category C] [CartesianMonoidalCategory C]
-    [BraidedCategory C] {X Y M : C} [MonObj M] [IsCommMonObj M] {I : Type*} (s : Finset I)
-    (u : Y ⟶ X) (v : I → (X ⟶ M)) : u ≫ ∏ i ∈ s, v i = ∏ i ∈ s, (u ≫ v i) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp only [Finset.prod_empty, MonObj.comp_one]
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.prod_insert ha, MonObj.comp_mul, ih]
-
-/-- A monoid morphism commutes with finite products of morphisms into its source. -/
-private theorem finsetProd_comp_monObj {C : Type*} [Category C] [CartesianMonoidalCategory C]
-    [BraidedCategory C] {X M N : C} [MonObj M] [IsCommMonObj M] [MonObj N] [IsCommMonObj N]
-    {I : Type*} (s : Finset I) (v : I → (X ⟶ M)) (u : M ⟶ N) [IsMonHom u] :
-    (∏ i ∈ s, v i) ≫ u = ∏ i ∈ s, (v i ≫ u) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp only [Finset.prod_empty, MonObj.one_comp]
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.prod_insert ha, MonObj.mul_comp, ih]
-
-/-- Conjugating a splitting `Σ_i ψ_i φ_i = 1` by an isomorphism of commutative monoid objects. -/
-private theorem finsetProd_conj_eq_id {C : Type*} [Category C] [CartesianMonoidalCategory C]
-    [BraidedCategory C] {X Y : C} [MonObj X] [IsCommMonObj X] [MonObj Y] [IsCommMonObj Y]
-    {I : Type*} [Fintype I] {Z : I → C} (θ : X ≅ Y) [IsMonHom θ.hom] (φ : ∀ i, Y ⟶ Z i)
-    (ψ : ∀ i, Z i ⟶ Y) (h : ∏ i, (φ i ≫ ψ i) = 𝟙 Y) :
-    ∏ i, ((θ.hom ≫ φ i) ≫ ψ i ≫ θ.inv) = 𝟙 X := by
-  calc ∏ i, ((θ.hom ≫ φ i) ≫ ψ i ≫ θ.inv) = θ.hom ≫ (∏ i, (φ i ≫ ψ i)) ≫ θ.inv := by
-        rw [finsetProd_comp_monObj, comp_finsetProd_monObj]
-        exact Finset.prod_congr rfl fun i _ => by simp only [Category.assoc]
-    _ = 𝟙 X := by rw [h, Category.id_comp, Iso.hom_inv_id]
-
-/-- Conjugating `Ν φ = φ^m` and `ψ Ν = ψ^m` by an isomorphism of monoid objects. -/
-private theorem conj_pow_of_comm {C : Type*} [Category C] [CartesianMonoidalCategory C]
-    {X Y M N : C} [MonObj X] [MonObj Y] [MonObj M] (θ : X ≅ Y) [IsMonHom θ.hom] {F : X ⟶ X}
-    {FT : Y ⟶ Y} (hc : F ≫ θ.hom = θ.hom ≫ FT) (φ : Y ⟶ M) (ψ : N ⟶ Y) (m : ℕ)
-    (h1 : FT ≫ φ = φ ^ m) (h2 : ψ ≫ FT = ψ ^ m) :
-    F ≫ θ.hom ≫ φ = (θ.hom ≫ φ) ^ m ∧ (ψ ≫ θ.inv) ≫ F = (ψ ≫ θ.inv) ^ m := by
-  have hc' : θ.inv ≫ F = FT ≫ θ.inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, ← hc, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  constructor
-  · rw [← Category.assoc, hc, Category.assoc, h1, MonObj.comp_pow]
-  · rw [Category.assoc, hc', ← Category.assoc, h2, MonObj.pow_comp]
+  let g : I → ℕ := fun i => letI := residueAlgebra (hw i)
+    TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i))
+  have hsumV : ∑ i : {i // 0 < g i}, g i.1 = TauCeti.genus ℂ_[p] F := by
+    rw [← hgenus]
+    change _ = ∑ i, g i
+    rw [← Finset.sum_subtype (Finset.univ.filter fun i => 0 < g i) (by simp) g,
+      Finset.sum_filter_of_ne fun i _ h => Nat.pos_of_ne_zero h]
+  -- The factors of positive genus.
+  have h1 :=
+    exists_goodModel_specialFibre_splitting_of_strictHenselian_pos (E := E) (𝒥 := 𝒥) (hFK := hFK)
+      (ηK := ηK) (hηK := hηK) (hF := hF) (hgen := hgen) (ηΩ := ηΩ) (hηΩ := hηΩ) (hηΩη := hηΩη)
+      (hFE := hFE) (I := {i // 0 < g i}) (w := fun i => w i.1)
+      (hinj := fun a b h => Subtype.ext (hinj h)) (hw := fun i => hw i.1) (hκ := fun i => hκ i.1)
+      (hgenus := hsumV) (hg := hg) (hdef := fun i => hdef i.1) (j := j) (C := fun i => C i.1)
+      (𝒥C := fun i => 𝒥C i.1) (ηC := fun i => ηC i.1) (hηC := fun i => hηC i.1) (T := T)
+      (hsc := hsc) (hun := hun) (ρ := ρ) (hjρ := hjρ) (hpos := fun i => i.2)
+  obtain ⟨𝒜, φT, ψT, hφT, hψT, hprodT, hactT⟩ := h1
+  -- The factors of genus `0` are zero.
+  choose φ0 ψ0 hφ0 hψ0 h10 hN0 using fun i : {i // ¬ 0 < g i} =>
+    exists_trivial_splitting_of_genus_eq_zero (E := E) (w := w) (hw := hw) (j := j)
+      (C := C) (𝒥C := 𝒥C) (ηC := ηC) (hηC := hηC) (T := T) (hsc := hsc) (hjρ := hjρ) (i := i.1)
+      (h0 := Nat.eq_zero_of_not_pos i.2)
+      (Y := (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch)
+  have h2 :=
+    exists_splitting_dite (Y := (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch)
+      (Z := fun i => (ofTC (𝒥C i).J).sch) (fun i => 0 < g i) φT ψT hφT hψT hprodT φ0 ψ0 hφ0 hψ0 h10
+  obtain ⟨φ, ψ, hφ, hψ, hprod, hTeq, h0eq⟩ := h2
+  refine ⟨𝒜, φ, ψ, hφ, hψ, hprod, ?_⟩
+  intro M τ τF hτ i hfix htriv y₀ ν hν Ν hΝ
+  by_cases h : 0 < g i
+  · rw [(hTeq i h).1, (hTeq i h).2]
+    exact hactT M τ τF hτ ⟨i, h⟩ hfix htriv y₀ ν hν Ν hΝ
+  · have := hΝ.1
+    rw [(h0eq i h).1, (h0eq i h).2]
+    exact hN0 ⟨i, h⟩ _ (Nat.card M)
 
 set_option maxHeartbeats 400000 in
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hj hηC in
