@@ -101,6 +101,7 @@ without one, `𝒳` has a section only after an étale extension of `O`.
 Proof: from `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`, applied to the
 dual `J` of `C`, and `hasGoodReduction_of_isDual`. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) {C : AGp (Sp k)} (hC : C.AbVar)
     (hpic : ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
       ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P) :
