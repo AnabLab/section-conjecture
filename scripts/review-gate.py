@@ -58,12 +58,16 @@ OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
 
 
+def rate_limited(error):
+    return "api rate limit exceeded" in str(error).lower()
+
+
 def gh(*args, check=True):
     r = subprocess.run(["gh", *args], capture_output=True, text=True)
     if r.returncode != 0:
         # Even an optional lookup (permissions, comparison) can affect a verdict.
         # Never treat an exhausted token as a negative answer.
-        if check or "api rate limit exceeded" in r.stderr.lower():
+        if check or rate_limited(r.stderr):
             raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
         return None
     return r.stdout
@@ -382,12 +386,14 @@ def selected(argv):
             if not argv or p["head"]["sha"] == argv[1]]
 
 
-def queue_check(number):
+def queue_check(number, check=None):
     """Retry one read-only queue check after the hourly REST quota resets."""
+    if check is None:
+        check = gate
     try:
-        return gate(number)
+        return check(number)
     except RuntimeError as exc:
-        if "api rate limit exceeded" not in str(exc).lower():
+        if not rate_limited(exc):
             raise
         core = json.loads(gh("api", "rate_limit", "--jq", ".resources.core"))
         delay = int(core["reset"]) - int(time.time())
@@ -401,7 +407,7 @@ def queue_check(number):
     _perm.clear()
     _change.clear()
     contributors._cache.clear()
-    return gate(number)
+    return check(number)
 
 
 def main(argv):

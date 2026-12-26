@@ -350,6 +350,134 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainState(unittest.TestCase):
+    base, parent = "a" * 40, "b" * 40
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+        def script(name, body):
+            path = os.path.join(self.tmp, name)
+            with open(path, "w") as f:
+                f.write("#!/usr/bin/env bash\nset -eu\n" + body)
+            os.chmod(path, 0o755)
+
+        script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
+        script("curl", """while [ "$1" != -o ]; do shift; done
+echo "${3##*/}" >> calls
+cp "public/${3##*/}" "$2"
+""")
+        script("gh", """echo "$*" >> calls
+case "$1 $2" in
+  'release view') cd api; ls ;;
+  'release download') cat "api/$7" ;;
+  *) exit 1 ;;
+esac
+""")
+
+    def archive(self, name, sha, location="public", omit=None):
+        os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
+        data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        data.pop(omit, None)
+        for f, text in data.items():
+            with open(os.path.join(self.tmp, f), "w") as out:
+                out.write(text)
+        subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
+
+    def fetch(self, event="pull_request", ok=True):
+        env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+        r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
+                           env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr)
+        if not ok:
+            self.assertIn("::error::", r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "main")))
+            return
+        with open(os.path.join(self.tmp, "main", "main.sha")) as f:
+            return f.read().strip()
+
+    def test_public_urls_need_no_api(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.archive("check.tar.gz", self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_exact_asset_listed(self):
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), "c" * 40)
+
+    def test_first_published_parent(self):
+        # A shallow merge checkout like CI's. The state of a side branch and one beyond the
+        # search limit must both be ignored, even if the merge lets Git see the older commit.
+        os.remove(os.path.join(self.tmp, "git"))  # use real Git
+
+        def git(*args, data=None):
+            return subprocess.run(["git", *args], cwd=self.tmp, input=data, check=True,
+                                  stdout=subprocess.PIPE, text=True).stdout.strip()
+
+        def commit(branch, mark, parents=""):
+            return (f"commit refs/heads/{branch}\nmark :{mark}\ncommitter Test <test@example.org> "
+                    f"{mark} +0000\ndata 1\nx\n{parents}\n")
+
+        git("init", "-q", "--bare", "-b", "main", "origin")
+        git("-C", "origin", "config", "uploadpack.allowFilter", "true")
+        history = "".join(commit("main", i) for i in range(1, 211))
+        history += commit("side", 211, "from :200\n") + commit("main", 212, "from :210\nmerge :211\n")
+        history += commit("topic", 213, "from :205\n") + commit("pull", 214, "from :212\nmerge :213\n")
+        git("-C", "origin", "fast-import", "--quiet", data=history)
+        git("init", "-q", "-b", "main")
+        git("remote", "add", "origin", "file://" + self.tmp + "/origin")
+        git("fetch", "-q", "--depth=2", "origin", "pull")
+        git("checkout", "-q", "--detach", "FETCH_HEAD")
+        refs = git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")
+
+        def publish(rev, omit=None):
+            sha = git("-C", "origin", "rev-parse", rev)
+            for location in ("public", "api"):
+                self.archive(f"check-{sha}.tar.gz", sha, location, omit)
+            return sha
+
+        publish("side")
+        publish("main~205")
+        self.fetch(ok=False)
+        publish("main~190")
+        nearest = publish("main~170")
+        self.assertEqual(self.fetch(), nearest)
+        publish("main~170", omit="tasks.lock")
+        self.fetch(ok=False)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual([line.split()[1] for line in f if line.startswith("release ")], ["view"] * 3)
+        self.assertEqual(git("rev-list", "--first-parent", "--count", "HEAD"), "2")
+        self.assertEqual((git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")), refs)
+
+    def test_unavailable(self):
+        self.fetch(ok=False)
+        self.fetch("merge_group", ok=False)
+        # An unrelated new main is no substitute for the parent of a pull request.
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.fetch(ok=False)
+
+    def test_bad_archive_never_leaves_a_partial_state(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.fetch()
+        for omit in ("decls.lock", "tasks.lock", "main.sha"):
+            self.archive(name, self.base, omit=omit)
+            self.fetch(ok=False)
+        self.archive(name, self.parent)
+        self.fetch(ok=False)
+        self.archive("check.tar.gz", "bad")
+        self.fetch("merge_group", ok=False)
+
+
 class QueueCompare(unittest.TestCase):
     def test_changes(self):
         """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
@@ -441,7 +569,7 @@ class QueueCompare(unittest.TestCase):
                 mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
             os.mkdir(main_dir)
-            found = queue_compare.before("c", main_dir, folder, wait)
+            found = queue_compare.before("c", main_dir, folder, queue_compare.time.monotonic() + wait * 60)
             if found == main_dir:
                 return "main"
             with open(os.path.join(found, "decls.lock")) as f:
@@ -490,6 +618,38 @@ class QueueCompare(unittest.TestCase):
         self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
         self.assertEqual(ask(maintenance, b, b), (0, ""))
         self.assertEqual(ask(maintenance, error="no results"), (0, ""))
+
+    def test_retry_whole_comparison(self):
+        # If the token runs out reading comments, the old review may no longer count.
+        rate = RuntimeError("gh: API rate limit exceeded for installation")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", side_effect=[queue_compare.MAINTENANCE, rate]) as review,
+              mock.patch.object(queue_compare.gate, "asked_for_review", side_effect=rate),
+              mock.patch.object(queue_compare.gate, "gh", return_value=quota) as api,
+              mock.patch.object(queue_compare.classify, "git", return_value=""),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            self.assertEqual(review.call_count, 2)
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+
+    def test_quota_wait_counts_towards_deadline(self):
+        rate = queue_compare.Unknown("gh: API rate limit exceeded for installation")
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", return_value="approved by bob"),
+              mock.patch.object(queue_compare.gate, "asked_for_review", return_value=("1", "")),
+              mock.patch.object(queue_compare.classify, "git", return_value="c"),
+              mock.patch.object(queue_compare.gate, "gh", return_value='{"remaining": 0, "reset": 1100}'),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "monotonic", side_effect=[0, 60 * queue_compare.WAIT + 1]),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              mock.patch.object(queue_compare, "api", side_effect=[rate, {"workflow_runs": []}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            sleep.assert_called_once_with(112)
 
     def test_patient(self):
         answers = [RuntimeError("x"), RuntimeError("x"), 5]
@@ -1281,6 +1441,84 @@ class ExtraCache(unittest.TestCase):
 
 
 class CiDeps(unittest.TestCase):
+    def test_current_patch_even_when_no_oleans_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "TauCeti")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            with open(os.path.join(scripts, "TauCeti-compat.patch"), "w") as patch:
+                patch.write("--- a/A.lean\n+++ b/A.lean\n@@ -1 +1 @@\n-old\n+new\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["A.lean"]))
+                with open(os.path.join(package, "A.lean"), "w") as f:
+                    f.write("old\n")
+
+            with mock.patch.object(ci_deps, "HERE", scripts), \
+                    mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                    mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                    mock.patch.object(ci_deps.extra, "source_dirs", return_value=[]), \
+                    mock.patch.object(ci_deps.extra, "project", return_value={}), \
+                    mock.patch.object(ci_deps, "restore", side_effect=restore) as fetch:
+                restore(package, ["A.lean"])  # Ordinary packages cache.
+                for packed in (False, True):
+                    if packed:  # The packed cache left out a newly patched file.
+                        os.remove(os.path.join(package, "A.lean"))
+                        with open(left, "w") as f:
+                            f.write("TauCeti\tA.lean\n")
+                    for _ in range(2):
+                        self.assertEqual(ci_deps.sources(), 0)
+                        with open(os.path.join(package, "A.lean")) as f:
+                            self.assertEqual(f.read(), "new\n")
+                    self.assertEqual(fetch.call_count, int(packed))
+                    # A conflicting cache hit only warns in patch-compat.sh. CI must fail.
+                    with open(os.path.join(package, "A.lean"), "w") as f:
+                        f.write("conflict\n")
+                    run = ci_deps.run
+                    with mock.patch.object(ci_deps, "run", lambda *args: run(*args, stderr=subprocess.PIPE)):
+                        with self.assertRaises(subprocess.CalledProcessError) as error:
+                            ci_deps.sources()
+                        self.assertIn("--reverse", error.exception.cmd)
+
+    def test_new_import_behind_two_cached_oleans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            src = os.path.join(package, "src")
+            build = os.path.join(package, ".lake/build/lib/lean")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            os.makedirs(src)
+            os.makedirs(build)
+            for file, text in (("Parent", "import A\n"), ("A", "import X\n")):
+                with open(os.path.join(src, file + ".lean"), "w") as f:
+                    f.write(text)
+                open(os.path.join(build, file + ".olean"), "w").close()
+            with open(os.path.join(scripts, "Stacks-compat.patch"), "w") as patch:
+                patch.write("--- a/src/A.lean\n+++ b/src/A.lean\n@@ -1 +1,2 @@\n import X\n+import B\n")
+            with open(left, "w") as f:
+                f.write("Stacks\tsrc/B.lean\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["src/B.lean"]))
+                open(os.path.join(src, "B.lean"), "w").close()
+
+            with (mock.patch.object(ci_deps, "HERE", scripts),
+                  mock.patch.object(ci_deps, "LEFT_OUT", left),
+                  mock.patch.object(ci_deps.extra, "PACKAGES", packages),
+                  mock.patch.object(ci_deps.extra, "source_dirs", return_value=[(package, src)]),
+                  mock.patch.object(ci_deps.extra, "project", return_value={"S": ["Parent"]}),
+                  mock.patch.object(ci_deps, "restore", side_effect=restore)):
+                self.assertEqual(ci_deps.sources(), 1)
+                self.assertEqual(ci_deps.sources(), 0)
+
     def test_left_out_and_fetched_again(self):
         """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
         P.E is left out until the project imports the patched file, which is there but not compiled."""

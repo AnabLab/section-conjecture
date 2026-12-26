@@ -57,7 +57,7 @@ classify = load("classify-pr")
 gate = load("review-gate")
 
 
-class Unknown(Exception):
+class Unknown(RuntimeError):
     """The comparison isn't possible. That says nothing about the pull request."""
 
 
@@ -67,7 +67,7 @@ def patient(f, *args):
         try:
             return f(*args)
         except Exception as e:
-            if attempt == 6:
+            if attempt == 6 or gate.rate_limited(e):
                 raise Unknown(str(e)) from e
             time.sleep(5 * 2 ** attempt)
 
@@ -104,9 +104,8 @@ def fetch(run_id, folder):
     return all(os.path.exists(os.path.join(folder, f)) for f in ("decls.lock", "tasks.lock"))
 
 
-def before(commit, main_dir, folder, wait=WAIT):
+def before(commit, main_dir, folder, deadline):
     """The directory with the declarations of the entry before."""
-    end = time.time() + 60 * wait
     while True:
         runs = api(f"actions/workflows/ci.yml/runs?event=merge_group&head_sha={commit}")["workflow_runs"]
         if any(fetch(r["id"], folder) for r in runs):
@@ -120,7 +119,7 @@ def before(commit, main_dir, folder, wait=WAIT):
                         return main_dir
             except FileNotFoundError:
                 pass
-        if time.time() > end:
+        if time.monotonic() >= deadline:
             raise Unknown(f"the entry before ({commit[:8]}) has no results yet")
         print(f"waiting for the results of the entry before ({commit[:8]})", flush=True)
         time.sleep(60)
@@ -162,16 +161,26 @@ def objections(text, listed, all_changes, other, fingerprint):
 
 
 def main(check_dir, main_dir):
-    number = re.search(r"/pr-(\d+)-", os.environ["GITHUB_REF"]).group(1)
+    number = int(re.search(r"/pr-(\d+)-", os.environ["GITHUB_REF"]).group(1))
     text = ""
-    try:
+    # A quota reset must not start a second 150-minute wait for the same entry.
+    deadline = time.monotonic() + 60 * WAIT
+
+    def compare(number):
+        # After a quota reset, recheck even the review: it may have changed in the meantime.
+        nonlocal text
+        text = ""
         text = patient(review, number, classify.git("rev-parse", "HEAD^2").strip())
         listed = patient(gate.asked_for_review, number)[1]
         with tempfile.TemporaryDirectory() as tmp:
-            base = before(classify.git("rev-parse", "HEAD^1").strip(), main_dir, os.path.join(tmp, "check"))
+            base = before(classify.git("rev-parse", "HEAD^1").strip(), main_dir, os.path.join(tmp, "check"), deadline)
             files = classify.git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
             found = changes(base, check_dir, files, classify.owned_patterns(".github/CODEOWNERS"))
             other, fingerprint = elsewhere(base, check_dir, files)
+        return listed, found, other, fingerprint
+
+    try:
+        listed, found, other, fingerprint = gate.queue_check(number, compare)
     except Unknown as e:
         maintenance = text.startswith(MAINTENANCE)
         print(f"::{'warning' if maintenance else 'error'}::Can't find out whether #{number} changes "
