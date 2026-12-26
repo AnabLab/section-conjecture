@@ -32,15 +32,15 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)
 variable [NumberField f.π.F] [Algebra f.π.F ℂ]
   {d : ℕ} {R : Roof qbar Set.univ}
 
-local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance singleScheduleSpaceLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance singleScheduleDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {a : RowAssembly.Lists r E D B t d R} {place : Reverse.Place p}
   {ha : r.Affine} {hc : a.Costs place} {z : Construction.Regime} {sel : ℕ → ℕ → ℕ → ℕ}
   (u : ((RowAssembly.Lists.design ha hc z).plan.experiments sel).s.Schedule)
 
 open PeriodBounds
-local instance : Arena.Facts := Arena.Facts.holds
+local instance singleScheduleArena : Arena.Facts := Arena.Facts.holds
 
 /-- The common data of Lemma 17.1 and Theorem 19.1 on one free outer ultrafilter.
 The presentation uses the original scale labels. The estimate `late` at the original
