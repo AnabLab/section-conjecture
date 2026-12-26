@@ -1,6 +1,9 @@
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.FlatMono
+import SectionConjecture.Curves.FunctionField
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Foundations.FundamentalInequality
+import SectionConjecture.PartI.SpecialFibrePoints
+import SectionConjecture.Standard.FunctionFieldPoint
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.NormalModelStalk
 import TauCeti.FieldTheory.FunctionField.Basic
@@ -235,23 +238,87 @@ theorem NormalModel.exists_hom_fibre [IsDiscreteValuationRing O] (𝒳 : X.Norma
       (congrArg φ.base (comap_closedPoint (residue v)))⟩
 
 /-- (N1b.3b of the split of S1, #1977.) A point `y` of the special fibre of a normal model is the
-generic point of a component if and only if it is not a closed point: every component of the special
-fibre has dimension `1`.
+generic point of a component if and only if it is not a closed point. This uses that each component
+has dimension `1` (Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4,
+Proposition 4.16). See manuscript Lemma 4.1 (§4, `splitlocal.tex`, lines 125–134).
 
-Proof. The special fibre of a flat proper model of a curve is equidimensional of dimension `1`: Q.
-Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4, Proposition 4.16. So the
-generic point of a component is not closed. Every other point `y` is a proper specialization of the
-generic point of a component (`NormalModel.exists_isComponentPoint_specializes`), which has
-dimension `1`, so `y` is closed.
-
-Searched Mathlib, TauCeti, openai/math and this repository. openai/math has dimension formulas for
-flat morphisms (`NumberTheory/Transcendence/Geo/Scheme/Radicial.lean`,
-`coheight_of_flat_locallyQuasiFinite`), and this repository N8 (`NormalModel.connectedSpace_fibre`),
-which gives the dimension of the special fibre, but not of each component. -/
+Choose a component point `ξ` specializing to `y`. By N6.1 and N6.2 its residue field is a function
+field of one variable. Thus `isClosed_iff_ne_of_functionFieldPoint` shows that `y` is closed in
+the special fibre exactly when `y ≠ ξ`. The fibre inclusion is a closed immersion, so the same
+holds in the model. -/
 theorem NormalModel.isComponentPoint_iff_not_isClosed [IsDiscreteValuationRing O]
     (𝒳 : X.NormalModel O) (y : 𝒳.sch.left) (hy : 𝒳.sch.hom.base y = closedPoint O) :
     𝒳.IsComponentPoint y ↔ ¬ IsClosed {y} := by
-  sorry
+  obtain ⟨ξ, hξ, hξy⟩ := 𝒳.exists_isComponentPoint_specializes y hy
+  have hcomp : 𝒳.IsComponentPoint y ↔ y = ξ :=
+    ⟨fun h => (h.2 ξ hξ.1 hξy).symm, fun e => e.symm ▸ hξ⟩
+  obtain ⟨F, _, _, η, -, hη⟩ := X.exists_curveFunctionField
+  obtain ⟨v, hv, h⟩ := 𝒳.exists_isComponentValuation η hη ξ hξ
+  let := FundamentalInequality.residueAlgebra hv
+  have hL : TauCeti.IsFunctionField (ResidueField O) (ResidueField v) :=
+    𝒳.isFunctionField_residueField η hη hv h
+  obtain ⟨j, hj, hjmono, hjξ⟩ := 𝒳.exists_hom_fibre η hv h
+  -- Lift the specialization to the special fibre.
+  let i := pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))
+  have hcl : IsClosedImmersion (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O)))) :=
+    IsClosedImmersion.spec_of_surjective _ residue_surjective
+  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (pullback.fst _ _))
+  have hi := i.isClosedEmbedding
+  change i (j (closedPoint (ResidueField v))) = ξ at hjξ
+  obtain ⟨z, rfl⟩ : y ∈ Set.range i := hξy.mem_closed hi.isClosed_range ⟨_, hjξ⟩
+  have hz : j (closedPoint (ResidueField v)) ⤳ z :=
+    hi.isInducing.specializes_iff.mp (hjξ.symm ▸ hξy)
+  have hclosed := isClosed_iff_ne_of_functionFieldPoint hL _ j hj hjmono z hz
+  rw [hcomp, ← hjξ, ← Set.image_singleton, ← hi.isClosed_iff_image_isClosed]
+  exact hi.injective.eq_iff.trans ((not_congr hclosed).trans not_ne_iff).symm
+
+namespace NormalModel
+
+variable (𝒳 : X.NormalModel O)
+
+omit [Algebra K F] in
+/-- `𝒪_{𝒳,ξ} → v` is bijective, for the map `φ` of `IsComponentValuation`. -/
+theorem bijective_stalkClosedPointTo {v : ValuationSubring F} (φ : Spec (.of v) ⟶ 𝒳.sch.left)
+    (hφ : IsIso (φ.stalkMap (closedPoint v))) :
+    Function.Bijective (Scheme.stalkClosedPointTo φ).hom := by
+  have : IsIso (Scheme.stalkClosedPointTo φ) := by
+    unfold Scheme.stalkClosedPointTo
+    infer_instance
+  exact ConcreteCategory.bijective_of_isIso _
+
+/-- A valuation with the same centre as a component valuation is that component valuation
+(Rüth, *Models of curves and valuations*, Chapter 3, Proposition 3.9).
+Both valuation rings induce the same embedding of the stalk into the function field. -/
+theorem IsComponentValuation.eq_of_center
+    {η : SAV.spec K F ⟶ X.toOver} {v w : ValuationSubring F} {ξ : 𝒳.sch.left}
+    (hv : 𝒳.IsComponentValuation η v ξ) (l : Spec (.of w) ⟶ 𝒳.sch.left)
+    (hl : Spec.map (CommRingCat.ofHom w.subtype) ≫ l = 𝒳.genericPoint η)
+    (hlξ : l (closedPoint w) = ξ) : w = v := by
+  obtain ⟨-, φ, hφ, hφξ, hφi⟩ := hv
+  change Spec.map (CommRingCat.ofHom (algebraMap w F)) ≫ l = 𝒳.genericPoint η at hl
+  have h : l (closedPoint w) = φ (closedPoint v) := hlξ.trans hφξ.symm
+  let b := Scheme.stalkTo l (specializes_of_eq h)
+  have hb : IsLocalHom b.hom := Scheme.isLocalHom_stalkTo l h
+  have key (g : v) :
+      ∃ t, (Scheme.stalkClosedPointTo φ).hom t = g ∧ ((b.hom t : w) : F) = g := by
+    obtain ⟨t, rfl⟩ := (bijective_stalkClosedPointTo 𝒳 φ hφi).2 g
+    have e := Scheme.stalkTo_comp_eq_of_comp_eq (hl.trans hφ.symm) (specializes_of_eq h)
+      specializes_rfl
+    rw [Scheme.stalkTo_rfl] at e
+    exact ⟨t, rfl, congrArg (fun g => g.hom t) e⟩
+  have hle : v.toSubring ≤ w.toSubring := fun g hg => by
+    obtain ⟨t, -, ht⟩ := key ⟨g, hg⟩
+    change ((b.hom t : w) : F) = g at ht
+    exact ht ▸ (b.hom t).2
+  have hdom : v.toLocalSubring ≤ w.toLocalSubring := by
+    refine ⟨hle, ⟨fun g hg => ?_⟩⟩
+    obtain ⟨t, rfl, ht⟩ := key g
+    have hg' : IsUnit (b.hom t) := (Subtype.ext ht : b.hom t = Subring.inclusion hle _) ▸ hg
+    exact (isUnit_of_map_unit b.hom t hg').map _
+  exact ValuationSubring.toLocalSubring_injective
+    ((ValuationSubring.isMax_toLocalSubring v).eq_of_le hdom).symm
+
+end NormalModel
 
 /-- (N1b.3c of the split of S1, #1977.) Let `c : 𝒳 → 𝒴` be a morphism of normal models of the same
 curve that is the identity on generic points. If `c` maps the generic point `ζ` of a component of
@@ -268,6 +335,11 @@ theorem NormalModel.isComponentValuation_of_hom [IsDiscreteValuationRing O] {�
     (hc : 𝒳.genericPoint η ≫ c.left = 𝒴.genericPoint η) {v : ValuationSubring F} {ζ : 𝒳.sch.left}
     (h : 𝒳.IsComponentValuation η v ζ) (hζ : 𝒴.IsComponentPoint (c.left.base ζ)) :
     𝒴.IsComponentValuation η v (c.left.base ζ) := by
-  sorry
+  obtain ⟨-, φ, hφ, rfl, -⟩ := h
+  obtain ⟨v', -, hv'⟩ := 𝒴.exists_isComponentValuation η hη _ hζ
+  have he : v = v' := hv'.eq_of_center 𝒴 (φ ≫ c.left) (by
+    change Spec.map (CommRingCat.ofHom (algebraMap v F)) ≫ φ ≫ c.left = 𝒴.genericPoint η
+    rw [← Category.assoc, hφ, hc]) rfl
+  exact he.symm ▸ hv'
 
 end SectionConjecture.SmoothProjCurve
