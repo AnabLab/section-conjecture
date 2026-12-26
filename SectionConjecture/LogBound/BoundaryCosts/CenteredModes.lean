@@ -21,11 +21,13 @@ the bound on the log determinant.
   (`norm_centredMat_le`) and determinant (`log_det_centredMat`).
 * `centered_mode`: `S_{a_j} = exp (s / t_j) • g_j` for a gate `g` with `|s| ≤ A` that moves
   the origin cell by at most `A`.
-* `conj_mat`, `conj_dist_le`: the conjugated gate `d' = (g_a⁻¹ ⊗ 1) ⨟ d ⨟ (g_b ⊗ 1)`.
-  Its matrices are `exp ((s_a - s_b) / t) • (S_b ⊗ 1) d (S_a⁻¹ ⊗ 1)`. On the actual
-  finite cells it moves by at most the additive model bound plus the two mode displacements.
-  The mode displacements are taken at the model, where the fresh slot is cold, and passed
-  once to the finite cells by the seat. No splitting of the finite cells is used.
+* `conj_mat`, `conj_cold_le`, `exists_conjugated`: the conjugated gate
+  `d' = (g_a⁻¹ ⊗ 1) ⨟ d ⨟ (g_b ⊗ 1)`. Its matrices are
+  `exp ((s_a - s_b) / t) • (S_b ⊗ 1) d (S_a⁻¹ ⊗ 1)`. On arbitrary model endpoints with
+  cold fresh mode, it moves by at most the additive model bound plus the two mode costs on
+  the cold slot. The passage to finite cells is separate: the paid charts have their own,
+  and `conj_dist_le_of_seat` passes through a `Pairing.Seat`. No splitting of the finite
+  cells is used.
 * `pushes_shift`: a scalar multiple `exp (s / t) • T` of a gate pushes a cell onto the
   image under `T`, shifted by `s`. The raw prices can therefore stay the raw matrices.
 * `pushes_read_bump`: the same push of the reading of a term is the gate `T` on the term
@@ -218,54 +220,49 @@ theorem conj_mat (d : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ 
     show (sb - sa) / W.t j + (-(-sa) / W.t j + -sb / W.t j) = 0 by ring, Real.exp_zero,
     Complex.ofReal_one, one_smul]
 
-variable [Presentation.Sound] [HasCellAction]
-
-/-- The inverse of a gate moves the origin cell as far as the gate does. -/
-theorem dist_run_inv (g : mode W.thermalScale D ⇝ mode W.thermalScale D) :
-    dist (run (invG g) (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) =
-      dist (run g (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) := by
+/-- The inverse of a gate moves a point as far as the gate does. -/
+theorem dist_run_invG {R : Type*} [Circuit.GateSystem R] {Z : R → Type*}
+    [∀ A, MetricSpace (Z A)] [Circuit.Wires Z] [Circuit.IsometricGates Z] {A : R}
+    (g : A ⇝ A) (x : Z A) :
+    dist (run (invG g) x) x = dist (run g x) x := by
   rw [← dist_run g, run_inv', dist_comm]
 
-variable [Circuit.Stabilize.{1, 1}] [Disk.HasSystem] [Disk.AtHeat W]
-  {E : ThermalSystem W.thermalScale}
+variable {E : ThermalSystem W.thermalScale}
 
-/-- A gate on a cold fresh mode moves a model state by at most its displacement of the
-origin cell. -/
-theorem dist_run_cold_le (seat : Pairing.Seat W E)
-    (g : mode W.thermalScale D ⇝ mode W.thermalScale D) (X : StateLimit E V) :
+/-- A gate on the fresh mode alone moves a state with cold fresh mode as far as it moves
+the cold state. -/
+theorem dist_run_par_cold (g : mode W.thermalScale D ⇝ mode W.thermalScale D)
+    (X : StateLimit E V) :
     dist (run (g ⨷ idG) (StateLimit.cold E (mode W.thermalScale D) ⊠ X))
-        (StateLimit.cold E (mode W.thermalScale D) ⊠ X) ≤
-      dist (run g (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) := by
+        (StateLimit.cold E (mode W.thermalScale D) ⊠ X) =
+      dist (run g (StateLimit.cold E (mode W.thermalScale D)))
+        (StateLimit.cold E (mode W.thermalScale D)) := by
   rw [run_par, run_id, dist_pack_right]
-  have h := ((seat.on_cold (mode W.thermalScale D)).run g).left_le
-    (seat.on_cold (mode W.thermalScale D))
-  rw [← Circuit.Stable.pure_basePt, ← Circuit.Stable.pure_run, Circuit.Stable.dist_pure,
-    zero_add, zero_add] at h
-  exact h
 
-/-- **The conjugated gate, distance.** If the gate `d` moves the two model states, with
-cold fresh mode, by at most `ε`, then the conjugated gate moves the actual finite cells by at
-most `ε`, the two seat errors and the two mode displacements. -/
-theorem conj_dist_le (seat : Pairing.Seat W E)
-    (d : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ V)
-    (ga gb : mode W.thermalScale D ⇝ mode W.thermalScale D)
-    (X : Bool → StateLimit E V) (z : Bool → Cell W (mode W.thermalScale D ◇ V))
-    (δ : Bool → ℝ) {ε A B : ℝ}
-    (hz : ∀ a, seat.On (δ a) (StateLimit.cold E (mode W.thermalScale D) ⊠ X a)
-      (Circuit.Stable.pure (z a)))
+/-- **The conjugated gate, model distance.** On arbitrary model endpoints with cold fresh
+mode, suppose the gate `d` moves the two states by at most `ε`, and the two rescalings
+move the cold mode by at most `A` and `B`. Then the conjugated gate moves them by at most
+`ε + A + B`. -/
+theorem conj_cold_le (d : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ V)
+    (ga gb : mode W.thermalScale D ⇝ mode W.thermalScale D) (X : Bool → StateLimit E V)
+    {ε A B : ℝ}
     (hmodel : dist (run d (StateLimit.cold E (mode W.thermalScale D) ⊠ X false))
       (StateLimit.cold E (mode W.thermalScale D) ⊠ X true) ≤ ε)
-    (ha : dist (run ga (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) ≤ A)
-    (hb : dist (run gb (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) ≤ B) :
-    dist (run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG)) (z false)) (z true) ≤
-      δ false + δ true + ε + A + B := by
-  have key := ((hz false).run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG))).right_le (hz true)
-  rw [← Circuit.Stable.pure_run, Circuit.Stable.dist_pure] at key
-  refine key.trans ?_
+    (ha : dist (run ga (StateLimit.cold E (mode W.thermalScale D)))
+      (StateLimit.cold E (mode W.thermalScale D)) ≤ A)
+    (hb : dist (run gb (StateLimit.cold E (mode W.thermalScale D)))
+      (StateLimit.cold E (mode W.thermalScale D)) ≤ B) :
+    dist (run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG))
+        (StateLimit.cold E (mode W.thermalScale D) ⊠ X false))
+      (StateLimit.cold E (mode W.thermalScale D) ⊠ X true) ≤ ε + A + B := by
   set u := StateLimit.cold E (mode W.thermalScale D) ⊠ X false
   set v := StateLimit.cold E (mode W.thermalScale D) ⊠ X true
-  have h₁ := (dist_run_cold_le seat (invG ga) (X false)).trans ((dist_run_inv ga).trans_le ha)
-  have h₂ := (dist_run_cold_le seat gb (X true)).trans hb
+  have h₁ : dist (run (invG ga ⨷ idG) u) u ≤ A := by
+    rw [dist_run_par_cold, dist_run_invG]
+    exact ha
+  have h₂ : dist (run (gb ⨷ idG) v) v ≤ B := by
+    rw [dist_run_par_cold]
+    exact hb
   have h₃ : dist (run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG)) u) v ≤
       dist (run (invG ga ⨷ idG) u) u + dist (run d u) v + dist (run (gb ⨷ idG) v) v := by
     rw [run_seq, run_seq]
@@ -273,19 +270,21 @@ theorem conj_dist_le (seat : Pairing.Seat W E)
     rw [dist_run, dist_run, dist_run]
   linarith
 
-/-- **The conjugated gate.** For the arithmetic leg `S_b d S_a⁻¹` of a step whose two
-rescalings change the log determinant by at most `A` and `B`, there is a gate `d'` with
-`S_b d S_a⁻¹ = exp ((s_b - s_a) / t) • d'` and `|s_a| ≤ A`, `|s_b| ≤ B`. On the actual
-finite cells, `d'` moves by at most the model bound of `d`, the two seat errors, `A` and
-`B`. -/
-theorem exists_conjugated (seat : Pairing.Seat W E)
+/-- **The conjugated gate.** Take the arithmetic leg `S_b d S_a⁻¹` of a step whose two
+rescalings change the log determinant by at most `A` and `B`. Then there is a gate `d'`
+with `S_b d S_a⁻¹ = exp ((s_b - s_a) / t) • d'`, `|s_a| ≤ A` and `|s_b| ≤ B`. On the
+model endpoints, `d'` moves by at most the model bound of `d` plus `A + B`. The hypothesis
+`hcold` compares the cold mode of the model with the finite origin cell. For the motor of
+the paid charts it is an equality. -/
+theorem exists_conjugated [Presentation.Sound] [HasCellAction]
     (d : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ V) (a b : ι → ℂˣ)
-    (X : Bool → StateLimit E V) (z : Bool → Cell W (mode W.thermalScale D ◇ V))
-    (δ : Bool → ℝ) {ε A B : ℝ}
-    (hz : ∀ c, seat.On (δ c) (StateLimit.cold E (mode W.thermalScale D) ⊠ X c)
-      (Circuit.Stable.pure (z c)))
+    (X : Bool → StateLimit E V) {ε A B : ℝ}
     (hmodel : dist (run d (StateLimit.cold E (mode W.thermalScale D) ⊠ X false))
       (StateLimit.cold E (mode W.thermalScale D) ⊠ X true) ≤ ε)
+    (hcold : ∀ g : mode W.thermalScale D ⇝ mode W.thermalScale D,
+      dist (run g (StateLimit.cold E (mode W.thermalScale D)))
+          (StateLimit.cold E (mode W.thermalScale D)) ≤
+        dist (run g (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)))
     (hA : ∀ᶠ j in W.U, W.t j * ((D j : ℝ) - 1) / 2 * |Real.log ‖(a j : ℂ)‖| ≤ A)
     (hB : ∀ᶠ j in W.U, W.t j * ((D j : ℝ) - 1) / 2 * |Real.log ‖(b j : ℂ)‖| ≤ B) :
     ∃ (sa sb : ℝ) (d' : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ V),
@@ -293,11 +292,51 @@ theorem exists_conjugated (seat : Pairing.Seat W E)
       (∀ j, (TorusCovariance.scaleModes (m := V j) (D j) (b j)).val * d.mat j *
           (TorusCovariance.scaleModes (m := V j) (D j) (a j)).inv =
         (Real.exp ((sb - sa) / W.t j) : ℂ) • d'.mat j) ∧
-      dist (run d' (z false)) (z true) ≤ δ false + δ true + ε + A + B := by
+      dist (run d' (StateLimit.cold E (mode W.thermalScale D) ⊠ X false))
+        (StateLimit.cold E (mode W.thermalScale D) ⊠ X true) ≤ ε + A + B := by
   obtain ⟨sa, ga, hsa, -, -, hga, ha⟩ := centered_mode a hA
   obtain ⟨sb, gb, hsb, -, hgb, -, hb⟩ := centered_mode b hB
   exact ⟨sa, sb, _, hsa, hsb, conj_mat d ga gb hga hgb,
-    conj_dist_le seat d ga gb X z δ hz hmodel ha hb⟩
+    conj_cold_le d ga gb X hmodel ((hcold ga).trans ha) ((hcold gb).trans hb)⟩
+
+/-! #### Passing to finite cells through a seat
+
+A different transfer, through a `Pairing.Seat`. The paid charts use their own transfer
+instead, which gives `hcold` above as an equality. -/
+
+variable [Presentation.Sound] [HasCellAction] [Circuit.Stabilize.{1, 1}] [Disk.HasSystem]
+  [Disk.AtHeat W]
+
+/-- Through a seat, the cold mode of the model moves at most as far as the origin cell. -/
+theorem seat_cold_le (seat : Pairing.Seat W E)
+    (g : mode W.thermalScale D ⇝ mode W.thermalScale D) :
+    dist (run g (StateLimit.cold E (mode W.thermalScale D)))
+        (StateLimit.cold E (mode W.thermalScale D)) ≤
+      dist (run g (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) := by
+  have h := ((seat.on_cold (mode W.thermalScale D)).run g).left_le
+    (seat.on_cold (mode W.thermalScale D))
+  rw [← Circuit.Stable.pure_basePt, ← Circuit.Stable.pure_run, Circuit.Stable.dist_pure,
+    zero_add, zero_add] at h
+  exact h
+
+/-- The conjugated gate on finite cells seated at the two model endpoints. -/
+theorem conj_dist_le_of_seat (seat : Pairing.Seat W E)
+    (d : mode W.thermalScale D ◇ V ⇝ mode W.thermalScale D ◇ V)
+    (ga gb : mode W.thermalScale D ⇝ mode W.thermalScale D)
+    (X : Bool → StateLimit E V) (z : Bool → Cell W (mode W.thermalScale D ◇ V))
+    (δ : Bool → ℝ) {ε A B : ℝ}
+    (hz : ∀ c, seat.On (δ c) (StateLimit.cold E (mode W.thermalScale D) ⊠ X c)
+      (Circuit.Stable.pure (z c)))
+    (hmodel : dist (run d (StateLimit.cold E (mode W.thermalScale D) ⊠ X false))
+      (StateLimit.cold E (mode W.thermalScale D) ⊠ X true) ≤ ε)
+    (ha : dist (run ga (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) ≤ A)
+    (hb : dist (run gb (cellO W (mode W.thermalScale D))) (cellO W (mode W.thermalScale D)) ≤ B) :
+    dist (run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG)) (z false)) (z true) ≤
+      δ false + δ true + (ε + A + B) := by
+  have key := ((hz false).run ((invG ga ⨷ idG) ⨟ d ⨟ (gb ⨷ idG))).right_le (hz true)
+  rw [← Circuit.Stable.pure_run, Circuit.Stable.dist_pure] at key
+  exact key.trans (add_le_add le_rfl (conj_cold_le d ga gb X hmodel
+    ((seat_cold_le seat ga).trans ha) ((seat_cold_le seat gb).trans hb)))
 
 end Conjugated
 
