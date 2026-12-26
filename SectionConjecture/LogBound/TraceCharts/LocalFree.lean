@@ -15,7 +15,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 Part of #2120 (row H6 of the work list on #2098, oai-miner's 8094838610). A finite étale algebra
 `D` over `R` is only locally free. At a complex point `φ` of `R` there is `f` with `φ f ≠ 0`
 such that `D_f` is free over `R_f` (`exists_free`), from the free locus
-(`Module.FinitePresentation.exists_free_localizedModule_powers`).
+(`Module.FinitePresentation.exists_free_localizedModule_powers`). It stays finite étale.
+
+The points of `D_f` over a point `u` of `R_f` are the points of `D` over the restriction of `u`
+to `R` (`solEquiv`). An evaluation `ρ` of `R` gives one of `R_f`, by division where `ρ z f ≠ 0`
+(`evalAway`); it is holomorphic there if `ρ` is (`contDiffOn_evalAway`).
 -/
 
 set_option autoImplicit false
@@ -92,28 +96,30 @@ theorem algebraMap_algebraMap (f : R) (a : R) :
       algebraMap (Localization.Away f) (Away D f) (algebraMap R (Localization.Away f) a) := by
   rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
 
-include hf in
-theorem isUnit_sol (q : Sol φ D) (y : Algebra.algebraMapSubmonoid D (Submonoid.powers f)) :
-    IsUnit (q.toRingHom (y : D)) := by
-  obtain ⟨y, a, ⟨k, rfl⟩, rfl⟩ := y
-  refine Ne.isUnit ?_
-  change q (algebraMap R D (f ^ k)) ≠ 0
-  rw [q.commutes, map_pow]
-  exact pow_ne_zero k hf
+variable {u : Localization.Away f →+* ℂ} {φ}
 
-/-- **Restriction of points along `D → D_f`** is a bijection over `φ`. -/
-def solEquiv : Sol (pointAway φ hf) (Away D f) ≃ Sol φ D where
+theorem isUnit_sol (hu : ∀ a, u (algebraMap R (Localization.Away f) a) = φ a) (q : Sol φ D)
+    (y : Algebra.algebraMapSubmonoid D (Submonoid.powers f)) : IsUnit (q.toRingHom (y : D)) := by
+  obtain ⟨y, a, ha, rfl⟩ := y
+  change IsUnit (q (algebraMap R D a))
+  rw [q.commutes, ← hu]
+  exact (IsLocalization.map_units (Localization.Away f) ⟨a, ha⟩).map u
+
+/-- **Restriction of points along `D → D_f`** is a bijection, for every point `u` of `R_f`
+over `φ`. -/
+def solEquiv (hu : ∀ a, u (algebraMap R (Localization.Away f) a) = φ a) :
+    Sol u (Away D f) ≃ Sol φ D where
   toFun q := ⟨q.toRingHom.comp (algebraMap D (Away D f)), fun a => by
     change q (algebraMap D (Away D f) (algebraMap R D a)) = φ a
-    rw [algebraMap_algebraMap, q.commutes, pointAway_algebraMap]⟩
-  invFun q := ⟨IsLocalization.lift (isUnit_sol φ hf q), fun b => by
-    change (IsLocalization.lift (isUnit_sol φ hf q)).comp
-      (algebraMap (Localization.Away f) (Away D f)) b = pointAway φ hf b
+    rw [algebraMap_algebraMap, q.commutes, hu]⟩
+  invFun q := ⟨IsLocalization.lift (isUnit_sol hu q), fun b => by
+    change (IsLocalization.lift (isUnit_sol hu q)).comp
+      (algebraMap (Localization.Away f) (Away D f)) b = u b
     congr 1
     refine IsLocalization.ringHom_ext (Submonoid.powers f) (RingHom.ext fun a => ?_)
-    simp only [RingHom.comp_apply, pointAway_algebraMap]
-    rw [← algebraMap_algebraMap, IsLocalization.lift_eq (isUnit_sol φ hf q) (algebraMap R D a)]
-    exact q.commutes' a⟩
+    simp only [RingHom.comp_apply]
+    rw [← algebraMap_algebraMap, IsLocalization.lift_eq (isUnit_sol hu q) (algebraMap R D a)]
+    exact (q.commutes' a).trans (hu a).symm⟩
   left_inv q := by
     cases q with
     | mk q hq =>
@@ -129,10 +135,10 @@ def solEquiv : Sol (pointAway φ hf) (Away D f) ≃ Sol φ D where
       congr 1
       ext d
       rw [RingHom.comp_apply]
-      exact IsLocalization.lift_eq (isUnit_sol φ hf ⟨q, hq⟩) d
+      exact IsLocalization.lift_eq (isUnit_sol hu ⟨q, hq⟩) d
 
-theorem solEquiv_apply (q : Sol (pointAway φ hf) (Away D f)) (d : D) :
-    solEquiv φ hf q d = q (algebraMap D (Away D f) d) :=
+theorem solEquiv_apply (hu : ∀ a, u (algebraMap R (Localization.Away f) a) = φ a)
+    (q : Sol u (Away D f)) (d : D) : solEquiv hu q d = q (algebraMap D (Away D f) d) :=
   rfl
 
 /-! ### A totalized evaluation over `R_f` -/
@@ -148,6 +154,10 @@ theorem evalAway_of_ne {z : Z} (h : ρ z f ≠ 0) : evalAway ρ hz₀ z = pointA
   unfold evalAway
   split_ifs
   rfl
+
+theorem evalAway_algebraMap {z : Z} (h : ρ z f ≠ 0) (a : R) :
+    evalAway ρ hz₀ z (algebraMap R (Localization.Away f) a) = ρ z a := by
+  rw [evalAway_of_ne ρ hz₀ h, pointAway_algebraMap]
 
 /-- The totalized evaluation is holomorphic where `ρ` is and `f` does not vanish. -/
 theorem contDiffOn_evalAway {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
