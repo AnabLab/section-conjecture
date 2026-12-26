@@ -195,7 +195,7 @@ theorem exists_closedFibre_abel [PerfectField κ] (𝒢 : GoodModels 𝒥 z O) :
       _ = 𝒥.J.dim := topologicalKrullDim_eq_of_iso 𝒢.jac.generic
   · change _ = e.hom ≫ 𝒥₀.abelJacobi κ z₀ ≫ (AbelianVariety.isoToOver θ₀).hom ≫
       (translateIso (y₀ ≫ b₀)).hom ≫ i₀.inv
-    rw [reassoc_of% hθ₀, div_comp_translateIso, hb₀, Category.assoc, Iso.hom_inv_id,
+    rw [reassoc_of% hθ₀, reassoc_of% div_comp_translateIso, hb₀, Category.assoc, Iso.hom_inv_id,
       Category.comp_id]
 
 end SectionConjecture.LocalCover

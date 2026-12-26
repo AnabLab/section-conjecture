@@ -2,6 +2,7 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.AbelJacobiClosedImmersion
 import SectionConjecture.Standard.ClosedImmersionSpecialFibre
 import SectionConjecture.PartI.SpecialFibreAbel
+import SectionConjecture.Standard.FiniteFieldOfDefinition
 
 /-!
 # The Abel map on good models, on the special fibre
