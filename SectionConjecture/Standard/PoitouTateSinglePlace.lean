@@ -262,6 +262,8 @@ instance PlaceField.instCharZero (q : S.filter Nat.Prime) (i : PlaceIdx K hp k q
 noncomputable instance PlaceIdx.instFintype (q : S.filter Nat.Prime) :
     Fintype (PlaceIdx K hp k q) :=
   haveI : IsArtinianRing (ℚ_[(q : ℕ)] ⊗[ℚ] K) := IsArtinianRing.of_finite ℚ_[(q : ℕ)] _
+  haveI : Finite (MaximalSpectrum (ℚ_[(q : ℕ)] ⊗[ℚ] K)) :=
+    IsArtinianRing.instFiniteMaximalSpectrum _
   Fintype.ofFinite _
 
 /-- The embeddings `K̄ → L̄` over `K` at the places of `PlaceIdx`: `ι` at the place of `k`, and
