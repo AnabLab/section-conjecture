@@ -194,6 +194,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - **Split for mathematical reasons.** Understand first how the proof goes, from what is written down: the manuscript and its addendum, this repository and its issues, openai/math and its preprints, the literature. Then split the goal along the real steps of that proof, and say in the pull request why you split it there. Being stuck or a long Lean proof is not a reason.
+  - **Split so that several people can work at once.** Among the natural cuts, prefer those whose parts don't wait for each other: each part takes what it needs as a hypothesis or from `main`. Split a large step before you prove it, and get the shared definitions and statements onto `main` first, in a small pull request, so that anyone can start.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
