@@ -44,6 +44,7 @@ private theorem nonempty_algHom_of_rat_roots (p : ℕ) [Fact p.Prime]
   have hxg : aeval x g = 0 := by
     rw [← aeval_map_algebraMap ℚ_[p] x g, ← hg, minpoly.aeval]
   obtain ⟨y, hy⟩ := h g ⟨x, hxg⟩
+  have : Algebra.IsIntegral ℚ_[p] K := .of_finite ℚ_[p] K
   refine ⟨(PowerBasis.ofAdjoinSimpleEqTop (Algebra.IsIntegral.isIntegral x) hx).lift y ?_⟩
   rw [PowerBasis.ofAdjoinSimpleEqTop_gen, hg, aeval_map_algebraMap, hy]
 
@@ -87,6 +88,8 @@ theorem elementary_of_bijective_restriction
   have hroots := exists_rat_root_iff_of_surjective_restriction k E M h.surjective L hEL
   obtain ⟨u⟩ := nonempty_algHom_of_rat_roots p k L fun g ↦ (hroots g).mp
   obtain ⟨v⟩ := nonempty_algHom_of_rat_roots p L k fun g ↦ (hroots g).mpr
+  have : Module.IsTorsionFree ℚ_[p] k :=
+    Module.isTorsionFree_iff_algebraMap_injective.2 (algebraMap ℚ_[p] k).injective
   let i := AlgEquiv.ofBijective u (Algebra.IsAlgebraic.algHom_bijective₂ u v).1
   have hkL : k ≅[Language.ring] L :=
     Language.StrongHomClass.elementarilyEquivalent
