@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Upload the build outputs of the dependency modules that this project imports
 # as GitHub release assets, under the release tag `deps-<key>` with <key> from
-# scripts/cache-key.sh. Mathlib is left out: `lake exe cache get` brings it.
+# scripts/cache-key.sh. Mathlib comes from `lake exe cache get`. Stacks stays
+# in the extra cache even when main starts importing it.
 #
 #   scripts/cache-put.sh               pack and upload
 #   scripts/cache-put.sh --pack DIR    only pack, into the new directory DIR

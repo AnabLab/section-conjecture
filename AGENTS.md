@@ -31,6 +31,7 @@ gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 
 curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
 source ~/.elan/env
+scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh        # compiled files of the dependencies and of this project's main

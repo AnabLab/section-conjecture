@@ -175,7 +175,7 @@ theorem taylor_bound [DecidableEq S.A] (U : Coords S) (c : S.A) :
 
 /-- A coefficient bound gives a `Bill`, with unit archimedean loss in the slopes (openai/math's
 `from_coeff`, in several variables). -/
-private lemma from_coeff {J : Type} [Fintype J] {e : J → ℕ+} (f : Puiseux J qbar) (v : Emb qbar)
+lemma bill_of_coeff {J : Type} [Fintype J] {e : J → ℕ+} (f : Puiseux J qbar) (v : Emb qbar)
     (m : J → ℤ) {a d b : ℝ} (ha : 0 ≤ a) (hd : a + infinity v.base ≤ d)
     (pole : ∀ i ∈ f.support, 0 ≤ i + m)
     (cost : ∀ i ∈ f.support, v.abv (f.coeff i) ≤ exp (b + Puiseux.depth e (fun _ => a) (i + m))) :
@@ -276,7 +276,7 @@ theorem spot_line [DecidableEq S.A] (U : Coords S) (c : S.A) :
   -- the Taylor expansion of the centre
   have B1 : Bill (rootOrders M U) v.base v.cHom (fun _ => s) 0 (a + v.arch G₀)
       (U.baseSeries M.q c) := by
-    refine bill_reorder (from_coeff (e := fun _ => 1) _ v 0 ha (by linarith) ?_ ?_) ?_
+    refine bill_reorder (bill_of_coeff (e := fun _ => 1) _ v 0 ha (by linarith) ?_ ?_) ?_
     · intro i hi
       simpa using (baseSeries_support U M.q c i hi).1
     · intro i hi
@@ -427,7 +427,7 @@ theorem vertex_lit [DecidableEq S.A] (U : Coords S) (c : S.A) :
     -- the coefficients of the mixed marking at the vertex
     have H : Bill (rootOrder (none : U.Var) e') v.base v.cHom (fun _ => a v) (pinJ none e' n)
         (b v + v.arch G) (χ₀ y) := by
-      refine from_coeff (χ₀ y) v (pinJ none e' n) (ρ0 v) ?_ ?_ ?_
+      refine bill_of_coeff (χ₀ y) v (pinJ none e' n) (ρ0 v) ?_ ?_ ?_
       · show ρ v + infinity v.base ≤ ρ v + wild v.base M.e + α v
         linarith [infinity_le_wild v.base M.e, α.nonneg v]
       · intro i hi j

@@ -127,12 +127,31 @@ private theorem depth_powered_single {I : Type} [Fintype I] (φ : I ↪ J')
       · exact pad_off _ _ hjφ
     rw [hz, Int.cast_zero, mul_zero]
 
+/-- A single ordinary coordinate expressed in its root. Its slope pays
+the entire offset independently of the order of that root. -/
+theorem bill_powered_coordinate {I : Type} [Fintype I] (φ : I ↪ J') (b : I)
+    {v : Option Nat.Primes} {σ : K →+* completedAt v} {h : J' → ℝ} {C : ℝ}
+    (hs : 0 ≤ C + h (φ b)) :
+    Bill e' v σ h 0 C (Puiseux.rename φ (sew I K (MvPowerSeries.X b ^ (e' (φ b) : ℕ)))) := by
+  classical
+  rw [MvPowerSeries.X_pow_eq, sew_monomial, rename_single]
+  have hm : 0 ≤ Sew.extend I (Finsupp.single b (e' (φ b) : ℕ)) :=
+    Sew.extend_nonneg _
+  have hdep : depth e' h (pad φ (Sew.extend I (Finsupp.single b (e' (φ b) : ℕ)))) =
+      h (φ b) := by
+    simpa only [Nat.mul_one, Nat.cast_one, mul_one] using
+      (depth_powered_single (e' := e') φ h b 1)
+  refine bill_single ?_ ?_
+  · simpa only [add_zero, pad_nonneg] using hm
+  · simpa only [add_zero, hdep, map_one, norm_one] using
+      (Real.one_le_exp_iff.mpr hs)
+
 /-- Price the powered time polynomial and the single error term from the coefficient
-bounds of §13 and §23.2. The cost of the finite sum is an offset at infinity.
+bounds of §13 and §23.2. The offset C may be negative.
 In ordinary units the time term of degree `m` uses exactly `m` times the time slope. -/
-theorem bill_powered_arc {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : ℕ)
+theorem bill_powered_arc_of_add {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : ℕ)
     (c : ℕ → K) {v : Option Nat.Primes} {σ : K →+* completedAt v}
-    {h : J' → ℝ} {C : ℝ} (hC : 0 ≤ C) (hb : 0 ≤ h (φ b))
+    {h : J' → ℝ} {C : ℝ} (hs : 0 ≤ C + h (φ b))
     (hc : ∀ m ∈ Finset.range (n + 1), ‖σ (c m)‖ ≤ Real.exp (C + h (φ t) * m)) :
     Bill e' v σ h 0 (C + if v = none then Real.log (n + 2) else 0)
       (Puiseux.rename φ (sew I K
@@ -161,19 +180,7 @@ theorem bill_powered_arc {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : �
       exact (mul_comm ((n : ℝ) + 1) (Real.exp C)).le
     · intro hv _ _
       simp [B, hv]
-  have herr : Bill e' v σ h 0 C
-      (Puiseux.rename φ (sew I K (MvPowerSeries.X b ^ (e' (φ b) : ℕ)))) := by
-    rw [MvPowerSeries.X_pow_eq, sew_monomial, rename_single]
-    have hm : 0 ≤ Sew.extend I (Finsupp.single b (e' (φ b) : ℕ)) :=
-      Sew.extend_nonneg _
-    have hdep : depth e' h (pad φ (Sew.extend I (Finsupp.single b (e' (φ b) : ℕ)))) =
-        h (φ b) := by
-      simpa only [Nat.mul_one, Nat.cast_one, mul_one] using
-        (depth_powered_single (e' := e') φ h b 1)
-    refine bill_single ?_ ?_
-    · simpa only [add_zero, pad_nonneg] using hm
-    · simpa only [add_zero, hdep, map_one, norm_one] using
-        (Real.one_le_exp_iff.mpr (add_nonneg hC hb))
+  have herr := bill_powered_coordinate (e' := e') φ b (σ := σ) hs
   refine htime.add herr ?_ ?_
   · intro hv
     simp only [B, ite_eq_left hv, Real.exp_add,
@@ -182,6 +189,64 @@ theorem bill_powered_arc {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : �
     exact le_of_eq (by ring)
   · intro hv
     simp [B, hv]
+
+/-- Price the powered time polynomial and the single error term from the coefficient
+bounds of §13 and §23.2. The cost of the finite sum is an offset at infinity.
+In ordinary units the time term of degree `m` uses exactly `m` times the time slope. -/
+theorem bill_powered_arc {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : ℕ)
+    (c : ℕ → K) {v : Option Nat.Primes} {σ : K →+* completedAt v}
+    {h : J' → ℝ} {C : ℝ} (hC : 0 ≤ C) (hb : 0 ≤ h (φ b))
+    (hc : ∀ m ∈ Finset.range (n + 1), ‖σ (c m)‖ ≤ Real.exp (C + h (φ t) * m)) :
+    Bill e' v σ h 0 (C + if v = none then Real.log (n + 2) else 0)
+      (Puiseux.rename φ (sew I K
+        ((∑ m ∈ Finset.range (n + 1), MvPowerSeries.C (c m) *
+          (MvPowerSeries.X t ^ (e' (φ t) : ℕ)) ^ m) +
+          MvPowerSeries.X b ^ (e' (φ b) : ℕ)))) :=
+  bill_powered_arc_of_add φ t b n c (add_nonneg hC hb) hc
+
+/-- A power series with no constant term pays a prescribed negative offset.
+At a finite place where the positive-degree coefficients are all small, the
+time slope can remain zero. At other places charge the increase per degree.
+The logarithmic cost of summing the terms occurs only at infinity. -/
+theorem bill_powered_arc_pay {I : Type} [Fintype I] (φ : I ↪ J') (t b : I) (n : ℕ)
+    (c : ℕ → K) {v : Option Nat.Primes} {σ : K →+* completedAt v}
+    {h : J' → ℝ} {A : ℝ} (hA : 0 ≤ A)
+    (hc : c 0 = 0)
+    (hb : A + (if v = none then Real.log (n + 2) else 0) ≤ h (φ b))
+    (hp : (v ≠ none ∧ 0 ≤ h (φ t) ∧
+        ∀ m : ℕ, 0 < m → m ≤ n → ‖σ (c m)‖ ≤ Real.exp (-A)) ∨
+      ∃ B : ℝ, B + (A + if v = none then Real.log (n + 2) else 0) ≤ h (φ t) ∧
+        ∀ m : ℕ, 0 < m → m ≤ n → ‖σ (c m)‖ ≤ Real.exp (B * m)) :
+    Bill e' v σ h 0 (-A)
+      (Puiseux.rename φ (sew I K
+        ((∑ m ∈ Finset.range (n + 1), MvPowerSeries.C (c m) *
+          (MvPowerSeries.X t ^ (e' (φ t) : ℕ)) ^ m) +
+          MvPowerSeries.X b ^ (e' (φ b) : ℕ)))) := by
+  let L := if v = none then Real.log ((n : ℝ) + 2) else 0
+  have hL : 0 ≤ L := by
+    unfold L
+    split
+    · exact Real.log_nonneg (by have := Nat.cast_nonneg (α := ℝ) n; linarith)
+    · exact le_rfl
+  have hn : 0 ≤ -(A + L) + h (φ b) := by
+    change A + L ≤ h (φ b) at hb
+    linarith only [hb]
+  rw [show -A = -(A + L) + L by ring]
+  refine bill_powered_arc_of_add φ t b n c hn ?_
+  intro m hm
+  have hmn := Nat.le_of_lt_succ (Finset.mem_range.mp hm)
+  obtain rfl | hm := Nat.eq_zero_or_pos m
+  · simp only [hc, map_zero, norm_zero]
+    exact (Real.exp_pos _).le
+  rcases hp with ⟨hv, ht, hcst⟩ | ⟨B, ht, hcst⟩
+  · refine (hcst m hm hmn).trans (Real.exp_le_exp.mpr ?_)
+    rw [show L = 0 from ite_eq_right hv, add_zero]
+    exact le_add_of_nonneg_right (by positivity)
+  · refine (hcst m hm hmn).trans (Real.exp_le_exp.mpr ?_)
+    change B + (A + L) ≤ h (φ t) at ht
+    have hone : (1 : ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m from hm)
+    nlinarith only [mul_le_mul_of_nonneg_right ht (Nat.cast_nonneg (α := ℝ) m),
+      mul_le_mul_of_nonneg_left hone (add_nonneg hA hL)]
 
 end MovingGates.Subst
 
