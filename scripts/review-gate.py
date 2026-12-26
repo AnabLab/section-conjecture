@@ -40,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import contributors
 
@@ -60,7 +61,9 @@ FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
 def gh(*args, check=True):
     r = subprocess.run(["gh", *args], capture_output=True, text=True)
     if r.returncode != 0:
-        if check:
+        # Even an optional lookup (permissions, comparison) can affect a verdict.
+        # Never treat an exhausted token as a negative answer.
+        if check or "api rate limit exceeded" in r.stderr.lower():
             raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
         return None
     return r.stdout
@@ -117,11 +120,19 @@ def changed_files(number):
     return out
 
 
+def comments_of(number):
+    return lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+
+
 def asked_for_review(number):
+    return last_request(comments_of(number))
+
+
+def last_request(comments):
     """When the merge queue last found that this pull request changes what other files say, and
     the fingerprint of these changes; two empty strings if it never did."""
     return max(((c["created_at"], m[1])
-                for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+                for c in comments
                 if c["user"]["login"] == "github-actions[bot]" and (m := NEEDS_REVIEW.search(c.get("body") or ""))),
                default=("", ""))
 
@@ -210,7 +221,7 @@ def fresh_agent(login, author, verdict):
     return None
 
 
-def verdicts(number, head, author, reviews, asked=""):
+def verdicts(comments, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
     For an agent of the author's own team (`fresh_agent`), "login (agent)" takes the login's place.
 
@@ -225,7 +236,7 @@ def verdicts(number, head, author, reviews, asked=""):
         if verdict and r.get("user"):
             events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
                            r.get("commit_id")))
-    for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100"):
+    for c in comments:
         for m in MARK.finditer(c.get("body") or ""):
             try:
                 v = json.loads(m.group(1))
@@ -258,8 +269,9 @@ def gate(number, head=None):
     pr = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
     head, author = head or pr["head"]["sha"], pr["user"]["login"]
     reviews = lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100")
-    asked, _ = asked_for_review(number)
-    latest = verdicts(number, head, author, reviews, asked)
+    comments = comments_of(number)
+    asked, _ = last_request(comments)
+    latest = verdicts(comments, head, author, reviews, asked)
     blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
     changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]
     approves = [(u, url) for u, (v, url) in latest.items() if v == "approve"]
@@ -370,9 +382,31 @@ def selected(argv):
             if not argv or p["head"]["sha"] == argv[1]]
 
 
+def queue_check(number):
+    """Retry one read-only queue check after the hourly REST quota resets."""
+    try:
+        return gate(number)
+    except RuntimeError as exc:
+        if "api rate limit exceeded" not in str(exc).lower():
+            raise
+        core = json.loads(gh("api", "rate_limit", "--jq", ".resources.core"))
+        delay = int(core["reset"]) - int(time.time())
+        if core["remaining"] != 0 or not -5 <= delay <= 3600:
+            raise
+    # Stagger the queue's retries. The review, permissions and diff may all
+    # have changed while we waited, so start the entire check over.
+    wait = max(0, delay) + 5 + number % 30
+    print(f"REST quota exhausted. Checking #{number} again in {wait}s.", flush=True)
+    time.sleep(wait)
+    _perm.clear()
+    _change.clear()
+    contributors._cache.clear()
+    return gate(number)
+
+
 def main(argv):
     if argv[:1] == ["--check"]:
-        _, state, desc, _ = gate(int(argv[1]))
+        _, state, desc, _ = queue_check(int(argv[1]))
         print(f"#{argv[1]}: {state} ({desc})")
         return 0 if state == "success" else 1
     numbers = selected(argv)
