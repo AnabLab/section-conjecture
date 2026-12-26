@@ -32,6 +32,112 @@ section WeakSolution
 
 universe uA uB uK uL uK₁ uL₁ uA₁ uB₁ uM
 
+open scoped TensorProduct
+
+attribute [local instance] IntegralClosureBaseChange.commRingL₁
+  IntegralClosureBaseChange.commRingA₁ IntegralClosureBaseChange.commRingB₁
+  IntegralClosureBaseChange.algebraKL₁ IntegralClosureBaseChange.algebraLL₁
+  IntegralClosureBaseChange.algebraK₁L₁ IntegralClosureBaseChange.algebraBL₁
+  IntegralClosureBaseChange.algebraAA₁ IntegralClosureBaseChange.algebraA₁K₁
+  IntegralClosureBaseChange.algebraBB₁ IntegralClosureBaseChange.algebraB₁L₁
+  IntegralClosureBaseChange.algebraAB₁ IntegralClosureBaseChange.algebraA₁B₁
+  IntegralClosureBaseChange.isScalarTowerKLL₁ IntegralClosureBaseChange.isScalarTowerKK₁L₁
+  IntegralClosureBaseChange.isScalarTowerBLL₁ IntegralClosureBaseChange.isScalarTowerAA₁K₁
+  IntegralClosureBaseChange.isScalarTowerBB₁L₁ IntegralClosureBaseChange.isScalarTowerABB₁
+  IntegralClosureBaseChange.isScalarTowerAA₁B₁ IntegralClosureBaseChange.isIntegralClosureA₁
+  IntegralClosureBaseChange.isIntegralClosureB₁
+
+/-- **Ramification index one gives a uniformizer downstairs.** If a prime `q` of an `R`-algebra
+`S` has ramification index one over `R` and the localization `S_q` is a discrete valuation ring,
+then some element of `q ∩ R` maps to a uniformizer of `S_q`: the image of `q ∩ R` generates the
+maximal ideal of `S_q`, so it is not contained in the square of that ideal. -/
+theorem exists_mem_under_irreducible_of_ramificationIdx_eq_one {R S : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] (q : Ideal S) [q.IsPrime] [IsDomain (Localization.AtPrime q)]
+    [IsDiscreteValuationRing (Localization.AtPrime q)] (h : q.ramificationIdx R = 1) :
+    ∃ a ∈ q.under R, Irreducible (algebraMap R (Localization.AtPrime q) a) := by
+  set Sq := Localization.AtPrime q
+  have hmap : (q.under R).map (algebraMap R Sq) = IsLocalRing.maximalIdeal Sq := by
+    rwa [Ideal.ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one,
+      Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def,
+      IsLocalRing.isMaximal_iff] at h
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible Sq
+  by_contra! hcon
+  have hle : (q.under R).map (algebraMap R Sq) ≤ Ideal.span {ϖ ^ 2} := by
+    refine Ideal.map_le_iff_le_comap.mpr fun a ha => ?_
+    rw [Ideal.mem_comap, Ideal.mem_span_singleton]
+    have hm : algebraMap R Sq a ∈ IsLocalRing.maximalIdeal Sq := by
+      rw [← hmap]
+      exact Ideal.mem_map_of_mem _ ha
+    rcases eq_or_ne (algebraMap R Sq a) 0 with h0 | h0
+    · rw [h0]
+      exact dvd_zero _
+    obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible h0 hϖ
+    rcases n with _ | _ | n
+    · rw [hu, pow_zero, mul_one] at hm
+      exact absurd u.isUnit ((IsLocalRing.mem_maximalIdeal _).mp hm)
+    · rw [zero_add, pow_one] at hu
+      exact absurd (hu ▸ (irreducible_units_mul u).mpr hϖ) (hcon a ha)
+    · rw [hu]
+      exact Dvd.dvd.mul_left (pow_dvd_pow ϖ (by omega)) _
+  have hϖm : ϖ ∈ (q.under R).map (algebraMap R Sq) := by
+    rw [hmap]
+    exact (IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hle hϖm)
+  refine hϖ.not_isUnit (IsUnit.of_mul_eq_one c (mul_left_cancel₀ hϖ.ne_zero ?_))
+  linear_combination -hc
+
+/-- **Values through a discrete valuation ring.** Let `ψ : R → V` be a ring map to a valuation
+subring `V` of a field `M` that sends the complement of a prime `q` of `R` to units, where `R_q`
+is a discrete valuation ring, and let `π ∈ R` map to a uniformizer of `R_q`. Then the value of
+every nonzero element of `ψ(R)` is a power of the value of `ψ(π)`: `ψ` factors through `R_q`,
+where every nonzero element is a unit times a power of `π`. -/
+theorem exists_valuation_eq_pow_of_irreducible {R M : Type*} [CommRing R] [Field M]
+    {V : ValuationSubring M} (ψ : R →+* V) (q : Ideal R) [q.IsPrime]
+    [IsDomain (Localization.AtPrime q)] [IsDiscreteValuationRing (Localization.AtPrime q)]
+    (hq : ∀ x ∉ q, IsUnit (ψ x)) {π : R}
+    (hπ : Irreducible (algebraMap R (Localization.AtPrime q) π)) {b : R} (hb : (ψ b : M) ≠ 0) :
+    ∃ n : ℕ, V.valuation (ψ b) = V.valuation (ψ π) ^ n := by
+  let ψq : Localization.AtPrime q →+* V :=
+    IsLocalization.lift (M := q.primeCompl) (g := ψ) fun y => hq y y.2
+  have hψq (x : R) : ψq (algebraMap R _ x) = ψ x := IsLocalization.lift_eq _ x
+  have hb' : algebraMap R (Localization.AtPrime q) b ≠ 0 := by
+    intro h
+    apply hb
+    rw [← hψq, h, map_zero, ZeroMemClass.coe_zero]
+  obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hb' hπ
+  refine ⟨n, ?_⟩
+  rw [← hψq b, hu, map_mul, map_pow, hψq, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
+    map_mul, map_pow, (V.valuation_eq_one_iff _).mp (u.isUnit.map ψq), one_mul]
+
+/-- **The compositum maps to `M`.** `K`-embeddings `τ : L → M` and `σ : K₁ → M` into a field
+extend to the reduced compositum `L₁` of a base-change package, a quotient of `L ⊗_K K₁` by its
+nilradical, which is killed in the reduced ring `M`. -/
+theorem exists_algHom_compositum
+    {A : Type uA} {B : Type uB} {K : Type uK} {L : Type uL} {K₁ : Type uK₁}
+    [CommRing A] [CommRing B] [Field K] [Field L] [Field K₁]
+    [IsDomain A] [IsDomain B] [IsDiscreteValuationRing A] [IsDiscreteValuationRing B]
+    [Algebra A B] [Algebra A K] [Algebra A L] [Algebra B L]
+    [Algebra K L] [Algebra K K₁] [Algebra A K₁]
+    [IsExtension A B] [IsFractionRing A K] [IsFractionRing B L]
+    [IsScalarTower A B L] [IsScalarTower A K L] [IsScalarTower A K K₁]
+    [Module.Finite K K₁]
+    (D : IntegralClosureBaseChange.{uA, uB, uK, uL, uK₁, uL₁, uA₁, uB₁} A B K L K₁)
+    {M : Type uM} [Field M] [Algebra K M] (τ : L →ₐ[K] M) (σ : K₁ →ₐ[K] M) :
+    ∃ φ : D.L₁ →ₐ[K] M, (∀ x : L, φ (algebraMap L D.L₁ x) = τ x) ∧
+      ∀ x : K₁, φ (algebraMap K₁ D.L₁ x) = σ x := by
+  let f : L ⊗[K] K₁ →ₐ[K] M := Algebra.TensorProduct.lift τ σ fun _ _ => Commute.all _ _
+  let φ₀ := Ideal.Quotient.liftₐ (nilradical (L ⊗[K] K₁)) f fun a ha =>
+    ((mem_nilradical.mp ha).map f).eq_zero
+  refine ⟨φ₀.comp D.eL₁.toAlgHom, fun x => ?_, fun x => ?_⟩
+  · change φ₀ (D.eL₁ (algebraMap L D.L₁ x)) = τ x
+    rw [D.eL₁_left]
+    change f ((Algebra.TensorProduct.includeLeft : L →ₐ[K] L ⊗[K] K₁) x) = τ x
+    simp [f]
+  · change φ₀ (D.eL₁ (algebraMap K₁ D.L₁ x)) = σ x
+    rw [D.eL₁_right]
+    change f (Algebra.TensorProduct.includeRight x) = σ x
+    simp [f]
+
 /-- **A weak solution makes the values on a compositum come from `K₁`.** Let `A ⊂ B` be an
 extension of discrete valuation rings with fraction fields `K ⊂ L`, and `K₁/K` a finite weak
 solution (Stacks, Definition 15.118.1, Tag 09EN). Let `M` be a field with `K`-embeddings
@@ -45,7 +151,11 @@ By the Krull–Akizuki theorem (H. Matsumura, *Commutative Ring Theory*, Theorem
 closure of `B` in the finite extension `C` of `L` is a Dedekind domain, so `(B₁)_q` is a discrete
 valuation ring of `C` dominated by `V ∩ C`, hence equal to it. Likewise `(A₁)_{q ∩ A₁}` is the
 valuation ring `V ∩ σ(K₁)`. The weak solution gives `e(q | q ∩ A₁) = 1`: an element of
-`q ∩ A₁` outside `q²` is a uniformizer of `V ∩ C`, and its powers give every value. -/
+`q ∩ A₁` outside `q²` is a uniformizer of `V ∩ C`, and its powers give every value.
+
+Proof: from `integralClosures_after_finite_fraction_field_extension` (Stacks, Tag 09EM),
+`exists_mem_under_irreducible_of_ramificationIdx_eq_one` and
+`exists_valuation_eq_pow_of_irreducible`. -/
 theorem exists_valuation_eq_of_isWeakSolution
     {A : Type uA} {B : Type uB} {K : Type uK} {L : Type uL} {K₁ : Type uK₁}
     [CommRing A] [CommRing B] [Field K] [Field L] [Field K₁]
@@ -61,7 +171,133 @@ theorem exists_valuation_eq_of_isWeakSolution
     (V : ValuationSubring M) (hV : ∀ x : L, τ x ∈ V ↔ x ∈ (algebraMap B L).range) :
     ∀ y ∈ Subfield.closure (Set.range τ ∪ Set.range σ), y ≠ 0 →
       ∃ c : K₁, V.valuation y = V.valuation (σ c) := by
-  sorry
+  obtain ⟨φ, hφL, hφK₁⟩ := exists_algHom_compositum D τ σ
+  -- `ψ : B₁ → M`, the restriction of `φ : L₁ → M`
+  let ψ : D.B₁ →+* M := (φ : D.L₁ →+* M).comp (algebraMap D.B₁ D.L₁)
+  have hψB (b : B) : ψ (algebraMap B D.B₁ b) = τ (algebraMap B L b) := by
+    simp only [ψ, RingHom.comp_apply, RingHom.coe_coe]
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply B L D.L₁, hφL]
+  have hψA (a : D.A₁) : ψ (algebraMap D.A₁ D.B₁ a) = σ (algebraMap D.A₁ K₁ a) := by
+    simp only [ψ, RingHom.comp_apply, RingHom.coe_coe]
+    rw [D.ringSquare, hφK₁]
+  -- `τ` maps `B` to `V` by a local map
+  let g : B →+* V :=
+    ((τ : L →+* M).comp (algebraMap B L)).codRestrict V fun b => (hV _).mpr ⟨b, rfl⟩
+  have hg (b : B) : (g b : M) = τ (algebraMap B L b) := rfl
+  have : IsLocalHom g := by
+    refine ⟨fun b hb => ?_⟩
+    have hb0 : algebraMap B L b ≠ 0 := fun h0 =>
+      hb.ne_zero (Subtype.ext (by rw [hg, h0, map_zero]; rfl))
+    have hinv : τ (algebraMap B L b)⁻¹ ∈ V := by
+      rw [map_inv₀, ← V.valuation_le_one_iff, map_inv₀, ← hg,
+        (V.valuation_eq_one_iff _).mp hb, inv_one]
+    obtain ⟨c, hc⟩ := (hV _).mp hinv
+    exact IsUnit.of_mul_eq_one c (IsFractionRing.injective B L (by
+      rw [map_mul, hc, mul_inv_cancel₀ hb0, map_one]))
+  -- `ψ(B₁) ⊆ V`, since `B₁` is integral over `B` and `V` is integrally closed
+  have hψV (b : D.B₁) : ψ b ∈ V := by
+    have hint : IsIntegral V (ψ b) := IsIntegral.map_of_comp_eq g ψ
+      (RingHom.ext fun x => (hψB x).symm) (IsIntegralClosure.isIntegral B D.L₁ b)
+    obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
+    rw [← hy]
+    exact y.2
+  let ψV : D.B₁ →+* V := ψ.codRestrict V hψV
+  -- the centre `q` of `V` on `B₁` is maximal, as it lies over the maximal ideal of `B`
+  let q : Ideal D.B₁ := (IsLocalRing.maximalIdeal V).comap ψV
+  have hq : q.IsMaximal := by
+    have : Algebra.IsIntegral B D.B₁ := IsIntegralClosure.isIntegral_algebra B D.L₁
+    have hgψ : ψV.comp (algebraMap B D.B₁) = g := RingHom.ext fun b => Subtype.ext (hψB b)
+    refine Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := B) q ?_
+    rw [Ideal.under, Ideal.comap_comap, hgψ, IsLocalRing.maximalIdeal_comap]
+    exact IsLocalRing.maximalIdeal.isMaximal B
+  -- `B₁_q` is a discrete valuation ring (Stacks, Tag 09EM)
+  obtain ⟨_, _⟩ : ∃ _ : IsDomain (Localization.AtPrime q),
+      IsDiscreteValuationRing (Localization.AtPrime q) := by
+    have hfield (x : K) :
+        algebraMap L D.L₁ (algebraMap K L x) = algebraMap K₁ D.L₁ (algebraMap K K₁ x) := by
+      rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+    obtain ⟨-, -, -, -, -, -, -, -, -, h10, -⟩ :=
+      integralClosures_after_finite_fraction_field_extension A B K L K₁ D.L₁ D.A₁ D.B₁ D.eL₁
+        (IsIntegralClosure.equiv A D.A₁ K₁ (integralClosure A K₁))
+        (IsIntegralClosure.equiv B D.B₁ D.L₁ (integralClosure B D.L₁)) D.eL₁_left D.eL₁_right
+        (fun x => IsIntegralClosure.algebraMap_equiv B D.B₁ D.L₁ (integralClosure B D.L₁) x)
+        hfield (fun x => by
+          rw [D.ringSquare]
+          exact congrArg _
+            (IsIntegralClosure.algebraMap_equiv A D.A₁ K₁ (integralClosure A K₁) x).symm)
+    obtain ⟨-, _, _, -, ⟨hd, hdvr⟩, -⟩ := h10 q hq
+    exact ⟨hd, hdvr⟩
+  -- the weak solution gives an element `a` of `A₁` mapping to a uniformizer of `B₁_q`
+  obtain ⟨a, -, ha⟩ := exists_mem_under_irreducible_of_ramificationIdx_eq_one q (hD q hq)
+  rw [IsScalarTower.algebraMap_apply D.A₁ D.B₁ (Localization.AtPrime q)] at ha
+  set c₀ := algebraMap D.A₁ K₁ a with hc₀_def
+  have hc₀ : V.valuation (σ c₀) ≠ 0 := by
+    rw [Valuation.ne_zero_iff, map_ne_zero, hc₀_def, ne_eq,
+      map_eq_zero_iff _ (IsIntegralClosure.algebraMap_injective D.A₁ A K₁)]
+    rintro rfl
+    exact ha.ne_zero (by rw [map_zero, map_zero])
+  -- the values of `V` on `ψ(B₁)` are powers of `v(σ c₀)`
+  have key (b : D.B₁) (hb : ψ b ≠ 0) : ∃ n : ℕ, V.valuation (ψ b) = V.valuation (σ c₀) ^ n := by
+    obtain ⟨n, hn⟩ := exists_valuation_eq_pow_of_irreducible ψV q
+      (fun x hx => IsLocalRing.notMem_maximalIdeal.mp hx) ha hb
+    rw [hc₀_def, ← hψA]
+    exact ⟨n, hn⟩
+  -- every element of the subfield generated by `τ(L)` and `σ(K₁)` is a quotient in `ψ(B₁)`
+  have hfrac : ∀ y ∈ Subfield.closure (Set.range τ ∪ Set.range σ),
+      ∃ b₁ b₂ : D.B₁, ψ b₂ ≠ 0 ∧ y * ψ b₂ = ψ b₁ := by
+    intro y hy
+    induction hy using Subfield.closure_induction with
+    | mem x hx =>
+      rcases hx with ⟨l, rfl⟩ | ⟨k, rfl⟩
+      · obtain ⟨n, d, hd, rfl⟩ := IsFractionRing.div_surjective (A := B) l
+        have hd0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := L) hd
+        refine ⟨algebraMap B D.B₁ n, algebraMap B D.B₁ d, ?_, ?_⟩
+        · rw [hψB]
+          exact (map_ne_zero τ).mpr hd0
+        · rw [hψB, hψB, ← map_mul, div_mul_cancel₀ _ hd0]
+      · have : IsDomain D.A₁ :=
+          (IsIntegralClosure.algebraMap_injective D.A₁ A K₁).isDomain (algebraMap D.A₁ K₁)
+        have := IsIntegralClosure.isFractionRing_of_finite_extension A K K₁ D.A₁
+        obtain ⟨n, d, hd, rfl⟩ := IsFractionRing.div_surjective (A := D.A₁) k
+        have hd0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K₁) hd
+        refine ⟨algebraMap D.A₁ D.B₁ n, algebraMap D.A₁ D.B₁ d, ?_, ?_⟩
+        · rw [hψA]
+          exact (map_ne_zero σ).mpr hd0
+        · rw [hψA, hψA, ← map_mul, div_mul_cancel₀ _ hd0]
+    | one => exact ⟨1, 1, by simp, by simp⟩
+    | add x y _ _ hx hy =>
+      obtain ⟨b₁, b₂, hb₂, hxb⟩ := hx
+      obtain ⟨c₁, c₂, hc₂, hyc⟩ := hy
+      refine ⟨b₁ * c₂ + c₁ * b₂, b₂ * c₂, by simp [hb₂, hc₂], ?_⟩
+      rw [map_add, map_mul, map_mul, map_mul, ← hxb, ← hyc]
+      ring
+    | neg x _ hx =>
+      obtain ⟨b₁, b₂, hb₂, hxb⟩ := hx
+      exact ⟨-b₁, b₂, hb₂, by rw [map_neg, ← hxb, neg_mul]⟩
+    | inv x _ hx =>
+      obtain ⟨b₁, b₂, hb₂, hxb⟩ := hx
+      rcases eq_or_ne x 0 with rfl | hx0
+      · exact ⟨0, 1, by simp, by simp⟩
+      · refine ⟨b₂, b₁, ?_, ?_⟩
+        · rw [← hxb]
+          exact mul_ne_zero hx0 hb₂
+        · rw [← hxb, ← mul_assoc, inv_mul_cancel₀ hx0, one_mul]
+    | mul x y _ _ hx hy =>
+      obtain ⟨b₁, b₂, hb₂, hxb⟩ := hx
+      obtain ⟨c₁, c₂, hc₂, hyc⟩ := hy
+      refine ⟨b₁ * c₁, b₂ * c₂, by simp [hb₂, hc₂], ?_⟩
+      rw [map_mul, map_mul, ← hxb, ← hyc]
+      ring
+  intro y hy hy0
+  obtain ⟨b₁, b₂, hb₂, hyb⟩ := hfrac y hy
+  have hb₁ : ψ b₁ ≠ 0 := hyb ▸ mul_ne_zero hy0 hb₂
+  obtain ⟨n₁, hn₁⟩ := key b₁ hb₁
+  obtain ⟨n₂, hn₂⟩ := key b₂ hb₂
+  refine ⟨c₀ ^ ((n₁ : ℤ) - n₂), ?_⟩
+  have hv : V.valuation y * V.valuation (σ c₀) ^ n₂ = V.valuation (σ c₀) ^ n₁ := by
+    rw [← hn₁, ← hn₂, ← map_mul, hyb]
+  rw [map_zpow₀ σ, map_zpow₀ V.valuation, zpow_sub₀ hc₀, zpow_natCast, zpow_natCast, ← hv,
+    mul_div_cancel_right₀ _ (pow_ne_zero _ hc₀)]
 
 end WeakSolution
 
