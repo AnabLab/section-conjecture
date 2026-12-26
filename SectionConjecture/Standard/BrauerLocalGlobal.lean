@@ -5,6 +5,8 @@ import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
+import SectionConjecture.Standard.CompositeDecomposition
+import SectionConjecture.Standard.LichtenbaumLocalGlobal
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -47,7 +49,9 @@ It is zero, as the pairing has trivial left kernel.
 
 Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for local–global
 principles for the Brauer groups of function fields and for Lichtenbaum's duality: none is
-formalized. This needs further decomposition. -/
+formalized.
+Proof: from `exists_le_decompositionSubgroup_eq` and
+`exists_matrix_algEquiv_of_forall_closedPoint`. -/
 theorem exists_matrix_algEquiv_of_forall_decompositionField (p : ℕ) [Fact p.Prime] (k : Type)
     [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (M : Type) [Field M] [Algebra k M]
     (hM : TauCeti.IsFunctionField k M) (L : Type) [Field L] [Algebra M L] [IsAlgClosure M L]
@@ -60,6 +64,10 @@ theorem exists_matrix_algEquiv_of_forall_decompositionField (p : ℕ) [Fact p.Pr
         ≃ₐ[IntermediateField.fixedField (decompositionSubgroup M W)]
           Matrix (Fin n) (Fin n) (IntermediateField.fixedField (decompositionSubgroup M W)))) :
     ∃ n : ℕ, Nonempty (A ≃ₐ[M] Matrix (Fin n) (Fin n) M) := by
-  sorry
+  have : Algebra.IsAlgebraic M L := IsAlgClosure.isAlgebraic
+  refine exists_matrix_algEquiv_of_forall_closedPoint p k M hM L A fun W₀ hk hW₀ ↦ ?_
+  obtain ⟨W, -, hZp, hp, hD⟩ := exists_le_decompositionSubgroup_eq p k M hM L W₀ hk hW₀
+  rw [← hD]
+  exact h W hZp hp
 
 end SectionConjecture.Standard
