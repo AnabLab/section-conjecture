@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.InternalSheets.GateEndpoints
 import SectionConjecture.LogBound.WireScan.Interval
 import SectionConjecture.LogBound.ValuedWindow.Samples
 import SectionConjecture.LogBound.PriceRows.Scores
+import SectionConjecture.LogBound.GatedTrees.Local
 
 /-!
 # The H receiver reading on the cloud
@@ -28,6 +29,9 @@ and the sites of the row are those of the bank, by definition.
   lead row (`ReceiverReading.positiveAt`).
 * `ReceiverReading.replicate_eq`: the replicated last gates from the replicated form `1 ⊗ L'`
   of the last gates of the lead row; `scored_frost_exact`: exact column scalars at `p`.
+* `ReceiverReading.ofPair`: the receiver of a pair of gated trees, with `Plays` from the rate
+  witness; its code is `GatedTrees.localCode` and its reading is the forward reading of
+  `GatedTrees.localRow` at the window, by definition (`code_ofPair`, `reading_ofPair`).
 * `ReceiverReading.samples`: the actual terms read at the samples give
   `ValuedWindow.Samples` with the identity sample map, the field `receiver` of
   `ValuedWindow.Rows`.
@@ -104,7 +108,7 @@ theorem bellEnv_bell (V : Pace ℕ) (E : LocalPriceExtension p) {θ : ℕ → �
 variable (W P m X) in
 /-- **The H receiver reading on the cloud** (Proof-InternalSpecialization §8, Proof-OrdinaryRun
 §14). One physical product `G` on the active register, which plays. Two floors sealing the
-two terms at the base atom, the letters `V` with the identity at the base atom, and the two
+two terms at a clipping letter `o`, the letters `V` with the identity at `o`, and the two
 last gates `T`. A plain port equivalence `port l` of the product at every sample `l`, and the
 lead row on the bank of the receiver product, whose present and future ports are those of the
 window `pp` and whose fills are the two floors. -/
@@ -116,14 +120,16 @@ structure ReceiverReading [ValuedLatticeLaws] (pp : Fin P) (u v : Term (Atom I R
   plays : G.Plays
   /-- The two floors. -/
   r : Bool → ℝ
-  /-- The first term is sealed at the base atom. -/
-  left : u.Sealed .base (r false)
-  /-- The second term is sealed at the base atom. -/
-  right : v.Sealed .base (r true)
+  /-- The clipping letter. -/
+  o : Atom I R
+  /-- The first term is sealed at the clipping letter. -/
+  left : u.Sealed o (r false)
+  /-- The second term is sealed at the clipping letter. -/
+  right : v.Sealed o (r true)
   /-- The letters. -/
   V : Atom I R → ValuedAction.Gate W ((belt P m).prod X)
-  /-- The base atom is ungated. -/
-  base : V .base = ValuedAction.Gate.identity W _
+  /-- The clipping letter is ungated. -/
+  base : V o = ValuedAction.Gate.identity W _
   /-- The two last gates on the active register. -/
   T : Bool → ValuedAction.Gate W X
   /-- The port equivalence of the product at every sample. -/
@@ -260,6 +266,62 @@ theorem replicate_eq (b : Bool) {l : ℕ} (E : LocalPriceExtension p) (σ : K �
   split_ifs <;> simp
 
 end ReceiverReading
+
+/-! ### The receiver of a pair of gated trees -/
+
+section Pair
+
+variable [ValuedLatticeLaws] {pp : Fin P} {C K' ζ S : ℝ} {hC : 0 < C}
+  (B : GatedTrees.Pair (Atom I R) hC K' ζ) (hS : 0 < S) {G : ValuedReading.Product W X}
+  (h : WireDecay.Rate G (S * C)) (V : Atom I R → ValuedAction.Gate W ((belt P m).prod X))
+  (ho : V B.o = ValuedAction.Gate.identity W _) (T : Bool → ValuedAction.Gate W X)
+  (port : ∀ l, X l ≃ (G.wire l).gen.portLayout.port) (plain : ∀ l, (G.wire l).Plain (port l))
+  (rows : ∀ l, InternalSheets.SheetRow ((receiverProduct (P := P) (m := m) G).bank l)
+    (B.term S false) (B.term S true) J K)
+  (present : ∀ l, (rows l).present =
+    (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' presentSet pp m X l)
+  (future : ∀ l, (rows l).future =
+    (receiverLeg (P := P) (m := m) G port l).symm ⁻¹' futureSet pp m X l)
+  (fill₁ : ∀ l, (rows l).C₁ = B.radius S false) (fill₂ : ∀ l, (rows l).C₂ = B.radius S true)
+
+/-- **The receiver reading of a pair of gated trees** (Lemma 22.1; `GatedTrees.localCode`).
+The product is the one of the rate witness `h`, which also gives `Plays`; the floors are the
+radii of the two trees and the clipping letter is the pair's. -/
+def ofPair : ReceiverReading W P m X pp (B.term S false) (B.term S true) J K where
+  G := G
+  plays := h.plays
+  r := B.radius S
+  o := B.o
+  left := B.sealed hS false
+  right := B.sealed hS true
+  V := V
+  base := ho
+  T := T
+  port := port
+  plain := plain
+  rows := rows
+  present := present
+  future := future
+  fill₁ := fill₁
+  fill₂ := fill₂
+
+omit [Nonempty (Rows u v)] in
+/-- The compiled pair of the receiver is the local code of the pair of trees: no fresh
+compilation after sampling. -/
+theorem code_ofPair : (ofPair B hS h V ho T port plain rows present future fill₁ fill₂).code =
+    GatedTrees.localCode B hS h V ho :=
+  rfl
+
+omit [Nonempty (Rows u v)] in
+/-- The receiver reading is the forward reading of the local row of the pair at the window
+`pp`, with the last gates `T` and the identity transfer. -/
+theorem reading_ofPair :
+    (ofPair B hS h V ho T port plain rows present future fill₁ fill₂).reading =
+      ((GatedTrees.localRow B hS h V ho T fun _ => ValuedAction.Gate.identity W _).entry
+        pp).forward :=
+  rfl
+
+end Pair
 
 omit [Nonempty (Rows u v)] in
 /-- **The receiver readings sample the actual terms** (`ValuedWindow.Samples`, the field
