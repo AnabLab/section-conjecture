@@ -18,7 +18,10 @@ the comparison of the sample on the circle.
 * `MovingInput.spec`: hence, for one field, the transferred `SpecAt` for every transferred
   sample which the sample of the input contains on the circle (all markings at once), and the
   centre within every standard multiple of `√(log k)` of the recast representative.
-* `deep_of_view`: the field `deep` from the small-disc view of the moving flags (`coast_center`).
+* `deep_of_view`, `deep_of_scale`: the field `deep` from the small-disc view of the moving flags
+  (`coast_center`), at depth `exp(-(c+3)k)` for a small-disc class below the subpowers of `exp k`;
+* `scale_radii`: the scale fields `wet`, `rim`, `inner` and `SmallDisc.Deep p` for the radii of the
+  regime.
 * `rep_probe_input`: the representative `m` for `g = 1`: the band of the probe, when the central
   case is near a case with the flags and markers of the probe (`rep_probe`, `Measure.stable`).
 -/
@@ -110,6 +113,65 @@ theorem deep_of_view [Giant k] [Giant (swell k β)] {X : Case I} {K : Type} [Fie
   change NearFlags _ X.F (F z)
   rw [origin, view z w]
   exact ((l.view_near reel good w hq).symm.act frame).relax sharpens
+
+/-- An exponentially small number is a cost of the exponential scale. -/
+theorem cost_exp_le {S x : ★ℝ} (hS : Huge S) (q : ℚ) (h : x ≤ sExp ((q : ★ℝ) * S)) :
+    Cost (sExp S) q x := by
+  have t := cost_rpow_rat hS.exp q
+  rw [RealAPI.rpow_def_of_pos (RealAPI.exp_pos _), RealAPI.log_exp, mul_comm] at t
+  exact t.of_le h
+
+/-- An exponentially small number is in the small disc of every cost class below the subpowers
+of the exponential scale. -/
+theorem mist_of_le {p : ★ℝ → Prop} {S x : ★ℝ} (hS : Huge S)
+    (hp : BoundLE p (Subpower (sExp S))) (q : ℚ) (hq : q < 0) (hx : 0 ≤ x)
+    (h : x ≤ sExp ((q : ★ℝ) * S)) : Mist p x :=
+  ((BoundLE.drop hS.exp (r := (q : ℝ)) (by exact_mod_cast hq)).trans hp.mist) hx
+    (cost_exp_le hS q h)
+
+/-- The field `deep` of `MovingInput` at depth `d = exp(-(c+3)k)`, for a small-disc class below
+the subpowers of `exp k`: the cost class of the deep disk is `sharp k (c+3)` itself. -/
+theorem deep_of_scale [Giant (swell k β)] (hk : Huge k) {X : Case I} {K : Type} [Field K]
+    [CharZero K] {p : ★ℝ → Prop} [Alcove p] {σ : K →+* ★ℂ} (l : SmallDisc p σ)
+    {Y : ModuleFlag K⸨X⸩ I} {u : GL I (★ℂ)} {F : ★ℂ → ModuleFlag (★ℂ) I} (good : Y.Good)
+    (reel : l.d.DescendsToFractionField Y) (frame : Both p u)
+    (origin : X.F = push u.val (l.view Y (wet_zero p)))
+    (view : ∀ z (h : InSmallDisc p z), F z = push u.val (l.view Y h))
+    (hp : BoundLE p (Subpower (sExp k))) :
+    ∀ z, cnorm z ≤ sExp (-((c + 3 : ℕ) : ★ℝ) * k) →
+      X.NearCases k β (c + 3) {X with F := F z} := by
+  have : Giant k := ⟨hk⟩
+  have : Giant (sExp k) := ⟨hk.exp⟩
+  have : MulTo (sharp k (c + 3)) p (sharp k (c + 3)) := hp.mul_right
+  have hq : ((-((c + 3 : ℕ) : ℚ) : ℚ) : ★ℝ) = -((c + 3 : ℕ) : ★ℝ) := by push_cast; ring
+  have hq' : ((-((c + 3 : ℕ) : ℚ) : ℚ) : ℝ) = -((c + 3 : ℕ) : ℝ) := by push_cast; ring
+  refine deep_of_view (q := sharp k (c + 3)) l good reel frame origin view
+    (fun z hz => ⟨?_, ?_⟩) (fun _ _ h => h)
+  · show Mist p (cnorm z)
+    exact mist_of_le hk hp (-((c + 3 : ℕ) : ℚ)) (neg_neg_of_pos (Nat.cast_pos.mpr (by omega)))
+      (ComplexAPI.cnorm_nonneg z) (by rw [hq]; exact hz)
+  · show Cost (sExp k) (-((c + 3 : ℕ) : ℝ)) (cnorm z)
+    rw [← hq']
+    exact cost_exp_le hk _ (by rw [hq]; exact hz)
+
+/-- The scale fields of `MovingInput` for the radii `R = exp(-4S/5)`, `r = exp(-S)` and
+`d = exp(-(c+3)k)` with `S ≤ k`, for a small-disc class below the subpowers of `exp S`: the
+large disk is in the small disc (`wet`), the class is `SmallDisc.Deep`, and `r, d ≤ R` (`rim`,
+`inner`). -/
+theorem scale_radii {p : ★ℝ → Prop} {S : ★ℝ} (hk : Huge k) (hS : Huge S) (hSk : S ≤ k)
+    (hp : BoundLE p (Subpower (sExp S))) :
+    Mist p (sExp (-4 * S / 5)) ∧ SmallDisc.Deep p ∧ sExp (-S) ≤ sExp (-4 * S / 5) ∧
+      sExp (-((c + 3 : ℕ) : ★ℝ) * k) ≤ sExp (-4 * S / 5) := by
+  have h45 : ((-4 / 5 : ℚ) : ★ℝ) * S = -4 * S / 5 := by push_cast; ring
+  have h1 : ((-1 : ℚ) : ★ℝ) * S = -S := by push_cast; ring
+  have hS0 := hS.nonneg
+  have hk0 := hk.nonneg
+  refine ⟨mist_of_le hS hp (-4 / 5) (by norm_num) (RealAPI.exp_pos _).le (by rw [h45]),
+    ⟨sExp (-S), RealAPI.exp_pos _,
+      mist_of_le hS hp (-1) (by norm_num) (RealAPI.exp_pos _).le (by rw [h1])⟩,
+    RealAPI.exp_le_exp.mpr (by linarith), RealAPI.exp_le_exp.mpr ?_⟩
+  have hc : (1 : ★ℝ) ≤ ((c + 3 : ℕ) : ★ℝ) := by exact_mod_cast (by omega : 1 ≤ c + 3)
+  nlinarith
 
 end Deep
 
