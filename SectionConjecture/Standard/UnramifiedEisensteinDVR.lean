@@ -13,9 +13,8 @@ residue field, and suppose that `S` is henselian. Then `S` is the sum of the `A[
 where `α` is a root of a monic polynomial over `A` with separable reduction, `ϖ` is a uniformizer
 of `S` and `e` is the ramification index (`exists_span_pow_eq_top`).
 
-This is part of the argument in J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Chapter III,
-§6, Proposition 12: the `α ^ i ϖ ^ j` generate `S` modulo the maximal ideal of `A`, hence generate
-`S` by Nakayama's lemma.
+The `α ^ i ϖ ^ j` generate `S` modulo the maximal ideal of `A`, hence generate `S` by Nakayama's
+lemma. This is used for `exists_unramified_eisenstein_generators`, where the sources are cited.
 -/
 
 namespace SectionConjecture.Standard.UnramifiedEisenstein
