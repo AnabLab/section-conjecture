@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
 public import SectionConjecture.Ported.TauCeti.RingTheory.Norm.Units
-public import SectionConjecture.Ported.TauCeti.NumberField.LocalGlobal.Semilocal.Norm.Trace
-public import SectionConjecture.Ported.TauCeti.LocalField.Norm.Unramified.Basic
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.NormTrace
+public import TauCeti.NumberTheory.LocalField.Norm.Unramified
 import SectionConjecture.Ported.TauCeti.NumberField.InfinitePlace.Completion.DecompositionGroup
 import SectionConjecture.Ported.TauCeti.NumberField.InfinitePlace.Completion.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex

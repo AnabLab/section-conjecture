@@ -20,6 +20,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/NumberField/Global/Adeles/InfiniteBaseChange.lean`.
 The earlier port defines the component maps. This adds their product, its Galois action
 and the two evaluation lemmas for grouping places by restriction to the base field.
+The `import all` unfolds `infiniteAdelePiLiesOverEquiv` so that both coordinate
+formulas hold by definition.
 -/
 
 public noncomputable section
