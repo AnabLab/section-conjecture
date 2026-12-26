@@ -1,7 +1,9 @@
 import SectionConjecture.PartI.CoordEndo
+import SectionConjecture.PartI.KummerDeckTranslate
 import SectionConjecture.PartI.LocalCoverQuotient
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.MetroLocal
+import SectionConjecture.PartI.PushforwardFieldChange
 import SectionConjecture.PartI.RetainedComparison
 
 /-!
@@ -17,14 +19,12 @@ completion `K_v`), a field `Ω` over `k` and a `K`-embedding `e : K̄ → Ω`, i
 * `SmoothProjCurve.AbelJacobiSystem.symm_map_pointHom_pushforward`: for maps `Y_k → C → D` over
   `k`, the composite of the point maps of the pushforwards over `k̄`, read in `J_D(Ω)` along
   `j : k̄ → Ω`, is the point map of the pushforward along the base change to `Ω`.
-
-Stated with `sorry`:
-* `CoverTower.deck_baseChange_comp_eq_translateT`: a map `C_{n,k} → X_k ×_{J,[p^n]} J` over `X_k`
-  carries the base change of the deck transformation `τ_n(t)` to the translation by the image of
-  `t`;
 * `SmoothProjCurve.AbelJacobiSystem.symm_toBaseChange_endPointHom_autAction`: the pushforward
   along `σ` on `J_Y(K̄)` and the pushforward along its base change `σ'` on `J_{Y_k}(Ω)` agree
   along `e`.
+* `CoverTower.deck_baseChange_comp_eq_translateT`: a map `C_{n,k} → X_k ×_{J,[p^n]} J` over `X_k`
+  carries the base change of the deck transformation `τ_n(t)` to the translation by the image of
+  `t` (`KummerDeckTranslate.lean`).
 -/
 
 noncomputable section
@@ -143,7 +143,13 @@ geometry* (Storrs, 1984), Springer, 1986, §6, Proposition 6.1 and the remark fo
 draft it is used in §5, splitglobal.tex l.174–183, where the deck transformations of `C_{n,K̄}` are
 compared with those of `Z_n` over `Ω`.
 
-This needs further decomposition. -/
+Proof: from `autAction_baseChange_avTowerIso`, `pushforwardAt_left_baseChangeProj`,
+`baseChangePointEquiv_pointHom_pushforwardAt` and `AV.baseChangePointEquiv_pointHom_avTowerIso`.
+The step used is the compatibility of the Jacobian and the Abel–Jacobi maps with base change
+along `e`: `AbelJacobiSystem.abelJacobi_baseChange` (`Foundations/AbelJacobiSystem.lean`), through
+`abelJacobi_left_baseChangeProj`, and `toOverHom_baseChange_fst` for the base change of `σ_*`; in
+the literature, Milne, *Jacobian varieties*, §6 together with the base-change property of the
+Jacobian (§1, where the Jacobian represents `Pic⁰` functorially in the base field). -/
 theorem symm_toBaseChange_endPointHom_autAction {Y : SmoothProjCurve K}
     (𝒥 : Y.AbelJacobiSystem) (e : k̄ K →ₐ[K] Ω) (y : Y.Point (k̄ K))
     (σ : Aut (Y.baseChange (k̄ K))) (y' : (Y.baseChangeCurve k).Point Ω)
@@ -158,7 +164,49 @@ theorem symm_toBaseChange_endPointHom_autAction {Y : SmoothProjCurve K}
       AbelianVariety.pointHom ((𝒥.baseChange k).pushforwardAt (𝒥.baseChange k) Ω σ'.hom y') Ω
         ((AV.baseChangePointEquiv (k := Ω) ((ofTC 𝒥.J).baseChange k) Ω).symm
           (AV.toBaseChange (k := k) (ofTC 𝒥.J) ((ofTC 𝒥.J).map e P))) := by
-  sorry
+  -- `σ'`, read on `Y_Ω` along `(Y_k)_Ω ≅ Y_Ω`, is an automorphism `σΩ` lying over `σ`.
+  let σΩ : Aut (Y.baseChange Ω) := (curveTowerIso k Ω Y).symm ≪≫ σ' ≪≫ curveTowerIso k Ω Y
+  have hσΩ : σ'.hom ≫ (curveTowerIso k Ω Y).hom = (curveTowerIso k Ω Y).hom ≫ σΩ.hom :=
+    (Iso.hom_inv_id_assoc (curveTowerIso k Ω Y) _).symm
+  have hτ : σΩ.hom.left ≫ baseChangeProj Y.toOver e = baseChangeProj Y.toOver e ≫ σ.hom.left := by
+    change ((curveTowerIso k Ω Y).inv ≫ σ'.hom ≫ (curveTowerIso k Ω Y).hom).left ≫ _ = _
+    rw [Over.comp_left, Over.comp_left, Category.assoc, Category.assoc, hσ, ← Category.assoc,
+      ← Over.comp_left, Iso.inv_hom_id, Over.id_left, Category.id_comp]
+  -- `σ'_*` on `(J_{Y_k})_Ω` is `σΩ_*` on `(J_Y)_Ω`, along `(J_k)_Ω ≅ J_Ω`.
+  have h₁ := autAction_baseChange_avTowerIso 𝒥 k Ω y' (y' ≫ (curveTowerIso k Ω Y).hom) σ' σΩ hσΩ
+  rw [autAction_apply, autAction_apply] at h₁
+  set w := (AV.baseChangePointEquiv (k := Ω) ((ofTC 𝒥.J).baseChange k) Ω).symm
+    (AV.toBaseChange (k := k) (ofTC 𝒥.J) ((ofTC 𝒥.J).map e P)) with hw
+  have h₂ : AbelianVariety.pointHom (avTowerIso k Ω 𝒥.J).hom Ω
+      (AbelianVariety.pointHom ((𝒥.baseChange k).pushforwardAt (𝒥.baseChange k) Ω σ'.hom y')
+        Ω w) =
+      AbelianVariety.pointHom (𝒥.pushforwardAt 𝒥 Ω σΩ.hom (y' ≫ (curveTowerIso k Ω Y).hom)) Ω
+        (AbelianVariety.pointHom (avTowerIso k Ω 𝒥.J).hom Ω w) := by
+    have e₁ := DFunLike.congr_fun (AbelianVariety.pointHom_comp
+      ((𝒥.baseChange k).pushforwardAt (𝒥.baseChange k) Ω σ'.hom y')
+      (avTowerIso k Ω 𝒥.J).hom Ω) w
+    have e₂ := DFunLike.congr_fun (AbelianVariety.pointHom_comp (avTowerIso k Ω 𝒥.J).hom
+      (𝒥.pushforwardAt 𝒥 Ω σΩ.hom (y' ≫ (curveTowerIso k Ω Y).hom)) Ω) w
+    exact e₁.symm.trans ((congrArg (fun g ↦ AbelianVariety.pointHom g Ω w) h₁).trans e₂)
+  -- `σΩ_*` lies over `σ_*` along `e`, also on points.
+  have hv : AV.baseChangePointEquiv (k := Ω) (ofTC 𝒥.J) Ω
+      (AbelianVariety.pointHom (avTowerIso k Ω 𝒥.J).hom Ω w) =
+      (ofTC 𝒥.J).map e (AV.baseChangePointEquiv (k := k̄ K) (ofTC 𝒥.J) (k̄ K)
+        ((AV.baseChangePointEquiv (k := k̄ K) (ofTC 𝒥.J) (k̄ K)).symm P)) := by
+    rw [AV.baseChangePointEquiv_pointHom_avTowerIso, hw, AddEquiv.apply_symm_apply,
+      AV.baseChangePointEquiv_toBaseChange, AddEquiv.apply_symm_apply]
+  have h₃ := baseChangePointEquiv_pointHom_pushforwardAt 𝒥 𝒥 e σ.hom σΩ.hom hτ y
+    (y' ≫ (curveTowerIso k Ω Y).hom)
+    ((AV.baseChangePointEquiv (k := k̄ K) (ofTC 𝒥.J) (k̄ K)).symm P)
+    (AbelianVariety.pointHom (avTowerIso k Ω 𝒥.J).hom Ω w) hv
+  -- Compare the images in `J_Y(Ω)`.
+  apply (AV.baseChangePointEquiv (k := Ω) ((ofTC 𝒥.J).baseChange k) Ω).injective
+  apply (AV.baseChangePointEquiv (k := k) (ofTC 𝒥.J) Ω).injective
+  rw [AddEquiv.apply_symm_apply, AV.baseChangePointEquiv_toBaseChange,
+    ← AV.baseChangePointEquiv_pointHom_avTowerIso 𝒥.J
+      (AbelianVariety.pointHom ((𝒥.baseChange k).pushforwardAt (𝒥.baseChange k) Ω σ'.hom y')
+        Ω w), h₂, h₃]
+  rfl
 
 end AbelJacobiSystem
 
@@ -189,7 +237,8 @@ constant (`abelJacobi_translate`). So their quotient is a map from the connected
 (`LocalCover.translateBy_toJac`). Maps into the cover agree when both coordinates agree
 (`LocalCover.hom_ext`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.map_comp_projΩ_π`, `CoverTower.map_comp_eq_mul_pointMorph` and
+`LocalCover.hom_ext`. -/
 theorem CoverTower.deck_baseChange_comp_eq_translateT [CharZero k] [IsAlgClosed Ω]
     (e : k̄ K →ₐ[K] Ω) (n : ℕ) {z : (𝒞.X.baseChangeCurve k).Point k}
     (χ : ((𝒞.C n).baseChangeCurve k).toOver ⟶ cover (𝒞.𝒥X.baseChange k) z (p ^ n))
@@ -206,6 +255,21 @@ theorem CoverTower.deck_baseChange_comp_eq_translateT [CharZero k] [IsAlgClosed 
         SmoothProjCurve.baseChangeProj (𝒞.C n).toOver e ≫ (𝒞.τ n t).hom.left) :
     σ'.hom ≫ (baseChangeOver k Ω).map χ =
       (baseChangeOver k Ω).map χ ≫ translateT (𝒞.𝒥X.baseChange k) z t' := by
-  sorry
+  have hχ' : χ ≫ toCurve (𝒞.𝒥X.baseChange k) z (p ^ n) =
+      (baseChangeOver K k).map (𝒞.π n) ≫ (curveSelfIso (X := 𝒞.X.baseChangeCurve k)).inv := by
+    rw [Iso.eq_comp_inv, Category.assoc, hχ]
+  apply hom_ext_projΩ
+  rw [Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, map_baseChange_projΩ,
+    map_translateΩ_fstΩ, comp_translateBy]
+  refine LocalCover.hom_ext (𝒞.𝒥X.baseChange k) z ?_ ?_
+  · rw [translateBy_toCurve]
+    simp only [Category.assoc]
+    rw [map_baseChange_projΩ_assoc, hχ', 𝒞.map_comp_projΩ_π_assoc e n t σ' hσ]
+  · rw [translateBy_toJac]
+    simp only [Category.assoc]
+    rw [map_baseChange_projΩ_assoc, map_baseChange_projSpecΩ_assoc]
+    refine 𝒞.map_comp_eq_mul_pointMorph e n (z := z) _ ?_ t t' ht σ' hσ
+    rw [← comp_mulMap, Category.assoc, Category.assoc, ← toCurve_abelEmbedding,
+      reassoc_of% hχ']
 
 end SectionConjecture
