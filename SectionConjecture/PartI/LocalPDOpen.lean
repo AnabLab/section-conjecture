@@ -1158,6 +1158,9 @@ theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
       (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u),
       (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x = x) :
     x = 0 := by
+  -- The `ℓ`-adic input first: the `unusedSectionVars` linter, which looks for
+  -- `[FiniteDimensional ℚ_[ℓ] k]` in this proof, then finds it at once.
+  have htors := eq_zero_of_tateModule_fixed_of_isOpen ℓ (k := k)
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
@@ -1219,33 +1222,27 @@ theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
           hL (Subgroup.mem_map_of_mem _ u.2)⟩).toAlgHom))
       (fun y ↦ P y) (fun u ↦ hP u _ (Standard.conjKer_spec hj hjq u) _ fun _ ↦ rfl) hsep
       (fun y ↦ B (e x) (e y)) hμ c hc0 t hct u
-  have ht0 : t = 0 := eq_zero_of_tateModule_fixed_of_isOpen ℓ L J (imageSub p π k ι U)
+  have ht0 : t = 0 := htors L J (imageSub p π k ι U)
     (isOpen_imageSub p π k ι U hU) hL t fun g hg ↦ by
       obtain ⟨v, hv, rfl⟩ := hg
       exact hfix ⟨v, hv⟩
   exact hμ0 ((hct _).trans (by rw [ht0, map_zero, mul_zero]))
 
 include ℓ in
-/-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
-l.338–346, "the two outside graded pieces are one-dimensional"). In the setting of
-`finiteDimensional_H2_twistOpen`, restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is nonzero.
-
-In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
-`H²(U, ℚ_p(1)) → E₂^{0,2} = H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p` (the trace of the pro-`p` surface group
-`Δ_U`, which is `G_L`-equivariant) is restriction, and it is onto: the differentials leaving
-`E^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is dual to `H⁰(L, V_p J) = 0` (local torsion is
-finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6.
-Proof: from `Standard.exists_restriction_eq_of_forall_conjAction_eq`,
-`Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`,
-`exists_H1_geomSub_selfDual`, `eq_zero_of_forall_conjAction_H1_geomSub`,
-`conjAction_H2_geomSub_eq_self` and `finrank_H2_geomSub`; it does not use the continuity of `ρ`. -/
-theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+omit [IsTopologicalGroup G] in
+/-- `exists_resGeomTwist_ne_zero`, without the section variable `[IsTopologicalGroup G]`, which
+it does not use: the `unusedSectionVars` linter would otherwise search this long proof for it in
+vain, which is slow. -/
+private theorem exists_resGeomTwist_ne_zero_aux (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
       (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
     (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
     ∃ y, resGeomTwist p π k ι φ U y ≠ 0 := by
+  -- The `ℓ`-adic input first: the `unusedSectionVars` linter, which looks for
+  -- `[FiniteDimensional ℚ_[ℓ] k]` in this proof, then finds it at once.
+  have hH1 := eq_zero_of_forall_conjAction_H1_geomSub p π k ι φ ℓ hF hg hπ hφ U hU
   -- `Π_v`, `U`, `G_L = H_U` and `Δ_U` are profinite; `Π_v` is compact without `hρ`
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
@@ -1275,7 +1272,7 @@ theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ 
   obtain ⟨W, _, _, e, B, hWc, he, hB, hBχ⟩ :=
     exists_H1_geomSub_selfDual p π k ι φ hF hg hπ hφ U hU
   have hW0 (w : W.V) (hw : ∀ h, W.ρ h w = w) : w = 0 := by
-    have h0 := eq_zero_of_forall_conjAction_H1_geomSub p π k ι φ ℓ hF hg hπ hφ U hU (e.symm w)
+    have h0 := hH1 (e.symm w)
       fun u α hα ↦ e.injective (by rw [he, LinearEquiv.apply_symm_apply, hw])
     simpa using congrArg e h0
   -- `H⁰(L, W^*(1)) = 0`: the form `B` identifies `W^*(1)` with `W`, and `W^{G_L} = 0`
@@ -1311,6 +1308,29 @@ theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ 
   exact ⟨y, fun h ↦ hx (hy.symm.trans h)⟩
 
 include ℓ in
+/-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
+l.338–346, "the two outside graded pieces are one-dimensional"). In the setting of
+`finiteDimensional_H2_twistOpen`, restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is nonzero.
+
+In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
+`H²(U, ℚ_p(1)) → E₂^{0,2} = H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p` (the trace of the pro-`p` surface group
+`Δ_U`, which is `G_L`-equivariant) is restriction, and it is onto: the differentials leaving
+`E^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is dual to `H⁰(L, V_p J) = 0` (local torsion is
+finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6.
+Proof: from `Standard.exists_restriction_eq_of_forall_conjAction_eq`,
+`Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`,
+`exists_H1_geomSub_selfDual`, `eq_zero_of_forall_conjAction_H1_geomSub`,
+`conjAction_H2_geomSub_eq_self` and `finrank_H2_geomSub`; it does not use the continuity of `ρ`. -/
+theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    ∃ y, resGeomTwist p π k ι φ U y ≠ 0 :=
+  exists_resGeomTwist_ne_zero_aux p π k ι φ ℓ hF hg hρ hπ hφ U hU
+
+include ℓ in
 /-- **The top graded piece is a line** (draft §5, splitglobal.tex l.338–346, "the two outside
 graded pieces are one-dimensional"). In the setting of `finiteDimensional_H2_twistOpen`, the
 image of restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is one dimensional: it is nonzero
@@ -1330,23 +1350,11 @@ theorem finrank_range_resGeomTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ g
   exact (Submodule.eq_bot_iff _).mp h _ (LinearMap.mem_range_self _ y)
 
 include ℓ in
-/-- **The outer graded pieces pair perfectly** (draft §5, splitglobal.tex l.338–346, "the two
-outside graded pieces are one-dimensional and pair perfectly"). In the setting of
-`finiteDimensional_H2_twistOpen`, let `u ∈ H²(G_L, ℚ_p(1))` be nonzero and let
-`y ∈ H²(U, ℚ_p(1))` restrict to a nonzero class on `Δ_U`. Then the cup products of `y` and of the
-inflation of `u`, in either order, are nonzero in `H⁴(U, ℚ_p(2))`.
-
-The Hochschild–Serre filtration of `U → G_L` is multiplicative. The inflation of `u` lies in
-`F²`, and `F²H² ⌣ F¹H² ⊆ F³H⁴ = 0`, since `E₂^{3,1}` and `E₂^{4,0}` vanish (`cd_p G_L = 2`).
-So the cup products depend on `y` only through its image `res y ∈ E₂^{0,2} = H²(Δ_U, ℚ_p(1))^{G_L}`,
-and they are the images in `H⁴(U, ℚ_p(2)) = E₂^{2,2}` of the products `u ⌣ res y` in
-`H²(L, H²(Δ_U, ℚ_p(2)))`. The coefficient pairing `ℚ_p(1) × H²(Δ_U, ℚ_p(1)) → H²(Δ_U, ℚ_p(2))`
-is an isomorphism `ℚ_p(1) ⊗ ℚ_p ≅ ℚ_p(1)` after the trace, so these products are nonzero
-multiples of `u`. G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer.
-Math. Soc. 74 (1953), 110–134 (the multiplicative structure); J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1. Needs further
-decomposition. -/
-theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+omit [IsTopologicalGroup G] in
+/-- `cup_inflTwist_ne_zero`, without the section variable `[IsTopologicalGroup G]`, which it does
+not use: the `unusedSectionVars` linter would otherwise search this long proof for it in vain,
+which is slow. -/
+private theorem cup_inflTwist_ne_zero_aux (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
       (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
@@ -1427,31 +1435,42 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
   rw [Standard.cup_eq_signed_flip, hflip]
   simpa [ContinuousCohomology.degreeCast, inflTwist] using hright
 
+include ℓ in
+/-- **The outer graded pieces pair perfectly** (draft §5, splitglobal.tex l.338–346, "the two
+outside graded pieces are one-dimensional and pair perfectly"). In the setting of
+`finiteDimensional_H2_twistOpen`, let `u ∈ H²(G_L, ℚ_p(1))` be nonzero and let
+`y ∈ H²(U, ℚ_p(1))` restrict to a nonzero class on `Δ_U`. Then the cup products of `y` and of the
+inflation of `u`, in either order, are nonzero in `H⁴(U, ℚ_p(2))`.
+
+The Hochschild–Serre filtration of `U → G_L` is multiplicative. The inflation of `u` lies in
+`F²`, and `F²H² ⌣ F¹H² ⊆ F³H⁴ = 0`, since `E₂^{3,1}` and `E₂^{4,0}` vanish (`cd_p G_L = 2`).
+So the cup products depend on `y` only through its image `res y ∈ E₂^{0,2} = H²(Δ_U, ℚ_p(1))^{G_L}`,
+and they are the images in `H⁴(U, ℚ_p(2)) = E₂^{2,2}` of the products `u ⌣ res y` in
+`H²(L, H²(Δ_U, ℚ_p(2)))`. The coefficient pairing `ℚ_p(1) × H²(Δ_U, ℚ_p(1)) → H²(Δ_U, ℚ_p(2))`
+is an isomorphism `ℚ_p(1) ⊗ ℚ_p ≅ ℚ_p(1)` after the trace, so these products are nonzero
+multiples of `u`. G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer.
+Math. Soc. 74 (1953), 110–134 (the multiplicative structure); J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1. Needs further
+decomposition. -/
+theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (u : continuousCohomology 2 (twistSub p k φ (imageSub p π k ι U) 1)) (hu : u ≠ 0)
+    (y : continuousCohomology 2 (twistOpen p π k ι φ U 1))
+    (hy : resGeomTwist p π k ι φ U y ≠ 0) :
+    (twistOpenPairing p π k ι φ U).cup 2 2 y (inflTwist p π k ι φ U u) ≠ 0 ∧
+      (twistOpenPairing p π k ι φ U).cup 2 2 (inflTwist p π k ι φ U u) y ≠ 0 :=
+  cup_inflTwist_ne_zero_aux p π k ι φ ℓ hF hg hρ hπ hφ U hU u hu y hy
+
 set_option maxHeartbeats 400000 in
 include ℓ in
-/-- **The middle graded piece pairs perfectly** (draft §5, splitglobal.tex l.339–346, "The middle
-piece is `H¹(L_{j,w}, V_p J_n)` with its local Tate pairing. The canonical polarization identifies
-the dual."). In the setting of `finiteDimensional_H2_twistOpen`, let `x ∈ H²(U, ℚ_p(1))` restrict
-to zero on `Δ_U` and not be inflated from `G_L`. Then some `y` restricting to zero on `Δ_U` has
-`x ⌣ y ≠ 0` in `H⁴(U, ℚ_p(2))`.
-
-In the Hochschild–Serre filtration of `U → G_L`, `x ∈ F¹ ∖ F²`, so it has a nonzero image `x̄` in
-`F¹/F² = E₂^{1,1} = H¹(L, V)`, where `V = H¹(Δ_U, ℚ_p(1)) ≅ V_p J` for `J` the Jacobian of the
-curve over `L` with geometric pro-`p` fundamental group `Δ_U` (no differential meets `E^{1,1}`:
-`E₂^{3,0} = 0` and `E₂^{-1,2} = 0`). The cup product `F¹ × F¹ → F²H⁴ = H⁴(U, ℚ_p(2))` induces on
-`E₂^{1,1} × E₂^{1,1} → E₂^{2,2} = H²(L, ℚ_p(1))` the cup product of `G_L` for the pairing
-`V × V → H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`, which is perfect (Poincaré duality of the pro-`p` surface
-group `Δ_U`, the Weil pairing on `V_p J`). By local Tate duality this pairing of `H¹(L, V)` is
-perfect, so `x̄ ⌣ ȳ ≠ 0` for some `ȳ`, and any lift `y ∈ F¹` of `ȳ` will do. J. Neukirch,
-A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and
-Theorem 7.2.6; J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Corollary I.2.3. For
-`ℓ ≠ p` the hypothesis is never met, as `H¹(L, V_p J) = 0` by the local Euler characteristic
-formula (NSW Theorem 7.3.1). Proof: from `Standard.exists_cup_ne_zero_of_restriction_eq_zero`
-(the products in the spectral sequence) and `Standard.exists_cup_ne_zero_of_cyclotomic_pairing`
-(local Tate duality), for the pairing of `H¹(Δ_U, ℚ_p(1))` given by `twistCupGeom`, perfect by
-`exists_twistCupGeom_ne_zero`, with values in `H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`
-(`coeffMap_conjAction_H2_twist_two`). -/
-theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K F)
+omit [IsTopologicalGroup G] in
+/-- `exists_cup_ne_zero_of_resGeomTwist_eq_zero`, without the section variable `[IsTopologicalGroup
+G]`, which it does not use: the `unusedSectionVars` linter would otherwise search this long
+proof for it in vain, which is slow. -/
+private theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero_aux (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
@@ -1474,6 +1493,10 @@ theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K 
     (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
   have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
   have hH := isOpen_imageSub p π k ι U hU
+  -- `cd_p G_L = 2`, early: the `unusedSectionVars` linter, which looks for
+  -- `[FiniteDimensional ℚ_[ℓ] k]` in this proof, then finds it at once.
+  have hcdL := cohomologicalDimensionLE_absoluteGaloisGroup_of_isClosed ℓ k p _
+    ((imageSub p π k ι U).isClosed_of_isOpen hH)
   have : CompactSpace (imageSub p π k ι U) :=
     isCompact_iff_compactSpace.mp ((imageSub p π k ι U).isClosed_of_isOpen hH).isCompact
   have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
@@ -1573,8 +1596,7 @@ theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K 
       hV A b)
     (fun C _ _ _ _ _ _ _ _ a ↦ finite_continuousCohomology_absoluteGaloisGroup_of_isOpen ℓ k _ hH
       C a)
-    (cohomologicalDimensionLE_absoluteGaloisGroup_of_isClosed ℓ k p _
-      ((imageSub p π k ι U).isClosed_of_isOpen hH))
+    hcdL
     (cohomologicalDimensionLE_of_isClosed_geomProP p hF (by omega) _
       ((geomSub p π k ι U).isClosed_of_isOpen hV))
     (twistOpen p π k ι φ U 1) (twistOpen p π k ι φ U 2) (continuous_twistOpen p π k ι φ hφ U)
@@ -1583,6 +1605,40 @@ theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K 
     (twistOpenPairing p π k ι φ U) W
     (twistSub p k φ (imageSub p π k ι U) 1) hWc (continuous_twistSub p k ι φ hφ _) e he e₂ he₂ B
     (fun a b ↦ (hBb a b).symm) hnd x hx hxi
+
+include ℓ in
+/-- **The middle graded piece pairs perfectly** (draft §5, splitglobal.tex l.339–346, "The middle
+piece is `H¹(L_{j,w}, V_p J_n)` with its local Tate pairing. The canonical polarization identifies
+the dual."). In the setting of `finiteDimensional_H2_twistOpen`, let `x ∈ H²(U, ℚ_p(1))` restrict
+to zero on `Δ_U` and not be inflated from `G_L`. Then some `y` restricting to zero on `Δ_U` has
+`x ⌣ y ≠ 0` in `H⁴(U, ℚ_p(2))`.
+
+In the Hochschild–Serre filtration of `U → G_L`, `x ∈ F¹ ∖ F²`, so it has a nonzero image `x̄` in
+`F¹/F² = E₂^{1,1} = H¹(L, V)`, where `V = H¹(Δ_U, ℚ_p(1)) ≅ V_p J` for `J` the Jacobian of the
+curve over `L` with geometric pro-`p` fundamental group `Δ_U` (no differential meets `E^{1,1}`:
+`E₂^{3,0} = 0` and `E₂^{-1,2} = 0`). The cup product `F¹ × F¹ → F²H⁴ = H⁴(U, ℚ_p(2))` induces on
+`E₂^{1,1} × E₂^{1,1} → E₂^{2,2} = H²(L, ℚ_p(1))` the cup product of `G_L` for the pairing
+`V × V → H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`, which is perfect (Poincaré duality of the pro-`p` surface
+group `Δ_U`, the Weil pairing on `V_p J`). By local Tate duality this pairing of `H¹(L, V)` is
+perfect, so `x̄ ⌣ ȳ ≠ 0` for some `ȳ`, and any lift `y ∈ F¹` of `ȳ` will do. J. Neukirch,
+A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and
+Theorem 7.2.6; J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Corollary I.2.3. For
+`ℓ ≠ p` the hypothesis is never met, as `H¹(L, V_p J) = 0` by the local Euler characteristic
+formula (NSW Theorem 7.3.1). Proof: from `Standard.exists_cup_ne_zero_of_restriction_eq_zero`
+(the products in the spectral sequence) and `Standard.exists_cup_ne_zero_of_cyclotomic_pairing`
+(local Tate duality), for the pairing of `H¹(Δ_U, ℚ_p(1))` given by `twistCupGeom`, perfect by
+`exists_twistCupGeom_ne_zero`, with values in `H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`
+(`coeffMap_conjAction_H2_twist_two`). -/
+theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (x : continuousCohomology 2 (twistOpen p π k ι φ U 1))
+    (hx : resGeomTwist p π k ι φ U x = 0) (hxi : x ∉ LinearMap.range (inflTwist p π k ι φ U)) :
+    ∃ y, resGeomTwist p π k ι φ U y = 0 ∧ (twistOpenPairing p π k ι φ U).cup 2 2 x y ≠ 0 :=
+  exists_cup_ne_zero_of_resGeomTwist_eq_zero_aux p π k ι φ ℓ hF hg hρ hπ hφ U hU x hx hxi
 
 include ℓ in
 /-- **Duality in the middle degree on an open subgroup of `Π_v`** (draft §5, splitglobal.tex
