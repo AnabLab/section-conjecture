@@ -1,4 +1,5 @@
 import OAI.NumberTheory.Transcendence.Arith.Galois
+import SectionConjecture.Standard.IndependentValuations
 import SectionConjecture.Standard.SectionBrauerIndex
 
 /-!
@@ -43,18 +44,8 @@ theorem mem_ultralimit {I L : Type*} [Field L] {U : Ultrafilter I} {W : I → Va
 variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
 
 theorem mem_decompositionSubgroup_iff {W : ValuationSubring Ω} {σ : Gal(Ω/F)} :
-    σ ∈ decompositionSubgroup F W ↔ ∀ x, σ x ∈ W ↔ x ∈ W := by
-  constructor
-  · intro h x
-    have h' : σ • W = W := h
-    conv_lhs => rw [← h']
-    exact smul_mem_pointwise_smul_iff
-  · intro h
-    change σ • W = W
-    ext x
-    rw [mem_pointwise_smul_iff_inv_smul_mem, ← h]
-    change σ (σ⁻¹ x) ∈ W ↔ _
-    rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+    σ ∈ decompositionSubgroup F W ↔ ∀ x, σ x ∈ W ↔ x ∈ W :=
+  IndependentValuations.mem_decompositionSubgroup_iff_stab
 
 /-- A finite extension of `F` in the decomposition field of a limit of valuation rings `W i` over
 `M` lies in the decomposition field of `W i` over `E i` for almost all `i`, if every element of `M`
