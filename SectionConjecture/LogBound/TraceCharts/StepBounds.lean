@@ -322,55 +322,58 @@ def frameWeight (σ : qbar →+* ℂ) {I : Type} [Fintype I] (E : I → G → Li
   ∑ i, ∑ g, ((E i g).map fun c => ‖σ c.1‖).sum
 
 omit [Fintype G] [Fintype U] [DecidableEq U] in
-/-- The first `n` coefficients of a cut, from a line sheet over a disk of radius at least the
-step. -/
+/-- **The first `n` coefficients of a cut**, from a line sheet over a disk of radius `r`. The
+step `δ` may be longer than `r`: then it costs `max 1 (‖δ‖ / r) ^ n`, while the bound `M` and the
+weight of the coefficients stay outside the power. -/
 theorem sum_coeff_cut_le {x : F →+* ℂ} {s : ℂ → F →+* ℂ} (h : LineSheet D F x s)
     (σ : qbar →+* ℂ) (v : List (qbar × F)) {r M : ℝ} (hr : 0 < r) (hM0 : 0 ≤ M)
     (hd : ∀ c ∈ v, DifferentiableOn ℂ (fun t => s t c.2) (Metric.ball 0 r))
-    (hM : ∀ c ∈ v, ∀ t ∈ Metric.ball (0 : ℂ) r, ‖s t c.2‖ ≤ M) {δ : ℂ} (hδ : ‖δ‖ ≤ r)
-    (n : ℕ) :
+    (hM : ∀ c ∈ v, ∀ t ∈ Metric.ball (0 : ℂ) r, ‖s t c.2‖ ≤ M) (δ : ℂ) (n : ℕ) :
     ∑ k ∈ Finset.range n, ‖coeff k (Jet.cut D F σ x δ v)‖ ≤
-      n * ((v.map fun c => ‖σ c.1‖).sum * M) := by
+      n * ((v.map fun c => ‖σ c.1‖).sum * M) * max 1 (‖δ‖ / r) ^ n := by
   have hW : 0 ≤ (v.map fun c => ‖σ c.1‖).sum :=
     List.sum_nonneg fun a ha => by
       obtain ⟨c, _, rfl⟩ := List.mem_map.mp ha
       exact norm_nonneg _
   have hq0 : 0 ≤ ‖δ‖ / r := by positivity
-  have hq1 : ‖δ‖ / r ≤ 1 := (div_le_one hr).mpr hδ
+  have hH : 1 ≤ max 1 (‖δ‖ / r) := le_max_left _ _
   calc ∑ k ∈ Finset.range n, ‖coeff k (Jet.cut D F σ x δ v)‖
-      ≤ ∑ _k ∈ Finset.range n, (v.map fun c => ‖σ c.1‖).sum * M := by
-        refine Finset.sum_le_sum fun k _ => (h.norm_coeff_cut_le σ v hr hd hM δ k).trans ?_
-        calc (v.map fun c => ‖σ c.1‖).sum * M * (‖δ‖ / r) ^ k
-            ≤ (v.map fun c => ‖σ c.1‖).sum * M * 1 := by
-              gcongr
-              exact pow_le_one₀ hq0 hq1
-          _ = _ := mul_one _
-    _ = n * ((v.map fun c => ‖σ c.1‖).sum * M) := by simp
+      ≤ ∑ _k ∈ Finset.range n, (v.map fun c => ‖σ c.1‖).sum * M * max 1 (‖δ‖ / r) ^ n := by
+        refine Finset.sum_le_sum fun k hk => (h.norm_coeff_cut_le σ v hr hd hM δ k).trans ?_
+        gcongr
+        calc (‖δ‖ / r) ^ k ≤ max 1 (‖δ‖ / r) ^ k := by gcongr; exact le_max_right _ _
+          _ ≤ max 1 (‖δ‖ / r) ^ n :=
+              pow_le_pow_right₀ hH (Finset.mem_range.mp hk).le
+    _ = n * ((v.map fun c => ‖σ c.1‖).sum * M) * max 1 (‖δ‖ / r) ^ n := by simp; ring
 
-/-- **A normalized step between two line sheets.** If the frame functions are holomorphic and
-bounded by `M` on the sheets through both endpoints over disks of radius `r`, at least the step
-`‖q(w) − p(w)‖`, the step has operator norm at most
-`(d + m) 2 ^ m · m W M · (m + d) 2 ^ d · d W' M`, with the weights `W`, `W'` of the row and
-column frames. -/
+/-- **A normalized step between two line sheets** (trmark 437–483). Let the frame functions be
+holomorphic on the sheets through `p` and `q` over disks of radii `rp` and `rq`, bounded there by
+`Mp` and `Mq`. Then the step has operator norm at most
+`(d + m) 2 ^ m · m W Mq Hq ^ m · (m + d) 2 ^ d · d W' Mp Hp ^ d`, where `W`, `W'` are the weights
+of the row and column frames and `H = max 1 (‖q(w) − p(w)‖ / r)` at each end. No series has to
+converge at the other endpoint. -/
 theorem op_step_of_lineSheets (fr : Jet.Kit D F) (σ : qbar →+* ℂ) (ρ : G → Equiv.Perm U)
     {p q : F →+* ℂ} {sp sq : ℂ → F →+* ℂ} (hp : LineSheet D F p sp) (hq : LineSheet D F q sq)
-    (d m : ℕ) {r M : ℝ} (hr : 0 < r) (hM0 : 0 ≤ M)
-    (hδ : ‖q (Jet.coord D F) - p (Jet.coord D F)‖ ≤ r)
-    (hdp : ∀ i g, ∀ c ∈ fr.F' i g, DifferentiableOn ℂ (fun t => sp t c.2) (Metric.ball 0 r))
-    (hMp : ∀ i g, ∀ c ∈ fr.F' i g, ∀ t ∈ Metric.ball (0 : ℂ) r, ‖sp t c.2‖ ≤ M)
-    (hdq : ∀ i g, ∀ c ∈ fr.F i g, DifferentiableOn ℂ (fun t => sq t c.2) (Metric.ball 0 r))
-    (hMq : ∀ i g, ∀ c ∈ fr.F i g, ∀ t ∈ Metric.ball (0 : ℂ) r, ‖sq t c.2‖ ≤ M) :
+    (d m : ℕ) {rp rq Mp Mq : ℝ} (hrp : 0 < rp) (hrq : 0 < rq) (hMp0 : 0 ≤ Mp) (hMq0 : 0 ≤ Mq)
+    (hdp : ∀ i g, ∀ c ∈ fr.F' i g, DifferentiableOn ℂ (fun t => sp t c.2) (Metric.ball 0 rp))
+    (hMp : ∀ i g, ∀ c ∈ fr.F' i g, ∀ t ∈ Metric.ball (0 : ℂ) rp, ‖sp t c.2‖ ≤ Mp)
+    (hdq : ∀ i g, ∀ c ∈ fr.F i g, DifferentiableOn ℂ (fun t => sq t c.2) (Metric.ball 0 rq))
+    (hMq : ∀ i g, ∀ c ∈ fr.F i g, ∀ t ∈ Metric.ball (0 : ℂ) rq, ‖sq t c.2‖ ≤ Mq) :
     Op (Jet.step D F fr σ ρ p q true d m)
-      ((d + m) * 2 ^ m * (m * (frameWeight D F σ fr.F * M) *
-        ((m + d) * 2 ^ d * (d * (frameWeight D F σ fr.F' * M))))) := by
+      ((d + m) * 2 ^ m * (m * (frameWeight D F σ fr.F * Mq) *
+          max 1 (‖q (Jet.coord D F) - p (Jet.coord D F)‖ / rq) ^ m *
+        ((m + d) * 2 ^ d * (d * (frameWeight D F σ fr.F' * Mp) *
+          max 1 (‖q (Jet.coord D F) - p (Jet.coord D F)‖ / rp) ^ d)))) := by
   refine op_step D F fr σ ρ p q d m ?_ ?_
-  · calc _ ≤ ∑ i, ∑ g, (d : ℝ) * (((fr.F' i g).map fun c => ‖σ c.1‖).sum * M) :=
+  · calc _ ≤ ∑ i, ∑ g, (d : ℝ) * (((fr.F' i g).map fun c => ‖σ c.1‖).sum * Mp) *
+            max 1 (‖q (Jet.coord D F) - p (Jet.coord D F)‖ / rp) ^ d :=
           Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun g _ =>
-            sum_coeff_cut_le D F hp σ _ hr hM0 (hdp i g) (hMp i g) hδ d
+            sum_coeff_cut_le D F hp σ _ hrp hMp0 (hdp i g) (hMp i g) _ d
       _ = _ := by simp only [frameWeight, Finset.sum_mul, Finset.mul_sum]
-  · calc _ ≤ ∑ i, ∑ g, (m : ℝ) * (((fr.F i g).map fun c => ‖σ c.1‖).sum * M) :=
+  · calc _ ≤ ∑ i, ∑ g, (m : ℝ) * (((fr.F i g).map fun c => ‖σ c.1‖).sum * Mq) *
+            max 1 (‖q (Jet.coord D F) - p (Jet.coord D F)‖ / rq) ^ m :=
           Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun g _ =>
-            sum_coeff_cut_le D F hq σ _ hr hM0 (hdq i g) (hMq i g) hδ m
+            sum_coeff_cut_le D F hq σ _ hrq hMq0 (hdq i g) (hMq i g) _ m
       _ = _ := by simp only [frameWeight, Finset.sum_mul, Finset.mul_sum]
 
 end Step
