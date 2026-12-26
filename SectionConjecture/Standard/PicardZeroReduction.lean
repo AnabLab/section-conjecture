@@ -1,7 +1,6 @@
 import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.InertiaFieldRing
 import SectionConjecture.Standard.GoodReductionDescent.FixedField
-import SectionConjecture.Standard.RelativeJacobian
 import SectionConjecture.Standard.RelativeJacobianHenselian
 import SectionConjecture.AbelianVarieties.GoodModelBaseChange
 import SectionConjecture.Foundations.AbelJacobiBaseChange
@@ -15,14 +14,16 @@ Let `X` be a curve over `k` with a good model `𝒳` over a discrete valuation r
 
 * `SmoothProjCurve.GoodModel.nonempty_point_of_henselian`: if `O` is henselian with separably
   closed residue field, `X` has a rational point.
-* `SmoothProjCurve.GoodModel.hasGoodReduction_of_isAlbanese`: if `X` has a rational point, its
-  Albanese variety has good reduction; it is the generic fibre of the relative Jacobian of `𝒳`.
+* `SmoothProjCurve.GoodModel.hasGoodReduction_of_isAlbanese`: over a henselian DVR with
+  algebraically closed residue field, the Albanese variety of a pointed curve with good
+  reduction is the generic fibre of the relative Jacobian of its good model.
 * `Standard.hasGoodReduction_of_baseChange_le_fixedField`: good reduction descends from an
   extension fixed by inertia (`Standard/GoodReductionDescent/`).
 * `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`: an abelian variety that is
-  an Albanese variety of `X` over every extension with a point has good reduction. Over the
-  inertia field of `O` (`Standard.inertiaField`), whose valuation ring is a strictly henselian
-  discrete valuation ring, `X` has a point; the three results above then apply.
+  an Albanese variety of `X` over every extension with a point has good reduction if the
+  residue field is perfect. Over the inertia field, `X` has a point and the residue field is
+  algebraically closed. Apply the preceding construction there and descend good reduction
+  by `Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`.
 -/
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory

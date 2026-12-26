@@ -792,6 +792,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
+class CancelStaleGroups(unittest.TestCase):
+    cancel = load("cancel-stale-groups")
+
+    def run_group(self, runs, refs, *, landed=(), dry=False):
+        replies = [{"workflow_runs": runs}, {"workflow_runs": []}, refs, None]
+        with mock.patch.object(self.cancel, "api", side_effect=replies) as api, \
+                mock.patch.object(self.cancel, "mainline", return_value=landed) as history, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.cancel.main(["--dry-run"] if dry else []), 0)
+        return api, history
+
+    def test_no_history_for_empty_or_live_queue(self):
+        api, history = self.run_group([], [])
+        self.assertEqual(api.call_count, 2)
+        history.assert_not_called()
+        branch = "gh-readonly-queue/main/pr-1"
+        api, history = self.run_group([{"head_branch": branch}], [{"ref": "refs/heads/" + branch}])
+        self.assertEqual(api.call_count, 3)
+        history.assert_not_called()
+
+    def test_keep_landed_and_cancel_only_missing(self):
+        runs = [{"name": "CI", "id": n, "head_sha": str(n),
+                 "head_branch": f"gh-readonly-queue/main/pr-{n}"} for n in (1, 2, 3)]
+        refs = [{"ref": "refs/heads/" + runs[0]["head_branch"]}]
+        api, history = self.run_group(runs, refs, landed=["2"])
+        history.assert_called_once_with()
+        self.assertEqual(api.call_count, 4)
+        api.assert_called_with("actions/runs/3/cancel", "-X", "POST")
+        api, _ = self.run_group(runs, refs, landed=["2"], dry=True)
+        self.assertEqual(api.call_count, 3)
+
+
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
 
@@ -858,12 +890,12 @@ class Sync(unittest.TestCase):
 
 
 class Enqueue(unittest.TestCase):
-    def pr(self, **kw):
+    def pr(self, build="2026-01-01T12:00:00Z", **kw):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
-                         "completedAt": "2026-01-01T12:00:00Z"}]}}}}]}, **kw}
+                         "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
         with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
@@ -955,6 +987,27 @@ class Enqueue(unittest.TestCase):
                pr(3, "CI: less waiting"), pr(4, "Prove c (#5)", [6]), pr(7, "Prove d", [6], "2026-01-01T10:00:00Z")]
         order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
+
+    def test_logbound_priority(self):
+        labels = {5: {"priority"}, 6: {"priority", "area:logbound"}, 7: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+
+        def pr(number, title, build):
+            return self.pr(number=number, title=title, body=None, closingIssuesReferences={"nodes": []},
+                           build=f"2026-01-01T{build}Z")
+
+        prs = [pr(1, "Phase 1 (#5)", "14:00:00"), pr(2, "Both #5 and #6", "16:00:00"),
+               pr(3, "CI", "15:00:00"), pr(4, "Older (#5)", "13:59:59"),
+               pr(5, "Phase 2 (#7)", "12:00:00"), pr(6, "Log bound (#6)", "16:00:00")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [4, 3, 2, 6, 1, 5])
+
+        # With one slot left, the top of the log bound stack goes before the older phase 1 change.
+        replay = mock.Mock()
+        replay.contains.side_effect = lambda outer, inner: (outer, inner) == (6, 2)
+        replay.bases.return_value = 1
+        ready = [p for p in order if p["number"] in (1, 2, 6)]
+        self.assertEqual([p["number"] for p, why in enqueue.plan(ready, [], replay, 1) if not why], [6])
 
     def test_plan(self):
         def plan(ready, queued, room=9, inside=(), conflicts=(), several=(), broken=()):
@@ -1372,6 +1425,27 @@ class QueueCache(unittest.TestCase):
             {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
         self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
 
+    def test_artifact_pages(self):
+        def artifact(run, time):
+            return {"name": f"queue-modules-{run}", "workflow_run": {"id": run},
+                    "created_at": time, "expired": False}
+
+        def find(pages):
+            with mock.patch.object(queue_cache, "api", side_effect=[{"artifacts": p} for p in pages]) as api, \
+                    mock.patch.object(queue_cache, "RUN", 1), mock.patch.object(queue_cache, "MOST", 2):
+                found = queue_cache.recent_candidates({1, 2, 3, 4})
+                self.assertEqual([c.args[0].split("&page=")[-1] for c in api.call_args_list],
+                                 [str(i + 1) for i in range(len(pages))])
+                return found
+
+        a, b, c = artifact(2, "10:00"), artifact(3, "10:02"), artifact(4, "10:01")
+        self.assertEqual(find([[a, b, c] + [a] * 97]), [b, c])
+        self.assertEqual(find([[a]]), [a])
+        # Duplicates, our own run, untrusted runs and expired entries do not fill the quota.
+        page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
+        newer = artifact(2, "10:03")
+        self.assertEqual(find([page, [c, newer, b]]), [newer, b])
+
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -1520,6 +1594,46 @@ end A
         self.assertIn("A.lost omits the section variables", old)
         self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
         self.assertNotIn("A.kept", out)
+
+
+class QueueBuild(unittest.TestCase):
+    def run_build(self, codes, *args):
+        """Run queue-build.sh with stand-ins; `codes`: how each `lake build` ends. What was called, and the exit code."""
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(os.path.join(HERE, "queue-build.sh"), tmp)
+            log, out = os.path.join(tmp, "log"), os.path.join(tmp, "out")
+            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n")
+            with open(os.path.join(tmp, "codes"), "w") as f:
+                f.write("".join(f"{c}\n" for c in codes))
+            # `timeout 150 python3 ...` runs the command; `timeout -k 20 SECONDS lake build` takes the next code.
+            with open(os.path.join(tmp, "timeout"), "w") as f:
+                f.write(f'''#!/usr/bin/env bash
+if [ "$1" != -k ]; then shift; exec "$@"; fi
+echo "$3 $4 $5 token:${{GH_TOKEN:-none}}" >> {log}
+c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
+''')
+            with open(os.path.join(tmp, "rm"), "w") as f:  # The script empties a folder outside `tmp`.
+                f.write(f'#!/usr/bin/env bash\necho "rm $*" >> {log}\n')
+            for name in ("timeout", "rm"):
+                os.chmod(os.path.join(tmp, name), 0o755)
+            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh"), *args], capture_output=True, text=True,
+                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t", "GITHUB_OUTPUT": out})
+            read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout
+            return read(log).split("\n")[:-1], r.returncode, read(out) == "done=true\n"
+
+    def test_rounds(self):
+        lake, clear = (lambda n: f"{n} lake build token:none"), "rm -rf /tmp/queue-modules"
+        self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", clear, "put"], 0, True))
+        # The last round has no limit.
+        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-5:], ["get", lake(0), "record", clear, "put"])
+        # So if it's stopped, something went wrong.
+        called, code, done = self.run_build([124, 124, 124, 137])
+        self.assertEqual((called[-1], code, done), (lake(0), 137, False))
+        # A part of a build is one round, and shares what it has.
+        self.assertEqual(self.run_build([124], "240"), (["get", lake(240), clear, "put"], 0, False))
+        # A compile error ends the step at once.
+        self.assertEqual(self.run_build([124, 1]), (["get", lake(900), "get", lake(1200)], 1, False))
 
 
 if __name__ == "__main__":

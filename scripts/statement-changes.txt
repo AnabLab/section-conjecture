@@ -6,3 +6,4 @@
 # One fully qualified name per line.
 SectionConjecture.SplitPieces.pow_ne_residue_of_isSelected
 SectionConjecture.RelPic.exists_locus_of_isUniversalDivisor
+SectionConjecture.RelPic.exists_representsZero
