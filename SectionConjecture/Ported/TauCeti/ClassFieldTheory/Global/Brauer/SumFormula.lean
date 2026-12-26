@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BaseChangeKernel
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.Brauer.LocalizationKernel
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.Cyclotomic.Compositum
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.Cyclotomic.Splitting
@@ -17,8 +18,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Global/Brauer/SumFormula.lean`.
-Includes the relative Brauer kernel formula from
-`TauCeti/NumberTheory/ClassFieldTheory/Brauer/BaseChange.lean`.
+Imports the relative Brauer kernel formula from the earlier port in `Brauer.BaseChangeKernel`.
 Uses earlier ports without the module system.
 
 Let `K` be a number field. The global Brauer sequence
@@ -64,42 +64,6 @@ the product formula for the local Artin symbols on cyclotomic extensions
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
-
-/-! ### The relative Brauer group as a kernel -/
-
-section Kernel
-
-variable (K : Type) [Field K] (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
-  [Normal K L] (σ : L →ₐ[K] SeparableClosure K)
-
-/-- **The relative Brauer group is the kernel of base change.** For a finite normal extension
-`L/K`, embedded in `Kˢ` by `σ`, a class of `Br K` is inflated from `H²(Gal(L/K), Lˣ)` exactly when
-its base change to `L` vanishes: `Br(L/K) = ker(Br K → Br L)`. -/
-theorem mem_range_relBrInfl_iff_brBaseChange_eq_zero (x : Br K) :
-    x ∈ (relBrInfl K L σ).range ↔ brBaseChange K L x = 0 := by
-  obtain ⟨E, _, _, y, rfl⟩ := exists_relBrInfl_eq x
-  -- Both `E` and `L` embed in the compositum `M = E · σ(L)` inside `Kˢ`, finite normal over `K`.
-  have : FiniteDimensional K σ.fieldRange := σ.equivFieldRange.toLinearEquiv.finiteDimensional
-  have : Normal K σ.fieldRange := Normal.of_algEquiv σ.equivFieldRange
-  set M : IntermediateField K (SeparableClosure K) := E ⊔ σ.fieldRange
-  let : Algebra E M := (IntermediateField.inclusion le_sup_left).toRingHom.toAlgebra
-  let : Algebra L M :=
-    ((IntermediateField.inclusion le_sup_right).comp σ.equivFieldRange.toAlgHom).toRingHom.toAlgebra
-  have : IsScalarTower K E M := .of_algebraMap_eq fun c ↦ (AlgHom.commutes _ c).symm
-  have : IsScalarTower K L M := .of_algebraMap_eq fun c ↦ (AlgHom.commutes _ c).symm
-  have : Algebra.IsSeparable L M := Algebra.isSeparable_tower_top_of_isSeparable K L M
-  have : FiniteDimensional L M := Module.Finite.of_restrictScalars_finite K L M
-  have : Normal L M := Normal.tower_top_of_normal K L M
-  -- Read through `M`, the embeddings of `E` and `L` are the given ones.
-  have hE : M.val.comp (IsScalarTower.toAlgHom K E M) = E.val := AlgHom.ext fun _ ↦ rfl
-  have hL : M.val.comp (IsScalarTower.toAlgHom K L M) = σ := AlgHom.ext fun _ ↦ rfl
-  -- Both conditions say that the image of `y` in `H²(Gal(M/L), Mˣ)` vanishes.
-  have hsplit := relBrInfl_mem_range_relBrInfl_iff K E L M M.val y
-  rw [hE, hL] at hsplit
-  rw [hsplit, brBaseChange_relBrInfl K L E M E.val (IsSepClosed.lift : M →ₐ[L] SeparableClosure L),
-    map_eq_zero_iff _ (relBrInfl_injective L M _)]
-
-end Kernel
 
 open _root_.IntermediateField
 
