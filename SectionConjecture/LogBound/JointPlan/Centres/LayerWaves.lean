@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.BeaconHalves
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 
 /-!
@@ -154,13 +155,20 @@ between the objects of `L` and `R`. These have equal length: rebasing preserves 
 whose edges add the width `1/2` to the length of the marker, which is zero. Hence
 `FullBand.eq_of_length_le` identifies the four objects.
 
-This needs further decomposition. -/
+Proof: from `Input.clip_one_mem_Icc`, `Input.clip_beacon_mem_Icc`,
+`Input.length_beaconHigh_eq_length_beaconLow` with `Input.beacon_obj`, and
+`FullBand.eq_of_length_le`. -/
 theorem Input.obj_clip_one (Q : Input sch) {n : ℕ → ℕ} (hn : Tendsto n Q.Z.U atTop)
     {x : ∀ i, Tuning.Path (Q.engine i)}
     (hx : ∀ᶠ i in (Q.Z.U : Filter ℕ), Tuning.Ellipse (Q.engine i) (n i) (x i)) :
     BandFamily.obj (B := Q.Z.B) (t := cap) (fun i => Rig.clip (x i 1)) =
       BandFamily.obj (B := Q.Z.B) (t := cap) (fun i => Rig.clip (Q.beacon i)) := by
-  sorry
+  obtain ⟨a, ha⟩ := SeedGrid.actual Q.Z
+  obtain ⟨l₁, r₁⟩ := Q.clip_one_mem_Icc hn hx
+  obtain ⟨l₂, r₂⟩ := Q.clip_beacon_mem_Icc
+  have e := FullBand.eq_of_length_le (l₁.trans r₁)
+    (Q.length_beaconHigh_eq_length_beaconLow ha ⟨Q.beacon_good.live, Q.beacon_obj ha⟩).ge
+  exact (le_antisymm (r₁.trans e.ge) l₁).trans (le_antisymm (r₂.trans e.ge) l₂).symm
 
 variable {Q : Input sch} {n : ℕ → ℕ} {x : ∀ i, Tuning.Path (Q.engine i)}
 
