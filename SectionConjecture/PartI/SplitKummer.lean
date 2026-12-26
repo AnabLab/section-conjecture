@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.FormalGeometry.Completion.SchemeFlatCompositionDescent
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import SectionConjecture.PartI.RowCoverPullback
 import SectionConjecture.PartI.SplitNear.EtaleTower
@@ -35,63 +36,15 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing TauCeti.
 open scoped Pointwise
 open OAI.AlgebraicGeometry.Picard.Homomorphisms.FinitePresentation.Construction
   (locallyOfFinitePresentation_of_comp_of_finiteType)
+open OAI.AlgebraicGeometry.FormalGeometry.Completion.SchemeFlatCompositionDescent.Construction
+  (scheme_flat_of_surjective_flat_composition)
 
 namespace SectionConjecture
 
 /-! ### The function field of a quotient of a local cover -/
 
-open TensorProduct in
-/-- Flatness descends along a faithfully flat map on the source: if `T` is faithfully flat over
-`S` and flat over `R`, then `S` is flat over `R` (openai/math's
-`FlatCompositionDescent.Construction.flat_of_faithfullyFlat_composition`, whose module is not
-compiled here). -/
-private theorem flat_of_faithfullyFlat_comp (R S T : Type*) [CommRing R] [CommRing S]
-    [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
-    [Module.FaithfullyFlat S T] [Module.Flat R T] : Module.Flat R S := by
-  rw [Module.Flat.iff_lTensor_preserves_injective_linearMap]
-  intro M N _ _ _ _ f hf
-  rw [← AlgebraTensorModule.coe_lTensor (A := S)]
-  apply (Module.FaithfullyFlat.lTensor_injective_iff_injective S T
-    (AlgebraTensorModule.lTensor S S f)).mp
-  let eM := AlgebraTensorModule.cancelBaseChange R S S T M
-  let eN := AlgebraTensorModule.cancelBaseChange R S S T N
-  have he : (AlgebraTensorModule.lTensor S S f).lTensor T =
-      eN.symm.toLinearMap ∘ₗ (AlgebraTensorModule.lTensor S T f) ∘ₗ eM.toLinearMap := by
-    ext
-    simp [eM, eN]
-  rw [he]
-  exact eN.symm.injective.comp
-    ((Module.Flat.lTensor_preserves_injective_linearMap f hf).comp eM.injective)
-
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
-/-- Flatness descends along a surjective flat morphism on the source: if `h` is surjective and
-flat and `h ≫ g` is flat, then so is `g`, as the stalk maps of `h` are faithfully flat
-(openai/math's `scheme_flat_of_surjective_flat_composition` in
-`FormalGeometry/Completion/SchemeFlatCompositionDescent.lean`, whose module is not compiled
-here). -/
-private theorem flat_of_surjective_of_flat_comp {X N Y : Scheme} (h : X ⟶ N) [Surjective h]
-    [Flat h] (g : N ⟶ Y) [Flat (h ≫ g)] : Flat g := by
-  apply Flat.of_stalkMap
-  intro n
-  obtain ⟨x, rfl⟩ := h.surjective n
-  let a : Y.presheaf.stalk (g (h x)) →+* N.presheaf.stalk (h x) := (g.stalkMap (h x)).hom
-  let b : N.presheaf.stalk (h x) →+* X.presheaf.stalk x := (h.stalkMap x).hom
-  have hb : b.Flat := Flat.stalkMap h x
-  have hab : (b.comp a).Flat := by
-    simpa only [Scheme.Hom.stalkMap_comp, CommRingCat.hom_comp] using Flat.stalkMap (h ≫ g) x
-  algebraize [a, b, b.comp a]
-  have : Module.Flat (N.presheaf.stalk (h x)) (X.presheaf.stalk x) := hb
-  have : Module.Flat (Y.presheaf.stalk (g (h x))) (X.presheaf.stalk x) := hab
-  have : IsLocalHom (algebraMap (N.presheaf.stalk (h x)) (X.presheaf.stalk x)) :=
-    inferInstanceAs (IsLocalHom b)
-  have : Module.FaithfullyFlat (N.presheaf.stalk (h x)) (X.presheaf.stalk x) :=
-    Module.FaithfullyFlat.of_flat_of_isLocalHom
-  exact flat_of_faithfullyFlat_comp (Y.presheaf.stalk (g (h x))) (N.presheaf.stalk (h x))
-    (X.presheaf.stalk x)
-
-/-- An étale morphism is locally quasi-finite (as `locallyQuasiFinite_of_etale` in
-`LocalCoverCurve.lean`, which is private there). -/
+/-- An étale morphism is locally quasi-finite. This copies the private lemma of the same name in
+`LocalCoverCurve.lean`. -/
 private theorem locallyQuasiFinite_of_etale {X Y : Scheme} (f : X ⟶ Y) [Etale f] :
     LocallyQuasiFinite f := by
   refine ⟨fun {U} hU {V} hV e => ?_⟩
@@ -148,7 +101,7 @@ theorem isFinite_etale_toCurve {k : Type} [Field k] [Algebra K k] [CharZero k] {
   have : Flat (q.π.left ≫ q.toCurve.left) := by
     rw [← Over.comp_left, q.π_toCurve]
     infer_instance
-  have : Flat q.toCurve.left := flat_of_surjective_of_flat_comp q.π.left q.toCurve.left
+  have : Flat q.toCurve.left := scheme_flat_of_surjective_flat_composition q.π.left q.toCurve.left
   have : Smooth (X.baseChange k).hom := (X.baseChangeCurve k).smooth
   have : IsProper (X.baseChange k).hom := (X.baseChangeCurve k).proper
   have : LocallyOfFinitePresentation q.toCurve.left := by
