@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -30,6 +31,102 @@ gate = enqueue.gate
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+first = load("first-file")
+
+
+def import_header(*names):
+    # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
+    items = [{"module": m} for m in ("Init", "Init", *names)]
+    return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
+
+
+class FirstFile(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.file = pathlib.Path(tmp.name, "one file.lean").resolve()
+        self.file.write_text("import Mathlib.Foo\n")
+        self.calls = []
+        self.output = import_header("Mathlib.Foo")
+        self.fail = None
+        launcher = mock.patch.object(first.subprocess, "run", self.command)
+        launcher.start()
+        self.addCleanup(launcher.stop)
+
+    def command(self, args, **kwargs):
+        self.assertEqual(kwargs["cwd"], first.ROOT)
+        self.assertTrue(kwargs["check"])
+        self.assertEqual(kwargs["env"]["MATHLIB_NO_CACHE_ON_UPDATE"], "1")
+        self.calls.append(args)
+        if self.fail and args[:len(self.fail)] == self.fail:
+            raise subprocess.CalledProcessError(3, args)
+        return subprocess.CompletedProcess(args, 0, self.output)
+
+    def test_exact_roots(self):
+        self.output = import_header("Mathlib.Foo", "Std", "Lean.Data", "Mathlib.Bar.Baz", "Mathlib.Foo")
+        first.main(self.file)
+        f = str(self.file)
+        self.assertEqual(self.calls, [
+            ("scripts/check-sources.sh", f),
+            ("lean", "--deps-json", f),
+            ("scripts/fetch-stacks.sh",),
+            ("lake", "exe", "cache", "get", "Mathlib.Foo", "Mathlib.Bar.Baz"),
+            ("scripts/patch-oai-deps.sh",),
+            ("scripts/patch-compat.sh", "TauCeti", "Stacks"),
+            ("lake", "env", "lean", *first.OPTIONS, f),
+        ])
+
+    def test_no_mathlib(self):
+        for self.output in (import_header(), import_header("Lean", "Std.Data")):
+            self.calls.clear()
+            first.main(self.file)
+            self.assertEqual(self.calls[-1], ("lean", *first.OPTIONS, str(self.file)))
+            self.assertEqual(len(self.calls), 3)
+
+    def test_no_fallback(self):
+        for name in ("Mathlib", "Mathlib.*", "Mathlib.lean", "Mathlib.Hidden.+",
+                     "Mathlib.«two words»", "OAI.Group", "SectionConjecture.Other",
+                     "Mathlib/Y.lean", "-h", "Mathlib..Bar"):
+            with self.subTest(name=name):
+                self.output = import_header("Mathlib.Foo", name)
+                self.calls.clear()
+                with self.assertRaises(SystemExit):
+                    first.main(self.file)
+                self.assertEqual(len(self.calls), 2)
+
+    def test_parse_errors(self):
+        for self.output in ("not JSON", "{}", '{"imports":[]}', import_header(None),
+                            '{"imports":[{"errors":["bad header"]}]}'):
+            self.calls.clear()
+            with self.assertRaises(SystemExit):
+                first.main(self.file)
+            self.assertEqual(len(self.calls), 2)
+
+    def test_changed_while_checking(self):
+        with mock.patch.object(pathlib.Path, "read_bytes", side_effect=[b"one", b"two"]), \
+                self.assertRaisesRegex(SystemExit, "changed during the check"):
+            first.main(self.file)
+
+    def test_every_command_must_succeed(self):
+        for self.fail in [("scripts/check-sources.sh",), ("lean", "--deps-json"),
+                          ("scripts/fetch-stacks.sh",), ("lake", "exe"),
+                          ("scripts/patch-oai-deps.sh",), ("scripts/patch-compat.sh",),
+                          ("lake", "env")]:
+            self.calls.clear()
+            with self.assertRaises(subprocess.CalledProcessError):
+                first.main(self.file)
+            self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
+
+
+class CacheGet(unittest.TestCase):
+    def test_bad_arguments_do_not_fetch_everything(self):
+        # Keep the full-cache scripts out of reach even if argument checking regresses.
+        with tempfile.TemporaryDirectory() as tmp:
+            script = shutil.copy(os.path.join(HERE, "cache-get.sh"), tmp)
+            for args in (["--file"], ["--file", "one", "two"], ["--files"]):
+                r = subprocess.run([script, *args], capture_output=True)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(b"Usage:", r.stderr)
 
 
 class FakeIssues:
