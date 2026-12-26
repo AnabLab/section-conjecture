@@ -447,6 +447,134 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainState(unittest.TestCase):
+    base, parent = "a" * 40, "b" * 40
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+        def script(name, body):
+            path = os.path.join(self.tmp, name)
+            with open(path, "w") as f:
+                f.write("#!/usr/bin/env bash\nset -eu\n" + body)
+            os.chmod(path, 0o755)
+
+        script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
+        script("curl", """while [ "$1" != -o ]; do shift; done
+echo "${3##*/}" >> calls
+cp "public/${3##*/}" "$2"
+""")
+        script("gh", """echo "$*" >> calls
+case "$1 $2" in
+  'release view') cd api; ls ;;
+  'release download') cat "api/$7" ;;
+  *) exit 1 ;;
+esac
+""")
+
+    def archive(self, name, sha, location="public", omit=None):
+        os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
+        data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        data.pop(omit, None)
+        for f, text in data.items():
+            with open(os.path.join(self.tmp, f), "w") as out:
+                out.write(text)
+        subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
+
+    def fetch(self, event="pull_request", ok=True):
+        env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+        r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
+                           env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr)
+        if not ok:
+            self.assertIn("::error::", r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "main")))
+            return
+        with open(os.path.join(self.tmp, "main", "main.sha")) as f:
+            return f.read().strip()
+
+    def test_public_urls_need_no_api(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.archive("check.tar.gz", self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_exact_asset_listed(self):
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), "c" * 40)
+
+    def test_first_published_parent(self):
+        # A shallow merge checkout like CI's. The state of a side branch and one beyond the
+        # search limit must both be ignored, even if the merge lets Git see the older commit.
+        os.remove(os.path.join(self.tmp, "git"))  # use real Git
+
+        def git(*args, data=None):
+            return subprocess.run(["git", *args], cwd=self.tmp, input=data, check=True,
+                                  stdout=subprocess.PIPE, text=True).stdout.strip()
+
+        def commit(branch, mark, parents=""):
+            return (f"commit refs/heads/{branch}\nmark :{mark}\ncommitter Test <test@example.org> "
+                    f"{mark} +0000\ndata 1\nx\n{parents}\n")
+
+        git("init", "-q", "--bare", "-b", "main", "origin")
+        git("-C", "origin", "config", "uploadpack.allowFilter", "true")
+        history = "".join(commit("main", i) for i in range(1, 211))
+        history += commit("side", 211, "from :200\n") + commit("main", 212, "from :210\nmerge :211\n")
+        history += commit("topic", 213, "from :205\n") + commit("pull", 214, "from :212\nmerge :213\n")
+        git("-C", "origin", "fast-import", "--quiet", data=history)
+        git("init", "-q", "-b", "main")
+        git("remote", "add", "origin", "file://" + self.tmp + "/origin")
+        git("fetch", "-q", "--depth=2", "origin", "pull")
+        git("checkout", "-q", "--detach", "FETCH_HEAD")
+        refs = git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")
+
+        def publish(rev, omit=None):
+            sha = git("-C", "origin", "rev-parse", rev)
+            for location in ("public", "api"):
+                self.archive(f"check-{sha}.tar.gz", sha, location, omit)
+            return sha
+
+        publish("side")
+        publish("main~205")
+        self.fetch(ok=False)
+        publish("main~190")
+        nearest = publish("main~170")
+        self.assertEqual(self.fetch(), nearest)
+        publish("main~170", omit="tasks.lock")
+        self.fetch(ok=False)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual([line.split()[1] for line in f if line.startswith("release ")], ["view"] * 3)
+        self.assertEqual(git("rev-list", "--first-parent", "--count", "HEAD"), "2")
+        self.assertEqual((git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")), refs)
+
+    def test_unavailable(self):
+        self.fetch(ok=False)
+        self.fetch("merge_group", ok=False)
+        # An unrelated new main is no substitute for the parent of a pull request.
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.fetch(ok=False)
+
+    def test_bad_archive_never_leaves_a_partial_state(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.fetch()
+        for omit in ("decls.lock", "tasks.lock", "main.sha"):
+            self.archive(name, self.base, omit=omit)
+            self.fetch(ok=False)
+        self.archive(name, self.parent)
+        self.fetch(ok=False)
+        self.archive("check.tar.gz", "bad")
+        self.fetch("merge_group", ok=False)
+
+
 class QueueCompare(unittest.TestCase):
     def test_changes(self):
         """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
@@ -538,7 +666,7 @@ class QueueCompare(unittest.TestCase):
                 mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
             os.mkdir(main_dir)
-            found = queue_compare.before("c", main_dir, folder, wait)
+            found = queue_compare.before("c", main_dir, folder, queue_compare.time.monotonic() + wait * 60)
             if found == main_dir:
                 return "main"
             with open(os.path.join(found, "decls.lock")) as f:
@@ -587,6 +715,38 @@ class QueueCompare(unittest.TestCase):
         self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
         self.assertEqual(ask(maintenance, b, b), (0, ""))
         self.assertEqual(ask(maintenance, error="no results"), (0, ""))
+
+    def test_retry_whole_comparison(self):
+        # If the token runs out reading comments, the old review may no longer count.
+        rate = RuntimeError("gh: API rate limit exceeded for installation")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", side_effect=[queue_compare.MAINTENANCE, rate]) as review,
+              mock.patch.object(queue_compare.gate, "asked_for_review", side_effect=rate),
+              mock.patch.object(queue_compare.gate, "gh", return_value=quota) as api,
+              mock.patch.object(queue_compare.classify, "git", return_value=""),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            self.assertEqual(review.call_count, 2)
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+
+    def test_quota_wait_counts_towards_deadline(self):
+        rate = queue_compare.Unknown("gh: API rate limit exceeded for installation")
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", return_value="approved by bob"),
+              mock.patch.object(queue_compare.gate, "asked_for_review", return_value=("1", "")),
+              mock.patch.object(queue_compare.classify, "git", return_value="c"),
+              mock.patch.object(queue_compare.gate, "gh", return_value='{"remaining": 0, "reset": 1100}'),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "monotonic", side_effect=[0, 60 * queue_compare.WAIT + 1]),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              mock.patch.object(queue_compare, "api", side_effect=[rate, {"workflow_runs": []}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            sleep.assert_called_once_with(112)
 
     def test_patient(self):
         answers = [RuntimeError("x"), RuntimeError("x"), 5]
@@ -999,8 +1159,9 @@ class Sync(unittest.TestCase):
 
 class Enqueue(unittest.TestCase):
     def pr(self, build="2026-01-01T12:00:00Z", **kw):
+        kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
-                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
+                "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
@@ -1015,12 +1176,91 @@ class Enqueue(unittest.TestCase):
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
             refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
             failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
-            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+            for events, skipped in (([refused], False), ([refused] * 3, False), ([failed, refused], True),
+                                    ([refused, failed, refused], True), ([failed, refused, refused], True)):
                 self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
+            later = self.pr(build="2026-01-01T14:00:00Z", timelineItems={"nodes": [failed, refused]})
+            self.assertFalse(enqueue.removals(later))
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_older_removals(self):
+        def page(reason, before=None, at="12:30", count=1):
+            return {"nodes": [{"createdAt": f"2026-01-01T{at}:00Z", "reason": reason}] * count,
+                    "pageInfo": {"hasPreviousPage": bool(before), "startCursor": before}}
+
+        def response(items, head="current"):
+            return json.dumps({"data": {"node": {"headRefOid": head, "timelineItems": items}}})
+
+        def pr():
+            return self.pr(id="ID", headRefOid="current", timelineItems=page("invalid_merge_commit", "c", "13:00", 3))
+
+        for reason in ("manual", "failed_checks", "invalid_merge_commit"):
+            p = pr()
+            with mock.patch.object(gate, "gh", return_value=response(page(reason))) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), reason != "invalid_merge_commit")
+                self.assertEqual(gh.call_count, 1)
+                self.assertIn("cursor=c", gh.call_args.args)
+        for reason, at, blocked in (("failed_checks", "12:10", True), ("manual", "11:50", False)):
+            p = pr()
+            with mock.patch.object(gate, "gh", side_effect=[response(page("invalid_merge_commit", "b")),
+                                                           response(page(reason, "a", at))]) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), blocked)
+                self.assertEqual(gh.call_count, 2)  # stop at the blocker or the build cutoff
+        for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
+                    response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
+            with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
+                enqueue.main([])
+            replay.assert_not_called()
+
+    def test_refusal_cooldown(self):
+        events = [{"reason": "invalid_merge_commit", "createdAt": f"2026-01-01T12:{m:02}:00Z"} for m in range(1, 8)]
+        last = dt.datetime(2026, 1, 1, 12, 7, tzinfo=dt.timezone.utc)
+        for count in (2, 3, 7):
+            p = self.pr(timelineItems={"nodes": events[-count:]})
+            self.assertEqual(enqueue.cooldown(p, last + dt.timedelta(seconds=3599)), count >= 3)
+            self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
+        later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
+        self.assertFalse(enqueue.cooldown(later, last))
+
+    def test_refused_stack_waits_then_retries(self):
+        # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
+        # and stop the whole stack after 1 lands.
+        def run(numbers, reasons, cooling=False):
+            prs = []
+            for n in numbers:
+                if n == 1:
+                    prs.extend(self.queue("AWAITING_CHECKS"))
+                    continue
+                events = [{"createdAt": "2026-01-01T13:00:00Z", "reason": r} for r in reasons] if n == 2 else []
+                prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                                   closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
+            with (mock.patch.object(enqueue, "pulls", return_value=prs),
+                  mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
+                  mock.patch.object(gate, "trusted", return_value=True),
+                  mock.patch.object(enqueue, "squashes", return_value=False),
+                  mock.patch.object(enqueue, "Replay") as replay,
+                  mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
+                replay.return_value.contains.side_effect = lambda outer, inner: outer > inner
+                replay.return_value.landed.return_value = False
+                replay.return_value.bases.return_value = 1
+                replay.return_value.shares_unmerged.return_value = False
+                self.assertEqual(enqueue.main([]), 0)
+                return [call.args[-1] for call in gh.call_args_list]
+
+        refused = ["invalid_merge_commit"] * 3
+        self.assertEqual(run([1, 2], refused), [])
+        self.assertEqual(run([2], refused), ["head=head2"])
+        self.assertEqual(run([1, 2, 3], refused), [])
+        self.assertEqual(run([2, 3], refused), ["head=head3"])
+        self.assertEqual(run([2], refused, cooling=True), [])
+        self.assertEqual(run([2, 3], refused, cooling=True), ["head=head3"])
+        self.assertEqual(run([2, 3], ["failed_checks", *refused[:2]]), [])
 
     def test_change_request(self):
         def pr(state, at, queued=False, removed=()):
@@ -1136,6 +1376,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
         self.assertEqual(plan([1, 2], [9], inside={(8, 1)}, broken=[8]), ([2], [1]))  # 8 failed in the queue
         self.assertEqual(plan([8, 2], [9], broken=[8]), ([8, 2], []))
+        self.assertEqual(plan([1, 2], [], inside={(1, 2), (8, 2)}, broken=[8]), ([1], [2]))
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""
@@ -1169,19 +1410,36 @@ class Enqueue(unittest.TestCase):
             commit(1, "main", "a", "one\n")
             commit(2, "refs/pull/1/head", "b", "two\n")
             commit(3, "main", "a", "three\n")
+            commit(4, "refs/pull/1/head", "d", "four\n")
             real = subprocess.run
 
             def local(args, **kw):
                 return real([repo if str(a).startswith("https://") else a for a in args], **kw)
             with mock.patch.object(enqueue.subprocess, "run", local):
-                replay = enqueue.Replay(scratch, [1, 2, 3])
+                replay = enqueue.Replay(scratch, [1, 2, 3, 4])
                 self.assertTrue(replay.contains(2, 1))
                 self.assertFalse(replay.contains(1, 2))
                 self.assertFalse(replay.contains(3, 1))
+                # Like #2953 and #3032, 2 and 4 diverge after an unmerged commit.
+                self.assertFalse(replay.contains(2, 4) or replay.contains(4, 2))
+                self.assertTrue(replay.shares_unmerged(4, [3, 2]))
+                self.assertFalse(replay.shares_unmerged(4, [3]))
+                self.assertFalse(replay.shares_unmerged(4, []))
+                ready = [{"number": 4}]
+                start = replay.main
+                why = list(enqueue.plan(ready, [2], replay, 1, refused={4}))[0][1]
+                self.assertIn("shares unmerged commits", why)
+                replay.main = start
+                planned = list(enqueue.plan([{"number": 2}, *ready], [], replay, 2, refused={4}))
+                self.assertIsNone(planned[0][1])
+                self.assertIn("shares unmerged commits", planned[1][1])
+                replay.main = start
                 self.assertEqual([replay.add(n) for n in (1, 2, 3)], [True, True, False])
                 self.assertFalse(replay.landed(1))
                 replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
                 self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
+                self.assertFalse(replay.shares_unmerged(4, [2]))
+                self.assertIsNone(list(enqueue.plan(ready, [], replay, 1, refused={4}))[0][1])
 
     def test_stack(self):
         """After #1, #2 changes the same line again. That conflicts only if #1 was squashed."""
@@ -1378,6 +1636,84 @@ class ExtraCache(unittest.TestCase):
 
 
 class CiDeps(unittest.TestCase):
+    def test_current_patch_even_when_no_oleans_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "TauCeti")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            with open(os.path.join(scripts, "TauCeti-compat.patch"), "w") as patch:
+                patch.write("--- a/A.lean\n+++ b/A.lean\n@@ -1 +1 @@\n-old\n+new\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["A.lean"]))
+                with open(os.path.join(package, "A.lean"), "w") as f:
+                    f.write("old\n")
+
+            with mock.patch.object(ci_deps, "HERE", scripts), \
+                    mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                    mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                    mock.patch.object(ci_deps.extra, "source_dirs", return_value=[]), \
+                    mock.patch.object(ci_deps.extra, "project", return_value={}), \
+                    mock.patch.object(ci_deps, "restore", side_effect=restore) as fetch:
+                restore(package, ["A.lean"])  # Ordinary packages cache.
+                for packed in (False, True):
+                    if packed:  # The packed cache left out a newly patched file.
+                        os.remove(os.path.join(package, "A.lean"))
+                        with open(left, "w") as f:
+                            f.write("TauCeti\tA.lean\n")
+                    for _ in range(2):
+                        self.assertEqual(ci_deps.sources(), 0)
+                        with open(os.path.join(package, "A.lean")) as f:
+                            self.assertEqual(f.read(), "new\n")
+                    self.assertEqual(fetch.call_count, int(packed))
+                    # A conflicting cache hit only warns in patch-compat.sh. CI must fail.
+                    with open(os.path.join(package, "A.lean"), "w") as f:
+                        f.write("conflict\n")
+                    run = ci_deps.run
+                    with mock.patch.object(ci_deps, "run", lambda *args: run(*args, stderr=subprocess.PIPE)):
+                        with self.assertRaises(subprocess.CalledProcessError) as error:
+                            ci_deps.sources()
+                        self.assertIn("--reverse", error.exception.cmd)
+
+    def test_new_import_behind_two_cached_oleans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            src = os.path.join(package, "src")
+            build = os.path.join(package, ".lake/build/lib/lean")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            os.makedirs(src)
+            os.makedirs(build)
+            for file, text in (("Parent", "import A\n"), ("A", "import X\n")):
+                with open(os.path.join(src, file + ".lean"), "w") as f:
+                    f.write(text)
+                open(os.path.join(build, file + ".olean"), "w").close()
+            with open(os.path.join(scripts, "Stacks-compat.patch"), "w") as patch:
+                patch.write("--- a/src/A.lean\n+++ b/src/A.lean\n@@ -1 +1,2 @@\n import X\n+import B\n")
+            with open(left, "w") as f:
+                f.write("Stacks\tsrc/B.lean\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["src/B.lean"]))
+                open(os.path.join(src, "B.lean"), "w").close()
+
+            with (mock.patch.object(ci_deps, "HERE", scripts),
+                  mock.patch.object(ci_deps, "LEFT_OUT", left),
+                  mock.patch.object(ci_deps.extra, "PACKAGES", packages),
+                  mock.patch.object(ci_deps.extra, "source_dirs", return_value=[(package, src)]),
+                  mock.patch.object(ci_deps.extra, "project", return_value={"S": ["Parent"]}),
+                  mock.patch.object(ci_deps, "restore", side_effect=restore)):
+                self.assertEqual(ci_deps.sources(), 1)
+                self.assertEqual(ci_deps.sources(), 0)
+
     def test_left_out_and_fetched_again(self):
         """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
         P.E is left out until the project imports the patched file, which is there but not compiled."""

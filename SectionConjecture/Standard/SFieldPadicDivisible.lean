@@ -1,3 +1,6 @@
+import SectionConjecture.Standard.IdeleClassDivisibility
+import SectionConjecture.Standard.SFieldPadicDivisible.Finite
+import SectionConjecture.Standard.SFieldPadicDivisible.Components
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.Standard.SFieldRadicals
 import SectionConjecture.Standard.PadicRadicalCriterion
@@ -25,6 +28,7 @@ Corollary 10.11.6 and its proof, and Theorem 10.8.1 for `p ≠ q`). The case `p 
 namespace SectionConjecture.Standard
 
 open PartI
+open scoped TensorProduct
 
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
   [IsAlgClosure K Kb] [CharZero Kb]
@@ -111,8 +115,9 @@ the elements of `(k_S)_𝔭^×`. That proof uses the global duality theorems of 
 (Poitou–Tate), which the book proves without the `p`-divisibility of `C_S` or of the `S`-idèles
 (p. 467 and the Remark after Theorem 8.4.4, p. 470). In this project global duality for `G_S` is
 derived from `exists_pow_eq_tensor_padic_of_fixed` (`Standard/IdeleClassFormation.lean`), so a
-proof of this statement must not go through that file. Needs further decomposition. Searched
-Mathlib, TauCeti, openai/math and this project: none has `K_S` or its completions. -/
+proof of this statement must be independent of that file. We use Theorem 10.11.5
+(`exists_nsmul_eq_of_ideleClassesS`) and the exact sequence of `S`-units, idèles and
+idèle classes. The finite-support and tensor arguments are in `SFieldPadicDivisible`. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p]) {x : AlgebraicClosure ℚ_[p]}
     (hx : x ∈ IntermediateField.adjoin ℚ_[p]
@@ -120,7 +125,18 @@ theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.P
     (hx0 : x ≠ 0) :
     ∃ y ∈ IntermediateField.adjoin ℚ_[p]
       (ι '' (IntermediateField.fixedField (ramKernel K Kb S) : Set Kb)), y ^ p = x := by
-  sorry
+  obtain ⟨T, hTS, hpT, hxT⟩ := exists_mem_adjoin_padic_finset K Kb S p hp ι hx
+  let Ψ : Kb ⊗[ℚ] ℚ_[p] →ₐ[ℚ] AlgebraicClosure ℚ_[p] :=
+    Algebra.TensorProduct.lift ι ((Algebra.ofId ℚ_[p] _).restrictScalars ℚ)
+      fun _ _ ↦ Commute.all _ _
+  obtain ⟨t, ht, hfix, heval⟩ := exists_unit_tensor_padic_of_mem_adjoin K Kb T p ι hxT hx0
+  have hdiv := exists_nsmul_eq_of_ideleClassesS_divisible K Kb T p hpT
+    (exists_nsmul_eq_of_ideleClassesS K Kb T p hpT)
+  obtain ⟨v, hv, hvt⟩ := exists_pow_eq_tensor_padic_of_idelesS_divisible K Kb T p hpT hdiv t ht hfix
+  refine ⟨Ψ v, ?_, by rw [← map_pow, hvt]; exact heval⟩
+  exact IntermediateField.gc.monotone_l
+    (Set.image_mono (IntermediateField.fixedField_le (ramKernel_antitone K Kb hTS)))
+    (eval_tensor_mem_adjoin_padic_of_fixed K Kb T p ι v hv)
 
 /-- For primes `p, q ∈ S`, every nonzero element of `(K_S)_𝔭 = ℚ_p(ι(K_S))` is the `q`-th power of
 an element of that field: `exists_pow_eq_of_mem_adjoin_padic_of_ne` for `p ≠ q` and
