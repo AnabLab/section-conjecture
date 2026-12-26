@@ -272,7 +272,7 @@ theorem exists_pow_eq [CharZero L] {V : ValuationSubring L} (hV : HasStableExten
       rw [coeff_sub, coeff_X_pow, coeff_C]
       refine sub_mem ?_ ?_ <;> split_ifs <;> first | exact one_mem V | exact zero_mem V | exact huV)
     (one_mem V) (by simpa [Valuation.map_sub_swap] using hu)
-    (by simpa using hn)
+    (by simpa [derivative_X_pow] using hn)
   exact ⟨x, by simpa [sub_eq_zero] using hx, hx1⟩
 
 end HasStableExtension
