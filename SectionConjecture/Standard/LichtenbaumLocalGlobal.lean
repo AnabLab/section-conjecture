@@ -5,7 +5,13 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.SimpleRing.Defs
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.Valuation.RamificationGroup
+import OAI.RingTheory.LogValuation.Extension
+import SectionConjecture.Standard.AzumayaDescent
+import SectionConjecture.Standard.DecompositionFieldDense
+import SectionConjecture.Standard.LichtenbaumBrauerInjective
 import TauCeti.FieldTheory.FunctionField.Basic
+import TauCeti.FieldTheory.FunctionField.ConstantField
+import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 
 /-!
 # Lichtenbaum's local–global principle for the Brauer group of a p-adic curve
@@ -13,14 +19,39 @@ import TauCeti.FieldTheory.FunctionField.Basic
 A central simple algebra over the function field `M` of a curve over a finite extension of `ℚ_p`
 is a matrix algebra if it is one over the henselization of `M` at every closed point of the curve,
 that is, over the decomposition field of every valuation ring of an algebraic closure of `M` that
-prolongs a closed point (`exists_matrix_algEquiv_of_forall_closedPoint`). This follows from
-Lichtenbaum's duality between the Brauer group and the Picard group of the curve.
+prolongs a closed point (`exists_matrix_algEquiv_of_forall_closedPoint`).
+
+At a closed point with local ring `O`, the algebra comes from an Azumaya algebra over `O` with split
+closed fibre (`exists_isAzumaya_of_decompositionField`): it is unramified and its value is zero.
+Then the algebra is a matrix algebra by Lichtenbaum's duality between the Brauer group and the
+Picard group of the curve (`exists_matrix_algEquiv_of_forall_isAzumaya`).
 -/
 
-open _root_.ValuationSubring
+open _root_.ValuationSubring IsLocalRing
 open scoped TensorProduct
 
 namespace SectionConjecture.Standard
+
+/-- **A class that vanishes over the henselization is unramified with value zero.** Let `M` be a
+field of characteristic zero, `L` an algebraic closure of `M`, and `W` a valuation subring of `L`
+such that `O = W ∩ M` is a discrete valuation ring. If a finite-dimensional `M`-algebra `A ≠ 0`
+becomes a matrix algebra over the decomposition field of `W`, that is over the henselization of `M`
+at `O`, then `A` is the generic fibre of an Azumaya algebra over `O` whose closed fibre is a matrix
+algebra. Indeed `M` is dense in the decomposition field. -/
+theorem exists_isAzumaya_of_decompositionField {M L : Type} [Field M] [CharZero M] [Field L]
+    [Algebra M L] [IsAlgClosure M L] {O : ValuationSubring M} [IsDiscreteValuationRing O]
+    {W : ValuationSubring L} (hW : W.comap (algebraMap M L) = O) (A : Type) [Ring A] [Nontrivial A]
+    [Algebra M A] [FiniteDimensional M A] {n : ℕ}
+    (e : IntermediateField.fixedField (decompositionSubgroup M W) ⊗[M] A
+      ≃ₐ[IntermediateField.fixedField (decompositionSubgroup M W)]
+        Matrix (Fin n) (Fin n) (IntermediateField.fixedField (decompositionSubgroup M W))) :
+    ∃ (B : Type) (_ : Ring B) (_ : Algebra O B), IsAzumaya O B ∧ Nonempty (M ⊗[O] B ≃ₐ[M] A) ∧
+      Nonempty (ResidueField O ⊗[O] B ≃ₐ[ResidueField O]
+        Matrix (Fin n) (Fin n) (ResidueField O)) := by
+  subst hW
+  exact AzumayaDescent.exists_isAzumaya_of_matrix (O := W.comap (algebraMap M L))
+    (O' := W.comap (algebraMap (IntermediateField.fixedField (decompositionSubgroup M W)) L)) rfl
+    (fun a ↦ DecompositionFieldDense.exists_sub_mem_of_mem_decompositionField W a.2) e
 
 /-- **Standard result.** Lichtenbaum's local–global principle for the Brauer group of a curve over a
 p-adic field. Let `X` be a smooth proper geometrically integral curve over a finite extension `k'`
@@ -49,10 +80,16 @@ Theorems 1.1.6 and 1.1.13). The decomposition field of `W` over `M` is the hense
 decomposition field of every such `W` is a matrix algebra over every `M_x`. Then the class of `A`
 in `Br(M)` is zero, and `A` is a matrix algebra over `M`.
 
-Searched Mathlib, openai/math, TauCeti, Stacks, ClassFieldTheory and the other pinned dependencies
-for Lichtenbaum's duality and for local–global principles for the Brauer groups of function
-fields: Mathlib defines the Brauer group of a field, but neither is formalized. This needs further
-decomposition. -/
+The proof uses the density of `M` in the decomposition field instead of the completion. For a closed
+point with local ring `O`, it is enough to use one valuation subring `W` of `L` over `O`:
+
+* `O` is a discrete valuation ring (`TauCeti.isDiscreteValuationRing_of_isFunctionField`), and
+  `M` is dense in the decomposition field of `W`
+  (`DecompositionFieldDense.exists_sub_mem_of_mem_decompositionField`);
+* so `A` comes from an Azumaya algebra over `O` with split closed fibre
+  (`exists_isAzumaya_of_decompositionField`): its class is unramified at `x` and has value zero;
+* these local statements imply that `A` is a matrix algebra, by Lichtenbaum's duality
+  (`exists_matrix_algEquiv_of_forall_isAzumaya`), applied over the constant field `k'`. -/
 theorem exists_matrix_algEquiv_of_forall_closedPoint (p : ℕ) [Fact p.Prime] (k : Type)
     [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (M : Type) [Field M] [Algebra k M]
     (hM : TauCeti.IsFunctionField k M) (L : Type) [Field L] [Algebra M L] [IsAlgClosure M L]
@@ -63,6 +100,30 @@ theorem exists_matrix_algEquiv_of_forall_closedPoint (p : ℕ) [Fact p.Prime] (k
         ≃ₐ[IntermediateField.fixedField (decompositionSubgroup M W)]
           Matrix (Fin n) (Fin n) (IntermediateField.fixedField (decompositionSubgroup M W)))) :
     ∃ n : ℕ, Nonempty (A ≃ₐ[M] Matrix (Fin n) (Fin n) M) := by
-  sorry
+  -- pass to the constant field `k'` of `M`
+  let k' := algebraicClosure k M
+  have : FiniteDimensional k k' := hM.finiteDimensional_algebraicClosure
+  let : Algebra ℚ_[p] k' := ((algebraMap k k').comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k k' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] k' := FiniteDimensional.trans ℚ_[p] k k'
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero M := charZero_of_injective_algebraMap (algebraMap k M).injective
+  have hM' : TauCeti.IsFunctionField k' M := hM.algebraicClosure
+  have hcurve : IsCurveFunctionField k' M :=
+    { fg := IntermediateField.fg_top_iff.mpr hM'.essFiniteType
+      trdeg_eq_one := hM'.trdeg_eq_one
+      algClosed := fun x hx ↦ IsIntegrallyClosedIn.isIntegral_iff.mp hx.isIntegral }
+  refine exists_matrix_algEquiv_of_forall_isAzumaya p k' M hcurve A fun O hO hOtop ↦ ?_
+  have hO' (a : k) : algebraMap k M a ∈ O := hO (algebraMap k k' a)
+  have : IsDiscreteValuationRing O :=
+    TauCeti.isDiscreteValuationRing_of_isFunctionField hM hO' hOtop
+  -- a prolongation `W` of `O` to `L`
+  obtain ⟨W, hW⟩ := OAI.RingTheory.LogValuation.exists_subring_extension O (algebraMap M L)
+  have hWtop : W ≠ ⊤ := by
+    rintro rfl
+    exact hOtop (hW ▸ rfl)
+  obtain ⟨n, ⟨e⟩⟩ := h W (fun a ↦ (SetLike.ext_iff.mp hW _).mpr (hO' a)) hWtop
+  obtain ⟨B, i, i', hB⟩ := exists_isAzumaya_of_decompositionField hW A e
+  exact ⟨B, i, i', n, hB⟩
 
 end SectionConjecture.Standard
