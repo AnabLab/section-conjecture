@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.PicardComparison.Comparison
 import SectionConjecture.Standard.CurveNormalModels
 import SectionConjecture.Standard.CompactTypeAction
 import SectionConjecture.Standard.NormalModelFibres
@@ -450,6 +451,30 @@ theorem h1_eq_genus {κ : Type} [Field κ] [IsAlgClosed κ] (C : SmoothProjCurve
   rw [C.euler_eq_one_sub_genus ηX hη hF] at h
   omega
 
+/-- A proper Picard representative of a component, before any comparison with
+the Jacobian of another model of its function field. -/
+private theorem exists_component_rep {κ : Type} [Field κ] [IsAlgClosed κ]
+    (C' : SmoothProjCurve κ) :
+    ∃ (y : PicCore.star κ ⟶ C'.toSFT) (D : AGp (Sp κ))
+      (P : PicCore.Lines C'.toSFT (PicCore.over D.alg)),
+      PicCore.RepresentsZero C'.toSFT y D P ∧ D.AbVar ∧ ∀ z, C'.toSFT.π.rdim z = 1 := by
+  have : IsIntegral C'.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C'.toOver.hom
+  obtain ⟨y⟩ := ReducedCurve.exists_star C'
+  have hd (z : C'.toSFT.X) : C'.toSFT.π.rdim z = 1 := by
+    exact_mod_cast (C'.toOver.hom.rdim_eq_dim z).trans C'.dim_eq_one
+  have : Smooth C'.toSFT.π := C'.smooth
+  have : IsProper C'.toSFT.π := C'.proper
+  have : SmoothOfRelativeDimension 1 C'.toSFT.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨C'.smooth, hd⟩
+  have : ConnectedSpace (C'.toSFT.π.fiber (closedPoint κ)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : IsProjective C'.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
+  obtain ⟨D, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep C'.toSFT y
+  have hD : D.AbVar :=
+    ⟨⟨JacobianExistence.smooth_of_representsZero r, hconn⟩, hproj⟩
+  exact ⟨y, D, P, r, hD, hd⟩
+
 /-- **The `Pic⁰` of a curve over an algebraically closed field is its Jacobian.** Let `C` and `C'`
 be smooth projective curves over an algebraically closed field `κ` with the same function field
 `L`, and `𝒥C` an Abel–Jacobi system of `C`. Then the rigidified `Pic⁰` of `C'` at some point is
@@ -470,26 +495,7 @@ theorem exists_representsZero_jacobian {κ : Type} [Field κ] [IsAlgClosed κ]
       PicCore.RepresentsZero C'.toSFT y D P ∧ IsProper D.alg.π ∧
         ∃ θ : D.over ≅ (ofTC 𝒥C.J).sch, IsMonHom θ.hom := by
   obtain ⟨e⟩ := C'.nonempty_iso_of_models C ηX' hη' ηX hη
-  have : IsIntegral C'.toOver.left :=
-    GeometricallyIntegral.isIntegral_of_subsingleton C'.toOver.hom
-  have : CompactSpace C'.toOver.left :=
-    QuasiCompact.compactSpace_of_compactSpace C'.toOver.hom
-  obtain ⟨z, _, hz⟩ := (isClosed_univ (X := C'.toOver.left)).exists_closed_singleton
-    Set.univ_nonempty
-  let y : PicCore.star κ ⟶ C'.toSFT :=
-    ⟨pointOfClosedPoint C'.toOver.hom z hz, pointOfClosedPoint_comp ..⟩
-  have hd (z : C'.toSFT.X) : C'.toSFT.π.rdim z = 1 := by
-    exact_mod_cast (C'.toOver.hom.rdim_eq_dim z).trans C'.dim_eq_one
-  have : Smooth C'.toSFT.π := C'.smooth
-  have : IsProper C'.toSFT.π := C'.proper
-  have : SmoothOfRelativeDimension 1 C'.toSFT.π :=
-    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨C'.smooth, hd⟩
-  have : ConnectedSpace (C'.toSFT.π.fiber (closedPoint κ)) :=
-    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
-  have : IsProjective C'.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
-  obtain ⟨D, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep C'.toSFT y
-  have hD : D.AbVar :=
-    ⟨⟨JacobianExistence.smooth_of_representsZero r, hconn⟩, hproj⟩
+  obtain ⟨y, D, P, r, hD, hd⟩ := exists_component_rep C'
   exact ⟨y, D, P, r, hD.proper, C.exists_picZeroIso_of_iso 𝒥C C'.toSFT hd e hD r⟩
 
 /-- **The relative `Pic⁰` of a normal model is a good model of the Jacobian.** Let `𝒳` be a normal
@@ -733,9 +739,10 @@ depend on the normalization point (two normalizations differ by a line bundle fr
 through `e` it is `a`. The first version of step 5 took `θ` and `e` as arbitrary inputs, for which
 this fails (riccardobrasca on #2321).
 
-This needs further decomposition: the Albanese comparison over `K` and its base change; the
-relative `Pic⁰` of `𝒳 ⊗ O'` as the base change of `(𝒥, P)`; independence of the normalization
-point; and the special fibre of the classifying map. -/
+The proof below uses the genus equality to prove properness, then applies
+`PicardComparison.exists_comparisons`. The relative action is constructed by applying
+`r.universal` to the parameter scheme over the extension ring, viewed over the original base.
+This gives both fibre identities at once (`PicardComparison.on_both`). -/
 theorem NormalModel.exists_comparisons [CharZero K] [IsDiscreteValuationRing O]
     [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
     (𝒥X : X.AbelJacobiSystem) (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
@@ -783,7 +790,50 @@ theorem NormalModel.exists_comparisons [CharZero K] [IsDiscreteValuationRing O]
             PicCore.normalize x (PicCore.restrictLine α P₀) →
           specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (𝒥X.autAction L y τL)) =
             a.asOver := by
-  sorry
+  classical
+  -- Once the automorphism extends, only the genus equality enters the comparison.
+  clear hpos hκ hg
+  have he' : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ u, 𝒳.IsComponentValuation ηX u ξ ∧
+      ∀ x : F, x ≠ 0 → ∃ c : K, u.valuation x = u.valuation (algebraMap K F c) := fun ξ hξ => by
+    obtain ⟨i, hi⟩ := hall ξ hξ
+    exact ⟨v i, hi, he i⟩
+  have hφ : RingHom.ker (algebraMap O (ResidueField O)) = maximalIdeal O :=
+    IsLocalRing.ker_residue
+  have hred := 𝒳.isReduced_specialFibre ηX hη he' (algebraMap O (ResidueField O)) hφ
+  obtain ⟨hc, hd⟩ := 𝒳.connectedSpace_fibre (algebraMap O (ResidueField O)) hφ
+  obtain ⟨C', ν, hν, -, hηv⟩ :=
+    𝒳.exists_normalization_of_components ηX hη hF hred v hinj hv hcomp hall
+  -- Step 4, first half: `h¹(𝒳_κ) = g = Σ_i h¹(C_i)`.
+  have hh : ReducedCurve.h1 (𝒳.fibre (algebraMap O (ResidueField O))) =
+      ∑ i, ReducedCurve.h1 (C' i).toSFT := by
+    rw [𝒳.h1_specialFibre ηX hη hF hred, ← hsum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    let := FundamentalInequality.residueAlgebra (hv i)
+    obtain ⟨ηv, hηv'⟩ := hηv i
+    exact (h1_eq_genus (C' i) ηv hηv').symm
+  -- Step 3: the relative `Pic⁰` of `𝒳` (P1′), smooth with geometrically connected fibres.
+  have : IsProjective 𝒳.toSFT.π := inferInstanceAs (IsProjective 𝒳.sch.hom)
+  have : Flat 𝒳.toSFT.π := inferInstanceAs (Flat 𝒳.sch.hom)
+  have : IsProper 𝒳.toSFT.π := inferInstanceAs (IsProper 𝒳.sch.hom)
+  have := 𝒳.geometricallyConnected
+  have := 𝒳.geometricallyReduced ηX hη he'
+  have := 𝒳.smooth_genericFibre
+  have : Smooth 𝒥.alg.π := r.smooth 𝒳.topologicalKrullDim_fiber_le
+  have : GeometricallyConnected 𝒥.alg.π := r.geometricallyConnected
+  -- Step 4, second half: the splitting of `Pic⁰` of the special fibre (#2231).
+  have : IsProper (𝒳.fibre (algebraMap O (ResidueField O))).π := by
+    dsimp [NormalModel.fibre, SFT.baseChange]
+    infer_instance
+  have : IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X := hred
+  have : ConnectedSpace (𝒳.fibre (algebraMap O (ResidueField O))).X := hc
+  choose y Dv Pv rv hDv _ using fun j ↦ exists_component_rep (C' j)
+  obtain ⟨φ', ψ', -, -, -, hsum', -⟩ :=
+    ReducedCurve.exists_picZero_splitting hd ν hν hh r₀ y Dv Pv rv
+  -- So the special fibre of `𝒥` is proper, hence `𝒥` is proper (N3), and a good model.
+  have : IsProper 𝒥.alg.π := Standard.isProper_of_isProper_specialFibre 𝒥.alg 𝒥.zeroHom
+    (residue O) IsLocalRing.ker_residue
+    (AGp.isProper_of_sum_eq_id φ' ψ' hsum' (fun j ↦ (hDv j).proper))
+  exact PicardComparison.exists_comparisons 𝒳 𝒥X r 𝒜 r₀
 
 /-- (Step 5 of #2313.) **The action of sums of automorphisms on the special fibre.** Let `𝒳` be a
 normal model whose components are exactly the centres of the valuations `v_i` (positive genus,
