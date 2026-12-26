@@ -1133,6 +1133,42 @@ class ExtraCache(unittest.TestCase):
                 self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
                 contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
                 self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                # Publish {A, C} together, then add B, which needs only C.
+                partial = os.path.join(tmp, "partial")
+                os.makedirs(partial)
+                with open(os.path.join(partial, "extra-index.json"), "w") as f:
+                    json.dump({"groups": {}, "modules": {}}, f)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    old = json.load(f)
+                # An already published module can be absent from the packer's checkout.
+                a_olean = os.path.join(package, ".lake/build/lib/lean/StacksFrontier/A.olean")
+                os.remove(a_olean)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    self.assertEqual(json.load(f), old)
+                open(a_olean, "w").close()
+                extra.stacks(partial, [a, b])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    data = json.load(f)
+                for key, entries in old.items():
+                    for g, value in entries.items():
+                        self.assertEqual(data[key][g], value)
+                original = next(iter(old["groups"].values()))
+                self.assertEqual(fetch(a, c), original)
+                for wanted in [(b, c), (a,), (c,), (a, b, c)]:
+                    files = [name for part in fetch(*wanted)
+                             for name in extra.listing(os.path.join(partial, part))]
+                    self.assertCountEqual(map(extra.module_of, files), list(wanted) * 4)
+                # A missing part falls back to the intact group.
+                part = next(p for parts in data["stacksParts"].values()
+                            for p, ms in parts.items() if c in ms)
+                with mock.patch.dict(data["groups"]):
+                    del data["groups"][part]
+                    self.assertEqual(fetch(c), original)
+                # The old client ignores the partial groups.
+                del data["stacksParts"]
+                self.assertEqual(set(fetch(b, c)), set(fetch(a, b, c)))
                 os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
                 with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
                     extra.stacks(out, [unused])
