@@ -186,9 +186,7 @@ def get():
 
 
 def ordered(imports, missing, seed):
-    """The missing modules in the order in which this run should compile them: roughly those first that the longest
-    chains of others wait for, but mixed differently for each seed. In a simulation with the compile times of
-    26 December, 8 entries that start together and share after each round then need 76 minutes instead of 105."""
+    """Mix the long chains differently per run, then visit each target's missing imports first."""
     users = {m: [] for m in missing}
     for m in missing:
         for i in imports[m]:
@@ -204,7 +202,20 @@ def ordered(imports, missing, seed):
             height[m] = 1 + max((height[u] for u in users[m]), default=0)
             todo.pop()
     mix = random.Random(seed)
-    return sorted(sorted(missing), key=lambda m: -height[m] * (0.25 + mix.random()))
+    roots = sorted(sorted(missing), key=lambda m: -height[m] * (0.25 + mix.random()))
+    # Depth first in source order. An explicit stack also works for very long chains.
+    order, seen = [], set()
+    for root in roots:
+        stack = [(root, False)]
+        while stack:
+            m, ready = stack.pop()
+            if ready:
+                order.append(m)
+            elif m not in seen:
+                seen.add(m)
+                stack.append((m, True))
+                stack.extend((i, False) for i in reversed(imports[m]) if i in missing)
+    return order
 
 
 def order():

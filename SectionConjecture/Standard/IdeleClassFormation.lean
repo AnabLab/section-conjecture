@@ -2,6 +2,7 @@ import SectionConjecture.Standard.IdeleClassFormation.LocalSum
 import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
+import SectionConjecture.Standard.IdeleClassFormation.ExtIdeles
 import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
 import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.ClassFormation
@@ -427,93 +428,6 @@ end PlaceEvaluation
 
 end KummerInjective
 
-section SUnitRoots
-
-variable {Kb : Type} [Field Kb] {S : Finset ℕ} {n : ℕ}
-
-/-- Clearing denominators by the same power of the primes in `S` works for an `n`-th root. -/
-private theorem sUnits_of_pow (hn : 0 < n) {u : Kbˣ} (hu : u ^ n ∈ sUnits Kb S) :
-    u ∈ sUnits Kb S := by
-  obtain ⟨k, h, h'⟩ := hu
-  let a := (∏ p ∈ S.filter Nat.Prime, (p : Kb)) ^ k
-  have ha : IsIntegral ℤ a := (IsIntegral.prod _ fun p _ ↦ isIntegral_natCast p).pow k
-  have aux (z : Kb) (hz : IsIntegral ℤ (a * z ^ n)) : IsIntegral ℤ (a * z) := by
-    apply IsIntegral.of_pow hn
-    rw [mul_pow, show a ^ n = a ^ (n - 1) * a by
-      rw [← pow_succ, Nat.sub_add_cancel hn], mul_assoc]
-    exact (ha.pow _).mul hz
-  refine ⟨k, aux _ ?_, aux _ ?_⟩
-  · rwa [← Units.val_pow_eq_pow_val]
-  · rwa [← Units.val_pow_eq_pow_val, inv_pow]
-
-/-- An `S`-unit is a unit in every valuation ring of residue characteristic outside `S`. -/
-private theorem sUnits_isUnit (W : ValuationSubring Kb)
-    (hW : ringChar (IsLocalRing.ResidueField W) ∉ S) (u : sUnits Kb S) :
-    ∃ z : W, (z : Kb) = (u : Kbˣ) ∧ IsUnit z := by
-  obtain ⟨k, h, h'⟩ := u.2
-  let N : ℕ := ∏ p ∈ S.filter Nat.Prime, p
-  have hN : IsUnit ((N : W) ^ k) := by
-    apply IsUnit.pow
-    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast]
-    unfold N
-    rw [Nat.cast_prod]
-    refine Finset.prod_ne_zero_iff.mpr fun p hp hzero ↦ hW ?_
-    obtain ⟨hpS, hpp⟩ := Finset.mem_filter.mp hp
-    rwa [CharP.ringChar_of_prime_eq_zero hpp hzero]
-  obtain ⟨b, hb⟩ := hN.exists_left_inv
-  have mem (x : Kb) (hx : IsIntegral ℤ ((∏ p ∈ S.filter Nat.Prime, (p : Kb)) ^ k * x)) :
-      x ∈ W := by
-    obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp (hx.tower_top (A := W))
-    have he : algebraMap W Kb (b * y) = x := by
-      rw [map_mul, hy, ← mul_assoc, ← Nat.cast_prod]
-      have hbk := congrArg (algebraMap W Kb) hb
-      rw [map_mul, map_pow, map_natCast, map_one] at hbk
-      exact (congrArg (· * x) hbk).trans (one_mul _)
-    exact he ▸ (b * y).property
-  exact ⟨⟨_, mem _ h⟩, rfl, IsUnit.of_mul_eq_one ⟨_, mem _ h'⟩
-    (Subtype.ext (Units.mul_inv (u : Kbˣ)))⟩
-
-/-- Inertia fixes an `S`-unit if it fixes its `n`-th power and `n` is supported on `S`. -/
-private theorem inertia_fix_sUnit {K : Type} [Field K] [Algebra K Kb] (hn : n ≠ 0)
-    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) {σ : Gal(Kb/K)} (hσ : σ ∈ inertiaOutside K Kb S)
-    (y : SUnitCoeff Kb S) (h : σ • (n • y) = n • y) : σ • y = y := by
-  obtain ⟨W, hW, τ, hτ, rfl⟩ := hσ
-  have hnW : (n : IsLocalRing.ResidueField W) ≠ 0 := by
-    intro he
-    have hdvd := (ringChar.spec _ n).mp he
-    rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField W)
-        (ringChar (IsLocalRing.ResidueField W)) with hp | hp
-    · exact hW (hS _ hp hdvd)
-    · rw [hp] at hdvd
-      exact hn (Nat.eq_zero_of_zero_dvd hdvd)
-  let u := (Additive.toMul y : sUnits Kb S)
-  obtain ⟨z, hz, hu⟩ := sUnits_isUnit W hW u
-  have hpow : (τ • z) ^ n = z ^ n := by
-    have he := congrArg (fun a : SUnitCoeff Kb S ↦
-      ((Additive.toMul a : sUnits Kb S) : Kbˣ).val) h
-    change τ.1 (((u : Kbˣ) : Kb) ^ n) = ((u : Kbˣ) : Kb) ^ n at he
-    rw [← hz, map_pow] at he
-    apply Subtype.ext
-    simpa using! he
-  have hres : IsLocalRing.residue W (τ • z) = IsLocalRing.residue W z := by
-    rw [IsLocalRing.ResidueField.residue_smul]
-    exact congrArg (fun f : IsLocalRing.ResidueField W ≃+* IsLocalRing.ResidueField W ↦
-      f (IsLocalRing.residue W z)) hτ
-  -- The other factor of (τz)ⁿ − zⁿ reduces to n zⁿ⁻¹, a unit.
-  have heq : τ • z = z := by
-    have hs := geom_sum₂_mul (τ • z) z n
-    rw [hpow, sub_self] at hs
-    refine sub_eq_zero.mp ((mul_eq_zero.mp hs).resolve_left fun hzero ↦ ?_)
-    have hsum := congrArg (IsLocalRing.residue W) hzero
-    simp only [map_sum, map_mul, map_pow, hres, geom_sum₂_self, _root_.map_zero] at hsum
-    exact mul_ne_zero hnW (pow_ne_zero _ ((IsLocalRing.residue_ne_zero_iff_isUnit z).mpr hu)) hsum
-  refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
-  change τ.1 ((u : Kbˣ) : Kb) = ((u : Kbˣ) : Kb)
-  rw [← hz]
-  exact congrArg Subtype.val heq
-
-end SUnitRoots
-
 section Goals
 
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
@@ -648,48 +562,6 @@ theorem bijective_alphaMap_one_ideleClassesS (S : Finset ℕ)
 set_option hygiene false in
 /-- The `S`-units `E_S` of `K_S`, as a type (`unitsS` is `DiscreteMod.of` of it). -/
 local notation "ES" => FixedPoints.addSubgroup (ramKernel K Kb S) (SUnitCoeff Kb S)
-
--- Keep `[NumberField K]` and `[CharZero Kb]` in the statement, though the proof is more general.
-set_option linter.unusedSectionVars false in
-/-- **Standard result.** `E_S` is divisible by every integer whose prime factors lie in `S`: if
-`x ∈ E_S` and `n` is such an integer, then `x = n • y` for some `y ∈ E_S` (written additively).
-The `n`-th roots of `x` generate an extension of `K_S` unramified outside `S` and the infinite
-places (Kummer theory), so they lie in `K_S`, and they are again `S`-units.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, proof of
-Lemma 4.12 (a), p. 59 ("`E_S` is divisible by all integers that are units in `R_{K,S}`"). Piece
-C-2 of the split on issue #2380. Searched Mathlib, TauCeti and openai/math: none has `E_S`. -/
-theorem exists_nsmul_eq_of_unitsS (S : Finset ℕ) {n : ℕ} (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
-    (x : ES) : ∃ y : ES, n • y = x := by
-  have hn : 0 < n := by
-    by_contra! h
-    obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (S.sup id + 1)
-    have hpS := hS p hprime (by rw [Nat.eq_zero_of_le_zero h]; exact dvd_zero _)
-    exact Nat.not_succ_le_self _ (hp.trans (Finset.le_sup (f := id) hpS))
-  let u := (Additive.toMul x.val : sUnits Kb S)
-  let := IsAlgClosure.isAlgClosed K (K := Kb)
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq ((u : Kbˣ) : Kb) hn
-  have ha0 : a ≠ 0 := fun h ↦ (u : Kbˣ).ne_zero (ha.symm.trans (by rw [h, zero_pow hn.ne']))
-  let v := Units.mk0 a ha0
-  have hv : v ^ n = (u : Kbˣ) := Units.ext ha
-  let y : SUnitCoeff Kb S := Additive.ofMul
-    (⟨v, sUnits_of_pow hn (hv.symm ▸ u.property)⟩ : sUnits Kb S)
-  have hy : n • y = x.val := Additive.toMul.injective (Subtype.ext hv)
-  -- Every conjugate of y is fixed by inertia since its n-th power is a conjugate of x.
-  let T := MulAction.stabilizer Gal(Kb/K) y
-  have hle : ramKernel K Kb S ≤ T := by
-    refine Subgroup.topologicalClosure_minimal _ ?_
-      (Subgroup.isClosed_of_isOpen T (stabilizer_isOpen _ _))
-    refine le_trans (Subgroup.normalClosure_le_normal ?_) T.normalCore_le
-    intro σ hσ g
-    have hmem : σ ∈ ramKernel K Kb S :=
-      Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hσ)
-    have hg : σ • (n • (g⁻¹ • y)) = n • (g⁻¹ • y) := by
-      rw [smul_comm n g⁻¹, hy]
-      exact (g⁻¹ • x : ES).property ⟨σ, hmem⟩
-    rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, inertia_fix_sUnit hn.ne' hS hσ _ hg,
-      smul_inv_smul]
-  exact ⟨⟨y, fun σ ↦ hle σ.property⟩, Subtype.ext hy⟩
 
 /-- **Standard result.** `J_S` is divisible by every odd integer whose prime factors lie in `S`:
 if `x ∈ J_S` and `n` is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively).
@@ -1026,6 +898,64 @@ theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
     exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
   exact Subsingleton.elim _ _
 
+set_option maxHeartbeats 400000 in
+/-- **`Ext` at one place.** Over the absolute Galois group of a completion `L` of `K`,
+`Extʳ(M^D, L̄ˣ)` is `Hʳ(L, M)`, by evaluation. On `Extʳ_{G_S}(M^D, E_S)` this is the localization
+map of `Hʳ(G_S, M)`, and it carries Yoneda products to local cup products. -/
+private theorem exists_ext_equiv_place (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (p : S.filter Nat.Prime) (L : Type) [Field L] [CharZero L] [Algebra K L] [Algebra ℚ_[p] L]
+    (ι : Kb →ₐ[K] AlgebraicClosure L) (c : ExtComparison (GalS K Kb S))
+    (kG : ExtInternalHomComparison c MD (Nat.card M)) (hMD : ∀ χ : MD, Nat.card M • χ = 0)
+    (hES : ∀ x : ES, ∃ y, Nat.card M • y = x) :
+    ∃ θ : ∀ r, Ext ((DiscreteMod.res (decompHomS ι (S : Set ℕ))).obj
+        (DiscreteMod.of (GalS K Kb S) MD)) (DiscreteMod.of (Field.absoluteGaloisGroup L)
+          (LocalUnits L)) r ≃+ continuousCohomology r (TopRep.res
+            (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
+            (ofDiscreteModule ℤ (GalS K Kb S) M)),
+      (∀ r (u : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r),
+        θ r (DiscreteMod.extRes (decompHomS ι (S : Set ℕ)) (DiscreteMod.of (GalS K Kb S) MD)
+          (idelePlaceUnits S p L ι) (idelePlaceUnits_smul S p L ι) r
+          (u.comp (Ext.mk₀ (unitsToIdelesS K Kb S)) (add_zero r))) =
+          (locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) M) r).hom
+            (cartierUnitsCohomologyEquiv K Kb S M hS r (kG.iso r ES hES u))) ∧
+      ∀ r s (z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) s)
+        (w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) r),
+        _root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ))
+            (idelePlaceHom K Kb S p L ι) (r + s) (c.iso (r + s) JS (z.comp w (add_comm s r))) =
+          coeffMap (rootsPlaceHom K Kb S L (Nat.card M) ι) (r + s)
+            (((cartierPairing K Kb (S : Set ℕ) M).res
+              (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)).cup r s
+              (θ r (DiscreteMod.extRes (decompHomS ι (S : Set ℕ))
+                (DiscreteMod.of (GalS K Kb S) MD) (idelePlaceUnits S p L ι)
+                (idelePlaceUnits_smul S p L ι) r w))
+              ((locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) MD) s).hom
+                (c.iso s MD z))) := by
+  have hn : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  let φ := decompHomS ι (S : Set ℕ)
+  have H := exists_ext_equiv_localization_of_hom (M := M) hn hMD kG φ
+    (exists_nsmul_eq_localUnits L hn) (idelePlaceUnits S p L ι)
+    (idelePlaceUnits_smul S p L ι) (cartierEvalPlace K Kb S L M ι hS)
+    fun σ m χ ↦ (congrArg (fun z : FixedPoints.addSubgroup (ramKernel K Kb S)
+      (RootsCoeff Kb (Nat.card M)) ↦ rootsPlace K Kb L (Nat.card M) ι z.val)
+      (InternalHom.evalPairing_equivariant (φ σ) χ m)).trans
+        (rootsPlace_decompHomS_smul K Kb S L (Nat.card M) ι σ _)
+  refine H.imp fun θ h ↦ ⟨fun r u ↦ ?_, fun r s z w ↦ h.2 ((cartierPairing K Kb (S : Set ℕ) M).res
+    (φ : Field.absoluteGaloisGroup L →* GalS K Kb S)) (rootsPlaceHom K Kb S L (Nat.card M) ι)
+    (fun _ _ ↦ rfl) r s z w⟩
+  refine h.1 ES hES (fixedPointsMap (sUnitsToIdeles Kb S K)) (cartierEvalUnits K Kb S M hn)
+    (fun m χ ↦ ?_) r u (cartierUnitsCohomologyEquiv K Kb S M hS r (kG.iso r ES hES u))
+    ((cartierUnitsCohomologyEquiv K Kb S M hS r).symm_apply_apply _)
+  apply Additive.toMul.injective
+  apply Units.ext
+  let a : Kb := ((χ.toAddMonoidHom m).val.toMul.val : Kbˣ)
+  change (sepClosureEquivAlgClosure L).symm (tensorPlace K Kb S p L ι (a ⊗ₜ[ℚ] 1)) =
+    (sepClosureEquivAlgClosure L).symm (ι a)
+  simp [tensorPlace]
+
+set_option maxHeartbeats 400000 in
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose
 prime factors lie in `S`, `M^D = Hom(M, μ_{#M})` its Cartier dual, and `L_{p,i}`, `ι p i` as in
@@ -1048,12 +978,13 @@ localization maps `β^r_S` of p. 56, and the compatibility of Yoneda products wi
 through the evaluation pairing used in the proof of Theorem 4.10 (Milne, Chapter I, §4). The
 signs of these identifications are conventions; `η` and `ε` are only asked to exist. Piece C of
 the plan on issue #1768, without the injectivity of the Kummer maps, which is
-`injective_kummerPlace`. Proved from `exists_ext_equiv_internalHom` (C-1, `Ext` into a divisible
-module is the cohomology of the internal hom), `exists_nsmul_eq_of_unitsS` and
-`exists_nsmul_eq_of_idelesS` (C-2, `E_S` and `J_S` are `#M`-divisible) and
-`exists_cohomology_internalHom_dual_ideles_equiv` (C-4, the statement for the cohomology of the
-internal homs), following the split on issue #2380. Searched Mathlib, TauCeti, openai/math and
-ClassFieldTheory: none has `Ext` of discrete modules into `E_S` or `J_S`. -/
+`injective_kummerPlace`. Proved from `nonempty_extInternalHomComparison` (`Ext` into a divisible
+module is the cohomology of the internal hom), applied to `E_S` over `G_S`
+(`exists_nsmul_eq_of_unitsS`) and to `L̄_{p,i}ˣ` over the local Galois groups
+(`exists_ext_equiv_place`), and from `bijective_extRes_ideles` (`Extʳ_{G_S}(M^D, J_S)` is the
+product of the local groups `Extʳ(M^D, L̄_{p,i}ˣ)`). The divisibility of `J_S` is not
+used. See issue #2380. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: none has
+`Ext` of discrete modules into `E_S` or `J_S`. -/
 theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -1089,21 +1020,30 @@ theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero,
       AddMonoidHom.nsmul_apply, AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero',
       _root_.map_zero]
-  have h1 := exists_ext_equiv_internalHom c MD ES JS (fixedPointsMap (sUnitsToIdeles Kb S K))
-    hMD (exists_nsmul_eq_of_unitsS K Kb S hS) (exists_nsmul_eq_of_idelesS K Kb S hodd hS)
-  obtain ⟨φ, φ', hnat, -, hcup⟩ := h1
-  have h4 := exists_cohomology_internalHom_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι
-  obtain ⟨e, κ, hκ₁, hκ₂, hκ₃, hloc, hcup₁, hcup₂⟩ := h4
-  refine ⟨fun r ↦ (φ r).trans (e r), fun r ↦ (κ r).comp (φ' r).toAddMonoidHom,
-    hκ₁.comp (φ' 1).bijective, hκ₂.comp (φ' 2).bijective,
-    fun r hr ↦ (φ' r).toEquiv.subsingleton_congr.mpr (hκ₃ r hr), fun r u p i ↦ ?_,
-    fun z w p i ↦ ?_, fun z w p i ↦ ?_⟩
-  · exact (congrArg (fun t ↦ κ r t p i) (hnat r u)).trans (hloc r (φ r u) p i)
-  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 1 1 z w)).trans
-      (hcup₁ (c.iso 1 MD z) (φ' 1 w) p i)
-  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 0 2 z w)).trans
-      (hcup₂ (c.iso 0 MD z) (φ' 2 w) p i)
-
+  have hn : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  have hES := exists_nsmul_eq_of_unitsS K Kb S hS
+  obtain ⟨kG⟩ := nonempty_extInternalHomComparison c MD hn hMD
+  let η (r : ℕ) : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r ≃+ HG[r, M] :=
+    (kG.iso r ES hES).trans (cartierUnitsCohomologyEquiv K Kb S M hS r)
+  -- restriction to the place `(p, i)`
+  let ρ (p) (i : I p) (r : ℕ) := DiscreteMod.extRes (decompHomS (ι p i) (S : Set ℕ))
+    (DiscreteMod.of (GalS K Kb S) MD) (idelePlaceUnits S p (Lw p i) (ι p i))
+    (idelePlaceUnits_smul S p (Lw p i) (ι p i)) r
+  have hplace (p) (i : I p) := exists_ext_equiv_place K Kb S M hS p (Lw p i) (ι p i) c kG hMD hES
+  choose θ hdiag hcup using hplace
+  have hε (r : ℕ) (hr : 1 ≤ r) := (Function.Bijective.piMap fun p ↦ Function.Bijective.piMap
+    fun i ↦ (θ p i r).bijective).comp (bijective_extRes_ideles S M hS hodd I Lw hL ι r hr)
+  refine ⟨η, fun r ↦ AddMonoidHom.pi fun p ↦ AddMonoidHom.pi fun i ↦
+    (θ p i r).toAddMonoidHom.comp (ρ p i r), hε 1 le_rfl, hε 2 (by decide), fun r hr ↦ ?_,
+    fun r u p i ↦ hdiag p i r u, fun z w p i ↦ hcup p i 1 1 z w, fun z w p i ↦ hcup p i 2 0 z w⟩
+  refine ⟨fun x y ↦ (hε r (by omega)).injective (funext fun p ↦ funext fun i ↦ ?_)⟩
+  have : Subsingleton HL[r, p, i] := by
+    refine subsingleton_continuousCohomology_padic p (Lw p i) _ ?_ hr
+    refine ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), ?_⟩
+    change Continuous fun x : Field.absoluteGaloisGroup (Lw p i) × M ↦
+      decompHomS (ι p i) (S : Set ℕ) x.1 • x.2
+    exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
+  exact Subsingleton.elim _ _
 
 /-- `Ext` from the Cartier dual into `E_S` and `J_S`, as in `exists_ext_dual_ideles_equiv_cup`,
 together with the injectivity of the local Kummer maps `H²(L_{p,i}, μ_{#M}) → Br L_{p,i}`

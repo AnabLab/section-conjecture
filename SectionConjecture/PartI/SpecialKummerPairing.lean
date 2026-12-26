@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.SpecialKummerPairingPoint
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.Standard.ConnectedInertia
 import SectionConjecture.Standard.MultiplicativeTate
@@ -62,6 +63,11 @@ theorem exists_weilPairing_point (K : IntermediateField k ℂ_[p]) [FiniteDimens
         ∀ x : AddSubgroup.torsionBy ((ofTC 𝒥.J).Point ℂ_[p]) (p : ℤ),
           (x : (ofTC 𝒥.J).Point ℂ_[p]) = p ^ (b - 1) • (s : (ofTC 𝒥.J).Point ℂ_[p]) →
             ab.weilPairing p x P = 0 := by
-  sorry
+  have : IsScalarTower ℚ_[p] K ℂ_[p] := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] K := Module.Finite.trans k K
+  obtain ⟨t, ht, hu⟩ := hunit
+  exact Standard.exists_weilPairing_point_of_orthogonal 𝒢.jac (comap_padicComplexInt p) p hb χ' ab
+    (fun _ hl ↦ ab.tateForm_eq_zero_of_mem_multTate p 𝒢.jac (comap_padicComplexInt p) aut haut hab
+      hl ht) hu
 
 end SectionConjecture.SplitPieces
