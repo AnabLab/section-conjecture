@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.TorusLevels.PriceSequence
-import SectionConjecture.LogBound.TorusSelection.Inputs
+import SectionConjecture.LogBound.TorusSelection.GateLists
 
 /-!
 # Physical programmes on the shrinking working opens
@@ -93,7 +93,21 @@ theorem physical_lists :
                   ∀ sel, (RowAssembly.Lists.design ha q.costs z).plan.Selected sel →
                   ∀ o₀ : ((RowAssembly.Lists.design ha q.costs z).plan.experiments sel).s.Schedule,
                     g.Realizes q o₀ shape width R₀ t₀ δ Bc := by
-  sorry
+  obtain ⟨e, he⟩ := gate_lists (l := l)
+  refine ⟨e, fun r ha d R₀ hd hR => ?_⟩
+  obtain ⟨V, F, shape, width, h⟩ := he r ha d R₀ hd hR
+  refine ⟨V, F, shape, width, fun t₀ ht δ hδ hδ₁ => ?_⟩
+  let _ := e.g.number
+  let _ := e.g.arch
+  obtain ⟨X, η, hη, hX⟩ := h t₀ ht δ hδ hδ₁
+  refine ⟨X, η, hη, fun B hXB hBr hv W hw => ?_⟩
+  filter_upwards [hX B hXB hBr hv W hw] with J hJ hf
+  obtain ⟨N, hN, H, hH, hs⟩ := hJ hf
+  refine ⟨N, hN, H, hH, fun s hsN hsH b₀ hb₀ Xp => ?_⟩
+  obtain ⟨E₁, hE₁, hE⟩ := hs s hsN hsH b₀ hb₀ Xp
+  refine ⟨E₁, hE₁, fun D E t hEf hle hready hinc Hl L hL => ?_⟩
+  obtain ⟨U₀, hU⟩ := hE D E t hEf hle hready hinc Hl L hL
+  exact ⟨U₀, fun w hw => (hU w hw).lists Xp hinc hL fun _ _ hx => hx.1.2⟩
 
 end
 end SectionConjecture.LogBound.TorusSelection
