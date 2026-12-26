@@ -26,6 +26,9 @@ open scoped FirstOrder
 
 attribute [local instance] FirstOrder.Ring.compatibleRingOfRing
 
+-- `Mathlib.Order.CompletePartialOrder` is now in the import closure; without this instance `⊥`
+-- in the statement below elaborates as before, so its statement is unchanged.
+attribute [-instance] CompleteLattice.toCompletePartialOrder in
 /-- **Standard result.** A subfield `K` of a p-adically closed field `L` of p-rank `d` that is
 algebraically closed in `L` is p-adically closed of p-rank `d` for the induced valuation.
 Prestel–Roquette, *Formally p-adic fields*, LNM 1050, Thm. 3.4, p. 38, proved from Lem. 3.5
