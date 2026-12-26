@@ -24,36 +24,38 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction G M] [ContinuousSMul G M]
 
-private noncomputable def extToExplicitTwo (cG : ExtComparison G) :
+/-- Compare degree-two Ext with explicit continuous second cohomology. -/
+noncomputable def extToExplicitTwo (cG : ExtComparison G) :
     Ext (trivialZ G) (of G M) 2 ≃+ H2 G M :=
   (cG.iso 2 M).trans (explicitH2AddEquivContinuousCohomology G M).symm
 
-set_option maxHeartbeats 400000 in
+/-- Restriction along a continuous homomorphism and change of coefficients
+become the compatible-pair map on explicit continuous cochains. -/
+theorem extToExplicitTwo_map {H N : Type u} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H]
+    [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction H N] [ContinuousSMul H N] (cG : ExtComparison G) (cH : ExtComparison H)
+    (φ : H →ₜ* G) (f : M →+ N) (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
+    (x : Ext (trivialZ G) (of G M) 2) :
+    extToExplicitTwo N cH ((resExt φ (of G M) 2 x).comp (Ext.mk₀ (resOfHom φ f hf)) (add_zero 2)) =
+      explicitMap2 G M H N φ f continuous_of_discreteTopology hf (extToExplicitTwo M cG x) := by
+  change (explicitH2AddEquivContinuousCohomology H N).symm
+      (cH.iso 2 N (((Ext.mk₀ (resTrivialZIso φ).inv).comp
+        (x.mapExactFunctor (res φ)) (zero_add 2)).comp
+          (Ext.mk₀ (resOfHom φ f hf)) (add_zero 2))) = _
+  rw [Ext.comp_assoc_of_third_deg_zero, ExtComparison.iso_res, AddEquiv.symm_apply_eq]
+  have h := explicitH2AddEquivContinuousCohomology_map G M H N φ f hf (extToExplicitTwo M cG x)
+  simp only [extToExplicitTwo, AddEquiv.trans_apply, AddEquiv.apply_symm_apply] at h
+  exact h
+
 private theorem extToExplicitTwo_res (S : Subgroup G) [CompactSpace S]
     (cG : ExtComparison G) (cS : ExtComparison S) (x : Ext (trivialZ G) (of G M) 2) :
     extToExplicitTwo M cS (resExt (subgroupIncl S) (of G M) 2 x) =
       explicitRes2 G M S (extToExplicitTwo M cG x) := by
-  let φ := subgroupIncl S
-  let f := AddMonoidHom.id M
-  have hf (s : S) (m : M) : f (φ s • m) = s • f m := rfl
-  have hext := ExtComparison.iso_res G cG cS φ f hf 2 x
-  let y : Ext (trivialZ S) (of S M) 2 := x.mapExactFunctor (res φ)
-  change cS.iso 2 M ((Ext.mk₀ (𝟙 (trivialZ S))).comp
-      (y.comp (Ext.mk₀ (𝟙 (of S M))) (add_zero 2)) (zero_add 2)) = _ at hext
-  rw [Ext.comp_mk₀_id] at hext
-  apply (explicitH2AddEquivContinuousCohomology S M).injective
-  change explicitH2AddEquivContinuousCohomology S M
-      ((explicitH2AddEquivContinuousCohomology S M).symm
-        (cS.iso 2 M (resExt φ (of G M) 2 x))) = _
-  rw [AddEquiv.apply_symm_apply]
-  have hcomp := explicitH2AddEquivContinuousCohomology_map G M S M φ f hf
-    (extToExplicitTwo M cG x)
-  change _root_.ContinuousCohomology.map φ
-      (ofDiscreteModulePair (φ : S →* G) f.toIntLinearMap hf) 2
-      (explicitH2AddEquivContinuousCohomology G M
-        ((explicitH2AddEquivContinuousCohomology G M).symm (cG.iso 2 M x))) = _ at hcomp
-  rw [AddEquiv.apply_symm_apply] at hcomp
-  exact hext.trans hcomp
+  have h := extToExplicitTwo_map M cG cS (subgroupIncl S)
+    (AddMonoidHom.id M) (fun _ _ ↦ rfl) x
+  exact (congrArg (extToExplicitTwo M cS)
+    (Ext.comp_mk₀_id (resExt (subgroupIncl S) (of G M) 2 x))).symm.trans h
 
 set_option maxHeartbeats 400000 in
 /-- The Ext and explicit continuous-cochain models have the same relative degree-two

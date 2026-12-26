@@ -317,11 +317,33 @@ Proof. Otherwise `x` is transcendental, and `K` is finite over `k(x)`, of degree
 (`TauCeti.IsFunctionField.finiteDimensional_adjoin`). Take `q^n > d` and `y ^ q^n = x`. A relation
 `P(x, y) = 0` with `P ∈ k[X, Y]` nonzero of `Y`-degree `< q^n` gives `P(Y^{q^n}, Y) = 0` in `k[Y]`,
 since `y` is transcendental, which is impossible because its monomials stay distinct. So
-`[k(x, y) : k(x)] = q^n > d`. -/
+`[k(x, y) : k(x)] = q^n > d`.
+
+Proof: from `TauCeti.relfinrank_adjoin_pow_adjoin` and
+`IntermediateField.relfinrank_mul_finrank_top`. -/
 theorem isAlgebraic_of_forall_exists_pow_eq {k K : Type*} [Field k] [Field K] [Algebra k K]
     (hK : TauCeti.IsFunctionField k K) {q : ℕ} (hq : 2 ≤ q) {x : K}
     (hx : ∀ n : ℕ, ∃ y : K, y ^ q ^ n = x) : IsAlgebraic k x := by
-  sorry
+  by_contra hxt
+  have hxt : Transcendental k x := hxt
+  have := hK.finiteDimensional_adjoin hxt
+  obtain ⟨y, hy⟩ := hx (Module.finrank (IntermediateField.adjoin k {x}) K)
+  have hyt : Transcendental k y := fun hya ↦ hxt (hy ▸ hya.pow _)
+  have := hK.finiteDimensional_adjoin hyt
+  have hle : IntermediateField.adjoin k {x} ≤ IntermediateField.adjoin k {y} := by
+    rw [IntermediateField.adjoin_simple_le_iff, ← hy]
+    exact pow_mem (IntermediateField.mem_adjoin_simple_self k y) _
+  -- `[k(y) : k(x)] = q ^ d` with `d = [K : k(x)]`, while the tower law bounds it by `d`.
+  have hrel := TauCeti.relfinrank_adjoin_pow_adjoin hyt
+    (q ^ Module.finrank (IntermediateField.adjoin k {x}) K)
+  rw [hy] at hrel
+  have hmul := IntermediateField.relfinrank_mul_finrank_top hle
+  rw [hrel] at hmul
+  have hpos : 0 < Module.finrank (IntermediateField.adjoin k {y}) K := Module.finrank_pos
+  have hlt : Module.finrank (IntermediateField.adjoin k {x}) K <
+      q ^ Module.finrank (IntermediateField.adjoin k {x}) K := Nat.lt_pow_self (by omega)
+  have := Nat.le_mul_of_pos_right (q ^ Module.finrank (IntermediateField.adjoin k {x}) K) hpos
+  omega
 
 /-! ### Residues of algebraic elements -/
 
