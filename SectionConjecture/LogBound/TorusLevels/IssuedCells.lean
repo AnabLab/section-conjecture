@@ -195,6 +195,26 @@ def physicalTest {α β : Type} {f₁ f₂ : Term α} {x₁ x₂ : Term β} {P�
   tailP := tailP
   tailC := tailC
 
+/-- The issued copies of one request at a given alternative. -/
+def copiesAt (y : a.alts j) : WindowCopies (e.n ν) (L₀ ν y) :=
+  WindowCopies.issued (hp ν) (issued_length e hL ν) y
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+theorem copies_eq_copiesAt : copies e hp hL ν k₀ = copiesAt e hp hL ν (s₀.alt ν k₀) :=
+  rfl
+
+/-- **One copy numbering for the tests.** When the strikes choose the
+mode and copy `y₀` at the test `k₀`, its physical test uses the copies
+at `y₀`. If the choice is the same at all five tests, they share one
+copy numbering, as `RecoveredTables.MarkedTests.of_copies` requires. -/
+def physicalAt {y₀ : a.alts j} (hy : s₀.alt ν k₀ = y₀)
+    (h : OperandTests.Physical (copies e hp hL ν k₀) ((matchedCell e (a.padded φ)).pair ν k₀)
+      G₀ w₀ ν) :
+    OperandTests.Physical (copiesAt e hp hL ν y₀) ((matchedCell e (a.padded φ)).pair ν k₀)
+      G₀ w₀ ν := by
+  subst hy
+  exact h
+
 end WindowPrograms
 
 namespace packetCounts
