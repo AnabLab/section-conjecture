@@ -90,6 +90,12 @@ private lemma exists_nsmul_eq_injCoindQuotient (M : Type) [AddCommGroup M] [Topo
   obtain ⟨f₀, rfl⟩ := exists_nsmul_eq_injCoind M hn f
   exact ⟨_, (map_nsmul _ _ _).symm⟩
 
+/-- The quotient `C(G, D) ⧸ M` is divisible by every `n ≠ 0`. -/
+lemma exists_nsmul_injCoindQuotient_eq (M : Type) [AddCommGroup M] [TopologicalSpace M]
+    [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M] {n : ℕ} (hn : n ≠ 0)
+    (q : InjCoindQuotient G M) : ∃ q₀, n • q₀ = q :=
+  exists_nsmul_eq_injCoindQuotient M hn q
+
 end Divisible
 
 /-- Two surjections with the same kernel have isomorphic targets. -/
@@ -270,7 +276,11 @@ variable [Finite A]
 
 omit [TotallyDisconnectedSpace G] in
 /-- The comparison in degree zero: `Hom_G(A, B) = Hom_G(ℤ, Hom(A, B))`, followed by `c`. -/
-private lemma nonempty_stage_zero (n : ℕ) : Nonempty (Stage c A n 0) := by
+private lemma exists_stage_zero (n : ℕ) : ∃ t : Stage c A n 0, ∀ (B : Type) [AddCommGroup B]
+    [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B] [ContinuousSMul G B]
+    (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (f : A →+[G] B), t.iso B hB (Ext.mk₀ (ofHom f)) =
+      degreeZeroClass (ofDiscreteModule ℤ G (InternalHom G A B)) (InternalHom.of G f.toAddMonoidHom)
+        (InternalHom.mem_fixedPoints_iff.mpr fun g a ↦ map_smul f g a) := by
   let iso (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
       [DistribMulAction G B] [ContinuousSMul G B] :
       Ext (of G A) (of G B) 0 ≃+
@@ -291,7 +301,7 @@ private lemma nonempty_stage_zero (n : ℕ) : Nonempty (Stage c A n 0) := by
     obtain ⟨k, rfl⟩ := (Ext.mk₀_bijective _ _).2 w
     obtain ⟨g, rfl⟩ := homEquiv.surjective k
     exact ⟨g, rfl⟩
-  refine ⟨⟨fun B _ _ _ _ _ _ ↦ iso B, ?_, ?_⟩⟩
+  refine ⟨⟨fun B _ _ _ _ _ _ ↦ iso B, ?_, ?_⟩, ?_⟩
   · intro B B' _ _ _ _ _ _ _ _ _ _ _ _ f w
     obtain ⟨g, rfl⟩ := hsurj B w
     have h1 : ofHom (invHom g) ≫ ofHom f =
@@ -305,6 +315,18 @@ private lemma nonempty_stage_zero (n : ℕ) : Nonempty (Stage c A n 0) := by
       (evalOne_invariant g) (c.iso s A z)).symm
     rw [iso_cast c z _ (add_zero s) _ (zero_add s).symm, c.iso_comp_mk₀]
     rfl
+  · intro B _ _ _ _ _ _ f
+    obtain ⟨g, hg⟩ := exists_evalOne_eq (InternalHom.of G f.toAddMonoidHom)
+      (InternalHom.mem_fixedPoints_iff.mpr fun g a ↦ map_smul f g a)
+    have hf : f = invHom g := DistribMulActionHom.ext fun a ↦
+      congrArg (fun ψ : InternalHom G A B ↦ ψ.toAddMonoidHom a) hg.symm
+    subst hf
+    exact (hiso B g).trans (c.iso_mk₀ _ g)
+
+omit [TotallyDisconnectedSpace G] in
+/-- The comparison in degree zero. -/
+private lemma nonempty_stage_zero (n : ℕ) : Nonempty (Stage c A n 0) :=
+  (exists_stage_zero c n).nonempty
 
 omit [TotallyDisconnectedSpace G] in
 /-- The dimension shift for a single module `B`. -/
@@ -343,10 +365,15 @@ private lemma exists_iso_succ {n r : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • 
 
 omit [TotallyDisconnectedSpace G] in
 /-- **The dimension shift.** A comparison in degree `r` induces one in degree `r + 1`. -/
-private lemma nonempty_stage_succ {n r : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0)
-    (t : Stage c A n r) : Nonempty (Stage c A n (r + 1)) := by
+private lemma exists_stage_succ {n r : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0)
+    (t : Stage c A n r) : ∃ t' : Stage c A n (r + 1), ∀ (B : Type) [AddCommGroup B]
+      [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B] [ContinuousSMul G B]
+      (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (w : Ext (of G A) (of G (InjCoindQuotient G B)) r),
+      t'.iso B hB (extDelta A (injCoindShortExact G B) r w) =
+        ((internalHomShortExact (injCoindShortExact G B) hA hB).delta r).hom
+          (t.iso _ (exists_nsmul_eq_injCoindQuotient B hn) w) := by
   choose iso hiso using exists_iso_succ c hn hA t
-  refine ⟨⟨iso, ?_, ?_⟩⟩
+  refine ⟨⟨iso, ?_, ?_⟩, hiso⟩
   · intro B B' _ _ _ _ _ _ _ _ _ _ hB hB' f w
     let S := injCoindShortExact G B
     let S' := injCoindShortExact G B'
@@ -377,6 +404,12 @@ private lemma nonempty_stage_succ {n r : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n 
     exact congrArg _ (Ext.comp_assoc _ _ _ _ _ (by lia)).symm
 
 omit [TotallyDisconnectedSpace G] in
+/-- A comparison in degree `r` induces one in degree `r + 1`. -/
+private lemma nonempty_stage_succ {n r : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0)
+    (t : Stage c A n r) : Nonempty (Stage c A n (r + 1)) :=
+  (exists_stage_succ c hn hA t).nonempty
+
+omit [TotallyDisconnectedSpace G] in
 /-- The comparison in every degree. -/
 private lemma nonempty_stage {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0) (r : ℕ) :
     Nonempty (Stage c A n r) := by
@@ -387,6 +420,68 @@ private lemma nonempty_stage {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a =
 end ExtInternalHom
 
 variable [CompactSpace G] [TotallyDisconnectedSpace G]
+
+/-- The comparison of `Extʳ_G(A, B)` with `Hʳ(G, Hom(A, B))` for a finite discrete `G`-module `A`
+killed by `n` and all discrete `G`-modules `B` divisible by `n`: isomorphisms which in degree zero
+send a homomorphism to its class (`iso_mk₀`), are natural in `B` (`iso_comp_mk₀`), turn the Yoneda
+product into the cup product (`iso_comp`), and commute with the connecting maps of the sequences
+`0 → B → C(G, D) → C(G, D) ⧸ B → 0` (`iso_comp_extClass`). They exist by
+`nonempty_extInternalHomComparison`. -/
+structure ExtInternalHomComparison (c : ExtComparison G) (A : Type) [AddCommGroup A]
+    [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A] [ContinuousSMul G A] [Finite A]
+    (n : ℕ) where
+  /-- The identification `Extʳ(A, B) ≃+ Hʳ(G, Hom(A, B))`. -/
+  iso (r : ℕ) (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction G B] [ContinuousSMul G B] (hB : ∀ b : B, ∃ b₀, n • b₀ = b) :
+    Ext (DiscreteMod.of G A) (DiscreteMod.of G B) r ≃+
+      continuousCohomology r (ofDiscreteModule ℤ G (InternalHom G A B))
+  /-- Degree zero. -/
+  iso_mk₀ (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction G B] [ContinuousSMul G B] (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (f : A →+[G] B) :
+    iso 0 B hB (Ext.mk₀ (DiscreteMod.ofHom f)) =
+      TauCeti.ContinuousCohomology.degreeZeroClass (ofDiscreteModule ℤ G (InternalHom G A B))
+        (InternalHom.of G f.toAddMonoidHom)
+        (InternalHom.mem_fixedPoints_iff.mpr fun g a ↦ map_smul f g a)
+  /-- Naturality in `B`. -/
+  iso_comp_mk₀ (r : ℕ) (B B' : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction G B] [ContinuousSMul G B] [AddCommGroup B'] [TopologicalSpace B']
+    [DiscreteTopology B'] [DistribMulAction G B'] [ContinuousSMul G B']
+    (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (hB' : ∀ b : B', ∃ b₀, n • b₀ = b) (f : B →+[G] B')
+    (w : Ext (DiscreteMod.of G A) (DiscreteMod.of G B) r) :
+    iso r B' hB' (w.comp (Ext.mk₀ (DiscreteMod.ofHom f)) (add_zero r)) =
+      (ContinuousCohomology.coeffMap (internalHomPostcomp A f) r).hom (iso r B hB w)
+  /-- Compatibility with products. -/
+  iso_comp (r : ℕ) (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction G B] [ContinuousSMul G B] (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (s : ℕ)
+    (z : Ext (DiscreteMod.trivialZ G) (DiscreteMod.of G A) s)
+    (w : Ext (DiscreteMod.of G A) (DiscreteMod.of G B) r) :
+    c.iso (r + s) B (z.comp w (add_comm s r)) =
+      (evalTopPairing A B).flip.cup r s (iso r B hB w) (c.iso s A z)
+  /-- Compatibility with the connecting maps of `injCoindShortExact`. -/
+  iso_comp_extClass (hA : ∀ a : A, n • a = 0) (r : ℕ) (B : Type) [AddCommGroup B]
+    [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B] [ContinuousSMul G B]
+    (hB : ∀ b : B, ∃ b₀, n • b₀ = b) (hQ : ∀ b : InjCoindQuotient G B, ∃ b₀, n • b₀ = b)
+    (w : Ext (DiscreteMod.of G A) (DiscreteMod.of G (InjCoindQuotient G B)) r) :
+    iso (r + 1) B hB
+        (w.comp (DiscreteMod.shortExact_shortComplexOf (injCoindShortExact G B)).extClass rfl) =
+      ((internalHomShortExact (injCoindShortExact G B) hA hB).delta r).hom (iso r _ hQ w)
+
+omit [TotallyDisconnectedSpace G] in
+/-- The comparison of `Ext` into divisible modules with the cohomology of the internal hom
+exists. -/
+theorem nonempty_extInternalHomComparison (c : ExtComparison G) (A : Type) [AddCommGroup A]
+    [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A] [ContinuousSMul G A] [Finite A]
+    {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, n • a = 0) :
+    Nonempty (ExtInternalHomComparison c A n) := by
+  obtain ⟨t₀, h₀⟩ := ExtInternalHom.exists_stage_zero c (A := A) n
+  choose next hnext using fun r ↦ ExtInternalHom.exists_stage_succ (A := A) (r := r) c hn hA
+  let t : ∀ r, ExtInternalHom.Stage c A n r := fun r ↦ Nat.rec t₀ next r
+  exact ⟨{
+    iso := fun r ↦ (t r).iso
+    iso_mk₀ := h₀
+    iso_comp_mk₀ := fun r ↦ (t r).iso_comp_mk₀
+    iso_comp := fun r ↦ (t r).iso_comp
+    iso_comp_extClass := fun _ r B _ _ _ _ _ hB _ w ↦ hnext r (t r) B hB w }⟩
 
 -- the linter would ask to drop `[TotallyDisconnectedSpace G]`, which is part of the statement
 set_option linter.unusedSectionVars false in
