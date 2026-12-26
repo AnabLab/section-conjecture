@@ -83,6 +83,7 @@ private def closureUnitEquivMul : sUnits A S ≃* sUnits B S where
 def closureUnitEquiv : SUnitCoeff A S ≃+ SUnitCoeff B S :=
   (closureUnitEquivMul e S).toAdditive
 
+omit [CharZero A] [CharZero B] in
 /-- Conjugation on Galois groups intertwines the two actions on S-units. -/
 theorem closureUnitEquiv_smul (g : Gal(A/K)) (u : SUnitCoeff B S) :
     closureUnitEquiv e.symm S (e.autCongr g • u) = g • closureUnitEquiv e.symm S u := by
