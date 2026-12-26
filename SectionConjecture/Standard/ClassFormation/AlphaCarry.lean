@@ -66,6 +66,17 @@ end AlphaCarry
 
 open AlphaCarry
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- The morphism `ℤ → M`, `1 ↦ a`, for an invariant `a`. -/
+def pointHom (M : Type u) [AddCommGroup M] [DistribMulAction G M] (a : M)
+    (ha : ∀ g : G, g • a = a) : ULift.{u} ℤ →+[G] M where
+  toFun k := k.down • a
+  map_zero' := by simp
+  map_add' x y := by simp [add_smul]
+  map_smul' g k := by
+    change k.down • a = g • (k.down • a)
+    rw [smul_comm g k.down a, ha]
+
 section Cyclic
 
 variable (n : ℕ) [NeZero n]
@@ -185,16 +196,6 @@ theorem isOpen_ker_charOf (c : ExtComparison G) (y : Ext (trivialZ G) (trivialZM
   (isOpen_discrete {m : Multiplicative (ULift.{u} (ZMod n)) |
     ZMod.toRatAddCircle n (Multiplicative.toAdd m).down = 0}).preimage
     ((homOf n c y).continuous.comp continuous_toMul)
-
-/-- The morphism `ℤ → M`, `1 ↦ a`, for an invariant `a`. -/
-def pointHom (M : Type u) [AddCommGroup M] [DistribMulAction G M] (a : M)
-    (ha : ∀ g : G, g • a = a) : ULift.{u} ℤ →+[G] M where
-  toFun k := k.down • a
-  map_zero' := by simp
-  map_add' x y := by simp [add_smul]
-  map_smul' g k := by
-    change k.down • a = g • (k.down • a)
-    rw [smul_comm g k.down a, ha]
 
 set_option maxHeartbeats 400000 in
 /-- **The Yoneda class `(y ∘ e) ∘ a` is the carry class.** Read in explicit continuous cochains,
