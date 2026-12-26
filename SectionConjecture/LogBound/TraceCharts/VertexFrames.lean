@@ -35,6 +35,21 @@ def vertexFamily : Set (F →+* ℂ) :=
 
 variable {F Q c A L K}
 
+theorem mem_vertexFamily {x : F →+* ℂ} {y : T →+* ℂ} (hy : Q L y)
+    (hv : VertexBounds c D.holes A L y) (j : J) (u : ℂ)
+    (hx : ∀ a, x (Jet.origin D F a) = y a)
+    (he : x (Jet.coord D F) = y (c j) + u)
+    (h₀ : c j ∉ D.holes → u = 0)
+    (h₁ : c j ∈ D.holes → ‖u‖ = exp (-K)) (hK : A * (1 + L) ≤ K) :
+    x ∈ vertexFamily F Q c A L K := by
+  have eq : x.comp (Jet.origin D F) = y := RingHom.ext hx
+  simp only [vertexFamily, Set.mem_ofPred_eq, eq, he]
+  refine ⟨hy, hv, j, ?_⟩
+  by_cases hj : c j ∈ D.holes
+  · exact AtVertex.circle hK (h₁ hj)
+  · rw [h₀ hj, add_zero]
+    exact AtVertex.centre hj
+
 theorem vertexBound_one (hA : 1 ≤ A) (hL : 0 ≤ L) (hK : 0 ≤ K) :
     1 ≤ vertexBound A L K :=
   Real.one_le_exp (add_nonneg (mul_nonneg (by linarith) (by positivity)) hK)
