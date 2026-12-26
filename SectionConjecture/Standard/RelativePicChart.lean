@@ -3,6 +3,7 @@ import SectionConjecture.Standard.GenericFibreDimension
 import SectionConjecture.Standard.NeutralLocus
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.RelativePicParam
+import SectionConjecture.Standard.RelativePicSheaf
 import SectionConjecture.Standard.SpecialFibreDivisor
 import SectionConjecture.Standard.CartierLifting
 import SectionConjecture.Standard.PointHilbert.Divisor
@@ -135,14 +136,6 @@ abbrev genericFibre {R : Type} [CommRing R] [IsDomain R] (𝒳 : SFT (Spec (.of 
 section Charts
 
 variable {S : Scheme.{0}} (𝒳 : SFT S) (s : SFT.base S ⟶ 𝒳)
-
-/-- An open subscheme `V ⊆ T` as a parameter scheme. -/
-abbrev restrictTo (T : Over S) (V : T.left.Opens) : Over S :=
-  Over.mk (V.ι ≫ T.hom)
-
-/-- The inclusion of an open subscheme `V ⊆ T` of parameter schemes. -/
-abbrev restrictToι (T : Over S) (V : T.left.Opens) : restrictTo T V ⟶ T :=
-  Over.homMk V.ι
 
 /-- The structure map `T → S` of a parameter scheme, as a map to the base. -/
 abbrev toBaseOver (T : Over S) : T ⟶ RelPic.over (SFT.base S) :=
