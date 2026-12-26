@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.PairMeasure
+import SectionConjecture.PartI.PairClasses
 import SectionConjecture.Foundations.RetainedNew
 
 /-!

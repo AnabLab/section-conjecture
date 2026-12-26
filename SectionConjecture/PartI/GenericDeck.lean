@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.DeckFibres
 import SectionConjecture.PartI.GeomLevelField
 import SectionConjecture.PartI.RetainedClasses
+import SectionConjecture.PartI.UniformAffineLevels
 
 /-!
 # The deck action of `Δ/Δ_n` on the generic point of `C_{n,K̄}`

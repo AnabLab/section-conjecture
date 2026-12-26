@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.OuterPullbackFinite
+import SectionConjecture.PartI.OuterPullbackLocal
 import SectionConjecture.Ported.TauCeti.LocalCohomology.Transport
 import SectionConjecture.Standard.HochschildSerreCorner
 

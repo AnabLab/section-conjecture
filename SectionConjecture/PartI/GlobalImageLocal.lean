@@ -3,8 +3,9 @@ import SectionConjecture.PartI.LevelPoitouTate
 import SectionConjecture.PartI.LocalGradedPieces
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.LocalPairing
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 import SectionConjecture.PartI.MetroIndex
+import SectionConjecture.PartI.PairClasses
 import SectionConjecture.PartI.PermutationLevels
 import SectionConjecture.PartI.RatPermSpec
 import SectionConjecture.PartI.SplitFactor
@@ -642,13 +643,6 @@ theorem inl_smul_geomSup (P : Subgroup (Gamma ρ)) (t : TopologicalAbelianizatio
     refine Subgroup.mem_sup_right ?_
     have := hn.conj_mem _ ⟨t, rfl⟩ γ⁻¹
     simpa [mul_assoc] using this
-
-omit [IsTopologicalGroup G] in
-/-- The right component of `Π → Γ` is the image of `G` in `Aut T`. -/
-theorem toGammaHom_right (s : AbelianSplitting ρ) (y : OuterPullback ρ) :
-    (AbelianSplitting.toGammaHom ρ s y).right =
-      ((outerAb D).comp ρ).rangeRestrict (OuterPullback.proj ρ y) :=
-  Subtype.ext (by simp [AbelianSplitting.toGammaHom])
 
 omit [IsTopologicalGroup G] in
 theorem toGammaHom_inv_smul_geomSup (s : AbelianSplitting ρ) (P : Subgroup (Gamma ρ))

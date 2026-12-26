@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.HochschildSerreCupEdge
 import SectionConjecture.PartI.LocalLevelEdge
-import SectionConjecture.PartI.OuterPullbackFinite
+import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.OuterPullbackLocal
 import SectionConjecture.PartI.SplitFactor
 
 noncomputable section
