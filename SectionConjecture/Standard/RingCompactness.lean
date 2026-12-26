@@ -83,8 +83,11 @@ def refl (N : Type) [Field N] : ElemExt N := ⟨N, .refl _ N⟩
 /-- An extension of an extension. -/
 def trans (M : ElemExt N) (M' : ElemExt M) : ElemExt N := ⟨M', M'.emb.comp M.emb⟩
 
+/-- The embedding of an extension in an extension of it. -/
+def transHom (M : ElemExt N) (M' : ElemExt M) : M →+* M.trans M' := M'.hom
+
 theorem trans_hom (M : ElemExt N) (M' : ElemExt M) (x : N) :
-    (M.trans M').hom x = M'.hom (M.hom x) := rfl
+    (M.trans M').hom x = M.transHom M' (M.hom x) := rfl
 
 theorem iff_of_isRingFormula {P : ∀ (F : Type) [Field F], (α → F) → Prop}
     (hP : IsRingFormula P) (M : ElemExt N) (v : α → N) :
