@@ -6,6 +6,7 @@ import SectionConjecture.Standard.RelativePicParam
 import SectionConjecture.Standard.RelativePicSheaf
 import SectionConjecture.Standard.RelativePic.Functions
 import SectionConjecture.Standard.SpecialFibreDivisor
+import SectionConjecture.Standard.SectionSpreading
 import SectionConjecture.Standard.CartierLifting
 import SectionConjecture.Standard.PointHilbert.Divisor
 import SectionConjecture.Standard.ReducedCurvePicZero
@@ -514,6 +515,39 @@ theorem IsRelDivisor.exists_iso_of_divLine_eq {R : Type} [CommRing R] [IsNoether
   exact ⟨⟨a, b, by rw [← cancel_mono i, Category.assoc, hb, ha, Category.id_comp],
     by rw [← cancel_mono j, Category.assoc, ha, hb, Category.id_comp]⟩, ha⟩
 
+/-- Under the hypotheses of `RelPic.exists_isUniversalDivisor`, let `Z` be the zero scheme of a
+section `σ` of a line bundle on `𝒳 ×_R T`. If all fibres of `Z → T` are finite, then `σ` is a
+non-zero-divisor in every local ring and `Z` is finite and flat over `T`
+(`Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite`). -/
+lemma isRegular_flat_finite_of_fibres [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
+    [GeometricallyReduced 𝒳.π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    {T : Over (Spec (.of R))} {σ : (pullback 𝒳.π T.hom).Raw} {Z : Scheme.{0}}
+    {i : Z ⟶ pullback 𝒳.π T.hom} (hi : i.IsHypersurface σ)
+    (hfin : ∀ t, IsFinite ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t)) :
+    (∀ y, IsRegular (σ y)) ∧ Flat (i ≫ pullback.snd 𝒳.π T.hom) ∧
+      IsFinite (i ≫ pullback.snd 𝒳.π T.hom) := by
+  have := hi.closed
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  have : IsProper (i ≫ pullback.snd 𝒳.π T.hom) := inferInstance
+  -- two points of the special fibre, one a specialization of the other
+  obtain ⟨w₀, w₁, hw⟩ : ∃ w₀ w₁ : (specialFibre 𝒳).X, w₀ < w₁ := by
+    rw [← Order.krullDim_pos_iff, ← Scheme.topologicalKrullDim_eq, hd]
+    exact zero_lt_one
+  let j := pullback.fst 𝒳.π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+  have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) :=
+    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
+  have hj : IsClosedImmersion j := inferInstance
+  have hjπ (w : (specialFibre 𝒳).X) : 𝒳.π (j w) = IsLocalRing.closedPoint R :=
+    (congr($(pullback.condition (f := 𝒳.π)
+      (g := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) w)).trans
+      (IsLocalRing.PrimeSpectrum.comap_residue R _)
+  have : LocallyQuasiFinite (i ≫ pullback.snd 𝒳.π T.hom) :=
+    locallyQuasiFinite_iff_isFinite_fiber.mpr hfin
+  have key := Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite
+    (IsPullback.of_hasPullback 𝒳.π T.hom) (hw.le.map j.continuous)
+    (fun e ↦ hw.ne' (hj.isClosedEmbedding.injective e)) (hjπ _) (hjπ _) hi
+  exact ⟨key.1, key.2, .of_isProper_of_locallyQuasiFinite _⟩
+
 /-- (Piece (b4) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isUniversalDivisor`, let `σ` be a section of a line bundle `M` on `𝒳 ×_R T` with
 zero scheme `i : Z → 𝒳 ×_R T`. The points `t` of `T` over which `Z_t` is finite and contained in
@@ -546,18 +580,6 @@ theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
   obtain ⟨V, hV⟩ := Standard.FibrewiseCartier.exists_opens_mem_iff (i ≫ pullback.snd 𝒳.π T.hom)
     ((i ≫ pullback.fst 𝒳.π T.hom) ⁻¹ᵁ smoothLocus 𝒳)
   refine ⟨V, hV, fun g hg ↦ ?_⟩
-  -- two points of the special fibre, one a specialization of the other
-  obtain ⟨w₀, w₁, hw⟩ : ∃ w₀ w₁ : (specialFibre 𝒳).X, w₀ < w₁ := by
-    rw [← Order.krullDim_pos_iff, ← Scheme.topologicalKrullDim_eq, hd]
-    exact zero_lt_one
-  let j := pullback.fst 𝒳.π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
-  have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) :=
-    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
-  have hj : IsClosedImmersion j := inferInstance
-  have hjπ (w : (specialFibre 𝒳).X) : 𝒳.π (j w) = IsLocalRing.closedPoint R :=
-    (congr($(pullback.condition (f := 𝒳.π)
-      (g := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) w)).trans
-      (IsLocalRing.PrimeSpectrum.comap_residue R _)
   -- the zero scheme over `V`
   let c := changeParam 𝒳 (restrictToι T V)
   have sqc := isPullback_changeParam 𝒳 (restrictToι T V)
@@ -568,14 +590,8 @@ theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
       ((pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom).fiberToSpecResidueField t) :=
     MorphismProperty.of_isPullback (isPullback_fiberToSpecResidueField_of_isPullback sq t)
       ((hV _).mp t.2).1
-  have : IsProper (pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom) :=
-    MorphismProperty.of_isPullback sq inferInstance
-  have hqf : LocallyQuasiFinite (pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom) :=
-    locallyQuasiFinite_iff_isFinite_fiber.mpr hfin
-  have key := Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite
-    (IsPullback.of_hasPullback 𝒳.π (restrictTo T V).hom) (hw.le.map j.continuous)
-    (fun e ↦ hw.ne' (hj.isClosedEmbedding.injective e)) (hjπ _) (hjπ _) hσ
-  refine ⟨⟨_, _, hM.pull c, key.1, hσ⟩, key.2, .of_isProper_of_locallyQuasiFinite _, fun t ↦ ?_,
+  have key := isRegular_flat_finite_of_fibres 𝒳 hd hσ hfin
+  refine ⟨⟨_, _, hM.pull c, key.1, hσ⟩, key.2.1, key.2.2, fun t ↦ ?_,
     fun z ↦ ?_⟩
   · exact (Standard.FibrewiseCartier.h_fiber_of_isPullback sq t 0).trans (hg _ t.2)
   · have h : pullback.snd i c ≫ pullback.fst 𝒳.π (restrictTo T V).hom =
@@ -1020,6 +1036,158 @@ theorem hasFibreH_iff_of_isPullback {S : Scheme.{0}} (𝒳 : SFT S) {T : Over S}
       (Scheme.pic_eq _ |>.mp ((hpic M hM).trans hM'.symm))
     rw [← hh, e.h_eq, hn]
 
+/-- Let `q : T₁ → T` be an open immersion and `V ⊆ T₁` open. If the pullback to `V` of a family `M`
+on `𝒳 ×_S T` is the line bundle of a relative divisor, so is its restriction to the image of `V` in
+`T`. -/
+lemma IsRelDivisor.exists_of_isOpenImmersion {S : Scheme.{0}} {𝒳 : SFT S} {g : ℕ} {T₁ T : Over S}
+    (q : T₁ ⟶ T) [IsOpenImmersion q.left] (V : T₁.left.Opens) (M : Lines 𝒳 T) {Z : Scheme.{0}}
+    {i : Z ⟶ pullback 𝒳.π (restrictTo T₁ V).hom} (hi : IsRelDivisor 𝒳 g i)
+    (hM : divLine 𝒳 hi = specializeLine 𝒳 (restrictToι T₁ V) (specializeLine 𝒳 q M)) :
+    ∃ (Z' : Scheme.{0}) (i' : Z' ⟶ pullback 𝒳.π (restrictTo T (q.left ''ᵁ V)).hom)
+      (hi' : IsRelDivisor 𝒳 g i'),
+        divLine 𝒳 hi' = specializeLine 𝒳 (restrictToι T (q.left ''ᵁ V)) M := by
+  let ρ : restrictTo T (q.left ''ᵁ V) ⟶ restrictTo T₁ V :=
+    Over.homMk (q.left.isoImage V).inv (by
+      change _ ≫ V.ι ≫ T₁.hom = (q.left ''ᵁ V).ι ≫ T.hom
+      rw [← Over.w q, Scheme.Hom.isoImage_inv_ι_assoc])
+  have hρ : ρ ≫ restrictToι T₁ V ≫ q = restrictToι T (q.left ''ᵁ V) :=
+    Over.OverMorphism.ext (Scheme.Hom.isoImage_inv_ι q.left V)
+  have hi' := hi.of_isPullback ρ (IsPullback.of_hasPullback i (changeParam 𝒳 ρ))
+  refine ⟨_, _, hi', ?_⟩
+  have hc := hi.cartier.choose_spec.choose_spec
+  rw [divLine_eq_specializeLine 𝒳 hc.1 hc.2.2 ρ hi' (Iso.refl _) (Category.id_comp _)]
+  change specializeLine 𝒳 ρ (divLine 𝒳 hi) = _
+  rw [hM, specializeLine_specializeLine, specializeLine_specializeLine, Category.assoc, hρ]
+
+/-- `RelPic.exists_isRelDivisor_of_residueField` over `T = Spec B`, for `B` noetherian and a family
+with `h¹ = 0` on every fibre. The section of `𝒪(D_x)` that cuts out `D_x` extends to `𝒳_B`, up to a
+factor in `κ(x)ˣ` (`SectionSpreading.exists_reg_rawMap_eq`), and the zero scheme of the extension is
+finite and flat of constant degree near `x`. -/
+private lemma exists_isRelDivisor_of_residueField_affine [IsProjective 𝒳.π] [Flat 𝒳.π]
+    [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {B : Type} [CommRing B]
+    [IsNoetherianRing B] (π : Sp B ⟶ Spec (.of R)) (M : Lines 𝒳 (Over.mk π)) (x : Sp B)
+    {Z : Scheme.{0}}
+    {i : Z ⟶ pullback 𝒳.π (Over.mk ((Sp B).fromSpecResidueField x ≫ π)).hom}
+    (hi : IsRelDivisor 𝒳 g i)
+    (hM : divLine 𝒳 hi = specializeLine 𝒳 (Over.homMk ((Sp B).fromSpecResidueField x) rfl :
+      Over.mk ((Sp B).fromSpecResidueField x ≫ π) ⟶ Over.mk π) M)
+    (h1 : ∀ t : Sp B, HasFibreH 𝒳 M t 1 0) :
+    ∃ (V : (Sp B).Opens) (Z' : Scheme.{0})
+      (i' : Z' ⟶ pullback 𝒳.π (restrictTo (Over.mk π) V).hom) (hi' : IsRelDivisor 𝒳 g i'),
+        x ∈ V ∧ divLine 𝒳 hi' = specializeLine 𝒳 (restrictToι (Over.mk π) V) M := by
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  obtain ⟨L, rfl⟩ := Scheme.pic_surjective _ M
+  let Tx : Over (Spec (.of R)) := Over.mk ((Sp B).fromSpecResidueField x ≫ π)
+  let p : Tx ⟶ Over.mk π := Over.homMk ((Sp B).fromSpecResidueField x) rfl
+  let f : pullback 𝒳.π π ⟶ Sp B := pullback.snd 𝒳.π π
+  have sqp : IsPullback (changeParam 𝒳 p) (pullback.snd 𝒳.π Tx.hom) f
+      ((Sp B).fromSpecResidueField x) := isPullback_changeParam 𝒳 p
+  -- the equation of `D_x`, as a section of the pullback of `L`
+  obtain ⟨hs, -, his⟩ := hi.cartier.choose_spec.choose_spec
+  obtain ⟨u, hu⟩ := (Scheme.pic_eq _).mp (hM.trans (Scheme.Hom.picMap_pic _ _))
+  let w : (pullback 𝒳.π Tx.hom).Raw := u.val
+  have hw (y) : IsUnit (w y) := (show IsUnit w from u.isUnit).map (Pi.evalRingHom _ y)
+  have hs' : ((changeParam 𝒳 p).lineMap L).Reg (w * hi.cartier.choose_spec.choose) := by
+    rw [← hu]
+    exact LineBundle.reg_principalLine_mul.mpr hs
+  -- up to a unit, it extends to a section `t` of `L`
+  have : IsProper f := inferInstance
+  have : Flat f := inferInstance
+  have hres : Sp.map ((Sp B).ptRes x).toRingHom = (Sp B).fromSpecResidueField x :=
+    Spec.map_preimage _
+  obtain ⟨t, v, ht, hv, htv⟩ := SectionSpreading.exists_reg_rawMap_eq f L
+    (fun q ↦ (h1 q).h_lineMap) (SectionSpreading.exists_mul_eq x) (hres.symm ▸ sqp) hs'
+  have hinv {A : Type} [CommRing A] {a b c : A} (h : IsUnit (b * c)) :
+      a = b * a * c * Ring.inverse (b * c) := by
+    rw [mul_right_comm b, mul_right_comm, Ring.mul_inverse_cancel _ h, one_mul]
+  have hix : i.IsHypersurface ((changeParam 𝒳 p).rawMap t) :=
+    (his.of_mul_unit (t := (changeParam 𝒳 p).rawMap t) (u := fun y ↦ Ring.inverse (w y * v y))
+      (fun y ↦ ((hw y).mul (hv y)).ringInverse) <| by
+        funext y
+        rw [htv]
+        exact hinv ((hw y).mul (hv y)))
+  -- the zero scheme `Z₁` of `t`, with fibre `D_x` at `x`
+  obtain ⟨Z₁, i₁, hi₁⟩ := ht.exists_isHypersurface
+  obtain ⟨b, sqb⟩ := hi₁.exists_pullback hix
+  have := hi₁.closed
+  have sqx : IsPullback b (i ≫ pullback.snd 𝒳.π Tx.hom) (i₁ ≫ f)
+      ((Sp B).fromSpecResidueField x) := sqb.paste_vert sqp
+  have : IsProper (i₁ ≫ f) := inferInstance
+  obtain ⟨V₀, hV₀⟩ := Standard.FibrewiseCartier.exists_opens_mem_iff (i₁ ≫ f)
+    ((i₁ ≫ pullback.fst 𝒳.π π) ⁻¹ᵁ smoothLocus 𝒳)
+  have hx₀ : x ∈ V₀ := by
+    refine (hV₀ x).mpr ⟨?_, fun z hz ↦ ?_⟩
+    · have e : (i₁ ≫ f).fiberToSpecResidueField x =
+          sqx.isoPullback.inv ≫ i ≫ pullback.snd 𝒳.π Tx.hom :=
+        (sqx.isoPullback_inv_snd).symm
+      rw [e]
+      let a : Z ⟶ Spec ((Sp B).residueField x) := i ≫ pullback.snd 𝒳.π Tx.hom
+      have : IsFinite a := hi.finite
+      exact inferInstanceAs (IsFinite (sqx.isoPullback.inv ≫ a))
+    · obtain ⟨z', rfl, -⟩ := Scheme.exists_preimage_of_isPullback sqx z
+        (IsLocalRing.closedPoint ((Sp B).residueField x))
+        (hz.trans ((Sp B).fromSpecResidueField_apply x _).symm)
+      have h := hi.le_smoothLocus z'
+      have e : i ≫ pullback.fst 𝒳.π Tx.hom = b ≫ i₁ ≫ pullback.fst 𝒳.π π := by
+        rw [← changeParam_fst 𝒳 p, ← sqb.w_assoc]
+        rfl
+      rw [e] at h
+      exact h
+  -- over `V₀` it is finite and flat, so its degree is locally constant
+  let T₀ := restrictTo (Over.mk π) V₀
+  let c := changeParam 𝒳 (restrictToι (Over.mk π) V₀)
+  have sq₀ : IsPullback (pullback.fst i₁ c) (pullback.snd i₁ c) i₁ c := .of_hasPullback i₁ c
+  have sq₁ : IsPullback (pullback.fst i₁ c) (pullback.snd i₁ c ≫ pullback.snd 𝒳.π T₀.hom)
+      (i₁ ≫ f) V₀.ι := sq₀.paste_vert (isPullback_changeParam 𝒳 (restrictToι (Over.mk π) V₀))
+  let r := pullback.snd i₁ c ≫ pullback.snd 𝒳.π T₀.hom
+  obtain ⟨-, hflat, hfin⟩ := isRegular_flat_finite_of_fibres 𝒳 hd (hi₁.pull sq₀)
+    fun t ↦ MorphismProperty.of_isPullback (isPullback_fiberToSpecResidueField_of_isPullback sq₁ t)
+      ((hV₀ _).mp t.2).1
+  have : Flat r := hflat
+  have : IsFinite r := hfin
+  have : IsLocallyNoetherian T₀.left :=
+    inferInstanceAs (IsLocallyNoetherian (V₀ : Scheme.{0}))
+  have : LocallyOfFinitePresentation r :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+  have hdeg (t : T₀.left) : r.finrank t = (RingSh.free ((i₁ ≫ f).fiber (V₀.ι t)).𝒪 Unit).h
+      (k := (Sp B).residueField (V₀.ι t)) ((i₁ ≫ f).fiberToSpecResidueField (V₀.ι t)) 0 :=
+    (PointHilbert.finrank_eq_h r t).trans
+      (Standard.FibrewiseCartier.h_fiber_of_isPullback sq₁ t 0)
+  have hdx : r.finrank ⟨x, hx₀⟩ = g := by
+    let x' : Spec ((Sp B).residueField x) := IsLocalRing.closedPoint ((Sp B).residueField x)
+    have h := (Standard.FibrewiseCartier.h_fiber_of_isPullback sqx x' 0).symm.trans (hi.degree x')
+    rw [(Sp B).fromSpecResidueField_apply] at h
+    exact (hdeg ⟨x, hx₀⟩).trans h
+  let W : T₀.left.Opens := ⟨{t | r.finrank t = g}, r.isLocallyConstant_finrank.isOpen_fiber g⟩
+  -- restrict to the open set `V` where the degree is `g`
+  let V : (Sp B).Opens := V₀.ι ''ᵁ W
+  have hV (t : V) : ∃ t₀ : T₀.left, r.finrank t₀ = g ∧ V₀.ι t₀ = V.ι t := t.2
+  let c' := changeParam 𝒳 (restrictToι (Over.mk π) V)
+  have sq₂ : IsPullback (pullback.fst i₁ c') (pullback.snd i₁ c') i₁ c' := .of_hasPullback i₁ c'
+  have sq₃ : IsPullback (pullback.fst i₁ c')
+      (pullback.snd i₁ c' ≫ pullback.snd 𝒳.π (restrictTo (Over.mk π) V).hom)
+      (i₁ ≫ f) V.ι := sq₂.paste_vert (isPullback_changeParam 𝒳 (restrictToι (Over.mk π) V))
+  have hV' (t : V) : V.ι t ∈ V₀ := by
+    obtain ⟨t₀, -, e⟩ := hV t
+    exact e ▸ t₀.2
+  have key := isRegular_flat_finite_of_fibres 𝒳 hd (hi₁.pull sq₂)
+    fun t ↦ MorphismProperty.of_isPullback (isPullback_fiberToSpecResidueField_of_isPullback sq₃ t)
+      ((hV₀ _).mp (hV' t)).1
+  have hrel : IsRelDivisor 𝒳 g (pullback.snd i₁ c') := by
+    refine ⟨⟨_, _, ht.pull c', key.1, hi₁.pull sq₂⟩, key.2.1, key.2.2, fun t ↦ ?_, fun z ↦ ?_⟩
+    · obtain ⟨t₀, h, e⟩ := hV t
+      refine (Standard.FibrewiseCartier.h_fiber_of_isPullback sq₃ t 0).trans ?_
+      rw [← e, ← hdeg, h]
+    · have h : pullback.snd i₁ c' ≫ pullback.fst 𝒳.π (restrictTo (Over.mk π) V).hom =
+          pullback.fst i₁ c' ≫ i₁ ≫ pullback.fst 𝒳.π π := by
+        rw [← changeParam_fst 𝒳 (restrictToι (Over.mk π) V), ← sq₂.w_assoc]
+        rfl
+      rw [h]
+      exact ((hV₀ _).mp (hV' _)).2 (pullback.fst i₁ c' z) congr($(sq₃.w) z)
+  exact ⟨V, _, _, hrel, ⟨⟨x, hx₀⟩, hdx, rfl⟩,
+    divLine_eq_specializeLine 𝒳 ht hi₁ _ hrel (Iso.refl _) (Category.id_comp _)⟩
+
 /-- Under the hypotheses of `RelPic.exists_isUniversalDivisor`, the pullback of a relative divisor
 `D` of degree `g` over `T₀` along `a : T → T₀` is a relative divisor of degree `g` over `T` (here
 over the open subscheme `⊤` of `T`). Its fibres are base changes of those of `D`, so they are
@@ -1414,16 +1582,14 @@ generator of it is a section of `M` whose zero scheme is a relative divisor in `
 Proof: `h¹(M_t) = 0` for `t` near `x` by semicontinuity (`RelPic.isOpen_hasFibreH_one_zero`). On
 an affine neighbourhood `Spec B` of `x` where this holds, cohomology and base change over the
 noetherian ring `B` (EGA III₂, 7.7.5 (II) and 7.7.10; openai/math's `ModSh.FiberDim.of_one`)
-shows that `H⁰(𝒳_B, M)` is a finite projective `B`-module whose formation commutes with base
-change. In particular `H⁰(𝒳_B, M) ⊗_B κ(x) = H⁰(X_x, M_x)`, so up to a factor in `κ(x)ˣ` the
-section of `M_x ≅ 𝒪(D_x)` that cuts out `D_x` is the restriction of a section `σ` of `M` over
-`𝒳_B`. The zero scheme of `σ` meets the fibre over `x` in `D_x`
-(`Scheme.Hom.IsHypersurface.pull`), which is finite and lies in `X′`. So over a neighbourhood of
-`x` it is finite and flat (`Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite`,
-as in the proof of `RelPic.exists_isRelDivisor_locus`), hence of length `g` near `x`, as the
-degree of a finite flat family is locally constant. Near `x` it is then a relative divisor of
-degree `g` (`RelPic.exists_isRelDivisor_locus`) whose line bundle is `M`
-(`SectionConjecture.pic_eq_of_isHypersurface`). This needs further decomposition. -/
+shows that `H⁰(𝒳_B, M) ⊗_B κ(x) = H⁰(X_x, M_x)`. So up to a factor in `κ(x)ˣ` the section of
+`M_x ≅ 𝒪(D_x)` that cuts out `D_x` is the restriction of a section `σ` of `M` over `𝒳_B`
+(`SectionSpreading.exists_reg_rawMap_eq`). The zero scheme of `σ` meets the fibre over `x` in `D_x`
+(`Scheme.Hom.IsHypersurface.exists_pullback`), which is finite and lies in `X′`. So over a
+neighbourhood of `x` it lies in `X′` and is finite and flat
+(`RelPic.isRegular_flat_finite_of_fibres`), hence of length `g` near `x`, as the degree of a finite
+flat family is locally constant. Near `x` it is then a relative divisor of degree `g` whose line
+bundle is `M` (`RelPic.divLine_eq_specializeLine`). -/
 theorem exists_isRelDivisor_of_residueField [IsProjective 𝒳.π] [Flat 𝒳.π]
     [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
     (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {T : Over (Spec (.of R))}
@@ -1437,7 +1603,45 @@ theorem exists_isRelDivisor_of_residueField [IsProjective 𝒳.π] [Flat 𝒳.π
     ∃ (V : T.left.Opens) (Z' : Scheme.{0}) (i' : Z' ⟶ pullback 𝒳.π (restrictTo T V).hom)
       (hi' : IsRelDivisor 𝒳 g i'), x ∈ V ∧
         divLine 𝒳 hi' = specializeLine 𝒳 (restrictToι T V) M := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  -- an affine neighbourhood `U` of `x` on which `h¹(M_t) = 0`
+  let O : T.left.Opens := ⟨{t | HasFibreH 𝒳 M t 1 0}, isOpen_hasFibreH_one_zero 𝒳 M⟩
+  have hxO : x ∈ O := by
+    have h := h1 (IsLocalRing.closedPoint (T.left.residueField x))
+    rw [hM] at h
+    have h := (hasFibreH_specializeLine_iff 𝒳 _ M _ 1 0).mp h
+    have e : T.left.fromSpecResidueField x (IsLocalRing.closedPoint (T.left.residueField x)) = x :=
+      T.left.fromSpecResidueField_apply x _
+    exact e ▸ h
+  obtain ⟨_, ⟨U : T.left.Opens, hU, rfl⟩, hxU, hUO⟩ :=
+    T.left.isBasis_affineOpens.exists_subset_of_mem_open hxO O.isOpen
+  have : IsNoetherianRing Γ(T.left, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  let j : Sp Γ(T.left, U) ⟶ T.left := hU.fromSpec
+  have hj : IsOpenImmersion j := hU.isOpenImmersion_fromSpec
+  obtain ⟨y, rfl⟩ : x ∈ Set.range j := by
+    rw [show Set.range j = U from hU.range_fromSpec]
+    exact hxU
+  let q : Over.mk (j ≫ T.hom) ⟶ T := Over.homMk j rfl
+  -- the divisor at the point `y` of `Spec Γ(T, U)` over `x`, whose residue field is `κ(x)`
+  let e : Over.mk ((Sp Γ(T.left, U)).fromSpecResidueField y ≫ j ≫ T.hom) ⟶
+      Over.mk (T.left.fromSpecResidueField (j y) ≫ T.hom) :=
+    Over.homMk (Spec.map (j.residueFieldMap y))
+      (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc ..)
+  have hy := hi.of_isPullback e (IsPullback.of_hasPullback i (changeParam 𝒳 e))
+  obtain ⟨V, Z', i', hi', hyV, hd'⟩ := exists_isRelDivisor_of_residueField_affine 𝒳 hd
+    (j ≫ T.hom) (specializeLine 𝒳 q M) y hy (by
+      have hc := hi.cartier.choose_spec.choose_spec
+      rw [divLine_eq_specializeLine 𝒳 hc.1 hc.2.2 e hy (Iso.refl _) (Category.id_comp _)]
+      change specializeLine 𝒳 e (divLine 𝒳 hi) = _
+      rw [hM, specializeLine_specializeLine, specializeLine_specializeLine]
+      congr 2
+      exact Over.OverMorphism.ext (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField ..))
+    fun t ↦ (hasFibreH_specializeLine_iff 𝒳 q M t 1 0).mpr
+      (hUO (hU.range_fromSpec ▸ Set.mem_range_self t))
+  -- carry it over to the image of `V` in `T`
+  have : IsOpenImmersion q.left := hj
+  obtain ⟨Z'', i'', hi'', h⟩ := hi'.exists_of_isOpenImmersion q V M hd'
+  exact ⟨j ''ᵁ V, Z'', i'', hi'', ⟨y, hyV, rfl⟩, h⟩
 
 /-- (The finite-type case of `RelPic.exists_locus_of_isUniversalDivisor`.) Under the hypotheses
 of `RelPic.exists_locus_of_isUniversalDivisor`, let `A` be a finitely generated `R`-algebra and
