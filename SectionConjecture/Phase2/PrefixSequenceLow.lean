@@ -240,6 +240,26 @@ Conversely each monomial can be completed to multidegree `D` in the omitted coor
 def HasDegrees (D : Fin r → ℕ) (P : MvPolynomial (Variables d) k) : Prop :=
   ∀ a ∈ P.support, ∀ l, orderIn a l ≤ D l
 
+/-- Product components in the affine chart of §8 of *The Abelian Zilber–Pink Conjecture*
+(24 September 2026, `08-cut.tex`, `eq:cut-product-threshold`). A point lies in the locus
+if each of its blocks occurs there. For a nonempty closed locus this makes each block
+image closed, by fixing the other coordinates at one point of the locus. -/
+def IsProduct (p : Ideal (MvPolynomial (Variables d) k)) : Prop :=
+  ∀ x : Variables d → k, (∀ l, ∃ y ∈ zeroLocus k p, ∀ j : Fin (d l), y ⟨l, j⟩ = x ⟨l, j⟩) →
+    x ∈ zeroLocus k p
+
+/-- The single factor case of §8, `08-cut.tex`, lines 164–165. A witness for block
+zero agrees with the proposed point at every coordinate. -/
+theorem isProduct_one {d : Fin 1 → ℕ} (p : Ideal (MvPolynomial (Variables d) k)) :
+    IsProduct p := by
+  intro x hx
+  obtain ⟨y, hy, he⟩ := hx 0
+  have h : y = x := by
+    funext ⟨l, j⟩
+    obtain rfl : l = 0 := Subsingleton.elim _ _
+    exact he j
+  rwa [← h]
+
 variable [CharZero k]
 
 /-- The affine charts for the finite projections in §8 of *The Abelian Zilber–Pink
@@ -305,17 +325,56 @@ end ProjectedProducts
 
 variable [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
-/-- The bounded factor equation on a common component, §8 of *The Abelian Zilber–Pink
-Conjecture* (24 September 2026, `08-cut.tex`), `eq:cut-product-threshold`,
-`lemma:conjugate-product-degree` and the equation in `prop:product-cut`, lines 307–320.
+/-- The affine component step of §8 of *The Abelian Zilber–Pink Conjecture* (24 September
+2026, `08-cut.tex`, `eq:cut-product-threshold` and `prop:product-cut`, lines 301–305).
 
-Multihomogenize in each block and close the affine component in the product of projective
-spaces. It is proper since the lower index level is positive and the form is nonzero.
-At sufficiently separated degrees the product theorem gives a product component (automatic
-for one block). The conjugate count bounds both its factor degrees and the degree of a
-field of definition over `K`. Project a proper factor to a hypersurface, pull the equation
-back and dehomogenize. The bound is independent of the level and the varying number field.
+For at least two positive-dimensional blocks, multihomogenize to the given block degrees.
+The Taylor loci on the chart are the restrictions of the projective derivative loci,
+since neither irrational level is a derivative weight. By the Nullstellensatz the common
+minimal prime gives a component on this chart. Its closure is a component at both levels.
+Apply Evertse's explicit product theorem (Acta Arith. 73 (1995), Theorem 1) with the
+fixed gap and sufficiently separated degrees, then restrict the product to the chart.
 This needs further decomposition. -/
+theorem exists_product_threshold (hr : 2 ≤ r) (hd : ∀ l, 0 < d l)
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∃ A : ℕ, ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) → (∀ j l, j < l → A * D l ≤ D j) →
+      ∀ P : MvPolynomial (Variables d) k, P ≠ 0 → HasDegrees D P →
+        ∀ σ : ℝ, 0 < σ → Irrational σ → Irrational (σ + ε) →
+          ∀ p : Ideal (MvPolynomial (Variables d) k),
+            (indexIdeal D P σ).IsMinimalPrime p →
+            (indexIdeal D P (σ + ε)).IsMinimalPrime p → IsProduct p := by
+  sorry
+
+/-- The equation on a proper product component in §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, `lemma:conjugate-product-degree`
+and `prop:product-cut`, lines 307–320). No separation of the degrees is required here.
+
+Close the affine product in the product of projective spaces. Both index loci descend
+to the number field `K`. Slice all conjugates transversely and compare the local
+multiplicity from the index gap with multihomogeneous Bézout. This bounds the conjugate
+count times the product of the factor degrees. Galois descent gives a common field
+of that relative degree (the conjugate count). Since the prime is nonzero, some factor
+is proper. Project it to a hypersurface over this field, pull back its equation and
+dehomogenize. The Nullstellensatz gives membership in the prime.
+This needs further decomposition. -/
+theorem exists_bounded_equation_of_isProduct (hr : 0 < r) (hd : ∀ l, 0 < d l)
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∃ B : ℕ, ∀ (K : IntermediateField ℚ k), FiniteDimensional ℚ K →
+      ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) →
+        ∀ P : MvPolynomial (Variables d) k, P ≠ 0 → DefinedOver K P → HasDegrees D P →
+          ∀ σ : ℝ, 0 < σ → Irrational σ → Irrational (σ + ε) →
+            ∀ p : Ideal (MvPolynomial (Variables d) k), p ≠ ⊥ →
+              (indexIdeal D P σ).IsMinimalPrime p →
+              (indexIdeal D P (σ + ε)).IsMinimalPrime p → IsProduct p →
+              ∃ (l : Fin r) (L : IntermediateField K k), FiniteDimensional K L ∧
+                Module.finrank K L ≤ B ∧ ∃ Q : MvPolynomial (Fin (d l)) k,
+                  Q ≠ 0 ∧ Q.totalDegree ≤ B ∧ DefinedOver L Q ∧ rename (Sigma.mk l) Q ∈ p := by
+  sorry
+
+/-- The bounded factor equation on a common component, §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, `prop:product-cut`, lines 301–320).
+For two or more blocks take the maximum of the product threshold and the bound from
+conjugate counting. For one block only the second bound is needed. -/
 theorem exists_bounded_factor_equation (hr : 0 < r) (hd : ∀ l, 0 < d l)
     {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     ∃ B : ℕ, ∀ (K : IntermediateField ℚ k), FiniteDimensional ℚ K →
@@ -328,7 +387,22 @@ theorem exists_bounded_factor_equation (hr : 0 < r) (hd : ∀ l, 0 < d l)
               ∃ (l : Fin r) (L : IntermediateField K k), FiniteDimensional K L ∧
                 Module.finrank K L ≤ B ∧ ∃ Q : MvPolynomial (Fin (d l)) k,
                   Q ≠ 0 ∧ Q.totalDegree ≤ B ∧ DefinedOver L Q ∧ rename (Sigma.mk l) Q ∈ p := by
-  sorry
+  obtain ⟨B, hB⟩ := exists_bounded_equation_of_isProduct (k := k) hr hd hε hε₁
+  by_cases hm : 2 ≤ r
+  · obtain ⟨A, hA⟩ := exists_product_threshold (k := k) hm hd hε hε₁
+    refine ⟨max A B, ?_⟩
+    intro K hK D hD hsep P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂
+    have hprod := hA D hD (fun j l hjl =>
+      (Nat.mul_le_mul_right _ (le_max_left A B)).trans (hsep j l hjl))
+      P hne hdeg σ hσ hσ₁ hσ₂ p hp₁ hp₂
+    obtain ⟨l, L, hfin, hLB, Q, hQ, hQB, hL, hQp⟩ :=
+      hB K hK D hD P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ hprod
+    exact ⟨l, L, hfin, hLB.trans (le_max_right _ _), Q, hQ,
+      hQB.trans (le_max_right _ _), hL, hQp⟩
+  · have : r = 1 := by omega
+    subst r
+    exact ⟨B, fun K hK D hD _ P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ =>
+      hB K hK D hD P hne hPK hdeg σ hσ hσ₁ hσ₂ p hp hp₁ hp₂ (isProduct_one p)⟩
 
 namespace ProjectedProducts
 
