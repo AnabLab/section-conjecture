@@ -1,5 +1,6 @@
 import SectionConjecture.Foundations.ValuativeLift
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.CentreAbelIso
 import SectionConjecture.PartI.TensorCentre
 import SectionConjecture.Standard.AbelJacobiTheorem
 import SectionConjecture.Standard.AbelIso
@@ -90,7 +91,35 @@ theorem exists_abelIso_centreAbel [CharZero K] (hηX : Flat ηX.left ∧ Mono η
       ∀ σ D, TauCeti.Divisor.degree D = 0 →
         abelSum ab.α (transport σ.toRingEquiv (aut σ) (haut σ) D) =
           (ofTC 𝒥.J).map (σ : Ω →ₐ[K] Ω) (abelSum ab.α D) := by
-  sorry
+  obtain ⟨E, _, _, ξ, hflat, hmono⟩ := X.exists_genericPoint
+  -- `F_X` is a fraction field of `Ω ⊗_K E`, with generic point `ηX`
+  obtain ⟨_, _, _, rfl⟩ := exists_isFractionRing_tensor ξ hflat hmono ηX hηX
+  -- the centres are the `tensorCentre`s
+  have hc (Q : TauCeti.Place Ω FX) :
+      toBase (placeCentre hFX (ConstantExtension.tensorGenericPoint ξ) Q) =
+        ConstantExtension.tensorCentre ξ hFX Q := by
+    apply Over.OverMorphism.ext
+    rw [ConstantExtension.tensorCentre_left_eq ξ hFX Q _
+      (exists_valuativeLift Q.integers (ConstantExtension.tensorGenericPoint ξ)).choose_spec _
+      (ConstantExtension.exists_isLocalHom_residue hFX Q).choose_spec]
+    exact Category.assoc _ _ _
+  obtain ⟨q, hq⟩ := exists_abelValue_eq (Ω := Ω) 𝒥 z
+  have hα : centreAbel 𝒥 z hFX (ConstantExtension.tensorGenericPoint ξ) = fun Q ↦
+      SectionConjecture.abelValue (ofTC 𝒥.J) (𝒥.abelJacobi Ω (X.rationalPointOfSpec q))
+        (AlgHom.id K Ω) (ConstantExtension.tensorCentre ξ hFX Q) :=
+    funext fun Q ↦ by rw [centreAbel, hc, hq]
+  obtain ⟨h₁, h₂, h₃⟩ :=
+    𝒥.toJacobianData.abel_jacobi ξ hflat hmono hFX (X.rationalPointOfSpec q)
+  refine ⟨⟨centreAbel 𝒥 z hFX (ConstantExtension.tensorGenericPoint ξ), by rwa [hα],
+    by rwa [hα], by rwa [hα]⟩, fun σ ↦ ConstantExtension.extendConstants (E := E) (L := FX) σ,
+    fun σ c ↦ ConstantExtension.extendConstants_algebraMap_const σ c, fun _ ↦ rfl,
+    fun σ D _ ↦ abelSum_transport _ _ _ _ ((ofTC 𝒥.J).map (σ : Ω →ₐ[K] Ω)) (fun Q ↦ ?_) D⟩
+  -- `ι_z` is defined over `K`, so it commutes with `σ`
+  have hσ := ConstantExtension.tensorCentre_transport ξ hFX σ Q
+  change abelValue 𝒥 z (toBase (placeCentre hFX _ _) ≫ _) =
+    (ofTC 𝒥.J).map _ (abelValue 𝒥 z (toBase (placeCentre hFX _ Q) ≫ _))
+  rw [hc, hc, map_abelValue, ← Category.assoc]
+  exact congrArg (fun w ↦ abelValue 𝒥 z (w ≫ (LocalCover.curveSelfIso (X := X)).inv)) hσ
 
 end SplitLocal
 
