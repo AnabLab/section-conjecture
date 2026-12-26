@@ -19,6 +19,8 @@ along the walks of a `HodgeEstimate` with `Good` and `Ready`.
 * `AnalyticFrame.of_family`: uniform bounds give an analytic frame reading `famGerm`.
 * `AnalyticFrame.of_legFrame`: the analytic frame of the adapted Hodge frame along a leg, after
   numbering the frame index by `Fin m`.
+* `AnalyticFrame.flag_eq`, `AnalyticFrame.of_legFrame_flag`: the moving flag as the
+  externalization of an internal flag (the form of the central case, `CentralDisplay.active`).
 
 The internal index of `Fin m` is `Fin ↑m` for the internal natural `↑m`, which the transfer
 does not identify with `m`; `natCast_star` supplies this identity, and the germ is written with
@@ -301,6 +303,78 @@ theorem AnalyticFrame.of_family {α : Type} {m : ℕ} (W : Set α) (d : Fin m �
     intros
     exact (hnat _ (by assumption) _ (by assumption) _ _).2
 
+/-- Degrees indexed by natural numbers (zero outside the range). -/
+def natDegrees {m : ℕ} (d : Fin m → ℤ) (i : ℕ) : ℤ := if h : i < m then d ⟨i, h⟩ else 0
+
+/-- The internal integer `↑z` is the transfer of the standard integer `z`. -/
+theorem intCast_star (z : ℤ) : ∀ᵂ M, ☆(⬡(↑z : ★ℤ) = z) := by
+  cases z with
+  | ofNat n =>
+    eventually M =>
+    have h := ‡(natCast_star n)
+    rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+    lin_transfer [h]
+    intros
+    simp_all
+  | negSucc n =>
+    eventually M =>
+    have h := ‡(natCast_star n)
+    rw [Int.cast_negSucc, Nat.cast_succ]
+    lin_transfer [h]
+    intros
+    simp only [Nat.cast_id] at *
+    subst_vars
+    rw [Int.negSucc_eq]
+
+/-- The degrees as an internal vector, at one standard index. -/
+theorem natDegrees_entry {m : ℕ} (d : Fin m → ℤ) (a : Fin m) :
+    ∀ᵂ M, ∀ [IndexWorld M],
+      (d a : ★ℤ) = asVec ℤ (Fin m) ✧(fun i => natDegrees d (Fin.val i)) a := by
+  eventually M =>
+  intro _
+  have hm := ‡(natCast_star m)
+  have hz := ‡(intCast_star (d a))
+  have ha := ‡(natCast_star a.val)
+  have ta := toIx_fin a
+  unfold Ix.value at ta
+  rw [asVec_apply]
+  lin_transfer [hm, hz, ha, ta]
+  intros
+  rename_i n z k ia hm' hz' ha' ta'
+  simp only [Nat.cast_id, Int.cast_id] at *
+  subst hm'
+  have e : ia = a := Fin.ext (ta'.trans ha')
+  subst e
+  show z = natDegrees d ia.val
+  simp [natDegrees, hz']
+
+/-- The degrees as an internal vector. -/
+theorem natDegrees_asVec {m : ℕ} (d : Fin m → ℤ) :
+    ∀ᵂ M, ∀ [IndexWorld M],
+      (fun a => (d a : ★ℤ)) = asVec ℤ (Fin m) ✧(fun i => natDegrees d (Fin.val i)) :=
+  (Filter.eventually_all.2 fun a => natDegrees_entry d a).mono fun _ h _ _ =>
+    funext fun a => h a
+
+/-- The moving flag of an analytic frame on `Fin m` with degrees `d`, as an internal flag: at
+a point of the small disc where the frame is read by a germ `f`, it is the externalization of
+the flag of `f z` with the degrees `d` (the form of `CentralDisplay.active`). -/
+theorem AnalyticFrame.flag_eq {m : ℕ} (d : Fin m → ℤ) :
+    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} (A : AnalyticFrame p (Fin m)), A.d = d →
+      ∀ (f : GermSequence (Fin m)) (z : ★ℂ), InSmallDisc p z → stroll A.f z = stroll f z →
+        A.F z = asFlt ℂ (Fin m)
+          ✧(FlagInterpolation.push (f z)
+            (FlagInterpolation.std fun i => natDegrees d (Fin.val i))) := by
+  eventually M =>
+  intro _ p A hd f z hz hs
+  have hdeg0 := ‡(natDegrees_asVec d)
+  have hdeg := @hdeg0 _
+  rw [← (A.shows hz).eq, ← A.strolls hz, hs, hd, ‡(asFlt_std ℂ) (Fin m) d _ hdeg]
+  unfold stroll
+  rw [‡(asFlt_push ℂ)]
+  congr 1
+  lin_transfer
+  rfl
+
 end Family
 
 section Hodge
@@ -368,6 +442,24 @@ theorem AnalyticFrame.of_legFrame {n : Type} [Fintype n] [DecidableEq n] {X : Ho
     exact (Matrix.norm_entry_le_entrywise_sup_norm
       (legFrame X y a s - legFrame X y a 0)).trans
       (hlip.trans (mul_le_mul_of_nonneg_right hCC (norm_nonneg _)))
+
+/-- `AnalyticFrame.of_legFrame` with the moving flag as an internal flag: on the small disc it is
+the externalization of the flag of the germ of the adapted Hodge frame, with the degrees
+`X.e ∘ e.symm` (addendum, D2 and `prop:disks`). At `z = 0` this is the limiting Hodge flag at
+the centre `y`, the flag of the central case. -/
+theorem AnalyticFrame.of_legFrame_flag {n : Type} [Fintype n] [DecidableEq n]
+    {X : HodgeEstimate n} {d : ℕ} (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ}
+    (hr : ∀ y ∈ W, X.Ready y u) {a : X.ι → ℂ} (ha : ‖a‖ ≤ Real.exp u) {m : ℕ} (e : n ≃ Fin m) :
+    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
+      ∀ y : ★X.B.D.Mark, ☆(y ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
+        ∀ z, InSmallDisc p z → A.F z = asFlt ℂ (Fin m)
+          ✧(FlagInterpolation.push
+            (⬡(famGerm (fun y s => (legFrame X y a s).submatrix e.symm e.symm) y) z)
+            (FlagInterpolation.std fun i => natDegrees (X.e ∘ e.symm) (Fin.val i))) := by
+  eventually M =>
+  intro _ p _ low y hy
+  obtain ⟨A, hd, hs⟩ := ‡(AnalyticFrame.of_legFrame h hr ha e) low y hy
+  exact ⟨A, hd, fun z hz => ‡(AnalyticFrame.flag_eq (X.e ∘ e.symm)) A hd _ z hz (hs z hz)⟩
 
 end Hodge
 
