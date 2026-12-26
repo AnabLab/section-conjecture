@@ -1523,43 +1523,66 @@ end A
 
 
 class QueueBuild(unittest.TestCase):
-    def run_build(self, codes, *args):
-        """Run queue-build.sh with stand-ins; `codes`: how each `lake build` ends. What was called, and the exit code."""
+    def run_round(self, part, codes, modules="P.B P.A"):
+        """Run queue-build.sh with stand-ins; `codes`: how each `lake build` ends.
+        What was called, the exit code, and what the next steps get to know."""
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copy(os.path.join(HERE, "queue-build.sh"), tmp)
-            log, out = os.path.join(tmp, "log"), os.path.join(tmp, "out")
+            log, env = os.path.join(tmp, "log"), os.path.join(tmp, "env")
             with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
-                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n")
+                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n"
+                        f"if sys.argv[1] == 'order': print({modules!r}.replace(' ', '\\n'), end='')\n")
             with open(os.path.join(tmp, "codes"), "w") as f:
                 f.write("".join(f"{c}\n" for c in codes))
             # `timeout 150 python3 ...` runs the command; `timeout -k 20 SECONDS lake build` takes the next code.
             with open(os.path.join(tmp, "timeout"), "w") as f:
                 f.write(f'''#!/usr/bin/env bash
 if [ "$1" != -k ]; then shift; exec "$@"; fi
-echo "$3 $4 $5 token:${{GH_TOKEN:-none}}" >> {log}
+echo "$(($3 > 5 ? ($3 + 5) / 10 * 10 : $3)) ${{*:4}} token:${{GH_TOKEN:-none}}" >> {log}
 c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
 ''')
             with open(os.path.join(tmp, "rm"), "w") as f:  # The script empties a folder outside `tmp`.
                 f.write(f'#!/usr/bin/env bash\necho "rm $*" >> {log}\n')
             for name in ("timeout", "rm"):
                 os.chmod(os.path.join(tmp, name), 0o755)
-            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh"), *args], capture_output=True, text=True,
-                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t", "GITHUB_OUTPUT": out})
-            read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout
-            return read(log).split("\n")[:-1], r.returncode, read(out) == "done=true\n"
+            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh")], capture_output=True, text=True,
+                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t",
+                                    "GITHUB_ENV": env, **({"PART": str(part)} if part else {})})
+            read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout.split("\n")[:-1]
+            return read(log), r.returncode, read(env)
 
     def test_rounds(self):
-        lake, clear = (lambda n: f"{n} lake build token:none"), "rm -rf /tmp/queue-modules"
-        self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", clear, "put"], 0, True))
-        # The last round has no limit.
-        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-5:], ["get", lake(0), "record", clear, "put"])
-        # So if it's stopped, something went wrong.
-        called, code, done = self.run_build([124, 124, 124, 137])
-        self.assertEqual((called[-1], code, done), (lake(0), 137, False))
-        # A part of a build is one round, and shares what it has.
-        self.assertEqual(self.run_build([124], "240"), (["get", lake(240), clear, "put"], 0, False))
-        # A compile error ends the step at once.
-        self.assertEqual(self.run_build([124, 1]), (["get", lake(900), "get", lake(1200)], 1, False))
+        lake = lambda n, *m: " ".join([str(n), "lake build", *m, "token:none"])
+        clear, some = "rm -rf /tmp/queue-modules", ("P.B", "P.A")
+        # The time is over: share what there is.
+        self.assertEqual(self.run_round(0, [124]),
+                         (["get", "order", lake(240, *some), clear, "put"], 0, ["PART=1"]))
+        # The modules of this round's order are done, and so is everything.
+        self.assertEqual(self.run_round(2, [0, 0]),
+                         (["get", "order", lake(600, *some), lake(600), "record", clear, "put"], 0, ["PART=3", "BUILT=true"]))
+        # Nothing is missing.
+        self.assertEqual(self.run_round(1, [0], "")[0], ["get", "order", lake(300), "record", clear, "put"])
+        # A compile error ends the build at once.
+        self.assertEqual(self.run_round(1, [1]), (["get", "order", lake(300, *some)], 1, ["PART=2"]))
+        # The last round has no limit. So if it's stopped, something went wrong.
+        self.assertEqual(self.run_round(10, [0]), (["get", lake(0), "record", clear, "put"], 0, ["PART=11", "BUILT=true"]))
+        self.assertEqual(self.run_round(10, [137])[1:], (137, ["PART=11"]))
+
+    def test_the_workflow_has_all_rounds(self):
+        with open(os.path.join(HERE, "queue-build.sh")) as f:
+            timed = len(re.search(r"rounds=\(([\d ]+)\)", f.read())[1].split())
+        with open(os.path.join(HERE, "..", ".github", "workflows", "ci.yml")) as f:
+            self.assertEqual(len(re.findall(r"- [*&]queue-round\n", f.read())), timed + 1)
+
+    def test_order(self):
+        imports = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], **{f"P.X{i}": ["P.A"] for i in range(20)}}
+        orders = [queue_cache.ordered(imports, set(imports) - {"P.B"}, seed) for seed in range(8)]
+        for o in orders:
+            self.assertEqual(sorted(o), sorted(set(imports) - {"P.B"}))
+        self.assertGreater(len({tuple(o) for o in orders}), 6)
+        self.assertEqual(orders[3], queue_cache.ordered(dict(reversed(imports.items())), set(imports) - {"P.B"}, 3))
+        chain = {f"P.M{i}": [f"P.M{i - 1}"] for i in range(5000)}  # deeper than Python may recurse
+        self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
 if __name__ == "__main__":
