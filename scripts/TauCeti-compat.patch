@@ -1,4 +1,4 @@
-Make a hundred and sixteen TauCeti files compile with our Mathlib version.
+Make a hundred and nineteen TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -2085,3 +2085,30 @@ If you change a file that the cache already holds in compiled form, change the k
 +      ⟨(Ideal.ramificationIdx_pos (P : Ideal (𝓞 L)) (𝓞 K)).ne', ?_⟩
      exact fun h => hPram (Ideal.ramificationIdx_eq_one_iff.mp h)
    · intro he hur
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Formation/ArtinMap.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Formation/ArtinMap.lean
+@@ -203,5 +203,5 @@ theorem isGenerator_artinMap_iff (a : F.level L.ground) :
+     AddSubgroup.zmultiples (cf.artinMap L a) = ⊤ ↔
+       AddSubgroup.zmultiples (L.normQuotientMk F a) = ⊤ := by
+-  rw [artinMap_apply, ← AddMonoidHom.coe_ofClass, ← AddMonoidHom.map_zmultiples,
++  rw [artinMap_apply, ← AddMonoidHom.coe_coe, ← AddMonoidHom.map_zmultiples,
+     ← AddSubgroup.map_equiv_top (cf.artinEquiv L),
+     (AddSubgroup.map_injective (cf.artinEquiv L).injective).eq_iff]
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Formation/GaloisMaps.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Formation/GaloisMaps.lean
+@@ -185,5 +185,5 @@ theorem transferHom_trans (T : LayerRestriction a b) (T' : LayerRestriction b c)
+       MonoidHom.transfer ((Abelianization.of.comp
+         (MonoidHom.ofInjective (T.trans T').galHom_injective).symm.toMonoidHom).comp
+-        (MonoidHom.ofClass (Subgroup.subgroupOfEquivOfLe hle))) := by
++        (MonoidHomClass.toMonoidHom (Subgroup.subgroupOfEquivOfLe hle))) := by
+     ext z
+     obtain ⟨m, rfl⟩ := (MonoidHom.ofInjective T'.galHom_injective).surjective z
+--- a/TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean
+@@ -188,5 +188,5 @@ theorem norm_unitsLevelEquiv (ι : L →ₐ[K] SeparableClosure K) (y : Additive
+       congr 1
+       refine Additive.toMul.injective (Units.ext ?_)
+-      simp only [toMul_sum, Units.coe_prod, Units.coe_map, MonoidHom.coe_ofClass, toMul_ofMul,
++      simp only [toMul_sum, Units.coe_prod, Units.coe_map, MonoidHom.coe_coe, toMul_ofMul,
+         AlgEquiv.smul_units_def, Algebra.coe_normUnits, Algebra.ofId_apply]
+       rw [← map_prod, ← Algebra.norm_eq_prod_automorphisms, AlgHom.commutes]
