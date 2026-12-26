@@ -221,8 +221,8 @@ ring, and its residue field is `κ`: it is algebraically closed, separable over 
 
 `O'` is a discrete valuation ring by `isDiscreteValuationRing_of_comap_eq`
 (`Foundations/GaussValuation.lean`). `L/K` is separable, so the integral closure of `O` in `L` is
-finite over `O`; it is local as `O` is henselian, so it is `O'`, and `O'` is henselian. Its residue field is finite over the algebraically closed `κ`
-(roed-math on #2313). -/
+finite over `O`; it is local as `O` is henselian, so it is `O'`, and `O'` is henselian. Its residue
+field is finite over the algebraically closed `κ` (roed-math on #2313). -/
 theorem comap_finite_facts [CharZero K] [IsDiscreteValuationRing O] [HenselianLocalRing O]
     [IsAlgClosed (ResidueField O)] {L : Type} [Field L] [Algebra K L] [FiniteDimensional K L]
     {O' : ValuationSubring L} (hO' : O'.comap (algebraMap K L) = O) :
