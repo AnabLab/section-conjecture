@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.Algebra.Homology.ModuleCat
 public import Mathlib.Algebra.Homology.ConcreteCategory
 
 /-!
@@ -16,10 +14,10 @@ public import Mathlib.Algebra.Homology.ConcreteCategory
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/Algebra/Homology/ModuleCat/Basic.lean`.
-Only the lifting lemma for homology classes and the elementwise facts it needs are included.
-
-For a homological complex `K` of modules over a ring, the inclusion of the degree-`n` cycles into
-`K.X n` is injective and the class map from the cycles onto the degree-`n` homology is surjective.
+The pinned `TauCeti.Algebra.Homology.ModuleCat` supplies the cycle constructor,
+its computation rule, and the injectivity and surjectivity lemmas.
+Only `Hom.comm_apply` and the lifting
+lemma for a union of subcomplexes are ported here.
 -/
 
 public section
@@ -36,29 +34,6 @@ theorem Hom.comm_apply {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
 
 variable {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat R) c) (n : ι)
-
-/-- The inclusion of the degree-`n` cycles of a homological complex of modules into its degree-`n`
-term is injective. -/
-lemma moduleCat_iCycles_injective : Function.Injective (K.iCycles n) :=
-  (ModuleCat.mono_iff_injective _).1 inferInstance
-
-/-- The class map from the degree-`n` cycles of a homological complex of modules onto its
-degree-`n` homology is surjective. -/
-lemma moduleCat_homologyπ_surjective : Function.Surjective (K.homologyπ n) :=
-  (ModuleCat.epi_iff_surjective _).1 inferInstance
-
-variable {n} in
-/-- An element `x` of `K.X n` killed by the differential `K.d n m` out of degree `n`, as a cycle
-of degree `n`. -/
-noncomputable def moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
-    (hx : K.d n m x = 0) : K.cycles n :=
-  (K.sc n).moduleCatCyclesIso.inv ⟨x, by subst hm; exact hx⟩
-
-/-- The cycle `K.moduleCatCyclesMk x m hm hx` has underlying element `x`. -/
-@[simp]
-lemma iCycles_moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
-    (hx : K.d n m x = 0) : K.iCycles n (K.moduleCatCyclesMk x m hm hx) = x :=
-  (K.sc n).moduleCatCyclesIso_inv_iCycles_apply _
 
 variable {K} in
 /-- **Homology classes of a union of subcomplexes.** Let `φ i : L i ⟶ K` be chain maps of

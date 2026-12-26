@@ -18,6 +18,8 @@ Ported from the TauCetiProject/TauCeti repository at
 Includes the embedding of the infinite idèles and the remaining results on S-idèles.
 The class group criterion and the Galois action on idèles were split into earlier modules.
 The finite projection is evaluated with the pinned coercion lemmas.
+The `import all` unfolds `sIdeles` to apply the earlier valuation criteria directly
+to principal idèles.
 -/
 
 public section
