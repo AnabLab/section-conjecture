@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 import SectionConjecture.Standard.GeometricPi1SurfaceGroup
 import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.IsDemushkin
 import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.CohomologicalDimension

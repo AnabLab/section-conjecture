@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.OuterPullbackFinite
+import SectionConjecture.PartI.OuterPullbackLocal
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.PartI.CohomologySpecialization
 import SectionConjecture.Standard.OuterPullbackCohomology

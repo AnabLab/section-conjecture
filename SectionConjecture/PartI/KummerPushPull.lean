@@ -2,6 +2,7 @@ import SectionConjecture.PartI.CoordEndo
 import SectionConjecture.PartI.KummerDeck
 import SectionConjecture.PartI.KummerGaloisLocal
 import SectionConjecture.PartI.KummerPairsPush
+import SectionConjecture.PartI.SplitFactor
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
 /-!
