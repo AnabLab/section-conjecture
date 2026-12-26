@@ -21,7 +21,7 @@ variable {K : Type} [Field K] {V : SchFT K} {P Q : V.ratPt} {n : ℕ}
   (hP : (J.L ^ n).Generates (J.planeTriple c d))
   {D : SchFT ℂ} {σ : K →+* ℂ} (a : SFT.Cart (Sp.map σ) D V)
 
-local instance : Fintype (J.baseChange a).ι := inferInstanceAs (Fintype J.ι)
+local instance nodeSpecializationFintype : Fintype (J.baseChange a).ι := inferInstanceAs (Fintype J.ι)
 
 /-- The exact open used in the scalar extension of the chart algebra. -/
 theorem chart_iff (J : JoiningSection V P Q n) [Fintype J.ι] (c : (Fin n → J.ι) → K)
