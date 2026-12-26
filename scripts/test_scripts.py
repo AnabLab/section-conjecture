@@ -848,7 +848,18 @@ class Stale(unittest.TestCase):
         t = {1: {"holders": [], "labels": set()}, 2: {"holders": ["bob"], "labels": set()},
              3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
         prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
-        self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve"), [(1, "ann")])
+        self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve", self.now), [(1, "ann")])
+
+    def test_no_reclaim_after_release(self):
+        tasks = {12: {"holders": [], "labels": set()}}
+        for draft, hours in ((True, 48), (False, 168)):
+            with self.subTest(draft=draft):
+                old = self.pr(hours + 1, "Closes #12", draft=draft)
+                self.assertTrue(self.lapsed([old]))
+                self.assertEqual(stale.unclaimed([old], tasks, bool, self.now), [])
+                fresh = dict(self.pr(hours, "Closes #12", draft=draft, login="bob"), number=2)
+                self.assertIsNone(stale.stale(12, "bob", lambda: None, [fresh], self.now))
+                self.assertEqual(stale.unclaimed([old, fresh], tasks, bool, self.now), [(12, "bob")])
 
 
 class Sync(unittest.TestCase):
