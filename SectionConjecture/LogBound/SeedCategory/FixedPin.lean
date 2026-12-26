@@ -1,12 +1,14 @@
-import SectionConjecture.LogBound.SeedCategory.Evaluation
+import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.CompatibleMapsResults
+import SectionConjecture.LogBound.SeedCategory.InducedFlags
+import SectionConjecture.LogBound.SeedCategory.Flexible
 import SectionConjecture.LogBound.PlaneAnchor.Joins
 
 /-!
 # The three comparison maps in a single fixed presentation
 
-The central and relative panels only need their filtrations in standard
-coordinates. Their one-forms are read at the same tangent stage as the
-realized panel. No growth or level bound on the intermediate panels enters.
+The central panel inherits its filtrations by restriction and the relative
+panel by quotient. Read their one-forms at the same tangent stage as the
+realized panel. Only the source and target need standard coordinates.
 -/
 
 set_option autoImplicit false
@@ -17,16 +19,6 @@ namespace SectionConjecture.LogBound.SeedCategory
 open OAI.AlgebraicGeometry.ZilberPink FlagGeneration FlagRealization GeometricDetection
 open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems FlagInterpolation Groups
 open Period Availability Nonstandard Transport PlaneAnchor
-
-/-- The part of a marked presentation needed for an intermediate panel. -/
-def Shaped {H : Hall} {I : Type} [DecidableEq I] [Fintype I] (U : Panel 2 H I) : Prop :=
-  U.Sound ∧ ∃ w d : I → ℤ, (∀ s p, (U.fiber s).W p = std (-w) (-p)) ∧
-    ∀ s, (U.fiber s).F = push (U.P s).val (std d)
-
-theorem Shaped.pull {H J : Hall} {I : Type} [DecidableEq I] [Fintype I] {U : Panel 2 H I}
-    (hu : Shaped U) (f : Pass J H) : Shaped (U.pull f) := by
-  obtain ⟨s, w, d, W, F⟩ := hu
-  exact ⟨s.pull f, w, d, fun j => W (f.lift j), fun j => F (f.lift j)⟩
 
 /-- Keep the actual comparison carrying the realization of the full panel. -/
 theorem compatible_pin (X : SystemData) {i : FI} (V : Panel 2 X.X.H i) (w d : i → ℤ)
@@ -51,7 +43,7 @@ theorem compatible_pin (X : SystemData) {i : FI} (V : Panel 2 X.X.H i) (w d : i 
 realization has the same low picks and the same cost on the target. -/
 theorem span_pin (X : SystemData) (hx : X.X.Good)
     {i j k : FI} {U : Panel 2 X.X.H i} {V : Panel 2 X.X.H j} {W : Panel 2 X.X.H k}
-    (m : SpanMaps U V W X.X.V) (hu : Shaped U) (hw : Shaped W) (w d : j → ℤ)
+    (m : SpanMaps U V W X.X.V) (w d : j → ℤ)
     (sound : V.Sound) (wt : ∀ s p, (V.fiber s).W p = std (-w) (-p))
     (fil : ∀ s, (V.fiber s).F = push (V.P s).val (std d)) :
     ∀ᵂ M, ∀ [AutWorld M] [TwoAdic M] [IndexWorld M]
@@ -61,8 +53,9 @@ theorem span_pin (X : SystemData) (hx : X.X.Good)
       RealizableFamily Ω low a (panelFamily (I := Ix.E ☆j) g t (fixedPanel X V) ✧d ✧w) →
       RealizableFamily Ω low a (panelFamily (I := Ix.E ☆X.X.n) g t (fixedPanel X X.X.V)
         ✧(X.X.grade) ✧(X.X.weight)) := by
-  obtain ⟨su, wu, du, wu', du'⟩ := hu
-  obtain ⟨sw, ww, dw, ww', dw'⟩ := hw
+  have := HorizontalClosure.holds
+  have su := Panel.Sound.mono m.includeC m.monoC sound
+  have sw := Panel.Sound.epi m.normalize m.epi su
   eventually M =>
   intro _ _ _ S _ g t Ω low a p stage pin
   have := ‡(Ix.finite_fixed i)
@@ -70,16 +63,25 @@ theorem span_pin (X : SystemData) (hx : X.X.Good)
   have := ‡(Ix.finite_fixed k)
   have := ‡(Ix.finite_fixed X.X.n)
   obtain ⟨B, b, hb⟩ := ‡(compatible_pin X V w d sound wt fil) p pin
-  obtain ⟨C₀, _, c⟩ := ‡(compatible_fixed X hx U du wu su wu' du') p stage
-  obtain ⟨R, _, r⟩ := ‡(compatible_fixed X hx W dw ww sw ww' dw') p stage
+  have ri := ‡(read_fixed X hx m.includeC) stage
+  have rq := ‡(read_fixed X hx m.normalize) stage
+  have mi := ‡(fixed_mono X m.monoC)
+  have mq := ‡(fixed_epi X m.epi)
+  obtain ⟨f, hf⟩ := ‡approve_home (Ix.E ☆i) (Ix.E ☆j) ri.2
+  obtain ⟨z, hz⟩ := ‡model ri.1
+  obtain ⟨cu, wu⟩ := ‡flags_mono (B := B) (fixedMap X m.includeC) mi hf hz b.acts.flag b.full
+  obtain ⟨C₀, c⟩ := ‡(compatible_with_flags X hx U su) _ _ stage cu wu
+  obtain ⟨q, hq⟩ := ‡approve_home (Ix.E ☆i) (Ix.E ☆k) rq.2
+  obtain ⟨y, hy⟩ := ‡model rq.1
+  obtain ⟨cw, ww⟩ := ‡flags_epi (B := C₀) (fixedMap X m.normalize) mq hq hy c.acts.flag c.full
+  obtain ⟨R, r⟩ := ‡(compatible_with_flags X hx W sw) _ _ stage cw ww
   obtain ⟨E, recE, e⟩ := ‡(compatible_fixed X hx X.X.V X.X.grade X.X.weight
     hx.sound hx.W hx.F) p stage
   obtain ⟨_, _, _, _, h⟩ := ‡pin_at_panels
     (U := fixedPanel X U) (V := fixedPanel X V) (W := fixedPanel X W) (Z := fixedPanel X X.X.V)
     (fixedMap X m.includeC) (fixedMap X m.normalize) (fixedMap X m.restrictA)
     p (‡GeometricDetection.through stage) c b r e
-    (‡(fixed_mono X m.monoC)) (‡(read_fixed X hx m.includeC) stage)
-    (‡(fixed_epi X m.epi)) (‡(read_fixed X hx m.normalize) stage)
+    mi ri mq rq
     (‡(fixed_mono X m.monoA)) (‡(read_fixed X hx m.restrictA) stage) hb
   exact ⟨inferInstance, recE.writes h⟩
 

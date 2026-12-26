@@ -27,7 +27,7 @@ variable [Tangent.Current]
 and abelian restriction on a common marked coordinate cover. -/
 theorem native_span (X : SystemData) (hx : X.X.Good)
     {i j k : FI} {U : Panel 2 X.X.H i} {V : Panel 2 X.X.H j} {W : Panel 2 X.X.H k}
-    (m : SpanMaps U V W X.X.V) (hu : Shaped U) (hw : Shaped W)
+    (m : SpanMaps U V W X.X.V)
     (w d : j → ℤ) (ω : Form X.i j) (l : ℕ)
     (hv : (companion X V w d ω l).X.Good)
     (pin : DegreeEstimates.Native RealizableData (companion X V w d ω l).X) :
@@ -44,7 +44,7 @@ theorem native_span (X : SystemData) (hx : X.X.Good)
   obtain ⟨p⟩ := c.pick
   obtain ⟨t, stage, th⟩ := ‡common_tests g (‡(limitedSize_fixed X hx)) (by transfer; exact hx)
   have b := ‡(companion_pin X V w d ω l hv) c g t a th h
-  have z := ‡(span_pin X hx m hu hw w d hv.sound hv.W hv.F) p stage b
+  have z := ‡(span_pin X hx m w d hv.sound hv.W hv.F) p stage b
   exact ‡pass z (‡(root_agrees X hx) g t th)
 
 end SectionConjecture.LogBound.SeedCategory

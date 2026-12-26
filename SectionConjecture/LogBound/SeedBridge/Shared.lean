@@ -43,7 +43,7 @@ lemma NativePair.right {Y : Panel 2 S j} {A : Panel 2 S n} {w d : n → ℤ}
 
 theorem native_pair {i k : FI} {C₀ : Panel 2 S i} {Y : Panel 2 S j}
     {R : Panel 2 S k} {A : Panel 2 S n}
-    (m : SpanMaps C₀ Y R A) (hc : Shaped C₀) (hr : Shaped R)
+    (m : SpanMaps C₀ Y R A)
     (h : NativePanel (n := j) Y)
     (ha : A.Sound) (hp : Coefficients.Moderate A.P)
     (four : LevelFour A.toArithmeticSystem) (w d : n → ℤ)
@@ -54,6 +54,6 @@ theorem native_pair {i k : FI} {C₀ : Panel 2 S i} {Y : Panel 2 S j}
   obtain ⟨ω, l, hg⟩ := Ported.OAI.wrap_shared (m := j) (n := n) b hb A ha hp four w d W F
   let z : Box (n := n) a A := ⟨b.coord, w, d, ω, b.c, l⟩
   exact ⟨a, b, hb, pb, ω, l, hg, native_span (i := i) (j := j) (k := k)
-    ⟨a, z.X⟩ hg m hc hr b.weight b.grade b.ω b.bud hb pb⟩
+    ⟨a, z.X⟩ hg m b.weight b.grade b.ω b.bud hb pb⟩
 
 end SectionConjecture.LogBound.SeedBridge

@@ -33,7 +33,7 @@ inverting it supports the original curve quotient and abelian frame in
 the same coordinates, together with all the rescaled logarithms. -/
 theorem joint_open (A : AbelianPanel.Standard E Z a L)
     (Y : Panel 2 S n) (C₀ : Panel 2 S c) (R : Panel 2 S r)
-    (m : SpanMaps C₀ Y R A.F.P) (hc : SeedCategory.Shaped C₀) (hr : SeedCategory.Shaped R)
+    (m : SpanMaps C₀ Y R A.F.P)
     (sound : Y.Sound) (growth : Coefficients.Moderate Y.P)
     (w d : n → ℤ)
     (W : ∀ s j, (Y.fiber s).W j = std (-w) (-j))
@@ -59,7 +59,7 @@ theorem joint_open (A : AbelianPanel.Standard E Z a L)
   rw [map_mul, IsUnit.mul_iff] at hg
   refine ⟨?_, fun j => h₂ K g hg.2 j⟩
   refine native_pair (i := FI.of c) (j := n) (k := FI.of r) (n := FI.of (Unit ⊕ ι))
-    (m.pull (f.comp g)) (hc.pull _) (hr.pull _) ?_
+    (m.pull (f.comp g)) ?_
     (A.F.sound.pull _) (Coefficients.Moderate.pull A.regular _) ?_ _ _
     (fun s => A.weight ((f.comp g).lift s)) (fun s => A.filtration ((f.comp g).lift s))
   · rw [Panel.pull_comp]
