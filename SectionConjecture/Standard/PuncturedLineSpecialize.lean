@@ -1,3 +1,7 @@
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import Mathlib.RingTheory.Localization.NumDen
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import Mathlib.RingTheory.Polynomial.RationalRoot
 import SectionConjecture.Standard.PuncturedLineIrreducible
 
 /-!
@@ -186,6 +190,8 @@ theorem exists_reduced_monic (z : T) : ∃ n d : k[X], IsCoprime n d ∧ d.Monic
   · exact (isCoprime_mul_unit_right hl _ _).mpr hnd.isCoprime
   · rw [← h, map_mul, map_mul, ← mul_assoc, IsLocalization.mk'_spec]
 
+/-- If a rational function is regular at `a`, then the denominator of any reduced fraction for it
+does not vanish at `a`. -/
 theorem eval_ne_zero_of_regFin {n d : k[X]} (hnd : IsCoprime n d) {z : T}
     (h : z * algebraMap k[X] T d = algebraMap k[X] T n) {a : k} (hz : RegFin a z) :
     d.eval a ≠ 0 := by
@@ -203,6 +209,8 @@ theorem eval_ne_zero_of_regFin {n d : k[X]} (hnd : IsCoprime n d) {z : T}
   have := congrArg (eval a) hxy
   simp [h0, h2] at this
 
+/-- If a rational function is regular at infinity, then in any fraction for it the degree of the
+numerator is at most the degree of the denominator. -/
 theorem natDegree_le_of_regInf {n d : k[X]} (hd : d ≠ 0) {z : T}
     (h : z * algebraMap k[X] T d = algebraMap k[X] T n) (hz : RegInf k z) :
     n.natDegree ≤ d.natDegree := by

@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Algebra.Polynomial.Bivariate
+import Mathlib.RingTheory.Nullstellensatz
 
 /-!
 # Irreducibility of a plane curve after specializing the constants
@@ -49,13 +50,17 @@ given by `s`. -/
 def genPoly (a N : ℕ) (s : Fin a × Fin (N + 1) → S) : S[X][Y] :=
   X ^ a + ∑ i : Fin a, C (∑ j : Fin (N + 1), C (s (i, j)) * X ^ (j : ℕ)) * X ^ (i : ℕ)
 
+/-- Applying a ring homomorphism to the coefficients of the generic monic polynomial gives the
+generic monic polynomial of the images of its parameters. -/
 theorem genPoly_map (f : S →+* S') (a N : ℕ) (s : Fin a × Fin (N + 1) → S) :
     (genPoly a N s).map (mapRingHom f) = genPoly a N (f ∘ s) := by
   simp [genPoly, Polynomial.map_sum]
 
+/-- The generic polynomial `genPoly a N s` is monic in `Y`. -/
 theorem genPoly_monic (a N : ℕ) (s : Fin a × Fin (N + 1) → S) : (genPoly a N s).Monic :=
   monic_X_pow_add (degree_sum_fin_lt _)
 
+/-- Over a nontrivial ring, the generic polynomial `genPoly a N s` has degree `a` in `Y`. -/
 theorem genPoly_natDegree [Nontrivial S] (a N : ℕ) (s : Fin a × Fin (N + 1) → S) :
     (genPoly a N s).natDegree = a := by
   apply natDegree_eq_of_degree_eq_some
@@ -109,6 +114,8 @@ def facEq {S : Type*} [CommRing S] (a b N : ℕ) (q : S[X][Y]) :
   genPoly a N (fun i ↦ MvPolynomial.X (.inl i)) * genPoly b N (fun i ↦ MvPolynomial.X (.inr i)) -
     q.map (mapRingHom MvPolynomial.C)
 
+/-- The factorization equations of `q` are compatible with a change of the coefficient ring: their
+image under `f` is the system of equations for the image of `q`. -/
 theorem facEq_map {S S' : Type*} [CommRing S] [CommRing S'] (f : S →+* S') (a b N : ℕ)
     (q : S[X][Y]) : (facEq a b N q).map (mapRingHom (MvPolynomial.map f)) =
       facEq a b N (q.map (mapRingHom f)) := by
@@ -119,6 +126,8 @@ theorem facEq_map {S S' : Type*} [CommRing S] [CommRing S'] (f : S →+* S') (a 
     mapRingHom_comp, h]
   congr 3 <;> (ext; simp)
 
+/-- Evaluating the factorization equations of `q` at a point `x` gives the difference between the
+product of the two monic polynomials with coefficients `x` and the image of `q`. -/
 theorem facEq_eval {S S' : Type*} [CommRing S] [CommRing S'] (f : S →+* S') (a b N : ℕ)
     (q : S[X][Y]) (x : (Fin a × Fin (N + 1)) ⊕ (Fin b × Fin (N + 1)) → S') :
     (facEq a b N q).map (mapRingHom (MvPolynomial.eval₂Hom f x)) =
