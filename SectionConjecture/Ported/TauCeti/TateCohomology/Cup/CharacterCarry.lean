@@ -18,6 +18,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/CharacterCarry.lean`.
 Uses earlier ports without the module system.
+The local instance priority for `Rep.hV2` selects the ℤ-module structure carried by
+each representation in both the statements and the proofs.
 
 Let `G` be a finite group, `χ : Gᵃᵇ → ℚ/ℤ` a character and `A` a representation of `G` with an
 invariant `a ∈ Aᴳ`. Write `χ'(g) ∈ [0, 1)` for the representative of `χ(g)`. This file computes

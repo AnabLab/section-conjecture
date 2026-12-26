@@ -19,6 +19,7 @@ Ported from the TauCetiProject/TauCeti repository at
 Uses the earlier inflation and relative Brauer cocycle ports without the module system.
 Includes the restriction formula and coefficient and cohomology identifications from
 `TauCeti/NumberTheory/ClassFieldTheory/UnitsLayer.lean` at the same revision.
+The proof of the inverse law supplies the equivalence explicitly.
 
 For a finite Galois extension `L/K` presented by an embedding `ι : L →ₐ[K] Kˢ`, the layer of
 `TauCeti.ClassFieldTheory.unitsFormation K` cut out by `L` has two inflations into `Br K`: the

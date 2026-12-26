@@ -24,6 +24,8 @@ Ported from the TauCetiProject/TauCeti repository at
 Only the dimension shift and the comparison with the Tate connecting homomorphism
 are ported here. The coinduced action lemma is from
 `TauCeti/RepresentationTheory/Coinduced.lean` at the same revision.
+The local instance priority for `Rep.hV2` selects the ℤ-module structure carried by
+each representation in both the statements and the proofs.
 -/
 
 public noncomputable section

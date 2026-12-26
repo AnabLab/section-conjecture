@@ -20,6 +20,11 @@ Ported from the TauCetiProject/TauCeti repository at
 This excerpt calculates the finite and absolute unramified symbols and their
 effect on units and uniformizers. It uses the arithmetic normalization
 `arithmeticLocalArtinMap` for the finite symbol, accounting for the sign at the pin.
+The source theorems `localArtinMap_uniformizer` and `localArtinMap_eq_frobenius_pow_valuation`
+are named `arithmeticLocalArtinMap_uniformizer` and
+`arithmeticLocalArtinMap_eq_frobenius_pow_valuation` here. This excerpt omits
+`localArtinMap_unit_of_unramified`, `normResidue_uniformizer` and
+`map_artinMap_unitFiltration_zero`.
 The normalization for arbitrary embeddings comes from
 `TauCeti/NumberTheory/ClassFieldTheory/Brauer/Invariant.lean` at the same revision.
 The periodicity calculation uses the pinned specialization to a map carrying

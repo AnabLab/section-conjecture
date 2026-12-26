@@ -28,6 +28,7 @@ Ported from the TauCetiProject/TauCeti repository at
 Uses earlier ports without the module system. Includes the trivial-coefficient
 comparison from `TauCeti/NumberTheory/ClassFieldTheory/Formation/Basic.lean` and the trivial-coefficient
 inflation maps from `TauCeti/NumberTheory/ClassFieldTheory/Formation/Refinement.lean` at the same revision.
+The proof writes out the composition on coefficients explicitly.
 
 A refinement `LayerRefinement old new` enlarges the top field of a finite normal layer from `K` to
 `L` over the same ground field `F`. Inflation of positive-degree Tate cohomology along it, with

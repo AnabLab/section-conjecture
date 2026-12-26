@@ -18,7 +18,8 @@ import TauCeti.RepresentationTheory.Coinduced
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/Character.lean`.
-The declarations are unchanged.
+The local instance priority for `Rep.hV2` selects the ℤ-module structure carried by
+each representation in both the statements and the proofs.
 
 For a finite group `G` of order `n`, the cup product pairs its additive abelianization,
 identified with `Ĥ⁻²(G, ℤ)` (`TauCeti.TateCohomology.HNegTwoAddEquivAbelianization`), with the
