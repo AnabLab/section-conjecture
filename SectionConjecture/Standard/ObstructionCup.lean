@@ -11,9 +11,9 @@ Weil pairing, with values in `Br(k)`, is `deg D` times the obstruction of the cl
 `e_n(a_σ, σ b_τ) = c(σ, τ) ^ deg D` up to the coboundary of a cochain `Gal(K̄/k) → K̄ˣ`
 
 (`IsObstruction.isUnitCoboundary_cup`). For `deg D = 1` this describes the obstruction map
-`Pic⁰(X_{K̄})^G → Br(k)` as the pairing with the class of the torsor `Pic¹` (S. Lichtenbaum, *Duality
-theorems for curves over p-adic fields*, Invent. Math. 7 (1969), 120–136), and for `deg D = 0` it
-says that Kummer classes are isotropic.
+`Pic⁰(X_{K̄})^G → Br(k)` as the pairing with the class of the torsor `Pic¹` (S. Lichtenbaum,
+*Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), 120–136), and for
+`deg D = 0` it says that Kummer classes are isotropic.
 
 The proof is a computation with functions. Write `div r_σ = n (σ D - D)` and
 `div g_σ = n (σ E - E)`, with `D` and `E` in general position. Then

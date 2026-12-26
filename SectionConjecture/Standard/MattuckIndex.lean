@@ -52,7 +52,8 @@ theorem index_range_nsmul_finite_prod_padicInt (p : ℕ) [Fact p.Prime] {F : Typ
   have h9 : Nat.card {x : F × (Fin r → ℤ_[p]) // n • x = 0} = Nat.card {x : F // n • x = 0} := by
     refine Nat.card_congr ⟨fun x ↦ ⟨x.1.1, congrArg Prod.fst x.2⟩,
       fun x ↦ ⟨(x.1, 0), Prod.ext x.2 (smul_zero n)⟩, fun x ↦ ?_, fun x ↦ rfl⟩
-    have h10 : x.1.2 = 0 := (smul_eq_zero.mp (congrArg Prod.snd x.2 : n • x.1.2 = 0)).resolve_left hn
+    have h10 : x.1.2 = 0 :=
+      (smul_eq_zero.mp (congrArg Prod.snd x.2 : n • x.1.2 = 0)).resolve_left hn
     exact Subtype.ext (Prod.ext rfl h10.symm)
   rw [h1, AddSubgroup.index_prod, AddSubgroup.index_pi, h4, h9]
   simp only [h2, Finset.prod_const, Finset.card_univ, Fintype.card_fin]

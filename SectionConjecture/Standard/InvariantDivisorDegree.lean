@@ -31,7 +31,7 @@ def placeAct (σ : Gal(Kb/k)) : TauCeti.Place Kb L ≃ TauCeti.Place Kb L :=
 
 variable (F) in
 /-- `Gal(K̄/k)` acts on the places of `X_{K̄}`. -/
-@[instance_reducible] def placeAction : MulAction Gal(Kb/k) (TauCeti.Place Kb L) where
+@[instance_reducible] def geomPlaceAction : MulAction Gal(Kb/k) (TauCeti.Place Kb L) where
   smul σ Q := placeAct F σ Q
   mul_smul σ τ Q := equivOfRingEquiv_extendConstants_mul σ τ Q
   one_smul Q := by
@@ -159,10 +159,10 @@ theorem exists_residue_embedding (hL : TauCeti.IsFunctionField Kb L) (Q : TauCet
 /-- The degree of the place of `F` under `Q` divides the length of the orbit of `Q`. -/
 theorem degree_placeUnder_dvd [CharZero k] (hF : IsCurveFunctionField k F)
     (hL : TauCeti.IsFunctionField Kb L) (Q : TauCeti.Place Kb L) :
-    letI := placeAction (k := k) (Kb := Kb) (L := L) F
+    letI := geomPlaceAction (k := k) (Kb := Kb) (L := L) F
     haveI := hF.isFunctionField
     (Place.ofWC (placeUnder (k := k) (F := F) Q)).degree ∣ (MulAction.orbit Gal(Kb/k) Q).ncard := by
-  let := placeAction (k := k) (Kb := Kb) (L := L) F
+  let := geomPlaceAction (k := k) (Kb := Kb) (L := L) F
   have := hF.isFunctionField
   have : IsGalois k Kb := IsAlgClosure.isGalois k Kb
   obtain ⟨φ, hφ⟩ := exists_residue_embedding (k := k) (F := F) hL Q
@@ -202,7 +202,7 @@ theorem dvd_degree_of_invariant [CharZero k] (hF : IsCurveFunctionField k F)
     {D : TauCeti.Divisor Kb L} (hD : ∀ σ : Gal(Kb/k), divAct F σ D = D) :
     i ∣ TauCeti.Divisor.degree D := by
   classical
-  let := placeAction (k := k) (Kb := Kb) (L := L) F
+  let := geomPlaceAction (k := k) (Kb := Kb) (L := L) F
   have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed k
   have := hF.isFunctionField
   have hdeg (Q : TauCeti.Place Kb L) : Q.degree = 1 :=

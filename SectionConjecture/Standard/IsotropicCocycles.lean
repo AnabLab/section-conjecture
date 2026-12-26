@@ -8,8 +8,8 @@ Let `k` be a finite extension of `ℚ_p`, `K̄` an algebraic closure and `G = Ga
 finite discrete `G`-module with an equivariant nondegenerate pairing `e : M × M → μ_n(K̄)`, and `S`
 a group of continuous one-cocycles `G → M` containing the coboundaries, such that
 `(σ, τ) ↦ e(a σ, σ b τ)` is the coboundary of a cochain in `K̄ˣ` for `a, b ∈ S`. If
-`|M^G|² p^{[k : ℚ_p] v_p(|M|)}`, which is the order of `H¹(G, M)`, is at most the square of the
-number of classes of `S`, then a cocycle orthogonal to `S` lies in `S`
+`|M^G|² p^{[k : ℚ_p] v_p(|M|)}`, which is the order of `H¹(G, M)`, is at most the square of
+the number of classes of `S`, then a cocycle orthogonal to `S` lies in `S`
 (`mem_of_forall_isUnitCoboundary_cup`). This is Tate's local duality for `M` in degrees `(1, 1)` and
 `(2, 0)`, his formula for the Euler characteristic, and a count.
 -/
@@ -38,7 +38,7 @@ def galRep : TopRep.{0} ℤ (Field.absoluteGaloisGroup k) :=
   let : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
   let : DistribMulAction (Field.absoluteGaloisGroup k) M :=
-    DistribMulAction.compHom M (galEquiv k Kb).toMonoidHom
+    DistribMulAction.compHom M (galClosureEquiv k Kb).toMonoidHom
   ofDiscreteModule ℤ (Field.absoluteGaloisGroup k) M
 
 variable {M}
@@ -47,7 +47,7 @@ variable {M}
 def toGalRep : M ≃+ galRep k Kb M := AddEquiv.refl M
 
 theorem galRep_ρ (σ : Field.absoluteGaloisGroup k) (x : M) :
-    (galRep k Kb M).ρ σ (toGalRep k Kb x) = toGalRep k Kb (galEquiv k Kb σ • x) := rfl
+    (galRep k Kb M).ρ σ (toGalRep k Kb x) = toGalRep k Kb (galClosureEquiv k Kb σ • x) := rfl
 
 instance : DiscreteTopology (galRep k Kb M) := ⟨rfl⟩
 
@@ -59,7 +59,7 @@ include hM in
 theorem isSmoothDiscrete_galRep : IsSmoothDiscrete ℤ (galRep k Kb M) where
   discreteTopology := inferInstance
   stabilizer_isOpen x :=
-    ((hM ((toGalRep k Kb).symm x)).comp_continuous continuous_galEquiv).isOpen_fiber
+    ((hM ((toGalRep k Kb).symm x)).comp_continuous continuous_galClosureEquiv).isOpen_fiber
       ((toGalRep k Kb).symm x)
 
 include hM in
@@ -72,34 +72,34 @@ theorem continuous_galRep : Continuous fun p : Field.absoluteGaloisGroup k × ga
 /-- A locally constant cocycle of `Gal(K̄/k)`, as a cocycle of the absolute Galois group. -/
 def toContZ1 (a : Gal(Kb/k) → M) (ha : IsLocallyConstant a)
     (hc : ∀ σ τ, a (σ * τ) = a σ + σ • a τ) : contZ1 (galRep k Kb M) :=
-  ⟨fun σ ↦ toGalRep k Kb (a (galEquiv k Kb σ)),
-    ((ha.comp_continuous continuous_galEquiv).comp (toGalRep k Kb)).continuous, fun σ τ ↦ by
-      change toGalRep k Kb (a (galEquiv k Kb (σ * τ))) = _
+  ⟨fun σ ↦ toGalRep k Kb (a (galClosureEquiv k Kb σ)),
+    ((ha.comp_continuous continuous_galClosureEquiv).comp (toGalRep k Kb)).continuous, fun σ τ ↦ by
+      change toGalRep k Kb (a (galClosureEquiv k Kb (σ * τ))) = _
       rw [galRep_ρ, ← map_add, ← hc, map_mul]⟩
 
 /-- A cocycle of the absolute Galois group, as a function on `Gal(K̄/k)`. -/
 def ofContZ1 : contZ1 (galRep k Kb M) →+ (Gal(Kb/k) → M) where
-  toFun c σ := (toGalRep k Kb).symm ((c : _ → galRep k Kb M) ((galEquiv k Kb).symm σ))
+  toFun c σ := (toGalRep k Kb).symm ((c : _ → galRep k Kb M) ((galClosureEquiv k Kb).symm σ))
   map_zero' := rfl
   map_add' _ _ := rfl
 
 theorem ofContZ1_toContZ1 (a : Gal(Kb/k) → M) (ha : IsLocallyConstant a)
     (hc : ∀ σ τ, a (σ * τ) = a σ + σ • a τ) : ofContZ1 k Kb (toContZ1 k Kb a ha hc) = a := by
   funext σ
-  change a (galEquiv k Kb ((galEquiv k Kb).symm σ)) = a σ
+  change a (galClosureEquiv k Kb ((galClosureEquiv k Kb).symm σ)) = a σ
   rw [MulEquiv.apply_symm_apply]
 
 theorem isLocallyConstant_ofContZ1 (c : contZ1 (galRep k Kb M)) :
     IsLocallyConstant (ofContZ1 k Kb c) :=
-  ((IsLocallyConstant.iff_continuous _).mpr (c.2.1.comp continuous_galEquiv_symm)).comp
+  ((IsLocallyConstant.iff_continuous _).mpr (c.2.1.comp continuous_galClosureEquiv_symm)).comp
     (toGalRep k Kb).symm
 
 theorem ofContZ1_mul (c : contZ1 (galRep k Kb M)) (σ τ : Gal(Kb/k)) :
     ofContZ1 k Kb c (σ * τ) = ofContZ1 k Kb c σ + σ • ofContZ1 k Kb c τ := by
   have h := congrArg (toGalRep k Kb).symm
-    (c.2.2 ((galEquiv k Kb).symm σ) ((galEquiv k Kb).symm τ))
+    (c.2.2 ((galClosureEquiv k Kb).symm σ) ((galClosureEquiv k Kb).symm τ))
   rw [← map_mul, map_add] at h
-  have h1 : galEquiv k Kb ((galEquiv k Kb).symm σ) • ofContZ1 k Kb c τ =
+  have h1 : galClosureEquiv k Kb ((galClosureEquiv k Kb).symm σ) • ofContZ1 k Kb c τ =
       σ • ofContZ1 k Kb c τ := by rw [MulEquiv.apply_symm_apply]
   exact h.trans (congrArg (HAdd.hAdd (ofContZ1 k Kb c σ)) h1)
 
@@ -107,7 +107,7 @@ theorem toContZ1_ofContZ1 (c : contZ1 (galRep k Kb M)) :
     toContZ1 k Kb (ofContZ1 k Kb c) (isLocallyConstant_ofContZ1 k Kb c) (ofContZ1_mul k Kb c) =
       c := by
   refine Subtype.ext (funext fun σ ↦ ?_)
-  change (c : _ → galRep k Kb M) ((galEquiv k Kb).symm (galEquiv k Kb σ)) = _
+  change (c : _ → galRep k Kb M) ((galClosureEquiv k Kb).symm (galClosureEquiv k Kb σ)) = _
   rw [MulEquiv.symm_apply_apply]
 
 end Rep
@@ -123,8 +123,9 @@ def unitCup (a b : Gal(Kb/k) → M) (p : Gal(Kb/k) × Gal(Kb/k)) : Kbˣ :=
   (Additive.toMul (e (a p.1) (p.1 • b p.2)) : rootsOfUnity n Kb)
 
 variable [CharZero k] [NeZero n]
-  (he : ∀ (σ : Gal(Kb/k)) (x y : M), ((Additive.toMul (e (σ • x) (σ • y)) : rootsOfUnity n Kb) : Kbˣ)
-    = unitsAct σ (Additive.toMul (e x y) : rootsOfUnity n Kb))
+  (he : ∀ (σ : Gal(Kb/k)) (x y : M),
+    ((Additive.toMul (e (σ • x) (σ • y)) : rootsOfUnity n Kb) : Kbˣ) =
+      unitsAct σ (Additive.toMul (e x y) : rootsOfUnity n Kb))
 
 instance neZero_natCast_of_charZero : NeZero (n : k) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne n)⟩
 
@@ -148,7 +149,7 @@ theorem muToUnits_rootsToMuRep (ζ : Additive (rootsOfUnity n Kb)) :
 include he in
 /-- `e`, as a pairing of topological representations. -/
 theorem rootsToMuRep_equivariant (σ : Field.absoluteGaloisGroup k) (x y : M) :
-    rootsToMuRep k n (e (galEquiv k Kb σ • x) (galEquiv k Kb σ • y)) =
+    rootsToMuRep k n (e (galClosureEquiv k Kb σ • x) (galClosureEquiv k Kb σ • y)) =
       (muRep k n).ρ σ (rootsToMuRep k n (e x y)) := by
   apply muToUnits_injective k n
   have h1 : (muToUnits k n).hom ((muRep k n).ρ σ (rootsToMuRep k n (e x y))) =
@@ -202,8 +203,8 @@ include hM he in
 /-- **Maximal isotropic groups of cocycles.** Let `M` be a finite discrete `Gal(K̄/k)`-module with
 an equivariant pairing `e : M × M → μ_n(K̄)` nondegenerate on both sides, and `S` a group of
 cocycles containing the coboundaries, isotropic for the cup product with values in the Brauer
-group of `k`. If the order `|M^G|² p^{[k : ℚ_p] v_p(|M|)}` of `H¹(G, M)` is at most the square of the
-number of classes in `S`, then a cocycle orthogonal to `S` lies in `S`. -/
+group of `k`. If the order `|M^G|² p^{[k : ℚ_p] v_p(|M|)}` of `H¹(G, M)` is at most the square of
+the number of classes in `S`, then a cocycle orthogonal to `S` lies in `S`. -/
 theorem mem_of_forall_isUnitCoboundary_cup (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] [Finite M]
     (hl : ∀ x, (∀ y, e x y = 0) → x = 0) (hr : ∀ y, (∀ x, e x y = 0) → y = 0)
@@ -251,8 +252,8 @@ theorem mem_of_forall_isUnitCoboundary_cup (p : ℕ) [Fact p.Prime] [Algebra ℚ
   have h0 : Nat.card (continuousCohomology 0 X) =
       Nat.card {x : M // ∀ σ : Gal(Kb/k), σ • x = x} := by
     refine Nat.card_congr (e₀.toEquiv.trans ((toGalRep k Kb).symm.toEquiv.subtypeEquiv fun x ↦ ?_))
-    refine ⟨fun hx σ ↦ ?_, fun hx σ ↦ hx (galEquiv k Kb σ)⟩
-    obtain ⟨σ, rfl⟩ := (galEquiv k Kb).surjective σ
+    refine ⟨fun hx σ ↦ ?_, fun hx σ ↦ hx (galClosureEquiv k Kb σ)⟩
+    obtain ⟨σ, rfl⟩ := (galClosureEquiv k Kb).surjective σ
     exact hx σ
   have hfin0 : Finite (continuousCohomology 0 X) := finite_continuousCohomology_padic p k X hfd 0
   have h2 : Nat.card (continuousCohomology 2 X) = Nat.card (continuousCohomology 0 X) := by
@@ -279,7 +280,7 @@ theorem mem_of_forall_isUnitCoboundary_cup (p : ℕ) [Fact p.Prime] [Algebra ℚ
     rw [← sub_eq_zero, ← map_sub] at hbc
     obtain ⟨t, ht⟩ := coboundary_of_cocycleClass_eq_zero hX _ hbc
     refine ⟨(toGalRep k Kb).symm t, fun σ ↦ ?_⟩
-    obtain ⟨σ, rfl⟩ := (galEquiv k Kb).surjective σ
+    obtain ⟨σ, rfl⟩ := (galClosureEquiv k Kb).surjective σ
     exact ht σ
   have hcardK : Nat.card ι ≤ Nat.card K :=
     Nat.card_le_card_of_injective (fun i ↦ (⟨_, hmem _ (hs i)⟩ : K)) fun i j hij ↦

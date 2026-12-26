@@ -20,8 +20,8 @@ orthogonal to all Kummer cocycles. These form an isotropic group, which is its o
 local duality and a count of orders (`mem_of_forall_isUnitCoboundary_cup`). Thus `t a` is the Kummer
 cocycle of some class `[E]`, and the class of `t D - E` is invariant.
 
-The group `Pic⁰(X_{K̄})` is described by Abel data `ab : AbelIso hL A` with values in a Galois module
-`A`; for the Jacobian these are the points over `K̄`.
+The group `Pic⁰(X_{K̄})` is described by Abel data `ab : AbelIso hL A` with values in a Galois
+module `A`; for the Jacobian these are the points over `K̄`.
 -/
 
 noncomputable section
@@ -92,7 +92,8 @@ theorem exists_abelSum_eq_disjoint (hF : IsCurveFunctionField k F) {A : Type} [A
 
 variable {A : Type} [AddCommGroup A] [DistribMulAction Gal(Kb/k) A]
 
-/-- **An integer that kills the obstructions of degree zero is the degree of an invariant class.** -/
+/-- **An integer that kills the obstructions of degree zero is the degree of an invariant
+class.** -/
 theorem exists_invariant_degree_of_isUnitCoboundary_pow (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] (hF : IsCurveFunctionField k F) (ab : AbelIso hL A)
     (hab : ∀ (σ : Gal(Kb/k)) (D : TauCeti.Divisor Kb L), degree D = 0 →
