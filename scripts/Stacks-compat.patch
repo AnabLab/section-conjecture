@@ -14,12 +14,17 @@ With local adjustments to
   StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorInjective/Exactness.lean
   StacksFrontier/Algebra/Homology/ProjectiveDimension.lean
   StacksFrontier/Algebra/Homology/ShortComplex/MapHomologyPi.lean
+  StacksFrontier/Algebra/Homology/TriangleOfSESHomology.lean
   StacksFrontier/AlgebraicGeometry/Blowup/QuasiProjective.lean
+  StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/Basic.lean
+  StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeOne.lean
+  StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeSection.lean
   StacksFrontier/AlgebraicGeometry/ChartTransNonNested/RelativeProj.lean
   StacksFrontier/AlgebraicGeometry/Chow/BivariantLemmas/VirtualNormalBundleBaseChange.lean
   StacksFrontier/AlgebraicGeometry/ChowNoetherian/Refinements.lean
   StacksFrontier/AlgebraicGeometry/Cohomology/UniformVanishing/SheafComparison.lean
   StacksFrontier/AlgebraicGeometry/Descent/ModuleBaseChange.lean
+  StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean
   StacksFrontier/AlgebraicGeometry/FormalFunctions/ReesComapLocallySurjective.lean
   StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean
   StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjective.lean
@@ -33,6 +38,7 @@ With local adjustments to
   StacksFrontier/AlgebraicGeometry/Limits/AffineIntoProjective.lean
   StacksFrontier/AlgebraicGeometry/Limits/ChowLemmaNoetherian0200.lean
   StacksFrontier/AlgebraicGeometry/LocallyProjectiveHProjective/Sym.lean
+  StacksFrontier/AlgebraicGeometry/Modules/FinitePresentationBiproduct.lean
   StacksFrontier/AlgebraicGeometry/Morphisms/Projective/BaseChange.lean
   StacksFrontier/AlgebraicGeometry/Morphisms/Projective/Basic.lean
   StacksFrontier/AlgebraicGeometry/Morphisms/Projective/FiniteType.lean
@@ -51,6 +57,10 @@ With local adjustments to
   StacksFrontier/AlgebraicGeometry/Spaces/Limits.lean
   StacksFrontier/CategoryTheory/Triangulated/Elementary.lean
   StacksFrontier/Homology/DerivedComplete.lean
+  StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean
+  StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean
+  StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean
+  StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppStep3Wild.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppUniverseLayer.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppWildCaseReduction.lean
@@ -784,6 +794,202 @@ index 70b1d5caf..bde945030 100644
 -      (fun m => MvPolynomial.coeff m ((i : Fin t → MvPolynomial (Fin n) R) j)) ''
 +      (fun m => ((i : Fin t → MvPolynomial (Fin n) R) j).coeff m) ''
          (((i : Fin t → MvPolynomial (Fin n) R) j).support : Set (Fin n →₀ ℕ))
+diff --git a/StacksFrontier/Algebra/Homology/CartanEilenbergResolutions/SpectralSequence.lean b/StacksFrontier/Algebra/Homology/CartanEilenbergResolutions/SpectralSequence.lean
+index fa507e954..95fe623d3 100644
+--- a/StacksFrontier/Algebra/Homology/CartanEilenbergResolutions/SpectralSequence.lean
++++ b/StacksFrontier/Algebra/Homology/CartanEilenbergResolutions/SpectralSequence.lean
+@@ -303,3 +303,3 @@ private noncomputable def derivedHomologyUnit (q : ℤ) :
+     Functor.whiskerRight (Functor.whiskerLeft (HomotopyCategory.Plus.quotient A)
+-      F.rightDerivedFunctorPlusUnit) (DerivedCategory.Plus.homologyFunctor B q) ≫
++      F.rightDerivedFunctorPlusUnith) (DerivedCategory.Plus.homologyFunctor B q) ≫
+     Functor.whiskerRight (quotientCompQhIso A).hom
+@@ -311,3 +311,3 @@ private lemma isIso_rightDerivedFunctorPlusUnit_app (J : CochainComplex.Plus A)
+     (hJ : ∀ n, Injective (J.obj.X n)) :
+-    IsIso (F.rightDerivedFunctorPlusUnit.app ((HomotopyCategory.Plus.quotient A).obj J)) := by
++    IsIso (F.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient A).obj J)) := by
+   obtain ⟨J, n, hn⟩ := J
+@@ -318,3 +318,3 @@ private lemma isIso_rightDerivedFunctorPlusUnit_app (J : CochainComplex.Plus A)
+     rwa [← CochainComplex.isStrictlyGE_mapHomologicalComplex_obj_iff _ (InjectiveObject.ι A)]
+-  exact inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnit.app
++  exact inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.quotient A).obj
+@@ -329,3 +329,3 @@ private lemma derivedHomologyUnit_app (q : ℤ) (J : CochainComplex.Plus A) :
+       (DerivedCategory.Plus.homologyFunctor B q).map
+-        (F.rightDerivedFunctorPlusUnit.app ((HomotopyCategory.Plus.quotient A).obj J)) ≫
++        (F.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient A).obj J)) ≫
+       (DerivedCategory.Plus.homologyFunctor B q).map
+@@ -339,3 +339,3 @@ private lemma isIso_derivedHomologyUnit_app (q : ℤ) (J : CochainComplex.Plus A
+   have h : IsIso ((DerivedCategory.Plus.homologyFunctor B q).map
+-      (F.rightDerivedFunctorPlusUnit.app ((HomotopyCategory.Plus.quotient A).obj J))) := by
++      (F.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient A).obj J))) := by
+     infer_instance
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/AcyclicPreservesHomology.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/AcyclicPreservesHomology.lean
+index 8b827079c..2b3ba9f70 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/AcyclicPreservesHomology.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/AcyclicPreservesHomology.lean
+@@ -83,5 +83,3 @@ theorem rightAcyclic_cycles_and_preservesLeftHomologyOf_sc (K : CochainComplex C
+   | zero =>
+-    refine ⟨(NatTrans.isIso_app_iff_of_iso G.rightDerivedFunctorPlusUnit
+-      ((HomotopyCategory.Plus.singleFunctor C 0).mapIso
+-        (asIso (K.homologyπ 0)).symm)).mp (hH 0), ?_⟩
++    refine ⟨(G.rightAcyclic).prop_of_iso (asIso (K.homologyπ 0)).symm (hH 0), ?_⟩
+     exact G.preservesLeftHomology_of_zero_f (K.sc 0) (by simp [HomologicalComplex.sc]; rfl)
+@@ -117,3 +115,3 @@ theorem isZero_rightDerivedPlus_of_neg {C D : Type*} [Category* C] [Category* D]
+   ((G.isZero_and_preservesFiniteLimits_and_isIso_iff_preservesFiniteLimits
+-    G.rightDerivedFunctorPlus G.rightDerivedFunctorPlusUnit).1 q hq).obj A
++    G.rightDerivedFunctorPlus G.rightDerivedFunctorPlusUnith).1 q hq).obj A
+
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/BaseChangeBoundedBelow.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/BaseChangeBoundedBelow.lean
+index af294c212..20934e1cb 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/BaseChangeBoundedBelow.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/BaseChangeBoundedBelow.lean
+@@ -60,3 +60,3 @@ def rightDerivedFunctorPlusIsoMapDerivedCategoryPlus :
+     F.rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus :=
+-  haveI : IsIso F.rightDerivedFunctorPlusUnit :=
++  haveI : IsIso F.rightDerivedFunctorPlusUnith :=
+     isIso_rightDerivedFunctorPlusUnit_of_preservesHomology F
+@@ -65,3 +65,3 @@ def rightDerivedFunctorPlusIsoMapDerivedCategoryPlus :
+       (F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh) F.rightDerivedFunctorPlus :=
+-    ⟨(asIso F.rightDerivedFunctorPlusUnit).symm⟩
++    ⟨(asIso F.rightDerivedFunctorPlusUnith).symm⟩
+   Localization.liftNatIso DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A)
+@@ -72,6 +72,15 @@ def rightDerivedFunctorPlusIsoMapDerivedCategoryPlus :
+ /-- Every object is right acyclic for an exact functor. -/
+-theorem rightAcyclic_of_exact (X : A) : F.rightAcyclic X :=
+-  have : IsIso F.rightDerivedFunctorPlusUnit :=
++theorem rightAcyclic_of_exact (X : A) : F.rightAcyclic X := by
++  have : IsIso F.rightDerivedFunctorPlusUnith :=
+     isIso_rightDerivedFunctorPlusUnit_of_preservesHomology F
+-  NatIso.isIso_app_of_isIso F.rightDerivedFunctorPlusUnit _
++  have hd := (F.rightDerivedFunctorPlus.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
++    F.rightDerivedFunctorPlusUnith (HomotopyCategory.Plus.quasiIso A) _
++    ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))).1 inferInstance
++  show IsIso (((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++    DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A)).app _)
++  rw [← F.rightDerivedFunctorPlus.rightDerived_fac_app F.rightDerivedFunctorPlusUnith
++    (HomotopyCategory.Plus.quasiIso A)]
++  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (NatIso.isIso_app_of_isIso _ _)
++    (NatIso.isIso_app_of_isIso _ _)
+
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionComparisonIso.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionComparisonIso.lean
+index c1c8baab2..b766c0abc 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionComparisonIso.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionComparisonIso.lean
+@@ -137,3 +137,3 @@ noncomputable def rightDerivedFunctorPlusComp :
+       F.rightDerivedFunctorPlus ⋙ G.rightDerivedFunctorPlus :=
+-  (F ⋙ G).rightDerivedFunctorPlus.rightDerivedDesc (F ⋙ G).rightDerivedFunctorPlusUnit
++  (F ⋙ G).rightDerivedFunctorPlus.rightDerivedDesc (F ⋙ G).rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso C) _ (rightComparisonUnit F G)
+@@ -145,6 +145,6 @@ its composite with the unit of `R(G ∘ F)` is the comparison transformation
+ lemma rightDerivedFunctorPlusComp_fac :
+-    (F ⋙ G).rightDerivedFunctorPlusUnit ≫
++    (F ⋙ G).rightDerivedFunctorPlusUnith ≫
+         Functor.whiskerLeft DerivedCategory.Plus.Qh (rightDerivedFunctorPlusComp F G) =
+       rightComparisonUnit F G :=
+-  (F ⋙ G).rightDerivedFunctorPlus.rightDerived_fac (F ⋙ G).rightDerivedFunctorPlusUnit
++  (F ⋙ G).rightDerivedFunctorPlus.rightDerived_fac (F ⋙ G).rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso C) _ (rightComparisonUnit F G)
+@@ -157,3 +157,3 @@ of the functors induced by `F` and by `G`. -/
+ lemma rightDerivedFunctorPlusComp_fac_app (K : HomotopyCategory.Plus C) :
+-    (F ⋙ G).rightDerivedFunctorPlusUnit.app K ≫
++    (F ⋙ G).rightDerivedFunctorPlusUnith.app K ≫
+         (rightDerivedFunctorPlusComp F G).app (DerivedCategory.Plus.Qh.obj K) =
+@@ -161,4 +161,4 @@ lemma rightDerivedFunctorPlusComp_fac_app (K : HomotopyCategory.Plus C) :
+           ((mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).inv.app K) ≫
+-        G.rightDerivedFunctorPlusUnit.app (F.mapHomotopyCategoryPlus.obj K) ≫
+-        G.rightDerivedFunctorPlus.map (F.rightDerivedFunctorPlusUnit.app K) := by
++        G.rightDerivedFunctorPlusUnith.app (F.mapHomotopyCategoryPlus.obj K) ≫
++        G.rightDerivedFunctorPlus.map (F.rightDerivedFunctorPlusUnith.app K) := by
+   rw [← rightComparisonUnit_app F G K, ← rightDerivedFunctorPlusComp_fac F G]
+@@ -209,3 +209,3 @@ instance isIso_rightDerivedFunctorPlusComp : IsIso (rightDerivedFunctorPlusComp
+   ((F ⋙ G).rightDerivedFunctorPlus.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
+-    (F ⋙ G).rightDerivedFunctorPlusUnit (HomotopyCategory.Plus.quasiIso C) _
++    (F ⋙ G).rightDerivedFunctorPlusUnith (HomotopyCategory.Plus.quasiIso C) _
+     (rightComparisonUnit F G)).1 inferInstance
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionOfRightDerivedFunctors.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionOfRightDerivedFunctors.lean
+index ff7160b33..fc73c4f42 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionOfRightDerivedFunctors.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/CompositionOfRightDerivedFunctors.lean
+@@ -114,2 +114,21 @@ end
+
++/-- The unit of `RG` (Mathlib's `rightDerivedFunctorPlusUnith`, whose definition is not exposed)
++is invertible at `K` exactly when the unit of `Functor.totalRightDerived` is: both are units of
++right derived functors of the same functor. -/
++private lemma isIso_rightDerivedFunctorPlusUnith_app_iff (G : D ⥤ E) [G.Additive]
++    [EnoughInjectives D] (K : HomotopyCategory.Plus D) :
++    IsIso (G.rightDerivedFunctorPlusUnith.app K) ↔
++      IsIso (((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D)).app K) := by
++  have : IsIso (G.rightDerivedFunctorPlus.rightDerivedDesc G.rightDerivedFunctorPlusUnith
++      (HomotopyCategory.Plus.quasiIso D) _
++      ((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D))) :=
++    (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc _ _ _ _ _).1 inferInstance
++  rw [← Functor.rightDerived_fac_app G.rightDerivedFunctorPlus G.rightDerivedFunctorPlusUnith
++    (HomotopyCategory.Plus.quasiIso D) _
++    ((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D)) K]
++  exact (isIso_comp_right_iff _ _).symm
++
+ /-- Leray's acyclicity lemma: if every term of a bounded below complex `K` of objects of `ℬ` is
+@@ -121,4 +140,5 @@ public theorem isIso_rightDerivedFunctorPlusUnit_app_of_rightAcyclic (G : D ⥤
+     (hK : ∀ n : ℤ, G.rightAcyclic (K.obj.as.X n)) :
+-    IsIso (G.rightDerivedFunctorPlusUnit.app K) :=
+-  Functor.isIso_totalRightDerivedUnit_app_of_rightAcyclic G K.obj.as
++    IsIso (G.rightDerivedFunctorPlusUnith.app K) := by
++  rw [isIso_rightDerivedFunctorPlusUnith_app_iff]
++  exact Functor.isIso_totalRightDerivedUnit_app_of_rightAcyclic G K.obj.as
+     ((HomotopyCategory.plus_quotient_obj_iff K.obj.as).1 K.2) hK
+@@ -129,5 +149,6 @@ private lemma rightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app (G : D ⥤
+     [EnoughInjectives D] (A : D) :
+-    G.rightAcyclic A ↔ IsIso (G.rightDerivedFunctorPlusUnit.app
+-      ((HomotopyCategory.Plus.singleFunctor D 0).obj A)) :=
+-  Iff.rfl
++    G.rightAcyclic A ↔ IsIso (G.rightDerivedFunctorPlusUnith.app
++      ((HomotopyCategory.Plus.singleFunctor D 0).obj A)) := by
++  rw [isIso_rightDerivedFunctorPlusUnith_app_iff]
++  rfl
+
+@@ -142,4 +163,4 @@ public noncomputable def rightComparisonUnit (F : C ⥤ D) (G : D ⥤ E)
+       DerivedCategory.Plus.Qh ≫
+-    Functor.whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnit ≫
+-    Functor.whiskerRight F.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlus
++    Functor.whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnith ≫
++    Functor.whiskerRight F.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlus
+
+@@ -152,4 +173,4 @@ public lemma rightComparisonUnit_app (F : C ⥤ D) (G : D ⥤ E)
+           ((Functor.mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).inv.app K) ≫
+-        G.rightDerivedFunctorPlusUnit.app (F.mapHomotopyCategoryPlus.obj K) ≫
+-        G.rightDerivedFunctorPlus.map (F.rightDerivedFunctorPlusUnit.app K) :=
++        G.rightDerivedFunctorPlusUnith.app (F.mapHomotopyCategoryPlus.obj K) ≫
++        G.rightDerivedFunctorPlus.map (F.rightDerivedFunctorPlusUnith.app K) :=
+   rfl
+@@ -162,3 +183,3 @@ private theorem isIso_app_iff_isIso_rightDerivedFunctorPlusUnit_app (F : C ⥤ D
+     IsIso ((rightComparisonUnit F G).app K) ↔
+-      IsIso (G.rightDerivedFunctorPlusUnit.app (F.mapHomotopyCategoryPlus.obj K)) := by
++      IsIso (G.rightDerivedFunctorPlusUnith.app (F.mapHomotopyCategoryPlus.obj K)) := by
+   rw [rightComparisonUnit_app, isIso_comp_left_iff, isIso_comp_right_iff]
+@@ -172,3 +193,3 @@ private theorem isIso_app_singleFunctor_obj_iff_rightAcyclic (F : C ⥤ D) (G :
+   rw [isIso_app_iff_isIso_rightDerivedFunctorPlusUnit_app F G _ (injective_single_obj_as_X 0 I),
+-    NatTrans.isIso_app_iff_of_iso G.rightDerivedFunctorPlusUnit
++    NatTrans.isIso_app_iff_of_iso G.rightDerivedFunctorPlusUnith
+       (mapHomotopyCategoryPlusObjSingleIso F 0 I),
+@@ -187,10 +208,10 @@ public theorem isIso_iff_rightAcyclic_obj_injective (F : C ⥤ D) (G : D ⥤ E)
+       F.rightDerivedFunctorPlus ⋙ G.rightDerivedFunctorPlus)
+-    (ht : (F ⋙ G).rightDerivedFunctorPlusUnit ≫ whiskerLeft DerivedCategory.Plus.Qh t =
++    (ht : (F ⋙ G).rightDerivedFunctorPlusUnith ≫ whiskerLeft DerivedCategory.Plus.Qh t =
+       whiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).inv
+           DerivedCategory.Plus.Qh ≫
+-        whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnit ≫
+-        whiskerRight F.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlus) :
++        whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnith ≫
++        whiskerRight F.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlus) :
+     IsIso t ↔ ∀ I : C, Injective I → G.rightAcyclic (F.obj I) :=
+   (isIso_iff_forall_isIso_app (β := rightComparisonUnit F G)
+-    (F ⋙ G).rightDerivedFunctorPlusUnit t ht).trans
++    (F ⋙ G).rightDerivedFunctorPlusUnith t ht).trans
+     ⟨fun h I _ ↦ (isIso_app_singleFunctor_obj_iff_rightAcyclic F G I).1
 diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/DerivedLimits.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/DerivedLimits.lean
 index d8473191c..6c4f15a21 100644
 --- a/StacksFrontier/Algebra/Homology/DerivedCategory/DerivedLimits.lean
@@ -911,6 +1117,41 @@ index e3c11a7de..30b8ae362 100644
 -    (asIso L.rightDerivedFunctorPlusUnit).inv R.rightDerivedFunctorPlusUnit
 +    (asIso L.rightDerivedFunctorPlusUnith).inv R.rightDerivedFunctorPlusUnith
 
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/InverseLimitHelpers.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/InverseLimitHelpers.lean
+index a8b0d0dda..cb1be9325 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/InverseLimitHelpers.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/InverseLimitHelpers.lean
+@@ -133,3 +133,3 @@ public lemma productResolutionMap_f_zero_π {A : Type*} [Category A] [Abelian A]
+     CochainComplex.single₀_map_f_zero] using
+-    HomologicalComplex.congr_hom (Pi.lift_π
++    HomologicalComplex.congr_hom (Pi.lift_comp_π
+       (fun n => (CochainComplex.single₀ A).map (Pi.π M n) ≫ (I n).ι) n) 0
+@@ -161,6 +161,6 @@ public lemma productResolutionMap_quasiIsoAt_zero {A : Type*} [Category A] [Abel
+       rw [Category.assoc, productResolutionMap_f_zero_π, ← Category.assoc,
+-        Pi.lift_π, hl a ha n]
++        Pi.lift_comp_π, hl a ha n]
+     · intro W a ha m hm
+       refine Pi.hom_ext _ _ fun n => ?_
+-      rw [Pi.lift_π]
++      rw [Pi.lift_comp_π]
+       apply (cancel_mono ((I n).ι.f 0)).mp
+@@ -289,4 +289,4 @@ public lemma map_inverseLimitSequence_g {A D : Type*} [Category A] [Category D]
+   dsimp only [inverseLimitSequence]
+-  rw [Category.assoc, piComparison_comp_π, ← G.map_comp, Pi.lift_π,
+-    G.map_sub, G.map_comp, Category.assoc, Pi.lift_π, Preadditive.comp_sub,
++  rw [Category.assoc, piComparison_comp_π, ← G.map_comp, Pi.lift_comp_π,
++    G.map_sub, G.map_comp, Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub,
+     piComparison_comp_π, ← Category.assoc, piComparison_comp_π]
+@@ -313,3 +313,3 @@ noncomputable def rightDerivedPlusObjIso {A B : Type*} [Category A] [Category B]
+     inferInstanceAs (Injective (I.cochainComplex.X n))
+-  have : IsIso (F.rightDerivedFunctorPlusUnit.app L) := inferInstance
++  have : IsIso (F.rightDerivedFunctorPlusUnith.app L) := inferInstance
+   let e : (DerivedCategory.Plus.singleFunctor A 0).obj M ≅ DerivedCategory.Plus.Qh.obj L :=
+@@ -320,3 +320,3 @@ noncomputable def rightDerivedPlusObjIso {A B : Type*} [Category A] [Category B]
+   let e' := F.rightDerivedFunctorPlus.mapIso e ≪≫
+-    (asIso (F.rightDerivedFunctorPlusUnit.app L)).symm
++    (asIso (F.rightDerivedFunctorPlusUnith.app L)).symm
+   refine (DerivedCategory.Plus.homologyFunctor B (p : ℤ)).mapIso e' ≪≫ ?_
 diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/KInjective/AdjointAndProducts.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/KInjective/AdjointAndProducts.lean
 index 769ac111c..280b989c9 100644
 --- a/StacksFrontier/Algebra/Homology/DerivedCategory/KInjective/AdjointAndProducts.lean
@@ -1139,6 +1380,122 @@ index 04b9759ee..27d7e635d 100644
 +  unfold rightDerivedFunctorPlus at h
 +  exact h
 
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusComparisons.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusComparisons.lean
+index f215ec7b6..089859a3a 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusComparisons.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusComparisons.lean
+@@ -112,3 +112,3 @@ def rightDerivedFunctorPlusNatIso {F G : A ⥤ B} [F.Additive] [G.Additive] (e :
+     F.rightDerivedFunctorPlus ≅ G.rightDerivedFunctorPlus :=
+-  rightDerivedNatIso _ _ F.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlusUnit
++  rightDerivedNatIso _ _ F.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso A)
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusResolution.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusResolution.lean
+index a30716670..454b74b71 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusResolution.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/RightDerivedFunctorPlusResolution.lean
+@@ -21,4 +21,2 @@ termwise to the resolution.
+
+-* `DerivedCategory.Plus.quotientCompQhIso`: the localization functor on bounded-below cochain
+-  complexes factors through the bounded-below homotopy category.
+ * `DerivedCategory.Plus.singleFunctorIsoCompQh`: the single functor into the bounded-below
+@@ -92,12 +90,2 @@ variable (A : Type u) [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
+
+-/-- **The localization functor on bounded-below cochain complexes factors through the
+-bounded-below homotopy category.** This is the bounded-below form of
+-`DerivedCategory.quotientCompQhIso`. -/
+-noncomputable def quotientCompQhIso :
+-    HomotopyCategory.Plus.quotient A ⋙ Qh ≅ Q :=
+-  Functor.fullyFaithfulCancelRight Plus.ι
+-    (Functor.isoWhiskerLeft (HomotopyCategory.Plus.quotient A) (QhCompιIsoιCompQh A) ≪≫
+-      Functor.isoWhiskerRight (HomotopyCategory.Plus.quotientCompιIso A) DerivedCategory.Qh ≪≫
+-      Functor.isoWhiskerLeft (CochainComplex.Plus.ι A) (DerivedCategory.quotientCompQhIso A))
+-
+ /-- **The single functor into the bounded-below derived category factors through the
+@@ -444,2 +432,37 @@ variable [EnoughInjectives A]
+
++/-- The unit `rightDerivedFunctorPlusUnith` and the unit of the total right derived functor are
++units of two right derived functors of the same functor, so they are invertible at the same
++objects. -/
++private lemma isIso_rightDerivedFunctorPlusUnith_app_iff (T : A ⥤ B) [T.Additive]
++    [(T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).HasRightDerivedFunctor
++      (HomotopyCategory.Plus.quasiIso A)]
++    (X : HomotopyCategory.Plus A) :
++    IsIso (T.rightDerivedFunctorPlusUnith.app X) ↔
++      IsIso (((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A)).app X) := by
++  let e := rightDerivedUnique T.rightDerivedFunctorPlus
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerived
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    T.rightDerivedFunctorPlusUnith
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    (HomotopyCategory.Plus.quasiIso A)
++  have h := rightDerivedNatTrans_app T.rightDerivedFunctorPlus
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerived
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    T.rightDerivedFunctorPlusUnith
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    (HomotopyCategory.Plus.quasiIso A) (𝟙 _) X
++  rw [NatTrans.id_app, Category.id_comp] at h
++  have : IsIso ((rightDerivedNatTrans T.rightDerivedFunctorPlus
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerived
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    T.rightDerivedFunctorPlusUnith
++    ((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++    (HomotopyCategory.Plus.quasiIso A) (𝟙 _)).app (DerivedCategory.Plus.Qh.obj X)) :=
++    inferInstanceAs (IsIso (e.hom.app _))
++  rw [← h, isIso_comp_right_iff]
++
+ /-- **The comparison of the image of `T(K)` in the derived category with the value at `K` of
+@@ -456,3 +479,3 @@ noncomputable def mapHomologicalComplexDerivedUnit (T : A ⥤ B) [T.Additive]
+     DerivedCategory.Plus.ι.map
+-      (T.rightDerivedFunctorPlusUnit.app ((HomotopyCategory.Plus.quotient A).obj ⟨K, hK⟩))
++      (T.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient A).obj ⟨K, hK⟩))
+
+@@ -468,3 +491,3 @@ lemma mapHomologicalComplexDerivedUnit_naturality (T : A ⥤ B) [T.Additive]
+           (DerivedCategory.Plus.Qh.map (HomotopyCategory.Plus.quotientHomMk hK hL g))) := by
+-  have hunit := T.rightDerivedFunctorPlusUnit.naturality
++  have hunit := T.rightDerivedFunctorPlusUnith.naturality
+     (HomotopyCategory.Plus.quotientHomMk hK hL g)
+@@ -495,5 +518,4 @@ lemma rightAcyclic_of_injective (T : A ⥤ B) [T.Additive]
+     · exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.up ℤ) 0 X j hj).injective
+-  show IsIso (T.rightDerivedFunctorPlusUnit.app
+-    ((HomotopyCategory.Plus.singleFunctor A 0).obj X))
+-  infer_instance
++  exact (T.isIso_rightDerivedFunctorPlusUnith_app_iff
++    ((HomotopyCategory.Plus.singleFunctor A 0).obj X)).1 inferInstance
+
+@@ -513,6 +535,8 @@ lemma quasiIso_mapHomologicalComplex_of_rightAcyclic (T : A ⥤ B) [T.Additive]
+   let ψq : Kq ⟶ Lq := HomotopyCategory.Plus.quotientHomMk hK hL φ
+-  have : IsIso (T.rightDerivedFunctorPlusUnit.app Kq) :=
+-    T.isIso_totalRightDerivedUnit_app_of_rightAcyclic K hK hKac
+-  have : IsIso (T.rightDerivedFunctorPlusUnit.app Lq) :=
+-    T.isIso_totalRightDerivedUnit_app_of_rightAcyclic L hL hLac
++  have : IsIso (T.rightDerivedFunctorPlusUnith.app Kq) :=
++    (T.isIso_rightDerivedFunctorPlusUnith_app_iff Kq).2
++      (T.isIso_totalRightDerivedUnit_app_of_rightAcyclic K hK hKac)
++  have : IsIso (T.rightDerivedFunctorPlusUnith.app Lq) :=
++    (T.isIso_rightDerivedFunctorPlusUnith_app_iff Lq).2
++      (T.isIso_totalRightDerivedUnit_app_of_rightAcyclic L hL hLac)
+   have hQ : IsIso (DerivedCategory.Plus.Qh.map ψq) :=
+@@ -524,7 +548,7 @@ lemma quasiIso_mapHomologicalComplex_of_rightAcyclic (T : A ⥤ B) [T.Additive]
+     have hcomp : IsIso (((T.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).map ψq) ≫
+-        T.rightDerivedFunctorPlusUnit.app Lq) := by
+-      rw [T.rightDerivedFunctorPlusUnit.naturality ψq]
++        T.rightDerivedFunctorPlusUnith.app Lq) := by
++      rw [T.rightDerivedFunctorPlusUnith.naturality ψq]
+       dsimp only [Functor.comp_map]
+       infer_instance
+-    exact IsIso.of_isIso_comp_right _ (T.rightDerivedFunctorPlusUnit.app Lq)
++    exact IsIso.of_isIso_comp_right _ (T.rightDerivedFunctorPlusUnith.app Lq)
+   refine (DerivedCategory.isIso_Q_map_iff_quasiIso B _).1 ?_
+@@ -546,3 +570,3 @@ noncomputable def rightDerivedFunctorPlusInjectiveResolutionIso (T : A ⥤ B) [T
+       (T.rightDerivedFunctorPlus.mapIso (CochainComplex.InjectiveResolution.qhIso X I)) ≪≫
+-    (DerivedCategory.Plus.ι.mapIso (asIso (T.rightDerivedFunctorPlusUnit.app
++    (DerivedCategory.Plus.ι.mapIso (asIso (T.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.quotient A).obj ⟨I.cocomplex, I.boundedBelow⟩)))).symm ≪≫
 diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/ShiftedSumIsProduct.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/ShiftedSumIsProduct.lean
 index fcb722e1e..55dd4ff0a 100644
 --- a/StacksFrontier/Algebra/Homology/DerivedCategory/ShiftedSumIsProduct.lean
@@ -1153,6 +1510,15 @@ index fcb722e1e..55dd4ff0a 100644
 -        simp only [Category.assoc, Pi.lift_π]
 +        simp only [Category.assoc, Pi.lift_comp_π]
          apply stage_ext
+diff --git a/StacksFrontier/Algebra/Homology/DerivedCategory/WeakSerreClassRightDerivedFunctorPlus.lean b/StacksFrontier/Algebra/Homology/DerivedCategory/WeakSerreClassRightDerivedFunctorPlus.lean
+index 38c3c3398..94176f400 100644
+--- a/StacksFrontier/Algebra/Homology/DerivedCategory/WeakSerreClassRightDerivedFunctorPlus.lean
++++ b/StacksFrontier/Algebra/Homology/DerivedCategory/WeakSerreClassRightDerivedFunctorPlus.lean
+@@ -119,3 +119,3 @@ theorem derivedCategoryBPlus_rightDerivedFunctorPlus_obj (F : A ⥤ B) [F.Additi
+           (Functor.isZero_and_preservesFiniteLimits_and_isIso_iff_preservesFiniteLimits
+-            F F.rightDerivedFunctorPlus F.rightDerivedFunctorPlusUnit).1 p hp
++            F F.rightDerivedFunctorPlus F.rightDerivedFunctorPlusUnith).1 p hp
+         exact Q.prop_of_isZero ((Functor.isZero_iff _).1 hneg (M.obj.homology q))
 diff --git a/StacksFrontier/Algebra/Homology/InternalHomComplex.lean b/StacksFrontier/Algebra/Homology/InternalHomComplex.lean
 index c20194d13..646dd4750 100644
 --- a/StacksFrontier/Algebra/Homology/InternalHomComplex.lean
@@ -1212,6 +1578,23 @@ index 2dd96e6a6..8b4aa90c3 100644
 -    homologyπ_comp_mapHomologyIso_hom, Iso.inv_hom_id_assoc]
 +    homologyπ_comp_mapHomologyIso_hom_eq, Iso.inv_hom_id_assoc]
 
+diff --git a/StacksFrontier/Algebra/Homology/SpectralSequence/Grothendieck.lean b/StacksFrontier/Algebra/Homology/SpectralSequence/Grothendieck.lean
+index 5d0fb61ad..fb783fe12 100644
+--- a/StacksFrontier/Algebra/Homology/SpectralSequence/Grothendieck.lean
++++ b/StacksFrontier/Algebra/Homology/SpectralSequence/Grothendieck.lean
+@@ -111,8 +111,8 @@ theorem exists_spectralSequence_rightDerivedFunctorPlus_comp (F : A ⥤ B) (G :
+       DerivedCategory.Plus.Qh ≫
+-    whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnit ≫
+-    whiskerRight F.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlus
++    whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnith ≫
++    whiskerRight F.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlus
+   let t := (F ⋙ G).rightDerivedFunctorPlus.rightDerivedDesc
+-    (F ⋙ G).rightDerivedFunctorPlusUnit (HomotopyCategory.Plus.quasiIso A)
++    (F ⋙ G).rightDerivedFunctorPlusUnith (HomotopyCategory.Plus.quasiIso A)
+     (F.rightDerivedFunctorPlus ⋙ G.rightDerivedFunctorPlus) β
+-  have ht : (F ⋙ G).rightDerivedFunctorPlusUnit ≫ whiskerLeft DerivedCategory.Plus.Qh t = β :=
++  have ht : (F ⋙ G).rightDerivedFunctorPlusUnith ≫ whiskerLeft DerivedCategory.Plus.Qh t = β :=
+     Functor.rightDerived_fac _ _ _ _ _
 diff --git a/StacksFrontier/Algebra/Homology/SpectralSequence/Kunneth.lean b/StacksFrontier/Algebra/Homology/SpectralSequence/Kunneth.lean
 index 9441f56ae..3b87192af 100644
 --- a/StacksFrontier/Algebra/Homology/SpectralSequence/Kunneth.lean
@@ -1238,6 +1621,22 @@ index 9441f56ae..3b87192af 100644
 -            (g := GradedObject.mapObjFun
 +            (f := GradedObject.mapObjFun
                (fun ij : ℤ × ℤ => (P.X ij.1 ⊗ Y.X ij.2 : ModuleCat.{u} R))
+diff --git a/StacksFrontier/Algebra/Homology/TriangleOfSESHomology.lean b/StacksFrontier/Algebra/Homology/TriangleOfSESHomology.lean
+index f858a4f61..5327cd61c 100644
+--- a/StacksFrontier/Algebra/Homology/TriangleOfSESHomology.lean
++++ b/StacksFrontier/Algebra/Homology/TriangleOfSESHomology.lean
+@@ -304,3 +304,3 @@ for cycles (`HomologicalComplex.extendCyclesIso_hom_naturality`) and for homolog
+ of the snake diagram at the source degree. -/
+-theorem extendOpcyclesIso_hom_naturality {K L : HomologicalComplex C c} (φ : K ⟶ L)
++theorem extendOpcyclesIso_hom_naturality_extendMap {K L : HomologicalComplex C c} (φ : K ⟶ L)
+     {i : ι} {i' : ι'} (hi : e.f i = i') :
+@@ -380,4 +380,4 @@ noncomputable def extendSnakeInputHom (hS : S.ShortExact) {i j : ι} (hij : c.Re
+       τ₃ := (S.X₃.extendOpcyclesIso e hi).hom
+-      comm₁₂ := (extendOpcyclesIso_hom_naturality e S.f hi).symm
+-      comm₂₃ := (extendOpcyclesIso_hom_naturality e S.g hi).symm }
++      comm₁₂ := (extendOpcyclesIso_hom_naturality_extendMap e S.f hi).symm
++      comm₂₃ := (extendOpcyclesIso_hom_naturality_extendMap e S.g hi).symm }
+   f₂ :=
 diff --git a/StacksFrontier/Algebra/Module/IPowerTorsion/ScalarExtension.lean b/StacksFrontier/Algebra/Module/IPowerTorsion/ScalarExtension.lean
 index 0e5a2be53..41e4db2c6 100644
 --- a/StacksFrontier/Algebra/Module/IPowerTorsion/ScalarExtension.lean
@@ -1299,6 +1698,68 @@ index fa8151743..47ad1b77b 100644
    induction w with
 -  | zero => rw [tmulB_zero_left, map_zero (tensorCancel (M := M))]; exact map_zero Θ.hom
    | tmul b a' => rw [tensorCancel_tmulB, apply_tmulA Θ hΘ, ← tmulB_tmul_mul, ← tmulB_smul]
+diff --git a/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Basic.lean b/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Basic.lean
+index 36309f0c5..3df9eb7d7 100644
+--- a/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Basic.lean
+@@ -98,6 +98,22 @@ public def rightDerivedFunctorPlusObjSingleIso (X : A) (hX : F.rightAcyclic X) :
+       (DerivedCategory.Plus.singleFunctor B 0).obj (F.obj X) :=
+-  haveI : IsIso (F.rightDerivedFunctorPlusUnit.app
+-      ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := hX
++  haveI : IsIso (F.rightDerivedFunctorPlusUnith.app
++      ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := by
++    have hX' : IsIso (((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A)).app
++        ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := hX
++    have hd := (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerived
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      (HomotopyCategory.Plus.quasiIso A) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith).1 inferInstance
++    rw [← Functor.rightDerived_fac_app _
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      (HomotopyCategory.Plus.quasiIso A) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith]
++    infer_instance
+   F.rightDerivedFunctorPlus.mapIso ((Functor.singleFunctorPlusIsoCompQh 0).app X) ≪≫
+-    (asIso (F.rightDerivedFunctorPlusUnit.app
++    (asIso (F.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.singleFunctor A 0).obj X))).symm ≪≫
+diff --git a/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Natural.lean b/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Natural.lean
+index 67724fef0..00f3bc1be 100644
+--- a/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Natural.lean
++++ b/StacksFrontier/AlgebraicGeometry/AffineCohomologyComparison/Natural.lean
+@@ -70,3 +70,3 @@ public def singleRightDerivedUnit :
+     Functor.whiskerLeft (HomotopyCategory.Plus.singleFunctor A 0)
+-      F.rightDerivedFunctorPlusUnit ≫
++      F.rightDerivedFunctorPlusUnith ≫
+     Functor.whiskerRight (Functor.singleFunctorPlusIsoCompQh (A := A) 0).inv
+@@ -79,4 +79,20 @@ public theorem singleRightDerivedUnit_app (X : A) (hX : F.rightAcyclic X) :
+     (singleRightDerivedUnit F).app X = (rightDerivedFunctorPlusObjSingleIso F X hX).inv := by
+-  have : IsIso (F.rightDerivedFunctorPlusUnit.app
+-      ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := hX
++  have : IsIso (F.rightDerivedFunctorPlusUnith.app
++      ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := by
++    have hX' : IsIso (((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A)).app
++        ((HomotopyCategory.Plus.singleFunctor A 0).obj X)) := hX
++    have hd := (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerived
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      (HomotopyCategory.Plus.quasiIso A) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith).1 inferInstance
++    rw [← Functor.rightDerived_fac_app _
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso A))
++      (HomotopyCategory.Plus.quasiIso A) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith]
++    infer_instance
+   simp [singleRightDerivedUnit, rightDerivedFunctorPlusObjSingleIso, asIso]
 diff --git a/StacksFrontier/AlgebraicGeometry/AffineDifferentials/Basic.lean b/StacksFrontier/AlgebraicGeometry/AffineDifferentials/Basic.lean
 index 932e42aea..02bd04921 100644
 --- a/StacksFrontier/AlgebraicGeometry/AffineDifferentials/Basic.lean
@@ -1351,6 +1812,48 @@ index 64a6e4100..eb84db2e3 100644
 +variable {X S : Scheme.{u}} (f : X ⟶ S) (M : X.Modules)
 +  (D : PresheafOfModulesOfCommRing.Derivation M.val f.c)
 
+diff --git a/StacksFrontier/AlgebraicGeometry/AffineHigherDirectImage/Natural.lean b/StacksFrontier/AlgebraicGeometry/AffineHigherDirectImage/Natural.lean
+index 97e2b22b6..5057412c6 100644
+--- a/StacksFrontier/AlgebraicGeometry/AffineHigherDirectImage/Natural.lean
++++ b/StacksFrontier/AlgebraicGeometry/AffineHigherDirectImage/Natural.lean
+@@ -118,2 +118,23 @@ attribute [local instance 2000] HomotopyCategory.Plus.instHasPointwiseRightDeriv
+
++/-- The unit of `RG` (Mathlib's `rightDerivedFunctorPlusUnith`, whose definition is not exposed)
++is invertible at `K` exactly when the unit of `Functor.totalRightDerived` is: both are units of
++right derived functors of the same functor. -/
++private lemma isIso_rightDerivedFunctorPlusUnith_app_iff {D : Type*} {E : Type*}
++    [Category* D] [Category* E] [Abelian D] [Abelian E] [HasDerivedCategory D]
++    [HasDerivedCategory E] (G : D ⥤ E) [G.Additive]
++    [EnoughInjectives D] (K : HomotopyCategory.Plus D) :
++    IsIso (G.rightDerivedFunctorPlusUnith.app K) ↔
++      IsIso (((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D)).app K) := by
++  have : IsIso (G.rightDerivedFunctorPlus.rightDerivedDesc G.rightDerivedFunctorPlusUnith
++      (HomotopyCategory.Plus.quasiIso D) _
++      ((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D))) :=
++    (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc _ _ _ _ _).1 inferInstance
++  rw [← Functor.rightDerived_fac_app G.rightDerivedFunctorPlus G.rightDerivedFunctorPlusUnith
++    (HomotopyCategory.Plus.quasiIso D) _
++    ((G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++      DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso D)) K]
++  exact (isIso_comp_right_iff _ _).symm
++
+ /-! ### The comparison, over a morphism of ringed spaces -/
+@@ -137,3 +158,3 @@ def singlePushforwardUnit :
+       (HomotopyCategory.Plus.singleFunctor (SheafOfModules.{u} (structureSheafRing X)) 0)
+-      (modulePushforward f).rightDerivedFunctorPlusUnit ≫
++      (modulePushforward f).rightDerivedFunctorPlusUnith ≫
+     Functor.whiskerRight (Functor.singleFunctorPlusIsoCompQh (A := SheafOfModules.{u}
+@@ -147,5 +168,6 @@ theorem isIso_singlePushforwardUnit_app {F : SheafOfModules.{u} (structureSheafR
+     IsIso ((singlePushforwardUnit f).app F) := by
+-  have hu : IsIso ((modulePushforward f).rightDerivedFunctorPlusUnit.app
++  have hu : IsIso ((modulePushforward f).rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.singleFunctor (SheafOfModules.{u} (structureSheafRing X)) 0).obj
+-      F)) := hF
++      F)) :=
++    (isIso_rightDerivedFunctorPlusUnith_app_iff _ _).2 hF
+   dsimp only [singlePushforwardUnit, NatTrans.comp_app, Functor.whiskerLeft_app,
 diff --git a/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean b/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean
 index 243b070a2..8393f9973 100644
 --- a/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean
@@ -1373,6 +1876,18 @@ index 243b070a2..8393f9973 100644
    induction u with
 -  | zero => simp
    | tmul s y => simp [Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_mul_tmul]
+diff --git a/StacksFrontier/AlgebraicGeometry/Blowup/IsoOffCentre.lean b/StacksFrontier/AlgebraicGeometry/Blowup/IsoOffCentre.lean
+index 5683e0f85..750111afc 100644
+--- a/StacksFrontier/AlgebraicGeometry/Blowup/IsoOffCentre.lean
++++ b/StacksFrontier/AlgebraicGeometry/Blowup/IsoOffCentre.lean
+@@ -284,6 +284,3 @@ private theorem reesTotalEquivOfTop_of (n : ℕ) (a : (reesSituation I).sectionP
+   rw [reesTotalEquivOfTop_apply, reesDirectSumEquivOfTop_of]
+-  refine (DirectSum.decomposeRingEquiv
+-    (openProjGrading (A := ↑Γ(X, V.1)) ⊤)).injective ?_
+-  rw [RingEquiv.apply_symm_apply]
+-  exact (DirectSum.decompose_of_mem _ (reesPieceEquivOfTop I V hI n a).property).symm
++  exact DirectSum.decompose_symm_of (ℳ := openProjGrading (A := ↑Γ(X, V.1)) ⊤) _
+
 diff --git a/StacksFrontier/AlgebraicGeometry/Blowup/ProjBaseChange.lean b/StacksFrontier/AlgebraicGeometry/Blowup/ProjBaseChange.lean
 index 1d829e9aa..c6a54da82 100644
 --- a/StacksFrontier/AlgebraicGeometry/Blowup/ProjBaseChange.lean
@@ -1402,6 +1917,103 @@ index e512e00a3..ef49ed453 100644
    ∃ 𝒰 : Scheme.OpenCover.{u} S,
 -    ∀ i : 𝒰.I₀, IsQuasiProjective (pullback.snd f (𝒰.f i))
 +    ∀ i : 𝒰.I₀, IsStacksQuasiProjective (pullback.snd f (𝒰.f i))
+
+diff --git a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/Basic.lean b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/Basic.lean
+index 7bcd2e231..f397d97f2 100644
+--- a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/Basic.lean
+@@ -94,2 +94,9 @@ public def IsLegMultiplicative (W U : S.Opens) (h : W ≤ U) (hW : IsAffineOpen
+
++/-- Use one inclusion of opens throughout the chart calculations. This avoids reducing
++the scheme structure of each projective spectrum when comparing restricted sections. -/
++public def legTopHom (W U : S.Opens) (h : W ≤ U) (hW : IsAffineOpen W) (hU : IsAffineOpen U) :
++    projInclusionMap A W U h hW hU ''ᵁ
++      (⊤ : (AlgebraicGeometry.Proj (A.grading W)).Opens) ⟶ ⊤ :=
++  homOfLE le_top
++
+ /-- The comparison `restrictTwistIso` of twists for an inclusion `W ⊆ U` of affine opens carries
+@@ -99,5 +106,7 @@ public def IsLegDegreeSection (W U : S.Opens) (h : W ≤ U) (hW : IsAffineOpen W
+     (hU : IsAffineOpen U) : Prop :=
++  let j := legTopHom A W U h hW hU
+   ∀ (k : ℕ) (c : (A.grading U) k),
+     (restrictTwistIso A W U h hW hU (k : ℤ)).hom.val.app (op ⊤)
+-        ((twistingSheaf (A.grading U) (k : ℤ)).val.map (homOfLE le_top).op
++        ((@SheafOfModules.val _ _ _ (AlgebraicGeometry.Proj (A.grading U)).ringCatSheaf
++             (twistingSheaf (A.grading U) (k : ℤ))).map j.op
+           (degreeSection (A.grading U) k c)) =
+diff --git a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeOne.lean b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeOne.lean
+index a6140e01f..69e8791fc 100644
+--- a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeOne.lean
++++ b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeOne.lean
+@@ -154,4 +154,5 @@ public def resDegreeSection (k : ℕ) (c : (A.grading U) k) :
+       (twistingSheaf (A.grading U) (k : ℤ))).val.obj (op ⊤) :=
+-  (twistingSheaf (A.grading U) (k : ℤ) :
+-      (AlgebraicGeometry.Proj (A.grading U)).Modules).val.map (homOfLE le_top).op
++  let j := legTopHom A W U h hW hU
++  (@SheafOfModules.val _ _ _ (AlgebraicGeometry.Proj (A.grading U)).ringCatSheaf
++      (twistingSheaf (A.grading U) (k : ℤ))).map j.op
+     (degreeSection (A.grading U) k c)
+@@ -161,5 +162,6 @@ the whole smaller chart. -/
+ public theorem resDegreeSection_eq (k : ℕ) (c : (A.grading U) k) :
++    let j := legTopHom A W U h hW hU
+     resDegreeSection A W U h hW hU k c =
+-      (twistingSheaf (A.grading U) (k : ℤ) :
+-          (AlgebraicGeometry.Proj (A.grading U)).Modules).val.map (homOfLE le_top).op
++      (@SheafOfModules.val _ _ _ (AlgebraicGeometry.Proj (A.grading U)).ringCatSheaf
++          (twistingSheaf (A.grading U) (k : ℤ))).map j.op
+         (degreeSection (A.grading U) k c) :=
+@@ -173,4 +175,5 @@ public theorem restrictTwistIso_resDegreeSection (k : ℕ) (c : (A.grading U) k)
+         (resDegreeSection A W U h hW hU k c) =
+-      degreeSection (A.grading W) k ⟨A.res h c, (A.res h).map_mem c.2⟩ :=
+-  restrictTwistIso_degreeSection A W U h hW hU k c (homOfLE le_top)
++      degreeSection (A.grading W) k ⟨A.res h c, (A.res h).map_mem c.2⟩ := by
++  rw [resDegreeSection_eq]
++  exact restrictTwistIso_degreeSection A W U h hW hU k c (legTopHom A W U h hW hU)
+
+@@ -206,3 +209,3 @@ public theorem legPairIso_resDegreeSection (k : ℕ) (c : (A.grading U) k) :
+           (twistingSheaf (A.grading U) (k : ℤ))).val.map
+-        (homOfLE (le_top (a := projInclusionMap A W W' hWW' hW hW' ''ᵁ ⊤))).op
++        (legTopHom A W W' hWW' hW hW').op
+         (resDegreeSection A W' U hW'U hW' hU k c) :=
+@@ -211,3 +214,3 @@ public theorem legPairIso_resDegreeSection (k : ℕ) (c : (A.grading U) k) :
+     (RelativeProjTwistGlue.projInclusionMap_comp A W W' U hWW' hW'U hW hW' hU)
+-    (homOfLE le_top) (homOfLE le_top) (homOfLE le_top)
++    (legTopHom A W W' hWW' hW hW') (legTopHom A W' U hW'U hW' hU) (legTopHom A W U hWU hW hU)
+     (resDegreeSection_eq A W' U hW'U hW' hU k c) (resDegreeSection_eq A W U hWU hW hU k c)
+@@ -232,3 +235,3 @@ public theorem legEndoChart_val_app_top (k : ℕ) (c : (A.grading U) k) :
+     (restrictTwistIso A W U hWU hW hU (k : ℤ))
+-    (homOfLE le_top)
++    (legTopHom A W W' hWW' hW hW')
+     (resDegreeSection A W' U hW'U hW' hU k c)
+diff --git a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeSection.lean b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeSection.lean
+index 8452ee070..958b599f8 100644
+--- a/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeSection.lean
++++ b/StacksFrontier/AlgebraicGeometry/ChartCocycleRigidity/DegreeSection.lean
+@@ -185,4 +185,4 @@ public theorem restrictTwistIso_degreeSection (k : ℕ) (c : (A.grading U) k)
+     (restrictTwistIso A W U h hW hU (k : ℤ)).hom.val.app (op ⊤)
+-        ((twistingSheaf (A.grading U) (k : ℤ) :
+-            (AlgebraicGeometry.Proj (A.grading U)).Modules).val.map j.op
++        ((@SheafOfModules.val _ _ _ (AlgebraicGeometry.Proj (A.grading U)).ringCatSheaf
++            (twistingSheaf (A.grading U) (k : ℤ))).map j.op
+           (degreeSection (A.grading U) k c)) =
+@@ -190,8 +190,8 @@ public theorem restrictTwistIso_degreeSection (k : ℕ) (c : (A.grading U) k)
+   legDegree_of_pullbackSection (projInclusionMap A W U h hW hU)
+-    (projInclusionTwistIso A W U h hW hU (k : ℤ)).hom rfl
++    (M := twistingSheaf (A.grading U) (k : ℤ))
++    (N := twistingSheaf (A.grading W) (k : ℤ))
++    (φ := (restrictTwistIso A W U h hW hU (k : ℤ)).hom)
++    (projInclusionTwistMap A W U h hW hU (k : ℤ)) rfl
+     (degreeSection (A.grading U) k c) j
+-    ((app_val_congr (projInclusionTwistIso_hom A W U h hW hU (k : ℤ)) (op ⊤)
+-        (pullbackSection (projInclusionMap A W U h hW hU)
+-          (twistingSheaf (A.grading U) (k : ℤ)) (degreeSection (A.grading U) k c))).trans
+-      (projInclusionTwistMap_degreeSection A W U h hW hU k c))
++    (projInclusionTwistMap_degreeSection A W U h hW hU k c)
+
+@@ -200,3 +200,3 @@ public theorem restrictTwistIso_degreeSection (k : ℕ) (c : (A.grading U) k)
+ public theorem isLegDegreeSection : IsLegDegreeSection A W U h hW hU :=
+-  fun k c ↦ restrictTwistIso_degreeSection A W U h hW hU k c (homOfLE le_top)
++  fun k c ↦ restrictTwistIso_degreeSection A W U h hW hU k c (legTopHom A W U h hW hU)
 
 diff --git a/StacksFrontier/AlgebraicGeometry/ChartTransNonNested/RelativeProj.lean b/StacksFrontier/AlgebraicGeometry/ChartTransNonNested/RelativeProj.lean
 index 2db563dfd..41e9eda1e 100644
@@ -1551,6 +2163,25 @@ index 9921c8dfd..2bbd5cf71 100644
 -    IsProjective π :=
 +    IsStacksProjective π :=
    (isProjectiveMorphism_chowModification π i hcomm).isProjective
+diff --git a/StacksFrontier/AlgebraicGeometry/ClosedImmersionCohomology/DerivedCollapse.lean b/StacksFrontier/AlgebraicGeometry/ClosedImmersionCohomology/DerivedCollapse.lean
+index 842710624..79f9ddc0f 100644
+--- a/StacksFrontier/AlgebraicGeometry/ClosedImmersionCohomology/DerivedCollapse.lean
++++ b/StacksFrontier/AlgebraicGeometry/ClosedImmersionCohomology/DerivedCollapse.lean
+@@ -36,3 +36,3 @@ for the sections functor while `f_*` genuinely does not preserve injectives.
+ Exactness of `F` is used exactly once, to identify `RF` with `F`: the unit
+-`F.rightDerivedFunctorPlusUnit` of the bounded below right derived functor is invertible for an
++`F.rightDerivedFunctorPlusUnith` of the bounded below right derived functor is invertible for an
+ exact functor (`Stacks.Cohomology.HigherDirectImage.isIso_rightDerivedFunctorPlusUnit`), so
+@@ -83,3 +83,3 @@ noncomputable def singleFunctorIso [PreservesFiniteLimits F] [PreservesFiniteCol
+   have : F.PreservesHomology := Functor.preservesHomologyOfExact F
+-  have : IsIso F.rightDerivedFunctorPlusUnit :=
++  have : IsIso F.rightDerivedFunctorPlusUnith :=
+     Stacks.Cohomology.HigherDirectImage.isIso_rightDerivedFunctorPlusUnit F
+@@ -87,3 +87,3 @@ noncomputable def singleFunctorIso [PreservesFiniteLimits F] [PreservesFiniteCol
+     Functor.isoWhiskerLeft (HomotopyCategory.Plus.singleFunctor A 0)
+-      (asIso F.rightDerivedFunctorPlusUnit).symm ≪≫
++      (asIso F.rightDerivedFunctorPlusUnith).symm ≪≫
+     Functor.mapSingleFunctorCompQhIso F
 diff --git a/StacksFrontier/AlgebraicGeometry/Cohomology/DerivedSections.lean b/StacksFrontier/AlgebraicGeometry/Cohomology/DerivedSections.lean
 index 52f6b03d2..7e60e52d0 100644
 --- a/StacksFrontier/AlgebraicGeometry/Cohomology/DerivedSections.lean
@@ -1780,6 +2411,50 @@ index 165560f71..02199f170 100644
 +end
 +
  @[expose] public section
+diff --git a/StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean b/StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean
+index 069bbb477..7689ab412 100644
+--- a/StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean
++++ b/StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean
+@@ -63,2 +63,39 @@ universe t u
+
++-- The tensor pushout from StacksFrontier.RingTheory.MilnorPatching.Relative,
++-- using the same IsPushoutSquare as Descent.ModuleBaseChange.
++namespace MilnorPatching
++
++universe uR uS uT uU
++
++section AlgebraSquare
++variable {R : Type uR} {S : Type uS} {T : Type uT} {U : Type uU}
++  [CommRing R] [CommRing S] [CommRing T] [CommRing U]
++  [Algebra R S] [Algebra R T] [Algebra R U] [Algebra S U] [Algebra T U]
++  [IsScalarTower R S U] [IsScalarTower R T U] [Algebra.IsPushout R T S U]
++lemma algebraMap_isPushoutSquare :
++    IsPushoutSquare (algebraMap R S) (algebraMap R T) (algebraMap S U) (algebraMap T U)
++      ((IsScalarTower.algebraMap_eq R S U).symm.trans (IsScalarTower.algebraMap_eq R T U)) := by
++  unfold IsPushoutSquare
++  rw [← IsScalarTower.algebraMap_eq R S U]
++  rw [toAlgebra_algebraMap, toAlgebra_algebraMap, toAlgebra_algebraMap,
++    toAlgebra_algebraMap, toAlgebra_algebraMap]
++  exact ⟨inferInstance, inferInstance, inferInstance⟩
++end AlgebraSquare
++
++section Tensor
++variable {R : Type uR} {S : Type uS} {T : Type uT} {U : Type uU}
++  [CommRing R] [CommRing S] [CommRing T] [CommRing U]
++  [Algebra R S] [Algebra R T] [Algebra R U]
++
++lemma tensorPushout : IsPushoutSquare (algebraMap R S) (algebraMap R T)
++    (Algebra.TensorProduct.includeLeftRingHom : S →+* S ⊗[R] T)
++    Algebra.TensorProduct.includeRight.toRingHom
++      (RingHom.ext (fun r => Algebra.TensorProduct.tmul_one_eq_one_tmul r)) := by
++  let : Algebra T (S ⊗[R] T) := Algebra.TensorProduct.rightAlgebra
++  exact algebraMap_isPushoutSquare (R := R) (S := S) (T := T) (U := S ⊗[R] T)
++
++end Tensor
++
++end MilnorPatching
++
+ namespace Stacks.Descent
 diff --git a/StacksFrontier/AlgebraicGeometry/Descent/QuasiCoherent/PullbackSections.lean b/StacksFrontier/AlgebraicGeometry/Descent/QuasiCoherent/PullbackSections.lean
 index 48ccb2920..1786f7f1a 100644
 --- a/StacksFrontier/AlgebraicGeometry/Descent/QuasiCoherent/PullbackSections.lean
@@ -1787,6 +2462,20 @@ index 48ccb2920..1786f7f1a 100644
 @@ -248,3 +248,2 @@ private lemma pullbackSectionsMap_id {S : Scheme.{u}}
      (op (⊤ : T.left.Opens)) using 1
 -  congr 1
+
+diff --git a/StacksFrontier/AlgebraicGeometry/Devissage/Basic.lean b/StacksFrontier/AlgebraicGeometry/Devissage/Basic.lean
+index 7701f7203..7eac5f862 100644
+--- a/StacksFrontier/AlgebraicGeometry/Devissage/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/Devissage/Basic.lean
+@@ -103,3 +103,3 @@ recorded in `StacksFrontier/AlgebraicGeometry/SerreAffinenessCriterion/LongExact
+ `Fin (n+1)` is what 01YM's statement uses; `Pi.lift (fun _ ↦ 𝟙 ℱ)` followed by `Pi.π _ 0` is the
+-identity by `Pi.lift_π`, so `H¹(ℱ)`'s identity factors through `H¹(∏ᶜ ℱ) = 0`. The generic
++identity by `Pi.lift_comp_π`, so `H¹(ℱ)`'s identity factors through `H¹(∏ᶜ ℱ) = 0`. The generic
+ lemma `isZero_obj_of_isZero_obj_of_retraction` is stated with every typeclass argument a
+@@ -176,3 +176,3 @@ theorem isZero_hgroup_of_isZero_hgroup_pi (n : ℕ) (F : X.Modules) (k : ℕ)
+     (Pi.lift (fun _ : Fin (k + 1) => 𝟙 F)) (Pi.π (fun _ : Fin (k + 1) => F) 0)
+-    (Pi.lift_π (fun _ : Fin (k + 1) => 𝟙 F) 0) h
++    (Pi.lift_comp_π (fun _ : Fin (k + 1) => 𝟙 F) 0) h
 
 diff --git a/StacksFrontier/AlgebraicGeometry/Discriminant/DiscriminantIdeal.lean b/StacksFrontier/AlgebraicGeometry/Discriminant/DiscriminantIdeal.lean
 index 8b2d6e4bb..6cd58fba7 100644
@@ -1861,6 +2550,30 @@ index 6b4b6c4f1..0003f0de3 100644
 -    PresheafOfModules.symmetricCategory (R := O)
 +    PresheafOfModulesOfCommRing.symmetricCategory (R := O)
    exact (Stacks.SheafOfModules.TensorSheafification.sheafify O hO).mapIso (β_ M.val N.val)
+diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/BaseChangeHigher/BaseChangeCondition.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/BaseChangeHigher/BaseChangeCondition.lean
+index 939541698..0aa6df4f5 100644
+--- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/BaseChangeHigher/BaseChangeCondition.lean
++++ b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/BaseChangeHigher/BaseChangeCondition.lean
+@@ -108,3 +108,3 @@ public def exactMapDerivedCategoryPlusIso :
+     F.mapDerivedCategoryPlus ≅ F.rightDerivedFunctorPlus :=
+-  letI : IsIso F.rightDerivedFunctorPlusUnit :=
++  letI : IsIso F.rightDerivedFunctorPlusUnith :=
+     F.isIso_rightDerivedFunctorPlusUnit_of_preservesHomology
+@@ -114,3 +114,3 @@ public def exactMapDerivedCategoryPlusIso :
+     F.mapDerivedCategoryPlus F.rightDerivedFunctorPlus
+-    (F.mapDerivedCategoryPlusFactorsh ≪≫ asIso F.rightDerivedFunctorPlusUnit)
++    (F.mapDerivedCategoryPlusFactorsh ≪≫ asIso F.rightDerivedFunctorPlusUnith)
+
+@@ -224,3 +224,3 @@ public def smallEtaleDerivedBaseChangeAb :
+         (smallEtalePushforwardAb h).rightDerivedFunctorPlus :=
+-  letI : IsIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnit :=
++  letI : IsIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnith :=
+     Stacks.Cohomology.BaseChange.exactUnit_isIso (smallEtalePullbackAb f')
+@@ -228,3 +228,3 @@ public def smallEtaleDerivedBaseChangeAb :
+     (smallEtalePullbackAb f') (smallEtalePullbackAb e) (smallEtaleBaseChangeAb f' g h e w)
+-    (asIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnit)
++    (asIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnith)
+
 diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean
 index 28e0717b3..3eb6010d6 100644
 --- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean
@@ -1970,6 +2683,15 @@ index b36729597..8be4baa00 100644
 +    rw [← Scheme.Γevaluation_naturality]
 +    simp only [Scheme.Γevaluation, Scheme.evaluation, Category.assoc]
    exact finite_of_finite_type_of_isJacobsonRing _ _
+diff --git a/StacksFrontier/AlgebraicGeometry/FlatBaseChange/Affine.lean b/StacksFrontier/AlgebraicGeometry/FlatBaseChange/Affine.lean
+index 9045c2c3b..a7cece344 100644
+--- a/StacksFrontier/AlgebraicGeometry/FlatBaseChange/Affine.lean
++++ b/StacksFrontier/AlgebraicGeometry/FlatBaseChange/Affine.lean
+@@ -85,3 +85,3 @@ theorem bijective_of_tmul_normalisation {R B M N₁ N₂ : Type u} [CommRing R]
+     intro x
+-    refine TensorProduct.induction_on x (by simp) (fun b a => ?_) (fun y z hy hz => ?_)
++    refine TensorProduct.inductionOn x (fun b a => ?_) (fun y z hy hz => ?_)
+     · rw [h₁, h₂, map_smul, hψ]
 diff --git a/StacksFrontier/AlgebraicGeometry/FormalFunctions/ReesComapLocallySurjective.lean b/StacksFrontier/AlgebraicGeometry/FormalFunctions/ReesComapLocallySurjective.lean
 index 438834b55..074b3215f 100644
 --- a/StacksFrontier/AlgebraicGeometry/FormalFunctions/ReesComapLocallySurjective.lean
@@ -1990,15 +2712,34 @@ index 438834b55..074b3215f 100644
 +  refine ⟨V, i, ?_, hxV⟩
    exact surjective_reesComapPullbackHom_right_app_of_isAffineOpen g K hV
 diff --git a/StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean b/StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean
-index d158bde18..4461faa06 100644
+index d158bde18..b9faa778b 100644
 --- a/StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean
 +++ b/StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean
-@@ -2,3 +2,4 @@ module
+@@ -2,3 +2,5 @@ module
 
 -public import StacksFrontier.AlgebraicGeometry.FormalFunctions.BaseReesPullbackClosedImmersion
++public import StacksFrontier.AlgebraicGeometry.FormalFunctions.BaseReesPullback
 +public import StacksFrontier.AlgebraicGeometry.FormalFunctions.CohomologyGradedReesBaseChange
 +public import StacksFrontier.AlgebraicGeometry.RelativeSpecClosedImmersion.Basic
  public import StacksFrontier.AlgebraicGeometry.RelativeSpecBaseChange.AffineAlgebraHom
+diff --git a/StacksFrontier/AlgebraicGeometry/FormalGeometry/AdicInverseSystem/Sections.lean b/StacksFrontier/AlgebraicGeometry/FormalGeometry/AdicInverseSystem/Sections.lean
+index d7d3c5a1d..f84e238ce 100644
+--- a/StacksFrontier/AlgebraicGeometry/FormalGeometry/AdicInverseSystem/Sections.lean
++++ b/StacksFrontier/AlgebraicGeometry/FormalGeometry/AdicInverseSystem/Sections.lean
+@@ -261,3 +261,2 @@ private lemma fromSpec_map_app {X : Scheme.{u}} (U : X.affineOpens)
+   convert hh using 2
+-  congr 2
+
+diff --git a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CoherentAdicSystem/GradedSplitting.lean b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CoherentAdicSystem/GradedSplitting.lean
+index 050c36b9f..2031ef8cd 100644
+--- a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CoherentAdicSystem/GradedSplitting.lean
++++ b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CoherentAdicSystem/GradedSplitting.lean
+@@ -287,4 +287,3 @@ public def IsGradedSplitting (A : Type u) [CommRing A] (J : Ideal A) {X : Scheme
+       baseSectionHom A fX U
+-        (MvPolynomial.coeff σ
+-          (extendLinearMaps (J ^ d) ψ (reesMonomial J d σ.degree ⟨g, hg⟩))) • m
++        ((extendLinearMaps (J ^ d) ψ (reesMonomial J d σ.degree ⟨g, hg⟩)).coeff σ) • m
+
 diff --git a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjective.lean b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjective.lean
 index 74e4a79b6..be48b93bd 100644
 --- a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjective.lean
@@ -2075,6 +2816,15 @@ index 2b1e19d32..e06448a86 100644
 -  have : CompactSpace X := AlgebraicGeometry.compactSpace_of_isProper f
 +  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
    have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+diff --git a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjectiveEquivalenceAuxFreeGradedMap.lean b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjectiveEquivalenceAuxFreeGradedMap.lean
+index bceba429c..d02ac49f8 100644
+--- a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjectiveEquivalenceAuxFreeGradedMap.lean
++++ b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjectiveEquivalenceAuxFreeGradedMap.lean
+@@ -176,3 +176,3 @@ public theorem freeGradedModuleOnMap_app_eq (n : ℤ) :
+             (isSheaf_structureRingPresheaf X)).obj)
+-          (PresheafOfModules.Monoidal.tensorHom ψ.val
++          (PresheafOfModulesOfCommRing.Monoidal.tensorHom ψ.val
+             (𝟙 (((shiftedAlgebraModule P d).piece n).val))) U (x ⊗ₜ a)).symm
 diff --git a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProper/DevissageChowStep.lean b/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProper/DevissageChowStep.lean
 index 5179b0f88..2337e9ecb 100644
 --- a/StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProper/DevissageChowStep.lean
@@ -2223,6 +2973,15 @@ index 4aab6f97a..1c2c75b13 100644
 -    (hg : IsQuasiProjective g) {B' : Scheme.{u}} (k : B' ⟶ B) [IsOpenImmersion k] [IsAffine B'] :
 +    (hg : IsStacksQuasiProjective g) {B' : Scheme.{u}} (k : B' ⟶ B) [IsOpenImmersion k] [IsAffine B'] :
      IsHQuasiProjective (pullback.snd g k) := by
+diff --git a/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean b/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean
+index ff93d5f6b..90ec6fe4d 100644
+--- a/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean
+@@ -165,3 +165,3 @@ theorem of_finiteProduct {m : ℕ} (F : X.Modules)
+     (Pi.π (fun _ : Fin (m + 1) => F) ⟨0, Nat.succ_pos m⟩)
+-    (Pi.lift_π _ _) (hn₀ n q hn hq)
++    (Pi.lift_comp_π _ _) (hn₀ n q hn hq)
+
 diff --git a/StacksFrontier/AlgebraicGeometry/HigherDirectImage/RightDerivedPlus.lean b/StacksFrontier/AlgebraicGeometry/HigherDirectImage/RightDerivedPlus.lean
 index f0a7a7a49..512170261 100644
 --- a/StacksFrontier/AlgebraicGeometry/HigherDirectImage/RightDerivedPlus.lean
@@ -2270,6 +3029,52 @@ index c73b423bb..14905f179 100644
 +    (PresheafOfModulesOfCommRing.Derivation.ext
 +      (funext fun W => AddMonoidHom.ext fun b => hg W.unop b))
 
+diff --git a/StacksFrontier/AlgebraicGeometry/LeraySectionsCollapse/Leray.lean b/StacksFrontier/AlgebraicGeometry/LeraySectionsCollapse/Leray.lean
+index 4e87c609b..25e9d509a 100644
+--- a/StacksFrontier/AlgebraicGeometry/LeraySectionsCollapse/Leray.lean
++++ b/StacksFrontier/AlgebraicGeometry/LeraySectionsCollapse/Leray.lean
+@@ -126,4 +126,4 @@ noncomputable def derivedSectionsUnit :
+     Functor.whiskerLeft (modulePushforward f).mapHomotopyCategoryPlus
+-      (secF (structureSheafRing Y) ⊤).rightDerivedFunctorPlusUnit ≫
+-    Functor.whiskerRight (modulePushforward f).rightDerivedFunctorPlusUnit
++      (secF (structureSheafRing Y) ⊤).rightDerivedFunctorPlusUnith ≫
++    Functor.whiskerRight (modulePushforward f).rightDerivedFunctorPlusUnith
+       (secF (structureSheafRing Y) ⊤).rightDerivedFunctorPlus
+@@ -153,3 +153,3 @@ noncomputable def rightDerivedFunctorPlusCompIso :
+   Functor.rightDerivedNatIso _ _
+-    (secF (structureSheafRing X) (⊤ : Opens X.carrier)).rightDerivedFunctorPlusUnit
++    (secF (structureSheafRing X) (⊤ : Opens X.carrier)).rightDerivedFunctorPlusUnith
+     (derivedSectionsUnit f)
+@@ -168,8 +168,26 @@ noncomputable def derivedPushforwardSingleIso {F : SheafOfModules.{u} (structure
+         ((modulePushforward f).obj F) :=
+-  have : IsIso ((modulePushforward f).rightDerivedFunctorPlusUnit.app
++  have : IsIso ((modulePushforward f).rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.singleFunctor
+-        (SheafOfModules.{u} (structureSheafRing X)) 0).obj F)) := hF
++        (SheafOfModules.{u} (structureSheafRing X)) 0).obj F)) := by
++    -- `rightDerivedFunctorPlusUnith` is not exposed: compare it with the unit of
++    -- `totalRightDerived` (the one `rightAcyclic` uses), both units of right derived functors.
++    have : IsIso ((modulePushforward f).rightDerivedFunctorPlus.rightDerivedDesc
++        (modulePushforward f).rightDerivedFunctorPlusUnith
++        (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))) _
++        (((modulePushforward f).mapHomotopyCategoryPlus ⋙
++          DerivedCategory.Plus.Qh).totalRightDerivedUnit DerivedCategory.Plus.Qh
++          (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))))) :=
++      (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc _ _ _ _ _).1 inferInstance
++    have hF' := hF
++    unfold Functor.rightAcyclic at hF'
++    rw [← Functor.rightDerived_fac_app (modulePushforward f).rightDerivedFunctorPlus
++      (modulePushforward f).rightDerivedFunctorPlusUnith
++      (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))) _
++      (((modulePushforward f).mapHomotopyCategoryPlus ⋙
++        DerivedCategory.Plus.Qh).totalRightDerivedUnit DerivedCategory.Plus.Qh
++        (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))))] at hF'
++    exact (isIso_comp_right_iff _ _).1 hF'
+   (modulePushforward f).rightDerivedFunctorPlus.mapIso
+       ((Functor.singleFunctorPlusIsoCompQh 0).app F) ≪≫
+-    (asIso ((modulePushforward f).rightDerivedFunctorPlusUnit.app
++    (asIso ((modulePushforward f).rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.singleFunctor
 diff --git a/StacksFrontier/AlgebraicGeometry/Limits/AffineIntoProjective.lean b/StacksFrontier/AlgebraicGeometry/Limits/AffineIntoProjective.lean
 index dea5f8612..7e56a2a21 100644
 --- a/StacksFrontier/AlgebraicGeometry/Limits/AffineIntoProjective.lean
@@ -2403,6 +3208,15 @@ index 39c647c1d..a653eb37d 100644
 -    rw [comp_app_apply, restrictPiLift, Pi.lift_π, restrictFunctor_map_app]
 +    rw [comp_app_apply, restrictPiLift, Pi.lift_comp_π, restrictFunctor_map_app]
      rfl
+diff --git a/StacksFrontier/AlgebraicGeometry/Modules/FinitePresentationBiproduct.lean b/StacksFrontier/AlgebraicGeometry/Modules/FinitePresentationBiproduct.lean
+index 8f92bec2d..3b0dab564 100644
+--- a/StacksFrontier/AlgebraicGeometry/Modules/FinitePresentationBiproduct.lean
++++ b/StacksFrontier/AlgebraicGeometry/Modules/FinitePresentationBiproduct.lean
+@@ -97,3 +97,3 @@ theorem isFinitePresentation_biprod {X : Scheme.{u}} (A B : X.Modules)
+   have hQ (ij) : (Q ij).IsFinite := Scheme.Modules.isFinite_presentationOfLE _ _ _
+-  let T (ij) := (P ij).biprod (Q ij)
++  let T (ij) := (P ij).biprodPresentation (Q ij)
+   have hT (ij) : (T ij).IsFinite := Presentation.isFinite_biprod _ _
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean
 index a149fa096..b71762957 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean
@@ -2637,13 +3451,13 @@ index ebba14015..e9eb56377 100644
 +theorem IsStacksProjective.quasiCompact {f : X ⟶ S} (hf : IsStacksProjective f) : QuasiCompact f := by
    obtain ⟨E, _, _, hqc, i, _, rfl⟩ := hf
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/QuasiProjective.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/QuasiProjective.lean
-index fc6438aef..5d4e25c0d 100644
+index fc6438aef..e6b5a37fe 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/QuasiProjective.lean
 +++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/QuasiProjective.lean
 @@ -55,3 +55,3 @@ being taken at either of the two equivalent readings of [Stacks, Tag 01VH]. -/
  theorem isQuasiProjective_iff_hProjectiveIsQuasiProjective (f : X ⟶ S) :
 -    IsQuasiProjective f ↔ Stacks.HProjective.IsQuasiProjective f := by
-+    IsStacksQuasiProjective f ↔ Stacks.HProjective.IsStacksQuasiProjective f := by
++    IsStacksQuasiProjective f ↔ Stacks.HProjective.IsQuasiProjective f := by
    constructor
 @@ -69,3 +69,3 @@ morphism is of finite type and carries the relatively ample invertible module `i
  theorem IsProjectiveMorphism.isQuasiProjective {f : X ⟶ S} (hf : IsProjectiveMorphism f) :
@@ -2918,6 +3732,21 @@ index d0150c812..fbe6fe373 100644
 +theorem IsStacksProjective.isQuasiProjective {f : X ⟶ S} (hf : IsStacksProjective f) :
 +    IsStacksQuasiProjective f := by
    have hp := hf.isProper
+diff --git a/StacksFrontier/AlgebraicGeometry/ProjectiveCohomology/TwistWeights.lean b/StacksFrontier/AlgebraicGeometry/ProjectiveCohomology/TwistWeights.lean
+index f2c7ee186..e74297e53 100644
+--- a/StacksFrontier/AlgebraicGeometry/ProjectiveCohomology/TwistWeights.lean
++++ b/StacksFrontier/AlgebraicGeometry/ProjectiveCohomology/TwistWeights.lean
+@@ -273,7 +273,7 @@ theorem awayGradingSubmodule_eq_twistWeightSpan (d : ℤ) :
+         rw [← Finsupp.degree_eq_sum, hw', Int.toNat_of_nonneg hj]
+-      rw [show a = ∑ μ ∈ a.support, MvPolynomial.monomial μ (MvPolynomial.coeff μ a) from
++      rw [show a = ∑ μ ∈ a.support, MvPolynomial.monomial μ (a.coeff μ) from
+         a.as_sum, mk_sum (S := Submonoid.powers _)]
+       refine sum_mem fun μ hμ => ?_
+-      rw [show MvPolynomial.monomial μ (MvPolynomial.coeff μ a) =
+-          MvPolynomial.coeff μ a • MvPolynomial.monomial μ (1 : R) from by
++      rw [show MvPolynomial.monomial μ (a.coeff μ) =
++          a.coeff μ • MvPolynomial.monomial μ (1 : R) from by
+         rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one], ← LocalizedModule.smul'_mk]
 diff --git a/StacksFrontier/AlgebraicGeometry/ProjectiveSpace/Cohomology/LaurentGradedPiece.lean b/StacksFrontier/AlgebraicGeometry/ProjectiveSpace/Cohomology/LaurentGradedPiece.lean
 index 025c3281d..a1b4bf06d 100644
 --- a/StacksFrontier/AlgebraicGeometry/ProjectiveSpace/Cohomology/LaurentGradedPiece.lean
@@ -2966,6 +3795,35 @@ index df22af372..74b3df63b 100644
 -  obtain ⟨m, c, hc, hcS⟩ := exists_isClosedImmersion_affineSpace g
 +  obtain ⟨m, c, hc, hcS⟩ := exists_isClosedImmersion_affineSpace_of_isAffine g
    have := hc
+diff --git a/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean b/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean
+index 9c14e89e0..da9fa2190 100644
+--- a/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean
++++ b/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean
+@@ -158,7 +158,21 @@ def rightDerivedFunctorPlusSingleObjIso (M : C) (hM : F.rightAcyclic M) :
+       (DerivedCategory.Plus.singleFunctor D 0).obj (F.obj M) :=
+-  have : IsIso (F.rightDerivedFunctorPlusUnit.app
+-    ((HomotopyCategory.Plus.singleFunctor C 0).obj M)) := hM
++  have : IsIso (F.rightDerivedFunctorPlusUnith.app
++      ((HomotopyCategory.Plus.singleFunctor C 0).obj M)) := by
++    have hM' : IsIso (((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso C)).app
++        ((HomotopyCategory.Plus.singleFunctor C 0).obj M)) := hM
++    have hφ := (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc _
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso C))
++      (HomotopyCategory.Plus.quasiIso C) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith).1 inferInstance
++    rw [← Functor.rightDerived_fac_app _
++      ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).totalRightDerivedUnit
++        DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso C))
++      (HomotopyCategory.Plus.quasiIso C) F.rightDerivedFunctorPlus
++      F.rightDerivedFunctorPlusUnith ((HomotopyCategory.Plus.singleFunctor C 0).obj M)]
++    infer_instance
+   F.rightDerivedFunctorPlus.mapIso
+       ((Functor.singleFunctorPlusIsoCompQh (A := C) 0).app M) ≪≫
+-    (asIso (F.rightDerivedFunctorPlusUnit.app
++    (asIso (F.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.singleFunctor C 0).obj M))).symm ≪≫
 diff --git a/StacksFrontier/AlgebraicGeometry/Properties/ExtendIdealSheaf.lean b/StacksFrontier/AlgebraicGeometry/Properties/ExtendIdealSheaf.lean
 index ab0f85931..e3efa9a11 100644
 --- a/StacksFrontier/AlgebraicGeometry/Properties/ExtendIdealSheaf.lean
@@ -3691,6 +4549,39 @@ index 04cc09d09..26a3d508d 100644
 -    simp only [Category.assoc, piComparison_comp_π, e, Pi.lift_π,
 +    simp only [Category.assoc, piComparison_comp_π, e, Pi.lift_comp_π,
        Preadditive.comp_sub, ← G.map_comp, d]
+diff --git a/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedLimit/TruncationTowerConvergence.lean b/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedLimit/TruncationTowerConvergence.lean
+index be2431918..f197b6e18 100644
+--- a/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedLimit/TruncationTowerConvergence.lean
++++ b/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedLimit/TruncationTowerConvergence.lean
+@@ -144,3 +144,3 @@ private def rightDerivedFunctorPlusSingleIso
+     DerivedCategory.Plus.ι.mapIso (F.rightDerivedFunctorPlus.mapIso e) ≪≫
+-      (DerivedCategory.Plus.ι.mapIso (asIso (F.rightDerivedFunctorPlusUnit.app K))).symm ≪≫
++      (DerivedCategory.Plus.ι.mapIso (asIso (F.rightDerivedFunctorPlusUnith.app K))).symm ≪≫
+       DerivedCategory.Qh.mapIso ((F.mapHomotopyCategoryFactors (.up ℤ)).app I.cochainComplex) ≪≫
+@@ -194,3 +194,3 @@ private def rightDerivedFunctorPlusSingleShiftIso
+   let R := F.rightDerivedFunctorPlus
+-  letI := Functor.IsRightDerivedFunctor.commShift R F.rightDerivedFunctorPlusUnit
++  letI := Functor.IsRightDerivedFunctor.commShift R F.rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso A) ℤ
+@@ -1015,3 +1015,3 @@ private lemma isIso_homotopy_homology_of_rightDerived
+   let H := DerivedCategory.Plus.homologyFunctor D m
+-  let α := Functor.whiskerRight F.rightDerivedFunctorPlusUnit H
++  let α := Functor.whiskerRight F.rightDerivedFunctorPlusUnith H
+   have : IsIso (((DerivedCategory.Plus.Qh ⋙ F.rightDerivedFunctorPlus) ⋙ H).map f) := h
+@@ -1123,6 +1123,6 @@ private lemma exists_homotopy_derivedLimit_triangle
+     rw [Category.assoc, heP, ← Category.assoc, ← F.map_comp]
+-    simp only [s, Pi.lift_π, F.map_sub, F.map_comp, Preadditive.sub_comp]
++    simp only [s, Pi.lift_comp_π, F.map_sub, F.map_comp, Preadditive.sub_comp]
+     dsimp [T]
+     conv_rhs =>
+-      rw [Category.assoc, Pi.lift_π, Preadditive.comp_sub, heP n]
++      rw [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, heP n]
+       rw [← Category.assoc, heP (n + 1)]
+@@ -1197,3 +1197,3 @@ private lemma isIso_rightDerived_truncGEPlusMap
+   let R := F.rightDerivedFunctorPlus
+-  let α := F.rightDerivedFunctorPlusUnit
++  let α := F.rightDerivedFunctorPlusUnith
+   let := Functor.IsRightDerivedFunctor.commShift R α (HomotopyCategory.Plus.quasiIso A) ℤ
 diff --git a/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedTensor/BifunctorReductionMachinery/TotalComplexDescent.lean b/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedTensor/BifunctorReductionMachinery/TotalComplexDescent.lean
 index 521532ecc..884022155 100644
 --- a/StacksFrontier/CategoryTheory/Sites/Cohomology/DerivedTensor/BifunctorReductionMachinery/TotalComplexDescent.lean
@@ -4083,6 +4974,53 @@ index 66ba9513f..9b4acae3e 100644
 -      rw [limit.lift_π, hπ g hg, ← hm, Category.assoc, Pi.lift_π])
 +      rw [limit.lift_π, hπ g hg, ← hm, Category.assoc, Pi.lift_comp_π])
 
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MittagLeffler.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MittagLeffler.lean
+index fcf863c85..8acf7b02e 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MittagLeffler.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MittagLeffler.lean
+@@ -198,3 +198,3 @@ private lemma delta_surjective_equations (A : Rlim.InvSystemAb.{v})
+   have hp : p ≫ Pi.π (fun n : ℕ => A.obj (Opposite.op n)) n =
+-      AddCommGrpCat.ofHom (Pi.evalAddMonoidHom _ n) := Pi.lift_π _ _
++      AddCommGrpCat.ofHom (Pi.evalAddMonoidHom _ n) := Pi.lift_comp_π _ _
+   have hd : Rlim.delta A ≫ Pi.π (fun n : ℕ => A.obj (Opposite.op n)) n =
+@@ -213,3 +213,3 @@ private lemma delta_surjective_equations (A : Rlim.InvSystemAb.{v})
+     congr 1
+-    exact ConcreteCategory.congr_hom (Pi.lift_π
++    exact ConcreteCategory.congr_hom (Pi.lift_comp_π
+       (fun n => Pi.π (fun n : ℕ => A.obj (Opposite.op n)) (n + 1) ≫
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean
+index 4f9b3b701..f2b364882 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean
+@@ -119,3 +119,3 @@ public lemma isZero_cokernel_difference_of_eventually_iso
+     intro n
+-    rw [Rlim.delta_comp_π, Pi.lift_π]
++    rw [Rlim.delta_comp_π, Pi.lift_comp_π]
+   rw [← hd]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean
+index 9f476c2bd..d7b1ceab7 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean
+@@ -234,3 +234,3 @@ private lemma shift_comp_π (A : Rlim.InvSystemAb.{u}) (n : ℕ) :
+         A.map (homOfLE (Nat.le_succ n)).op := by
+-  exact Pi.lift_π _ n
++  exact Pi.lift_comp_π _ n
+
+@@ -537,3 +537,3 @@ private theorem exists_delta_preimage_of_coords (A : Rlim.InvSystemAb.{u}) (y :
+     have hn := congrArg (fun f : AddCommGrpCat.of (ULift.{u} ℤ) ⟶ A.obj (op n) => f 1)
+-      (Pi.lift_π (fun n => scalarMap (A.obj (op n)) (xs n)) n)
++      (Pi.lift_comp_π (fun n => scalarMap (A.obj (op n)) (xs n)) n)
+     change prodCoord A (g 1) n = scalarMap _ (xs n) 1 at hn
+@@ -1191,3 +1191,3 @@ private noncomputable def prefixProductConeIsLimit (G : ℕ → Ab.{u}) (k : ℕ
+       prefixEvaluation G k (op (j + 1)) ⟨j, by dsimp; omega⟩)) x) = s.π.app n x i
+-    rw [← ConcreteCategory.comp_apply, Pi.lift_π]
++    rw [← ConcreteCategory.comp_apply, Pi.lift_comp_π]
+     change s.π.app (op (i.val + 1)) x ⟨i.val, _⟩ = s.π.app n x i
+@@ -1203,3 +1203,3 @@ private noncomputable def prefixProductConeIsLimit (G : ℕ → Ab.{u}) (k : ℕ
+       prefixEvaluation G k (op (i + 1)) ⟨i, by dsimp; omega⟩) (hf (op (i + 1)))
+-    rw [Pi.lift_π]
++    rw [Pi.lift_comp_π]
+     rw [Category.assoc, prefixProductCone_π_eval] at h
 diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimBasic.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimBasic.lean
 index f26d870a5..cb1b810db 100644
 --- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimBasic.lean
@@ -4201,6 +5139,242 @@ index 58da9309f..7a8cc3b27 100644
 -      Limits.Pi.lift_π, Limits.Pi.lift_π_assoc,
 +      Limits.Pi.lift_comp_π, Limits.Pi.lift_comp_π_assoc,
        Limits.Pi.map_π_assoc,
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean
+index a28216846..15b397f84 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean
+@@ -422,3 +422,3 @@ private theorem isDerivedComplete_of_nilpotent_scalars
+   exact isDerivedCompleteAt_of_isNilpotent
+-    ⟨exponent, by rw [smul_id_pow]; exact vanishing⟩
++    ⟨exponent, End.ext (by rw [smul_id_pow]; exact vanishing)⟩
+
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/StageMilnorComparison.lean b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/StageMilnorComparison.lean
+index b8da80041..2f9117a93 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/StageMilnorComparison.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/StageMilnorComparison.lean
+@@ -789,3 +789,3 @@ private theorem mapTowerAugmentation_productLift
+   rw [Category.assoc, piComparison_comp_π, ← Functor.map_comp]
+-  simp only [Limits.Pi.lift_π]
++  simp only [Limits.Pi.lift_comp_π]
+
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletionKoszul.lean b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletionKoszul.lean
+index 6e091abd4..a05191abe 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletionKoszul.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletionKoszul.lean
+@@ -84,4 +84,4 @@ private theorem scalarDifference_shift (K : DerivedCategory (ModuleCat.{v} A))
+   rw [Category.assoc, PreservesProduct.iso_hom, piComparison_comp_π,
+-    ← F.map_comp, Pi.lift_π, F.map_sub, F.map_comp,
+-    Category.assoc, Pi.lift_π, Preadditive.comp_sub, piComparison_comp_π,
++    ← F.map_comp, Pi.lift_comp_π, F.map_sub, F.map_comp,
++    Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, piComparison_comp_π,
+     ← Category.assoc, piComparison_comp_π]
+@@ -194,3 +194,3 @@ public def coefficientKoszulFiltrationSequence {r : ℕ} (f : Fin r → A)
+       change _ ≫ (canonicalFormulaLaws f).1.gradedProjection p hp n.unop K ≫ _ = _
+-      rw [FormulaLaws.gradedProjection, Pi.lift_π]
++      rw [FormulaLaws.gradedProjection, Pi.lift_comp_π]
+       simp only [NatTrans.app_zero, zero_comp]
+@@ -259,3 +259,3 @@ public def coefficientKoszulGradedTowerIso {r : ℕ} (f : Fin r → A) (p : ℤ)
+       dsimp only [a]
+-      rw [Pi.lift_π]
++      rw [Pi.lift_comp_π]
+       rfl
+@@ -283,3 +283,3 @@ towers. -/
+   show Pi.lift _ ≫ _ = _
+-  exact Pi.lift_π _ _
++  exact Pi.lift_comp_π _ _
+ /-- `coefficientKoszulGradedMilnorIso` is compatible with the projections to the scalar
+@@ -478,8 +478,8 @@ public theorem constantTower_augmentation_quasiIso
+     simp only [Preadditive.add_comp, Category.assoc, Category.id_comp]
+-    simp only [inclusion, TowerAugmentation.productLift, Pi.lift_π,
++    simp only [inclusion, TowerAugmentation.productLift, Pi.lift_comp_π,
+       constantTowerAugmentation, Category.comp_id]
+     simp only [sectionMap]
+-    simp only [oneMinusShift, Pi.lift_π, tower, Functor.const_obj_obj,
++    simp only [oneMinusShift, Pi.lift_comp_π, tower, Functor.const_obj_obj,
+       Functor.const_obj_map, Category.comp_id]
+-    simp only [Preadditive.comp_neg, Preadditive.comp_sum, Pi.lift_π]
++    simp only [Preadditive.comp_neg, Preadditive.comp_sum, Pi.lift_comp_π]
+     rw [telescoping]
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/FiltrationLaws.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/FiltrationLaws.lean
+index 4c768395c..ec3d58f58 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/FiltrationLaws.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/FiltrationLaws.lean
+@@ -688,3 +688,3 @@ private theorem graded_naturality {r : ℕ} {f : Fin r → A} (h : FormulaLaws.{
+   intro S
+-  simp only [Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_π]
++  simp only [Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_comp_π]
+   show _ = h.gradedProjection p hp n K ≫
+@@ -693,3 +693,3 @@ private theorem graded_naturality {r : ℕ} {f : Fin r → A} (h : FormulaLaws.{
+         Limits.Pi.π (fun _ : KoszulBasis r p.natAbs ↦ L⟦-p⟧) S
+-  rw [Limits.Pi.map_π, ← Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_π]
++  rw [Limits.Pi.map_π, ← Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_comp_π]
+   exact HomologicalComplex.hom_ext _ _ (gradedComponentTerm_naturality p hp g S)
+@@ -723,4 +723,4 @@ private theorem graded_transition {r : ℕ} {f : Fin r → A} (h : FormulaLaws.{
+   simp only [Category.assoc, coefficientKoszulGradedTransition, Limits.Pi.map_π,
+-    FormulaLaws.gradedProjection, Limits.Pi.lift_π]
+-  rw [← Category.assoc, Limits.Pi.lift_π]
++    FormulaLaws.gradedProjection, Limits.Pi.lift_comp_π]
++  rw [← Category.assoc, Limits.Pi.lift_comp_π]
+   exact HomologicalComplex.hom_ext _ _ (gradedComponentTerm_transition f p hp n K S)
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean
+index 4e86ed4df..f2fd37a6b 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean
+@@ -501,3 +501,3 @@ public def gradedMap (p : ℤ) (hp : p ≤ 0) (n : ℕ)
+     intro S
+-    rw [Category.assoc, gradedProjection, Limits.Pi.lift_π, Limits.zero_comp]
++    rw [Category.assoc, gradedProjection, Limits.Pi.lift_comp_π, Limits.zero_comp]
+     exact HomologicalComplex.hom_ext _ _ (h.graded_vanish p hp K S))
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/GradedQuasiIso.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/GradedQuasiIso.lean
+index 3b7c33be9..b51cb595a 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/GradedQuasiIso.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/GradedQuasiIso.lean
+@@ -240,3 +240,3 @@ private theorem gradedProjection_f_proj {r : ℕ} {f : Fin r → A} (h : Formula
+   rw [gradedTermIso_hom_proj, ← HomologicalComplex.comp_f]
+-  simp only [FormulaLaws.gradedProjection, Limits.Pi.lift_π]
++  simp only [FormulaLaws.gradedProjection, Limits.Pi.lift_comp_π]
+
+@@ -368,3 +368,3 @@ private def gradedShortComplex {r : ℕ} {f : Fin r → A} (h : FormulaLaws.{u,
+       intro S
+-      rw [Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_π, zero_comp]
++      rw [Category.assoc, FormulaLaws.gradedProjection, Limits.Pi.lift_comp_π, zero_comp]
+       exact HomologicalComplex.hom_ext _ _ (h.graded_vanish p hp K S))
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/LiftReflection.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/LiftReflection.lean
+index c70fda5ce..fc620bbb5 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/LiftReflection.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/LiftReflection.lean
+@@ -153,4 +153,4 @@ private theorem map_difference_comparison
+   dsimp only [sequenceDifference]
+-  rw [Category.assoc, piComparison_comp_π, ← F.map_comp, Pi.lift_π,
+-    Category.assoc, Pi.lift_π, Preadditive.comp_sub, piComparison_comp_π,
++  rw [Category.assoc, piComparison_comp_π, ← F.map_comp, Pi.lift_comp_π,
++    Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, piComparison_comp_π,
+     F.map_sub, F.map_comp, ← Category.assoc, piComparison_comp_π]
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/MilnorComparison.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/MilnorComparison.lean
+index 566a8d28c..4bdff4f6f 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/MilnorComparison.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulCompletion/MilnorComparison.lean
+@@ -110,4 +110,4 @@ private theorem milnor_triangle_transport
+     dsimp only [sourceTriangle, targetTriangle, Triangle.mk_mor₁, productIso]
+-    rw [Category.assoc, Pi.mapIso_hom_π, ← Category.assoc, Pi.lift_π,
+-      Category.assoc, Pi.lift_π, projection_comm]
++    rw [Category.assoc, Pi.mapIso_hom_π, ← Category.assoc, Pi.lift_comp_π,
++      Category.assoc, Pi.lift_comp_π, projection_comm]
+   have transitionSquare : sourceTriangle.mor₂ ≫ productIso.hom =
+@@ -117,4 +117,4 @@ private theorem milnor_triangle_transport
+     dsimp only [sourceTriangle, targetTriangle, Triangle.mk_mor₂, productIso]
+-    rw [Category.assoc, Pi.mapIso_hom_π, ← Category.assoc, Pi.lift_π,
+-      Category.assoc, Pi.lift_π, Preadditive.sub_comp, Preadditive.comp_sub,
++    rw [Category.assoc, Pi.mapIso_hom_π, ← Category.assoc, Pi.lift_comp_π,
++      Category.assoc, Pi.lift_comp_π, Preadditive.sub_comp, Preadditive.comp_sub,
+       Pi.mapIso_hom_π, ← Category.assoc, Pi.mapIso_hom_π]
+@@ -168,4 +168,4 @@ private theorem map_milnor_triangle
+     show (functor.map (Pi.lift projection) ≫ piComparison functor objects) ≫ _ = _
+-    rw [Category.assoc, piComparison_comp_π, ← functor.map_comp, Pi.lift_π]
+-    exact (Pi.lift_π (fun index => functor.map (projection index)) index).symm
++    rw [Category.assoc, piComparison_comp_π, ← functor.map_comp, Pi.lift_comp_π]
++    exact (Pi.lift_comp_π (fun index => functor.map (projection index)) index).symm
+   have transitionSquare : mappedTriangle.mor₂ ≫ productIso.hom =
+@@ -176,3 +176,3 @@ private theorem map_milnor_triangle
+       Pi.π objects (index + 1) ≫ transition index) ≫ piComparison functor objects) ≫ _ = _
+-    rw [Category.assoc, piComparison_comp_π, ← functor.map_comp, Pi.lift_π,
++    rw [Category.assoc, piComparison_comp_π, ← functor.map_comp, Pi.lift_comp_π,
+       functor.map_sub, functor.map_comp]
+@@ -182,3 +182,3 @@ private theorem map_milnor_triangle
+           functor.map (transition index))) ≫ _
+-    rw [Category.assoc, Pi.lift_π, Preadditive.comp_sub, piComparison_comp_π,
++    rw [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, piComparison_comp_π,
+       ← Category.assoc, piComparison_comp_π]
+diff --git a/StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean b/StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean
+index 57ed13285..e9084e468 100644
+--- a/StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean
++++ b/StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean
+@@ -148,3 +148,3 @@ theorem isDerivedComplete_of_isDerivedLimit_tensor (I : Ideal A)
+     obtain ⟨e, he⟩ := hzero a ha n
+-    refine ⟨e, ?_⟩
++    refine ⟨e, End.ext ?_⟩
+     rw [smul_id_pow]
+@@ -222,2 +222,6 @@ lemma koszulPower_smul_id_nilpotent {r n : ℕ} (f : Fin r → A)
+   let J : Ideal A := RingHom.ker (algebraMap A (End X))
++  have hJ : ∀ c : A, c ∈ J ↔ c • 𝟙 X = 0 := by
++    intro c
++    rw [RingHom.mem_ker, Algebra.algebraMap_eq_smul_one]
++    rfl
+   have hspan : Ideal.span (Set.range f) ≤ J.radical := by
+@@ -225,4 +229,6 @@ lemma koszulPower_smul_id_nilpotent {r n : ℕ} (f : Fin r → A)
+     rintro _ ⟨i, rfl⟩
+-    exact Ideal.mem_radical_iff.mpr ⟨n + 1, koszulPower_generator_smul_id_eq_zero f i⟩
+-  exact Ideal.mem_radical_iff.mp (hspan ha)
++    exact Ideal.mem_radical_iff.mpr
++      ⟨n + 1, (hJ _).mpr (koszulPower_generator_smul_id_eq_zero f i)⟩
++  obtain ⟨e, he⟩ := Ideal.mem_radical_iff.mp (hspan ha)
++  exact ⟨e, (hJ _).mp he⟩
+
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompleteAdic.lean b/StacksFrontier/Homology/DerivedComplete/CompleteAdic.lean
+index 54f5d16a7..eaae73537 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompleteAdic.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompleteAdic.lean
+@@ -369,3 +369,3 @@ private lemma isIso_oneSubSmulShift_module_iff (A : Type*) [CommRing A]
+     intro n
+-    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_π,
++    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_comp_π,
+       Preadditive.comp_sub, Linear.comp_smul, Category.comp_id,
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
+index bddda4e0d..1093b9e03 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
+@@ -121,3 +121,3 @@ private lemma powerDifference_shift {A : Type u} [CommRing A]
+   intro m
+-  simp only [powerDifference, Category.assoc, Pi.lift_π, Preadditive.comp_sub,
++  simp only [powerDifference, Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub,
+     piComparison_comp_π, ← Functor.map_comp, Functor.map_sub,
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/ModuleCohomology.lean b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/ModuleCohomology.lean
+index c3acbb95f..a062815ae 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/ModuleCohomology.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/ModuleCohomology.lean
+@@ -111,3 +111,3 @@ private lemma milnorTriangle_homology_shortExact
+       Pi.π (fun n : ℕ => H.obj (DerivedCategory.Q.obj (E.obj ⟨n⟩))) n) hq
+-    simpa only [H, Functor.comp_obj, Category.assoc, Pi.lift_π, e₀, complexHomologyProductIso_π]
++    simpa only [H, Functor.comp_obj, Category.assoc, Pi.lift_comp_π, e₀, complexHomologyProductIso_π]
+       using h
+@@ -360,3 +360,3 @@ public lemma moduleDifference_naturality (A : Type u) [CommRing A]
+   simp only [Category.assoc, Pi.mapIso_hom_π, moduleDifference,
+-    Pi.lift_π_assoc, Pi.lift_π, comp_sub, sub_comp, Pi.mapIso_hom_π_assoc]
++    Pi.lift_comp_π_assoc, Pi.lift_comp_π, comp_sub, sub_comp, Pi.mapIso_hom_π_assoc]
+   simp only [Iso.app_hom]
+@@ -523,3 +523,3 @@ private lemma moduleDifference_epi (A : Type u) [CommRing A]
+   show ((moduleDifference A E ≫ Pi.π X n) ((ModuleCat.piIsoPi X).inv x)) = _
+-  rw [moduleDifference, Pi.lift_π]
++  rw [moduleDifference, Pi.lift_comp_π]
+   show (Pi.π X n) ((ModuleCat.piIsoPi X).inv x) -
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/SequenceData.lean b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/SequenceData.lean
+index 2096e7508..dcfb00b56 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/SequenceData.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/SequenceData.lean
+@@ -106,3 +106,3 @@ public lemma principalComplexUnit_π (f : A) (C : CochainComplex (ModuleCat.{v}
+       CochainComplex.mappingCone.inr (f ^ (n + 1) • 𝟙 C) := by
+-  apply Pi.lift_π
++  apply Pi.lift_comp_π
+
+@@ -114,3 +114,3 @@ public lemma principalComplexUnit_difference (f : A) (C : CochainComplex (Module
+   intro n
+-  rw [Category.assoc, complexDifference, Pi.lift_π, comp_sub, ← Category.assoc,
++  rw [Category.assoc, complexDifference, Pi.lift_comp_π, comp_sub, ← Category.assoc,
+     principalComplexUnit_π, principalComplexUnit_π, zero_comp]
+@@ -543,3 +543,3 @@ private lemma moduleDerivedLimit_isDerivedLimit
+     dsimp [d, c]
+-    rw [Category.assoc, piComparison_comp_π, Category.assoc, Pi.lift_π,
++    rw [Category.assoc, piComparison_comp_π, Category.assoc, Pi.lift_comp_π,
+       comp_sub, piComparison_comp_π, piComparison_comp_π_assoc]
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/TruncationSequences.lean b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/TruncationSequences.lean
+index 3dfc11879..c6cf9b47d 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/TruncationSequences.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/TruncationSequences.lean
+@@ -209,3 +209,3 @@ private lemma principalHomologyTransition_epi (A : Type u) [CommRing A]
+     Pi.π (fun n : ℕ => (principalComplexSystem A f C).obj ⟨n⟩) n
+-  simp only [Category.assoc, complexDifference, Pi.lift_π, comp_sub, zero_comp] at hd
++  simp only [Category.assoc, complexDifference, Pi.lift_comp_π, comp_sub, zero_comp] at hd
+   have hw := congrArg (fun g => (homology A p).map (DerivedCategory.Q.map g))
 diff --git a/StacksFrontier/Homology/DerivedComplete/CountableMilnorTower.lean b/StacksFrontier/Homology/DerivedComplete/CountableMilnorTower.lean
 index ce15ee5a0..b81f148a8 100644
 --- a/StacksFrontier/Homology/DerivedComplete/CountableMilnorTower.lean
@@ -4215,6 +5389,73 @@ index ce15ee5a0..b81f148a8 100644
 -      rw [Category.assoc, Pi.lift_π, Preadditive.comp_sub, he n, ← Category.assoc (f := e.hom)
 +      rw [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, he n, ← Category.assoc (f := e.hom)
          (g := Pi.π (fun n : ℕ ↦ DerivedCategory.Q.obj (K n)) (n + 1)), he (n + 1)]
+diff --git a/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean b/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean
+index 8fe758f72..57069e493 100644
+--- a/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean
++++ b/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean
+@@ -81,3 +81,3 @@ theorem isIso_oneSubSmulShift_moduleCat_iff (M : ModuleCat.{v} A) (f : A) :
+     intro n
+-    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_π,
++    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_comp_π,
+       Preadditive.comp_sub, Linear.comp_smul, Category.comp_id,
+diff --git a/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean b/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean
+index e2aeed8e3..f1e87dae6 100644
+--- a/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean
++++ b/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean
+@@ -103,3 +103,3 @@ private lemma eq_zero_of_smul_succ
+     intro n
+-    simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub, Linear.comp_smul,
++    simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, Linear.comp_smul,
+       zero_comp, q]
+@@ -111,3 +111,3 @@ private lemma eq_zero_of_smul_succ
+   have hvzero : v 0 = 0 := by
+-    rw [← Pi.lift_π v 0]
++    rw [← Pi.lift_comp_π v 0]
+     show q ≫ Pi.π (fun _ : ℕ => K) 0 = 0
+diff --git a/StacksFrontier/Homology/DerivedComplete/PrincipalRecurrence.lean b/StacksFrontier/Homology/DerivedComplete/PrincipalRecurrence.lean
+index 3f0b6c181..9722a13cc 100644
+--- a/StacksFrontier/Homology/DerivedComplete/PrincipalRecurrence.lean
++++ b/StacksFrontier/Homology/DerivedComplete/PrincipalRecurrence.lean
+@@ -227,3 +227,3 @@ theorem isIso_oneSubSmulShift_moduleCat_iff (M : ModuleCat.{v} A) (f : A) :
+     intro n
+-    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_π,
++    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_comp_π_assoc, Pi.lift_comp_π,
+       Preadditive.comp_sub, Linear.comp_smul, Category.comp_id,
+diff --git a/StacksFrontier/Homology/DerivedIndexing/Basic.lean b/StacksFrontier/Homology/DerivedIndexing/Basic.lean
+index 7b86bc71e..3ee1168a5 100644
+--- a/StacksFrontier/Homology/DerivedIndexing/Basic.lean
++++ b/StacksFrontier/Homology/DerivedIndexing/Basic.lean
+@@ -413,6 +413,6 @@ variable (F : C ⥤ D) [F.Additive] [HasDerivedCategory C] [HasDerivedCategory D
+ instance isIso_whiskerLeft_resPlus_unit :
+-    IsIso (Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnit) :=
++    IsIso (Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnith) :=
+   have : ∀ X : C,
+-      IsIso ((Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnit).app X) :=
+-    fun X ↦ inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnit.app (resPlus.obj X)))
++      IsIso ((Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnith).app X) :=
++    fun X ↦ inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnith.app (resPlus.obj X)))
+   NatIso.isIso_of_isIso_app _
+@@ -424,3 +424,3 @@ noncomputable def resDerivedIso :
+       resPlus ⋙ DerivedCategory.Plus.Qh ⋙ F.rightDerivedFunctorPlus :=
+-  asIso (Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnit)
++  asIso (Functor.whiskerLeft resPlus F.rightDerivedFunctorPlusUnith)
+
+@@ -647,4 +647,4 @@ noncomputable def rightDerivedFunctorPlusNatTrans :
+     F₁.rightDerivedFunctorPlus ⟶ F₂.rightDerivedFunctorPlus :=
+-  Functor.rightDerivedNatTrans _ _ F₁.rightDerivedFunctorPlusUnit
+-    F₂.rightDerivedFunctorPlusUnit (HomotopyCategory.Plus.quasiIso C)
++  Functor.rightDerivedNatTrans _ _ F₁.rightDerivedFunctorPlusUnith
++    F₂.rightDerivedFunctorPlusUnith (HomotopyCategory.Plus.quasiIso C)
+     (Functor.whiskerRight (Functor.mapHomotopyCategoryPlusNatTrans τ) DerivedCategory.Plus.Qh)
+@@ -654,6 +654,6 @@ of right derivation and with `τ` applied degreewise. -/
+ theorem rightDerivedFunctorPlusNatTrans_app (P : HomotopyCategory.Plus C) :
+-    F₁.rightDerivedFunctorPlusUnit.app P ≫
++    F₁.rightDerivedFunctorPlusUnith.app P ≫
+         (rightDerivedFunctorPlusNatTrans τ).app (DerivedCategory.Plus.Qh.obj P) =
+       DerivedCategory.Plus.Qh.map ((Functor.mapHomotopyCategoryPlusNatTrans τ).app P) ≫
+-        F₂.rightDerivedFunctorPlusUnit.app P :=
++        F₂.rightDerivedFunctorPlusUnith.app P :=
+   Functor.rightDerivedNatTrans_app _ _ _ _ _ _ P
 diff --git a/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean b/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean
 index e1c31d684..d5f317220 100644
 --- a/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean
@@ -7060,6 +8301,71 @@ index 40bfe7746..a553f63e2 100644
      induction y with
 -    | zero => simp
      | add y₁ y₂ h₁ h₂ => rw [map_add, map_add, map_add, map_add, h₁, h₂]
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/FlasquePushforwardVanishing.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/FlasquePushforwardVanishing.lean
+index 8c6356647..1c47c9a23 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/FlasquePushforwardVanishing.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/FlasquePushforwardVanishing.lean
+@@ -17,2 +17,3 @@ public import StacksFrontier.Topology.Sheaves.Functors.Module.RingedSpace
+ import StacksCore.Tactic.StacksAttribute
++import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
+
+@@ -91,3 +92,3 @@ private lemma rightDerivedFunctorPlusUnit_isIso_of_preservesHomology
+     (G : A ⥤ B) [G.Additive] [EnoughInjectives A] [G.PreservesHomology] :
+-    IsIso G.rightDerivedFunctorPlusUnit := by
++    IsIso G.rightDerivedFunctorPlusUnith := by
+   have hW : (HomotopyCategory.Plus.quasiIso A).IsInvertedBy
+@@ -98,6 +99,6 @@ private lemma rightDerivedFunctorPlusUnit_isIso_of_preservesHomology
+   exact Functor.isIso_of_isRightDerivedFunctor_of_inverts G.rightDerivedFunctorPlus
+-    G.rightDerivedFunctorPlusUnit hW
++    G.rightDerivedFunctorPlusUnith hW
+
+ private lemma forget_rightDerivedFunctorPlusUnit_isIso {R : Type u} [Ring R] :
+-    IsIso (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit := by
++    IsIso (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith := by
+   let G := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
+@@ -139,3 +140,3 @@ private lemma isZero_sectionsDerivedPlus_of_isFlasque
+       (R := structureSheafRing X) (by infer_instance)
+-  have : IsIso G.rightDerivedFunctorPlusUnit := forget_rightDerivedFunctorPlusUnit_isIso
++  have : IsIso G.rightDerivedFunctorPlusUnith := forget_rightDerivedFunctorPlusUnit_isIso
+   let β : S.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh ⟶
+@@ -144,11 +145,11 @@ private lemma isZero_sectionsDerivedPlus_of_isFlasque
+         DerivedCategory.Plus.Qh ≫
+-      Functor.whiskerLeft E.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnit ≫
+-      Functor.whiskerRight E.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlus
+-  let t := S.rightDerivedFunctorPlus.rightDerivedDesc S.rightDerivedFunctorPlusUnit
++      Functor.whiskerLeft E.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnith ≫
++      Functor.whiskerRight E.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlus
++  let t := S.rightDerivedFunctorPlus.rightDerivedDesc S.rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso (SheafOfModules (structureSheafRing X)))
+     (E.rightDerivedFunctorPlus ⋙ G.rightDerivedFunctorPlus) β
+-  have ht : S.rightDerivedFunctorPlusUnit ≫ Functor.whiskerLeft DerivedCategory.Plus.Qh t = β :=
++  have ht : S.rightDerivedFunctorPlusUnith ≫ Functor.whiskerLeft DerivedCategory.Plus.Qh t = β :=
+     Functor.rightDerived_fac _ _ _ _ _
+   have : IsIso t := (Functor.isIso_iff_rightAcyclic_obj_injective E G t ht).2 fun I _ =>
+-    NatIso.isIso_app_of_isIso G.rightDerivedFunctorPlusUnit _
++    NatIso.isIso_app_of_isIso G.rightDerivedFunctorPlusUnith _
+   have hβ : IsIso (β.app K) := by
+@@ -158,10 +159,10 @@ private lemma isZero_sectionsDerivedPlus_of_isFlasque
+       infer_instance
+-    have hG : IsIso (G.rightDerivedFunctorPlusUnit.app (E.mapHomotopyCategoryPlus.obj K)) :=
+-      NatIso.isIso_app_of_isIso G.rightDerivedFunctorPlusUnit _
+-    have : IsIso (E.rightDerivedFunctorPlusUnit.app K) := hE
++    have hG : IsIso (G.rightDerivedFunctorPlusUnith.app (E.mapHomotopyCategoryPlus.obj K)) :=
++      NatIso.isIso_app_of_isIso G.rightDerivedFunctorPlusUnith _
++    have : IsIso (E.rightDerivedFunctorPlusUnith.app K) := hE
+     exact IsIso.comp_isIso' hcoh (IsIso.comp_isIso' hG inferInstance)
+-  have hfac : S.rightDerivedFunctorPlusUnit.app K ≫
++  have hfac : S.rightDerivedFunctorPlusUnith.app K ≫
+       t.app (DerivedCategory.Plus.Qh.obj K) = β.app K := by
+     simpa using congrArg (fun α => α.app K) ht
+-  have : IsIso (S.rightDerivedFunctorPlusUnit.app K) := IsIso.of_isIso_fac_right hfac
++  have : IsIso (S.rightDerivedFunctorPlusUnith.app K) := IsIso.of_isIso_fac_right hfac
+   have hsingle : IsZero ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u} i).obj
+@@ -175,3 +176,3 @@ private lemma isZero_sectionsDerivedPlus_of_isFlasque
+     (asIso ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u} i).map
+-      (S.rightDerivedFunctorPlusUnit.app K))).symm
++      (S.rightDerivedFunctorPlusUnith.app K))).symm
+
 diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/PushforwardOfAnInjective.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/PushforwardOfAnInjective.lean
 index ac344bf1f..ce540b24a 100644
 --- a/StacksFrontier/Topology/Sheaves/Cohomology/CechAcyclicity/PushforwardOfAnInjective.lean
@@ -7078,6 +8384,95 @@ index 45562da3e..236d79b04 100644
 -  Pi.lift_π _ _
 +  Pi.lift_comp_π _ _
 
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/DerivedDeltaEq.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/DerivedDeltaEq.lean
+index f50ebd897..d12e8fc88 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/DerivedDeltaEq.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/DerivedDeltaEq.lean
+@@ -200,3 +200,3 @@ theorem derivedPlusResolutionIso_hom {M : A} (I : InjectiveResolution M) :
+       F.rightDerivedFunctorPlus.map (resolutionDerivedIso I).hom ≫
+-        inv (F.rightDerivedFunctorPlusUnit.app
++        inv (F.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I))) := rfl
+@@ -244,7 +244,7 @@ theorem comm₃_resolutionDerivedComparison {S : ShortComplex A} (hS : S.ShortEx
+     (F.mapHomotopyCategoryPlus.map (descKPlus R)))) := inferInstance
+-  have hε₃ι : IsIso (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++  have hε₃ι : IsIso (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₃)))) := inferInstance
+-  have hε₁ι : IsIso (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++  have hε₁ι : IsIso (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₁)))) := inferInstance
+-  have hG : @inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++  have hG : @inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₃)))) hε₃ι ≫
+@@ -255,3 +255,3 @@ theorem comm₃_resolutionDerivedComparison {S : ShortComplex A} (hS : S.ShortEx
+           (resolutionPlusδ R hRext) ≫
+-        (@inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++        (@inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+               ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₁)))) hε₁ι ≫
+@@ -263,5 +263,5 @@ theorem comm₃_resolutionDerivedComparison {S : ShortComplex A} (hS : S.ShortEx
+     refine Eq.trans h1 ?_
+-    have hz : (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++    have hz : (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+             ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₁))))⟦(1 : ℤ)⟧' ≫
+-          (@inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++          (@inv _ _ _ _ (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+                 ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I₁)))) hε₁ι ≫
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/ExtendedHomologyDelta.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/ExtendedHomologyDelta.lean
+index 7a7fb6856..54d1bf67f 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/ExtendedHomologyDelta.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/ExtendedHomologyDelta.lean
+@@ -253,3 +253,3 @@ noncomputable def derivedPlusResolutionIso (I : InjectiveResolution M) :
+   F.rightDerivedFunctorPlus.mapIso (resolutionDerivedIso I) ≪≫
+-    (asIso (F.rightDerivedFunctorPlusUnit.app
++    (asIso (F.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I)))).symm
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/MappingConePlusDelta.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/MappingConePlusDelta.lean
+index 3650e6847..b51fab8c2 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/MappingConePlusDelta.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechDerivedComparison/ConnectingMorphism/MappingConePlusDelta.lean
+@@ -10,3 +10,3 @@ public import StacksFrontier.Topology.Sheaves.Cohomology.CechDerivedComparison.C
+ *(b)* The compatibility of the connecting morphism with `RF`.  The unit
+-`CategoryTheory.Functor.rightDerivedFunctorPlusUnit` is a natural transformation
++`CategoryTheory.Functor.rightDerivedFunctorPlusUnith` is a natural transformation
+ `F.mapHomotopyCategoryPlus ⋙ Plus.Qh ⟶ Plus.Qh ⋙ RF` which is invertible at a bounded below
+@@ -328,3 +328,3 @@ variable {A B : Type*} [Category* A] [Category* B] [Abelian A] [Abelian B]
+   [F.rightDerivedFunctorPlus.CommShift ℤ]
+-  [NatTrans.CommShift F.rightDerivedFunctorPlusUnit ℤ]
++  [NatTrans.CommShift F.rightDerivedFunctorPlusUnith ℤ]
+   (R : ShortComplex (CochainComplex A ℕ))
+@@ -332,3 +332,3 @@ variable {A B : Type*} [Category* A] [Category* B] [Abelian A] [Abelian B]
+ omit [EnoughInjectives A] [HasDerivedCategory B] [F.rightDerivedFunctorPlus.CommShift ℤ]
+-  [NatTrans.CommShift F.rightDerivedFunctorPlusUnit ℤ] in
++  [NatTrans.CommShift F.rightDerivedFunctorPlusUnith ℤ] in
+ /-- `DerivedCategory.Plus.Qh` inverts `descKPlus`, which is a quasi-isomorphism. -/
+@@ -342,3 +342,3 @@ theorem isIso_plusQh_map_descKPlus (hR : (extendShortComplex R).ShortExact) :
+ omit [EnoughInjectives A] [HasDerivedCategory B] [F.rightDerivedFunctorPlus.CommShift ℤ]
+-  [NatTrans.CommShift F.rightDerivedFunctorPlusUnit ℤ] in
++  [NatTrans.CommShift F.rightDerivedFunctorPlusUnith ℤ] in
+ /-- **The connecting morphism of the extended sequence of resolutions in `D⁺(𝒜)`**: the
+@@ -355,3 +355,3 @@ noncomputable def resolutionPlusδ (hR : (extendShortComplex R).ShortExact) :
+ omit [EnoughInjectives A] [HasDerivedCategory B] [F.rightDerivedFunctorPlus.CommShift ℤ]
+-  [NatTrans.CommShift F.rightDerivedFunctorPlusUnit ℤ] in
++  [NatTrans.CommShift F.rightDerivedFunctorPlusUnith ℤ] in
+ /-- The defining property of `resolutionPlusδ`. -/
+@@ -368,3 +368,3 @@ theorem descKPlus_comp_unit_comp_mapδ (hR : (extendShortComplex R).ShortExact)
+           (F.mapHomotopyCategoryPlus.map (descKPlus R))) ≫
+-        DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++        DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (extendCochainPlus R.X₃))) ≫
+@@ -374,3 +374,3 @@ theorem descKPlus_comp_unit_comp_mapδ (hR : (extendShortComplex R).ShortExact)
+           DerivedCategory.Plus.ι) (conePlusδ R) ≫
+-        (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnit.app
++        (DerivedCategory.Plus.ι.map (F.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (extendCochainPlus R.X₁))))⟦(1 : ℤ)⟧' := by
+@@ -390,5 +390,5 @@ theorem descKPlus_comp_unit_comp_mapδ (hR : (extendShortComplex R).ShortExact)
+     exact Functor.comp_mapδ _ _ _
+-  have hnat := F.rightDerivedFunctorPlusUnit.naturality (descKPlus R)
++  have hnat := F.rightDerivedFunctorPlusUnith.naturality (descKPlus R)
+   have hcs := Functor.mapδ_commShift
+-    (Functor.whiskerRight F.rightDerivedFunctorPlusUnit DerivedCategory.Plus.ι) (conePlusδ R)
++    (Functor.whiskerRight F.rightDerivedFunctorPlusUnith DerivedCategory.Plus.ι) (conePlusδ R)
+   refine Eq.trans (Category.assoc _ _ _).symm ?_
 diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechGaps/Decode.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechGaps/Decode.lean
 index dfbb01a35..820f9ddb6 100644
 --- a/StacksFrontier/Topology/Sheaves/Cohomology/CechGaps/Decode.lean
@@ -7087,6 +8482,55 @@ index dfbb01a35..820f9ddb6 100644
 -  refine (Limits.Pi.lift_π _ _).trans ?_
 +  refine (Limits.Pi.lift_comp_π _ _).trans ?_
    congr 1
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechToCohomology/ComparisonToDerivedSections.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechToCohomology/ComparisonToDerivedSections.lean
+index 467aa895c..b1d65e42c 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechToCohomology/ComparisonToDerivedSections.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechToCohomology/ComparisonToDerivedSections.lean
+@@ -531,3 +531,3 @@ def injectiveResolutionToDerivedGlobalSections (F : SheafOfModules.{u} O)
+   (DerivedCategory.quotientCompQhIso _).inv.app _ ≫
+-  ((SheafOfModules.evaluation.{u} O (op U)).rightDerivedFunctorPlusUnit.app
++  ((SheafOfModules.evaluation.{u} O (op U)).rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.quotient (SheafOfModules.{u} O)).obj
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/FunctorialQuasiIsomorphism.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/FunctorialQuasiIsomorphism.lean
+index 5553eca25..7c6038300 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/FunctorialQuasiIsomorphism.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/FunctorialQuasiIsomorphism.lean
+@@ -136,3 +136,3 @@ def injectiveResolutionToRightDerived (F : Modules.{u} O) (J : InjectiveResoluti
+   (DerivedCategory.quotientCompQhIso _).inv.app _ ≫
+-  ((cechCohomologyZeroFunctor.{u} O 𝒰).rightDerivedFunctorPlusUnit.app
++  ((cechCohomologyZeroFunctor.{u} O 𝒰).rightDerivedFunctorPlusUnith.app
+     ((HomotopyCategory.Plus.quotient (Modules.{u} O)).obj
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/QuasiIsoToDerivedCechCohomology.lean b/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/QuasiIsoToDerivedCechCohomology.lean
+index c1f0f99d3..e949bab7c 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/QuasiIsoToDerivedCechCohomology.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/CechTotalComplex/QuasiIsoToDerivedCechCohomology.lean
+@@ -951,10 +951,10 @@ lemma inv_unit_naturality {A B : Type*} [Category* A] [Category* B] [Abelian A]
+     {Y Z : HomotopyCategory.Plus A} (g : Y ⟶ Z)
+-    [IsIso (Φ.rightDerivedFunctorPlusUnit.app Y)]
+-    [IsIso (Φ.rightDerivedFunctorPlusUnit.app Z)] :
+-    inv (Φ.rightDerivedFunctorPlusUnit.app Y) ≫
++    [IsIso (Φ.rightDerivedFunctorPlusUnith.app Y)]
++    [IsIso (Φ.rightDerivedFunctorPlusUnith.app Z)] :
++    inv (Φ.rightDerivedFunctorPlusUnith.app Y) ≫
+         (Φ.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).map g =
+       Φ.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Qh.map g) ≫
+-        inv (Φ.rightDerivedFunctorPlusUnit.app Z) := by
+-  rw [← cancel_mono (Φ.rightDerivedFunctorPlusUnit.app Z), Category.assoc, Category.assoc,
+-    IsIso.inv_hom_id, Category.comp_id, Φ.rightDerivedFunctorPlusUnit.naturality g,
++        inv (Φ.rightDerivedFunctorPlusUnith.app Z) := by
++  rw [← cancel_mono (Φ.rightDerivedFunctorPlusUnith.app Z), Category.assoc, Category.assoc,
++    IsIso.inv_hom_id, Category.comp_id, Φ.rightDerivedFunctorPlusUnith.naturality g,
+     IsIso.inv_hom_id_assoc]
+@@ -977,3 +977,3 @@ lemma derivedPlusResolutionIso_naturality {A B : Type*} [Category* A] [Category*
+       Φ.rightDerivedFunctorPlus.map (resolutionDerivedIso I).hom ≫
+-        inv (Φ.rightDerivedFunctorPlusUnit.app
++        inv (Φ.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus I))) := rfl
+@@ -981,3 +981,3 @@ lemma derivedPlusResolutionIso_naturality {A B : Type*} [Category* A] [Category*
+       Φ.rightDerivedFunctorPlus.map (resolutionDerivedIso J).hom ≫
+-        inv (Φ.rightDerivedFunctorPlusUnit.app
++        inv (Φ.rightDerivedFunctorPlusUnith.app
+           ((HomotopyCategory.Plus.quotient A).obj (resolutionCochainPlus J))) := rfl
 diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/DerivedFunctors/CompositeComparisonInDegreeZero.lean b/StacksFrontier/Topology/Sheaves/Cohomology/DerivedFunctors/CompositeComparisonInDegreeZero.lean
 index fe9ba3af7..d7fe6f8d2 100644
 --- a/StacksFrontier/Topology/Sheaves/Cohomology/DerivedFunctors/CompositeComparisonInDegreeZero.lean
@@ -7147,6 +8591,49 @@ index da0bfaab9..ed8eaa4f6 100644
 -        (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f).rightDerivedFunctorPlusUnit
 +        (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f).rightDerivedFunctorPlusUnith
          (abelianPullback g) ≫
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/DerivedSectionsOfAPushforward.lean b/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/DerivedSectionsOfAPushforward.lean
+index 215026202..b6942cab3 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/DerivedSectionsOfAPushforward.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/DerivedSectionsOfAPushforward.lean
+@@ -186,3 +186,3 @@ noncomputable def squareIso :
+         (F₁ ⋙ G₁).rightDerivedFunctorPlus (F₂ ⋙ G₂).rightDerivedFunctorPlus
+-        (F₁ ⋙ G₁).rightDerivedFunctorPlusUnit (F₂ ⋙ G₂).rightDerivedFunctorPlusUnit
++        (F₁ ⋙ G₁).rightDerivedFunctorPlusUnith (F₂ ⋙ G₂).rightDerivedFunctorPlusUnith
+         (HomotopyCategory.Plus.quasiIso A)
+@@ -196,4 +196,4 @@ isomorphism of right derived functors, this equation determines `squareIso`. -/
+ theorem squareIso_hom_app (K : HomotopyCategory.Plus A) :
+-    G₁.rightDerivedFunctorPlusUnit.app (F₁.mapHomotopyCategoryPlus.obj K) ≫
+-        G₁.rightDerivedFunctorPlus.map (F₁.rightDerivedFunctorPlusUnit.app K) ≫
++    G₁.rightDerivedFunctorPlusUnith.app (F₁.mapHomotopyCategoryPlus.obj K) ≫
++        G₁.rightDerivedFunctorPlus.map (F₁.rightDerivedFunctorPlusUnith.app K) ≫
+         (squareIso F₁ G₁ F₂ G₂ e h₁ h₂).hom.app (DerivedCategory.Plus.Qh.obj K) =
+@@ -202,4 +202,4 @@ theorem squareIso_hom_app (K : HomotopyCategory.Plus A) :
+             (Functor.mapHomotopyCategoryPlusCompIso (Iso.refl (F₂ ⋙ G₂))).inv.app K) ≫
+-        G₂.rightDerivedFunctorPlusUnit.app (F₂.mapHomotopyCategoryPlus.obj K) ≫
+-        G₂.rightDerivedFunctorPlus.map (F₂.rightDerivedFunctorPlusUnit.app K) := by
++        G₂.rightDerivedFunctorPlusUnith.app (F₂.mapHomotopyCategoryPlus.obj K) ≫
++        G₂.rightDerivedFunctorPlus.map (F₂.rightDerivedFunctorPlusUnith.app K) := by
+   -- The factorizations pinning the two canonical isomorphisms, read on `compIso` through
+@@ -357,3 +357,3 @@ theorem rightDerivedSectionsRestrictionIso_hom_app
+         ((RingedSpaceModuleAdjunction.structureSheafHom f).hom.app
+-          (op V)).hom).rightDerivedFunctorPlusUnit.app
++          (op V)).hom).rightDerivedFunctorPlusUnith.app
+         ((SheafOfModules.evaluation.{u} (structureSheafRing X)
+@@ -366,3 +366,3 @@ theorem rightDerivedSectionsRestrictionIso_hom_app
+             (op ((RingedSpaceModuleAdjunction.opensMap f).obj
+-              V))).rightDerivedFunctorPlusUnit.app K) ≫
++              V))).rightDerivedFunctorPlusUnith.app K) ≫
+         (rightDerivedSectionsRestrictionIso f V).hom.app (DerivedCategory.Plus.Qh.obj K) =
+@@ -380,3 +380,3 @@ theorem rightDerivedSectionsRestrictionIso_hom_app
+         (SheafOfModules.evaluation.{u} (structureSheafRing Y)
+-          (op V)).rightDerivedFunctorPlusUnit.app
++          (op V)).rightDerivedFunctorPlusUnith.app
+           ((RingedSpaceModuleAdjunction.modulePushforward f).mapHomotopyCategoryPlus.obj K) ≫
+@@ -384,3 +384,3 @@ theorem rightDerivedSectionsRestrictionIso_hom_app
+           (op V)).rightDerivedFunctorPlus.map
+-          ((RingedSpaceModuleAdjunction.modulePushforward f).rightDerivedFunctorPlusUnit.app
++          ((RingedSpaceModuleAdjunction.modulePushforward f).rightDerivedFunctorPlusUnith.app
+             K) :=
 diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/LocalizationComparison.lean b/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/LocalizationComparison.lean
 index 0e4097c1a..cb3479395 100644
 --- a/StacksFrontier/Topology/Sheaves/Cohomology/HigherDirectImage/LocalizationComparison.lean
@@ -7314,8 +8801,122 @@ index dd4bdc107..e9a4a1602 100644
 -      (PresheafOfModules.Monoidal.tensorObj_map_tmul (R := X.presheaf)
 +      (PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul (R := X.presheaf)
          (M₁ := leftModule.val) (M₂ := rightModule.val)
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/ModuleComparison/AcyclicityAndBoundedBelow.lean b/StacksFrontier/Topology/Sheaves/Cohomology/ModuleComparison/AcyclicityAndBoundedBelow.lean
+index 1671466e1..e53ce2010 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/ModuleComparison/AcyclicityAndBoundedBelow.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/ModuleComparison/AcyclicityAndBoundedBelow.lean
+@@ -222,5 +222,5 @@ def moduleSectionsDerivedUnit (U : Opens X.carrier) :
+       (forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+-        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit ≫
++        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith ≫
+     Functor.whiskerRight
+-      (SheafOfModules.evaluation (structureSheafRing X) (op U)).rightDerivedFunctorPlusUnit
++      (SheafOfModules.evaluation (structureSheafRing X) (op U)).rightDerivedFunctorPlusUnith
+       (forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+@@ -245,5 +245,5 @@ def abelianSectionsDerivedUnit (U : Opens X.carrier) :
+       ((sheafSections (Opens.grothendieckTopology X.carrier) AddCommGrpCat.{u}).obj
+-        (op U)).rightDerivedFunctorPlusUnit ≫
++        (op U)).rightDerivedFunctorPlusUnith ≫
+     Functor.whiskerRight
+-      (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnit
++      (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnith
+       ((sheafSections (Opens.grothendieckTopology X.carrier) AddCommGrpCat.{u}).obj
+@@ -263,3 +263,3 @@ def moduleSectionsComparison (U : Opens X.carrier) :
+       forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+-        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit
++        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))) _
+@@ -279,3 +279,3 @@ def abelianSectionsComparison (U : Opens X.carrier) :
+       forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+-        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit
++        AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing X))) _
+@@ -288,3 +288,3 @@ theorem moduleSectionsComparison_fac (U : Opens X.carrier) :
+         forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+-          AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit ≫
++          AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith ≫
+       Functor.whiskerLeft DerivedCategory.Plus.Qh (moduleSectionsComparison X U) =
+@@ -298,3 +298,3 @@ theorem abelianSectionsComparison_fac (U : Opens X.carrier) :
+         forget₂ (ModuleCat.{u} ((structureSheafRing X).obj.obj (op U)))
+-          AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit ≫
++          AddCommGrpCat.{u}).rightDerivedFunctorPlusUnith ≫
+       Functor.whiskerLeft DerivedCategory.Plus.Qh (abelianSectionsComparison X U) =
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/BoundedBelowComplexes.lean b/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/BoundedBelowComplexes.lean
+index e3bd97a67..d9346fe8d 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/BoundedBelowComplexes.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/BoundedBelowComplexes.lean
+@@ -92,7 +92,7 @@ theorem isRightDerivedFunctor_comp_of_rightAcyclic_obj_injective (F : C ⥤ D) (
+           DerivedCategory.Plus.Qh ≫
+-        Functor.whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnit ≫
+-        Functor.whiskerRight F.rightDerivedFunctorPlusUnit G.rightDerivedFunctorPlus)
++        Functor.whiskerLeft F.mapHomotopyCategoryPlus G.rightDerivedFunctorPlusUnith ≫
++        Functor.whiskerRight F.rightDerivedFunctorPlusUnith G.rightDerivedFunctorPlus)
+       (HomotopyCategory.Plus.quasiIso C) :=
+   (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
+-      (F ⋙ G).rightDerivedFunctorPlus (F ⋙ G).rightDerivedFunctorPlusUnit
++      (F ⋙ G).rightDerivedFunctorPlus (F ⋙ G).rightDerivedFunctorPlusUnith
+       (HomotopyCategory.Plus.quasiIso C) _ _).2
+@@ -123,4 +123,4 @@ noncomputable def modulePushforwardDerivedUnit :
+     Functor.whiskerLeft (modulePushforward f).mapHomotopyCategoryPlus
+-      (SheafOfModules.toSheaf (structureSheafRing Y)).rightDerivedFunctorPlusUnit ≫
+-    Functor.whiskerRight (modulePushforward f).rightDerivedFunctorPlusUnit
++      (SheafOfModules.toSheaf (structureSheafRing Y)).rightDerivedFunctorPlusUnith ≫
++    Functor.whiskerRight (modulePushforward f).rightDerivedFunctorPlusUnith
+       (SheafOfModules.toSheaf (structureSheafRing Y)).rightDerivedFunctorPlus
+@@ -149,5 +149,5 @@ noncomputable def abelianPushforwardDerivedUnit :
+         (Opens.grothendieckTopology Y.carrier)
+-        (Opens.grothendieckTopology X.carrier)).rightDerivedFunctorPlusUnit ≫
++        (Opens.grothendieckTopology X.carrier)).rightDerivedFunctorPlusUnith ≫
+     Functor.whiskerRight
+-      (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnit
++      (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnith
+       ((opensMap f).sheafPushforwardContinuous AddCommGrpCat.{u}
+@@ -167,6 +167,13 @@ instance isRightDerivedFunctor_modulePushforwardDerivedUnit :
+   isRightDerivedFunctor_comp_of_rightAcyclic_obj_injective _ _ fun _ _ =>
+-    have : IsIso (SheafOfModules.toSheaf (structureSheafRing Y)).rightDerivedFunctorPlusUnit :=
+-      Stacks.Cohomology.HigherDirectImage.isIso_rightDerivedFunctorPlusUnit _
+-    NatIso.isIso_app_of_isIso
+-      (SheafOfModules.toSheaf (structureSheafRing Y)).rightDerivedFunctorPlusUnit _
++    have hinv :
++        (HomotopyCategory.Plus.quasiIso (SheafOfModules.{u} (structureSheafRing Y))).IsInvertedBy
++        ((SheafOfModules.toSheaf (structureSheafRing Y)).mapHomotopyCategoryPlus ⋙
++          DerivedCategory.Plus.Qh) := fun _ _ φ hφ =>
++      Localization.inverts DerivedCategory.Plus.Qh (HomotopyCategory.Plus.quasiIso _) _
++        (Stacks.Cohomology.HigherDirectImage.quasiIso_mapHomotopyCategoryPlus_map
++          (SheafOfModules.toSheaf (structureSheafRing Y)) φ hφ)
++    by
++      unfold Functor.rightAcyclic
++      refine @NatIso.isIso_app_of_isIso _ _ _ _ _ _ _ ?_ _
++      exact Functor.isIso_of_isRightDerivedFunctor_of_inverts _ _ hinv
+
+diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/HigherDirectImages.lean b/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/HigherDirectImages.lean
+index 9e03e5f72..c63ea38c3 100644
+--- a/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/HigherDirectImages.lean
++++ b/StacksFrontier/Topology/Sheaves/Cohomology/ModulePushforwardComparison/HigherDirectImages.lean
+@@ -381,4 +381,4 @@ noncomputable def derivedCompositionUnit :
+     Functor.whiskerLeft (SheafOfModules.toSheaf (structureSheafRing X)).mapHomotopyCategoryPlus
+-      (abelianPushforward f).rightDerivedFunctorPlusUnit ≫
+-    Functor.whiskerRight (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnit
++      (abelianPushforward f).rightDerivedFunctorPlusUnith ≫
++    Functor.whiskerRight (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnith
+       (abelianPushforward f).rightDerivedFunctorPlus
+@@ -393,3 +393,3 @@ noncomputable def derivedComposition :
+     (SheafOfModules.toSheaf (structureSheafRing X) ⋙
+-      abelianPushforward f).rightDerivedFunctorPlusUnit
++      abelianPushforward f).rightDerivedFunctorPlusUnith
+     (HomotopyCategory.Plus.quasiIso _) _ (derivedCompositionUnit f)
+@@ -413,3 +413,3 @@ noncomputable def toSheafSingleFunctorIso :
+           (Sheaf (Opens.grothendieckTopology X.carrier) AddCommGrpCat.{u}) 0 :=
+-  have : IsIso (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnit :=
++  have : IsIso (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnith :=
+     Stacks.Cohomology.HigherDirectImage.isIso_rightDerivedFunctorPlusUnit _
+@@ -419,3 +419,3 @@ noncomputable def toSheafSingleFunctorIso :
+       (HomotopyCategory.Plus.singleFunctor (SheafOfModules.{u} (structureSheafRing X)) 0)
+-      (asIso (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnit).symm ≪≫
++      (asIso (SheafOfModules.toSheaf (structureSheafRing X)).rightDerivedFunctorPlusUnith).symm ≪≫
+     Functor.mapSingleFunctorCompQhIso (SheafOfModules.toSheaf (structureSheafRing X))
 diff --git a/StacksFrontier/Topology/Sheaves/Cohomology/Torsors/FirstCohomologyClassification/Classification.lean b/StacksFrontier/Topology/Sheaves/Cohomology/Torsors/FirstCohomologyClassification/Classification.lean
-index b9f08be25..0e52f8f1f 100644
+index b9f08be25..a87c4b5ec 100644
 --- a/StacksFrontier/Topology/Sheaves/Cohomology/Torsors/FirstCohomologyClassification/Classification.lean
 +++ b/StacksFrontier/Topology/Sheaves/Cohomology/Torsors/FirstCohomologyClassification/Classification.lean
 @@ -13,3 +13,2 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Ext
@@ -7326,7 +8927,7 @@ index b9f08be25..0e52f8f1f 100644
 
 +set_option backward.isDefEq.respectTransparency false in
 +-- The adjunction isomorphism from Stacks Tag 01FW.
-+private def adjCoyonedaIso {A B : Type uA} [Category.{v} A] [Category.{v} B]
++private def adjCoyonedaIso {A B : Type u} [Category.{v} A] [Category.{v} B]
 +    [Preadditive A] [Preadditive B] {F : A ⥤ B} {Gf : B ⥤ A} (adj : F ⊣ Gf)
 +    [F.Additive] [Gf.Additive] (X : A) :
 +    preadditiveCoyoneda.obj (op (F.obj X)) ≅

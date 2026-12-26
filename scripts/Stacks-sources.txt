@@ -739,14 +739,18 @@
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebra/AffineCharts.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebra/Basic.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebra/BlowUp.lean
+/StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraComap.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraFiniteType.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraModule.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraSheaf.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraSheafFiniteType.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesAlgebraTotalModule.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesComparison.lean
+/StacksFrontier/AlgebraicGeometry/Blowup/ReesGradedPullback.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesGrading.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesIdealPowerComparison.lean
+/StacksFrontier/AlgebraicGeometry/Blowup/ReesPullbackChart.lean
+/StacksFrontier/AlgebraicGeometry/Blowup/ReesPullbackFlat.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesSheafData.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/ReesSituationComparison.lean
 /StacksFrontier/AlgebraicGeometry/Blowup/RelativeProj.lean
@@ -1382,6 +1386,7 @@
 /StacksFrontier/AlgebraicGeometry/Flatness/ThickeningCriterion.lean
 /StacksFrontier/AlgebraicGeometry/Flatness/WeaklyAssociated.lean
 /StacksFrontier/AlgebraicGeometry/FormalFunctions/AdicCompletionLimitComparison.lean
+/StacksFrontier/AlgebraicGeometry/FormalFunctions/BaseReesPullback.lean
 /StacksFrontier/AlgebraicGeometry/FormalFunctions/CohomologyCoproductDirectSum.lean
 /StacksFrontier/AlgebraicGeometry/FormalFunctions/CohomologyGradedReesBaseChange.lean
 /StacksFrontier/AlgebraicGeometry/FormalFunctions/CohomologyGradedReesFinite.lean
