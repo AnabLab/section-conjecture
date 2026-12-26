@@ -90,7 +90,74 @@ theorem exists_system {c : ℕ} : ∀ᵂ M, ∀ [BandRules M] {e : ★ Engine} (
       FrameFields (engineK e) (engineArena e) c W →
       ∃ m : GridSystem (engineK e) (engineArena e) c, m.W = W ∧
         ∀ j, m.Sound (cellAt b.W j) (m.node j) := by
-  sorry
+  eventually M =>
+  intro _ e b g W hW hf
+  obtain ⟨step, dials, right, low, speed⟩ := hf
+  have hush {z : ★ ℂ} (ne : z ≠ 0) (small : cnorm z ≤ sExp (-((c + 2 : ★ ℝ) * engineK e)))
+      (i j : ℤ × ℤ) : scale z (b.node i) ≤ b.node j := by
+    have : Side M := ‡Side.event
+    have cheap : Limited (cnorm z) :=
+      Limited.one.of_le (by transfer; exact norm_nonneg _) (small.trans (by
+        rw [← RealAPI.exp_zero, RealAPI.exp_le_exp, neg_nonpos]
+        exact mul_nonneg (add_nonneg (Nat.cast_nonneg _) zero_le_two) b.huge_k.nonneg))
+    have hb : (couple (cell W j.1 j.2) (cell W i.1 i.2)).Speed (sExp (c * engineK e)) := by
+      have finite : Finite two.E := IndexWorld.finite _ 2 (by transfer; simp [Groups.FI.of])
+      obtain ⟨z', k, g'⟩ :
+          ∃ z' : Files (engineArena e) rig two,
+            couple (cell W j.1 j.2) (cell W i.1 i.2) = z'.stack ∧
+            ∀ v, cell W j.1 j.2 = z' v ∨ cell W i.1 i.2 = z' v := by
+        transfer
+        exact ⟨pick _ _, rfl, Bool.rec (Or.inl rfl) (Or.inr rfl)⟩
+      rw [k]
+      exact speed _ fun v => (g' v).elim (fun h => ⟨j, h⟩) (fun h => ⟨i, h⟩)
+    have near : (picture (cell W j.1 j.2) (cell W i.1 i.2) z).Near (r e)
+        (couple (cell W j.1 j.2) (cell W i.1 i.2)) := by
+      refine Limited.div_huge ?_ b.huge.sqrt
+      refine Limited.one.of_abs_le ?_
+      transfer [small, hb]
+      rw [← abs_eq_max_neg, abs_of_nonneg dist_nonneg]
+      refine ((Vec.MoreSpeed.atA.pair_shear hb).2 _).trans ((mul_le_mul_of_nonneg_left small
+        (Real.exp_pos _).le).trans ?_)
+      rw [← Real.exp_add, Real.exp_le_one_iff]
+      push_cast
+      linarith [e.fuel.k_one]
+    obtain ⟨P, x, y⟩ : ∃ P, i ∈ Set.Icc (south P) (north P) ∧ j ∈ Set.Icc (south P) (north P) := by
+      refine ⟨i.1.natAbs + i.2.natAbs + j.1.natAbs + j.2.natAbs, ?_⟩
+      simp only [Set.mem_Icc, south, north, Prod.le_def]; omega
+    have le := x.1.trans x.2
+    obtain ⟨K, bd, w⟩ := Band.exists_holds b.huge ((Limited.ofNat 24).mul (Limited.natCast P))
+    have r := ((g.focus P le_rfl le).padSections Bool w).resolved
+      ((g.focus P le le_rfl).padSections Bool w)
+      (tutti_mono Bool (g.mono le))
+    have boxes {z} (l : Limited (cnorm z)) :=
+      canvas_box l ⟨g.mono y.1, g.mono y.2⟩ ⟨g.mono x.1, g.mono x.2⟩
+    obtain ⟨p, q⟩ := ‡rep (hW j) (hW i)
+    have eq := r.eq_of_near bd (boxes cheap)
+      ((canvas_zero ..) ▸ boxes (z := 0) (by simp)) (q z) p near
+    exact (play_stack_le (stroke_ne z) _ _).mp eq.le false true ne
+  let F : GridFrame (engineK e) (engineArena e) c := {
+    toPadCalculus := b.toPadCalculus
+    W := W
+    node := b.node
+    sound := hW
+    stepH := step
+    dials := dials
+    rightX := right
+    lowX := low
+    speed := speed }
+  refine ⟨{
+    toGridFrame := F
+    marker := ?_
+    node_inf := fun i j => (g.exact_cell i j).1.symm
+    node_sup := fun i j => (g.exact_cell i j).2.symm
+    ht_node := g.weight
+    conj_node := g.turn_node
+    focused_node := g.focus
+    exp_small := hush
+    eta_lo := g.eta_lo
+    eta_x := g.eta_x
+    eta_y := g.eta_y }, rfl, b.sound⟩
+  exact ‡marker b _ (g.z_eq ▸ hW (0, 0))
 
 variable {u v : ℕ → ℕ} {c : ℕ} {E : ℕ → Engine} {L : Ultrafilter ℕ} {n : ℕ → ℕ}
   {x : ∀ i, Tuning.Path (E i)} {U : Ultrafilter (Stage u v c)}
