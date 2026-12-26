@@ -47,6 +47,10 @@ variable [M : World]
 abbrev engineOf (E : ℕ → Engine) (i : ★ ℕ) : ★ Engine :=
   ☆(E i)
 
+/-- A sequence of depths, transferred to an internal index. -/
+def depthOf (n : ℕ → ℕ) (i : ★ ℕ) : ★ ℕ :=
+  ☆(n i)
+
 /-- Ordinary sheets on the arenas of a sequence of engines, transferred to an internal index
 (as `GridInputs.Input.sheetAt`). -/
 def sheetOf (E : ℕ → Engine) (W : ∀ i, LocalScale (E i).arena) (i : ★ ℕ) :
@@ -87,6 +91,20 @@ theorem exists_system {c : ℕ} : ∀ᵂ M, ∀ [BandRules M] {e : ★ Engine} (
 variable {u v : ℕ → ℕ} {c : ℕ} {E : ℕ → Engine} {L : Ultrafilter ℕ} {n : ℕ → ℕ}
   {x : ∀ i, Tuning.Path (E i)} {U : Ultrafilter (Stage u v c)}
 
+/-- At every stage the transferred height of the engines is the height `u^*` of the stage. -/
+theorem eventually_engineK (hu : ∀ i, (u i : ℝ) = (E i).k)
+    (hU : Tendsto Stage.world U.toFilter World.good) :
+    ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
+      engineK (engineOf E s.i) = value u s.i := by
+  have law : ∀ᵂ M, ∀ i : ★ ℕ, engineK (engineOf E i) = value u i := by
+    eventually M =>
+    intro i
+    unfold engineK engineOf value
+    transfer +merge
+    exact (hu _).symm
+  filter_upwards [hU.eventually law] with s h
+  exact h s.i
+
 /-- `Proof-ProbeGrids` §2 and `Proof-ProbeRate` §5: the pinned construction at its own rate
 (openai/math `Grid/Refine/Start.lean`, `Grid/Cells/Construction.lean` 25–36), launched on the
 transferred certificate. At almost every stage the transferred height `k^*` is huge (it is the
@@ -99,7 +117,47 @@ theorem eventually_base (hu : ∀ i, (u i : ℝ) = (E i).k) (hn : Tendsto n L at
     (hz : PreservesZero U L) :
     ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
       ∃ b : Base (engineOf E s.i), b.W = sheetOf E (fun i => Tuning.wave (x i)) s.i ∧ b.Subgrid := by
-  sorry
+  have hS : ∀ᶠ s in U.toFilter, let : World := s.world
+      test {i | Tuning.Ellipse (E i) (n i) (x i)} s.i := by
+    have h : {i | Tuning.Ellipse (E i) (n i) (x i)} ∈ indices hU := hl ▸ hx
+    exact (mem hU).mp h
+  have hcert : ∀ᵂ M, ∀ i : ★ ℕ, test {i | Tuning.Ellipse (E i) (n i) (x i)} i →
+      Cert (engineOf E i) (depthOf n i) (sheetOf E (fun i => Tuning.wave (x i)) i) := by
+    eventually M =>
+    intro i h
+    unfold test at h
+    unfold Cert engineOf sheetOf depthOf
+    transfer +merge [h]
+    exact ⟨x i, h, rfl⟩
+  have hf : Tendsto (fun i => ((1 : ℝ) + n i)⁻¹) L (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_left _ 1 (tendsto_natCast_atTop_atTop.comp hn))
+  have hsamp : ∀ᵂ M, ∀ i : ★ ℕ, sample (fun i => ((1 : ℝ) + n i)⁻¹) i =
+      (1 + ((depthOf n i : ★ ℕ) : ★ ℝ))⁻¹ := by
+    eventually M =>
+    intro i
+    unfold sample depthOf
+    transfer +merge
+    rfl
+  have hpos : ∀ᵂ M, ∀ i : ★ ℕ, (0 : ★ ℝ) < 1 + ((i : ★ ℕ) : ★ ℝ) := by
+    eventually M =>
+    intro i
+    transfer
+    positivity
+  filter_upwards [hS, hU.eventually hcert, hz _ hf, hU.eventually hsamp, eventually_engineK hu hU,
+    hU.eventually hpos,
+    hU.eventually launch, hU.eventually center, hU.eventually forks, hU.eventually build]
+    with s hs hc hsm hsa hk hp hla hce hfo hbu
+  let : World := s.world
+  have hn' : Huge ((depthOf n s.i : ★ ℕ) : ★ ℝ) := by
+    have ht : Tiny (1 + ((depthOf n s.i : ★ ℕ) : ★ ℝ))⁻¹ := hsa s.i ▸ hsm
+    have h1 := ht.inv (inv_pos.mpr (hp _))
+    rw [inv_inv] at h1
+    have h2 := h1.sub_limited (Limited.natCast 1)
+    rwa [Nat.cast_one, add_sub_cancel_left] at h2
+  have hk' : Huge (engineK (engineOf E s.i)) := hk ▸ s.scale
+  obtain ⟨b, hb⟩ := hla (hc s.i hs) hk' hn'
+  exact ⟨b, hb, ⟨hce b, hbu b (hfo b)⟩⟩
 
 /-- `Proof-ProbeRate` §5, first part: let `W, W'` be sheets on the arenas of the engines, the cells
 of `W` localized and Maxwell at almost every index, and both directional defects between the cells
@@ -139,13 +197,6 @@ theorem eventually_frameFields (hu : ∀ i, (u i : ℝ) = (E i).k) (hc : 1 ≤ c
     (hz : PreservesZero U L) :
     ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
       FrameFields (engineK (engineOf E s.i)) (engineArena (engineOf E s.i)) c (sheetOf E W s.i) := by
-  sorry
-
-/-- At every stage the transferred height of the engines is the height `u^*` of the stage. -/
-theorem eventually_engineK (hu : ∀ i, (u i : ℝ) = (E i).k)
-    (hU : Tendsto Stage.world U.toFilter World.good) :
-    ∀ᶠ (s : Stage u v c) in U.toFilter, let : World := s.world
-      engineK (engineOf E s.i) = value u s.i := by
   sorry
 
 /-- `Proof-ProbeRate`, for the Hodge grids of §23.8, `trsync.tex` 112–116, at every rate: let `x_i`
