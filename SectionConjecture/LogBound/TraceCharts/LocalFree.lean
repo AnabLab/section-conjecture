@@ -6,6 +6,7 @@ import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Localization.Module
 import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 import OAI.NumberTheory.Transcendence.AffineSol
+import OAI.NumberTheory.Transcendence.Curves.Cover.Splitting
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
@@ -140,6 +141,12 @@ def solEquiv (hu : ∀ a, u (algebraMap R (Localization.Away f) a) = φ a) :
 theorem solEquiv_apply (hu : ∀ a, u (algebraMap R (Localization.Away f) a) = φ a)
     (q : Sol u (Away D f)) (d : D) : solEquiv hu q d = q (algebraMap D (Away D f) d) :=
   rfl
+
+/-- A finite étale algebra has finitely many points over a complex point, free or not. -/
+theorem finite_sol [Algebra.Etale R D] [Module.Finite R D] (ψ : R →+* ℂ) : Finite (Sol ψ D) := by
+  obtain ⟨f, hf, hfree⟩ := exists_free (D := D) ψ
+  have := Sol.finite (A := Away D f) (pointAway ψ hf)
+  exact Finite.of_equiv _ (solEquiv (pointAway_algebraMap ψ hf))
 
 /-! ### A totalized evaluation over `R_f` -/
 
