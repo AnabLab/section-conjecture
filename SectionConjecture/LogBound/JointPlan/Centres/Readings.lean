@@ -1,5 +1,5 @@
-import SectionConjecture.LogBound.JointPlan.Centres.Profiles
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeProducts
+import SectionConjecture.LogBound.JointPlan.Centres.Profiles
 import SectionConjecture.LogBound.JointPlan.Centres.ProbeReadings
 import SectionConjecture.LogBound.JointPlan.Centres.ThermalGrids
 

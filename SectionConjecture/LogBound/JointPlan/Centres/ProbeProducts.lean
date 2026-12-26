@@ -257,15 +257,18 @@ displays of an eventually good lift sequence and is measured on `G` up to radius
 
 On paper: (1) take the diagonal `2 ^ a_j` with `a_j` a nearest integer to `-m_j log₂ k_i`; its
 transferred levels are the negatives of the markers, so it differs from the gauge of a measured
-grid by ratios of level zero (`OnGrid.marker`, `Full.markers`) and does not change the measurement
-(`BandSelector.regauge`, openai/math `Availability/Width.lean` 75–82); (2) choose orthonormal bases
-of `D⁻¹F` and `D⁻¹G` by successive complements, which act on the stacks of nodes `(d_j, -P)`
-(`OrientationData.row_eq`); (3) form `B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the
-ordinary cells of `G` with `z = exp (-k_i ^ σ_i)`, with normalized high and low for joins and
-meets, and take the band afterwards; the measurement reads only the square of radius `P`
-(`weigh_eq`, `Availability/Measurement/Assignment.lean` 80–88), on which the cells of `G` are sound
-for the nodes of the grid (`OnSheet`), and the laws `PadCalculus.Sound` (`Grid/Pad/Calculus.lean`
-233–273) carry the representation through each operation.
+grid by ratios of level zero (`OnGrid.marker`, `Full.markers`), which are `Subpower` (`level_lg`,
+openai/math `Availability/Width.lean` 44–45, and `lg_subpower`, `Availability/Length.lean` 74–75),
+and does not change the measurement (`BandSelector.regauge`, `Availability/Width.lean` 75–82);
+(2) choose orthonormal bases of `D⁻¹F` and `D⁻¹G` by successive complements, which act on the
+stacks of nodes `(d_j, -P)` (`OrientationData.row_eq`, `Availability/Measurement/Orientation.lean`
+87); (3) form `B = (A ∨ z R_F) ∨ (R_G ∧ z⁻¹ A)` and `D (B ∨ B̄)` from the ordinary cells of `G`
+with `z = exp (-k_i ^ σ_i)`, with normalized high and low for joins and meets, and take the band
+afterwards. This is the measurement for the range `P`, which the displays fit (`weigh_eq`,
+`Availability/Measurement/Assignment.lean` 83–88); its nodes `(d_j, -P)` and `(-P, -P)` lie in the
+square of radius `P`, on which the cells of `G` are sound for the nodes of the grid (`OnSheet`),
+and the laws `PadCalculus.Sound` (`Grid/Pad/Calculus.lean` 233–273) carry the representation
+through each operation.
 
 This needs further decomposition. -/
 theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
