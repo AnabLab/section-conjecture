@@ -22,11 +22,9 @@ completion `K_v`), a field `Ω` over `k` and a `K`-embedding `e : K̄ → Ω`, i
 * `SmoothProjCurve.AbelJacobiSystem.symm_toBaseChange_endPointHom_autAction`: the pushforward
   along `σ` on `J_Y(K̄)` and the pushforward along its base change `σ'` on `J_{Y_k}(Ω)` agree
   along `e`.
-
-Stated with `sorry`:
 * `CoverTower.deck_baseChange_comp_eq_translateT`: a map `C_{n,k} → X_k ×_{J,[p^n]} J` over `X_k`
   carries the base change of the deck transformation `τ_n(t)` to the translation by the image of
-  `t`.
+  `t` (`KummerDeckTranslate.lean`).
 -/
 
 noncomputable section
