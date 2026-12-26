@@ -46,9 +46,9 @@ The proof runs as follows.
   Picard families. It needs the two steps that the docstring of #2313 missed:
   `NormalModel.exists_isComponentValuation_of_genus_pos` (automorphisms permute the components)
   and the description of `τ_*` as the normalized pullback along `τ⁻¹`, which is part of step 5.
-  Step 5 is proved here from the lemmas of `Standard/CompactTypeAction.lean` and from two goals of
-  this file, `NormalModel.isComponentValuation_comap_aut` and `NormalModel.exists_comparisons`,
-  whose arguments use the lemmas of this file.
+  Step 5 is proved here from the lemmas of `Standard/CompactTypeAction.lean` and from two results
+  of this file, `NormalModel.isComponentValuation_comap_aut` (proved) and the goal
+  `NormalModel.exists_comparisons`, whose arguments use the lemmas of this file.
 
 The goal divides here because each glue lemma is a separate argument about normal models, Picard
 schemes or monoid objects. The main difficulty stays in the goals of #2175 and #1937, in #2231,
@@ -605,6 +605,47 @@ theorem NormalModel.exists_isComponentValuation_of_genus_pos [CharZero K]
         TauCeti.genus (ResidueField O) (ResidueField (v i))) ≤ TauCeti.genus K F := hle
   omega
 
+/-- **An automorphism `τ` of `F` over `K` induces an isomorphism `κ(u) ≃ κ(u ∘ τ)` over `κ(O)`,**
+for a valuation `u` of `F` over `O`: `τ` maps the valuation ring of `u ∘ τ` onto that of `u`. -/
+theorem nonempty_residueField_algEquiv_comap (τ : F ≃ₐ[K] F) {u : ValuationSubring F}
+    (hu : u.comap (algebraMap K F) = O)
+    (hu' : (u.comap (τ : F →+* F)).comap (algebraMap K F) = O) :
+    letI := FundamentalInequality.residueAlgebra hu
+    letI := FundamentalInequality.residueAlgebra hu'
+    Nonempty (ResidueField u ≃ₐ[ResidueField O] ResidueField (u.comap (τ : F →+* F))) := by
+  let := FundamentalInequality.residueAlgebra hu
+  let := FundamentalInequality.residueAlgebra hu'
+  let e : u.comap (τ : F →+* F) ≃+* u :=
+    { toFun := fun x => ⟨τ x, x.2⟩
+      invFun := fun y => ⟨τ.symm y, by
+        change τ (τ.symm y) ∈ u
+        rw [τ.apply_symm_apply]
+        exact y.2⟩
+      left_inv := fun x => Subtype.ext (τ.symm_apply_apply x)
+      right_inv := fun y => Subtype.ext (τ.apply_symm_apply y)
+      map_mul' := fun x y => Subtype.ext (map_mul τ _ _)
+      map_add' := fun x y => Subtype.ext (map_add τ _ _) }
+  refine ⟨(AlgEquiv.ofRingEquiv (f := ResidueField.mapEquiv e) fun r => ?_).symm⟩
+  obtain ⟨o, rfl⟩ := residue_surjective r
+  rw [FundamentalInequality.residueAlgebra_algebraMap_residue hu',
+    FundamentalInequality.residueAlgebra_algebraMap_residue hu]
+  exact congrArg (residue u) (Subtype.ext (τ.commutes o))
+
+/-- If `u` has the same value group as its restriction to `K`, then so does `u ∘ τ`, for an
+automorphism `τ` of `F` over `K`. -/
+theorem exists_valuation_comap_eq (τ : F ≃ₐ[K] F) {u : ValuationSubring F}
+    (he : ∀ x : F, x ≠ 0 → ∃ c : K, u.valuation x = u.valuation (algebraMap K F c))
+    (x : F) (hx : x ≠ 0) :
+    ∃ c : K, (u.comap (τ : F →+* F)).valuation x =
+      (u.comap (τ : F →+* F)).valuation (algebraMap K F c) := by
+  obtain ⟨c, hc⟩ := he (τ x) ((map_ne_zero τ).mpr hx)
+  have h : (u.comap (τ : F →+* F)).valuation.IsEquiv (u.valuation.comap (τ : F →+* F)) := by
+    refine Valuation.isEquiv_iff_val_le_one.mpr fun {y} => ?_
+    rw [ValuationSubring.valuation_le_one_iff, Valuation.comap_apply,
+      ValuationSubring.valuation_le_one_iff, ValuationSubring.mem_comap]
+  refine ⟨c, h.eq_iff.mpr ?_⟩
+  simpa using hc
+
 /-- (S5 of step 5.) **Automorphisms permute the components.** Let `𝒳` be a normal model over a
 henselian DVR with algebraically closed residue field whose components are exactly the centres of
 the distinct valuations `v_j` (ramification index `1`, function fields of positive genus,
@@ -632,7 +673,23 @@ theorem NormalModel.isComponentValuation_comap_aut [CharZero K] [IsDiscreteValua
     (τ : Aut X.toOver) (τF : F ≃ₐ[K] F) (hτ : ηX ≫ τ.hom = SAV.specMap τF.toAlgHom ≫ ηX) :
     ∀ u ξ, 𝒳.IsComponentValuation ηX u ξ →
       ∃ ξ', 𝒳.IsComponentValuation ηX (u.comap (τF : F →+* F)) ξ' := by
-  sorry
+  intro u ξ hu
+  -- `u` is one of the `v_i`
+  obtain ⟨i, hi⟩ := hall ξ hu.1
+  obtain rfl : u = v i := hi.eq 𝒳 hu
+  have hv' : ((v i).comap (τF : F →+* F)).comap (algebraMap K F) = O := by
+    rw [ValuationSubring.comap_comap, ← hv i]
+    exact congrArg (v i).comap (RingHom.ext τF.commutes)
+  let := FundamentalInequality.residueAlgebra (hv i)
+  let := FundamentalInequality.residueAlgebra hv'
+  obtain ⟨e⟩ := nonempty_residueField_algEquiv_comap τF (hv i) hv'
+  have hg : TauCeti.genus (ResidueField O) (ResidueField (v i)) =
+      TauCeti.genus (ResidueField O) (ResidueField ((v i).comap (τF : F →+* F))) :=
+    (JacobianGenus.genus_eq_tauCeti_of_algEquiv .refl).symm.trans
+      (JacobianGenus.genus_eq_tauCeti_of_algEquiv e)
+  exact 𝒳.exists_isComponentValuation_of_genus_pos ηX hη hF v hinj hv he hsum hcomp hall _ hv'
+    (exists_valuation_comap_eq τF (he i))
+    (SpecialFibreStalk.isFunctionField_of_algEquiv e (hκ i)) (hg ▸ hpos i)
 
 /-- (S8 and S10 of step 5.) **The comparisons `θ` and `e`, and the special fibre of `τ_*`.**
 Assume the setting of `NormalModel.action_specialFibre`: `𝒳` is a normal model whose components
