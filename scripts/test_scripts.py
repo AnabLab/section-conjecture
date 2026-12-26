@@ -1522,5 +1522,39 @@ end A
         self.assertNotIn("A.kept", out)
 
 
+class QueueBuild(unittest.TestCase):
+    def run_build(self, codes, *args):
+        """Run queue-build.sh with stand-ins; `codes`: how each `lake build` ends. What was called, and the exit code."""
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(os.path.join(HERE, "queue-build.sh"), tmp)
+            log, out = os.path.join(tmp, "log"), os.path.join(tmp, "out")
+            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n")
+            with open(os.path.join(tmp, "codes"), "w") as f:
+                f.write("".join(f"{c}\n" for c in codes))
+            # `timeout 150 python3 ...` runs the command; `timeout -k 20 SECONDS lake build` takes the next code.
+            with open(os.path.join(tmp, "timeout"), "w") as f:
+                f.write(f'''#!/usr/bin/env bash
+if [ "$1" != -k ]; then shift; exec "$@"; fi
+echo "$3 $4 $5 token:${{GH_TOKEN:-none}}" >> {log}
+c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
+''')
+            os.chmod(os.path.join(tmp, "timeout"), 0o755)
+            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh"), *args], capture_output=True, text=True,
+                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t", "GITHUB_OUTPUT": out})
+            read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout
+            return read(log).split("\n")[:-1], r.returncode, read(out) == "done=true\n"
+
+    def test_rounds(self):
+        lake = lambda n: f"{n} lake build token:none"
+        self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", "put"], 0, True))
+        # The last round has no limit.
+        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-4:], ["get", lake(0), "record", "put"])
+        # A part of a build is one round, and shares what it has.
+        self.assertEqual(self.run_build([124], "240"), (["get", lake(240), "put"], 0, False))
+        # A compile error ends the step at once.
+        self.assertEqual(self.run_build([124, 1]), (["get", lake(900), "get", lake(1200)], 1, False))
+
+
 if __name__ == "__main__":
     unittest.main()
