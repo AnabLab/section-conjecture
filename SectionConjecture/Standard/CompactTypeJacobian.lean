@@ -2,6 +2,7 @@ import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.Standard.GoodModelUnramifiedDescent
 import SectionConjecture.Standard.CompactTypeModel
 import SectionConjecture.Standard.StrictHenselianUnramified
+import SectionConjecture.Standard.ValuationsFunctionField
 import SectionConjecture.PartI.UnramifiedArc.Integers
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.Foundations.DeckAction
@@ -265,7 +266,9 @@ every finite-dimensional `T̂`-subspace of `T̂ F_T` has an orthogonal basis; by
 `w_i (Σ c_k g_k) = min_k v(c_k)` for `c_k ∈ ℂ_p`, so `w_i` is determined by its restriction on
 `ℂ_p[F_T]`, whose fraction field is `F` (`hgenT`). Hence `w_i = w_j`, and `i = j` (`hinj`).
 Without `hgenT` this fails: for `F = ℂ_3(x)`, `F_T = T(t)` with `t = x(x - 1)/3`, the Gauss
-valuations in `x/3` and in `(x - 1)/3` have the same restriction to `F_T`. -/
+valuations in `x/3` and in `(x - 1)/3` have the same restriction to `F_T`.
+The proof (`ValuationsFunctionField.lean`) replaces `T̂` by the maximal unramified extensions of
+the finite extensions of `ℚ_p`, whose union is dense in `ℂ_p`. -/
 theorem valuations_functionField {FT : Type} [Field FT] [Algebra T FT] [Algebra FT F]
     [IsScalarTower T FT F] (hFTc : IsCurveFunctionField T FT)
     (hFT : Set.range (algebraMap FT F) =
@@ -283,7 +286,25 @@ theorem valuations_functionField {FT : Type} [Field FT] [Algebra T FT] [Algebra 
           (ResidueField ((w i).comap (algebraMap FT F)))) =
         (letI := residueAlgebra (hw i)
         TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i))) := by
-  sorry
+  -- the residues of `F_E` are residues of `F_T`
+  have hres (i : I) (y) (hy : y ∈ {y : ResidueField (w i) | ∃ x : FE,
+      ∃ hx : algebraMap FE F x ∈ w i, residue (w i) ⟨algebraMap FE F x, hx⟩ = y}) :
+      ∃ x : FT, ∃ hx : algebraMap FT F x ∈ w i, residue (w i) ⟨_, hx⟩ = y := by
+    obtain ⟨x, hx, rfl⟩ := hy
+    obtain ⟨z, hz⟩ : algebraMap FE F x ∈ Set.range (algebraMap FT F) := by
+      rw [hFT]
+      exact Subfield.subset_closure (.inl ⟨x, rfl⟩)
+    exact ⟨z, hz ▸ hx, congrArg (residue (w i)) (Subtype.ext hz)⟩
+  refine ⟨fun i ↦ ValuationsFunctionField.comap_comap_eq T (hw i), fun i j hij ↦ hinj ?_,
+    fun i x hx ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+  · exact ValuationsFunctionField.eq_of_comap_eq T hF.trdeg_eq_one hFT (hw i) (hκ i) (hdef i).1
+      hsc hun hgenT (hw j) (hκ j) hij
+  · exact ValuationsFunctionField.exists_valuation_comap_eq T hF.trdeg_eq_one hFT (hw i) (hκ i)
+      (hdef i).1 hx
+  · exact (ValuationsFunctionField.isFunctionField_and_genus_eq T (hw i) hsc (hres i) (hdef i).2
+      (hκ i) _).1
+  · exact (ValuationsFunctionField.isFunctionField_and_genus_eq T (hw i) hsc (hres i) (hdef i).2
+      (hκ i) _).2
 
 include hw hdef hηC hsc hjρ in
 /-- (Transport for #2313.) **The residue curves over `κ(O_T)`.** Let `σ : κ(O_T) ≃ κ̄_E` with
