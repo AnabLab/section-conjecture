@@ -66,9 +66,9 @@ J. S. Milne, *Jacobian varieties*, in *Arithmetic Geometry* (Cornell–Silverman
 Theorem 8.1 and the discussion following it on smooth families.
 
 Searched Mathlib, TauCeti and openai/math: openai/math constructs `Pic⁰` over fields only
-(`FunctionFieldBSD.PicardSchemes`). `SmoothProjCurve.GoodModel.exists_relativeJacobian`
-(`Standard/RelativeJacobian.lean`) gives a relative Jacobian when `X` has a `k`-point;
-without one, `𝒳` has a section only after an étale extension of `O`.
+(`FunctionFieldBSD.PicardSchemes`). Over the inertia field, `X` has a point and its good model
+has a relative Jacobian (`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian` in
+`Standard/RelativeJacobianHenselian.lean`). Good reduction descends to the original field.
 Proof: from `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`, applied to the
 dual `J` of `C`, and `hasGoodReduction_of_isDual`. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]
