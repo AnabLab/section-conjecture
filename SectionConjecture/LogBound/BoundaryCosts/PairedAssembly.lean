@@ -105,9 +105,9 @@ the log scale, with `ks s = K.height s` and the fuel arena of the retained sampl
 if every estimate holds eventually, then eventually there is a choice of `Paired` with these
 programs, states and calibrations (`Paired.assemble`). The disk estimate `geom` has the form
 of the descent `DiskDescent.eventually_spec`: eventually some field `y` with `SpecAt`.
-The eventual sets are intersected before the index is chosen. For recentred blocks, `defect` and `still` are the conclusions
-of `HodgeState.still` (MarkedBlocks.lean): `HodgeState.states (fun j => W j s) (x s θ)` is
-by definition `HodgeState.blocks W R x s θ`. -/
+The eventual sets are intersected before the index is chosen. For recentred blocks,
+`defect` and `still` are the conclusions of `HodgeState.still` (MarkedBlocks.lean):
+`HodgeState.states (fun j => W j s) (x s θ)` is by definition `HodgeState.blocks W R x s θ`. -/
 theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι → Ultrafilter ℕ}
     {τs : ι → ℕ → ℕ} {Ts : ∀ s i, Thermal (VolumeComparison.tick (τs s i))}
     (smp : ∀ s, ThermalSamples.Sample (ks s) (Us s) (τs s) (Ts s))
