@@ -27,6 +27,9 @@ grouped by prefix and Stacks modules grouped by the targets that import them.
   scripts/extra-cache.py stacks OUT MODULE...
       Add just the Stacks modules needed for these targets, built here, to
       the existing extra cache OUT. Shared imports go in their own archive.
+      Include the previous targets to split existing groups for partial downloads.
+      This leaves published groups intact. If a published source changes, its
+      existing archives and any partial copies need a separate refresh.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -164,7 +167,14 @@ def assets(index):
     prefixes = [g for g in groups if g != "rest"]
     absent = set(missing())
     needed = {group(m, prefixes) for m in absent if not is_stacks(m)}
-    needed.update(g for g, modules in index.get("stacks", {}).items() if not absent.isdisjoint(modules))
+    for g, modules in index.get("stacks", {}).items():
+        if absent.isdisjoint(modules):
+            continue
+        parts = index.get("stacksParts", {}).get(g)
+        if parts and not absent.issuperset(modules):
+            needed.update(p for p, ms in parts.items() if not absent.isdisjoint(ms))
+        else:
+            needed.add(g)
     return [a for g in sorted(needed & set(groups)) for a in groups[g]]
 
 
@@ -236,13 +246,27 @@ def stacks(out, targets):
         if not is_stacks(target) or target not in deps:
             sys.exit(f"unknown Stacks module: {target}")
         for m, built in deps.items():
-            if is_stacks(m) and m not in known:
+            if is_stacks(m):
+                if not built and m in known:
+                    continue  # the old archive remains available
                 if not built:
                     sys.exit(f"not compiled: {m}")
                 users.setdefault(m, []).append(i)
 
     groups, members = {}, {}
+    # A later target can need only part of an existing group. Keep its archive
+    # and index entry for old clients and add smaller archives alongside it.
+    for g, modules in index["stacks"].items():
+        if g in index.get("stacksParts", {}) or not all(m in users for m in modules):
+            continue
+        if len({tuple(users[m]) for m in modules}) > 1:
+            parts = index.setdefault("stacksParts", {})[g] = {}
+            for m in modules:
+                groups[m] = g + "-part-" + "-".join(map(str, users[m]))
+                parts.setdefault(groups[m], []).append(m)
     for m, ids in sorted(users.items()):
+        if m in known:
+            continue
         g = f"Stacks-{first}-" + "-".join(map(str, ids))
         groups[m] = g
         index["stacks"].setdefault(g, []).append(m)

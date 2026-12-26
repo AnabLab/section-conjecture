@@ -1088,6 +1088,28 @@ class ExtraCache(unittest.TestCase):
                 self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
                 contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
                 self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                # Add a target that needs just C from the earlier group {A, C}.
+                # Old clients still find the original archive and fetch only it for A.
+                partial = os.path.join(tmp, "partial")
+                os.makedirs(partial)
+                with open(os.path.join(partial, "extra-index.json"), "w") as f:
+                    json.dump({"groups": {}, "modules": {}}, f)
+                extra.stacks(partial, [a])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    old = json.load(f)
+                extra.stacks(partial, [a, b])
+                with open(os.path.join(partial, "extra-index.json")) as f:
+                    data = json.load(f)
+                for key, entries in old.items():
+                    for g, value in entries.items():
+                        self.assertEqual(data[key][g], value)
+                self.assertEqual(fetch(a, c), next(iter(old["groups"].values())))
+                for wanted in [(b, c), (a,), (c,), (a, b, c)]:
+                    files = [name for part in fetch(*wanted)
+                             for name in extra.listing(os.path.join(partial, part))]
+                    self.assertCountEqual(map(extra.module_of, files), list(wanted) * 4)
+                del data["stacksParts"]
+                self.assertEqual(set(fetch(b, c)), set(fetch(a, b, c)))
                 os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
                 with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
                     extra.stacks(out, [unused])
