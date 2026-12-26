@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.OrbitShapiro
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
@@ -21,6 +21,38 @@ positive cohomology of a group of order at most two with coefficients of odd ord
 namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti TauCeti.ContCohomology TauCeti.ContinuousCohomology
+
+section Sums
+
+variable {G : Type} [Group G]
+
+/-- A finite sum of maps of representations, evaluated. -/
+private theorem sum_hom_apply {X Y : TopRep.{0} ℤ G} {J : Type} (s : Finset J) (f : J → (X ⟶ Y))
+    (v : X.V) : (∑ j ∈ s, f j).hom v = ∑ j ∈ s, (f j).hom v := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    rfl
+
+/-- A finite sum of coefficient maps on cohomology, evaluated on a class. -/
+private theorem coeffMap_sum_apply [TopologicalSpace G] [IsTopologicalGroup G]
+    {X Y : TopRep.{0} ℤ G} {J : Type} (s : Finset J) (f : J → (X ⟶ Y)) (n : ℕ)
+    (z : continuousCohomology n X) :
+    coeffMap (∑ j ∈ s, f j) n z = ∑ j ∈ s, coeffMap (f j) n z := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    change (continuousCohomologyFunctor ℤ G n).map 0 z = 0
+    rw [Functor.map_zero]
+    rfl
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    exact ConcreteCategory.congr_hom
+      ((continuousCohomologyFunctor ℤ G n).map_add (f := f a) (g := ∑ j ∈ s, f j)) z
+
+end Sums
 
 section Shapiro
 
@@ -104,7 +136,7 @@ theorem bijective_map_of_coinduced [CompactSpace G] [TotallyDisconnectedSpace G]
     ofDiscreteModuleMap (ε j).toIntLinearMap (hεsmul j)
   have hsum : ∑ j, a j ≫ b j = 𝟙 _ := by
     refine TopRep.hom_ext (DFunLike.ext _ _ fun x : A ↦ ?_)
-    refine (TopRep.sum_hom_apply Finset.univ (fun j ↦ a j ≫ b j) x).trans ?_
+    refine (sum_hom_apply Finset.univ (fun j ↦ a j ≫ b j) x).trans ?_
     change ∑ j, ε j (α j x) = x
     refine hsep _ _ fun k ↦ ?_
     rw [map_sum, Finset.sum_congr rfl fun j _ ↦ hε j k (α j x)]
@@ -122,7 +154,7 @@ theorem bijective_map_of_coinduced [CompactSpace G] [TotallyDisconnectedSpace G]
     · intro x y hxy
       have hid (z : continuousCohomology n (ofDiscreteModule ℤ G A)) :
           z = ∑ j, coeffMap (b j) n (coeffMap (a j) n z) := by
-        have h1 := ContinuousCohomology.coeffMap_finset_sum_apply Finset.univ
+        have h1 := coeffMap_sum_apply Finset.univ
           (fun j ↦ a j ≫ b j) n z
         rw [hsum, coeffMap_id] at h1
         refine h1.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
