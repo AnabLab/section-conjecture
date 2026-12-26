@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusSelection.Inputs
+import SectionConjecture.LogBound.TorusSelection.PhysicalLists
 import SectionConjecture.LogBound.CatalogueLevels.MeasuredLeaf
 import SectionConjecture.LogBound.CatalogueLevels.CentralFrame
 
@@ -82,7 +83,23 @@ theorem central_lists :
                   ∀ o₀ : ((RowAssembly.Lists.design ha q.costs z).plan.experiments sel).s.Schedule,
                   Nonempty (CatalogueLevels.CentralFrame o₀ shape width
                     r.window.lambda₀ R₀ t₀ δ) := by
-  sorry
+  obtain ⟨e, he⟩ := physical_lists (l := l)
+  refine ⟨e, fun r ha d R₀ hd hR => ?_⟩
+  obtain ⟨V, F, shape, width, h⟩ := he r ha d R₀ hd hR
+  refine ⟨V, F, shape, width, fun t₀ ht δ hδ hδ₁ => ?_⟩
+  let _ := e.g.number
+  let _ := e.g.arch
+  obtain ⟨X, η, hη, hX⟩ := h t₀ ht δ hδ hδ₁
+  refine ⟨X, η, hη, fun B hXB hBr hv W hw => ?_⟩
+  filter_upwards [hX B hXB hBr hv W hw] with J hJ hf
+  obtain ⟨N, hN, H, hH, hs⟩ := hJ hf
+  refine ⟨N, hN, H, hH, fun s hsN hsH b₀ hb₀ Xp => ?_⟩
+  obtain ⟨E₁, hE₁, hE⟩ := hs s hsN hsH b₀ hb₀ Xp
+  refine ⟨E₁, hE₁, fun D E t hEf hle hready hinc Hl L hL => ?_⟩
+  obtain ⟨U₀, hU⟩ := hE D E t hEf hle hready hinc Hl L hL
+  refine ⟨U₀, fun w hw => ?_⟩
+  obtain ⟨Bc, z, g, hB, hz, h⟩ := hU w hw
+  exact ⟨g.data, z, fun q sel hsel u => (h q sel hsel u).central hδ hB hz⟩
 
 /-- **The lists with measured leaves** (Sections 12–23: Proposition 12.1, Lemma 12.2, Lemma 17.1
 (`lem:table`), Theorem 19.1 (`thm:pair5`), (21.1), (23.1)–(23.3), §23.8; addendum (W1),
