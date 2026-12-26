@@ -8,6 +8,8 @@ grid of §23.8, `trsync.tex` 112–116, and the common representatives of `trwin
 
 * `GridInputs.Input.waves`, `GridInputs.Input.beacon`: the certified waves at a site and the
   positive beacons of the engines, as families on the batch of the thermal input;
+* `GridInputs.Input.beacon_optimum`, `GridInputs.Input.beacon_edge`: the beacons have the physical
+  optimum and lie on a saturated edge over the complex marker;
 * `GridInputs.Input.beacon_obj`: the beacons represent the unit positive object of every actual
   activation (`Proof-ProbeRate` §2);
 * `GridInputs.Input.obj_clip_one`: the clipped endpoints `x_i(1)` of certified paths and the
@@ -62,6 +64,41 @@ theorem Input.beacon_good (Q : Input sch) : Q.beacon.Good := by
   exact ⟨.of_forall fun _ => (hb _ true).localized,
     .of_forall fun _ => Tuning.beacon_maxwell _ true⟩
 
+/-- `Proof-ProbeRate` §2, steps 1–2 (blueprint, #2349): the positive beacons have the physical
+optimum at the heights `k_i` for the physical meter and the positive complex query. The
+quietness in the intensity estimates `Theta.intensity` gives the radial test (`Season.pull`,
+`Season.quiet`), and their distance bound `√(log k_i) + O(1)` to the step gives the optimum
+(`optimum_rho`, with the physical complex round). -/
+theorem Input.beacon_optimum (Q : Input sch) :
+    CuspComparison.Optimum Q.Z.U Q.Z.K.height Q.Z.optic Therm.unit CuspComparison.plusQ
+      (fun i n => (Q.beacon i).rho n) := by
+  obtain ⟨D, b, h⟩ := Theta.intensity
+  have hm := (SeedGrid.measurements Q.Z).season
+  apply CuspComparison.optimum_rho (hm.duoRound Complex.I)
+  · refine (hm.pull CuspComparison.outer).quiet fun d => ⟨b d, ?_⟩
+    rw [CuspComparison.full, eventually_curry_iff]
+    exact .of_forall fun i => ((h (Q.engine i)).2.2 d).mono fun _ hn => hn.1
+  · refine ⟨D, .of_forall fun i => ?_⟩
+    rw [Therm.width_unit, one_mul]
+    exact (h (Q.engine i)).2.1
+
+/-- `Proof-ProbeRate` §2, step 3 (blueprint, #2349, [A, §F.8]): the object of the positive
+beacons lies on a saturated edge over the complex marker of the unit interval. The chord argument
+`SeedGrid.edge` over the step marker `SeedGrid.marker` takes the high tail at zero
+(`Theta.activation_close`), the step distance of the physical optimum (`SeedGrid.step_distance`)
+and the length bound `log k_i + O(1)` of `Theta.intensity` (`SeedGrid.length_le`). -/
+theorem Input.beacon_edge (Q : Input sch) :
+    Activation.Edge (Q.Z.B.MC Therm.unit) Q.beacon.obj := by
+  obtain ⟨D, _, h⟩ := Theta.intensity
+  obtain ⟨c, hc⟩ := Theta.activation_close
+  have hy := (SeedGrid.marker Q.Z.B Therm.unit).2
+  have hb := Q.beacon_good
+  refine SeedGrid.edge hy (by simp) ⟨Q.beacon, c, hb.shows, .of_forall fun i => (hc _).2⟩
+    (SeedGrid.step_distance Q.Z.trace hb.live hy Q.beacon_optimum)
+    (SeedGrid.length_le Q.Z.trace hb.live (C := D) (.of_forall fun i => ?_))
+  rw [Therm.width_unit, one_mul]
+  exact (h (Q.engine i)).1
+
 /-- **The positive beacon** (`Proof-ProbeRate` §2, blueprint, #2349, with the uniqueness in order
 of [A, §F.8]), for the one Hodge grid of §23.8, `trsync.tex` 112–116, and the common
 representatives of `trwindow.tex` 118–133: the positive beacons `b_i = Theta.activation e_i` of
@@ -76,10 +113,18 @@ saturated edge over the marker of the actual unit activation (`SeedGrid.plus_edg
 with `a` by `optimum_iff` and `Round.Wins.near`, as in `SeedGrid.complex_sq`, `SeedGrid.square`
 and `SeedGrid.unique` give `b.obj = a.P [0, 1]`.
 
-This needs further decomposition. -/
+Proof: from `Input.beacon_optimum`, `Input.beacon_edge`, `SeedGrid.plus`, `SeedGrid.plus_edge`,
+`SeedGrid.square` and `SeedGrid.unique`. -/
 theorem Input.beacon_obj (Q : Input sch) {a : Activation Q.Z.B} (ha : Q.Z.Actual a) :
     Q.beacon.obj = a.P Therm.unit := by
-  sorry
+  have hw : 0 < Therm.unit.width := by simp
+  have hm := SeedGrid.measurements Q.Z
+  have r := hm.season.duoRound Complex.I
+  obtain ⟨la, oa⟩ := SeedGrid.plus hm ha hw
+  refine SeedGrid.unique Q.beacon_edge (SeedGrid.plus_edge (SeedGrid.projection Q.Z ha) hw)
+    (SeedGrid.square Q.Z.trace Q.beacon_good.live la.live ?_)
+  exact ((CuspComparison.optimum_iff r _).mp Q.beacon_optimum).near
+    ((CuspComparison.optimum_iff r _).mp oa)
 
 /-- `Proof-ProbeGrids` §3 ("The positive marked cell"): the clipped positive beacons represent
 the positive object `a.P cap` of every actual activation `a`, by `Input.beacon_obj` and the
