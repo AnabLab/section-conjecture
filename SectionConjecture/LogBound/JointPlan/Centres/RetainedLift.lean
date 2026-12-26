@@ -95,6 +95,37 @@ theorem WireSide.sameKernel.raw (w : ℕ) {H : Ranks.Hodge h d R}
     Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, hcard, hsum, h₁, h₂]
 
 open LiftPairing
+
+omit [IsAlgClosed K] [Module.Free S E] [Module.Finite S E] [Algebra.Etale S E] [Nontrivial E] in
+/-- Use an ordinary certificate on the identified equation columns.
+This form accepts the certificate transported from the cleared list,
+even when its row order differs from that of the Hodge jets. -/
+theorem available_of_ordinary
+    (keep : ∀ i, P.Γ i → LiftMatrices W I X O h d R → Prop)
+    (i : ℕ) (x : P.Γ i) {H : Ranks.Hodge h d R}
+    (A : HodgeData (systems W h d R I X O).shape H)
+    (hA : A.jets.atPlace (place v i) ∧ OrdinaryAt B (u i) R A.jets.ordinary
+      A.jets.ordinaryEquationColumn A.jets.embedding) :
+  ∀ (p : Location A false) (q : Location A true) (_ : p.inputScale = q.inputScale)
+    (F : Extension p) (G : Extension q) (M N : WireSide.Matrices W I X O h d R),
+  let z : LiftMatrices W I X O h d R := ⟨_, A, M, N⟩
+  Conversion F (z.mainDisplay c energy (w i)).activeBound →
+  c.Blocks F (w i) M → a.Blocks G (w i) N →
+  M.Bounded A energy (u i) (σ i) C n b.radius →
+  N.Bounded A energy (u i) (σ i) C n b.radius →
+  c.sameKernel a (w i) M N → keep i x z →
+  P.available c a v energy w u σ C n
+    (P.centreTest c a B energy w u H keep) i x z := by
+  obtain ⟨hp, ord⟩ := hA
+  intro p q heq F G M N z conv hM hN bm bn hk ht
+  refine ⟨hp, ⟨bm, bn, ?_⟩, rfl, ?_, ht⟩
+  · exact WireSide.sameKernel.raw c a energy (w i) A M N hk
+  · obtain ⟨mc, ⟨_, _, hc⟩, ec, dc⟩ := hM
+    obtain ⟨ma, ⟨_, _, ha⟩, ea, da⟩ := hN
+    exact ⟨⟨ord, p, q, heq, F, G, conv,
+      c.centralFlags A energy (w i) M mc hc ec dc,
+      a.centralFlags A energy (w i) N ma ha ea da⟩⟩
+
 attribute [local instance] PriceRows.Minors.field PriceRows.Minors.number PriceRows.Minors.finite
 variable {e : Even h} {v₀ : Place}
   (ref : LiftGeometry (systems W h d R I X O).shape e R v₀)
@@ -124,18 +155,13 @@ theorem available_of_retained :
   c.sameKernel a (w i) M N → keep i x z →
   P.available c a v energy w u σ C n
     (P.centreTest c a B energy w u (ref.hodge d l base eqs X₀ out) keep) i x z := by
-  intro keep i x g r ho hR incl τ he A t hgood p q heq F G M N z conv hM hN bm bn hk ht
+  intro keep i x g r ho hR incl τ he A t hgood
   have ord : OrdinaryAt B (u i) R (show _ → K from A.jets.ordinary)
       (show _ → MvPolynomial _ K from A.jets.ordinaryEquationColumn) (τ.comp incl) :=
     OrdinaryAt.of_retained incl τ hgood
   rw [he] at ord
-  refine ⟨ref.atPlace_data g d l base eqs X₀ out r ho hR, ⟨bm, bn, ?_⟩, rfl, ?_, ht⟩
-  · exact WireSide.sameKernel.raw c a energy (w i) A M N hk
-  · obtain ⟨mc, ⟨_, _, hc⟩, ec, dc⟩ := hM
-    obtain ⟨ma, ⟨_, _, ha⟩, ea, da⟩ := hN
-    exact ⟨⟨ord, p, q, heq, F, G, conv,
-      c.centralFlags A energy (w i) M mc hc ec dc,
-      a.centralFlags A energy (w i) N ma ha ea da⟩⟩
+  exact available_of_ordinary c a B energy P v w u σ C n keep i x A
+    ⟨ref.atPlace_data g d l base eqs X₀ out r ho hR, ord⟩
 
 /-- The two integral cutoff tests in the conclusion of the simultaneous
 shift construction, on the same lift and before slot selection. -/
