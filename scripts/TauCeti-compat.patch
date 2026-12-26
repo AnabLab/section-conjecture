@@ -1,4 +1,4 @@
-Make a hundred and fourteen TauCeti files compile with our Mathlib version.
+Make a hundred and sixteen TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -2067,3 +2067,21 @@ If you change a file that the cache already holds in compiled form, change the k
    refine (QuotientGroup.eq_one_iff _).trans ?_
    rw [Multiplicative.mem_toSubgroup, AddSubgroup.mem_zmultiples_iff]
    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [← hk]; ring⟩, fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; ring⟩⟩
+--- a/TauCeti/NumberTheory/DedekindDomain/RelNorm.lean
++++ b/TauCeti/NumberTheory/DedekindDomain/RelNorm.lean
+@@ -154,5 +154,5 @@ theorem relNorm_eq_of_forall_inertiaDeg_eq_one {p : Ideal A} [p.IsMaximal] (hp :
+     Nat.mul_le_mul_right _ (hs_pos Q (Set.mem_toFinset.mp hQ))).mp (hsum₂.trans hsum₁.symm) P
+     (Set.mem_toFinset.mpr hP)
+-  rw [hs P hP, ← Nat.eq_of_mul_eq_mul_right (ramificationIdx_pos A P) key, pow_one]
++  rw [hs P hP, ← Nat.eq_of_mul_eq_mul_right (ramificationIdx_pos P A) key, pow_one]
+
+ end Ideal
+--- a/TauCeti/NumberTheory/NumberField/Discriminant/Ramification.lean
++++ b/TauCeti/NumberTheory/NumberField/Discriminant/Ramification.lean
+@@ -44,5 +44,5 @@ theorem dvd_relDiscr_iff_exists_one_lt_ramificationIdx {p : Ideal (𝓞 K)} [p.I
+   · intro hPram
+     refine Nat.one_lt_iff_ne_zero_and_ne_one.mpr
+-      ⟨(Ideal.ramificationIdx_pos (𝓞 K) (P : Ideal (𝓞 L))).ne', ?_⟩
++      ⟨(Ideal.ramificationIdx_pos (P : Ideal (𝓞 L)) (𝓞 K)).ne', ?_⟩
+     exact fun h => hPram (Ideal.ramificationIdx_eq_one_iff.mp h)
+   · intro he hur
