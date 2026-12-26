@@ -9,8 +9,7 @@ Let `A` be a local ring with infinite residue field `k`, and `B` a finite étale
 rank `m`. Then `B` has a power basis `1, θ, …, θ^{m−1}`, and `θ` is a root of a monic polynomial of
 degree `m` with separable reduction (`exists_powerBasis_of_etale`). This is
 `exists_powerBasis_splits_of_etale` (`EtaleSplitGenerator.lean`) for a residue field which is only
-infinite: `P̄` is still separable, but need not split. Compare EGA IV, Prop. 18.4.5 and the Stacks
-Project, Tag 00UE (étale algebras are locally standard étale).
+infinite: `P̄` is still separable, but need not split.
 -/
 
 namespace SectionConjecture.Standard
