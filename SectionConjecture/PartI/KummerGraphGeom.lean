@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.KummerDeckLocal
 import SectionConjecture.PartI.KummerGaloisLocal
 import SectionConjecture.PartI.KummerPushPull
 import SectionConjecture.PartI.MetroComparisonLocal
@@ -19,8 +20,9 @@ normalised by the deck action (`CoverTower.exists_isDeckLevel`), followed by
 
 * `isImageStable_of_equivariant`: the preimage of a stable subset under an equivariant
   `θ : Δ^ab ≅ A` is stable under the image of `G`.
-* `CoverTower.localTate`: the comparison `T_pJ_X(K̄) ≅ T_pJ_{X_k}(Ω)`, and
-  `CoverTower.galoisTate_localTate`: it intertwines the Galois actions.
+* `CoverTower.localTate`: the comparison `T_pJ_X(K̄) ≅ T_pJ_{X_k}(Ω)`,
+  `CoverTower.galoisTate_localTate`: it intertwines the Galois actions, and
+  `CoverTower.coe_proj_localTate`: on `p^n`-torsion it is the map along `j ∘ ι_K`.
 * `CoverTower.map_tateAction_of_isDeckLevel`: `θT` is `G_K`-equivariant, from
   `CoverTower.IsDeckLevel.apply_levelAut`; `CoverTower.exists_galoisTate_localTate`: so the local
   `θ` is `G_k`-equivariant.
@@ -29,6 +31,9 @@ normalised by the deck action (`CoverTower.exists_isDeckLevel`), followed by
   `X_k`, from `CoverTower.existsUnique_localCoverIso`.
 * `IsLocalKummerPair.galois`: local Kummer pairs along a `G_k`-equivariant `g` are stable under
   `Π_v`.
+* `CoverTower.exists_localKummer_autAction_eq_deckTate`: under `φ` and `π_n`, the deck
+  transformations `τ_n(t)` of `C_{n,K̄}` become the deck transformations `[t]` of `Z_n`, with the
+  ingredients of `KummerDeckLocal.lean`.
 * `CoverTower.map_abelSum_sum_transport_eq_pointHom` and `IsLocalKummerPair.pushPull`: `N_W` acts
   on local Kummer pairs through the deck transformations `[p^{b-1} w]` of `Z_n`, with the
   ingredients of `KummerPushPull.lean`.
@@ -36,9 +41,7 @@ normalised by the deck action (`CoverTower.exists_isDeckLevel`), followed by
 Stated with `sorry`:
 * `CoverTower.abelSum_divisorRestrict_zQuotient`: along any `φ_n` over `X_k`, the map
   `g : J_n(K̄) → J'_n(k̄)` is the norm to `B_H` followed by `Pic⁰(B_H) → J'_n(k̄)`, injective and
-  onto on torsion, as `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`;
-* `CoverTower.exists_localKummer_autAction_eq_deckTate`: under `φ` and `π_n`, the deck
-  transformations `τ_n(t)` of `C_{n,K̄}` become the deck transformations `[t]` of `Z_n`.
+  onto on torsion, as `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`.
 -/
 
 noncomputable section
@@ -113,6 +116,23 @@ theorem CoverTower.galoisTate_localTate (ιK : k̄ K →ₐ[K] k̄ k) (j : k̄ k
     SAV.AbVar.map_comp, ← (ofTC 𝒞.𝒥X.J).map_comp ιK τ.toAlgHom, hτ, SAV.AbVar.map_comp]
   congr 1
   rw [AddEquiv.eq_symm_apply, AV.baseChangePointEquiv_map, AddEquiv.apply_symm_apply]
+
+/-- **`localTate` on torsion points**: when `Ω` is also a `K`-algebra, through `k`, the image of
+`x mod p^n` under `localTate` in `J_{X_k}[p^n](Ω)` is that of `x mod p^n ∈ J_X[p^n](K̄)` along
+`j ∘ ι_K` (`AV.toBaseChange`). -/
+theorem CoverTower.coe_proj_localTate [Algebra K Ω] [IsScalarTower K k Ω]
+    (ιK : k̄ K →ₐ[K] k̄ k) (j : k̄ k →ₐ[k] Ω) (x : 𝒞.T) (n : ℕ) :
+    ((TateModule.proj n (𝒞.localTate ιK j x) : TateModuleLevel p
+      ((ofTC (𝒞.𝒥X.baseChange k).J).Point Ω) n) : (ofTC (𝒞.𝒥X.baseChange k).J).Point Ω) =
+      AV.toBaseChange (k := k) (ofTC 𝒞.𝒥X.J) ((ofTC 𝒞.𝒥X.J).map ((j.restrictScalars K).comp ιK)
+        (TateModule.proj n x : (ofTC 𝒞.𝒥X.J).Point (k̄ K))) := by
+  have h := (AddEquiv.symm_apply_eq (AV.baseChangePointEquiv (k := k) (ofTC 𝒞.𝒥X.J) (k̄ k))).mpr
+    (AV.baseChangePointEquiv_toBaseChange (k := k) (ofTC 𝒞.𝒥X.J)
+      ((ofTC 𝒞.𝒥X.J).map ιK (TateModule.proj n x : (ofTC 𝒞.𝒥X.J).Point (k̄ K)))).symm
+  change ((ofTC 𝒞.𝒥X.J).baseChange k).map j
+      ((AV.baseChangePointEquiv (k := k) (ofTC 𝒞.𝒥X.J) (k̄ k)).symm
+        ((ofTC 𝒞.𝒥X.J).map ιK (TateModule.proj n x : (ofTC 𝒞.𝒥X.J).Point (k̄ K)))) = _
+  rw [h, AV.map_toBaseChange, ← SAV.AbVar.map_comp]
 
 end LocalTate
 
@@ -539,6 +559,8 @@ theorem IsLocalKummerPair.galois (hres : ∀ g, pi1Res K F (f g) = g)
     exact HasShapiroKummer.map_of_act (χ.comp ιG) hD (hρ.comp hιc) (hχ.comp hιc) hH _ hy₀ hy₀H
       ζ hζ hγζ hD₃
 
+-- The statement keeps the section's `[CharZero F]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **Under `φ` and `π_n`, the deck transformations of `C_{n,K̄}` are those of `Z_n`** (draft §5,
 splitglobal.tex l.174–183: "The same local calculation applies to `Z_n`"; splitlocal.tex l.50–71:
 `π_n : C_n → Z_n` "is the quotient indicated", and the brackets of eq:smallE are its deck
@@ -559,7 +581,11 @@ pushforward on Jacobians is functorial. With the conventions of `CoverTower.τ_�
 uses the same compatibility of the deck maps with `C → Z_n` (`CoverQuotient.π_deckHom`): there
 `δ` acts on functions by pullback along the deck map, so `δ⁻¹` pushes divisors forward.
 
-This needs further decomposition. -/
+Proof: from `SmoothProjCurve.exists_aut_baseChange`,
+`CoverTower.deck_baseChange_comp_eq_translateT`, `CoverQuotient.π_deckHom`,
+`SmoothProjCurve.AbelJacobiSystem.symm_map_pointHom_pushforward`,
+`SmoothProjCurve.AbelJacobiSystem.symm_toBaseChange_endPointHom_autAction` and
+`CoverTower.coe_proj_localTate`, with `ε = 1`. -/
 theorem CoverTower.exists_localKummer_autAction_eq_deckTate (ι : Kbar K F ≃ₐ[K] k̄ K)
     {k : Type} [Field k] [CharZero k] [Algebra K k] (ιv : Kbar K F →ₐ[K] k̄ k)
     {z : (𝒞.X.baseChangeCurve k).Point k} {O : ValuationSubring k}
@@ -589,7 +615,58 @@ theorem CoverTower.exists_localKummer_autAction_eq_deckTate (ι : Kbar K F ≃�
                 (k̄ k)).comp
                 ((AV.toBaseChange (k := k) (L := k̄ k) (ofTC (𝒞.𝒥 n).J)).comp
                   ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom))))) P))) := by
-  sorry
+  let : Algebra K Ωv := Algebra.compHom Ωv (algebraMap K k)
+  have : IsScalarTower K k Ωv := IsScalarTower.of_algebraMap_eq' rfl
+  refine ⟨1, fun x P ↦ ?_⟩
+  obtain ⟨σ', hσ'⟩ := SmoothProjCurve.exists_aut_baseChange (k := k) (𝒞.C n)
+    ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom))
+    (𝒞.τ n (Multiplicative.ofAdd (TateModule.proj n x)))
+  have hχ := 𝒞.deck_baseChange_comp_eq_translateT
+    ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom)) n (φ.hom ≫ isoC.hom)
+    (by rw [Category.assoc]; exact hφ) (Multiplicative.ofAdd (TateModule.proj n x))
+    (TateModule.proj n (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j x))
+    (𝒞.coe_proj_localTate (ιv.comp ι.symm.toAlgHom) j x n) σ' hσ'
+  let y₀ : ((𝒞.C n).baseChangeCurve k).Point Ωv :=
+    SmoothProjCurve.extendPoint ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom))
+      (𝒞.c₀ n) ≫ (SmoothProjCurve.curveTowerIso k Ωv (𝒞.C n)).inv
+  let t' : Torsion (𝒞.𝒥X.baseChange k) Ωv (p ^ n) :=
+    TateModule.proj n (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j x)
+  have hΦ : σ'.hom ≫ SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv =
+      SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv ≫ qZ.deckHom t' := by
+    change σ'.hom ≫ (baseChangeOver k Ωv).map (φ.hom ≫ isoC.hom ≫ qZ.π) =
+      (baseChangeOver k Ωv).map (φ.hom ≫ isoC.hom ≫ qZ.π) ≫ qZ.deckHom t'
+    rw [← Category.assoc φ.hom, Functor.map_comp, ← Category.assoc, hχ, Category.assoc,
+      Category.assoc, qZ.π_deckHom]
+  have hcomp : ((𝒞.𝒥 n).baseChange k).pushforwardAt ((𝒞.𝒥 n).baseChange k) Ωv σ'.hom y₀ ≫
+      ((𝒞.𝒥 n).baseChange k).pushforwardAt 𝒥Z Ωv
+        (SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv) y₀ =
+      ((𝒞.𝒥 n).baseChange k).pushforwardAt 𝒥Z Ωv
+        (SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv) y₀ ≫
+          𝒥Z.pushforwardAt 𝒥Z Ωv (qZ.deckHom t') qZ.basePointΩ := by
+    rw [SmoothProjCurve.AbelJacobiSystem.pushforwardAt_eq 𝒥Z 𝒥Z Ωv (qZ.deckHom t')
+        qZ.basePointΩ (y₀ ≫ SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv),
+      ← SmoothProjCurve.AbelJacobiSystem.pushforwardAt_comp _ 𝒥Z 𝒥Z, ← hΦ,
+      SmoothProjCurve.AbelJacobiSystem.pushforwardAt_comp _ ((𝒞.𝒥 n).baseChange k) 𝒥Z,
+      SmoothProjCurve.AbelJacobiSystem.pushforwardAt_eq _ 𝒥Z Ωv
+        (SmoothProjCurve.baseChangeMap (φ.hom ≫ isoC.hom ≫ qZ.π) Ωv) (y₀ ≫ σ'.hom) y₀]
+  have hdeck : AlgebraicGeometry.AbelianVariety.End.toHom (𝒥Z.autAction Ωv qZ.basePointΩ
+      (Additive.toMul (deckTate qZ (((1 : ℤˣ) : ℤ) •
+        𝒞.localTate (ιv.comp ι.symm.toAlgHom) j x)))) =
+      𝒥Z.pushforwardAt 𝒥Z Ωv (qZ.deckHom t') qZ.basePointΩ := by
+    rw [Units.val_one, one_zsmul]
+    rfl
+  refine (SmoothProjCurve.AbelJacobiSystem.symm_map_pointHom_pushforward (𝒞.𝒥 n) 𝒥C 𝒥Z φ.hom
+    (isoC.hom ≫ qZ.π) (ιv.comp ι.symm.toAlgHom) j y₀ _).trans ?_
+  rw [SmoothProjCurve.AbelJacobiSystem.symm_map_pointHom_pushforward (𝒞.𝒥 n) 𝒥C 𝒥Z φ.hom
+    (isoC.hom ≫ qZ.π) (ιv.comp ι.symm.toAlgHom) j y₀ P,
+    SmoothProjCurve.AbelJacobiSystem.symm_toBaseChange_endPointHom_autAction (𝒞.𝒥 n) _
+      (𝒞.c₀ n) _ y₀ σ' hσ' P, hdeck]
+  have h := DFunLike.congr_fun (congrArg (fun g ↦ AbelianVariety.pointHom g Ωv) hcomp)
+    ((AV.baseChangePointEquiv (k := Ωv) ((ofTC (𝒞.𝒥 n).J).baseChange k) Ωv).symm
+      (AV.toBaseChange (k := k) (ofTC (𝒞.𝒥 n).J)
+        ((ofTC (𝒞.𝒥 n).J).map ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom)) P)))
+  simp only [AbelianVariety.pointHom_comp] at h
+  exact h
 
 omit [CharZero F] [IsTopologicalGroup G] in
 /-- **The partners of the translated pairs sum to `e x`** (draft §5, splitglobal.tex l.174–183;

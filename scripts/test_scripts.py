@@ -534,8 +534,8 @@ class Gate(unittest.TestCase):
     def state(self):
         return gate.gate(1)[1]
 
-    def verdict(self, login, verdict, when="1", head=None):
-        body = json.dumps({"head": head or self.HEAD, "verdict": verdict,
+    def verdict(self, login, verdict, when="1", head=None, **more):
+        body = json.dumps({"head": head or self.HEAD, "verdict": verdict, **more,
                            "rubrics": {k: "green" for k in gate.RUBRICS}})
         self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
                               "body": f"x <!-- sc-review:v1 {body} -->"})
@@ -555,6 +555,32 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent(self):
+        self.files = ["SectionConjecture/A.lean"]
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.verdict("ann", "approve")
+            self.verdict("ann", "approve", reviewer="worker-2")
+            self.verdict("ann", "approve", reviewer="worker-3", author=" Worker-3")
+            self.assertEqual(self.state(), "pending")
+            self.verdict("ann", "approve", "2", reviewer="worker-2", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("ann", "request_changes", "3", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "failure")
+            self.verdict("ann", "approve", "4", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("bob", "block", "5")
+            self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent_only_in_a_team(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("ann", "approve", reviewer="one", author="two")  # ann is no team
+        self.assertEqual(self.state(), "pending")
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.author = "bob"  # another contributor's pull request: the account counts
+            self.comments.clear()
+            self.verdict("bob", "approve", reviewer="one", author="two")
+            self.assertEqual(self.state(), "pending")
 
     def test_change(self):
         def diff(at, before, text, after=" theorem b", index="1..2"):
@@ -1014,6 +1040,57 @@ class ExtraCache(unittest.TestCase):
         text = ("/- Copyright\nimport Not.This\n-/\nmodule\n\npublic import A.B -- why\n"
                 "import all C\nimport «D-e».F\n\n/-! doc -/\nopen X\nimport Too.Late\n")
         self.assertEqual(extra.imports(text), ["A.B", "C", "D-e.F"])
+        self.assertEqual(extra.imports("module\npublic import\n  StacksFrontier.A\nimport B\n"),
+                         ["StacksFrontier.A", "B"])
+
+    def test_stacks(self):
+        # Two targets share one import. Fetch exactly the missing groups, and
+        # leave the existing dependency cache and prefix groups alone.
+        with tempfile.TemporaryDirectory() as tmp:
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            out = os.path.join(tmp, "out")
+            os.makedirs(out)
+            with open(os.path.join(tmp, "lake-manifest.json"), "w") as f:
+                json.dump({"packages": [{"name": "Stacks"}]}, f)
+            index = os.path.join(out, "extra-index.json")
+            with open(index, "w") as f:
+                json.dump({"groups": {"rest": ["extra-001-rest.tar.zst.part00"]},
+                           "modules": {"rest": 1}}, f)
+            open(os.path.join(out, "extra-001-rest.tar.zst.part00"), "w").close()
+            a, b, c, unused = ("StacksFrontier." + m for m in "ABCD")
+            for m in (a, b, c, unused):
+                path = m.replace(".", "/")
+                for prefix, ext in [("", ".lean"), (".lake/build/lib/lean", ".olean"),
+                                    (".lake/build/lib/lean", ".trace"), (".lake/build/lib/lean", ".ilean"),
+                                    (".lake/build/ir", ".c"), (".lake/build/ir", ".setup.json")]:
+                    name = os.path.join(package, prefix, path + ext)
+                    os.makedirs(os.path.dirname(name), exist_ok=True)
+                    with open(name, "w") as f:
+                        if not prefix and m in (a, b):
+                            f.write(f"public import\n  {c}\n")
+            with mock.patch.object(extra, "ROOT", tmp), mock.patch.object(extra, "PACKAGES", packages), \
+                    mock.patch.object(extra, "project", lambda: {"S": [a]}):
+                self.assertEqual(extra.files(include_stacks=False), [])
+                self.assertEqual(len(extra.files()), 8)  # needed for CI
+                extra.stacks(out, [a, b])
+                with open(index) as f:
+                    data = json.load(f)
+
+                def fetch(*missing):
+                    with mock.patch.object(extra, "missing", lambda: list(missing)):
+                        return extra.assets(data)
+
+                self.assertEqual(fetch("OAI.Unknown"), ["extra-001-rest.tar.zst.part00"])
+                self.assertEqual(fetch(unused), [])
+                self.assertEqual(len(fetch(a, b, c)), 3)
+                self.assertEqual(len(fetch(a, c)), 2)
+                self.assertEqual(set(fetch(a, c)) & set(fetch(b, c)), set(fetch(c)))
+                contents = [f for asset in fetch(a, c) for f in extra.listing(os.path.join(out, asset))]
+                self.assertEqual(sorted(map(extra.module_of, contents)), [a] * 4 + [c] * 4)
+                os.remove(os.path.join(package, ".lake/build/ir/StacksFrontier/D.c"))
+                with self.assertRaisesRegex(SystemExit, "incomplete build outputs"):
+                    extra.stacks(out, [unused])
 
     def test_module_of(self):
         base = ".lake/packages/OAI/lean/.lake/build/"
