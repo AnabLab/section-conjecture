@@ -40,8 +40,14 @@ realizations, §§12–14 and 17–23.8, trrank 268–360, trsync 100–164,
 Theorem 19.1 and addendum Statement 9 with errata A-1 and A-3 to A-6.
 
 At each shrinking open prescribe the actual entries with their price
-bounds and exhaustive alternatives. At a selected schedule keep a
-single marked layer. Give the ordinary products, reference charts,
+bounds and exhaustive alternatives. Install the matching of negative
+H entries as a function of the successful sample. Use the geometric
+correspondence at its receiver embedding, extended over windows and
+copies, with one choice across strikes and both orders
+(Proof-BranchPrograms §5, trchoice 406–421).
+
+At a selected schedule keep a single marked layer. Give the
+ordinary products, reference charts,
 the geometric input for the two centres and the late native estimates
 on the same marked data. The grid layer precedes the choice of
 the active exponent. The V reference is per request at infinity.
