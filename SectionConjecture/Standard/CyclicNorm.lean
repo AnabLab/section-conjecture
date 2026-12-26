@@ -243,6 +243,28 @@ theorem exists_fixed_lift (hw : ∀ (σ : G), ∀ x ∈ w, σ • x ∈ w) (p : 
     rw [this]
     exact sum_mem hterm
 
+omit [MulSemiringAction G X] [Group G] in
+/-- Roots of unity of order prime to the residue characteristic are determined by their residues. -/
+theorem eq_one_of_pow_eq_one {n : ℕ} (hn : w.valuation (n : X) = 1) {q : X} (hq : q ^ n = 1)
+    (hq1 : q - 1 ∈ w.nonunits) : q = 1 := by
+  by_contra hne
+  have hsum : ∑ i ∈ range n, q ^ i = 0 := by
+    have := geom_sum_mul q n
+    rw [hq, sub_self] at this
+    exact (mul_eq_zero.mp this).resolve_right (sub_ne_zero.mpr hne)
+  have hqw : q ∈ w := by simpa using add_mem (mem_of_mem_nonunits w hq1) w.one_mem
+  have hres : IsLocalRing.residue w ⟨q, hqw⟩ = 1 := by
+    rw [← map_one (IsLocalRing.residue w)]
+    exact (sub_mem_nonunits_iff w hqw w.one_mem).mp hq1
+  have h1 : IsLocalRing.residue w (∑ i ∈ range n, (⟨q, hqw⟩ : w) ^ i) = 0 := by
+    have : ∑ i ∈ range n, (⟨q, hqw⟩ : w) ^ i = 0 := Subtype.ext (by simpa using hsum)
+    rw [this, map_zero]
+  rw [map_sum] at h1
+  simp only [map_pow, hres, one_pow, sum_const, card_range, nsmul_eq_mul, mul_one] at h1
+  rw [← map_natCast (IsLocalRing.residue w), IsLocalRing.residue_eq_zero_iff,
+    ← ValuationSubring.coe_mem_nonunits_iff, w.mem_nonunits_iff] at h1
+  exact h1.ne (by simpa using hn)
+
 /-- An element `v ≡ 1` fixed by `G` is an `ℓ`-th power of an element fixed by `G`. -/
 theorem exists_pow_eq_of_sub_one_mem [IsAlgClosed X]
     (hw : ∀ (σ : G), ∀ x ∈ w, σ • x ∈ w) {ℓ : ℕ} (hℓ : 0 < ℓ)
@@ -284,26 +306,7 @@ theorem exists_pow_eq_of_sub_one_mem [IsAlgClosed X]
       simpa using this
     rw [w.mem_nonunits_iff] at h1 ⊢
     rwa [hq, div_sub_one ht0, map_div₀, htw, div_one]
-  by_contra hne
-  have hq1' : q ≠ 1 := fun h => hne ((div_eq_one_iff_eq ht0).mp h)
-  have hsum : ∑ i ∈ range ℓ, q ^ i = 0 := by
-    have := geom_sum_mul q ℓ
-    rw [hqℓ, sub_self] at this
-    exact (mul_eq_zero.mp this).resolve_right (sub_ne_zero.mpr hq1')
-  have hqw : q ∈ w := by
-    have := add_mem (mem_of_mem_nonunits w hq1) w.one_mem
-    simpa using this
-  have hres : IsLocalRing.residue w ⟨q, hqw⟩ = 1 := by
-    rw [← map_one (IsLocalRing.residue w)]
-    exact (sub_mem_nonunits_iff w hqw w.one_mem).mp hq1
-  have h1 : IsLocalRing.residue w (∑ i ∈ range ℓ, (⟨q, hqw⟩ : w) ^ i) = 0 := by
-    have : ∑ i ∈ range ℓ, (⟨q, hqw⟩ : w) ^ i = 0 := Subtype.ext (by simpa using hsum)
-    rw [this, map_zero]
-  rw [map_sum] at h1
-  simp only [map_pow, hres, one_pow, sum_const, card_range, nsmul_eq_mul, mul_one] at h1
-  rw [← map_natCast (IsLocalRing.residue w), IsLocalRing.residue_eq_zero_iff,
-    ← ValuationSubring.coe_mem_nonunits_iff, w.mem_nonunits_iff] at h1
-  exact h1.ne (by simpa using hℓw)
+  exact (div_eq_one_iff_eq ht0).mp (eq_one_of_pow_eq_one w hℓw hqℓ hq1)
 
 end Lift
 
@@ -602,6 +605,25 @@ theorem isNormMod_of_pow_sub_mem {w : ValuationSubring X} (hG : IsCyclicOn G ω 
     rw [hR _ hx]
     change σ ^ j • IsLocalRing.residue w _ = (((φ ^ j) z : F₂) : κ)
     rw [hφ, hxz]
+
+omit [MulSemiringAction G X] [Group G] in
+theorem valuation_eq_one_of_pow_eq_one (w : ValuationSubring X) {n : ℕ} (hn : 0 < n)
+    (hω : ω ^ n = 1) : w.valuation ω = 1 := by
+  have h := congrArg w.valuation hω
+  rw [map_pow, map_one] at h
+  exact (pow_eq_one_iff_of_nonneg zero_le hn.ne').mp h
+
+/-- The conjugates of a root of unity of order prime to the residue characteristic are determined by
+their residues. -/
+theorem smul_eq_of_sub_mem (w : ValuationSubring X) {n : ℕ} (hn : 0 < n)
+    (hnw : w.valuation (n : X) = 1) (hω : ω ^ n = 1) (σ : G)
+    (h : σ • ω - ω ∈ w.nonunits) : σ • ω = ω := by
+  have hω1 := valuation_eq_one_of_pow_eq_one w hn hω
+  have hω0 : ω ≠ 0 := fun h => by simp [h] at hω1
+  refine (div_eq_one_iff_eq hω0).mp (eq_one_of_pow_eq_one w hnw ?_ ?_)
+  · rw [div_pow, ← smul_pow', hω, smul_one, div_one]
+  · rw [w.mem_nonunits_iff] at h ⊢
+    rwa [div_sub_one hω0, map_div₀, hω1, div_one]
 
 end Norm
 
