@@ -476,12 +476,11 @@ theorem frameFields_of_boundsAt (E : ℕ → Engine) (n : ℕ → ℕ) (W : ∀ 
       threshold := by
     have h := small p q
     have h' := small p (q + 1)
-    have h'' := small (p - 1) (q + 1)
     push_cast at *
     unfold sheetOf threshold at *
-    transfer [hS, h, h', h'']
-    simp only [sub_add_cancel, add_sub_cancel_right] at h' h''
-    simpa using hS.signs _ _ h' h h''
+    transfer [hS, h, h']
+    simp only [add_sub_cancel_right] at h'
+    simpa using hS.signs _ _ h' h
   have low (p q u v : ℤ) (a : p ≤ u) (b : q ≤ v) (k : u + v ≤ 1) :
       Limited ((cell (sheetOf E W i) u v).X (cell (sheetOf E W i) p q)) := by
     let d := ((u + v) - (p + q)).toNat
