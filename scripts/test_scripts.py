@@ -1539,19 +1539,25 @@ if [ "$1" != -k ]; then shift; exec "$@"; fi
 echo "$3 $4 $5 token:${{GH_TOKEN:-none}}" >> {log}
 c=$(head -n 1 {tmp}/codes); sed -i 1d {tmp}/codes; exit "$c"
 ''')
-            os.chmod(os.path.join(tmp, "timeout"), 0o755)
+            with open(os.path.join(tmp, "rm"), "w") as f:  # The script empties a folder outside `tmp`.
+                f.write(f'#!/usr/bin/env bash\necho "rm $*" >> {log}\n')
+            for name in ("timeout", "rm"):
+                os.chmod(os.path.join(tmp, name), 0o755)
             r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh"), *args], capture_output=True, text=True,
                                env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "GH_TOKEN": "t", "GITHUB_OUTPUT": out})
             read = lambda name: subprocess.run(["cat", name], capture_output=True, text=True).stdout
             return read(log).split("\n")[:-1], r.returncode, read(out) == "done=true\n"
 
     def test_rounds(self):
-        lake = lambda n: f"{n} lake build token:none"
-        self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", "put"], 0, True))
+        lake, clear = (lambda n: f"{n} lake build token:none"), "rm -rf /tmp/queue-modules"
+        self.assertEqual(self.run_build([124, 0]), (["get", lake(900), "get", lake(1200), "record", clear, "put"], 0, True))
         # The last round has no limit.
-        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-4:], ["get", lake(0), "record", "put"])
+        self.assertEqual(self.run_build([124, 137, 124, 0])[0][-4:], ["get", lake(0), "record", clear, "put"])
+        # So if it's stopped, something went wrong.
+        called, code, done = self.run_build([124, 124, 124, 137])
+        self.assertEqual((called[-1], code, done), (lake(0), 137, False))
         # A part of a build is one round, and shares what it has.
-        self.assertEqual(self.run_build([124], "240"), (["get", lake(240), "put"], 0, False))
+        self.assertEqual(self.run_build([124], "240"), (["get", lake(240), clear, "put"], 0, False))
         # A compile error ends the step at once.
         self.assertEqual(self.run_build([124, 1]), (["get", lake(900), "get", lake(1200)], 1, False))
 

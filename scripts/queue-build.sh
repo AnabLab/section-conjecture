@@ -21,7 +21,9 @@ for seconds in "${rounds[@]}"; do
   env -u GH_TOKEN timeout -k 20 "$seconds" lake build || rc=$? # 0: no limit
   case $rc in
     0) share record; echo "done=true" >> "${GITHUB_OUTPUT:-/dev/null}"; break ;;
-    124 | 137) echo ">> not everything is built yet" ;;
+    124 | 137) # Without a limit, something else stopped the build, such as a lack of memory.
+      [ "$seconds" != 0 ] || exit "$rc"
+      echo ">> not everything is built yet" ;;
     *) exit "$rc" ;;
   esac
 done
