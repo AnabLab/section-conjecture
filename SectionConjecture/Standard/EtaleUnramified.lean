@@ -1,5 +1,6 @@
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Curves.ModelPlaces
+import SectionConjecture.Standard.EtaleUnramified.Stalks
 
 /-!
 # A finite étale morphism of curves is unramified (glue for #2208)
@@ -29,13 +30,15 @@ over `L` (through the flat monomorphisms `η` and `η'`), with `N'/N` the extens
 `η ≫ g = Spec(N' → N) ≫ η'`. Then every place `Q` of `N/L` has ramification index
 `e(Q | Q ∩ N') = 1`.
 
-Proof in the literature. The place `Q` is the local ring of `Y` at a closed point `y`
-(`SmoothProjCurve.exists_model_places`), and `Q ∩ N'` is the local ring of `Y'` at `g(y)`. Since
-`g` is étale at `y`, `𝔪_{g(y)} 𝒪_{Y,y} = 𝔪_y` (R. Hartshorne, *Algebraic Geometry*, Exercise
+Proof in the literature. Since `Y` is proper, the place `Q` is centred at a closed point `y` of
+`Y`, and its valuation ring is the local ring of `Y` at `y` (`SmoothProjCurve.exists_model_places`);
+likewise `Q ∩ N'` is the local ring of `Y'` at `g(y)`. Since `g` is étale at `y`,
+`𝔪_{g(y)} 𝒪_{Y,y} = 𝔪_y` over any base field (R. Hartshorne, *Algebraic Geometry*, Exercise
 III.10.3: étale means flat and unramified), so a uniformiser at `g(y)` is one at `y`, that is,
-`e = 1` (Hartshorne, §IV.2, the definition of `e_P`).
+`e = 1` (Hartshorne, §IV.2, the definition of `e_P`, there over an algebraically closed field).
 
-This needs further decomposition. -/
+Proof: from `EtaleUnramified.map_maximalIdeal_restrict_of_formallyUnramified` and
+`EtaleUnramified.ramIndex_eq_one_of_map_maximalIdeal`. -/
 theorem ramIndex_eq_one_of_etale {L : Type} [Field L] [PerfectField L]
     {Y Y' : SmoothProjCurve L} (g : Y.toOver ⟶ Y'.toOver) [IsFinite g.left] [Etale g.left]
     {N N' : Type} [Field N] [Field N'] [Algebra L N] [Algebra L N'] [Algebra N' N]
@@ -47,6 +50,9 @@ theorem ramIndex_eq_one_of_etale {L : Type} [Field L] [PerfectField L]
     haveI := hN.isFunctionField
     haveI := hN'.isFunctionField
     ∀ Q : WeilCurves.FunctionField.Place L N, WeilCurves.FunctionField.ramIndex N' Q = 1 := by
-  sorry
+  have := hN.isFunctionField
+  have := hN'.isFunctionField
+  exact fun Q ↦ EtaleUnramified.ramIndex_eq_one_of_map_maximalIdeal Q
+    (EtaleUnramified.map_maximalIdeal_restrict_of_formallyUnramified g hN hN' η hη η' hη' hg Q)
 
 end SectionConjecture.Standard
