@@ -15,7 +15,7 @@ it out. After a new approval it goes back in.
 
 If a pull request fails its test in the queue, everything behind it is tested together with it
 and fails too, but GitHub takes it out only when it has reached the front, up to an hour later.
-This script takes it out at once and says so in a comment.
+This script takes it out as soon as the one ahead of it has passed, and says so in a comment.
 
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
@@ -54,7 +54,7 @@ _spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE,
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-QUEUE_LENGTH = 34  # GitHub tests the first 25 at once; the others are ready to move up
+QUEUE_LENGTH = 34  # GitHub tests up to 35 at once
 PATIENCE = 6  # hours
 
 QUERY = """
@@ -101,11 +101,13 @@ def rejected(pr):
 
 
 def culprit(prs):
-    """The first pull request in the queue whose test failed, if the ones ahead of it are fine.
-    GitHub tests each entry on top of the one ahead of it. After a removal the entries behind
+    """The first pull request in the queue whose test failed, if the one ahead of it has passed.
+    GitHub tests each entry on top of the one ahead of it. While that one's test is running, the
+    failure may be its fault: on 25 December two harmless entries went before the one that had a
+    name clash, and everything was tested three times. After a removal the entries behind
     keep their old result for a moment; then their base isn't the entry ahead of them, and
     nothing is certain. GitHub itself handles the entry at the front."""
-    ahead = None
+    ahead, passed = None, False
     for pr in sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"]):
         entry = pr["mergeQueueEntry"]
         base, head = entry.get("baseCommit") or {}, entry.get("headCommit") or {}
@@ -113,8 +115,8 @@ def culprit(prs):
             return None
         if entry.get("state") == "UNMERGEABLE":
             failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
-            return pr if ahead and failed else None
-        ahead = head
+            return pr if ahead and passed and failed else None
+        ahead, passed = head, entry.get("state") == "MERGEABLE"
     return None
 
 
