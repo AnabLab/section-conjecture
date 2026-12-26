@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.CurveNormalModels
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.CurveAutDescent
+import SectionConjecture.Standard.CompactTypeSpecialFibreAut
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
@@ -350,7 +351,34 @@ theorem NormalModel.exists_specialFibre_aut [CharZero K] [IsDiscreteValuationRin
     ∃ α : RelPic.specialFibre 𝒳.toSFT ⟶ RelPic.specialFibre 𝒳.toSFT, IsIso α ∧ ν i ≫ α = ν i ∧
       α.hom ≫ 𝒳.specialFibreToBaseChange hO' ρ' hρ' =
         𝒳.specialFibreToBaseChange hO' ρ' hρ' ≫ T.inv.left := by
-  sorry
+  obtain ⟨ζ, hζ, hy⟩ := hνv i
+  have hp : IsPullback
+      (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))))
+      (𝒳.baseChange hO' h7).sch.hom 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO'))) :=
+    IsPullback.of_hasPullback _ _
+  -- the generic point of `𝒳 ⊗_O O'` lies over that of `𝒳`
+  have hgen : (𝒳.baseChange hO' h7).genericPoint ηL ≫
+      pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))) =
+        Spec.map (CommRingCat.ofHom (algebraMap F FL)) ≫ 𝒳.genericPoint ηX := by
+    have h1 := genericFibreBaseChangeIso_inv_fst (algebraMap K L) hO' 𝒳.sch 𝒳.generic
+    have h2 := congrArg (ηL.left ≫ ·) h1
+    refine (Category.assoc _ _ _).trans ((congrArg (ηL.left ≫ ·) (Category.assoc _ _ _)).trans
+      (h2.trans ?_))
+    exact (reassoc_of% hηLX) _
+  refine NormalModel.exists_fibre_aut 𝒳 (𝒳.baseChange hO' h7) ηX hη ηL hηL hp hgen ρ' hρ'
+    (j := 𝒳.specialFibreToBaseChange hO' ρ' hρ') ?_ ?_ τFL T
+    ((𝒳.baseChange hO' h7).genericPoint_comp_aut ηL τL τFL hτL T hT) hζ (ν i) hy
+    (u := wi.comap (algebraMap FL FΩ)) ?_ (fun x => ?_) (fun x hx => ?_)
+  · exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+  · exact pullback.lift_snd _ _ _
+  · rw [ValuationSubring.comap_comap, hFFL, hwi]
+  · rw [ValuationSubring.mem_comap, ValuationSubring.mem_comap, hσ, ← ValuationSubring.mem_comap,
+      hfix]
+  · have h := htriv _ (ValuationSubring.mem_comap.mp hx)
+    rw [← hσ, ← map_sub, ← map_one wi.valuation, ← map_one (algebraMap FL FΩ),
+      Standard.valuation_algebraMap_lt_iff rfl, map_one] at h
+    exact h
 
 /-- (S7 of step 5.) **Endomorphisms act on a representation of `Pic⁰`.** Let `(D, P)` represent
 the rigidified `Pic⁰` of `Y` over a field at the point `x`. For an endomorphism `α` of `Y`, the
