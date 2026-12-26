@@ -2,6 +2,8 @@ import SectionConjecture.Standard.IdeleClassFormation.LocalSum
 import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
+import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
+import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.CycloLevels
 import SectionConjecture.Standard.GlobalEulerProduct
@@ -732,12 +734,13 @@ theorem bijective_decompInflation (S : Finset ℕ)
 subgroups followed by evaluation gives an isomorphism in every positive degree.
 
 This is the Shapiro step in Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
-proof of Lemma 4.13, pp. 59–60, applied to `M^D`. On a finite Galois layer splitting `M`
-and containing the roots of unity of order `#M`, the factors above each finite place are
-permuted transitively. Evaluation identifies the factor of the internal Hom at a chosen
-place with `M`. Apply Shapiro on these layers and pass to the limit. The archimedean
-terms have zero positive cohomology since the order of `M` is odd.
-This needs further decomposition. -/
+proof of Lemma 4.13, pp. 59–60, applied to `M^D`. The factors of the idèles above each
+place are permuted transitively, so in the limit over the finite Galois layers `J_S` is the
+product of the modules coinduced from the decomposition groups (`existsUnique_ideles`).
+Evaluation identifies `Hom(M^D, J_S)` with the product of the modules coinduced from `M`, and
+Shapiro's lemma applies (`bijective_map_of_coinduced`). The archimedean decomposition groups
+have order at most two, so they contribute nothing in positive degrees, as the order of `M`
+is odd. -/
 theorem bijective_cartierIdeleDecomp (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -752,7 +755,147 @@ theorem bijective_cartierIdeleDecomp (S : Finset ℕ)
     (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
     Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
       fun p i ↦ cartierIdeleDecomp K Kb S (Lw p i) M p (ι p i) hS r y) := by
-  sorry
+  classical
+  -- Embeddings for the archimedean places, and evaluation of an idèle at such a place.
+  let κ (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : Kb →ₐ[K] AlgebraicClosure (ArchField K w) :=
+    IsAlgClosed.lift
+  let qA (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : JS →+ UnitsCoeff (ArchField K w) :=
+    (MonoidHom.toAdditive (Units.map
+      ((sepClosureEquivAlgClosure (ArchField K w)).symm.toRingEquiv.toRingHom.comp
+        ((semilocalPlace K ℝ (ArchField K w) (κ w)).toRingHom.comp
+          (RingHom.snd (∀ q : S.filter Nat.Prime, Kb ⊗[ℚ] ℚ_[q]) (Kb ⊗[ℚ] ℝ)))).toMonoidHom)).comp
+      (AddSubgroup.subtype _)
+  -- The defining relation of the evaluation maps, at all the places of `S ∪ {∞}`.
+  let R : ((Σ p, I p) ⊕ MaximalSpectrum (ℝ ⊗[ℚ] K)) → M → MD → JS → Prop
+    | .inl j, m, φ, x => rootsPlace K Kb (Lw j.1 j.2) (Nat.card M) (ι j.1 j.2)
+        (φ.toAddMonoidHom m).val = idelePlace K Kb S j.1 (Lw j.1 j.2) (ι j.1 j.2) x.val
+    | .inr w, m, φ, x => rootsPlace K Kb (ArchField K w) (Nat.card M) (κ w)
+        (φ.toAddMonoidHom m).val = qA w x
+  let D : ((Σ p, I p) ⊕ MaximalSpectrum (ℝ ⊗[ℚ] K)) → Subgroup (GalS K Kb S)
+    | .inl j => decompGroupS (ι j.1 j.2) (S : Set ℕ)
+    | .inr w => decompGroupS (κ w) (S : Set ℕ)
+  have hmul (g : GalS K Kb S) (φ : MD) (m : M) :
+      (g • φ).toAddMonoidHom (g • m) = g • φ.toAddMonoidHom m :=
+    InternalHom.evalPairing_equivariant g φ m
+  have hqA (w) (σ : Field.absoluteGaloisGroup (ArchField K w)) (x : JS) :
+      qA w (decompHomS (κ w) (S : Set ℕ) σ • x) =
+        absoluteGaloisGroupRestrictEquiv (ArchField K w) σ • qA w x := by
+    apply Additive.toMul.injective
+    apply Units.ext
+    exact (congrArg (sepClosureEquivAlgClosure (ArchField K w)).symm
+      (semilocalPlace_tensorGal K ℝ (κ w) σ _)).trans
+      (sepClosureEquivAlgClosure_symm_apply_smul (ArchField K w) σ _)
+  let πA (w : MaximalSpectrum (ℝ ⊗[ℚ] K)) : InternalHom (GalS K Kb S) MD JS →+ M :=
+    (cartierEvalPlace K Kb S (ArchField K w) M (κ w) hS).symm.toAddMonoidHom.comp
+      ((AddMonoidHom.compHom (qA w)).comp (InternalHom.evalPairing (GalS K Kb S)))
+  have hπA (w) (a : InternalHom (GalS K Kb S) MD JS) (m : M) :
+      πA w a = m ↔ ∀ φ, R (.inr w) m φ (a.toAddMonoidHom φ) :=
+    ((cartierEvalPlace K Kb S (ArchField K w) M (κ w) hS).symm_apply_eq.trans
+      DFunLike.ext_iff).trans (forall_congr' fun φ ↦ eq_comm)
+  have hπAsmul (w) (g : decompGroupS (κ w) (S : Set ℕ)) (a : InternalHom (GalS K Kb S) MD JS) :
+      πA w ((g : GalS K Kb S) • a) = (g : GalS K Kb S) • πA w a := by
+    obtain ⟨_, σ, rfl⟩ := g
+    refine (hπA w _ _).mpr fun φ ↦ ?_
+    obtain ⟨ψ, rfl⟩ := MulAction.surjective (decompHomS (κ w) (S : Set ℕ) σ) φ
+    have h1 : ((decompHomS (κ w) (S : Set ℕ) σ) • a).toAddMonoidHom
+        ((decompHomS (κ w) (S : Set ℕ) σ) • ψ) =
+        (decompHomS (κ w) (S : Set ℕ) σ) • a.toAddMonoidHom ψ :=
+      InternalHom.evalPairing_equivariant _ a ψ
+    refine (congrArg (fun z : FixedPoints.addSubgroup (ramKernel K Kb S)
+      (RootsCoeff Kb (Nat.card M)) ↦ rootsPlace K Kb (ArchField K w) (Nat.card M) (κ w) z.val)
+      (hmul _ ψ _)).trans ?_
+    refine (rootsPlace_decompHomS_smul K Kb S (ArchField K w) (Nat.card M) (κ w) σ _).trans ?_
+    refine Eq.trans ?_ (congrArg (qA w) h1).symm
+    exact (congrArg _ ((hπA w a _).mp rfl ψ)).trans (hqA w σ _).symm
+  let f : ∀ j, TopRep.res (D j).subtype
+      (ofDiscreteModule ℤ (GalS K Kb S) (InternalHom (GalS K Kb S) MD JS)) ⟶
+        TopRep.res (D j).subtype (ofDiscreteModule ℤ (GalS K Kb S) M)
+    | .inl j => cartierIdeleDecompHom K Kb S (Lw j.1 j.2) M j.1 (ι j.1 j.2) hS
+    | .inr w => TopRep.ofHom
+        { toContinuousLinearMap := ⟨(πA w).toIntLinearMap, continuous_of_discreteTopology⟩
+          isIntertwining' g := by
+            ext a
+            exact hπAsmul w g a }
+  have hD (j) : IsClosed (D j : Set (GalS K Kb S)) := by
+    rcases j with j | w
+    · exact (isCompact_range (decompHomS (ι j.1 j.2) (S : Set ℕ)).continuous).isClosed
+    · exact (isCompact_range (decompHomS (κ w) (S : Set ℕ)).continuous).isClosed
+  -- The values `ι ((g • φ) (c g))` form an equivariant function of `g`.
+  have hval (L : Type) [Field L] [CharZero L] [Algebra K L] (ι : Kb →ₐ[K] AlgebraicClosure L)
+      (c : GalS K Kb S → M) (hc : IsLocallyConstant c)
+      (hcD : ∀ (d : decompGroupS ι (S : Set ℕ)) g, c ((d : GalS K Kb S) * g) =
+        (d : GalS K Kb S) • c g) (φ : MD) :
+      IsLocallyConstant (fun g ↦ ι (((g • φ).toAddMonoidHom (c g)).val.toMul.val : Kbˣ).val) ∧
+      ∀ (σ : Gal(AlgebraicClosure L/L)) g,
+        ι (((((decompHomS ι (S : Set ℕ) σ * g) • φ).toAddMonoidHom
+          (c (decompHomS ι (S : Set ℕ) σ * g))).val.toMul.val : Kbˣ).val) =
+        σ (ι (((g • φ).toAddMonoidHom (c g)).val.toMul.val : Kbˣ).val) := by
+    have h1 : IsLocallyConstant fun g : GalS K Kb S ↦ g • φ :=
+      (IsLocallyConstant.iff_continuous _).mpr (continuous_id.smul continuous_const)
+    refine ⟨(h1.prodMk hc).comp
+      fun x : MD × M ↦ ι ((x.1.toAddMonoidHom x.2).val.toMul.val : Kbˣ).val, fun σ g ↦ ?_⟩
+    have h2 : ((decompHomS ι (S : Set ℕ) σ * g) • φ).toAddMonoidHom
+        (c (decompHomS ι (S : Set ℕ) σ * g)) =
+        decompHomS ι (S : Set ℕ) σ • (g • φ).toAddMonoidHom (c g) := by
+      rw [mul_smul, ← hmul]
+      exact congrArg _ (hcD ⟨_, σ, rfl⟩ g)
+    exact (congrArg (fun z : FixedPoints.addSubgroup (ramKernel K Kb S)
+      (RootsCoeff Kb (Nat.card M)) ↦ ι (z.val.toMul.val : Kbˣ).val) h2).trans
+      (decompHom_spec ι σ _)
+  have hR (c : ((Σ p, I p) ⊕ MaximalSpectrum (ℝ ⊗[ℚ] K)) → GalS K Kb S → M)
+      (hc : ∀ j, IsLocallyConstant (c j))
+      (hcD : ∀ j (d : D j) g, c j ((d : GalS K Kb S) * g) = (d : GalS K Kb S) • c j g) (φ : MD) :
+      ∃! x : JS, ∀ j g, R j (c j g) (g • φ) (g • x) := by
+    have key := existsUnique_ideles S hL ι κ
+      (fun p i g ↦ ι p i (((g • φ).toAddMonoidHom (c (.inl ⟨p, i⟩) g)).val.toMul.val : Kbˣ).val)
+      (fun p i ↦ (hval _ (ι p i) _ (hc _) (hcD (.inl ⟨p, i⟩)) φ).1)
+      (fun p i ↦ (hval _ (ι p i) _ (hc _) (hcD (.inl ⟨p, i⟩)) φ).2)
+      (fun p i g ↦ (map_ne_zero (ι p i)).mpr (Units.ne_zero _))
+      (fun w g ↦ κ w (((g • φ).toAddMonoidHom (c (.inr w) g)).val.toMul.val : Kbˣ).val)
+      (fun w ↦ (hval _ (κ w) _ (hc _) (hcD (.inr w)) φ).1)
+      (fun w ↦ (hval _ (κ w) _ (hc _) (hcD (.inr w)) φ).2)
+      (fun w g ↦ (map_ne_zero (κ w)).mpr (Units.ne_zero _))
+    refine (existsUnique_congr fun x ↦ ?_).mp key
+    constructor
+    · rintro ⟨h1, h2⟩ (⟨p, i⟩ | w) g
+      · exact Additive.toMul.injective (Units.ext
+          (congrArg (sepClosureEquivAlgClosure (Lw p i)).symm (h1 p i g).symm))
+      · exact Additive.toMul.injective (Units.ext
+          (congrArg (sepClosureEquivAlgClosure (ArchField K w)).symm (h2 w g).symm))
+    · refine fun h ↦ ⟨fun p i g ↦ ?_, fun w g ↦ ?_⟩
+      · exact ((sepClosureEquivAlgClosure (Lw p i)).symm.injective
+          (congrArg (fun u : UnitsCoeff (Lw p i) ↦ u.toMul.val) (h (.inl ⟨p, i⟩) g))).symm
+      · exact ((sepClosureEquivAlgClosure (ArchField K w)).symm.injective
+          (congrArg (fun u : UnitsCoeff (ArchField K w) ↦ u.toMul.val) (h (.inr w) g))).symm
+  have hbij := bijective_map_of_coinduced D hD f
+    (existsUnique_internalHom D R
+      (fun j m φ ψ x y hx hy ↦ by
+        rcases j with j | w
+        · exact (_root_.map_add (rootsPlace K Kb (Lw j.1 j.2) (Nat.card M) (ι j.1 j.2)) _ _).trans
+            ((congrArg₂ (· + ·) hx hy).trans (_root_.map_add
+              (idelePlace K Kb S j.1 (Lw j.1 j.2) (ι j.1 j.2)) _ _).symm)
+        · exact (_root_.map_add (rootsPlace K Kb (ArchField K w) (Nat.card M) (κ w)) _ _).trans
+            ((congrArg₂ (· + ·) hx hy).trans (_root_.map_add (qA w) _ _).symm))
+      (fun j a ↦ (f j).hom a)
+      (fun j a m ↦ by
+        rcases j with j | w
+        · exact ((cartierEvalPlace K Kb S (Lw j.1 j.2) M (ι j.1 j.2) hS).symm_apply_eq.trans
+            DFunLike.ext_iff).trans (forall_congr' fun φ ↦ eq_comm)
+        · exact hπA w a m)
+      hR) r
+  -- The archimedean places do not contribute.
+  have hA (w) : Subsingleton (continuousCohomology r (TopRep.res (D (.inr w)).subtype
+      (ofDiscreteModule ℤ (GalS K Kb S) M))) := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hr
+    have : CompactSpace (D (.inr w)) := isCompact_iff_compactSpace.mp (hD (.inr w)).isCompact
+    exact subsingleton_continuousCohomology_of_card_dvd_two
+      ((Subgroup.card_range_dvd _).trans (natCard_absoluteGaloisGroup_archField_dvd K w)) _ hodd n
+  refine ⟨fun x y hxy ↦ hbij.injective (funext fun j ↦ ?_), fun z ↦ ?_⟩
+  · rcases j with ⟨p, i⟩ | w
+    · exact congrFun (congrFun hxy p) i
+    · exact Subsingleton.elim _ _
+  · obtain ⟨y, hy⟩ := hbij.surjective (Sum.rec (fun j ↦ z j.1 j.2) fun w ↦ 0)
+    exact ⟨y, funext fun p ↦ funext fun i ↦ congrFun hy (.inl ⟨p, i⟩)⟩
 
 /-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
 `M` of odd order with all prime factors in `S`, the product of the place maps
