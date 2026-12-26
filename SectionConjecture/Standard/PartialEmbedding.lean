@@ -7,8 +7,8 @@ import Mathlib.Tactic.LinearCombination
 # Extending partial embeddings of valued fields of residue characteristic zero
 
 Let `V`, `U` be valuation rings of the fields `L`, `M`, and `ψ` a homomorphism from the residue
-field of `V` to that of `U`. A homomorphism `φ : F → M` on a subfield `F` of `L` is `Good` if it maps
-`F ∩ V` to `U` and induces `ψ` on residues. Then it compares values in the same way
+field of `V` to that of `U`. A homomorphism `φ : F → M` on a subfield `F` of `L` is `Good` if it
+maps `F ∩ V` to `U` and induces `ψ` on residues. Then it compares values in the same way
 (`Good.le_iff`). We give a criterion for extending it to `F(x)` (`Good.exists_extension`), which is
 applied in `SectionConjecture.Standard.SimpleEmbedding`.
 -/
@@ -144,7 +144,8 @@ theorem inv (h : Rel V U ψ a m) (ha : V.valuation a = 1) : Rel V U ψ a⁻¹ m�
   rw [h3] at h5
   exact mul_left_cancel₀ (left_ne_zero_of_mul_eq_one h4) (h5.trans h4.symm)
 
-theorem of_sub_lt (h : Rel V U ψ a m) (hb : V.valuation (b - a) < 1) (hn : U.valuation (n - m) < 1) :
+theorem of_sub_lt (h : Rel V U ψ a m) (hb : V.valuation (b - a) < 1)
+    (hn : U.valuation (n - m) < 1) :
     Rel V U ψ b n := by
   have := h.add (of_lt hψ hb hn)
   rwa [add_sub_cancel, add_sub_cancel] at this
@@ -200,7 +201,8 @@ theorem exists_extension {x : L} {y : M} (S : L → M → Prop)
     (h1 : ∀ f : F[X], f.eval₂ F.subtype x ≠ 0 → ∃ s t, S s t ∧ s ≠ 0 ∧ t ≠ 0 ∧
       V.valuation (f.eval₂ F.subtype x / s) = 1 ∧
       Rel V U ψ (f.eval₂ F.subtype x / s) (f.eval₂ φ y / t))
-    (hS : ∀ s t s' t', S s t → S s' t' → s ≠ 0 → s' ≠ 0 → s / s' ∈ V → Rel V U ψ (s / s') (t / t')) :
+    (hS : ∀ s t s' t', S s t → S s' t' → s ≠ 0 → s' ≠ 0 → s / s' ∈ V →
+      Rel V U ψ (s / s') (t / t')) :
     ∃ (F' : Subfield L) (hF : F ≤ F') (φ' : F' →+* M), Good V U ψ φ' ∧
       (∀ a : F, φ' ⟨a, hF a.2⟩ = φ a) ∧ x ∈ F' ∧
       ∀ z ∈ F', z ≠ 0 → ∃ s t s' t', S s t ∧ S s' t' ∧ s ≠ 0 ∧ s' ≠ 0 ∧

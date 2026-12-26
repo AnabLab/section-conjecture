@@ -13,10 +13,10 @@ import SectionConjecture.Standard.PadicRankExtension
 Let `W` be a valuation ring of `L` and `ϖ ∈ W` a nonzero element of value `< 1`. We study the
 coarsening `coarse W ϖ = W[1/ϖ]`, whose maximal ideal is `⋂ ϖ ^ n W`.
 
-A valuation ring `V` of a field `L` of characteristic zero has a *stable extension* if some valuation
-ring of the algebraic closure lies over `V` and is stable under the Galois group. This holds for the
-coarsenings of a Henselian valuation ring (`hasStableExtension_coarse`), and implies Hensel's lemma
-(`HasStableExtension.exists_root`).
+A valuation ring `V` of a field `L` of characteristic zero has a *stable extension* if some
+valuation ring of the algebraic closure lies over `V` and is stable under the Galois group. This
+holds for the coarsenings of a Henselian valuation ring (`hasStableExtension_coarse`), and implies
+Hensel's lemma (`HasStableExtension.exists_root`).
 -/
 
 namespace SectionConjecture.Standard
@@ -141,7 +141,7 @@ theorem hasStableExtension_coarse (W : ValuationSubring L) [HenselianLocalRing W
 namespace HasStableExtension
 
 /-- An automorphism preserving a valuation ring preserves its maximal ideal. -/
-theorem _root_.SectionConjecture.Standard.valuation_apply_lt_one {A : Type*} [Field A]
+theorem _root_.SectionConjecture.Standard.valuation_ringEquiv_apply_lt_one {A : Type*} [Field A]
     {S : ValuationSubring A} (σ : A ≃+* A) (h' : ∀ x ∈ S, σ.symm x ∈ S)
     {x : A} (hx : S.valuation x < 1) : S.valuation (σ x) < 1 := by
   rcases eq_or_ne x 0 with rfl | hx0
@@ -246,7 +246,8 @@ theorem exists_root [CharZero L] {V : ValuationSubring L} (hV : HasStableExtensi
       rw [eval_map]
       have h3 : ((σ : A →ₐ[L] A) : A →+* A).comp i = i := AlgHom.comp_algebraMap _
       rwa [h3] at h2
-    · have h2 := valuation_apply_lt_one (σ : A ≃+* A) (S := S) (fun x hx ↦ hσ σ.symm x hx) hαr
+    · have h2 := valuation_ringEquiv_apply_lt_one (σ : A ≃+* A) (S := S)
+        (fun x hx ↦ hσ σ.symm x hx) hαr
       have h3 : σ (i r) = i r := σ.commutes r
       simpa [h3] using h2
   obtain ⟨x, hx⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed α).mpr hfix

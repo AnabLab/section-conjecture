@@ -7,9 +7,9 @@ import SectionConjecture.Standard.ValuationRingFormula
 
 Let `W` be a Henselian valuation ring of a field `L` of characteristic zero, with `|p| < 1`, and let
 `D` be a formula that defines a valuation ring with the same properties in each elementary extension
-of the field `N`. An `Approximation` is a map `a : W → N` that is a homomorphism of rings modulo `p ^ n`
-for all `n`. It induces a homomorphism between the residue fields of `W[1/p]` and of the corresponding
-valuation ring in each elementary extension `M` of `N`.
+of the field `N`. An `Approximation` is a map `a : W → N` that is a homomorphism of rings modulo
+`p ^ n` for all `n`. It induces a homomorphism between the residue fields of `W[1/p]` and of the
+corresponding valuation ring in each elementary extension `M` of `N`.
 
 We show (`Approximation.exists_ringHom`) that there is an embedding `φ` of `L` in an elementary
 extension of `N` with `φ(b) ≡ a(b)` modulo all powers of `p`, for all `b ∈ W`. This is the embedding
@@ -79,9 +79,9 @@ theorem valuation_coarse_lt_iff {L : Type*} [Field L] {W : ValuationSubring L} {
   rw [← W.valuation_le_one_iff, div_div, map_div₀, div_le_one₀ ((Valuation.pos_iff _).mpr
     (by rwa [mul_comm])), mul_comm y]
 
-/-- A formula `D` that defines a Henselian valuation ring in every elementary extension of `N`, and a
-map `a` from the valuation ring `W` of `L` to that of `N` that is a homomorphism modulo `p ^ n` for all
-`n`. -/
+/-- A formula `D` that defines a Henselian valuation ring in every elementary extension of `N`, and
+a map `a` from the valuation ring `W` of `L` to that of `N` that is a homomorphism modulo `p ^ n`
+for all `n`. -/
 structure Approximation (p : ℕ) {L : Type} [Field L] (W : ValuationSubring L) (N : Type) [Field N]
     where
   /-- The formula. -/
@@ -453,8 +453,8 @@ theorem exists_same_approximations (hφ : T.IsApprox φ) {x : L}
   rw [← map_sub]
   exact (_root_.map_ne_zero (M.transHom M')).mpr (hne h)
 
-/-- If the value of `x` is not a value of `F`, some element of an elementary extension of `M` lies in
-the same cut. -/
+/-- If the value of `x` is not a value of `F`, some element of an elementary extension of `M` lies
+in the same cut. -/
 theorem exists_same_cut (hφ : T.IsApprox φ)
     (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, (𝒱).valuation (a : L) =
       (𝒱).valuation (b : L) ^ n) {x : L} :
@@ -545,7 +545,8 @@ omit T [CharZero N] in
 theorem exists_pow_eq_mul [HenselianLocalRing W]
     (hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1)
     (hdiv : ∀ a : L, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : L, (𝒱).valuation a = (𝒱).valuation b ^ n)
-    {s : L} (hs : s ≠ 0) {n : ℕ} (hn : n ≠ 0) : ∃ (t : L) (d : F), t ≠ 0 ∧ d ≠ 0 ∧ t ^ n = d * s := by
+    {s : L} (hs : s ≠ 0) {n : ℕ} (hn : n ≠ 0) :
+    ∃ (t : L) (d : F), t ≠ 0 ∧ d ≠ 0 ∧ t ^ n = d * s := by
   have hV := hasStableExtension_coarse W (natCast_mem W p)
   obtain ⟨u, hu⟩ := hdiv s hs n hn
   have hsv := (Valuation.pos_iff (𝒱).valuation).mpr hs
@@ -653,8 +654,8 @@ theorem IsAdmissible.exists_immediate {T : Approximation p W N} (hF : T.IsAdmiss
     ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2) h4, h3⟩
 
 omit [HenselianLocalRing W] in
-/-- An admissible subfield can be enlarged by an element `x` with a new value, but the result need not
-be admissible. -/
+/-- An admissible subfield can be enlarged by an element `x` with a new value, but the result need
+not be admissible. -/
 theorem IsAdmissible.exists_value {T : Approximation p W N} (hF : T.IsAdmissible i e F) {x : L}
     (hx0 : x ≠ 0) (hx : ∀ c : F, (𝒱).valuation x ≠ (𝒱).valuation (c : L)) :
     ∃ F' : Subfield L, F ≤ F' ∧ T.Embeddable i e F' ∧ x ∈ F' ∧ ∀ z ∈ F', z ≠ 0 →
@@ -674,8 +675,9 @@ theorem IsAdmissible.exists_value {T : Approximation p W N} (hF : T.IsAdmissible
   exact ⟨F', h, T.embeddable_of_extension hF.mem hκ h
     ((T.isApprox_iff_good hpW hψ φ').mpr h1) h2, h3, h4⟩
 
-/-- An admissible subfield with the residues of `L` can be enlarged by an element with a new value. We
-adjoin a divisible system `x = t₀, t₁, …`, where `t_{k+1} ^ (k+1)` is `t_k` up to a factor in `F`. -/
+/-- An admissible subfield with the residues of `L` can be enlarged by an element with a new value.
+We adjoin a divisible system `x = t₀, t₁, …`, where `t_{k+1} ^ (k+1)` is `t_k` up to a factor in
+`F`. -/
 theorem IsAdmissible.exists_value' {T : Approximation p W N} (hF : T.IsAdmissible i e F)
     (hres : ∀ b ∈ 𝒱, ∃ c : F, (𝒱).valuation (b - c) < 1)
     (hdiv : ∀ a : L, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : L, (𝒱).valuation a = (𝒱).valuation b ^ n)

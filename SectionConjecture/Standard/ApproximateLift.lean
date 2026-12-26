@@ -6,8 +6,8 @@ import SectionConjecture.Standard.ValuationRingFormula
 # Lifting embeddings of residue fields to elementary extensions
 
 Let `V` be a valuation ring of `K` defined by a formula `D`, and `f` an elementary embedding of its
-residue field in a field `l`. Then `l` embeds over the residue field of `V` in the residue field of an
-elementary extension of `K` (`exists_residue_extension`). This is a form of Frayne's theorem.
+residue field in a field `l`. Then `l` embeds over the residue field of `V` in the residue field of
+an elementary extension of `K` (`exists_residue_extension`). This is a form of Frayne's theorem.
 
 Let moreover `W` be a valuation ring of an extension `L` of `K` with residue field `l`, both with
 residue characteristic `p`, perfect residue fields, and a common uniformizer. Then the embedding of
@@ -95,7 +95,7 @@ theorem exists_residue_extension {K : Type} [Field K] (V : ValuationSubring K)
       (hD.valueLTOne (.sub (.var _) (.var _)))))
     (fun s ↦ by
       let φ : Language.ring.Formula l := BoundedFormula.iInf fun q : s ↦ q.1.1.1
-      obtain ⟨v, hv, hφ⟩ := exists_retraction f φ (by
+      obtain ⟨v, hv, hφ⟩ := exists_elementary_retraction f φ (by
         rw [Formula.Realize, BoundedFormula.realize_iInf]
         exact fun q ↦ q.1.1.2)
       rw [Formula.Realize, BoundedFormula.realize_iInf] at hφ

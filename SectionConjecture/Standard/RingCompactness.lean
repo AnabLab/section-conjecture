@@ -118,7 +118,8 @@ theorem exists_of_finite {I : Type} (P : I → ∀ (F : Type) [Field F], (N ⊕ 
       rw [Ultraproduct.sentence_realize]
       simp only [fun s ↦ elementarilyEquivalent_iff.mp (M s).elementarilyEquivalent φ,
         Filter.eventually_const]
-    have hmod : Theory.field.Model U := ⟨fun φ hφ ↦ (hN φ).mpr (Theory.realize_sentence_of_mem _ hφ)⟩
+    have hmod : Theory.field.Model U :=
+      ⟨fun φ hφ ↦ (hN φ).mpr (Theory.realize_sentence_of_mem _ hφ)⟩
     let _ : Field U := FirstOrder.Field.fieldOfModelField U
     have hS : S₀ = (Ring.compatibleRingOfRing U).toStructure := by
       refine Structure.ext ?_ ?_
@@ -209,7 +210,7 @@ theorem exists_elementaryEmbedding_of_forall
 
 /-- Let `f : k → l` be elementary. For finitely many true statements about elements of `l` there is
 a map `l → k` that respects them and that is a retraction of `f`. -/
-theorem exists_retraction {k l : Type} [Field k] [Field l] (f : k ↪ₑ[Language.ring] l)
+theorem exists_elementary_retraction {k l : Type} [Field k] [Field l] (f : k ↪ₑ[Language.ring] l)
     (φ : Language.ring.Formula l) (hφ : φ.Realize id) :
     ∃ v : l → k, (∀ x, v (f x) = x) ∧ φ.Realize v := by
   classical

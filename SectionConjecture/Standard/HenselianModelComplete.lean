@@ -233,7 +233,7 @@ theorem exists_valuationSubring_of_elementarilyEquivalent (p : ℕ) [Fact p.Prim
 section Uniformizer
 
 /-- A valuation ring whose value group is a `ℤ`-group has a uniformizer. -/
-theorem exists_uniformizer {K : Type*} [Field K] (V : ValuationSubring K)
+theorem exists_uniformizer_of_isPresburgerGroup {K : Type*} [Field K] (V : ValuationSubring K)
     (hZ : IsPresburgerGroup V.ValueGroupˣ) :
     ∃ π : K, π ≠ 0 ∧ ∀ x, V.valuation x < 1 ↔ V.valuation x ≤ V.valuation π := by
   obtain ⟨ϖ, hϖ, hmin, -⟩ := hZ
@@ -306,7 +306,7 @@ theorem uniformizer_of_natCard_eq {p : ℕ} (hpW : W.valuation (p : L) < 1)
   have hlt : ∀ x : K, W.valuation (i x) < 1 ↔ V.valuation x < 1 := fun x ↦ by
     have := not_congr (hle 1 x)
     simpa using this
-  obtain ⟨ω, -, hω⟩ := exists_uniformizer W hZW
+  obtain ⟨ω, -, hω⟩ := exists_uniformizer_of_isPresburgerGroup W hZW
   let S := {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1}
   let S' := {γ : W.ValueGroup | W.valuation (p : L) ≤ γ ∧ γ < 1}
   choose u hu using V.valuation_surjective
@@ -380,7 +380,7 @@ theorem IsHenselianPair.exists_extension {p n : ℕ} [Fact p.Prime] {K L : Type}
     have := charP_residueField_of_valuation_lt_one p V hp
     have := PerfectField.toPerfectRing (K := IsLocalRing.ResidueField V) p
     exact surjective_frobenius (IsLocalRing.ResidueField V) p
-  obtain ⟨π, hπ0, hπ⟩ := exists_uniformizer V hZV
+  obtain ⟨π, hπ0, hπ⟩ := exists_uniformizer_of_isPresburgerGroup V hZV
   have hπm := (pow_lt_valuation_of_natCard_lt V hramV ((map_ne_zero _).mpr hpK) (Nat.lt_succ_self _)
     ((hπ π).mpr le_rfl)).le
   rw [← map_pow] at hπm

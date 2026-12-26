@@ -4,8 +4,8 @@ import SectionConjecture.Standard.AlgebraicEmbedding
 # Extending partial embeddings to one more element
 
 We continue `SectionConjecture.Standard.PartialEmbedding`: we extend a good homomorphism `φ : F → M`
-to a field containing a given residue (`Good.exists_residue`), to `F(x)` when the value of `x` is not
-a value of `F` (`Good.exists_value`), and to `F(x)` when `x` has no best approximation in `F`
+to a field containing a given residue (`Good.exists_residue`), to `F(x)` when the value of `x` is
+not a value of `F` (`Good.exists_value`), and to `F(x)` when `x` has no best approximation in `F`
 (`Good.exists_immediate`). In the last two cases we need an element of `M` whose position with
 respect to `φ(F)` is that of `x` with respect to `F`.
 
@@ -30,9 +30,9 @@ theorem eval (hφ : Good V U ψ φ) {f : F[X]} (hf : ∀ n, (f.coeff n : L) ∈ 
   rw [eval₂_eq_sum_range, eval₂_eq_sum_range]
   exact Rel.sum _ _ _ fun n _ ↦ (hφ _ (hf n)).mul (h.pow n)
 
-/-- Suppose that no monic polynomial over `V` with a property `P` that is inherited by polynomials of
-smaller degree vanishes at the residue of `x`. Then no nonzero residue polynomial with the property
-`P` does. -/
+/-- Suppose that no monic polynomial over `V` with a property `P` that is inherited by polynomials
+of smaller degree vanishes at the residue of `x`. Then no nonzero residue polynomial with the
+property `P` does. -/
 theorem valuation_eval_eq_one {x : L} (hx : x ∈ V) (P : WithBot ℕ → Prop)
     (hP : ∀ m n, m ≤ n → P n → P m)
     (hmon : ∀ h : F[X], h.Monic → (∀ n, (h.coeff n : L) ∈ V) → P h.degree →
@@ -59,7 +59,8 @@ theorem valuation_eval_eq_one {x : L} (hx : x ∈ V) (P : WithBot ℕ → Prop)
           rw [hcoeff]
           split_ifs
           · exact zero_mem V
-          · exact hf m) (hP _ _ eraseLead_degree_le hPf) (by rw [hcoeff, ite_eq_right hne]; exact hn) rfl
+          · exact hf m) (hP _ _ eraseLead_degree_le hPf) (by
+            rw [hcoeff, ite_eq_right hne]; exact hn) rfl
       have h2 : f.eval₂ F.subtype x =
           f.eraseLead.eval₂ F.subtype x + f.leadingCoeff * x ^ f.natDegree := by
         have h3 := congrArg (eval₂ F.subtype x) (eraseLead_add_C_mul_X_pow f)
@@ -226,12 +227,14 @@ theorem eq_iff (b c : F) : U.valuation (φ b) = U.valuation (φ c) ↔
 /-- If `y` lies in the cut of `x`, the values of the monomials `d x ^ m` and `d y ^ m`, for `m ≠ 0`,
 are on the same side of `1`. -/
 theorem valuation_mul_zpow
-    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
+    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 →
+      ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
     {x : L} {y : M} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hx : ∀ c : F, V.valuation x ≠ V.valuation (c : L))
     (hlt : ∀ c : F, c ≠ 0 → V.valuation x < V.valuation (c : L) → U.valuation y < U.valuation (φ c))
     (hgt : ∀ c : F, c ≠ 0 → V.valuation (c : L) < V.valuation x → U.valuation (φ c) < U.valuation y)
     {d : F} (hd : d ≠ 0) {m : ℤ} (hm : m ≠ 0) :
-    V.valuation (d * x ^ m) ≠ 1 ∧ (V.valuation (d * x ^ m) < 1 → U.valuation (φ d * y ^ m) < 1) := by
+    V.valuation (d * x ^ m) ≠ 1 ∧
+      (V.valuation (d * x ^ m) < 1 → U.valuation (φ d * y ^ m) < 1) := by
   have hn : m.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hm
   obtain ⟨b, hb⟩ := hdiv d hd _ hn
   have hd' : (d : L) ≠ 0 := fun h ↦ hd (Subtype.ext h)
@@ -282,10 +285,12 @@ theorem valuation_mul_zpow
 /-- A good homomorphism extends to `F(x)` if the value of `x` is not a value of `F` and `y` lies in
 the same cut. -/
 theorem exists_value
-    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
+    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 →
+      ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
     {x : L} {y : M} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hx : ∀ c : F, V.valuation x ≠ V.valuation (c : L))
     (hlt : ∀ c : F, c ≠ 0 → V.valuation x < V.valuation (c : L) → U.valuation y < U.valuation (φ c))
-    (hgt : ∀ c : F, c ≠ 0 → V.valuation (c : L) < V.valuation x → U.valuation (φ c) < U.valuation y) :
+    (hgt : ∀ c : F, c ≠ 0 → V.valuation (c : L) < V.valuation x →
+      U.valuation (φ c) < U.valuation y) :
     ∃ (F' : Subfield L) (hF : F ≤ F') (φ' : F' →+* M), Good V U ψ φ' ∧
       (∀ a : F, φ' ⟨a, hF a.2⟩ = φ a) ∧ x ∈ F' ∧
       ∀ z ∈ F', z ≠ 0 → ∃ (c : F) (m : ℤ), c ≠ 0 ∧ V.valuation z = V.valuation (c * x ^ m) := by
@@ -450,7 +455,7 @@ theorem exists_immediate [CharZero L] (hV : HasStableExtension V)
       SV.valuation (iL x - iL b) < SV.valuation (iL b - e₁ α) ∧
       SU.valuation (iM y - iM (φ b)) < SU.valuation (iM (φ b) - e₂ α) := by
     intro α
-    obtain ⟨t, ht, htc, htT⟩ := exists_average hcharS ⊤ (fun σ _ ↦ hsV σ) (e₁ α)
+    obtain ⟨t, ht, htc, htT⟩ := exists_orbit_average hcharS ⊤ (fun σ _ ↦ hsV σ) (e₁ α)
     obtain ⟨a, ha⟩ : ∃ a : L, iL a = t :=
       (InfiniteGalois.mem_range_algebraMap_iff_fixed t).mpr fun τ ↦ ht τ trivial
     have halgF : IsAlgebraic F (iL a) := by

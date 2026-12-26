@@ -15,8 +15,8 @@ This is the uniqueness of the Henselization, for a field `F` which has no proper
 extension in its Henselization. We argue with averages. Let `E` be the algebraic closure of `F`,
 embedded in those of `L` and `M` such that both induce the same valuation on `E`
 (`Good.exists_common`), with decomposition group `D`. If the average `t` over the `D`-orbit of
-`z ∈ E ∩ L` were not `z`, then `z - t ∈ L` would be close to an element `c ∈ F`, but all elements in the
-orbit of `z - t` have the same distance from `c`, so their average `0` is just as close to `c`.
+`z ∈ E ∩ L` were not `z`, then `z - t ∈ L` would be close to an element `c ∈ F`, but all elements in
+the orbit of `z - t` have the same distance from `c`, so their average `0` is just as close to `c`.
 -/
 
 namespace SectionConjecture.Standard
@@ -56,12 +56,13 @@ theorem valuation_apply_eq [Algebra.IsAlgebraic L A] {S : ValuationSubring A} (�
   have key : ∀ (σ : A ≃ₐ[L] A), (∀ x ∈ S, σ.symm x ∈ S) → ∀ x : A,
       ¬ S.valuation (σ x) < S.valuation x := by
     intro σ h' x hlt
-    have hmono : ∀ a b : A, S.valuation a < S.valuation b → S.valuation (σ a) < S.valuation (σ b) := by
+    have hmono : ∀ a b : A, S.valuation a < S.valuation b →
+        S.valuation (σ a) < S.valuation (σ b) := by
       intro a b hab
       have hb : b ≠ 0 := by rintro rfl; simp at hab
       have h1 : S.valuation (a / b) < 1 := by
         rwa [map_div₀, div_lt_one₀ ((Valuation.pos_iff _).mpr hb)]
-      have h2 := valuation_apply_lt_one (σ : A ≃+* A) h' h1
+      have h2 := valuation_ringEquiv_apply_lt_one (σ : A ≃+* A) h' h1
       change S.valuation (σ (a / b)) < 1 at h2
       rwa [map_div₀, map_div₀, div_lt_one₀ ((Valuation.pos_iff _).mpr
         ((map_ne_zero σ).mpr hb))] at h2
@@ -91,7 +92,7 @@ theorem valuation_apply_eq [Algebra.IsAlgebraic L A] {S : ValuationSubring A} (�
 
 /-- The average `t` of the conjugates of `z` under a group `D` of automorphisms preserving `S` is
 fixed by `D`, and at least as close as `z` to every element that is fixed by `D`. -/
-theorem exists_average [Algebra.IsAlgebraic L A] {S : ValuationSubring A}
+theorem exists_orbit_average [Algebra.IsAlgebraic L A] {S : ValuationSubring A}
     (hS : ∀ n : ℕ, n ≠ 0 → S.valuation (n : A) = 1) (D : Subgroup (A ≃ₐ[L] A))
     (hD : ∀ σ ∈ D, ∀ x ∈ S, σ x ∈ S) (z : A) :
     ∃ t : A, (∀ σ ∈ D, σ t = t) ∧
@@ -146,14 +147,14 @@ theorem exists_eq_of_algebraic (e : E →+* A) {f : F[X]} (hf : f ≠ 0) {y : A}
   rw [IsRoot.def, map_map, eval_map, hy]
 
 /-- A homomorphism to an algebraically closed field extends to the algebraic closure. -/
-theorem exists_lift [IsAlgClosed A] (g : F →+* A) :
+theorem exists_algebraicClosure_lift [IsAlgClosed A] (g : F →+* A) :
     ∃ e : AlgebraicClosure F →+* A, ∀ a : F, e (algebraMap F _ a) = g a := by
   let _ : Algebra F A := g.toAlgebra
   let e : AlgebraicClosure F →ₐ[F] A := IsAlgClosed.lift
   exact ⟨e, e.commutes⟩
 
 /-- Automorphisms can be restricted to the algebraic closure of `F`. -/
-theorem exists_restrict [CharZero F] (e : E →+* A) (τ : A ≃+* A)
+theorem exists_algEquiv_restrict [CharZero F] (e : E →+* A) (τ : A ≃+* A)
     (hτ : ∀ a : F, τ (e (algebraMap F E a)) = e (algebraMap F E a)) :
     ∃ σ : E ≃ₐ[F] E, ∀ z, e (σ z) = τ (e z) := by
   have : Algebra.IsAlgebraic F E := IsAlgClosure.isAlgebraic
@@ -184,7 +185,8 @@ variable {L M : Type*} [Field L] [Field M] [CharZero L] [CharZero M] {V : Valuat
 omit [CharZero L] in
 /-- If `x` is algebraic over `F`, its value is a value of `F`. -/
 theorem _root_.SectionConjecture.Standard.exists_valuation_eq_of_algebraic
-    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
+    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 →
+      ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n)
     {f : F[X]} (hf : f ≠ 0) {x : L} (hx : f.eval₂ F.subtype x = 0) (hx0 : x ≠ 0) :
     ∃ c : F, V.valuation x = V.valuation (c : L) := by
   -- two terms of `f(x) = 0` have the same value
@@ -229,8 +231,9 @@ theorem exists_common (SV : ValuationSubring (AlgebraicClosure L))
       (∀ a : F, e₁ (algebraMap F _ a) = algebraMap L _ (a : L)) ∧
       (∀ a : F, e₂ (algebraMap F _ a) = algebraMap M _ (φ a)) ∧ SV.comap e₁ = SU.comap e₂ := by
   let E := AlgebraicClosure F
-  obtain ⟨e₁, he₁⟩ := exists_lift ((algebraMap L (AlgebraicClosure L)).comp F.subtype)
-  obtain ⟨e₂, he₂⟩ := exists_lift ((algebraMap M (AlgebraicClosure M)).comp φ)
+  obtain ⟨e₁, he₁⟩ :=
+    exists_algebraicClosure_lift ((algebraMap L (AlgebraicClosure L)).comp F.subtype)
+  obtain ⟨e₂, he₂⟩ := exists_algebraicClosure_lift ((algebraMap M (AlgebraicClosure M)).comp φ)
   simp only [RingHom.comp_apply, Subfield.subtype_apply] at he₁ he₂
   have h : (SV.comap e₁).comap (algebraMap F E) = (SU.comap e₂).comap (algebraMap F E) := by
     ext a
@@ -254,7 +257,8 @@ theorem exists_common (SV : ValuationSubring (AlgebraicClosure L))
 theorem exists_algebraic (hV : HasStableExtension V) (hU : HasStableExtension U)
     (hchar : ∀ n : ℕ, n ≠ 0 → V.valuation (n : L) = 1)
     (hres : ∀ b ∈ V, ∃ c : F, V.valuation (b - c) < 1)
-    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 → ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n) :
+    (hdiv : ∀ a : F, a ≠ 0 → ∀ n : ℕ, n ≠ 0 →
+      ∃ b : F, V.valuation (a : L) = V.valuation (b : L) ^ n) :
     ∃ (F' : Subfield L) (hF : F ≤ F') (φ' : F' →+* M), Good V U ψ φ' ∧
       (∀ a : F, φ' ⟨a, hF a.2⟩ = φ a) ∧ ∀ x : L, x ∈ F' ↔ IsAlgebraic F x := by
   obtain ⟨SV, hSV, hsV⟩ := hV
@@ -291,12 +295,12 @@ theorem exists_algebraic (hV : HasStableExtension V) (hU : HasStableExtension U)
   -- the elements of `E ∩ L` are fixed by the decomposition group
   have hfix : ∀ (z : E) (y : L), e₁ z = iL y → ∀ σ ∈ D, σ z = z := by
     intro z y hz
-    obtain ⟨t, ht, htc, -⟩ := exists_average hcharW D (fun σ hσ x hx ↦ (hσ x).mpr hx) z
+    obtain ⟨t, ht, htc, -⟩ := exists_orbit_average hcharW D (fun σ hσ x hx ↦ (hσ x).mpr hx) z
     suffices h : z = t by rw [h]; exact ht
     by_contra hne
     obtain ⟨y', hy'⟩ : ∃ y' : L, iL y' = e₁ t := by
       refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (e₁ t)).mpr fun τ ↦ ?_
-      obtain ⟨σ, hσ⟩ := exists_restrict e₁ (τ : _ ≃+* _) fun a ↦ by
+      obtain ⟨σ, hσ⟩ := exists_algEquiv_restrict e₁ (τ : _ ≃+* _) fun a ↦ by
         rw [he₁]; exact τ.commutes _
       have hσD : σ ∈ D := by
         intro x
@@ -347,7 +351,7 @@ theorem exists_algebraic (hV : HasStableExtension V) (hU : HasStableExtension U)
   have hM : ∀ (z : E) (y : L), e₁ z = iL y → ∃ m : M, iM m = e₂ z := by
     intro z y hz
     refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (e₂ z)).mpr fun τ ↦ ?_
-    obtain ⟨σ, hσ⟩ := exists_restrict e₂ (τ : _ ≃+* _) fun a ↦ by
+    obtain ⟨σ, hσ⟩ := exists_algEquiv_restrict e₂ (τ : _ ≃+* _) fun a ↦ by
       rw [he₂]; exact τ.commutes _
     have hσD : σ ∈ D := by
       intro x
