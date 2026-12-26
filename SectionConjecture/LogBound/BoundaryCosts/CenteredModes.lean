@@ -28,6 +28,8 @@ the bound on the log determinant.
   once to the finite cells by the seat. No splitting of the finite cells is used.
 * `pushes_shift`: a scalar multiple `exp (s / t) • T` of a gate pushes a cell onto the
   image under `T`, shifted by `s`. The raw prices can therefore stay the raw matrices.
+* `pushes_read_bump`: the same push of the reading of a term is the gate `T` on the term
+  with all leaf shifts raised by `s` (`Term.read_bump`), with the same term shape.
 -/
 
 set_option autoImplicit false
@@ -317,6 +319,21 @@ theorem pushes_run_shift (T : X ⇝ Y) (x : Cell W X) (s : ℝ) :
     Pushes x (shift (run T x) s) (fun j => (Real.exp (s / W.t j) : ℂ) • T.mat j) :=
   ((Cell.pushes_run T x).trans (pushes_shift_self _ s)).congr fun j => by
     rw [dilation, Matrix.smul_mul, Matrix.one_mul]
+
+/-- Gates commute with shifts of cells. -/
+theorem run_shift_cell (T : X ⇝ Y) (x : Cell W X) (s : ℝ) :
+    run T (shift x s) = shift (run T x) s :=
+  (Cell.pushes_run T (shift x s)).unique ((Cell.pushes_run T x).shift s)
+
+/-- **The auxiliary witness of a raw price.** Pushing the reading of a term by the raw
+matrix `exp (s / t) • T` gives the gate `T` applied to the reading of the term with every
+leaf shift raised by `s`. The term shape is unchanged. -/
+theorem pushes_read_bump {α : Type*} (T : X ⇝ Y) (f : α → Cell W X) (u : Pairing.Term α)
+    (s : ℝ) :
+    Pushes (u.read f) (run T ((u.bump s).read f))
+      (fun j => (Real.exp (s / W.t j) : ℂ) • T.mat j) := by
+  rw [Pairing.Term.read_bump, run_shift_cell]
+  exact pushes_run_shift T _ s
 
 /-- `pushes_run_shift` for the gate entering a cell. -/
 theorem pushes_shift (T : X ⇝ X) (x : Cell W X) (s : ℝ) :
