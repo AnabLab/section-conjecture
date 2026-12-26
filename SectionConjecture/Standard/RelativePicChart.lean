@@ -1355,6 +1355,90 @@ private lemma LocusCond.of_cover [IsAlgClosed (IsLocalRing.ResidueField R)]
     rw [← hn, hE']
     abel
 
+/-- A map of parameter schemes whose image lies in an open subscheme `V` factors through `V`. -/
+private lemma exists_lift_restrictToι {S : Scheme.{0}} {T T' : Over S} (V : T.left.Opens)
+    (f : T' ⟶ T) (hf : Set.range f.left.base ⊆ (V : Set T.left)) :
+    ∃ f' : T' ⟶ restrictTo T V, f' ≫ restrictToι T V = f :=
+  ⟨Over.homMk (IsOpenImmersion.lift V.ι f.left (by rwa [Scheme.Opens.range_ι])) (by
+    change _ ≫ V.ι ≫ T.hom = _
+    rw [IsOpenImmersion.lift_fac_assoc]
+    exact Over.w f), Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _)⟩
+
+/-- (For `RelPic.exists_locus_of_isUniversalDivisor_finiteType`.) **A relative divisor with
+`h⁰ = 1` descends along an extension of fields.** Let `𝒳` be proper over `S`, let
+`e : Spec K → Spec k` be a map of `S`-schemes, for fields `k` and `K` (so `e` comes from an
+extension `k → K`), and let `M` be a family on `𝒳_k = 𝒳 ×_S Spec k`. Suppose that the pullback of
+`M` to `𝒳_K` is `𝒪(D′)` for a relative divisor `D′` of degree `g` over `K` in the smooth locus
+`X′`, with `h⁰(𝒪(D′)) = 1`. Then `M = 𝒪(D)` for a relative divisor `D` of degree `g` over `k`
+in `X′`.
+
+This is the converse direction of BLR 9.3/5–9.3/6, pp. 256–257: the conditions at `f(t′)` hold
+because they hold after the field extension `κ(f(t′)) → κ(t′)`. The only divisor in the linear
+system of `M_K` is defined over `k`.
+
+Proof: `h⁰` does not change under an extension of the base field
+(`RelPic.hasFibreH_specializeLine_iff`), so `h⁰(𝒳_k, M) = 1`. Let `σ` be a nonzero section of
+`M`. Its pullback `σ_K` is nonzero, as `𝒳_K → 𝒳_k` is flat and onto
+(`HypersurfaceRigidity.mapOs_injective`), so it spans the line `H⁰(𝒳_K, M_K)`, and the section of
+`M_K ≅ 𝒪(D′)` that cuts out `D′` is a nonzero multiple of `σ_K`. Hence the zero scheme `D` of `σ`
+(`LineBundle.Reg.exists_isHypersurface`) satisfies `D ×_k K = D′`
+(`Scheme.Hom.IsHypersurface.pull`). The conditions of `RelPic.IsRelDivisor` descend along the
+faithfully flat and surjective map `𝒳_K → 𝒳_k`:
+* `σ` is a non-zero-divisor in every local ring of `𝒳_k`, as the local rings of `𝒳_K` are
+  faithfully flat over them (`HypersurfaceRigidity.mapOs_injective`);
+* `D` is flat over the field `k`, and finite, being a proper `k`-scheme with finitely many points;
+* `D` has length `g`, as `h⁰(𝒪_D)` does not change under base change (`ModSh.h_pb`);
+* `D` lies in `X′`, as `D′ → D` is onto and `D′` lies in `X′`.
+Finally `𝒪(D) = M` (`SectionConjecture.pic_eq_of_isHypersurface`). This needs further
+decomposition. -/
+theorem exists_isRelDivisor_of_fieldExtension {S : Scheme.{0}} (𝒳 : SFT S) [IsProper 𝒳.π]
+    {g : ℕ} {k K : Type} [Field k] [Field K] {u : Sp k ⟶ S} {v : Sp K ⟶ S}
+    (e : Over.mk v ⟶ Over.mk u) (M : Lines 𝒳 (Over.mk u)) {Z' : Scheme.{0}}
+    {i' : Z' ⟶ pullback 𝒳.π (Over.mk v).hom} (hi' : IsRelDivisor 𝒳 g i')
+    (hM : divLine 𝒳 hi' = specializeLine 𝒳 e M) (h0 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi') t 0 1) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (Over.mk u).hom) (hi : IsRelDivisor 𝒳 g i),
+      divLine 𝒳 hi = M := by
+  sorry
+
+/-- (For `RelPic.exists_locus_of_isUniversalDivisor_finiteType`.) **A non-special divisor on one
+fibre spreads out.** Under the hypotheses of `RelPic.exists_isUniversalDivisor`, let `T` be a
+locally noetherian `R`-scheme, `M` a family on `𝒳 ×_R T` and `x` a point of `T`. Suppose that on
+the fibre over `x`, `M_x = 𝒪(D_x)` for a relative divisor `D_x` of degree `g` over `κ(x)` in the
+smooth locus `X′`, with `h¹(𝒪(D_x)) = 0`. Then over a neighbourhood `V` of `x`, `M = 𝒪(D)` for a
+relative divisor `D` of degree `g` over `V` in `X′`.
+
+This is the cohomology and base change step of BLR 9.3/5–9.3/6, pp. 256–257: where `h¹ = 0`, the
+direct image of `M` is a line bundle whose formation commutes with base change, and a local
+generator of it is a section of `M` whose zero scheme is a relative divisor in `X′`.
+
+Proof: `h¹(M_t) = 0` for `t` near `x` by semicontinuity (`RelPic.isOpen_hasFibreH_one_zero`). On
+an affine neighbourhood `Spec B` of `x` where this holds, cohomology and base change over the
+noetherian ring `B` (EGA III₂, 7.7.5 (II) and 7.7.10; openai/math's `ModSh.FiberDim.of_one`)
+shows that `H⁰(𝒳_B, M)` is a finite projective `B`-module whose formation commutes with base
+change. In particular `H⁰(𝒳_B, M) ⊗_B κ(x) = H⁰(X_x, M_x)`, so up to a factor in `κ(x)ˣ` the
+section of `M_x ≅ 𝒪(D_x)` that cuts out `D_x` is the restriction of a section `σ` of `M` over
+`𝒳_B`. The zero scheme of `σ` meets the fibre over `x` in `D_x`
+(`Scheme.Hom.IsHypersurface.pull`), which is finite and lies in `X′`. So over a neighbourhood of
+`x` it is finite and flat (`Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite`,
+as in the proof of `RelPic.exists_isRelDivisor_locus`), hence of length `g` near `x`, as the
+degree of a finite flat family is locally constant. Near `x` it is then a relative divisor of
+degree `g` (`RelPic.exists_isRelDivisor_locus`) whose line bundle is `M`
+(`SectionConjecture.pic_eq_of_isHypersurface`). This needs further decomposition. -/
+theorem exists_isRelDivisor_of_residueField [IsProjective 𝒳.π] [Flat 𝒳.π]
+    [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {T : Over (Spec (.of R))}
+    [IsLocallyNoetherian T.left] (M : Lines 𝒳 T) (x : T.left) {Z : Scheme.{0}}
+    {i : Z ⟶ pullback 𝒳.π (Over.mk (T.left.fromSpecResidueField x ≫ T.hom)).hom}
+    (hi : IsRelDivisor 𝒳 g i)
+    (hM : divLine 𝒳 hi = specializeLine 𝒳
+      (Over.homMk (T.left.fromSpecResidueField x) rfl :
+        Over.mk (T.left.fromSpecResidueField x ≫ T.hom) ⟶ T) M)
+    (h1 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0) :
+    ∃ (V : T.left.Opens) (Z' : Scheme.{0}) (i' : Z' ⟶ pullback 𝒳.π (restrictTo T V).hom)
+      (hi' : IsRelDivisor 𝒳 g i'), x ∈ V ∧
+        divLine 𝒳 hi' = specializeLine 𝒳 (restrictToι T V) M := by
+  sorry
+
 /-- (The finite-type case of `RelPic.exists_locus_of_isUniversalDivisor`.) Under the hypotheses
 of `RelPic.exists_locus_of_isUniversalDivisor`, let `A` be a finitely generated `R`-algebra and
 `L` any family on `𝒳 ×_R Spec A`. There is an open `U ⊆ Spec A` such that `f : T′ → Spec A`
@@ -1373,7 +1457,9 @@ commutes with base change. Locally on `U` a generator of it is a section of `L(D
 scheme is a relative divisor of degree `g` in `X′` (`RelPic.exists_isRelDivisor_locus`),
 classified by a map to `H`; for `f` into `U` these pull back along `f`. Conversely, if `f^* L` is
 `𝒪(D − D₀)` up to a class, the conditions hold at `f(t′)` after the field extension
-`κ(f(t′)) → κ(t′)`, hence at `f(t′)`. This needs further decomposition. -/
+`κ(f(t′)) → κ(t′)`, hence at `f(t′)`. In the proof `U` is the union of the opens over which
+the condition holds; the two steps are `RelPic.exists_isRelDivisor_of_fieldExtension` and
+`RelPic.exists_isRelDivisor_of_residueField`. -/
 theorem exists_locus_of_isUniversalDivisor_finiteType [IsAlgClosed (IsLocalRing.ResidueField R)]
     [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
     [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
@@ -1395,7 +1481,144 @@ theorem exists_locus_of_isUniversalDivisor_finiteType [IsAlgClosed (IsLocalRing.
         specializeLine 𝒳 a (diffLine 𝒳 h𝒟.isRelDivisor hi₀) =
           specializeLine 𝒳 f L + twist 𝒳 N) ↔
       Set.range f.left.base ⊆ (U : Set (Spec (.of A))) := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  have := Algebra.FiniteType.isNoetherianRing R A
+  let T : Over (Spec (.of R)) := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))
+  have : IsLocallyNoetherian T.left := inferInstanceAs (IsLocallyNoetherian (Spec (.of A)))
+  set E := diffLine 𝒳 h𝒟.isRelDivisor hi₀ with hE
+  have hc := h𝒟.isRelDivisor.cartier.choose_spec.choose_spec
+  have hbase {T₁ T₂ : Over (Spec (.of R))} (b : T₁ ⟶ T₂) :
+      b ≫ toBaseOver T₂ = toBaseOver T₁ := by
+    ext
+    simp
+  have hE' {T' : Over (Spec (.of R))} (b : T' ⟶ RelPic.over H) :
+      specializeLine 𝒳 b E = specializeLine 𝒳 b (divLine 𝒳 h𝒟.isRelDivisor) -
+        specializeLine 𝒳 (toBaseOver T') (divLine 𝒳 hi₀) := by
+    rw [hE, diffLine, map_sub, specializeLine_specializeLine, hbase]
+  -- The open set `W ⊆ H` of divisors `D` with `h¹(𝒪(D)) = 0` and `𝒪(D − D₀)` neutral.
+  obtain ⟨N₀, hN₀⟩ := exists_neutralAt_locus 𝒳 hd ν hν hh (T := RelPic.over H)
+    h𝒟.isRelDivisor hi₀
+  let W : H.X.Opens := ⟨{t | HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0},
+    isOpen_hasFibreH_one_zero 𝒳 (T := RelPic.over H) _⟩ ⊓ N₀
+  have hW (t : H.X) :
+      t ∈ W ↔ HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0 ∧ NeutralAt 𝒳 E t := by
+    rw [← hN₀ t]
+    rfl
+  -- The family `L(D₀)` on `𝒳 ×_R Spec A`.
+  obtain ⟨M, hM⟩ : ∃ M : Lines 𝒳 T, M = L + specializeLine 𝒳 (toBaseOver T) (divLine 𝒳 hi₀) :=
+    ⟨_, rfl⟩
+  -- If the condition holds for `f^* L`, it holds for `L` near every point `f(t′)`.
+  have key {T' : Over (Spec (.of R))} (f : T' ⟶ T)
+      (hf : LocusCond 𝒳 h𝒟.isRelDivisor hi₀ (specializeLine 𝒳 f L)) (t' : T'.left) :
+      ∃ V : T.left.Opens, f.left t' ∈ V ∧
+        LocusCond 𝒳 h𝒟.isRelDivisor hi₀ (specializeLine 𝒳 (restrictToι T V) L) := by
+    obtain ⟨a, N, ha, haE⟩ := hf
+    -- the points `t′` of `T′` and `f(t′)` of `T`, and `e : Spec κ(t′) → Spec κ(f(t′))`
+    let Tt : Over (Spec (.of R)) := Over.mk (T'.left.fromSpecResidueField t' ≫ T'.hom)
+    let p : Tt ⟶ T' := Over.homMk (T'.left.fromSpecResidueField t') rfl
+    let Tx : Over (Spec (.of R)) := Over.mk (T.left.fromSpecResidueField (f.left t') ≫ T.hom)
+    let q : Tx ⟶ T := Over.homMk (T.left.fromSpecResidueField (f.left t')) rfl
+    let e : Tt ⟶ Tx := Over.homMk (Spec.map (f.left.residueFieldMap t')) (by
+      change Spec.map _ ≫ T.left.fromSpecResidueField (f.left t') ≫ T.hom =
+        T'.left.fromSpecResidueField t' ≫ T'.hom
+      rw [Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, Over.w f])
+    have heq : e ≫ q = p ≫ f :=
+      Over.OverMorphism.ext (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f.left t')
+    have hpt (w : Tt.left) : p.left w = t' := T'.left.fromSpecResidueField_apply t' w
+    let w₀ : Tt.left := IsLocalRing.closedPoint (T'.left.residueField t')
+    -- the divisor `D_y` of `a` at `t′`, over `κ(t′)`
+    let ay : Tt ⟶ RelPic.over H := p ≫ a
+    have hDy := h𝒟.isRelDivisor.of_isPullback ay (IsPullback.of_hasPullback 𝒟 (changeParam 𝒳 ay))
+    have hdy : divLine 𝒳 hDy = specializeLine 𝒳 ay (divLine 𝒳 h𝒟.isRelDivisor) :=
+      divLine_eq_specializeLine 𝒳 hc.1 hc.2.2 ay hDy (Iso.refl _) (Category.id_comp _)
+    have h1y (w : Tt.left) : HasFibreH 𝒳 (divLine 𝒳 hDy) w 1 0 := by
+      rw [hdy, hasFibreH_specializeLine_iff]
+      exact (ha (p.left w)).1
+    have h0y (w : Tt.left) : HasFibreH 𝒳 (divLine 𝒳 hDy) w 0 1 :=
+      IsRelDivisor.hasFibreH_zero_one 𝒳 hd hDy (h1y w)
+    have hN : twist 𝒳 (p.left.picMap N) = 0 := by
+      rw [(Spec (T'.left.residueField t')).pic_subsingleton.elim (p.left.picMap N) 0, map_zero]
+    have hay : specializeLine 𝒳 ay E = specializeLine 𝒳 (p ≫ f) L := by
+      rw [← specializeLine_specializeLine, haE, map_add, specialize_twist, hN, add_zero,
+        specializeLine_specializeLine]
+    -- `𝒪(D_y) = L(D₀)` over `κ(t′)`
+    have hMy : divLine 𝒳 hDy = specializeLine 𝒳 e (specializeLine 𝒳 q M) := by
+      have h := hE' ay
+      rw [hay] at h
+      rw [specializeLine_specializeLine, heq, hM, map_add, specializeLine_specializeLine 𝒳 (p ≫ f),
+        hbase, h, hdy]
+      abel
+    -- descend `D_y` to `κ(f(t′))`, and spread it out to a neighbourhood `V` of `f(t′)`
+    obtain ⟨Zx, ix, hix, hdx⟩ := exists_isRelDivisor_of_fieldExtension 𝒳
+      (k := T.left.residueField (f.left t')) (K := T'.left.residueField t') e
+      (specializeLine 𝒳 q M) hDy hMy h0y
+    have h1x (w : Tx.left) : HasFibreH 𝒳 (divLine 𝒳 hix) w 1 0 := by
+      have h := h1y w₀
+      rw [hMy, hasFibreH_specializeLine_iff] at h
+      rw [hdx, Subsingleton.elim (α := PrimeSpectrum (T.left.residueField (f.left t'))) w
+        (e.left w₀)]
+      exact h
+    obtain ⟨V, Zv, iv, hiv, hxV, hdv⟩ :=
+      exists_isRelDivisor_of_residueField 𝒳 hd M (f.left t') hix hdx h1x
+    -- the map `b : V → H` classifying `D`, with `b^* 𝒪(𝒟 − D₀) = L|_V`
+    obtain ⟨b, ⟨eb, heb⟩, -⟩ := h𝒟.universal iv hiv
+    have hdb : divLine 𝒳 hiv = specializeLine 𝒳 b (divLine 𝒳 h𝒟.isRelDivisor) :=
+      divLine_eq_specializeLine 𝒳 hc.1 hc.2.2 b hiv eb heb
+    have hbE : specializeLine 𝒳 b E = specializeLine 𝒳 (restrictToι T V) L := by
+      rw [hE' b, ← hdb, hdv, hM, map_add, specializeLine_specializeLine, hbase]
+      abel
+    -- `b` maps `f(t′)` into `W`, as `a` does `t′`: the classifying maps agree at `t′`
+    obtain ⟨yh, hyh⟩ := exists_lift_restrictToι V (p ≫ f) (by
+      rintro _ ⟨w, rfl⟩
+      change f.left (p.left w) ∈ V
+      rw [hpt]
+      exact hxV)
+    have hab : ay = yh ≫ b := eq_of_diffLine_eq_add_twist 𝒳 hd h𝒟 hi₀
+      (fun w ↦ (ha (p.left w)).1) (N₀ := 0) (by
+        rw [map_zero, add_zero, hay, ← specializeLine_specializeLine, hbE,
+          specializeLine_specializeLine, hyh])
+    have hbw : b.left (yh.left w₀) ∈ W := by
+      have h := congrArg (fun m : Tt ⟶ RelPic.over H ↦ m.left w₀) hab
+      change a.left (p.left w₀) = b.left (yh.left w₀) at h
+      rw [← h, hpt]
+      exact (hW _).mpr (ha t')
+    -- the neighbourhood `V′ = b⁻¹(W)` of `f(t′)`
+    let V' : T.left.Opens := ⟨V.ι.base '' (b.left ⁻¹ᵁ W : Set (restrictTo T V).left),
+      V.ι.isOpenEmbedding.isOpenMap _ (b.left ⁻¹ᵁ W).isOpen⟩
+    have hV'V : V' ≤ V := by
+      rintro _ ⟨v, -, rfl⟩
+      exact v.2
+    obtain ⟨j, hj⟩ := exists_lift_restrictToι V (restrictToι T V') (by
+      rintro _ ⟨u, rfl⟩
+      exact hV'V u.2)
+    refine ⟨V', ⟨yh.left w₀, hbw, ?_⟩, j ≫ b, 0, fun u ↦ (hW _).mp ?_, ?_⟩
+    · have h := congrArg (fun m : Tt ⟶ T ↦ m.left w₀) hyh
+      change V.ι (yh.left w₀) = f.left (p.left w₀) at h
+      rw [h, hpt]
+    · obtain ⟨v, hv, hvu⟩ := u.2
+      have hu : V.ι (j.left u) = V'.ι u := congrArg (fun m : restrictTo T V' ⟶ T ↦ m.left u) hj
+      change b.left (j.left u) ∈ W
+      rw [V.ι.isOpenEmbedding.injective (hu.trans hvu.symm)]
+      exact hv
+    · rw [map_zero, add_zero, ← specializeLine_specializeLine, hbE, specializeLine_specializeLine,
+        hj]
+  -- `U` is the union of the opens of `Spec A` over which the condition holds.
+  let P (V : (Spec (.of A)).Opens) : Prop :=
+    LocusCond 𝒳 h𝒟.isRelDivisor hi₀ (specializeLine 𝒳 (restrictToι T V) L)
+  refine ⟨⨆ V : {V // P V}, V.1, fun {T'} f ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩⟩
+  · rintro _ ⟨t', rfl⟩
+    obtain ⟨V, hxV, hV⟩ := key f hf t'
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨V, hV⟩, hxV⟩
+  · have cov (t' : T'.left) : ∃ V : {V // P V}, t' ∈ f.left ⁻¹ᵁ V.1 := by
+      obtain ⟨V, hV⟩ := TopologicalSpace.Opens.mem_iSup.mp (SetLike.mem_coe.mp (hf ⟨t', rfl⟩))
+      exact ⟨V, hV⟩
+    refine LocusCond.of_cover 𝒳 hd s h𝒟 hi₀ _ (fun V : {V // P V} ↦ f.left ⁻¹ᵁ V.1) cov
+      fun V ↦ ?_
+    obtain ⟨f', hf'⟩ := exists_lift_restrictToι V.1 (restrictToι T' (f.left ⁻¹ᵁ V.1) ≫ f) (by
+      rintro _ ⟨u, rfl⟩
+      exact u.2)
+    rw [specializeLine_specializeLine, ← hf', ← specializeLine_specializeLine]
+    exact LocusCond.specialize 𝒳 V.2 f'
 
 /-- (The locus of the open chart, for `RelPic.exists_isOpenChart_of_isUniversalDivisor`.) Under
 the hypotheses of `RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor of
