@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.Inverse
 import SectionConjecture.LogBound.PlaneAnchor.ContourTest
 import SectionConjecture.LogBound.PlaneAnchor.Untwist
 import OAI.NumberTheory.Transcendence.Groups.RSys.Matrix
@@ -33,7 +34,6 @@ theorem moderate_center (D : Disc F) (V : Lift P c)
     {R : P.star.U.H.Mark → GL n ℂ} (hR : Moderate R)
     (N : Matrix n n ℂ) (hN : IsNilpotent N) (U : S.H.Mark → ℂ → GL n ℂ)
     (h : ∀ s i j, DiffContOnCl ℂ (fun w => (U s w).val i j) (ball (0:ℂ) 1))
-    (k : ∀ s i j, DiffContOnCl ℂ (fun w => ((U s w)⁻¹).val i j) (ball (0:ℂ) 1))
     (twist : ∀ s t, R (V.v (s,t)) =
       nilExp (c.arg (radius F s) t • N) * U s (c.z t)) :
     Moderate (fun s => U s 0) := by
@@ -47,7 +47,8 @@ theorem moderate_center (D : Disc F) (V : Lift P c)
     pair_untwist hN (c.bound_arg (D.growth g x hg).2.2)
       (hb.congr fun t => twist (x t.1) t.2)
   exact ⟨center g c.z c.covers (fun t w => (U (x t) w).val) (fun t => h (x t)) hu.1,
-    center g c.z c.covers (fun t w => ((U (x t) w)⁻¹).val) (fun t => k (x t)) hu.2⟩
+    center g c.z c.covers (fun t w => ((U (x t) w)⁻¹).val)
+      (fun t => diffContOnCl_inv _ (h (x t))) hu.2⟩
 
 /-- The limiting comparison of Hom takes the matrix of the plane factor
 and the inverse transpose of the Legendre factor in that order. -/

@@ -113,4 +113,27 @@ lemma exists_lift (D : Disc F) : Nonempty (Lift P c) := by
   obtain ⟨v, -, hv⟩ := liftCircle P (c.continuous_time (continuous_radius F)) hw hF v₀ h₀
   exact ⟨⟨v,hv⟩⟩
 
+/-- A prescribed marking along the positive radius extends to the whole
+contour. The lift agrees along the entire section by covering uniqueness. -/
+lemma lift_from_positive (D : Disc F) (u : C(S.H.Mark, P.star.U.H.Mark))
+    (hu : ∀ s f, P.star.U.H.eval (u s) (P.star.loc.ψ (P.p f)) =
+      evalTime (S.H.loc s) (radius F s) f) :
+    ∃ V : Lift P c, ∀ s, V.v (s, 0) = u s := by
+  let w := fun a : S.H.Mark × ℝ => c.time (radius F a.1) a.2
+  have hw (a) : w a ≠ 0 := D.time_ne c _ _
+  have hF (a) : evalTime (S.H.loc a.1) (w a) F ≠ 0 := D.avoids _ _ (D.time_le c _ _)
+  have h (s) : P.star.U.H.loc (u s) =
+      timePoint P (S.H.loc s) (w (s, 0)) (hw (s, 0)) (hF (s, 0)) := by
+    refine timePoint_unique P _ _ _ _ _ fun f => ?_
+    simp only [w, Contour.time, c.start, mul_one]
+    exact hu s f
+  obtain ⟨v, hv, he⟩ := liftCircle P (c.continuous_time (continuous_radius F)) hw hF
+    (u S.H.zero) (h S.H.zero)
+  refine ⟨⟨v, he⟩, congrFun ?_⟩
+  change (fun s => v (s, 0)) = u
+  refine P.star.U.H.covering.eq_of_comp_eq
+    (v.continuous.comp (continuous_id.prodMk continuous_const)) u.continuous ?_ S.H.zero hv
+  funext s
+  exact (timePoint_unique P _ _ (hw (s, 0)) (hF (s, 0)) _ (he (s, 0))).trans (h s).symm
+
 end SectionConjecture.LogBound.PlaneAnchor.Face
