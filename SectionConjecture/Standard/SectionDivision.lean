@@ -18,10 +18,10 @@ inertia groups of the places of `X`, since division by `N` on `J` is étale
 (`PointKummer.fixed_division_of_fixed_inertiaKernel`), so it is a cocycle of `π₁(X)`. Compose it
 with `s`.
 
-This is the direct form, for `N`-division points, of the fact that the class of the extension
-`π₁(X)^{ab}` of `G_K` by `T J` is the image of the class of `Pic¹_X` under
-`H¹(K, J) → H²(K, T J)`; see D. Harari and T. Szamuely, *Galois sections for abelianized
-fundamental groups*, Math. Ann. 344 (2009), 779–800.
+This is one half of D. Harari and T. Szamuely, *Galois sections for abelianized fundamental groups*,
+Math. Ann. 344 (2009), 779–800, arXiv:0808.2556, Theorem 1.2: if the abelianized fundamental
+extension splits, the class of the torsor `Alb¹_X` lies in the maximal divisible subgroup of
+`H¹(K, Alb_X)`. We need only the divisibility by each `N`.
 -/
 
 noncomputable section
