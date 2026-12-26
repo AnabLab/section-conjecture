@@ -32,6 +32,8 @@ variable [Digit]
 def scaled {A : Arena} (m : Meter A) (c : ℝ) : Meter A where
   fee u a p := m.fee u a (fun x q => c * p x q)
 
+/-- On a tone, the scaled meter charges what the meter charges on the tone with the exponents
+`z` multiplied by `c`. -/
 theorem scaled_tone {A : Arena} (m : Meter A) (c : ℝ) {X Q : Type} [Alphabet Q] (u : ℝ) (a : A X)
     (z : X → ℂ) (w : Q → ℂ) :
     (scaled m c).fee u a (tone z w) = m.fee u a (tone (fun x => c * z x) w) := by

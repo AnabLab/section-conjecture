@@ -52,6 +52,8 @@ structure Optimal (K : LogScale B.U) (m : ∀ i, Meter (B.arena i)) (x : Stick B
   quiet : ∀ d : ℝ, ∃ C : ℝ, ∀ᶠ i in B.U, ∀ᶠ n in atTop,
     (m i).Quiet 1 ((x i).rho n) (ask plusQ) d C
 
+/-- `Proof-ProbeRate` §2: such a family passes the phase test `plusQ` on the unit interval with
+cost attaining the phase lower bound (`Optimum`). -/
 theorem Optimal.optimum (hm : AsymptoticMeasurements B.U K.height m) {x : Stick B}
     (hx : Optimal K m x) :
     Optimum B.U K.height m .unit plusQ (fun i n => (x i).rho n) := by
@@ -61,6 +63,8 @@ theorem Optimal.optimum (hm : AsymptoticMeasurements B.U K.height m) {x : Stick 
     exact ⟨C, eventually_curry_iff.mpr hC⟩
   · simpa only [Therm.width_unit, one_mul] using hx.dist
 
+/-- `Proof-ProbeRate` §2: the marker `B.MC .unit` and the limiting object of such a family form
+an `Activation.Edge` (by `SeedGrid.edge`). -/
 theorem Optimal.edge (hK : B.Trace K) (hm : AsymptoticMeasurements B.U K.height m) {x : Stick B}
     (hx : Optimal K m x) : Activation.Edge (B.MC .unit) x.obj := by
   obtain ⟨b, hb⟩ := hx.tails
