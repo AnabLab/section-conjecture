@@ -811,6 +811,33 @@ theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
     (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
   sorry
 
+/-- **Shapiro comparison for the Cartier dual into the idèles.** For a finite module
+`M` of odd order with all prime factors in `S`, the product of the place maps
+`cartierIdeleLoc` is bijective in every positive degree.
+
+This is the internal Hom form of the comparison in Milne, *Arithmetic Duality Theorems*,
+2nd ed., Chapter I, proof of Lemma 4.13, pp. 59–61, for finite `S` and the module `M^D`. We
+use the cohomology of the internal hom as in Chapter 0, Example 0.8. On finite Galois
+layers the factors above one place are induced from a decomposition group. In the limit
+the local comparison must also identify its cohomology with that of the absolute local
+Galois group. The archimedean terms vanish since `M` has odd order. This part of #2561
+needs further decomposition. -/
+theorem bijective_cartierIdeleLoc (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) (r : ℕ) (hr : 1 ≤ r) :
+    Function.Bijective (fun y : HG[r, InternalHom (GalS K Kb S) MD JS] ↦
+      fun p i ↦ cartierIdeleLoc K Kb S (Lw p i) M p (ι p i) hS r y) := by
+  sorry
+
 /-- The cohomology of `Hom(M^D, E_S)` and `Hom(M^D, J_S)`, the Galois-cohomological form of
 `exists_ext_dual_ideles_equiv_cup`. Let `K`, `S`, `M` (finite, of odd order with prime factors
 in `S`), `M^D`, `L_{p,i}` and `ι p i` be as there. Then there are
@@ -859,7 +886,24 @@ theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
         resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 2 0 y z) =
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 2 0 (κ 2 y p i) (LOC[0, MD, p, i] z)) := by
-  sorry
+  let κ (r : ℕ) : HG[r, InternalHom (GalS K Kb S) MD JS] →+ ∀ p i, HL[r, p, i] :=
+    AddMonoidHom.pi fun p ↦ AddMonoidHom.pi fun i ↦
+      cartierIdeleLoc K Kb S (Lw p i) M p (ι p i) hS r
+  have hκ (r : ℕ) (hr : 1 ≤ r) : Function.Bijective (κ r) :=
+    bijective_cartierIdeleLoc K Kb S M hS hodd I Lw hL ι r hr
+  refine ⟨cartierUnitsCohomologyEquiv K Kb S M hS, κ, hκ 1 le_rfl, hκ 2 (by decide), ?_,
+    fun r y p i ↦ cartierIdeleLoc_diagonal K Kb S (Lw p i) M p (ι p i) hS r y,
+    fun z y p i ↦ cartierIdeleLoc_cup K Kb S (Lw p i) M p (ι p i) hS 1 1 y z,
+    fun z y p i ↦ cartierIdeleLoc_cup K Kb S (Lw p i) M p (ι p i) hS 2 0 y z⟩
+  intro r hr
+  refine ⟨fun x y ↦ (hκ r (by omega)).injective (funext fun p ↦ funext fun i ↦ ?_)⟩
+  have : Subsingleton HL[r, p, i] := by
+    refine subsingleton_continuousCohomology_padic p (Lw p i) _ ?_ hr
+    refine ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), ?_⟩
+    change Continuous fun x : Field.absoluteGaloisGroup (Lw p i) × M ↦
+      decompHomS (ι p i) (S : Set ℕ) x.1 • x.2
+    exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
+  exact Subsingleton.elim _ _
 
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose
