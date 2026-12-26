@@ -10,11 +10,13 @@ over `A.R[X]`, where `A.R` is étale over polynomials over the number field `A.F
 rational chart. openai/math's level torsors live over a hall, so `M.D.R` needs a hall.
 
 `MovingChart.hall` puts one on `D.R`. Its field is `A.F`, embedded in `ℂ` by `σ`. Smoothness is
-proved here. Two things are hypotheses:
-* `geo`: `D.R` is geometrically integral over the field. This follows from the étale
-  neighbourhood `T` being geometrically integral over `k`, since `D.R ⊗ k ≅ T` by the two
-  base-change fields of `RationalChart` and `MovingChart`;
-* `pt`: a complex point of `D.R` that restricts to `σ` on `A.F`.
+proved here. The two other inputs of a hall are reduced to facts about `T` and the spread:
+* `geo`, geometric integrality of `D.R`: `MovingChart.geo` proves it when the étale
+  neighbourhood `T` is geometrically integral over `k`. The key step is `D.R ⊗ k ≅ T`
+  (`exists_tensorEquiv`), pasted from the two base-change fields of `RationalChart` and
+  `MovingChart`;
+* `pt`, a complex point of `D.R` over `σ`: `MovingChart.point χ` for a complex point `χ` of the
+  spread that is `σ` on `k` (`point_fieldMap`).
 No field of `LineModel`, `MovingChart` or `RationalChart` has to change.
 
 `LineModel.exists_block` is the assembly. Its inputs are the hall hypotheses, an integral
@@ -176,9 +178,8 @@ theorem point_fieldMap {σ : k →+* ℂ} {χ : E →+* ℂ}
 
 /-- (G1, `geo`) **The hall hypothesis `geo` from the étale neighbourhood.** Give `T` a
 `k`-algebra structure with `T ⊗[k] Ω` a domain for every field `Ω`. If some `k`-algebra map
-`k ⊗ D.R → T` over the chart field is injective, then `geo` holds. For the base change
-`d ⊗ a ↦ a · incl d` this injectivity follows from the `baseChange` fields of `RationalChart`
-and `MovingChart`; it is not proved here. -/
+`k ⊗ D.R → T` over the chart field is injective, then `geo` holds. `MovingChart.geo` supplies
+the map from `exists_tensorEquiv`. -/
 theorem geo_of_injective (σ : k →+* ℂ) [Algebra k T]
     (hT : ∀ (Ω : Type) [Field Ω] [Algebra k Ω], IsDomain (T ⊗[k] Ω))
     (φ : letI := A.kAlg σ; letI := D.hallAlg σ; k ⊗[A.field σ] D.R →ₐ[k] T)
@@ -190,6 +191,151 @@ theorem geo_of_injective (σ : k →+* ℂ) [Algebra k T]
   exact fun F _ _ => isDomain_tensor_of_injective φ hφ hT F
 
 end MovingChart
+
+
+section Pushout
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial Polynomial.algebra
+  Algebra.TensorProduct.rightAlgebra
+
+variable {A : RationalChart f} {p : E[X] →+* T} {q : T →+* E}
+
+/-- **`D.R ⊗ k ≅ T`.** Base change of the moving chart from the chart field `A.F` to `k` is
+the étale neighbourhood `T`. Paste three pushout squares: polynomials, the `baseChange` field of
+`RationalChart` (`A.R ⊗ k ≅ E`), polynomials in `X`, and the `baseChange` field of
+`MovingChart`. -/
+theorem MovingChart.exists_tensorEquiv (D : MovingChart A p q) :
+    letI : Algebra A.F D.R := D.fieldMap.toAlgebra
+    letI : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+    ∃ φ : D.R ⊗[A.F] k →+* T, Function.Injective φ ∧ ∀ a : k, φ (1 ⊗ₜ a) = algebraMap k T a := by
+  let := A.param
+  let : Algebra A.F A.R :=
+    ((algebraMap (MvPolynomial (Fin g) A.F) A.R).comp MvPolynomial.C).toAlgebra
+  have : IsScalarTower A.F (MvPolynomial (Fin g) A.F) A.R := .of_algebraMap_eq fun _ => rfl
+  -- the spread `E`
+  let : Algebra (MvPolynomial (Fin g) k) E := f.toAlgebra
+  let : Algebra A.R E := A.incl.toAlgebra
+  let : Algebra k E := (f.comp MvPolynomial.C).toAlgebra
+  let : Algebra (MvPolynomial (Fin g) A.F) E :=
+    (A.incl.comp (algebraMap (MvPolynomial (Fin g) A.F) A.R)).toAlgebra
+  have hc : ∀ x : A.F, A.incl (algebraMap A.F A.R x) = f (MvPolynomial.C (x : k)) := fun x => by
+    have := A.incl_algebraMap (MvPolynomial.C x)
+    rw [MvPolynomial.map_C] at this
+    exact this
+  have : IsScalarTower A.F A.R E := .of_algebraMap_eq fun x => (hc x).symm
+  have : IsScalarTower (MvPolynomial (Fin g) A.F) A.R E := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower (MvPolynomial (Fin g) A.F) (MvPolynomial (Fin g) k) E :=
+    .of_algebraMap_eq fun y => A.incl_algebraMap y
+  have : IsScalarTower A.F k E := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F (MvPolynomial (Fin g) k) E := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower k (MvPolynomial (Fin g) k) E := .of_algebraMap_eq fun _ => rfl
+  have s2 : Algebra.IsPushout (MvPolynomial (Fin g) A.F) A.R (MvPolynomial (Fin g) k) E := by
+    obtain ⟨e, he⟩ := A.baseChange
+    refine (Algebra.IsPushout.of_equiv e (RingHom.ext fun z => ?_)).symm
+    change e (1 ⊗ₜ z) = A.incl z
+    rw [he, map_one, one_mul]
+  have sA : Algebra.IsPushout A.F A.R k E :=
+    (Algebra.IsPushout.comp_iff (R := A.F) (S := MvPolynomial (Fin g) A.F) (R' := k)
+      (S' := MvPolynomial (Fin g) k) (T := A.R) (T' := E)).mpr s2
+  -- polynomials in `X`
+  have : IsScalarTower A.F A.R A.R[X] := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F A.R[X] E[X] := .of_algebraMap_eq fun x => by
+    change Polynomial.C (f (MvPolynomial.C (x : k))) =
+      (Polynomial.C (algebraMap A.F A.R x)).map A.incl
+    rw [Polynomial.map_C, hc]
+  have : IsScalarTower A.R E E[X] := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F k E[X] := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F E E[X] := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower k E E[X] := .of_algebraMap_eq fun _ => rfl
+  have sB : Algebra.IsPushout A.F A.R[X] k E[X] :=
+    (Algebra.IsPushout.comp_iff (R := A.F) (S := A.R) (R' := k) (S' := E) (T := A.R[X])
+      (T' := E[X])).mpr inferInstance
+  -- the étale neighbourhood `T`
+  let : Algebra A.F D.R := D.fieldMap.toAlgebra
+  let : Algebra E[X] T := p.toAlgebra
+  let : Algebra D.R T := D.incl.toAlgebra
+  let : Algebra A.R[X] T := (D.incl.comp (algebraMap A.R[X] D.R)).toAlgebra
+  let : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+  have : IsScalarTower A.F A.R[X] D.R := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F D.R T := .of_algebraMap_eq fun x => by
+    change p (Polynomial.C (f (MvPolynomial.C (x : k)))) =
+      D.incl (algebraMap A.R[X] D.R (Polynomial.C (algebraMap A.F A.R x)))
+    rw [D.comm, Polynomial.map_C, hc]
+  have : IsScalarTower A.R[X] D.R T := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.R[X] E[X] T := .of_algebraMap_eq fun z => D.comm z
+  have : IsScalarTower A.F k T := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A.F E[X] T := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower k E[X] T := .of_algebraMap_eq fun _ => rfl
+  have s4 : Algebra.IsPushout A.R[X] D.R E[X] T := by
+    obtain ⟨e, he⟩ := D.baseChange
+    refine (Algebra.IsPushout.of_equiv e (RingHom.ext fun z => ?_)).symm
+    change e (1 ⊗ₜ z) = D.incl z
+    rw [he, map_one, one_mul]
+  have sC : Algebra.IsPushout A.F D.R k T :=
+    (Algebra.IsPushout.comp_iff (R := A.F) (S := A.R[X]) (R' := k) (S' := E[X]) (T := D.R)
+      (T' := T)).mpr s4
+  refine ⟨(Algebra.IsPushout.equiv A.F D.R k T).toRingHom,
+    (Algebra.IsPushout.equiv A.F D.R k T).injective, fun a => ?_⟩
+  change Algebra.IsPushout.equiv A.F D.R k T (1 ⊗ₜ a) = _
+  rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]
+
+end Pushout
+
+
+section Geo
+
+variable {A : RationalChart f} {p : E[X] →+* T} {q : T →+* E}
+
+/-- (G1, `geo`) **The hall hypothesis `geo` from the étale neighbourhood.** If `T` is
+geometrically integral over `k`, then `D.R` is geometrically integral over the chart field. The
+`k`-algebra structure on `T` is the one through `E[X]`. Proof: `D.R ⊗ k ≅ T`
+(`exists_tensorEquiv`), moved from `A.F` to the chart field inside `ℂ`, and
+`geo_of_injective`. -/
+theorem MovingChart.geo (D : MovingChart A p q) (σ : k →+* ℂ)
+    (hT : letI : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+      ∀ (Ω : Type) [Field Ω] [Algebra k Ω], IsDomain (T ⊗[k] Ω)) :
+    letI := D.hallAlg σ
+    ∀ (F : Type) [Field F] [Algebra (A.field σ) F], IsDomain (D.R ⊗[A.field σ] F) := by
+  let : Algebra A.F D.R := D.fieldMap.toAlgebra
+  let : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+  obtain ⟨ψ, hψ, hψk⟩ := D.exists_tensorEquiv
+  let := A.kAlg σ
+  let := D.hallAlg σ
+  let e := IntermediateField.equivMap A.F σ.toRatAlgHom
+  let g₁ : D.R →ₐ[A.field σ] k ⊗[A.F] D.R :=
+    { (Algebra.TensorProduct.includeRight : D.R →ₐ[A.F] k ⊗[A.F] D.R).toRingHom with
+      commutes' := fun r => Algebra.TensorProduct.includeRight.commutes (e.symm r) }
+  let τ : k ⊗[A.field σ] D.R →ₐ[k] k ⊗[A.F] D.R :=
+    Algebra.TensorProduct.lift Algebra.TensorProduct.includeLeft g₁ fun _ _ => Commute.all _ _
+  have : IsScalarTower A.F k (k ⊗[A.field σ] D.R) := .of_algebraMap_eq fun _ => rfl
+  let g₂ : D.R →ₐ[A.F] k ⊗[A.field σ] D.R :=
+    { (Algebra.TensorProduct.includeRight : D.R →ₐ[A.field σ] k ⊗[A.field σ] D.R).toRingHom with
+      commutes' := fun x => by
+        have h := (Algebra.TensorProduct.includeRight (R := A.field σ) (A := k)
+          (B := D.R)).commutes (e x)
+        change (1 : k) ⊗ₜ D.fieldMap (e.symm (e x)) =
+          ((e.symm (e x) : A.F) : k) ⊗ₜ (1 : D.R) at h
+        rw [e.symm_apply_apply] at h
+        exact h }
+  let τ' : k ⊗[A.F] D.R →ₐ[k] k ⊗[A.field σ] D.R :=
+    Algebra.TensorProduct.lift Algebra.TensorProduct.includeLeft g₂ fun _ _ => Commute.all _ _
+  have hτ1 : ∀ (a : k) (d : D.R), τ (a ⊗ₜ d) = a ⊗ₜ d := fun a d => by
+    simp [τ, g₁]
+  have hτ : Function.LeftInverse τ' τ := fun z => by
+    induction z with
+    | tmul a d => rw [hτ1]; simp [τ', g₂]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  let ρ : k ⊗[A.field σ] D.R →+* T :=
+    ψ.comp ((Algebra.TensorProduct.comm A.F k D.R).toRingHom.comp τ.toRingHom)
+  let φ : k ⊗[A.field σ] D.R →ₐ[k] T :=
+    { ρ with
+      commutes' := fun a => by
+        change ψ (Algebra.TensorProduct.comm A.F k D.R (τ (a ⊗ₜ 1))) = _
+        rw [hτ1, Algebra.TensorProduct.comm_tmul, hψk] }
+  exact D.geo_of_injective σ hT φ (hψ.comp ((Algebra.TensorProduct.comm A.F k D.R).injective.comp
+    hτ.injective))
+
+end Geo
 
 end SectionConjecture.LogBound.MarkedCharts
 
