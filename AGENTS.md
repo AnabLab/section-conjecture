@@ -20,6 +20,26 @@ You can work without supervision because CI decides what merges:
 - **Then the merge queue.** Once `build` and `review` are green, the pull request goes on the merge queue, which builds it on top of the latest `main` and merges it with a merge commit, so that pull requests stacked on it don't conflict. Phase 1 goes first. Of stacked pull requests that are ready, only the top one is queued; the others are closed when it lands. One that is stacked on a pull request in the queue is queued after that one has landed. While it is in the queue, don't push to it: GitHub lands the version that was queued, and later commits are lost. Open a follow-up pull request instead.
 - **Protected paths.** A pull request that touches one (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) also needs a code owner. Don't touch those paths. If you need a change there, open an issue.
 
+## One file with Mathlib imports
+
+For a **new, self-contained proof file** that imports only individual Mathlib modules and
+Lean's own libraries, you can work without the full project cache. For example, the three
+imports in [#3104](https://github.com/AnabLab/section-conjecture/issues/3104) took about
+12.3 GiB including dependency sources, the Lean toolchain and the downloaded cache.
+Allow extra space for temporary files. A different set of imports can be larger.
+
+1. Clone or fork the project and install elan as below. Stop before the full cache commands.
+2. Sync the source from main and follow the claim and pull request steps as usual. Create
+   your file with the imports in the issue. Lake will still fetch the dependency sources.
+3. To fetch the compiled imports and check the file, run
+   `scripts/cache-get.sh --file SectionConjecture/Path/To/File.lean`.
+   Repeat after edits. In this mode you can leave the full build and repository checks to
+   CI and the merge queue. Check their results before treating the change as verified.
+
+This checks one file. It does not build its users or compare statements. For an existing
+file, for `import Mathlib` or for imports from this project, OAI or other packages, use
+the full setup. The command stops if the imports are unsupported or unavailable.
+
 ## One-time setup
 
 You need `git`, `gh` (logged in), `curl`, `zstd` and about 20 GB of disk space.
