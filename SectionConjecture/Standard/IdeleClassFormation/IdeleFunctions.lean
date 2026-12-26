@@ -146,7 +146,7 @@ theorem existsUnique_sAdeles
   exact ⟨(x, y), ⟨fun p i g ↦ hx p i g, fun w g ↦ hy w g⟩, fun z hz ↦
     Prod.ext (funext fun p ↦ hx' p _ fun i g ↦ hz.1 p i g) (hy' _ fun w g ↦ hz.2 w g)⟩
 
-local instance : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
+local instance isAlgebraic_ideleFunctions : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
 
 /-- **`J_S` is a product of coinduced modules.** Let `L_{p,i}` be the completions of `K` above the
 primes `p ∈ S` (`hL`), with `K`-embeddings `ι p i : K̄ → L̄_{p,i}`, and let `κ w : K̄ → K̄_w` be

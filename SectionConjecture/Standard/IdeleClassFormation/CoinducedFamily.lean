@@ -142,17 +142,19 @@ theorem bijective_map_of_coinduced [CompactSpace G] [TotallyDisconnectedSpace G]
         rw [Functor.map_zero]
         rfl
       · simp
-  have hsh := (Function.Bijective.piMap fun j ↦ bijective_shapiroMap (D j) (hD j) M n).comp hbij
+  have hsh := (Function.Bijective.piMap fun j ↦
+    TauCeti.ContinuousCohomology.bijective_shapiroMap (D j) (hD j) M n).comp hbij
   refine (congrArg Function.Bijective (funext fun y ↦ funext fun j ↦ ?_)).mpr hsh
   have hcomp := map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype (D j)) (f j)
     (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype (D j) : D j →* G)
       (DiscreteCoind.eval G (D j) M).toIntLinearMap
-      fun u f ↦ eval_subgroupSubtype_smul G (D j) M u f) (a j) (𝟙 _)
+      fun u f ↦ eval_subgroupSubtype_smul G (D j) M u f) (a j)
+    (𝟙 (ofDiscreteModule ℤ (D j) M))
     (TopRep.hom_ext (DFunLike.ext _ _ fun x : A ↦ by
       change F j ((1 : G) • x) = F j x
       rw [one_smul])) n
-  rw [coeffMap_id, Category.comp_id] at hcomp
-  exact ConcreteCategory.congr_hom hcomp y
+  exact (ConcreteCategory.congr_hom (coeffMap_id (ofDiscreteModule ℤ (D j) M) n) _).symm.trans
+    (ConcreteCategory.congr_hom hcomp y)
 
 end Shapiro
 

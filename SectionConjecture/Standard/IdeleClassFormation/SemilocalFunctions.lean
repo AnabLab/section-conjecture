@@ -7,10 +7,10 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 /-!
 # The semilocal algebra `K̄ ⊗_ℚ F` as a ring of equivariant functions
 
-Let `K̄` be an algebraic closure of a field `K` of characteristic zero, `F` a field of characteristic
-zero, and suppose that `F ⊗_ℚ K ≅ ∏_i L_i` is a finite product of fields. For `F = ℚ_p` or `ℝ` the
-`L_i` are the completions of `K` above that place of `ℚ`. Fix `K`-embeddings `ι_i : K̄ → L̄_i`. They
-give maps `K̄ ⊗_ℚ F → L̄_i`, `a ⊗ b ↦ ι_i(a) b` (`semilocalPlace`).
+Let `K̄` be an algebraic closure of a field `K` of characteristic zero, `F` a field of
+characteristic zero, and suppose that `F ⊗_ℚ K ≅ ∏_i L_i` is a finite product of fields. For
+`F = ℚ_p` or `ℝ` the `L_i` are the completions of `K` above that place of `ℚ`. Fix `K`-embeddings
+`ι_i : K̄ → L̄_i`. They give maps `K̄ ⊗_ℚ F → L̄_i`, `a ⊗ b ↦ ι_i(a) b` (`semilocalPlace`).
 
 `existsUnique_semilocal` says that `x ↦ (g ↦ (g • x)_i)_i` identifies `K̄ ⊗_ℚ F` with the families
 of locally constant functions `c_i : Gal(K̄/K) → L̄_i` such that `c_i(σ g) = σ(c_i(g))` for `σ` in
@@ -205,7 +205,8 @@ theorem existsUnique_semilocal
   let A (E : FiniteGaloisIntermediateField K Kb) (b : Module.Basis Gal(E/K) K E) (i : I) :
       Matrix Gal(E/K) Gal(E/K) (AlgebraicClosure (Lw i)) :=
     Matrix.of fun h j ↦ ι i ((h (b j) : E) : Kb)
-  have hA (E : FiniteGaloisIntermediateField K Kb) (b : Module.Basis Gal(E/K) K E) (i : I) : IsUnit (A E b i) :=
+  have hA (E : FiniteGaloisIntermediateField K Kb) (b : Module.Basis Gal(E/K) K E) (i : I) :
+      IsUnit (A E b i) :=
     isUnit_conjugates ((ι i).comp E.toIntermediateField.val) b
   refine existsUnique_of_exists_of_unique ?_ fun x y hx hy ↦ ?_
   · -- Choose a layer on which all the functions are defined.
