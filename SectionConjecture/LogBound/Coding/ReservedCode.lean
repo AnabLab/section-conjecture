@@ -48,8 +48,9 @@ variable [Algebra.IsAlgebraic ℚ k] {τ : Type} {P : Data k (Slots σ ρ f.π.a
 
 /-- The output codes are chosen before instantiating the embedding,
 the centres and the evaluation order. -/
-theorem transmit_reserved (r : Stages f C₁) (L : RationalRows.ListBound H P)
-    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+theorem transmit_reserved_over (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : RationalRows.RowsOver ι (P.graph ∘ RationalRows.core T H.forms))
+    (he : α.exponent ≤ C₁)
     (hr : 0 < r₀) (hR : r₀ ≤ R) (W : FI) (h d : ℕ) :
     ∀ᶠ i in atTop, ∃ u :
       (Reserved.systems (Slots σ ρ f.π.a) τ T.chart.count W h d R).shape.equations.α →
@@ -63,7 +64,7 @@ theorem transmit_reserved (r : Stages f C₁) (L : RationalRows.ListBound H P)
     have := r.window.gamma.1
     unfold Scales.Band.τ₁ Scales.Band.lower Scales.Band.upper
     positivity
-  filter_upwards [hk.eventually (transmit_rows ι q polys L r.window.toBand hι hr hR),
+  filter_upwards [hk.eventually (transmit_rows_over ι q polys L r.window.toBand hι hr hR),
     hk.eventually (eventually_ge_atTop 1)] with i hi hki
   have hsmall := MarkedJets.absorb r he i (by exact_mod_cast hki)
   have hl := hsmall.trans (Real.rpow_le_rpow_of_exponent_le hki
@@ -74,6 +75,18 @@ theorem transmit_reserved (r : Stages f C₁) (L : RationalRows.ListBound H P)
       exact .inr ⟨a, reserved_at L W h d (r.level i) R a⟩
     · exact .inl (reserved_zero L W h d (r.level i) R hj))
   exact ⟨u, hu⟩
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem transmit_reserved (r : Stages f C₁) (L : RationalRows.ListBound H P)
+    (hι : (L.ground.field : Set k) ⊆ Set.range ι) (he : α.exponent ≤ C₁)
+    (hr : 0 < r₀) (hR : r₀ ≤ R) (W : FI) (h d : ℕ) :
+    ∀ᶠ i in atTop, ∃ u :
+      (Reserved.systems (Slots σ ρ f.π.a) τ T.chart.count W h d R).shape.equations.α →
+        IntegerEncodingPolynomial (arity (Reserved.points (Slots σ ρ f.π.a) τ)), ∀ j :
+        (Reserved.systems (Slots σ ρ f.π.a) τ T.chart.count W h d R).shape.equations.α,
+      Encodes ι q polys r.window.toBand (r.round.k i) r₀ (reservedRows L (r.level i) R j)
+        (u j) :=
+  transmit_reserved_over ι q polys r L (RationalRows.RowsOver.of_bound L hι) he hr hR W h d
 
 end
 end SectionConjecture.LogBound.TorusSamples
