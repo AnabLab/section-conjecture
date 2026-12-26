@@ -158,6 +158,45 @@ def specialEnd (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
       (goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ').hom ≫
         (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map θ.hom ≫ e.hom
 
+/-- Transport the fibre of an endomorphism along the model and fibre comparisons. -/
+def conjugateOnFibre {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
+    {A : Over T} {Y Z : Over S} {B : Over U} (θ : Y ≅ Z) (e : G.obj Z ≅ B)
+    (i : H.obj A ≅ G.obj Y) (F : A ⟶ A) : B ⟶ B :=
+  e.inv ≫ G.map θ.inv ≫ i.inv ≫ H.map F ≫ i.hom ≫ G.map θ.hom ≫ e.hom
+
+/-- The special fibre of a given endomorphism of the extended model. -/
+def specialFibreOfMap (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
+    (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
+    {L : Type} [Field L] [Algebra K L] {O' : ValuationSubring L}
+    (hO' : O'.comap (algebraMap K L) = O)
+    (ρ' : O' →+* ResidueField O)
+    (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
+    (F : (goodModelBaseChange 𝒥X 𝒜 hO').sch ⟶ (goodModelBaseChange 𝒥X 𝒜 hO').sch) :
+    (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over ⟶
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over :=
+  conjugateOnFibre (Over.pullback (Spec.map (CommRingCat.ofHom ρ')))
+    (Over.pullback (Spec.map (CommRingCat.ofHom (residue O))))
+    θ e (goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ') F
+
+/-- Exhibit the extension used in `specialEnd`, together with its generic fibre. -/
+theorem exists_specialEnd_extension (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
+    (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
+    {L : Type} [Field L] [Algebra K L] {O' : ValuationSubring L}
+    (hO' : O'.comap (algebraMap K L) = O) [IsDiscreteValuationRing O']
+    (ρ' : O' →+* ResidueField O)
+    (hρ' : ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O)
+    (f : 𝒥X.J.baseChange L ⟶ 𝒥X.J.baseChange L) :
+    ∃ F, specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' f =
+      specialFibreOfMap 𝒥X 𝒜 θ e hO' ρ' hρ' F ∧
+      (goodModelBaseChange 𝒥X 𝒜 hO').IsExtension (goodModelBaseChange 𝒥X 𝒜 hO') f F := by
+  refine ⟨_, specialEnd.eq_def 𝒥X 𝒜 θ e hO' ρ' hρ' f, ?_⟩
+  exact Classical.choose_spec ((goodModelBaseChange 𝒥X 𝒜 hO').existsUnique_isExtension
+    (goodModelBaseChange 𝒥X 𝒜 hO') f).exists
+
 /-! ### Descent to a finite extension -/
 
 /-- (S1 of step 5.) **A common field of definition.** Let `X` have genus at least `2` over a field
