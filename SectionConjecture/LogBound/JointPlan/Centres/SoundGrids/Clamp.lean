@@ -420,7 +420,8 @@ let `x_i` be certified paths at depths `n_i` tending to infinity on engines whos
 tend to infinity, `D` a clamp parameter and `C > 2 max(load D, 50)`. If the original wave
 `W_i = wave(x_i)` and the clamped wave `W'_i = wave(clamp(h_i, D, x_i))` represent the same limiting
 object at the site `(1, 0)` (both directional defects, divided by `log k_i`, tend to zero), then
-they do so at every fixed site.
+they do so at every fixed site. The defects are finite wherever the certificate holds, since all
+the cells are localized (`StateSpace.Ds_lt_top`), so nothing is lost by taking `toReal`.
 
 On paper: at a fixed position `j` of the antidiagonal both consecutive pairs `(x_i(j), x_i(j+1))`
 and their clamps are sweepable at `k_i`: the states are localized by one bond (uniform
