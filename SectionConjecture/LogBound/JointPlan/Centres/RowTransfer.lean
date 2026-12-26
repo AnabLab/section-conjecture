@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.JointPlan.Centres.ColumnMarkers
+import SectionConjecture.LogBound.JointPlan.Centres.GrossRaw
 import SectionConjecture.LogBound.JointPlan.Centres.OutputInverses
 import SectionConjecture.LogBound.JointPlan.Centres.Profiles
 import SectionConjecture.LogBound.JointPlan.Centres.RowRanks
@@ -7,12 +8,13 @@ import SectionConjecture.LogBound.JointPlan.Centres.RowRanks
 # The transfer of the ten rows of Lemma 17.1
 
 Lemma 17.1 (`lem:table`, `manuscript/trrank.tex` 268–288, proof 289–362), step 5 of #1944: the
-ten tests of `RankChecks` (`Frame.lean`) from the hypotheses `FromCentres` (`Centres.lean`) and,
-for each row, the inequality between the gross length of its chart and the raw length of the
-table, which is step 3 (#2431). These inequalities are the hypotheses `GrossBound.PI`, …,
-`GrossBound.CN`: `gross ≤ raw` on the upper rows `I`, `P_c`, `top`, `CX`, `C` and `raw ≤ gross` on
-the lower rows `PI`, `P_c C`, `G`, `CXO`, `CN`, for any central flags, any kernel projection and
-any range of the flags.
+ten tests of `RankChecks` (`Frame.lean`) from the hypotheses `FromCentres` (`Centres.lean`),
+`FromCentres.rankChecks`. Each row also uses the inequality between the gross length of its chart
+and the raw length of the table, which is step 3. These inequalities are stated as
+`GrossBound.PI`, …, `GrossBound.CN`: `gross ≤ raw` on the upper rows `I`, `P_c`, `top`, `CX`, `C`
+and `raw ≤ gross` on the lower rows `PI`, `P_c C`, `G`, `CXO`, `CN`, for any central flags, any
+kernel projection and any range of the flags. They hold with equality (`gross_start_eq_raw`, …,
+`gross_cn_eq_raw` in `GrossRaw.lean`).
 
 At almost every index and in every slot the retained lift of `FromCentres.frames` (`PairAt`)
 gives central flags of the display read on the grid. With them the integral chart of each row
@@ -450,24 +452,6 @@ theorem abs_ht_le_of_fits {F : Type} [Field F] {I : Type} [Fintype I] {N : ℕ} 
   have hI : (0 : ℤ) ≤ Fintype.card I := Int.natCast_nonneg _
   constructor <;> nlinarith
 
-/-- The kernel tape fits as the flag does: the presented kernel coordinates are independent. -/
-theorem Presentation.fits_kernel (e : Presentation c L R) {F : Tape ℂ (ListIndex S)} {n : ℕ}
-    (hF : Fits n F) : Fits n (e.kernel F) where
-  anti _ _ hst := Submodule.comap_mono (hF.anti hst)
-  lo := by
-    change (F _).comap _ = ⊤
-    rw [hF.lo, Submodule.comap_top]
-  hi := by
-    change (F _).comap _ = ⊥
-    rw [hF.hi, Submodule.comap_bot, LinearMap.ker_eq_bot']
-    intro z hz
-    have h0 : (centralMatrix e).map (Int.cast : ℤ → ℂ) *ᵥ paramVec z 0 =
-        (centralMatrix e).map (Int.cast : ℤ → ℂ) *ᵥ 0 := by
-      rw [centralMatrix_mulVec, Matrix.mulVec_zero]
-      exact hz
-    funext l
-    exact congrFun (centralMatrix_injective e h0) (.inl l)
-
 /-- The scalar length grows linearly in the right end. -/
 theorem abs_scalarLength_le (R : ℕ) (r energy : ℝ) :
     |HodgeData.scalarLength R r energy| ≤ (2 + 402 * R + 2 * |energy|) * (1 + |r|) := by
@@ -538,11 +522,11 @@ theorem abs_rawLength_le (e : Presentation c L R) {f : Display S} (m : L.α → 
   set H₀ : ℝ := ((n : ℝ) + 1) * Fintype.card L.α with hH₀
   have hH0 : 0 ≤ H₀ := by positivity
   have h1' : |(ht (e.kernel f.active) : ℝ)| ≤ H₀ := by
-    have := abs_ht_le_of_fits (e.fits_kernel ha)
+    have := abs_ht_le_of_fits (e.kernel_fits ha)
     rw [← Int.cast_abs, hH₀]
     exact_mod_cast this
   have h2' : |(ht (e.kernel f.dormant) : ℝ)| ≤ H₀ := by
-    have := abs_ht_le_of_fits (e.fits_kernel hd)
+    have := abs_ht_le_of_fits (e.kernel_fits hd)
     rw [← Int.cast_abs, hH₀]
     exact_mod_cast this
   have hsum : |∑ a, (r - m a)| ≤ Fintype.card L.α * |r| + ∑ a, |m a| := by
@@ -2044,12 +2028,6 @@ theorem retractBound_le_pow {X ab eρ Co : ℝ} {P No : ℕ} (hX : 0 ≤ X) (hab
       eρ ≤ P * (P * (Co * max 1 (max ab (0 * Real.exp 0)) ^ No)))
   simpa using h
 
-/-- A selection matrix is injective on complex vectors. -/
-private theorem select_map_injective {T D : Type} [DecidableEq T] [Fintype D] {σ : D → T}
-    (hσ : Function.Injective σ) :
-    Function.Injective ((select σ).map (Int.cast : ℤ → ℂ)).mulVec := fun x y hxy =>
-  mv_select_injective hσ (by simpa only [mulVec_intCast] using hxy)
-
 /-- The entries of a selection matrix are bounded by `1`. -/
 private theorem abs_select_le_one {T D : Type} [DecidableEq T] (σ : D → T) (t : T) (j : D) :
     |select σ t j| ≤ ((1 : ℕ) : ℤ) := by
@@ -2194,7 +2172,7 @@ theorem uniform_CX (h3 : GrossBound.CX S H) (L : Groups.FI) (C : ℝ) (Bd : Scal
   have hab := conv.one_le
   have hs : 0 ≤ k ^ (Bd.α + 10 * Bd.upper) := Real.rpow_nonneg hk _
   refine ⟨_, _, UpperPack.of_scalarTape (a := .CX) e g (fun _ hq => rowSpace_scalar hq)
-    (select_map_injective cxLabels_injective) (cx_rowRange e)
+    (select_mulVec_injective cxLabels_injective) (cx_rowRange e)
     (fun j => (Nat.sub_le _ _).trans (cx_rank j)) (abs_select_le_one _) hMk
     (select_cutoff cxLabels_injective _) (fun t => ?_) (fun t => ?_) (h3 e g hFa hFd)⟩
   · have hin : (Fintype.card S.inputs.α + 1 + R) * ((Fintype.card S.inputs.α + 1) *
@@ -2246,7 +2224,7 @@ theorem uniform_C (h3 : GrossBound.C S H) (L : Groups.FI) (C e₀ : ℝ) :
   obtain ⟨nd, hFd⟩ := g.dormantFrame.exists_fits
   have hab := conv.one_le
   refine ⟨_, _, UpperPack.of_scalarTape (a := .C) e g (fun _ hq => rowSpace_scalar hq)
-    (select_map_injective cLabels_injective) (c_rowRange e)
+    (select_mulVec_injective cLabels_injective) (c_rowRange e)
     (fun j => (Nat.sub_le _ _).trans (c_rank j)) (abs_select_le_one _) hMk
     (select_cutoff cLabels_injective _) (fun t => ?_) (fun t => ?_) (h3 e g hFa hFd)⟩
   · obtain ⟨ρ, hfix, hinto, hρb⟩ := hO .scalar false true false
@@ -2355,7 +2333,7 @@ theorem lower_CXO (h3 : GrossBound.CXO S H) {L : Groups.FI}
   obtain ⟨na, hFa⟩ := g.activeFrame.exists_fits
   obtain ⟨nd, hFd⟩ := g.dormantFrame.exists_fits
   exact ⟨_, _, LowerPack.of_pull (a := .CXO) (antitone_pull (g.antitone e).1)
-    (antitone_pull (g.antitone e).2) (select_map_injective cxoLabels_injective) (fun _ => le_rfl)
+    (antitone_pull (g.antitone e).2) (select_mulVec_injective cxoLabels_injective) (fun _ => le_rfl)
     (abs_select_le_one _) (fun x => hMk (.inr x)) (select_cutoff cxoLabels_injective _)
     (h3 e g hFa hFd)⟩
 
@@ -2374,7 +2352,7 @@ theorem lower_CN (h3 : GrossBound.CN S H) {L : Groups.FI}
   obtain ⟨na, hFa⟩ := g.activeFrame.exists_fits
   obtain ⟨nd, hFd⟩ := g.dormantFrame.exists_fits
   exact ⟨_, _, LowerPack.of_scalarTape (a := .CN) e g (fun _ hq => rowSpace_scalar hq)
-    (select_map_injective cnLabels_injective) (cn_rowRange e) (fun j => cn_rank j le_rfl)
+    (select_mulVec_injective cnLabels_injective) (cn_rowRange e) (fun j => cn_rank j le_rfl)
     (abs_select_le_one _) hMk (select_cutoff cnLabels_injective _) (h3 e g hFa hFd)⟩
 
 end Uniform
@@ -2612,6 +2590,33 @@ theorem FromCentres.CN (hc : FromCentres hU p) (h3 : GrossBound.CN S p.H) :
   · filter_upwards [hpair, hM] with i hi hMi j
     exact lower_CN h3 (e.arc i) (hi j).some.arcFlags
       (fun x => ((hMi j x).2).trans (Nat.le_ceil M))
+
+/-- **Lemma 17.1** (`lem:table`, `trrank.tex` 268–288, proof 289–362): the ten rank checks
+from `FromCentres`. The inequalities of step 3 between gross and raw lengths hold with equality
+(`gross_start_eq_raw`, …, `gross_cn_eq_raw`). -/
+theorem FromCentres.rankChecks (hc : FromCentres hU p) : RankChecks p := by
+  refine ⟨hc.PI ?_, hc.equations ?_, hc.pc ?_, hc.pcC ?_, hc.top ?_, hc.G ?_, hc.CX ?_,
+    hc.C ?_, hc.CXO ?_, hc.CN ?_⟩
+  · intro _ _ _ _ _ _ _ _ _ e g _ hPF hPfix hPrange σ _ _ hFa hFd r η
+    exact (gross_start_eq_raw e g hPF hPfix hPrange σ hFa hFd r η).ge
+  · intro _ _ _ _ _ _ _ _ _ e g _ hPF hPfix hPrange σ _ _ hFa hFd r η
+    exact (gross_last_eq_raw e g hPF hPfix hPrange σ hFa hFd r η).le
+  · intro _ _ _ _ _ _ _ _ _ e g _ hPF hPfix hPrange σ _ _ hFa hFd r η
+    exact (gross_pc_eq_raw e g hPF hPfix hPrange σ hFa hFd r η).le
+  · intro _ _ _ _ _ _ _ _ _ e g _ hPF hPfix hPrange σ _ _ hFa hFd r η
+    exact (gross_pcC_eq_raw e g hPF hPfix hPrange σ hFa hFd r η).ge
+  · intro _ _ _ _ _ _ _ _ _ e g σ _ _ hFa hFd r η
+    exact (gross_top_eq_raw e g σ hFa hFd r η).le
+  · intro _ _ _ _ _ _ _ _ _ e g _ hPF hPfix hPrange σ _ _ hFa hFd r η
+    exact (gross_ph_eq_raw e g hPF hPfix hPrange σ hFa hFd r η).ge
+  · intro _ _ _ _ _ _ _ _ _ e g _ _ hFa hFd r η
+    exact (gross_cx_eq_raw e g hFa hFd r η).le
+  · intro _ _ _ _ _ _ _ _ _ e g _ _ hFa hFd r η
+    exact (gross_c_eq_raw e g hFa hFd r η).le
+  · intro _ _ _ _ _ _ _ _ _ e g _ _ hFa hFd r η
+    exact (gross_cxo_eq_raw e g hFa hFd r η).ge
+  · intro _ _ _ _ _ _ _ _ _ e g _ _ hFa hFd r η
+    exact (gross_cn_eq_raw e g hFa hFd r η).ge
 
 end
 end SectionConjecture.LogBound.JointPlan
