@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.Ideal.PrimesOver
-import SectionConjecture.Ported.TauCeti.FieldTheory.Galois.Abelian.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
