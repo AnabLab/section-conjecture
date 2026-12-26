@@ -9,7 +9,8 @@ Let `T` be an étale `P`-algebra, `p w : P →+* ℂ` a family of points of `P` 
 holomorphically with `w ∈ σ → ℂ`, and `b₀` a point of `T` above `p w₀`. Then near `w₀` there is
 exactly one continuous family of points of `T` above `p` through `b₀`, and it is holomorphic
 (`exists_lift`). No finiteness is needed: restriction of complex points along an étale map is
-a holomorphic local isomorphism (`Sol.holIsoAt_restrict`).
+a holomorphic local isomorphism (`Sol.holIsoAt_restrict`). So continuous families above the
+same points on a connected set agree once they agree at one point (`eqOn_of_isPreconnected`).
 
 This lifts the base points of a moving chart (`exists_movingLift`): for an étale
 `R[X]`-algebra `T` with a section `ev : T →+* R` over `X = 0` and a holomorphic family `x z`
@@ -74,6 +75,24 @@ theorem exists_lift {p : (σ → ℂ) → P →+* ℂ} {w₀ : σ → ℂ}
     have hr : Sol.restrict P (point (v y)) = G (e y) := Sol.ext hy'
     rw [hr] at hy
     exact (congrArg Sol.toRingHom hy).symm
+
+/-- **Uniqueness on connected sets.** Two continuous families of points of `T` on a
+preconnected set, above the same points of `P`, agree everywhere once they agree at one point:
+restriction of points along an étale map is a local homeomorphism. -/
+theorem eqOn_of_isPreconnected {Y : Type} [TopologicalSpace Y] {s : Set Y}
+    (hs : IsPreconnected s) {v v' : Y → T →+* ℂ} (hv : ∀ a, ContinuousOn (fun y => v y a) s)
+    (hv' : ∀ a, ContinuousOn (fun y => v' y a) s)
+    (hsame : ∀ y ∈ s, ∀ x, v y (algebraMap P T x) = v' y (algebraMap P T x)) {y₀ : Y}
+    (hy₀ : y₀ ∈ s) (h₀ : v y₀ = v' y₀) : Set.EqOn v v' s := by
+  have inj : IsLocallyInjective (Sol.restrict P (ι := algebraMap ℤ ℂ) (B := T)) :=
+    HolImmersion.isLocallyInjective fun q => (Sol.holIsoAt_restrict P q).holImmersionAt
+  have hc : ContinuousOn (fun y => point (v y)) s :=
+    Sol.isEmbedding.continuousOn_iff.mpr (continuousOn_pi.mpr hv)
+  have hc' : ContinuousOn (fun y => point (v' y)) s :=
+    Sol.isEmbedding.continuousOn_iff.mpr (continuousOn_pi.mpr hv')
+  have h := (T2Space.isSeparatedMap _).eqOn_of_comp_eqOn inj hs hc hc'
+    (fun y hy => Sol.ext (hsame y hy)) hy₀ (congrArg point h₀)
+  exact fun y hy => congrArg Sol.toRingHom (h hy)
 
 /-! ### Moving charts -/
 
