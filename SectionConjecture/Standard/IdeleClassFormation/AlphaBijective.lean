@@ -2,6 +2,7 @@ import SectionConjecture.Standard.ClassFormation.AlphaReciprocity
 import SectionConjecture.Standard.IdeleClassFormation.CharacterFormula
 import SectionConjecture.Standard.IdeleClassFormation.ContinuousVanishing
 import SectionConjecture.Standard.IdeleClassFormation.FiniteCharacters
+import SectionConjecture.Standard.IdeleClassFormation.NormProjection
 import SectionConjecture.Standard.IdeleClassFormation.SourceFormation
 
 /-!
@@ -208,19 +209,61 @@ theorem ideleClassesSInvariant_cyclicClass_comp (y : Ext (trivialZ U) (trivialZM
 
 end Layer
 
-/-- **`α¹(U, ℤ/n)` is bijective for `(G_S, C_S)`**, over the separable closure, given the
-arithmetic input `hR`: for every open `U`, every open normal `W ⊴ U` on which all characters
-`U → ℤ/n` vanish, and every `a ∈ C^U` whose Artin symbol in the layer of `W` is trivial (that is,
-whose image in the ground level of the layer is a norm), the class of `a` in `C_S^U` is divisible
-by `n`. -/
+/-- A point of `C^U` represented by units away from `S` dies in `C_S`: the class projection kills
+the image of `E_S` (`classProjectionSequence`). -/
+theorem classProjectionPoint_eq_zero (U : Subgroup G) (x : FixedPoints.addSubgroup U M)
+    (u : unitsOutsideLimit K S)
+    (hx : ((x : M) : IdeleClassCoeff K) = ideleClassMk K (unitsOutsideIncl K S u)) :
+    classProjectionPoint K S U x = 0 := by
+  have hu : (classProjection K S).hom.hom (x : M) = 0 := by
+    have h := congrArg (fun φ ↦ φ.hom.hom u) (classProjectionSequence K S).zero
+    have hxu : (x : M) = (classProjectionSequence K S).f.hom.hom u := Subtype.ext hx
+    rw [hxu]
+    exact h
+  have hφ : ofHom (pointHom M (x : M) x.2) ≫
+      (DiscreteMod.res (subgroupIncl U)).map (classProjection K S) = 0 := by
+    refine (smooth U).ι.map_injective (Rep.hom_ext (DFunLike.ext _ _ fun k ↦ ?_))
+    change (classProjection K S).hom.hom ((k : ULift.{0} ℤ).down • (x : M)) = 0
+    refine (map_zsmul (classProjection K S).hom.hom (k : ULift.{0} ℤ).down (x : M)).trans ?_
+    exact (congrArg (fun z ↦ (k : ULift.{0} ℤ).down • z) hu).trans (smul_zero _)
+  change (Ext.mk₀ (ofHom (pointHom M (x : M) x.2))).comp
+    (Ext.mk₀ ((DiscreteMod.res (subgroupIncl U)).map (classProjection K S))) (add_zero 0) = 0
+  refine (Ext.mk₀_comp_mk₀ (ofHom (pointHom M (x : M) x.2))
+    ((DiscreteMod.res (subgroupIncl U)).map (classProjection K S))).trans ?_
+  exact (congrArg Ext.mk₀ hφ).trans (Ext.mk₀_zero _ _)
+
+/-- **The norm input in the form of the criterion.** If the Artin symbol of `a ∈ C^U` in the layer
+of `W` is trivial, then the class of `a` in `C_S^U` is divisible by `n`. By
+`exists_nsmul_sub_eq_unitsOutside_of_mem_normSubgroup`, `a - n • b` is represented by units away
+from `S` for some `b ∈ C^U`, and those die in `C_S` (`classProjectionPoint_eq_zero`). -/
+theorem exists_classProjectionPoint_eq_nsmul (U : Subgroup G) (hU : IsOpen (U : Set G))
+    (W : OpenNormalSubgroup U) (n : ℕ) [NeZero n]
+    (hW : ∀ χ : U →ₜ* Multiplicative (ZMod n), W.toSubgroup ≤ χ.toMonoidHom.ker)
+    (a : FixedPoints.addSubgroup U M)
+    (ha : (classCoefficients K S).layerArtinHom QuotientGroup.mk_surjective
+      (globalClassFormation K) U hU W a = 0) :
+    ∃ a' : FixedPoints.addSubgroup U M,
+      classProjectionPoint K S U a = n • classProjectionPoint K S U a' := by
+  have hq : Function.Surjective q := QuotientGroup.mk_surjective
+  have hmem := ((classCoefficients K S).layerArtinHom_eq_zero_iff hq (globalClassFormation K)
+    U hU W a).1 ha
+  obtain ⟨b, u, hbu⟩ := exists_nsmul_sub_eq_unitsOutside_of_mem_normSubgroup K S U hU W hW _ hmem
+  have hb := (classCoefficients K S).layerGround_surjective hq U hU W b
+  have hb' := hb.choose_spec
+  rw [← hb'] at hbu
+  have h2 := ((classCoefficients K S).layerGround_sub_nsmul_val hq U hU W a hb.choose n).symm.trans
+    hbu
+  have hzero := classProjectionPoint_eq_zero K S U (a - n • hb.choose) u h2
+  have e1 : classProjectionPoint K S U (a - n • hb.choose) =
+      classProjectionPoint K S U a - n • classProjectionPoint K S U hb.choose :=
+    (map_sub (classProjectionPoint K S U) a (n • hb.choose)).trans
+      (congrArg (classProjectionPoint K S U a - ·)
+        (map_nsmul (classProjectionPoint K S U) n hb.choose))
+  exact ⟨hb.choose, sub_eq_zero.mp (e1.symm.trans hzero)⟩
+
+/-- **`α¹(U, ℤ/n)` is bijective for `(G_S, C_S)`**, over the separable closure: for every open
+subgroup `U` and every `n ≥ 1`, Milne's map `Ext¹_U(ℤ/n, C_S) → H¹(U, ℤ/n)^∨` is bijective. -/
 theorem bijective_alphaMap_one_ideleClassesSInvariant
-    (hR : ∀ (U : Subgroup G) (hU : IsOpen (U : Set G)) (W : OpenNormalSubgroup U) (n : ℕ)
-      [NeZero n], (∀ χ : U →ₜ* Multiplicative (ZMod n), W.toSubgroup ≤ χ.toMonoidHom.ker) →
-      ∀ a : FixedPoints.addSubgroup U M,
-        (classCoefficients K S).layerArtinHom QuotientGroup.mk_surjective (globalClassFormation K)
-          U hU W a = 0 →
-        ∃ a' : FixedPoints.addSubgroup U M,
-          classProjectionPoint K S U a = n • classProjectionPoint K S U a')
     {p : ℕ} (hpS : p ∈ S) (hp : p.Prime) (U : Subgroup G) (hU : IsOpen (U : Set G)) (n : ℕ)
     [NeZero n] :
     Function.Bijective (alphaMap (ideleClassesSInvariant K S U) (trivialZMod U n) 1
@@ -236,7 +279,7 @@ theorem bijective_alphaMap_one_ideleClassesSInvariant
     (layerChar K S U hU hWex.choose n hWex.choose_spec.1)
     (layerChar_injective K S U hU hWex.choose n hWex.choose_spec.1)
     (layerChar_separates K S U hU hWex.choose n hWex.choose_spec.1 hWex.choose_spec.2)
-    (hR U hU hWex.choose n hWex.choose_spec.1)
+    (exists_classProjectionPoint_eq_nsmul K S U hU hWex.choose n hWex.choose_spec.1)
     (ideleClassesSInvariant_cyclicClass_comp K S U hU hWex.choose n hWex.choose_spec.1)
 
 end SectionConjecture.Standard

@@ -101,6 +101,29 @@ theorem layerInvariant_add (a b : M) (ha : ∀ u : U, u • a = a) (hb : ∀ u :
       c.layerInvariant hq U hU V a ha + c.layerInvariant hq U hU V b hb :=
   Subtype.ext (map_add (c.levelEquiv U hU V hq) (⟨a, fun v ↦ ha v⟩ : P) ⟨b, fun v ↦ hb v⟩ :)
 
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+/-- The invariants `M^U` read at the ground level of the layer `D`, as an additive map. -/
+def layerGround : FixedPoints.addSubgroup U M →+ F.level (D).ground where
+  toFun a := (D).groundLevelEquiv F (c.layerInvariant hq U hU V a a.2)
+  map_zero' := (congrArg ((D).groundLevelEquiv F) (c.layerInvariant_zero hq U hU V _)).trans
+    (map_zero _)
+  map_add' a b := (congrArg ((D).groundLevelEquiv F)
+    (c.layerInvariant_add hq U hU V a b a.2 b.2 _)).trans (map_add _ _ _)
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+/-- At the ground level, an invariant `a ∈ M^U` is `a` itself, read in the coefficients. -/
+theorem layerGround_val (a : FixedPoints.addSubgroup U M) :
+    (c.layerGround hq U hU V a).val = c.incl a := rfl
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
+theorem layerGround_sub_nsmul_val (a b : FixedPoints.addSubgroup U M) (n : ℕ) :
+    (c.layerGround hq U hU V a - n • c.layerGround hq U hU V b).val = c.incl (a - n • b) := by
+  rw [← map_nsmul, ← map_sub]
+  rfl
+
 /-- `layerArtin` as an additive map on the invariants `M^U`. -/
 def layerArtinHom : FixedPoints.addSubgroup U M →+ Additive (Abelianization (D).Gal) where
   toFun a := c.layerArtin hq cf U hU V a a.2
@@ -138,6 +161,12 @@ theorem exists_groundLevelEquiv_eq (x : F.level (D).ground) :
 
 omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
   [DiscreteTopology M] [ContinuousSMul H M] in
+/-- Every element of the ground level of the layer is the image of an invariant of `M^U`. -/
+theorem layerGround_surjective : Function.Surjective (c.layerGround hq U hU V) :=
+  c.exists_groundLevelEquiv_eq hq U hU V
+
+omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [TopologicalSpace M]
+  [DiscreteTopology M] [ContinuousSMul H M] in
 /-- The reciprocity map `M^U → Gal(D)^ab` is surjective. -/
 theorem layerArtinHom_surjective : Function.Surjective (c.layerArtinHom hq cf U hU V) := by
   intro σ
@@ -149,8 +178,7 @@ omit [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] [Topol
   [DiscreteTopology M] [ContinuousSMul H M] in
 /-- The kernel of the reciprocity map is the norm subgroup of the layer. -/
 theorem layerArtinHom_eq_zero_iff (a : FixedPoints.addSubgroup U M) :
-    c.layerArtinHom hq cf U hU V a = 0 ↔
-      (D).groundLevelEquiv F (c.layerInvariant hq U hU V a a.2) ∈ (D).normSubgroup F :=
+    c.layerArtinHom hq cf U hU V a = 0 ↔ c.layerGround hq U hU V a ∈ (D).normSubgroup F :=
   cf.arithmeticArtinMap_eq_zero_iff (D) _
 
 variable (n : ℕ) [NeZero n]
