@@ -1,5 +1,6 @@
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -67,6 +68,22 @@ theorem pow (hσ : Stab W σ) (n : ℕ) : Stab W (σ ^ n) := by
   | succ n ih => rw [pow_succ]; exact ih.mul hσ
 
 end Stab
+
+open scoped Pointwise in
+/-- An automorphism lies in the decomposition group of `W` exactly when it preserves `W`. -/
+theorem mem_decompositionSubgroup_iff_stab {W : ValuationSubring M} {σ : M ≃ₐ[K] M} :
+    σ ∈ ValuationSubring.decompositionSubgroup K W ↔ Stab W σ := by
+  constructor
+  · intro h x
+    have h' : σ • W = W := h
+    conv_lhs => rw [← h']
+    exact ValuationSubring.smul_mem_pointwise_smul_iff
+  · intro h
+    change σ • W = W
+    ext x
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← h]
+    change σ (σ⁻¹ x) ∈ W ↔ _
+    rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
 
 /-- Orbits of automorphisms of an algebraic extension are finite. -/
 theorem exists_pow_apply_eq [Algebra.IsAlgebraic K M] (σ : M ≃ₐ[K] M) (x : M) :
