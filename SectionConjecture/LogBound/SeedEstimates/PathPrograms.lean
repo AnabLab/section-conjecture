@@ -15,10 +15,16 @@ index they stay the same, as the defect bound `HodgeState.still` needs.
   the evaluated gate of the path, at every index.
 * `scalar_programs`: the scalar program from fitted Tate routes, via
   `install_cusps`, with `mesh = tateMesh paths` by `rfl` and convergence.
-* `MovingPoints.install`: the moving paths from two-variable vertex points,
-  given the elementary step bounds for every pair and per-vertex prices.
+* `MovingPoints.install`: a conditional construction of marked paths from
+  two-variable vertex points with algebraic coefficients, given the
+  elementary step bounds for every pair and per-vertex prices.
   `MovingPoints.fresh_of` reduces the step bounds to tags with one field,
   prices and agreement on base functions, as `CuspRoute.fresh` does.
+
+The moving application is not covered by `MovingPoints`. With the remaining
+complex phases of the actual leaf frozen, the coefficients need not stay
+algebraic. That case keeps the full algebraic family through substitution
+and evaluation and needs a parallel calibration over `ℂ`.
 -/
 
 set_option autoImplicit false
@@ -116,11 +122,11 @@ theorem scalar_programs (p : Plan R N) (v : B × Fin N → CuspRoute Unit)
   obtain ⟨r, hr, conv⟩ := h P he tax rate E hE d hd (fun z => band ι p z) ρ s
   exact ⟨r, hr, fun m q t temp A budget ℓ φ σ air => ⟨rfl, conv σ ℓ.S air⟩⟩
 
-/-- Two-variable vertex points for the moving program on one label set.
-The points are the vertex markings of the fitted route (H5) restricted to
-the two-variable disk. Their identification with the route markings is an
-input of the assembly. The route supplies the number of steps and the
-shears. -/
+/-- Two-variable vertex points with algebraic coefficients on one label
+set, together with a route supplying the number of steps and the shears.
+This applies to algebraic paths only. It is not a description of every
+slice of the moving routes, whose evaluated coefficients need not be
+algebraic once the remaining complex phases are frozen. -/
 structure MovingPoints (X : Type) where
   S : Bottom
   M : MarkedChart S
