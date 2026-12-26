@@ -1,4 +1,4 @@
-Make a hundred and nineteen TauCeti files compile with our Mathlib version.
+Make a hundred and twenty TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -2112,3 +2112,12 @@ If you change a file that the cache already holds in compiled form, change the k
 +      simp only [toMul_sum, Units.coe_prod, Units.coe_map, MonoidHom.coe_coe, toMul_ofMul,
          AlgEquiv.smul_units_def, Algebra.coe_normUnits, Algebra.ofId_apply]
        rw [← map_prod, ← Algebra.norm_eq_prod_automorphisms, AlgHom.commutes]
+--- a/TauCeti/NumberTheory/NumberField/Global/Ideles/Congruence.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Ideles/Congruence.lean
+@@ -407,5 +407,5 @@ theorem unitEmbedding_mem_ideleCongrOneSubgroup_iff {𝔪 : Modulus K} {x : Kˣ}
+     intro v
+     rw [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding, Units.coe_map]
+-    simp only [MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe]
++    simp only [MonoidHom.coe_coe, RingHom.toMonoidHom_eq_coe]
+     rw [← map_one (algebraMap K (v.adicCompletion K)), ← map_sub]
+     simp only [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
