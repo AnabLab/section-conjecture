@@ -3,6 +3,7 @@ import SectionConjecture.Standard.BrauerDecompositionField
 import SectionConjecture.Standard.SectionBrauerIndex
 import SectionConjecture.Standard.SectionBrauerSylow
 import Mathlib.Algebra.Central.Defs
+import SectionConjecture.Standard.ResidueDetection
 import Mathlib.GroupTheory.Sylow
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.TensorProduct.Basic
@@ -118,8 +119,12 @@ image of `D_{α̃|α}` in `Gal_F` contains its `ℓ`-Sylow subgroup and `e(α/v)
 Take `L ⊇ M` with an unramified prolongation `α_L` whose residue Galois group maps
 isomorphically onto `Gal_{F,ℓ}` (4.12); the restriction of `χ_A` to it is still nontrivial.
 
-Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for Pop–Stix and for
-Brauer groups of henselian valued fields. This needs further decomposition. -/
+The proof here (`ResidueDetection.exists_subgroup_of_isDomain_tensor`) writes `D` as the cyclic
+algebra `(k(ω)/k, a)` with `k(ω)/k` unramified and follows whether `a` is a norm from `k(ω)`. After
+passing to a subgroup with pro-`ℓ` image in `G_k`, either `a` times an `ℓ`-th power is a unit of
+`W`, and the local–global principle for its residue gives a refinement of type 2, or `k̄` is tamely
+ramified over the fixed field. The local–global principle is the Hasse norm theorem for global
+function fields (`exists_norm_eq_of_forall_decompositionField`), which is still open. -/
 theorem exists_residue_detecting_subgroup (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F)
@@ -139,7 +144,27 @@ theorem exists_residue_detecting_subgroup (p : ℕ) [Fact p.Prime] (k : Type) [F
         ∀ τ ∈ H, (∀ x ∈ Kbar k F, x ∈ W' → τ x - x ∈ W'.nonunits) →
           ∀ x ∈ IntermediateField.fixedField (inertiaKernel k F), x ∈ W' →
             τ x - x ∈ W'.nonunits := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have hS : IsClosed (sectionPreimage s : Set Gal(Ω F / F)) := by
+    have : IsClosed (inertiaKernel k F : Set Gal(Ω F / F)) :=
+      Subgroup.isClosed_topologicalClosure _
+    have hrange : IsClosed (Set.range s.toHom) :=
+      (isCompact_range s.toHom.continuous_toFun).isClosed
+    exact hrange.preimage continuous_quotient_mk'
+  have hSfix : (IntermediateField.fixedField (sectionPreimage s)).fixingSubgroup =
+      sectionPreimage s := InfiniteGalois.fixingSubgroup_fixedField ⟨_, hS⟩
+  rw [hSfix] at hW
+  obtain ⟨W', hA', hp', H, hH, hHcl, hHW', hHD, hres⟩ :=
+    ResidueDetection.exists_subgroup_of_isDomain_tensor p k F hF ℓ hℓ D hD W hA hp _
+      ((isClosed_decompositionSubgroup W).inter hS) inf_le_left hW
+  refine ⟨W', hA', hp', H, hHcl, hHW', hH.trans inf_le_right, hHD, fun τ hτ hτres x hx hxW => ?_⟩
+  refine hres τ hτ hτres x hxW fun σ hσ hσ1 => ?_
+  obtain ⟨g, hg⟩ := mem_sectionPreimage.mp (hH hσ).2
+  have hg1 : g = 1 := (s.isSection g σ hg.symm).symm.trans hσ1
+  rw [hg1, map_one] at hg
+  exact (IntermediateField.mem_fixedField_iff _ _).mp hx σ
+    ((QuotientGroup.eq_one_iff σ).mp hg.symm)
 
 /-- **Standard result.** F. Pop and J. Stix, arXiv:1111.1354v1, proof of Theorem 25, (i)
 (§4.5, pp. 16–17). Let `H` be a closed subgroup of `Gal(Ω/F)` such that the class `A` of

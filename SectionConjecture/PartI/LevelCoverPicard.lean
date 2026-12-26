@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.KummerDeck
 import SectionConjecture.PartI.KummerPairsTransition
 import SectionConjecture.PartI.KummerPartner
+import SectionConjecture.PartI.LevelCoverZQuotient
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.ConstantPrincipalDescent
@@ -28,10 +29,10 @@ places `R` of `K̄ · F_n` above them.
   divisor of `B` with `Σ_α = 0` is principal: Abel's theorem for `Z_{k̄}`
   (`JacobianData.abel_jacobi`) and the descent of principal divisors along the extension `k̄/K₀`
   of the constants (`ConstantExtension.exists_principal_eq_of_principal_eq_mapDomain`).
-
-Stated with `sorry`:
 * `CoverTower.exists_isFractionRing_zQuotient`: `Frac(B_H ⊗_{K̄} k̄)` is the function field of
-  `Z_{n,k̄}`, and under it `α` is the Abel–Jacobi map of `Z_n` up to a constant.
+  `Z_{n,k̄}`, and under it `α` is the Abel–Jacobi map of `Z_n` up to a constant
+  (`CoverTower.exists_isFractionRing_zQuotient_centre` and
+  `CoverTower.exists_zQuotient_coverAbel_eq_abelValue_add`, `LevelCoverZQuotient.lean`).
 -/
 
 noncomputable section
@@ -185,7 +186,8 @@ Under it a place `P` of `B_H` becomes the point `π_n φ(y)` of `Z_n(k̄)`, for 
 place `R` above `P`, and `α(P) = g(ι(Σ R))` is the Abel–Jacobi value of that point on `J'_n` up to
 a constant (`AbelJacobiSystem.abelJacobi_pushforward`, `abelValue_abelJacobi_translate`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_isFractionRing_zQuotient_centre` (the field and the centres) and
+`CoverTower.exists_zQuotient_coverAbel_eq_abelValue_add` (the Abel–Jacobi values). -/
 theorem CoverTower.exists_isFractionRing_zQuotient (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -241,7 +243,18 @@ theorem CoverTower.exists_isFractionRing_zQuotient (hF : IsCurveFunctionField K 
         (Q : TauCeti.Place (k̄ k) LZ), ConstantExtension.IsConstantPlace P Q →
           α P = abelValue (ofTC 𝒥Z.J) (𝒥Z.abelJacobi (k̄ k) y₀) (AlgHom.id k (k̄ k))
             (ConstantExtension.tensorCentre ηZ hLZ Q) + c₀ := by
-  sorry
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have := isFractionRing_coverGeomField (hE n)
+  let : Algebra K Ωv := Algebra.compHom Ωv (algebraMap K k)
+  have : IsScalarTower K k Ωv := IsScalarTower.of_algebraMap_eq' rfl
+  obtain ⟨_, hT, hFr, hcentre⟩ := 𝒞.exists_isFractionRing_zQuotient_centre s hF hg hcont hres
+    hab ι hE hθT hθ ιv ιG hιc 𝒢 hV j hLθ hL b n qZ isoC φ hφ ηZ hflat hmono hLZ hιv
+  obtain ⟨c₀, hc₀⟩ := 𝒞.exists_zQuotient_coverAbel_eq_abelValue_add ι hE ιv j qZ 𝒥Z isoC 𝒥C φ y₀
+  refine ⟨_, hT, hFr, c₀, fun P Q hPQ ↦ ?_⟩
+  -- Every place of `B_H` lies under a place of `K̄ · F_n`.
+  obtain ⟨R, rfl⟩ := TauCeti.Place.restrict_surjective (k := Kbar K F) (k' := Kbar K F)
+    (isFunctionField_coverGeomField (hE n)) P
+  rw [hα, hc₀ R, hcentre R Q hPQ]
 
 end Geometry
 
