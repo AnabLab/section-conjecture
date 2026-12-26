@@ -1383,6 +1383,41 @@ class ExtraCache(unittest.TestCase):
 
 
 class CiDeps(unittest.TestCase):
+    def test_current_patch_even_when_no_oleans_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "TauCeti")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            with open(os.path.join(scripts, "TauCeti-compat.patch"), "w") as patch:
+                patch.write("--- a/A.lean\n+++ b/A.lean\n@@ -1 +1 @@\n-old\n+new\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["A.lean"]))
+                with open(os.path.join(package, "A.lean"), "w") as f:
+                    f.write("old\n")
+
+            with mock.patch.object(ci_deps, "HERE", scripts), \
+                    mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                    mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                    mock.patch.object(ci_deps.extra, "source_dirs", return_value=[]), \
+                    mock.patch.object(ci_deps.extra, "project", return_value={}), \
+                    mock.patch.object(ci_deps, "restore", side_effect=restore) as fetch:
+                restore(package, ["A.lean"])  # Ordinary packages cache.
+                for packed in (False, True):
+                    if packed:  # The packed cache left out a newly patched file.
+                        os.remove(os.path.join(package, "A.lean"))
+                        with open(left, "w") as f:
+                            f.write("TauCeti\tA.lean\n")
+                    for _ in range(2):
+                        self.assertEqual(ci_deps.sources(), 0)
+                        with open(os.path.join(package, "A.lean")) as f:
+                            self.assertEqual(f.read(), "new\n")
+                    self.assertEqual(fetch.call_count, int(packed))
+
     def test_left_out_and_fetched_again(self):
         """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
         P.E is left out until the project imports the patched file, which is there but not compiled."""

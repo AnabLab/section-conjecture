@@ -187,7 +187,10 @@ jobs:
 
       - name: Patch dependencies
         if: steps.packed.outputs.ok != 'true'
-        run: scripts/patch-oai-deps.sh
+        run: |
+          scripts/patch-oai-deps.sh
+          # Like the packed path, apply current compatibility patches even on a cache hit.
+          python3 scripts/ci-deps.py sources
 
       # The restored packages lack modules that were first imported later. Then
       # they are out of date, and the run on main saves new ones below.

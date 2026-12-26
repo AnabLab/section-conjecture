@@ -271,18 +271,21 @@ def restore(package, files):
 
 def sources():
     """Repeat until every module that is imported, directly or not, is there."""
-    if not os.path.exists(LEFT_OUT):
-        return 0
-    # The old cache can predate a patch. Restore its files and apply it
-    # before following imports, which the patch may itself change.
-    stacks = os.path.join(extra.PACKAGES, "Stacks")
-    if os.path.isdir(stacks):
-        with open(os.path.join(HERE, "Stacks-compat.patch")) as patch:
+    # A cache hit can predate a patch, even when no olean is missing.
+    # Apply it before following imports, which the patch may itself change.
+    packed = os.path.exists(LEFT_OUT)
+    for name in ("TauCeti", "Stacks"):
+        package = os.path.join(extra.PACKAGES, name)
+        if not os.path.isdir(package):
+            continue
+        with open(os.path.join(HERE, name + "-compat.patch")) as patch:
             files = [line[6:].rstrip() for line in patch if line.startswith("+++ b/")]
-        missing = [f for f in files if not os.path.exists(os.path.join(stacks, f))]
-        if missing:
-            restore(stacks, missing)
-        run(os.path.join(HERE, "patch-compat.sh"), "Stacks")
+        missing = [f for f in files if not os.path.exists(os.path.join(package, f))]
+        if packed and missing:
+            restore(package, missing)
+        run(os.path.join(HERE, "patch-compat.sh"), name)
+    if not packed:
+        return 0
     left = {}  # module -> (package, file); a package may have several source folders
     folders, dirs = {}, extra.source_dirs()
     for base, src in dirs:
