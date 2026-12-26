@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.KummerPanel.Panel
+import SectionConjecture.LogBound.KummerPanel.SectorComparison
 
 /-!
 # Reading transport at the original precision
