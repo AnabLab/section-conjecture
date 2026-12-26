@@ -1,6 +1,7 @@
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import SectionConjecture.PartI.SplitIsogeny
 import SectionConjecture.PartI.SplitNear.EtaleTower
+import SectionConjecture.PartI.EtaleGeneratorPullback
 import SectionConjecture.PartI.SplitPullback
 import SectionConjecture.PartI.FibreProductFunctionField
 import SectionConjecture.Standard.CurveFunctionFieldBaseChange
@@ -598,7 +599,8 @@ pulled back to `A = w ∩ F_{D_χ,E}`, is a finite étale `A`-algebra `C` with
 lift `θ ∈ C` generates `C` (Nakayama), and its characteristic polynomial is monic with separable
 reduction. Its degree `[F_E : F_{D_χ,E}] = [F : F_{D_χ}]` is the degree of `D_{χ,n} → D_χ`.
 
-This needs further decomposition. -/
+Proved here by pulling `𝒴_n → 𝒳` back along the extension `Spec A → 𝒳` of the generic point, over
+`𝒪_K` instead of `𝒪_E`, with the lemmas of `PartI/EtaleGeneratorPullback.lean`. -/
 theorem exists_etaleGenerator_of_isPullback (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     {𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))} {b n : ℕ} (hn : b ≤ n)
@@ -639,7 +641,104 @@ theorem exists_etaleGenerator_of_isPullback (K : IntermediateField k ℂ_[p])
     ∃ d : EtaleGenerator (w.1.comap (algebraMap FDE FDχ)) FE,
       IntermediateField.adjoin FDχ {algebraMap FE F d.pb.gen} = ⊤ ∧
       Module.finrank FDχ F = d.pb.dim := by
-  sorry
+  -- the finite morphism `D_{χ,n} → D_χ` over `K`, and its generic fibre `Spec F_K`
+  set r := qD.map qχ (pow_mul_pow_sub p hn).symm h₂
+  have hpbL : IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁).left r.left qY.toCurve.left
+      qχ.toCurve.left := hpb.map (Over.forget _)
+  have hsY := qY.surjective_toCurve (pow_pos (Fact.out : p.Prime).pos n)
+  have hsr : Surjective r.left := MorphismProperty.of_isPullback hpbL hsY
+  have hfr : IsFinite r.left := FibreProductFunctionField.isFinite_of_surjective r
+  obtain ⟨φ, hφ⟩ := SmoothProjCurve.exists_algHom_of_surjective r ηK hηK ηKχ hηKχ
+  let : Algebra FKχ FK := φ.toRingHom.toAlgebra
+  have : IsScalarTower K FKχ FK := .of_algebraMap_eq fun c ↦ (φ.commutes c).symm
+  have hgenK := Standard.isPullback_generic_of_isFinite qχ.curve qD.curve ηKχ hηKχ ηK hηK r hφ
+  have : Module.Finite FKχ FK := by
+    have h : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap FKχ FK))) :=
+      MorphismProperty.of_isPullback hgenK hfr
+    rw [IsFinite.SpecMap_iff] at h
+    exact RingHom.finite_algebraMap.mp h
+  -- the generic fibre over `ℂ_p`: `Spec F = Spec F_{D_χ} ×_{D_χ} D_{χ,n}`
+  have hbc := isPullback_overPullback_map
+    (Spec.map (CommRingCat.ofHom (algebraMap K ℂ_[p]))) r
+  have : IsFinite ((baseChangeOver K ℂ_[p]).map r).left := MorphismProperty.of_isPullback hbc hfr
+  have hgenC := (Standard.isPullback_generic_of_isFinite (qχ.curve.baseChangeCurve ℂ_[p])
+    (qD.curve.baseChangeCurve ℂ_[p]) ηχ hηχ ηΩ hηΩ ((baseChangeOver K ℂ_[p]).map r)
+    hDχ).paste_horiz hbc
+  rw [hΩK, hχK] at hgenC
+  have hφ' : ηK.left ≫ r.left = Spec.map (CommRingCat.ofHom (algebraMap FKχ FK)) ≫ ηKχ.left :=
+    congr($(hφ).left)
+  -- hence `F = F_{D_χ} ⊗_{F_{D_χ,K}} F_K`
+  have hw₁ : CommRingCat.ofHom (algebraMap FKχ FK) ≫ CommRingCat.ofHom (algebraMap FK F) =
+      CommRingCat.ofHom (algebraMap FKχ FDχ) ≫ CommRingCat.ofHom (algebraMap FDχ F) := by
+    have := hηKχ.2
+    refine Spec.map_injective ?_
+    rw [Spec.map_comp, Spec.map_comp, ← cancel_mono ηKχ.left, Category.assoc, ← hφ',
+      ← Category.assoc, hgenC.w, Category.assoc]
+  let : Algebra FKχ F := ((algebraMap FDχ F).comp (algebraMap FKχ FDχ)).toAlgebra
+  have : IsScalarTower FKχ FDχ F := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower FKχ FK F := .of_algebraMap_eq fun x ↦
+    (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hw₁) x).symm
+  have hpC : Algebra.IsPushout FKχ FDχ FK F := by
+    have hsq := IsPullback.of_right hgenC (by rw [← Spec.map_comp, ← Spec.map_comp, hw₁]) hgenK
+    rw [← CommRingCat.isPushout_iff_isPushout]
+    exact (IsPullback.of_map Scheme.Spec (congrArg Quiver.Hom.op hw₁) hsq).unop
+  -- the maps `F_{D_χ,K} → F_{D_χ,E}` and `F_K → F_E`
+  obtain ⟨ψ, hψ⟩ := EtaleGeneratorPullback.exists_ringHom_comp_eq (algebraMap FKχ FDχ)
+    (algebraMap FDE FDχ) fun a ↦ hFDE ▸ Subfield.subset_closure (Or.inl ⟨a, rfl⟩)
+  obtain ⟨ψ', hψ'⟩ := EtaleGeneratorPullback.exists_ringHom_comp_eq (algebraMap FK F)
+    (algebraMap FE F) fun a ↦ hFE ▸ Subfield.subset_closure (Or.inl ⟨a, rfl⟩)
+  let : Algebra FKχ FDE := ψ.toAlgebra
+  let : Algebra FK FE := ψ'.toAlgebra
+  let : Algebra FKχ FE := ((algebraMap FDE FE).comp ψ).toAlgebra
+  have : IsScalarTower FKχ FDE FDχ := .of_algebraMap_eq fun x ↦ (DFunLike.congr_fun hψ x).symm
+  have : IsScalarTower FK FE F := .of_algebraMap_eq fun x ↦ (DFunLike.congr_fun hψ' x).symm
+  have : IsScalarTower FKχ FDE FE := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower FKχ FK FE := .of_algebraMap_eq fun x ↦ (algebraMap FE F).injective (by
+    change algebraMap FE F (algebraMap FDE FE (algebraMap FKχ FDE x)) = _
+    rw [← IsScalarTower.algebraMap_apply FDE FE F, IsScalarTower.algebraMap_apply FDE FDχ F,
+      ← IsScalarTower.algebraMap_apply FKχ FDE FDχ, ← IsScalarTower.algebraMap_apply FK FE F,
+      ← IsScalarTower.algebraMap_apply FKχ FK F, ← IsScalarTower.algebraMap_apply FKχ FDχ F])
+  -- `F_E = F_{D_χ,E} ⊗_{F_{D_χ,K}} F_K`
+  have hpE : Algebra.IsPushout FKχ FDE FK FE := by
+    refine EtaleGeneratorPullback.isPushout_of_isPushout (L := FDχ) (M := F) ?_
+    rw [hFE]
+    refine Subfield.closure_le.mpr ?_
+    rintro _ (⟨a, rfl⟩ | ⟨c, rfl⟩)
+    · exact Subfield.subset_closure (Or.inr ⟨a, rfl⟩)
+    · refine Subfield.subset_closure (Or.inl ⟨algebraMap E FDE c, ?_⟩)
+      rw [IsScalarTower.algebraMap_apply FDE FDχ F, ← IsScalarTower.algebraMap_apply E FDE FDχ]
+      exact (IsScalarTower.algebraMap_apply ℂ_[p] FDχ F c).symm
+  -- so `Spec F_E = Spec F_{D_χ,E} ×_𝒳 𝒴_n` for the finite étale `𝒴_n → 𝒳` over `𝒪_K`
+  obtain ⟨𝒴, f, v, x, hf, hfe, hcov, hx⟩ :=
+    EtaleGeneratorPullback.exists_cover_isPullback p K 𝒥 z 𝒢 qY
+  have hsqE := (((isPullback_SpecMap_of_isPushout _ _ _ _
+    (CommRingCat.isPushout_iff_isPushout.mpr hpE)).flip.paste_horiz hgenK).paste_horiz
+      hpbL).paste_horiz hcov
+  -- the generic point of `D_χ` extends to `Spec A → 𝒳`, for `A = w ∩ F_{D_χ,E}`
+  let A := w.1.comap (algebraMap FDE FDχ)
+  have hA (c : placeSubring p (algebraMap K ℂ_[p])) :
+      algebraMap FKχ FDE (algebraMap K FKχ c) ∈ A := by
+    change algebraMap FDE FDχ _ ∈ w.1
+    rw [← IsScalarTower.algebraMap_apply FKχ FDE FDχ, ← IsScalarTower.algebraMap_apply K FKχ FDχ]
+    have hc : algebraMap K ℂ_[p] c ∈ w.1.comap (algebraMap ℂ_[p] FDχ) := by
+      rw [w.2]
+      exact c.2
+    exact hc
+  let φA : placeSubring p (algebraMap K ℂ_[p]) →+* A :=
+    (((algebraMap FKχ FDE).comp (algebraMap K FKχ)).comp (algebraMap _ K)).codRestrict
+      A.toSubring hA
+  obtain ⟨l, hl⟩ := EtaleGeneratorPullback.exists_extends_of_isProper A φA 𝒢.curve.sch.hom
+    (((Spec.map (CommRingCat.ofHom (algebraMap FKχ FDE)) ≫ ηKχ.left) ≫ qχ.toCurve.left) ≫ x) (by
+      have h₁ : qχ.toCurve.left ≫ (X.baseChange K).hom = qχ.curve.toOver.hom := Over.w _
+      have h₂ : ηKχ.left ≫ qχ.curve.toOver.hom =
+        Spec.map (CommRingCat.ofHom (algebraMap K FKχ)) := Over.w ηKχ
+      simp only [Category.assoc]
+      rw [hx, reassoc_of% h₁, reassoc_of% h₂, ← Spec.map_comp, ← Spec.map_comp]
+      rfl)
+  have := EtaleGeneratorPullback.infinite_residueField_comap w hw hdef
+  rw [← hl] at hsqE
+  obtain ⟨d⟩ := EtaleGeneratorPullback.exists_etaleGenerator_of_isPullback_spec A f l _ hsqE
+  exact ⟨d, EtaleGeneratorPullback.adjoin_eq_top_and_finrank_eq (k := FKχ) (K₁ := FK) d.pb⟩
 
 /-- The norms in `ℂ_p` of the nonzero elements of `ℚ_p` are powers of `p`: the hypothesis `hk` of
 D3.9 (`exists_isDefinedOver`) for `k = ℚ_p`. -/
