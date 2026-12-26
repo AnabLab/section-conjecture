@@ -236,6 +236,132 @@ theorem after_rays (Y : ℕ → Restrictions A) (down : Antitone Y) (n : ℕ) (E
       · rw [FlagMetric.Chain.ray, hr]
         exact hray
 
+/-- `Proof-ProbeGrids` §5, item 5: the ordinary rays of the chains of `FlagLimits.cuts`. For an
+antitone sequence of restrictions there are ordinary points on the characters of the whole group,
+within `(n + 1) |σ| √(width)` of the cold anchor, whose transfers are the rays at the time `σ` of
+chains reading `Y 0, …, Y n`. -/
+theorem cuts_rays (Y : ℕ → Restrictions A) (down : Antitone Y) (n : ℕ) (E : ℕ → Engine)
+    (T : Therm) (σ : ℝ) :
+    ∃ x : ∀ j, (E j).arena (DigitWindows.PairedData.ofW (A j)).X,
+      (∀ j, dist (x j) (baseAnchor (E j).arena (DigitWindows.PairedData.ofW (A j)) T.l) ≤
+        (n + 1) * |σ| * √(width (DigitWindows.PairedData.ofW (A j)).X)) ∧
+      ∀ᵂ M, ∀ [Arith M] [DistanceKit M] (i : ★ ℕ),
+        ∃ f : Chain (Register.wire A i), f.count = n + 1 ∧
+          (∀ {ρ : ★ ℝ} {a : ★ Arena} {t : Temp} {b : RegisterModel ρ a t}
+            (X : b.Obj (Register.wire A i)) (j : ℕ), j < n + 1 →
+            f.term X j = Register.amount X (Y j)) ∧
+          f.ray (engineAt E i) (☆T) ☆σ =
+            pointOn E (fun j => DigitWindows.PairedData.ofW (A j)) x i := by
+  obtain ⟨x', hx', r⟩ := after_rays Y down n E T σ
+  obtain ⟨y, hy, s⟩ := step_rays (D := fun j => DigitWindows.PairedData.ofW (Y 0 j))
+    (D' := fun j => DigitWindows.PairedData.ofW (A j))
+    (fun j => (Y 0 j).subtype) (fun j => Subtype.val_injective) E T σ x'
+  refine ⟨y, fun j => ?_, ?_⟩
+  · refine (hy j).trans ?_
+    have hs : √(width (DigitWindows.PairedData.ofW (Y 0 j)).X) ≤
+        √(width (DigitWindows.PairedData.ofW (A j)).X) := Real.sqrt_le_sqrt (width_sub_le _)
+    have h1 := hx' j
+    nlinarith [abs_nonneg σ, Real.sqrt_nonneg (width (DigitWindows.PairedData.ofW (Y 0 j)).X),
+      mul_le_mul_of_nonneg_left hs (mul_nonneg (Nat.cast_nonneg n) (abs_nonneg σ)),
+      mul_le_mul_of_nonneg_left hs (abs_nonneg σ)]
+  · eventually M =>
+    intro _ _ i
+    have hi := ‡(Register.injection (Y 0)) i
+    obtain ⟨g, hc, hg, hr⟩ := ‡r i
+    obtain ⟨e, h, hray⟩ := ‡s i
+    refine ⟨.step _ _ hi.ses e h g, congrArg Nat.succ hc, ?_, ?_⟩
+    · intro ρ a t b X j hj
+      cases j with
+      | zero => rfl
+      | succ j => exact hg X j (Nat.lt_of_succ_lt_succ hj)
+    · rw [FlagMetric.Chain.ray, hr]
+      exact hray
+
+/-- The time `t` in the units of the cap is the transfer of `t` times the cap width. -/
+theorem tick_rig (t : ℕ) : ∀ᵂ M, ∀ [Arith M],
+    FlagMetric.tick rig t = ☆((t : ℝ) * ScaleCap.width) := by
+  eventually M =>
+  intro _
+  rw [FlagMetric.tick, map_natCast, ‡(Active.Stage.cast_nat t)]
+  unfold Temp.width
+  transfer +merge
+  rfl
+
+open Filter in
+/-- `Proof-ProbeGrids` §5, item 5 (blueprint, #2349): for an antitone sequence of restrictions read
+in `n > 0` steps, there are ordinary points on the characters of the whole group on the arenas of
+the engines `E`, within `n t (ScaleCap.width) √(width)` of the cold anchor, such that at almost
+every stage of every stage ultrafilter with good worlds their transfers are the rays at the time
+`t` of a chain of charts reading the restrictions (`FlagLimits.Charts`). The charts are the
+transfers of ordinary kernel charts of the successive inclusions (`cuts_rays`). -/
+theorem frame_rays (Y : ℕ → Restrictions A) (down : Antitone Y) {n : ℕ} (hn : 0 < n)
+    (E : ℕ → Engine) (t : ℕ) :
+    ∃ x : ∀ j, (E j).arena (DigitWindows.PairedData.ofW (A j)).X,
+      (∀ j, dist (x j) (baseAnchor (E j).arena (DigitWindows.PairedData.ofW (A j)) ScaleCap.l) ≤
+        n * (t * ScaleCap.width) * √(width (DigitWindows.PairedData.ofW (A j)).X)) ∧
+      ∀ {u v : ℕ → ℕ} {c : ℕ} {U : Ultrafilter (Active.Stage u v c)},
+        Tendsto Active.Stage.world U.toFilter World.good →
+        ∀ᶠ q in U.toFilter, let : World := q.world
+          ∃ F : FlagLimits.Charts Y n q,
+            F.chain.ray (engineAt E q.i) rig (FlagMetric.tick rig t) =
+              pointOn E (fun j => DigitWindows.PairedData.ofW (A j)) x q.i := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+  have hσ : 0 ≤ (t : ℝ) * ScaleCap.width := mul_nonneg (Nat.cast_nonneg t) (by
+    rw [rig_width]; norm_num)
+  obtain ⟨x, hx, r⟩ := cuts_rays Y down m E ScaleCap ((t : ℝ) * ScaleCap.width)
+  refine ⟨x, fun j => ?_, fun {u v c U} hU => ?_⟩
+  · have h := hx j
+    rw [abs_of_nonneg hσ] at h
+    push_cast
+    simpa [add_comm] using h
+  · filter_upwards [hU.eventually r, hU.eventually (tick_rig t)] with q hr ht
+    let : World := q.world
+    obtain ⟨f, hc, hf, hray⟩ := hr q.i
+    refine ⟨⟨f, by rw [hc]; omega, fun X j hj => hf X j (by omega)⟩, ?_⟩
+    rw [ht]
+    exact hray
+
+/-- The doubled restrictions of the steps of a flag are antitone. -/
+theorem both_antitone {r : ℕ → Flags.Registers} [∀ k, Alphabet (r k).A]
+    [∀ k, Alphabet (r k).B] (e : MeasuredFlags.Steps r) (w : ℕ → ℕ) :
+    Antitone fun k => Register.both w (e.Y k) :=
+  fun _ _ h => Register.paired_mono fun j => e.down h (w j)
+
+/-- `Proof-ProbeGrids` §6 (the size bound): under `MeasuredFlags.Orders`, the width of the doubled
+register is at most `M log (w_j ^ 2)`. -/
+theorem width_both_le {r : ℕ → Flags.Registers} [∀ k, Alphabet (r k).A]
+    [∀ k, Alphabet (r k).B] {w : ℕ → ℕ} {l : Filter ℕ} {M : ℕ}
+    (hO : MeasuredFlags.Orders (fun k => (r k).A) (fun k => (r k).B) w l M) :
+    ∀ᶠ j in l, width (DigitWindows.PairedData.ofW ((r (w j)).AB × (r (w j)).AB)).X ≤
+      M * Real.log ((w j ^ 2 : ℕ) : ℝ) := by
+  filter_upwards [hO] with j hj
+  have hc : Nat.card (DigitWindows.PairedData.ofW ((r (w j)).AB × (r (w j)).AB)).X =
+      (Nat.card (r (w j)).A * Nat.card (r (w j)).B) ^ 2 := by
+    rw [card_X, Flags.Registers.AB, Nat.card_prod, Nat.card_prod, sq]
+  have hpos : 0 < Nat.card (DigitWindows.PairedData.ofW ((r (w j)).AB × (r (w j)).AB)).X := by
+    rw [card_X]; exact card_pos_of_alphabet _
+  unfold width
+  rw [← Real.log_pow]
+  refine Real.log_le_log (by exact_mod_cast hpos) ?_
+  rw [hc]
+  have : (Nat.card (r (w j)).A * Nat.card (r (w j)).B) ^ 2 ≤ (w j ^ 2) ^ M := by
+    rw [← pow_mul, mul_comm 2 M, pow_mul]
+    exact Nat.pow_le_pow_left hj 2
+  exact_mod_cast this
+
+/-- The arithmetic of the size bound: a distance at most `n σ √W` with `n ≤ N`, `σ ≥ 0` and
+`W ≤ M L` is at most `N σ √M √L`. -/
+theorem dist_le_of_width {x n N σ W M L : ℝ} (hx : x ≤ n * σ * √W) (hn : 0 ≤ n) (hN : n ≤ N)
+    (hσ : 0 ≤ σ) (hW : W ≤ M * L) (hM : 0 ≤ M) : x ≤ N * σ * √M * √L := by
+  have h₁ : √W ≤ √M * √L := by
+    rw [← Real.sqrt_mul hM]; exact Real.sqrt_le_sqrt hW
+  calc x ≤ n * σ * √W := hx
+    _ ≤ N * σ * √W := by gcongr
+    _ ≤ N * σ * (√M * √L) := by
+      gcongr
+      exact mul_nonneg (hn.trans hN) hσ
+    _ = _ := by ring
+
 end
 
 end SectionConjecture.LogBound.JointPlan.ProbeReadings
