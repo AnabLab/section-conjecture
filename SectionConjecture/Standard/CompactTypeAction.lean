@@ -1,10 +1,12 @@
 import SectionConjecture.Standard.CurveNormalModels
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.CurveAutDescent
+import SectionConjecture.Standard.CompactTypeSpecialFibreAut
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeExtension
+import SectionConjecture.Standard.CompactTypeComponentsBaseChange
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 import OAI.NumberTheory.Transcendence.Deep.Et.Integral
@@ -449,7 +451,31 @@ theorem NormalModel.components_baseChange [CharZero K] [IsDiscreteValuationRing 
         ((w i).comap (algebraMap FL FΩ)) ζ) ∧
       ∀ ζ, (𝒳.baseChange hO' h7).IsComponentPoint ζ → ∃ i,
         (𝒳.baseChange hO' h7).IsComponentValuation ηL ((w i).comap (algebraMap FL FΩ)) ζ := by
-  sorry
+  have hcomm := algebraMap_comp_eq_of_genericPoint hηLX
+  have hv' (i : V) : ((w i).comap (algebraMap FL FΩ)).comap (algebraMap L FL) =
+      W.comap (algebraMap L Ω) := by
+    rw [ValuationSubring.comap_comap, hLFL, ← ValuationSubring.comap_comap, hwW]
+  have hw (i : V) : ((w i).comap (algebraMap FL FΩ)).comap (algebraMap F FL) = v i := by
+    rw [ValuationSubring.comap_comap, hFFL, hwv]
+  refine ⟨hv', ?_⟩
+  -- the projection `𝒳 ⊗_O O' → 𝒳`, which is flat
+  let q := Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))
+  have hq : Flat q := flat_specMap_comapRingHom hO'
+  let p : (𝒳.baseChange hO' h7).sch.left ⟶ 𝒳.sch.left := pullback.fst 𝒳.sch.hom q
+  have hpf : Flat p := inferInstanceAs (Flat (pullback.fst 𝒳.sch.hom q))
+  have hp : p ≫ 𝒳.sch.hom = (𝒳.baseChange hO' h7).sch.hom ≫ q := pullback.condition
+  have hgen : (𝒳.baseChange hO' h7).genericPoint ηL ≫ p =
+      Spec.map (CommRingCat.ofHom (algebraMap F FL)) ≫ 𝒳.genericPoint ηX := by
+    have h1 := genericFibre_baseChange_inv_fst (algebraMap K L) hO' 𝒳.sch 𝒳.generic
+    refine (Category.assoc _ _ _).trans ?_
+    refine (congrArg (ηL.left ≫ ·) ((Category.assoc _ _ _).trans h1)).trans ?_
+    exact (reassoc_of% hηLX) _
+  refine components_of_flat hO' hηL hF hFL hcomm
+    (adjoin_range_eq_top_of_genericPoint hηL.2 hηLX) p hp hgen (fun ζ hζ ↦ ?_) hinj hv he hpos
+    hsum hcomp hall hw hv'
+  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := 𝒳.sch.hom) (g := q) ζ
+    (closedPoint _) (hζ.1.trans ((specMap_comapRingHom_eq_closedPoint_iff hO' _).mpr rfl).symm)
+  exact ⟨z, hz⟩
 
 /-! ### The special fibre of the extended automorphisms -/
 
@@ -501,7 +527,34 @@ theorem NormalModel.exists_specialFibre_aut [CharZero K] [IsDiscreteValuationRin
     ∃ α : RelPic.specialFibre 𝒳.toSFT ⟶ RelPic.specialFibre 𝒳.toSFT, IsIso α ∧ ν i ≫ α = ν i ∧
       α.hom ≫ 𝒳.specialFibreToBaseChange hO' ρ' hρ' =
         𝒳.specialFibreToBaseChange hO' ρ' hρ' ≫ T.inv.left := by
-  sorry
+  obtain ⟨ζ, hζ, hy⟩ := hνv i
+  have hp : IsPullback
+      (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))))
+      (𝒳.baseChange hO' h7).sch.hom 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO'))) :=
+    IsPullback.of_hasPullback _ _
+  -- the generic point of `𝒳 ⊗_O O'` lies over that of `𝒳`
+  have hgen : (𝒳.baseChange hO' h7).genericPoint ηL ≫
+      pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap K L) hO'))) =
+        Spec.map (CommRingCat.ofHom (algebraMap F FL)) ≫ 𝒳.genericPoint ηX := by
+    have h1 := genericFibreBaseChangeIso_inv_fst (algebraMap K L) hO' 𝒳.sch 𝒳.generic
+    have h2 := congrArg (ηL.left ≫ ·) h1
+    refine (Category.assoc _ _ _).trans ((congrArg (ηL.left ≫ ·) (Category.assoc _ _ _)).trans
+      (h2.trans ?_))
+    exact (reassoc_of% hηLX) _
+  refine NormalModel.exists_fibre_aut 𝒳 (𝒳.baseChange hO' h7) ηX hη ηL hηL hp hgen ρ' hρ'
+    (j := 𝒳.specialFibreToBaseChange hO' ρ' hρ') ?_ ?_ τFL T
+    ((𝒳.baseChange hO' h7).genericPoint_comp_aut ηL τL τFL hτL T hT) hζ (ν i) hy
+    (u := wi.comap (algebraMap FL FΩ)) ?_ (fun x => ?_) (fun x hx => ?_)
+  · exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+  · exact pullback.lift_snd _ _ _
+  · rw [ValuationSubring.comap_comap, hFFL, hwi]
+  · rw [ValuationSubring.mem_comap, ValuationSubring.mem_comap, hσ, ← ValuationSubring.mem_comap,
+      hfix]
+  · have h := htriv _ (ValuationSubring.mem_comap.mp hx)
+    rw [← hσ, ← map_sub, ← map_one wi.valuation, ← map_one (algebraMap FL FΩ),
+      Standard.valuation_algebraMap_lt_iff rfl, map_one] at h
+    exact h
 
 /-- (S7 of step 5.) **Endomorphisms act on a representation of `Pic⁰`.** Let `(D, P)` represent
 the rigidified `Pic⁰` of `Y` over a field at the point `x`. For an endomorphism `α` of `Y`, the
@@ -524,7 +577,8 @@ theorem exists_classifying {κ : Type} [Field κ] {Y : SchFT κ} {x : PicCore.st
 
 -- Keep the pullback functors abstract while manipulating the composite. This avoids
 -- unfolding the iterated pullback of the good model when comparing morphisms.
-private def fibreConj {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
+/-- Transport the fibre of an endomorphism along the model and fibre comparisons. -/
+def fibreConj {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Over S ⥤ Over U)
     {A : Over T} {Y Z : Over S} {B : Over U} (θ : Y ≅ Z) (e : G.obj Z ≅ B)
     (i : H.obj A ≅ G.obj Y) (F : A ⟶ A) : B ⟶ B :=
   e.inv ≫ G.map θ.inv ≫ i.inv ≫ H.map F ≫ i.hom ≫ G.map θ.hom ≫ e.hom
@@ -538,7 +592,8 @@ private lemma fibreConj_eq {S T U : Scheme.{0}} (H : Over T ⥤ Over U) (G : Ove
   simp only [CategoryTheory.Functor.map_comp, Category.assoc, Iso.inv_hom_id_assoc]
 
 -- Specialize a given extension, so that uniqueness can be applied before taking its fibre.
-private def specialEndOfExtension (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+/-- The special fibre of a given endomorphism of the extended model. -/
+def specialEndOfExtension (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
     (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
     (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
       (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
@@ -553,7 +608,8 @@ private def specialEndOfExtension (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec
     (Over.pullback (Spec.map (CommRingCat.ofHom (residue O))))
     θ e (goodModelBaseChangeFibreIso 𝒥X 𝒜 hO' ρ' hρ') F
 
-private lemma exists_specialEnd_eq (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
+/-- Exhibit the extension used in `specialEnd`, together with its generic fibre. -/
+lemma exists_specialEnd_eq (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
     (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over)
     (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
       (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over)
