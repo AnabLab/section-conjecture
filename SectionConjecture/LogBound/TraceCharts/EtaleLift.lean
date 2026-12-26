@@ -21,7 +21,7 @@ noncomputable section
 
 open Filter Topology OAI.NumberTheory.Transcendence OAI.NumberTheory.Transcendence.Analytic
 
-namespace TraceCharts.EtaleLift
+namespace SectionConjecture.LogBound.TraceCharts.EtaleLift
 
 variable {σ : Type} [Fintype σ] {P T : Type} [CommRing P] [CommRing T] [Algebra P T]
 
@@ -142,4 +142,4 @@ theorem exists_movingLift (ev : T →+* R) (hev : ev.comp (algebraMap R[X] T) = 
     (.of_forall fun z f => hev' z f)).mono fun z hz => hz.symm
   exact (hx.self_of_nhds (ev t)).continuousAt
 
-end TraceCharts.EtaleLift
+end SectionConjecture.LogBound.TraceCharts.EtaleLift
