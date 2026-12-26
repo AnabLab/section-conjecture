@@ -5,3 +5,4 @@
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
 SectionConjecture.SplitPieces.pow_ne_residue_of_isSelected
+SectionConjecture.RelPic.exists_representsZero

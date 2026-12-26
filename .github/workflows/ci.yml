@@ -251,70 +251,70 @@ jobs:
             || { echo "::warning::These checks failed. The full build decides."; exit 0; }
           python3 scripts/light-build.py verify /tmp/main /tmp/part .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # An entry of the merge queue contains all entries ahead of it. Before each part of its
-      # build it takes over what they have compiled, and after it shares its own modules
-      # (scripts/queue-build.sh). Without this, most of the compiling in the queue is repetition.
-      - name: Build, part 1
-        id: part1
-        if: github.event_name == 'merge_group'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LEAN_NUM_THREADS: 2
-        run: scripts/queue-build.sh 240
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'merge_group'
-        continue-on-error: true
-        timeout-minutes: 3
-        with:
-          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-1
-          path: /tmp/queue-modules
-          retention-days: 1
-          compression-level: 0
-      - name: Build, part 2
-        id: part2
-        if: github.event_name == 'merge_group' && steps.part1.outputs.done != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LEAN_NUM_THREADS: 2
-        run: scripts/queue-build.sh 300
-      - uses: actions/upload-artifact@v4
-        if: steps.part2.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 3
-        with:
-          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-2
-          path: /tmp/queue-modules
-          retention-days: 1
-          compression-level: 0
-
-      - name: Build
-        id: build
-        if: >-
-          steps.part1.outputs.done != 'true' && steps.part2.outputs.done != 'true' &&
-          steps.light.outputs.enough != 'true'
+      # An entry of the merge queue contains all entries ahead of it. So it builds in rounds: before
+      # each it takes over what other entries have compiled, and after it shares what it has
+      # (scripts/queue-build.sh, which also sets PART and BUILT). Without this, most of the
+      # compiling in the queue is repetition. If the queue starts again, the next builds go on
+      # from what these had shared. The last round has no limit.
+      - &queue-round
+        name: Build, one round
+        if: github.event_name == 'merge_group' && env.BUILT != 'true'
         # Two compilers at a time. The runner has 16 GB of memory, and the compiled files
         # that Lean maps take 19 GB, so more compilers evict each other's pages. Rebuilding
         # 81 modules with 4 and then 2 threads (or 2, then 4) on the same runner took
         # 831 and 801 s, 968 and 866 s, 1069 and 684 s. One thread was slower than two.
         env:
-          GH_TOKEN: ${{ github.event_name == 'merge_group' && github.token || '' }}
+          GH_TOKEN: ${{ github.token }}
           LEAN_NUM_THREADS: 2
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
-            scripts/queue-build.sh
-          else
-            lake build
-            python3 scripts/queue-cache.py record || true
-          fi
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'merge_group' && steps.build.outcome == 'success'
+        run: scripts/queue-build.sh
+      - &queue-share
+        name: Share what is compiled
+        if: github.event_name == 'merge_group' && env.BUILT != 'true'
+        uses: actions/upload-artifact@v4
         continue-on-error: true
         timeout-minutes: 3
         with:
-          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-3
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-${{ env.PART }}
           path: /tmp/queue-modules
           retention-days: 1
           compression-level: 0
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - *queue-share
+      - *queue-round
+      - name: Share everything
+        if: github.event_name == 'merge_group'
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-all
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
+
+      - name: Build
+        if: github.event_name != 'merge_group' && steps.light.outputs.enough != 'true'
+        env:
+          LEAN_NUM_THREADS: 2
+        run: |
+          lake build
+          python3 scripts/queue-cache.py record || true
 
       - name: Fetch the published state of main
         if: github.ref != 'refs/heads/main' && steps.light.outputs.enough != 'true'

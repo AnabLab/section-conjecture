@@ -12,6 +12,9 @@ extension of separably closed fields (Tag 0A49).
 
 namespace SectionConjecture.Standard.CoverSpecialization
 
+-- Keep the original instance for `⟶` after the Stacks imports in HenselianProperCovers.
+attribute [local instance high] CategoryTheory.CategoryStruct.toQuiver
+
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open OAI.NumberTheory.Transcendence (StrictHenselian)
 

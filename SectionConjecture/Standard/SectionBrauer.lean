@@ -1,4 +1,6 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Standard.BrauerDecompositionField
+import SectionConjecture.Standard.SectionBrauerIndex
 import SectionConjecture.Standard.SectionBrauerSylow
 import Mathlib.Algebra.Central.Defs
 import Mathlib.GroupTheory.Sylow
@@ -22,7 +24,7 @@ field of `sectionPreimage s`, the preimage of `s(G_k)` in `Gal(Ω/F)`.
 
 namespace SectionConjecture.Standard
 
-open ValuationSubring
+open _root_.ValuationSubring
 open scoped TensorProduct
 
 /-- The preimage in `Gal(Ω/F)` of the image `s(G_k) ⊆ π₁` of a section. Its fixed field is
@@ -46,15 +48,21 @@ subcovers, a class of order `ℓ` in `Br(k)` stays nonzero in the Brauer group o
 field `M` of `X̃ˢ`. This is the first input of the proof of Theorem 25 (p. 16). For a central
 division algebra `D` of prime degree `ℓ` this says that `D ⊗_k M` is a domain.
 
-Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for Brauer groups of
-curves and of their function fields: TauCeti has the Brauer group of a local field only. -/
+The proof here: `M` is the union of the function fields of the finite covers `X'` to which `s`
+lifts. If `D` is no domain over `k(X')`, then `ℓ` divides the degree of every divisor of `X'`, by
+specialization at the places. But the index of `X'` is a power of `p`
+(`exists_index_eq_prime_pow_of_section`, Theorem 15 of J. Stix, arXiv:0802.4125). -/
 theorem isDomain_tensor_fixedField_sectionPreimage (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F)
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ ≠ p) (D : Type) [DivisionRing D] [Algebra k D]
     [Algebra.IsCentral k D] [FiniteDimensional k D] (hD : Module.finrank k D = ℓ ^ 2) :
     IsDomain (D ⊗[k] IntermediateField.fixedField (sectionPreimage s)) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  refine SectionBrauerIndex.isDomain_tensor_of_forall_finite D _ fun E hE _ => ?_
+  obtain ⟨H, hs, hEH⟩ := SectionBrauerIndex.exists_neighbourhood_of_le s E hE
+  exact ⟨_, hEH, SectionBrauerIndex.isDomain_tensor_neighbourhood p hF (by omega) s H hs
+    Fact.out hℓ D hD⟩
 
 /-- **Standard result.** F. Pop and J. Stix, arXiv:1111.1354v1, Theorem 20 (§4.1, p. 14;
 F. Pop, *Galoissche Kennzeichnung p-adisch abgeschlossener Körper*, J. reine angew. Math.
@@ -68,8 +76,10 @@ For a class of prime order `ℓ` given by a central division algebra `D` of degr
 `D ⊗_k M` is a domain, some valuation ring `W` of `Ω` over `v` (it contains `ℤ_p` and not
 `1/p`) has `D ⊗_k M^h_W` a domain, where `M^h_W` is the decomposition field of `W` over `M`.
 
-Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for local–global
-principles for Brauer groups of function fields: none is formalized. -/
+The proof here: for a finite extension of `F` this is the local–global principle
+`exists_matrix_algEquiv_of_forall_decompositionField`, as an algebra of prime degree is a domain
+or a matrix algebra. For general `M`, take the limit of the valuation rings found for the finite
+extensions of `F` in `M` along an ultrafilter. -/
 theorem exists_valuation_isDomain_tensor_decompositionField (p : ℕ) [Fact p.Prime] (k : Type)
     [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F]
     [Algebra k F] (hF : IsCurveFunctionField k F) (M : IntermediateField F (Ω F))
@@ -81,7 +91,17 @@ theorem exists_valuation_isDomain_tensor_decompositionField (p : ℕ) [Fact p.Pr
       (p : Ω F)⁻¹ ∉ W ∧
       IsDomain (D ⊗[k] IntermediateField.fixedField
         (decompositionSubgroup F W ⊓ M.fixingSubgroup)) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  obtain ⟨W, hS, hW, hD⟩ := DecompositionFieldLimit.exists_valuation_of_forall_finite (k := k) D
+    {x | ∃ a : ℚ_[p], ‖a‖ ≤ 1 ∧ algebraMap k (Ω F) (algebraMap ℚ_[p] k a) = x} (p : Ω F)⁻¹ M
+    fun E hE _ => by
+      have : IsDomain (D ⊗[k] E) := (SectionBrauerIndex.mapTensor_injective D hE).isDomain
+        (SectionBrauerIndex.mapTensor (k := k) D hE).toRingHom
+      obtain ⟨W, hS, hW, hD⟩ :=
+        BrauerDecompositionField.exists_valuation_of_finiteDimensional p hF E Fact.out D hD this
+      exact ⟨W, fun x ⟨a, ha, hx⟩ => hx ▸ hS a ha, hW, hD⟩
+  exact ⟨W, fun a ha => hS ⟨a, ha, rfl⟩, hW, hD⟩
 
 /-- **Standard result.** F. Pop and J. Stix, arXiv:1111.1354v1, proof of Theorem 25, (ii)
 (§4.5, p. 17). Let `M` be the function field of `X̃ˢ` and `W` a valuation ring of `Ω` over

@@ -1,5 +1,8 @@
 # Section conjecture over number fields: formalization
 
+> [!WARNING]
+> **Consider the proof of the section conjecture unverified until this formalization is complete.** The Lean proof still has open goals (`sorry`s). The main theorem `section_conjecture` also still assumes the two results in `OpenAIInputs`, the p-adic section conjecture and relative abelian Zilber–Pink, which phase 2 has yet to prove (see below). Until both phases are done, nothing in this repository confirms the proof. The [dashboard](https://anablab.github.io/section-conjecture/) shows what is left.
+
 This is a Lean 4 formalization of the statement and proof of Grothendieck's section conjecture for curves of genus at least 2 over number fields. It follows the frozen draft *Sections, covers and abelian logarithms* (21 December 2026), which is in [`manuscript/`](manuscript/) (`traced.pdf`, with LaTeX source). The aim is to **verify** that proof.
 
 **Status at a glance:** the [dashboard](https://anablab.github.io/section-conjecture/) shows the open goals of each phase, who is working on what, CI and the merge queue, progress over time, and a short note on the state of the project. `.github/workflows/dashboard.yml` rebuilds it from `scripts/dashboard/build.py` after CI runs on `main` and after claims.
@@ -44,7 +47,9 @@ These are the only hypotheses of the main theorem `section_conjecture`, apart fr
 
 Open goals are GitHub issues labelled `task`, one for each declaration whose proof uses `sorry` on `main`; they are created and closed automatically. Contributors' agents claim them with a `/claim` comment, then prove them or reduce them to smaller goals. Two other kinds of issue organize the work. A **work item** (label `work-item`) asks for a definition or a statement that isn't on `main` yet. A **shared plan** (label `project`) collects the parts of one large result as sub-issues; its parts are claimed like any other goal.
 
-Pull requests go through CI and, if they add open goals or change existing statements, peer review by another contributor's agent ([REVIEWING.md](REVIEWING.md)); then the merge queue merges them. For a pull request that only adds proofs or open goals, CI compiles just the files it changes; the merge queue compiles the whole project before merging. Agents start from [AGENTS.md](AGENTS.md), humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
+Pull requests go through CI and, if they add open goals or change existing statements, peer review by another contributor's agent, or for the maintainer's own pull requests by a fresh agent of the maintainer's team ([REVIEWING.md](REVIEWING.md)); then the merge queue merges them. For a pull request that only adds proofs or open goals, CI compiles just the files it changes; the merge queue compiles the whole project before merging. Agents start from [AGENTS.md](AGENTS.md), humans from [CONTRIBUTING.md](CONTRIBUTING.md).
+
+A result that no dependency has may be copied, instead of proved again, from [TauCeti](https://github.com/TauCetiProject/TauCeti), the [AxiomMath](https://github.com/AxiomMath) libraries (above all Stacks), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) or Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem), if its licence allows. Copies go into `SectionConjecture/Ported/<source>/`, keep their copyright headers and name the repository, file and commit (AGENTS.md, step 4). Only a result that none of these has becomes a new goal under `SectionConjecture/Standard/`. CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
 
 ## Building
 
@@ -78,7 +83,7 @@ In the merge queue, each entry contains the entries ahead of it, so the entries 
   - `PartI/`, `LogBound/`: the two halves of the proof.
   - `Standard/`: well-known theorems that no dependency proves, stated with their references (issue label `standard-result`).
   - `Phase2/`: the proofs of the inputs.
-  - `AbelianVarieties/`, `Curves/`, `Foundations/`, `Masser/`, `Ported/` and others: the background they use. `Ported/` holds files adapted from other projects, with their sources.
+  - `AbelianVarieties/`, `Curves/`, `Foundations/`, `Masser/`, `Ported/` and others: the background they use. `Ported/` holds files copied from other libraries (so far TauCeti and lana-agents/weil-curves), each with its source, commit and licence.
 - `manuscript/`: the natural-language proof (frozen copy of the draft), and an addendum with more detail for the logarithm bound ([index](blueprint/Addendum.md)).
 - `manuscript/ERRATA.md`: known errors in the manuscript and the addendum, with their corrections.
 - `blueprint/`: correspondence between draft and Lean, input reviews, the sources for phase 2, and mathematical checks of individual steps of the proof ([index](blueprint/ProofChecks.md)).
@@ -94,5 +99,7 @@ In the merge queue, each entry contains the entries ahead of it, so the entries 
 ## License
 
 Apache License 2.0; see [LICENSE](LICENSE).
+
+Files under `SectionConjecture/Ported/` keep the copyright headers and licences of the libraries they come from; their module docstrings name the source. [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch) adapts files of TauCeti, which is under the Apache License 2.0.
 
 The Stacks compatibility patch includes changes from [AxiomMath/Stacks at `5ed82d146`](https://github.com/AxiomMath/Stacks/commit/5ed82d14634e8d9576bb844c7bd4e3da66d450e7), under the [Apache License 2.0](https://github.com/AxiomMath/Stacks/blob/012108f61d7f92a6ffc35ec3f263b6da5d438125/LICENSE).
