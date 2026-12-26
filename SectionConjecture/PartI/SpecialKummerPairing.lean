@@ -2,7 +2,7 @@ import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.Standard.ConnectedInertia
 import SectionConjecture.Standard.MultiplicativeTate
-import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.AbelIso
 
 /-!
 # The class of a special Kummer cover

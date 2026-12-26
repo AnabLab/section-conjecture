@@ -2,7 +2,7 @@ import SectionConjecture.Foundations.ValuativeLift
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.TensorCentre
 import SectionConjecture.Standard.AbelJacobiTheorem
-import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.AbelIso
 
 /-!
 # Abel–Jacobi values at the centres of places
