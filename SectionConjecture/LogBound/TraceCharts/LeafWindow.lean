@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.FullRows.PointRows
 import SectionConjecture.LogBound.TraceCharts.Endpoints
 import SectionConjecture.LogBound.Specialize.Run
+import SectionConjecture.LogBound.TraceCharts.WindowRegular
 
 /-!
 # The complex window of the rows with explicit point gates
@@ -14,6 +15,9 @@ complex moving and seed gates at all samples.
   moving and seed gates at the sample `(l, b)` are the evaluations of the moving and the seed
   gate of the leaf at the phased argument `FourierPump.read … l b`. This combines
   `evaluates_complexWindow`, `evalM_point` (#2819) and `PointLeaf.upU_point` (#2870).
+* `regular_leafWindow`: the window of the leaves is regular where its moving gates are
+  holomorphic (`regular_complexWindow`, `holo_leafUnit`, `holo_sampled` of #2827); the seed gates
+  are fixed. With `GateHolo.holo_gate` (#2871) it suffices that the markings are holomorphic.
 * `evalUnit_gate_subst`: for the moving gate of substituted markings (`PointLeaf.moving`), the
   evaluated moving gate is the gate of the markings read at the substituted point
   `Specialize.subPt` (`evalUnit_gate` of #2819 and `Specialize.eval_run`). For markings of room
@@ -79,6 +83,25 @@ theorem evaluates_ofLeaves (hj : js ≠ jc) (leaf : I → PointLeaf n d L B.W.ge
     congr 3
     funext l b
     rw [hGM, hGS]
+
+section Regular
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {V : Set E} {A' : Branch (Atom I J)}
+
+omit [Fintype L] [DecidableEq L] [NeZero n] [NeZero d] in
+/-- **The window of the leaves is regular** where its moving gates are holomorphic. The seed
+gates, the permutations, the projections and the floors are fixed. -/
+theorem regular_leafWindow (leaf : I → PointLeaf n d L B.W.gen.portLayout.port)
+    (GM : E → ∀ c, Fin n → Fin d → (Matrix (leaf c).XM (leaf c).XM ℂ)ˣ)
+    (GS : ∀ c, Fin n → Fin d → (Matrix (leaf c).XS (leaf c).XS ℂ)ˣ)
+    (h : ∀ c l b, Holo V fun p => (GM p c l b).val) (perm : J → Equiv.Perm B.Leg)
+    (r : X ≃ B.Leg) (present future : Set B.Leg) (C₁ C₂ q : ℝ) :
+    Regular (fun p => complexWindow (t := θ) (A := A') (C := D)
+      (fun c => complexLeaf (leaf c) (GM p c) (GS c)) perm r present future C₁ C₂ q) V :=
+  regular_complexWindow (fun c => holo_leafUnit (leaf c).eM (leaf c).τ fun l b =>
+    holo_sampled (GS c l b) (h c l b)) perm r present future C₁ C₂ q
+
+end Regular
 
 section Moving
 
