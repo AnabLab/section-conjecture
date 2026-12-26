@@ -25,21 +25,30 @@ if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
   state="check-$base.tar.gz"
 fi
 # The public URL works even when the shared token has used up its REST quota.
-if ! curl -fsSL --retry 3 --connect-timeout 15 --max-time 90 -o "$tmp/archive" \
-    "https://github.com/$GITHUB_REPOSITORY/releases/download/check-main/$state"; then
+public() {
+  curl -fsSL --retry 3 --connect-timeout 15 --max-time 90 -o "$tmp/archive" \
+    "https://github.com/$GITHUB_REPOSITORY/releases/download/check-main/$state"
+}
+if ! public; then
+  requested="$state"
   if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-    names="$(gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
-      | grep -E '^check-[0-9a-f]{40}\.tar\.gz$')" || fail
-    c="$base" # Always the first parent. Never silently substitute a newer main.
-    for i in {1..30}; do
-      state="check-$c.tar.gz"
-      if grep -qxF "$state" <<< "$names"; then break; fi
-      [ "$i" != 30 ] || fail
-      c="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$c" --jq '.parents[0].sha')" || fail
-      [[ "$c" =~ ^[0-9a-f]{40}$ ]] || fail
-    done
+    gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+      | sed -nE 's/^check-([0-9a-f]{40})\.tar\.gz$/\1/p' > "$tmp/published" || fail
+    [ -s "$tmp/published" ] || fail
+    if ! grep -qxF "$base" "$tmp/published"; then
+      # Main can advance by dozens of commits between publications. Get only commit objects
+      # in a separate repository, leaving CI's depth-two checkout as it was.
+      git init -q --bare "$tmp/history"
+      git -C "$tmp/history" fetch -q --no-tags --depth=200 --filter=tree:0 \
+        "$(git remote get-url origin)" "$base" || fail
+      commit="$(git -C "$tmp/history" rev-list --first-parent --max-count=200 FETCH_HEAD \
+        | grep -xFf "$tmp/published" | sed -n '1p')" || fail
+      state="check-$commit.tar.gz"
+    fi
   fi
-  gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern "$state" --output - > "$tmp/archive" || fail
+  if [ "$state" = "$requested" ] || ! public; then
+    gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern "$state" --output - > "$tmp/archive" || fail
+  fi
 fi
 
 # Extract only after a successful download. A failed attempt may have written part of an archive.

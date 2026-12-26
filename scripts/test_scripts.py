@@ -364,16 +364,15 @@ class MainState(unittest.TestCase):
                 f.write("#!/usr/bin/env bash\nset -eu\n" + body)
             os.chmod(path, 0o755)
 
-        script("git", f"echo {self.base}\n")
+        script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
         script("curl", """while [ "$1" != -o ]; do shift; done
 echo "${3##*/}" >> calls
 cp "public/${3##*/}" "$2"
 """)
-        script("gh", f"""echo "$*" >> calls
+        script("gh", """echo "$*" >> calls
 case "$1 $2" in
   'release view') cd api; ls ;;
   'release download') cat "api/$7" ;;
-  'api repos/example/project/git/commits/{self.base}') echo {self.parent} ;;
   *) exit 1 ;;
 esac
 """)
@@ -409,11 +408,55 @@ esac
         with open(os.path.join(self.tmp, "calls")) as f:
             self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
 
-    def test_first_published_parent(self):
-        self.archive(f"check-{self.parent}.tar.gz", self.parent, "api")
+    def test_exact_asset_listed(self):
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
         self.archive("check.tar.gz", "c" * 40, "api")
-        self.assertEqual(self.fetch(), self.parent)
+        self.assertEqual(self.fetch(), self.base)
         self.assertEqual(self.fetch("merge_group"), "c" * 40)
+
+    def test_first_published_parent(self):
+        # A shallow merge checkout like CI's. The state of a side branch and one beyond the
+        # search limit must both be ignored, even if the merge lets Git see the older commit.
+        os.remove(os.path.join(self.tmp, "git"))  # use real Git
+
+        def git(*args, data=None):
+            return subprocess.run(["git", *args], cwd=self.tmp, input=data, check=True,
+                                  stdout=subprocess.PIPE, text=True).stdout.strip()
+
+        def commit(branch, mark, parents=""):
+            return (f"commit refs/heads/{branch}\nmark :{mark}\ncommitter Test <test@example.org> "
+                    f"{mark} +0000\ndata 1\nx\n{parents}\n")
+
+        git("init", "-q", "--bare", "-b", "main", "origin")
+        git("-C", "origin", "config", "uploadpack.allowFilter", "true")
+        history = "".join(commit("main", i) for i in range(1, 211))
+        history += commit("side", 211, "from :200\n") + commit("main", 212, "from :210\nmerge :211\n")
+        history += commit("topic", 213, "from :205\n") + commit("pull", 214, "from :212\nmerge :213\n")
+        git("-C", "origin", "fast-import", "--quiet", data=history)
+        git("init", "-q", "-b", "main")
+        git("remote", "add", "origin", "file://" + self.tmp + "/origin")
+        git("fetch", "-q", "--depth=2", "origin", "pull")
+        git("checkout", "-q", "--detach", "FETCH_HEAD")
+        refs = git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")
+
+        def publish(rev, omit=None):
+            sha = git("-C", "origin", "rev-parse", rev)
+            for location in ("public", "api"):
+                self.archive(f"check-{sha}.tar.gz", sha, location, omit)
+            return sha
+
+        publish("side")
+        publish("main~205")
+        self.fetch(ok=False)
+        publish("main~190")
+        nearest = publish("main~170")
+        self.assertEqual(self.fetch(), nearest)
+        publish("main~170", omit="tasks.lock")
+        self.fetch(ok=False)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual([line.split()[1] for line in f if line.startswith("release ")], ["view"] * 3)
+        self.assertEqual(git("rev-list", "--first-parent", "--count", "HEAD"), "2")
+        self.assertEqual((git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")), refs)
 
     def test_unavailable(self):
         self.fetch(ok=False)
