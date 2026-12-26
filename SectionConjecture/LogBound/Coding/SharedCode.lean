@@ -52,12 +52,12 @@ variable [CharZero K] [Algebra.IsAlgebraic ℚ K]
 
 /-- The admissible growth depends on the exponent fixed before
 the torus presentation. All unused equation slots are admitted. -/
-theorem transmit_rows (B : Band) (hι : (L.ground.field : Set K) ⊆ Set.range ι)
+theorem transmit_rows_over (B : Band) (hι : RowsOver ι f)
     (hr : 0 < r) (hR : r ≤ R) :
     ∀ᶠ k : ℝ in atTop, ∀ l : ℕ, ((2 : ℝ) ^ l) ^ a ≤ k ^ (B.τ₁ / 2) →
       ∀ P : MvPolynomial V.α K, (P = 0 ∨ ∃ j, P = L.rows l R j) →
         ∃ u, Encodes ι q b B k r P u := by
-  obtain ⟨c, _, hc⟩ := shared_rows ι L hι R
+  obtain ⟨c, _, hc⟩ := shared_rows_over ι L hι R
   filter_upwards [transmit_shared q b B hr hR c] with k h
   intro l hl P hp
   have ht := (one_le_pow₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := l)) (n := a)).trans hl
@@ -67,6 +67,14 @@ theorem transmit_rows (B : Band) (hι : (L.ground.field : Set K) ⊆ Set.range �
   intro e z hz D base d hle
   rw [← at_points ι hg e z d]
   exact he (e.comp ι).toRatAlgHom z hz base d hle
+
+/-- Specialization when all constants in the given bound lie in the chosen field. -/
+theorem transmit_rows (B : Band) (hι : (L.ground.field : Set K) ⊆ Set.range ι)
+    (hr : 0 < r) (hR : r ≤ R) :
+    ∀ᶠ k : ℝ in atTop, ∀ l : ℕ, ((2 : ℝ) ^ l) ^ a ≤ k ^ (B.τ₁ / 2) →
+      ∀ P : MvPolynomial V.α K, (P = 0 ∨ ∃ j, P = L.rows l R j) →
+        ∃ u, Encodes ι q b B k r P u :=
+  transmit_rows_over ι q b L B (RowsOver.of_bound L hι) hr hR
 
 end
 end SectionConjecture.LogBound.Coding.GroundRows
