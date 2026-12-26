@@ -21,6 +21,9 @@ open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 
 namespace SectionConjecture.Standard.CoverSpecialization
 
+-- Keep the category instance for arrows after importing the purity theorems.
+attribute [local instance high] CategoryStruct.toQuiver
+
 /-- The points of codimension at most one on the special fibre of a smooth scheme over a discrete
 valuation ring are its generic points. -/
 theorem eq_of_specializes_of_ringKrullDim_le_one {R : Type} [CommRing R] [IsDomain R]
