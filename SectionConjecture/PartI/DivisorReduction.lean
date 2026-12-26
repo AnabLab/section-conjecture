@@ -24,7 +24,7 @@ unit of `𝒪_{𝒳,x}`, so it remains to see that `π̄_Q` has order `1` at `P`
 
 noncomputable section
 
-namespace SectionConjecture
+namespace SectionConjecture.DivisorReduction
 
 open AlgebraicGeometry CategoryTheory IsLocalRing SmoothProjCurve.GoodModel
 
@@ -356,4 +356,4 @@ theorem ord_residue_eq_sum (hF : TauCeti.IsFunctionField ℂ_[p] F)
   rw [ordResidue_equation OY X 𝒳 η hη φ hφ hF hF0 x hx hxc P hP π hπ Q (hS Q hQ), mul_one,
     ordUnit_ofMul]
 
-end SectionConjecture
+end SectionConjecture.DivisorReduction
