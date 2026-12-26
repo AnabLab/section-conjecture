@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.GoodReductionHom
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeExtension
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
+import OAI.NumberTheory.Transcendence.Deep.Et.Integral
 
 /-!
 # Step 5 of #2313: the action of automorphisms on the special fibre
@@ -162,6 +163,44 @@ def specialEnd (𝒥X : X.AbelJacobiSystem) {𝒥 : AGp (Spec (.of O))}
 
 /-! ### Descent to a finite extension -/
 
+/-- Enlarge a field of definition inside `Ω` by pulling back both maps of the isomorphism. -/
+private theorem exists_aut_of_le {Ω : Type} [Field Ω] [Algebra K Ω]
+    {E L : IntermediateField K Ω} (hle : E ≤ L)
+    (τ : Aut (X.baseChange Ω)) (σ : Aut (X.baseChange E))
+    (h : τ.hom.left ≫ baseChangeProj X.toOver E.val =
+      baseChangeProj X.toOver E.val ≫ σ.hom.left) :
+    ∃ τL : Aut (X.baseChange L), τ.hom.left ≫ baseChangeProj X.toOver L.val =
+      baseChangeProj X.toOver L.val ≫ τL.hom.left := by
+  let i := IntermediateField.inclusion hle
+  let p := baseChangeProj X.toOver i
+  have hp : IsPullback p (X.baseChange L).hom (X.baseChange E).hom
+      (Spec.map (CommRingCat.ofHom i.toRingHom)) := isPullback_baseChangeProj X.toOver i
+  have lift (a : X.baseChange E ⟶ X.baseChange E) :
+      ∃ b : X.baseChange L ⟶ X.baseChange L, b.left ≫ p = p ≫ a.left := by
+    have hw : (p ≫ a.left) ≫ (X.baseChange E).hom =
+        (X.baseChange L).hom ≫ Spec.map (CommRingCat.ofHom i.toRingHom) := by
+      rw [Category.assoc, a.w, hp.w]
+    exact ⟨Over.homMk (hp.lift _ _ hw) (hp.lift_snd _ _ hw), hp.lift_fst _ _ hw⟩
+  obtain ⟨b, hb⟩ := lift σ.hom
+  obtain ⟨c, hc⟩ := lift σ.inv
+  have inverse {u v : X.baseChange L ⟶ X.baseChange L}
+      {a d : X.baseChange E ⟶ X.baseChange E} (hu : u.left ≫ p = p ≫ a.left)
+      (hv : v.left ≫ p = p ≫ d.left) (had : a ≫ d = 𝟙 _) : u ≫ v = 𝟙 _ := by
+    refine Over.OverMorphism.ext (hp.hom_ext ?_ (by rw [Over.w, Over.w]))
+    rw [Over.comp_left, Category.assoc, hv, ← Category.assoc, hu, Category.assoc,
+      ← Over.comp_left, had, Over.id_left, Over.id_left, Category.id_comp, Category.comp_id]
+  refine ⟨⟨b, c, inverse hb hc σ.hom_inv_id, inverse hc hb σ.inv_hom_id⟩, ?_⟩
+  have hcomp : baseChangeProj X.toOver L.val ≫ p = baseChangeProj X.toOver E.val := by
+    refine bc_ext ?_ ?_
+    · simp only [p, Category.assoc, baseChangeProj_bcFst]
+    · rw [Category.assoc, hp.w, baseChangeProj_hom_assoc, baseChangeProj_hom,
+        ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      rfl
+  change τ.hom.left ≫ _ = _ ≫ b.left
+  refine hp.hom_ext ?_ ?_
+  · rw [Category.assoc, hcomp, h, Category.assoc, hb, ← Category.assoc, hcomp]
+  · rw [Category.assoc, Category.assoc, b.w, baseChangeProj_hom, ← Category.assoc, τ.hom.w]
+
 /-- (S1 of step 5.) **A common field of definition.** Let `X` have genus at least `2` over a field
 `K` of characteristic `0` and `Ω ⊇ K` be algebraically closed. Finitely many automorphisms `τ_s` of
 `X_Ω` are base changes of automorphisms `τ_{s,L}` of `X_L` for one finite extension `L ⊆ Ω` of
@@ -178,7 +217,42 @@ theorem exists_common_descent [CharZero K] (hF : IsCurveFunctionField K F)
       (τL : M → Aut (X.baseChange L)), ∀ s,
         (τ s).hom.left ≫ baseChangeProj X.toOver L.val =
           baseChangeProj X.toOver L.val ≫ (τL s).hom.left := by
-  sorry
+  choose E hE σ hσ using fun s ↦ exists_aut_descent X hF ηX hη hg (τ s)
+  obtain ⟨P, _, _, hP, ⟨x⟩⟩ := JacobianExistence.exists_finite_point X
+  let j : P →ₐ[K] Ω := IsAlgClosed.lift
+  have : FiniteDimensional K j.fieldRange := Module.Finite.equiv j.equivFieldRange.toLinearEquiv
+  let L := j.fieldRange ⊔ ⨆ s, E s
+  have : FiniteDimensional K L := by
+    unfold L
+    infer_instance
+  let i : P →ₐ[K] L := (IntermediateField.inclusion
+    (show j.fieldRange ≤ L from le_sup_left)).comp j.equivFieldRange.toAlgHom
+  choose τL hτL using fun s ↦ exists_aut_of_le (X := X) (L := L)
+    ((le_iSup E s).trans le_sup_right) (τ s) (σ s) (hσ s)
+  exact ⟨L, inferInstance, X.rationalPointOfSpec (SAV.specMap i ≫ x), τL, hτL⟩
+
+/-- A flat field-valued point factors through any presentation of the generic point. -/
+private theorem exists_field_map_of_flat {E : Type} [Field E]
+    {Y : Scheme.{0}} [IrreducibleSpace Y] (f : Spec (.of F) ⟶ Y) [Flat f]
+    (g : Spec (.of E) ⟶ Y) [Flat g] [Mono g] :
+    ∃ i : E →+* F, f = Spec.map (CommRingCat.ofHom i) ≫ g := by
+  obtain ⟨j, hj⟩ := g.exists_iso_generic_of_flat_mono
+  have := f.isDominant_of_flat
+  let x := genericPoint (Spec (.of F))
+  let q := (Spec (.of F)).fromSpecStalk x
+  have : Surjective q := ⟨Function.surjective_to_subsingleton _⟩
+  have : IsIso q := Flat.isIso_of_surjective_of_mono _
+  have lift (y : Y) (hy : f x = y) :
+      ∃ a : Spec (.of F) ⟶ Spec (Y.presheaf.stalk y), a ≫ Y.fromSpecStalk y = f := by
+    subst y
+    exact ⟨inv q ≫ Spec.map (f.stalkMap x), by
+      rw [Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk]
+      exact IsIso.inv_hom_id_assoc q f⟩
+  obtain ⟨a, ha⟩ := lift _ f.apply_genericPoint
+  obtain ⟨i, hi⟩ := Spec.map_surjective (a ≫ j.inv)
+  refine ⟨i.hom, ?_⟩
+  change f = Spec.map i ≫ g
+  rw [hi, ← hj, Category.assoc, Iso.inv_hom_id_assoc, ha]
 
 /-- (S1 of step 5, function fields.) **The function field of `X_L` inside `F_Ω`.** Let
 `L ⊆ Ω` be a finite extension of `K` and `τ_{s,L}` automorphisms of `X_L` whose base changes are the
@@ -186,8 +260,8 @@ theorem exists_common_descent [CharZero K] (hF : IsCurveFunctionField K F)
 and with `F ⊆ F_L`, and `τ_{s,F}` restricts to the automorphism `τ_{s,F_L}` of `F_L` induced by
 `τ_{s,L}`.
 
-`F_L` is generated by `F` and `L` (`X` is geometrically integral); `τ_{s,F}` preserves it because
-`τ_s` comes from `X_L`. -/
+The flat projections between the curves give field embeddings by factoring through their
+generic points. The compatibility with `τ_s` follows by cancellation at the generic point. -/
 theorem exists_functionField_descent [CharZero K] (hF : IsCurveFunctionField K F)
     (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
     {Ω : Type} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] {FΩ : Type} [Field FΩ] [Algebra Ω FΩ]
@@ -213,7 +287,49 @@ theorem exists_functionField_descent [CharZero K] (hF : IsCurveFunctionField K F
         Spec.map (CommRingCat.ofHom (algebraMap FL FΩ)) ≫ ηL.left ∧
       ∀ s, ηL ≫ (τL s).hom = SAV.specMap (τFL s).toAlgHom ≫ ηL ∧
         ∀ x, algebraMap FL FΩ (τFL s x) = τF s (algebraMap FL FΩ x) := by
-  sorry
+  -- The flat generic points suffice, independently of the description by generators.
+  clear hF hFΩ hgen
+  obtain ⟨FL, _, _, ηL, hFL, hflat, hmono⟩ := (X.baseChangeCurve L).exists_curveFunctionField
+  have : IsIntegral X.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  have : GeometricallyIntegral (X.baseChangeCurve L).toOver.hom :=
+    (X.baseChangeCurve L).geometricallyIntegral
+  have : IsIntegral (X.baseChange L).left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (X.baseChangeCurve L).toOver.hom
+  have := hη.1
+  have := hη.2
+  have := hηΩ.1
+  have : Flat (baseChangeProj X.toOver L.val) :=
+    MorphismProperty.of_isPullback (P := @Flat) (isPullback_baseChangeProj X.toOver L.val).flip
+      inferInstance
+  obtain ⟨i, hi⟩ := exists_field_map_of_flat (ηL.left ≫ bcFst L X.toOver) ηX.left
+  obtain ⟨j, hj⟩ := exists_field_map_of_flat (ηΩ.left ≫ baseChangeProj X.toOver L.val) ηL.left
+  choose τFL hτFL using fun s ↦ Standard.exists_field_aut_of_model_iso
+    (X.baseChangeCurve L) ηL ⟨hflat, hmono⟩ (τL s)
+  refine ⟨FL, inferInstance, inferInstance, i.toAlgebra, j.toAlgebra, ηL, τFL, hflat, hmono,
+    hFL, ?_, ?_, hi, hj, fun s ↦ ⟨hτFL s, fun x ↦ ?_⟩⟩
+  · have h := congrArg (· ≫ (X.baseChange L).hom) hj
+    rw [Category.assoc, baseChangeProj_hom, ← Category.assoc, ηΩ.w, Category.assoc, ηL.w] at h
+    change Spec.map (CommRingCat.ofHom (algebraMap Ω FΩ)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap L Ω)) =
+      Spec.map (CommRingCat.ofHom j) ≫ Spec.map (CommRingCat.ofHom (algebraMap L FL)) at h
+    rw [← Spec.map_comp, ← Spec.map_comp] at h
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective h.symm)
+  · have h := congrArg (· ≫ bcFst L X.toOver) hj
+    rw [Category.assoc, baseChangeProj_bcFst, Category.assoc, hi, ← Category.assoc,
+      ← Spec.map_comp] at h
+    exact congrArg CommRingCat.Hom.hom
+      (Spec.map_injective ((cancel_mono ηX.left).mp (h.symm.trans hηΩη)))
+  · have h₁ : ηΩ.left ≫ (τ s).hom.left =
+        Spec.map (CommRingCat.ofHom (τF s).toAlgHom.toRingHom) ≫ ηΩ.left := congr($(hτ s).left)
+    have h₂ : ηL.left ≫ (τL s).hom.left =
+        Spec.map (CommRingCat.ofHom (τFL s).toAlgHom.toRingHom) ≫ ηL.left := congr($(hτFL s).left)
+    have h : CommRingCat.ofHom (τFL s).toAlgHom.toRingHom ≫ CommRingCat.ofHom j =
+        CommRingCat.ofHom j ≫ CommRingCat.ofHom (τF s).toAlgHom.toRingHom := by
+      apply Spec.map_injective
+      rw [← cancel_mono ηL.left, Spec.map_comp, Spec.map_comp, Category.assoc, ← h₂,
+        ← Category.assoc, ← hj, Category.assoc, ← hτL, ← Category.assoc, h₁,
+        Category.assoc, hj, Category.assoc]
+    exact ConcreteCategory.congr_hom h x
 
 /-- (S2 of step 5.) **The valuation ring of a finite extension.** Let `O` be a henselian discrete
 valuation ring of a field `K` of characteristic `0` with algebraically closed residue field `κ`,
@@ -222,9 +338,10 @@ ring, and its residue field is `κ`: it is algebraically closed, separable over 
 `ρ' : O' → κ` over the residue map of `O`.
 
 `O'` is a discrete valuation ring by `isDiscreteValuationRing_of_comap_eq`
-(`Foundations/GaussValuation.lean`). `L/K` is separable, so the integral closure of `O` in `L` is
-finite over `O`; it is local as `O` is henselian, so it is `O'`, and `O'` is henselian. Its residue
-field is finite over the algebraically closed `κ` (roed-math on #2313). -/
+(`Foundations/GaussValuation.lean`). The integral closure of `O` in `L` is local by henselianity.
+By `FundamentalInequality.exists_mul_eq`, each element of `O'` is a quotient of integral elements
+with denominator outside this unique maximal ideal. Thus `O'` is integral over `O` and hence
+henselian. Its residue field is finite over the algebraically closed `κ` (roed-math on #2313). -/
 theorem comap_finite_facts [CharZero K] [IsDiscreteValuationRing O] [HenselianLocalRing O]
     [IsAlgClosed (ResidueField O)] {L : Type} [Field L] [Algebra K L] [FiniteDimensional K L]
     {O' : ValuationSubring L} (hO' : O'.comap (algebraMap K L) = O) :
@@ -232,7 +349,39 @@ theorem comap_finite_facts [CharZero K] [IsDiscreteValuationRing O] [HenselianLo
       (letI := FundamentalInequality.residueAlgebra hO'
        Algebra.IsSeparable (ResidueField O) (ResidueField O')) ∧
       ∃ ρ' : O' →+* ResidueField O, ρ'.comp (comapRingHom (algebraMap K L) hO') = residue O := by
-  sorry
+  let := FundamentalInequality.residueAlgebra hO'
+  have := FundamentalInequality.finiteDimensional hO'
+  let e : ResidueField O ≃+* ResidueField O' := RingEquiv.ofBijective
+    (algebraMap _ _) IsAlgClosed.algebraMap_bijective_of_isIntegral
+  refine ⟨FundamentalInequality.isDiscreteValuationRing_of_comap_eq hO', ?_,
+    IsAlgClosed.of_ringEquiv _ _ e, Algebra.IsAlgebraic.isSeparable_of_perfectField,
+    e.symm.toRingHom.comp (residue O'), ?_⟩
+  · let : Algebra O L := ((algebraMap K L).comp (algebraMap O K)).toAlgebra
+    have : IsScalarTower O K L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    let : Algebra O O' := (FundamentalInequality.toMap hO').toAlgebra
+    have : IsScalarTower O O' L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have : IsLocalRing (integralClosure O L) := Hensel.local_of_domain O
+    have : Algebra.IsIntegral O O' := by
+      refine ⟨fun x ↦ (isIntegral_algebraMap_iff (B := L)).mp ?_⟩
+      obtain ⟨s, b, hs, hb, hvs, hxs⟩ := FundamentalInequality.exists_mul_eq hO' x.2
+      -- The denominator avoids the unique maximal ideal of the integral closure.
+      have hu : IsUnit (⟨s, hs⟩ : integralClosure O L) := by
+        apply notMem_maximalIdeal.mp
+        rw [← eq_maximalIdeal (FundamentalInequality.isMaximal_closureIdeal hO'),
+          FundamentalInequality.mem_closureIdeal, ValuationSubring.mem_nonunits_iff, hvs]
+        exact lt_irrefl _
+      obtain ⟨t, ht⟩ := hu.exists_right_inv
+      have ht' : s * (t : L) = 1 := congrArg Subtype.val ht
+      have he : algebraMap O' L x = b * (t : L) := by
+        rw [← hxs, mul_assoc, ht', mul_one]
+        rfl
+      rw [he]
+      exact hb.mul t.2
+    exact Hensel.henselian_of_integral O
+  · ext x
+    apply e.injective
+    exact (e.apply_symm_apply _).trans
+      (FundamentalInequality.residueAlgebra_algebraMap_residue hO' x).symm
 
 /-! ### The components of the base change -/
 
