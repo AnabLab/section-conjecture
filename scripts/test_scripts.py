@@ -534,8 +534,8 @@ class Gate(unittest.TestCase):
     def state(self):
         return gate.gate(1)[1]
 
-    def verdict(self, login, verdict, when="1", head=None):
-        body = json.dumps({"head": head or self.HEAD, "verdict": verdict,
+    def verdict(self, login, verdict, when="1", head=None, **more):
+        body = json.dumps({"head": head or self.HEAD, "verdict": verdict, **more,
                            "rubrics": {k: "green" for k in gate.RUBRICS}})
         self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
                               "body": f"x <!-- sc-review:v1 {body} -->"})
@@ -555,6 +555,32 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent(self):
+        self.files = ["SectionConjecture/A.lean"]
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.verdict("ann", "approve")
+            self.verdict("ann", "approve", reviewer="worker-2")
+            self.verdict("ann", "approve", reviewer="worker-3", author=" Worker-3")
+            self.assertEqual(self.state(), "pending")
+            self.verdict("ann", "approve", "2", reviewer="worker-2", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("ann", "request_changes", "3", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "failure")
+            self.verdict("ann", "approve", "4", reviewer="worker-4", author="worker-3")
+            self.assertEqual(self.state(), "success")
+            self.verdict("bob", "block", "5")
+            self.assertEqual(self.state(), "failure")
+
+    def test_fresh_agent_only_in_a_team(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("ann", "approve", reviewer="one", author="two")  # ann is no team
+        self.assertEqual(self.state(), "pending")
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.author = "bob"  # another contributor's pull request: the account counts
+            self.comments.clear()
+            self.verdict("bob", "approve", reviewer="one", author="two")
+            self.assertEqual(self.state(), "pending")
 
     def test_change(self):
         def diff(at, before, text, after=" theorem b", index="1..2"):
