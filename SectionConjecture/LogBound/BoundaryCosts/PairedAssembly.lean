@@ -50,7 +50,7 @@ namespace Paired
 program with its Tate paths, and the actual scalar flags `x θ` with a constant comparison `f`
 of the same marking and close rolls. The sector is the range of `arg`; the song, the split
 scalar, its cap and its circle bound are derived. -/
-def assemble [a.c.fuel.A.FlagInterpolation] [a.c.fuel.A.Fold]
+def assemble
     (moving : Program k η J ε) (η' : ℝ) (scalar : Program k η' J ε)
     (power : moving.ℓ.S true = k ^ e) (exponent : e ≤ w.βmax)
     (span : Lengths.span ((moving.N : ℝ) * moving.N) moving.temp.width J (ε / 4) ≤ w.L)
@@ -98,6 +98,56 @@ def assemble [a.c.fuel.A.FlagInterpolation] [a.c.fuel.A.Fold]
   circle θ := (HodgeState.scalar ω scalar.m mark close hd room).2 θ
   still := still
   fixed := fixed
+
+omit [Arena.Facts] in
+/-- **Row S5, eventually.** Along a filter `F` of height indices (the outer height index of
+the log scale, with `ks s = K.height s` and the fuel arena of the retained sample `smp s`),
+if every estimate holds eventually, then eventually there is a choice of `Paired` with these
+programs, states and calibrations (`Paired.assemble`). The eventual sets are intersected
+before the index is chosen. For recentred blocks, `defect` and `still` are the conclusions
+of `HodgeState.still` (MarkedBlocks.lean): `HodgeState.states (fun j => W j s) (x s θ)` is
+by definition `HodgeState.blocks W R x s θ`. -/
+theorem eventually_paired {ι : Type} {F : Filter ι} {ks : ι → ℝ} {Us : ι → Ultrafilter ℕ}
+    {τs : ι → ℕ → ℕ} {Ts : ∀ s i, Thermal (VolumeComparison.tick (τs s i))}
+    (smp : ∀ s, ThermalSamples.Sample (ks s) (Us s) (τs s) (Ts s))
+    [∀ s, (smp s).c.fuel.Policy] [∀ s, Fact (FlagTests.FlagTemplateLaws (smp s).c.fuel.C)]
+    (Is : ∀ s, (smp s).c.fuel.SynchronizedShift (smp s).c.fuel.A)
+    (moving : ∀ s, Program (ks s) η J ε) (η' : ι → ℝ) (scalar : ∀ s, Program (ks s) (η' s) J ε)
+    (exponent : e ≤ w.βmax)
+    (state : ∀ s, ℂ → ℝ → BlockStates (moving s).ι (moving s).R (smp s).c.fuel.A)
+    (arg : ι → Spin → ℝ) (y : ∀ s, ℂ → (smp s).c.fuel.A (moving s).Y)
+    (move : ∀ s, (moving s).Calibration (retained (smp s)) (Is s)
+      (Budget.phases ((moving s).ℓ.S true) (state s) (arg s)))
+    (paths : ∀ s z, CuspPath.Family (scalar s).P (scalar s).o (scalar s).d
+      (band (scalar s).ι (scalar s).p z))
+    (cusp : ∀ s, (scalar s).mesh = tateMesh (paths s))
+    [∀ s b, Fintype ((scalar s).ι b)] [∀ s b, DecidableEq ((scalar s).ι b)]
+    (ω : ∀ s, ℤ → ComplexState (smp s).c.fuel.A (scalar s).temp Unit)
+    (x : ∀ s, Spin → HodgeState.Flags (scalar s).ι (scalar s).R)
+    (f : ∀ s, HodgeState.Flags (scalar s).ι (scalar s).R) (δ : ι → ℝ)
+    (fixed : ∀ s, (scalar s).Calibration (retained (smp s)) (Is s)
+      (fun θ => HodgeState.states (ω s) (x s θ)))
+    (power : ∀ᶠ s in F, (moving s).ℓ.S true = ks s ^ e)
+    (span : ∀ᶠ s in F,
+      Lengths.span (((moving s).N : ℝ) * (moving s).N) (moving s).temp.width J (ε / 4) ≤ w.L)
+    (geom : ∀ᶠ s in F, SpecAt (moving s).temp.width (ks s) ((moving s).ℓ.S true) w.C (ε / 16)
+      (fun z u => (moving s).m.sample (moving s).temp.width (state s z u)) (y s)
+      (Set.range (arg s)))
+    (defect : ∀ᶠ s in F, ∀ θ, (Budget.phases ((moving s).ℓ.S true) (state s) (arg s) θ).Still
+      (moving s).temp.width ((moving s).budget.η * Real.log (ks s)))
+    (hd : ∀ᶠ s in F, 0 ≤ δ s)
+    (mark : ∀ᶠ s in F, ∀ θ b r g, (f s b r g).m = (x s θ b r g).m)
+    (close : ∀ᶠ s in F, ∀ θ b r g, dist ((f s b r g).roll (ω s)) ((x s θ b r g).roll (ω s)) ≤ δ s)
+    (room : ∀ᶠ s in F,
+      √(Nat.card (scalar s).m.src.J : ℝ) * δ s ≤ ε / 16 * √(Real.log (ks s)))
+    (height : ∀ᶠ s in F, 0 ≤ (scalar s).ℓ.S true)
+    (still : ∀ᶠ s in F, ∀ θ, (HodgeState.states (ω s) (x s θ)).Still (scalar s).temp.width
+      ((scalar s).budget.η * Real.log (ks s))) :
+    ∀ᶠ s in F, Nonempty (Paired (smp s) (Is s) w η J ε e) := by
+  filter_upwards [power, span, geom, defect, hd, mark, close, room, height, still]
+    with s p sp g de d m c r he st
+  exact ⟨assemble (moving s) (η' s) (scalar s) p exponent sp (state s) (arg s) (y s) g de
+    (move s) (paths s) (cusp s) (ω s) (x s) (f s) d m c r he st (fixed s)⟩
 
 end Paired
 end
