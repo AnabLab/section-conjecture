@@ -18,6 +18,7 @@ the comparison of the sample on the circle.
 * `MovingInput.spec`: hence, for one field, the transferred `SpecAt` for every transferred
   sample which the sample of the input contains on the circle (all markings at once), and the
   centre within every standard multiple of `√(log k)` of the recast representative.
+* `deep_of_view`: the field `deep` from the small-disc view of the moving flags (`coast_center`).
 * `rep_probe_input`: the representative `m` for `g = 1`: the band of the probe, when the central
   case is near a case with the flags and markers of the probe (`rep_probe`, `Measure.stable`).
 -/
@@ -84,6 +85,33 @@ structure MovingInput (e : OrientationData k β a c) (X : Case I)
 end
 
 attribute [instance] MovingInput.field MovingInput.char MovingInput.alc
+
+section Deep
+
+variable [M : World] [Arith M]
+variable {k β : ★ℝ} {c : ℕ} {I : Type} [Fintype I] [DecidableEq I]
+
+/-- The field `deep` of `MovingInput` (`coast_center`): on a disk where the points are in the
+small disc and small for a cost class `q` that relaxes to the active stability `sharp k (c+3)`,
+the moving active flags are near the central one (`SmallDisc.view_near`, conjugated by `u`); the
+dormant flag and the gauge do not move. -/
+theorem deep_of_view [Giant k] [Giant (swell k β)] {X : Case I} {K : Type} [Field K]
+    [CharZero K] {p q : ★ℝ → Prop} [Alcove p] [AddCut q] [MulTo q p q] {σ : K →+* ★ℂ}
+    (l : SmallDisc p σ) {Y : ModuleFlag K⸨X⸩ I} {u : GL I (★ℂ)} {F : ★ℂ → ModuleFlag (★ℂ) I}
+    {d : ★ℝ} (good : Y.Good) (reel : l.d.DescendsToFractionField Y) (frame : Both p u)
+    (origin : X.F = push u.val (l.view Y (wet_zero p)))
+    (view : ∀ z (h : InSmallDisc p z), F z = push u.val (l.view Y h))
+    (small : ∀ z, cnorm z ≤ d → InSmallDisc p z ∧ Holds q z)
+    (sharpens : BoundLE q (sharp k (c + 3))) :
+    ∀ z, cnorm z ≤ d → X.NearCases k β (c + 3) {X with F := F z} := by
+  intro z hz
+  obtain ⟨w, hq⟩ := small z hz
+  refine ⟨?_, ⟨1, one_pos, .refl _⟩, .refl _⟩
+  change NearFlags _ X.F (F z)
+  rw [origin, view z w]
+  exact ((l.view_near reel good w hq).symm.act frame).relax sharpens
+
+end Deep
 
 /-- The disk of the moving input. `interpolate` gives a disk representative of the measurements
 of the moving cases; the recast to `t` keeps it. On the circle, `circle` compares it with the
