@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Prod
 # Base change of adeles
 
 Ported from the TauCetiProject/TauCeti repository at
-`e344229b94d169168c4cc1a09eaaf5f207ec1afc`, file
+`e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/NumberField/Global/Adeles/BaseChange.lean`.
 Only the algebraic comparison used in Galois descent is included.
 

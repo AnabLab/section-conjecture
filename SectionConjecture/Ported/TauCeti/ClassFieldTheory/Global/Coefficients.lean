@@ -20,7 +20,7 @@ import SectionConjecture.Ported.TauCeti.NumberField.Global.Ideles.GaloisDescent
 # The ideles and idele classes of a separable closure of a number field
 
 Ported from the TauCetiProject/TauCeti repository at
-`e344229b94d169168c4cc1a09eaaf5f207ec1afc`, file
+`e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/NumberTheory/ClassFieldTheory/Global/Coefficients.lean`.
 Imports and the name of `MonoidHom.coe_coe` are adjusted for the pin.
 The first two lemmas are from

@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.Galois.GaloisClosure
 # The normal closure of a finite intermediate field
 
 Ported from the TauCetiProject/TauCeti repository at
-`e344229b94d169168c4cc1a09eaaf5f207ec1afc`, file
+`e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/FieldTheory/Galois/GaloisClosure.lean`.
 Only the construction of the normal closure and the inclusion are needed here.
 
