@@ -49,6 +49,12 @@ def Input.pointAt [M : World] (Q : Input sch) {A : ℕ → Type} [∀ j, AddComm
 
 end GridInputs
 
+/-- A speed bound for every reference ray of the two registers. It depends only on
+the format, the margin and the reading time (Proof-ProbeGrids §§5–6). -/
+def raySpeed (S : MarkedWires.Shape) (width ε : ℝ) (t : ℕ) : ℝ :=
+  let F : Bands := ⟨S.format width, S.format width⟩
+  (F.common.levels ε + 4 : ℕ) * ((t : ℝ) * ScaleCap.width) * √(F.exponent : ℝ)
+
 namespace JointPlan
 
 open Centres
@@ -815,7 +821,7 @@ caps for `t > 1`, so this bound does not follow from `dist_cold_le_of_caps`.
 The proof (`ProbeRays.lean`) takes ordinary kernel charts at every index (`frame_rays`) and bounds
 the distance step by step instead of through the speed: every step moves the ray by at most
 `t * ScaleCap.width` times the square root of a width (`dist_attach_shift_le`, `width_both_le`). -/
-theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
+theorem exists_rays_at_speed (f : Frame S h d) (Q : GridInputs.Input sch) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
     MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
@@ -825,7 +831,8 @@ theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
       (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i),
       OrdinaryRays f Q width ε t rayF rayE rayGraph rayV rayH ∧
       RaysAt f Q width ε t rayF rayE rayGraph rayV rayH ∧
-      ∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ),
+      let C := raySpeed S width ε t
+      ∀ᶠ i in (Q.Z.U : Filter ℕ),
         dist (rayF i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
         dist (rayE i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
         dist (rayGraph i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
@@ -849,7 +856,7 @@ theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
     exact ⟨h₁, h₂, h₃, h₄, h₅⟩
   · have hσ : 0 ≤ (t : ℝ) * ScaleCap.width :=
       mul_nonneg (Nat.cast_nonneg t) (by rw [rig_width]; norm_num)
-    refine ⟨(D.s + 4 : ℕ) * ((t : ℝ) * ScaleCap.width) * √(F.exponent : ℝ), ?_⟩
+    dsimp only [raySpeed]
     filter_upwards [width_both_le hOm, width_both_le hOa] with i hm ha
     have hh : (Q.Z.fuel i).k = ((sch.scale i ^ 2 : ℕ) : ℝ) := Q.height i
     rw [hh]
@@ -862,6 +869,28 @@ theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
       fun ν => dist_le_of_width (hV ν i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.V])) hσ hm hM,
       dist_le_of_width (hH i) (Nat.cast_nonneg _)
         (hle _ (by simp [Steps.H, Steps.one])) hσ ha hM⟩
+
+/-- The ordinary rays with their charts, transfer and a common size bound. -/
+theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
+    let F : Bands := ⟨S.format width, S.format width⟩
+    let K := f.wires sch.scale width ε
+    MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
+    MeasuredFlags.Orders (fun k => (K.a k).A) (fun k => (K.a k).B) sch.scale Q.Z.U
+      F.exponent →
+    ∃ (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
+      (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i),
+      OrdinaryRays f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      RaysAt f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      ∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ),
+        dist (rayF i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayE i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayGraph i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        (∀ ν, dist (rayV i ν) (commonCold f Q width ε i) ≤
+          C * √(Real.log (Q.Z.K.height i))) ∧
+        dist (rayH i) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
+  intro F K hOm hOa
+  obtain ⟨rF, rE, rG, rV, rH, ho, hr, hb⟩ := exists_rays_at_speed (t := t) f Q hOm hOa
+  exact ⟨rF, rE, rG, rV, rH, ho, hr, raySpeed S width ε t, hb⟩
 
 /-- The ordinary choices with their transferred rays and size bounds. -/
 theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
