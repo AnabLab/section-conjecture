@@ -16,7 +16,8 @@ order with prime factors in `S`, and `M^D` its Cartier dual. We prove
 
 `J_S` is the product of the modules coinduced along `G_{K_v} → G_S` from the units of `K̄_v`, for
 the places `v` above `S ∪ {∞}` (`existsUnique_ideles`). So
-`DiscreteMod.bijective_extRes_of_coinduced` applies, once multiplication by `n = #M` is bijective on `Hⁱ(ker (G_{K_v} → G_S), K̄_vˣ)`, `i ≥ 1`.
+`DiscreteMod.bijective_extRes_of_coinduced` applies, once multiplication
+by `n = #M` is bijective on `Hⁱ(ker (G_{K_v} → G_S), K̄_vˣ)`, `i ≥ 1`.
 
 * At `v ∣ p ∈ S` this holds because `K_S` contains the roots of unity of `q`-power order for all
   `q ∣ n` (`bijective_nsmul_continuousCohomology_ker_decompHomS`). The units of the fixed field of
@@ -232,7 +233,8 @@ local instance fact_prime_of_mem_filter_prime_extIdeles {S : Finset ℕ} (p : S.
   ⟨(Finset.mem_filter.mp p.2).2⟩
 
 local instance continuousSMul_fixedPoints_extIdeles (S : Finset ℕ) (A : Type)
-    [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction Gal(Kb/K) A] [ContinuousSMul Gal(Kb/K) A] :
+    [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+    [DistribMulAction Gal(Kb/K) A] [ContinuousSMul Gal(Kb/K) A] :
     ContinuousSMul (GalS K Kb S) (FixedPoints.addSubgroup (ramKernel K Kb S) A) :=
   continuousSMul_quotient_fixedPoints_addSubgroup _ _
 
