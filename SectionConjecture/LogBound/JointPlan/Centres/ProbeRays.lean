@@ -11,14 +11,15 @@ each ordinary index take the kernel charts of the successive inclusions `Y (l + 
 each shift. Its transfer is the ray of a chain of charts that reads the restrictions `Y`, as in the
 induction of `FlagLimits.cuts`, with these charts in place of the existential choices.
 
-Each step moves the ray by `σ √(width)` of a subgroup, so the ray is within `n σ √(width)` of the
-whole group from the cold anchor (`ray_dist_le`); this is the size bound of §6.
+Each step moves the ray by at most `|σ| √(width)` of a subgroup (`dist_attach_shift_le`), so the
+ray is within `n |σ| √(width)` of the whole group from the cold anchor; with
+`MeasuredFlags.Orders` this is the size bound of §6.
 
 * `exists_compat`: an ordinary chart of a kernel sequence;
 * `step_rays`: one step, its transfer and its distance to the cold anchor;
 * `after_rays`, `cuts_rays`: the ordinary rays of `FlagLimits.after` and `FlagLimits.cuts`;
-* `frame_rays`: ordinary rays of frames reading a fixed finite flag;
-* `width_whole_le`: the width of the doubled register under `MeasuredFlags.Orders`.
+* `frame_rays`: ordinary rays of frames reading a fixed finite flag, at almost every stage;
+* `width_both_le`: the width of the doubled register under `MeasuredFlags.Orders`.
 -/
 
 namespace SectionConjecture.LogBound.JointPlan.ProbeReadings
