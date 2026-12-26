@@ -415,8 +415,8 @@ variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K 
 element of `K_S ⊗_ℚ ℚ_p`.
 
 J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
-Corollary 10.11.6 and its proof, p. 710: for `S ⊇ S_q ∪ S_∞`, the multiplicative group of
-`(k_S)_𝔭` (the union of the completions of the finite subextensions) is `q`-divisible for every
+Corollary 10.11.6, p. 708, and its proof, p. 710: for `S ⊇ S_q ∪ S_∞`, the multiplicative group
+of `(k_S)_𝔭` (the union of the completions of the finite subextensions) is `q`-divisible for every
 `𝔭 ∈ S(k_S)`, and `k_S ⊗_ℚ ℚ_p = lim_L ∏_{w ∣ p} L_w`. The unit comes from `F ⊗_ℚ ℚ_p` for a
 finite extension `F ⊆ K_S` of `K` (`exists_intermediateField_of_tensor_fixed`); its images under
 the embeddings `ℚ_p ⊗_ℚ F → ℚ̄_p` are nonzero, and the finite-level statement

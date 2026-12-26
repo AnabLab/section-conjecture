@@ -32,17 +32,20 @@ fixed field of `ramKernel` and `ι : K̄ → ℚ̄_p` an embedding. Every nonzer
 `(K_S)_𝔭 = ℚ_p(ι(K_S))` is the `q`-th power of an element of that field.
 
 J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
-Theorem 10.8.1, p. 679: for a place `v ∈ S ∖ S_q` of a number field `k` and `S ⊇ S_q ∪ S_∞`,
-the map `G(k_v(q)|k_v) → G(k_S(q)|k)` is injective, that is, the maximal `q`-extension `k_v(q)` of
+Corollary 10.11.6, p. 708, applied to the prime `q` and a place `𝔭 ∈ S ∖ S_q`: for a set
+`S ⊇ S_q ∪ S_∞` of primes of a number field `k`, the field `(k_S)_𝔭` is `q`-closed (has no Galois
+extension of degree `q`) for all `𝔭 ∈ S(k_S)`, which is equivalent to the `q`-divisibility of
+`(k_S)_𝔭^×` since `μ_q ⊆ k_S`. For `𝔭 ∉ S_q` this is already Theorem 10.8.1, p. 679 (see the
+Remark after Corollary 10.11.6, p. 708): for a finite set `S ⊇ S_q ∪ S_∞` and `v ∈ S ∖ S_q`, the
+map `G(k_v(q)|k_v) → G(k_S(q)|k)` is injective, that is, the maximal `q`-extension `k_v(q)` of
 `k_v` is the completion of `k_S(q)`; applied to `k = L(μ_q)` for the finite subextensions `L` of
-`K_S` (which have `k_S = K_S`, since `q ∈ S`), it shows that `(K_S)_𝔭` contains `k_𝔭(q)` with
-`μ_q ⊆ k_𝔭`, so that `(K_S)_𝔭^×` is `q`-divisible by Kummer theory (see also the Remark after
-Corollary 10.11.6, p. 708). The places over `S` here are the places of `K` above the primes
-of `S` together with the archimedean places, which is what the book calls `S` when `S ⊇ S_q ∪ S_∞`.
+`K_S` and to the finite set of places above `p`, `q` and infinity, it shows that `(K_S)_𝔭` contains
+`k_𝔭(q)` with `μ_q ⊆ k_𝔭`. The places over `S` here are the places of `K` above the primes of `S`
+together with the archimedean places, which is what the book calls `S` when `S ⊇ S_q ∪ S_∞`.
 
 An elementary proof: `F = ℚ_p(ι(K_S))` contains `μ_{q^∞}` and a `q^n`-th root of `p` for
 every `n`, since `X^{q^n} - 1` and `X^{q^n} - p` have discriminants divisible only by `p` and `q`,
-both in `S`, and `K_S/K` is normal. Let `t ∈ F^×`, in a finite extension `E/ℚ_p` with
+both in `S`, and `K_S/K` is normal. Let `t ∈ F^×`, in a finite extension `E/ℚ_p` inside `F` with
 ramification index `e = q^c b`, `q ∤ b`. Then `t^b = s^q u` with `s` a power of `p^{1/q^{c+1}}`
 and `u` a unit of a finite extension `E'/ℚ_p` inside `F`. Now `u = ζ ζ' u₁` with `ζ` of `q`-power
 order (in `μ_{q^∞}`, which is `q`-divisible), `ζ'` of order prime to `pq` (a `q`-th power of a
@@ -65,9 +68,10 @@ field of `ramKernel` and `ι : K̄ → ℚ̄_p` an embedding. Every nonzero elem
 `(K_S)_𝔭 = ℚ_p(ι(K_S))` is the `p`-th power of an element of that field.
 
 J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
-Corollary 10.11.6 and its proof, p. 710: for a set `S ⊇ S_p ∪ S_∞` of primes of a number field
-`k`, the multiplicative group `(k_S)_𝔭^×` is `p`-divisible for all `𝔭 ∈ S(k_S)` (hence
-`(k_S)_𝔭` is `p`-closed). Here `k = K` and `S` is the set of places of `K` above the primes of
+Corollary 10.11.6, p. 708: for a set `S ⊇ S_p ∪ S_∞` of primes of a number field `k`, the field
+`(k_S)_𝔭` is `p`-closed (has no Galois extension of degree `p`) for all `𝔭 ∈ S(k_S)`. Its proof
+(p. 710) shows that the multiplicative group `(k_S)_𝔭^×` is `p`-divisible, which is equivalent
+since `μ_p ⊆ k_S`. Here `k = K` and `S` is the set of places of `K` above the primes of
 `S` together with the archimedean places; `(k_S)_𝔭`, the union of the completions of the finite
 subextensions of `k_S` at `𝔭`, is `ℚ_p(ι(K_S))` for the place `𝔭` cut out by `ι`. The book's
 proof: a limit argument reduces to finite `S`; then `C_S(k_S)` is `p`-divisible (Theorem 10.11.5,
@@ -76,10 +80,10 @@ the free product decomposition of `G_S(p)`, Corollary 10.11.7 and §10.9), the `
 are `p`-divisible, so the `S`-idèles `I_S(k_S)` are `p`-divisible, and their `𝔭`-components are
 the elements of `(k_S)_𝔭^×`. That proof uses the global duality theorems of Chapter VIII
 (Poitou–Tate), which the book proves without the `p`-divisibility of `C_S` or of the `S`-idèles
-(p. 467 and the Remark after Theorem 8.4.4). In this project global duality for `G_S` is derived
-from `exists_pow_eq_tensor_padic_of_fixed` (`Standard/IdeleClassFormation.lean`), so a proof of
-this statement must not go through that file. Needs further decomposition. Searched Mathlib,
-TauCeti, openai/math and this project: none has `K_S` or its completions. -/
+(p. 467 and the Remark after Theorem 8.4.4, p. 470). In this project global duality for `G_S` is
+derived from `exists_pow_eq_tensor_padic_of_fixed` (`Standard/IdeleClassFormation.lean`), so a
+proof of this statement must not go through that file. Needs further decomposition. Searched
+Mathlib, TauCeti, openai/math and this project: none has `K_S` or its completions. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p]) {x : AlgebraicClosure ℚ_[p]}
     (hx : x ∈ IntermediateField.adjoin ℚ_[p]
