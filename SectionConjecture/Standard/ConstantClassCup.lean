@@ -10,7 +10,8 @@ Let `X` be a smooth projective curve over `k` with function field `F`, and `L` t
 
 Suppose that `n D_σ` is principal, let `E` be a divisor of degree zero on `X_{K̄}` and `φ` a
 function such that `E' = n E + div φ` is Galois invariant. Then the cup product, for the Weil
-pairing `e_n`, of the cocycle `[D_σ]` with the Kummer cocycle `[σ E - E]` of `E'` is the value of `f` at `E'`:
+pairing `e_n`, of the cocycle `[D_σ]` with the Kummer cocycle `[σ E - E]` of `E'` is the value
+of `f` at `E'`:
 
 `e_n([D_σ], σ [τ E - E]) = f(σ, τ)(E')` up to the coboundary of a cochain `Gal(K̄/k) → K̄ˣ`
 
