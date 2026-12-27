@@ -129,7 +129,7 @@ def of_grades (η' : ℝ) (scalar : Program k η' J ε)
   have tests := entry.2 v.r issued holes
   exact of_visits v η' scalar power exponent span W (v.pairedNotes g) arg angles eM y stage_spec
     (v.paired_defect g test fits) hJ ready (Wire.reduces_formatRows (fun b => n b × n b) Ddet)
-    entry issued holes
+    entry issued holes rate small grid
     (fun z => (both z ((v.r z).wet_of_room (tests.price.room z))).1)
     letters (fun z θ wet => (both z wet).2.1 θ) IsVertex.zero_arc_support
     (fun z hz => ⟨jets z hz, fun wet => (both z wet).2.2⟩)
