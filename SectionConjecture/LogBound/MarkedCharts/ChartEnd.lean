@@ -92,7 +92,6 @@ theorem branch (hw : wild v (2 ^ l) = 0) (hν : ∀ x, ν (τ x) = ‖x‖)
     Branch (2 ^ l) ν (E.change τ i) (E.short τ l i) :=
   branch_eval_radical τ hw hν hv (E.bill i) (E.based i) E.last
 
-
 section Pricing
 variable {L D : Type} [Fintype L] [Field D] [CharZero D]
     {σ₀ : D →+* completedAt v} {e : L → ℕ+} {h : L → ℝ}
