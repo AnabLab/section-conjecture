@@ -19,7 +19,7 @@ namespace SectionConjecture.LogBound.PeriodFlags
 noncomputable section
 open OAI.NumberTheory.Transcendence MatrixApprox
 open Matrix Function
-open scoped Kronecker
+open scoped PowerSeries LaurentSeries Kronecker
 open OAI.AlgebraicGeometry.ZilberPink.FlagGeneration
 open PeriodBounds MarkedSystems FormalFlags
 open KummerPanel PlaneAnchor
@@ -34,7 +34,6 @@ private theorem detected_of_epi (hP : P.Sound) (X : C.FlagObject I)
     (pin : X.HasScalarAction) {p : Matrix J I K}
     (m : C.Map X.obj (v.obj P) p) (hor : Horizontal X.conn (P.matrix φ) p)
     (onto : Surjective p.mulVec) : v.Detected P := by
-  letI : Algebra ℚ (LaurentSeries K) := DivisionRing.toRatAlgebra
   obtain ⟨F, lr, gr⟩ := X.playable
   let W : C.FlagObject J :=
     ⟨v.obj P, P.matrix φ, _, C.lr_map m onto lr, fun d => (gr d).map (hor.covL_mulVec d)⟩
@@ -45,7 +44,6 @@ private theorem detected_of_mono (hP : P.Sound) (X : C.FlagObject I)
     (pin : X.HasScalarAction) {p : Matrix I J K}
     (m : C.Map (v.obj P) X.obj p) (hor : Horizontal (P.matrix φ) X.conn p)
     (inj : Injective p.mulVec) : v.Detected P := by
-  letI : Algebra ℚ (LaurentSeries K) := DivisionRing.toRatAlgebra
   obtain ⟨F, lr, gr⟩ := X.playable
   let W : C.FlagObject J :=
     ⟨v.obj P, P.matrix φ, _, C.lr_comap m inj lr, fun d => (gr d).comap (hor.covL_mulVec d)⟩
