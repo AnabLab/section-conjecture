@@ -1,3 +1,5 @@
+import OAI.NumberTheory.Transcendence.Geo.Betti.Path
+import OAI.NumberTheory.ShaAV.Analytic.Basic
 import SectionConjecture.LogBound.MarkedCharts.ReturnWindow
 
 /-!
@@ -28,12 +30,11 @@ private theorem coordinate_test (x : H.Pt) (V : Set H.Pt) (hx : x ∈ interior V
   rw [nhds_pi, Filter.mem_pi'] at hU
   obtain ⟨F, t, ht, small⟩ := hU
   choose ε pos inside using fun a => Metric.mem_nhds_iff.mp (ht a)
-  have ev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ a ∈ F, δ < ε a :=
-    (eventually_all_finset F).mpr fun a _ => (eventually_lt_nhds (pos a)).filter_mono nhdsWithin_le_nhds
-  obtain ⟨δ, hδ, less⟩ := (eventually_mem_nhdsWithin.and ev).exists
+  obtain ⟨δ, hδ, less⟩ := OAI.NumberTheory.RankCircuits.EC.World.exists_pos_lt (r := fun a : ↥F => ε a.val)
+    (fun a => pos a.val)
   refine ⟨F, δ, hδ, fun q hq => sub ?_⟩
   change (fun a => q a) ∈ U
-  exact small fun a ha => inside a (Metric.mem_ball.mpr ((hq a ha).trans (less a ha)))
+  exact small fun a ha => inside a (Metric.mem_ball.mpr ((hq a ha).trans (less ⟨a, ha⟩)))
 
 /-- All centres and both sides use the same finite list of tests and tolerance.
 The checks apply to the complete family, starting at its prescribed lift. -/
@@ -49,9 +50,7 @@ theorem tested_returns {J : Type} [Finite J] [Nonempty J]
   obtain ⟨W, V, ne, compact, regular, around, stays⟩ := compact_return_charts y r hr
   choose tests ε pos inside using fun j => coordinate_test (H.loc (y j)) (V j) (around j).1
   let := Fintype.ofFinite J
-  have ev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j, δ < ε j :=
-    eventually_all.mpr fun j => (eventually_lt_nhds (pos j)).filter_mono nhdsWithin_le_nhds
-  obtain ⟨δ, hδ, less⟩ := (eventually_mem_nhdsWithin.and ev).exists
+  obtain ⟨δ, hδ, less⟩ := OAI.NumberTheory.RankCircuits.EC.World.exists_pos_lt pos
   refine ⟨W, Finset.univ.biUnion tests, δ, ne, compact, regular, hδ, ?_⟩
   intro j T _ _ g a ha test
   apply stays j g a ha
@@ -81,8 +80,7 @@ theorem through_centre {J : Type} [Finite J] [Nonempty J]
   intro j E _ f centre p q cp cq start mid atCentre hp hq
   have : LocallyPathConnectedSpace unitInterval :=
     (convex_Icc (𝕜 := ℝ) 0 1).locallyPathConnectedSpace
-  have : ContractibleSpace unitInterval :=
-    (convex_Icc (𝕜 := ℝ) 0 1).contractibleSpace ⟨0, unitInterval.zero_mem⟩
+  have : ContractibleSpace unitInterval := Betti.contractible_interval
   obtain ⟨g, ⟨g₀, pg⟩, ug⟩ := return_lift H (RingHom.id _) p cp 0 (y j) (by
     rw [RingHom.comp_id]; exact start.symm)
   have proj (t) : H.eval (g t) = p t := (pg t).trans (RingHom.comp_id _)
