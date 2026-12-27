@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusExpansion.ActualCorrections
+import SectionConjecture.LogBound.TorusExpansion.OrdinaryRecord
 
 /-!
 # Doubt 4b: one assignment of roots for the whole receiver row
@@ -20,8 +21,9 @@ is the one assignment of the receiver (`actual_pairing`):
 * on the designated slots, `z'` is the corrected tuple of the inverse chart, and under the price
   conditions it pairs the full fibres, with equal arc and common readings (`Pairs`).
 
-The separation of the designated coordinates near the origin and the price conditions stay
-hypotheses, read at the centre of the event. `Axes.arc` is unchanged: its error axes are the
+The price conditions stay hypotheses, read at the centre of the event. The separation of the
+designated coordinates near the origin is `ordinary_eq`, once the disk and the price radius are
+inside the uniform radius of `Parameters.uniform_eq`. `Axes.arc` is unchanged: its error axes are the
 designated restriction of the axes of all slots.
 
 `Pairs` is the pairing part of `compare_divisions`, as a proposition, and `compare_pairs` is
@@ -185,6 +187,30 @@ variable {r : Stages f C₁} {E : IntermediateField f.π.F ℂ_[p]} {D : s.Ring 
   {W : Set (D.S → ℂ_[p])}
   {Z : MarkedJets.Preparation T z} {H : D.ListOnOpen z Z.rate Z.field Z.exponent}
 
+/-- **The designated coordinates separate the points near the centre of an event**
+(`ordinary_eq`), read at the place `ξ` of the event. The disk and the radius `η` are inside the
+uniform separation radius of the inverse chart. -/
+theorem actual_separates [Algebra.IsAlgebraic ℚ k]
+    (hgen : Algebra.adjoin k (Set.range u) = ⊤) (hu : ∀ a, u a ∈ B₀.s)
+    (hr : B₀.r ≤ (ν.uniform_eq hgen ℂ_[p]).choose) {η : ℝ}
+    (hη : η ≤ (ν.uniform_eq hgen ℂ_[p]).choose) (hF : TorusCharts.Contains E Q.ground.F)
+    (hc : A.Centered) {t i q : ℕ} {P : Packet r E D B₀ W t i q} {a : P.Label} (C : Centre P a H)
+    (g : qbar ≃ₐ[ℚ] qbar) {μ : Fin (2 * f.π.a) → ℤ} (w : qbar →+* ℂ_[p])
+    (he : w.comp (subq P.point.C.sample.s.L) ∈ P.readings.event a μ)
+    (j : P.point.C.sample.R.reps)
+    (hj : (w.comp C.ext.toQ) ∘ MarkedJets.entries C.g (r.level i) = localEntries P u z j)
+    (ξ : qbar →+* PadicAlgCl p) (hξ : (localPlace ξ).cHom = w.comp g.toRingEquiv.toRingHom) :
+    let χ := g.symm.toRingEquiv.toRingHom.comp C.ext.toQ
+    let v := C.g.q (r.level i)
+    let ω := (localPlace ξ).cHom
+    ∀ x : l.T.R →+* qbar, x.comp (algebraMap k l.T.R) = χ →
+      (∀ d, ‖ω (x (u d)) - ω (χ (l.T.origin (u d)))‖ ≤ η) →
+      (∀ d, x (u (ν.index d)) = χ (v (u (ν.index d)))) → x = χ.comp v.toRingHom := by
+  intro χ v ω x hx hnear hdes
+  refine ordinary_eq ν hgen hu hr (origin_included hc hF) C g w he j hj x hx (fun d => ?_) hdes
+  have h := (hnear d).trans hη
+  rwa [show ω = w.comp g.toRingEquiv.toRingHom from hξ] at h
+
 variable {den : l.T.R} (B : PairPatch l.T den (u ∘ ν.index) ν.coord)
     (E' : Type) [CommRing E'] [Algebra (Localization.Away den) E']
     [Algebra.Etale (Localization.Away den) E']
@@ -199,13 +225,14 @@ Read the centre `v` of the label through `χ = g⁻¹ ∘ ext`. Then:
 
 * every ordinary slot of the actual tuple at `j` is within `exp (-k ^ (1 + ε))` of the truncated
   arc (`actual_corrections`), and the group coordinates of the centre are those of `Q_ϖ` at `j`;
-* if the designated coordinates separate points near the origin at this centre, there is one
-  tuple `z'` on the time and all ordinary slot axes, given before any order or strike. Its time
+* there is one tuple `z'` on the time and all ordinary slot axes, given before any order or strike. Its time
   root is a root of the receiver time. On every ordinary slot its root is a root of the actual
   correction at `j`. On the designated slots it is the corrected tuple of `compare_divisions`.
   Under the price conditions, it pairs the full fibres with equal arc and common readings.
 
-The fixed spread enters through `B`, `hB`, `hc` and the price conditions. The bottom coordinates
+The fixed spread enters through `B`, `hB`, `hc` and the price conditions. The disk radius and the
+price radius `η` are at most the uniform separation radius of the inverse chart (`hr`, `hη`), so
+the designated coordinates separate the points near the centre (`ordinary_eq`). The bottom coordinates
 `Wc`, the axes, their exponents `eJ`, `eL` and the fields `E₀`, `E₁` are chosen after the packet,
 at the representative `j`: the eventual range of `i` does not depend on them, so they may vary
 with the packet. -/
@@ -219,7 +246,8 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
     (hB : ∃ h : l.T.R, IsUnit (B.right h) ∧
       (MvPolynomial.aeval (R := k)
         (algebraMap l.T.R (Localization.Away h) ∘ ν.coord)).toRingHom.Etale)
-    (hc : A.Centered) :
+    (hc : A.Centered) [Algebra.IsAlgebraic ℚ k] (hgen : Algebra.adjoin k (Set.range u) = ⊤)
+    (hr : B₀.r ≤ (ν.uniform_eq hgen ℂ_[p]).choose) (hη : η ≤ (ν.uniform_eq hgen ℂ_[p]).choose) :
     ∀ᶠ i in atTop, ∀ {t q : ℕ} (P : Packet r E D B₀ W t i q)
       (C : ∀ a : P.Label, Centre P a H),
       ∃ g : qbar ≃ₐ[ℚ] qbar, (∀ a x, g (Q.ground.φ x) = (C a).ext.toQ x.val) ∧
@@ -240,9 +268,6 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
             {L : Type} [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
             (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : Option (Slots σ ρ f.π.a) → ℕ+) (eL : L → ℕ+)
             (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar),
-          ((∀ x : l.T.R →+* qbar, x.comp (algebraMap k l.T.R) = χ →
-              (∀ i, ‖ω (x (u i)) - ω (χ (l.T.origin (u i)))‖ ≤ η) →
-              (∀ i, x (u (ν.index i)) = χ (v (u (ν.index i)))) → x = χ.comp v.toRingHom) →
             ∃ z' : Option (Slots σ ρ f.π.a) → ℂ_[p],
               z' none ^ (eJ none : ℕ) = algebraMap k ℂ_[p] Q.rule.t.val ∧
               (∀ e, z' (some e) ^ (eJ (some e) : ℕ) =
@@ -252,7 +277,7 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
                 none (designated ν) eJ (algebraMap k ℂ_[p] Q.rule.t.val)
                 (fun i => ω (χ (v (u (ν.index i))))) z' ∧
               Pairs B E' p₀ hp₀ Y (r.level i) v χ ξ R₀ (r.round.k i) η Wc π₀ hE eJ eL none
-                (designated ν) Δ hd E₁ z') := by
+                (designated ν) Δ hd E₁ z' := by
   filter_upwards [Y.actual_base (H := H) r hγ (fun a => hu (ν.index a)) htail X hi hg hF,
     Y.actual_corrections (H := H) r hε hγ hR hu hκ hden X hi hg] with i hb ha
   intro t q P C
@@ -264,7 +289,8 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
       ‖localEntries P u z j e - Y.truncAt (r.level i) (r.round.k i) (.inl e)‖ ≤
         exp (-((r.round.k i : ℝ) ^ (1 + ε))) := hjj ▸ h2.2.2 e
   refine ⟨ξ, j, h1.1, h1.2.1, h1.2.2.1, hest, h1.2.2.2.1,
-    fun {S} Wc π₀ hπ {L} _ {b'} {E₀} hE eJ eL Δ hd E₁ hsep => ?_⟩
+    fun {S} Wc π₀ hπ {L} _ {b'} {E₀} hE eJ eL Δ hd E₁ => ?_⟩
+  have hsep := actual_separates hgen hu hr hη hF hc (C a) g w he j h1.2.2.1 ξ h1.1
   have hfix : (localPlace ξ).cHom.comp Q.ground.φ =
       (algebraMap k ℂ_[p]).comp Q.ground.F.val.toRingHom := by
     refine RingHom.ext fun x => (RingHom.congr_fun h1.1 _).trans ?_

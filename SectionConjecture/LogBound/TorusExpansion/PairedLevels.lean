@@ -16,7 +16,7 @@ and `s' = b₁.plug (f₁.increments W π)` and a nonzero auxiliary common tuple
 (`Pairs.levels`). The roots `z'` are those of `actual_pairing`, fixed before the order and the
 strike.
 
-* `Priced`: the price conditions of `compare_divisions`, as a proposition.
+* `PairPriced`: the price conditions of `compare_divisions`, as a proposition.
 * `PairsAt`: the pairing of `Pairs` at one point of the full fibre; `Pairs.toAt`.
 * `LevelsAt`, `PairsAt.levels`, `Pairs.levels`: the base inputs at each paired lift.
 
@@ -106,7 +106,7 @@ def place (ξ : qbar →+* PadicAlgCl p) : qbar →+* ℂ_[p] := (localPlace ξ)
 /-- The price conditions of `compare_divisions` at depth `R₀`: every Taylor lift `f₀` of the arc
 chart at every point `x` of the full fibre of the target locates the generators within `η` and
 the indicator within `1 / 3`, and has controls `C`, `C'` whose chart depths fit below `R₀`. -/
-def Priced (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p) (R₀ η : ℝ) {S : Bottom} (Wc : Coords S)
+def PairPriced (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p) (R₀ η : ℝ) {S : Bottom} (Wc : Coords S)
     (π₀ : S.A →+* E') : Prop :=
   letI := coverAlgebra B E'
   let π := bottomMap B E' π₀
@@ -151,14 +151,14 @@ def PairsAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ :
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
 /-- `Pairs`, with the pairing at each point written as `PairsAt` and the price conditions as
-`Priced`. -/
+`PairPriced`. -/
 theorem Pairs.toAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
     (ξ : qbar →+* PadicAlgCl p) {R₀ h η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
     {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
     (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
     (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) (z' : J → ℂ_[p])
     (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
-    (price : Priced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
     ∃ hdv : IsUnit (v den),
     ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
     ∀ x, PairsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x :=
@@ -226,7 +226,7 @@ theorem PairsAt.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[
     (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
       (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
       (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
-    (price : Priced B E' p₀ hp₀ χ ξ R₀ η Wc π₀)
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀)
     (hx : PairsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x) :
     LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x := by
   let := coverAlgebra B E'
@@ -274,7 +274,7 @@ theorem Pairs.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k]
       (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
       (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
     (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
-    (price : Priced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
     ∃ hdv : IsUnit (v den),
     ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
     ∀ x, LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x :=
