@@ -1,6 +1,9 @@
 module
 
 public import OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.FlagRealization.Logarithms
+public import OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.FlagRealization.TangentResidue
+public import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.CommonSpread
+import Mathlib.RingTheory.Localization.Integer
 import all OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.FormalDetection.Coinvariants
 import all OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.FormalDetection.QuotientTest
 public import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.SubspaceSystems
@@ -11,7 +14,7 @@ public import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.Compatib
 /-!
 # Ordinary quotient by the residue
 
-Fix the common open after choosing a free de Rham cokernel of the residue.
+A principal refinement carries a free de Rham cokernel of the residue.
 We use one rational quotient for the whole marked panel. Its periods are
 forced by the comparison square, and the original projection factors as a
 panel map. The connection on the quotient is taken over the generic field.
@@ -20,7 +23,7 @@ For #2721, #3672 and trperiod 1129–1155. Compare OAI FormalDetection,
 `ResidueCompatibility.quotient` and `RealizationRules.route`.
 -/
 
-public section
+@[expose] public section
 
 set_option autoImplicit false
 
@@ -180,6 +183,148 @@ theorem ordinaryQuotient (π : Z.V.Map X) (epi : π.Epi) (kills : π.β * Z.N = 
   intro A B hc hp
   obtain ⟨D, hD⟩ := horizontal_cok hc e
   exact ⟨D, hD, horizontal_of_epi hD s (fac.symm ▸ hp)⟩
+
+section
+
+open HodgeMetric Transport
+open scoped Real
+
+/-- The boundary period identity supplies the comparison for the quotient. -/
+theorem residueComparison_of_boundary [Tangent.Current]
+    {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
+    {ι : Type} [Fintype ι] {B : BoundaryPair E ι}
+    {b : NearbyMark B} {V : PeriodVariation B I}
+    (j : Pass H B.D) (c : BoundaryVariation b V) :
+    ResidueComparison ⟨c.panel.pull j, c.N, c.nil⟩ (pulledResidue j V) := by
+  intro y
+  refine ⟨(2 * π * Complex.I : ℂ)⁻¹, inv_ne_zero ?_, pulledResidue_spin j c y⟩
+  exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero))
+    Complex.I_ne_zero
+
+end
+
+section
+
+attribute [local instance] GeometricPeriods.Tin.holds
+
+variable {K : IntermediateField ℚ ℂ} {D : Desk K}
+
+/-- One denominator works for every entry in a finite family. -/
+private theorem refine_fractions {ι : Type} [Finite ι] (v : ι → FractionRing D.A) :
+    ∃ (E : Desk K) (i : D ≤ E), (Desk.arrow i).Principal ∧
+      ∀ k, ∃ r, E.val r = IsFractionRing.lift D.inj (v k) := by
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite
+    (nonZeroDivisors D.A) v
+  have d₀ := nonZeroDivisors.ne_zero d.property
+  obtain ⟨E, i, hi⟩ := D.inlet d₀
+  obtain ⟨z, hz⟩ := hi.unit.exists_right_inv
+  refine ⟨E, i, hi.principal, fun k => ?_⟩
+  obtain ⟨a, ha⟩ := hd k
+  have he := congrArg (IsFractionRing.lift D.inj : FractionRing D.A →+* K)
+    (ha.trans (Algebra.smul_def _ _))
+  rw [map_mul, IsFractionRing.lift_algebraMap, IsFractionRing.lift_algebraMap] at he
+  refine ⟨z * (Desk.arrow i).ψ a, ?_⟩
+  apply mul_left_cancel₀ ((map_ne_zero_iff _ D.inj).mpr d₀)
+  calc
+    _ = E.val ((Desk.arrow i).ψ d * (z * (Desk.arrow i).ψ a)) := by
+      rw [map_mul E.val ((Desk.arrow i).ψ d), Desk.arrow_val]
+    _ = D.val a := by rw [← mul_assoc, hz, one_mul, Desk.arrow_val]
+    _ = _ := he
+
+/-- Spread a prescribed generic cokernel over a pointed principal open.
+The right inverse and the lift through C are spread together with R. -/
+theorem spread_quotient (C : Matrix I I D.A) (R : Matrix J I (FractionRing D.A))
+    (sur : Surjective R.mulVec)
+    (ex : Exact (C.map (algebraMap D.A (FractionRing D.A))).mulVec R.mulVec) :
+    ∃ (E : Desk K) (i : D ≤ E) (q : Matrix J I E.A), (Desk.arrow i).Principal ∧
+      q.map E.val = R.map (IsFractionRing.lift D.inj) ∧ Surjective q.mulVec ∧
+      Exact (C.map (Desk.arrow i).ψ).mulVec q.mulVec := by
+  let ρ := algebraMap D.A (FractionRing D.A)
+  let τ : FractionRing D.A →+* K := IsFractionRing.lift D.inj
+  obtain ⟨s, hs⟩ := mulVec_surjective_iff_exists_right_inverse.mp sur
+  have h : (1 - s * R).mulVecLin.range ≤ (C.map ρ).mulVecLin.range := by
+    rw [← mat_exact_iff.mp ex, mat_range_le_ker, Matrix.mul_sub, Matrix.mul_one,
+      ← Matrix.mul_assoc, hs, Matrix.one_mul, sub_self]
+  obtain ⟨u, hu⟩ := mat_range_lift h
+  let v : (J × I) ⊕ (I × J) ⊕ (I × I) → FractionRing D.A :=
+    Sum.elim (fun a => R a.1 a.2) (Sum.elim (fun a => s a.1 a.2) (fun a => u a.1 a.2))
+  obtain ⟨E, i, p, w⟩ := refine_fractions (D := D) v
+  choose t ht using w
+  let q : Matrix J I E.A := Matrix.of fun j k => t (.inl (j, k))
+  let S : Matrix I J E.A := Matrix.of fun j k => t (.inr (.inl (j, k)))
+  let U : Matrix I I E.A := Matrix.of fun j k => t (.inr (.inr (j, k)))
+  have hq : q.map E.val = R.map τ := Matrix.ext fun j k => ht (.inl (j, k))
+  have hS : S.map E.val = s.map τ := Matrix.ext fun j k => ht (.inr (.inl (j, k)))
+  have hU : U.map E.val = u.map τ := Matrix.ext fun j k => ht (.inr (.inr (j, k)))
+  have hC : C.map D.val = (C.map ρ).map τ :=
+    Matrix.ext fun j k => (IsFractionRing.lift_algebraMap D.inj (C j k)).symm
+  have sec : q * S = 1 := by
+    apply Matrix.map_injective E.inj
+    dsimp only
+    rw [Matrix.map_mul, hq, hS, ← Matrix.map_mul, hs]
+    simp
+  have lift : C.map (Desk.arrow i).ψ * U = 1 - S * q := by
+    apply Matrix.map_injective E.inj
+    dsimp only
+    rw [Matrix.map_mul, Desk.val_matrix, hC, hU, ← Matrix.map_mul, hu,
+      Matrix.map_sub τ τ.map_sub, Matrix.map_sub E.val E.val.map_sub, Matrix.map_mul,
+      Matrix.map_mul, hS, hq]
+    simp
+  refine ⟨E, i, q, p, hq, msurj_of_rightInverse sec, mat_exact_iff.mpr (le_antisymm ?_ ?_)⟩
+  · intro x hx
+    change q *ᵥ x = 0 at hx
+    refine ⟨U *ᵥ x, ?_⟩
+    rw [mulVecLin_apply, mulVec_mulVec, lift, sub_mulVec, one_mulVec, ← mulVec_mulVec,
+      hx, mulVec_zero, sub_zero]
+  · rw [mat_range_le_ker]
+    apply Matrix.map_injective E.inj
+    dsimp only
+    rw [Matrix.map_mul, hq, Desk.val_matrix, hC, ← Matrix.map_mul, mat_exact_mul ex]
+    simp
+
+/-- The detector after passing to a smaller open, with its original
+rational monodromy logarithm. -/
+def onOpen (Z : LogPanel H I) {H' : Hall} (j : Pass H' H) : LogPanel H' I :=
+  ⟨Z.V.pull j, Z.N, Z.nil⟩
+
+/-- The quotient on one pointed principal refinement. Its maps have
+the indicated generic matrices in the original field K. The two
+connection assumptions concern the original detector only. -/
+theorem ordinaryQuotient_on_desk {Z : LogPanel D I} {X : Panel 2 D L}
+    {C : Matrix I I D.A} (π : Z.V.Map X) (epi : π.Epi) (kills : π.β * Z.N = 0)
+    (stable : Z.V.toHodgeSystem.IsSub (Z.N.map η).mulVecLin.range)
+    (spin : ResidueComparison Z C)
+    (A : Coeff K I) (B : Coeff K L) (hc : Horizontal A A (C.map D.val))
+    (hp : Horizontal A B (π.dR.map D.val)) :
+    ∃ (E : Desk K) (i : D ≤ E) (n : ℕ) (Q : Panel 2 E (Fin n))
+      (q : (Z.V.pull (Desk.arrow i)).Map Q) (f : Q.Map (X.pull (Desk.arrow i)))
+      (G : Coeff K (Fin n)),
+      (Desk.arrow i).Principal ∧ q.Epi ∧ f.Epi ∧ f.comp q = π.pull (Desk.arrow i) ∧
+      Exact Z.N.mulVec q.β.mulVec ∧
+      (onOpen Z (Desk.arrow i)).LogPanelMap (.plain Q) q.β q.dR ∧
+      (LogPanel.plain Q).LogPanelMap (.plain (X.pull (Desk.arrow i))) f.β f.dR ∧
+      Surjective (q.dR.map E.val).mulVec ∧
+      Exact (C.map D.val).mulVec (q.dR.map E.val).mulVec ∧
+      f.dR.map E.val * q.dR.map E.val = π.dR.map D.val ∧
+      Horizontal A G (q.dR.map E.val) ∧ Horizontal G B (f.dR.map E.val) := by
+  let C' := C.map (algebraMap D.A (FractionRing D.A))
+  let n := Fintype.card I - C'.rank
+  obtain ⟨R, e, s⟩ := cok (J := Fin n) C' (by rw [Fintype.card_fin])
+  obtain ⟨E, i, S, principal, _, sur, ex⟩ := spread_quotient C R s e
+  let j := Desk.arrow i
+  have spin' : ResidueComparison (onOpen Z j) (C.map j.ψ) := by
+    intro y
+    rw [j.eval_matrix]
+    exact spin (j.lift y)
+  obtain ⟨Q, q, f, rfl, sq, sf, fac, eb, lq, lf, atField⟩ :=
+    ordinaryQuotient (Z := onOpen Z j) (π.pull j) epi kills (stable.pull j) spin' sur ex
+  have a := atField E.val
+  rw [Panel.Map.pull_dR, Desk.val_matrix, Desk.val_matrix] at a
+  obtain ⟨G, hg, hf⟩ := a.2.2.2 A B hc hp
+  exact ⟨E, i, n, Q, q, f, G, principal, sq, sf, fac, eb, lq, lf,
+    a.1, a.2.1, a.2.2.1, hg, hf⟩
+
+end
 
 end
 
