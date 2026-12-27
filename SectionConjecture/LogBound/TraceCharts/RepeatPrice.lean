@@ -92,11 +92,8 @@ private theorem pool_by_lift {Γ Λ : Type} [Finite Γ] [Finite Λ]
   let := Fintype.ofFinite Key
   let w (z : Key) := cost z.1 z.2
   have hc' : Nat.card Key ≤ Nat.card Γ * Nat.card Λ := by
-    rw [← Nat.card_prod]
-    let f (z : Key) : Γ × Λ := (z.1, z.2.val)
-    apply Nat.card_le_card_of_injective f
-    exact fun _ _ e => Prod.ext (congrArg (fun y : Γ × Λ => y.1) e)
-      (Subtype.ext (congrArg Prod.snd e))
+    simpa only [Key, Nat.card_prod] using
+      Nat.mul_le_mul_left (Nat.card Γ) (Finite.card_subtype_le ok)
   refine ⟨Airy.joint Finset.univ w, ?_, fun j i v =>
     Airy.le_joint Finset.univ w v (Finset.mem_univ (j, i))⟩
   have hb := Emb.Budget.sum (s := Finset.univ) (f := fun z : Key => (w z).val)
