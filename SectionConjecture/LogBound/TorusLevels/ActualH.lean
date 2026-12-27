@@ -158,6 +158,9 @@ structure HLeaves {κ : ℝ} {hk : 2 ≤ κ} {b j m o : ℕ} {q : ℝ} (wit : Su
   block. -/
   ψa : wit.R.A ⊕ wit.R.B ↪ A.L
   ψSa : Unit ↪ A.L
+  /-- The root orders of the time and error axes are those of the arc block, so the time root
+  gives the coherent root `t₀` of `FiveData.receiver_at_roots`. -/
+  order_eq : ∀ x, A.e (ψa (.inl x)) = wit.R.order x
   /-- The common row at `i` reads the common sheets of `wit.oa i`. -/
   rowC : ∀ i, ∃ (u v : Term (Atom (shape (wit.oa i).2).I (shape (wit.oa i).2).J))
     (L₁ L₂ : (Block (shape (wit.oa i).2).M C.L C.K)ˣ)
