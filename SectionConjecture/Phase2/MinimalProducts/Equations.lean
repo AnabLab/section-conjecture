@@ -1,3 +1,4 @@
+import OAI.Algebra.Determinantal.RegularSections
 import SectionConjecture.Phase2.MinimalProducts.Admissible
 import SectionConjecture.Phase2.MinimalProducts.Basis
 import SectionConjecture.Phase2.MinimalProducts.Gradient
@@ -43,15 +44,7 @@ theorem exists_isHomogeneous_minor {D c : ℕ} {f : Fin c → MvPolynomial σ k}
   refine ⟨∑ i, (e i - 1), ?_, ?_⟩
   · refine (Finset.sum_le_card_nsmul _ _ D fun i _ => (Nat.sub_le _ _).trans (he i)).trans_eq ?_
     simp
-  · rw [Matrix.det_apply]
-    refine IsHomogeneous.sum _ _ _ fun τ _ => ?_
-    have h1 : (∏ i, (Matrix.of fun i j => pderiv (b j) (f i)) (τ i) i).IsHomogeneous
-        (∑ i, (e i - 1)) := by
-      rw [← Equiv.sum_comp τ]
-      exact IsHomogeneous.prod _ _ _ fun i _ => (hfe (τ i)).pderiv
-    rcases Int.units_eq_one_or (Equiv.Perm.sign τ) with h | h
-    · simpa [h] using h1
-    · simpa [h] using h1.neg
+  · exact OAI.PermanentBorder.CI.det_homogeneous _ _ fun i j => (hfe i).pderiv
 
 /-- **Equations and smoothness of a minimal choice**, `prop:minimal-products` (2)
 (`05-minimal.tex`, lines 141–144 and 200–217). Each factor is cut out by forms over `K i` of bounded
