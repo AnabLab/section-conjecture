@@ -60,7 +60,12 @@ theorem movingAt_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input 
         ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P (Active.value u i)
           (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G) ✧((B i).w)).band
             ((a.labels s sch.scale).band i)).shift (diskCap.lo - rig.lo) := by
-  sorry
+  eventually M =>
+  intro _ _ i
+  unfold movingAt shiftedMoving LongBlocks.movingPoint ProbeState.probeAt Labels.band
+    GridInputs.Input.sheetAt Active.value Active.Stage.sample diskCap rig
+  transfer +merge
+  rw [show diskTherm.l = 0 from rfl, zero_sub]
 
 /-- Doubt 3, the centre of the disk at the moving target, at one internal index. The
 field `y` is the issued disk on the moving block. Its centre bound is the one of
@@ -79,7 +84,8 @@ theorem centre_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sc
       (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (Q.sheetAt W i) j) (m.node j)) →
       ☆(Fits P (B i).F) → ☆(Fits P (B i).G) →
       (∀ j, |asVec ℝ (columns Z.moving).E ✧((B i).w) j| ≤ P) →
-      CentralDisplay (I := (columns Z.moving).E) (Active.value u i) X ✧((B i).F) ✧((B i).G) ✧((B i).w) →
+      CentralDisplay (I := (columns Z.moving).E) (Active.value u i) X ✧((B i).F) ✧((B i).G)
+        ✧((B i).w) →
       X.Costs (Active.value u i) R →
       (∀ m' : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
           (Q.arenaAt i),
@@ -90,7 +96,17 @@ theorem centre_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sc
       ∀ ε : ★ℝ, 0 < st ε →
         rd (y 0) (movingAt a s Q (shiftedMoving a s Q P W u σ B) i) ≤
           ε * sSqrt (sLog (Active.value u i)) := by
-  sorry
+  eventually M =>
+  intro _ _ _ _ i c m hβ X R y sound hF hG hw hX hc hcen ε hε
+  obtain ⟨F, hF'⟩ : ∃ F : iFlt ℂ (columns Z.moving).E, F = ✧((B i).F) := ⟨_, rfl⟩
+  obtain ⟨G, hG'⟩ : ∃ G : iFlt ℂ (columns Z.moving).E, G = ✧((B i).G) := ⟨_, rfl⟩
+  rw [← hF', ← hG'] at hX
+  have hrep := ‡(rep_probe_central P) (columns Z.moving).E m hβ (Q.sheetAt W i)
+    F G ✧((B i).w) ((a.labels s sch.scale).band i) sound
+    (by transfer [hF, hF']; subst hF'; exact hF)
+    (by transfer [hG, hG']; subst hG'; exact hG) hw hX hc
+  rw [‡(movingAt_probe a s Q P W u σ B) i, ← hF', ← hG']
+  exact hcen _ hrep ε hε
 
 end
 
