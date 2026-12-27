@@ -23,7 +23,7 @@ open DiagramBounds FourierGates VolumeComparison Puiseux ArchSlice
 open TraceCharts MarkedCharts LocalSplitting Specialize Matrix HallFrames RoomCap
 open scoped Alphabet
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance rootedReturnDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable [Current] {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
     {w : ArchSlice.Wire L ℓ σ} {l : w.Letters}
@@ -90,17 +90,18 @@ theorem Source.rooted_return (base : φ.comp b₀ = b)
       d.o = p₀.origin ∧ d.y₀ = y₀ ∧ d.map = mapD ∧ d.leg = (fun j => (sq j).openMap) ∧
       d.read = read ∧ d.deck = deck ∧ d.nom.1 = M.marking ∧
       w.M.F.push d.shift (w.γ 0).1 = M.marking ∧
+      TraceCharts.FullRoom M.r ∧ RoomCap.Reads M.r ∧
       ((∀ t, Inside (w := w) M (displacement w (Polynomial.eval₂RingHom (π t) 0))) →
         Source.OnCap hc full h₀ M face d φ b) := by
   let := (E).connected
   let := (E).conn
-  obtain ⟨C, M, d, ho, hy, hm, hl, hr, hd, nom, shift, ev⟩ :=
+  obtain ⟨C, M, d, ho, hy, hm, hl, hr, hd, nom, shift, cover, reads, ev⟩ :=
     Source.one_return full h₀ base V n α centre arc cusp (CuspLine.rail D hc ℓ.d face)
       (CuspLine.rail_X ..) line mapD (CuspLine.rail_base D hc ℓ.d face line line_base)
       (CuspLine.rail_time D hc ℓ.d face line coord at_cusp)
       read hread deck faithful push size down p₀.origin y₀ i (fun j => (sq j).openMap)
       (cap₀.finish p₀ h₀) π cont zero (last.trans (CuspLine.rail_face D hc ℓ.d face b).symm)
-  refine ⟨C, M, d, ho, hy, hm, hl, hr, hd, nom, shift, ?_⟩
+  refine ⟨C, M, d, ho, hy, hm, hl, hr, hd, nom, shift, cover, reads, ?_⟩
   intro inside x θ s τ angles β hβ clear start h passive path conv
   cases start
   refine ⟨_, ev inside x θ angles h.runs (CuspLine.cap_last D hc ℓ.d hβ clear) ?_ ?_ conv⟩
