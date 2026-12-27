@@ -1,8 +1,10 @@
 import CebotarevDensity.ZetaProduct
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius
+import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
+import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 
@@ -117,24 +119,6 @@ lemma not_unramifiedIn_of_absNorm_eq (hF : 1 < Module.finrank ℚ F) (𝔭 : Ide
 
 
 
-omit [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] in
-/-- The restriction to `F` of an arithmetic Frobenius element at `Q` is an arithmetic Frobenius
-element at the prime of `F` below `Q`. -/
-lemma restrict_isArithFrobAt (σ : Gal(K/ℚ)) (Q : Ideal (𝓞 K))
-    (h : IsArithFrobAt (𝓞 ℚ) σ Q) :
-    IsArithFrobAt (𝓞 ℚ) (σ.restrictNormal F) (Q.under (𝓞 F)) := by
-  intro x
-  rw [Ideal.under_under, Ideal.mem_comap]
-  have h1 := h (algebraMap (𝓞 F) (𝓞 K) x)
-  convert h1 using 1
-  rw [map_sub, map_pow]
-  congr 1
-  apply RingOfIntegers.coe_injective
-  simp only [MulSemiringAction.toAlgHom_apply]
-  change algebraMap F K ((σ.restrictNormal F) (x : F)) = σ (algebraMap F K (x : F))
-  exact AlgEquiv.restrictNormal_commutes σ F x
-
-
 /-- The Dirichlet character attached to a character of `Gal(F/ℚ)`. -/
 noncomputable def dirichletOfGal (χ : Gal(F/ℚ) →* ℂˣ) : DirichletCharacter ℂ (p ^ (k + 1)) :=
   MulChar.ofUnitHom (χ.comp ((AlgEquiv.restrictNormalHom F).comp
@@ -169,7 +153,7 @@ lemma galoisCharacter_frobenius (χ : Gal(F/ℚ) →* ℂˣ) (𝔭 : Ideal (𝓞
     rw [TauCeti.NumberField.isArithFrobAt_iff_galEquivZMod_eq_absNorm v hm Q σ]
     simp only [σ, MulEquiv.apply_symm_apply, u, ZMod.coe_unitOfCoprime]
     rfl
-  have hres := restrict_isArithFrobAt K F σ Q hfrob
+  have hres := hfrob.restrictNormal (M := F)
   have hun := unramifiedIn_of_absNorm_ne p k K F 𝔭 h0 hne
   have hlies : (Q.under (𝓞 F)).LiesOver 𝔭 := by
     constructor
@@ -262,15 +246,13 @@ lemma artinDirichletSeries_eq (hF : 1 < Module.finrank ℚ F) (χ : Gal(F/ℚ) �
     exact absNorm_ratIdeal_range this
 
 
-omit [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] in
+omit [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] [IsGalois ℚ F] in
 include K in
 /-- The Galois group of a Galois subextension of an abelian extension is commutative. -/
 lemma isMulCommutative_gal [IsGalois ℚ K] [IsMulCommutative Gal(K/ℚ)] :
     IsMulCommutative Gal(F/ℚ) := by
-  refine ⟨⟨fun a b => ?_⟩⟩
-  obtain ⟨a', rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := ℚ) (K₁ := F) K a
-  obtain ⟨b', rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := ℚ) (K₁ := F) K b
-  rw [← map_mul, ← map_mul, mul_comm' a' b']
+  have : IsAbelianGalois ℚ K := ⟨⟩
+  exact (IsAbelianGalois.tower_bot ℚ F K).toIsMulCommutative
 
 /-- The primes of `F` ramified over `ℚ`, in the sense of the Artin factorization. -/
 abbrev RamifiedPrimes : Type _ :=
@@ -294,13 +276,6 @@ lemma ramifiedPrimes_mem (𝔓 : RamifiedPrimes F) :
 
 
 include hp k K in
-/-- There are finitely many ramified primes. -/
-lemma finite_ramifiedPrimes : Finite (RamifiedPrimes F) :=
-  Finite.of_injective (fun 𝔓 => (⟨𝔓.1, ramifiedPrimes_mem p k K F 𝔓⟩ :
-    IsDedekindDomain.primesOverFinset (Ideal.span {(p : ℤ)}) (𝓞 F)))
-    (fun _ _ h => Subtype.ext (Subtype.mk.inj h))
-
-include hp k K in
 /-- There are at most `[F : ℚ]` ramified primes. -/
 lemma card_ramifiedPrimes_le : Nat.card (RamifiedPrimes F) ≤ Module.finrank ℚ F := by
   have hp0 : (Ideal.span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by
@@ -319,13 +294,8 @@ lemma card_ramifiedPrimes_le : Nat.card (RamifiedPrimes F) ≤ Module.finrank �
 omit [Algebra F K] in
 /-- A nonzero prime ideal has absolute norm at least `2`. -/
 lemma two_le_absNorm (𝔓 : RamifiedPrimes F) : 2 ≤ Ideal.absNorm 𝔓.1 := by
-  obtain ⟨𝔓, hprime, h0, -⟩ := 𝔓
-  have h1 : Ideal.absNorm 𝔓 ≠ 1 := by
-    rw [Ne, Ideal.absNorm_eq_one_iff]; exact hprime.ne_top
-  have h2 : Ideal.absNorm 𝔓 ≠ 0 := by
-    rw [Ne, Ideal.absNorm_eq_zero_iff]; exact h0
-  simp only
-  omega
+  exact NumberField.HeightOneSpectrum.one_lt_absNorm
+    ⟨𝔓.1, 𝔓.2.1, 𝔓.2.2.1⟩
 
 /-- The Galois characters of a number field form a finite type. -/
 noncomputable scoped instance fintypeGaloisCharacter : Fintype (Gal(F/ℚ) →* ℂˣ) :=
@@ -339,7 +309,6 @@ theorem dedekindZeta_eq_prod [IsGalois ℚ K] [IsMulCommutative Gal(K/ℚ)]
         (∏ i, (1 - (a i : ℂ) ^ (-s))⁻¹) *
           ∏ χ : Gal(F/ℚ) →* ℂˣ, DirichletCharacter.LFunction (dirichletOfGal p k K F χ) s := by
   have := isMulCommutative_gal K F
-  have := finite_ramifiedPrimes p k K F
   let e := Finite.equivFin (RamifiedPrimes F)
   refine ⟨Nat.card (RamifiedPrimes F), fun i => Ideal.absNorm (e.symm i).1,
     card_ramifiedPrimes_le p k K F, fun i => two_le_absNorm F _, fun s hs => ?_⟩

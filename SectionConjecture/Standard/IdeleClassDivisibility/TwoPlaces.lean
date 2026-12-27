@@ -178,7 +178,7 @@ theorem localPowers_eq_top_or (hpS : p ∈ S) {v₁ v₂ : HeightOneSpectrum (�
     have : NeZero p := ⟨hp.out.ne_zero⟩
     obtain ⟨-, -, hdvd, -⟩ := exists_forall_mem_zpowers_apply_eq hζ
       (s := AdjoinSimple.gen K ε) (b := (e : K)) (Subtype.ext hε)
-      (adjoin_adjoinSimple_gen_eq_top ε)
+      (IntermediateField.adjoin_adjoinSimple_gen_eq_top ε)
     rw [IsGalois.card_aut_eq_finrank]
     refine ((Nat.dvd_prime hp.out).1 hdvd).resolve_left fun h1 ↦ hh ?_
     have h2 : ε ∈ (⊥ : IntermediateField K (SeparableClosure K)) := by
@@ -213,7 +213,7 @@ theorem localPowers_eq_top_or (hpS : p ∈ S) {v₁ v₂ : HeightOneSpectrum (�
     kummerClass_mul, (kummerClass_eq_zero_iff _ _).2 (hpow _), add_zero]
   refine (cup_kummerClass_eq_zero_iff_mem_normGroup (isPrimitiveRoot_adicCompletion hζ)
     isUnit_natCast_adicCompletion y _ (s := AdjoinSimple.gen _ (τ₁ ε)) (Subtype.ext ?_)
-    (adjoin_adjoinSimple_gen_eq_top _)).2 hy
+    (IntermediateField.adjoin_adjoinSimple_gen_eq_top _)).2 hy
   change τ₁ ε ^ p = _
   rw [← map_pow, hε, AlgHom.commutes]
   exact IsScalarTower.algebraMap_apply K (v₁.adicCompletion K) _ _

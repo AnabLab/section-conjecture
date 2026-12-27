@@ -28,84 +28,22 @@ section Symmetry
 variable {F : Type} [Field F] {n : ℕ} [Fact n.Prime] {ζ : F} (hζ : IsPrimitiveRoot ζ n)
   (hn : IsUnit (n : F))
 
-private theorem cup_mul_left (a a' b : Fˣ) :
-    (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn (a * a')) (kummerClass F hn b) =
-      (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn b) +
-        (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a') (kummerClass F hn b) := by
-  rw [kummerClass_mul, map_add, LinearMap.add_apply]
-
-private theorem cup_mul_right (a b b' : Fˣ) :
-    (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn (b * b')) =
-      (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn b) +
-        (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn b') := by
-  rw [kummerClass_mul, map_add]
-
-private theorem cup_self_neg (a : Fˣ) :
-    (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn (-a)) = 0 := by
-  have hp : n.Prime := Fact.out
-  by_cases h1 : -a ∈ powerSubgroup Fˣ n
-  · rw [(kummerClass_eq_zero_iff F hn).2 h1, map_zero]
-  have hirr : Irreducible (Polynomial.X ^ n - Polynomial.C ((-a : Fˣ) : F)) := by
-    refine X_pow_sub_C_irreducible_of_prime hp fun b hb ↦ h1 ?_
-    have hb0 : b ≠ 0 := by
-      rintro rfl
-      exact (-a).ne_zero (by rw [← hb, zero_pow hp.ne_zero])
-    rw [powerSubgroup_eq_range_powMonoidHom]
-    exact ⟨Units.mk0 b hb0, Units.ext hb⟩
-  have : Fact (Irreducible (Polynomial.X ^ n - Polynomial.C ((-a : Fˣ) : F))) := ⟨hirr⟩
-  let f := Polynomial.X ^ n - Polynomial.C ((-a : Fˣ) : F)
-  have hf0 : f ≠ 0 := hirr.ne_zero
-  have hfm : f.Monic := Polynomial.monic_X_pow_sub_C _ hp.ne_zero
-  let L := AdjoinRoot f
-  let pb := AdjoinRoot.powerBasis hf0
-  have : FiniteDimensional F L := pb.finite
-  have hs : (AdjoinRoot.root f) ^ n = algebraMap F L ((-a : Fˣ) : F) := by
-    have := AdjoinRoot.eval₂_root f
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero] at this
-    exact this
-  have hgen : IntermediateField.adjoin F {AdjoinRoot.root f} = ⊤ := by
-    apply IntermediateField.toSubalgebra_injective
-    rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic _), AdjoinRoot.adjoinRoot_eq_top]
-    rfl
-  rw [cup_kummerClass_eq_zero_iff_mem_normGroup hζ hn a (-a) hs hgen]
-  have hnorm : Algebra.norm F (AdjoinRoot.root f) = (-1) ^ n * (a : F) := by
-    have h := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb
-    rw [AdjoinRoot.powerBasis_gen, AdjoinRoot.minpoly_root hf0, hfm.leadingCoeff] at h
-    rw [h, AdjoinRoot.powerBasis_dim]
-    simp [f, hp.ne_zero.symm]
-  have hx : Algebra.norm F (-AdjoinRoot.root f) = (a : F) := by
-    have hfr : Module.finrank F L = n :=
-      (AdjoinRoot.powerBasis hf0).finrank.trans Polynomial.natDegree_X_pow_sub_C
-    rw [← neg_one_mul, map_mul, hnorm, ← mul_assoc,
-      show (-1 : L) = algebraMap F L (-1) by rw [map_neg, map_one], Algebra.norm_algebraMap,
-      hfr, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
-  have hne : (-AdjoinRoot.root f : L) ≠ 0 := by
-    intro h0
-    rw [h0, Algebra.norm_zero] at hx
-    exact a.ne_zero hx.symm
-  exact ⟨Units.mk0 _ hne, Units.ext hx⟩
-
 /-- The Hilbert symbol is antisymmetric: `(a, b) + (b, a) = 0`. -/
 theorem cup_kummerClass_add_swap (a b : Fˣ) :
     (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn b) +
       (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn b) (kummerClass F hn a) = 0 := by
-  have h := cup_self_neg hζ hn (a * b)
-  have ha := cup_self_neg hζ hn a
-  have hb := cup_self_neg hζ hn b
-  have e1 : -(a * b) = -a * b := (neg_mul a b).symm
-  have e2 : -(a * b) = -b * a := by rw [mul_comm a b, neg_mul]
-  rw [cup_mul_left] at h
-  nth_rw 1 [e1] at h
-  rw [e2, cup_mul_right, cup_mul_right, ha, hb, zero_add, zero_add] at h
-  exact h
+  apply (muNRepCohomologyEquivTrivialFp n F hζ 2).injective
+  simp only [map_add, map_zero, muNRepCohomologyEquivTrivialFp_kummerCupPairing_cup]
+  exact add_eq_zero_iff_eq_neg.2 (cupFp_gradedComm n _ _ _)
 
 /-- The relation `(a, b) = 0` for the Hilbert symbol is symmetric. -/
 theorem cup_kummerClass_eq_zero_comm (a b : Fˣ) :
     (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn a) (kummerClass F hn b) = 0 ↔
       (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn b) (kummerClass F hn a) = 0 := by
-  have h := cup_kummerClass_add_swap hζ hn a b
-  constructor <;> intro h0 <;> simpa only [h0, zero_add, add_zero] using h
+  rw [← (muNRepCohomologyEquivTrivialFp n F hζ 2).map_eq_zero_iff,
+    ← (muNRepCohomologyEquivTrivialFp n F hζ 2).map_eq_zero_iff]
+  simp only [muNRepCohomologyEquivTrivialFp_kummerCupPairing_cup]
+  exact cupFp_eq_zero_comm n _ _ _
 
 end Symmetry
 

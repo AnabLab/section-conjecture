@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.DedekindDomain.AdicValuation
 import Mathlib.RingTheory.Valuation.Integral
+import OAI.NumberTheory.Transcendence.Shared.PadicSpread
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import Mathlib.Topology.Algebra.Valued.WithVal
 
@@ -25,10 +26,7 @@ variable {K : Type} [Field K] [NumberField K] {p : ℕ} [hp : Fact p.Prime]
 omit [NumberField K] [NormedAlgebra ℚ_[p] L] hp in
 /-- Algebraic integers have norm at most `1` in an ultrametric field. -/
 theorem norm_embedding_le_one (a : 𝓞 K) : ‖σ (a : K)‖ ≤ 1 := by
-  have hv := Valuation.integer.integers (NormedField.valuation (K := L))
-  have ha : IsIntegral (NormedField.valuation (K := L)).integer (σ (a : K)) :=
-    IsIntegral.map_of_comp_eq (Int.castRingHom _) σ (RingHom.ext_int _ _) a.property
-  exact (Valuation.Integers.mem_of_integral hv ha : _ ∈ (NormedField.valuation (K := L)).integer)
+  exact OAI.NumberTheory.Transcendence.norm_le_one_of_integral (a.property.map σ.toIntAlgHom)
 
 omit [IsUltrametricDist L] in
 variable (p L) in

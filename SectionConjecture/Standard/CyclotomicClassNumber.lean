@@ -93,10 +93,13 @@ theorem exists_forall_lt_classNumber_cyclotomic (p : ℕ) [hp : Fact p.Prime] (B
         rw [h1] at hβ0
         exact hκpos.ne' hβ0
       have him : (cycPhi p (j + 2) (a j) β).im = 0 :=
-        im_eq_zero_of_mem_Ioo (f := idealCount F) (κ := dedekindZeta_residue F)
-          (fun s hs => LSeriesSummable_idealCount F hs)
+        im_eq_zero_of_mem_Ioo (f := fun n ↦ (TauCeti.dedekindZetaCoeff F n : ℝ))
+          (κ := dedekindZeta_residue F)
+          (fun s hs => LSeriesSummable_dedekindZetaCoeff F hs)
           (hdiff.mono ball_subset_re_pos)
-          (fun s hs => by rw [heq j s hs, dedekindZeta_eq_LSeries]) (hκ j)
+          (fun s hs => by
+            simp only [F, heq j s hs, TauCeti.dedekindZeta_eq_LSeries_dedekindZetaCoeff,
+              Complex.ofReal_natCast]) (hκ j)
           (by linarith [hβ.1]) (by linarith [hβ.2])
       dsimp only at hβ0
       exact hA j β hβ.1 (lt_of_le_of_ne hβ.2 hβ1) (Complex.ext hβ0 him)

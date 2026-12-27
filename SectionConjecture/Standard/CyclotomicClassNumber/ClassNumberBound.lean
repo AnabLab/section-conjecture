@@ -128,10 +128,14 @@ theorem residue_ge {m : ℕ} {a : Fin m → ℕ} (ha : ∀ i, 2 ≤ a i) (hm : m
           ≤ 4 ^ N * C * (7 * (p ^ (k + 1) : ℕ)) ^ N := by gcongr
         _ = C * (28 * ((p ^ (k + 1) : ℕ) : ℝ)) ^ N := by
           rw [show (28 : ℝ) = 4 * 7 by norm_num, mul_pow, mul_pow, mul_pow]; ring
-    have hmain := le_residue_mul (f := idealCount K) (Φ := cycPhi p k a) (κ := κ)
-      (idealCount_nonneg K) (idealCount_one K).ge (fun s hs => LSeriesSummable_idealCount K hs)
+    have hmain := le_residue_mul (f := fun n ↦ (TauCeti.dedekindZetaCoeff K n : ℝ))
+      (Φ := cycPhi p k a) (κ := κ)
+      (fun _ ↦ Nat.cast_nonneg _) (dedekindZetaCoeff_one K).ge
+      (fun s hs => LSeriesSummable_dedekindZetaCoeff K hs)
       ((differentiableOn_cycPhi ha).mono ball_subset_re_pos)
-      (fun s hs => by rw [heq s hs, dedekindZeta_eq_LSeries])
+      (fun s hs => by
+        simp only [heq s hs, TauCeti.dedekindZeta_eq_LSeries_dedekindZetaCoeff,
+          Complex.ofReal_natCast])
       (cycPhi_one K ha heq) hM1 (by rw [abs_of_pos hκ0]; exact hκM) hbound
       (by linarith) hσ2 hre (K := T) (by linarith)
     have hpow : (2 - σ) ^ T ≤ (101 / 100 : ℝ) ^ T :=
@@ -169,12 +173,6 @@ lemma eventually_linear_le_pow {r : ℝ} (hr : 1 < r) (D L : ℝ) :
   rw [h4, div_lt_one hrj] at this
   exact this.le
 
-
-/-- Exchanging a real and a natural power. -/
-lemma rpow_pow_eq {y : ℝ} (hy : 0 < y) (a : ℝ) (n : ℕ) :
-    (y ^ n) ^ a = (y ^ a) ^ n := by
-  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hy.le, ← Real.rpow_mul hy.le,
-    mul_comm]
 
 /-- **The final growth estimate.** -/
 lemma growth {P : ℝ} (hP : 2 ≤ P) {C A : ℝ} (hC : 1 ≤ C) (hA : 0 < A) (B : ℝ) :
@@ -215,7 +213,8 @@ lemma growth {P : ℝ} (hP : 2 ≤ P) {C A : ℝ} (hC : 1 ≤ C) (hA : 0 < A) (B
       push_cast
       ring
     have e2 : (P ^ (2 * n * (j + 1))) ^ (1 / 4 : ℝ) = ((P ^ (2 * (j + 1))) ^ (1 / 4 : ℝ)) ^ n := by
-      rw [show 2 * n * (j + 1) = 2 * (j + 1) * n by ring, pow_mul, rpow_pow_eq (by positivity)]
+      rw [show 2 * n * (j + 1) = 2 * (j + 1) * n by ring, pow_mul,
+        ← Real.rpow_pow_comm (by positivity)]
     rw [show 48 * (C * y ^ (2 * n)) = (48 * C) * y ^ (2 * n) by ring,
       Real.mul_rpow (by linarith) (by positivity), e1, e2, hZ, hc₀, div_pow, mul_pow (y ^ _),
       show 4 * Real.pi * Λ = 2 * Real.pi * (2 * Λ) by ring, mul_pow (2 * Real.pi)]

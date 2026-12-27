@@ -28,17 +28,9 @@ section Unramified
 variable {F M E : Type} [Field F] [NumberField F] [Field M] [NumberField M] [Field E]
   [NumberField E] [Algebra F M] [Algebra F E] [Algebra M E] [IsScalarTower F M E]
 
-include F in
-omit [NumberField F] [NumberField M] [NumberField E] in
-theorem isScalarTower_ringOfIntegers : IsScalarTower (𝓞 F) (𝓞 M) (𝓞 E) :=
-  IsScalarTower.of_algebraMap_eq fun c ↦ by
-    apply RingOfIntegers.coe_injective
-    exact IsScalarTower.algebraMap_apply F M E c
-
 /-- Being unramified everywhere is transitive. -/
 theorem IsUnramifiedEverywhere.trans (h₁ : IsUnramifiedEverywhere F M)
     (h₂ : IsUnramifiedEverywhere M E) : IsUnramifiedEverywhere F E := by
-  have := isScalarTower_ringOfIntegers (F := F) (M := M) (E := E)
   refine ⟨fun w ↦ ?_, ?_⟩
   · have := h₁.finite (w.under (𝓞 M))
     have := h₂.finite w
@@ -50,7 +42,6 @@ theorem IsUnramifiedEverywhere.trans (h₁ : IsUnramifiedEverywhere F M)
 /-- A subextension of an extension that is unramified everywhere is unramified everywhere. -/
 theorem IsUnramifiedEverywhere.bot (h : IsUnramifiedEverywhere F E) :
     IsUnramifiedEverywhere F M := by
-  have := isScalarTower_ringOfIntegers (F := F) (M := M) (E := E)
   refine ⟨fun w ↦ ?_, ?_⟩
   · obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (w.asIdeal.primesOver (𝓞 E)))
     have : Algebra.IsUnramifiedAt (𝓞 F) Q :=

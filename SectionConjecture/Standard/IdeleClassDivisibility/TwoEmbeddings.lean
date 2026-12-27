@@ -32,21 +32,13 @@ omit hp in
 finite over `F`. -/
 theorem finiteDimensional_adjoin_range {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
     [Algebra.IsAlgebraic F Ω] (σ : K →+* Ω) : FiniteDimensional F (adjoin F (Set.range σ)) := by
-  obtain ⟨α, hα⟩ := Field.exists_primitive_element ℚ K
-  let M : IntermediateField ℚ K := (F⟮σ α⟯.toSubfield.comap σ).toIntermediateField fun r ↦ by
-    change σ (algebraMap ℚ K r) ∈ F⟮σ α⟯
-    rw [eq_ratCast, map_ratCast]
-    exact SubfieldClass.ratCast_mem _ r
-  have hM : M = ⊤ := by
-    rw [← top_le_iff, ← hα, adjoin_le_iff]
-    rintro _ rfl
-    exact mem_adjoin_simple_self F (σ _)
-  have h : adjoin F (Set.range σ) ≤ F⟮σ α⟯ := by
-    rw [adjoin_le_iff]
-    rintro _ ⟨x, rfl⟩
-    exact (hM ▸ mem_top : x ∈ M)
-  have : FiniteDimensional F F⟮σ α⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral _)
-  exact FiniteDimensional.of_injective (inclusion h).toLinearMap (inclusion h).injective
+  have : CharZero Ω := charZero_of_injective_ringHom σ.injective
+  have : CharZero F := (algebraMap F Ω).charZero
+  let M := σ.toRatAlgHom.fieldRange
+  have : FiniteDimensional ℚ M :=
+    Module.Finite.equiv σ.toRatAlgHom.equivFieldRange.toLinearEquiv
+  have h := adjoin_rank_le_of_isAlgebraic_right F M
+  exact Module.rank_lt_aleph0_iff.1 (h.trans_lt (Module.rank_lt_aleph0 ℚ M))
 
 variable {Kb} {p}
 

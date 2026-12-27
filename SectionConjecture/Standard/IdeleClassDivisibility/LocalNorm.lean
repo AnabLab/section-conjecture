@@ -23,19 +23,10 @@ omit [CharZero K] [CharZero F] in
 /-- An element of `Gal(Fˢ/F)` fixes `τ ε` exactly when its image in `Gal(Kˢ/K)` fixes `K(ε)`. -/
 theorem mem_fixingSubgroup_adjoin_iff (g : AbsoluteGaloisGroup F) :
     g ∈ F⟮τ ε⟯.fixingSubgroup ↔ absoluteGaloisGroupMap τ g ∈ K⟮ε⟯.fixingSubgroup := by
-  have h1 (E Ω : Type) [Field E] [Field Ω] [Algebra E Ω] (x : Ω) (h : Gal(Ω/E)) :
-      h ∈ E⟮x⟯.fixingSubgroup ↔ h x = x := by
-    refine ⟨fun hh ↦ (IntermediateField.mem_fixingSubgroup_iff _ _).1 hh x
-      (mem_adjoin_simple_self E x), fun hh ↦ ?_⟩
-    have hle : E⟮x⟯ ≤ fixedField (Subgroup.zpowers h) := by
-      rw [adjoin_simple_le_iff, IntermediateField.mem_fixedField_iff]
-      intro k hk
-      have : Subgroup.zpowers h ≤ MulAction.stabilizer Gal(Ω/E) x := by
-        rw [Subgroup.zpowers_le]
-        exact hh
-      exact this hk
-    exact (IntermediateField.le_iff_le _ _).1 hle (Subgroup.mem_zpowers h)
-  rw [h1, h1, ← absoluteGaloisGroupMap_commutes]
+  rw [fixingSubgroup_adjoin_simple, fixingSubgroup_adjoin_simple,
+    MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff]
+  change g (τ ε) = τ ε ↔ absoluteGaloisGroupMap τ g ε = ε
+  rw [← absoluteGaloisGroupMap_commutes]
   exact τ.injective.eq_iff
 
 /-- The sum of the conjugates `g_σ t` of a unit `t` fixed by the elements of `Gal(Fˢ/F)` that fix

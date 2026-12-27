@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.IdeleClassDivisibility.KummerIdele
 import SectionConjecture.Ported.TauCeti.NumberField.Kummer.Unramified
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import SectionConjecture.Ported.TauCeti.FieldTheory.KummerCyclic
 
 /-!
@@ -21,25 +22,15 @@ open IsDedekindDomain HeightOneSpectrum NumberField IntermediateField PartI TauC
 variable {K : Type} [Field K] [NumberField K] (S : Finset ℕ) {p : ℕ} [hp : Fact p.Prime]
   {ζ : K} (hζ : IsPrimitiveRoot ζ p)
 
-/-- The generator of a simple extension generates it. -/
-theorem adjoin_adjoinSimple_gen_eq_top {F E : Type} [Field F] [Field E] [Algebra F E] (α : E) :
-    F⟮AdjoinSimple.gen F α⟯ = ⊤ :=
-  IntermediateField.lift_injective _ (by simp)
-
 /-- The `n`-th powers have finite relative index in every cyclic subgroup. -/
 theorem isFiniteRelIndex_zpowers {G : Type} [CommGroup G] (n : ℕ) [NeZero n] (x : G) :
     (powMonoidHom n : G →* G).range.IsFiniteRelIndex (Subgroup.zpowers x) := by
-  let Q := Subgroup.zpowers x ⧸ (powMonoidHom n : G →* G).range.subgroupOf (Subgroup.zpowers x)
-  have hfg' : Group.FG (Subgroup.zpowers x) := (Group.fg_iff_subgroup_fg _).2
+  have hfg : (Subgroup.zpowers x).FG :=
     ⟨{x}, by rw [Finset.coe_singleton, Subgroup.zpowers_eq_closure]⟩
-  have hfg : Group.FG Q := QuotientGroup.fg _
-  have ht : IsMulTorsion Q := fun q ↦ by
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-    refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero (NeZero.ne n), ?_⟩
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-    exact ⟨y, rfl⟩
-  have : Finite Q := CommGroup.finite_of_fg_isMulTorsion Q ht
-  exact ⟨Nat.card_pos.ne'⟩
+  have := Subgroup.isFiniteRelIndex_map_powMonoidHom_of_fg hfg (NeZero.ne n)
+  exact Subgroup.isFiniteRelIndex_of_le_left
+    (H := (Subgroup.zpowers x).map (powMonoidHom n)) (Subgroup.zpowers x)
+    (Subgroup.map_le_range _ _)
 
 include hζ in
 omit [NumberField K] in
@@ -47,7 +38,7 @@ omit [NumberField K] in
 theorem isGalois_adjoin_of_pow_eq {ε : SeparableClosure K} {e : K}
     (hε : ε ^ p = algebraMap K _ e) : IsGalois K K⟮ε⟯ :=
   isGalois_of_pow_eq_of_adjoin_eq_top hζ (s := AdjoinSimple.gen K ε) (b := e)
-    (Subtype.ext hε) (adjoin_adjoinSimple_gen_eq_top ε)
+    (Subtype.ext hε) (IntermediateField.adjoin_adjoinSimple_gen_eq_top ε)
 
 include hζ in
 /-- A `p`-th root of an element whose valuations outside `S ∋ p` are divisible by `p` generates an
@@ -91,7 +82,6 @@ theorem ramKernel_le_fixingSubgroup_adjoin (hpS : p ∈ S) {ε : SeparableClosur
     exact mul_mem h1 (M.algebraMap_mem _)
   let _ : Algebra K⟮ε⟯ M := (IntermediateField.inclusion hle).toRingHom.toAlgebra
   have : IsScalarTower K K⟮ε⟯ M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have := isScalarTower_ringOfIntegers (F := K) (M := K⟮ε⟯) (E := M)
   have hM := isUnramifiedIn_kummerField_of_valuation_eq_one (E := SeparableClosure K) (Δ := Δ)
     hpv hΔ
   obtain ⟨P, _, _⟩ := (inferInstance : Nonempty (Q.asIdeal.primesOver (𝓞 M)))

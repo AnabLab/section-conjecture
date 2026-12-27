@@ -1,4 +1,5 @@
 import Mathlib.NumberTheory.NumberField.DedekindZeta
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import Mathlib.NumberTheory.LSeries.SumCoeff
 
 /-!
@@ -11,45 +12,20 @@ namespace SectionConjecture.Standard.CyclotomicClassNumber
 
 variable (F : Type*) [Field F] [NumberField F]
 
-/-- The number of ideals of `𝓞 F` of absolute norm `n`. -/
-noncomputable def idealCount (n : ℕ) : ℝ := Nat.card {I : Ideal (𝓞 F) // Ideal.absNorm I = n}
-
-/-- The ideal counts are nonnegative. -/
-lemma idealCount_nonneg (n : ℕ) : 0 ≤ idealCount F n := Nat.cast_nonneg _
-
 /-- Only the unit ideal has norm `1`. -/
-lemma idealCount_one : idealCount F 1 = 1 := by
-  rw [idealCount]
+lemma dedekindZetaCoeff_one : (TauCeti.dedekindZetaCoeff F 1 : ℝ) = 1 := by
+  rw [TauCeti.dedekindZetaCoeff]
   have : {I : Ideal (𝓞 F) // Ideal.absNorm I = 1} ≃ Unit :=
     { toFun := fun _ => (), invFun := fun _ => ⟨⊤, Ideal.absNorm_top⟩,
       left_inv := fun I => Subtype.ext (Ideal.absNorm_eq_one_iff.mp I.2).symm,
       right_inv := fun _ => rfl }
   rw [Nat.card_congr this, Nat.card_eq_fintype_card, Fintype.card_unit, Nat.cast_one]
 
-/-- The Dedekind zeta function is the L-series of the ideal counts. -/
-lemma dedekindZeta_eq_LSeries (s : ℂ) :
-    dedekindZeta F s = LSeries (fun n => (idealCount F n : ℂ)) s := by
-  simp only [dedekindZeta, idealCount, Complex.ofReal_natCast]
-
 /-- The L-series of the ideal counts converges absolutely for `Re s > 1`. -/
-lemma LSeriesSummable_idealCount {s : ℂ} (hs : 1 < s.re) :
-    LSeriesSummable (fun n => (idealCount F n : ℂ)) s := by
-  have hf : Tendsto (fun n ↦ (∑ k ∈ Finset.Icc 1 n, idealCount F k) / (n : ℝ)) atTop
-      (𝓝 (dedekindZeta_residue F)) := by
-    refine ((Ideal.tendsto_norm_le_div_atTop₀ F).comp tendsto_natCast_atTop_atTop).congr
-      fun n ↦ ?_
-    simp only [idealCount, Function.comp_apply, Nat.cast_le, ← Nat.cast_sum]
-    congr
-    rw [← add_left_inj 1, ← Ideal.card_norm_le_eq_card_norm_le_add_one,
-      show Finset.Icc 1 n = Finset.Ioc 0 n from Finset.Icc_succ_left_eq_Ioc _ _,
-      show 1 = Nat.card {I : Ideal (𝓞 F) // Ideal.absNorm I = 0} by
-        simp [Ideal.absNorm_eq_zero_iff],
-      Finset.sum_Ioc_add_eq_sum_Icc (n.zero_le),
-      ← Finset.card_preimage_eq_sum_card_image_eq (fun k _ ↦ Ideal.finite_setOfPred_absNorm_eq k)]
-    simp [Set.coe_eq_subtype]
-  exact LSeriesSummable_of_sum_norm_bigO_and_nonneg
-    (Asymptotics.isBigO_atTop_natCast_rpow_of_tendsto_div_rpow (by simpa using hf))
-    (idealCount_nonneg F) zero_le_one hs
+lemma LSeriesSummable_dedekindZetaCoeff {s : ℂ} (hs : 1 < s.re) :
+    LSeriesSummable (fun n => ((TauCeti.dedekindZetaCoeff F n : ℝ) : ℂ)) s := by
+  simpa only [Complex.ofReal_natCast] using
+    (TauCeti.LSeriesSummable_dedekindZetaCoeff_iff F).2 hs
 
 /-- A function continuous at `1` that agrees with `(s - 1) ζ_F(s)` for real `s > 1` takes the
 value `κ_F` at `1`. -/

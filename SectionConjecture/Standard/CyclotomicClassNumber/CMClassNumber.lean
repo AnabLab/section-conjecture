@@ -1,4 +1,5 @@
 import Mathlib.NumberTheory.NumberField.CMField
+import TauCeti.NumberTheory.NumberField.Units.Torsion
 import Mathlib.NumberTheory.NumberField.DedekindZeta
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 
@@ -26,18 +27,9 @@ local notation3 "K⁺" => maximalRealSubfield K
 /-- A totally real number field has at most two roots of unity. -/
 theorem torsionOrder_le_two_of_isTotallyReal (F : Type*) [Field F] [NumberField F]
     [IsTotallyReal F] : torsionOrder F ≤ 2 := by
-  by_contra! h
-  obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := torsion F)
-  have hprim : IsPrimitiveRoot ((g : (𝓞 F)ˣ) : F) (torsionOrder F) := by
-    have h1 : IsPrimitiveRoot g (torsionOrder F) := by
-      rw [torsionOrder, ← hg]; exact IsPrimitiveRoot.orderOf g
-    have h2 := h1.map_of_injective (f := (torsion F).subtype) Subtype.val_injective
-    have h3 := h2.map_of_injective (f := Units.coeHom (𝓞 F)) Units.val_injective
-    exact h3.map_of_injective (f := algebraMap (𝓞 F) F) (RingOfIntegers.coe_injective)
-  have h0 := IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt h hprim
-  have hpos : 0 < nrRealPlaces F := by
-    rw [← IsTotallyReal.finrank]; exact Module.finrank_pos
-  omega
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace F))
+  exact (TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal
+    (IsTotallyReal.isReal w)).le
 
 /-- **Class number lower bound for CM fields.** -/
 theorem div_le_classNumber :
