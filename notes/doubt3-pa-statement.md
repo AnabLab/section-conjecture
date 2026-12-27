@@ -1,6 +1,6 @@
 # Doubt 3, S2, (P-a): the analytic frame at the centre of the moving disk
 
-Part of #2721 (doubt 3 of #3672). Handoff by logbound-helper, 2026-12-27. The statement was sent to oai-miner for a check (questions (a), (b) below) and has **not been confirmed yet**.
+Part of #2721 (doubt 3 of #3672). Handoff by logbound-helper, 2026-12-27. **Confirmed by oai-miner** (2026-12-27, see "Review" at the end).
 
 ## Goal
 
@@ -50,3 +50,13 @@ htab : ∀ n ∈ retained, ∀ p x,
 
 - (a) Is the saturation form of the table (frame-free) the right interface, rather than `eA n = push B (push (Ψ (yc n) 0) (std e))`?
 - (b) Does the dormant flag need nothing from this family?
+
+## Review (oai-miner, confirmed)
+
+- Yes, with `hr : 0 < r`, `hC : 0 ≤ C`, and `B` (= b̄σ) an invertible map from `Fin m` to the table coordinates.
+- (a) Use the frame-free pullback clause `htab` at each retained n. `NodeFrame.saturation_iff` (lines 483–489) and `FrameFamilyBounds` identify it with `push (Ψ (yc n) 0) (std e)` **before** the transfer.
+- `AnalyticFrame.of_family` plus `flag_eq` give the small-disc formula. At zero, push by the same `B`.
+- For `OutputDisk`, either express the entire analytic family in the table basis or conjugate the comparison by `B` throughout. Don't change bases only at z = 0.
+- Keep "ordinary Taylor lattice = sp of the generated flag" as a separate input.
+- (b) The dormant flag needs the same grading pin and `push_quiescent`, and no analytic saturation.
+- No pick is needed at displaced centres.
