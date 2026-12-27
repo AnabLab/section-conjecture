@@ -132,7 +132,9 @@ theorem lift (d : G.pt s) (hd : N • d = G.map x hx Y) :
       · rw [hl, ha']
       · rw [hl', ← Sp.map_comp, ea]
     apply Sol.ext
-    exact DFunLike.congr_fun (show a.toRingHom = Sp.pre l by rw [← eq, Sp.pre_map])
+    intro z
+    have hz : a.toRingHom = Sp.pre l := by rw [← eq, Sp.pre_map]
+    exact DFunLike.congr_fun hz z
 
 end DivisionCover
 

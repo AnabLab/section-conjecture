@@ -95,6 +95,17 @@ theorem mapRoute_log {T : AGp S} {u : Option Unit → (SFT.base S ⟶ T.alg)}
   refine Eq.trans ?_ (pathLog_pt f p)
   exact pathLog_congr fun t => alg_pt f (p t)
 
+/-- The difference of paths with equal logarithms is a zero period. -/
+lemma read_eq_of_pathLog (p q : Route y s)
+    (h : pathLog (G := G) (s := s) p = pathLog (G := G) (s := s) q)
+    (a : (cell y).HB s R 1) : read y s R p a = read y s R q a := by
+  have hz : loopLog (G := G) (s := s) (p.trans q.symm) = 0 := by
+    apply Subtype.ext
+    rw [coe_loopLog, pathLog_trans, pathLog_symm, h, add_neg_cancel]
+    rfl
+  apply sub_eq_zero.mp
+  rw [read_sub (G := G) p q a, hz, map_zero]
+
 variable (N : ℕ) (hx : ∀ i, x i ≫ (N • 𝟙 G).alg = y i)
     {T : AGp S} {u : Option Unit → (SFT.base S ⟶ T.alg)}
     (f : T ⟶ G) (hu : ∀ i, u i ≫ f.alg = y i)
@@ -102,19 +113,17 @@ variable (N : ℕ) (hx : ∀ i, x i ≫ (N • 𝟙 G).alg = y i)
     (hp : N • pathLog (G := G) (s := s) p = f.d s (pathLog (G := T) (s := s) q))
 
 include hp in
+set_option maxHeartbeats 400000 in
 /-- The two paths have the same relative reading after pushforward. -/
 theorem division_read (a : (cell y).HB s R 1) :
     read x s R p (pullB s R 1 (mapSections (N • 𝟙 G).alg hx) a) =
       read u s R q (pullB s R 1 (mapSections f.alg hu) a) := by
-  have hz : loopLog (G := G) (s := s)
-      ((mapRoute (N • 𝟙 G).alg hx p).trans (mapRoute f.alg hu q).symm) = 0 := by
-    apply Subtype.ext
-    erw [coe_loopLog, pathLog_trans, pathLog_symm, mapRoute_log, mapRoute_log,
-      d_nsmul, d_id, LinearMap.smul_apply, LinearMap.id_apply, hp, add_neg_cancel]
-    rfl
   rw [read_mapSections, read_mapSections]
-  apply sub_eq_zero.mp
-  erw [read_sub (G := G), hz, map_zero]
+  apply read_eq_of_pathLog (G := G)
+  refine (mapRoute_log (s := s) (N • 𝟙 G) hx p).trans
+    (Eq.trans ?_ (mapRoute_log (s := s) f hu q).symm)
+  rw [d_nsmul, d_id, LinearMap.smul_apply, LinearMap.id_apply]
+  exact hp
 
 omit [ExpTheory] in
 /-- A vanishing absolute restriction leaves just the boundary
