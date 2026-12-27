@@ -56,6 +56,44 @@ theorem boundaryRow_eq_boundaryConnection {h : ℕ} {K : Type} [Field K] (v : Fi
     boundaryRow v = PeriodFlags.boundaryConnection v := by
   ext (i | i) (j | j) <;> rfl
 
+/-- Left multiplication by an upper triangular block matrix with unit corner
+fixes a boundary row. -/
+theorem fromBlocks_mul_boundaryRow [Fintype ι] {R : Type} [CommRing R] (B : Matrix Unit ι R)
+    (Ω : Matrix ι ι R) (v : ι → R) :
+    Matrix.fromBlocks 1 B 0 Ω * boundaryRow v = boundaryRow v := by
+  ext (i | i) (j | j) <;>
+    simp [boundaryRow, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- A plot of the Hall as an analytic disk over its field of definition. -/
+def plotDisk (g : Plot H) : IteratedPeriods.AnalyticDisk H.E H.A where
+  point z := { (H.loc (g.pt z)).toRingHom with commutes' := (H.loc (g.pt z)).commutes' }
+  analytic := g.hol
+
+/-- Contracting over `H.E` after restricting from `ℚ` is the contraction
+over `ℚ` of the plot. -/
+theorem plotDisk_map (g : Plot H) (x : Ω[H.A⁄ℚ]) :
+    (plotDisk g).contractDifferential (KaehlerDifferential.map ℚ H.E H.A H.A x) = g.hit x := by
+  have hx : x ∈ Submodule.span H.A (Set.range (KaehlerDifferential.D ℚ H.A)) := by
+    rw [KaehlerDifferential.span_range_derivation]; trivial
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨a, rfl⟩ := hy
+    rw [KaehlerDifferential.map_D, IteratedPeriods.AnalyticDisk.contractDifferential_D]
+    change (plotDisk g).velocity a = _
+    exact ((plotDisk g).hasDerivAt_velocity a).unique (g.der a)
+  | zero => rw [map_zero, map_zero, map_zero]
+  | add y z _ _ hy hz => rw [map_add, map_add, hy, hz, map_add]
+  | smul a y _ hy =>
+    rw [map_smul, map_smulₛₗ, map_smulₛₗ, hy]
+    rfl
+
+/-- The extended coordinate forms of a rational Lie basis are the coordinate
+forms of the extended basis. -/
+theorem extendDual_coord_base {G' : AGp (Sp H.E)} (b : Basis ι H.E G'.ratLie) (i : ι) :
+    extendDual (base H) (b.coord i) = (extendBasis (base H) b).coord i :=
+  LinearMap.ext_on_range (G'.span_extend (base H)) (fun v => by
+    rw [extendDual_extend]; exact (repr_extend b v i).symm)
+
 variable [Fintype ι] [DecidableEq ι] {E : G.VecExt} {Z : E.total.pt (Sp.pt (algebraMap H.E H.A))}
   {a : Basis ι ℚ ((single G.alg).HB (base H) ℚ 1)} {L : C(H.Mark, E.total.Lie (base H))}
 
@@ -68,7 +106,36 @@ theorem Standard.conn_eq (std : Standard E Z a L)
     (w : ι → Ω[H.A⁄ℚ])
     (hw : ∀ k, KaehlerDifferential.map ℚ H.E H.A H.A (w k) = invariant (std.b.coord k) Z) :
     std.F.P.conn = boundaryRow w := by
-  sorry
+  have := AGp.ExpTheory.assembled
+  refine Panel.Fits.conn fun g i j => ?_
+  set e := extendBasis (base H) std.b
+  have hcoord (z : ℂ) (k : ι) :
+      (std.F.P.P (g.pt z)).val (.inl ()) (.inr k) = e.repr (L (g.pt z)) k := by
+    rw [std.row, Matrix.fromBlocks_apply₁₂, Matrix.of_apply]
+  set D : ι → ℂ := fun k =>
+    ((std.F.P.P (g.pt 0)).val * std.F.P.conn.map g.hit) (.inl ()) (.inr k)
+  have hd (k : ι) : HasDerivAt (fun z => e.repr (L (g.pt z)) k) (D k) 0 := by
+    simpa only [hcoord] using std.F.sound.conn g (.inl ()) (.inr k)
+  have hl : HasDerivAt (fun z => L (g.pt z)) (∑ k, D k • e k) 0 := by
+    have hsum : (fun z => L (g.pt z)) = fun z => ∑ k, e.repr (L (g.pt z)) k • e k :=
+      funext fun z => (e.sum_repr _).symm
+    rw [hsum]
+    convert HasDerivAt.sum (u := Finset.univ) (fun k _ => (hd k).smul_const (e k)) using 1
+    ext z
+    simp [Finset.sum_apply]
+  have hD (k : ι) : D k = g.hit (w k) := by
+    have key := eval_invariant_exp_deriv (std.b.coord k) Z (fun t => H.eval (g.pt t))
+      (fun t => map_eval (g.pt t)) (z := 0) (plotDisk g).contractDifferential
+      (fun a => (plotDisk g).hasDerivAt_contractDifferential a) hl 0
+      (Filter.Eventually.of_forall fun t => by rw [zero_add, hL]; rfl)
+    rw [← hw, extendDual_coord_base, Basis.coord_apply, e.repr_sum_self] at key
+    exact key.symm.trans (plotDisk_map g (w k))
+  rw [boundaryRow_map w g.hit (map_zero _), std.row, fromBlocks_mul_boundaryRow]
+  rcases i with i | i <;> rcases j with j | j
+  · simpa [std.row, boundaryRow] using hasDerivAt_const (0 : ℂ) (1 : ℂ)
+  · simpa only [hcoord, boundaryRow, Matrix.of_apply, Function.comp_apply, ← hD] using hd j
+  · simpa [std.row, boundaryRow] using hasDerivAt_const (0 : ℂ) (0 : ℂ)
+  · simpa [std.row, boundaryRow] using hasDerivAt_const (0 : ℂ) (std.Ω.val i j)
 
 /-- **Row 7f, read at a point.** Read the Hall in `K` through `φ` and
 contract with `δ`. The result is `boundaryConnection` of the derivatives
