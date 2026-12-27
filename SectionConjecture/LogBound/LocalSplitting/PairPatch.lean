@@ -119,6 +119,72 @@ theorem nonempty_of_sum {X I E : Type} [Finite X] [Finite I] {slot : X → O.R} 
 
 attribute [local instance] PairPatch.ring PairPatch.alg
 
+open AlgebraicGeometry in
+/-- Retain the original centred parameters and a second list
+of parameters on the independent chart. -/
+theorem exists_pairPatch_over (ν : Parameters O.origin u) (d : O.R) (hd : O.origin d ≠ 0)
+    {B : Type} [CommRing B] [Algebra k B] [Algebra.FinitePresentation k B]
+    (j : O.R →ₐ[k] B) [AlgebraicGeometry.IsOpenImmersion (Sp.map j.toRingHom)]
+    (b : B →ₐ[k] k) (hb : b.comp j = O.origin) (δ : ν.J → B)
+    (hδ : (algebraMap k B).FormalChart δ)
+    (hν : (algebraMap k B).FormalChart (j ∘ ν.coord)) :
+    ∃ P : PairPatch O d (u ∘ ν.index) ν.coord,
+      AlgebraicGeometry.IsOpenImmersion (Pullback.pairMap O P.left P.right) ∧
+      ∃ v : B →ₐ[k] P.A, v.comp j = P.right ∧ P.atOrigin.comp v = b ∧
+        (MvPolynomial.aeval (R := k)
+          (Sum.elim (P.left ∘ u ∘ ν.index) (v ∘ δ))).toRingHom.Etale := by
+  have := smooth O
+  obtain ⟨f, hf, hL⟩ := exists_formalChart (z := u ∘ ν.index) ν.basis ν.selected
+  let i : O.R →ₐ[k] Localization.Away f := IsScalarTower.toAlgHom k O.R _
+  let q := productMap (Fractions.lift f O.origin (isUnit_iff_ne_zero.mpr hf)) b
+  have hl : q.comp (includeLeft.comp i) = O.origin := by
+    rw [← AlgHom.comp_assoc, productMap_left, Fractions.lift_comp]
+  have hr : q.comp (includeRight.comp j) = O.origin := by
+    rw [← AlgHom.comp_assoc, productMap_right, hb]
+  have hT := formalChart_tensor hL hν
+  have : Algebra.FinitePresentation k (Localization.Away f) := .trans k O.R _
+  have : Algebra.FinitePresentation k (Localization.Away f ⊗[k] B) :=
+    .trans k (Localization.Away f) _
+  obtain ⟨e, he, g, hs, hg⟩ := exists_sum q _ _ hl hr
+  have hj := Fractions.lift_comp e q he
+  have : Algebra.FinitePresentation k (Localization.Away e) :=
+    .trans k (Localization.Away f ⊗[k] B) _
+  have hE := hT.postcomp (.localization (A := Localization.Away e) (.powers e))
+  rw [← IsScalarTower.algebraMap_eq] at hE
+  refine ⟨patchOfSum (Fractions.lift e q he) _ _ g ?_ ?_ hg hs ?_ d hd, ?_, ?_⟩
+  · rw [← AlgHom.comp_assoc, hj, hl]
+  · rw [← AlgHom.comp_assoc, hj, hr]
+  · convert hE using 1
+    exact funext (Sum.rec (fun _ => rfl) fun _ => rfl)
+  · have : AlgebraicGeometry.IsOpenImmersion (Sp.map i.toRingHom) := by
+      change AlgebraicGeometry.IsOpenImmersion (Sp.map (algebraMap O.R (Localization.Away f)))
+      unfold Sp.map
+      infer_instance
+    exact Pullback.pairMap_away (Pullback.pairMap_away (Pullback.pairMap_tensor O i j) e) (g d)
+  · let m := IsScalarTower.toAlgHom k (Localization.Away f ⊗[k] B) (Localization.Away e)
+    let m' := IsScalarTower.toAlgHom k (Localization.Away e) (Localization.Away (g d))
+    refine ⟨m'.comp (m.comp includeRight), rfl, ?_, ?_⟩
+    · have hu : IsUnit (Fractions.lift e q he (g d)) :=
+        isUnit_iff_ne_zero.mpr (by rwa [← DFunLike.congr_fun hg d] at hd)
+      change (Fractions.lift (g d) (Fractions.lift e q he) hu).comp
+        (m'.comp (m.comp includeRight)) = b
+      rw [← AlgHom.comp_assoc, Fractions.lift_comp, ← AlgHom.comp_assoc,
+        Fractions.lift_comp, productMap_right]
+    · have h := (formalChart_tensor hL hδ).postcomp
+        (.localization (A := Localization.Away e) (.powers e))
+      rw [← IsScalarTower.algebraMap_eq] at h
+      have h' := h.postcomp (.localization (A := Localization.Away (g d)) (.powers (g d)))
+      rw [← IsScalarTower.algebraMap_eq] at h'
+      have : Algebra.FinitePresentation k (Localization.Away (g d)) :=
+        .trans k (Localization.Away e) _
+      change (MvPolynomial.aeval (R := k) (Sum.elim
+        (m' ∘ m ∘ (includeLeft : Localization.Away f →ₐ[k] Localization.Away f ⊗[k] B)
+          ∘ i ∘ u ∘ ν.index)
+        (m' ∘ m ∘ (includeRight : B →ₐ[k] Localization.Away f ⊗[k] B) ∘ δ))).toRingHom.Etale
+      apply etale_aeval
+      convert h' using 1
+      exact funext (Sum.rec (fun _ => rfl) fun _ => rfl)
+
 /-- Retain the open immersion in the product for the compactness
 argument and the principal étale chart of the independent variables
 for the change of centre. -/
@@ -129,41 +195,21 @@ theorem exists_open_pairPatch (b : Parameters O.origin u) (d : O.R) (hd : O.orig
         (MvPolynomial.aeval (R := k)
           (algebraMap O.R (Localization.Away h) ∘ b.coord)).toRingHom.Etale := by
   have := smooth O
-  obtain ⟨f, hf, hL⟩ := exists_formalChart (z := u ∘ b.index) b.basis b.selected
-  obtain ⟨f', hf', hR⟩ := exists_formalChart (z := b.coord) b.basis
+  obtain ⟨f, hf, h⟩ := exists_formalChart (z := b.coord) b.basis
     fun j => (b.linear_coord j).symm
-  let i : O.R →ₐ[k] Localization.Away f := IsScalarTower.toAlgHom k O.R _
-  let i' : O.R →ₐ[k] Localization.Away f' := IsScalarTower.toAlgHom k O.R _
-  let q := productMap (Fractions.lift f O.origin (isUnit_iff_ne_zero.mpr hf))
-    (Fractions.lift f' O.origin (isUnit_iff_ne_zero.mpr hf'))
-  have hl : q.comp (includeLeft.comp i) = O.origin := by
-    rw [← AlgHom.comp_assoc, productMap_left, Fractions.lift_comp]
-  have hr : q.comp (includeRight.comp i') = O.origin := by
-    rw [← AlgHom.comp_assoc, productMap_right, Fractions.lift_comp]
-  have hT := formalChart_tensor hL hR
+  let i := IsScalarTower.toAlgHom k O.R (Localization.Away f)
+  let q := Fractions.lift f O.origin (isUnit_iff_ne_zero.mpr hf)
   have : Algebra.FinitePresentation k (Localization.Away f) := .trans k O.R _
-  have : Algebra.FinitePresentation k (Localization.Away f') := .trans k O.R _
-  have : Algebra.FinitePresentation k (Localization.Away f ⊗[k] Localization.Away f') :=
-    .trans k (Localization.Away f) _
-  obtain ⟨e, he, g, hs, hg⟩ := exists_sum q _ _ hl hr
-  have hj := Fractions.lift_comp e q he
-  have : Algebra.FinitePresentation k (Localization.Away e) :=
-    .trans k (Localization.Away f ⊗[k] Localization.Away f') _
-  have hE := hT.postcomp (.localization (A := Localization.Away e) (.powers e))
-  rw [← IsScalarTower.algebraMap_eq] at hE
-  refine ⟨patchOfSum (Fractions.lift e q he) _ _ g ?_ ?_ hg hs ?_ d hd, ?_, f', ?_, ?_⟩
-  · rw [← AlgHom.comp_assoc, hj, hl]
-  · rw [← AlgHom.comp_assoc, hj, hr]
-  · convert hE using 1
-    exact funext (Sum.rec (fun _ => rfl) fun _ => rfl)
-  · exact Pullback.pairMap_away (Pullback.pairMap_away (Pullback.pairMap_principal O f f') e)
-      (g d)
-  · let m := IsScalarTower.toAlgHom k
-      (Localization.Away f ⊗[k] Localization.Away f') (Localization.Away e)
-    let m' := IsScalarTower.toAlgHom k (Localization.Away e) (Localization.Away (g d))
-    have h : IsUnit (i' f') := IsLocalization.Away.algebraMap_isUnit f'
-    exact h.map (m'.comp (m.comp includeRight))
-  · exact etale_aeval hR
+  have : AlgebraicGeometry.IsOpenImmersion (AlgebraicGeometry.Sp.map i.toRingHom) := by
+    change AlgebraicGeometry.IsOpenImmersion
+      (AlgebraicGeometry.Sp.map (algebraMap O.R (Localization.Away f)))
+    unfold AlgebraicGeometry.Sp.map
+    infer_instance
+  obtain ⟨P, ho, v, hv, -, -⟩ := exists_pairPatch_over b d hd i q
+    (Fractions.lift_comp f O.origin _) (i ∘ b.coord) h h
+  refine ⟨P, ho, f, ?_, etale_aeval h⟩
+  rw [← hv, AlgHom.comp_apply]
+  exact (show IsUnit (i f) from IsLocalization.Away.algebraMap_isUnit f).map v
 
 /-- The patch lands in any given principal neighbourhood of the origin of the chart. The
 parameters are étale coordinates on a principal neighbourhood of the origin, and the sum of the
