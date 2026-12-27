@@ -249,29 +249,6 @@ private theorem tail_strip (x : Dome F.C S A) {z : AuxiliaryCompletion F.C S A} 
   rw [max_eq_left hz.nonneg, ← ScalarSteps.origin_cell (S := S)]
   exact clip_nearest hz x.val
 
-omit [S.Full] in
-private theorem jet_charge (p q : A.post ⇝ A.post) (x y : Dome F.C S A)
-    (M : ThermalReg F.W.thermalScale) (d : M ◇ A.post ⇝ M ◇ A.post)
-    (a b : Cell F.W (M ◇ A.post)) {δ : ℝ}
-    (fee : dist
-        (run d (StateLimit.cold (rawMotor h U) M ⊠
-          run (R := ThermalReg F.W.thermalScale) p (read h U x)))
-        (StateLimit.cold (rawMotor h U) M ⊠
-          run (R := ThermalReg F.W.thermalScale) q (read h U y)) ≤ δ) :
-    dist (run d a) b ≤
-      dist (Stable.pure a) (basePt M ⊠ run (R := ThermalReg F.W.thermalScale) p x.val.cell) +
-      δ + dist (basePt M ⊠ run (R := ThermalReg F.W.thermalScale) q y.val.cell) (Stable.pure b) := by
-  rw [read, read, StateLimit.cold, ← StateLimit.pure_run, ← StateLimit.pure_run,
-    ← StateLimit.pure_pack, ← StateLimit.pure_pack,
-    ← StateLimit.pure_run, StateLimit.dist_pure] at fee
-  let X := basePt M ⊠ run (R := ThermalReg F.W.thermalScale) p x.val.cell
-  let Y := basePt M ⊠ run (R := ThermalReg F.W.thermalScale) q y.val.cell
-  rw [← Stable.dist_pure (run d a), Stable.pure_run]
-  refine (dist_triangle _ Y _).trans (add_le_add ?_ le_rfl)
-  refine (dist_triangle _ (run d X) _).trans ?_
-  rw [dist_run]
-  exact add_le_add le_rfl fee
-
 end Chart
 
 open Topology Leakage
@@ -287,12 +264,7 @@ variable {F : Pod ι} {P : ∀ i, ThermalPrice.Thermal (F.W.t i)}
 
 attribute [local instance] rawEquipment
 
-/-- Row S8. The input templates are available for a price schedule that
-agrees with the original one on the cloud. The dome, both endpoints,
-all strips and loops, and the resulting displacement use the original
-chart. This is the signature of `ScalarSteps.marked_transport` with
-its template input supplied by the companion sample. -/
-theorem marked_transport (h : ∀ᶠ j in F.W.U, F.W.price j = P j)
+variable (h : ∀ᶠ j in F.W.U, F.W.price j = P j)
     (U : GHZ.System (modify F.W P)) (p : Action s N A.post)
     (r : ∀ b j, Endpoint N (point (x b j)))
     (v : AbsoluteValue ℂ ℝ) (hv : ∀ z, v z = ‖z‖)
@@ -314,6 +286,40 @@ theorem marked_transport (h : ∀ᶠ j in F.W.U, F.W.price j = P j)
           dist (f z).val.cell
             (run (R := ThermalReg F.W.thermalScale)
               (MatrixIso.perm fun j => p j (l.jump z)) (y a).val.cell) ≤ τ / 2)
+
+include h U p r v hv supply order code ends off drift fixed hH tune y q z₁ z₂
+  strip₁ strip₂ short deep loops
+
+/-- Row S8 at the two turned dome points. Compare in the stable
+space directly, so both points can be used before choosing any
+finite scalar representatives. -/
+theorem marked_transport_stable :
+    ∃ d : JetRegister A.post D ⇝ JetRegister A.post D,
+      (∀ᶠ j in F.W.thermalScale.U, EqOutside i (x false j) (x true j) ∧
+        ∀ R : Route N i (point (x false j)) (point (x true j)),
+          evalGL j d = Route.port (p j) v c (D j) R (r false j) (r true j)) ∧
+      dist (run d (basePt (mode F.W.thermalScale D) ⊠
+          run (R := ThermalReg F.W.thermalScale) (turn p (x false) (r false))
+            (y false).val.cell))
+        (basePt (mode F.W.thermalScale D) ⊠
+          run (R := ThermalReg F.W.thermalScale) (turn p (x true) (r true))
+            (y true).val.cell) ≤ 3 * 10 ^ 6 * η := by
+  obtain ⟨d, mat, fee⟩ := marked_model_leg (E := rawMotor h U) p r v hv supply order code ends off
+    drift fixed hH tune (fun a => read h U (y a)) q
+    (fun a => (tail_strip h U (y a) (strip₁ a)).trans (short a))
+    (fun a => (tail_strip h U (y a) (strip₂ a)).trans (deep a))
+    (fun a b l hl => by
+      obtain ⟨f, hc, hr, hb⟩ := loops a b l hl
+      exact loop h U (y a) (y b) f _ l.good hc hr hb)
+  rw [read, read, StateLimit.cold, ← StateLimit.pure_run, ← StateLimit.pure_run,
+    ← StateLimit.pure_pack, ← StateLimit.pure_pack,
+    ← StateLimit.pure_run, StateLimit.dist_pure] at fee
+  exact ⟨d, mat, fee⟩
+
+/-- The companion sample supplies the template input of
+`ScalarSteps.marked_transport`. Charge the distances of two
+finite representatives to the turned endpoints. -/
+theorem marked_transport
     (a₀ b₀ : Cell F.W (JetRegister A.post D)) :
     ∃ d : JetRegister A.post D ⇝ JetRegister A.post D,
       (∀ᶠ j in F.W.thermalScale.U, EqOutside i (x false j) (x true j) ∧
@@ -327,14 +333,19 @@ theorem marked_transport (h : ∀ᶠ j in F.W.U, F.W.price j = P j)
         dist (basePt (mode F.W.thermalScale D) ⊠
           run (R := ThermalReg F.W.thermalScale) (turn p (x true) (r true))
             (y true).val.cell) (Stable.pure b₀) := by
-  obtain ⟨d, mat, fee⟩ := marked_model_leg (E := rawMotor h U) p r v hv supply order code ends off
-    drift fixed hH tune (fun a => read h U (y a)) q
-    (fun a => (tail_strip h U (y a) (strip₁ a)).trans (short a))
-    (fun a => (tail_strip h U (y a) (strip₂ a)).trans (deep a))
-    (fun a b l hl => by
-      obtain ⟨f, hc, hr, hb⟩ := loops a b l hl
-      exact loop h U (y a) (y b) f _ l.good hc hr hb)
-  exact ⟨d, mat, jet_charge h U _ _ (y false) (y true) _ d a₀ b₀ fee⟩
+  obtain ⟨d, mat, fee⟩ := marked_transport_stable h U p r v hv supply order code ends off
+    drift fixed hH tune y q z₁ z₂ strip₁ strip₂ short deep loops
+  refine ⟨d, mat, ?_⟩
+  let X := basePt (mode F.W.thermalScale D) ⊠
+    run (R := ThermalReg F.W.thermalScale) (turn p (x false) (r false)) (y false).val.cell
+  let Y := basePt (mode F.W.thermalScale D) ⊠
+    run (R := ThermalReg F.W.thermalScale) (turn p (x true) (r true)) (y true).val.cell
+  rw [← Stable.dist_pure (run d a₀), Stable.pure_run]
+  refine (dist_triangle _ Y _).trans (add_le_add ?_ le_rfl)
+  refine (dist_triangle _ (run d X) _).trans ?_
+  rw [dist_run]
+  exact add_le_add le_rfl fee
+
 
 end
 end SectionConjecture.LogBound.PriceChange

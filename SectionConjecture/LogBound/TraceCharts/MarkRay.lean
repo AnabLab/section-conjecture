@@ -71,8 +71,9 @@ variable {S : Bottom} {M : MarkedChart S} {U : Coords S} (L : M.RoomLift U)
 
 /-- Use a lift-dependent radius only near zero and the marked outer
 corner at the sample. No radius of a room function enters the choice
-of the sample. The peg must be nonzero at the sample. -/
-theorem eval_marking_of_germ
+of the sample. The priced series can be a restriction that agrees on
+the ray. The peg must be nonzero at the sample. -/
+theorem eval_vertex_of_germ
     (hsmall : ∃ r > 0, ∀ z : U.Var → ℂ, (∀ i, ‖z i‖ < r) →
       (S.c ∈ S.C.holes → z none ≠ 0) →
       (∀ x, Absolute σ₀ z (RoomEndpoint.series L x)) ∧
@@ -88,9 +89,11 @@ theorem eval_marking_of_germ
     (hw : S.c ∈ S.C.holes → w none ≠ 0)
     (i : Fin (Module.finrank L.r.D L.r.E))
     (hi : ∀ x, Sh.b i (emb 0) x = σ₀ (MvPowerSeries.constantCoeff (L.δ x)))
-    (q₀ : M.F.A →+* ℂ) (f : M.F.A) (hm : Absolute σ₀ w (L.marking f))
-    {c : U.Var → ℂ} (hc : Absolute σ₀ c (L.marking f)) (hlt : ∀ j, ‖w j‖ < ‖c j‖) :
-    eval σ₀ w (L.marking f) = RoomMarks.markFamily L.r (Sh.b i) q₀ (emb 1) f := by
+    (q₀ : M.F.A →+* ℂ) (f : M.F.A)
+    {v c : U.Var → ℂ} {g : Puiseux U.Var qbar}
+    (hg : ∀ τ : ℂ, eval σ₀ (τ • v) g = eval σ₀ (τ • w) (L.marking f))
+    (hm : Absolute σ₀ v g) (hc : Absolute σ₀ c g) (hlt : ∀ j, ‖v j‖ < ‖c j‖) :
+    eval σ₀ v g = RoomMarks.markFamily L.r (Sh.b i) q₀ (emb 1) f := by
   have peg (τ : ℂ) (h : τ ∈ closedBall (0 : ℂ) 1) (hn : τ ≠ 0) :
       Sh.b i (emb τ) L.r.peg ≠ 0 := by
     refine RoomMarks.peg_ne_zero_of_above L.r (ht := hshade _ (hmaps h)) (fun x => ?_)
@@ -101,7 +104,7 @@ theorem eval_marking_of_germ
     have ht' : τ ∈ closedBall (0 : ℂ) 1 := by simpa using h
     exact (RoomMarks.analyticAt_markFamily L.r (Sh.b i) q₀
       (fun x => Sh.holo i x _ (hmaps ht')) (peg _ ht' hn) f).comp (hemb τ ht')
-  suffices heq : ∀ᶠ τ in 𝓝 (0 : ℂ), τ ≠ 0 → eval σ₀ (τ • w) (L.marking f) = b τ by
+  suffices heq : ∀ᶠ τ in 𝓝 (0 : ℂ), τ ≠ 0 → eval σ₀ (τ • v) g = b τ by
     simpa using propagate _ b (analytic_ray hm hc hlt) hb heq
   obtain ⟨r, hr, hs⟩ := hsmall
   have he : ∀ᶠ τ : ℂ in 𝓝 0, ∀ j, ‖(τ • w) j‖ < r :=
@@ -123,7 +126,33 @@ theorem eval_marking_of_germ
     (fun u hu => by rw [Function.comp_apply, ht _ (hmul hu), Pi.smul_apply,
       smul_eq_mul, mul_assoc]) i (by simpa using hi) q₀ f (hf f)
     (by simpa using peg τ h₁ hn)
+  rw [hg]
   simpa [b] using e
+
+/-- Use a lift-dependent radius only near zero and the marked outer
+corner at the sample. No radius of a room function enters the choice
+of the sample. The peg must be nonzero at the sample. -/
+theorem eval_marking_of_germ
+    (hsmall : ∃ r > 0, ∀ z : U.Var → ℂ, (∀ i, ‖z i‖ < r) →
+      (S.c ∈ S.C.holes → z none ≠ 0) →
+      (∀ x, Absolute σ₀ z (RoomEndpoint.series L x)) ∧
+      (∀ f, Absolute σ₀ z (L.marking f)))
+    (Sh : DiskSheets L.r.E 0 ρ (RoomMarks.baseFamily L.r a t p₀))
+    (ha : ∀ f, ContinuousOn (fun y => a y f) (Metric.ball 0 ρ))
+    (hshade : ∀ y ∈ Metric.ball 0 ρ, (shade S.C S.c M.e).eval₂ (a y) (t y) ≠ 0)
+    {emb : ℂ → ι → ℂ} (hemb : AnalyticOnNhd ℂ emb (Metric.closedBall 0 1))
+    (hmaps : Set.MapsTo emb (Metric.closedBall 0 1) (Metric.ball 0 ρ))
+    (hau : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, ∀ i,
+      a (emb τ) (U.u i) = σ₀ (M.q (U.u i)) + τ * w (some i))
+    (ht : ∀ τ ∈ Metric.closedBall (0 : ℂ) 1, t (emb τ) = τ * w none)
+    (hw : S.c ∈ S.C.holes → w none ≠ 0)
+    (i : Fin (Module.finrank L.r.D L.r.E))
+    (hi : ∀ x, Sh.b i (emb 0) x = σ₀ (MvPowerSeries.constantCoeff (L.δ x)))
+    (q₀ : M.F.A →+* ℂ) (f : M.F.A) (hm : Absolute σ₀ w (L.marking f))
+    {c : U.Var → ℂ} (hc : Absolute σ₀ c (L.marking f)) (hlt : ∀ j, ‖w j‖ < ‖c j‖) :
+    eval σ₀ w (L.marking f) = RoomMarks.markFamily L.r (Sh.b i) q₀ (emb 1) f := by
+  exact eval_vertex_of_germ L σ₀ hsmall Sh ha hshade hemb hmaps hau ht hw i hi q₀ f
+    (v := w) (g := L.marking f) (fun _ => rfl) hm hc hlt
 
 end
 

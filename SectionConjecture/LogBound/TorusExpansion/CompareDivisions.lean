@@ -62,6 +62,83 @@ variable [IsAlgClosed k] [Module.Free (Localization.Away den) E]
 
 local notation "incl" => fromCover B.plus.toRingHom E
 
+/-- Compare the divisions using any independent right chart. The
+pairing still uses the same underlying two points of the target. -/
+theorem compare_divisions_at (D : PairPatch.RightData B)
+    (hc : A.Centered) (n : ℕ) (v : l.T.R →ₐ[k] k)
+    (g : qbar ≃ₐ[ℚ] qbar) (φ : k →+* qbar) (hg : ∀ x : Q.ground.F, g (Q.ground.φ x) = φ x.val)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ}
+    {S : Bottom} (W : Coords S) (π₀ : S.A →+* E) (hπ : π₀ (W.u 0) = 0)
+    {J L : Type} [Fintype J] [Fintype L] {b : Axes L}
+    {E₀ : IntermediateField ℚ qbar} (hE : ∀ x, Q.ground.φ x ∈ E₀)
+    (eJ : J → ℕ+) (e : L → ℕ+) (t : J) (err : ν.J ↪ J) (ht : t ∉ Set.range err)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b.free) (E₁ : IntermediateField ℚ qbar)
+    (z₀ : J → ℂ_[p]) :
+    let χ := g.symm.toRingEquiv.toRingHom.comp φ
+    let ω := (localPlace ξ).cHom
+    Y.Corrects n R₀ h ε ω (fun i => χ (v (u (ν.index i)))) →
+    (∀ x : l.T.R →+* qbar, x.comp (algebraMap k l.T.R) = χ →
+      (∀ i, ‖ω (x (u i)) - ω (χ (l.T.origin (u i)))‖ ≤ η) →
+      (∀ i, x (u (ν.index i)) = χ (v (u (ν.index i)))) → x = χ.comp v.toRingHom) →
+    letI := coordinates (k := k) B.plus.toRingHom E D.args
+    let slot : ν.J → Slots σ ρ P.a ⊕ τ := fun j => .inl (.inl (ν.index j))
+    let f := Axes.arc Q.rule (RationalRows.weight Complexity.lie) c A.expansion.chart
+      (Y.targets n) E₀ eJ e t err ⌊h ^ 2⌋₊ slot Δ hE hd
+    let b₁ := Axes.common E₁ e Δ hd
+    let π := (incl).comp π₀
+    let qa (x : Sol p₀.toRingHom E) :=
+      origin B.plus.toRingHom B.atOrigin χ ((fibre B.plus.toRingHom B.atOrigin hp₀).symm x)
+    ∃ z' : J → ℂ_[p], (∀ j, j ≠ t → j ∉ Set.range err → z' j = z₀ j) ∧
+      Corrected ⟨p, Fact.out⟩ c ⌊h ^ 2⌋₊ R₀ h ε (ω.comp Q.ground.φ) (Y.arc n ∘ slot)
+        t err eJ (algebraMap k ℂ_[p] Q.rule.t.val) (fun i => ω (χ (v (u (ν.index i))))) z' ∧
+      ((∀ (x : Sol p₀.toRingHom E) (f₀ : Lift k (qa x) (some : vars → Option vars)),
+        Locates f₀ (fun i => inc (B.left (u i))) η R₀ ∧
+        Locates f₀ (incl ∘ Receiver.indicator p₀) (1 / 3) R₀ ∧
+        ∃ (C : Control f₀.map (π ∘ W.u)) (C' : Control (marked W ((qa x).comp π)) W.u)
+          (r : ℝ), 0 ≤ r ∧ chartDepth W.Var (C'.slope (localPlace ξ)) 0 ≤ r ∧
+          chartDepth vars (C.slope (localPlace ξ)) r ≤ R₀) →
+      ∃ hdv : IsUnit (v den),
+      ∃ pair : Sol p₀.toRingHom E ≃ Sol (Fractions.lift den v hdv).toRingHom E,
+      ∀ x, ∃ (qb : ringC →+* qbar) (f₀ : Lift k (qa x) (some : vars → Option vars))
+          (f₁ : Lift k qb (freeze : vars → Option ν.J)),
+        qb.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom ∧
+        qb.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom ∧
+        qb.comp incl = χ.comp (pair x).toRingHom ∧
+        (qa x).comp π = (χ.comp x.toRingHom).comp π₀ ∧
+        qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ ∧
+        (∀ y, spec ω z' (f₀.read f y) = up ω (f₁.read b₁ y)) ∧
+        (∀ y, spec ω z' ((f.plug (f₀.increments W π)).run (W.baseSeries ((qa x).comp π) y)) =
+          up ω ((b₁.plug (f₁.increments W π)).run (W.baseSeries (qb.comp π) y)))) := by
+  intro χ ω hc₀ hsep slot f b₁ π qa
+  let := coordinates (k := k) B.plus.toRingHom E D.args
+  have := cover_etale B.plus.toRingHom E D.args D.etale
+  refine (Y.compare_tape_at (R₀ := R₀) (h := h) (ε := ε) (η := η) (b := b) (E₀ := E₀)
+    B E D hc n v g φ hg ξ W π (sigma B.plus.toRingHom W π₀ hπ)
+    hE eJ e t err ht Δ hd E₁ z₀ hc₀ hsep).elim fun z' hz' =>
+      ⟨z', hz'.1, hz'.2.1, fun price => ?_⟩
+  let Good (x : Sol p₀.toRingHom E) (qb : ringC →+* qbar) :=
+    ∃ (f₀ : Lift k (qa x) (some : vars → Option vars))
+      (f₁ : Lift k qb (freeze : vars → Option ν.J)),
+      qb.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom ∧
+      qb.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom ∧
+      (∀ y, spec ω z' (f₀.read f y) = up ω (f₁.read b₁ y)) ∧
+      (∀ y, spec ω z' ((f.plug (f₀.increments W π)).run (W.baseSeries ((qa x).comp π) y)) =
+        up ω ((b₁.plug (f₁.increments W π)).run (W.baseSeries (qb.comp π) y)))
+  refine (B.division_pairing E p₀ hp₀ v χ ω Good ?_).elim fun hdv hdiv =>
+    hdiv.elim fun pair hp => ⟨hdv, pair, fun x => ?_⟩
+  · intro x
+    let a := (fibre B.plus.toRingHom B.atOrigin hp₀ (E := E)).symm x
+    obtain ⟨f₀⟩ := Receiver.exists_lift (k := k) (qa x) (some : vars → Option vars)
+    obtain ⟨h₀, h₁, C, C', r, hr, hr', hd₀⟩ := price x f₀
+    refine (hz'.2.2 a f₀ C C' r hr hr' hd₀ h₀).elim fun qb hh =>
+      hh.elim fun f₁ hh => ⟨qb, hh.1, hh.2.1, ?_, f₀, f₁, hh⟩
+    exact Corrected.near f₀ f₁ (localPlace ξ) Q.rule (RationalRows.weight Complexity.lie) c
+      A.expansion.chart (Y.targets n) hE eJ e t err ⌊h ^ 2⌋₊ slot Δ hd _
+      (fun i => χ (v (u (ν.index i)))) E₁ A.growth_nonneg rfl h₁ hz'.2.1 hh.2.2.1
+  · obtain ⟨qb, heq, f₀, f₁, hl, hr, hh⟩ := hp x
+    exact ⟨qb, f₀, f₁, hl, hr, heq, origin_comp B.plus.toRingHom B.atOrigin χ π₀ hp₀ x,
+      congrArg (fun q : E →+* qbar => q.comp π₀) heq, hh⟩
+
 /-- The comparison and the pairing use the same Taylor lifts
 and require two controls on each arc lift at the chosen depth. -/
 theorem compare_divisions
@@ -111,36 +188,9 @@ theorem compare_divisions
         qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ ∧
         (∀ y, spec ω z' (f₀.read f y) = up ω (f₁.read b₁ y)) ∧
         (∀ y, spec ω z' ((f.plug (f₀.increments W π)).run (W.baseSeries ((qa x).comp π) y)) =
-          up ω ((b₁.plug (f₁.increments W π)).run (W.baseSeries (qb.comp π) y)))) := by
-  intro χ ω hc₀ hsep slot f b₁ π qa
-  let := coordinates (k := k) B.plus.toRingHom E args
-  have := cover_etale B.plus.toRingHom E args B.etale
-  refine (Y.compare_tape (R₀ := R₀) (h := h) (ε := ε) (η := η) (b := b) (E₀ := E₀)
-    B E hB hc n v g φ hg ξ W π (sigma B.plus.toRingHom W π₀ hπ)
-    hE eJ e t err ht Δ hd E₁ z₀ hc₀ hsep).elim fun z' hz' =>
-      ⟨z', hz'.1, hz'.2.1, fun price => ?_⟩
-  let Good (x : Sol p₀.toRingHom E) (qb : ringC →+* qbar) :=
-    ∃ (f₀ : Lift k (qa x) (some : vars → Option vars))
-      (f₁ : Lift k qb (freeze : vars → Option ν.J)),
-      qb.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom ∧
-      qb.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom ∧
-      (∀ y, spec ω z' (f₀.read f y) = up ω (f₁.read b₁ y)) ∧
-      (∀ y, spec ω z' ((f.plug (f₀.increments W π)).run (W.baseSeries ((qa x).comp π) y)) =
-        up ω ((b₁.plug (f₁.increments W π)).run (W.baseSeries (qb.comp π) y)))
-  refine (B.division_pairing E p₀ hp₀ v χ ω Good ?_).elim fun hdv hdiv =>
-    hdiv.elim fun pair hp => ⟨hdv, pair, fun x => ?_⟩
-  · intro x
-    let a := (fibre B.plus.toRingHom B.atOrigin hp₀ (E := E)).symm x
-    obtain ⟨f₀⟩ := Receiver.exists_lift (k := k) (qa x) (some : vars → Option vars)
-    obtain ⟨h₀, h₁, C, C', r, hr, hr', hd₀⟩ := price x f₀
-    refine (hz'.2.2 a f₀ C C' r hr hr' hd₀ h₀).elim fun qb hh =>
-      hh.elim fun f₁ hh => ⟨qb, hh.1, hh.2.1, ?_, f₀, f₁, hh⟩
-    exact Corrected.near f₀ f₁ (localPlace ξ) Q.rule (RationalRows.weight Complexity.lie) c
-      A.expansion.chart (Y.targets n) hE eJ e t err ⌊h ^ 2⌋₊ slot Δ hd _
-      (fun i => χ (v (u (ν.index i)))) E₁ A.growth_nonneg rfl h₁ hz'.2.1 hh.2.2.1
-  · obtain ⟨qb, heq, f₀, f₁, hl, hr, hh⟩ := hp x
-    exact ⟨qb, f₀, f₁, hl, hr, heq, origin_comp B.plus.toRingHom B.atOrigin χ π₀ hp₀ x,
-      congrArg (fun q : E →+* qbar => q.comp π₀) heq, hh⟩
+          up ω ((b₁.plug (f₁.increments W π)).run (W.baseSeries (qb.comp π) y)))) :=
+  Y.compare_divisions_at (R₀ := R₀) (h := h) (ε := ε) (η := η) (b := b) (E₀ := E₀)
+    B E p₀ hp₀ (B.standardRight ν.coord_zero hB) hc n v g φ hg ξ W π₀ hπ hE eJ e t err ht Δ hd E₁ z₀
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation
