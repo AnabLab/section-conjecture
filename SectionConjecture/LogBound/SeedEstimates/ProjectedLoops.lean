@@ -44,7 +44,7 @@ theorem choose_loops (V : ArithmeticSystem 2 B.U n) (G : VariationBase B) (h : G
   refine ⟨γ, δ, hδ, hγ, hγ', fun j t x hx => hD ?_⟩
   exact Metric.mem_thickening_iff.mpr ⟨_, Set.mem_iUnion.mpr ⟨j, t, rfl⟩, hx⟩
 
-private theorem close_loop (B : BoundaryPair E ι) {p : B.U.Pt}
+theorem close_loop (B : BoundaryPair E ι) {p : B.U.Pt}
     (q γ : Path p p) (u : C(I, I)) (h₀ : u 0 = 0) (h₁ : u 1 = 1)
     (clear : ∀ t, Metric.ball (B.open.coord (γ t)) δ ⊆ B.open.good)
     (near : ∀ t, ‖B.open.coord (q t) - B.open.coord (γ (u t))‖ < δ) :
@@ -89,7 +89,7 @@ private theorem close_loop (B : BoundaryPair E ι) {p : B.U.Pt}
 
 variable {T : Type} [TopologicalSpace T] {P : MarkedLines T} {H : Hall}
 
-private theorem vertical_loop (x : P.Y) (hx : P.z x = 1)
+theorem vertical_loop (x : P.Y) (hx : P.z x = 1)
     (w : Path (1 : ℂ) 1) (hw : ∀ t, (P.base x, w t) ∈ P.dom) :
     ∃ q : Path (P.loc x) (P.loc x), Marking.Vertical x q ∧ ∀ t, (q t).val.2 = w t := by
   let q : Path (P.loc x) (P.loc x) :=

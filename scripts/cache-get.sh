@@ -48,8 +48,12 @@ fetch() {
   fi
 }
 
-# unpack STEM: the archive whose parts are $tmp/STEM00, $tmp/STEM01, ...
-unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
+# Older archives include Lake's per-module setup files. These can take
+# tens of GiB and Lake generates them afresh when compiling a module.
+unpack() {
+  cat "$tmp/$1"* | zstd -q -d | tar --exclude='*.setup.json' -xf - -C "$root" || return 1
+  rm "$tmp/$1"*
+}
 
 # An existing checkout can pick up the Stacks pin with git pull. Materialize
 # the source before looking for imports or unpacking files into its directory.
