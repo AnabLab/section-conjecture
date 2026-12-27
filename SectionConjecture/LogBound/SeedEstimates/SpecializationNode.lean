@@ -129,6 +129,29 @@ theorem bettiEdge_of_goodMap (hf : X.GoodMap Y f) (p : S.Pick) : BettiEdge X Y p
   obtain ⟨_, e⟩ := hf.realizes
   exact ⟨e.H p, e.spin p, fun n k => hf.across p n p k⟩
 
+/-- The measured surjection at a visitor whose sector has polynomial cost. -/
+theorem bettiCase_onto_of_gap [Giant S.k] {q : S.Visitor} (gap : Gap S.k (swell S.k q.β))
+    (nX : BettiNode X q.p) (nY : BettiNode Y q.p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y q.p g) (hs : Surjective g.mulVec)
+    (dg : Descend S.dust (D q.p) (E q.p) (g.map (Rat.castHom (★ℝ))))
+    (sector : Holds (Poly S.k) q.phase.sector)
+    {A : ModuleFlag (★ℂ) I} {B : ModuleFlag (★ℂ) J}
+    (split : SplitEpi (Poly (S.puff q.β)) A B (g.map (Rat.castHom (★ℂ)))) :
+    (bettiCase X A D q).Onto S.k q.β (bettiCase Y B E q) (g.map (Rat.castHom (★ℝ))) := by
+  have : Giant (S.puff q.β) := ⟨gap.upper⟩
+  have sx := nX.spin q.phase.sector sector
+  have sy := nY.spin q.phase.sector sector
+  refine ⟨max_rat _, ?_, ?_, dg⟩
+  · rw [cx]
+    exact split.act (sx.relax gap.poly) (sy.relax gap.poly) (e.spin _)
+  · rw [cx]
+    obtain ⟨_, i⟩ := nX.casts
+    obtain ⟨_, j⟩ := nY.casts
+    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+    exact (i.splitEpi j nX.H nY.H e.H (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act sx sy (e.spin _)
+
 /-- **The node step on the circle in Betti coordinates, quotients.** For an edge in Betti
 coordinates with surjective rational matrix `g`, the Betti cases with moving Betti flags `A'` and
 `B'` at one visitor are related by `Case.Onto`, given only the filtered splitting of `A'` onto
@@ -140,23 +163,32 @@ theorem bettiCase_onto (h : S.Good) {q : S.Visitor} (nX : BettiNode X q.p) (nY :
     {A' : ModuleFlag (★ℂ) I} {B' : ModuleFlag (★ℂ) J}
     (split : SplitEpi (Poly (S.puff q.β)) A' B' (g.map (Rat.castHom (★ℂ)))) :
     (bettiCase X A' D q).Onto S.k q.β (bettiCase Y B' E q) (g.map (Rat.castHom (★ℝ))) := by
-  have gp := h.puff_gap q.window
-  have g' := h.dust_gap.trans gp
-  have : Giant (S.puff q.β) := ⟨gp.upper⟩
   have := h.giant
-  have spinX := nX.spin q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := nY.spin q.phase.sector (normal.cost.relax .costPoly)
+  exact bettiCase_onto_of_gap (h.dust_gap.trans (h.puff_gap q.window)) nX nY e hs dg
+    (normal.cost.relax .costPoly) split
+
+/-- The measured injection at a visitor whose sector has polynomial cost. -/
+theorem bettiCase_into_of_gap [Giant S.k] {q : S.Visitor} (gap : Gap S.k (swell S.k q.β))
+    (nX : BettiNode X q.p) (nY : BettiNode Y q.p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y q.p g) (hi : Injective g.mulVec)
+    (dg : Inherit S.dust (D q.p) (E q.p) (g.map (Rat.castHom (★ℝ))))
+    (sector : Holds (Poly S.k) q.phase.sector)
+    {A : ModuleFlag (★ℂ) I} {B : ModuleFlag (★ℂ) J}
+    (split : SplitMono (Poly (S.puff q.β)) A B (g.map (Rat.castHom (★ℂ)))) :
+    (bettiCase X A D q).Into S.k q.β (bettiCase Y B E q) (g.map (Rat.castHom (★ℝ))) := by
+  have : Giant (S.puff q.β) := ⟨gap.upper⟩
+  have sx := nX.spin q.phase.sector sector
+  have sy := nY.spin q.phase.sector sector
   refine ⟨max_rat _, ?_, ?_, dg⟩
   · rw [cx]
-    exact split.act (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin _)
+    exact split.act (sx.relax gap.poly) (sy.relax gap.poly) (e.spin _)
   · rw [cx]
     obtain ⟨_, i⟩ := nX.casts
     obtain ⟨_, j⟩ := nY.casts
-    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
-    exact (i.splitEpi j nX.H nY.H e.H (by
+    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp hi
+    exact (i.splitMono j nX.H nY.H e.H (by
       rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin _)
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act sx sy (e.spin _)
 
 /-- **The node step on the circle in Betti coordinates, subobjects.** As `bettiCase_onto`, for an
 injective rational matrix `g`, given the filtered splitting of `A'` into `B'` by `g` at the
@@ -167,23 +199,9 @@ theorem bettiCase_into (h : S.Good) {q : S.Visitor} (nX : BettiNode X q.p) (nY :
     {A' : ModuleFlag (★ℂ) I} {B' : ModuleFlag (★ℂ) J}
     (split : SplitMono (Poly (S.puff q.β)) A' B' (g.map (Rat.castHom (★ℂ)))) :
     (bettiCase X A' D q).Into S.k q.β (bettiCase Y B' E q) (g.map (Rat.castHom (★ℝ))) := by
-  have gp := h.puff_gap q.window
-  have g' := h.dust_gap.trans gp
-  have : Giant (S.puff q.β) := ⟨gp.upper⟩
   have := h.giant
-  have spinX := nX.spin q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := nY.spin q.phase.sector (normal.cost.relax .costPoly)
-  refine ⟨max_rat _, ?_, ?_, dg⟩
-  · rw [cx]
-    exact split.act (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin _)
-  · rw [cx]
-    obtain ⟨_, i⟩ := nX.casts
-    obtain ⟨_, j⟩ := nY.casts
-    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp hi
-    exact (i.splitMono j nX.H nY.H e.H (by
-      rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin _)
+  exact bettiCase_into_of_gap (h.dust_gap.trans (h.puff_gap q.window)) nX nY e hi dg
+    (normal.cost.relax .costPoly) split
 
 /-- `sectorCase` is the case of the small disc view. -/
 theorem sectorCase_eq (h : S.Good) (q : S.Visitor) (l : S.Pool q.p) :
