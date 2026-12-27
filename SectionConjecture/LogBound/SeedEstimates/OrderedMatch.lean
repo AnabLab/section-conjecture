@@ -55,7 +55,8 @@ private theorem tensor_basis {K : Type} [Field K] {i j I J : Type}
     basisMap K (e.prodCongr f) = basisMap K e ⊗ₖ basisMap K f :=
   (RSys.Pred.basisMap_kronecker (R := K) e f).symm
 
-private theorem dual_basis {K : Type} [Field K] {i I : Type}
+/-- Dualization commutes with reindexing a flag by the chosen basis. -/
+theorem dual_basis {K : Type} [Field K] {i I : Type}
     [Fintype i] [Fintype I] (e : i ≃ I) (F : ModuleFlag K i) :
     dualF (F.map (basisMap K e)) = (dualF F).map (basisMap K e) := by
   rw [dualF_map]
