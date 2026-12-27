@@ -114,12 +114,39 @@ private def fieldSpecialize : Along (TwoMarks.cell (fieldMarks Y τ))
     (TwoMarks.cell (fieldMarks Y ρ)) (Sp.map a) :=
   TwoMarks.along _ (divisionSpecialize_fieldMarks ρ a e Y)
 
+private lemma singleCart_comp_of_hom {S T U : Scheme.{0}}
+    {u : S ⟶ T} {v : T ⟶ U} {w : S ⟶ U}
+    {X : SFT S} {Y : SFT T} {Z : SFT U}
+    (p : SFT.Cart u X Y) (q : SFT.Cart v Y Z) (r : SFT.Cart w X Z)
+    (e : u ≫ v = w) (h : p.hom ≫ q.hom = r.hom) :
+    (Along.singleCart p).comp' (Along.singleCart q) w e = Along.singleCart r := by
+  have eq : (p.comp q).cast e = r := SFT.Cart.ext h
+  exact (Along.single_comp' (X := X) (Y := Y) (Z := Z)
+    u p.hom p.over v q.hom q.over w e).trans (congrArg Along.singleCart eq)
+
+private lemma cone_eq_of_legs {S T : Scheme.{0}} {u : S ⟶ T}
+    {A A' : Cell (SFT S)} {B B' : Cell (SFT T)} {a : A ⟶ A'} {b : B ⟶ B'}
+    {f p : Along A B u} {g q : Along A' B' u}
+    {h : f.Comm g a b} {k : p.Comm q a b} (hf : f = p) (hg : g = q) :
+    Along.cone a b f g h = Along.cone a b p q k := by
+  subst p
+  subst q
+  rfl
+
 private lemma fieldSpecialize_comp :
     (fieldSpecialize ρ a e Y).comp' (fieldAlong Y ρ) (Sp.map τ) (divisionSpecialize_eq ρ a e) =
       fieldAlong Y τ := by
-  simp only [fieldSpecialize, fieldAlong, TwoMarks.along, Along.cone_comp',
-    Along.singleCart, Along.single_comp', SFT.Cart.base_hom, divisionSpecialize_eq ρ a e,
-    divisionSpecializeCart, SFT.Cart.factor_hom]
+  have eq := divisionSpecialize_eq ρ a e
+  have comp := Along.cone_comp'
+    (TwoMarks.comm_diff _ (divisionSpecialize_fieldMarks ρ a e Y))
+    (TwoMarks.comm_diff _ (fieldMarks_comm Y ρ)) (Sp.map τ) eq
+  exact comp.trans (cone_eq_of_legs (k := TwoMarks.comm_diff _ (fieldMarks_comm Y τ))
+    (singleCart_comp_of_hom (SFT.Cart.base (Sp.map a)) (SFT.Cart.base (Sp.map ρ))
+      (SFT.Cart.base (Sp.map τ)) eq eq)
+    (singleCart_comp_of_hom (divisionSpecializeCart ρ a e G) ((overHall G).cart (Sp.map ρ))
+      ((overHall G).cart (Sp.map τ)) eq
+      (SFT.Cart.factor_hom ((overHall G).cart (Sp.map τ))
+        ((overHall G).cart (Sp.map ρ)) (Sp.map a) eq)))
 
 variable (N : ℕ) (hD : N • D = G.map ρ (Sp.pt_map _ ρ) Y)
 
@@ -175,7 +202,13 @@ theorem divisionSpecialize_pullB {G : AGp (Sp H.E)}
     (divisionAlong (H.eval v) Y N (divisionSpecializePoint ρ a e D)
       (divisionSpecializePoint_mul ρ a e D Y N hD)).pullB R i
         (hol_pt_comp (RingHom.id_comp (H.eval v))) b := by
-  rw [← Along.pullB_comp' R i (hol_pt_comp (RingHom.id_comp a)) (hol_pt_comp e) _
-    (divisionSpecialize_eq ρ a e), divisionSpecialize_comp]
+  let b' : (relative Y).HB (Sp.pt (H.eval v)) R i := b
+  refine (Along.pullB_comp' R i (hol_pt_comp (RingHom.id_comp a)) (hol_pt_comp e)
+    (Sp.map (H.eval v)) (divisionSpecialize_eq ρ a e)
+    (divisionSpecialize ρ a e D) (divisionAlong ρ Y N D hD) b').symm.trans ?_
+  exact congrArg (fun f : Along (divisionCell (H.eval v) (divisionSpecializePoint ρ a e D))
+      (relative Y) (Sp.map (H.eval v)) =>
+    f.pullB R i (hol_pt_comp (RingHom.id_comp (H.eval v))) b')
+    (divisionSpecialize_comp ρ a e D Y N hD)
 
 end SectionConjecture.LogBound.AbelianPanel

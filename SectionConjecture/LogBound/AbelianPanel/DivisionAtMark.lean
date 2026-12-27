@@ -55,6 +55,7 @@ lemma division_displacement (w : G.Lie (base H)) (hw : (G.exp (base H) w).val = 
 variable (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)))
     (N : ℕ) (L : E.total.Lie (base H)) (hL : E.total.exp (base H) L = atMark E.total Z v)
 
+omit [ExpTheory] in
 private lemma division_differential (hn : N ≠ 0) :
     N • ((fibreCart G v).d (hol_pt_comp (fibre_base H))).symm
         ((N : ℂ)⁻¹ • E.p.d (base H) L) =
@@ -84,8 +85,10 @@ theorem division_at_mark (hg : G.Good) (hn : N ≠ 0)
   refine (divisionAlong_finite (H.eval v) (E.p.pt _ Z) N D hD e R hg
     (fibreProjection E v) (fibreProjection_marks E Z v) p (logRoute v Z L hL) ?_ hN a).trans ?_
   · unfold p logRoute TwoMarks.lineRoute
-    rw [pathLog_straight, pathLog_straight]
+    erw [pathLog_straight (G := fibreGroup G v) (s := Sp.pt (RingHom.id ℂ)),
+      pathLog_straight (G := fibreGroup E.total v) (s := Sp.pt (RingHom.id ℂ))]
     exact division_differential v E N L hn
   · rw [fibreProjection_read E Z v L hL]
+    rfl
 
 end SectionConjecture.LogBound.AbelianPanel
