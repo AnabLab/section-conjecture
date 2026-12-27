@@ -170,5 +170,54 @@ theorem paid_menu
   obtain ⟨test⟩ := (data c).2.2 v₀ hv ν
   exact test.marked (congrFun (data c).1 ν) hv (hb ν).1 (hb ν).2
 
+/-- The order used by `MarkedSource.pad` at the cell length. It is
+the given arithmetic order on the source followed by the chart copy
+permutation. It may be different on the arc. -/
+def slotOrder (c : A) {J : ℕ} (perm : Fin J ≃ Fin (L c.1))
+    (copy : WindowCopies (WindowCopies.length (s.L c.1)) J) :=
+  copy.matching (WindowCopies.common (s.positive c.1) (alt c.1)) perm
+
+/-- Project through the actual source permutation to both the
+original marking and its window. Neither copy order needs to be the
+lexicographic one. -/
+theorem slotOrder_read (c : A) {J : ℕ} (perm : Fin J ≃ Fin (L c.1))
+    (copy : WindowCopies (WindowCopies.length (s.L c.1)) J)
+    (l : Fin (WindowCopies.length (s.L c.1))) :
+    let t := (Q₁ c).order (slotOrder s c perm copy l)
+    let y := s.order c (perm (copy.index l))
+    (slots c t.1, t.2) = (entry (Γ i) n c y.1, y.2) := by
+  let B := WindowCopies.common (s.positive c.1) (alt c.1)
+  have h : B.index (slotOrder s c perm copy l) = perm (copy.index l) :=
+    copy.index_matching B perm l
+  refine Prod.ext ?_ ?_
+  · exact (copiedSlot_order R s b φ c _).trans
+      (congrArg (fun j => entry (Γ i) n c (s.order c j).1) h)
+  · exact congrArg (fun j => (s.order c j).2) h
+
+section Link
+variable [HasFullValueGroup] {j : ℕ} {r : Reports v} {P : ℕ → Flags.Presentation}
+  {t : ℝ} {receivers : Lists p h d u.cloud (u.ok m)}
+  {v₀ : ∀ l ν, Torus p (receivers.dim l ν)} {ν : Request h d}
+  {pairs : ∀ j₁, Pair r.book sel u m j j₁ (WindowCopies.length (s.L ν)) σ}
+  (W : WindowReading (r := r) R s b φ P t receivers v₀ ν pairs)
+
+/-- Read the whole marked fibre and the window of the actual source
+at the matched arithmetic slot. The program order is the one used
+for its source price. -/
+theorem WindowReading.slot (z : Test) (l : Fin (WindowCopies.length (s.L ν))) :
+    let t := (Q₁ (ν, z)).order (slotOrder s (ν, z) (W.src z).e W.copy l)
+    let y := (W.src z).order (W.copy.index l)
+    (slots (ν, z) t.1, t.2) = (entry (Γ i) n (ν, z) y.1, y.2) :=
+  slotOrder_read R s b φ (ν, z) (W.src z).e W.copy l
+
+/-- The geometric distance at that slot uses exactly this original
+lift, even if the index is absent from the rank comparison. -/
+theorem WindowReading.slot_lift (z : Test) (l : Fin (WindowCopies.length (s.L ν))) :
+    let t := (Q₁ (ν, z)).order (slotOrder s (ν, z) (W.src z).e W.copy l)
+    (slots (ν, z) t.1).1 = (W.src z).index (W.copy.index l) :=
+  (congrArg (fun y => y.1.1) (W.slot R s b φ z l)).trans (W.lift z _).symm
+
+end Link
+
 end
 end SectionConjecture.LogBound.Plant.Readings
