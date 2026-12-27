@@ -1,3 +1,4 @@
+import StacksFrontier.RingTheory.DiscreteValuationRing.ArtinSchreier.RamificationCases
 import SectionConjecture.Phase2.NodeAnnulusUnit
 
 /-!
@@ -39,24 +40,18 @@ section
 
 variable {t : L} {H : Set (ValuationSubring L)}
 
+/-- Constants have value at most one at every point over the punctured line. -/
 theorem IsPunctured.const_le (hH : IsPunctured K t H) {V : ValuationSubring L} (hV : V ∈ H)
     (c : K) : V.valuation (algebraMap K L c) ≤ 1 :=
   (V.valuation_le_one_iff _).mpr (hH.algebraMap_mem V hV c)
 
+/-- Nonzero constants have value one at every point over the punctured line. -/
 theorem IsPunctured.const_eq (hH : IsPunctured K t H) {V : ValuationSubring L} (hV : V ∈ H)
     {c : K} (hc : c ≠ 0) : V.valuation (algebraMap K L c) = 1 := by
   refine le_antisymm (hH.const_le hV c) ?_
   have h := hH.const_le hV c⁻¹
   rw [map_inv₀, map_inv₀] at h
   exact (inv_le_one₀ ((Valuation.pos_iff _).mpr ((_root_.map_ne_zero _).mpr hc))).mp h
-
-theorem valuation_aeval_le_one {V : ValuationSubring L} {x : L} (hx : V.valuation x ≤ 1)
-    (hc : ∀ c : K, V.valuation (algebraMap K L c) ≤ 1) (P : K[X]) :
-    V.valuation (aeval x P) ≤ 1 := by
-  rw [aeval_eq_sum_range]
-  refine V.valuation.map_sum_le fun i _ ↦ ?_
-  rw [Algebra.smul_def, map_mul, map_pow]
-  exact mul_le_one' (hc _) (pow_le_one₀ zero_le hx)
 
 /-- If `β` is a root of `P`, then `P(t)` vanishes at least like `t - β`. -/
 theorem IsPunctured.valuation_aeval_le (hH : IsPunctured K t H) {V : ValuationSubring L}
@@ -65,7 +60,8 @@ theorem IsPunctured.valuation_aeval_le (hH : IsPunctured K t H) {V : ValuationSu
   obtain ⟨Q, rfl⟩ := dvd_iff_isRoot.mpr hβ
   rw [map_mul, map_mul, map_sub, aeval_X, aeval_C]
   exact mul_le_of_le_one_right zero_le
-    (valuation_aeval_le_one (hH.valuation_eq_one V hV).le (hH.const_le hV) Q)
+    (IsDiscreteValuationRing.valuation_aeval_le_one V.valuation (hH.const_le hV) Q t
+      (hH.valuation_eq_one V hV).le)
 
 end
 
@@ -83,11 +79,13 @@ namespace IsCutoff
 
 variable {W : ValuationSubring L} {t z : L} {ρ₁ ρ₂ η : K} {H : Set (ValuationSubring L)}
 
+/-- The constant one is a cutoff function whenever the constant valuation is nontrivial. -/
 theorem one (hW : ∃ κ : K, W.valuation (algebraMap K L κ) < 1) :
     IsCutoff W t z ρ₁ ρ₂ η H 1 := by
   obtain ⟨κ, hκ⟩ := hW
   exact ⟨one_mem _, by simp, by simp, κ, hκ, by simp⟩
 
+/-- The product of two cutoff functions is a cutoff function for the same annulus. -/
 theorem mul {d e : L} (hd : IsCutoff W t z ρ₁ ρ₂ η H d) (he : IsCutoff W t z ρ₁ ρ₂ η H e) :
     IsCutoff W t z ρ₁ ρ₂ η H (d * e) := by
   obtain ⟨κ, hκ, hκv⟩ := hd.near
@@ -97,17 +95,19 @@ theorem mul {d e : L} (hd : IsCutoff W t z ρ₁ ρ₂ η H d) (he : IsCutoff W 
   refine ⟨mul_mem hd.mem he.mem, fun V hV ↦ ?_, fun V hV ↦ ?_, M, hM1, fun V hV hz ↦ ?_⟩
   · rw [map_mul]; exact mul_le_one' (hd.regular V hV) (he.regular V hV)
   · rw [map_mul]; exact mul_le_one' (hd.le_one V hV) (he.le_one V hV)
-  · exact sub_one_mul_le ((hV.2.1.lt_one_iff _).mpr hM1).le
+  · exact sub_one_mul_le ((hV.2.1.isEquiv.lt_one_iff_lt_one).mpr hM1).le
       ((hκv V hV hz).trans (hMv V hV.2.1).1) ((hκv' V hV hz).trans (hMv V hV.2.1).2)
 
+/-- Every nonnegative integral power of a cutoff function is a cutoff function. -/
 theorem pow {d : L} (hW : ∃ κ : K, W.valuation (algebraMap K L κ) < 1)
     (hd : IsCutoff W t z ρ₁ ρ₂ η H d) (n : ℕ) : IsCutoff W t z ρ₁ ρ₂ η H (d ^ n) := by
   induction n with
   | zero => simpa using one hW
   | succ n ih => rw [pow_succ]; exact ih.mul hd
 
-/-- Sharpen a cutoff function: `d s = 1 - (1 - d) ^ n` is arbitrarily close to one on the
-annulus. -/
+/-- A cutoff `d` can be multiplied by an integral geometric sum `s` so that `d s = 1 - (1 - d) ^
+n` is arbitrarily close to one on the chosen annulus. This sharpens the patching functions in
+§5, `prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_sharpen (hr : IsCoatom W) {d : L} (hd : IsCutoff W t z ρ₁ ρ₂ η H d) {ε : K}
     (hε : ε ≠ 0) : ∃ s ∈ K⟮t⟯⟮z⟯, (∀ V ∈ H, V.valuation s ≤ 1) ∧
       (∀ V ∈ collar W t ρ₁ ρ₂, V.valuation s ≤ 1) ∧ ∀ V ∈ collar W t ρ₁ ρ₂,
@@ -138,7 +138,9 @@ namespace IsCyclicCover
 variable {W : ValuationSubring L} {t z : L} {α η : K} {ℓ : ℕ} {ρ₁ ρ₂ : K}
   {H : Set (ValuationSubring L)}
 
-/-- The bound `|t|, |α / t| ≤ |κ| < 1` on the collar. -/
+/-- Both `|t|` and `|α/t|` admit a common constant upper bound strictly below one on a closed
+collar inside the node annulus, as used in §5, `prop:arbitrary-roots`, of *The p-adic section
+conjecture* (6 October 2026). -/
 theorem exists_collar_bound (t : L)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
     (h₁ : W.valuation (algebraMap K L ρ₁) < 1) :
@@ -148,8 +150,8 @@ theorem exists_collar_bound (t : L)
           V.valuation (algebraMap K L α / t) ≤ V.valuation (algebraMap K L κ) := by
   have hρ₂' : algebraMap K L ρ₂ ≠ 0 := (_root_.map_ne_zero _).mpr (ne_zero_of_lt h₂)
   obtain ⟨κ, hκ, hκv⟩ := exists_max_const W ρ₁ (α / ρ₂)
-  refine ⟨κ, ?_, fun V hV ↦ ⟨((hV.2.1.lt_iff _ _).mpr h₂).trans_le hV.2.2.1,
-    hV.2.2.2.trans_lt ((hV.2.1.lt_one_iff _).mpr h₁), hV.2.2.2.trans (hκv V hV.2.1).1,
+  refine ⟨κ, ?_, fun V hV ↦ ⟨((hV.2.1.isEquiv.lt_iff_lt).mpr h₂).trans_le hV.2.2.1,
+    hV.2.2.2.trans_lt ((hV.2.1.isEquiv.lt_one_iff_lt_one).mpr h₁), hV.2.2.2.trans (hκv V hV.2.1).1,
     le_trans ?_ (hκv V hV.2.1).2⟩⟩
   · rcases hκ with rfl | rfl
     · exact h₁
@@ -158,11 +160,13 @@ theorem exists_collar_bound (t : L)
   · rw [map_div₀, map_div₀, map_div₀, div_eq_mul_inv, div_eq_mul_inv]
     exact mul_le_mul_right (inv_anti₀ ((Valuation.pos_iff _).mpr hρ₂') hV.2.2.1) _
 
-/-- The function `(1 - α / t) z`, regular over the punctured line. -/
+/-- The function `y = (1 - α/t) z` satisfies `y ^ ℓ = -(1 - t) (1 - α/t) ^ (ℓ - 1)`, which makes
+it regular over the punctured line in §5, `prop:arbitrary-roots`, of *The p-adic section
+conjecture* (6 October 2026). -/
 theorem mul_pow_eq (D : IsCyclicCover W t z α η ℓ) :
     ((1 - algebraMap K L α / t) * z) ^ ℓ =
       -((1 - t) * (1 - algebraMap K L α / t) ^ (ℓ - 1)) := by
-  have h0 := D.t_ne_zero
+  have h0 := D.transcendental.ne_zero
   have h1 := D.t_ne α
   have h2 : 1 - algebraMap K L α / t ≠ 0 := by
     rw [one_sub_div h0]; exact div_ne_zero h1 h0
@@ -177,6 +181,9 @@ noncomputable def cut (t z : L) (α η : K) (ℓ : ℕ) (ζ : K) : L :=
   (ℓ : L)⁻¹ * ∑ i ∈ Finset.range ℓ, ((1 - algebraMap K L α / t) * z * (algebraMap K L η)⁻¹) ^ i *
     (algebraMap K L ζ * (algebraMap K L η)⁻¹) ^ (ℓ - 1 - i)
 
+/-- Multiplication by `y - ζ` turns the normalized cutoff into a scalar multiple of
+`y ^ ℓ - ζ ^ ℓ`, where `y = (1 - α/t) z`; this is the separation used in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem cut_mul (D : IsCyclicCover W t z α η ℓ) (ζ : K) :
     cut t z α η ℓ ζ * ((1 - algebraMap K L α / t) * z - algebraMap K L ζ) =
       -(ℓ : L)⁻¹ * algebraMap K L η *
@@ -198,7 +205,9 @@ theorem cut_mul (D : IsCyclicCover W t z α η ℓ) (ζ : K) :
   rw [h3]
   ring
 
-/-- `(1 - α / t) z` is regular over the punctured line. -/
+/-- The function `(1 - α/t) z` has value at most one at every point over the punctured line, as
+needed for the cutoff functions in §5, `prop:arbitrary-roots`, of *The p-adic section
+conjecture* (6 October 2026). -/
 theorem valuation_y_le (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H)
     {V : ValuationSubring L} (hV : V ∈ H) :
     V.valuation ((1 - algebraMap K L α / t) * z) ≤ 1 := by
@@ -210,6 +219,9 @@ theorem valuation_y_le (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t
   rw [map_div₀, ht, div_one]
   exact hH.const_le hV α
 
+/-- The normalized geometric sum is a cutoff for the annulus labeled by `η` when `ζ` is close
+to `η`, in the patching step of §5, `prop:arbitrary-roots`, of *The p-adic section conjecture*
+(6 October 2026). -/
 theorem isCutoff_cut (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H)
     (hℓ0 : (ℓ : L) ≠ 0)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
@@ -226,7 +238,8 @@ theorem isCutoff_cut (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H
   have hζ1 (V : ValuationSubring L) (hV : SameConst K W V) :
       V.valuation (algebraMap K L ζ) ≤ 1 := by
     rw [← sub_add_cancel ζ η, map_add]
-    exact V.valuation.map_add_le ((hV.lt_one_iff _).mpr hζ).le (D.valuation_root V D.root).le
+    exact V.valuation.map_add_le (hV.isEquiv.lt_one_iff_lt_one.mpr hζ).le
+      (D.valuation_root V D.root).le
   have hgen {V : ValuationSubring L} (hy : V.valuation ((1 - algebraMap K L α / t) * z) ≤ 1)
       (hζV : V.valuation (algebraMap K L ζ) ≤ 1) (hℓV : V.valuation (ℓ : L) = 1) :
       V.valuation (cut t z α η ℓ ζ) ≤ 1 := by
@@ -237,7 +250,7 @@ theorem isCutoff_cut (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H
       inv_one, mul_one, mul_one]
     exact mul_le_one' (pow_le_one₀ zero_le hy) (pow_le_one₀ zero_le hζV)
   have hℓ' {V : ValuationSubring L} (hV : SameConst K W V) : V.valuation (ℓ : L) = 1 := by
-    simpa using (hV.eq_one_iff (ℓ : K)).mpr (by simpa using D.valuation_prime)
+    simpa using (hV.isEquiv.eq_one_iff_eq_one (x := (ℓ : K))).mpr (by simpa using D.valuation_prime)
   -- on the collar `(1 - α / t) z` and `z` are congruent and integral
   have hz1 {V : ValuationSubring L} (hV : V ∈ collar W t ρ₁ ρ₂) : V.valuation z ≤ 1 := by
     obtain ⟨h3, h4, h5, h6⟩ := hκv V hV
@@ -261,8 +274,9 @@ theorem isCutoff_cut (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H
     simpa using hH.const_eq hV this
   · refine hgen ?_ (hζ1 V hV.2.1) (hℓ' hV.2.1)
     rw [← sub_add_cancel ((1 - algebraMap K L α / t) * z) z]
-    exact V.valuation.map_add_le ((hyz hV).trans ((hV.2.1.lt_one_iff _).mpr hκ).le) (hz1 hV)
-  · have hMV1 := ((hV.2.1.lt_one_iff _).mpr hM1).le
+    exact V.valuation.map_add_le
+      ((hyz hV).trans (hV.2.1.isEquiv.lt_one_iff_lt_one.mpr hκ).le) (hz1 hV)
+  · have hMV1 := ((hV.2.1.isEquiv.lt_one_iff_lt_one).mpr hM1).le
     have hη1 := D.valuation_root V D.root
     have hℓV := hℓ' hV.2.1
     obtain ⟨h3, h4, h5, h6⟩ := hκv V hV
@@ -290,7 +304,9 @@ theorem isCutoff_cut (D : IsCyclicCover W t z α η ℓ) (hH : IsPunctured K t H
     rw [h8, map_mul, map_inv₀, hℓV, inv_one, one_mul]
     exact h7
 
-/-- The cutoff function of the annulus of `η` is small on the other annuli. -/
+/-- The cutoff belonging to `η` is uniformly small on every other node annulus, with the same
+bound as `|t|` and `|α/t|`, in §5, `prop:arbitrary-roots`, of *The p-adic section conjecture*
+(6 October 2026). -/
 theorem valuation_cut_le (D : IsCyclicCover W t z α η ℓ) {κ : K}
     {V : ValuationSubring L} (hVc : SameConst K W V)
     (hκ : W.valuation (algebraMap K L κ) < 1)
@@ -300,10 +316,11 @@ theorem valuation_cut_le (D : IsCyclicCover W t z α η ℓ) {κ : K}
     (h6 : V.valuation (algebraMap K L α / t) ≤ V.valuation (algebraMap K L κ))
     (hz : ¬ V.valuation (z - algebraMap K L η) < 1) :
     V.valuation (cut t z α η ℓ η) ≤ V.valuation (algebraMap K L κ) := by
-  have hκ1 := (hVc.lt_one_iff _).mpr hκ
+  have hκ1 := (hVc.isEquiv.lt_one_iff_lt_one).mpr hκ
   have hη1 := D.valuation_root V D.root
   have hℓV : V.valuation (ℓ : L) = 1 := by
-    simpa using (hVc.eq_one_iff (ℓ : K)).mpr (by simpa using D.valuation_prime)
+    simpa using (hVc.isEquiv.eq_one_iff_eq_one (x := (ℓ : K))).mpr
+      (by simpa using D.valuation_prime)
   have hz1 : V.valuation z ≤ 1 := by
     refine (pow_le_one_iff_of_nonneg zero_le D.prime.ne_zero).mp ?_
     rw [← map_pow, show z ^ ℓ = (z ^ ℓ + 1) - 1 by ring]
@@ -326,8 +343,9 @@ theorem valuation_cut_le (D : IsCyclicCover W t z α η ℓ) {κ : K}
   · rw [sub_sub_cancel_left, V.valuation.map_neg]; exact h5
   · rw [sub_sub_cancel_left, V.valuation.map_neg]; exact h6
 
-/-- A cutoff function vanishing at the poles of `x` over a point `β` of the punctured line, other
-than those on the annulus of `η`, where `x` has no poles. -/
+/-- A function without poles on the chosen node annulus admits a cutoff vanishing at each of its
+poles over a specified point `β` of the punctured line. This is the pole-removal step of §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_cutoff_root [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     (hH : IsPunctured K t H) (hℓ0 : (ℓ : L) ≠ 0)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
@@ -343,10 +361,10 @@ theorem exists_cutoff_root [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     (⟨t, IntermediateField.mem_adjoin_simple_self K t⟩ : K⟮t⟯)
   have hcM (c : K) : algebraMap K L c ∈ K⟮t⟯⟮z⟯ := IntermediateField.algebraMap_mem K⟮t⟯⟮z⟯
     (⟨_, IntermediateField.algebraMap_mem K⟮t⟯ c⟩ : K⟮t⟯)
-  have ht0 := D.t_ne_zero
+  have ht0 := D.transcendental.ne_zero
   obtain ⟨κ, hκ, hκv⟩ := exists_collar_bound t h₂ h₁
   have hκV {V : ValuationSubring L} (hV : V ∈ collar W t ρ₁ ρ₂) :=
-    (hV.2.1.lt_one_iff _).mpr hκ
+    (hV.2.1.isEquiv.lt_one_iff_lt_one).mpr hκ
   rcases eq_or_ne β 0 with rfl | hβ0
   · -- `t` is a unit on the punctured line
     refine ⟨1, .one ⟨κ, hκ⟩, fun V hV ↦ .inr ?_⟩
@@ -357,7 +375,7 @@ theorem exists_cutoff_root [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     have hle {V : ValuationSubring L} (hV : V ∈ collar W t ρ₁ ρ₂) :
         V.valuation (t / algebraMap K L β) ≤ V.valuation (algebraMap K L κ) := by
       have h3 : 1 ≤ V.valuation (algebraMap K L β) := by
-        simpa using (hV.2.1.le_iff 1 β).mpr (by simpa using hβ)
+        simpa using (hV.2.1.isEquiv.le_iff_le (x := 1) (y := β)).mpr (by simpa using hβ)
       rw [map_div₀]
       exact (div_le_of_le_mul₀ zero_le zero_le (le_mul_of_one_le_right zero_le h3)).trans
         (hκv V hV).2.2.1
@@ -375,7 +393,7 @@ theorem exists_cutoff_root [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
         V.valuation (algebraMap K L β / t) ≤ V.valuation (algebraMap K L κ) := by
       refine le_trans ?_ (hκv V hV).2.2.2
       rw [map_div₀, map_div₀, div_eq_mul_inv, div_eq_mul_inv]
-      exact mul_le_mul_left ((hV.2.1.le_iff _ _).mpr hβ') _
+      exact mul_le_mul_left ((hV.2.1.isEquiv.le_iff_le).mpr hβ') _
     refine ⟨1 - algebraMap K L β / t, ⟨sub_mem (one_mem _) (div_mem (hcM β) htM),
       fun V hV ↦ ?_, fun V hV ↦ ?_, κ, hκ, fun V hV _ ↦ ?_⟩, fun V hV ↦ .inr ?_⟩
     · refine V.valuation.map_sub_le (by simp) ?_
@@ -512,7 +530,9 @@ theorem exists_cutoff_root [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
       one_mul, inv_one, mul_one]
     exact hH.valuation_aeval_le hV hQ
 
-/-- A cutoff function vanishing at all poles of `x` over the punctured line. -/
+/-- A polynomial denominator for a function without poles on the chosen node annulus gives a
+cutoff whose product with the function is regular over the punctured line, in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_cutoff [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     (hH : IsPunctured K t H) (hℓ0 : (ℓ : L) ≠ 0)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
@@ -553,9 +573,10 @@ theorem exists_cutoff [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     rw [h9, map_mul, map_mul, map_mul, hH.const_eq hV (leadingCoeff_ne_zero.mpr hq), one_mul]
     exact mul_le_mul_left h _
 
-/-- **Extension from one annulus**: for a function `x` of a cover without poles on the annulus of
-`η`, there is a cutoff function `d` of the cyclic cover, arbitrarily close to one on this annulus,
-such that `d x` is regular over the punctured line and arbitrarily small on the others. -/
+/-- A function without poles on the chosen annulus can be multiplied by a cyclic-cover cutoff
+arbitrarily close to one there, so that the product is regular over the punctured line and
+arbitrarily small on the other annuli. This extends one local root in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_extension [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     (hH : IsPunctured K t H) (hℓ0 : (ℓ : L) ≠ 0)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
@@ -598,7 +619,7 @@ theorem exists_extension [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
   · simp only [map_mul]
     exact mul_le_one' (mul_le_one' (he.le_one V hV) (hrS V hV))
       (mul_le_one' (hd.le_one V hV) (hsS V hV))
-  · exact sub_one_mul_le ((hV.2.1.le_one_iff _).mpr hε1) (hr V hV hz) (hs V hV hz)
+  · exact sub_one_mul_le ((hV.2.1.isEquiv.le_one_iff_le_one).mpr hε1) (hr V hV hz) (hs V hV hz)
   · have h3 : V.valuation e ≤ V.valuation (algebraMap K L ε') := by
       obtain ⟨h3, h4, h5, h6⟩ := hκv V hV
       simp only [e]
@@ -629,11 +650,10 @@ theorem valuation_pow_sub_pow_le {V : ValuationSubring L} {x y : L} {B e : V.Val
   rw [map_mul, map_pow, map_pow, this, pow_add, Nat.add_sub_cancel_left]
   exact mul_le_mul' (pow_le_pow_left₀ zero_le hx i) (pow_le_pow_left₀ zero_le hy _)
 
-/-- **Patching over the `ℓ` annuli.** On each annulus of the cyclic cover let `x` be a function,
-possibly on a further cover, without poles on this annulus, such that `t x ^ m - 1` is there
-`t P(t) + (α / t) R(α / t)` up to an error `|ρ₂|`, with `P(t)` and `R(α / t)` bounded by one.
-Then there is one such function for the whole inverse image of the closed annulus, regular over
-the punctured line, and with an exact identity. -/
+/-- Local approximate inverse-coordinate roots on all node annuli can be patched into one function
+regular over the punctured line, with `t x ^ m - 1 = t y + (α/t) w` and `y`, `w` bounded by
+one on the closed collar. This is the patching step of §5, `prop:arbitrary-roots`, of *The
+p-adic section conjecture* (6 October 2026). -/
 theorem exists_patched [IsAlgClosed K] {W : ValuationSubring L} {t z : L} {α : K} {ℓ : ℕ}
     {ρ₁ ρ₂ : K} {H : Set (ValuationSubring L)} {η₀ : K} (hη₀ : η₀ ^ ℓ = -1)
     (D : ∀ η : K, η ^ ℓ = -1 → IsCyclicCover W t z α η ℓ)
@@ -662,7 +682,7 @@ theorem exists_patched [IsAlgClosed K] {W : ValuationSubring L} {t z : L} {α : 
       t * x ^ m - 1 = t * y + algebraMap K L α / t * w := by
   classical
   have D₀ := D η₀ hη₀
-  have ht0 := D₀.t_ne_zero
+  have ht0 := D₀.transcendental.ne_zero
   have htM : t ∈ K⟮t⟯⟮z⟯ := IntermediateField.algebraMap_mem K⟮t⟯⟮z⟯
     (⟨t, IntermediateField.mem_adjoin_simple_self K t⟩ : K⟮t⟯)
   have hcM (c : K) : algebraMap K L c ∈ K⟮t⟯⟮z⟯ := IntermediateField.algebraMap_mem K⟮t⟯⟮z⟯
@@ -693,7 +713,8 @@ theorem exists_patched [IsAlgClosed K] {W : ValuationSubring L} {t z : L} {α : 
     have hη0 : algebraMap K L η ≠ 0 :=
       (_root_.map_ne_zero _).mpr (D η ((hZ η).mp hη)).root_ne_zero
     have hℓV : V.valuation (ℓ : L) = 1 := by
-      simpa using (hV.2.1.eq_one_iff (ℓ : K)).mpr (by simpa using D₀.valuation_prime)
+      simpa using (hV.2.1.isEquiv.eq_one_iff_eq_one (x := (ℓ : K))).mpr
+        (by simpa using D₀.valuation_prime)
     have h3 : V.valuation (algebraMap K L ξ * (algebraMap K L η)⁻¹ - 1) < 1 := by
       rw [show algebraMap K L ξ * (algebraMap K L η)⁻¹ - 1 =
         ((z - algebraMap K L η) - (z - algebraMap K L ξ)) * (algebraMap K L η)⁻¹ by
@@ -746,7 +767,8 @@ theorem exists_patched [IsAlgClosed K] {W : ValuationSubring L} {t z : L} {α : 
     have hoth (ξ) (hξ : ξ ∈ Z.erase η) := by
       obtain ⟨hne, hξZ⟩ := Finset.mem_erase.mp hξ
       exact ((hall ξ hξZ).2 V hV).2.2.2 (hdisj V hV η hη ξ hξZ hne hηz)
-    have hρV : V.valuation (algebraMap K L ρ₂) ≤ 1 := ((hV.2.1.lt_one_iff _).mpr hρ₂1).le
+    have hρV : V.valuation (algebraMap K L ρ₂) ≤ 1 :=
+      (hV.2.1.isEquiv.lt_one_iff_lt_one.mpr hρ₂1).le
     have hρV0 : 0 < V.valuation (algebraMap K L ρ₂) := (Valuation.pos_iff _).mpr hρ₂0'
     have hεV : V.valuation (algebraMap K L ε) = V.valuation (algebraMap K L ρ₂) ^ (m + 1) := by
       simp only [ε, map_pow]
@@ -824,12 +846,14 @@ theorem exists_patched [IsAlgClosed K] {W : ValuationSubring L} {t z : L} {α : 
     V.valuation.map_sum_le fun η hη ↦ by
       rw [map_mul]
       exact mul_le_one' ((hall η hη).1 V hV).1
-        (valuation_aeval_le_one (hH.valuation_eq_one V hV).le (hH.const_le hV) _)
+        (IsDiscreteValuationRing.valuation_aeval_le_one V.valuation (hH.const_le hV) _ t
+          (hH.valuation_eq_one V hV).le)
   have hWH (V) (hV : V ∈ H) : V.valuation W₀ ≤ 1 :=
     V.valuation.map_sum_le fun η hη ↦ by
       rw [map_mul]
       exact mul_le_one' ((hall η hη).1 V hV).1
-        (valuation_aeval_le_one (hαt V hV) (hH.const_le hV) _)
+        (IsDiscreteValuationRing.valuation_aeval_le_one V.valuation (hH.const_le hV) _ _
+          (hαt V hV))
   have hX₀Q : X₀ ∈ Q := sum_mem fun η _ ↦ mul_mem (hQ _ (hdM η)) (hxQ η)
   have hY₀Q : Y₀ ∈ Q := hQ _ (sum_mem fun η _ ↦ mul_mem (hdM η) (haM t htM _))
   have hW₀Q : W₀ ∈ Q :=

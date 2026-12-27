@@ -23,19 +23,17 @@ section Ordered
 
 variable {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
 
+/-- If `p s ^ i ≤ s ^ N` with `s > 0` and `i ≤ N`, then `p ≤ s ^ (N - i)`. -/
 theorem le_pow_of_mul_pow_le {p s : Γ} (hs : 0 < s) {i N : ℕ} (hi : i ≤ N)
     (h : p * s ^ i ≤ s ^ N) : p ≤ s ^ (N - i) := by
   rw [← Nat.sub_add_cancel hi, pow_add] at h
   simpa using le_of_mul_le_mul_right h (pow_pos hs i)
 
+/-- If `p s ^ i ≤ s ^ N` with `s > 0` and `N ≤ i`, then `p s ^ (i - N) ≤ 1`. -/
 theorem mul_pow_le_one_of_mul_pow_le {p s : Γ} (hs : 0 < s) {i N : ℕ} (hi : N ≤ i)
     (h : p * s ^ i ≤ s ^ N) : p * s ^ (i - N) ≤ 1 := by
   rw [← Nat.sub_add_cancel hi, pow_add, ← mul_assoc] at h
   exact le_of_mul_le_mul_right (by simpa using h) (pow_pos hs N)
-
-theorem lt_one_of_sq_lt_one {a : Γ} (h : a ^ 2 < 1) : a < 1 := by
-  by_contra! h'
-  exact h.not_ge (one_le_pow₀ h')
 
 end Ordered
 
@@ -45,7 +43,11 @@ namespace IsCyclicCover
 
 variable {W : ValuationSubring L} {t z : L} {α η : K} {ℓ : ℕ} {ρ₁ ρ₂ : K}
 
-/-- **Laurent tails.** -/
+/-- A function of value one on an open node annulus admits, on each closed subannulus,
+a Laurent approximation `c (1 + t P(t) + (α/t) R(α/t))` with `|c| = 1` and both tail
+polynomials bounded by one. This is the endpoint coefficient estimate of §5,
+`prop:arbitrary-roots`, using §4, `lem:annular-unit`, of *The p-adic section conjecture*
+(6 October 2026). -/
 theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
     [CharZero L] (D : IsCyclicCover W t z α η ℓ)
     (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
@@ -80,7 +82,7 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
   have hσ₂0 : 0 < w σ₂ := by
     refine zero_lt_iff.mpr fun h ↦ (mul_pos hα0 hρ₂0).ne' ?_
     rw [← hs₂, h, zero_pow two_ne_zero]
-  have hσ₁1 : w σ₁ < 1 := lt_one_of_sq_lt_one (hs₁ ▸ h₁)
+  have hσ₁1 : w σ₁ < 1 := (pow_lt_one_iff_of_nonneg zero_le two_ne_zero).mp (hs₁ ▸ h₁)
   have hρσ₁ : w ρ₁ < w σ₁ := by
     rw [← hs₁, sq]
     exact mul_lt_of_lt_one_right hσ₁0 hσ₁1
@@ -103,9 +105,9 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
         V.valuation (G - t⁻¹ ^ (n + 1) * aeval t P) ≤ V.valuation (algebraMap K L ε₀) := by
     obtain ⟨f, hf, hfv⟩ := D.approx_of_bdd hr₂ hr₁ hG
       (.of_le_one fun V hV ↦ (hG1 V hV.1).le) ε₀ hε₀0
-    obtain ⟨N, P, rfl⟩ := exists_eq_inv_pow_mul_aeval D.t_ne_zero hf
+    obtain ⟨N, P, rfl⟩ := exists_eq_inv_pow_mul_aeval D.transcendental.ne_zero hf
     refine ⟨N, X * P, fun V hV ↦ ?_⟩
-    have ht0 := D.t_ne_zero
+    have ht0 := D.transcendental.ne_zero
     rw [show t⁻¹ ^ (N + 1) * aeval t (X * P) = t⁻¹ ^ N * aeval t P by
       rw [map_mul, aeval_X, pow_succ]; field_simp]
     exact hfv V hV
@@ -150,8 +152,8 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
       refine V.valuation.map_sum_lt ?_ fun i _ ↦ ?_
       · exact (Valuation.ne_zero_iff _).mpr ((_root_.map_ne_zero _).mpr
           (pow_ne_zero _ ((Valuation.pos_iff w).mp hρ₁0)))
-      · rw [Algebra.smul_def, map_mul, map_pow, hVt, ← map_pow, ← map_mul, ← map_pow, ← map_mul,
-          hVc.lt_iff]
+      · rw [Algebra.smul_def, map_mul, map_pow, hVt, ← map_pow, ← map_mul, ← map_pow, ← map_mul]
+        apply (hVc.isEquiv.lt_iff_lt (x := P.coeff i * ρ₁ ^ i) (y := ρ₁ ^ (n + 1))).mpr
         change w (P.coeff i * ρ₁ ^ i) < w (ρ₁ ^ (n + 1))
         rw [map_mul, map_pow, map_pow]
         exact hsmall i
@@ -159,9 +161,9 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
       rw [← hG1 V hV]
       refine V.valuation.map_eq_of_sub_lt ?_
       rw [V.valuation.map_sub_swap, hG1 V hV]
-      exact (hP V ⟨hV, by rw [hVt]; exact (hVc.le_iff _ _).mpr (hσρ₂.le.trans h₂₁),
-        by rw [hVt]; exact (hVc.le_iff _ _).mpr hρσ₁.le⟩).trans_lt
-        ((hVc.lt_one_iff _).mpr hε₀1)
+      exact (hP V ⟨hV, by rw [hVt]; exact (hVc.isEquiv.le_iff_le).mpr (hσρ₂.le.trans h₂₁),
+        by rw [hVt]; exact (hVc.isEquiv.le_iff_le).mpr hρσ₁.le⟩).trans_lt
+        ((hVc.isEquiv.lt_one_iff_lt_one).mpr hε₀1)
     rw [map_mul, map_pow, map_inv₀, hVt, inv_pow, ← map_pow, ← map_pow] at h6
     have h7 := (inv_mul_eq_one₀ ((zero_le.trans_lt h5).ne')).mp h6
     exact h5.ne h7.symm
@@ -173,7 +175,8 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
     have ha0 : 0 < w a := zero_lt_one.trans hlt
     obtain ⟨τ, hτ⟩ := IsAlgClosed.exists_pow_nat_eq a⁻¹ two_pos
     have hτ' : w τ ^ 2 = (w a)⁻¹ := by rw [← map_pow, hτ, map_inv₀]
-    have hτ1 : w τ < 1 := lt_one_of_sq_lt_one (by rw [hτ']; exact inv_lt_one_of_one_lt₀ hlt)
+    have hτ1 : w τ < 1 := (pow_lt_one_iff_of_nonneg zero_le two_ne_zero).mp
+      (by rw [hτ']; exact inv_lt_one_of_one_lt₀ hlt)
     have h3 : w a * w σ₁ ≤ 1 := by simpa using hpos 0
     have hσ₁τ : w σ₁ ≤ w τ := by
       refine le_of_pow_le_pow_left₀ two_ne_zero zero_le ?_
@@ -251,7 +254,9 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
     refine V.valuation.map_sum_le fun i _ ↦ ?_
     rw [map_mul, aeval_C, map_pow, aeval_X, map_mul, map_pow]
     refine (mul_le_mul_right (pow_le_pow_left₀ zero_le hV₁ i) _).trans ?_
-    rw [← map_pow, ← map_pow, ← map_mul, ← map_mul, hVc.le_one_iff]
+    rw [← map_pow, ← map_pow, ← map_mul, ← map_mul]
+    apply (hVc.isEquiv.le_one_iff_le_one
+      (x := P.coeff (n + 2 + i) / P.coeff (n + 1) * ρ₁ ^ i)).mpr
     change w (_ * _) ≤ 1
     rw [map_mul, map_div₀, hc, div_one, map_pow]
     rcases i with _ | i
@@ -269,7 +274,9 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
         ((_root_.map_ne_zero _).mpr ((Valuation.pos_iff w).mp hρ₂0))) hV₂) _
     rw [map_mul, aeval_C, map_pow, aeval_X, map_mul, map_pow]
     refine (mul_le_mul_right (pow_le_pow_left₀ zero_le h3 i) _).trans ?_
-    rw [← map_pow, ← map_pow, ← map_mul, ← map_mul, hVc.le_one_iff]
+    rw [← map_pow, ← map_pow, ← map_mul, ← map_mul]
+    apply (hVc.isEquiv.le_one_iff_le_one
+      (x := P.coeff (n - i) / (P.coeff (n + 1) * α ^ (i + 1)) * (α / ρ₂) ^ i)).mpr
     change w (_ * _) ≤ 1
     rw [map_mul, map_div₀, map_mul, hc, one_mul, map_pow, map_pow, map_div₀, div_pow,
       div_mul_div_comm,
@@ -283,9 +290,9 @@ theorem exists_laurent [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮
               rw [show i + 1 + 1 = i + 2 by ring, pow_add, hs₂, mul_assoc, mul_comm (w α)]
             rw [h4, mul_assoc, ← pow_succ', mul_comm, pow_succ (w ρ₂)]
             exact mul_le_mul_right (mul_le_mul_left (pow_le_pow_left₀ zero_le hσρ₂.le i) _) _
-  · rw [← inv_pow_mul_aeval_eq D.t_ne_zero D.ne_zero hc0]
-    exact (hP V ⟨hV.1, ((sameConst_of_mem V hV).le_iff _ _).mpr hσρ₂.le |>.trans hV.2.1,
-      hV.2.2.trans (((sameConst_of_mem V hV).le_iff _ _).mpr hρσ₁.le)⟩).trans
+  · rw [← inv_pow_mul_aeval_eq D.transcendental.ne_zero D.ne_zero hc0]
+    exact (hP V ⟨hV.1, ((sameConst_of_mem V hV).isEquiv.le_iff_le).mpr hσρ₂.le |>.trans hV.2.1,
+      hV.2.2.trans (((sameConst_of_mem V hV).isEquiv.le_iff_le).mpr hρσ₁.le)⟩).trans
         (hε₀v V (sameConst_of_mem V hV)).1
 
 end IsCyclicCover

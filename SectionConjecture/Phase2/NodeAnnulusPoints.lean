@@ -7,7 +7,8 @@ With the notation of `SectionConjecture.Phase2.NodeAnnulus`: Gauss points exist 
 `ℓ` annuli of the cyclic cover `z ^ ℓ = t (t - 1) / (t - α)`, for every centre and radius in the
 annulus `|α| < |t| < 1`, since the Galois group of the cover permutes these annuli. A function of
 the cyclic cover bounded on a closed subannulus is there a uniform limit of Laurent polynomials.
-This is the identification of the inverse image of the annulus with `ℓ` copies of it in §5 of
+This file constructs the Gauss points and proves the polynomial maximum principle used in
+the identification of the inverse image of the annulus with `ℓ` copies of it in §5 of
 *The p-adic section conjecture* (6 October 2026), proof of `prop:arbitrary-roots`, lines 111–116.
 -/
 
@@ -46,10 +47,13 @@ def closedAnnulus (W : ValuationSubring L) (t z : L) (α η ρ₁ ρ₂ : K) :
   {V | V ∈ annulus W t z α η ∧ V.valuation (algebraMap K L ρ₂) ≤ V.valuation t ∧
     V.valuation t ≤ V.valuation (algebraMap K L ρ₁)}
 
+/-- Every point of a closed node annulus induces the prescribed valuation on the constants. -/
 theorem sameConst_of_mem {W : ValuationSubring L} {t z : L} {α η ρ₁ ρ₂ : K} :
     ∀ V ∈ closedAnnulus W t z α η ρ₁ ρ₂, SameConst K W V := fun _ hV ↦ hV.1.2.1
 
-/-- **Gauss points.** -/
+/-- A Gauss point of any nonzero constant radius around any constant center prolongs with
+rank one to the algebraic extension of the rational function field, as used in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_gauss_point [IsAlgClosed K] {W : ValuationSubring L} (hr : IsCoatom W)
     (htr : Algebra.trdeg K L = 1) {t : L} (ht : Transcendental K t) {π : K} (hπ0 : π ≠ 0)
     (hπ : W.valuation (algebraMap K L π) < 1) (β : K) {r : K} (hr0 : r ≠ 0) :
@@ -93,7 +97,9 @@ theorem exists_gauss_point [IsAlgClosed K] {W : ValuationSubring L} (hr : IsCoat
     rw [hj]
     exact hmax i
 
-/-- The maximum principle for polynomials on a disk. -/
+/-- A polynomial bounded at a Gauss point is bounded throughout its disk, for valuations
+agreeing on constants; this is used for node annuli in §5, `prop:arbitrary-roots`, of
+*The p-adic section conjecture* (6 October 2026). -/
 theorem valuation_aeval_le_of_gauss {W V V' : ValuationSubring L} (hV : SameConst K W V)
     (hV' : SameConst K W V') {t : L} {β r : K} (hr0 : r ≠ 0)
     (htV : V.valuation (t - algebraMap K L β) ≤ V.valuation (algebraMap K L r))
@@ -119,70 +125,77 @@ theorem valuation_aeval_le_of_gauss {W V V' : ValuationSubring L} (hV : SameCons
   refine V.valuation.map_sum_le fun i _ ↦ ?_
   rw [Algebra.smul_def, map_mul, map_pow]
   refine (mul_le_of_le_one_right zero_le (pow_le_one₀ zero_le hs)).trans ?_
-  rw [hV.le_iff, ← hV'.le_iff]
-  exact (hG P i).trans h
+  apply (hV.isEquiv.le_iff_le (x := (P.comp (C r * X + C β)).coeff i) (y := c)).mpr
+  exact hV'.isEquiv.le_iff_le.mp ((hG P i).trans h)
 
 namespace IsCyclicCover
 
 variable {W : ValuationSubring L} {t z : L} {α η : K} {ℓ : ℕ}
 
-theorem t_ne_zero (D : IsCyclicCover W t z α η ℓ) : t ≠ 0 :=
-  fun h ↦ D.transcendental (h ▸ isAlgebraic_zero)
-
+/-- The transcendental coordinate of a cyclic cover differs from every constant. -/
 theorem t_ne (D : IsCyclicCover W t z α η ℓ) (c : K) : t - algebraMap K L c ≠ 0 :=
   fun h ↦ D.transcendental (sub_eq_zero.mp h ▸ isAlgebraic_algebraMap c)
 
+/-- The constant labeling a node annulus is nonzero, since its power is minus one. -/
 theorem root_ne_zero (D : IsCyclicCover W t z α η ℓ) : η ≠ 0 := fun h ↦ by
   have := D.root
   rw [h, zero_pow D.prime.ne_zero] at this
   exact one_ne_zero (neg_eq_zero.mp this.symm)
 
+/-- Every root of minus one has value one for every valuation of the covering field. -/
 theorem valuation_root (D : IsCyclicCover W t z α η ℓ) (V : ValuationSubring L) {ξ : K}
     (hξ : ξ ^ ℓ = -1) : V.valuation (algebraMap K L ξ) = 1 := by
   have h : V.valuation (algebraMap K L ξ) ^ ℓ = 1 := by
     rw [← map_pow, ← map_pow, hξ, map_neg, V.valuation.map_neg, map_one, map_one]
   exact (pow_eq_one_iff_of_nonneg zero_le D.prime.ne_zero).mp h
 
-/-- The equation of the cover near the node. -/
+/-- The cyclic-cover equation is `z ^ ℓ = -(1 - t) / (1 - α/t)` near the node, as in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem pow_eq' (D : IsCyclicCover W t z α η ℓ) :
     z ^ ℓ = -((1 - t) * (1 + -(algebraMap K L α / t))⁻¹) := by
-  have h0 := D.t_ne_zero
+  have h0 := D.transcendental.ne_zero
   have h1 := D.t_ne α
   have h2 : 1 + -(algebraMap K L α / t) = (t - algebraMap K L α) / t := by field_simp; ring
   rw [D.pow_eq, h2, inv_div]
   field_simp
   ring
 
+/-- On the cyclic cover, `z ^ ℓ + 1 = (t - α/t) / (1 - α/t)`; this expresses its smallness
+near the node in §5, `prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem pow_add_one (D : IsCyclicCover W t z α η ℓ) :
     z ^ ℓ + 1 = (t - algebraMap K L α / t) * (1 + -(algebraMap K L α / t))⁻¹ := by
-  have h0 := D.t_ne_zero
+  have h0 := D.transcendental.ne_zero
   have h1 := D.t_ne α
   have h2 : 1 + -(algebraMap K L α / t) = (t - algebraMap K L α) / t := by field_simp; ring
   rw [D.pow_eq, h2, inv_div]
   field_simp
   ring
 
+/-- On the annulus `|α| < |t|`, the inverse coordinate `α/t` has value less than one. -/
 theorem valuation_div_lt_one (D : IsCyclicCover W t z α η ℓ) {V : ValuationSubring L}
     (h : V.valuation (algebraMap K L α) < V.valuation t) :
     V.valuation (algebraMap K L α / t) < 1 := by
   rw [map_div₀]
-  exact (div_lt_one₀ ((Valuation.pos_iff _).mpr D.t_ne_zero)).mpr h
+  exact (div_lt_one₀ ((Valuation.pos_iff _).mpr D.transcendental.ne_zero)).mpr h
 
+/-- On the annulus `|α| < |t|`, the denominator `1 - α/t` has value one. -/
 theorem valuation_one_add (D : IsCyclicCover W t z α η ℓ) {V : ValuationSubring L}
     (h : V.valuation (algebraMap K L α) < V.valuation t) :
     V.valuation (1 + -(algebraMap K L α / t)) = 1 := by
-  rw [add_comm]
-  simpa using V.valuation.map_add_eq_of_lt_right (x := -(algebraMap K L α / t)) (y := 1)
-    (by simpa using D.valuation_div_lt_one h)
+  simpa only [sub_eq_add_neg] using
+    V.valuation.map_one_sub_of_lt (D.valuation_div_lt_one h)
 
-/-- `z ^ ℓ + 1` is small on the annulus. -/
+/-- On a node annulus, `|z ^ ℓ + 1| ≤ max (|t|, |α/t|)`, as in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem valuation_pow_add_one_le (D : IsCyclicCover W t z α η ℓ) {V : ValuationSubring L}
     (h : V.valuation (algebraMap K L α) < V.valuation t) :
     V.valuation (z ^ ℓ + 1) ≤ max (V.valuation t) (V.valuation (algebraMap K L α / t)) := by
   rw [D.pow_add_one, map_mul, map_inv₀, D.valuation_one_add h, inv_one, mul_one]
   exact V.valuation.map_sub _ _
 
-/-- The point lies on one of the annuli. -/
+/-- Every point over `|α| < |t| < 1` has `z` close to a root of minus one, so lies on one
+node annulus, as in §5, `prop:arbitrary-roots`, of *The p-adic section conjecture*
+(6 October 2026). -/
 theorem exists_root_near [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
     {V : ValuationSubring L} (h : V.valuation (algebraMap K L α) < V.valuation t)
     (h1 : V.valuation t < 1) :
@@ -208,7 +221,9 @@ theorem exists_root_near [IsAlgClosed K] (D : IsCyclicCover W t z α η ℓ)
   exact h2.not_gt ((D.valuation_pow_add_one_le h).trans_lt
     (max_lt h1 (D.valuation_div_lt_one h)))
 
-/-- The function `t (t - 1) / (t - α)` is not an `ℓ`-th power in `K(t)`: its order at `0` is one. -/
+/-- The Kummer function `t (t - 1) / (t - α)` is not an `ℓ`-th power in `K(t)`, since its order at
+zero is one. This proves connectedness of the cyclic cover in §5, `prop:arbitrary-roots`, of
+*The p-adic section conjecture* (6 October 2026). -/
 theorem not_pow (D : IsCyclicCover W t z α η ℓ) (b : K⟮t⟯) :
     (b : L) ^ ℓ ≠ t * (t - 1) / (t - algebraMap K L α) := by
   intro hb
@@ -220,7 +235,7 @@ theorem not_pow (D : IsCyclicCover W t z α η ℓ) (b : K⟮t⟯) :
     rw [hfg] at hb
     simp only [map_zero, div_zero, zero_pow D.prime.ne_zero] at hb
     have h1 : t - 1 ≠ 0 := by simpa using D.t_ne 1
-    exact div_ne_zero (mul_ne_zero D.t_ne_zero h1) (D.t_ne α) hb.symm
+    exact div_ne_zero (mul_ne_zero D.transcendental.ne_zero h1) (D.t_ne α) hb.symm
   have hg' : aeval t g ≠ 0 := by rwa [Ne, map_eq_zero_iff _ hinj]
   have key : f ^ ℓ * (X - C α) = g ^ ℓ * (X * (X - C 1)) := by
     apply hinj
@@ -245,7 +260,9 @@ theorem not_pow (D : IsCyclicCover W t z α η ℓ) (b : K⟮t⟯) :
     ⟨f.roots.count 0, by simpa using hr.symm⟩
   exact D.prime.one_lt.ne' (Nat.dvd_one.mp h2)
 
-/-- The Galois group of the cyclic cover multiplies `z` by every `ℓ`-th root of unity. -/
+/-- Every `ℓ`-th root of unity acts on the cyclic cover by multiplication on `z`, and this action
+extends to the algebraic closure, as used to permute the node annuli in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_algEquiv [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L] [CharZero L]
     (D : IsCyclicCover W t z α η ℓ) {ζ : K} (hζ : ζ ^ ℓ = 1) :
     ∃ σ : Gal(L/K⟮t⟯), σ z = algebraMap K L ζ * z := by
@@ -265,7 +282,8 @@ theorem exists_algEquiv [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L] [CharZe
   exact isConjRoot_iff_exists_algEquiv.mp (h2.symm.trans h1 : IsConjRoot K⟮t⟯ _ z)
 
 /-- **Gauss points on every annulus** of the cyclic cover: the Galois group permutes the
-annuli. -/
+annuli, as in §5, `prop:arbitrary-roots`, of
+*The p-adic section conjecture* (6 October 2026). -/
 theorem exists_gauss_point [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
     [CharZero L] (D : IsCyclicCover W t z α η ℓ) (β : K) {r : K} (hr0 : r ≠ 0)
     (h : ∀ V : ValuationSubring L, SameConst K W V →

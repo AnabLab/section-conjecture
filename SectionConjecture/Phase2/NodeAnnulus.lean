@@ -20,6 +20,9 @@ polynomials in `t` on each closed subannulus. If `|G| = 1` on the open annulus, 
 `G = c (1 + t P(t) + (α/t) R(α/t))` up to an arbitrarily small error, with both tails bounded by
 one: this is the estimate of Laurent coefficients in lines 150–167 of the preprint
 (`lem:annular-unit` and the limit at the two ends of the annulus).
+
+This file supplies the calculus of uniform Laurent approximation, including geometric series
+and roots of principal units of order invertible in the residue field.
 -/
 
 namespace SectionConjecture.Phase2
@@ -31,7 +34,7 @@ namespace NodeAnnulus
 
 variable {C L : Type*} [Field C] [Field L] [Algebra C L]
 
-/-- `V` and `W` induce the same valuation on the constants. -/
+/-- `V` and `W` have the same valuation subring on the constant field. -/
 def SameConst (C : Type*) {L : Type*} [Field C] [Field L] [Algebra C L]
     (W V : ValuationSubring L) : Prop :=
   ∀ c : C, algebraMap C L c ∈ V ↔ algebraMap C L c ∈ W
@@ -40,43 +43,24 @@ section Const
 
 variable {W V : ValuationSubring L}
 
-theorem SameConst.le_iff (h : SameConst C W V) (a b : C) :
-    V.valuation (algebraMap C L a) ≤ V.valuation (algebraMap C L b) ↔
-      W.valuation (algebraMap C L a) ≤ W.valuation (algebraMap C L b) := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp
-  have hb' : algebraMap C L b ≠ 0 := (_root_.map_ne_zero _).mpr hb
-  have key (U : ValuationSubring L) : U.valuation (algebraMap C L a) ≤
-      U.valuation (algebraMap C L b) ↔ algebraMap C L (a / b) ∈ U := by
-    rw [← U.valuation_le_one_iff, map_div₀, map_div₀, div_le_one₀ ((Valuation.pos_iff _).mpr hb')]
-  rw [key, key, h]
+/-- Equal restrictions to the constants give equivalent valuations on the constant field. -/
+theorem SameConst.isEquiv (h : SameConst C W V) :
+    (V.valuation.comap (algebraMap C L)).IsEquiv (W.valuation.comap (algebraMap C L)) := by
+  apply Valuation.isEquiv_of_val_le_one
+  intro c
+  exact (V.valuation_le_one_iff _).trans ((h c).trans (W.valuation_le_one_iff _).symm)
 
-theorem SameConst.lt_iff (h : SameConst C W V) (a b : C) :
-    V.valuation (algebraMap C L a) < V.valuation (algebraMap C L b) ↔
-      W.valuation (algebraMap C L a) < W.valuation (algebraMap C L b) := by
-  rw [← not_le, ← not_le, h.le_iff]
-
-theorem SameConst.le_one_iff (h : SameConst C W V) (a : C) :
-    V.valuation (algebraMap C L a) ≤ 1 ↔ W.valuation (algebraMap C L a) ≤ 1 := by
-  simpa using h.le_iff a 1
-
-theorem SameConst.lt_one_iff (h : SameConst C W V) (a : C) :
-    V.valuation (algebraMap C L a) < 1 ↔ W.valuation (algebraMap C L a) < 1 := by
-  simpa using h.lt_iff a 1
-
-theorem SameConst.eq_one_iff (h : SameConst C W V) (a : C) :
-    V.valuation (algebraMap C L a) = 1 ↔ W.valuation (algebraMap C L a) = 1 := by
-  rw [le_antisymm_iff, le_antisymm_iff, h.le_one_iff]
-  exact and_congr_right fun _ ↦ by simpa using h.le_iff 1 a
-
+/-- Powers of a constant of value less than one are uniformly bounded by any nonzero constant
+over all valuations with the same restriction to the constants, when that restriction has
+rank one. -/
 theorem exists_pow_le_const (hr : IsCoatom W) {κ ε : C} (hκ : W.valuation (algebraMap C L κ) < 1)
     (hε : ε ≠ 0) : ∃ n : ℕ, ∀ V : ValuationSubring L, SameConst C W V →
       V.valuation (algebraMap C L κ) ^ n ≤ V.valuation (algebraMap C L ε) := by
   obtain ⟨n, hn⟩ := exists_pow_lt_valuation_of_isCoatom hr hκ
     ((_root_.map_ne_zero (algebraMap C L)).mpr hε)
   refine ⟨n, fun V hV ↦ ?_⟩
-  rw [← map_pow, ← map_pow, hV.le_iff, map_pow, map_pow]
-  exact hn.le
+  rw [← map_pow, ← map_pow]
+  exact (hV.isEquiv.le_iff_le (x := κ ^ n) (y := ε)).mpr (by simpa using hn.le)
 
 /-- One of two constants bounds both. -/
 theorem exists_max_const (W : ValuationSubring L) (a b : C) :
@@ -84,8 +68,8 @@ theorem exists_max_const (W : ValuationSubring L) (a b : C) :
       V.valuation (algebraMap C L a) ≤ V.valuation (algebraMap C L d) ∧
         V.valuation (algebraMap C L b) ≤ V.valuation (algebraMap C L d) := by
   rcases le_total (W.valuation (algebraMap C L a)) (W.valuation (algebraMap C L b)) with h | h
-  · exact ⟨b, .inr rfl, fun V hV ↦ ⟨(hV.le_iff _ _).mpr h, le_rfl⟩⟩
-  · exact ⟨a, .inl rfl, fun V hV ↦ ⟨le_rfl, (hV.le_iff _ _).mpr h⟩⟩
+  · exact ⟨b, .inr rfl, fun V hV ↦ ⟨(hV.isEquiv.le_iff_le).mpr h, le_rfl⟩⟩
+  · exact ⟨a, .inl rfl, fun V hV ↦ ⟨le_rfl, (hV.isEquiv.le_iff_le).mpr h⟩⟩
 
 /-- One of two constants is bounded by both. -/
 theorem exists_min_const (W : ValuationSubring L) (a b : C) :
@@ -93,8 +77,8 @@ theorem exists_min_const (W : ValuationSubring L) (a b : C) :
       V.valuation (algebraMap C L d) ≤ V.valuation (algebraMap C L a) ∧
         V.valuation (algebraMap C L d) ≤ V.valuation (algebraMap C L b) := by
   rcases le_total (W.valuation (algebraMap C L a)) (W.valuation (algebraMap C L b)) with h | h
-  · exact ⟨a, .inl rfl, fun V hV ↦ ⟨le_rfl, (hV.le_iff _ _).mpr h⟩⟩
-  · exact ⟨b, .inr rfl, fun V hV ↦ ⟨(hV.le_iff _ _).mpr h, le_rfl⟩⟩
+  · exact ⟨a, .inl rfl, fun V hV ↦ ⟨le_rfl, (hV.isEquiv.le_iff_le).mpr h⟩⟩
+  · exact ⟨b, .inr rfl, fun V hV ↦ ⟨(hV.isEquiv.le_iff_le).mpr h, le_rfl⟩⟩
 
 end Const
 
@@ -115,12 +99,16 @@ def Bdd (C : Type*) {L : Type*} [Field C] [Field L] [Algebra C L]
 
 variable {S t}
 
+/-- A Laurent polynomial is uniformly approximable by Laurent polynomials on any set
+of valuations. -/
 theorem Approx.of_mem {h : L} (hh : h ∈ Algebra.adjoin C {t, t⁻¹}) : Approx C S t h :=
   fun ε _ ↦ ⟨h, hh, fun V _ ↦ by rw [sub_self, map_zero]; exact zero_le⟩
 
+/-- Every constant is uniformly approximable by Laurent polynomials. -/
 theorem Approx.const (c : C) : Approx C S t (algebraMap C L c) :=
   .of_mem (Subalgebra.algebraMap_mem _ c)
 
+/-- The sum of two uniform limits of Laurent polynomials is again such a limit. -/
 theorem Approx.add {g h : L} (hg : Approx C S t g) (hh : Approx C S t h) :
     Approx C S t (g + h) := fun ε hε ↦ by
   obtain ⟨a, ha, hav⟩ := hg ε hε
@@ -129,6 +117,8 @@ theorem Approx.add {g h : L} (hg : Approx C S t g) (hh : Approx C S t h) :
   rw [add_sub_add_comm]
   exact V.valuation.map_add_le (hav V hV) (hbv V hV)
 
+/-- The sum of two functions bounded by constants is bounded by a constant when all valuations
+agree on the constant field. -/
 theorem Bdd.add {W : ValuationSubring L} (hS : ∀ V ∈ S, SameConst C W V) {g h : L}
     (hg : Bdd C S g) (hh : Bdd C S h) : Bdd C S (g + h) := by
   obtain ⟨a, ha, hav⟩ := hg
@@ -138,6 +128,7 @@ theorem Bdd.add {W : ValuationSubring L} (hS : ∀ V ∈ S, SameConst C W V) {g 
   exact V.valuation.map_add_le ((hav V hV).trans (hdv V (hS V hV)).1)
     ((hbv V hV).trans (hdv V (hS V hV)).2)
 
+/-- The product of two functions bounded by constants is bounded by their product. -/
 theorem Bdd.mul {g h : L} (hg : Bdd C S g) (hh : Bdd C S h) : Bdd C S (g * h) := by
   obtain ⟨a, ha, hav⟩ := hg
   obtain ⟨b, hb, hbv⟩ := hh
@@ -145,11 +136,14 @@ theorem Bdd.mul {g h : L} (hg : Bdd C S g) (hh : Bdd C S h) : Bdd C S (g * h) :=
   rw [map_mul, map_mul, map_mul]
   exact mul_le_mul' (hav V hV) (hbv V hV)
 
+/-- Every constant is bounded by a nonzero constant on any set of valuations. -/
 theorem Bdd.const (c : C) : Bdd C S (algebraMap C L c) := by
   rcases eq_or_ne c 0 with rfl | hc
   · exact ⟨1, one_ne_zero, fun V _ ↦ by rw [map_zero, map_zero]; exact zero_le⟩
   · exact ⟨c, hc, fun V _ ↦ le_rfl⟩
 
+/-- The product of two bounded uniform limits of Laurent polynomials is again such a limit,
+when all valuations agree on the constants. -/
 theorem Approx.mul {W : ValuationSubring L} (hS : ∀ V ∈ S, SameConst C W V) {g h : L}
     (hg : Approx C S t g) (hh : Approx C S t h) (bg : Bdd C S g) (bh : Bdd C S h) :
     Approx C S t (g * h) := fun ε hε ↦ by
@@ -175,12 +169,15 @@ theorem Approx.mul {W : ValuationSubring L} (hS : ∀ V ∈ S, SameConst C W V) 
       algebraMap C L M by rw [← map_mul, div_mul_cancel₀ _ hM0], map_mul]
     exact mul_le_mul' (hav V hV) hbM
 
+/-- The negative of a uniform limit of Laurent polynomials is again such a limit. -/
 theorem Approx.neg {h : L} (hh : Approx C S t h) : Approx C S t (-h) := fun ε hε ↦ by
   obtain ⟨b, hb, hbv⟩ := hh ε hε
   refine ⟨-b, neg_mem hb, fun V hV ↦ ?_⟩
   rw [← neg_add', ← sub_eq_add_neg, V.valuation.map_neg]
   exact hbv V hV
 
+/-- A uniform limit of functions uniformly approximable by Laurent polynomials is itself
+uniformly approximable by Laurent polynomials. -/
 theorem Approx.of_limit {h : L} (H : ∀ ε : C, ε ≠ 0 → ∃ g, Approx C S t g ∧
     ∀ V ∈ S, V.valuation (h - g) ≤ V.valuation (algebraMap C L ε)) : Approx C S t h :=
   fun ε hε ↦ by
@@ -190,17 +187,20 @@ theorem Approx.of_limit {h : L} (H : ∀ ε : C, ε ≠ 0 → ∃ g, Approx C S 
     rw [← sub_add_sub_cancel h g f]
     exact V.valuation.map_add_le (hgv V hV) (hfv V hV)
 
+/-- A function of value at most one everywhere is bounded by the constant one. -/
 theorem Bdd.of_le_one {h : L} (H : ∀ V ∈ S, V.valuation h ≤ 1) : Bdd C S h :=
   ⟨1, one_ne_zero, fun V hV ↦ by rw [map_one, map_one]; exact H V hV⟩
 
-/-- The geometric series. -/
+/-- The inverse of a principal unit with uniformly small Laurent-approximable error is
+Laurent-approximable, by the geometric series; this is used near the nodes in §5,
+`prop:arbitrary-roots`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem Approx.inv_one_add {W : ValuationSubring L} (hr : IsCoatom W)
     (hS : ∀ V ∈ S, SameConst C W V) {u : L} (hu : Approx C S t u) {κ : C}
     (hκ : W.valuation (algebraMap C L κ) < 1)
     (huκ : ∀ V ∈ S, V.valuation u ≤ V.valuation (algebraMap C L κ)) :
     Approx C S t (1 + u)⁻¹ := by
   have hu1 (V) (hV : V ∈ S) : V.valuation u < 1 :=
-    (huκ V hV).trans_lt (((hS V hV).lt_one_iff κ).mpr hκ)
+    (huκ V hV).trans_lt (((hS V hV).isEquiv.lt_one_iff_lt_one (x := κ)).mpr hκ)
   refine .of_limit fun ε hε ↦ ?_
   obtain ⟨n, hn⟩ := exists_pow_le_const hr hκ hε
   have hpow (i : ℕ) : Approx C S t ((-u) ^ i) := by
@@ -216,9 +216,7 @@ theorem Approx.inv_one_add {W : ValuationSubring L} (hr : IsCoatom W)
   refine ⟨∑ i ∈ Finset.range n, (-u) ^ i, ?_, fun V hV ↦ ?_⟩
   · refine Finset.sum_induction _ (Approx C S t) (fun _ _ ↦ Approx.add) ?_ fun i _ ↦ hpow i
     simpa using Approx.const (S := S) (t := t) (0 : C)
-  · have h1 : V.valuation (1 + u) = 1 := by
-      rw [add_comm]
-      simpa using V.valuation.map_add_eq_of_lt_right (x := u) (y := 1) (by simpa using hu1 V hV)
+  · have h1 : V.valuation (1 + u) = 1 := V.valuation.map_one_add_of_lt (hu1 V hV)
     have h0 : 1 + u ≠ 0 := fun h ↦ by simp [h] at h1
     have h2 : (1 + u)⁻¹ - ∑ i ∈ Finset.range n, (-u) ^ i = (-u) ^ n * (1 + u)⁻¹ := by
       have := geom_sum_mul_neg (-u) n
@@ -228,7 +226,8 @@ theorem Approx.inv_one_add {W : ValuationSubring L} (hr : IsCoatom W)
     rw [h2, map_mul, map_inv₀, h1, inv_one, mul_one, map_pow, V.valuation.map_neg]
     exact (pow_le_pow_left₀ zero_le (huκ V hV) n).trans (hn V (hS V hV))
 
-/-- If two elements are congruent to one modulo `κ`, so are their powers and products. -/
+/-- The product of two elements congruent to one modulo a valuation bound `κ ≤ 1` satisfies
+the same congruence. -/
 theorem sub_one_mul_le {V : ValuationSubring L} {x y : L} {κ : V.ValueGroup}
     (hκ : κ ≤ 1) (hx : V.valuation (x - 1) ≤ κ) (hy : V.valuation (y - 1) ≤ κ) :
     V.valuation (x * y - 1) ≤ κ := by
@@ -240,6 +239,8 @@ theorem sub_one_mul_le {V : ValuationSubring L} {x y : L} {κ : V.ValueGroup}
   rw [map_mul]
   exact (mul_le_of_le_one_right zero_le hy1).trans hx
 
+/-- A power of an element congruent to one modulo a valuation bound at most one satisfies
+the same congruence. -/
 theorem sub_one_pow_le {V : ValuationSubring L} {x : L} {κ : V.ValueGroup}
     (hκ : κ ≤ 1) (hx : V.valuation (x - 1) ≤ κ) (n : ℕ) :
     V.valuation (x ^ n - 1) ≤ κ := by
@@ -272,8 +273,9 @@ theorem sub_one_le_of_pow {V : ValuationSubring L} {y : L} {ℓ : ℕ}
   rw [← h2, map_mul, h1, one_mul]
 
 /-- **Roots of prime-to-`p` order of a principal unit**: `y ^ ℓ = 1 + w` with `y` congruent to one
-is a uniform limit of Laurent polynomials when `w` is. Newton's iteration with the constant
-derivative `ℓ`. -/
+is a uniform limit of Laurent polynomials when `w` is. This uses Newton iteration with
+constant derivative `ℓ` for the node annuli in §5, `prop:arbitrary-roots`, of
+*The p-adic section conjecture* (6 October 2026). -/
 theorem Approx.root {W : ValuationSubring L} (hr : IsCoatom W)
     (hS : ∀ V ∈ S, SameConst C W V) {ℓ : ℕ} (hℓ : W.valuation (ℓ : L) = 1) {w y : L}
     (hw : Approx C S t w) (hy : y ^ ℓ = 1 + w) (hy1 : ∀ V ∈ S, V.valuation (y - 1) < 1) {κ : C}
@@ -281,9 +283,9 @@ theorem Approx.root {W : ValuationSubring L} (hr : IsCoatom W)
     (hwκ : ∀ V ∈ S, V.valuation w ≤ V.valuation (algebraMap C L κ)) :
     Approx C S t y := by
   have hℓV (V) (hV : V ∈ S) : V.valuation (ℓ : L) = 1 := by
-    have := ((hS V hV).eq_one_iff (ℓ : C)).mpr (by simpa using hℓ)
+    have := ((hS V hV).isEquiv.eq_one_iff_eq_one (x := (ℓ : C))).mpr (by simpa using hℓ)
     simpa using this
-  have hκV (V) (hV : V ∈ S) := ((hS V hV).lt_one_iff κ).mpr hκ
+  have hκV (V) (hV : V ∈ S) := ((hS V hV).isEquiv.lt_one_iff_lt_one (x := κ)).mpr hκ
   have hyκ (V) (hV : V ∈ S) : V.valuation (y - 1) ≤ V.valuation (algebraMap C L κ) := by
     rw [sub_one_le_of_pow (hℓV V hV) (hy1 V hV), hy, add_sub_cancel_left]
     exact hwκ V hV

@@ -434,9 +434,9 @@ theorem HasDivisionCharts.exists_root {A : Type} [CommRing A] {m : ℕ} {u : A}
   rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ (χ (l i)).ne_zero, map_one, one_mul]
 
 /-- An `m`-th power has the local lift data of `lem:division-roots`, §5 of *The p-adic section
-conjecture*: one chart, and the trivial period lattice. With `HasDivisionCharts.exists_root` this
-says that the local lift data are equivalent to a root, for algebras over an algebraically closed
-field. -/
+conjecture* (6 October 2026): one chart, and the trivial period lattice. With
+`HasDivisionCharts.exists_root` this says that the local lift data are equivalent to a root,
+for algebras over an algebraically closed field. -/
 theorem HasDivisionCharts.of_pow {A C : Type} [CommRing A] [Field C] [IsAlgClosed C] {m : ℕ}
     (φ : C →+* A) (x : A) : HasDivisionCharts m (x ^ m) := by
   let : Algebra C A := φ.toAlgebra
@@ -743,17 +743,18 @@ theorem exists_punctured_completion [CharZero k] (hF : IsCurveFunctionField k F)
   obtain ⟨A, _, _, f, hd, hn⟩ := exists_dense_completion N
   exact ⟨A, inferInstance, inferInstance, f, hd, fun x n ↦ by rw [hn]; exact hN x n⟩
 
+open scoped IntermediateField.algebraAdjoinAdjoin in
 /-- Every element becomes integral over `k̄[t]` after multiplication by a nonzero polynomial in
-`t`. -/
+`t`, uniformly for all valuation subrings containing the constants and `t`. This clears
+horizontal poles in §5, `prop:arbitrary-roots`, of *The p-adic section conjecture*
+(6 October 2026). -/
 theorem exists_aeval_mul_mem [CharZero k] (hF : IsCurveFunctionField k F) {t : Ω F}
     (ht : t ∉ Kbar k F) (x : Ω F) :
     ∃ q : Polynomial (Kbar k F), q ≠ 0 ∧ ∀ V : ValuationSubring (Ω F),
       (∀ c : Kbar k F, (c : Ω F) ∈ V) → t ∈ V → Polynomial.aeval t q * x ∈ V := by
-  have hbasis : IsTranscendenceBasis (Kbar k F) (fun _ : Unit ↦ t) :=
-    (algebraicIndependent_unique_type_iff.mpr (transcendental_of_notMem_Kbar ht)
-      ).isTranscendenceBasis_of_lift_trdeg_le_of_finite (by rw [trdeg_Kbar_eq_one hF]; simp)
-  have halg := hbasis.isAlgebraic
-  rw [Set.range_const] at halg
+  have := isAlgebraic_adjoin_of_notMem_Kbar hF ht
+  have halg := Algebra.IsAlgebraic.trans (Algebra.adjoin (Kbar k F) {t})
+    (IntermediateField.adjoin (Kbar k F) {t}) (Ω F)
   obtain ⟨d, hd, hdx⟩ := (halg.isAlgebraic x).exists_integral_multiple
   obtain ⟨q, hq⟩ := (Algebra.adjoin_singleton_eq_range_aeval (Kbar k F) t ▸ d.2 :
     (d : Ω F) ∈ (Polynomial.aeval t : Polynomial (Kbar k F) →ₐ[Kbar k F] Ω F).range)
@@ -904,7 +905,7 @@ theorem exists_cyclic_cover_root [CharZero k]
   -- the root on the annulus of `η`
   obtain ⟨g, hgM, c, hc, hgm, hgu, hgV⟩ := exists_torsion_function_on_node_annulus p k F hF W hW hp
     hr ℓ hℓ ho hne t ht m hm α hα hα1 z hz η hη
-  have ht0 := (D η hη).t_ne_zero
+  have ht0 := (D η hη).transcendental.ne_zero
   have hc0 : (c : Ω F) ≠ 0 := (_root_.map_ne_zero (algebraMap (Kbar k F) (Ω F))).mpr hc
   have hg0 : g ≠ 0 := by
     rintro rfl
@@ -965,9 +966,10 @@ theorem exists_cyclic_cover_root [CharZero k]
     rw [hgu P V hV β ζ h1 h2 h3 h4 (by rwa [map_sub] at h5), inv_one] at h
     exact ((pow_eq_one_iff_of_nonneg zero_le hm.ne').mp h).le
   · -- the Laurent tails
-    have h1 := hlau V ⟨⟨hV.1, hV.2.1, ((hV.2.1.lt_iff _ _).mpr hb').trans_le hV.2.2.1,
-      hV.2.2.2.trans_lt ((hV.2.1.lt_one_iff _).mpr ha'), hVη⟩, hV.2.2.1, hV.2.2.2⟩
-    have hc'V := (hV.2.1.eq_one_iff c').mpr hc'
+    have h1 := hlau V ⟨⟨hV.1, hV.2.1, ((hV.2.1.isEquiv.lt_iff_lt).mpr hb').trans_le hV.2.2.1,
+      hV.2.2.2.trans_lt ((hV.2.1.isEquiv.lt_one_iff_lt_one).mpr ha'), hVη⟩, hV.2.2.1, hV.2.2.2⟩
+    have hc'V : V.valuation (c' : Ω F) = 1 :=
+      (hV.2.1.isEquiv.eq_one_iff_eq_one (x := c')).mpr hc'
     refine le_trans (le_of_eq ?_) h1
     rw [← one_mul (V.valuation _), ← hc'V, ← map_mul, hx]
     congr 1
