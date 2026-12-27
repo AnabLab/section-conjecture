@@ -34,8 +34,8 @@ theorem stepMatrix_rat (h m : ℕ) : stepMatrix ℚ h m = productMatrix h m := b
   rw [if_congr e rfl rfl]
   rcases p with ⟨μ, u | i⟩
   · cases u
-    simp [productMatrix]
-  · simp [productMatrix]
+    by_cases he : ν.exp = μ.exp <;> simp [productMatrix, he]
+  · by_cases he : ν.exp = μ.exp + Pi.single i 1 <;> simp [productMatrix, he]
 
 variable {h m : ℕ}
 
