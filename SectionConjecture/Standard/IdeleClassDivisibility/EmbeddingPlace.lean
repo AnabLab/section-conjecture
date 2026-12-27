@@ -79,6 +79,7 @@ def embeddingPlace : HeightOneSpectrum (𝓞 K) where
     rw [h, Ideal.mem_bot] at hm
     exact (Nat.cast_ne_zero.mpr hp.out.ne_zero) hm
 
+/-- The prime of the place of `σ` consists of the integers of norm less than `1`. -/
 theorem mem_embeddingPlace_iff (a : 𝓞 K) : a ∈ (embeddingPlace p σ).asIdeal ↔ ‖σ (a : K)‖ < 1 :=
   Iff.rfl
 
@@ -135,6 +136,7 @@ def embeddingCompletion [CompleteSpace L] : (embeddingPlace p σ).adicCompletion
     (isUniformInducing_embeddingPlace σ).uniformContinuous.continuous).comp
       (HeightOneSpectrum.adicCompletion.equiv K (embeddingPlace p σ)).toRingHom
 
+/-- The map `embeddingCompletion σ` extends `σ`. -/
 theorem embeddingCompletion_algebraMap [CompleteSpace L] (x : K) :
     embeddingCompletion (p := p) σ (algebraMap K ((embeddingPlace p σ).adicCompletion K) x) =
       σ x := by

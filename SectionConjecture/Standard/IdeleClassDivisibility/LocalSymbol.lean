@@ -125,7 +125,7 @@ theorem exists_orthogonal {B : Subgroup Fˣ} (hB : powerSubgroup Fˣ p ≤ B) (h
     { toFun := fun a ↦ kummerClass F hn a.toMul
       map_zero' := kummerClass_one F hn
       map_add' := fun a b ↦ kummerClass_mul F hn _ _ }
-  have : Finite (muNRep p F).V := 
+  have : Finite (muNRep p F).V :=
     (kummerCoeffEquivMuNRep p F).symm.toEquiv.finite_iff.2 inferInstance
   have : Finite M := finite_continuousCohomology_of_le_one hn.ne_zero _
     (isSmoothDiscrete_muNRep p F) le_rfl

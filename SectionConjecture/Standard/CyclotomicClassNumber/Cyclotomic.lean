@@ -1,7 +1,3 @@
-/-
-Copyright (c) 2026. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 import SectionConjecture.Standard.CyclotomicClassNumber.ZetaFactorization
 import SectionConjecture.Standard.CyclotomicClassNumber.ZetaAux
 import SectionConjecture.Standard.CyclotomicClassNumber.LFunctionBounds
@@ -151,7 +147,8 @@ lemma norm_cycPhi_le (ha : ∀ i, 2 ≤ a i) {C : ℝ} (hC1 : 1 ≤ C)
         ≤ ∏ _χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ (p ^ (k + 1))),
             (7 * (p ^ (k + 1) : ℕ) : ℝ) := by
           refine Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun χ hχ => ?_
-          refine (norm_LFunction_le χ (Finset.ne_of_mem_erase hχ) (by linarith)).trans ?_
+          refine (OAI.TwoPointCorrelations.mrt_character_LFunction_norm_le χ
+            (Finset.ne_of_mem_erase hχ) (by linarith)).trans ?_
           rw [div_le_iff₀ (by linarith)]
           have := norm_le_of_mem_sphere hs
           nlinarith

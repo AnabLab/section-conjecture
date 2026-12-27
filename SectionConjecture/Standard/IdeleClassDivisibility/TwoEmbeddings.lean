@@ -48,9 +48,6 @@ theorem finiteDimensional_adjoin_range {F Ω : Type*} [Field F] [Field Ω] [Alge
   have : FiniteDimensional F F⟮σ α⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral _)
   exact FiniteDimensional.of_injective (inclusion h).toLinearMap (inclusion h).injective
 
-instance isUltrametricDist_algebraicClosure : IsUltrametricDist (PadicAlgCl p) :=
-  IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm (PadicAlgCl.isNonarchimedean p)
-
 variable {Kb} {p}
 
 /-- The place of `K` defined by an embedding `ι : K̄ → ℚ̄_p`, together with a `K`-embedding `τ` of

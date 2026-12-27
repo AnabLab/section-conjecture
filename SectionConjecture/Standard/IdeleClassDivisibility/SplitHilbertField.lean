@@ -75,13 +75,17 @@ def splitHilbertField : IntermediateField K (SeparableClosure K) :=
   fixedField (splitHilbertGroup T F)
 
 omit [NumberField K] in
+/-- The Hilbert class field of `F` contains `F`. -/
 theorem le_hilbertClassFieldOver : F ≤ hilbertClassFieldOver K F := fun x hx ↦
   algebraMap_mem_rayClassFieldOver K (Modulus.one F) (⟨x, hx⟩ : F)
 
+/-- The group `splitHilbertGroup T F` fixes `F`. -/
 theorem splitHilbertGroup_le : splitHilbertGroup T F ≤ F.fixingSubgroup :=
   sup_le (IntermediateField.fixingSubgroup_antitone (le_hilbertClassFieldOver F))
     ((Subgroup.closure_le _).2 Set.inter_subset_right)
 
+/-- The group fixing `splitHilbertField T F` is `splitHilbertGroup T F`, which is open and hence
+closed. -/
 theorem fixingSubgroup_splitHilbertField :
     (splitHilbertField T F).fixingSubgroup = splitHilbertGroup T F := by
   have ho : IsOpen (splitHilbertGroup T F : Set (AbsoluteGaloisGroup K)) :=
@@ -90,14 +94,18 @@ theorem fixingSubgroup_splitHilbertField :
   exact InfiniteGalois.fixingSubgroup_fixedField
     ⟨splitHilbertGroup T F, Subgroup.isClosed_of_isOpen _ ho⟩
 
+/-- The field `splitHilbertField T F` contains `F`. -/
 theorem le_splitHilbertField : F ≤ splitHilbertField T F := by
   rw [splitHilbertField, IntermediateField.le_iff_le]
   exact splitHilbertGroup_le T F
 
+/-- The field `splitHilbertField T F` lies in the Hilbert class field of `F`. -/
 theorem splitHilbertField_le : splitHilbertField T F ≤ hilbertClassFieldOver K F := by
   rw [← InfiniteGalois.fixedField_fixingSubgroup (hilbertClassFieldOver K F)]
   exact IntermediateField.fixedField_antitone le_sup_left
 
+/-- The field `splitHilbertField T F` is finite over `K`, as a subfield of the Hilbert class field
+of `F`. -/
 instance : NumberField (splitHilbertField T F) := by
   have : FiniteDimensional K (splitHilbertField T F) :=
     FiniteDimensional.of_injective
@@ -105,12 +113,15 @@ instance : NumberField (splitHilbertField T F) := by
       (IntermediateField.inclusion (splitHilbertField_le T F)).injective
   exact NumberField.of_module_finite K _
 
+/-- An element of a decomposition group above `T` that fixes `F` fixes `splitHilbertField T F`. -/
 theorem mem_fixingSubgroup_splitHilbertField {g : AbsoluteGaloisGroup K}
     (hg : g ∈ decompositionSet T) (hgF : g ∈ F.fixingSubgroup) :
     g ∈ (splitHilbertField T F).fixingSubgroup := by
   rw [fixingSubgroup_splitHilbertField]
   exact Subgroup.mem_sup_right (Subgroup.subset_closure ⟨hg, hgF⟩)
 
+/-- If `F` is Galois over `K`, then so is `splitHilbertField T F`: both groups that generate
+`splitHilbertGroup T F` are stable under conjugation. -/
 instance [IsGalois K F] : IsGalois K (splitHilbertField T F) := by
   rw [← InfiniteGalois.normal_iff_isGalois, fixingSubgroup_splitHilbertField]
   have h1 : (hilbertClassFieldOver K F).fixingSubgroup.Normal :=
