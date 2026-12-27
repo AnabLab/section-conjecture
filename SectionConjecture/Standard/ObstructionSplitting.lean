@@ -45,7 +45,8 @@ theorem isSplittingField_of_algHom {k F D : Type} [Field k] [Field F] [Algebra k
     TauCeti.Algebra.IsSplittingField k D F := by
   let f' : F ⊗[k] D →ₐ[F] Matrix (Fin n) (Fin n) F := Algebra.TensorProduct.lift
     (Algebra.ofId F _) f fun a x ↦ Algebra.commutes a (f x)
-  have hinj : Function.Injective f' := RingHom.injective (f' : F ⊗[k] D →+* Matrix (Fin n) (Fin n) F)
+  have hinj : Function.Injective f' :=
+    RingHom.injective (f' : F ⊗[k] D →+* Matrix (Fin n) (Fin n) F)
   have hdim : Module.finrank F (F ⊗[k] D) = Module.finrank F (Matrix (Fin n) (Fin n) F) := by
     rw [Module.finrank_baseChange, hD, Module.finrank_matrix, Fintype.card_fin, Module.finrank_self,
       mul_one, sq]

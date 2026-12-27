@@ -40,17 +40,18 @@ closed point if `K` splits `C`, is elementary and holds over every field: compar
 (`Standard/IndexDvdFinrank.lean`) and, for algebras of prime index, `dvd_deg_of_not_isDomain_tensor`
 (`Standard/BrauerSpecialization.lean`).
 
-**Proof.** One may replace `C` by its division algebra `D`, of degree `n` equal to the index of `C`.
-A splitting `K̄ ⊗ D ≅ M_n(K̄)` gives matrices `A_σ ∈ GL_n(K̄)` with `A_σ · σ(A_τ) = c(σ, τ) A_{στ}` for
-a two-cocycle `c` in `K̄ˣ`, and `c ^ n` is the coboundary of `det A_σ`
-(`exists_splitting_unitCocycle`). The Brauer obstruction is a homomorphism from the group of divisors
-on `X_{K̄}` with invariant class to `Br(k) = ℚ/ℤ`. Its image is finite by Riemann–Roch, and its order
-is divisible by `n`, as `n` divides the degrees of all divisors on `X`; this uses that the period of
-`X` divides every integer which kills the obstructions of degree zero, by local duality. So the image
-contains all classes killed by `n`, and `c` is an obstruction: there are functions `g_σ` on `X_{K̄}`
-with `g_σ · σ g_τ = c(σ, τ) g_{στ}`. Then `g_σ⁻¹ A_σ` is a one-cocycle with values in `GL_n` of the
-function field of `X_{K̄}`. By Hilbert's Theorem 90 it is a coboundary, and a change of basis by it
-turns `D → M_n(K̄)` into a homomorphism `D → M_n(K)`. Hence `K ⊗ D ≅ M_n(K)`. -/
+**Proof.** One may replace `C` by its division algebra `D`, of degree `n` equal to the index of
+`C`. A splitting `K̄ ⊗ D ≅ M_n(K̄)` gives matrices `A_σ ∈ GL_n(K̄)` with
+`A_σ · σ(A_τ) = c(σ, τ) A_{στ}` for a two-cocycle `c` in `K̄ˣ`, and `c ^ n` is the coboundary of
+`det A_σ` (`exists_splitting_unitCocycle`). The Brauer obstruction is a homomorphism from the
+group of divisors on `X_{K̄}` with invariant class to `Br(k) = ℚ/ℤ`. Its image is finite by
+Riemann–Roch, and its order is divisible by `n`, as `n` divides the degrees of all divisors on
+`X`; this uses that the period of `X` divides every integer which kills the obstructions of
+degree zero, by local duality. So the image contains all classes killed by `n`, and `c` is an
+obstruction: there are functions `g_σ` on `X_{K̄}` with `g_σ · σ g_τ = c(σ, τ) g_{στ}`. Then
+`g_σ⁻¹ A_σ` is a one-cocycle with values in `GL_n` of the function field of `X_{K̄}`. By
+Hilbert's Theorem 90 it is a coboundary, and a change of basis by it turns `D → M_n(K̄)` into a
+homomorphism `D → M_n(K)`. Hence `K ⊗ D ≅ M_n(K)`. -/
 theorem isSplittingField_of_forall_index_dvd_degree (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (K : Type) [Field K] [Algebra k K]
     (hK : IsCurveFunctionField k K) (C : Type) [Ring C] [Algebra k C] [FiniteDimensional k C]

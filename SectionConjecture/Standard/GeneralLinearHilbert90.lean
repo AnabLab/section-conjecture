@@ -19,8 +19,8 @@ open Matrix
 
 /-- **Hilbert's Theorem 90 for `GL_n` through a finite quotient.** Let a group `G` act on a
 field `L` by `ρ`, and let `H ≤ G` be a subgroup of finite index such that an element fixing every
-`H`-invariant of `L` lies in `H`. Then a cocycle `A : G → M_n(L)`, `A (σ τ) = A σ · σ (A τ)`, that is
-trivial on `H` is a coboundary: `A σ · σ W = W` for some `W ∈ GL_n(L)`.
+`H`-invariant of `L` lies in `H`. Then a cocycle `A : G → M_n(L)`, `A (σ τ) = A σ · σ (A τ)`,
+that is trivial on `H` is a coboundary: `A σ · σ W = W` for some `W ∈ GL_n(L)`.
 
 The vectors `v` with `A σ · σ v = v` for all `σ` span `Lⁿ`, by Dedekind's independence of
 characters: they contain `∑_{σ H} σ z · A σ · e_j` for all `H`-invariant `z` (J.-P. Serre, *Local
