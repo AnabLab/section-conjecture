@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.NodeMiddleValuation
+import SectionConjecture.Standard.ValuationUltralimit
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
@@ -542,19 +543,6 @@ section Infinite
 variable {M : Type*} [IsDomain A] [IsLocalRing A] [Field M] [Algebra A M] [IsFractionRing A M]
   {π : A} {P Q : Ideal A}
 
-variable (A) in
-/-- The valuation ring of elements of `M` that belong to almost every ring of the sequence,
-where almost every is measured by the ultrafilter `U`. -/
-def ultraLimit (U : Ultrafilter ℕ) (R : ℕ → ValuationSubring M) : ValuationSubring M where
-  carrier := {z | ∀ᶠ n in (U : Filter ℕ), z ∈ R n}
-  mul_mem' := fun ha hb => by filter_upwards [ha, hb] with n h h' using (R n).mul_mem _ _ h h'
-  one_mem' := .of_forall fun n => (R n).one_mem
-  add_mem' := fun ha hb => by filter_upwards [ha, hb] with n h h' using (R n).add_mem _ _ h h'
-  zero_mem' := .of_forall fun n => (R n).zero_mem
-  neg_mem' := fun ha => by filter_upwards [ha] with n h using (R n).neg_mem _ h
-  mem_or_inv_mem' := fun z =>
-    Ultrafilter.eventually_or.mp (.of_forall fun n => (R n).mem_or_inv_mem z)
-
 /-- **Infinite thickness, existence.** If there are generators at every level, some valuation ring
 dominates `A` and gives the elements of the `n`-th symbolic powers of `P` and `Q` at least the value
 of `π ^ n`. (In fact the thickness is finite if `A` is a local ring of a model of a smooth
@@ -637,7 +625,8 @@ theorem IsNode.exists_dominates_of_infinite [IsIntegrallyClosed A] (hN : IsNode 
       (R.mul_mem _ _ (hπR _) htR)))
   choose R hR hRn using key
   let U : Ultrafilter ℕ := .of Filter.atTop
-  refine ⟨ultraLimit U R, ⟨fun a => ?_, fun a ha => ?_⟩, fun n a ha => ?_⟩
+  refine ⟨Standard.DecompositionFieldLimit.ultralimit U R, ⟨fun a => ?_, fun a ha => ?_⟩,
+    fun n a ha => ?_⟩
   · rw [ValuationSubring.valuation_le_one_iff]
     exact .of_forall fun n => ((R n).valuation_le_one_iff _).mp ((hR n).1 a)
   · rcases eq_or_ne a 0 with rfl | ha0
