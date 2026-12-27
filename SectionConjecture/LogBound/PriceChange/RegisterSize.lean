@@ -23,7 +23,8 @@ open scoped Topology
 
 variable {k r : ℝ} {j D : ℕ}
 
-private theorem alphabet_bound (hk : 2 ≤ k) (D : ℕ) :
+/-- Round the real alphabet size up with at most one extra unit of rate. -/
+theorem alphabet_bound (hk : 2 ≤ k) (D : ℕ) :
     ∃ A : ℕ, 0 < A ∧ D * Real.log k < Real.log A ∧
       Real.log A ≤ ((D : ℝ) + 1) * Real.log k := by
   have hk₁ : 1 ≤ k := one_le_two.trans hk

@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.MarkedCentres.GridTape
 import SectionConjecture.LogBound.MarkedSelection.AcceptedCompact
+import SectionConjecture.LogBound.TraceCharts.PairScale
 
 /-!
 # One compact and one cutoff for the H readings
@@ -86,17 +87,6 @@ variable [DecidableEq J] [Finite J] [Nonempty J] [Finite Λ₀]
 local notation "ringC" => Cover patch.plus.toRingHom N₁
 local notation "inc" => algebraMap patch.A ringC
 
-omit [DecidableEq J] [Finite J] [Nonempty J] [Finite σ] [Algebra.IsAlgebraic ℚ k] in
-omit [CharZero k] [IsAlgClosed k] [Algebra f.π.F ℂ] in
-/-- The translation used for the mixed chart evaluates at the prescribed
-origin of the translated cover. -/
-theorem grid_origin :
-    patch.atOrigin.toRingHom.comp patch.plus.toRingHom = Cᵣ.P.zeroPoint := by
-  apply IsLocalization.ringHom_ext (Submonoid.powers Cᵣ.P.d)
-  ext j
-  exact (patch.zero j).trans (Fractions.lift_apply Cᵣ.P.d l.T.origin
-    (isUnit_iff_ne_zero.mpr Cᵣ.P.regular) j).symm
-
 variable (hu : Algebra.adjoin k (Set.range u) = ⊤)
   (e₀ : ν.J ≃ Fin f.π.a)
   (v₀ : geom.W.R →ₐ[k] patch.A)
@@ -104,7 +94,8 @@ variable (hu : Algebra.adjoin k (Set.range u) = ⊤)
     (target f.π.toProjector).map patch.right (chartPoint l.T))
   (he : ∀ j, rightData.args (.inr j) = v₀ (geom.params (e₀ j)))
   (hopen : IsOpenImmersion (pairMap l.T patch.left patch.right))
-  (hz : patch.atOrigin.toRingHom.comp patch.plus.toRingHom = Cᵣ.P.zeroPoint)
+
+local notation "hz" => OverSpread.pair_zero (C := Cᵣ) patch
 
 include hu hpoint he hopen in
 set_option maxHeartbeats 400000 in
