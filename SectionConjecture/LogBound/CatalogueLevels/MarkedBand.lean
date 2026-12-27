@@ -71,23 +71,14 @@ variable {a : RowAssembly.Lists r E D B t d R} {place : Reverse.Place p}
   {ha : r.Affine} {hc : a.Costs place} {z : Construction.Regime} {sel : ℕ → ℕ → ℕ → ℕ}
   {u : ((RowAssembly.Lists.design ha hc z).plan.experiments sel).s.Schedule}
 
-attribute [local instance] JointPlan.Frame.finite JointPlan.Frame.metric
-  Wires.mainA Wires.mainB Wires.arcA Wires.arcB
-
 open PassiveWindows ProductDisks
 
 variable {N l₀ : ℕ} {Y : PhysicalLayer u N l₀}
   {a₁ s₁ : ℝ} {ready : ℕ → ℚ → ℚ → ℕ → Prop}
   (q : (Register.retained u r.round).RetainedPair r.window.toBand Y.L ready a₁ s₁)
-variable {W : MarkedWires.Systems} {width δ Bc : ℝ} {t₀ : ℕ}
-  {frame : JointPlan.Frame W.shape (2 * f.π.a) d}
-  (L : frame.LayerDistances (ThermalSamples.input u Y.V Y.free) Y.g
-    width r.window.lambda₀ (fun i => (q.σ i : ℝ)) t₀)
+variable {W : MarkedWires.Systems} {width : ℝ} {P : ℕ} {q}
 
-local notation "tol" => allowance (δ / 100) Bc
 open ProbeProducts Grid
-
-variable {P : ℕ} {C A : ∀ i, frame.Γ i → LongBlocks W} {L q}
 open ActiveRegister
 attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
 
@@ -98,21 +89,18 @@ local notation "sch₀" => Register.schedule u r.round
 
 open JointPlan.Centres Groups DigitWindows
 
-variable {F : Type} [Fintype F] {ι : F → Type} [∀ z, Finite (ι z)]
+set_option maxHeartbeats 400000 in
+/-- Install the two maps from the same marking in the raw slot,
+keeping the scale, moving case and sheet of the physical layer. -/
+def BandCharts.of_mark {F : Type} [Fintype F] {ι : F → Type} [∀ z, Finite (ι z)]
     {η J ε H : ℝ} {M : ℕ} {Ω : Type}
-    (w : MarkedWires.Family W.shape (2 * f.π.a) d) (b : LongBlocks W)
+    (w : MarkedWires.Family W.shape (2 * f.π.a) d) (B₀ : LongBlocks W)
     (v : letI := (Y.V i).c.fuel.regular
          letI := (Y.V i).laws
          ArchSlice.Paired (Y.V i) ι (Y.V i).c.fuel.ink z η J ε (q.σ i) H M)
     (ρ : ℝ)
-
-variable {cut : MarkedWires.Ingress W (w.band ((sch₀).scale i)) (2 * f.π.a) d}
-    (m₀ : MarkedFibre cut Ω) (ω : Ω)
-
-set_option maxHeartbeats 400000 in
-/-- Install the two maps from the same marking in the raw slot,
-keeping the scale, moving case and sheet of the physical layer. -/
-def BandCharts.of_mark :
+    {cut : MarkedWires.Ingress W (w.band ((sch₀).scale i)) (2 * f.π.a) d}
+    (m₀ : MarkedFibre cut Ω) (ω : Ω) :
     letI := (Y.V i).c.fuel.regular
     letI := (Y.V i).laws
     let s := (W.shape.format width).levels r.window.lambda₀
@@ -122,9 +110,9 @@ def BandCharts.of_mark :
     let e := MarkedFibre.atBand (sch := sch₀) (U := v.moving.Y) (V := v.scalar.Y)
       w s i m₀ ω eM eA
     dist (v.y 0) (movingTarget w s input₀ P Y.g.sheet (Register.retained u r.round).k
-      (fun l => (q.σ l : ℝ)) i b e.1) ≤
+      (fun l => (q.σ l : ℝ)) i B₀ e.1) ≤
       ρ / 512 * (ScaleCap.width * Real.sqrt (Real.log (seedHeight u i))) →
-    BandCharts Y q W width P i w b v ρ :=
+    BandCharts Y q W width P i w B₀ v ρ :=
   letI := (Y.V i).c.fuel.regular
   letI := (Y.V i).laws
   fun eM eA hm ha hmove =>
