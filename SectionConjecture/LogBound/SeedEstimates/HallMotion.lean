@@ -1,6 +1,6 @@
+import SectionConjecture.LogBound.MarkedCharts.ReturnLift
 import SectionConjecture.LogBound.SeedEstimates.WireAuxiliaryRay
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.MarkedBase
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # The displaced motion in the full chart
@@ -23,19 +23,6 @@ open scoped Grid Alphabet
 variable {H : Hall} {b : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
     {w : Wire b ℓ σ} (wet : w.Wet) (x : Circle)
 
-/-- Each element of the ground field has finitely many conjugates. -/
-private theorem fixed (p : unitInterval → H.A →+* ℂ)
-    (cont : ∀ r, Continuous (fun z => p z r)) (z : unitInterval) (a : H.E) :
-    p z (algebraMap H.E H.A a) = p 0 (algebraMap H.E H.A a) := by
-  let f (s : unitInterval) := p s (algebraMap H.E H.A a)
-  have hf : (Set.range f).Finite := by
-    refine (Set.finite_range (fun g : H.E →ₐ[ℚ] ℂ => g a)).subset ?_
-    rintro _ ⟨s, rfl⟩
-    exact ⟨((p s).comp (algebraMap H.E H.A)).toRatAlgHom, rfl⟩
-  by_contra ne
-  exact (isPreconnected_range (show Continuous f from cont _)).infinite_of_nontrivial
-    ⟨_, Set.mem_range_self z, _, Set.mem_range_self 0, ne⟩ hf
-
 /-- Identify the wire base with the ring of the chosen hall. The base
 at zero is prescribed, and the endpoint and every intermediate value
 use all the coordinates of the actual substituted ray. -/
@@ -56,8 +43,10 @@ theorem exists_hallRay (base : w.S.A ≃+* H.A) (t : H.Pt)
     change t (base (base.symm r)) = _
     rw [base.apply_symm_apply]
     rfl
+  have fixed (z : unitInterval) := constant_field (fun i => (p i).comp (algebraMap H.E H.A))
+    (fun a => cont (algebraMap H.E H.A a)) z 0
   let μ (z : unitInterval) : H.Pt := ⟨p z, fun a =>
-    (fixed (H := H) p cont z a).trans ((RingHom.congr_fun zero _).trans (t.commutes a))⟩
+    (RingHom.congr_fun (fixed z) a).trans ((RingHom.congr_fun zero _).trans (t.commutes a))⟩
   have eq (z : unitInterval) : (μ z).toRingHom.comp base.toRingHom = baseRay wet x z := by
     apply RingHom.ext
     intro r
