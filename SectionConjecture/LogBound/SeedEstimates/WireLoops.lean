@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PadicMatch.Equivariance
 import SectionConjecture.LogBound.SeedEstimates.ArchSlice
 import SectionConjecture.LogBound.SeedEstimates.WrittenSteps
 
@@ -110,6 +111,36 @@ theorem matches_gate (σ : qbar →+* ℂ) (η : ℝ) (h : u.AtGate s n i ρ she
   · intro j
     exact c.onPage_eq σ s η (u.v j.succ) (u.v j.castSucc) n i
 
+
+/-- The analytic tour and the issued wire can use different frames
+at the interior vertices. Both ends use the chosen cusp frame. The
+push of each marking and the conjugation of its shear use the same
+torsor element. -/
+def AtIssued : Prop :=
+  ∃ (g : Fin (m+1) → M.G) (a : Fin (m+1) → Equiv.Perm (Joint (pageLen F.B n i) X X))
+    (d : Fin (m+1) → M.F.A →+* ℂ),
+    g 0 = 1 ∧ g (Fin.last m) = 1 ∧
+    u.AtGate s n i ρ a jets d ∧
+    shear = (fun j => ρ (g j) * a j * (ρ (g j))⁻¹) ∧
+    γ = fun j => M.F.push (g j) (d j)
+
+/-- Literal agreement is the case of trivial translations. -/
+theorem AtGate.issued (h : u.AtGate s n i ρ shear jets γ) :
+    u.AtIssued s n i ρ shear jets γ := by
+  exact ⟨fun _ => 1, shear, γ, rfl, rfl, h, by simp,
+    by simp only [MarkedSystems.Torsor.push_one]⟩
+
+/-- Apply the change of frame to the full doubled gate. Both
+endpoint matrices disappear before taking any averages. -/
+theorem render_issued (σ : qbar →+* ℂ) (η : ℝ) (h : u.AtIssued s n i ρ shear jets γ) :
+    (render s (fun rev => (u.circuit σ η).legs.play rev n i)).val =
+      (gate σ ρ (parts F η n i) (jets * parts F η n i) shear γ).val := by
+  obtain ⟨g, a, d, h₀, h₁, h, rfl, rfl⟩ := h
+  rw [(u.circuit σ η).render_gate s n i ρ a jets σ d
+    (u.matches_gate s n i ρ a jets d σ η h)]
+  rw [PadicMatch.gate_push σ _ _ ρ.map_mul a d g]
+  simp only [h₀, h₁, map_one, inv_one, PadicMatch.turn_one, one_mul, mul_one]
+
 end ChartCover.Tour
 
 namespace ArchSlice
@@ -145,7 +176,7 @@ structure Traversal (W : GridW a t) (v : Marks ι R) (r η : ℝ) (L : ℕ) (D �
   tour : cover.Tour t D (δ*η) L
     (home W (selected p v z θ) (p.bin z).r) (witness (band ι p z) W)
   marked (n : ℕ) : ∀ᶠ (i : ℕ) in a.c.pod.b.U,
-    tour.AtGate (labels (selected p v z θ) (p.bin z).r).toEquiv n i
+    tour.AtIssued (labels (selected p v z θ) (p.bin z).r).toEquiv n i
       (w.ρ (span n) i) (w.shear (span n) i) w.C (evalMarkings σ (w.palette θ) (hw θ))
 
 attribute [local instance] instAddCommGroupXRegister instAddCommGroupLRegister
@@ -190,8 +221,7 @@ theorem marked_loops (wet : (w z).Wet)
   · intro n
     filter_upwards [q.marked n] with i hi
     rw [(w z).reads wet]
-    have h := q.tour.matches_gate label.toEquiv n i _ _ _ _ σ η hi
-    exact congrArg Units.val (route.render_gate label.toEquiv n i _ _ _ _ _ h).symm
+    exact (q.tour.render_issued label.toEquiv n i _ _ _ _ σ η hi).symm
 
 end ArchSlice
 

@@ -25,7 +25,8 @@ open scoped Classical
 
 namespace ArchProducts
 
-private theorem atom_sites {X : Type} [Fintype X] [Nonempty X] {z t : ℝ}
+/-- A single wire at zero or at the chosen temperature has only those two sites. -/
+theorem atom_sites {X : Type} [Fintype X] [Nonempty X] {z t : ℝ}
     (h : z = 0 ∨ z = t) : (Scored.Wire.atom z X).gen.portLayout.sites ⊆ {0, t} := by
   intro y hy
   simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -34,7 +35,8 @@ private theorem atom_sites {X : Type} [Fintype X] [Nonempty X] {z t : ℝ}
   · have he : y = z := Layout.supp_atom z X hy
     exact he.symm ▸ h
 
-private theorem prod_sites {X Y : Type} [Fintype X] [Fintype Y] [Nonempty X] [Nonempty Y]
+/-- A product of wires with the same two allowed sites has no further sites. -/
+theorem prod_sites {X Y : Type} [Fintype X] [Fintype Y] [Nonempty X] [Nonempty Y]
     {g : Scored.Wire X} {f : Scored.Wire Y} {t : ℝ}
     (hg : g.gen.portLayout.sites ⊆ {0, t}) (hf : f.gen.portLayout.sites ⊆ {0, t}) :
     (g.prod f).gen.portLayout.sites ⊆ {0, t} := by
