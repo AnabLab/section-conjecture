@@ -76,7 +76,8 @@ theorem cold_reset (r a : NominatedFrames.Chart sys K h S Y y)
 same graph of the negative cleared map. -/
 theorem cold_erased (r a : NominatedFrames.Chart sys K h S Y y)
     (M : Ingress sys K h d) (hm :
-    NominatedFrames.Reads (Z := sys) (L := L) (S := S) (Y := Y) (y := y) E (ing) r a t M) (v : M.allowed) :
+    NominatedFrames.Reads (Z := sys) (L := L) (S := S) (Y := Y) (y := y) E (ing) r a t M)
+    (v : M.allowed) :
     M.poly v = 0 ∧ M.coeff v = 0 ↔
       ∃ x : e.ker, reduce K (Sum.elim x.val (-f x.val)) = a.raw r v.val := by
   have hM := NominatedFrames.determined (Z := sys) E (ing) r a t M hm

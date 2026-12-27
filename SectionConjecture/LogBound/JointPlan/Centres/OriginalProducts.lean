@@ -80,9 +80,11 @@ variable {V : Flags.Survey} {sch : V.Schedule} {Q : GridInputs.Input sch} {N : �
 /-- The points are capped even when the corresponding lift failed the
 rank test. The two tensor decompositions occur on the original wires. -/
 theorem products (i : ℕ) (x : P.Γ i) :
-    let l := targets (frm).common (((Z).shape.format width).levels ε) Q p G.sheet u σ i ((frm).mainFlags i x)
+    let l := targets (frm).common (((Z).shape.format width).levels ε) Q p G.sheet u σ i
+      ((frm).mainFlags i x)
       (left energy T i x) (AddEquiv.refl _) (AddEquiv.refl _)
-    let r := targets (frm).arc (((Z).shape.format width).levels ε) Q p G.sheet u σ i ((frm).arcFlags i x)
+    let r := targets (frm).arc (((Z).shape.format width).levels ε) Q p G.sheet u σ i
+      ((frm).arcFlags i x)
       (right energy T i x) (AddEquiv.refl _) (AddEquiv.refl _)
     l.product = (frm).splitCommon G p u σ width ε (left energy T) i x ∧
     r.product = (frm).splitArc G p u σ width ε (right energy T) i x ∧
