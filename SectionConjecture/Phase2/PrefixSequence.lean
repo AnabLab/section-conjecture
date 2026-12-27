@@ -4,6 +4,7 @@ import SectionConjecture.Phase2.ScaledProjectors
 import SectionConjecture.Phase2.HighProjection.Main
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.ClosedDimension
+import SectionConjecture.Phase2.AllHigh.Main
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.Standard.FiberDimension
 import SectionConjecture.Standard.RationalEndomorphisms
@@ -567,7 +568,7 @@ map. Use §3, `prop:tangent`, and §4, `lemma:intersection-lower-bound`, to fix 
 multiplicative constant in `thm:dill-form`. The dyadic balancing and comparison in
 `thm:all-high` then give the bound, with a cutoff that may depend on the rational
 map. For one factor apply the duplication argument to any violating subsequence.
-This needs further decomposition. -/
+The proof is in `SectionConjecture.Phase2.AllHigh.Main`. -/
 theorem eventually_le_sum_norm_normalizedHighImage [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h)
@@ -583,7 +584,16 @@ theorem eventually_le_sum_norm_normalizedHighImage [Algebra k ℂ] {G : AbVar k}
     (w : Fin m → ℝ) (hexcl : HighProjectionExcluded Y y F hF w) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ q : Fin m → ℝ in 𝓝 w, (∀ a, ∃ b : ℚ, q a = (b : ℝ)) →
       ∀ᶠ i in atTop, c ≤ ∑ l, ‖normalizedHighImage h F q (y i) (R i) l‖ := by
-  sorry
+  have hD : AllHigh.DirectionExclusion (@highDifferential k _ _ G) Y y F hF w := by
+    refine fun C B hB hC hne => (hexcl C B hB hC hne).mono fun i hi Z hZ => (hi Z hZ).trans_eq ?_
+    refine congrArg (fun f : (Fin s → HighLie G) → Fin s → HighLie G =>
+      ((Module.finrank ℂ (Submodule.span ℂ (Set.range f)) : ℕ) : WithBot ℕ∞))
+        (funext fun x => funext fun l => Finset.sum_congr rfl fun a _ =>
+          Finset.sum_congr rfl fun j _ => ?_)
+    exact congrArg (fun f : HighLie G →ₗ[ℂ] HighLie G => (w a : ℂ) • f (x j))
+      (a₁ := highDifferential _) (a₂ := highDifferential _) rfl
+  exact AllHigh.exists_eventually_le_sum_norm h hh Y hYc hYi y hy R hR hbound hsep hgrow hlower
+    F hF w hD
 
 omit [IsAlgClosed k] in
 /-- The upper scale bound is preserved by a fixed homomorphism (§3, `lemma:projection`). -/
