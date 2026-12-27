@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.LichtenbaumIndex
 import SectionConjecture.Standard.PeriodIndexRelation
+import TauCeti.Algebra.AddCircle
 
 /-!
 # Every class killed by the index is a Brauer obstruction
@@ -10,9 +11,10 @@ degree of every divisor on `X`, then every class of `Br(k)` killed by `i` is a v
 (`exists_isObstruction_eq_of_isUnitCoboundary_pow`).
 
 Indeed the image of `b` is finite, as a positive integer kills it by Riemann–Roch
-(`IsObstruction.isUnitCoboundary_pow_dim`). Its order is divisible by `i`, by the argument of
-`dvd_of_degree_obstruction` (`Standard/PeriodIndexRelation.lean`). A subgroup of `ℚ/ℤ` of finite
-order `n` is the group of all elements killed by `n`.
+(`IsObstruction.isUnitCoboundary_pow_dim`). Its order is divisible by `i`, by
+`dvd_of_degree_obstruction` (`Standard/PeriodIndexRelation.lean`), applied to the divisors whose
+degrees are multiples of the period. A subgroup of `ℚ/ℤ` of finite order `n` is the group of all
+elements killed by `n`.
 
 This is the difficult half of S. Lichtenbaum, *Duality theorems for curves over p-adic fields*,
 Invent. Math. 7 (1969), 120–136, Theorem 3.
@@ -26,35 +28,6 @@ open TauCeti.AlgebraicGeometry AbelKummer ConstantExtension
 open TauCeti.Divisor (principal degree eval)
 open scoped TensorProduct
 
-/-- An element of `ℚ/ℤ` killed by `n` is a multiple of `1/n`. -/
-theorem mem_zmultiples_of_nsmul_eq_zero {n : ℕ} (hn : n ≠ 0) {x : AddCircle (1 : ℚ)}
-    (hx : n • x = 0) :
-    x ∈ AddSubgroup.zmultiples (((1 : ℚ) / n : ℚ) : AddCircle (1 : ℚ)) := by
-  obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective x
-  obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff (1 : ℚ) (x := n • q)).mp hx
-  have hnQ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  refine ⟨m, ?_⟩
-  change ((m • ((1 : ℚ) / n) : ℚ) : AddCircle (1 : ℚ)) = (q : AddCircle (1 : ℚ))
-  congr 1
-  rw [zsmul_one, nsmul_eq_mul] at hm
-  rw [zsmul_eq_mul, hm]
-  field_simp
-
-/-- A finite subgroup of `ℚ/ℤ` contains every element killed by its order. -/
-theorem mem_of_card_nsmul_eq_zero (B : AddSubgroup (AddCircle (1 : ℚ))) [Finite B]
-    {x : AddCircle (1 : ℚ)} (hx : Nat.card B • x = 0) : x ∈ B := by
-  have hn : Nat.card B ≠ 0 := Nat.card_pos.ne'
-  have hle : B ≤ AddSubgroup.zmultiples (((1 : ℚ) / Nat.card B : ℚ) : AddCircle (1 : ℚ)) :=
-    fun y hy ↦ mem_zmultiples_of_nsmul_eq_zero hn
-      (congrArg Subtype.val (card_nsmul_eq_zero' (x := (⟨y, hy⟩ : B))))
-  have hcard : Nat.card (AddSubgroup.zmultiples (((1 : ℚ) / Nat.card B : ℚ) :
-      AddCircle (1 : ℚ))) = Nat.card B := by
-    rw [Nat.card_zmultiples, AddCircle.addOrderOf_period_div (Nat.pos_of_ne_zero hn)]
-  have : Finite (AddSubgroup.zmultiples (((1 : ℚ) / Nat.card B : ℚ) : AddCircle (1 : ℚ))) :=
-    Nat.finite_of_card_ne_zero (hcard.trans_ne hn)
-  rw [AddSubgroup.eq_of_le_of_card_ge hle hcard.le]
-  exact mem_zmultiples_of_nsmul_eq_zero hn hx
-
 /-- The group theory behind the description of the image of the obstruction: `b` is the
 obstruction, `d` the degree, `P` the period and `i` divides the index. If a positive integer `N`
 kills `b`, then every element killed by `i` is a value of `b`. -/
@@ -63,31 +36,35 @@ theorem exists_eq_of_degree_obstruction {V : Type*} [AddCommGroup V] (d : V →+
     (hi : ∀ v, b v = 0 → (i : ℤ) ∣ d v) (hN0 : N ≠ 0) (hN : ∀ v, N • b v = 0)
     (hP : ∀ t : ℕ, (∀ v, d v = 0 → t • b v = 0) → P ∣ t) {u : AddCircle (1 : ℚ)}
     (hu : i • u = 0) : ∃ v, b v = u := by
-  have : Finite b.range := by
-    have hfin : Finite (AddSubgroup.zmultiples (((1 : ℚ) / N : ℚ) : AddCircle (1 : ℚ))) := by
-      refine Nat.finite_of_card_ne_zero ?_
-      rwa [Nat.card_zmultiples, AddCircle.addOrderOf_period_div (Nat.pos_of_ne_zero hN0)]
-    have hle : b.range ≤ AddSubgroup.zmultiples (((1 : ℚ) / N : ℚ) : AddCircle (1 : ℚ)) := by
-      rintro _ ⟨v, rfl⟩
-      exact mem_zmultiples_of_nsmul_eq_zero hN0 (hN v)
-    exact Finite.Set.subset _ hle
-  let B₀ : AddSubgroup b.range := (d.ker.map b).addSubgroupOf b.range
-  have hB₀ : P ∣ Nat.card B₀ := by
-    refine hP _ fun v hv ↦ ?_
-    have h1 := card_nsmul_eq_zero' (x := (⟨⟨b v, v, rfl⟩, ⟨v, hv, rfl⟩⟩ : B₀))
-    exact congrArg (fun z : B₀ ↦ ((z : b.range) : AddCircle (1 : ℚ))) h1
-  obtain ⟨w, hw, hwb⟩ : B₀.index • (⟨b v₁, v₁, rfl⟩ : b.range) ∈ B₀ :=
-    B₀.nsmul_index_mem _
-  have h1 : (i : ℤ) ∣ B₀.index * (P : ℤ) := by
-    have h2 := hi (B₀.index • v₁ - w) (by
-      rw [map_sub, map_nsmul, hwb]
-      exact sub_self _)
-    rwa [map_sub, map_nsmul, hv₁, show d w = 0 from hw, sub_zero, nsmul_eq_mul] at h2
-  have h2 : i ∣ Nat.card b.range := by
-    rw [← B₀.card_mul_index, mul_comm]
-    exact (Int.natCast_dvd_natCast.mp (by exact_mod_cast h1)).trans (mul_dvd_mul_left _ hB₀)
-  obtain ⟨m, hm⟩ := h2
-  exact mem_of_card_nsmul_eq_zero b.range (by rw [hm, mul_nsmul, hu, nsmul_zero])
+  have : Finite b.range := ((AddCircle.finite_torsion_of_isSMulRegular (1 : ℚ) N
+    (nsmul_right_injective hN0)).subset (by rintro _ ⟨v, rfl⟩; exact hN v)).to_subtype
+  -- Restrict the degree to `Pℤ` to apply the period–index divisibility lemma.
+  let U := (AddSubgroup.zmultiples (P : ℤ)).comap d
+  have hv₁' : v₁ ∈ U := by
+    change d v₁ ∈ AddSubgroup.zmultiples (P : ℤ)
+    rw [hv₁]
+    exact AddSubgroup.mem_zmultiples _
+  have hcard : (i : ℤ) ∣ Nat.card b.range := by
+    apply dvd_of_degree_obstruction (d.comp U.subtype) (b.comp U.subtype)
+      (P := P) (v₁ := ⟨v₁, hv₁'⟩)
+      (fun v ↦ Int.mem_zmultiples_iff.mp v.2) hv₁ (fun v hv ↦ hi v hv)
+    · intro v _
+      change (Nat.card b.range : ℤ) • b (v : V) = 0
+      rw [natCast_zsmul]
+      exact congrArg (fun z : b.range ↦ (z : AddCircle (1 : ℚ)))
+        (card_nsmul_eq_zero' (x := (⟨b v, v, rfl⟩ : b.range)))
+    · intro t ht
+      refine hP t fun v hv ↦ ?_
+      have hvU : v ∈ U := by
+        change d v ∈ AddSubgroup.zmultiples (P : ℤ)
+        rw [hv]
+        exact zero_mem _
+      exact ht ⟨v, hvU⟩ hv
+  obtain ⟨m, hm⟩ := Int.natCast_dvd_natCast.mp hcard
+  change u ∈ b.range
+  rw [AddCircle.eq_torsionBy_of_natCard_eq (1 : ℚ)
+    (H := b.range) (Nat.cast_ne_zero.mpr Nat.card_pos.ne') rfl,
+    AddSubgroup.torsionBy.nsmul_iff, hm, mul_nsmul, hu, nsmul_zero]
 
 variable {k F Kb L : Type} [Field k] [Field F] [Algebra k F] [Field Kb] [Algebra k Kb]
   [Field L] [Algebra Kb L] [Algebra (Kb ⊗[k] F) L] [IsScalarTower Kb (Kb ⊗[k] F) L]
@@ -274,11 +251,12 @@ theorem exists_invariant_degree_ne_zero (hF : IsCurveFunctionField k F)
     · rw [← divAct_mul, inv_mul_cancel, hone]
     · rw [← divAct_mul, mul_inv_cancel, hone]
 
-/-- **Every class killed by the index is an obstruction.** Let `X` be a curve over a finite
-extension `k` of `ℚ_p` with function field `F`, and `i` a common divisor of the degrees of the
-divisors on `X`. Then every two-cocycle of `Gal(K̄/k)` in `K̄ˣ` whose class is killed by `i` is the
-obstruction of an invariant divisor class on `X_{K̄}`. S. Lichtenbaum, *Duality theorems for curves
-over p-adic fields*, Invent. Math. 7 (1969), 120–136, Theorem 3. -/
+/-- Every two-cocycle of `Gal(K̄/k)` in `K̄ˣ` whose class is killed by a common divisor `i` of the
+degrees of divisors on a curve over a finite extension `k` of `ℚ_p` is the obstruction of an
+invariant geometric divisor class.
+This is the obstruction-surjectivity step in the theorem of Roquette and Lichtenbaum
+(S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969),
+§§4–5, Theorem 3; P. Roquette, Nagoya Math. J. 27 (1966), Theorem 1). -/
 theorem exists_isObstruction_eq_of_isUnitCoboundary_pow (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] (hF : IsCurveFunctionField k F)
     [IsFractionRing (Kbar k F ⊗[k] F) (geomField k F)]

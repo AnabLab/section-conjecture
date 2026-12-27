@@ -54,11 +54,12 @@ theorem isSplittingField_of_algHom {k F D : Type} [Field k] [Field F] [Algebra k
     ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
       (f := f'.toLinearMap)).mp hinj⟩⟩⟩
 
-/-- **The function field of a curve splits the obstructions.** Let `A_σ ∈ GL_n(K̄)` be descent data
-of the central simple `k`-algebra `D` of degree `n`, with `A_σ · σ(A_τ) = c(σ, τ) A_{στ}`. If `c` is
-the obstruction of a divisor class on `X_{K̄}`, then the function field `F` of `X` splits `D`. The
-hypothesis `hfix` says that an invariant function on `X_{K̄}` comes from `X`
-(`exists_inc_eq_of_forall_extendConstants_eq`). -/
+/-- If descent matrices for a central simple algebra `D` have scalar cocycle `c` and `c` is a
+Brauer obstruction on a curve `X`, its function field `F` splits `D`, provided invariant geometric
+functions descend to `F` as expressed by `hfix`.
+This is the final descent step in the theorem of Roquette and Lichtenbaum: cancel `c` by functions
+and trivialize the resulting matrix cocycle by Hilbert's Theorem 90 (J.-P. Serre, *Local Fields*,
+Chapter X, §1, Proposition 3). -/
 theorem IsObstruction.isSplittingField {k F Kb L : Type} [Field k] [Field F] [Algebra k F]
     [Field Kb] [Algebra k Kb] [Field L] [Algebra Kb L] [Algebra (Kb ⊗[k] F) L]
     [IsScalarTower Kb (Kb ⊗[k] F) L] [IsFractionRing (Kb ⊗[k] F) L] [IsAlgClosure k Kb]

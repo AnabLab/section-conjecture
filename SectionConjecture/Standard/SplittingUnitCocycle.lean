@@ -33,10 +33,11 @@ theorem isLocallyConstant_congr_refl [IsAlgClosure k Kb] {D : Type} [Ring D] [Al
     simp only [map_add]
     exact hz.add hw
 
-/-- **The unit cocycle of a split algebra.** Let `φ : K̄ ⊗ D ≅ M_n(K̄)`. There are locally constant
-`A_σ ∈ GL_n(K̄)`, commuting with `D` in the semilinear sense, and a locally constant two-cocycle `c`
-with `A_σ · σ(A_τ) = c(σ, τ) A_{στ}`; and `c ^ n` is a coboundary, by the determinants of `A_σ`.
-See J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Chapter X, §5. -/
+/-- A splitting `φ : K̄ ⊗ D ≅ M_n(K̄)` gives locally constant matrices `A_σ ∈ GL_n(K̄)`
+intertwining the semilinear actions, with `A_σ · σ(A_τ) = c(σ, τ) A_{στ}` for a locally constant
+two-cocycle `c`, whose `n`th power is the coboundary of `det A_σ`.
+This supplies the cocycle and its annihilating exponent in the proof of the theorem of Roquette
+and Lichtenbaum (J.-P. Serre, *Local Fields*, Chapter X, §5). -/
 theorem exists_splitting_unitCocycle [IsAlgClosure k Kb] {D : Type} [Ring D] [Algebra k D]
     {n : ℕ} [NeZero n] (φ : Kb ⊗[k] D ≃ₐ[Kb] Matrix (Fin n) (Fin n) Kb) :
     ∃ (A : Gal(Kb/k) → GL (Fin n) Kb) (c : Gal(Kb/k) × Gal(Kb/k) → Kbˣ),
