@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.ReferenceMargins
 import SectionConjecture.LogBound.SeedEstimates.ExcursionBasis
-import SectionConjecture.LogBound.SeedEstimates.ReferenceNotes
+import SectionConjecture.LogBound.SeedEstimates.TipReadings
 
 /-!
 # Vertical paths from reference excursions on the issued wire
@@ -54,7 +54,7 @@ structure Excursion (u : Letters w) (wet : w.Wet) (x : Circle) (D : ℕ) where
   τ : Equiv.Perm b.X
   rep : m.action.comp m.δ = (PeriodCalibration.labels b).comp (s.mon B)
   action (g) : u.main g = τ⁻¹ * m.action g * τ
-  samples : u.Samples wet x m τ order.pos (fun i z => B.gen.note (c.name i) (s.loft.mark z))
+  samples : u.TipReadings wet x s B m τ order.pos c.name
 
 attribute [instance] Excursion.top
 
@@ -76,10 +76,8 @@ theorem Excursion.steps (a : u.Excursion wet x D) (first : u.row 0 = 1)
   have read (i : b.n) : Reads a.m u.main a.τ (v (a.order.pos i).succ)
       (lift wet x 1 (a.order.pos i).succ) (u.row (a.order.pos i).succ) i
         ((g.val * a.c.mat).col i) := by
-    obtain ⟨z, hz, row⟩ := a.samples i
     rw [← (notes i).2]
-    exact Reads.of_sample a.s a.B a.m u.main a.τ a.rep a.action i (a.c.name i)
-      (notes i).1 hz row
+    exact a.samples i _ (notes i).1
   have h := crossing a.m u.main a.τ (foot wet x w.S.c) v (lift wet x 1) u.row
     a.order.pos (g.val * a.c.mat) a.order.long loop (center.trans a.origin) short
     (fun j => (lift_base wet x 1 j).trans a.base.symm)
