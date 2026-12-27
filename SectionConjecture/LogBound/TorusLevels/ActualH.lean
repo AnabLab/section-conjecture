@@ -9,9 +9,10 @@ import SectionConjecture.LogBound.MarkedCatalogue.CoverPrices
 Doubt 4b in #3672; part of #2101 and #2130, on the way to `gate_lists` (#2098, F9/G9 at H).
 
 trmean 190–268, trmark 193–220, Proof-BranchPrograms §5, Proof-InternalSpecialization §1. At a
-success, the rows of the H programs are the rows with explicit point gates
-(`FullRows.RowData.ofLeaves`) whose point gate at each letter is the moving point gate of a walk
-through one level (`FullRows.PointLeaf.moving`), read at the sheets of the position. The position
+success, the rows of the H programs are the rows with explicit point gates whose point gate at
+each letter is the moving point gate of a walk through one level (`FullRows.PointLeaf.moving`),
+read at the sheets of the position, times the scalar preparation of the letter at its window,
+which both expansions share. The position
 `i` of the common internal rows is the common element and window `wit.oa i`, the position `k` of
 the arc lead rows is the arc element and window `wit.ob k`. The template of a gate (walk, deck
 elements, modes, shears, seed, hub ports) depends on the window, the common lift and the letter,
@@ -185,19 +186,24 @@ structure RowShape where
   J : Type
   /-- The preparation permutations of the references. -/
   τ : J → Equiv.Perm M.port
+  /-- The scalar preparation permutations of the letters (`OperandSheets.Placement.point`). -/
+  π : I → Equiv.Perm M.port
 
 namespace RowShape
 
 variable (S : RowShape) {L K : Type} [Fintype L] [Field K] [NumberField K] (js jc : L) (n d : ℕ)
   [NeZero n] [NeZero d] (ι : K →+* qbar) {ζ : K} (h : IsPrimitiveRoot ζ d)
 
-/-- **The row reads the leaves**: it is the row with explicit point gates `leaf` and the shape
-`S` (`FullRows.RowData.ofLeaves`), with any operands, last gates, present and future ports, flags
-and fills. -/
+/-- **The row reads the leaves**: on the shape `S`, the point gate of the letter `c` is the point
+gate of `leaf c` prepared by `S.π c`, as in `OperandSheets.Placement.point` (with `S.π = 1` this is
+`FullRows.RowData.ofLeaves`), with any operands, last gates, present and future ports, flags and
+fills. -/
 def Reads (leaf : S.I → PointLeaf n d L S.M.port) (r : RowData L K) : Prop :=
   ∃ (u v : Term (Atom S.I S.J)) (L₁ L₂ : (Block S.M L K)ˣ) (present future : Set S.M.port)
     (Y : Finset ℝ) (hY : Y.Nonempty) (C₁ C₂ : ℝ),
-    r = RowData.ofLeaves js jc n d ι h S.M S.I S.J u v leaf S.τ L₁ L₂ present future Y hY C₁ C₂
+    r = ⟨S.M, S.I, S.J, u, v,
+      fun c => (leaf c).point js jc n d ι h * glPerm (Puiseux L K) (S.π c), S.τ, L₁, L₂, present,
+      future, Y, hY, C₁, C₂⟩
 
 variable {S js jc n d ι h} {leaf : S.I → PointLeaf n d L S.M.port} {r : RowData L K}
 
@@ -231,9 +237,10 @@ the rows `A` of an arc lead block: the shape and, at each letter, the level and 
 point gate, by window (and common lift); on each side the variables `js`, `jc`, the root of unity
 and one renaming of the axes and the cusp variable. The common row at `i` is the row with explicit
 point gates of the common leaves at the sheets of `wit.oa i`; the arc row at `k` is that of the arc
-leaves at the sheets of `wit.ob k`, with the template of the paired common lift. Both are stored
-for the point budgets of their blocks. Then `LevelWitness.walk_frozen` gives the hypothesis `hV` of
-`FullRows.compiled_minus_eq_marked` at `physicalOrder`, through `SuccessWitness.forward_eq`. -/
+leaves at the sheets of `wit.ob k`, with the template of the paired common lift. Both use the
+preparations of the shape at the window. Both are stored for the point budgets of their blocks.
+Then `LevelWitness.walk_frozen` gives the hypothesis `hV` of `FullRows.compiled_minus_eq_marked`
+at `physicalOrder`, through `SuccessWitness.forward_eq`. -/
 structure HLeaves {m : ℕ} (wit : SuccessWitness p m) (C A : RowFamily m) (n d : ℕ) [NeZero n]
     [NeZero d] where
   /-- The shape at each window. -/
