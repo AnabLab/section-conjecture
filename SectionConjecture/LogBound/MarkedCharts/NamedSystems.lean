@@ -63,7 +63,13 @@ variable {R : Type} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
   [∀ j, Algebra R (A j)]
 
 /-- The actual system factors among all the covers in a tuple.
-Each is identified over the base, before either fibre is chosen. -/
+Each is identified over the base, before either fibre is chosen.
+
+For character labels in `Smooth.rawSong`, use the dual system at
+both the nominated and internal frames. A primal frame with columns
+`D` gives the dual frame `D⁻ᵀ`, so `coordinates` on labels acts by
+`Dᵀ`. Use the same geometric section in the two descriptions. The
+maps of the original diagram are still written in primal frames. -/
 structure SystemNames (A : J → Type) [∀ j, CommRing (A j)] [∀ j, Algebra R (A j)]
     (x : R →+* ℂ) (N : Type) (b : ℕ) where
   index : N → J
