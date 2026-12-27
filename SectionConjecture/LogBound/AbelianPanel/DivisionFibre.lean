@@ -101,8 +101,9 @@ lemma read_eq_of_pathLog (p q : Route y s)
     (a : (cell y).HB s R 1) : read y s R p a = read y s R q a := by
   have hz : loopLog (G := G) (s := s) (p.trans q.symm) = 0 := by
     apply Subtype.ext
-    rw [coe_loopLog, pathLog_trans, pathLog_symm, h, add_neg_cancel]
-    rfl
+    change pathLog (G := G) (s := s) (p.trans q.symm) = 0
+    erw [pathLog_trans (G := G) (s := s) p q.symm, pathLog_symm (G := G) (s := s) q,
+      h, add_neg_cancel]
   apply sub_eq_zero.mp
   rw [read_sub (G := G) p q a, hz, map_zero]
 
