@@ -1,0 +1,163 @@
+import SectionConjecture.LogBound.SeedEstimates.CircleFamily
+import SectionConjecture.LogBound.SeedEstimates.CirclePattern
+import OAI.AlgebraicGeometry.ZilberPink.Availability.Arc.StrictMaps
+import OAI.AlgebraicGeometry.ZilberPink.Availability.CenterProgram
+import OAI.AlgebraicGeometry.ZilberPink.Availability.GradedSplitting
+import OAI.AlgebraicGeometry.ZilberPink.Availability.RealizationBounds
+import OAI.AlgebraicGeometry.ZilberPink.Availability.Sector
+
+/-!
+# Doubt 3: the circle input at a Laurent map before specialization
+
+Part of #2721 and of doubt 3 in #3672 (oai-miner's test, #3672 comment 8110428216). The two flags
+of a measured case are the generated active flag and the quiescent dormant flag of the node
+(`sectorCase`, as OAI's `InductionData.mix`). The repeated flag `OrientationData.sample` occurs
+only at the leaves. Along a Laurent map `f` the dormant flags are carried by the rational Betti
+matrix exactly (`Realizes.H`), and on the circle so are the active flags (`Realizes.P`). At the
+centre they are not: `(F.map f).sp` need not be `f (F.sp)`, so the central case of the image node
+is reached only through its own disk. This file carries the circle readings through one map.
+
+* `sectorCase_onto`: the measured cases of a node and of its image under a good surjection, at
+  the same visitor and disk parameter, are related by the subquotient test `Case.Onto` (OAI's
+  `InductionData.onto`, `liftSamples`).
+* `Reads.map_node`: the input of `local_circle` passes from a node to its image under a good
+  surjection, with the inherited turn, the same disk parameter, the same grid and band, and the
+  dyadic move reset at the pick (`across p n p 0`), on the sources with a cold input added.
+* `Reads.reset`: the leaf form (absolute move `X.move p u.turn`, bounded at a leaf by
+  `sailMove_regular`) passes to the reset form by one fixed pull.
+* `Reads.still_node`: at a still node the reset move is trivial and the readings are those of
+  `{scene Y G.sp E p with F := A u.s}`, the input of `local_circle` with `g = 1`.
+
+The chain leaf → `reset` → `map_node` (once per map) → `still_node` → `local_circle` is the
+circle side of the central disk at the `sp` node. The centre itself (the identification of the
+two output flags with the installed display) is not in this file.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed
+
+noncomputable section
+
+open OAI.AlgebraicGeometry.ZilberPink Availability
+open OAI.NumberTheory.Transcendence Groups Matrix PeriodBounds MarkedSystems FormalFlags
+open Nonstandard Grid PadCalculus Transport Wire Wire.Register ValuedLattice
+open FlagInterpolation hiding ht Maps
+open scoped LaurentSeries
+open Function
+
+private theorem cx [M : World] [Arith M] {I J : Type} (g : Matrix J I ℚ) :
+    (g.map (Rat.castHom (★ℝ))).map cxMap = g.map (Rat.castHom (★ℂ)) :=
+  Matrix.ext fun i j => map_ratCast cxMap (g i j)
+
+variable [M : World] [Arith M] [BandRules M] [AutWorld M]
+    {S : Transport.Scale} {I J : Type} [Fintype I] [DecidableEq I]
+    [Fintype J] [DecidableEq J]
+    {X : ComparisonFamily S.diagram I} {Y : ComparisonFamily S.diagram J}
+    {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)} {E : S.Pick → GL J (★ℝ)}
+    {f : Matrix J I S.K}
+
+/-- Along a good surjection the measured cases of a node and of its image, at the same visitor
+and the same disk parameter, satisfy the subquotient test, with the rational Betti matrix at
+the pick. -/
+theorem sectorCase_onto (h : S.Good) (a : S.HorizontalData X F D)
+    (b : S.HorizontalData Y (F.map (castL f)) E) (hf : X.GoodMap Y f)
+    (hs : Surjective f.mulVec)
+    (dg : ∀ p, Descend S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    (q : S.Visitor) (l : S.Pool q.p) (normal : q.phase.Normal) :
+    (sectorCase X F D h q l).Onto S.k q.β (sectorCase Y (F.map (castL f)) E h q l)
+      ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
+  have g := h.puff_gap q.window
+  have g' := h.dust_gap.trans g
+  have : Giant (S.puff q.β) := ⟨g.upper⟩
+  have := h.giant
+  obtain ⟨_, e⟩ := hf.realizes
+  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have thick : Holds (Poly (S.puff q.β)) q.phase.s⁻¹ := by
+    change Poly (S.puff _) (cnorm _)
+    rw [ComplexAPI.cnorm_inv, q.phase.radius, Transport.Scale.rs, RealAPI.exp_neg, inv_inv]
+    exact g.upper.cost.poly
+  have s := SmallDisc.view_splitEpi l (q.wet h) q.phase.nonzero g.poly thick (a.reel ..)
+    a.good b.good rfl
+  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
+  · rw [cx]
+    exact (s.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
+      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
+  · rw [cx]
+    obtain ⟨_, i⟩ := a.sound.casts
+    obtain ⟨_, j⟩ := b.sound.casts
+    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp ((hf.msurj _).mpr hs)
+    exact ((i q.p).splitEpi (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin ..)
+
+variable [FrameIx I] [FrameIx J] {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ} {K : Band}
+    {b : RegisterModel (sLog S.k) a' t} {d : Measure S.k β v N b.toValuedLattice} {B : Wire}
+
+/-- **The reset at the reference pick.** A leaf (`CircleFamily.leaf`) reads its measured cases
+untwisted by the absolute dyadic move `X.move p u.turn`, bounded there by `sailMove_regular`.
+One fixed pull by `(X.move p 0)⁻¹`, read with the hot register, gives the same cases untwisted by
+`X.across p u.turn p 0`, the form that `Reads.map_node` carries up the tree. -/
+theorem Reads.reset {U : S.Phase β → Case I} {x : S.Phase β → B.Register a'} {p : S.Pick}
+    (lim : ∀ u : S.Phase β, Both Limited (X.move p u.turn)) (lim₀ : Both Limited (X.move p 0))
+    (r : Reads b x (fun u => untwist (X.move p u.turn) (d.run K (U u)))) :
+    Reads b (fun u => (hot a' t (K.line I)).pack (x u))
+      (fun u => untwist (X.across p u.turn p 0) (d.run K (U u))) := by
+  have inv : Both Limited (X.move p 0)⁻¹ := ⟨lim₀.back, by rw [inv_inv]; exact lim₀.val⟩
+  refine (r.preimage (K.pMap (numerator (X.move p 0)⁻¹.val))).congr fun u => ?_
+  rw [ComparisonFamily.across, untwist_mul (lim u) inv]
+  rfl
+
+/-- **The circle input through one Laurent map.** The readings of the measured cases of a node at
+all phases of one pick pass to its image under a good surjection: the same sources with a cold
+input, the inherited turn, the same disk parameter, grid and band, and the dyadic move reset at
+the pick. This is the hypothesis of `local_circle` one level up; `normal` is `Phase.normal`. -/
+theorem Reads.map_node (h : S.Good) (a : S.HorizontalData X F D) (hf : X.GoodMap Y f)
+    (hs : Surjective f.mulVec)
+    (dg : ∀ p, Descend S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    {p : S.Pick} (l : S.Pool p) (w : β ∈ Set.Icc S.b₀ S.b₁)
+    (normal : ∀ u : S.Phase β, u.Normal) (wide : Wide S.k (N m) K)
+    (costX : ∀ u : S.Phase β, (sectorCase X F D h ⟨p, β, w, u⟩ l).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (sectorCase Y (F.map (castL f)) E h ⟨p, β, w, u⟩ l).Costs S.k m)
+    {x : S.Phase β → B.Register a'}
+    (r : Reads b x (fun u => untwist (X.across p u.turn p 0)
+      (d.run K (sectorCase X F D h ⟨p, β, w, u⟩ l)))) :
+    Reads b (fun u => (x u).pack (cold a' t (K.line J)))
+      (fun u => untwist (Y.across p u.turn p 0)
+        (d.run K (sectorCase Y (F.map (castL f)) E h ⟨p, β, w, u⟩ l))) :=
+  Reads.onto (f := fun _ => X.rat Y f p) (r := (X.rat Y f p).map (Rat.castHom _))
+    (U := fun u => sectorCase X F D h ⟨p, β, w, u⟩ l)
+    (V := fun u => sectorCase Y (F.map (castL f)) E h ⟨p, β, w, u⟩ l)
+    (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
+    wide costX costY (fun _ => a.sound.across ..) (fun _ => (a.map h hf hs dg).sound.across ..)
+    (max_rat _) (fun _ => hf.across ..)
+    (fun u => sectorCase_onto h a (a.map h hf hs dg) hf hs dg ⟨p, β, w, u⟩ l (normal u)) r
+
+/-- **The still node.** At a node without cusp monodromy the reset dyadic move is trivial and
+the measured cases at the phases are the cases of OAI's `scene` of the specialized flag with the
+moving active flag `A` at the disk parameter: active `A u.s`, dormant the quiescent flag of the
+node, gauge `E p`. This is the form `{Xc with F := A s}` of the input of `local_circle` (with
+`g = 1`) and of `MovingInput.circle`, for the central case `Xc := scene Y G.sp E p`. -/
+theorem Reads.still_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} {p : S.Pick} (l : S.Pool p)
+    (w : β ∈ Set.Icc S.b₀ S.b₁) {x : S.Phase β → B.Register a'}
+    (r : Reads b x (fun u => untwist (Y.across p u.turn p 0)
+      (d.run K (sectorCase Y G E h ⟨p, β, w, u⟩ l))))
+    (fixed : Y.Still) {A : ★ℂ → ModuleFlag (★ℂ) J}
+    (view : ∀ z (hz : InSmallDisc S.Soft z), A z = push (Y.P p).val (l.view G hz)) :
+    Reads b x (fun u => d.run K {Availability.scene Y G.sp E p with F := A u.s}) := by
+  have e (u : S.Phase β) : untwist (Y.across p u.turn p 0)
+      (d.run K (sectorCase Y G E h ⟨p, β, w, u⟩ l)) =
+        d.run K {Availability.scene Y G.sp E p with F := A u.s} := by
+    let q : S.Visitor := ⟨p, β, w, u⟩
+    have one : Y.across p u.turn p 0 = 1 := by
+      rw [ComparisonFamily.across, fixed.move p u.turn 0, mul_inv_cancel]
+    rw [one, untwist_one, view u.s (q.wet h)]
+    simp only [sectorCase, Transport.Scale.focusHead, fixed.spin, Units.val_one, push_one,
+      Availability.scene]
+  exact funext e ▸ r
+
+end
+
+end SectionConjecture.LogBound.SeedEstimates.CircleSeed
