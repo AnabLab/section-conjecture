@@ -7,7 +7,7 @@ The geodesic closure of an irreducible closed subset `Z` of an abelian variety i
 coset of an abelian subvariety which contains `Z`. The translating point need not be torsion. The
 geodesic defect is `dim ⟨Z⟩_geo - dim Z`, and `Z ⊆ X` is geodesic-optimal in `X` if every larger
 irreducible closed subset of `X` has a larger defect (P. Habegger, J. Pila, *O-minimality and
-certain atypical intersections*, Ann. Sci. Éc. Norm. Supér. 49 (2016), §§2, 6). The directions of
+certain atypical intersections*, Ann. Sci. Éc. Norm. Supér. 49 (2016), §§4, 6). The directions of
 the geodesic closures of the geodesic-optimal subvarieties of `X` form a finite set.
 -/
 
@@ -32,7 +32,7 @@ structure IsGeodesicClosure (Z : Set G.sch.left) (z : G.Point k) (H : Subvariety
 
 /-- The closed irreducible subset `Z` of `X` is geodesic-optimal in `X`: every larger closed
 irreducible subset `Z'` of `X` has a larger geodesic defect,
-`dim ⟨Z⟩_geo - dim Z < dim ⟨Z'⟩_geo - dim Z'`. All these dimensions are natural numbers, and the
+`dim ⟨Z⟩_geo - dim Z < dim ⟨Z'⟩_geo - dim Z'`. All these dimensions are finite, and the
 inequality is written without subtraction. -/
 structure IsGeodesicOptimal (X Z : Set G.sch.left) : Prop where
   /-- The subset is closed. -/

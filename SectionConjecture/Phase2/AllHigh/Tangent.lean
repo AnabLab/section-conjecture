@@ -86,7 +86,7 @@ theorem lieMatrix_apply {s m : ℕ} (F : Fin m → Fin s → Fin s → (G.Point 
 
 /-- Positivity of `P_Z(∑ a, q a • F a)` for every subproduct `Z = ∏ Z l` of the parents `Y l`
 through the marked points `y l`. This is the conclusion of the first part of `prop:tangent`
-(`03-tangent.tex`, lines 388–416) for one index and one real homomorphism. -/
+(`03-tangent.tex`, lines 408–430) for one index and one real homomorphism. -/
 def TangentPositive {s m : ℕ} (Y : Fin s → Set G.sch.left)
     (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
     (hF : ∀ a l j, Represented (F a l j)) (y : Fin s → G.Point k) (q : Fin m → ℝ) : Prop :=
@@ -94,7 +94,7 @@ def TangentPositive {s m : ℕ} (Y : Fin s → Set G.sch.left)
     (∀ l, IsClosed (Z l) ∧ IsIrreducible (Z l) ∧ image (y l) ∈ Z l ∧ Z l ⊆ Y l) →
       TangentInjective Z (lieMatrix F hF q)
 
-/-- **Product tangent obstruction**, §3, `lem:ax-product` (`03-tangent.tex`, lines 175–315), of
+/-- **Product tangent obstruction**, §3, `lem:ax-product` (`03-tangent.tex`, lines 178–303), of
 *The Abelian Zilber–Pink Conjecture* (24 September 2026), for rational points and factors in one
 abelian variety `G` over an algebraically closed field `k ⊆ ℂ`.
 

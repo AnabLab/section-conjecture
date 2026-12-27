@@ -5,10 +5,10 @@ import SectionConjecture.Phase2.AllHigh.Positivity
 # Lower bound for rational homomorphisms near the limit
 
 Assembly of the argument for `thm:all-high` in §4 of *The Abelian Zilber–Pink Conjecture* (24
-September 2026, `04-high.tex`, lines 193–436). Tangent positivity holds on a rational box around
+September 2026, `04-high.tex`, lines 193–433). Tangent positivity holds on a rational box around
 the limiting coefficients. With at least two factors the height inequality on this box and the
 dyadic balancing give the bound. A single factor is duplicated along a violating subsequence
-(lines 435–436).
+(lines 216–231).
 -/
 
 open SAV CategoryTheory AlgebraicGeometry Module
@@ -117,7 +117,7 @@ theorem exists_box {m : ℕ} {w : Fin m → ℝ} {p : (Fin m → ℝ) → Prop} 
 variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
 /-- **Uniform lower bound for rational homomorphisms near the limit**, §4, `thm:all-high`
-(`04-high.tex`, lines 193–436). The hypothesis `hexcl` is the projection exclusion
+(`04-high.tex`, lines 193–433). The hypothesis `hexcl` is the projection exclusion
 `eq:excluded-tangent-configuration`. -/
 theorem exists_eventually_le_sum_norm [Algebra k ℂ] {V : Type} [NormedAddCommGroup V]
     [NormedSpace ℝ V] (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ} [Nonempty (Fin s)]

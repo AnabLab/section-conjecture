@@ -25,7 +25,7 @@ def InBox {m : ℕ} (lo hi : Fin m → ℚ) (q : Fin m → ℝ) : Prop :=
 
 /-- The height inequality with the multiplicative constant `c₁` for the parents `Y l`, the family
 `F` and a closed rational box, in the form in which the proof of `thm:all-high` uses Dill's theorem
-(`eq:dill-height` with `eq:high-height-comparison`, `04-high.tex`, lines 177–181 and 355–377).
+(`eq:dill-height` with `eq:high-height-comparison`, `04-high.tex`, lines 170–173 and 364–380).
 
 Let `q` be a rational point of the box. For every bound `N` there is a threshold `T` with the
 following property. Take points `y l ∈ Y l` with `‖h (y l)‖ ≥ T` at which every subproduct is
@@ -49,11 +49,11 @@ def HeightInequality [Algebra k ℂ] {G : AbVar k} {V : Type} [NormedAddCommGrou
             T * ∑ l, ((u l * 2 ^ e l : ℕ) : ℝ) ^ 2)
 
 /-- **The height inequality with a uniform constant**, §4 of *The Abelian Zilber–Pink Conjecture*
-(24 September 2026, `04-high.tex`): `lemma:intersection-lower-bound` (lines 28–110),
-`thm:dill-form` (lines 131–191; G. A. Dill, *Generalized Vojta–Rémond inequality*, Int. J. Number
+(24 September 2026, `04-high.tex`): `lemma:intersection-lower-bound` (lines 28–113),
+`thm:dill-form` (lines 131–174; G. A. Dill, *Generalized Vojta–Rémond inequality*, Int. J. Number
 Theory 16 (2020), 107–120, Theorem 1.1, after G. Rémond, *Inégalité de Vojta généralisée*,
 Bull. Soc. Math. France 133 (2005), 459–495), and the choice of the bundles and sections in the
-proof of `thm:all-high` (lines 235–243 and 273–377). There are at least two
+proof of `thm:all-high` (lines 235–243 and 266–380). There are at least two
 factors, as in Dill's theorem.
 
 Let `P_Z(g)` be the top self-intersection number of `g^* L` on `Z`, for a symmetric very ample `L`
@@ -65,10 +65,20 @@ weights `e² v_l²`, the nef bundle `(f ∘ [v])^* L` on `∏ Y_l` and the gener
 of an ample bundle, pulled back by `[v]`. The multipliers `u 2 ^ e` with bounded `u` have
 polynomial formulas of degree `v_l²` and coefficient height `O(v_l²)`. Dill's theorem then gives
 the inequality; its constant `c₁` depends on the parents, their embeddings, `θ`, `ω` and an integer
-`t₁` which works for the whole box, and on neither `f`, `e`, the sections nor the points. The
-heights with respect to the bundles are compared with `h` by `IsHeightNorm`. This changes `c₁` by a
-factor which depends only on `h`, and adds bounded errors for each factor, which `T` absorbs. For
-the image `f (v • y)` the comparison has no additive error, since both sides are homogeneous.
+`t₁` which works for the whole box, and on neither `f`, `e`, the sections nor the points.
+
+The heights with respect to the bundles are compared with `h` by `IsHeightNorm`. Its two bounds,
+applied to the multiples `2 ^ n • x` and divided by `4 ^ n`, show that `‖h x‖ ^ 2` and the
+canonical height of a symmetric ample bundle bound each other up to a factor which depends only on
+`h`, without additive error. On the left of the inequality the projective heights of the `y l`
+differ from the canonical ones by a bounded error for each factor, which `T` absorbs. On the right
+the canonical height of the image `f (v • y)` is used, and `h` of this image is `e` times the sum
+in the statement, as `h` is additive. So the comparison adds no error there. This matters, since
+an error which depended on `f` could not be absorbed by a constant chosen before `q`.
+
+The points `y l` have unbounded degree over `ℚ`, and no exceptional subset is removed. So the
+inequalities of Vojta for points of bounded degree outside a closed subset, as in
+`OAI.NumberTheory.Vojta.truncated_height_inequality`, do not give this one.
 
 If a parent is a point, or if `G = 0`, there are no points with `‖h (y l)‖ ≥ T` for large `T`.
 
