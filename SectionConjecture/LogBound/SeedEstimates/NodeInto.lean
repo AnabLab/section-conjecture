@@ -1,4 +1,23 @@
 import SectionConjecture.LogBound.SeedEstimates.NodeFrame
+import OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.Basic.Frames
+
+/-!
+# The saturated frame of a sub step, by duality
+
+Addendum, Prop. "The moving system" (M3), and `prop:disks` (D5), for a pullback along a node.
+The sub flag `g⁻¹ F` is the dot-product annihilator of the quotient `gᵀ F^⊥` of the dual flag
+(OAI's `dualF`, `dual_framed`, `dotPerp_comap`). The dual flag is shown by `Φ⁻ᵀ` with degrees
+`-d`, and the uniform bounds pass to it (`dual_bounds`). So `saturate` applies to the dual data,
+and `Ψ = Ψ'⁻ᵀ` is the frame of the sub flag.
+
+## Main results
+
+* `dual_bounds`: `FrameFamilyBounds` for `Φ⁻ᵀ` with degrees `-d`.
+* `shows_of_dual`: a frame of the dual flag gives a frame of the flag.
+* `saturate_into`: the uniformly bounded frame of the sub flag. It is explicit off the centre,
+  its flag at the centre is the saturation, and its graded minor (for `SplitMono`) is bounded
+  below with the constant of `saturate`, by `det_transpose`.
+-/
 
 set_option autoImplicit false
 
@@ -9,6 +28,8 @@ namespace SectionConjecture.LogBound.SeedEstimates.NodeFrame
 open OAI.NumberTheory.Transcendence.PeriodBounds.FlagInterpolation
 open Filter Topology Metric
 open scoped Matrix
+open OAI.AlgebraicGeometry.ZilberPink.FlagGeneration (dualF dualF_dualF dual_framed)
+open OAI.NumberTheory.Transcendence.Groups (dotPerp_comap)
 
 variable {α : Type} {m n : ℕ}
 
@@ -93,6 +114,29 @@ theorem dual_bounds {W : Set α} {d : Fin m → ℤ} {Φ : α → ℂ → Matrix
     rw [this]
     exact mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)
 
+/-- The dual of the flag shown by `A`, for the dot product, is shown by `A⁻ᵀ` with degrees
+`-d` (OAI's `dual_framed`). -/
+theorem dualF_push_std {k : ℕ} (A : Matrix (Fin k) (Fin k) ℂ) (hA : IsUnit A.det)
+    (d : Fin k → ℤ) : dualF (push A (std d)) = push ((A⁻¹)ᵀ) (std (-d)) :=
+  dual_framed (Matrix.nonsingInvUnit A hA) d
+
+/-- The dual of a preimage flag is the image of the dual under the transpose. -/
+theorem dualF_pull (g : Matrix (Fin m) (Fin n) ℂ) (F : Tape ℂ (Fin m)) :
+    dualF (pull g F) = push gᵀ (dualF F) := by
+  funext i
+  exact dotPerp_comap (F (1 - i)) g
+
+/-- A frame showing the dual flag gives, after `⁻ᵀ`, a frame showing the flag. -/
+theorem shows_of_dual {F : Tape ℂ (Fin n)} {e : Fin n → ℤ} {Ψ : Matrix (Fin n) (Fin n) ℂ}
+    (h : Shows (dualF F) (-e) Ψ) : Shows F e ((Ψ⁻¹)ᵀ) := by
+  have hU : IsUnit Ψ.det := (Matrix.isUnit_iff_isUnit_det _).mp h.unit
+  refine ⟨(Matrix.isUnit_iff_isUnit_det _).mpr ?_, ?_⟩
+  · rw [Matrix.det_transpose]
+    exact Matrix.isUnit_nonsing_inv_det _ hU
+  · have := dualF_push_std Ψ hU (-e)
+    rw [h.eq, neg_neg, dualF_dualF] at this
+    exact this.symm
+
 /-- The dual raw frame `Ψ'_j = P'_{-e_j} v_j` of the quotient by `gᵀ` of the dual flag. -/
 def dualRaw (g : Matrix (Fin m) (Fin n) ℂ) (Φ : α → ℂ → Matrix (Fin m) (Fin m) ℂ)
     (e : Fin n → ℤ) (σ : Fin n → Fin m) (ρ : ∀ p, StepIx (-e) p → Fin n)
@@ -111,7 +155,8 @@ theorem saturate_into (W : Set α) (d : Fin m → ℤ) (Φ : α → ℂ → Matr
       (fullBlock (g y)ᵀ (dualFam Φ) (-d) p y s).rank ≤ Fintype.card (StepIx (-e) p))
     (minor : ∀ y ∈ W, ∀ s : ℂ, s ≠ 0 → ‖s‖ < r → ∀ p,
       ((stepBlock (g y)ᵀ (dualFam Φ) (-e) σ p y s).submatrix (ρ p) id).det ≠ 0 ∧
-      ∀ τ : StepIx (-e) p → Fin n, ‖((stepBlock (g y)ᵀ (dualFam Φ) (-e) σ p y s).submatrix τ id).det‖ ≤
+      ∀ τ : StepIx (-e) p → Fin n,
+        ‖((stepBlock (g y)ᵀ (dualFam Φ) (-e) σ p y s).submatrix τ id).det‖ ≤
         K * ‖((stepBlock (g y)ᵀ (dualFam Φ) (-e) σ p y s).submatrix (ρ p) id).det‖)
     (full : ∀ y ∈ W, ∀ s : ℂ, s ≠ 0 → ‖s‖ < r →
       c₀ * ‖s‖ ^ a ≤ ‖(((Φ y s)⁻¹ * g y).submatrix σ id).det‖)
@@ -126,6 +171,51 @@ theorem saturate_into (W : Set α) (d : Fin m → ℤ) (Φ : α → ℂ → Matr
           (∀ᶠ s in 𝓝[≠] 0, w s ∈ pull (g y) (push (Φ y s) (std d)) p) ∧ w 0 = x) ∧
       ∀ y ∈ W, ∀ s : ℂ, s ≠ 0 → ‖s‖ < r' →
         c₁ * ‖s‖ ^ a ≤ ‖(((Φ y s)⁻¹ * g y * Ψ y s).submatrix σ id).det‖ := by
-  sorry
+  have hσ' : ∀ j, (-d) (σ j) = (-e) j := fun j => by simp [hσ j]
+  have hfull : ∀ y ∈ W, ∀ s : ℂ, s ≠ 0 → ‖s‖ < r →
+      c₀ * ‖s‖ ^ a ≤ ‖(((g y)ᵀ * dualFam Φ y s).submatrix id σ).det‖ := by
+    intro y hy s hs hsr
+    have : ((g y)ᵀ * dualFam Φ y s).submatrix id σ = (((Φ y s)⁻¹ * g y).submatrix σ id)ᵀ := by
+      rw [dualFam, ← Matrix.transpose_mul, Matrix.transpose_submatrix]
+    rw [this, Matrix.det_transpose]
+    exact full y hy s hs hsr
+  obtain ⟨r', C', c₁, hr', hr'r, hC', hc₁, Ψ', hb, hexp, hsh, -, hmin⟩ :=
+    saturate W (-d) (dualFam Φ) hr (dual_bounds hΦ) (fun y => (g y)ᵀ) (-e) σ hσ' ρ v hc₀ hcv
+      rank minor hfull lower
+  have hb' : FrameFamilyBounds W e (dualFam Ψ') r'
+      (max C' ((n : ℝ) * ((n : ℝ) * (C' * C') * C'))) := by
+    have := dual_bounds hb
+    rwa [neg_neg] at this
+  have hshows : ∀ y ∈ W, ∀ s : ℂ, s ≠ 0 → ‖s‖ < r' →
+      Shows (pull (g y) (push (Φ y s) (std d))) e (dualFam Ψ' y s) := by
+    intro y hy s hs hsr
+    have hU : IsUnit (Φ y s).det :=
+      (Matrix.isUnit_iff_isUnit_det _).mp (hΦ y hy s (by linarith)).2.1
+    have h := hsh y hy s hs hsr
+    have h1 : push (dualFam Φ y s) (std (-d)) = dualF (push (Φ y s) (std d)) :=
+      (dualF_push_std (Φ y s) hU d).symm
+    rw [h1, ← dualF_pull] at h
+    exact shows_of_dual h
+  refine ⟨r', max C' ((n : ℝ) * ((n : ℝ) * (C' * C') * C')), c₁, hr', hr'r,
+    lt_of_lt_of_le hC' (le_max_left _ _), hc₁, dualFam Ψ', hb', ?_, hshows, ?_, ?_⟩
+  · intro y hy s hs hsr
+    have : Ψ' y s = dualRaw (g y) Φ e σ ρ v y s := by
+      ext i j
+      exact hexp y hy s hs hsr i j
+    simp only [dualFam, this]
+  · intro y hy p x
+    have hr0 : ‖(0 : ℂ)‖ < r' := by simpa using hr'
+    exact saturation_iff (F := fun s => pull (g y) (push (Φ y s) (std d))) hr'
+      (fun s hs => (hb' y hy s hs).1)
+      ((Matrix.isUnit_iff_isUnit_det _).mp (hb' y hy 0 hr0).2.1).ne_zero
+      (hshows y hy) p x
+  · intro y hy s hs hsr
+    have : (((Φ y s)⁻¹ * g y * dualFam Ψ' y s).submatrix σ id) =
+        (((Ψ' y s)⁻¹ * (g y)ᵀ * dualFam Φ y s).submatrix id σ)ᵀ := by
+      rw [Matrix.transpose_submatrix]
+      congr 1
+      simp only [dualFam, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+    rw [this, Matrix.det_transpose]
+    exact hmin y hy s hs hsr
 
 end SectionConjecture.LogBound.SeedEstimates.NodeFrame
