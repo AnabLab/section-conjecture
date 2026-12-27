@@ -116,6 +116,7 @@ def markedMatrix (b : Module.Basis J ℤ (a.adjusted m n))
     (v w : D.1.Mark) (r : D.1.Route (D.1.loc v) (D.1.loc w)) : GL J ℤ_[2] :=
   frameGL (standardFrame J) (standardFrame J) ((a.act v w r).marked b.equivFun.symm)
 
+set_option maxHeartbeats 400000 in
 /-- The precision estimate on the completed lattice applies to this
 concrete matrix in the basis selected before the levels vary. -/
 theorem markedMatrix_level (b : Module.Basis J ℤ (a.adjusted m n)) (hm : 0 < m) (hn : 0 < n)
@@ -131,9 +132,9 @@ theorem markedMatrix_level (b : Module.Basis J ℤ (a.adjusted m n)) (hm : 0 < m
   have eq (u : D.1.Route (D.1.loc v) (D.1.loc w)) :
       a.markedMatrix b v w u = frameGL ((standardFrame J).map k)
         ((standardFrame J).map k) ((a.act v w u).adjust m n) :=
-    frameGL_conjugate (standardFrame J) k _
+    frameGL_conjugate (standardFrame J) k ((a.act v w u).adjust m n)
   rw [eq, eq]
-  exact a.change_level v w r t hm hn _ l e
+  exact a.change_level v w r t hm hn ((standardFrame J).map k) l e
 
 end CentralPlan.ArithmeticMarking
 
