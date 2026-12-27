@@ -1,6 +1,15 @@
 import SectionConjecture.LogBound.TorusExpansion.PairedLevels
 import SectionConjecture.LogBound.LocalSplitting.FixedConvention
 
+/-!
+# The receiver witness at a paired lift
+
+Proof-MarkedFibres, “Equality of germs and weights”, and
+Proof-InternalSpecialization §1. Use the roots of the corrected
+tape at both centres and keep the level's auxiliary tuple fixed
+across all lifts.
+-/
+
 set_option autoImplicit false
 
 namespace SectionConjecture.LogBound.TorusExpansion.Interpolation
@@ -26,7 +35,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k]
   {σ ρ τ : Type} [Finite σ] [Finite ρ] [Finite τ]
   {I : Finset (PadicAlgCl p)} {K₀ : IntermediateField ℚ k} {R : ℕ}
 
-variable {c : x.Coordinates} {b : c.Prepared o.I.u} {f : b.Fixed} {C₁ : ℕ}
+variable {c : x.Coordinates} {b : c.Prepared o.I.u} {f : b.Fixed}
 variable {l : o.Charts f.π.toProjector}
   {u : σ → l.T.R} {z : ρ → l.T.R} {T : Tower l.sectionAtZero u}
   {V : TorusCharts.Values l.T τ} {A₀ : Patch T (PadicAlgCl p)} {B₀ : Disk l.T ℂ_[p]}
@@ -42,18 +51,11 @@ variable {den : l.T.R} (B : PairPatch l.T den (u ∘ ν.index) ν.coord)
     (E' : Type) [CommRing E'] [Algebra (Localization.Away den) E']
     [Algebra.Etale (Localization.Away den) E']
 
-local notation "ringC" => Cover B.plus.toRingHom E'
-local notation "inc" => algebraMap B.A ringC
-local notation "args" => Sum.elim (B.left ∘ u ∘ ν.index) (B.right ∘ ν.coord)
-local notation "vars" => ν.J ⊕ ν.J
-
 variable [IsAlgClosed k] [Module.Free (Localization.Away den) E']
     [Module.Finite (Localization.Away den) E'] [Nontrivial E']
     (p₀ : Localization.Away den →ₐ[k] k)
     (hp₀ : B.atOrigin.toRingHom.comp B.plus.toRingHom = p₀.toRingHom)
-
-local notation "incl" => fromCover B.plus.toRingHom E'
-
+    {right : ν.J → B.A}
 
 /-! ### The level witness of one paired lift -/
 
@@ -66,9 +68,9 @@ variable (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k 
   (pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E')
   (x : Sol p₀.toRingHom E')
 
-/-- The root data of a corrected tuple `z'` on the arc axes `J`, with the common axes `L`, at the
-place `ξ`: the time axis `t₀`, the root orders, the receiver time, the actual entries and their
-truncations, with the time and error powers of `z'`. -/
+/-- Root data at the place `ξ` for the corrected tuple `z'` on the arc axes `J` and common
+axes `L`. The time root at `t₀` gives the receiver time and the error roots give the differences
+between the actual entries and their truncations. -/
 def rootData (t₀ : J) (order : J → ℕ+) (θ : ℂ_[p]) (actual trunc : J → ℂ_[p])
     (pow_time : z' t₀ ^ (order t₀ : ℕ) = θ)
     (pow_error : ∀ y, y ≠ t₀ → z' y ^ (order y : ℕ) = actual y - trunc y) :
@@ -88,16 +90,17 @@ def rootData (t₀ : J) (order : J → ℕ+) (θ : ℂ_[p]) (actual trunc : J �
 variable {B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀ hdv pair x}
 
 set_option maxHeartbeats 400000 in
-/-- **The level witness of one paired lift** (doubt 4b in #3672; Proof-MarkedFibres, "Equality of
-germs and weights"). From the base inputs `LevelsAt` at the point `x`, with a nonzero auxiliary
-tuple `b₀`: the arc centre `χ ∘ x ∘ π₀` and the common centre `χ ∘ pair x ∘ π₀`, the
-substitutions `s`, `s'` of the lifts chosen there, and the full lists `Fa`, `Fb` over the two
-centres in one marked chart `M`. The arc sheets are lit by the ink `w` (`hla`: whatever holds
-for every `Lit w` marking holds for them, as `fullList_of_isVertex_lit` gives it), so they
-converge at `(z', b₀)` by the last clause of `LevelsAt`; the common sheets are rooted for every
-substitution keeping the cusp variable (`hrb`). -/
-def LevelsAt.witness (hL : LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀
-      hdv pair x) (hb₀ : ∀ y, b₀ y ≠ 0) (t₀ : J) (order : J → ℕ+) (θ : ℂ_[p])
+/-- **The level witness of one paired lift** (doubt 4b in #3672, Proof-MarkedFibres,
+"Equality of germs and weights"). At the point `x`, take the substitutions of the two lifts
+chosen by `LevelsAt`. The full lists `Fa` and `Fb` in the same marked chart `M` lie over the arc
+centre `χ ∘ x ∘ π₀` and the common centre `χ ∘ pair x ∘ π₀`, respectively.
+
+By `hla` (as supplied by `fullList_of_isVertex_lit`), every property of all markings lit by
+`w` holds for the arc sheets. In particular these sheets converge at `(z', b₀)` by the last
+clause of `LevelsAt`. The common sheets are rooted for every substitution keeping the cusp
+variable by `hrb`. -/
+def LevelsAt.witness (hL : LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z'
+      w b₀ hdv pair x) (hb₀ : ∀ y, b₀ y ≠ 0) (t₀ : J) (order : J → ℕ+) (θ : ℂ_[p])
     (actual trunc : J → ℂ_[p]) (pow_time : z' t₀ ^ (order t₀ : ℕ) = θ)
     (pow_error : ∀ y, y ≠ t₀ → z' y ^ (order y : ℕ) = actual y - trunc y) (M : MarkedChart S)
     (V : Type) [Fintype V] [DecidableEq V] (c : V → S.A) (cusp : V → Polynomial qbar)
@@ -114,7 +117,7 @@ def LevelsAt.witness (hL : LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ
       ∀ v y i a, (Fb v).γ y i a ∈ s.Rooted) :
     LocalSplitting.LevelWitness
       (rootData (L := L) ξ z' t₀ order θ actual trunc pow_time pow_error) :=
-  letI := coverAlgebra B E'
+  letI := coverAlgebra B E' right
   let F := arcInputs Y n h hE eJ eL t err Δ hd
   let b₁ := Axes.common E₁ eL Δ hd
   let π := bottomMap B E' π₀
@@ -124,22 +127,31 @@ def LevelsAt.witness (hL : LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ
   have hh := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec hL))
   have hqa : (arcCentre B E' p₀ hp₀ χ x).comp π = (χ.comp x.toRingHom).comp π₀ := hh.2.2.2.1
   have hqb : qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ := hh.2.2.2.2.1
+  let sa := F.plug (f₀.increments Wc π)
+  let sb := b₁.plug (f₁.increments Wc π)
+  let ω := place ξ
+  have hMove := hh.2.2.2.2.2
+  have hBase := hMove.2.2.2
+  -- Transport only the base identities, keeping both chosen substitutions fixed.
+  have hSpec := (congrArg₂ (fun qa qb : S.A →+* qbar =>
+    (∀ j, some j ∈ sa.moved → spec ω z' (sa.U (some j)) =
+      HahnSeries.C (ω (qb (Wc.u j)) - ω (qa (Wc.u j))) + up ω (sb.U (some j))) ∧
+    (∀ j, some j ∉ sa.moved → qa (Wc.u j) = qb (Wc.u j)) ∧
+    ∀ y, (spec ω z' (sa.run (Wc.baseSeries qa y))).coeff 0 = ω (qb y))
+    hqa hqb).mp ⟨hBase.1, hBase.2.1, hBase.2.2.1⟩
   { S := S
     M := M
     U := Wc
     qa := (χ.comp x.toRingHom).comp π₀
     qb := (χ.comp (pair x).toRingHom).comp π₀
-    s := F.plug (f₀.increments Wc π)
-    s' := b₁.plug (f₁.increments Wc π)
-    hm := hh.2.2.2.2.2.1
-    hι := hh.2.2.2.2.2.2.1
-    hnone := hh.2.2.2.2.2.2.2.1
-    -- TODO: `exact` times out; likely a `DecidableEq (J ⊕ L)` instance mismatch with `R.dA`/`R.dB`.
-    hU := sorry
-    hkept := fun j hj => (RingHom.congr_fun hqa (Wc.u j)).symm.trans
-      ((hh.2.2.2.2.2.2.2.2.2.1 j hj).trans (RingHom.congr_fun hqb (Wc.u j)))
-    -- TODO: as for `hU`.
-    hlift := sorry
+    s := sa
+    s' := sb
+    hm := hMove.1
+    hι := hMove.2.1
+    hnone := hMove.2.2.1
+    hU := hSpec.1
+    hkept := hSpec.2.1
+    hlift := hSpec.2.2
     b₀ := b₀
     hb₀ := hb₀
     V := V
@@ -149,9 +161,9 @@ def LevelsAt.witness (hL : LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ
     Lb := Lb
     Fa := Fa
     Fb := Fb
-    hγ := hla _ fun hγ i a => (hγ i).2.rooted _ hh.2.2.2.2.2.2.2.1 a
-    hγ' := hrb _ (hh.2.2.2.2.2.1 ▸ hh.2.2.2.2.2.2.2.1)
-    hconv₀ := hla _ hh.2.2.2.2.2.2.2.2.2.2.2 }
+    hγ := hla _ fun hγ i a => (hγ i).2.rooted _ hMove.2.2.1 a
+    hγ' := hrb _ (hMove.1 ▸ hMove.2.2.1)
+    hconv₀ := hla _ hBase.2.2.2 }
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation
