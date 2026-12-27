@@ -1,4 +1,5 @@
 import SectionConjecture.Phase2.PrefixSequence
+import SectionConjecture.Phase2.ProductTheorem.BoundedEquation
 import SectionConjecture.Phase2.ProductTheorem.Main
 import SectionConjecture.Phase2.LowScales
 import SectionConjecture.Phase2.LowProjection
@@ -382,18 +383,70 @@ theorem exists_product_threshold (hr : 2 ≤ r) (hd : ∀ l, 0 < d l)
   have : z = x := funext fun i => hzx i (by have := i.1.2; omega)
   exact this ▸ hz
 
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- Some factor of a proper product component is proper, §8 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `08-cut.tex`, `prop:product-cut`, lines 307–309). A point outside
+the component has a block that does not occur there. Take a polynomial of the ideal that does not
+vanish at a point of the component with this block exchanged, and fix the other blocks. -/
+theorem exists_block_mem_of_isProduct {p : Ideal (MvPolynomial (Variables d) k)} [p.IsPrime]
+    (hp : p ≠ ⊥) (hprod : IsProduct p) :
+    ∃ (l : Fin r) (g : MvPolynomial (Fin (d l)) k), g ≠ 0 ∧ rename (Sigma.mk l) g ∈ p := by
+  classical
+  have hrad : vanishingIdeal k (zeroLocus k p) = p := IsPrime.vanishingIdeal_zeroLocus p
+  obtain ⟨z, hz⟩ : (zeroLocus k p).Nonempty := by
+    by_contra h
+    rw [Set.not_nonempty_iff_eq_empty] at h
+    rw [h, vanishingIdeal_empty] at hrad
+    exact Ideal.IsPrime.ne_top ‹_› hrad.symm
+  obtain ⟨x, hx⟩ : ∃ x, x ∉ zeroLocus k p := by
+    by_contra! h
+    refine hp (eq_bot_iff.mpr fun f hf => Ideal.mem_bot.mpr (MvPolynomial.funext fun x => ?_))
+    rw [map_zero]
+    exact h x f hf
+  obtain ⟨l, hl⟩ : ∃ l, ¬ ∃ y ∈ zeroLocus k p, ∀ j : Fin (d l), y ⟨l, j⟩ = x ⟨l, j⟩ := by
+    by_contra! h
+    exact hx (hprod x h)
+  -- the point `z` with block `l` replaced by that of `y`
+  let s (y : Variables d → k) : Variables d → k := fun i => if i.1 = l then y i else z i
+  have hs : s x ∉ zeroLocus k p := fun h => hl ⟨_, h, fun j => by simp [s]⟩
+  obtain ⟨f, hf, hfx⟩ : ∃ f ∈ p, aeval (s x) f ≠ 0 := by
+    by_contra! h
+    exact hs h
+  let g : MvPolynomial (Fin (d l)) k :=
+    bind₁ (fun i : Variables d => if h : i.1 = l then X (h ▸ i.2) else C (z i)) f
+  have hg (y : Variables d → k) : aeval (fun j => y ⟨l, j⟩) g = aeval (s y) f := by
+    rw [aeval_bind₁]
+    congr 2
+    funext i
+    obtain ⟨m, j⟩ := i
+    by_cases h : m = l
+    · subst h
+      simp [s]
+    · simp [s, h]
+  refine ⟨l, g, fun h => hfx ?_, ?_⟩
+  · rw [← hg, h, map_zero]
+  · rw [← hrad, mem_vanishingIdeal_iff]
+    intro y hy
+    rw [aeval_rename]
+    refine (hg y).trans (hprod (s y) (fun m => ?_) f hf)
+    by_cases h : m = l
+    · subst h
+      exact ⟨y, hy, fun j => by simp [s]⟩
+    · exact ⟨z, hz, fun j => by simp [s, h]⟩
+
+set_option linter.unusedVariables false in
 /-- The equation on a proper product component in §8 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `08-cut.tex`, `lemma:conjugate-product-degree`
 and `prop:product-cut`, lines 307–320). No separation of the degrees is required here.
 
-Close the affine product in the product of projective spaces. Both index loci descend
-to the number field `K`. Slice all conjugates transversely and compare the local
-multiplicity from the index gap with multihomogeneous Bézout. This bounds the conjugate
-count times the product of the factor degrees. Galois descent gives a common field
-of that relative degree (the conjugate count). Since the prime is nonzero, some factor
-is proper. Project it to a hypersurface over this field, pull back its equation and
-dehomogenize. The Nullstellensatz gives membership in the prime.
-This needs further decomposition. -/
+The preprint bounds the conjugate count times the product of the factor degrees, by comparing
+the local multiplicity from the index gap with multihomogeneous Bézout. It then takes an
+equation of a proper factor over a field of definition of the component. The proof here works
+over `K` instead, with the contraction of the prime to the polynomials over `K`, that is, with
+the union of all conjugates. Since the prime is nonzero, some factor is proper
+(`exists_block_mem_of_isProduct`). The same comparison, for dimensions of spaces of polynomials,
+bounds the degree in each variable of an equation over `K` in this block
+(`ProductTheorem.exists_equation_of_common_component`). So the extension can be trivial. -/
 theorem exists_bounded_equation_of_isProduct (hr : 0 < r) (hd : ∀ l, 0 < d l)
     {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     ∃ B : ℕ, ∀ (K : IntermediateField ℚ k), FiniteDimensional ℚ K →
@@ -406,7 +459,59 @@ theorem exists_bounded_equation_of_isProduct (hr : 0 < r) (hd : ∀ l, 0 < d l)
               ∃ (l : Fin r) (L : IntermediateField K k), FiniteDimensional K L ∧
                 Module.finrank K L ≤ B ∧ ∃ Q : MvPolynomial (Fin (d l)) k,
                   Q ≠ 0 ∧ Q.totalDegree ≤ B ∧ DefinedOver L Q ∧ rename (Sigma.mk l) Q ∈ p := by
-  sorry
+  classical
+  let N := Fintype.card (Variables d)
+  let c : ℕ := ⌈ProductTheorem.compareConst N ε⌉₊
+  refine ⟨N * c + 1, fun K _ D hD P _ hPK hdeg σ _ _ _ p hp₀ hp hp' hprod => ?_⟩
+  obtain ⟨P, rfl⟩ := hPK
+  have : p.IsPrime := hp.isPrime
+  have hw (a : Variables d →₀ ℕ) :
+      ProductTheorem.weight (fun i : Variables d => D i.1) a = ∑ l, (orderIn a l : ℝ) / D l := by
+    simp only [ProductTheorem.weight, orderIn, Fintype.sum_sigma, Nat.cast_sum, Finset.sum_div]
+  have hI (P : MvPolynomial (Variables d) k) (η : ℝ) : indexIdeal D P η = vanishingIdeal k
+      {x | ProductTheorem.IndexGE (fun i : Variables d => D i.1) P x η} := by
+    simp only [indexIdeal, HasIndex, ProductTheorem.IndexGE, hw]
+  rw [hI] at hp hp'
+  obtain ⟨l, g, hg0, hg⟩ := exists_block_mem_of_isProduct hp₀ hprod
+  have hinj : Function.Injective (@Sigma.mk _ (fun l => Fin (d l)) l) := sigma_mk_injective
+  have halg : Algebra.IsAlgebraic K k := Algebra.IsAlgebraic.tower_top (K := ℚ) K
+  obtain ⟨Q, hQp, hQ0, hQs, hQdeg⟩ := ProductTheorem.exists_equation_of_common_component
+    (F := K) (S := Set.range (Sigma.mk l)) (fun i : Variables d => D i.1) (fun i => hD i.1) hε hε₁ P
+    (fun a ha i => (Finset.single_le_sum (f := fun j => a ⟨i.1, j⟩) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_univ i.2)).trans (hdeg a (by
+        rwa [support_map_of_injective _ K.val.toRingHom.injective]) i.1)) σ p hp hp'.le hg
+    (fun h => hg0 (rename_injective _ hinj (h.trans (map_zero _).symm)))
+    (mem_supported.mpr (by
+      intro i hi
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp (vars_rename _ _ hi)
+      exact ⟨j, rfl⟩))
+  obtain ⟨Q, rfl⟩ := exists_rename_eq_of_vars_subset_range Q (Sigma.mk l) hinj
+    (mem_supported.mp hQs)
+  have hdegQ : Q.totalDegree ≤ N * c := by
+    refine Finset.sup_le fun a ha => ?_
+    have h1 (j : Fin (d l)) : a j ≤ c := by
+      refine (monomial_le_degreeOf j ha).trans ?_
+      rw [← degreeOf_rename_of_injective hinj j]
+      exact_mod_cast (hQdeg ⟨l, j⟩).trans (Nat.le_ceil _)
+    have h2 : d l ≤ N := by
+      simpa only [Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
+    rw [Finsupp.sum_fintype _ _ fun _ => rfl]
+    calc ∑ j, a j ≤ ∑ _j : Fin (d l), c := Finset.sum_le_sum fun j _ => h1 j
+      _ = d l * c := by simp
+      _ ≤ N * c := Nat.mul_le_mul_right _ h2
+  refine ⟨l, ⊥, inferInstance, ?_, MvPolynomial.map (algebraMap K k) Q, ?_, ?_, ?_, ?_⟩
+  · rw [IntermediateField.finrank_bot]
+    omega
+  · intro h
+    refine hQ0 ?_
+    rw [(map_eq_zero_iff _ (map_injective _ (algebraMap K k).injective)).mp h, map_zero]
+  · refine le_trans (Finset.sup_mono ?_) (hdegQ.trans (Nat.le_succ _))
+    exact support_map_subset _ _
+  · refine ⟨MvPolynomial.map (algebraMap K (⊥ : IntermediateField K k)) Q, ?_⟩
+    rw [map_map]
+    rfl
+  · rw [← map_rename]
+    exact hQp
 
 /-- The bounded factor equation on a common component, §8 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `08-cut.tex`, `prop:product-cut`, lines 301–320).
