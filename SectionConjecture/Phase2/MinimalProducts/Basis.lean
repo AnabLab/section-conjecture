@@ -118,7 +118,8 @@ theorem exists_small_forms (σ : Type) [Fintype σ] (D : ℕ) (Cs : ℝ) :
   classical
   choose C hC0 hC using exists_small_forms_degree (k := k) σ (Cs := Cs)
   let ε := Fintype.equivFin (Σ e : Fin (D + 1), expo (σ := σ) (e : ℕ))
-  refine ⟨Fintype.card (Σ e : Fin (D + 1), expo (σ := σ) (e : ℕ)), ∑ e : Fin (D + 1), C e, fun K p H hH hst hsm => ?_⟩
+  refine ⟨Fintype.card (Σ e : Fin (D + 1), expo (σ := σ) (e : ℕ)), ∑ e : Fin (D + 1), C e,
+    fun K p H hH hst hsm => ?_⟩
   choose f h1 h2 h3 h4 h5 using fun e : ℕ => hC e K p H hH hst hsm
   refine ⟨fun a => f (ε.symm a).1 (ε.symm a).2, fun a => h1 _ _,
     fun a => ⟨_, Nat.lt_succ_iff.mp (ε.symm a).1.2, h2 _ _⟩, fun a => h3 _ _,
