@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.AdjustedColumns
 import SectionConjecture.LogBound.JointPlan.Centres.AdjustedDisplay
-import SectionConjecture.LogBound.MarkedCharts.ColumnSystem
+import SectionConjecture.LogBound.SeedEstimates.ColdCoordinates
 import SectionConjecture.LogBound.MarkedCharts.InverseTate
 
 /-!
@@ -41,6 +41,32 @@ theorem rationalColumns_display :
   ext i j
   rfl
 
+/-- Identify the rational transport of the very panel used for the cold
+vertex. Its coordinate arrow is the inverse of the displayed columns. -/
+theorem cold_transport (c : ColdCoordinates p (a.rationalColumns b))
+    (v w : D.1.Mark) (q : D.1.Route (D.1.loc v) (D.1.loc w)) :
+    GeneralLinearGroup.map (algebraMap ℤ_[2] ℚ_[2]) (a.markedMatrix b v w q) =
+      c.target.tr v w q := by
+  let φ := algebraMap ℚ ℚ_[2]
+  have left : c.q.β.map φ * (a.rationalColumns b).map φ = 1 := by
+    rw [← Matrix.map_mul, c.left, Matrix.map_one _ (map_zero _) (map_one _)]
+  have eq := congrArg (fun M => c.q.β.map φ * M) (a.rationalColumns_square b v w q)
+  dsimp only [φ] at eq left
+  rw [← Matrix.mul_assoc, ← c.q.ar v w q, Matrix.mul_assoc, left, Matrix.mul_one,
+    ← Matrix.mul_assoc, left, Matrix.one_mul] at eq
+  exact Units.ext eq.symm
+
+/-- In particular the cold panel is integral in these coordinates. -/
+theorem cold_integral (c : ColdCoordinates p (a.rationalColumns b)) :
+    c.target.toArithmeticSystem.Integral :=
+  fun v w q => ⟨a.markedMatrix b v w q, a.cold_transport b c v w q⟩
+
+theorem cold_trZ (c : ColdCoordinates p (a.rationalColumns b))
+    (v w : D.1.Mark) (q : D.1.Route (D.1.loc v) (D.1.loc w)) :
+    (a.cold_integral b c).trZ v w q = a.markedMatrix b v w q :=
+  ArithmeticSystem.Integral.up_injective
+    (((a.cold_integral b c).up_trZ v w q).trans (a.cold_transport b c v w q).symm)
+
 include hm hn
 
 theorem rationalColumns_bijective : Function.Bijective (a.rationalColumns b).mulVec := by
@@ -49,23 +75,18 @@ theorem rationalColumns_bijective : Function.Bijective (a.rationalColumns b).mul
     ((fromFrame_injective a.frame).comp (a.adjusted m n).subtype_injective)
     (model_full _ (fromFrame_full a.frame) _ _ hm hn) b
 
-/-- Realize the adjusted integral action on a single system. -/
-theorem adjusted_system :
-    ∃ (Y : ArithmeticSystem 2 D.1 J) (hY : Y.Integral),
-      ∀ v w q, hY.trZ v w q = a.markedMatrix b v w q :=
-  system_of_columns p.source.toArithmeticSystem (a.rationalColumns b)
-    (a.rationalColumns_bijective b hm hn) (a.markedMatrix b) (a.rationalColumns_square b)
-
-/-- The inverse cyclotomic twist is measured on the same projected
-route as the generator in the scalar covers. -/
+/-- Use one cold panel for both flag tapes and every arithmetic path.
+The inverse cyclotomic twist is measured on the projected route of the
+scalar roots. -/
 theorem jet_system (d : ℕ) :
-    ∃ (Y : ArithmeticSystem 2 D.1 J) (hY : Y.Integral),
+    ∃ (c : ColdCoordinates p (a.rationalColumns b))
+      (hY : (inverseTate c.target.toArithmeticSystem d).Integral),
       ∀ {H : Hall} (r : Pass D.1 H) v w q, hY.trZ v w q =
         (scale 2 (r.sendLift v w q))⁻¹ ^ d • a.markedMatrix b v w q := by
-  obtain ⟨Y, hY, tr⟩ := a.adjusted_system b hm hn
-  refine ⟨inverseTate Y d, inverseTate_integral hY d, ?_⟩
+  obtain ⟨c⟩ := p.cold_coordinates _ (a.rationalColumns_bijective b hm hn)
+  refine ⟨c, inverseTate_integral (a.cold_integral b c) d, ?_⟩
   intro H r v w q
-  rw [inverseTate_trZ_sendLift hY d v w q r, tr]
+  rw [inverseTate_trZ_sendLift (a.cold_integral b c) d v w q r, a.cold_trZ]
 
 end CentralPlan.ArithmeticMarking
 
