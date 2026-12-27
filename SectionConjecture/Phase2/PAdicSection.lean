@@ -8,6 +8,7 @@ import SectionConjecture.Standard.Koenigsmann
 import SectionConjecture.Phase2.Coarsening
 import SectionConjecture.Phase2.HorizontalSection
 import SectionConjecture.Phase2.LocalSection
+import SectionConjecture.Phase2.Patching.Main
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
@@ -475,7 +476,11 @@ analytic GAGA and descend a connected finite étale component over the curve
 of `D` (SGA 1, Exposé X, Corollary 1.8). At every horizontal valuation the
 relative decomposition group acts trivially. Evaluate the exterior projection
 on an affine chart in the completed residue field of each exterior point.
-Only the upper cover is descended. This needs further decomposition. -/
+Only the upper cover is descended.
+
+The proof is in `Phase2/Patching`. It uses the two theorems quoted here: rigid gluing
+with GAGA (`Standard.exists_etaleCurveCover_of_gluing`) and the descent of covers
+(`Standard.exists_descent_etaleCurveCover`). -/
 theorem exists_patched_cover_of_trivial_branch_collars
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -503,8 +508,9 @@ theorem exists_patched_cover_of_trivial_branch_collars
             letI := Valued.mk' v
             letI : Algebra K₀ (UniformSpace.Completion U) :=
               ((algebraMap U (UniformSpace.Completion U)).comp (algebraMap K₀ U)).toAlgebra
-            HasAffineEvaluation K₀ E (UniformSpace.Completion U) := by
-  sorry
+            HasAffineEvaluation K₀ E (UniformSpace.Completion U) :=
+  exists_patched_field p hF W hW hp E hbranch S hS t ht u hu
+    fun _ _ _ hx ↦ ⟨bot_le (α := IntermediateField K₀ (Ω F)) hx.1, hx.2⟩
 
 end BranchPatching
 
