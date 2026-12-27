@@ -128,7 +128,7 @@ variable {U : Opens D} {w₁ : Working U} {z₀ : Regime}
   {U₁ S₁ E₁ K₁ L₁ : Type} [CommRing U₁] [IsDomain U₁]
   [CommRing S₁] [CommRing E₁] [Algebra S₁ E₁] [Nontrivial E₁] [Algebra U₁ E₁]
   [Module.Free S₁ E₁] [Module.Finite S₁ E₁] [Algebra.Etale S₁ E₁]
-  [Field K₁] [IsAlgClosed K₁] [Field L₁] [IsAlgClosed L₁]
+  [Field K₁] [IsAlgClosed K₁] [Field L₁]
   (p₁ : LiftPairing (S := S₁) E₁ K₁) (r₁ : ℕ)
   (e : a.Framed (FractionRing U₁) ⟨Module.finrank S₁ E₁, degree_pos (p₁.common r₁)⟩ i hi P d Y)
   (b₁ : SpreadFrames U₁ (2 * f.π.a) d a.plan.Active) (hb : e.frame = b₁.generic)

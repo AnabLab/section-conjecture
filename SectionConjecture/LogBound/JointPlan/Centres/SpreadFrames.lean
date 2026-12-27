@@ -39,7 +39,7 @@ attribute [local instance] finite ring algebra finiteModule nonzero etale
 variable {U S E K L : Type} [CommRing U] [IsDomain U] [CommRing S] [CommRing E]
     [Algebra S E] [Algebra U E] [Nontrivial E] [Module.Free S E]
     [Module.Finite S E]
-    [Field K] [IsAlgClosed K] [Field L] [IsAlgClosed L]
+    [Field K] [IsAlgClosed K] [Field L]
     {h d : ℕ} {A : Type} [Fintype A] {k : ℝ}
     (B : SpreadFrames U h d A) (P : LiftPairing (S := S) E K)
     (delay : ℕ → ℕ) (hk : 1 < k) (i : ℕ) (ν : Request h d) (a : A)
@@ -66,10 +66,23 @@ def order (x : E →+* K) : Fin (B.count P delay hk i ν a) ≃ B.Fibre ν a x :
   (t.order delay hk ν a (Equiv.refl (E →+* K))
     (B.Fibre ν a) (fun y => card_after_pullback (B.F ν a) y)).frame x
 
+/-- All geometric points have already split at the original place.
+Thus even a further place with nonclosed target has exactly this list. -/
+def changePlace (x : E →+* K) (v : K →+* L) :
+    B.Fibre ν a x ≃ B.Fibre ν a (v.comp x) := by
+  refine Equiv.ofBijective (fun f l => (f l).map v) ⟨?_, ?_⟩
+  · intro f g h
+    exact funext fun l => Sol.ext fun z => v.injective (DFunLike.congr_fun (congrFun h l) z)
+  · intro g
+    let j := algebraMap L (AlgebraicClosure L)
+    obtain ⟨f, hf⟩ := (atPlace (B.F ν a) x (j.comp v)).surjective (fun l => (g l).map j)
+    refine ⟨f, funext fun l => Sol.ext fun z => j.injective ?_⟩
+    exact DFunLike.congr_fun (congrFun hf l) z
+
 /-- Enumerate all assignments, including at the new place. -/
 def send (x : E →+* K) (v : K →+* L) :
     Fin (B.count P delay hk i ν a) ≃ B.Fibre ν a (v.comp x) :=
-  (B.order P delay hk i ν a x).trans (atPlace (B.F ν a) x v)
+  (B.order P delay hk i ν a x).trans (B.changePlace ν a x v)
 
 /-- Evaluation on the unpulled frame algebras commutes with the
 enumeration. This includes every torus, system and path vertex. -/
