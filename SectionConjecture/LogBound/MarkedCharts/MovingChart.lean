@@ -51,20 +51,22 @@ private theorem factors {A B : Type} [CommRing A] [CommRing B]
   exact RingHom.ext fun x => congrArg Subtype.val (e.apply_symm_apply (j x))
 
 /-- Descend the étale neighbourhood and its section simultaneously with
-the spread, retaining finite lists on both rings. -/
-theorem exists_movingChart [Algebra.IsAlgebraic ℚ k]
+the spread, retaining the ground field and finite lists on both rings. -/
+theorem exists_movingChart_over [Algebra.IsAlgebraic ℚ k]
+    (F₀ : IntermediateField ℚ k) [FiniteDimensional ℚ F₀]
     (f : MvPolynomial (Fin g) k →+* E) (hf : f.Etale)
     (p : E[X] →+* T) (hp : p.Etale) (q : T →+* E) (he : q.comp p = evalRingHom 0)
     (s : Set E) (hs : s.Finite) (t : Set T) (ht : t.Finite) :
     ∃ (A : RationalChart f) (D : MovingChart A p q),
-      s ⊆ Set.range A.incl ∧ t ⊆ Set.range D.incl := by
+      F₀ ≤ A.F ∧ s ⊆ Set.range A.incl ∧ t ⊆ Set.range D.incl := by
   classical
   let := p.toAlgebra
   have : Algebra.Etale E[X] T := hp
   obtain ⟨b, hb, v, hv, aux⟩ := descendEtale E[X] t ht
   let a : Set E := ⋃ r ∈ b, (r.coeffs : Set E)
   have ha : a.Finite := hb.biUnion fun _ _ => Finset.finite_toSet _
-  obtain ⟨A, hA⟩ := exists_rationalChart f hf (s ∪ a ∪ q '' v) ((hs.union ha).union (hv.image q))
+  obtain ⟨A, hF, hA⟩ := exists_rationalChart_over F₀ f hf (s ∪ a ∪ q '' v)
+    ((hs.union ha).union (hv.image q))
   let := (mapRingHom A.incl).toAlgebra
   have : FaithfulSMul A.R[X] E[X] :=
     (faithfulSMul_iff_algebraMap_injective _ _).mpr (map_injective A.incl A.inj)
@@ -84,10 +86,21 @@ theorem exists_movingChart [Algebra.IsAlgebraic ℚ k]
     hv' (A.incl.range.comap q) (fun _ hx => hA (.inr ⟨_, hx, rfl⟩))
       (fun z => ⟨_, (hq z).symm⟩)
   obtain ⟨w, hw⟩ := factors A.incl A.inj (q.comp i) hD
-  refine ⟨A, ⟨B, hB, i, hi, hi', e, w, ?_, hw⟩, fun _ hx => hA (.inl (.inl hx)), hit⟩
+  refine ⟨A, ⟨B, hB, i, hi, hi', e, w, ?_, hw⟩, hF, fun _ hx => hA (.inl (.inl hx)), hit⟩
   refine RingHom.ext fun z => A.inj ?_
   change (A.incl.comp w) (algebraMap A.R[X] B z) = A.incl (eval 0 z)
   rw [hw, RingHom.comp_apply, hi']
   exact hq z
+
+/-- Descend the étale neighbourhood and its section simultaneously with
+the spread, retaining finite lists on both rings. -/
+theorem exists_movingChart [Algebra.IsAlgebraic ℚ k]
+    (f : MvPolynomial (Fin g) k →+* E) (hf : f.Etale)
+    (p : E[X] →+* T) (hp : p.Etale) (q : T →+* E) (he : q.comp p = evalRingHom 0)
+    (s : Set E) (hs : s.Finite) (t : Set T) (ht : t.Finite) :
+    ∃ (A : RationalChart f) (D : MovingChart A p q),
+      s ⊆ Set.range A.incl ∧ t ⊆ Set.range D.incl := by
+  obtain ⟨A, D, _, hA, hD⟩ := exists_movingChart_over ⊥ f hf p hp q he s hs t ht
+  exact ⟨A, D, hA, hD⟩
 
 end SectionConjecture.LogBound.MarkedCharts
