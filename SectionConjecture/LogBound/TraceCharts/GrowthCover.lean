@@ -7,6 +7,12 @@ import SectionConjecture.LogBound.TraceCharts.RouteSample
 
 The projection need only be integral on the inverse image of the
 cut. Bound each section using the finite subalgebra it generates.
+
+None of this depends on a complex embedding of `k`: the discs live
+over every complex point above the cut, and the period evaluation
+over a translated cover exists at every extension of the ground
+embedding (`periodEvaluation`), not only at the embedding along which
+the cover was translated.
 -/
 
 set_option autoImplicit false
@@ -199,6 +205,30 @@ theorem period_inputs (hT : a.hom ⁻¹ᵁ (T i).locus ≤ (principalEmb O C.P.d
   have h (v) (hv : v ∈ S) := principal_value O C.P.d (x v)
     (hT (transported_mem a (base_over hincl) q T hg c hv i))
   exact ⟨Region.open_domain .., fun v hv => (h v hv).1, fun v hv => (h v hv).2⟩
+
+/-- **The period evaluation at a varying embedding** (doubt 4a of
+#3672). Over the same translated cover `C`, translated along `σ`, the
+evaluation at the transported absolute point for the complex embedding
+`algebraMap k ℂ` of `k`, which may be any extension of the ground
+embedding. On the period domain its inputs come from the cut alone
+(`period_inputs`). -/
+def periodEvaluation {Λ : Trace.Basis g}
+    (hper : ∀ m x, (model A).exp (base F ℂ) (q.lie (x + period Λ m)) =
+      (model A).exp (base F ℂ) (q.lie x))
+    (hT : a.hom ⁻¹ᵁ (T i).locus ≤ (principalEmb O C.P.d).opensRange)
+    (c : Coordinates A (2 * g)) (l : ℝ) :
+    Evaluation C Λ (((Cut.divisors q T hg).sections c).region.domain l) :=
+  evaluation hincl a q.lie C hper (period_inputs a C q T hg i hincl hT c l).1
+    (period_inputs a C q T hg i hincl hT c l).2.1 (period_inputs a C q T hg i hincl hT c l).2.2
+
+theorem periodEvaluation_u {Λ : Trace.Basis g} (hper) (hT) (c : Coordinates A (2 * g)) (l : ℝ)
+    (x : Space g) :
+    (periodEvaluation a C q T hg i hincl (Λ := Λ) hper hT c l).u x =
+      chartValue O (pointAt hincl a q.lie x) := rfl
+
+theorem periodEvaluation_emb {Λ : Trace.Basis g} (hper) (hT) (c : Coordinates A (2 * g))
+    (l : ℝ) : (periodEvaluation a C q T hg i hincl (Λ := Λ) hper hT c l).emb = algebraMap k ℂ :=
+  rfl
 
 theorem periodProjection_pt (φ : N₁ →+* ℂ) (v : Space g)
     (hφ : ∀ t, φ (algebraMap R₁ N₁ (algebraMap O.R R₁ t)) =
