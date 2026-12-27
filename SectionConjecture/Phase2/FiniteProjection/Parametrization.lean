@@ -414,9 +414,6 @@ theorem mem_vanishingIdeal_of_aeval_param [Infinite k] {d : ℕ} {V : Set (σ �
     exact ⟨G, fun h => hr (Subtype.ext h), x, hx⟩
   obtain ⟨Q, rfl⟩ := Ideal.Quotient.mk_surjective x
   let l : MvPolynomial (Fin (d + 1)) k →ₐ[k] MvPolynomial σ k := aeval fun i => lin (L i)
-  have hl (N : ℕ) : (l (homogeneousComponent N G)).IsHomogeneous N := by
-    simpa using (homogeneousComponent_isHomogeneous N G).aeval (fun i => lin (L i))
-      (fun i => isHomogeneous_lin (L i))
   obtain ⟨N, hN⟩ : ∃ N, l (homogeneousComponent N G) ∉ I := by
     by_contra! h1
     refine hG0 ?_
@@ -426,16 +423,8 @@ theorem mem_vanishingIdeal_of_aeval_param [Infinite k] {d : ℕ} {V : Set (σ �
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (h1 N)
   have h1 : l G - P * Q ∈ I := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, ← hx, proj_apply, sub_self]
-  have h2 : homogeneousComponent N (l G) = l (homogeneousComponent N G) := by
-    conv_lhs => rw [← sum_homogeneousComponent G, map_sum, map_sum]
-    have h (m : ℕ) : homogeneousComponent N (l (homogeneousComponent m G)) =
-        if m = N then l (homogeneousComponent m G) else 0 := by
-      rw [homogeneousComponent_of_mem (hl m)]
-      simp [eq_comm]
-    simp only [h, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
-    split_ifs with hn
-    · rfl
-    · rw [homogeneousComponent_eq_zero _ _ (not_le.mp hn), map_zero]
+  have h2 : homogeneousComponent N (l G) = l (homogeneousComponent N G) :=
+    homogeneousComponent_aeval (fun i => isHomogeneous_lin (L i)) G N
   have h3 : aeval φ (homogeneousComponent N (P * Q)) = 0 := by
     by_cases hnN : n ≤ N
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hnN
@@ -443,7 +432,7 @@ theorem mem_vanishingIdeal_of_aeval_param [Infinite k] {d : ℕ} {V : Set (σ �
     · conv_lhs => rw [← sum_homogeneousComponent Q, Finset.mul_sum, map_sum, map_sum]
       refine Finset.sum_eq_zero fun m _ => ?_
       rw [homogeneousComponent_of_mem (hP.mul (homogeneousComponent_isHomogeneous m Q)),
-        if_neg (by omega), map_zero]
+        ite_eq_right (by omega), map_zero]
   have h4 : aeval φ (l (homogeneousComponent N G)) = 0 := by
     have := hφV _ (homogeneousComponent_mem hV h1 N)
     rwa [map_sub, map_sub, h3, sub_zero, h2] at this
