@@ -190,7 +190,7 @@ and sends the normalized points to zero. Then the low points cannot all be equal
 `p` of `A` outside every proper torsion coset of `A`.
 
 If there are high factors, follow lines 258–310 and compare copies of the high part. Choose
-`c > dim G ^ s` subsequences with interleaved scales (lines 278–284). The consecutive
+`c > dim (G ^ s)` subsequences with interleaved scales (lines 278–284). The consecutive
 differences of `Φ (p, x_1), …, Φ (p, x_c)` do not involve `p` and tend to zero. By the count of
 §3, `eq:difference-direction-deficit` (`03-tangent.tex`, lines 473–492), these differences
 satisfy the projection exclusion on the repeated high product: the exclusion for `Φ` on
