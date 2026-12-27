@@ -480,6 +480,11 @@ variable [CharZero k]
 /-- **Admissible auxiliary products**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September
 2026, `05-minimal.tex`, lines 104–115), with the equations of `prop:minimal-products` (2).
 
+The description below is for sections `ξ` which generate a line bundle and embed `G` in
+projective space, over an algebraically closed field `k`. These are hypotheses of the lemmas
+which use the structure, not of the structure. Without them the fields make sense but need not
+have this geometric meaning.
+
 For each index `i` and factor `l`, `Z i l` is an irreducible closed subset of the parent `Y l`
 through the marked point `y i l`. All factors with index `i` are defined over the number field
 `K i`, which contains the fixed field `K₀` and has bounded degree. The forms `f i l a` over
@@ -561,7 +566,13 @@ theorem AvoidsCuts.comp {Q : AuxiliaryProducts ξ Y y H K₀} (h : Q.AvoidsCuts)
 /-- A formal parametrization of the product `∏ l, Z i l` at the marked point, in homogeneous
 coordinates and factor by factor, as used in §7 for `eq:weighted-index`. The coordinates of the
 factor `l` are power series in the `d l` variables of block `l` which satisfy the equations of
-`Z i l`. The last condition says that they are immersive into projective space. -/
+`Z i l`. The last condition says that they are immersive into projective space.
+
+When `ξ` embeds `G` in projective space, the fields `locus` and `smooth` make the marked point a
+smooth point of `Z i l`. Then parametrizations exist, each one identifies the completed local
+ring of the product at the marked point with the ring of power series, and a form which does not
+vanish on the product does not vanish after substitution. These facts are not part of the
+definition: they have to be proved where they are used. -/
 structure IsParametrization (i : ℕ) (ψ : Fin t → σ → MvPowerSeries (Variables Q.d) k) :
     Prop where
   block : ∀ l j α, MvPowerSeries.coeff α (ψ l j) ≠ 0 → ∀ v ∈ α.support, v.1 = l
@@ -577,9 +588,16 @@ least `η` (§7, `eq:weighted-index`; §8, `08-cut.tex`, lines 35–49).
 
 The section is a quotient `A / N` of multihomogeneous forms over `K i` with difference of
 multidegrees `M`. It is a section on the normalization exactly when it is integral over the
-multihomogeneous coordinate ring of `Z i`, that is, when it satisfies a monic equation whose
-coefficients are forms of multidegrees `(e - j) M`. Its expansion in formal parameters is a power
-series `g` with `A = g N`. -/
+multihomogeneous coordinate ring of `Z i`: for positive `M`, the part of multidegree `M` of the
+integral closure of this ring in its ring of fractions is the space of sections of the external
+product on the normalization. Integrality is a monic equation whose coefficients are forms of
+multidegrees `(e - j) M`. They are not required to be defined over `K i`.
+
+The expansion of the section in formal parameters is the power series `g` with `A = g N`. At a
+smooth marked point it exists and is unique, and its index does not depend on the parametrization
+or on the representative `A / N` (§7, `07-index.tex`, lines 19–27). The condition is stated for
+every parametrization and every such `g`, so it has content only where parametrizations exist;
+see `IsParametrization`. -/
 def HasSectionOfIndex (i : ℕ) (M w : Fin t → ℕ) (η : ℝ) : Prop :=
   ∃ (A N : MvPolynomial (Fin t × σ) k) (β : Fin t → ℕ),
     IsMultihomogeneous (β + M) A ∧ IsMultihomogeneous β N ∧
@@ -623,6 +641,14 @@ successive minima (S. Zhang, *Positive line bundles on arithmetic varieties*, J.
 heights are bounded, Northcott's theorem leaves finitely many factors, which gives (3) on a
 further subsequence. The choice needs only the parents and the height bounds, not the forbidden
 sequence. All fields of definition may be enlarged by a fixed number field `K₀`.
+
+The minimum is taken in the class of the preprint: bounded degrees, fields of bounded degree and
+dense sets of small points. The equations and the smoothness of the structure are obtained
+afterwards, for the minimal choice. For the field `locus` one also uses that an irreducible
+projective variety of degree `Δ` is the set of common zeros of the forms of degree at most `Δ`
+which vanish on it. So the small bases of (2) in these degrees cut out `Z i l`, and zero forms pad
+the lists to a common length. The bound on the heights of the marked points holds eventually; the
+finitely many other indices are left out of the subsequence.
 This needs further decomposition. -/
 theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → G.sch.left.Raw}
     (hξ : L.Generates ξ)
@@ -651,7 +677,22 @@ over `K i`. As the marked points have height `o(M_i²)` for `F_i^* L`, the smoot
 equations of `Q` give the sections a uniform positive index there. Multiply by sections of the
 ample bundle `t₀ ∑ l, (b i l)² L_l - F_i^* L` which do not vanish at the marked points, and
 descend to the normalization. The field `K₀` is one over which the fixed ambient data are
-defined; it contains `√-1`. The cut exclusion is not used. This needs further decomposition. -/
+defined; it contains `√-1`.
+
+The bundle `L` of the embedding need not be symmetric. The canonical heights and the arithmetic
+positivity use symmetric very ample bundles chosen in the proof, whose heights and degrees are
+comparable with those of `L`, and `t₀` is chosen so that the difference with the pullback of the
+symmetric bundle on the product is ample. A further extraction makes the homology classes of the
+high factors constant (`06-arithmetic.tex`, lines 41–44); this and the bounds which hold only
+eventually are the reason for the subsequence `v`. The positive dimension of the low factor is
+used in `06-arithmetic.tex`, lines 191–197.
+
+The cut exclusion is not a hypothesis and is not used. If it fails for `Q`, the conclusion is
+elementary: on a subsequence a form of bounded degree over an extension of `K i` of bounded
+degree vanishes at a marked point and not on its factor, and the product of its conjugates over
+`K i`, raised to suitable powers, is a section of index at least one. So the statement has its
+full strength for the products which satisfy the cut exclusion.
+This needs further decomposition. -/
 theorem exists_sections_of_positive_index [Finite σ] [Algebra k ℂ] {L : G.sch.left.Line}
     {ξ : σ → G.sch.left.Raw} (hξ : L.Generates ξ)
     (hi : AlgebraicGeometry.IsImmersion (CategoryTheory.Limits.prod.lift G.sch.hom hξ.hom))

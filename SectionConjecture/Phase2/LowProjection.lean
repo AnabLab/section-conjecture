@@ -184,10 +184,10 @@ theorem false_of_high_projection_excluded [Algebra k ℂ] {G : AbVar k}
 /-- **No fixed low point**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026),
 `lemma:fixed-low-point` (`05-minimal.tex`, lines 235–311), for the data left by the projection
 reduction of §3. The columns are the factors, with parents `Y l`, marked points `y i l` and
-scales `R i l ^ 2`; the column `l₀` is the low factor, whose ambient variety is the nonzero
-abelian subvariety `A`. The real matrix `Φ = ∑ a, w a • F a` satisfies the projection exclusion
-and sends the normalized points to zero. Then the low points cannot all be equal to one point
-`p` of `A` outside every proper torsion coset of `A`.
+scales `R i l ^ 2`; the column `l₀` is the low factor. The real matrix `Φ = ∑ a, w a • F a`
+satisfies the projection exclusion and sends the normalized points to zero. Then the low points
+cannot all be equal to one point `p` which lies in a nonzero abelian subvariety `A` and in no
+torsion coset of smaller dimension. The parent `Y l₀` is not assumed to lie in `A`.
 
 If there are high factors, follow lines 258–310 and compare copies of the high part. Choose
 `c > dim (G ^ s)` subsequences with interleaved scales (lines 278–284). The consecutive
@@ -195,11 +195,14 @@ differences of `Φ (p, x_1), …, Φ (p, x_c)` do not involve `p` and tend to ze
 §3, `eq:difference-direction-deficit` (`03-tangent.tex`, lines 473–492), these differences
 satisfy the projection exclusion on the repeated high product: the exclusion for `Φ` on
 directions with zero low part gives a deficit of at least one in each copy with a nonzero
-direction. By `lemma:real-calculus` there is a real endomorphism of the repeated high product
-with the same kernel, and §4, `thm:all-high`, in the form `false_of_high_projection_excluded`,
-gives a contradiction. If the low factor is the only one, then `Φ p = 0` in the real height
-space. Evaluation at `p` is injective on real homomorphisms from `A` (lines 248–256), so `Φ`
-vanishes on `A`, against the exclusion for the direction `A`.
+direction. The difference map has more rows than columns. Composing it with its adjoint for a
+polarization (§2, `lemma:real-calculus`, `02-sequences.tex`, lines 32–81) gives a square real
+matrix of endomorphisms of the repeated high product with the same kernel on the Lie algebras,
+whose values at the normalized points still tend to zero. Then §4, `thm:all-high`, in the form
+`false_of_high_projection_excluded`, gives a contradiction. In this case `A` and the avoidance
+are not used. If the low factor is the only one, then `Φ p = 0` in the real height space.
+Evaluation at `p` is injective on real homomorphisms from `A` (lines 248–256), so `Φ` vanishes on
+`A`, against the exclusion for the direction `A` and the subset `{p}`.
 This needs further decomposition. -/
 theorem false_of_fixed_low_point [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
