@@ -69,23 +69,20 @@ def PeriodEstimate : Prop :=
           PairingBounds b A (a := Y.thermalSeed i) (Vec.line Y.g.W i 0)
             D (ε * Amplitude.dyadic (m i)) holes
 
-/-- Choose one amplitude before the chart neighbourhoods and the
-actual issued records. It works at all the original addresses and
-embeddings, at the speed, jet bound and determinant of each format. -/
-def PricedTours (D₀ H₀ u₀ t₀ C : ℝ) (m₀ n₀ C₀ : ℕ) (G₀ : ℝ) (M₀ : ℕ) : Prop :=
-  ∀ {a₁ s₁ : ℝ} {ready : ℕ → ℚ → ℚ → ℕ → Prop}
-    (v : (Register.retained u r.round).RetainedPair r.window.toBand Y.L ready a₁ s₁)
-    {a₀ c₀ : ℝ} (ha₀ : 0 ≤ a₀) (M : Y.budget.Radii c₀) (list : Y.budget.ListAt a₀ c₀)
-    (π : ℕ → Demand),
-    let R := Y.region ha₀ M list
-    ∃ amp : R.fields.E.calibration.Amplitudes,
-      (∀ᶠ i in Y.L.toFilter, ∀ n ≤ amp.m i, ready i (v.α i) (v.σ i) n) ∧
-      (∀ᶠ i in Y.L.toFilter,
-        Calibration.Usable (r := Register.schedule u r.round) R.fields.ok i (amp.m i)) ∧
-      (∀ᶠ i in Y.L.toFilter, Calibration.Usable (r := Register.schedule u r.round)
-        (impose R π).fields.ok i (amp.m i)) ∧
-      Tendsto (fun i => Amplitude.dyadic (amp.m i) * Real.log ((Register.retained u r.round).k i))
-        Y.L.toFilter atTop ∧
+/-- Strengthen the common readiness test on this very grid. -/
+def withEdges (common : ℕ → ℚ → ℚ → ℕ → Prop) (i : ℕ) (a s : ℚ) (m : ℕ) : Prop :=
+  common i a s m ∧ EdgeTest N (Vec.line Y.g.W i 0) (seedHeight u i) m
+
+/-- This is still an admissible readiness test before mode selection. -/
+theorem withEdges_eventually {common : ℕ → ℚ → ℚ → ℕ → Prop} {a s : ℚ} {m : ℕ}
+    (h : ∀ᶠ i in Y.L.toFilter, common i a s m) :
+    ∀ᶠ i in Y.L.toFilter, Y.withEdges common i a s m :=
+  h.and (edge_test Y.g.data.toCore m)
+
+/-- The same price and pairing tolerance at every later request and
+marking, with the height, speed and grid of the original layer. -/
+def TourTests (D₀ H₀ u₀ t₀ C : ℝ) (m₀ n₀ C₀ : ℕ) (G₀ : ℝ) (M₀ : ℕ)
+    (π : ℕ → Demand) (m : ℕ → ℕ) : Prop :=
     ∀ {Z : Type} [Finite Z] {F : Z → Type} [∀ z, Fintype (F z)] (ι : ∀ z, F z → Type)
       [∀ z b, DecidableEq (ι z b)] [∀ z b, Fintype (ι z b)]
       (count L M₁ rank N₀ Ddet : Z → ℕ) (depth : Z → ℝ) (J ε : ℝ)
@@ -114,7 +111,7 @@ def PricedTours (D₀ H₀ u₀ t₀ C : ℝ) (m₀ n₀ C₀ : ℕ) (G₀ : ℝ
           frame.Γ i → Fin (n ν (decide (j = .H))) → Z) ν j g b,
         let z := entry ν j g b
         let w := Vec.line Y.g.W i 0
-        Paired.PricedEntry (ι z) (cost z) (Amplitude.dyadic (amp.m i)) G₀
+        Paired.PricedEntry (ι z) (cost z) (Amplitude.dyadic (m i)) G₀
           (wireAmplitude (ι z) (count z) J GridInputs.cap)
           (J + GridInputs.cap.width) (err z) D₀ H₀ u₀ t₀ C m₀ n₀ C₀ (N₀ z)
           (Wire.formatRows (ι z) (Ddet z))
@@ -124,17 +121,19 @@ def PricedTours (D₀ H₀ u₀ t₀ C : ℝ) (m₀ n₀ C₀ : ℕ) (G₀ : ℝ
         AllGrades (ι z) (a := Y.thermalSeed i) w N (bill z).η ∧
         ∀ b : TensorBand, Fintype.card b.n ≤ rank z →
           ∀ A : Pairing b.n, A.L < N → PairingBounds b A (a := Y.thermalSeed i)
-            w (depth z) (err z * Amplitude.dyadic (amp.m i)) (N₀ z)
+            w (depth z) (err z * Amplitude.dyadic (m i)) (N₀ z)
 
 /-- Use the period estimate with exactly the tariff error on the
 same grid. Only the finite set of formats enters the intersection. -/
-theorem priced_tours {D₀ H₀ u₀ t₀ C G₀ : ℝ} {m₀ n₀ C₀ M₀ : ℕ}
+theorem tour_tests {D₀ H₀ u₀ t₀ C G₀ : ℝ} {m₀ n₀ C₀ M₀ : ℕ}
     (price : OuterTariff D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀)
-    (period : Y.PeriodEstimate) :
-    Y.PricedTours D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀ := by
-  intro a₁ s₁ ready v a₀ c₀ ha₀ M list π R
-  obtain ⟨amp, tests, basic, imposed, grow, edge⟩ := Y.amplitude_edges v ha₀ M list π
-  refine ⟨amp, tests, basic, imposed, grow, ?_⟩
+    (period : Y.PeriodEstimate)
+    {a₀ c₀ : ℝ} (ha₀ : 0 ≤ a₀) (M : Y.budget.Radii c₀) (list : Y.budget.ListAt a₀ c₀)
+    (π : ℕ → Demand) (amp : (Y.region ha₀ M list).fields.E.calibration.Amplitudes)
+    (imposed : ∀ᶠ i in Y.L.toFilter, Calibration.Usable (r := Register.schedule u r.round)
+      (impose (Y.region ha₀ M list) π).fields.ok i (amp.m i))
+    (edge : ∀ᶠ i in Y.L.toFilter, EdgeTest N (Vec.line Y.g.W i 0) (seedHeight u i) (amp.m i)) :
+    Y.TourTests D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀ π amp.m := by
   intro Z _ F _ ι _ _ count L M₁ rank N₀ Ddet depth J ε bill index cost matchPrice size speed
   obtain ⟨H, hH⟩ := (Set.finite_range (fun z => max (depth z) (wireBound (ι z) (count z) J))).bddAbove
   have bound z := hH (Set.mem_range_self z)
@@ -155,6 +154,36 @@ theorem priced_tours {D₀ H₀ u₀ t₀ C G₀ : ℝ} {m₀ n₀ C₀ M₀ : �
   let z := entry ν j g b
   obtain ⟨tariff, onGrid, grades⟩ := ip z frame n entry ν j g b
   exact ⟨tariff, onGrid, grades, ih z⟩
+
+/-- Choose one amplitude before the chart neighbourhoods and the
+actual issued records. It works at all the original addresses and
+embeddings, at the speed, jet bound and determinant of each format. -/
+def PricedTours (D₀ H₀ u₀ t₀ C : ℝ) (m₀ n₀ C₀ : ℕ) (G₀ : ℝ) (M₀ : ℕ) : Prop :=
+  ∀ {a₁ s₁ : ℝ} {ready : ℕ → ℚ → ℚ → ℕ → Prop}
+    (v : (Register.retained u r.round).RetainedPair r.window.toBand Y.L ready a₁ s₁)
+    {a₀ c₀ : ℝ} (ha₀ : 0 ≤ a₀) (M : Y.budget.Radii c₀) (list : Y.budget.ListAt a₀ c₀)
+    (π : ℕ → Demand),
+    let R := Y.region ha₀ M list
+    ∃ amp : R.fields.E.calibration.Amplitudes,
+      (∀ᶠ i in Y.L.toFilter, ∀ n ≤ amp.m i, ready i (v.α i) (v.σ i) n) ∧
+      (∀ᶠ i in Y.L.toFilter,
+        Calibration.Usable (r := Register.schedule u r.round) R.fields.ok i (amp.m i)) ∧
+      (∀ᶠ i in Y.L.toFilter, Calibration.Usable (r := Register.schedule u r.round)
+        (impose R π).fields.ok i (amp.m i)) ∧
+      Tendsto (fun i => Amplitude.dyadic (amp.m i) * Real.log ((Register.retained u r.round).k i))
+        Y.L.toFilter atTop ∧
+      Y.TourTests D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀ π amp.m
+
+/-- The selector for arbitrary readiness tests. For a fixed passing
+amplitude one can use `tour_tests` directly. -/
+theorem priced_tours {D₀ H₀ u₀ t₀ C G₀ : ℝ} {m₀ n₀ C₀ M₀ : ℕ}
+    (price : OuterTariff D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀)
+    (period : Y.PeriodEstimate) :
+    Y.PricedTours D₀ H₀ u₀ t₀ C m₀ n₀ C₀ G₀ M₀ := by
+  intro a₁ s₁ ready v a₀ c₀ ha₀ M list π R
+  obtain ⟨amp, tests, basic, imposed, grow, edge⟩ := Y.amplitude_edges v ha₀ M list π
+  exact ⟨amp, tests, basic, imposed, grow,
+    Y.tour_tests price period ha₀ M list π amp imposed edge⟩
 
 end
 end SectionConjecture.LogBound.CatalogueLevels.PhysicalLayer
