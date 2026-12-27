@@ -65,6 +65,20 @@ theorem descend (S : FlagData E h) (hy : AlgebraicIndependent ℚ S.y)
   change σ (∑ l, dualDeriv ind j (y l) * g l i) = _
   simpa [dualDeriv_apply] using h₁ j i
 
+/-- Enlarge the field of the same ordered coordinates. The given
+rigidity says these coordinates still detect all derivations, as on
+a generically étale cover. -/
+theorem ascend (T : FlagData F h) (σ : F →+* E)
+    (hy : AlgebraicIndependent ℚ T.y)
+    (rigid : ∀ D : Derivation ℚ E E, (∀ j, D (σ (T.y j)) = 0) → D = 0) :
+    ∃ S : FlagData E h, JetOver σ T S := by
+  have ind : AlgebraicIndependent ℚ (σ ∘ T.y) := hy.map' (f := σ.toRatAlgHom) σ.injective
+  let g := fun j i => σ (T.dlog (T.δ j) i)
+  refine ⟨FlagData.ofCoordinates _ ind rigid (logarithm (σ ∘ T.y) g), fun _ => rfl, ?_⟩
+  intro j i
+  change g j i = ∑ l, dualDeriv ind j ((σ ∘ T.y) l) * g l i
+  simp only [dualDeriv_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
 variable (a : JetOver σ T S)
 
 include a in
