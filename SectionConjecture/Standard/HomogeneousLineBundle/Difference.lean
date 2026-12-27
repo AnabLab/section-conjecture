@@ -1,6 +1,8 @@
 import OAI.AlgebraicGeometry.AbelianModuli.ReferenceFamily.ClosedSheafification
 import OAI.AlgebraicGeometry.Picard.ThetaConstruction.DifferenceParameterTransport
+import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Neutral
 import SectionConjecture.AbelianVarieties.PoincareParameter
+import SectionConjecture.Standard.HomogeneousLineBundle.BaseChange
 
 /-!
 # The two fibres of the normalized difference bundle
@@ -111,5 +113,25 @@ theorem algTrivial_of_slices {K : Type} [Field K] (X : SchFT K) [ConnectedSpace 
   refine ⟨X, inferInstance, swap.left.picMap G, point a, point z, ?_, ?_⟩
   · exact AV.Bridge.picClass_injective ((slice a).trans ha)
   · exact AV.Bridge.picClass_injective ((slice z).trans (hz.trans AV.Bridge.picClass_zero.symm))
+
+/-- A geometric fibre which is a translation difference is algebraically trivial. The
+identity and the given parameter supply the two slices of the connected family in
+van der Geer–Moonen, *Abelian varieties*, Corollary (7.22). -/
+theorem neutral_of_hasDifferenceParameter {k K : Type} [Field k] [Field K] [IsAlgClosed K]
+    {G : AGp (Sp k)} (hG : G.AbVar) (i : Sp K ⟶ Sp k)
+    (c : PicCore.Lines G.alg (Over.mk i))
+    (L : LineBundle (baseChangeAbelian G hG i).scheme.left)
+    (h : HasDifferenceParameter (baseChangeAbelian G hG i) L (AV.Bridge.toLineBundle c.rep)) :
+    PicCore.Neutral G.alg c := by
+  let B := baseChangeAbelian G hG i
+  let X := G.alg.baseChange i
+  obtain ⟨a, ha⟩ := exists_difference_slice B L (AV.Bridge.toLineBundle c.rep) h
+  let : GeometricallyConnected B.scheme.hom := B.connected
+  have hconn := GeometricallyConnected.connectedSpace_of_subsingleton B.scheme.hom
+  let : ConnectedSpace X.X := hconn
+  apply (PicCore.neutral_field_iff (G.alg.cart i) c).mpr
+  rw [← PicCore.fiber_id, PicCore.fiber_cart, PicCore.specializeLine_id]
+  exact algTrivial_of_slices X c a (1 : Over.mk (𝟙 (Sp K)) ⟶ B.scheme)
+    (LineBundle.classOf (relativeDifferenceBundle B L)) ha (difference_slice_one B L)
 
 end SectionConjecture.Standard.HomogeneousLine
