@@ -54,8 +54,8 @@ private theorem exists_vertex :
 /-- The room marking for the actual arc of this vertex. -/
 def vertexMarking : M.F.A →+* Puiseux U.Var qbar := (exists_vertex L).choose
 
-/-- The vertex retains the entire mixed series at a cusp and the terms of
-root degree zero at an ordinary vertex. -/
+/-- On a cusp keep the whole Laurent series. At an ordinary
+vertex the chosen arc retains exactly the root exponent zero. -/
 theorem coeff_vertexMarking (f : M.F.A) (i : U.Var → ℤ) :
     (vertexMarking L f).coeff i =
       if S.c ∈ S.C.holes ∨ i none = 0 then (L.marking f).coeff i else 0 :=
