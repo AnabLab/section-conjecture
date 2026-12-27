@@ -76,7 +76,7 @@ def HasJetDesk {T : V.family.B k} (o : U.At T) (σ₀ : k →+* ℂ) (τ : E →
         (∀ a, σ (D.val (u.ψ a)) = toE (A.incl (e a))) ∧ (∀ a, τ (σ a) = a.val) ∧
         (∀ j, t.y j = D.val (u.ψ (y j))) ∧ JetOver σ t S
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 theorem jet_desk {T : V.family.B k} (o : U.At T) (σ₀ : k →+* ℂ) (τ : E →+* ℂ)
     (hτ : ∀ c, τ (algebraMap k E c) = σ₀ c)
     (F₀ : IntermediateField ℚ k) [FiniteDimensional ℚ F₀]
