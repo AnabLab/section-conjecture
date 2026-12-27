@@ -24,6 +24,26 @@ open scoped OAI.AlgebraicGeometry.ZilberPink.Grid
 
 /-- Two trails from the identity to the ideal permutation and its inverse
 give a centre estimate uniform in the page lengths, the cloud index,
+the number of modes and the ideal action in both sectors. -/
+theorem page_accuracy_of_flip (K : ℝ) (hK : 0 ≤ K) (N : ℕ) :
+    ∃ H : ℝ, ∀ {L : TensorBand} (ideal : Bool → PeriodCalibration.Token L)
+      (_ : ideal true = (ideal false)⁻¹) (l : ℕ → ℕ) (i d : ℕ)
+      {p : Equiv.Perm (L.strip l i d)} {f g : Matrix (L.strip l i d) (L.strip l i d) ℂ},
+      p = Transit.stamp L l i d (ideal false) →
+      Trail (Jet.Click K d) N 1 p f → Trail (Jet.Click K d) N 1 p⁻¹ g →
+      ‖(double f g).val - (pm ℂ (pageSector l (Fin d) ideal i)).val‖ ≤
+        exp (H - d) := by
+  obtain ⟨C, hC, bound⟩ := Jet.loopError K hK N
+  refine ⟨log C, ?_⟩
+  rintro L ideal flip l i d p f g rfl hf hb
+  rw [show pageSector l (Fin d) ideal i =
+        Jet.bidir (Transit.stamp L l i d (ideal false))
+        from pageSector_eq_bidir (l := l i) flip,
+    sub_eq_add_neg (log C), exp_add, exp_log hC]
+  exact (bound (Nat.cast_nonneg d) hf hb).1
+
+/-- Two trails from the identity to the ideal permutation and its inverse
+give a centre estimate uniform in the page lengths, the cloud index,
 the number of modes and the shear matrix. -/
 theorem page_accuracy (K : ℝ) (hK : 0 ≤ K) (N : ℕ) :
     ∃ H : ℝ, ∀ {L : TensorBand} (A : Matrix L.n L.n ℤ) (l : ℕ → ℕ) (i d : ℕ)
@@ -32,14 +52,8 @@ theorem page_accuracy (K : ℝ) (hK : 0 ≤ K) (N : ℕ) :
       Trail (Jet.Click K d) N 1 p f → Trail (Jet.Click K d) N 1 p⁻¹ g →
       ‖(double f g).val - (pm ℂ (pageSector l (Fin d) (PeriodCalibration.pocket L A) i)).val‖ ≤
         exp (H - d) := by
-  obtain ⟨C, hC, bound⟩ := Jet.loopError K hK N
-  refine ⟨log C, ?_⟩
-  rintro L A l i d p f g rfl hf hb
-  rw [show pageSector l (Fin d) (PeriodCalibration.pocket L A) i =
-        Jet.bidir (Transit.stamp L l i d (PeriodCalibration.pocket L A false))
-        from pageSector_eq_bidir (l := l i) (PeriodCalibration.pocket_flip L A),
-    sub_eq_add_neg (log C), exp_add, exp_log hC]
-  exact (bound (Nat.cast_nonneg d) hf hb).1
+  obtain ⟨H, good⟩ := page_accuracy_of_flip K hK N
+  exact ⟨H, fun A => good _ (PeriodCalibration.pocket_flip _ A)⟩
 
 end
 end SectionConjecture.LogBound.MovingGates.Vertical
