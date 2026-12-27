@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.PadicSchanuel.KummerComparison.ReturnTests
 import SectionConjecture.LogBound.SeedEstimates.JointApplication
 import SectionConjecture.LogBound.SeedEstimates.AtLift
 
@@ -32,29 +33,6 @@ open Filter Topology JointPlan.Centres.Restriction MarkedWires MeasuredFlags
 variable {V : Flags.Survey} {sch : V.Schedule}
 
 attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
-
-omit [Tangent.Current] in
-/-- A single bad section on a large subset suffices. No cardinality
-bound on the fibres, or nonemptiness of the good subsets, is needed. -/
-private theorem all_good {Λ : ℕ → Type} [∀ i, Nonempty (Λ i)] {L : Ultrafilter ℕ}
-    {retained : Set ℕ} (hr : retained ∈ L.toFilter) (good : ∀ i, Set (Λ i))
-    {P : ∀ i, Λ i → Prop}
-    (one : ∀ a : ∀ i, Λ i, ∀ S ∈ L.toFilter, S ⊆ retained →
-      (∀ i ∈ S, a i ∈ good i) → ∀ᶠ i in L.toFilter, P i (a i)) :
-    ∀ᶠ i in L.toFilter, i ∈ retained ∧ ∀ l ∈ good i, P i l := by
-  classical
-  refine Filter.Eventually.and hr ?_
-  by_contra bad
-  have fails : ∀ᶠ i in L.toFilter, ∃ l ∈ good i, ¬ P i l := by
-    filter_upwards [Ultrafilter.eventually_not.mpr bad] with i hi
-    exact not_forall.mp hi |>.imp fun _ e => not_imp.mp e
-  let S := {i | i ∈ retained ∧ ∃ l ∈ good i, ¬ P i l}
-  have large : S ∈ L.toFilter := Filter.Eventually.and hr fails
-  have failAt : ∀ i ∈ S, ∃ l ∈ good i, ¬ P i l := fun _ hi => hi.2
-  choose! a ha he using failAt
-  obtain ⟨i, hi, ok⟩ := (Filter.Eventually.and large
-    (one a S large (fun _ hi => hi.1) ha)).exists
-  exact he i hi ok
 
 set_option maxHeartbeats 400000 in
 /-- Choose the grid before any landings. The set of good lifts may
@@ -130,8 +108,14 @@ theorem at_each_landing
     p req ass c hc U hU hidx hz Λ _ good ρ retained hr I X O h t r₀ M₀ raw lands weights
     b side energy levels room disp wide twist Z₀ H hodge D x L bounded A R ℓ w pick C C'
     D₀ ε κ hε hκ pitch band seats g marks Pt same
-  apply all_good hr good
-  intro e S large sub chosen
+  refine Filter.Eventually.and hr ?_
+  apply PadicSchanuel.MeasurementData.uniform_map (A := Λ) (u := Q.Z.U)
+    (P := fun i l => l ∈ good i)
+  intro e he
+  let S := {i | i ∈ retained ∧ e i ∈ good i}
+  have large : S ∈ Q.Z.U.toFilter := Filter.Eventually.and hr he
+  have sub : S ⊆ retained := fun _ hi => hi.1
+  have chosen : ∀ i ∈ S, e i ∈ good i := fun _ hi => hi.2
   have event := at_selected_grid.{z,v} Q J v₁ G σ hσ W' grid
     (B := B) s W hW win window spec wt cap mref f r T home live c hc U hU hidx hz
     (fun i => ρ i (e i)) S large (fun i => raw i (e i))
