@@ -54,7 +54,7 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 theorem exists_field_component {D e : ℕ} {F : IntermediateField ℚ k} [FiniteDimensional ℚ F]
     {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh : IsHom p) (hD : CutBy D p)
     (hs : IsStable F p) {P : MvPolynomial σ k} (hP : P.IsHomogeneous e) (hPp : P ∉ p)
-    (hPF : ∃ Q : MvPolynomial σ F, map F.val.toRingHom Q = P) {q : Ideal (MvPolynomial σ k)}
+    (hPF : ∀ m, coeff m P ∈ F) {q : Ideal (MvPolynomial σ k)}
     (hq : q ∈ (p ⊔ Ideal.span {P}).minimalPrimes) :
     ∃ F' : IntermediateField ℚ k, F ≤ F' ∧ FiniteDimensional ℚ F' ∧
       Module.finrank ℚ F' ≤ numComp (Fintype.card σ) D e * Module.finrank ℚ F ∧
@@ -65,15 +65,14 @@ theorem exists_field_component {D e : ℕ} {F : IntermediateField ℚ k} [Finite
   have : IsGalois F k := {}
   let _ := gactMulAction (σ := σ) (k := k) F
   set J := p ⊔ Ideal.span {P}
-  obtain ⟨Q, hQ⟩ := hPF
   -- the automorphisms preserve `J`
   have hJ (τ : k ≃ₐ[F] k) (R : MvPolynomial σ k) (hR : R ∈ J) : map (τ : k →+* k) R ∈ J := by
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hR
     obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hb
     have hPτ : map (τ : k →+* k) P = P := by
-      have hc : (τ : k →+* k).comp F.val.toRingHom = F.val.toRingHom :=
-        RingHom.ext fun x : F => τ.commutes x
-      rw [← hQ, map_map, hc]
+      ext m
+      rw [coeff_map]
+      exact τ.commutes ⟨_, hPF m⟩
     rw [map_add, map_mul, hPτ]
     exact J.add_mem (Ideal.mem_sup_left (hs τ a ha))
       (J.mul_mem_left _ (Ideal.mem_sup_right (Ideal.mem_span_singleton_self P)))
