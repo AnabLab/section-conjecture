@@ -978,23 +978,23 @@ theorem exists_cyclic_cover_root [CharZero k]
 open scoped Pointwise in
 /-- **Local torus lifts over one closed subannulus**, §5 of *The p-adic section conjecture*
 (6 October 2026), `prop:arbitrary-roots`, lines 75–171 and 185–201. The cyclic cover
-`z^ℓ = t(t-1)/(t-α)` has two rational components joined by `ℓ` nodes. Take for `Q` a
-component of the pullback of multiplication by `m` on its Jacobian. It is étale over
-the cyclic cover, so horizontal decomposition elements fixing `z` act trivially on `Q`.
+`z^ℓ = t(t-1)/(t-α)` has two rational components joined by `ℓ` nodes. The preprint takes
+for `Q` a component of the pullback of multiplication by `m` on its Jacobian, which is étale
+over the cyclic cover, and gets the local data of `lem:division-roots` from local lifts of
+the second projection to the uniformizing torus.
 
-The collar completion is the analytic algebra of this inverse image. The rounded norm
-is equivalent to the supremum norm by the Laurent maximum modulus principle, and
-the regular functions are dense by finite base change from the Laurent polynomials.
-In particular an analytic function of supremum norm at most one can be approximated
-to arbitrary precision by regular functions of norm at most one. On each
-node annulus use the *inverse* of the slope-one character, divided by its dominant
-coefficient, for `u`. By §4, `lem:annular-unit`, the positive and negative Laurent tails
-of `t u - 1` divided by `t` and `α/t` respectively have norm at most one. Lift the
-second projection locally to the torus, shrinking charts to make the period defect
-constant. Scale the inverse character of these lifts by a fixed root of the normalizing
-constant on each annulus. These give the local data of `lem:division-roots`. The
-different characters on the disjoint annuli can use a product of period lattices,
-with each annulus using its own factor. This needs further decomposition. -/
+The proof here takes for `Q` the field of all elements fixed by the horizontal
+decomposition elements that fix `z`; it contains the function field of every étale cover
+of the cyclic cover. On each node annulus `exists_torsion_function_on_node_annulus` gives a
+function `g` of slope one whose divisor is a multiple of `m`, so its `m`-th roots lie in
+`Q`. By §4, `lem:annular-unit` (`NodeAnnulus.IsCyclicCover.exists_laurent`), the positive
+and negative Laurent tails of `c t / g` on a closed subannulus, divided by `t` and `α/t`
+respectively, have norm at most one. This gives an approximate `m`-th root of `1/t` on each
+annulus. Cutoff functions patch the `ℓ` annuli and remove the poles
+(`NodeAnnulus.exists_patched`), and the error is absorbed into the tails
+(`exists_cyclic_cover_root`). An `m`-th power has division charts with one chart and trivial
+period lattice (`HasDivisionCharts.of_pow`); the density and the norm of the collar
+completion are not used. -/
 theorem exists_cyclic_cover_division_charts [CharZero k]
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
