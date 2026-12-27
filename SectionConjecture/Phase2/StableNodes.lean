@@ -1,5 +1,9 @@
 import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.DeepLevels
+import SectionConjecture.Phase2.InertiaIndex
+import SectionConjecture.Phase2.TypeTwoPoints
+import SectionConjecture.Standard.ResolutionNonsingularities
 import SectionConjecture.Phase2.RootOfSplit
 
 /-!
@@ -476,6 +480,295 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- **Roots on stable node annuli**, *The p-adic section conjecture* (6 October 2026), §4,
+`lem:stable-edge-root`, with `lem:annular-unit`, for the annulus around an irrational level.
+Let `u` be a function on the curve `X` whose level `v(u) = x` is a single point `ξ` of the
+analytic curve (as for a deep level of a function with one zero). Let `V₁` and `V₂` be points
+on the levels `x₁ < x < x₂`, and suppose that finite étale covers `Y₁` and `Y₂` of `X_k̄` have
+residue curves of genus at least two there. Then on a finite étale cover the value at `ξ` of
+every function on `X` is divisible by `ℓ`.
+
+*From the hypotheses to a stable node annulus.* Let `Y` be the Galois closure of `Y₁ Y₂`; its
+residue curves above `V₁` and `V₂` have positive genus, as they dominate those of `Y₁` and
+`Y₂`. The sets `v(u) < x` and `v(u) > x` in `X` are connected, since `ξ` is the only boundary
+point of their components and `v(u)` is strictly monotone along the skeleton at `ξ`. So for
+each point `ξ'` of `Y` above `ξ` the components of these two sets in `Y` adjacent to `ξ'` map
+onto them, and both contain a point of positive genus. Hence neither side of `ξ'` is an open
+disk, and `ξ'` lies on an open edge of the stable skeleton of `Y`: it belongs to a stable node
+annulus.
+
+*The cover.* By `lem:stable-edge-root` a further finite étale cover extracts an `ℓ`-th root of
+the coordinates `S` of these annuli, and it descends to `k̄` (SGA 1, Exposé X, Corollary 1.8).
+By `lem:annular-unit` a function on `X` is near `ξ'` of the form `c S ^ d (1 + h)` with
+`|h| < 1`, and the values of constants are divisible. Completion does not change the value
+group. This needs further decomposition. -/
+theorem exists_etale_root_of_genus_on_both_sides [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)))
+    (x₁ x₂ : ℝ) (hx₁ : 0 < x₁) (hx₁x : x₁ < x) (hxx₂ : x < x₂)
+    (V₁ V₂ : ValuationSubring (Ω F)) (hV₁ : AtCollarLevel p W u x₁ V₁) (hr₁ : IsCoatom V₁)
+    (hV₂ : AtCollarLevel p W u x₂ V₂) (hr₂ : IsCoatom V₂)
+    (Y₁ Y₂ : IntermediateField K₀ (Ω F)) (hY₁ : FiniteDimensional K₀ Y₁)
+    (hY₂ : FiniteDimensional K₀ Y₂)
+    (het₁ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₁, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (het₂ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₂, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom Y₁) (V₁.comap (algebraMap Y₁ (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom Y₂) (V₂.comap (algebraMap Y₂ (Ω F)))) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∀ V, AtCollarLevel p W u x V → IsCoatom V →
+        ∀ a : K₀, ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (a : Ω F) := by
+  sorry
+
+variable {p k F} in
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- The points of type two on a positive rational level of a nonconstant function, as in §4,
+`lem:etale-collars`: the residue of a suitable `z` is transcendental over the constants. -/
+theorem exists_typeTwo_point [CharZero k] (hF : IsCurveFunctionField k F)
+    {W : ValuationSubring (Ω F)} (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    {u : K₀} (hu : (u : Ω F) ∉ Kbar k F) (i : ℕ) {n : ℕ} (hn : 0 < n) :
+    ∃ V, AtCollarLevel p W u ((i : ℝ) / n) V ∧ IsCoatom V ∧
+      ∃ z ∈ V, ∀ c : Kbar k F, z - c ∉ V.nonunits := by
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap k (Ω F)).injective
+  have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq ((p : Kbar k F) ^ i) hn
+  have hc' : (c : Ω F) ^ n = (p : Ω F) ^ i := by
+    have := congrArg (fun a : Kbar k F ↦ (a : Ω F)) hc
+    simpa using this
+  have hc0 : (c : Ω F) ≠ 0 := by
+    intro h
+    rw [h, zero_pow hn.ne'] at hc'
+    exact pow_ne_zero i hp0 hc'.symm
+  let z : Ω F := (u : Ω F) * (c : Ω F)⁻¹
+  have hzK : z ∉ Kbar k F := fun h ↦ hu (by
+    have := mul_mem h c.2
+    rwa [show z * (c : Ω F) = u from inv_mul_cancel_right₀ hc0 _] at this)
+  have hz : Transcendental (Kbar k F) z :=
+    fun h ↦ hzK (mem_algebraicClosure_iff.mpr (h.restrictScalars k))
+  obtain ⟨V, hV, hzV, hzc⟩ := exists_gauss_prolongation (W.comap (algebraMap (Kbar k F) (Ω F))) hz
+  have hVW (a : Kbar k F) : (a : Ω F) ∈ V ↔ (a : Ω F) ∈ W := hV a
+  have halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {z}) (Ω F) := by
+    have hd : Algebra.trdeg (Kbar k F) (Ω F) = 1 := by
+      have h1 := trdeg_add_eq (A := Ω F) k (Kbar k F)
+      have h2 := trdeg_add_eq (A := Ω F) k F
+      rw [trdeg_eq_zero (R := k) (A := Kbar k F), zero_add] at h1
+      rw [trdeg_eq_zero (R := F) (A := Ω F), add_zero, hF.trdeg_eq_one] at h2
+      rw [h1, ← h2]
+    have hb : IsTranscendenceBasis (Kbar k F) (fun _ : Unit ↦ z) :=
+      (algebraicIndependent_unique_type_iff.mpr hz
+        ).isTranscendenceBasis_of_lift_trdeg_le_of_finite (by rw [hd]; simp)
+    have := hb.isAlgebraic
+    rwa [Set.range_const] at this
+  have hVc : IsCoatom V := isCoatom_of_gauss hr (π := (p : Kbar k F)) (by simpa using hp) hVW
+    hzV hzc halg
+  refine ⟨V, ⟨hVW, fun j m hm ↦ ?_⟩, hVc, z, hzV, hzc⟩
+  have hz1 : V.valuation z = 1 := by
+    refine le_antisymm ((V.valuation_le_one_iff _).mpr hzV) (not_lt.mp ?_)
+    have := hzc 0
+    rwa [map_zero, sub_zero] at this
+  have hun : V.valuation (u : Ω F) ^ n = V.valuation (p : Ω F) ^ i := by
+    rw [show (u : Ω F) = z * c from (inv_mul_cancel_right₀ hc0 _).symm, map_mul, hz1, one_mul,
+      ← map_pow, hc', map_pow]
+  have hp1 : V.valuation (p : Ω F) ≤ 1 := (V.valuation_le_one_iff _).mpr (natCast_mem V p)
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  constructor
+  · intro h
+    have h' : j * n ≤ i * m := by exact_mod_cast ((div_lt_div_iff₀ hm' hn').mp h).le
+    refine le_of_pow_le_pow_left₀ hn.ne' zero_le ?_
+    rw [← pow_mul, mul_comm m n, pow_mul, hun, ← pow_mul, ← pow_mul]
+    exact pow_le_pow_of_le_one zero_le hp1 h'
+  · intro h
+    have h' : i * m ≤ j * n := by exact_mod_cast ((div_lt_div_iff₀ hn' hm').mp h).le
+    refine le_of_pow_le_pow_left₀ hn.ne' zero_le ?_
+    rw [← pow_mul, ← pow_mul, mul_comm m n, pow_mul _ n, hun, ← pow_mul]
+    exact pow_le_pow_of_le_one zero_le hp1 h'
+
+/-- **Roots at a single point of irrational level**, *The p-adic section conjecture* (6 October
+2026), §4, `lem:etale-collars`. Choose points of type two on rational levels on both sides.
+Resolution of nonsingularities makes them components of positive genus on étale covers. So the
+points above the level lie in stable node annuli, and the values become divisible by `ℓ` on a
+further étale cover. -/
+theorem exists_etale_root_at_single_point [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hx : 0 < x) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F))) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∀ V, AtCollarLevel p W u x V → IsCoatom V →
+        ∀ a : K₀, ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (a : Ω F) := by
+  obtain ⟨i₁, n₁, hn₁, h1, h1x⟩ := DeepLevels.exists_nat_div_btwn le_rfl hx
+  obtain ⟨i₂, n₂, hn₂, hx2, -⟩ := DeepLevels.exists_nat_div_btwn hx.le (lt_add_one x)
+  have hcover (i n : ℕ) (hn : 0 < n) : ∃ V, AtCollarLevel p W u ((i : ℝ) / n) V ∧ IsCoatom V ∧
+      ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+        (∀ (P : Place k F) (U : ValuationSubring (Ω F)), LiesOver k F U P →
+          ∀ y ∈ Y, ∃ a : K₀, U.valuation y = U.valuation (a : Ω F)) ∧
+        2 ≤ residueGenus (constantsHom Y) (V.comap (algebraMap Y (Ω F))) := by
+    obtain ⟨V, hV, hVc, z, hz, hzc⟩ := exists_typeTwo_point hF hp hr hu i hn
+    refine ⟨V, hV, hVc, Standard.exists_etale_two_le_residueGenus p k F hF hg V (fun a ha ↦ ?_)
+      (fun h ↦ hp ?_) hVc z hz hzc⟩
+    · exact (hV.1 (algebraMap k (Kbar k F) (algebraMap ℚ_[p] k a))).mpr (hW a ha)
+    · simpa using (hV.1 (p : Kbar k F)⁻¹).mp (by simpa using h)
+  obtain ⟨V₁, hV₁, hr₁, Y₁, hY₁, het₁, hg₁⟩ := hcover i₁ n₁ hn₁
+  obtain ⟨V₂, hV₂, hr₂, Y₂, hY₂, het₂, hg₂⟩ := hcover i₂ n₂ hn₂
+  exact exists_etale_root_of_genus_on_both_sides p k F hF hg W hW hp hr ℓ hℓ ho hne u hu x hxi
+    huniq _ _ h1 h1x hx2 V₁ V₂ hV₁ hr₁ hV₂ hr₂ Y₁ Y₂ hY₁ hY₂ het₁ het₂ hg₁ hg₂
+
+variable {k F} in
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- A finite compositum of étale covers is étale, in terms of the values at the places. -/
+theorem finite_compositum_unramified [CharZero k] (hF : IsCurveFunctionField k F)
+    {ι : Type*} [Finite ι] (Y : ι → IntermediateField K₀ (Ω F))
+    (hY : ∀ i, FiniteDimensional K₀ (Y i))
+    (het : ∀ i, ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y i, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) :
+    FiniteDimensional K₀ (⨆ i, Y i : IntermediateField K₀ (Ω F)) ∧
+      ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ (⨆ i, Y i), ∃ a : K₀, V.valuation y = V.valuation (a : Ω F) := by
+  obtain ⟨hfin, hfix⟩ := finite_compositum_fixed_by_inertia_powers Y 1 hY fun i ↦
+    have := hY i
+    inertia_pow_fixes_of_index hF fun P V hV y hy ↦ by simpa using het i P V hV y hy
+  exact ⟨hfin, fun P V hV y hy ↦ by
+    simpa using horizontal_index_of_inertia_pow_fixes hF hfix P V hV y hy⟩
+
+variable {p k F} in
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- If the values of `t ^ n` and `u ^ e` agree, the level `x` of `t` becomes the level
+`n x / e` of `u`: the change of local parameter in §4, `lem:etale-collars`. -/
+theorem AtCollarLevel.of_pow_eq {W V : ValuationSubring (Ω F)} {t u : K₀} {x : ℝ}
+    (h : AtCollarLevel p W t x V) {n e : ℕ} (hn : 0 < n) (he : 0 < e)
+    (heq : V.valuation (t : Ω F) ^ n = V.valuation (u : Ω F) ^ e) :
+    AtCollarLevel p W u (n * x / e) V := by
+  refine ⟨h.1, fun j m hm ↦ ?_⟩
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have he' : (0 : ℝ) < e := by exact_mod_cast he
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hpow : (V.valuation (u : Ω F) ^ m) ^ e = V.valuation (t : Ω F) ^ (m * n) := by
+    rw [← pow_mul, mul_comm m e, pow_mul, ← heq, ← pow_mul, mul_comm n m]
+  have hl := h.2 (j * e) (m * n) (Nat.mul_pos hm hn)
+  constructor
+  · intro hj
+    refine le_of_pow_le_pow_left₀ he.ne' zero_le ?_
+    rw [hpow, ← pow_mul]
+    refine hl.1 ?_
+    rw [div_lt_div_iff₀ hm' he'] at hj
+    push_cast
+    rw [div_lt_iff₀ (mul_pos hm' hn')]
+    linarith
+  · intro hj
+    refine le_of_pow_le_pow_left₀ he.ne' zero_le ?_
+    rw [hpow, ← pow_mul]
+    refine hl.2 ?_
+    rw [div_lt_div_iff₀ he' hm'] at hj
+    push_cast
+    rw [lt_div_iff₀ (mul_pos hm' hn')]
+    linarith
+
+/-- **Translation of deep levels into local parameters**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:etale-collars`. There are finitely many functions `u i`, one for
+each zero of `t`, such that a point on a deep irrational level `x` of `t` lies on the level
+`n i * x / e i` of one of them, by the orders of `t` and `u i` at the zero. Each of these
+levels is a single point of the analytic curve. -/
+theorem exists_local_levels [CharZero k] (hF : IsCurveFunctionField k F)
+    (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) :
+    ∃ (ι : Type) (_ : Finite ι) (u : ι → K₀) (n e : ι → ℕ) (M : ℕ),
+      (∀ i, (u i : Ω F) ∉ Kbar k F ∧ 0 < n i ∧ 0 < e i) ∧
+      (∀ (x : ℝ) V, M < x → AtCollarLevel p W t x V →
+        ∃ i, AtCollarLevel p W (u i) (n i * x / e i) V) ∧
+      ∀ i, ∀ x : ℝ, M < x → Irrational x → ∀ V V', AtCollarLevel p W (u i) x V →
+        AtCollarLevel p W (u i) x V' →
+          V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)) := by
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have : CharZero (Kbar k F) :=
+    charZero_of_injective_algebraMap (algebraMap k (Kbar k F)).injective
+  let B : IntermediateField (Kbar k F) (Ω F) :=
+    (K₀).toSubfield.toIntermediateField
+      fun c ↦ IntermediateField.subset_adjoin F _ c.property
+  have hB : B.toSubfield = (algebraMap F (Ω F)).fieldRange ⊔ (Kbar k F).toSubfield := by
+    have h : B.toSubfield = (K₀).toSubfield := Subfield.ext fun _ ↦ Iff.rfl
+    rw [h, IntermediateField.adjoin_toSubfield]
+    apply le_antisymm
+    · refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+      · rintro _ ⟨x, rfl⟩
+        exact le_sup_left (a := (algebraMap F (Ω F)).fieldRange)
+          (b := (Kbar k F).toSubfield) ⟨x, rfl⟩
+      · exact fun _ hx ↦ le_sup_right (a := (algebraMap F (Ω F)).fieldRange)
+          (b := (Kbar k F).toSubfield) hx
+    · refine sup_le ?_ fun x hx ↦ Subfield.subset_closure (.inr hx)
+      rintro _ ⟨x, rfl⟩
+      exact Subfield.subset_closure (.inl ⟨x, rfl⟩)
+  let : WeilCurves.FunctionField.IsFunctionField (Kbar k F) B :=
+    (isCurve_geometric_compositum hF B hB).isFunctionField
+  let O := W.comap (algebraMap (Kbar k F) (Ω F))
+  have hpO : (p : Kbar k F)⁻¹ ∉ O := fun h ↦ hp (by
+    have h' : algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∈ W := h
+    simpa using h')
+  have hO : IsCoatom O := by
+    refine ⟨fun h ↦ hpO (h ▸ ValuationSubring.mem_top _), fun Z hZ ↦ ?_⟩
+    obtain ⟨a, haZ, haO⟩ := Set.exists_of_ssubset hZ
+    have ha0 : a ≠ 0 := by rintro rfl; exact haO O.zero_mem
+    refine eq_top_iff.mpr fun c _ ↦ ?_
+    obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isCoatom hr (p := ((a⁻¹ : Kbar k F) : Ω F))
+      (fun h ↦ haO (show (a : Ω F) ∈ W by simpa using h)) (c : Ω F)
+    have hm' : a⁻¹ ^ m * c ∈ O := by
+      change algebraMap (Kbar k F) (Ω F) (a⁻¹ ^ m * c) ∈ W
+      rw [map_mul, map_pow]
+      exact hm
+    have : c = a ^ m * (a⁻¹ ^ m * c) := by
+      rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ ha0, one_pow, one_mul]
+    rw [this]
+    exact Z.mul_mem _ _ (pow_mem haZ m) (hZ.le hm')
+  have hT : DeepLevels.HasTorsionValues O (p : Kbar k F) := by
+    let : Algebra ℚ_[p] (Kbar k F) :=
+      ((algebraMap k (Kbar k F)).comp (algebraMap ℚ_[p] k)).toAlgebra
+    have : IsScalarTower ℚ_[p] k (Kbar k F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have : Algebra.IsAlgebraic ℚ_[p] (Kbar k F) := Algebra.IsAlgebraic.trans ℚ_[p] k _
+    exact fun c hc ↦ exists_valuation_pow_eq_padic O (fun a ha ↦ hW a ha) hc
+  have htr (a : B) (ha : (a : Ω F) ∉ Kbar k F) : Transcendental (Kbar k F) a := by
+    intro h
+    have h' : IsAlgebraic (Kbar k F) (a : Ω F) := h.algHom B.val
+    exact ha (mem_algebraicClosure_iff.mpr (h'.restrictScalars k))
+  obtain ⟨ι, hι, u, n, e, M, h1, h2, h3⟩ :=
+    DeepLevels.exists_local_functions hO hpO hT (htr ⟨t, t.2⟩ ht)
+  let v (V : ValuationSubring (Ω F)) := V.valuation.comap (algebraMap B (Ω F))
+  have hp' (V : ValuationSubring (Ω F)) :
+      v V (algebraMap (Kbar k F) B (p : Kbar k F)) = V.valuation (p : Ω F) := by
+    simp [v]
+  have hv (V : ValuationSubring (Ω F)) (hV : ∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W)
+      (c : Kbar k F) : v V (algebraMap (Kbar k F) B c) ≤ 1 ↔ c ∈ O :=
+    (V.valuation_le_one_iff _).trans (hV c)
+  refine ⟨ι, hι, fun i ↦ ⟨u i, (u i).2⟩, n, e, M, fun i ↦ ⟨fun h ↦ (h1 i).1 ?_, (h1 i).2⟩,
+    fun x V hx hV ↦ ?_, fun i x hx hxi V V' hV hV' ↦ ?_⟩
+  · exact ⟨Polynomial.X - Polynomial.C ⟨u i, h⟩, Polynomial.X_sub_C_ne_zero _, by
+      rw [map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sub_eq_zero]
+      exact Subtype.ext rfl⟩
+  · obtain ⟨i, hi⟩ := h2 (v V) (hv V hV.1) (by
+      rw [hp']
+      exact DeepLevels.isLevel_le hV.2 hx)
+    exact ⟨i, hV.of_pow_eq (h1 i).2.1 (h1 i).2.2 hi⟩
+  · ext a
+    have hl (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W ⟨u i, (u i).2⟩ x U) :
+        DeepLevels.AtLevel O (p : Kbar k F) (u i) x (v U) :=
+      ⟨hv U hU.1, by rw [hp']; exact hU.2⟩
+    have := h3 i x hx hxi (v V) (v V') (hl V hV) (hl V' hV') ⟨a, a.2⟩
+    exact (V.valuation_le_one_iff _).symm.trans (this.trans (V'.valuation_le_one_iff _))
+
 /-- **Divisibility on a single irrational level**, *The p-adic section conjecture*
 (6 October 2026), §4, `lem:etale-collars` and `lem:stable-edge-root`. Near each zero,
 translate a common deep irrational level of `t` into the local parameter by its order
@@ -484,7 +777,11 @@ Vertices and smooth disk tubes give rational levels, so all points at this level
 in stable node annuli. Make their expansion factors divisible by `ℓ` on a common étale
 cover and descend the cover. The annular unit formula gives divisibility of the value
 of `t` there, since the constant value group is divisible. Completion does not change
-the value group of a rank-one valued field. This needs further decomposition. -/
+the value group of a rank-one valued field.
+
+We take the zeros one at a time, by functions `u i` with a single zero
+(`exists_local_levels`). A deep irrational level of `u i` is a single point. The étale covers
+come from `exists_etale_root_at_single_point`, and we take their compositum. -/
 theorem exists_etale_divisible_level [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -496,7 +793,35 @@ theorem exists_etale_divisible_level [CharZero k]
           ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
         ∀ V, AtCollarLevel p W t x V → IsCoatom V →
           ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (t : Ω F) := by
-  sorry
+  obtain ⟨ι, hι, u, n, e, M, hu, hloc, huniq⟩ := exists_local_levels p k F hF W hW hp hr t ht
+  have : Fintype ι := Fintype.ofFinite ι
+  let x : ℝ := ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) + √2
+  have hxi : Irrational x := irrational_sqrt_two.natCast_add _
+  have h2 : 0 < √2 := Real.sqrt_pos.mpr two_pos
+  have hxN : (N : ℝ) < x := by
+    have : (N : ℝ) ≤ ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_right _ _
+    linarith
+  have hxM (m : ℕ) (hm : m ≤ 1 + ∑ i, e i) : (M : ℝ) * m < x := by
+    have : (M : ℝ) * m ≤ ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) := by
+      exact_mod_cast (Nat.mul_le_mul_left M hm).trans (Nat.le_add_left _ _)
+    linarith
+  have hx0 : 0 < x := (Nat.cast_nonneg N).trans_lt hxN
+  have hlev (i : ι) : (M : ℝ) < n i * x / e i ∧ Irrational (n i * x / e i) := by
+    have he : (0 : ℝ) < e i := by exact_mod_cast (hu i).2.2
+    have hn : (1 : ℝ) ≤ n i := by exact_mod_cast (hu i).2.1
+    refine ⟨?_, (hxi.natCast_mul (hu i).2.1.ne').div_natCast (hu i).2.2.ne'⟩
+    rw [lt_div_iff₀ he]
+    have h1 := hxM (e i) ((Finset.single_le_sum (f := e) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)).trans (Nat.le_add_left _ _))
+    nlinarith
+  choose Y hY het hroot using fun i ↦ exists_etale_root_at_single_point p k F hF hg W hW hp hr
+    ℓ hℓ ho hne (u i) (hu i).1 (n i * x / e i) ((Nat.cast_nonneg M).trans_lt (hlev i).1)
+    (hlev i).2 fun V V' hV _ hV' _ ↦ huniq i _ (hlev i).1 (hlev i).2 V V' hV hV'
+  obtain ⟨hfin, hunr⟩ := finite_compositum_unramified hF Y hY het
+  refine ⟨x, hxN, hxi, ⨆ i, Y i, hfin, hunr, fun V hV hVc ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hloc x V (by simpa using hxM 1 (Nat.le_add_right _ _)) hV
+  obtain ⟨y, hy, h⟩ := hroot i V hi hVc t
+  exact ⟨y, le_iSup Y i hy, h⟩
 
 /-- **The fibre at an irrational radius**, *The p-adic section conjecture* (6 October 2026),
 §4, `lem:annular-unit` and the irrational-level step of `lem:etale-collars`. The values

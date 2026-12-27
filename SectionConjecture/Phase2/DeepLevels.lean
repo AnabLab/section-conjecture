@@ -220,7 +220,8 @@ theorem exists_pow_mul_le_one (hO : IsCoatom O) (hϖ : ϖ⁻¹ ∉ O) {t a : K}
     intro h0
     rw [hq.natDegree_eq_zero.mp h0] at hqa
     simp at hqa
-  rw [Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ, hq.coeff_natDegree, map_one, one_mul] at hqa
+  rw [Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ, hq.coeff_natDegree, map_one,
+    one_mul] at hqa
   have hy' : y ^ q.natDegree = -∑ i ∈ Finset.range q.natDegree,
       algebraMap C K ϖ ^ (M * (q.natDegree - i)) * (q.coeff i : K) * y ^ i := by
     have h1 : a ^ q.natDegree = -∑ i ∈ Finset.range q.natDegree, (q.coeff i : K) * a ^ i :=
@@ -545,7 +546,8 @@ theorem AtLevel.monomial_le_one_iff (h : AtLevel O ϖ u x v) (hϖ : ϖ⁻¹ ∉ 
         rw [← this, ← heq, zero_mul])
       have hJ : J = 0 := (mul_eq_zero.mp h3).resolve_right (by exact_mod_cast hm.ne')
       subst h2 hJ
-      have h4 : O.valuation c = 1 := (pow_eq_one_iff_of_nonneg zero_le hm.ne').mp (by simpa using hi)
+      have h4 : O.valuation c = 1 :=
+        (pow_eq_one_iff_of_nonneg zero_le hm.ne').mp (by simpa using hi)
       rw [zpow_zero, mul_one, consts_eq_one h.consts h4]
 
 end Point
