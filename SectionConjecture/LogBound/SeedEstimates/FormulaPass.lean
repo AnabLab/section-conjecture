@@ -42,7 +42,8 @@ to the full punctured chart. -/
 def horizontal (C : Cage J) (b : I → J.A) (s : C.W.Pt) : I → ℂ :=
   fun i => C.baseHom.pt s (b i)
 
-private def coord (hd : IsUnit (Q.D.eval₂ k C.w)) (i : I) : C.W.A :=
+/-- The algebraic coordinate of the line on a punctured chart. -/
+def coord (hd : IsUnit (Q.D.eval₂ k C.w)) (i : I) : C.W.A :=
   let t : C.W.A := algebraMap J.A C.B (b i)
   let w : C.W.A := C.w
   t + w * k (v i) + w ^ 2 *
@@ -56,7 +57,7 @@ private theorem eval_poly (s : C.W.Pt) (d : F[X]) :
   rfl
 
 include scalars in
-private theorem coord_eq (s : C.W.Pt) (i : I) (hd : IsUnit (Q.D.eval₂ k C.w)) :
+theorem coord_eq (s : C.W.Pt) (i : I) (hd : IsUnit (Q.D.eval₂ k C.w)) :
     s (Q.coord k b hd i) = Q.atPoint (horizontal C b s) (s C.w) i := by
   change s.toRingHom _ = _
   have hk (u) : s.toRingHom (k u) = algebraMap F ℂ u := DFunLike.congr_fun (scalars s) u
@@ -102,6 +103,58 @@ theorem agree {f g : MarkedSystems.Hom C.W B.U}
   apply B.open.ext_hom
   intro i
   exact Sol.eq_of_forall (algebraMap J.E ℂ) (fun s => congrFun (same s) i)
+
+/-- The horizontal point on the passive chart. The open condition is
+at time zero and cannot be inferred just by testing the punctured leg. -/
+theorem faceMap (b₀ : ι → J.A)
+    (good : ∀ s : J.Pt, splice (s ∘ b₀) 0 ∈ B.good) (h : E ≤ J.E) :
+    ∃ u : MarkedSystems.Hom J B.D, ∀ i, u.ψ (B.face.X i) = b₀ i := by
+  have hb : B.face.Defined J h b₀ :=
+    (B.face.defined_iff ..).mpr fun s => (B.good_face _).mpr (good s)
+  exact ⟨B.face.liftHom J h b₀ hb, B.face.liftHom_X J h b₀ hb⟩
+
+include scalars in
+/-- Recover the ring identity on either arm from the formula holding
+on the entire ordered chart. In particular this applies to the very
+same passes as the monodromy calculation. -/
+theorem ring_coordinates (e : Option ι → I) (f : Pass C.W B.U)
+    (hd : IsUnit (Q.D.eval₂ k C.w))
+    (points : ∀ s : C.W.Pt,
+      B.open.coord (f.pt s) = Q.atPoint (horizontal C b s) (s C.w) ∘ e) (i : Option ι) :
+    f.ψ (B.open.X i) = Q.coord k b hd (e i) := by
+  apply Sol.eq_of_forall (algebraMap C.W.E ℂ)
+  intro s
+  exact (congrFun (points s) i).trans (Q.coord_eq k scalars b s (e i) hd).symm
+
+/-- The coefficient of the quadratic correction, including the inverse
+of the common denominator. -/
+def ringCorrection (hd : IsUnit (Q.D.eval₂ k C.w)) (j : I) : C.W.A :=
+  let t : C.W.A := algebraMap J.A C.B (b j)
+  ((Q.A j).eval₂ k C.w + Q.B.eval₂ k C.w * t) * ↑(hd.unit⁻¹)
+
+include scalars in
+/-- Ring identity for the normalized first jet used on a rooted edge.
+Here the two labels can be the two summand injections in either order. -/
+theorem cusp_jet (e : Option ι → I) (f : Pass C.W B.U)
+    (points : ∀ s : C.W.Pt,
+      B.open.coord (f.pt s) = Q.atPoint (horizontal C b s) (s C.w) ∘ e)
+    (hD : ∀ s : C.W.Pt, aeval (s C.w) Q.D ≠ 0)
+    (b₀ : b (e none) = 0) (v₀ : v (e none) = 1)
+    (vh : ∀ i, v (e (some i)) = 0) :
+    ∃ hd : IsUnit (Q.D.eval₂ k C.w), ∀ i : Option ι,
+      let w : C.W.A := C.w
+      f.ψ (B.open.X i) =
+        splice (α := C.W.A) (fun j => (algebraMap J.A C.B (b (e (some j))) : C.W.A)) w i +
+          w ^ 2 * Q.ringCorrection k b hd (e i) := by
+  have hd : IsUnit (Q.D.eval₂ k C.w) := by
+    apply (Plain.unit_hall C.W _).mpr
+    intro s
+    rw [eval_poly k scalars]
+    exact hD s
+  refine ⟨hd, fun i => ?_⟩
+  rw [Q.ring_coordinates k scalars b B e f hd points i]
+  cases i <;> simp only [coord, ringCorrection, splice, b₀, v₀, vh, map_one, map_zero,
+    zero_add, mul_one, mul_zero, add_zero, mul_assoc]
 
 section Pair
 variable {c v : Option ι ⊕ Option ι → F}
