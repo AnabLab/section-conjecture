@@ -17,7 +17,9 @@ hot anchor at a pullback or a change of framing. `SourceRecipe` records this as 
   the ordinary block list and order of `page` at an internal parameter.
 * `src_eq_inputs`: the same with an arbitrary internal block list and order at every leaf.
 
-The recipe, the index types of the leaves and the ordinary families are fixed before the world.
+In the last two, the recipe `R₀` over codes, the index types of the codes and the ordinary
+families are fixed before the world. The nodes needn't be: the statements are about the recipe
+`R₀.map node`, for any map `node` from the codes to a type of nodes chosen in the world.
 -/
 
 set_option autoImplicit false
@@ -31,7 +33,7 @@ open OAI.NumberTheory.Transcendence Groups PeriodBounds Schanuel Circuit HodgeBo
 open Arena DigitWindows Nonstandard Grid Wire Wire.Register
 open scoped Alphabet
 
-universe u w
+universe u v w
 
 /-- **Source recipes.** The source expression of the circle readings at a node of a generation
 tree, as finite data: the leaf pages, joined at the sum nodes, with the cold anchor on the wire
@@ -121,6 +123,20 @@ def All (Q : Leaf → Prop) : SourceRecipe Leaf → Prop
   | cold r _ => r.All Q
   | hot _ r => r.All Q
 
+/-- The same recipe with the leaf `node ℓ` in place of `ℓ`. The anchor indices don't change. -/
+def map {Λ : Type v} (node : Leaf → Λ) : SourceRecipe Leaf → SourceRecipe Λ
+  | leaf ℓ => leaf (node ℓ)
+  | plus r s => (r.map node).plus (s.map node)
+  | cold r n => (r.map node).cold n
+  | hot n r => .hot n (r.map node)
+
+@[simp] theorem map_id (R : SourceRecipe Leaf) : R.map id = R := by
+  induction R <;> simp_all [map]
+
+@[simp] theorem all_map {Λ : Type v} (node : Leaf → Λ) (Q : Λ → Prop) (R : SourceRecipe Leaf) :
+    (R.map node).All Q ↔ R.All fun ℓ => Q (node ℓ) := by
+  induction R <;> simp_all [map, All]
+
 /-- The wire of the sources of a recipe on the band `K`, given the wires of the leaf pages. -/
 def wire [M : World] (K : Band) (lw : Leaf → Wire) : SourceRecipe Leaf → Wire
   | leaf ℓ => lw ℓ
@@ -136,6 +152,20 @@ def src [M : World] (a' : ★ Arena) (t : Temp) (K : Band) (lw : Leaf → Wire)
   | plus r s => (r.src a' t K lw ls).pack (s.src a' t K lw ls)
   | cold r n => (r.src a' t K lw ls).pack (Wire.Register.cold a' t (K.wire ☆n))
   | hot n r => (Wire.Register.hot a' t (K.wire ☆n)).pack (r.src a' t K lw ls)
+
+@[simp] theorem wire_map [M : World] {Λ : Type v} (node : Leaf → Λ) (K : Band) (lw : Λ → Wire)
+    (R : SourceRecipe Leaf) : (R.map node).wire K lw = R.wire K fun ℓ => lw (node ℓ) := by
+  induction R <;> simp_all [map, wire]
+
+theorem src_map [M : World] {Λ : Type v} (node : Leaf → Λ) (a' : ★ Arena) (t : Temp) (K : Band)
+    (lw : Λ → Wire) (ls : ∀ ℓ, (lw ℓ).Register a') (R : SourceRecipe Leaf) :
+    HEq ((R.map node).src a' t K lw ls)
+      (R.src a' t K (fun ℓ => lw (node ℓ)) fun ℓ => ls (node ℓ)) := by
+  induction R with
+  | leaf => rfl
+  | plus r s hr hs => simp only [map, src]; congr 1 <;> simp [*]
+  | cold r n hr => simp only [map, src]; congr 1; simp
+  | hot n r hr => simp only [map, src]; congr 1; simp
 
 /-- The ordinary wire of the recipe on the band `D`. -/
 def stdWire (D : Region) (A : Leaf → PairedData) : SourceRecipe Leaf → PairedData
@@ -253,38 +283,53 @@ theorem emits_anchor (D : P → Region) (n : FI) :
     ⟨_, _, _, rfl, fun s => ((BlockPage.value_anchor T s true (D π) n).trans
       (congrArg _ hu)).symm⟩⟩
 
-/-- **The sources of a recipe are issued inputs.** If the registers of every leaf of `R` are the
-inputs of the transfer of an ordinary page `p ℓ π`, then the sources of `R` are the inputs of the
-transfer of the ordinary page `R.page (D π) (p · π)`: one ordinary block list and one ordinary
-order, at the internal parameter `π`. -/
-theorem SourceRecipe.src_emits {Leaf : Type u} {sh : Leaf → BlockShape} (R : SourceRecipe Leaf)
+/-- **The sources of a recipe are issued inputs.** Let `R₀` be a recipe over codes fixed before
+the world, and `node` any map from the codes to nodes chosen in the world. If for every code `ℓ`
+of `R₀` the registers of the node `node ℓ` are the inputs of the transfer of an ordinary page
+`p ℓ π`, then the sources of `R₀.map node` are the inputs of the transfer of the ordinary page
+`R₀.page (D π) (p · π)`: one ordinary block list and one ordinary order, at the internal
+parameter `π`. -/
+theorem SourceRecipe.src_emits {Leaf : Type u} {sh : Leaf → BlockShape} (R₀ : SourceRecipe Leaf)
     (D : P → Region) {A : Leaf → P → PairedData} (p : ∀ ℓ π, BlockPage Ib Rb (sh ℓ) (A ℓ π)) :
     ∀ᵂ M, ∀ {π : ★ P} {a' : ★ Arena} {t : Temp} {T : ★ℝ}, t.lo = 0 → T = t.width →
-      ∀ {K : Band}, K = ☆(D π) → ∀ (lw : Leaf → Wire)
-        (ls : ∀ ℓ, ★(BlockStates Ib Rb a') → (lw ℓ).Register a'),
-      (R.All fun ℓ => Emits (p ℓ) π T (ls ℓ)) →
-      Emits (fun π => R.page (D π) fun ℓ => p ℓ π) π T
-        (fun s => R.src a' t K lw fun ℓ => ls ℓ s) := by
-  induction R with
+      ∀ {K : Band}, K = ☆(D π) → ∀ {Λ : Type v} (node : Leaf → Λ) (lw : Λ → Wire)
+        (ls : ∀ ν, ★(BlockStates Ib Rb a') → (lw ν).Register a'),
+      (R₀.All fun ℓ => Emits (p ℓ) π T (ls (node ℓ))) →
+      Emits (fun π => R₀.page (D π) fun ℓ => p ℓ π) π T
+        (fun s => (R₀.map node).src a' t K lw fun ν => ls ν s) := by
+  induction R₀ with
   | leaf ℓ =>
     eventually M =>
-    intro π a t T _ _ K _ lw ls h
+    intro π a t T _ _ K _ Λ node lw ls h
     exact h
   | plus r q hr hq =>
     eventually M =>
-    intro π a t T lo hT K hK lw ls h
+    intro π a t T lo hT K hK Λ node lw ls h
     exact ‡(emits_pack (fun π => r.page (D π) (p · π)) (fun π => q.page (D π) (p · π)))
-      (‡hr lo hT hK lw ls h.1) (‡hq lo hT hK lw ls h.2)
+      (‡hr lo hT hK node lw ls h.1) (‡hq lo hT hK node lw ls h.2)
   | cold r n hr =>
     eventually M =>
-    intro π a t T lo hT K hK lw ls h
+    intro π a t T lo hT K hK Λ node lw ls h
     exact ‡(emits_pack (fun π => r.page (D π) (p · π)) (fun π => .anchor false (D π) n))
-      (‡hr lo hT hK lw ls h) (‡(emits_anchor (Ib := Ib) (Rb := Rb) D n) lo hT hK).1
+      (‡hr lo hT hK node lw ls h) (‡(emits_anchor (Ib := Ib) (Rb := Rb) D n) lo hT hK).1
   | hot n r hr =>
     eventually M =>
-    intro π a t T lo hT K hK lw ls h
+    intro π a t T lo hT K hK Λ node lw ls h
     exact ‡(emits_pack (fun π => .anchor true (D π) n) (fun π => r.page (D π) (p · π)))
-      (‡(emits_anchor (Ib := Ib) (Rb := Rb) D n) lo hT hK).2 (‡hr lo hT hK lw ls h)
+      (‡(emits_anchor (Ib := Ib) (Rb := Rb) D n) lo hT hK).2 (‡hr lo hT hK node lw ls h)
+
+/-- Readings from registers emitted by a page are readings from the issued inputs, in the form
+that `local_circle` takes (with `T = t.width`), for the same `v` and `e` at all labels. -/
+theorem Emits.reads [M : World] [Arith M] [BandRules M] {p : ∀ π, BlockPage Ib Rb σ (A π)}
+    {π : ★ P} {a : ★ Arena} {T : ★ℝ} {B D : Wire} {x : ★(BlockStates Ib Rb a) → B.Register a}
+    (h : Emits p π T x) {ρ : ★ℝ} {t : Temp} {b : RegisterModel ρ a t} {L : Type}
+    {song : L → ★(BlockStates Ib Rb a)} {X : L → b.Obj D} (r : Reads b (fun j => x (song j)) X) :
+    ∃ (K : ★(σ.J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (σ.W j) (K j)))
+      (e : ★((∀ j, panel (σ.W j) (K j)) ≃+ B.X)),
+      IsPage p π v e ∧ Reads b (fun j => inputs v e T (song j)) X := by
+  obtain ⟨K, v, e, hp, hx⟩ := h
+  simp only [hx] at r
+  exact ⟨K, v, e, hp, r⟩
 
 end Transfer
 
@@ -313,35 +358,37 @@ theorem isInputs_anchor (n : FI) :
     ‡(emits_anchor (Ib := Ib) (Rb := Rb) id n) (a := a) lo hT hK
   exact ⟨⟨_, v, e, h⟩, ⟨_, v', e', h'⟩⟩
 
-/-- **The sources of a recipe are issued inputs, with internal leaf data.** If the registers of
-every leaf of `R` are the inputs of an internal block list in an internal order, of the shape
-`sh ℓ` fixed before the world, then so are the sources of `R`, with the shape `R.shape sh`. -/
+/-- **The sources of a recipe are issued inputs, with internal leaf data.** `R₀` and `node` are as
+in `src_emits`. If for every code `ℓ` of `R₀` the registers of `node ℓ` are the inputs of an
+internal block list in an internal order, of the shape `sh ℓ` fixed before the world, then so are
+the sources of `R₀.map node`, with the shape `R₀.shape sh`. -/
 theorem SourceRecipe.src_eq_inputs {Leaf : Type u} (sh : Leaf → BlockShape)
-    (R : SourceRecipe Leaf) :
+    (R₀ : SourceRecipe Leaf) :
     ∀ᵂ M, ∀ {a' : ★ Arena} {t : Temp} {T : ★ℝ}, t.lo = 0 → T = t.width →
-      ∀ (K : Band) (lw : Leaf → Wire) (ls : ∀ ℓ, ★(BlockStates Ib Rb a') → (lw ℓ).Register a'),
-      (R.All fun ℓ => IsInputs (sh ℓ) T (ls ℓ)) →
-      IsInputs (R.shape sh) T (fun s => R.src a' t K lw fun ℓ => ls ℓ s) := by
-  induction R with
+      ∀ (K : Band) {Λ : Type v} (node : Leaf → Λ) (lw : Λ → Wire)
+        (ls : ∀ ν, ★(BlockStates Ib Rb a') → (lw ν).Register a'),
+      (R₀.All fun ℓ => IsInputs (sh ℓ) T (ls (node ℓ))) →
+      IsInputs (R₀.shape sh) T (fun s => (R₀.map node).src a' t K lw fun ν => ls ν s) := by
+  induction R₀ with
   | leaf ℓ =>
     eventually M =>
-    intro a t T _ _ K lw ls h
+    intro a t T _ _ K Λ node lw ls h
     exact h
   | plus r q hr hq =>
     eventually M =>
-    intro a t T lo hT K lw ls h
+    intro a t T lo hT K Λ node lw ls h
     exact ‡(isInputs_pack (Ib := Ib) (Rb := Rb) (r.shape sh) (q.shape sh))
-      (‡hr lo hT K lw ls h.1) (‡hq lo hT K lw ls h.2)
+      (‡hr lo hT K node lw ls h.1) (‡hq lo hT K node lw ls h.2)
   | cold r n hr =>
     eventually M =>
-    intro a t T lo hT K lw ls h
+    intro a t T lo hT K Λ node lw ls h
     exact ‡(isInputs_pack (Ib := Ib) (Rb := Rb) (r.shape sh) (.single n))
-      (‡hr lo hT K lw ls h) (‡(isInputs_anchor (Ib := Ib) (Rb := Rb) n) lo hT K).1
+      (‡hr lo hT K node lw ls h) (‡(isInputs_anchor (Ib := Ib) (Rb := Rb) n) lo hT K).1
   | hot n r hr =>
     eventually M =>
-    intro a t T lo hT K lw ls h
+    intro a t T lo hT K Λ node lw ls h
     exact ‡(isInputs_pack (Ib := Ib) (Rb := Rb) (.single n) (r.shape sh))
-      (‡(isInputs_anchor (Ib := Ib) (Rb := Rb) n) lo hT K).2 (‡hr lo hT K lw ls h)
+      (‡(isInputs_anchor (Ib := Ib) (Rb := Rb) n) lo hT K).2 (‡hr lo hT K node lw ls h)
 
 end
 
