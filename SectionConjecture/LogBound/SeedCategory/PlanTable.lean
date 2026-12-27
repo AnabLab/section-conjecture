@@ -99,4 +99,43 @@ theorem Plan.lift_active [Finite ι] [IsNoetherianRing R] (d : Plan φ n B F)
   subst θ
   simpa only [root_id, relabel_eq_map] using ht
 
+omit [Tangent.Current] in
+private theorem scale_self {K I : Type} [Field K] (Y : ModuleFlag K I) :
+    Y.vecScale (RingHom.id K) = Y :=
+  funext fun _ => vecSpan_id _
+
+/-- Direct evaluation at a displaced complex centre. Here the stage
+field is the whole enlarged complex field. The point need not be
+a marked return, or even algebraic over the field of a return. -/
+theorem Plan.displaced_active [Finite ι] [IsNoetherianRing R] (d : Plan φ n B F)
+    (h : ∀ s ∈ d.inputs, s.seed.OnChart)
+    (π : MvPolynomial ι ℚ →+* R) (hπ : Function.Surjective π)
+    (η : ℕ → R →+* ℂ) (retained : Set ℕ) (b : Matrix n n ℂ)
+    (period : ℕ → Matrix n n ℂ) (eA : ℕ → Tape ℂ n)
+    (htab : ∀ l ∈ retained, eA l = push (b * period l) (F ℂ (η l)).sp) :
+    ∀ᵂ M, ∀ [IndexWorld M] [Fintype (Labels.columns n).E] (i : ★ℕ), test retained i →
+      ∃ ψ : R →+* ★ℂ, (∀ j, ψ (π (MvPolynomial.X j)) = ✧(η i (π (MvPolynomial.X j)))) ∧
+        (∃ e : n.α ≃ (Labels.columns n).E, ∀ z, ☆(⬡(e z) = z)) ∧
+        ∀ e : n.α ≃ (Labels.columns n).E, (∀ z, ☆(⬡(e z) = z)) →
+        push (asMat ℂ (Labels.columns n).E (Labels.columns n).E ✧b *
+          asMat ℂ (Labels.columns n).E (Labels.columns n).E ✧(period i))
+          (relabel e (F (★ℂ) ψ)).sp = asFlt ℂ (Labels.columns n).E ✧(eA i) := by
+  obtain ⟨steps, cols⟩ := d.columns h
+  have anti (l : ℕ) : Antitone (F ℂ (η l)).sp := by
+    rintro i j hij _ ⟨w, hw, rfl⟩
+    exact ⟨w, d.antitone h (η l) hij hw, rfl⟩
+  have table := active_asFlt (Z := n) steps cols π hπ (1 : Matrix n n R) η retained
+    (fun l _ => by rw [root_id]; exact anti l) b period eA
+    (fun l hl => by rw [root_id]; exact htab l hl)
+  refine (table.and (labels n)).mono ?_
+  intro M hm _ _ _ i hi
+  obtain ⟨e, he⟩ := hm.2
+  let x := fun j => ✧(η i (π (MvPolynomial.X j)))
+  obtain ⟨ψ, hψ, _⟩ := hm.1 e he i hi (RingHom.id (★ℂ)) x (fun _ => rfl)
+  refine ⟨ψ, hψ, ⟨e, he⟩, fun e' he' => ?_⟩
+  obtain ⟨θ, hθ, ht⟩ := hm.1 e' he' i hi (RingHom.id (★ℂ)) x (fun _ => rfl)
+  have eq : θ = ψ := lift_at_centre_unique π hπ fun j => (hθ j).trans (hψ j).symm
+  subst θ
+  simpa only [root_id, scale_self] using ht
+
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
