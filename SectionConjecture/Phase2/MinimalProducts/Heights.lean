@@ -1,3 +1,4 @@
+import SectionConjecture.Masser.S8.Poincare.HeightMap
 import Mathlib.Algebra.Order.Antidiag.Finsupp
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Mv
@@ -22,9 +23,11 @@ variable {k : Type} [Field k] {σ : Type} [Fintype σ]
 noncomputable def expo [DecidableEq σ] (e : ℕ) : Finset (σ →₀ ℕ) :=
   Finset.finsuppAntidiag Finset.univ e
 
+/-- An exponent vector belongs to `expo e` if and only if the sum of its entries is `e`. -/
 theorem mem_expo [DecidableEq σ] {e : ℕ} {a : σ →₀ ℕ} : a ∈ expo e ↔ ∑ i, a i = e := by
   simp [expo, Finset.mem_finsuppAntidiag]
 
+/-- The support of a homogeneous polynomial of degree `e` is contained in `expo e`. -/
 theorem support_subset_expo [DecidableEq σ] {e : ℕ} {P : MvPolynomial σ k}
     (hP : P.IsHomogeneous e) : P.support ⊆ expo e := fun a ha => by
   rw [mem_expo, ← hP (mem_support_iff.mp ha), Finsupp.weight_apply,
@@ -47,20 +50,27 @@ theorem exists_height_eval_le (k : Type) [Field k] [CharZero k] [Algebra.IsAlgeb
       ∀ P : MvPolynomial σ k, P.IsHomogeneous e → ∀ (x : σ → k) (T : ℝ), 1 ≤ T →
         affineHeight P.coeff ≤ T → affineHeight x ≤ T → height (eval x P) ≤ C * T := by
   classical
-  refine ⟨Real.log (expo (σ := σ) e).card + ∑ a ∈ expo (σ := σ) e, (1 + ∑ i, (a i : ℝ)),
-    by positivity, fun P hP x T hT hPT hxT => ?_⟩
-  have h1 : eval x P = ∑ a ∈ expo e, P.coeff a * ∏ i, x i ^ a i := aeval_eq_sum_expo hP x
-  have hl : 0 ≤ Real.log (expo (σ := σ) e).card := Real.log_natCast_nonneg _
-  rw [h1, add_mul, Finset.sum_mul]
-  refine (height_sum_le _ _).trans (add_le_add (le_mul_of_one_le_right hl hT)
-    (Finset.sum_le_sum fun a _ => ?_))
-  refine (height_mul_le _ _).trans ?_
-  rw [add_mul, one_mul, Finset.sum_mul]
-  refine add_le_add ((height_le_affineHeight (finiteRange_mvCoeff P) a).trans hPT)
-    ((height_prod_le _ _).trans (Finset.sum_le_sum fun i _ => ?_))
-  rw [height_pow]
-  exact mul_le_mul_of_nonneg_left ((height_le_affineHeight (Set.finite_range x) i).trans hxT)
-    (Nat.cast_nonneg _)
+  refine ⟨Real.log (expo (σ := σ) e).card + 1 + e, by positivity,
+    fun P hP x T hT hPT hxT => ?_⟩
+  have he := SectionConjecture.Masser.S8b.affineHeight_sum_monomials_le
+    (fun _ : Unit => P.support) (fun _ a => P.coeff a)
+    e (expo (σ := σ) e).card
+    (fun _ a ha => (hP.degree_eq_sum_deg_support ha).symm.le)
+    (fun _ => Finset.card_le_card (support_subset_expo hP)) x
+  change height (∑ a ∈ P.support,
+    P.coeff a * ∏ i ∈ a.support, x i ^ a i) ≤ _ at he
+  rw [← MvPolynomial.eval_eq] at he
+  have hc :
+      affineHeight (fun q : Σ _ : Unit, {a // a ∈ P.support} =>
+        P.coeff q.2.1) ≤ T :=
+    (affineHeight_comp_le (finiteRange_mvCoeff P)
+      (fun q : Σ _ : Unit, {a // a ∈ P.support} => q.2.1)).trans hPT
+  have hl := Real.log_natCast_nonneg (expo (σ := σ) e).card
+  calc height (eval x P)
+      ≤ Real.log (expo (σ := σ) e).card + T + e * T :=
+        he.trans (by gcongr)
+    _ ≤ (Real.log (expo (σ := σ) e).card + 1 + e) * T := by
+        nlinarith
 
 /-- Heights of the values of linear forms with natural coefficients at most `B`. -/
 theorem exists_height_lin_le (k : Type) [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]

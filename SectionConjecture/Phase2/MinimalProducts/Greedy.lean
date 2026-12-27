@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Module.Submodule.Union
 import SectionConjecture.Phase2.MinimalProducts.Relations
 
 /-!
@@ -23,6 +24,8 @@ noncomputable def section' (J : Ideal (MvPolynomial σ k)) (t : ℕ → σ → k
     Ideal (MvPolynomial σ k) :=
   J ⊔ Ideal.span ((fun i => lin (t i)) '' Set.Iio m)
 
+/-- The section by the first `m + 1` linear forms is obtained by adjoining the `m`th form to the
+section by the first `m` forms. -/
 theorem section'_succ (J : Ideal (MvPolynomial σ k)) (t : ℕ → σ → k) (m : ℕ) :
     section' J t (m + 1) = section' J t m ⊔ Ideal.span {lin (t m)} := by
   have : Set.Iio (m + 1) = insert m (Set.Iio m) := by
@@ -32,10 +35,12 @@ theorem section'_succ (J : Ideal (MvPolynomial σ k)) (t : ℕ → σ → k) (m 
   rw [section', section', sup_assoc, ← Ideal.span_union, this, Set.image_insert_eq,
     Set.union_singleton]
 
+/-- Sequences of linear forms agreeing before `m` define the same section at `m`. -/
 theorem section'_congr (J : Ideal (MvPolynomial σ k)) {t t' : ℕ → σ → k} {m : ℕ}
     (h : ∀ i < m, t i = t' i) : section' J t m = section' J t' m := by
   rw [section', section', Set.image_congr fun i hi => by rw [h i hi]]
 
+/-- Successive sections of a homogeneous ideal by linear forms are homogeneous. -/
 theorem section'_isHom {J : Ideal (MvPolynomial σ k)} (hJ : IsHom J) (t : ℕ → σ → k) (m : ℕ) :
     IsHom (section' J t m) := by
   induction m with
@@ -144,17 +149,13 @@ omit [Fintype σ] [IsAlgClosed k] in
 /-- A subspace is not contained in finitely many subspaces which do not contain it. -/
 theorem exists_mem_notMem [Infinite k] (A : Submodule k (σ → k)) (S : Set (Submodule k (σ → k)))
     (hS : S.Finite) (h : ∀ U ∈ S, ¬ A ≤ U) : ∃ L ∈ A, ∀ U ∈ S, L ∉ U := by
-  classical
-  have hne : (⊤ : Subspace k A) ∉ hS.toFinset.image fun U => U.comap A.subtype := by
-    intro ht
-    obtain ⟨U, hU, hUt⟩ := Finset.mem_image.mp ht
-    refine h U (hS.mem_toFinset.mp hU) fun x hx => ?_
-    have : (⟨x, hx⟩ : A) ∈ U.comap A.subtype := hUt ▸ Submodule.mem_top
-    exact this
-  obtain ⟨L, hL⟩ :=
-    (Set.ne_univ_iff_exists_notMem _).mp (Subspace.biUnion_ne_univ_of_top_notMem hne)
-  refine ⟨L, L.2, fun U hU hLU => hL ?_⟩
-  exact Set.mem_biUnion (Finset.mem_image_of_mem _ (hS.mem_toFinset.mpr hU)) hLU
+  have := hS.to_subtype
+  obtain ⟨L, hL⟩ := Submodule.exists_forall_notMem_of_forall_ne_top
+    (fun U : S => U.1.comap A.subtype)
+    (fun U ht => h U.1 U.2 fun x hx =>
+      show (⟨x, hx⟩ : A) ∈ U.1.comap A.subtype
+        from ht ▸ Submodule.mem_top)
+  exact ⟨L, L.2, fun U hU => hL ⟨U, hU⟩⟩
 
 /-- Successive sections by forms from a subspace `A` of forms whose common zeros meet the zero loci
 at most in the origin. -/

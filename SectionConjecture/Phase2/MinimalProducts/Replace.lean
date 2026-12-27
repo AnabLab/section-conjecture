@@ -1,3 +1,4 @@
+import SectionConjecture.Masser.S8.Core.Heights
 import SectionConjecture.Phase2.MinimalProducts.Fixed
 
 /-!
@@ -5,11 +6,12 @@ import SectionConjecture.Phase2.MinimalProducts.Fixed
 
 `lemma:height-kernel` applied to the conjugates of a marked point, as in the proof of
 `prop:minimal-products` (1) in §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
-`05-minimal.tex`, lines 160–166): a form of degree `e` over a field `L` which vanishes at a point
-`y` of height `O(H)` but does not lie in an ideal `p` can be replaced by one over `L` with the same
+`05-minimal.tex`, lines 154–159; see also the example in lines 50–54): a form of degree `e` over a
+field `L` which vanishes at a point `y` of height `O(H)` but does not lie in an ideal `p` can be
+replaced by one over `L` with the same
 properties and coefficients of height `O(H)`. The forms of degree `e` vanishing at the conjugates
-of `y` over `L` have a small basis over `L` (`exists_small_solutions`), and one of its elements is
-not in `p`.
+of `y` over `L` have a small spanning family over `L` (`exists_small_solutions`), and one of its
+elements is not in `p`.
 -/
 
 open MvPolynomial OAI.NumberTheory.Transcendence Arith
@@ -40,15 +42,13 @@ theorem projectiveHeight_monos_le [DecidableEq σ] (e : ℕ) (z : σ → k) :
     rw [h1, projectiveHeight_mul (Set.finite_range _) (pow_ne_zero _ hc)]
   rw [h2]
   refine (projectiveHeight_le_affineHeight _).trans ((affineHeight_le_sum _).trans ?_)
-  have h3 (a : expo (σ := σ) e) : height (monos e (c • z) a) ≤ e * projectiveHeight z := by
-    refine (height_prod_le _ _).trans ?_
-    have h4 : ∑ j, height ((c • z) j ^ a.1 j) ≤ ∑ j, (a.1 j : ℝ) * projectiveHeight z := by
-      refine Finset.sum_le_sum fun j _ => ?_
-      rw [height_pow]
-      exact mul_le_mul_of_nonneg_left
-        ((height_le_affineHeight (Set.finite_range _) j).trans hcz) (Nat.cast_nonneg _)
-    refine h4.trans_eq ?_
-    rw [← Finset.sum_mul, ← Nat.cast_sum, mem_expo.mp a.2]
+  have h3 : ∀ a : expo (σ := σ) e,
+      height (monos e (c • z) a) ≤ e * projectiveHeight z := by
+    have hm := SectionConjecture.Masser.affineHeight_monomials_le (c • z) e
+      (fun a : expo (σ := σ) e => a.1) (fun a => by
+        rw [Finsupp.degree_eq_sum, mem_expo.mp a.2])
+    exact fun a => (height_le_affineHeight (Set.finite_range _) a).trans
+      (hm.trans (mul_le_mul_of_nonneg_left hcz (Nat.cast_nonneg _)))
   refine (Finset.sum_le_card_nsmul _ _ _ fun a _ => h3 a).trans_eq ?_
   simp only [nsmul_eq_mul, Finset.card_univ]
   push_cast
@@ -59,11 +59,14 @@ noncomputable def formOf [DecidableEq σ] (e : ℕ) : (expo (σ := σ) e → k) 
   ∑ a : expo (σ := σ) e, (monomial a.1 : k →ₗ[k] MvPolynomial σ k) ∘ₗ LinearMap.proj a
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- The form with coefficient vector `c` is the sum of its degree-`e` monomials with coefficients
+`c`. -/
 theorem formOf_apply [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) :
     formOf e c = ∑ a, monomial a.1 (c a) := by
   simp [formOf]
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- The form associated to a coefficient vector indexed by `expo e` is homogeneous of degree `e`. -/
 theorem formOf_isHomogeneous [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) :
     (formOf e c).IsHomogeneous e := by
   rw [formOf_apply]
@@ -71,6 +74,8 @@ theorem formOf_isHomogeneous [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e �
   rw [Finsupp.degree_eq_sum, mem_expo.mp a.2]
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- The value of a form is the scalar product of its coefficient vector with the degree-`e`
+monomial vector at that point. -/
 theorem eval_formOf [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) (z : σ → k) :
     eval z (formOf e c) = ∑ a, monos e z a * c a := by
   rw [formOf_apply, map_sum]
@@ -79,6 +84,8 @@ theorem eval_formOf [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) (z 
   rfl
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- A homogeneous polynomial of degree `e` is recovered from its coefficients indexed by
+`expo e`. -/
 theorem formOf_coeff [DecidableEq σ] {e : ℕ} {P : MvPolynomial σ k} (hP : P.IsHomogeneous e) :
     formOf e (fun a => coeff a.1 P) = P := by
   rw [formOf_apply]
@@ -90,7 +97,7 @@ theorem formOf_coeff [DecidableEq σ] {e : ℕ} {P : MvPolynomial σ k} (hP : P.
 variable [IsAlgClosed k]
 
 /-- **A small hypersurface through a marked point** (`lemma:height-kernel`, `05-minimal.tex`,
-lines 24–50 and 160–166). -/
+lines 24–48, 50–54 and 154–159). -/
 theorem exists_small_cut (σ : Type) [Fintype σ] (e : ℕ) (Cy : ℝ) : ∃ C : ℝ, 0 ≤ C ∧
     ∀ (K : IntermediateField ℚ k) (L : IntermediateField K k) (y : σ → k) (H : ℝ), 1 ≤ H →
       projectiveHeight y ≤ Cy * H → ∀ (p : Ideal (MvPolynomial σ k)) (P : MvPolynomial σ k),

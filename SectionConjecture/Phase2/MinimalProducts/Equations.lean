@@ -7,7 +7,7 @@ import SectionConjecture.Phase2.MinimalProducts.Northcott
 # Equations of the minimal products, and Northcott's theorem
 
 `prop:minimal-products` (2) and (3) of §5 of *The Abelian Zilber–Pink Conjecture* (24 September
-2026, `05-minimal.tex`, lines 141–149 and 205–226), in homogeneous coordinates.
+2026, `05-minimal.tex`, lines 141–146 and 200–225), in homogeneous coordinates.
 -/
 
 open MvPolynomial Filter OAI.NumberTheory.Transcendence Arith
@@ -54,7 +54,7 @@ theorem exists_isHomogeneous_minor {D c : ℕ} {f : Fin c → MvPolynomial σ k}
     · simpa [h] using h1.neg
 
 /-- **Equations and smoothness of a minimal choice**, `prop:minimal-products` (2)
-(`05-minimal.tex`, lines 141–144 and 205–222). Each factor is cut out by forms over `K i` of bounded
+(`05-minimal.tex`, lines 141–144 and 200–217). Each factor is cut out by forms over `K i` of bounded
 number and degree and of height `O(H i l)`, and eventually the rank of their gradients at the marked
 point is the height of its ideal, that is, the marked points are smooth.
 
@@ -115,8 +115,8 @@ theorem exists_equations {y : ℕ → Fin t → σ → k} {H : ℕ → Fin t →
     exact h0
 
 -- The proof does not need `k` to be algebraically closed, which the section assumes.
-set_option linter.unusedSectionVars false in
-/-- **Northcott's theorem for zero loci** (`05-minimal.tex`, lines 223–226). Forms of bounded
+omit [IsAlgClosed k] in
+/-- **Northcott's theorem for zero loci** (`05-minimal.tex`, lines 219–225). Forms of bounded
 number and degree, defined over number fields of bounded degree and with bounded coefficient
 height, have only finitely many common zero loci: after division by a nonzero coefficient, the
 coefficients are algebraic numbers of bounded degree and height. -/

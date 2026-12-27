@@ -2,13 +2,13 @@ import SectionConjecture.Phase2.MinimalProducts.Admissible
 import SectionConjecture.Phase2.MinimalProducts.Replace
 
 /-!
-# Small bases of the forms of bounded degree in an ideal
+# Small spanning families of forms of bounded degree in an ideal
 
 Let `p` be a homogeneous ideal, stable under the automorphisms of `k` over a number field `K`, such
 that the points of height `O(H)` are dense in its zero locus. The forms of a given degree in `p`
 are the solutions of a linear system whose rows are the monomials at these points. By
 `lemma:height-kernel` of §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
-`05-minimal.tex`, lines 24–50) they are spanned by forms over `K` with coefficients of height
+`05-minimal.tex`, lines 24–48) they are spanned by forms over `K` with coefficients of height
 `O(H)`, as in the proof of `prop:minimal-products` (2) (`exists_small_forms`).
 -/
 

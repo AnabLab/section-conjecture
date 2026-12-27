@@ -7,7 +7,7 @@ import SectionConjecture.Phase2.MinimalProducts.Replace
 The two inputs of the minimal choice of §5 of *The Abelian Zilber–Pink Conjecture* (24 September
 2026, `05-minimal.tex`): the fixed parents form an admissible choice (lines 117–122), and a
 choice violating the cut exclusion gives, on a subsequence, an admissible choice with one factor
-of larger codimension (lines 156–203).
+of larger codimension (lines 151–198).
 -/
 
 open MvPolynomial Filter OAI.NumberTheory.Transcendence Arith
@@ -56,14 +56,14 @@ theorem exists_admissible_parents (y : ℕ → Fin t → σ → k) (H : ℕ → 
              (fun l _ => hT0 l) (Finset.mem_univ l)).trans (le_mul_of_one_le_right hsum
                (hH i l)))⟩ }⟩
 
-/-- **A violated cut gives a smaller product** (`05-minimal.tex`, lines 156–203). If an admissible
+/-- **A violated cut gives a smaller product** (`05-minimal.tex`, lines 151–198). If an admissible
 choice violates the cut exclusion, then on a subsequence some factor `l` meets a hypersurface of
 bounded degree over an extension of `K i` of bounded degree through `y i l`, which does not
 contain it. By `lemma:height-kernel` applied to the conjugates of `y i l`, the hypersurface may
 be taken of height `O(H i l)`. The component through `y i l` of the intersection has smaller
 dimension and bounded degree. Its conjugates are components of the intersection, so it is defined
 over an extension of bounded degree. Points of height `O(H i l)` are dense in it. The other
-factors are kept. This needs further decomposition. -/
+factors are kept. -/
 theorem exists_descent {y : ℕ → Fin t → σ → k} {H : ℕ → Fin t → ℝ} (hH : ∀ i l, 1 ≤ H i l)
     (hy0 : ∀ i l, y i l ≠ 0) (hy : ∃ C : ℝ, ∀ i l, projectiveHeight (y i l) ≤ C * H i l)
     {K₀ : IntermediateField ℚ k} {p₀ : Fin t → Ideal (MvPolynomial σ k)}
@@ -148,8 +148,7 @@ theorem exists_descent {y : ℕ → Fin t → σ → k} {H : ℕ → Fin t → �
       hFr.trans (Nat.mul_le_mul_left _ hKfr), hFq,
       (hDA _ _).of_mem_minimalPrimes hh hP' hqm, ?_⟩
     · rw [height_of_mem_minimalPrimes hP'p hqm]
-      obtain ⟨r, hr⟩ := exists_height_add p
-      have h1 : p.height ≠ ⊤ := fun h => by simp [h] at hr
+      have h1 : p.height ≠ ⊤ := Ideal.height_ne_top_of_isPrime
       rw [← ENat.natCast_toNat h1]
       exact_mod_cast Nat.lt_succ_self _
     · have hsm : Small p (C₀ * H (v₁ (v₂ i)) l₀) := (hCA _ _).mono
@@ -217,7 +216,7 @@ theorem exists_descent {y : ℕ → Fin t → σ → k} {H : ℕ → Fin t → �
     exact hqlt i
 
 /-- **The cut exclusion for a minimal choice**, `prop:minimal-products` (1) (`05-minimal.tex`,
-lines 117–140 and 156–203), with constant heights of the factors after a further extraction. -/
+lines 117–140 and 151–198), with constant heights of the factors after a further extraction. -/
 theorem exists_admissible_avoidsCuts (y : ℕ → Fin t → σ → k) (H : ℕ → Fin t → ℝ)
     (hH : ∀ i l, 1 ≤ H i l) (hy0 : ∀ i l, y i l ≠ 0)
     (hy : ∃ C : ℝ, ∀ i l, projectiveHeight (y i l) ≤ C * H i l)

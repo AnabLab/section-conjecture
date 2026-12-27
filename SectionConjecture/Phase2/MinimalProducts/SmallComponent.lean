@@ -5,7 +5,7 @@ import SectionConjecture.Phase2.MinimalProducts.Admissible
 
 The dense height condition for the component of a hypersurface section chosen in the proof of
 `prop:minimal-products` in §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
-`05-minimal.tex`, lines 172–201), proved without arithmetic intersection theory
+`05-minimal.tex`, lines 169–196), proved without arithmetic intersection theory
 (`exists_small_component`), and the dense height condition for a fixed variety (lines 117–122,
 `exists_small_of_fixed`).
 
@@ -29,6 +29,7 @@ variable {k σ : Type} [Field k] [Fintype σ]
 /-- The roots of unity. -/
 def unity (k : Type) [Field k] : Set k := {z | ∃ n : ℕ, 0 < n ∧ z ^ n = 1}
 
+/-- An algebraically closed field of characteristic zero contains infinitely many roots of unity. -/
 theorem infinite_unity [IsAlgClosed k] [CharZero k] : (unity k).Infinite := by
   have h (n : ℕ) : ∃ z : k, IsPrimitiveRoot z (n + 1) :=
     HasEnoughRootsOfUnity.exists_primitiveRoot k (n + 1)
@@ -40,6 +41,8 @@ theorem infinite_unity [IsAlgClosed k] [CharZero k] : (unity k).Infinite := by
   rw [hab] at h1
   omega
 
+/-- A nonzero polynomial over an algebraically closed field of characteristic zero is nonzero
+at some tuple of roots of unity. -/
 theorem exists_unity_eval_ne_zero [IsAlgClosed k] [CharZero k] {s : ℕ}
     {R : MvPolynomial (Fin s) k} (hR : R ≠ 0) :
     ∃ μ : Fin s → k, (∀ i, μ i ∈ unity k) ∧ eval μ R ≠ 0 := by
@@ -47,6 +50,7 @@ theorem exists_unity_eval_ne_zero [IsAlgClosed k] [CharZero k] {s : ℕ}
   exact hR (funext_set (fun _ => unity k) (fun _ => infinite_unity) fun x hx => by
     simpa using h x fun i => hx i (Set.mem_univ i))
 
+/-- A root of unity has absolute logarithmic height zero. -/
 theorem height_unity [CharZero k] [Algebra.IsAlgebraic ℚ k] {z : k} (hz : z ∈ unity k) :
     height z = 0 := by
   obtain ⟨n, hn, h⟩ := hz
@@ -56,10 +60,14 @@ theorem height_unity [CharZero k] [Algebra.IsAlgebraic ℚ k] {z : k} (hz : z �
 noncomputable def constPart {r e N : ℕ} (w : relIdx r e N → k) : MvPolynomial (Fin r) k :=
   ∑ x, C (if x.1.1 = 0 then w x else 0) * ∏ i, X i ^ x.1.2 i
 
+/-- The value of the constant part of a relation is the sum of its monomial values with
+coefficients whose hypersurface exponent is zero. -/
 theorem eval_constPart {r e N : ℕ} (w : relIdx r e N → k) (τ : Fin r → k) :
     eval τ (constPart w) = ∑ x, (if x.1.1 = 0 then w x else 0) * ∏ i, τ i ^ x.1.2 i := by
   simp [constPart, map_sum, map_prod]
 
+/-- If a relation lies in `p ≤ q` and its hypersurface polynomial lies in `q`, its constant part
+vanishes on the image of the zero locus of `q` under the linear forms. -/
 theorem eval_constPart_eq_zero {r e N : ℕ} (t : Fin r → σ → k) {P : MvPolynomial σ k}
     {w : relIdx r e N → k} {p q : Ideal (MvPolynomial σ k)} (hw : comb t P w ∈ p) (hpq : p ≤ q)
     (hPq : P ∈ q) {v : σ → k} (hv : v ∈ zeroLocus k q) :
@@ -74,6 +82,8 @@ theorem eval_constPart_eq_zero {r e N : ℕ} (t : Fin r → σ → k) {P : MvPol
   · rw [h, pow_zero, mul_one]
   · rw [zero_pow h, mul_zero, mul_zero, zero_mul]
 
+/-- The constant part of a relation is nonzero if a coefficient with hypersurface exponent zero
+is nonzero. -/
 theorem constPart_ne_zero {r e N : ℕ} {w : relIdx r e N → k} {x₀ : relIdx r e N}
     (hx₀ : x₀.1.1 = 0) (hw : w x₀ ≠ 0) : constPart w ≠ 0 := by
   classical
@@ -105,22 +115,10 @@ theorem map_finSuccEquiv_constPart [Infinite k] {s e N : ℕ} (w : relIdx (s + 1
   ring
 
 omit [Fintype σ] in
+/-- A dense set of points of height at most `T` also satisfies every larger height bound. -/
 theorem Small.mono [CharZero k] {p : Ideal (MvPolynomial σ k)} {T T' : ℝ} (h : Small p T)
     (hT : T ≤ T') : Small p T' :=
   fun n G hG hGp => (h n G hG hGp).imp fun _ ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4.trans hT⟩
-
-omit [Fintype σ] in
-theorem affineHeight_coeff_X_le [CharZero k] [Algebra.IsAlgebraic ℚ k] (j : σ) :
-    affineHeight (X j : MvPolynomial σ k).coeff ≤ 0 := by
-  classical
-  refine (affineHeight_le_sum_of_cover (y := fun _ : Unit => ![(0 : k), 1]) (s := {()})
-    (fun _ _ => Set.finite_range _) fun a => ⟨(), Finset.mem_singleton_self _, ?_⟩).trans ?_
-  · by_cases h : Finsupp.single j 1 = a
-    · exact ⟨1, by simp [coeff_X, h]⟩
-    · exact ⟨0, by simp [coeff_X, h]⟩
-  · rw [Finset.sum_singleton]
-    refine (affineHeight_le_sum _).trans ?_
-    simp [Fin.sum_univ_two]
 
 variable [IsAlgClosed k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
@@ -140,7 +138,7 @@ theorem noZero_cons {p : Ideal (MvPolynomial σ k)} (hh : IsHom p) {t : ℕ → 
     rwa [Fin.cons_zero] at this
 
 /-- **Dense small points on a component of a hypersurface section** (`05-minimal.tex`,
-lines 172–201). Let `p` be a homogeneous prime cut out in degree `D` in which the points of height
+lines 169–196). Let `p` be a homogeneous prime cut out in degree `D` in which the points of height
 at most `C₀ T` are dense, and `P` a form of degree `e` not in `p`, with coefficients of height at
 most `C₀ T`. In each component of the section of `p` by `P` with a nonzero zero, the points of
 height at most `C T` are dense, for a constant `C` which depends only on the number of variables,
@@ -203,7 +201,7 @@ theorem exists_small_component (σ : Type) [Fintype σ] (D e : ℕ) (C₀ : ℝ)
   have hqp := height_of_mem_minimalPrimes hPp hq
   have hqs : q.height + s = n := by rw [← hs', hs]; push_cast; ring
   have hps : p.height + (s + 1 : ℕ) = n := by rw [← hqs, hqp]; push_cast; ring
-  have hp' : p.height ≠ ⊤ := fun h => by simp [h] at hps
+  have hp' : p.height ≠ ⊤ := Ideal.height_ne_top_of_isPrime
   have hsn1 : s + 1 ≤ n := by
     have h := hps
     rw [← ENat.natCast_toNat hp'] at h
@@ -249,7 +247,7 @@ theorem exists_small_component (σ : Type) [Fintype σ] (D e : ℕ) (C₀ : ℝ)
     obtain ⟨N', hN', c', hc'p, ⟨x₁, hx₁, hc'x₁⟩, -⟩ := exists_relation_comb hh hD hps
       (Nat.succ_pos _) hu (isHomogeneous_X k j) hXj
     obtain ⟨w', hw'p, hw'x₁, hw'T⟩ := h2 s N' p hh T₂ (hT'.trans hT₂) (hsm.mono hT₂) u huB
-      (X j) (isHomogeneous_X k j) ((affineHeight_coeff_X_le j).trans (by linarith)) c' hc'p
+      (X j) (isHomogeneous_X k j) ((MvSize.var (K := k) j).height.trans (by linarith)) c' hc'p
       x₁ hc'x₁
     exact .inr ⟨N', hN', w', hw'p, ⟨x₁, hx₁, hw'x₁⟩, hw'T⟩
   -- the points

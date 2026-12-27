@@ -26,6 +26,7 @@ variable {k σ : Type} [Field k]
 def CutBy (D : ℕ) (p : Ideal (MvPolynomial σ k)) : Prop :=
   ∀ v : σ → k, (∀ P ∈ p, P.totalDegree ≤ D → eval v P = 0) → v ∈ zeroLocus k p
 
+/-- An ideal cut out by equations of degree at most `D` is cut out in every larger degree. -/
 theorem CutBy.mono {D D' : ℕ} (h : D ≤ D') {p : Ideal (MvPolynomial σ k)} (hp : CutBy D p) :
     CutBy D' p :=
   fun v hv => hp v fun P hP hd => hv P hP (hd.trans h)
@@ -36,7 +37,8 @@ def MinOver (D : ℕ) (p : Ideal (MvPolynomial σ k)) : Prop :=
 
 variable [Fintype σ] [IsAlgClosed k]
 
-/-- An ideal cut out in degree `D` is a minimal prime over its elements of degree at most `D`. -/
+/-- A prime ideal cut out in degree `D` is a minimal prime over its elements of degree at
+most `D`. -/
 theorem CutBy.minOver {D : ℕ} {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime]
     (h : CutBy D p) : MinOver D p := by
   set J := Ideal.span (Set.range fun P : {P // P ∈ p ∧ P.totalDegree ≤ D} => P.1)

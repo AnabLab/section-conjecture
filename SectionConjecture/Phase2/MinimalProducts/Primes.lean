@@ -30,6 +30,8 @@ def IsHom (p : Ideal (MvPolynomial σ k)) : Prop :=
 def NoZero [Fintype σ] {r : ℕ} (p : Ideal (MvPolynomial σ k)) (t : Fin r → σ → k) : Prop :=
   ∀ v ∈ zeroLocus k p, (∀ i, ∑ j, t i j * v j = 0) → v = 0
 
+/-- An ideal contains the homogeneous components of its elements if and only if it is homogeneous
+for the standard grading. -/
 theorem isHom_iff {p : Ideal (MvPolynomial σ k)} :
     letI := gradedAlgebra (σ := σ) (R := k)
     IsHom p ↔ p.IsHomogeneous (homogeneousSubmodule σ k) := by
@@ -40,6 +42,7 @@ theorem isHom_iff {p : Ideal (MvPolynomial σ k)} :
   · have h1 := decomposition.decompose'_apply P n
     exact (congrArg (· ∈ p) h1).mp (h n hP)
 
+/-- Adjoining a homogeneous polynomial to a homogeneous ideal gives a homogeneous ideal. -/
 theorem IsHom.sup_span {p : Ideal (MvPolynomial σ k)} (hp : IsHom p) {P : MvPolynomial σ k} {e : ℕ}
     (hP : P.IsHomogeneous e) : IsHom (p ⊔ Ideal.span {P}) := by
   let _ := gradedAlgebra (σ := σ) (R := k)
@@ -83,25 +86,9 @@ theorem height_of_mem_minimalPrimes {p q : Ideal (MvPolynomial σ k)} [hp : p.Is
     (lt_of_le_of_ne hpq fun h => hP (h ▸ hPq)))
   let π := Ideal.Quotient.mk p
   have hker : RingHom.ker π ≤ q := by rwa [Ideal.mk_ker]
-  have hcomap : (q.map π).comap π = q := by
-    rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
-      ← RingHom.ker_eq_comap_bot, sup_eq_left.mpr hker]
   have hq' : (q.map π).IsPrime := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hker
-  have hmin : q.map π ∈ (Ideal.span {π P}).minimalPrimes := by
-    refine ⟨⟨hq', ?_⟩, fun a ⟨ha, hPa⟩ haq => ?_⟩
-    · rw [Ideal.span_singleton_le_iff_mem]
-      exact Ideal.mem_map_of_mem _ hPq
-    · have h1 : q ≤ a.comap π := by
-        refine hq.2 ⟨Ideal.comap_isPrime _ _, sup_le ?_ ?_⟩ ?_
-        · intro x hx
-          rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-          exact a.zero_mem
-        · rw [Ideal.span_singleton_le_iff_mem]
-          exact hPa (Ideal.mem_span_singleton_self _)
-        · rw [← hcomap]
-          exact Ideal.comap_mono haq
-      exact Ideal.map_le_iff_le_comap.mpr h1
-  have h1 : (q.map π).height ≤ 1 := Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
+  have h1 : (q.map π).height ≤ 1 :=
+    Ideal.map_height_le_one_of_mem_minimalPrimes hq
   have h2 := height_add_enatTrdeg_quotient k p
   have h3 := height_add_enatTrdeg_quotient k q
   have h4 := height_add_enatTrdeg_quotient k (q.map π)
@@ -150,44 +137,21 @@ theorem projHom_isIntegral {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh 
 theorem projHom_injective {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh : IsHom p)
     (hr : p.height + r = Fintype.card σ) {t : Fin r → σ → k} (ht : NoZero p t) :
     Function.Injective (projHom p t) := by
-  have hi := projHom_isIntegral hh ht
-  rw [injective_iff_map_eq_zero]
-  by_contra! hne
-  obtain ⟨P, hP, hP0⟩ := hne
-  set K := RingHom.ker (projHom p t)
-  have hK : K.IsPrime := RingHom.ker_isPrime _
-  have hK0 : ⊥ < K := bot_lt_iff_ne_bot.mpr fun h => hP0 (by
-    rw [← Ideal.mem_bot, ← h]
-    exact hP)
-  have h1 := height_add_enatTrdeg_quotient k K
-  let g : (MvPolynomial (Fin r) k ⧸ K) →ₐ[k] MvPolynomial σ k ⧸ p := Ideal.kerLiftAlg (projHom p t)
-  have hg : Function.Injective g := Ideal.kerLiftAlg_injective _
-  have hgi : g.toRingHom.IsIntegral := by
-    refine RingHom.IsIntegral.tower_top (Ideal.Quotient.mk K) g.toRingHom ?_
-    have : g.toRingHom.comp (Ideal.Quotient.mk K) = (projHom p t).toRingHom :=
-      RingHom.ext fun _ => rfl
-    rwa [this]
-  let _ := g.toRingHom.toAlgebra
-  have : IsScalarTower k (MvPolynomial (Fin r) k ⧸ K) (MvPolynomial σ k ⧸ p) :=
-    IsScalarTower.of_algebraMap_eq fun x => (g.commutes x).symm
-  have : Algebra.IsIntegral (MvPolynomial (Fin r) k ⧸ K) (MvPolynomial σ k ⧸ p) := ⟨hgi⟩
-  have : FaithfulSMul (MvPolynomial (Fin r) k ⧸ K) (MvPolynomial σ k ⧸ p) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr hg
-  have h2 := enatTrdeg_eq_of_isIntegral k (MvPolynomial (Fin r) k ⧸ K) (MvPolynomial σ k ⧸ p)
-  have h3 := height_add_enatTrdeg_quotient k p
-  rw [enatTrdeg_mvPolynomial, ENat.card_eq_coe_fintype_card] at h1 h3
-  rw [Fintype.card_fin, ← h2] at h1
-  have hp1 : p.height ≠ ⊤ := fun h => by simp [h] at hr
-  rw [← hr] at h3
-  replace h3 := le_antisymm ((ENat.add_le_add_iff_left hp1).mp h3.le)
-    ((ENat.add_le_add_iff_left hp1).mp h3.ge)
-  rw [h3] at h1
-  have h4 : K.height = 0 := by
-    have : K.height + r ≤ 0 + r := by rw [h1, zero_add]
-    exact le_bot_iff.mp ((ENat.add_le_add_iff_right (ENat.natCast_ne_top r)).mp this)
-  have h5 := Ideal.height_add_one_le_of_lt_of_isPrime hK0
-  rw [h4] at h5
-  simp at h5
+  let f := projHom p t
+  have : Algebra.IsIntegral f.range (MvPolynomial σ k ⧸ p) := by
+    constructor
+    intro x
+    obtain ⟨g, hg, hgx⟩ := projHom_isIntegral hh ht x
+    refine ⟨g.map f.rangeRestrict.toRingHom, hg.map _, ?_⟩
+    rw [Polynomial.eval₂_map]
+    exact hgx
+  have he := height_add_enatTrdeg_quotient k p
+  rw [enatTrdeg_mvPolynomial, ENat.card_eq_coe_fintype_card, ← hr] at he
+  have hd := ENat.add_right_injective_of_ne_top
+    (Ideal.height_ne_top_of_isPrime (I := p)) he
+  apply injective_of_enatTrdeg_range (enatTrdeg_lt_top k _) f
+  rw [← enatTrdeg_eq_of_isIntegral k f.range (MvPolynomial σ k ⧸ p), hd,
+    enatTrdeg_mvPolynomial, ENat.card_eq_coe_fintype_card, Fintype.card_fin]
 
 /-- **Points of a general fibre**: over a general point of the target of a finite projection there
 is a point of the zero locus of `p` at which a given polynomial outside `p` does not vanish. -/

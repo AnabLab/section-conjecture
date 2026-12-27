@@ -4,7 +4,7 @@ import SectionConjecture.Phase2.MinimalProducts.Fixed
 # Fields of definition of the components of a hypersurface section
 
 Galois descent for the component chosen in the proof of `prop:minimal-products` (1) in §5 of
-*The Abelian Zilber–Pink Conjecture* (24 September 2026, `05-minimal.tex`, lines 167–171). If `p`
+*The Abelian Zilber–Pink Conjecture* (24 September 2026, `05-minimal.tex`, lines 164–167). If `p`
 and `P` are defined over a number field `F`, the automorphisms of `k` over `F` permute the
 components of the section of `p` by `P`. There are at most `numComp` of them, so the stabilizer of a
 component has index at most `numComp`, and its fixed field is a field of definition of degree at
@@ -24,6 +24,8 @@ noncomputable def gact {F : Type} [Field F] [Algebra F k] (τ : k ≃ₐ[F] k)
   I.comap (map ((τ⁻¹ : k ≃ₐ[F] k) : k →+* k))
 
 omit [Fintype σ] in
+/-- Applying a product of field automorphisms to polynomial coefficients equals applying the
+automorphisms successively. -/
 theorem map_mul_aut {F : Type} [Field F] [Algebra F k] (τ τ' : k ≃ₐ[F] k)
     (P : MvPolynomial σ k) :
     map ((τ * τ' : k ≃ₐ[F] k) : k →+* k) P = map (τ : k →+* k) (map (τ' : k →+* k) P) := by
@@ -31,6 +33,7 @@ theorem map_mul_aut {F : Type} [Field F] [Algebra F k] (τ τ' : k ≃ₐ[F] k)
   rfl
 
 omit [Fintype σ] in
+/-- The identity field automorphism fixes every polynomial. -/
 theorem map_one_aut {F : Type} [Field F] [Algebra F k] (P : MvPolynomial σ k) :
     map ((1 : k ≃ₐ[F] k) : k →+* k) P = P :=
   map_id P
@@ -50,7 +53,7 @@ theorem map_one_aut {F : Type} [Field F] [Algebra F k] (P : MvPolynomial σ k) :
 
 variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
-/-- **Galois descent of a component** (`05-minimal.tex`, lines 167–171). -/
+/-- **Galois descent of a component** (`05-minimal.tex`, lines 164–167). -/
 theorem exists_field_component {D e : ℕ} {F : IntermediateField ℚ k} [FiniteDimensional ℚ F]
     {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh : IsHom p) (hD : CutBy D p)
     (hs : IsStable F p) {P : MvPolynomial σ k} (hP : P.IsHomogeneous e) (hPp : P ∉ p)
@@ -81,26 +84,21 @@ theorem exists_field_component {D e : ℕ} {F : IntermediateField ℚ k} [Finite
   have hinv (τ : k ≃ₐ[F] k) (R : MvPolynomial σ k) :
       map (τ : k →+* k) (map ((τ⁻¹ : k ≃ₐ[F] k) : k →+* k) R) = R := by
     rw [← map_mul_aut, mul_inv_cancel, map_one_aut]
-  have hinv' (τ : k ≃ₐ[F] k) (R : MvPolynomial σ k) :
-      map ((τ⁻¹ : k ≃ₐ[F] k) : k →+* k) (map (τ : k →+* k) R) = R := by
-    rw [← map_mul_aut, inv_mul_cancel, map_one_aut]
   -- the orbit of `q` consists of components
   have horb (τ : k ≃ₐ[F] k) : τ • q ∈ J.minimalPrimes := by
-    have hq' : q.IsPrime := hq.1.1
-    have hJq (R : MvPolynomial σ k) (hR : R ∈ J) : R ∈ τ • q := hq.1.2 (hJ _ R hR)
-    refine ⟨⟨Ideal.comap_isPrime _ _, hJq⟩, fun r ⟨hr, hJr⟩ hrq => ?_⟩
-    have h1 : q ≤ τ⁻¹ • r := by
-      refine hq.2 ⟨Ideal.comap_isPrime _ _, fun R hR => ?_⟩ fun R hR => ?_
-      · rw [hsmul, inv_inv]
-        exact hJr (hJ _ R hR)
-      · rw [hsmul, inv_inv] at hR
-        have := hrq hR
-        rw [hsmul, hinv'] at this
-        exact this
-    intro R hR
-    have := h1 hR
-    rw [hsmul, inv_inv, hinv] at this
-    exact this
+    change gact τ q ∈ J.minimalPrimes
+    have he :
+        J.comap (MvPolynomial.map ((τ⁻¹ : k ≃ₐ[F] k) : k →+* k)) = J := by
+      ext R
+      constructor
+      · intro h
+        have hh := hJ τ _ h
+        rwa [← map_mul_aut, mul_inv_cancel, map_one_aut] at hh
+      · exact hJ τ⁻¹ R
+    simpa only [gact, he] using
+      (Ideal.minimalPrimes_comap_of_surjective
+        (MvPolynomial.map_surjective
+          ((τ⁻¹ : k ≃ₐ[F] k) : k →+* k) τ.symm.surjective) hq)
   -- the stabilizer has bounded index
   set S := MulAction.stabilizer (k ≃ₐ[F] k) q
   have hS : S.index ≤ numComp (Fintype.card σ) D e := by

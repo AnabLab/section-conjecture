@@ -24,29 +24,27 @@ open FiniteProjection
 
 variable {k σ : Type} [Field k] [Fintype σ]
 
+/-- Evaluating a polynomial after substituting linear forms equals evaluating it at the values
+of those forms. -/
 theorem eval_aeval_lin {r : ℕ} (t : Fin r → σ → k) (v : σ → k) (Q : MvPolynomial (Fin r) k) :
     eval v (aeval (fun i => lin (t i)) Q) = eval (fun i => ∑ j, t i j * v j) Q := by
-  have h : (aeval v).comp (aeval fun i => lin (t i)) =
-      (aeval (fun i => ∑ j, t i j * v j) : MvPolynomial (Fin r) k →ₐ[k] k) := by
-    ext i
-    rw [AlgHom.comp_apply, aeval_X, aeval_X, aeval_lin]
-    rfl
-  exact congrArg (fun f : MvPolynomial (Fin r) k →ₐ[k] k => f Q) h
+  change (aeval v) ((aeval fun i => lin (t i)) Q) = _
+  rw [← AlgHom.comp_apply, comp_aeval]
+  simp_rw [aeval_lin]
+  rfl
 
 /-- The codimension is a natural number. -/
 theorem exists_height_add (p : Ideal (MvPolynomial σ k)) [hp : p.IsPrime] :
     ∃ r : ℕ, p.height + r = Fintype.card σ := by
-  have h := Ideal.height_le_ringKrullDim_of_ne_top hp.ne_top
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite,
-    ringKrullDim_eq_zero_of_isField (Field.toIsField k), zero_add, Nat.card_eq_fintype_card] at h
-  have h1 : p.height ≤ Fintype.card σ := by exact_mod_cast h
-  obtain ⟨c, hc⟩ := ENat.ne_top_iff_exists.mp (h1.trans_lt (ENat.natCast_lt_top _)).ne
-  rw [← hc] at h1 ⊢
-  have h2 : c ≤ Fintype.card σ := by exact_mod_cast h1
-  exact ⟨Fintype.card σ - c, by exact_mod_cast Nat.add_sub_cancel' h2⟩
+  obtain ⟨r, hr⟩ := ENat.ne_top_iff_exists.mp
+    (OAI.RingTheory.Dimension.enatTrdeg_lt_top k (MvPolynomial σ k ⧸ p)).ne
+  exact ⟨r, by
+    simpa [OAI.RingTheory.Dimension.enatTrdeg_mvPolynomial, ENat.card_eq_coe_fintype_card, ← hr]
+      using OAI.RingTheory.Dimension.height_add_enatTrdeg_quotient k p⟩
 
 variable [IsAlgClosed k]
 
+/-- The bound `relDeg n D` for relation degrees is at least one. -/
 theorem one_le_relDeg (n D : ℕ) : 1 ≤ relDeg n D := Nat.one_le_pow _ _ (Nat.succ_pos _)
 
 omit [IsAlgClosed k] in

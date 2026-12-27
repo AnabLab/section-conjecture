@@ -79,7 +79,7 @@ theorem exists_small_of_fixed {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (
   obtain ⟨d, hd⟩ := exists_height_add_one hh hne
   have hd' : p.height + (d + 1 : ℕ) = n := by rw [← hd]; push_cast; ring
   have hdn : d + 1 ≤ n := by
-    have h1 : p.height ≠ ⊤ := fun h => by simp [h] at hd
+    have h1 : p.height ≠ ⊤ := Ideal.height_ne_top_of_isPrime
     have h := hd'
     rw [← ENat.natCast_toNat h1] at h
     have : p.height.toNat + (d + 1) = n := by exact_mod_cast h

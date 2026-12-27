@@ -5,9 +5,10 @@ import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
 # Small solutions of linear systems with rows of bounded height
 
 `lemma:height-kernel` in §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
-`05-minimal.tex`, lines 24–50): the space of solutions of a linear system whose rows have height at
-most `T` has a basis of height `O(T)`, with no condition on the number of rows or on their fields of
-definition (`exists_small_basis`). The basis is normalized by free coordinates, so it is fixed by
+`05-minimal.tex`, lines 24–48): the space of solutions of a linear system whose rows have height at
+most `T` has a spanning family of height `O(T)`, indexed by the unknowns and possibly containing
+zero vectors, with no condition on the number of rows or on their fields of definition
+(`exists_small_basis`). The family is normalized by free coordinates, so it is fixed by
 every automorphism which preserves the space of solutions. The heights of its vectors are bounded
 by expressing them by minors (`projectiveHeight_le_of_kernel`).
 -/
@@ -22,6 +23,8 @@ variable {k : Type} [Field k]
 noncomputable def minors {m : ℕ} (a : Fin m → Fin (m + 1) → k) (j : Fin (m + 1)) : k :=
   (-1) ^ (j : ℕ) * (Matrix.of fun i l => a i (j.succAbove l)).det
 
+/-- The determinant obtained by adjoining a first row is its scalar product with the signed
+maximal minors of the remaining rows. -/
 theorem det_cons_eq {m : ℕ} (a : Fin m → Fin (m + 1) → k) (x : Fin (m + 1) → k) :
     (Matrix.of (Fin.cons x a : Fin (m + 1) → Fin (m + 1) → k)).det = ∑ j, x j * minors a j := by
   rw [Matrix.det_succ_row_zero]
@@ -29,6 +32,7 @@ theorem det_cons_eq {m : ℕ} (a : Fin m → Fin (m + 1) → k) (x : Fin (m + 1)
   rw [minors, mul_left_comm, ← mul_assoc]
   rfl
 
+/-- The signed maximal minors of a matrix are orthogonal to each row. -/
 theorem sum_minors {m : ℕ} (a : Fin m → Fin (m + 1) → k) (i : Fin m) :
     ∑ j, a i j * minors a j = 0 := by
   rw [← det_cons_eq]
@@ -37,6 +41,8 @@ theorem sum_minors {m : ℕ} (a : Fin m → Fin (m + 1) → k) (i : Fin m) :
     (Fin.cons (a i) a : Fin (m + 1) → Fin (m + 1) → k) i.succ
   rw [Fin.cons_zero, Fin.cons_succ]
 
+/-- A matrix with linearly independent rows and one more column than rows has a nonzero vector
+of signed maximal minors. -/
 theorem minors_ne_zero {m : ℕ} {a : Fin m → Fin (m + 1) → k} (ha : LinearIndependent k a) :
     minors a ≠ 0 := by
   obtain ⟨x, hx⟩ : ∃ x, x ∉ Submodule.span k (Set.range a) := by
@@ -54,6 +60,8 @@ theorem minors_ne_zero {m : ℕ} {a : Fin m → Fin (m + 1) → k} (ha : LinearI
 
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
+/-- For a matrix with `m` rows of projective height at most `T` and a nonzero vector of signed
+maximal minors, that vector has projective height at most `log (m!) + m T`. -/
 theorem projectiveHeight_minors_le {m : ℕ} (a : Fin m → Fin (m + 1) → k) {T : ℝ}
     (hT : ∀ i, projectiveHeight (a i) ≤ T) (h0 : minors a ≠ 0) :
     projectiveHeight (minors a) ≤ Real.log (m.factorial) + m * T := by
@@ -140,7 +148,10 @@ theorem projectiveHeight_le_of_kernel {n : ℕ} {R : Set (Fin n → k)} {T : ℝ
   · exact Nat.le_succ m
   · exact Nat.le_succ m
 
-/-- **Small bases of solutions** (`lemma:height-kernel`, `05-minimal.tex`, lines 24–50). -/
+/-- A system with rows of projective height at most `T` has a spanning family of solutions indexed
+by `Fin n`, possibly containing zero vectors, with affine heights at most `log (n!) + n T` and fixed
+by every field endomorphism preserving the solution space (`lemma:height-kernel`, `05-minimal.tex`,
+lines 24–48). -/
 theorem exists_small_basis {n : ℕ} (R : Set (Fin n → k)) {T : ℝ} (hT0 : 0 ≤ T)
     (hR : ∀ x ∈ R, projectiveHeight x ≤ T) :
     ∃ w : Fin n → Fin n → k, (∀ b, ∀ x ∈ R, ∑ i, x i * w b i = 0) ∧
@@ -238,7 +249,7 @@ theorem exists_small_basis {n : ℕ} (R : Set (Fin n → k)) {T : ℝ} (hT0 : 0 
       exact sub_eq_zero.mp (congrFun h1 i)
     · simp [hw' b hb]
 
-/-- The small bases of `exists_small_basis` for a system with any finite set of unknowns. -/
+/-- The small spanning families of `exists_small_basis` for any finite set of unknowns. -/
 theorem exists_small_solutions {ι : Type} [Fintype ι] (R : Set (ι → k)) {T : ℝ} (hT0 : 0 ≤ T)
     (hR : ∀ x ∈ R, projectiveHeight x ≤ T) :
     ∃ w : ι → ι → k, (∀ b, ∀ x ∈ R, ∑ i, x i * w b i = 0) ∧

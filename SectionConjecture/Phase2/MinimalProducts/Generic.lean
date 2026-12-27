@@ -29,6 +29,8 @@ def secNum (n D : ℕ) : ℕ → ℕ
   | 0 => 1
   | m + 1 => secNum n D m * (numComp n (secDeg n D m) 1 + 1)
 
+/-- An ideal in a polynomial ring over a field in finitely many variables has finitely many
+minimal primes. -/
 theorem finite_minimalPrimes' (J : Ideal (MvPolynomial σ k)) : J.minimalPrimes.Finite :=
   Ideal.finite_minimalPrimes_of_isNoetherianRing _ J
 

@@ -4,7 +4,7 @@ import SectionConjecture.Phase2.MinimalProducts.Small
 # Admissible products in homogeneous coordinates
 
 The admissible products of §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
-`05-minimal.tex`, lines 97–126), described by the homogeneous prime ideals of their cones. A factor
+`05-minimal.tex`, lines 104–130), described by the homogeneous prime ideals of their cones. A factor
 `p i l` contains the ideal `p₀ l` of the parent and vanishes at the marked point `y i l`. Its ideal
 is stable under the automorphisms of `k` over `K i`, the fields `K i` contain `K₀` and have bounded
 degree, the factors are cut out by forms of bounded degree, and the points of height `O(H i l)`
@@ -30,17 +30,27 @@ structure Admissible (y : ℕ → Fin t → σ → k) (H : ℕ → Fin t → ℝ
     (p₀ : Fin t → Ideal (MvPolynomial σ k)) where
   /-- The ideals of the cones over the factors. -/
   p : ℕ → Fin t → Ideal (MvPolynomial σ k)
+  /-- Each factor ideal is prime. -/
   prime : ∀ i l, (p i l).IsPrime
+  /-- Each factor ideal is homogeneous. -/
   hom : ∀ i l, IsHom (p i l)
+  /-- Each factor ideal contains its parent ideal. -/
   le : ∀ i l, p₀ l ≤ p i l
+  /-- Each marked point is a zero of its factor ideal. -/
   mem : ∀ i l, y i l ∈ zeroLocus k (p i l)
   /-- The fields of definition. -/
   K : ℕ → IntermediateField ℚ k
+  /-- Each field of definition contains the fixed base field. -/
   base_le : ∀ i, K₀ ≤ K i
+  /-- Each field of definition is finite over the rationals. -/
   finite : ∀ i, FiniteDimensional ℚ (K i)
+  /-- The degrees of the fields of definition over the rationals are uniformly bounded. -/
   bounded : ∃ B : ℕ, ∀ i, Module.finrank ℚ (K i) ≤ B
+  /-- Each factor ideal is stable under automorphisms over its field of definition. -/
   stable : ∀ i l, IsStable (K i) (p i l)
+  /-- All factors are cut out by equations of uniformly bounded degree. -/
   cutBy : ∃ D : ℕ, ∀ i l, CutBy D (p i l)
+  /-- Each factor has dense points of height at most a fixed multiple of its height scale. -/
   small : ∃ C : ℝ, ∀ i l, Small (p i l) (C * H i l)
 
 namespace Admissible
@@ -73,6 +83,8 @@ def AvoidsCuts (A : Admissible y H K₀ p₀) : Prop :=
       (∃ Q : MvPolynomial σ L, map L.val.toRingHom Q = P) → eval (y i l) P = 0 → P ∈ A.p i l
 
 omit [Fintype σ] in
+/-- The cut exclusion for an admissible sequence is preserved under passage to a strictly
+increasing subsequence. -/
 theorem AvoidsCuts.comp {A : Admissible y H K₀ p₀} (h : A.AvoidsCuts) {v : ℕ → ℕ}
     (hv : StrictMono v) : (A.comp v).AvoidsCuts :=
   fun D B => hv.tendsto_atTop.eventually (h D B)
@@ -82,30 +94,30 @@ noncomputable def heightSum (A : Admissible y H K₀ p₀) (i : ℕ) : ℕ :=
   ∑ l, (A.p i l).height.toNat
 
 omit [CharZero k] in
+/-- The height of a prime ideal in a polynomial ring over a field is at most the number of
+variables, after conversion to a natural number. -/
 theorem height_toNat_le [IsAlgClosed k] (p : Ideal (MvPolynomial σ k)) [p.IsPrime] :
     p.height.toNat ≤ Fintype.card σ := by
-  obtain ⟨r, hr⟩ := exists_height_add p
-  have h1 : p.height ≠ ⊤ := fun h => by simp [h] at hr
-  have h2 : p.height = (p.height.toNat : ℕ∞) := (ENat.natCast_toNat h1).symm
-  rw [h2] at hr
-  have : (p.height.toNat + r : ℕ) = Fintype.card σ := by exact_mod_cast hr
-  omega
+  apply ENat.toNat_le_of_le_natCast
+  simpa [OAI.RingTheory.Dimension.enatTrdeg_mvPolynomial, ENat.card_eq_coe_fintype_card]
+    using OAI.RingTheory.Dimension.height_le_enatTrdeg k p
 
 omit [CharZero k] in
+/-- A strict inequality of ideal heights remains strict after conversion to natural numbers
+when the larger ideal is prime. -/
 theorem height_toNat_lt [IsAlgClosed k] {p q : Ideal (MvPolynomial σ k)} [q.IsPrime]
     (h : p.height < q.height) : p.height.toNat < q.height.toNat := by
-  obtain ⟨r, hr⟩ := exists_height_add q
-  have h1 : q.height ≠ ⊤ := fun h => by simp [h] at hr
+  have h1 : q.height ≠ ⊤ := Ideal.height_ne_top_of_isPrime
   have h2 : p.height ≠ ⊤ := ne_top_of_lt h
   rw [← ENat.natCast_toNat h1, ← ENat.natCast_toNat h2] at h
   exact_mod_cast h
 
 omit [CharZero k] in
+/-- An inequality of ideal heights is preserved by conversion to natural numbers when the
+larger ideal is prime. -/
 theorem height_toNat_mono [IsAlgClosed k] {p q : Ideal (MvPolynomial σ k)} [q.IsPrime]
     (h : p.height ≤ q.height) : p.height.toNat ≤ q.height.toNat := by
-  obtain ⟨r, hr⟩ := exists_height_add q
-  have h1 : q.height ≠ ⊤ := fun h => by simp [h] at hr
-  exact ENat.toNat_le_toNat h h1
+  exact ENat.toNat_le_toNat h Ideal.height_ne_top_of_isPrime
 
 end Admissible
 
@@ -113,7 +125,7 @@ open Admissible
 
 variable [IsAlgClosed k]
 
-/-- **The minimal choice** (`05-minimal.tex`, lines 117–126 and 156–203). Among the admissible
+/-- **The minimal choice** (`05-minimal.tex`, lines 124–130 and 151–198). Among the admissible
 choices on all subsequences, take one whose factors have the largest sum of codimensions. It
 satisfies the cut exclusion, provided that a choice violating it gives an admissible choice of
 larger codimension on a subsequence. -/
@@ -193,41 +205,16 @@ theorem exists_subseq_const {α : Type*} (F : ℕ → Fin t → α) (g : ℕ →
     (hfin : ∀ l, ((fun i => F i l) '' {i | g i l}).Finite) :
     ∃ v : ℕ → ℕ, StrictMono v ∧ ∀ l, (∀ i, g (v i) l) → ∀ i, F (v i) l = F (v 0) l := by
   classical
-  have key (s : Finset (Fin t)) : ∃ v : ℕ → ℕ, StrictMono v ∧ ∀ l ∈ s,
-      (∀ i, ¬ g (v i) l) ∨ ∀ i, F (v i) l = F (v 0) l := by
-    induction s using Finset.induction_on with
-    | empty => exact ⟨id, strictMono_id, by simp⟩
-    | insert l s hl ih =>
-      obtain ⟨v, hv, hvs⟩ := ih
-      have hpres (w : ℕ → ℕ) (l' : Fin t) (h : (∀ i, ¬ g (v i) l') ∨ ∀ i, F (v i) l' = F (v 0) l') :
-          (∀ i, ¬ g (v (w i)) l') ∨ ∀ i, F (v (w i)) l' = F (v (w 0)) l' :=
-        h.imp (fun h i => h (w i)) fun h i => (h (w i)).trans (h (w 0)).symm
-      by_cases hfr : ∃ᶠ i in atTop, ¬ g (v i) l
-      · obtain ⟨w, hw, hwg⟩ := extraction_of_frequently_atTop hfr
-        refine ⟨v ∘ w, hv.comp hw, fun l' hl' => ?_⟩
-        rcases Finset.mem_insert.mp hl' with rfl | hl'
-        · exact .inl hwg
-        · exact hpres w l' (hvs l' hl')
-      · rw [not_frequently] at hfr
-        obtain ⟨M, hM⟩ := eventually_atTop.mp (hfr.mono fun _ h => not_not.mp h)
-        let φ : ℕ → (fun i => F i l) '' {i | g i l} := fun i =>
-          ⟨F (v (i + M)) l, v (i + M), hM _ (by omega), rfl⟩
-        have := (hfin l).to_subtype
-        obtain ⟨a, ha⟩ := Finite.exists_infinite_fiber φ
-        have hfr' : ∃ᶠ i in atTop, φ i = a := Nat.frequently_atTop_iff_infinite.mpr
-          (Set.infinite_coe_iff.mp ha)
-        obtain ⟨w, hw, hwa⟩ := extraction_of_frequently_atTop hfr'
-        refine ⟨v ∘ (fun i => w i + M), hv.comp fun a b h => by simp [hw h],
-          fun l' hl' => ?_⟩
-        rcases Finset.mem_insert.mp hl' with rfl | hl'
-        · refine .inr fun i => ?_
-          have h1 := congrArg Subtype.val ((hwa i).trans (hwa 0).symm)
-          exact h1
-        · exact hpres (fun i => w i + M) l' (hvs l' hl')
-  obtain ⟨v, hv, hvs⟩ := key Finset.univ
-  refine ⟨v, hv, fun l hl => ?_⟩
-  rcases hvs l (Finset.mem_univ l) with h | h
-  · exact absurd (hl 0) (h 0)
-  · exact h
+  let B (l : Fin t) := (fun i => F i l) '' {i | g i l}
+  let (l : Fin t) : Finite (B l) := (hfin l).to_subtype
+  let f : ℕ → ∀ l, Option (B l) := fun i l =>
+    if h : g i l then some ⟨F i l, i, h, rfl⟩ else none
+  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber f
+  obtain ⟨v, hv, hvc⟩ := extraction_of_frequently_atTop
+    (Nat.frequently_atTop_iff_infinite.mpr (Set.infinite_coe_iff.mp hc))
+  refine ⟨v, hv, fun l hl i => ?_⟩
+  have he := congrFun ((hvc i).trans (hvc 0).symm) l
+  have := congrArg (Option.map Subtype.val) he
+  simpa [f, hl i, hl 0] using this
 
 end SectionConjecture.Phase2.MinimalProducts

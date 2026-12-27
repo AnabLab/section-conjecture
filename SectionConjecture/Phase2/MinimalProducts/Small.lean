@@ -9,15 +9,15 @@ A homogeneous prime ideal `p` is `Small p T` if the points of height at most `T`
 zero locus. In §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026, `05-minimal.tex`),
 the components of the section of a factor by a hypersurface of height `O(T)` have a dense set of
 points of height `O(T)`, by the arithmetic Bézout inequality and Zhang's inequality of successive
-minima. Here this is proved in a more elementary way (`exists_small_component`).
+minima; the elementary proof in `exists_small_component` uses the small relations proved here.
 
 By `lemma:height-kernel` the relations of `exists_monic_relation` can be chosen with coefficients of
 height `O(T)`, for linear forms `t₀, …, tₛ` with bounded natural coefficients. On the component,
 `t₁, …, tₛ` define a finite projection. The points over a general tuple of roots of unity are dense.
 At such a point `t₀` is a root of the constant coefficient of the relation of the hypersurface, and
 the coordinates are roots of their own relations over `t₀, …, tₛ`. So the point has height `O(T)`.
-The same argument gives dense sets of small points on a fixed variety (`exists_small`), as in the
-preprint.
+The same argument gives dense sets of small points on a fixed variety (`exists_small_of_fixed`), as
+in the preprint.
 -/
 
 open MvPolynomial OAI.NumberTheory.Transcendence Arith
@@ -38,11 +38,15 @@ noncomputable def mon {r : ℕ} (t : Fin r → σ → k) (P : MvPolynomial σ k)
     (x : Σ _ : ℕ, Fin r →₀ ℕ) : MvPolynomial σ k :=
   (∏ j, lin (t j) ^ x.2 j) * P ^ x.1
 
+/-- The value of a monomial in linear forms and a polynomial is the product of the corresponding
+powers of their values. -/
 theorem eval_mon {r : ℕ} (t : Fin r → σ → k) (P : MvPolynomial σ k) (x : Σ _ : ℕ, Fin r →₀ ℕ)
     (v : σ → k) : eval v (mon t P x) = (∏ j, (∑ i, t j i * v i) ^ x.2 j) * eval v P ^ x.1 := by
   have h (j : Fin r) : eval v (lin (t j)) = ∑ i, t j i * v i := aeval_lin (t j) v
   simp [mon, map_prod, h]
 
+/-- A monomial indexed by `relIdx r e N` in linear forms and a degree-`e` form is homogeneous
+of degree `e * N`. -/
 theorem mon_isHomogeneous {r e N : ℕ} (t : Fin r → σ → k) {P : MvPolynomial σ k}
     (hP : P.IsHomogeneous e) {x : Σ _ : ℕ, Fin r →₀ ℕ} (hx : x ∈ relIdx r e N) :
     (mon t P x).IsHomogeneous (e * N) := by
@@ -58,10 +62,14 @@ theorem mon_isHomogeneous {r e N : ℕ} (t : Fin r → σ → k) {P : MvPolynomi
 noncomputable def comb {r e N : ℕ} (t : Fin r → σ → k) (P : MvPolynomial σ k)
     (c : relIdx r e N → k) : MvPolynomial σ k := ∑ x, C (c x) * mon t P x
 
+/-- The value of a linear combination of the indexed monomials is the corresponding linear
+combination of their values. -/
 theorem eval_comb {r e N : ℕ} (t : Fin r → σ → k) (P : MvPolynomial σ k) (c : relIdx r e N → k)
     (v : σ → k) : eval v (comb t P c) = ∑ x, c x * eval v (mon t P x) := by
   simp [comb, map_sum]
 
+/-- Every linear combination indexed by `relIdx r e N` in linear forms and a degree-`e` form is
+homogeneous of degree `e * N`. -/
 theorem comb_isHomogeneous {r e N : ℕ} (t : Fin r → σ → k) {P : MvPolynomial σ k}
     (hP : P.IsHomogeneous e) (c : relIdx r e N → k) : (comb t P c).IsHomogeneous (e * N) :=
   IsHomogeneous.sum _ _ _ fun x _ => by

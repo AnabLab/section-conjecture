@@ -34,15 +34,21 @@ variable {k σ : Type} [Field k] [Fintype σ]
 noncomputable def dirDeriv (w : σ → k) : Derivation k (MvPolynomial σ k) (MvPolynomial σ k) :=
   ∑ j, (C (w j) : MvPolynomial σ k) • pderiv j
 
+/-- The directional derivative is the sum of the partial derivatives multiplied by the
+corresponding coordinates of the direction. -/
 theorem dirDeriv_apply (w : σ → k) (P : MvPolynomial σ k) :
     dirDeriv w P = ∑ j, C (w j) * pderiv j P := by
   rw [dirDeriv, ← Derivation.coeFnAddMonoidHom_apply, map_sum, Finset.sum_apply]
   rfl
 
+/-- The value of a directional derivative is the scalar product of the direction with the
+evaluated gradient. -/
 theorem eval_dirDeriv (w v : σ → k) (P : MvPolynomial σ k) :
     eval v (dirDeriv w P) = ∑ j, w j * eval v (pderiv j P) := by
   simp [dirDeriv_apply, map_sum]
 
+/-- The directional derivative of a linear form is the constant polynomial given by its value
+on the direction. -/
 theorem dirDeriv_lin (w s : σ → k) : dirDeriv w (lin s) = C (∑ j, s j * w j) := by
   classical
   rw [dirDeriv_apply, map_sum]
@@ -68,6 +74,8 @@ noncomputable def relEval (t : Fin r → σ → k) (s : σ → k) :
     Polynomial (MvPolynomial (Fin r) k) →+* MvPolynomial σ k :=
   Polynomial.eval₂RingHom (aeval fun i => lin (t i)).toRingHom (lin s)
 
+/-- A polynomial relation evaluated at a linear form is the sum of the substituted coefficients
+times the corresponding powers of that form. -/
 theorem relEval_apply (t : Fin r → σ → k) (s : σ → k) (g : Polynomial (MvPolynomial (Fin r) k)) :
     relEval t s g =
       ∑ i ∈ Finset.range (g.natDegree + 1), aeval (fun i => lin (t i)) (g.coeff i) * lin s ^ i :=
@@ -91,6 +99,8 @@ theorem dirDeriv_relEval {t : Fin r → σ → k} {w : σ → k} (hw : ∀ i, �
 def HomCoeffs (g : Polynomial (MvPolynomial (Fin r) k)) : Prop :=
   ∀ i ≤ g.natDegree, (g.coeff i).IsHomogeneous (g.natDegree - i)
 
+/-- A relation whose coefficients have complementary homogeneous degrees evaluates at linear
+forms to a homogeneous polynomial of its natural degree. -/
 theorem HomCoeffs.isHomogeneous {g : Polynomial (MvPolynomial (Fin r) k)} (hg : HomCoeffs g)
     (t : Fin r → σ → k) (s : σ → k) : (relEval t s g).IsHomogeneous g.natDegree := by
   rw [relEval_apply]

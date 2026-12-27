@@ -29,9 +29,13 @@ def zeroSet (ξ : σ → G.sch.left.Raw) (p : Ideal (MvPolynomial σ k)) : Set G
   ⋂ P : {P : MvPolynomial σ k // P ∈ p ∧ ∃ n, P.IsHomogeneous n},
     ((G.sch.left.unitOpen (G.sch.hom.polyRaw ξ P.1) : Set G.sch.left))ᶜ
 
+/-- The common zero set in the abelian variety of the homogeneous polynomials in an ideal is
+closed. -/
 theorem isClosed_zeroSet (p : Ideal (MvPolynomial σ k)) : IsClosed (zeroSet ξ p) :=
   isClosed_iInter fun _ => (G.sch.left.unitOpen _).isOpen.isClosed_compl
 
+/-- A point lies in the common zero set of a homogeneous ideal if and only if its projective
+coordinates vanish on that ideal. -/
 theorem mem_zeroSet (hξ : L.Generates ξ) {p : Ideal (MvPolynomial σ k)} (hh : IsHom p)
     (x : G.Point k) : image x ∈ zeroSet ξ p ↔ projCoords ξ x ∈ zeroLocus k p := by
   have h1 (P : MvPolynomial σ k) (n : ℕ) (hP : P.IsHomogeneous n) :
@@ -179,18 +183,7 @@ theorem exists_isHom_lt_of_height_add {p : Ideal (MvPolynomial σ k)} [hp : p.Is
     · rw [← IsPrime.vanishingIdeal_zeroLocus (K := k) q]
       refine vanishingIdeal_anti_mono ?_
       rintro _ rfl
-      have : (zeroLocus k q).Nonempty := by
-        by_contra h
-        rw [Set.not_nonempty_iff_eq_empty] at h
-        have h2 := IsPrime.vanishingIdeal_zeroLocus (K := k) q
-        rw [h] at h2
-        exact (inferInstance : q.IsPrime).ne_top (by
-          rw [← h2, eq_top_iff]
-          intro P _
-          rw [mem_vanishingIdeal_iff]
-          exact fun v hv => hv.elim)
-      obtain ⟨v, hv⟩ := this
-      rwa [← hq v hv]
+      exact zero_mem_zeroLocus hhq
     · refine le_trans ?_ (le_sup_left.trans le_sup_left)
       rw [← IsPrime.vanishingIdeal_zeroLocus (K := k) q]
       exact vanishingIdeal_anti_mono hq
@@ -208,17 +201,8 @@ theorem exists_isHom_lt_of_height_add {p : Ideal (MvPolynomial σ k)} [hp : p.Is
     have h0 : p ⊔ Ideal.span {X j} ≤ vanishingIdeal k {(0 : σ → k)} := by
       refine sup_le ?_ ?_
       · intro P hP
-        rw [mem_vanishingIdeal_singleton_iff, ← sum_homogeneousComponent P, map_sum]
-        refine Finset.sum_eq_zero fun n _ => ?_
-        have hc := hh P hP n
-        rcases n with _ | n
-        · rw [homogeneousComponent_zero] at hc ⊢
-          by_cases h0 : coeff 0 P = 0
-          · simp [h0]
-          · exact absurd (p.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr h0).map C)) hp.ne_top
-        · have := aeval_smul_of_isHomogeneous
-            (homogeneousComponent_isHomogeneous (n + 1) P) (0 : k) (0 : σ → k)
-          simpa using this
+        exact (mem_vanishingIdeal_singleton_iff _ _).mpr
+          (zero_mem_zeroLocus hh P hP)
       · rw [Ideal.span_singleton_le_iff_mem]
         simp
     exact hm.ne_top (top_le_iff.mp (h ▸ h0))

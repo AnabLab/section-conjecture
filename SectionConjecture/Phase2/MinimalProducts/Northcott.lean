@@ -9,7 +9,7 @@ Northcott's theorem in bounded degree (`Heights.Absolute.finite_setOf_finrank_le
 absolute height `OAI.NumberTheory.Transcendence.Arith.height`. Forms of bounded degree with
 coefficients in number fields of bounded degree and with bounded projective coefficient height are
 then, up to scaling, finite in number. This is used in §5 of *The Abelian Zilber–Pink Conjecture*
-(24 September 2026, `05-minimal.tex`, lines 223–226).
+(24 September 2026, `05-minimal.tex`, lines 219–222).
 -/
 
 open MvPolynomial OAI.NumberTheory.Transcendence Arith Module IntermediateField
