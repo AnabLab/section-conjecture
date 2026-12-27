@@ -1,4 +1,5 @@
 import SectionConjecture.Phase2.PrefixSequence
+import SectionConjecture.Phase2.ProductTheorem.Main
 import SectionConjecture.Phase2.LowScales
 
 /-!
@@ -325,16 +326,16 @@ end ProjectedProducts
 
 variable [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
+set_option linter.unusedSectionVars false in
 /-- The affine component step of §8 of *The Abelian Zilber–Pink Conjecture* (24 September
 2026, `08-cut.tex`, `eq:cut-product-threshold` and `prop:product-cut`, lines 301–305).
 
-For at least two positive-dimensional blocks, multihomogenize to the given block degrees.
-The Taylor loci on the chart are the restrictions of the projective derivative loci,
-since neither irrational level is a derivative weight. By the Nullstellensatz the common
-minimal prime gives a component on this chart. Its closure is a component at both levels.
-Apply Evertse's explicit product theorem (Acta Arith. 73 (1995), Theorem 1) with the
-fixed gap and sufficiently separated degrees, then restrict the product to the chart.
-This needs further decomposition. -/
+This is the product theorem of Faltings (Ann. of Math. 133 (1991), Theorem 3.1; explicit form
+by Evertse, Acta Arith. 73 (1995), Theorem 1) on one affine chart, with a constant that is not
+the one of Evertse. The proof is in `SectionConjecture.Phase2.ProductTheorem`. It works directly
+on the chart. A common component is closed under gluing two points along a cut between the
+blocks (`piecewise_mem_of_common_component`). Gluing points for one block after the other shows
+that the component contains the product of its block projections. -/
 theorem exists_product_threshold (hr : 2 ≤ r) (hd : ∀ l, 0 < d l)
     {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     ∃ A : ℕ, ∀ (D : Fin r → ℕ), (∀ l, 0 < D l) → (∀ j l, j < l → A * D l ≤ D j) →
@@ -343,7 +344,42 @@ theorem exists_product_threshold (hr : 2 ≤ r) (hd : ∀ l, 0 < d l)
           ∀ p : Ideal (MvPolynomial (Variables d) k),
             (indexIdeal D P σ).IsMinimalPrime p →
             (indexIdeal D P (σ + ε)).IsMinimalPrime p → IsProduct p := by
-  sorry
+  have : Nonempty (Variables d) := ⟨⟨⟨0, by omega⟩, ⟨0, hd _⟩⟩⟩
+  obtain ⟨A, hA⟩ := exists_nat_gt (ProductTheorem.compareConst (Fintype.card (Variables d)) ε)
+  refine ⟨A, fun D hD hsep P _ hdeg σ _ _ _ p hp hp' => ?_⟩
+  have hw (a : Variables d →₀ ℕ) :
+      ProductTheorem.weight (fun i : Variables d => D i.1) a = ∑ l, (orderIn a l : ℝ) / D l := by
+    simp only [ProductTheorem.weight, orderIn, Fintype.sum_sigma, Nat.cast_sum, Finset.sum_div]
+  have hI (η : ℝ) : indexIdeal D P η = vanishingIdeal k
+      {x | ProductTheorem.IndexGE (fun i : Variables d => D i.1) P x η} := by
+    simp only [indexIdeal, HasIndex, ProductTheorem.IndexGE, hw]
+  rw [hI] at hp hp'
+  have hglue (j : ℕ) {x y : Variables d → k} (hx : x ∈ zeroLocus k p) (hy : y ∈ zeroLocus k p) :
+      (fun i => if (i.1 : ℕ) < j then x i else y i) ∈ zeroLocus k p :=
+    ProductTheorem.piecewise_mem_of_common_component Sigma.fst D hD hε hε₁ hA hsep P
+      (fun a ha i => (Finset.single_le_sum (f := fun j => a ⟨i.1, j⟩) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ i.2)).trans (hdeg a ha i.1)) σ p hp hp'.le j hx hy
+  -- glue the witnesses of the blocks one after the other
+  intro x hx
+  choose y hy hyx using hx
+  have hstep (n : ℕ) (hn : n < r) : ∃ z ∈ zeroLocus k p, ∀ i : Variables d, (i.1 : ℕ) ≤ n →
+      z i = x i := by
+    induction n with
+    | zero =>
+      refine ⟨y ⟨0, hn⟩, hy _, fun ⟨l, j⟩ hl => ?_⟩
+      obtain rfl : l = ⟨0, hn⟩ := Fin.ext (Nat.le_zero.mp hl)
+      exact hyx _ j
+    | succ n ih =>
+      obtain ⟨z, hz, hzx⟩ := ih (by omega)
+      refine ⟨_, hglue (n + 1) hz (hy ⟨n + 1, hn⟩), fun ⟨l, j⟩ hl => ?_⟩
+      dsimp only at hl ⊢
+      split_ifs with hlt
+      · exact hzx ⟨l, j⟩ (Nat.lt_succ_iff.mp hlt)
+      · obtain rfl : l = ⟨n + 1, hn⟩ := Fin.ext (by simp only; omega)
+        exact hyx _ j
+  obtain ⟨z, hz, hzx⟩ := hstep (r - 1) (by omega)
+  have : z = x := funext fun i => hzx i (by have := i.1.2; omega)
+  exact this ▸ hz
 
 /-- The equation on a proper product component in §8 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `08-cut.tex`, `lemma:conjugate-product-degree`
