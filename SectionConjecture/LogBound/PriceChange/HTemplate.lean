@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PriceChange.RcvStore
 import SectionConjecture.LogBound.OperandSheets.PreparedWindow
+import SectionConjecture.LogBound.TraceCharts.GridObservation
 import SectionConjecture.LogBound.SeedEstimates.ChartRadius
 
 /-!
@@ -199,6 +200,30 @@ theorem arithmeticBanks_prepared (a₀ : A) (a : Fin N) (price : ℝ) (dir : Boo
     (template_at v η s n M P d hm hm' fit F q hc K hz D hw i p b ξ a₀ j w)
     (fun l => (hLetter_point v η s n M P d hm hm' fit F q hc K hz D hw i p b
       (fun _ => ξ) φ j l).symm) hs
+
+set_option maxHeartbeats 400000 in
+/-- Compile the prepared row with both scores and both fill radii aligned.
+The two last gates follow their operands in either direction. -/
+theorem arithmeticBanks_prepared_grid (p₀ : ℕ) (δ : ℝ) (a₀ : A) (a : Fin N) (price : ℝ) (dir : Bool)
+    (terminal : Bool → (Block (bank₀).bank.W.gen.portLayout Y L)ˣ)
+    (hs : ∀ l, Stored φ (charge₀) (((entry₀) (order a).1 l).gate
+      ((b (order a).1).axis true) ((b (order a).1).axis false) 1 1 φ IsPrimitiveRoot.one)) :
+    letI W := { (U₀).row a with last := terminal }
+    let j := (order a).1
+    let w := (order a).2
+    (W.gridSheet p₀ δ price dir).data =
+      (SheetRow.ofLeaves (B := (bank₀).bank) ((b j).axis true) ((b j).axis false)
+        1 1 φ IsPrimitiveRoot.one (alignTerm p₀ δ ((design₀).pair.term price (!dir)))
+        (alignTerm p₀ δ ((design₀).pair.term price dir))
+        ((at₀) a₀ j w)
+        (fun c => (bank₀).prep w (.inr c.1) c.2)
+        (terminal (!dir)) (terminal dir) ((bank₀).present w) ((bank₀).future w)
+        ⟨(bank₀).bank.anchor, (bank₀).bank.anchor.property⟩
+        (align p₀ δ ((design₀).pair.radius price (!dir)))
+        (align p₀ δ ((design₀).pair.radius price dir))).data := by
+  have h := arithmeticBanks_prepared v η s n M P d hm hm' fit F q hc K hz D hw i
+    p b φ u S last slot wind shift order ξ a₀ a price (!dir) terminal hs
+  cases dir <;> exact congrArg (fun x : RowData Y L => x.rounded p₀ δ) h
 
 end SeedEstimates.ArchSlice
 end
