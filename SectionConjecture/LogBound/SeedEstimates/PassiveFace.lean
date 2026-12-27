@@ -73,9 +73,8 @@ theorem passive_path (room : w.Room) (u : Spin) :
   have hd : Continuous d := continuous_pi fun i => by
     unfold d
     fun_prop
-  have small (t : unitInterval) (i) : ‖d t i‖ < ‖z i‖ := by
-    simp only [d, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.property.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans_lt (h i)
+  have small (t : unitInterval) (i) : ‖d t i‖ < ‖z i‖ :=
+    (Transit.radial_size (w.facePt u i) t).trans_lt (h i)
   have abs (t) (f) : Absolute σ (d t) (TaylorPoint.chartSeries w.U w.M.q f) := by
     have reg := TaylorPoint.support_chartSeries w.U w.M.q f
     have hr : ∀ i ∈ (TaylorPoint.chartSeries w.U w.M.q f).support,

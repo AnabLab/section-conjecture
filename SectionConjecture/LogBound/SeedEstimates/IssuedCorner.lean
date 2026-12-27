@@ -92,23 +92,16 @@ theorem issued_corner {x θ : Circle} {s τ : ℂ}
     ∀ f, RunConv w.s σ (w.palette (pair x θ)) (M.marking f) := by
   intro β c
   obtain ⟨h, run⟩ := at_mark M full read shift at_zero room (pair x θ)
-  have small (t : unitInterval) : ‖(t : ℝ) * s‖ ≤ δ := by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.property.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans hs
+  have small (t : unitInterval) : ‖(t : ℝ) * s‖ ≤ δ :=
+    (Transit.radial_size s t).trans hs
   have ha (t : unitInterval) (P : R[X]) : β t (algebraMap R[X] H.A P) =
       eval₂ χ ((t : ℝ) * s) P := D.coord _ (small t) P
   have pow (t : unitInterval) : c.ray.point t (rooted C hc ℓ.d).t ^ ℓ.d.val =
       (t : ℝ) * subPt w.s σ (w.palette (pair x θ)) none ^ ℓ.d.val := by
     rw [← angles.root w, Puiseux.q_div_pow]
-    by_cases ht : t = 0
-    · subst t
-      rw [c.runs.start, RingHom.comp_apply, Edge.zero, map_zero, zero_pow ℓ.d.pos.ne']
-      simp
-    rw [← c.runs.exp t (cap_ne C hc ℓ.d (D.along_continuous hs)
-      (D.clear hs hτ) t ht)]
-    change Puiseux.q (rayLog τ t / ℓ.d.val) ^ ℓ.d.val = _
-    rw [Puiseux.q_div_pow, q_rayLog τ t
-      (lt_of_le_of_ne t.property.1 (fun eq => ht (Subtype.ext eq.symm)))]
+    dsimp only [c, DiskLift.path, CuspLine.cap, Edge.RootDiagram.load, rooted, Edge.hub]
+    rw [Edge.RootDiagram.cap_u, Edge.RootDiagram.pulse_pow]
+    exact radial_time C hc (D.clear hs hτ) t
   obtain ⟨coords, inside⟩ := h.on_ray (fun t => (β t).comp face)
     (fun t => c.ray.point t (rooted C hc ℓ.d).t) pow (fun t => by
       rw [RingHom.comp_apply, axis, ha, eval₂_X, origin, map_zero, zero_add,

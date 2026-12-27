@@ -22,10 +22,6 @@ open Specialize Polynomial
 variable {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
     {w : Wire L ℓ σ} {M : w.M.RoomLift w.U} {v : w.U.Var → ℂ}
 
-private theorem norm_mul_le (t : unitInterval) (z : ℂ) : ‖(t : ℝ) * z‖ ≤ ‖z‖ := by
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.property.1]
-  exact mul_le_of_le_one_left (norm_nonneg _) t.property.2
-
 theorem Inside.mono (hv : Inside (w := w) M v) {u : w.U.Var → ℂ}
     (hu : ∀ j, ‖u j‖ ≤ ‖v j‖) : Inside (w := w) M u := by
   intro f
@@ -45,7 +41,7 @@ theorem Inside.on_face (hv : Inside (w := w) M v) (π : unitInterval → w.S.A �
   | zero => simp [displacement, axis]
   | succ i =>
     simp only [displacement, coe_eval₂RingHom, eval₂_C, passive, add_sub_cancel_left]
-    exact norm_mul_le _ _
+    exact Transit.radial_size _ t
 
 /-- The σ component of the ungrouped mixed point. -/
 theorem sample_value (w : Wire L ℓ σ) (u : Spin) :
@@ -75,12 +71,12 @@ theorem Inside.on_ray (hv : Inside (w := w) M v) (β : unitInterval → w.S.A �
   · simp only [displacement, coe_eval₂RingHom, eval₂_X]
     apply (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) ℓ.d.pos.ne').mp
     rw [← norm_pow, ← norm_pow, power]
-    exact norm_mul_le _ _
+    exact Transit.radial_size _ t
   simp only [displacement, coe_eval₂RingHom, eval₂_C]
   cases i using Fin.cases with
   | zero =>
     rw [axis, add_sub_cancel_left]
-    exact norm_mul_le _ _
+    exact Transit.radial_size _ t
   | succ j => rw [passive, add_sub_cancel_left]
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep.RoomCap
