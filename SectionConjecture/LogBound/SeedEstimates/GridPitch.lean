@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.OnGrid
 import SectionConjecture.LogBound.SeedEstimates.IssuedGrid
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Input
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Measurement.SmoothAssignment
@@ -108,6 +109,51 @@ private theorem pitch_at (Q : Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
     transfer +merge
     exact ⟨Q.engine i, rfl⟩
 
+/-- At a specified exponent sequence, carry the very same grid into
+the test. Its witness precedes the choice of radius and stage. -/
+theorem Layer.OnGrid.pitch {Q : Input sch} {N : ℕ} {vr : Grid.Rates} {G : Layer Q N vr}
+    {B : Scales.Band} {σ : ℕ → ℝ} {W : ∀ i, LocalScale (Q.engine i).arena}
+    (grid : G.OnGrid u v B σ W) (hu : ∀ i, u i = sch.scale i ^ 2)
+    (hs : ∀ᶠ i in Q.Z.U.toFilter, σ i ∈ Active.interval B) {P : ℕ} (hP : P + 1 ≤ N) :
+      ∀ c : ℕ, 1 ≤ c → ∀ (U : Ultrafilter (Stage u v c))
+        (hU : Tendsto Stage.world U.toFilter World.good),
+        indices hU = Q.Z.U → PreservesZero U Q.Z.U →
+      ∀ (ℓ : ℕ → PrescribedBranch ℂ) (C C' : ℕ → ℝ) (D : ℝ) (retained : Set ℕ),
+        retained ∈ Q.Z.U.toFilter →
+        (∀ᶠ i in Q.Z.U.toFilter,
+          (ℓ i).S = Transport.GridEstimates.pitch (u i) (C i) (σ i) ∧
+          2 * ((c + 3 : ℕ) : ℝ) ≤ C i ∧ C i ≤ D ∧ ((c + 3 : ℕ) : ℝ) ≤ C' i) →
+        ∀ᶠ q in U.toFilter, let : World := q.world
+          let i := q.i
+          let k := Active.value u i
+          let β := Active.Stage.sample σ i
+          let depth := Active.Stage.sample C i
+          test retained i ∧ q.read σ ∈ Active.interval B ∧
+          Availability.IntervalOK k ☆(B.α) ☆(1 - B.δ) ☆(1 - B.δ / 2) ∧
+          k = ☆((sch.scale i ^ 2 : ℕ) : ℝ) ∧
+          β ∈ Set.Icc ☆(1 - B.δ) ☆(1 - B.δ / 2) ∧
+          Limited depth ∧ 1 ≤ depth ∧ 2 * ((c + 3 : ℕ) : ★ℝ) ≤ depth ∧
+          ((c + 3 : ℕ) : ★ℝ) ≤ ☆(C' i) ∧
+          ☆((ℓ i).S true) = k ^ β ∧ ☆((ℓ i).S false) = depth * k ∧
+          Availability.OrientationData.ComesFromEngine (Q.arenaAt i) ∧
+          ∃ m : GridSystem k (Q.arenaAt i) c,
+            m.W = Q.sheetAt W i ∧ m.Generic β ∧
+            ∀ j, Grid.In P j →
+              m.Sound (I := Unit) (cellAt (Q.sheetAt G.sheet i) j) (m.node j) := by
+  intro c hc U hU hl hz ℓ C C' D retained hr hℓ
+  have htest : {j | σ j ∈ Active.interval B ∧
+      (ℓ j).S = Transport.GridEstimates.pitch (u j) (C j) (σ j) ∧
+      2 * ((c + 3 : ℕ) : ℝ) ≤ C j ∧ C j ≤ D ∧ ((c + 3 : ℕ) : ℝ) ≤ C' j} ∈ indices hU := by
+    rw [hl]
+    exact hs.and hℓ
+  have hr' : retained ∈ indices hU := by rw [hl]; exact hr
+  filter_upwards [grid hP c hc U hU hl hz, (Active.Stage.mem hU).mp hr',
+    (Active.Stage.mem hU).mp htest, hU.eventually (issued_interval B),
+    hU.eventually (pitch_at Q hu B c σ C C' D ℓ)] with q hg hret ht hi hp
+  let : World := q.world
+  obtain ⟨hk, hb, lim, one, deep, inner, sample, cusp, warm⟩ := hp q.i ht
+  exact ⟨hret, hg.1, hi _ q.scale, hk, hb, lim, one, deep, inner, sample, cusp, warm, hg.2⟩
+
 /-- Fix the raw representatives and generic limit before receiving the
 ordinary branches. The same retained index supplies the interval, pitch,
 grid and marked probe. The bound on the inner radius is independent of
@@ -144,19 +190,9 @@ theorem Input.exists_issued_pitch (Q : Input sch) (hu : ∀ i, u i = sch.scale i
               m.Sound (I := Unit) (cellAt (Q.sheetAt G.sheet i) j) (m.node j) := by
   obtain ⟨W, s, hs, hsE, rep, grid⟩ := Q.exists_issued_grid (v := v) hu B hE
   refine ⟨W, s, hs, hsE, rep, ?_⟩
-  intro σ hσ N P vr G hP c hc U hU hl hz ℓ C C' D retained hr hℓ
-  have htest : {j | σ j ∈ Active.interval B ∧
-      (ℓ j).S = Transport.GridEstimates.pitch (u j) (C j) (σ j) ∧
-      2 * ((c + 3 : ℕ) : ℝ) ≤ C j ∧ C j ≤ D ∧ ((c + 3 : ℕ) : ℝ) ≤ C' j} ∈ indices hU := by
-    rw [hl]
-    exact (hσ.eventually (isOpen_Ioo.mem_nhds hs)).and hℓ
-  have hr' : retained ∈ indices hU := by rw [hl]; exact hr
-  filter_upwards [grid σ hσ G hP c hc U hU hl hz, (Active.Stage.mem hU).mp hr',
-    (Active.Stage.mem hU).mp htest, hU.eventually (issued_interval B),
-    hU.eventually (pitch_at Q hu B c σ C C' D ℓ)] with q hg hret ht hi hp
-  let : World := q.world
-  obtain ⟨hk, hb, lim, one, deep, inner, sample, cusp, warm⟩ := hp q.i ht
-  exact ⟨hret, hg.1, hi _ q.scale, hk, hb, lim, one, deep, inner, sample, cusp, warm, hg.2⟩
+  intro σ hσ N P vr G hP
+  have hg : G.OnGrid u v B σ W := fun {_} => grid σ hσ G
+  exact hg.pitch hu (hσ.eventually (isOpen_Ioo.mem_nhds hs)) hP
 
 end GridInputs
 end SectionConjecture.LogBound

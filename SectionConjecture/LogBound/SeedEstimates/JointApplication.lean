@@ -44,16 +44,17 @@ variable {V : Flags.Survey} {sch : V.Schedule}
 attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
 
 set_option maxHeartbeats 400000 in
-/-- Fix the issued grid and its representative property for all plans.
-At a retained landing one event controls every occupied label. -/
-theorem at_issued_grid
+/-- The joint reading for a specified represented grid. Open the retained
+certificate once to use this for both the common and the arc data. -/
+theorem at_selected_grid
     (Q : GridInputs.Input sch) (J : Scales.Band) (v₁ : ℕ → ℕ)
-    (except : Set ℝ) (hEx : except.Countable) :
+    {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr)
+    (σ : ℕ → ℝ) (hσ : ∀ᶠ i in Q.Z.U.toFilter, σ i ∈ Active.interval J)
+    (W' : ∀ i, LocalScale (Q.engine i).arena)
+    (grid : G.OnGrid (fun i => sch.scale i ^ 2) v₁ J σ W') :
     let O₀ := fun i => (Q.engine i).arena
     let len := sch.scale
     let u := fun i => len i ^ 2
-    ∃ (W' : ∀ i, LocalScale (O₀ i)) (s₀ : ℝ), s₀ ∈ Active.interval J ∧ s₀ ∉ except ∧
-    Q.Represents W' ∧
     ∀ {K : IntermediateField ℚ ℂ} {Z : SystemData}
       {D₁ : Desk K} {d E : Subtype (principal D₁)} {N₁ : Generators d} {B : Tests N₁}
       (s : LivePlan (admissible d B.selection) E)
@@ -68,8 +69,7 @@ theorem at_issued_grid
     let p := s.plan
     let req := requests.{z,v} (B := B) p s.allowed
     let ass := fun a => at_code.{z,v} (B := B) p s.allowed a
-    ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s₀) →
-    ∀ {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (c : ℕ), 1 ≤ c →
+    ∀ c : ℕ, 1 ≤ c →
     ∀ (U : Ultrafilter (Active.Stage u v₁ c))
       (hU : Tendsto Active.Stage.world U.toFilter World.good),
       indices hU = Q.Z.U → PreservesZero U Q.Z.U →
@@ -110,12 +110,8 @@ theorem at_issued_grid
       ∀ ν a, let y := w i ν a (band i) (pick a i)
         ((ass a).2.atArcs ((req a).arcsAt (ℓ i) y)).Home (ℓ i)
           ((ass a).1.direct (ℓ i) (atLanding y)) ((ass a).1.direct (ℓ i) (atLanding y)) := by
-  intro O₀ len u
-  obtain ⟨W', s₀, hs, away, rep, grids⟩ := Q.exists_issued_pitch (u := u) (v := v₁)
-    (fun _ => rfl) J hEx
-  refine ⟨W', s₀, hs, away, rep, ?_⟩
-  intro K Z D₁ d E N₁ B s ι _ π onto W hW win window spec wt cap mref f r T home live p req ass
-    σ hσ N vr G c hc U hU hidx hz ρ retained hr I X O h t r₀ M₀ raw lands weights
+  intro O₀ len u K Z D₁ d E N₁ B s ι _ π onto W hW win window spec wt cap mref f r T home live p req ass
+    c hc U hU hidx hz ρ retained hr I X O h t r₀ M₀ raw lands weights
     b side energy levels room disp wide twist Z₀ H hodge D x L bounded A R ℓ w pick C C'
     D₀ ε κ hε hκ pitch band seats land g marks Pt same
   have source := win.source_on_retained spec ρ retained raw lands
@@ -204,7 +200,7 @@ theorem at_issued_grid
     rw [hk, hC] at act
     exact act m' gen hβ height raw' sample cusp tall engine common j₀ hj₀ _ _ sheet rel
       mirrored sounds hF hG hw tw hc inner endpt
-  have occur := grids σ hσ G wide c hc U hU hidx hz ℓ C C' D₀ retained hr pitch
+  have occur := grid.pitch (fun _ => rfl) hσ wide c hc U hU hidx hz ℓ C C' D₀ retained hr pitch
   refine Filter.Eventually.and hr ?_
   rw [← hidx, Filter.eventually_and]
   change event ∈ indices hU ∧ reads ∈ indices hU
@@ -215,6 +211,83 @@ theorem at_issued_grid
   obtain ⟨hi, _, ok, height, beta, small, one, tall, inner, sample, cusp, warm,
     m, rawSheet, generic, sound⟩ := hq
   exact huse q.i hi ok height beta small one tall inner sample cusp warm m rawSheet generic sound
+
+set_option maxHeartbeats 400000 in
+/-- Fix the issued grid and its representative property for all plans.
+At a retained landing one event controls every occupied label. -/
+theorem at_issued_grid
+    (Q : GridInputs.Input sch) (J : Scales.Band) (v₁ : ℕ → ℕ)
+    (except : Set ℝ) (hEx : except.Countable) :
+    let O₀ := fun i => (Q.engine i).arena
+    let len := sch.scale
+    let u := fun i => len i ^ 2
+    ∃ (W' : ∀ i, LocalScale (O₀ i)) (s₀ : ℝ), s₀ ∈ Active.interval J ∧ s₀ ∉ except ∧
+    Q.Represents W' ∧
+    ∀ {K : IntermediateField ℚ ℂ} {Z : SystemData}
+      {D₁ : Desk K} {d E : Subtype (principal D₁)} {N₁ : Generators d} {B : Tests N₁}
+      (s : LivePlan (admissible d B.selection) E)
+      {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* E.1.A} {onto : Function.Surjective π}
+      (W : Set E.1.Mark) (_hW : IsCompact W)
+      (win : (s.table π onto).Window s.plan) (_window : win.W = {v | v.y ∈ W})
+      (_spec : win.Specializes)
+      (wt : s.root.n.α → ℤ) (cap mref : ℕ) (f : Pass E.1 Z.X.H)
+      (r : Z.X.H.A) (T : Set E.1.A)
+      (_home : HomeOn Z r)
+      (_live : IssuedOn.{z,v,0} (B := B) (Z := Z) s W win wt cap mref f r T),
+    let p := s.plan
+    let req := requests.{z,v} (B := B) p s.allowed
+    let ass := fun a => at_code.{z,v} (B := B) p s.allowed a
+    ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s₀) →
+    ∀ {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) (c : ℕ), 1 ≤ c →
+    ∀ (U : Ultrafilter (Active.Stage u v₁ c))
+      (hU : Tendsto Active.Stage.world U.toFilter World.good),
+      indices hU = Q.Z.U → PreservesZero U Q.Z.U →
+    ∀ (ρ : ℕ → EmbeddingReturn E.1) (retained : Set ℕ), retained ∈ Q.Z.U.toFilter →
+    ∀ {I X O : FI} {h t r₀ : ℕ} {M₀ : ℕ → Matrices s.root.n I X O h t r₀}
+      (raw : ∀ i, RawBlocks (M₀ i)),
+      (∀ i ∈ retained, win.Lands (ρ i) (raw i).activeMoving (raw i).dormantMoving) →
+      (∀ i ∈ retained, ∀ j, (M₀ i).moving j = (wt j : ℝ) / 2) →
+    ∀ (b : CentralBand) (side : WireSide s.root.n h t r₀ b) (energy : ℝ) (levels : ℕ),
+      (OrientationData.margin cap : ℝ) ≤ b.reach →
+      (OrientationData.margin b.radius : ℝ) ≤ b.reach → b.radius + 1 ≤ N →
+      b.twist = 200 * (r₀ : ℝ) + energy - r₀ →
+    let Z₀ := systems s.root.n h t r₀ I X O
+    ∀ {H : ℕ → Ranks.Hodge h t r₀} (hodge : ∀ i, HodgeData Z₀.shape (H i))
+      (D : ℕ → Display Z₀.shape) (x : ℕ → Smooth s.root.n.α),
+    let L := fun i => LongBlocks.ofRaw (hodge i) energy (raw i)
+    (∀ i ∈ retained, FullLift.bounded b.radius (L i) (D i)) →
+    ∀ {A : ℕ → Type} {R : p.tree.Code → ℕ → Type} (ℓ : ℕ → PrescribedBranch ℂ)
+      (w : ∀ i, A i → ∀ a (K : Region), R a K.len → EmbeddingReturn E.1)
+      (pick : ∀ a i, R a (b.preimage (len i)).len)
+      (C C' : ℕ → ℝ) (D₀ ε κ : ℝ),
+    0 < ε → 0 < κ →
+    (∀ᶠ i in Q.Z.U.toFilter,
+      (ℓ i).S = Transport.GridEstimates.pitch (u i) (C i) (σ i) ∧
+      2 * ((c + 3 : ℕ) : ℝ) ≤ C i ∧ C i ≤ D₀ ∧ ((c + 3 : ℕ) : ℝ) ≤ C' i) →
+    let band := fun i => b.preimage (len i)
+    let seats := allocation p (band := band) pick
+    let land := fun i (ν : A i) a K j => atLanding (w i ν a K j)
+    let g := Requests.table (B := B) p s.allowed ℓ land (fun a => (ass a).1)
+    let marks := fun i (j : ℤ) => W' i (j, -j)
+    let Pt : ∀ i, O₀ i (Band.regionWire (b.band (len i)) s.root.n).X :=
+      fun i => movingTarget (side.family I X O) levels Q b.radius G.sheet u σ i (L i)
+        (renameP (b.band (len i)) (x i).moveZ⁻¹)
+    (∀ i ∈ retained, ∀ ν a, (w i ν a (band i) (pick a i)).y = (ρ i).y) →
+    ∀ᶠ i in Q.Z.U.toFilter,
+      i ∈ retained ∧
+      i ∈ admits p.tree.recipe (fun i a => (seats a).page i) b len s.root.n marks g ℓ C' ε κ Pt ∧
+      ∀ ν a, let y := w i ν a (band i) (pick a i)
+        ((ass a).2.atArcs ((req a).arcsAt (ℓ i) y)).Home (ℓ i)
+          ((ass a).1.direct (ℓ i) (atLanding y)) ((ass a).1.direct (ℓ i) (atLanding y)) := by
+  intro O₀ len u
+  obtain ⟨W', s₀, hs, away, rep, grids⟩ := Q.exists_issued_grid (u := u) (v := v₁)
+    (fun _ => rfl) J hEx
+  refine ⟨W', s₀, hs, away, rep, ?_⟩
+  intro K Z D₁ d E N₁ B s ι _ π onto W hW win window spec wt cap mref f r T home live p req ass
+    σ hσ N vr G
+  have hg : G.OnGrid u v₁ J σ W' := fun {_} => grids σ hσ G
+  exact at_selected_grid.{z,v} Q J v₁ G σ (hσ.eventually (isOpen_Ioo.mem_nhds hs)) W' hg
+    (B := B) s W hW win window spec wt cap mref f r T home live
 
 end LivePlan
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
