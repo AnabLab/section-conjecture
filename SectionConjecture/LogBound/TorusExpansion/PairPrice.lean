@@ -14,7 +14,8 @@ of **all** origin lifts are priced together by `ArcScale.separate`. The
 depth and the time threshold come before the level, the event and the
 embeddings. At a fixed level, one ink per point works for all receiver places
 and all the markings. This supplies `hη` of `actual_pairing` and `price` of
-`Pairs.levels` with the same radius.
+`Pairs.levels` with the same radius. Taking `right := H.r ∘ H.coord` and
+`het := H.etale` uses the chart of `compare_divisions_at`.
 -/
 
 set_option autoImplicit false
@@ -40,43 +41,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k]
   {b : c.Prepared o.I.u} {f : b.Fixed} {l : o.Charts f.π.toProjector}
   {σ : Type} [Finite σ] {u : σ → l.T.R} {ν : Parameters l.T.origin u}
 
-section Price
-
-variable {den : l.T.R} (B : PairPatch l.T den (u ∘ ν.index) ν.coord)
-  (E : Type) [CommRing E] [Algebra (Localization.Away den) E]
-  [Module.Finite (Localization.Away den) E] (p₀ : Localization.Away den →ₐ[k] k)
-  (hp₀ : B.atOrigin.toRingHom.comp B.plus.toRingHom = p₀.toRingHom)
-
-local notation "ringC" => Pullback.Cover B.plus.toRingHom E
-local notation "vars" => ν.J ⊕ ν.J
-
-/-- The receiver price with independent right coordinates. Taking
-`right := H.r ∘ H.coord` gives the very same polynomial algebra as
-`compare_divisions_at` and `Perturbation.ReadsBoth`. -/
-def PairPricedAt (right : ν.J → B.A) (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p)
-    (R₀ η : ℝ) {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E)
-    (w : Sol p₀.toRingHom E → Ink Wc.Var) : Prop :=
-  let := Pullback.coordinates (k := k) B.plus.toRingHom E (Sum.elim (B.left ∘ u ∘ ν.index) right)
-  let π := bottomMap B E π₀
-  let qa := arcCentre B E p₀ hp₀ χ
-  ∃ r : ℝ, 0 ≤ r ∧ ∀ x : Sol p₀.toRingHom E, (w x).s (localPlace ξ) < r ∧
-  ∀ f₀ : Lift k (qa x) (some : vars → Option vars),
-    Locates f₀ (fun i => algebraMap B.A ringC (B.left (u i))) η R₀ ∧
-    Locates f₀ (Pullback.fromCover B.plus.toRingHom E ∘ Receiver.indicator p₀) (1 / 3) R₀ ∧
-    ∃ (C : Control f₀.map (π ∘ Wc.u)) (C' : Control (marked Wc ((qa x).comp π)) Wc.u),
-      chartDepth Wc.Var (C'.slope (localPlace ξ)) 0 ≤ r ∧
-      chartDepth vars (C.slope (localPlace ξ)) r ≤ R₀
-
-omit [Finite σ] [CharZero k] [Algebra.IsAlgebraic ℚ k] in
-/-- On the original right chart this is the price hypothesis of `Pairs.levels`. -/
-theorem pairPricedAt_standard (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p)
-    (R₀ η : ℝ) {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E)
-    (w : Sol p₀.toRingHom E → Ink Wc.Var) :
-    PairPricedAt B E p₀ hp₀ (B.right ∘ ν.coord) χ ξ R₀ η Wc π₀ w ↔
-      PairPriced B E p₀ hp₀ χ ξ R₀ η Wc π₀ w := Iff.rfl
-
-end Price
-
 variable {n N : ℕ} {V : Universal (target f.π.toProjector) n} {Uᵣ : ScalarOpen V.family}
   {K L : Type} [Field K] [Field L] [Algebra (MvPolynomial (Fin n) Uᵣ.C.R) K] [Algebra K L]
   {Bᵣ : TorusCharts.Centre Uᵣ N K L} {J I H : Type} {D : Bᵣ.Paths J I H}
@@ -99,7 +63,7 @@ ink is selected before the receiver place and the lift. -/
 def PairPrices (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
     {d : ℕ} (j : Fin (d + 1) → J) (hc : S.c ∈ S.C.holes)
     (η : ℝ) (K₀ : ℝ) (F : Finset S.A) (D₀ R R₀ : ℝ) (t : ℕ) : Prop :=
-  let := Pullback.coordinates (k := k) B.plus.toRingHom cover args
+  let := coverAlgebra B cover right
   have := C.P.etale Bᵣ.ring
   have := Pullback.cover_etale B.plus.toRingHom cover args het
   have := C.P.finite Bᵣ.ring
@@ -107,7 +71,7 @@ def PairPrices (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
   ∀ (χ : k →+* qbar) {G₀ : Type} [Group G₀] [Fintype G₀]
     (T : Torsor S.C.B G₀) (hT : Reduces 2 T S.F₀),
   ∃ w : Sol C.P.zeroPoint cover → Ink Wc.Var,
-    (∀ ξ : qbar →+* PadicAlgCl p, PairPricedAt B cover p₀ hp₀ right χ ξ R₀ η Wc X.base w) ∧
+    (∀ ξ : qbar →+* PadicAlgCl p, PairPriced B cover p₀ hp₀ right χ ξ R₀ η Wc X.base w) ∧
     ∀ a : Sol C.P.zeroPoint cover,
       let M := X.levelAt χ a hc T hT
       Emb.Budget (w a).s.val (K₀ * routeCost (X.route j (fun _ => Equiv.refl Unit)) F M) ∧
@@ -119,7 +83,7 @@ def PairPrices (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
           (o.base = some ⟨p, Fact.out⟩ →
             (f₀.feasible Wc π).lowest o + (w a).s o ≤ t * log p)
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Fix the price at the separation radius or closer, and the simultaneous
 depth and time scale, before choosing an event or a marking level. -/
 theorem pair_priced_at (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
@@ -136,7 +100,7 @@ theorem pair_priced_at (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale
   intro ε η
   have hη : 0 < η := lt_min hδ (ν.uniform_eq hgen ℂ_[p]).choose_spec.1
   refine ⟨hη, min_le_right _ _, ?_⟩
-  let := Pullback.coordinates (k := k) B.plus.toRingHom cover args
+  let := coverAlgebra B cover right
   have := C.P.etale Bᵣ.ring
   have := C.P.finite Bᵣ.ring
   have := Pullback.cover_etale B.plus.toRingHom cover args het
