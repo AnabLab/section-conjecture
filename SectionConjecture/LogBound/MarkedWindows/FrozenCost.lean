@@ -114,7 +114,7 @@ local notation "ref₀" z:max => SignalTerms.Tree.value
 
 variable (j : Test) (δ : EndpointFlags.Profile (β.envₚ s p))
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- The cost bound for this same program, with the supplied stored
 points, preparations, transport and reference at the given test. -/
 def LeafRows.FrozenCost : Prop :=
@@ -133,7 +133,7 @@ def LeafRows.FrozenCost : Prop :=
     0 ≤ τ → B.ζ + √(e₁ ^ 2 / 2 ^ B.q) / ρ ≤ 3 * fee / 4 →
     Paid F.rows j A₀ δ ρ (3 * fee / 4)
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 include lc hD in
 /-- The moving leaf uses the stored point on the left. The reference
 uses the target after undoing the final gates on the right. -/

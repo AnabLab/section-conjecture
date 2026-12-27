@@ -91,7 +91,7 @@ local notation "A₀" => LeafRows.issuedProgram B F hρ w X hx π hd he ht hC V 
 variable (j : Test) (e : Equiv.Perm (Fin (F.M * P))) (pr : ℕ) (δ : ℝ)
     {C₁ H K₁ : ℝ} (pos : 0 < C₁)
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 /-- The forward decay cover for the finite-place input of
 `WindowPrograms.original_trials`, including both directed tails. -/
 def LeafRows.FrozenCover : Prop :=
@@ -106,7 +106,7 @@ def LeafRows.FrozenCover : Prop :=
       ((alignLocal length width (relList F.rows F.order e j
         (fun z => (A₀ z).onGrid pr δ) F.calculation) k).forward)
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- The selected position uses the original compiled product, with
 the inverse permutation of the positions at the arc test. -/
 theorem LeafRows.frozen_cover :

@@ -109,7 +109,7 @@ def issuedPoint (z : Fin M) (ℓ : B.I ⊕ B.J) (τ : ℝ) : (a z).full :=
 local notation "points₀" => (fun z ℓ => issuedPoint a B X D φ π z ℓ τ)
 
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- The common product pays for the program on exactly the letters in
 the two issued terms. The points use the digit presentations of their
 own leaves but a single port order per marking. -/
@@ -134,7 +134,7 @@ def IssuedCost : Prop :=
     B.ζ + √(e₁ ^ 2 / 2 ^ B.q) / ρ ≤ 3 * σ / 4 →
     Paid a j A δ ρ (3 * σ / 4)
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 include lc hD in
 /-- Apply the placement estimate to both sides on the same product. -/
 theorem issued_cost :
