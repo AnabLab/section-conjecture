@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.ClosedDimension
+import SectionConjecture.Phase2.HighProjection.Basic
 import SectionConjecture.Phase2.HighProjection.Differential
 import SectionConjecture.Standard.FiberDimension
 import SectionConjecture.Standard.TorsionFinite
@@ -30,24 +31,8 @@ def dimN (Z : Set G.sch.left) : ℕ := ((topologicalKrullDim Z).unbotD 0).toNat
 /-- For irreducible subsets `dimN` is the Krull dimension. -/
 theorem dimN_eq {Z : Set G.sch.left} (hZ : IsIrreducible Z) :
     (dimN Z : WithBot ℕ∞) = topologicalKrullDim Z := by
-  obtain ⟨D, hD⟩ : ∃ D : ℕ, (D : WithBot ℕ∞) = G.dim := ⟨_, G.toTC.finrank_tangentSpace_eq_dim⟩
-  have hle : topologicalKrullDim Z ≤ D := by
-    rw [hD, ← Subvariety.whole_dim G]
-    exact (Topology.IsEmbedding.inclusion (Set.subset_univ Z)).isInducing.topologicalKrullDim_le
-  have h0 : 0 ≤ topologicalKrullDim Z := by
-    have : IrreducibleSpace Z := isIrreducible_iff_irreducibleSpace.mp hZ
-    exact Order.krullDim_nonneg_iff.mpr
-      ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ Z, isClosed_univ⟩⟩
-  unfold dimN
-  generalize topologicalKrullDim Z = x at hle h0 ⊢
-  induction x using WithBot.recBotCoe with
-  | bot => exact absurd h0 (by simp)
-  | coe e =>
-    induction e using ENat.recTopCoe with
-    | top =>
-      rw [← WithBot.coe_natCast, WithBot.coe_le_coe, top_le_iff] at hle
-      exact absurd hle (ENat.natCast_ne_top D)
-    | coe d => rfl
+  obtain ⟨d, hd⟩ := exists_nat_eq_topologicalKrullDim hZ
+  simp [dimN, hd]
 
 /-- A natural-number bound on `dimN` is equivalent to the same Krull dimension bound. -/
 theorem dimN_le_iff {Z : Set G.sch.left} (hZ : IsIrreducible Z) {n : ℕ} :
@@ -76,18 +61,11 @@ variable {f : G.Point k →+ G.Point k} (hf : Represented f)
 
 /-- The underlying morphism sends the scheme point of `p` to the scheme point of `f p`. -/
 theorem act_image (p : G.Point k) : act hf (image p) = image (f p) := by
-  unfold image
-  rw [hf.choose_spec]
-  rfl
+  exact left_image_of_represented hf.choose_spec p
 
 /-- The morphism representing an endomorphism is a closed map. -/
 theorem act_isClosedMap : IsClosedMap (act hf) := by
-  have : IsProper (act hf ≫ G.sch.hom) := by
-    unfold act
-    rw [Over.w]
-    infer_instance
-  have : IsProper (act hf) := IsProper.of_comp _ G.sch.hom
-  exact (act hf).isClosedMap
+  exact isClosedMap_left hf.choose
 
 /-- The image of an irreducible subset under a represented endomorphism is irreducible. -/
 theorem isIrreducible_act {Z : Set G.sch.left} (hZ : IsIrreducible Z) :
@@ -100,10 +78,9 @@ variable [IsAlgClosed k]
 theorem mem_act {Z : Set G.sch.left} (hZ : IsClosed Z) {b : G.Point k} :
     image b ∈ act hf '' Z ↔ ∃ a, image a ∈ Z ∧ f a = b := by
   refine ⟨?_, fun ⟨a, ha, h⟩ => ⟨image a, ha, by rw [act_image, h]⟩⟩
-  rintro ⟨x, hx, he⟩
-  obtain ⟨a, ha⟩ := exists_point_of_nonempty (G := G) (U := Z ∩ act hf ⁻¹' {image b})
-    ⟨x, hx, he⟩ (hZ.inter ((isClosed_image b).preimage (act hf).continuous)).isLocallyClosed
-  exact ⟨a, ha.1, image_injective ((act_image hf a).symm.trans ha.2)⟩
+  intro hb
+  obtain ⟨a, ha, he⟩ := exists_point_of_mem_image hf.choose hZ hb
+  exact ⟨a, ha, image_injective ((act_image hf a).symm.trans he)⟩
 
 /-- The image under a composite endomorphism is the successive image under its factors. -/
 theorem act_comp {g : G.Point k →+ G.Point k} (hg : Represented g) {Z : Set G.sch.left}
