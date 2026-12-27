@@ -94,12 +94,8 @@ theorem reads_before (a : RationalRead W J) (f : Matrix J I ℚ) (g : Matrix I J
     (a.before f g).Reads x y ↔ a.Reads x (f.map (algebraMap ℚ L) *ᵥ y) := by
   have split : g.map (algebraMap ℚ L) * f.map (algebraMap ℚ L) = 1 := by
     rw [← Matrix.map_mul, left, Matrix.map_one _ (map_zero _) (map_one _)]
-  have subtract (B C : Matrix J W ℚ) : (B - C).map (algebraMap ℚ L) =
-      B.map (algebraMap ℚ L) - C.map (algebraMap ℚ L) := by
-    ext
-    simp
   dsimp only [Reads, before]
-  simp only [fromRows_map, subtract, Matrix.map_mul,
+  simp only [fromRows_map, Matrix.map_sub (algebraMap ℚ L) (map_sub _), Matrix.map_mul,
     fromRows_mulVec, sub_mulVec, ← mulVec_mulVec, by_zero]
   constructor
   · rintro ⟨⟨h, he⟩, rfl⟩

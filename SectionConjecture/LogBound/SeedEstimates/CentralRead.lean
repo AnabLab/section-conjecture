@@ -17,6 +17,10 @@ namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordi
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
 open OAI.NumberTheory.Transcendence Groups Matrix PeriodBounds MarkedSystems FormalFlags
 open Transport Function
+
+private theorem rat_map {I J : Type} (f : Matrix I J ℚ) :
+    f.map (algebraMap ℚ ℚ) = f := Matrix.map_id f
+
 namespace RationalRead
 
 variable {W Z I J : Type} [Fintype W] [Fintype Z] [Fintype I] [Fintype J]
@@ -71,9 +75,7 @@ def value (a : RationalRead W I) : a.space →ₗ[ℚ] (I → ℚ) :=
 omit [DecidableEq W] [DecidableEq I] [Fintype I] in
 theorem rational (x : W → ℚ) (y : I → ℚ) :
     a.Reads x y ↔ ∃ e : x ∈ a.space, a.value ⟨x, e⟩ = y := by
-  have test : a.test.map (algebraMap ℚ ℚ) = a.test := by ext; simp
-  have out : a.out.map (algebraMap ℚ ℚ) = a.out := by ext; simp
-  rw [Reads, test, out]
+  rw [Reads, rat_map, rat_map]
   exact ⟨fun h => ⟨h.1, h.2⟩, fun ⟨h, e⟩ => ⟨h, e⟩⟩
 
 omit [DecidableEq W] [DecidableEq I] [Fintype I] in
@@ -92,7 +94,6 @@ theorem Carries.strict {U : ModuleFlag ℚ W} {V : ModuleFlag ℚ I}
 end RationalRead
 
 attribute [local instance] Clarity.holds
-
 
 namespace CentralPlan
 
@@ -121,12 +122,6 @@ def read (h : CentralPlan ok D X F s) : RationalRead s.root.n I := by
   | map u _ _ a => exact a.after u.β
   | comap u mono _ a =>
     exact a.before u.β (minj_iff_leftInverse.mp ((u.dR_inj D.1.val).mpr mono)).choose
-
-omit [Tangent.Current] in
-private theorem rat_map {I J : Type} (f : Matrix I J ℚ) :
-    f.map (algebraMap ℚ ℚ) = f := by
-  ext
-  simp
 
 /-- On the whole ordered diagram, the restriction and its output are strict
 for the actual weight step at every embedding and return. -/
@@ -164,7 +159,6 @@ theorem weights (h : CentralPlan ok D X F s) :
     exact h
 
 
-
 /-- The quotient remains onto before adjoining the cold integral target.
 This statement concerns the rational vector spaces. -/
 theorem lifts (h : CentralPlan ok D X F s) :
@@ -197,7 +191,6 @@ theorem original (h : CentralPlan ok D X F s) :
     ∃ Z : ArithmeticSystem 2 D.1 s.root.n, ∀ p, (s.root.shot p).tr = p.move Z := by
   obtain ⟨Y, e⟩ := h.input_panel
   exact ⟨Y.toArithmeticSystem, fun p => congrArg (·.tr) (e p)⟩
-
 
 /-- The strict rational map on the kernel, in the form used to clear
 denominators before the level is chosen. -/
