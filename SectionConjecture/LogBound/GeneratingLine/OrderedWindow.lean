@@ -63,6 +63,7 @@ theorem window (vl : v (.inl none) = 1) (vr : v (.inr none) = 1)
     letI : Algebra d.M.A.R[X] d.hall.A := d.M.D.param
     ∃ (K : Set (Idx → ℂ)) (x : (Fin g → ℂ) → d.M.A.R →+* ℂ) (ε δ r : ℝ),
       0 < ε ∧ 0 < δ ∧ 0 < r ∧ x 0 = x₀ ∧
+      (∀ a, ContinuousOn (fun z => x z a) (closedBall 0 ε)) ∧
       (∀ u ∈ closedBall 0 ε,
         (∀ i, x u (d.M.A.chart (MvPolynomial.X i)) = z (f (MvPolynomial.X i)) + u i) ∧
         ((x u).comp d.M.D.ev).comp (algebraMap d.hall.E d.hall.A) = algebraMap d.hall.E ℂ ∧
@@ -70,10 +71,10 @@ theorem window (vl : v (.inl none) = 1) (vr : v (.inr none) = 1)
       ∀ e, Nonempty (DiskArms (J := d.hall) a₁ a₂ d.legs d.zero d.M.D.ev K r δ e) := by
   let : Algebra d.M.A.R[X] d.hall.A := d.M.D.param
   let : Algebra.Etale d.M.A.R[X] d.hall.A := d.M.D.etale
-  obtain ⟨K, x, ε, δ, r, he, hδ, hr, ref, read, arms⟩ :=
+  obtain ⟨K, x, ε, δ, r, he, hδ, hr, ref, cont, read, arms⟩ :=
     anchor_disks (J := d.hall) (R := d.M.A.R) a₁ a₂ d.legs d.zero d.M.D.ev d.M.D.zero (x₀) rfl
       d.M.A.chart d.M.A.etale d.first d.second vl vr sl sr
-  refine ⟨K, x, ε, δ, r, he, hδ, hr, ref, fun u hu => ?_, arms⟩
+  refine ⟨K, x, ε, δ, r, he, hδ, hr, ref, cont, fun u hu => ?_, arms⟩
   obtain ⟨coords, fixed, lift⟩ := read u hu
   refine ⟨fun i => ?_, fixed, lift⟩
   rw [coords, RingHom.comp_apply, d.M.A.coord]

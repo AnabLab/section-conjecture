@@ -79,6 +79,7 @@ theorem anchor_disks (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
     (sl : ∀ i, v (.inl (some i)) = 0) (sr : ∀ i, v (.inr (some i)) = 0) :
     ∃ (K : Set (Idx → ℂ)) (x : (κ → ℂ) → R →+* ℂ) (ε δ r : ℝ),
       0 < ε ∧ 0 < δ ∧ 0 < r ∧ x 0 = x₀ ∧
+      (∀ a, ContinuousOn (fun z => x z a) (closedBall 0 ε)) ∧
       (∀ z ∈ closedBall 0 ε,
         (∀ i, x z (chart (MvPolynomial.X i)) = x₀ (chart (MvPolynomial.X i)) + z i) ∧
         ((x z).comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ ∧
@@ -100,7 +101,9 @@ theorem anchor_disks (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
   obtain ⟨K, δ, r, _, hδ, hr, lifts, arms⟩ := disk_arms a₁ a₂ D hc ev hev x
     (closedBall 0 ε) (isCompact_closedBall _ _) (fun z hz => (read z hz).2.1)
     good bl br vl vr sl sr
-  exact ⟨K, x, ε, δ, r, pos, hδ, hr, zero, fun z hz =>
+  exact ⟨K, x, ε, δ, r, pos, hδ, hr, zero,
+    fun a z hz => ((read z hz).2.1.self_of_nhds a).continuousAt.continuousWithinAt,
+    fun z hz =>
     ⟨(read z hz).1, (read z hz).2.2, lifts z hz⟩, arms⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
