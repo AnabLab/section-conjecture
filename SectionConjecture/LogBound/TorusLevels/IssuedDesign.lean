@@ -9,6 +9,18 @@ Trchoice 348–405 and trperiod 854, 978. The unstruck operands are compiled fro
 one priced placement on one spread. At H the time and error axes and the common
 axes are chosen for the instruction before its labels, with both expansions on
 the same frame at each label. No retained schedule or successful draw is used.
+
+The remaining existence target is `Nonempty (GateSequence.IssuedDesign …)` for
+the original preselected programs. Inputs are the growing prepared plans, the
+spread covers and designs, delays, sample and cusp counts, actual placements,
+allocations and expansions, their prices and estimates and the slice coverage.
+In particular the raw leaves at the issued orders and their arithmetic bounds
+still have to come from the moving and H constructions (doubts 3 and 4).
+The slice coverage already needs the original-law trace cover of doubt 4a.
+
+From those inputs `IssueData.framed` computes the generic table, unstruck
+operand pairs and their depths. `IssuedDesign.framed` assembles the family for
+all centres. The comparisons on a successful sample are later obligations.
 -/
 
 set_option autoImplicit false
