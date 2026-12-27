@@ -1,3 +1,4 @@
+import OAI.Geometry.NodalSets.Elliptic.RealFinitePositiveBounds
 import SectionConjecture.LogBound.TorusLevels.ReserveGrid
 import SectionConjecture.LogBound.WireDecay.Chain
 import SectionConjecture.LogBound.MarkedCatalogue.AlignedRadius
@@ -53,9 +54,9 @@ covers the empty menu. -/
 theorem wire_ceiling :
     ∃ C : ℝ, 0 < C ∧ ∀ a j, ((templates a).reading j).C ≤ C := by
   let f (z : Λ × LogBound.Test) := ((templates z.1).reading z.2).C
-  obtain ⟨C, hC⟩ := (Set.finite_range f).bddAbove
-  exact ⟨max 1 C, zero_lt_one.trans_le (le_max_left _ _), fun a j =>
-    (hC (Set.mem_range_self (a, j))).trans (le_max_right _ _)⟩
+  let := Fintype.ofFinite (Λ × LogBound.Test)
+  obtain ⟨C, hC, bound⟩ := OAI.Yau.real_finite_positive_majorant f
+  exact ⟨C, hC, fun a j => bound (a, j)⟩
 
 /-- Both forward comparisons use this same tail. -/
 def readingTail (δ K : ℝ) : Decay :=
@@ -76,6 +77,8 @@ before the alternatives, the lifts and their frame degrees are known. -/
 def sizes (a : Λ) : ℕ :=
   limit (fun j => ((templates a).reading j).pair.letters)
 
+/-- Selecting an issued template at each request and alternative keeps
+the full syntax bound below the ceiling fixed for the menu. -/
 theorem limit_le {h d : ℕ} {A : Type} [Fintype A] (P : Prescriptions h d A)
     (sel : ∀ ν y, ∃ a, P.five ν y = templates a) :
     P.limit ≤ limit (sizes templates) := by
