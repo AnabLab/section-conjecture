@@ -1,6 +1,6 @@
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.RingHom.Etale
-import Mathlib.RingTheory.RingHom.Unramified
+import StacksFrontier.RingTheory.Etale.Basic.FirstProperties
 
 /-!
 # Regular models of the chosen orderings
@@ -64,10 +64,8 @@ theorem order_values (hi : i.Etale)
   have hbase : h.toRingHom.comp i = u := RingHom.ext h.commutes
   refine ⟨h.toRingHom, ?_, hbase, RingHom.ext fun t => ?_⟩
   · have a : (h.toRingHom.comp i).Etale := hbase.symm ▸ hu
-    let := h.toRingHom.toAlgebra
-    exact ⟨RingHom.FormallyEtale.of_comp hi.formallyUnramified a.toAlgebra.formallyEtale,
-      RingHom.FinitePresentation.of_comp_finiteType i a.toAlgebra.finitePresentation
-        (RingHom.FiniteType.of_finitePresentation hi.toAlgebra.finitePresentation)⟩
+    exact RingHom.Etale.of_comp hi.formallyUnramified
+      (RingHom.FiniteType.of_finitePresentation hi.toAlgebra.finitePresentation) a
   · exact congrArg Subtype.val (e.apply_symm_apply (H t))
 
 end SectionConjecture.LogBound.SeedEstimates.GeneratingLine
