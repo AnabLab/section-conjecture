@@ -1,5 +1,7 @@
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.ObstructionSplitting
+import SectionConjecture.Standard.ObstructionSurjective
 import TauCeti.Algebra.CentralSimple.Index
 
 /-!
@@ -9,6 +11,12 @@ Let `K` be the function field of a smooth proper geometrically integral curve `X
 extension `k` of `ℚ_p`. The kernel of `Br(k) → Br(K)` consists of the classes whose order divides
 the index of `X`, the greatest common divisor of the degrees of the closed points of `X`. That
 these classes lie in the kernel is `isSplittingField_of_forall_index_dvd_degree`.
+
+The proof combines two facts on the Brauer obstructions of the Galois invariant divisor classes on
+`X_{K̄}`: every class of `Br(k)` killed by the index is an obstruction, by Tate's local duality
+(`exists_isObstruction_eq_of_isUnitCoboundary_pow`, `Standard/ObstructionSurjective.lean`), and `K`
+splits the obstructions, by Hilbert's Theorem 90 for `GL_n` (`IsObstruction.isSplittingField`,
+`Standard/ObstructionSplitting.lean`).
 -/
 
 namespace SectionConjecture.Standard
@@ -32,34 +40,47 @@ closed point if `K` splits `C`, is elementary and holds over every field: compar
 (`Standard/IndexDvdFinrank.lean`) and, for algebras of prime index, `dvd_deg_of_not_isDomain_tensor`
 (`Standard/BrauerSpecialization.lean`).
 
-**Outline of a proof.** Let `P` be the period of `X` and `b` the Brauer obstruction, a homomorphism
-from the group of Galois invariant divisor classes on `X_{K̄}` to `Br(k)`. Its image is the kernel
-of `Br(k) → Br(K)`: if `σ D - D = div g_σ` and `g_σ · σ g_τ = c(σ, τ) g_{στ}`, then `g` trivializes
-the constant cocycle `c` over `K`, and conversely. The image of `b` is a finite cyclic group, and
-its order is divisible by the index, as `b(D) = 0` implies that the class of `D` has a divisor over
-`k` and thus a degree divisible by `i`: this uses that the period divides every integer which kills
-the obstructions of degree zero, by Tate's local duality. For these steps this project has
-`exists_isObstruction` (`Standard/BrauerObstruction.lean`), `IsObstruction.dvd_degree`
-(`Standard/InvariantDivisorDegree.lean`), `exists_invariant_degree_of_isUnitCoboundary_pow`
-(`Standard/PeriodObstruction.lean`) and `dvd_of_degree_obstruction`
-(`Standard/PeriodIndexRelation.lean`), which is stated for an abstract homomorphism `b`; the
-obstruction itself is only given by unit cocycles (`IsObstruction`), not yet as a homomorphism to
-`Br(k)`. For central simple algebras over `k` the project has the local invariant
-(`brInv_bijective` in `Standard/LocalInvariant.lean`) and the splitting of a division algebra by
-the extensions of degree divisible by its index (`isSplittingField_of_dvd_finrank` and
-`isSplittingField_iff_finrank_nsmul_eq_zero` in `Standard/LocalDivisionAlgebraSplitting.lean`).
-What is missing is the comparison of the unit cocycles of the obstruction with central simple
-algebras over `k` and `K`.
-
-Searched Mathlib, openai/math, TauCeti, Stacks, ClassFieldTheory and this project for Roquette,
-Lichtenbaum, relative Brauer groups and splitting by function fields: no statement of this theorem
-was found, only the lemmas named above. This needs further decomposition. -/
+**Proof.** One may replace `C` by its division algebra `D`, of degree `n` equal to the index of
+`C`. A splitting `K̄ ⊗ D ≅ M_n(K̄)` gives matrices `A_σ ∈ GL_n(K̄)` with
+`A_σ · σ(A_τ) = c(σ, τ) A_{στ}` for a two-cocycle `c` in `K̄ˣ`, and `c ^ n` is the coboundary of
+`det A_σ` (`exists_splitting_unitCocycle`). The Brauer obstruction is a homomorphism from the
+group of divisors on `X_{K̄}` with invariant class to `Br(k) = ℚ/ℤ`. Its image is finite by
+Riemann–Roch, and its order is divisible by `n`, as `n` divides the degrees of all divisors on
+`X`; this uses that the period of `X` divides every integer which kills the obstructions of
+degree zero, by local duality. So the image contains all classes killed by `n`, and `c` is an
+obstruction: there are functions `g_σ` on `X_{K̄}` with `g_σ · σ g_τ = c(σ, τ) g_{στ}`. Then
+`g_σ⁻¹ A_σ` is a one-cocycle with values in `GL_n` of the function field of `X_{K̄}`. By
+Hilbert's Theorem 90 it is a coboundary, and a change of basis by it turns `D → M_n(K̄)` into a
+homomorphism `D → M_n(K)`. Hence `K ⊗ D ≅ M_n(K)`. -/
 theorem isSplittingField_of_forall_index_dvd_degree (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (K : Type) [Field K] [Algebra k K]
     (hK : IsCurveFunctionField k K) (C : Type) [Ring C] [Algebra k C] [FiniteDimensional k C]
     [Algebra.IsCentral k C] [IsSimpleRing C]
     (h : ∀ P : Place k K, TauCeti.Algebra.index k C ∣ P.degree) :
     TauCeti.Algebra.IsSplittingField k C K := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨r, _, D, _, _, _, _, -, ⟨e⟩⟩ :=
+    TauCeti.IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing k C
+  rw [TauCeti.Algebra.index_eq_deg_of_algEquiv_matrix e] at h
+  suffices hD : TauCeti.Algebra.IsSplittingField k D K from
+    (hD.matrix k D K r).of_algEquiv _ _ _ e.symm
+  let n := TauCeti.Algebra.deg k D
+  have : NeZero n := ⟨(TauCeti.Algebra.deg_pos k D).ne'⟩
+  -- the function field of the curve over the algebraic closure
+  let := isFractionRing_geomField k K hK
+  have hLc := isCurveFunctionField_geomField hK
+  have : Algebra.EssFiniteType (Kbar k K) (geomField k K) :=
+    IntermediateField.fg_top_iff.mp hLc.fg
+  have hL : TauCeti.IsFunctionField (Kbar k K) (geomField k K) :=
+    TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hLc.trdeg_eq_one
+  have : IsAlgClosed (Kbar k K) := IsAlgClosure.isAlgClosed k
+  obtain ⟨φ⟩ := (TauCeti.Algebra.isSplittingField_of_isSepClosed k D
+    (Kbar k K)).nonempty_algEquiv_matrix_deg
+  obtain ⟨A, c, hAloc, hc, hcn, hA, hφ⟩ := exists_splitting_unitCocycle (n := n) φ
+  have hn (B : Divisor k K) : (n : ℤ) ∣ B.deg :=
+    Finset.dvd_sum fun P _ ↦ (Int.natCast_dvd_natCast.mpr (h P)).mul_left _
+  obtain ⟨B, g, hg⟩ := exists_isObstruction_eq_of_isUnitCoboundary_pow p hK hL hn hc hcn
+  exact hg.isSplittingField
+    (fun _ hx ↦ exists_inc_eq_of_forall_extendConstants_eq hK hx) φ hAloc hA hφ
 
 end SectionConjecture.Standard
