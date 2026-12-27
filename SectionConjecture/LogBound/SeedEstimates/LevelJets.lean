@@ -1,3 +1,4 @@
+import StacksFrontier.RingTheory.Derivation.Localization
 import SectionConjecture.LogBound.SeedEstimates.LevelMark
 
 /-!
@@ -51,10 +52,7 @@ private theorem level_rigid (φ : MvPolynomial (Fin h) ℚ →+* B.A) (hφ : φ.
       rw [map_mul, map_mul, d.leibniz, hx, hd, smul_zero, smul_zero, add_zero]
   let := B.val.toAlgebra
   have : IsFractionRing B.A L := frac
-  ext a : 1
-  obtain ⟨x, y, _, rfl⟩ := IsFractionRing.div_surjective B.A a
-  change d (B.val x / B.val y) = 0
-  rw [d.leibniz_div, hz, hz, smul_zero, smul_zero, sub_zero, smul_zero]
+  exact Derivation.eq_zero_of_isLocalization (nonZeroDivisors B.A) L d hz
 
 /-- On the same fraction desk as the joint tests, retain all prescribed
 coordinates. The output controls every connection and jet by
