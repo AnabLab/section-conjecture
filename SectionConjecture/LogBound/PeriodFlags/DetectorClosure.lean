@@ -34,6 +34,7 @@ private theorem detected_of_epi (hP : P.Sound) (X : C.FlagObject I)
     (pin : X.HasScalarAction) {p : Matrix J I K}
     (m : C.Map X.obj (v.obj P) p) (hor : Horizontal X.conn (P.matrix φ) p)
     (onto : Surjective p.mulVec) : v.Detected P := by
+  letI : Algebra ℚ (LaurentSeries K) := DivisionRing.toRatAlgebra
   obtain ⟨F, lr, gr⟩ := X.playable
   let W : C.FlagObject J :=
     ⟨v.obj P, P.matrix φ, _, C.lr_map m onto lr, fun d => (gr d).map (hor.covL_mulVec d)⟩
@@ -44,6 +45,7 @@ private theorem detected_of_mono (hP : P.Sound) (X : C.FlagObject I)
     (pin : X.HasScalarAction) {p : Matrix I J K}
     (m : C.Map (v.obj P) X.obj p) (hor : Horizontal (P.matrix φ) X.conn p)
     (inj : Injective p.mulVec) : v.Detected P := by
+  letI : Algebra ℚ (LaurentSeries K) := DivisionRing.toRatAlgebra
   obtain ⟨F, lr, gr⟩ := X.playable
   let W : C.FlagObject J :=
     ⟨v.obj P, P.matrix φ, _, C.lr_comap m inj lr, fun d => (gr d).comap (hor.covL_mulVec d)⟩
@@ -63,9 +65,9 @@ panel morphism at each step of the construction (trperiod 1129–1155). -/
 theorem detectorClosure_of_panelView {H : Hall} {K : Type} [Field K] [CharZero K]
     {C : FlagCategory K} {φ : H.A →+* K} (v : PanelView C φ) :
     DetectorClosure v := by
-  letI : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
-  letI : Clarity := Clarity.holds
-  letI : HorizontalClosure := HorizontalClosure.of_prerequisites
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  let : Clarity := Clarity.holds
+  let : HorizontalClosure := HorizontalClosure.of_prerequisites
   intro I J _ _ _ _ h Y Z P curve coord built
   induction built with
   | curve => exact curve
