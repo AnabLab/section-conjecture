@@ -343,13 +343,16 @@ theorem Reads.still_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} {p : S.Pick}
       Availability.scene]
   exact funext e ▸ r
 
-/-- **(S2) The output display**, the identification (14.4) at one still node `Y` and pick `p`:
-on the full output tapes, after the same basis transport, the generated active flag (the
-specialized flag `G₀` twisted and pushed by the period matrix, kernel included) is the active
-flag `F` of the installed display, and the quiescent dormant flag of the node is vague-close to
+/-- **(S2) The output display** at the specialization node, on the original wires `Z₀`: `Y` is
+the direct sum immediately before specialization and `G₀` the direct sum of the saturated flags
+at zero (trmark 6–18). On the full output tapes, after the same basis transport, the generated
+active flag (`G₀` twisted and pushed by the period matrix, kernel included) is the active flag
+`F` of the display nominated on `Z₀`, and the quiescent dormant flag of the node is vague-close to
 its dormant flag `G` (at the displaced centre the dormant extension columns are only
-exponentially close). The markers are a separate condition. Its producer, the generation of
-(14.4) on the actual spread, is not in Lean; it stays an explicit hypothesis. -/
+exponentially close). The markers are a separate condition. The display (14.4) itself lives
+after the final restriction and quotient (the central maps, deferred by trmark 7–16), so it names
+their result; relating it to `F`, `G` on `Z₀`, and the generation of the output on the actual
+spread, are the producer's part. They are not in Lean; this stays an explicit hypothesis. -/
 structure OutputDisplay (k β : ★ℝ) (Y : ComparisonFamily S.diagram J) (G₀ : ModuleFlag S.K J)
     (p : S.Pick) (F G : iFlt ℂ J) : Prop where
   active : push (Y.P p).val (G₀.vecScale (S.twist p)) = asFlt ℂ J F
