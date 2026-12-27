@@ -1,3 +1,4 @@
+import SectionConjecture.Phase2.AllHigh.LinearAlgebra
 import SectionConjecture.Phase2.HighProjection.Differential
 
 /-!
@@ -56,18 +57,32 @@ def TangentInjective {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
   ∃ z : Fin s → G.Point k, (∀ l, IsSmoothPoint (Z l) (z l)) ∧
     ∀ v : Fin s → LieC G, (∀ l, v l ∈ tangentSpaceAt (Z l) (z l)) → g v = 0 → v = 0
 
+/-- The differentials of a family of endomorphisms, as a matrix of linear maps. The name keeps
+this family folded, so that the kernel need not unfold tangent spaces to compare its values. -/
+def lieEntry {s m : ℕ} (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
+    (hF : ∀ a l j, Represented (F a l j)) (a : Fin m) (l j : Fin s) : LieC G →ₗ[ℂ] LieC G :=
+  lieMap (hF a l j)
+
+/-- The value of `lieEntry`. -/
+theorem lieEntry_eq {s m : ℕ} (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
+    (hF : ∀ a l j, Represented (F a l j)) (a : Fin m) (l j : Fin s) :
+    lieEntry F hF a l j = lieMap (hF a l j) := rfl
+
 /-- The action of the real matrix `∑ a, q a • F a` of endomorphisms on the Lie algebra of the
 product `G ^ s`. -/
 def lieMatrix {s m : ℕ} (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
     (hF : ∀ a l j, Represented (F a l j)) (q : Fin m → ℝ) :
     (Fin s → LieC G) →ₗ[ℂ] (Fin s → LieC G) :=
-  LinearMap.pi fun l => ∑ a, ∑ j, (q a : ℂ) • lieMap (hF a l j) ∘ₗ LinearMap.proj j
+  matrixMap (lieEntry F hF) fun a => (q a : ℂ)
 
 /-- The value of `lieMatrix`. -/
 theorem lieMatrix_apply {s m : ℕ} (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
     (hF : ∀ a l j, Represented (F a l j)) (q : Fin m → ℝ) (v : Fin s → LieC G) (l : Fin s) :
     lieMatrix F hF q v l = ∑ a, ∑ j, (q a : ℂ) • lieMap (hF a l j) (v j) := by
-  simp [lieMatrix]
+  have h : lieMatrix F hF q = matrixMap (lieEntry F hF) fun a => (q a : ℂ) := rfl
+  rw [h, matrixMap_apply]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [lieEntry_eq]
 
 /-- Positivity of `P_Z(∑ a, q a • F a)` for every subproduct `Z = ∏ Z l` of the parents `Y l`
 through the marked points `y l`. This is the conclusion of the first part of `prop:tangent`
