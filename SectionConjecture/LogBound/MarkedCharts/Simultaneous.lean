@@ -19,8 +19,9 @@ open AlgebraicGeometry Matrix OAI.NumberTheory.Transcendence
 open PeriodBounds MarkedSystems TorusCharts.LevelMarkings EtalePathAction
 
 variable {R S : Type} [CommRing R] [CommRing S]
-    [ConnectedSpace (PrimeSpectrum R)] [ConnectedSpace (PrimeSpectrum S)]
-    (σ : R →+* S) (x y : S →+* ℂ)
+
+section Projection
+variable (σ : R →+* S) (x y : S →+* ℂ)
 
 private theorem map_pt (φ : R →+* S) (w : S →+* ℂ) :
     (Sp.map φ).pt (Sp.pt w) = Sp.pt (w.comp φ) := by
@@ -36,13 +37,22 @@ projection along the composite map into the parameter ring. -/
 theorem restrictLine_comp {A : Type} [CommRing A] (f : A →+* R)
     (g : Line x y) :
     restrictLine f (restrictLine σ g) = restrictLine (σ.comp f) g :=
-  mapEtalePath_comp_of_eq _ _ _ (Sp.map_comp ..) _ _ _ _ _ _ _
+  mapEtalePath_comp_of_eq (Sp.map σ) (Sp.map f) (Sp.map (σ.comp f)) (Sp.map_comp σ f)
+    g (map_pt σ x) (map_pt σ y) (map_pt f (x.comp σ)) (map_pt f (y.comp σ))
+    (map_pt (σ.comp f) x) (map_pt (σ.comp f) y)
+
+end Projection
+
+variable [ConnectedSpace (PrimeSpectrum R)] [ConnectedSpace (PrimeSpectrum S)]
+    (σ : R →+* S) (x y : S →+* ℂ)
 
 /-- Every finite étale section over the parameter ring is transported
 by the projection of any one path chosen there. -/
 theorem restrictLine_sol (g : Line x y)
     (A : Type) [CommRing A] [Algebra R A] [Algebra.Etale R A] [Module.Finite R A]
     (s : Sol σ A) : sol (restrictLine σ g) (s.map x) = s.map y := by
+  have eq : restrictLine σ g = Curves.Paths.mapEtalePath (Sp.map σ) (map_pt σ x) (map_pt σ y) g := rfl
+  rw [eq]
   let a : Sol x S := ⟨x, fun _ => rfl⟩
   have e := EtalePathAction.natural σ (map_pt σ x) (map_pt σ y) s.toRingHom
     (RingHom.ext fun r => s.commutes r) g (s.map x) a rfl
