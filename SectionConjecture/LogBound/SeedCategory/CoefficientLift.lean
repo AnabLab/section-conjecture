@@ -63,9 +63,9 @@ private theorem rat_value (q : ℚ) :
 
 variable {R ι : Type} [CommRing R]
 
-private theorem polynomial_value (φ : ℕ → R →+* ℂ) (π : MvPolynomial ι ℚ →+* R)
+private theorem polynomial_value {P : Type} (φ : P → R →+* ℂ) (π : MvPolynomial ι ℚ →+* R)
     (p : MvPolynomial ι ℚ) :
-    ∀ᵂ M, ∀ [BaseArith M] (i : ★ ℕ) (f : MvPolynomial ι ℚ →+* ★ ℂ),
+    ∀ᵂ M, ∀ [BaseArith M] (i : ★ P) (f : MvPolynomial ι ℚ →+* ★ ℂ),
       (∀ j, f (X j) = ✧(φ i (π (X j)))) → f p = ✧(φ i (π p)) := by
   induction p using MvPolynomial.induction_on with
   | C q =>
@@ -91,16 +91,16 @@ private theorem polynomial_value (φ : ℕ → R →+* ℂ) (π : MvPolynomial �
 
 /-- Relations need only be checked on generators of the ordinary defining ideal.
 Any finite set of extra coefficients can be read at the same time. -/
-theorem lift_at_centre [Finite ι] (φ : ℕ → R →+* ℂ) (π : MvPolynomial ι ℚ →+* R)
+theorem lift_at_centre {P : Type} [Finite ι] (φ : P → R →+* ℂ) (π : MvPolynomial ι ℚ →+* R)
     (hπ : Function.Surjective π) (S : Set R) (hS : S.Finite) :
-    ∀ᵂ M, ∀ [BaseArith M] (i : ★ ℕ) {K : Type} [Field K] [CharZero K]
+    ∀ᵂ M, ∀ [BaseArith M] (i : ★ P) {K : Type} [Field K] [CharZero K]
       (τ : K →+* ★ ℂ) (x : ι → K), (∀ j, τ (x j) = ✧(φ i (π (X j)))) →
       ∃ ψ : R →+* K, (∀ j, ψ (π (X j)) = x j) ∧ ∀ a ∈ S, τ (ψ a) = ✧(φ i a) := by
   classical
   have hsurj := hπ
   choose rep hrep using hsurj
   obtain ⟨s, hs, eq⟩ := Submodule.fg_def.mp (Ideal.fg_of_isNoetherianRing (RingHom.ker π))
-  have zero : ∀ᵂ M, ∀ [BaseArith M] (i : ★ ℕ), (✧(φ i 0) : ★ ℂ) = 0 := by
+  have zero : ∀ᵂ M, ∀ [BaseArith M] (i : ★ P), (✧(φ i 0) : ★ ℂ) = 0 := by
     eventually M =>
     intro _ i
     transfer
@@ -147,6 +147,25 @@ theorem lift_at_centre_unique {K : Type} [Field K] (π : MvPolynomial ι ℚ →
 open scoped LaurentSeries PowerSeries
 open _root_.OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.FormalFlags
 open SectionConjecture.LogBound.Active.Stage (test)
+
+/-- Read the ordinary arrows of a marked diagram at all the picks. The lift is
+determined by one coordinate vector and works for every marking with those twisted
+coordinates. Neither finiteness of the pick type nor genericity is required. -/
+theorem lift_at_marks {P : Type} [Finite ι] (φ : P → R →+* ℂ)
+    (π : MvPolynomial ι ℚ →+* R) (hπ : Function.Surjective π) (S : Set R) (hS : S.Finite) :
+    ∀ᵂ M, ∀ [BaseArith M] {Pick K : Type} [Nonempty Pick] [Field K] [CharZero K]
+      (τ : Pick → K →+* ★ ℂ) (mark : Pick → ★ P) (x : ι → K),
+      (∀ p j, τ p (x j) = ☆(φ ⬡(mark p) (π (X j)))) →
+      ∃ ψ : R →+* K, (∀ j, ψ (π (X j)) = x j) ∧
+        ∀ p, ∀ a ∈ S, τ p (ψ a) = ☆(φ ⬡(mark p) a) := by
+  refine (lift_at_centre φ π hπ S hS).mono ?_
+  intro M h _ _ Pick K hp _ _ τ mark x hx
+  obtain ⟨p⟩ := hp
+  obtain ⟨ψ, hψ, -⟩ := h (mark p) (τ p) x (hx p)
+  refine ⟨ψ, hψ, fun q => ?_⟩
+  obtain ⟨θ, hθ, read⟩ := h (mark q) (τ q) x (hx q)
+  have eq : ψ = θ := lift_at_centre_unique π hπ fun j => (hψ j).trans (hθ j).symm
+  exact eq.symm ▸ read
 
 /-- The specialization comparison of #3813 with only the coordinates of the chart
 specified. The homomorphism is obtained before the step, flag and pivot are chosen.
