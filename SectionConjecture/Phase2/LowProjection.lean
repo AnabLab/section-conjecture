@@ -1,4 +1,5 @@
 import SectionConjecture.Phase2.PrefixSequence
+import SectionConjecture.Phase2.PoincareIdempotent
 import SectionConjecture.AbelianVarieties.Subvariety.Component
 import OAI.NumberTheory.ShaAV.Pow.Points
 
@@ -181,6 +182,352 @@ theorem false_of_high_projection_excluded [Algebra k ℂ] {G : AbVar k}
   obtain ⟨i, hle, hlt⟩ := ((hq₁ fun a => ⟨q a, rfl⟩).and hq₂).exists
   exact (not_lt_of_ge hle) hlt
 
+omit [Algebra.IsAlgebraic ℚ k] in
+/-- Every abelian subvariety is the image of a represented endomorphism: take an endomorphism
+with values in `A` which is multiplication by `N > 0` on `A`, and use that the points of `A` are
+divisible. -/
+theorem exists_represented_points_iff {G : AbVar k} (A : Subvariety G) :
+    ∃ f : G.Point k →+ G.Point k, Represented f ∧ ∀ q, q ∈ A.points ↔ ∃ t, f t = q := by
+  obtain ⟨f, N, hf, hN, hfA, hfN⟩ := exists_subvariety_idempotent A
+  refine ⟨f, hf, fun q => ⟨fun hq => ?_, fun ⟨t, ht⟩ => ht ▸ hfA t⟩⟩
+  obtain ⟨z, rfl⟩ := (A.range_embed q).mpr hq
+  obtain ⟨u, hu⟩ := PowAPI.surj A.variety k hN z
+  change N • u = z at hu
+  refine ⟨A.embed u, ?_⟩
+  rw [hfN _ ((A.range_embed _).mp ⟨u, rfl⟩), ← map_nsmul, hu]
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- A point lies in the translate of an abelian subvariety by itself. -/
+theorem image_mem_shift_preimage {G : AbVar k} (A : Subvariety G) (p : G.Point k) :
+    image p ∈ (shift p).left ⁻¹' A.carrier := by
+  change (shift p).left (image p) ∈ A.carrier
+  rw [shift_image, sub_self]
+  exact A.zero
+
+/-- **Evaluation at a point outside the smaller torsion cosets**, §5 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines
+245–254), with §2, `lemma:real-calculus`. Let `p` be a point of an abelian subvariety `A` which
+lies in no torsion coset of smaller dimension, and let `B` be an endomorphism with values in
+`A`. Take one entry `(l, j)` of a family of matrices `F a` of endomorphisms. If the real
+combination `∑ a, w a • F a l j` sends `p` to zero in the real height space, then the
+differential of `∑ a, w a • (F a l j ∘ B)` is zero.
+
+A homomorphism from `A` which takes `p` to torsion is zero: otherwise `p` lies in a torsion coset
+of the identity component of its kernel. So evaluation at `p` is injective on `Hom(A, G) ⊗ ℚ`,
+and on `Hom(A, G) ⊗ ℝ`, as `ℝ` is flat over `ℚ`. The height norm is injective on the real span of
+finitely many points: a nonzero real vector in its kernel would give infinitely many points of
+one finitely generated group, near the line it spans, with bounded height norm, against
+Northcott's theorem. Hence `∑ a, w a • F a l j` vanishes on `A` in `Hom(A, G) ⊗ ℝ`, so
+`∑ a, w a • (F a l j ∘ B) = 0` in `End(G) ⊗ ℝ`, and the differential is additive.
+This needs further decomposition. -/
+theorem sum_highDifferential_apply_eq_zero [Algebra k ℂ] {G : AbVar k}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)) (hF : ∀ a l j, Represented (F a l j))
+    (w : Fin m → ℝ) (l j : Fin s) (A : Subvariety G) (p : G.Point k) (hpA : p ∈ A.points)
+    (havoid : ∀ C : TorsionCoset G, C.B.dim < A.dim → p ∉ C.points)
+    (hzero : ∑ a, w a • h (F a l j p) = 0)
+    {B : G.Point k →+ G.Point k} (hB : Represented B) (hBA : ∀ t, B t ∈ A.points)
+    (v : HighLie G) :
+    ∑ a, (w a : ℂ) • highDifferential ((hF a l j).comp hB) v = 0 := by
+  sorry
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- The differential of a represented endomorphism does not depend on the proof that it is
+represented. -/
+theorem highDifferential_congr [Algebra k ℂ] {G : AbVar k} {g : G.Point k →+ G.Point k}
+    (h₁ h₂ : Represented g) : highDifferential h₁ = highDifferential h₂ :=
+  rfl
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- With only one column `l₀`, the projection exclusion fails for a nonzero direction `B` on
+which the real matrix vanishes, that is, if the differential of
+`∑ a, w a • (F a l₀ l₀ ∘ B l₀)` is zero: take the marked points themselves as the subsets. -/
+theorem HighProjectionExcluded.false_of_single [Algebra k ℂ] {G : AbVar k} {s m : ℕ}
+    {Y : Fin s → Set G.sch.left} {y : ℕ → Fin s → G.Point k}
+    {F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)} {hF : ∀ a l j, Represented (F a l j)}
+    {w : Fin m → ℝ} (hexcl : HighProjectionExcluded Y y F hF w) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (l₀ : Fin s) (hl₀ : ∀ l, l = l₀) (C : Fin s → Subvariety G)
+    (B : Fin s → (G.Point k →+ G.Point k)) (hB : ∀ j, Represented (B j))
+    (hC : ∀ j p, p ∈ (C j).points ↔ ∃ t, B j t = p) (hB0 : ∃ j, B j ≠ 0)
+    (hzero : ∀ v, ∑ a, (w a : ℂ) • highDifferential ((hF a l₀ l₀).comp (hB l₀)) v = 0) :
+    False := by
+  obtain ⟨i, hi⟩ := (hexcl C B hB hC hB0).exists
+  have hlt := hi (fun l => {image (y i l)}) fun l =>
+    ⟨isClosed_image _, isIrreducible_singleton, Set.mem_singleton _, by
+      rintro _ rfl
+      exact ⟨hy i l, image_mem_shift_preimage (C l) (y i l)⟩⟩
+  rw [Submodule.span_eq_bot.mpr, finrank_bot, Nat.cast_zero] at hlt
+  · exact hlt.not_ge (Finset.sum_nonneg fun _ _ =>
+      topologicalKrullDim_nonneg_of_isIrreducible isIrreducible_singleton)
+  rintro _ ⟨x, rfl⟩
+  funext l
+  simp only [Pi.zero_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [hl₀ l, hl₀ j]
+  refine (Finset.sum_congr rfl fun a _ => ?_).trans (hzero (x l₀))
+  exact congrArg (fun φ : HighLie G →ₗ[ℂ] HighLie G => (w a : ℂ) • φ (x l₀))
+    (highDifferential_congr _ _)
+
+/-- The order of the columns of `c` copies of `t` columns, through `finProdFinEquiv`: an
+earlier column lies in an earlier copy, or in the same copy at an earlier place. -/
+theorem lt_or_eq_and_lt_of_finProdFinEquiv {c t : ℕ} {q q' : Fin (c * t)} (h : q < q') :
+    (finProdFinEquiv.symm q).1 < (finProdFinEquiv.symm q').1 ∨
+      ((finProdFinEquiv.symm q).1 = (finProdFinEquiv.symm q').1 ∧
+        (finProdFinEquiv.symm q).2 < (finProdFinEquiv.symm q').2) := by
+  simp only [finProdFinEquiv_symm_apply, Fin.lt_def, Fin.ext_iff, Fin.coe_divNat,
+    Fin.coe_modNat]
+  rw [Fin.lt_def] at h
+  by_cases hd : (q : ℕ) / t = (q' : ℕ) / t
+  · right
+    refine ⟨hd, ?_⟩
+    have h1 := Nat.div_add_mod (q : ℕ) t
+    have h2 := Nat.div_add_mod (q' : ℕ) t
+    rw [hd] at h1
+    omega
+  · left
+    exact lt_of_le_of_ne (Nat.div_le_div_right h.le) hd
+
+/-- **Interleaved subsequences**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026),
+proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 278–284). Let the scales `R i l` of `t`
+columns tend to infinity, each column of smaller order than the next. Then `c` subsequences can be
+chosen so that, with the copies put one after the other, every scale is of smaller order than
+every later one: choose each copy so far out that its smallest scale is much larger than the
+largest scale of the previous copy. The column `q` of the copies is the column
+`(finProdFinEquiv.symm q).2` of the copy `(finProdFinEquiv.symm q).1`. -/
+theorem exists_interleaved_subsequences {t : ℕ} (R : ℕ → Fin t → ℝ) (hR : ∀ i l, 1 ≤ R i l)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (hgrow : ∀ l, Tendsto (fun i => R i l) atTop atTop) (c : ℕ) :
+    ∃ φ : Fin c → ℕ → ℕ, (∀ j, StrictMono (φ j)) ∧ ∀ q q' : Fin (c * t), q < q' →
+      Tendsto (fun i => R (φ (finProdFinEquiv.symm q).1 i) (finProdFinEquiv.symm q).2 /
+        R (φ (finProdFinEquiv.symm q').1 i) (finProdFinEquiv.symm q').2) atTop (𝓝 0) := by
+  -- `B N` bounds every scale at an index at most `N`.
+  let B : ℕ → ℝ := fun N => ∑ n ∈ Finset.range (N + 1), ∑ l, R n l
+  have hpos (n : ℕ) (l : Fin t) : 0 < R n l := zero_lt_one.trans_le (hR n l)
+  have hBmono : Monotone B := fun N N' hN => Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_subset_range.mpr (Nat.succ_le_succ hN))
+    fun n _ _ => Finset.sum_nonneg fun l _ => (hpos n l).le
+  have hRB (n : ℕ) (l : Fin t) : R n l ≤ B n :=
+    (Finset.single_le_sum (fun l _ => (hpos n l).le) (Finset.mem_univ l)).trans
+      (Finset.single_le_sum (f := fun n => ∑ l, R n l)
+        (fun n _ => Finset.sum_nonneg fun l _ => (hpos n l).le)
+        (Finset.self_mem_range_succ n))
+  have hB0 (N : ℕ) : 0 ≤ B N :=
+    Finset.sum_nonneg fun n _ => Finset.sum_nonneg fun l _ => (hpos n l).le
+  -- The next index makes every scale larger than `(N + 1) * B N`.
+  have hex (N : ℕ) : ∃ k, N < k ∧ ∀ l, ((N : ℝ) + 1) * B N ≤ R k l := by
+    obtain ⟨k, hk, hkN⟩ := ((Filter.eventually_all.2 fun l =>
+      (hgrow l).eventually_ge_atTop (((N : ℝ) + 1) * B N)).and
+        (Filter.eventually_gt_atTop N)).exists
+    exact ⟨k, hkN, hk⟩
+  choose ψ hψlt hψ using hex
+  let g : ℕ → ℕ := fun n => ψ^[n] 0
+  have hg_succ (n : ℕ) : g (n + 1) = ψ (g n) := Function.iterate_succ_apply' ψ n 0
+  have hgmono : StrictMono g := strictMono_nat_of_lt_succ fun n => by
+    rw [hg_succ]; exact hψlt _
+  -- Scales at a later index of `g` dominate `(g a + 1) * B (g a)`.
+  have hlater {a b : ℕ} (hab : a < b) (l : Fin t) :
+      ((g a : ℝ) + 1) * B (g a) ≤ R (g b) l := by
+    obtain ⟨d, rfl⟩ : ∃ d, b = d + 1 := ⟨b - 1, by omega⟩
+    rw [hg_succ]
+    refine le_trans ?_ (hψ (g d) l)
+    have hle : g a ≤ g d := hgmono.monotone (by omega)
+    exact mul_le_mul (by exact_mod_cast Nat.succ_le_succ hle) (hBmono hle) (hB0 _)
+      (by positivity)
+  refine ⟨fun j i => g (c * i + j), fun j a b hab => hgmono ?_, fun q q' hqq' => ?_⟩
+  · have hc : 0 < c := Nat.zero_lt_of_lt j.isLt
+    have := Nat.mul_lt_mul_of_pos_left hab hc
+    omega
+  rcases lt_or_eq_and_lt_of_finProdFinEquiv hqq' with hj | ⟨hj, hl⟩
+  · -- Different copies: the ratio is at most `1 / (i + 1)`.
+    refine squeeze_zero (fun i => div_nonneg (hpos _ _).le (hpos _ _).le) (fun i => ?_)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+    set a := c * i + ((finProdFinEquiv.symm q).1 : ℕ)
+    set b := c * i + ((finProdFinEquiv.symm q').1 : ℕ)
+    have hab : a < b := by simp only [a, b]; exact Nat.add_lt_add_left hj _
+    have hga : (i : ℝ) + 1 ≤ (g a : ℝ) + 1 := by
+      have hc : 0 < c := Nat.zero_lt_of_lt (finProdFinEquiv.symm q).1.isLt
+      have hia : i ≤ a := le_trans (Nat.le_mul_of_pos_left i hc) (Nat.le_add_right _ _)
+      exact_mod_cast Nat.succ_le_succ (hia.trans (hgmono.id_le a))
+    have hBa : 0 < B (g a) := (hpos (g a) (finProdFinEquiv.symm q).2).trans_le (hRB _ _)
+    rw [div_le_iff₀ (hpos _ _)]
+    calc R (g a) (finProdFinEquiv.symm q).2 ≤ B (g a) := hRB _ _
+      _ = 1 / ((g a : ℝ) + 1) * (((g a : ℝ) + 1) * B (g a)) := by field_simp
+      _ ≤ 1 / ((i : ℝ) + 1) * R (g b) (finProdFinEquiv.symm q').2 :=
+        mul_le_mul (one_div_le_one_div_of_le (by positivity) hga) (hlater hab _)
+          (by positivity) (by positivity)
+  · -- The same copy: the separation of the columns along a subsequence.
+    have hc : 0 < c := Nat.zero_lt_of_lt (finProdFinEquiv.symm q).1.isLt
+    have hsub : Tendsto (fun i => g (c * i + ((finProdFinEquiv.symm q).1 : ℕ))) atTop atTop :=
+      hgmono.tendsto_atTop.comp (Filter.tendsto_atTop_mono (fun i => le_trans
+        (Nat.le_mul_of_pos_left i hc) (Nat.le_add_right _ _)) Filter.tendsto_id)
+    have := (hsep _ _ hl).comp hsub
+    simpa only [hj, Function.comp_def] using this
+
+/-- A represented endomorphism applied after the real matrix keeps the normalized images tending
+to zero, by the comparison of height norms of §2, `lemma:real-calculus`. -/
+theorem tendsto_normalizedHighImage_comp {G : AbVar k} {s m : ℕ}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)) (w : Fin m → ℝ)
+    (y : ℕ → Fin s → G.Point k) (R : ℕ → Fin s → ℝ) (l : Fin s)
+    (hlim : Tendsto (fun i => normalizedHighImage h F w (y i) (R i) l) atTop (𝓝 0))
+    {g : G.Point k →+ G.Point k} (hg : Represented g) :
+    Tendsto (fun i => normalizedHighImage (h.comp g) F w (y i) (R i) l) atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hh.exists_norm_sum_smul_map_le hh hg
+  refine squeeze_zero_norm (a := fun i => C * ‖normalizedHighImage h F w (y i) (R i) l‖)
+    (fun i => ?_) (by simpa using hlim.norm.const_mul C)
+  simpa only [normalizedHighImage, Fintype.sum_prod_type, smul_smul, AddMonoidHom.comp_apply]
+    using hC Finset.univ (fun q : Fin m × Fin s => w q.1 * (R i q.2)⁻¹)
+      (fun q => F q.1 l q.2 (y i q.2))
+
+/-- **The real matrix of the copies**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September
+2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 286–306), with §2,
+`lemma:real-calculus` (`02-sequences.tex`, lines 32–81). Let `Φ = ∑ a, w a • F a` act on `t + 1`
+columns, the column `0` being low. Take `c` copies of the high columns: the column `q` of the
+copies is the column `(finProdFinEquiv.symm q).2.succ` of the copy `(finProdFinEquiv.symm q).1`.
+Let `T` send `(v_0, v_1, …, v_c)` to `(Φ (v_0, v_j))_j` and let `π₊` forget `v_0`. On the Lie
+algebras `π₊ (ker T)` is the space `V_*` of the tuples `(v_1, …, v_c)` for which some `v_0` puts
+every `(v_0, v_j)` in the kernel of `Φ`. The projector `Φ_* = ∑ a, w' a • F' a` with kernel `V_*`,
+orthogonal for a polarization, satisfies `Φ_* π₊ = Φ_* π₊ T^† T`, with `T^†` the generalized
+inverse of `lemma:real-calculus`. The real matrix `∑ b, μ b • M b = Φ_* π₊ T^†` then gives the
+identity of normalized images below, for points whose low coordinate and low scale agree in all
+copies. This needs further decomposition. -/
+theorem exists_copies_projector [Algebra k ℂ] {G : AbVar k} {t m : ℕ}
+    (F : Fin m → Fin (t + 1) → Fin (t + 1) → (G.Point k →+ G.Point k))
+    (hF : ∀ a l j, Represented (F a l j)) (w : Fin m → ℝ) (c : ℕ) :
+    ∃ (m' : ℕ) (F' : Fin m' → Fin (c * t) → Fin (c * t) → (G.Point k →+ G.Point k))
+      (hF' : ∀ a q q', Represented (F' a q q')) (w' : Fin m' → ℝ) (r : ℕ)
+      (M : Fin r → Fin (c * t) → Fin c → Fin (t + 1) → (G.Point k →+ G.Point k))
+      (_ : ∀ b q j l, Represented (M b q j l)) (μ : Fin r → ℝ),
+      (∀ v : Fin (c * t) → HighLie G,
+        (∀ q, ∑ a, ∑ q', (w' a : ℂ) • highDifferential (hF' a q q') (v q') = 0) ↔
+          ∃ v₀ : HighLie G, ∀ (j : Fin c) (l : Fin (t + 1)),
+            ∑ a, ∑ l', (w a : ℂ) • highDifferential (hF a l l')
+              ((Fin.cons v₀ fun ℓ => v (finProdFinEquiv (j, ℓ)) : Fin (t + 1) → HighLie G) l') =
+                0) ∧
+      ∀ {T : Type} [AddCommGroup T] [Module ℝ T] (h : G.Point k →+ T)
+        (x : Fin c → Fin (t + 1) → G.Point k) (ρ : Fin c → Fin (t + 1) → ℝ),
+        (∀ j j', x j 0 = x j' 0) → (∀ j j', ρ j 0 = ρ j' 0) → ∀ q,
+          normalizedHighImage h F' w'
+              (fun q => x (finProdFinEquiv.symm q).1 (finProdFinEquiv.symm q).2.succ)
+              (fun q => ρ (finProdFinEquiv.symm q).1 (finProdFinEquiv.symm q).2.succ) q =
+            ∑ b, ∑ j, ∑ l, μ b • normalizedHighImage (h.comp (M b q j l)) F w (x j) (ρ j) l := by
+  sorry
+
+/-- **Projection exclusion for the copies**, §5 of *The Abelian Zilber–Pink Conjecture* (24
+September 2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 258–310), with §3,
+`lemma:projection`. Let `Φ = ∑ a, w a • F a` on `t + 1` columns, the column `0` being low,
+satisfy the projection exclusion. Take `c > dim G` copies of the high columns along subsequences
+`φ j`, and a real matrix `Φ_*` of the copies whose kernel on the Lie algebras is the space `V_*`
+of the tuples `(v_1, …, v_c)` for which some `v_0` puts every `(v_0, v_j)` in the kernel of `Φ`,
+as in `exists_copies_projector`. Then `Φ_*` satisfies the projection exclusion for the copies.
+
+Fix a nonzero direction of the copies, with Lie algebra `H_j` in the copy `j`, and let `N_j` be
+the kernel of `Φ` on `0 ⊕ H_j`. If `H_j ≠ 0`, the exclusion for `Φ` in the direction `0 ⊕ H_j`,
+with the marked low point as the low subset, bounds the dimensions in the copy `j` by
+`dim H_j - dim N_j - 1`, along the subsequence `φ j`. Fibering over the low vector, the rank of
+`Φ_*` on `⊕ H_j` is `∑ (dim H_j - dim N_j) - (dim ⋂ U_j - dim U)`, where `U_j` is the space of
+`v_0` with `(v_0, v) ∈ ker Φ` for some `v ∈ H_j`, and `U ⊆ U_j` the space of `v_0` with
+`(v_0, 0) ∈ ker Φ`. If some `H_j` is zero, then `⋂ U_j = U`. Otherwise
+`dim ⋂ U_j - dim U ≤ dim G < c`. Either way it is less than the number of copies with
+`H_j ≠ 0`, which gives the strict inequality. The paper counts instead the codimension of `V_*`
+for the whole high direction (lines 258–277), using that the kernel of `Φ` projects onto the low
+Lie algebra; the exclusion for every direction needs neither. This needs further decomposition. -/
+theorem highProjectionExcluded_copies [Algebra k ℂ] {G : AbVar k} {t m m' c : ℕ}
+    {Y : Fin (t + 1) → Set G.sch.left} {y : ℕ → Fin (t + 1) → G.Point k}
+    {F : Fin m → Fin (t + 1) → Fin (t + 1) → (G.Point k →+ G.Point k)}
+    {hF : ∀ a l j, Represented (F a l j)} {w : Fin m → ℝ}
+    (hexcl : HighProjectionExcluded Y y F hF w) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (φ : Fin c → ℕ → ℕ) (hφ : ∀ j, Tendsto (φ j) atTop atTop)
+    (hc : Module.finrank ℂ (HighLie G) < c)
+    (F' : Fin m' → Fin (c * t) → Fin (c * t) → (G.Point k →+ G.Point k))
+    (hF' : ∀ a q q', Represented (F' a q q')) (w' : Fin m' → ℝ)
+    (hker : ∀ v : Fin (c * t) → HighLie G,
+      (∀ q, ∑ a, ∑ q', (w' a : ℂ) • highDifferential (hF' a q q') (v q') = 0) ↔
+        ∃ v₀ : HighLie G, ∀ (j : Fin c) (l : Fin (t + 1)),
+          ∑ a, ∑ l', (w a : ℂ) • highDifferential (hF a l l')
+            ((Fin.cons v₀ fun ℓ => v (finProdFinEquiv (j, ℓ)) : Fin (t + 1) → HighLie G) l') =
+              0) :
+    HighProjectionExcluded (fun q => Y (finProdFinEquiv.symm q).2.succ)
+      (fun i q => y (φ (finProdFinEquiv.symm q).1 i) (finProdFinEquiv.symm q).2.succ)
+      F' hF' w' := by
+  sorry
+
+/-- **No fixed low point beside a high factor**, §5 of *The Abelian Zilber–Pink Conjecture* (24
+September 2026), `lemma:fixed-low-point` (`05-minimal.tex`, lines 258–310), for the data of
+`false_of_fixed_low_point` when there is a high factor. Only the equality of the low points is
+used, not the abelian subvariety `A` or the avoidance.
+
+The low column is the first one, and the high scales tend to infinity by `hsep` and `hR₀`. Take
+`c = dim G + 1` copies of the high columns along interleaved subsequences
+(`exists_interleaved_subsequences`, lines 278–284) and the real matrix `Φ_*` of the copies
+(`exists_copies_projector`, lines 286–306). The copies satisfy the projection exclusion
+(`highProjectionExcluded_copies`). Their normalized images under `Φ_*` tend to zero, since
+`Φ_* π₊ = Φ_* π₊ T^† T` and the low points and low scales agree in all copies. Then §4,
+`thm:all-high`, in the form `false_of_high_projection_excluded`, gives a contradiction
+(lines 309–310). -/
+theorem false_of_fixed_low_point_of_high [Algebra k ℂ] {G : AbVar k}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (R : ℕ → Fin s → ℝ) (hR : ∀ i l, 1 ≤ R i l)
+    (hbound : ∀ l, ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (l₀ : Fin s) (hfirst : ∀ l, l₀ ≤ l) (hR₀ : ∀ i, R i l₀ = 1)
+    (hlower : ∀ l, l ≠ l₀ → ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R i l)⁻¹ • h (y i l)‖)
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)) (hF : ∀ a l j, Represented (F a l j))
+    (w : Fin m → ℝ) (hexcl : HighProjectionExcluded Y y F hF w)
+    (hsmall : ∀ l, Tendsto (fun i => normalizedHighImage h F w (y i) (R i) l) atTop (𝓝 0))
+    (p : G.Point k) (hp : ∀ i, y i l₀ = p) (hhigh : ∃ l, l ≠ l₀) :
+    False := by
+  -- The low column is the column `0` of `Fin (t + 1)`, and there are `t > 0` high columns.
+  obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, (Nat.sub_add_cancel l₀.pos).symm⟩
+  obtain rfl : l₀ = 0 := le_antisymm (hfirst 0) (Fin.zero_le _)
+  obtain ⟨l₁, hl₁⟩ := hhigh
+  have ht : 0 < t := by
+    rcases t with _ | t
+    · exact absurd (Fin.fin_one_eq_zero l₁) hl₁
+    · exact Nat.succ_pos _
+  -- The high scales tend to infinity.
+  have hgrow (ℓ : Fin t) : Tendsto (fun i => R i ℓ.succ) atTop atTop := by
+    have h0 : Tendsto (fun i => (R i ℓ.succ)⁻¹) atTop (𝓝[>] 0) :=
+      tendsto_nhdsWithin_iff.mpr ⟨by simpa only [hR₀, one_div] using hsep 0 ℓ.succ ℓ.succ_pos,
+        Filter.Eventually.of_forall fun i => inv_pos.mpr (zero_lt_one.trans_le (hR i _))⟩
+    exact h0.inv_tendsto_nhdsGT_zero.congr fun i => inv_inv _
+  obtain ⟨c, hc⟩ : ∃ c, Module.finrank ℂ (HighLie G) < c := ⟨_, Nat.lt_succ_self _⟩
+  obtain ⟨φ, hφ, hsep'⟩ := exists_interleaved_subsequences (fun i (ℓ : Fin t) => R i ℓ.succ)
+    (fun i ℓ => hR i _) (fun j l hjl => hsep _ _ (Fin.succ_lt_succ_iff.mpr hjl)) hgrow c
+  obtain ⟨m', F', hF', w', r, M, hM, μ, hker, hfactor⟩ := exists_copies_projector F hF w c
+  have : Nonempty (Fin (c * t)) := ⟨⟨0, Nat.mul_pos (Nat.zero_lt_of_lt hc) ht⟩⟩
+  refine false_of_high_projection_excluded h hh
+    (fun q => Y (finProdFinEquiv.symm q).2.succ) (fun q => hYc _) (fun q => hYi _)
+    (fun i q => y (φ (finProdFinEquiv.symm q).1 i) (finProdFinEquiv.symm q).2.succ)
+    (fun i q => hy _ _)
+    (fun i q => R (φ (finProdFinEquiv.symm q).1 i) (finProdFinEquiv.symm q).2.succ)
+    (fun i q => hR _ _) (fun q => ?_) hsep' (fun q => (hgrow _).comp (hφ _).tendsto_atTop)
+    (fun q => ?_) F' hF' w'
+    (highProjectionExcluded_copies hexcl hy φ (fun j => (hφ j).tendsto_atTop) hc F' hF' w' hker)
+    fun q => ?_
+  · obtain ⟨C, hC⟩ := hbound (finProdFinEquiv.symm q).2.succ
+    exact ⟨C, (hφ _).tendsto_atTop.eventually hC⟩
+  · obtain ⟨b, hb, hlb⟩ := hlower (finProdFinEquiv.symm q).2.succ (Fin.succ_ne_zero _)
+    exact ⟨b, hb, (hφ _).tendsto_atTop.eventually hlb⟩
+  -- The normalized images of the copies factor through those of `Φ` in each copy.
+  have hterm (b : Fin r) (j : Fin c) (l : Fin (t + 1)) : Tendsto (fun i => μ b •
+      normalizedHighImage (h.comp (M b q j l)) F w (y (φ j i)) (R (φ j i)) l) atTop (𝓝 0) := by
+    have hb := ((tendsto_normalizedHighImage_comp h hh F w y R l (hsmall l)
+      (hM b q j l)).comp (hφ j).tendsto_atTop).const_smul (μ b)
+    rw [smul_zero] at hb
+    exact hb
+  have hsum := tendsto_finsetSum Finset.univ fun b _ => tendsto_finsetSum Finset.univ
+    fun j _ => tendsto_finsetSum Finset.univ fun l _ => hterm b j l
+  simp only [Finset.sum_const_zero] at hsum
+  exact hsum.congr fun i => (hfactor h (fun j => y (φ j i)) (fun j => R (φ j i))
+    (fun j j' => (hp _).trans (hp _).symm) (fun j j' => (hR₀ _).trans (hR₀ _).symm) q).symm
+
 /-- **No fixed low point**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026),
 `lemma:fixed-low-point` (`05-minimal.tex`, lines 235–311), for the data left by the projection
 reduction of §3. The columns are the factors, with parents `Y l`, marked points `y i l` and
@@ -189,21 +536,13 @@ satisfies the projection exclusion and sends the normalized points to zero. Then
 cannot all be equal to one point `p` which lies in a nonzero abelian subvariety `A` and in no
 torsion coset of smaller dimension. The parent `Y l₀` is not assumed to lie in `A`.
 
-If there are high factors, follow lines 258–310 and compare copies of the high part. Choose
-`c > dim (G ^ s)` subsequences with interleaved scales (lines 278–284). The consecutive
-differences of `Φ (p, x_1), …, Φ (p, x_c)` do not involve `p` and tend to zero. By the count of
-§3, `eq:difference-direction-deficit` (`03-tangent.tex`, lines 473–492), these differences
-satisfy the projection exclusion on the repeated high product: the exclusion for `Φ` on
-directions with zero low part gives a deficit of at least one in each copy with a nonzero
-direction. The difference map has more rows than columns. Composing it with its adjoint for a
-polarization (§2, `lemma:real-calculus`, `02-sequences.tex`, lines 32–81) gives a square real
-matrix of endomorphisms of the repeated high product with the same kernel on the Lie algebras,
-whose values at the normalized points still tend to zero. Then §4, `thm:all-high`, in the form
-`false_of_high_projection_excluded`, gives a contradiction. In this case `A` and the avoidance
-are not used. If the low factor is the only one, then `Φ p = 0` in the real height space.
-Evaluation at `p` is injective on real homomorphisms from `A` (lines 248–256), so `Φ` vanishes on
-`A`, against the exclusion for the direction `A` and the subset `{p}`.
-This needs further decomposition. -/
+If there are high factors, this is `false_of_fixed_low_point_of_high`, which uses neither `A`
+nor the avoidance. If the low factor is the only one, then `Φ p = 0` in the real height space,
+as the normalized points are constant. By `sum_highDifferential_apply_eq_zero` (lines 245–254),
+`Φ` vanishes on the Lie algebra of `A`.
+Take an endomorphism with image `A` (`exists_represented_points_iff`). The exclusion for the
+direction `A` and the subset `{p}` then says `0 < 0` (`HighProjectionExcluded.false_of_single`,
+lines 255–256). -/
 theorem false_of_fixed_low_point [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
@@ -220,7 +559,31 @@ theorem false_of_fixed_low_point [Algebra k ℂ] {G : AbVar k}
     (A : Subvariety G) (hA : ∃ q ∈ A.points, q ≠ 0) (p : G.Point k) (hpA : p ∈ A.points)
     (hp : ∀ i, y i l₀ = p) (havoid : ∀ C : TorsionCoset G, C.B.dim < A.dim → p ∉ C.points) :
     False := by
-  sorry
+  by_cases hhigh : ∃ l, l ≠ l₀
+  · exact false_of_fixed_low_point_of_high h hh Y hYc hYi y hy R hR hbound hsep l₀ hfirst hR₀
+      hlower F hF w hexcl hsmall p hp hhigh
+  push Not at hhigh
+  -- The low factor is the only one, so `Φ p = 0` in the real height space.
+  have hconst (i : ℕ) : normalizedHighImage h F w (y i) (R i) l₀ =
+      ∑ a, w a • h (F a l₀ l₀ p) := by
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Fintype.sum_eq_single l₀ fun j hj => absurd (hhigh j) hj, hR₀, hp, inv_one, one_smul]
+  have hzero : ∑ a, w a • h (F a l₀ l₀ p) = 0 :=
+    tendsto_nhds_unique tendsto_const_nhds ((hsmall l₀).congr hconst)
+  -- Endomorphisms with image `A`, one for each column.
+  obtain ⟨f, hf, hrange⟩ := exists_represented_points_iff A
+  obtain ⟨B, hB, hBA⟩ : ∃ B : Fin s → (G.Point k →+ G.Point k), (∀ j, Represented (B j)) ∧
+      ∀ j q, q ∈ A.points ↔ ∃ t, B j t = q := ⟨fun _ => f, fun _ => hf, fun _ => hrange⟩
+  have hB0 : B l₀ ≠ 0 := by
+    intro h0
+    obtain ⟨q, hq, hq0⟩ := hA
+    obtain ⟨t, rfl⟩ := (hBA l₀ q).mp hq
+    rw [h0] at hq0
+    exact hq0 (AddMonoidHom.zero_apply t)
+  have hdiff := sum_highDifferential_apply_eq_zero h hh F hF w l₀ l₀ A p hpA havoid hzero (hB l₀)
+    fun t => (hBA l₀ _).mpr ⟨t, rfl⟩
+  -- The exclusion for the direction `A`, on which `Φ` vanishes.
+  exact hexcl.false_of_single hy l₀ hhigh (fun _ => A) B hB hBA ⟨l₀, hB0⟩ hdiff
 
 /-- **Projection exclusion for data with a low factor**, §3, `lemma:projection`, and §5,
 `lemma:fixed-low-point`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026), for the
