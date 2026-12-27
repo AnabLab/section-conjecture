@@ -64,7 +64,7 @@ lemma fibreProjection_read {R : Type} [CommRing R]
         ((fieldAlong (E.p.pt _ Z) (H.eval v)).pullB R 1
           (hol_pt_comp (RingHom.id_comp (H.eval v))) a)) =
       logRead E Z v L e R a := by
-  rw [(fibreProjection_comm E Z v).pullB R 1 (hol_pt_comp (RingHom.id_comp (H.eval v)))]
-  rfl
+  exact congrArg (TwoMarks.read (fieldMarks Z (H.eval v)) _ R (logRoute v Z L e))
+    ((fibreProjection_comm E Z v).pullB R 1 (hol_pt_comp (RingHom.id_comp (H.eval v))) a)
 
 end SectionConjecture.LogBound.AbelianPanel

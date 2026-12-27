@@ -40,7 +40,7 @@ def divisionSection : SFT.base (Sp B) ⟶ (divisionGroup G ρ).alg where
   hom := (divisionCart G ρ).alg.pb.lift D.val.hom (𝟙 _) (by
     rw [Category.id_comp]
     exact congrArg Scheme.pt.hom D.property)
-  over := (divisionCart G ρ).alg.pb.lift_snd _ _ _
+  «over» := (divisionCart G ρ).alg.pb.lift_snd _ _ _
 
 lemma divisionSection_cart :
     (divisionSection ρ D).hom ≫ (divisionCart G ρ).alg.hom = D.val.hom :=
@@ -135,7 +135,11 @@ lemma divisionAlong_boundary (r : R) :
           (unitB t R r)) =
       δB s R (TwoMarks.diff (divisionMarks ρ D)) (show (0 : ℤ) + 1 = 1 from rfl)
         (unitB s R r) := by
-  rw [divisionAlong, Along.pullB_lcomp, fieldAlong, TwoMarks.pullB_boundary]
+  let a := δB t R (TwoMarks.diff (abelianMarks Y)) (show (0 : ℤ) + 1 = 1 from rfl)
+    (unitB t R r)
+  refine (Along.pullB_lcomp R 1 e (fieldAlong Y ρ) (divisionLocalMap ρ Y N D hD) a).trans ?_
+  refine (congrArg (pullB s R 1 (divisionLocalMap ρ Y N D hD))
+    (TwoMarks.pullB_boundary _ (fieldMarks_comm Y ρ) R e r)).trans ?_
   unfold divisionLocalMap TwoMarks.mapSections pullB δB
   rw [← δS_pullS, pullS_id, LinearMap.id_apply]
 
