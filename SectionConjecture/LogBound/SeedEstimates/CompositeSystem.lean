@@ -1,3 +1,4 @@
+import Mathlib.Topology.Algebra.Group.Matrix
 import OAI.AlgebraicGeometry.ZilberPink.Transport.TensorVariation.TupleVariation
 import SectionConjecture.LogBound.MarkedCharts.HallFrames
 
@@ -45,12 +46,8 @@ theorem projected_dock {s t : H.Mark} (e : H.loc s = H.loc t) :
   rw [(a j).send_dock]
   exact (dock_id ((a j).overlaps e)).symm
 
-private theorem cont_padic : Continuous (padic (n := I)) := by
-  obtain ⟨h,k⟩ := Units.continuous_iff.mp (show Continuous (fun m : GL I ℤ_[2] => m) from
-    continuous_id)
-  exact Units.continuous_iff.mpr
-    ⟨continuous_matrix fun i j => continuous_subtype_val.comp (h.matrix_elem i j),
-     continuous_matrix fun i j => continuous_subtype_val.comp (k.matrix_elem i j)⟩
+private theorem cont_padic : Continuous (padic (n := I)) :=
+  (show Continuous (algebraMap ℤ_[2] ℚ_[2]) from continuous_subtype_val).generalLinearGroup_map
 
 private theorem map_int (g : GL I ℤ) :
     padic (integer ℤ_[2] g) = GeneralLinearGroup.map (algebraMap ℚ ℚ_[2]) (integer ℚ g) := by
