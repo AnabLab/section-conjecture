@@ -197,12 +197,13 @@ open scoped Alphabet
 
 /-- **Source recipes.** The source expression of the circle readings at a node of a generation
 tree, as finite data: the leaf pages, joined at the sum nodes, with the cold anchor on the wire
-`K.wire n` added at a quotient and the hot anchor added at a pullback or a change of framing. -/
+`K.wire ☆n` of an ordinary finite index `n` added at a quotient and the hot anchor added at a
+pullback or a change of framing. -/
 inductive SourceRecipe (Leaf : Type) : Type 1
   | leaf (ℓ : Leaf)
   | plus (r s : SourceRecipe Leaf)
-  | cold (r : SourceRecipe Leaf) (n : Ix)
-  | hot (n : Ix) (r : SourceRecipe Leaf)
+  | cold (r : SourceRecipe Leaf) (n : FI)
+  | hot (n : FI) (r : SourceRecipe Leaf)
 
 namespace SourceRecipe
 
@@ -212,8 +213,8 @@ variable {Leaf : Type}
 def wire (K : Band) (lw : Leaf → Wire) : SourceRecipe Leaf → Wire
   | leaf ℓ => lw ℓ
   | plus r s => (r.wire K lw).prod (s.wire K lw)
-  | cold r n => (r.wire K lw).prod (K.wire n)
-  | hot n r => (K.wire n).prod (r.wire K lw)
+  | cold r n => (r.wire K lw).prod (K.wire ☆n)
+  | hot n r => (K.wire ☆n).prod (r.wire K lw)
 
 /-- The sources of a recipe on the band `K`, given the sources `ls` of the leaf pages: `pack` at
 the sum nodes, `cold`/`hot` anchors at the quotients, pullbacks and changes of framing. -/
@@ -221,8 +222,8 @@ def src (a' : ★ Arena) (t : Temp) (K : Band) (lw : Leaf → Wire)
     (ls : ∀ ℓ, (lw ℓ).Register a') : (r : SourceRecipe Leaf) → (r.wire K lw).Register a'
   | leaf ℓ => ls ℓ
   | plus r s => (r.src a' t K lw ls).pack (s.src a' t K lw ls)
-  | cold r n => (r.src a' t K lw ls).pack (Wire.Register.cold a' t (K.wire n))
-  | hot n r => (Wire.Register.hot a' t (K.wire n)).pack (r.src a' t K lw ls)
+  | cold r n => (r.src a' t K lw ls).pack (Wire.Register.cold a' t (K.wire ☆n))
+  | hot n r => (Wire.Register.hot a' t (K.wire ☆n)).pack (r.src a' t K lw ls)
 
 /-- Every leaf of the recipe satisfies `Q`. -/
 def All (Q : Leaf → Prop) : SourceRecipe Leaf → Prop
@@ -308,7 +309,8 @@ of the leaf pages on the installed band (`lw`, `ls`). If the leaf readings hold 
 every genuine fuel node, then the root readings hold with sources `R.src`.
 
 The root framing is fixed before `R` (`local_circle` quantifies its blocks `v`, `e` universally,
-so blocks depending on the framing are allowed); internal nodes use `InductionData.frameIx`.
+so blocks depending on the framing are allowed) and is ordinary (`root`), as the frames
+`InductionData.frameIx` of the internal nodes: the anchors then live on wires of finite rank.
 
 **Scope.** The recipe depends on the tree (on `S` and the derivation). This gives no uniformity
 across scales or installations: that needs a common tree or a replay result for a prescribed
@@ -323,6 +325,7 @@ theorem circleReads_of_framed [Tangent.Current] (h : S.Good)
     (normal : ∀ {β : ★ℝ} (u : S.Phase β), u.Normal)
     {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr) {Leaf : Type} (page : PageRule S Leaf)
     {I : Type} [Fintype I] [DecidableEq I] [FrameIx I] {X : ComparisonFamily S.diagram I}
+    (root : ∃ r : FI, ixOf I = ☆r)
     {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)} (gen : FramedReal pk Φ X F D) :
     ∃ R : SourceRecipe Leaf, R.Genuine page ∧ ∃ P : ℕ, ∀ m, P ≤ m →
       ∀ {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
@@ -339,27 +342,42 @@ theorem circleReads_of_framed [Tangent.Current] (h : S.Good)
           (d.run K (bettiCase X (Φ c X F D (ph j).s) D ⟨pk c, β, w, ph j⟩))) := by
   sorry
 
-/-- **The root sources are issued inputs** (statement). If every leaf page and every anchor is
-the issued input of a block list in a fixed order (`inputs v e T s`, uniformly in the song `s`),
-then so are the sources of every recipe: one block list and one order for the whole recipe, fixed
-before the song (by `SamplePages.pair_inputs` at the sums and `one_input` for the anchors). -/
+/-- **The cold anchor is an issued input** (statement). At temperature `t` with `t.lo = 0` and
+`T = t.width` (as in `local_circle`), the cold register of the wire `K.wire ☆n` of an ordinary
+finite index is `inputs v e T s` for a list of anchor blocks, uniformly in the song `s`
+(`Feed.emit` puts the anchors at `0` and `T`). -/
+theorem cold_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type} {a' : ★ Arena}
+    {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band) (n : FI) :
+    let A : Wire := K.wire ☆n
+    ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
+      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
+      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
+      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.cold a' t A = inputs v e T s := by
+  sorry
+
+/-- **The hot anchor is an issued input** (statement). As `cold_eq_inputs`, for the hot
+register (at `t.hi`, which is `T` when `t.lo = 0` and `T = t.width`). -/
+theorem hot_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type} {a' : ★ Arena}
+    {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band) (n : FI) :
+    let A : Wire := K.wire ☆n
+    ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
+      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
+      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
+      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.hot a' t A = inputs v e T s := by
+  sorry
+
+/-- **The root sources are issued inputs** (statement). If every leaf page is the issued input of
+a block list in a fixed order (`inputs v e T s`, uniformly in the song `s`), then so are the
+sources of every recipe at temperature `t` with `t.lo = 0` and `T = t.width`: one block list and
+one order for the whole recipe, fixed before the song (by `SamplePages.pair_inputs` at the sums,
+`cold_eq_inputs`/`hot_eq_inputs` for the anchors). -/
 theorem SourceRecipe.src_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
-    {a' : ★ Arena} (t : Temp) (T : ★ℝ) (K : Band) {Leaf : Type} (lw : Leaf → Wire)
-    (ls : ∀ ℓ, ★(BlockStates Ib Rb a') → (lw ℓ).Register a')
+    {a' : ★ Arena} {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band)
+    {Leaf : Type} (lw : Leaf → Wire) (ls : ∀ ℓ, ★(BlockStates Ib Rb a') → (lw ℓ).Register a')
     (leaves : ∀ ℓ, let A : Wire := lw ℓ
       ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
       (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
       (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)), ∀ s, ls ℓ s = inputs v e T s)
-    (cold : ∀ n : Ix, let A : Wire := K.wire n
-      ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
-      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.cold a' t A = inputs v e T s)
-    (hot : ∀ n : Ix, let A : Wire := K.wire n
-      ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
-      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.hot a' t A = inputs v e T s)
     (R : SourceRecipe Leaf) :
     let A : Wire := R.wire K lw
     ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
