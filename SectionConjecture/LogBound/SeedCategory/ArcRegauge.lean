@@ -20,6 +20,11 @@ hypotheses on `W₂` are the two fields of `FormalSpecialization` for the estima
 definitionally that of `X`); only the frame field changes, since `HodgeEstimate.form` does not
 see the gauge.
 
+Separate, and not done here: the actual production of the second specialization. Nothing here
+shows that the packet constructor (`lifts`, through `ArcInput.strings`) produces a formal
+transport for a second gauge along the ray it uses (`r.tread i c`; `TestFamily.cue` hides the
+slope). If `packet_on` has to be strengthened to keep that ray, that is a further step.
+
 The two inputs of `arcFlag_eq_of_adapted`:
 * the straight set `{z | X.straight y a z}` is infinite: OAI's `CollisionLimit.line_leg` gives
   a disc of straight parameters around `0` for every standard `y`, `a` (even `a = 0`), so a
