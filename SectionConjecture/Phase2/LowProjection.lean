@@ -199,8 +199,8 @@ direction. By `lemma:real-calculus` there is a real endomorphism of the repeated
 with the same kernel, and §4, `thm:all-high`, in the form `false_of_high_projection_excluded`,
 gives a contradiction. If the low factor is the only one, then `Φ p = 0` in the real height
 space. Evaluation at `p` is injective on real homomorphisms from `A` (lines 248–256), so `Φ`
-vanishes on `A`, against the exclusion for the direction `A`. This needs further
-decomposition. -/
+vanishes on `A`, against the exclusion for the direction `A`.
+This needs further decomposition. -/
 theorem false_of_fixed_low_point [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
