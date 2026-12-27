@@ -12,7 +12,7 @@ import SectionConjecture.LogBound.Extension.Models
 For an abelian variety `A` over a number field `L`, the Galois action on `T_pA` factors through
 `G_{L,S} = Gal(L_S/L)` for a finite set `S` of rational primes: every inertia group at a place
 whose residue characteristic lies outside `S` acts trivially. This is what lets Poitou–Tate
-duality over `G_{L,S}` (`Standard/PoitouTate.lean`) apply to `T_pA`.
+duality over `G_{L,S}` apply to `T_pA`.
 
 ## References
 
