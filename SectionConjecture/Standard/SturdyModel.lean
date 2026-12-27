@@ -1,5 +1,6 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Standard.NormalModelComponents
+import SectionConjecture.Standard.NormalModelNode
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.PositiveGenusComponents
 import Mathlib.RingTheory.AdicCompletion.Algebra
@@ -26,7 +27,8 @@ type `1v` in the paper, Appendix A.2.2).
 §5.2 uses three facts about these models: automorphisms of the function field permute the
 components (`SturdyModel.comap_mem_comp`, proved), at most two components pass through a point
 (`SturdyModel.card_through_le_two`, proved), and the node on two components carries a valuation
-invariant under all automorphisms that preserve the pair (`SturdyModel.exists_invariant_valuation`).
+invariant under all automorphisms that preserve the pair (`SturdyModel.exists_invariant_valuation`,
+proved).
 -/
 
 noncomputable section
@@ -452,17 +454,17 @@ in the centre of some valuation ring `w`. There is a valuation ring `R` of the f
 `O` that is preserved by every automorphism preserving the constants, `O` and the pair `{v, v'}`.
 
 This is the use of Lemmas 32 and 33 in Pop–Stix, arXiv:1111.1354v1, §5.2, p. 20, in the form of
-valuations. An automorphism as in the statement extends to the model (`comap_mem_comp`) and fixes
-the unique common point `y` of the two components (condition (ii)). At a geometric point over `y`
-the completed local ring of the model over the strict henselization of `O` is `Ô⟦x, y⟧ / (x y - a)`,
-where `a` is a nonzero nonunit (Stacks Project, Tag 0CBX), and `x` and `y` are determined up to
-order and units. Take the valuation with `val x = val y = val a / 2`, the minimum of the values of
-the terms of a reduced series `∑ aᵢ xⁱ + ∑ bⱼ yʲ`. It does not depend on the choices, and its
-restriction to the function field does not depend on the geometric point, since the geometric
-points over `y` are conjugate over the model. So every automorphism that fixes `y` preserves it,
-even if it exchanges the two branches. On the fibre over `y` of the minimal resolution, a chain
-of projective lines, it is the valuation of the middle component, or that of the blowup of the
-middle node. This needs further decomposition. -/
+valuations. An automorphism as in the statement permutes the components (`comap_mem_comp`) and fixes
+the unique common point `y` of the two components (condition (ii)). By Zariski's main theorem it
+preserves the local ring `A` at `y`. Let `ϖ` be a uniformizer of `O`. By descent from the completed
+local ring of the geometric special fibre, the two components are given in `A` by prime ideals
+`(ϖ, y)` and `(ϖ, x)`, with intersection `(ϖ)` and sum the maximal ideal. If `x` and `y` are chosen
+with `x y = ϖ ^ e u` for a unit `u`, then `R` is the valuation ring with
+`val x = val y = e / 2 * val ϖ`. It is characterized by `A` and the pair of prime ideals, so every
+automorphism that fixes `y` preserves it, even if it exchanges the two components. On the fibre over
+`y` of the minimal resolution, a chain of projective lines, it is the valuation of the middle
+component, or that of the blowup of the middle node. See `NodeMiddle.IsNode.exists_invariant` and
+`NormalModel.exists_invariant_valuation_of_node`. -/
 theorem exists_invariant_valuation [CharZero K] {v v' w : ValuationSubring M} (hne : v ≠ v')
     (hv : v ∈ 𝒳.through w) (hv' : v' ∈ 𝒳.through w) :
     ∃ R : ValuationSubring M, R.comap (algebraMap K M) = O ∧
@@ -470,7 +472,25 @@ theorem exists_invariant_valuation [CharZero K] {v v' w : ValuationSubring M} (h
         (∀ a, τ a ∈ O ↔ a ∈ O) →
         (∀ u, u = v ∨ u = v' → u.comap (σ : M →+* M) = v ∨ u.comap (σ : M →+* M) = v') →
         R.comap (σ : M →+* M) = R := by
-  sorry
+  have := 𝒳.dvr
+  obtain ⟨hc, ξ, y, hξ, ⟨l, hl, rfl⟩, hξy⟩ := 𝒳.mem_through.mp hv
+  obtain ⟨hc', ξ', y', hξ', hy', hξy'⟩ := 𝒳.mem_through.mp hv'
+  obtain rfl := 𝒳.isCentre_unique ⟨l, hl, rfl⟩ hy'
+  have hξξ : ξ ≠ ξ' := by
+    rintro rfl
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ
+    exact hne (hξ'.eq_of_center _ φ hφ hφξ)
+  obtain ⟨R, hR, hinv⟩ := 𝒳.model.exists_invariant_valuation_of_node 𝒳.semistable 𝒳.η
+    ⟨𝒳.flat, 𝒳.mono⟩ hne hξ hξ' (𝒳.comap_eq hc) (𝒳.comap_eq hc') l hl hξy hξy'
+    fun z hz hz' => 𝒳.meet ξ ξ' hξ.1 hξ'.1 hξξ ⟨hz, hz'⟩ ⟨hξy, hξy'⟩
+  refine ⟨R, hR, fun σ τ hτ hO hσ => hinv σ τ hτ hO ?_ ?_ hσ⟩
+  · intro u hu
+    exact (𝒳.mem_comp _).mp (𝒳.comap_mem_comp σ τ hτ hO ((𝒳.mem_comp u).mpr hu))
+  · intro u hu
+    refine (𝒳.mem_comp _).mp (𝒳.comap_mem_comp σ.symm τ.symm (fun a => ?_) (fun a => ?_)
+      ((𝒳.mem_comp u).mpr hu))
+    · rw [RingEquiv.symm_apply_eq, hτ, τ.apply_symm_apply]
+    · rw [← hO, τ.apply_symm_apply]
 
 end SturdyModel
 
