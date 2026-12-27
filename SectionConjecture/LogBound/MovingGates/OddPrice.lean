@@ -94,4 +94,27 @@ theorem odd_bound (r : Route S L) {K : ℝ} (hK : 1 ≤ K) (F : Finset S.A)
     ((hb z χ o).trans (hA (Set.mem_range_self z))) h) h)
     ((le_abs_self _).trans (hC o))) (zero_le_one.trans hK)
 
+/-- At infinity, the inverse group order is free and the binomial cost
+is one. The same depth works for a finite family of reference centres,
+at all levels and all complex embeddings of the seed. -/
+theorem arch_bound (r : Route S L) {K : ℝ} (hK : 1 ≤ K) (F : Finset S.A)
+    {Z : Type} [Finite Z] (q : Z → S.A →+* k) :
+    ∃ D ≥ (0 : ℝ), ∀ M : MarkedChart S, ∀ (χ : k →+* qbar) z, M.q = χ.comp (q z) →
+      ∀ {J : Type} (w : Ink J),
+        (∀ v, w.s v = K * (start F M.q v + ∑ i, chord S.C (r.centre i) M.q v +
+          fee v ((Nat.card M.G : qbar)⁻¹) + wild v.base M.e + arcSlope r.arc v)) →
+      ∀ τ : qbar →+* ℂ, w.s (Emb.ofCompleted none τ) ≤ D := by
+  choose b hb using fun z => fixed_part r F (q z)
+  obtain ⟨A, hA⟩ := (Set.finite_range b).bddAbove
+  obtain ⟨C, hC⟩ := (light_arcSlope r.arc).bounded
+  refine ⟨max 0 (K * (A + 1 + C)), le_max_left .., ?_⟩
+  intro M χ z hq J w hw τ
+  rw [hw, group_fee, add_zero, show wild (Emb.ofCompleted none τ).base M.e = 1 by
+    change wild none _ = 1
+    simp [wild], hq]
+  refine le_trans ?_ (le_max_right ..)
+  exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add
+    ((hb z χ _).trans (hA (Set.mem_range_self z))) le_rfl)
+    ((le_abs_self _).trans (hC _))) (zero_le_one.trans hK)
+
 end SectionConjecture.LogBound.MovingGates.LocalPrice
