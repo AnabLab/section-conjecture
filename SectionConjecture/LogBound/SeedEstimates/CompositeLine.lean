@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.TensorBlock
+import SectionConjecture.LogBound.SeedEstimates.NamedDesign
 import SectionConjecture.LogBound.SeedEstimates.SystemNotes
 
 /-!
@@ -19,7 +19,7 @@ open OAI.AlgebraicGeometry.ZilberPink Transport
 open OAI.NumberTheory.Transcendence PeriodBounds HodgeBounds MarkedSystems
 open GeneratingLine Polynomial MarkedCharts.HallFrames
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance compositeLineDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {J : Hall} {C : Cage J} {T : Type} [TopologicalSpace T]
     {P : MarkedLines T} {π : T → J.Pt} (a : Placement C P (fun t => (π t).toRingHom))
@@ -93,6 +93,35 @@ theorem both_loops {δ : ℝ}
   · exact ⟨ef, fun i => hit (.inl i)⟩
   · exact ⟨ef, fun i => hit (.inr i)⟩
 
+/-- Fix the generator names before constructing paths at individual
+reference lifts and before reading the arithmetic notes. -/
+theorem marked_named (front : Realizes (placed a) f p.path) (back : Realizes (placed a) f q.path)
+    (anti : ∀ x, IteratedPeriods.Antipodal V.B 0 (V.F x))
+    {N : ℕ} (hN : V.B.L ≤ N) :
+    ∃ (B : MarkedBlock P I) (name : I → B.gen.Name),
+      (∀ [Nonempty I], P.Punctured → ∀ x : P.Y,
+        ∃ u : PathDesign B.gen x, u.name = name ∧ u.mat.det.natAbs = p.M.det.natAbs) ∧
+      (∀ x z h, B.change x z h = V.shift (compositeMark_same (placed a) f x z h)) ∧
+      (compositeChart V B (compositeMark O (placed a) f)).Plays N ∧
+      ∀ (tower : ArithmeticSystem.TorsorFrame (composite_integral V f))
+        (cusp : C.cusp) (large : C.large) (β : J.A →+* qbar),
+      ∃ notes : (a.block tower B cusp large).Notes, ∀ (σ : qbar →+* ℂ) (t : T),
+        (π t).toRingHom = σ.comp β →
+        (a.block tower B cusp large).MatchesFrame notes β σ t (a.frames tower B cusp large) := by
+  let B := tensorBlock V (placed a) f (L.landing a) p q front back
+  refine ⟨B, id, ?_, fun _ _ _ => rfl, ?_, ?_⟩
+  · intro _ hp x
+    exact named_design V (placed a) f (L.landing a) p front hp x
+  · refine compositeMark_plays V B (placed a) f (fun _ _ _ => rfl) (fun _ => anti _)
+      (L.analytic a) ?_ hN
+    exact compositeChart_tones V B _ (L.landing a) p.v q.v p.fixed q.fixed
+      (tensor_note V (placed a) f (L.landing a) p.v)
+      (tensor_note V.dual (placed a) f (L.landing a) q.v)
+  · intro tower cusp large β
+    exact composite_notes V f (composite_proj V f) tower a B p.v p.fixed L.section_point
+      (fun i x hx _ => tensor_note V (placed a) f (L.landing a) p.v i x hx) cusp large β
+
+/-- Forget the named paths when only the marked block is needed. -/
 theorem marked (front : Realizes (placed a) f p.path) (back : Realizes (placed a) f q.path)
     (anti : ∀ x, IteratedPeriods.Antipodal V.B 0 (V.F x))
     {N : ℕ} (hN : V.B.L ≤ N) :
@@ -104,16 +133,8 @@ theorem marked (front : Realizes (placed a) f p.path) (back : Realizes (placed a
       ∃ notes : (a.block tower B cusp large).Notes, ∀ (σ : qbar →+* ℂ) (t : T),
         (π t).toRingHom = σ.comp β →
         (a.block tower B cusp large).MatchesFrame notes β σ t (a.frames tower B cusp large) := by
-  let B := tensorBlock V (placed a) f (L.landing a) p q front back
-  refine ⟨B, fun _ _ _ => rfl, ?_, ?_⟩
-  · refine compositeMark_plays V B (placed a) f (fun _ _ _ => rfl) (fun _ => anti _)
-      (L.analytic a) ?_ hN
-    exact compositeChart_tones V B _ (L.landing a) p.v q.v p.fixed q.fixed
-      (tensor_note V (placed a) f (L.landing a) p.v)
-      (tensor_note V.dual (placed a) f (L.landing a) q.v)
-  · intro tower cusp large β
-    exact composite_notes V f (composite_proj V f) tower a B p.v p.fixed L.section_point
-      (fun i x hx _ => tensor_note V (placed a) f (L.landing a) p.v i x hx) cusp large β
+  obtain ⟨B, _, _, h⟩ := L.marked_named a p q front back anti hN
+  exact ⟨B, h⟩
 
 end TupleLine
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep

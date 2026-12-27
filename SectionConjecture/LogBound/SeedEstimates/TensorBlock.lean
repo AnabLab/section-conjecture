@@ -49,24 +49,32 @@ def Realizes (γ : I → TuplePaths O O.cp O.cp) : Prop :=
       ∀ i, ∃ q : Path (P.loc x) (P.loc x), Marking.Vertical x q ∧
         ∀ j, ((a.path q).map (f j).pt.continuous).Homotopic ((γ i j).cast (ef j) (ef j))
 
-theorem tensor_spans (h : Realizes a f p.path) : (tensorBell V a f δ p.v).Spans := by
-  intro x hx
+/-- At the chosen landing, the endpoint of each lifted reverse loop
+reads the specified column in the same initial frame. -/
+theorem tensor_column (h : Realizes a f p.path) (x : P.Y) (hx : x ∈ P.landing) (i : I) :
+    ∃ z ∈ P.landing, JoinedIn (P.fiber (P.base x)) x z ∧
+      (tensorBell V a f δ p.v).note i z = (V.shift (δ x hx)).val *ᵥ p.M.col i := by
   obtain ⟨ef, hit⟩ := h x hx
-  refine top_unique ((span_columns p.M p.det (V.shift (δ x hx))).ge.trans
-    (Submodule.span_mono ?_))
-  rintro _ ⟨i, rfl⟩
   obtain ⟨q, hq, matchQ⟩ := hit i
   obtain ⟨z, eq, path, e, mark⟩ := read_vertical V a f x q hq (δ x hx) ef (p.path i) matchQ
   have hz : z ∈ P.landing := by
     change (P.co z).2 = P.aux (P.co z).1
     rw [← eq]
     exact hx
-  refine ⟨z, hz, path, i, ?_⟩
+  refine ⟨z, hz, path, ?_⟩
   have translated : V.shift (δ z hz) = V.shift (δ x hx) * tupleBetti V (p.path i) :=
     (shift_chain V (δ x hx) (projects f e) (δ z hz)).trans mark
   rw [tensor_note V a f δ p.v i z hz, translated, Units.val_mul]
-  dsimp only
   rw [p.col, Matrix.mulVec_mulVec]
+
+/-- The named columns span over the rationals in any initial frame. -/
+theorem tensor_spans (h : Realizes a f p.path) : (tensorBell V a f δ p.v).Spans := by
+  intro x hx
+  refine top_unique ((span_columns p.M p.det (V.shift (δ x hx))).ge.trans
+    (Submodule.span_mono ?_))
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨z, hz, path, note⟩ := tensor_column V a f δ p h x hx i
+  exact ⟨z, hz, path, i, by rw [note]⟩
 
 def tensorBlock (q : ColumnLoops V.dual d) (front : Realizes a f p.path)
     (back : Realizes a f q.path) : MarkedBlock P I where

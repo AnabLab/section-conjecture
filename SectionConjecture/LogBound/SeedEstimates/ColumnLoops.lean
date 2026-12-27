@@ -37,9 +37,8 @@ theorem choose_columns (h : V.CenteredVariation d) : Nonempty (ColumnLoops V d) 
 variable {F : Type} [Field F] [Algebra F ℂ]
     {c : TupleIndex O → F} {K : Set (TupleIndex O → ℂ)}
 
-def tupleJet (O : VariationTuple) (F : Type) [Field F] : TupleIndex O → F
-  | ⟨_, none⟩ => 1
-  | ⟨_, some _⟩ => 0
+def tupleJet (O : VariationTuple) (F : Type) [Field F] : TupleIndex O → F :=
+  fun u => if u.2.isSome then 0 else 1
 
 /-- The two sets of columns have the same occurrence types. Choose
 the common denominator and all the corrections after combining them. -/
