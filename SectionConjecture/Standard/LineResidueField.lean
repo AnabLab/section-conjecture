@@ -29,6 +29,8 @@ def lift (S : Subfield (ResidueField V)) : Subring Ω :=
 
 variable {V} {S : Subfield (ResidueField V)}
 
+/-- An element belongs to the lifted subring exactly when it lies in `V` and its residue is in
+`S`. -/
 theorem mem_lift {x : Ω} : x ∈ lift V S ↔ ∃ h : x ∈ V, residue V ⟨x, h⟩ ∈ S := by
   constructor
   · rintro ⟨y, hy, rfl⟩
@@ -36,6 +38,7 @@ theorem mem_lift {x : Ω} : x ∈ lift V S ↔ ∃ h : x ∈ V, residue V ⟨x, 
   · rintro ⟨h, hx⟩
     exact ⟨⟨x, h⟩, hx, rfl⟩
 
+/-- The subring lifted from a residue subfield is contained in the valuation ring. -/
 theorem mem_of_mem_lift {x : Ω} (h : x ∈ lift V S) : x ∈ V := (mem_lift.mp h).1
 
 /-- Elements of the maximal ideal have residue `0`. -/
@@ -44,6 +47,7 @@ theorem mem_lift_of_lt {x : Ω} (h : V.valuation x < 1) : x ∈ lift V S := by
   rw [(residue_eq_zero_iff _).mpr ((V.valuation_lt_one_iff _).mpr h)]
   exact S.zero_mem
 
+/-- The inverse of an element of value one with residue in `S` also has residue in `S`. -/
 theorem inv_mem_lift {x : Ω} (h : x ∈ lift V S) (hx : V.valuation x = 1) : x⁻¹ ∈ lift V S := by
   obtain ⟨hV, hS⟩ := mem_lift.mp h
   have hx0 : x ≠ 0 := by
@@ -71,6 +75,8 @@ def Monomial (C : Type*) [Field C] [Algebra C Ω] (V : ValuationSubring Ω)
     (S : Subfield (ResidueField V)) (t : Ωˣ) (x : Ωˣ) : Prop :=
   ∃ (c : Cˣ) (m : ℤ), ∃ u ∈ units V S, x = Units.map (algebraMap C Ω) c * t ^ m * u
 
+/-- Products of constant multiples of powers of `t`, up to units with residue in `S`, have the
+same form. -/
 theorem Monomial.mul {t x y : Ωˣ} (hx : Monomial C V S t x) (hy : Monomial C V S t y) :
     Monomial C V S t (x * y) := by
   obtain ⟨c, m, u, hu, rfl⟩ := hx
@@ -79,11 +85,14 @@ theorem Monomial.mul {t x y : Ωˣ} (hx : Monomial C V S t x) (hy : Monomial C V
   rw [map_mul, zpow_add]
   ac_rfl
 
+/-- Inverses preserve the form of a constant times a power of `t` times a unit with residue in
+`S`. -/
 theorem Monomial.inv {t x : Ωˣ} (hx : Monomial C V S t x) : Monomial C V S t x⁻¹ := by
   obtain ⟨c, m, u, hu, rfl⟩ := hx
   refine ⟨c⁻¹, -m, u⁻¹, (units V S).inv_mem hu, ?_⟩
   rw [map_inv, zpow_neg, mul_inv, mul_inv]
 
+/-- A nonzero constant is a monomial of exponent zero in every parameter `t`. -/
 theorem Monomial.const {t : Ωˣ} (c : Cˣ) : Monomial C V S t (Units.map (algebraMap C Ω) c) :=
   ⟨c, 0, 1, (units V S).one_mem, by simp⟩
 

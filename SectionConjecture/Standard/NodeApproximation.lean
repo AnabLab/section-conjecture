@@ -174,23 +174,14 @@ theorem approx_div {f g F G : Ω} (hg : g ≠ 0) (hfg : w f ≤ w g) (hF : w (f 
       exact (mul_le_of_le_one_left zero_le (div_le_one_of_le₀ hFg zero_le)).trans_lt
         ((div_lt_one₀ hwg).mpr hG)
 
+/-- Changing an element by an element of the maximal ideal preserves membership in the subring
+lifted from `S`. -/
 theorem mem_lift_of_approx {S : Subfield (ResidueField V)} {x y : Ω} (hy : y ∈ lift V S)
     (h : w (x - y) < 1) : x ∈ lift V S := by
   simpa using (lift V S).add_mem (mem_lift_of_lt h) hy
 
 variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] {q : Ideal B} {π : R}
   {C : Type*} [Field C] [Algebra C Ω]
-
-/-- The elements of `B` that become small in `V` form an ideal. -/
-def smallIdeal (φ : B →+* Ω) (hφ : ∀ b, φ b ∈ V) (γ : V.ValueGroup) : Ideal B where
-  carrier := {b | w (φ b) ≤ γ}
-  zero_mem' := by simp
-  add_mem' ha hb := by
-    simp only [Set.mem_ofPred_eq, map_add] at *
-    exact Valuation.map_add_le _ ha hb
-  smul_mem' c x hx := by
-    simp only [Set.mem_ofPred_eq, smul_eq_mul, map_mul] at *
-    exact (mul_le_of_le_one_left zero_le ((V.valuation_le_one_iff _).mpr (hφ c))).trans hx
 
 /-- Polynomials in small elements are close to constants. -/
 theorem exists_const_of_mem_adjoin (φ : B →+* Ω) (hφ : ∀ b, φ b ∈ V) {x y : B} {γ : V.ValueGroup}
@@ -331,14 +322,16 @@ theorem exists_forall_mem_lift [IsAlgClosed C] (S : Subfield (ResidueField V))
     exact mul_lt_of_lt_one_right (pow_pos hP0 _) hP1
   have hδγ : δ < γ := hδ.trans_le (mul_le_of_le_one_left zero_le hγ)
   -- a power of `q` that is small
-  obtain ⟨N₀, hN₀⟩ : ∃ N, q ^ N ≤ smallIdeal φ hφ δ := by
+  let J := (Valuation.leIdeal w δ).comap
+    (φ.codRestrict V.valuation.integer fun b => (V.valuation_le_one_iff _).mpr (hφ b))
+  obtain ⟨N₀, hN₀⟩ : ∃ N, q ^ N ≤ J := by
     refine Ideal.exists_pow_le_of_le_radical_of_fg (fun b hb => ?_) hqfg
     obtain ⟨n, hn⟩ := hrank (φ b) (P ^ (2 * D + 1)) (hφq b hb) (pow_ne_zero _ hπ0)
     refine ⟨n, ?_⟩
     change w (φ (b ^ n)) ≤ δ
     rwa [map_pow, map_pow, hδdef, ← map_pow w P]
   let N := N₀ + 2
-  have hN : q ^ N ≤ smallIdeal φ hφ δ := (Ideal.pow_le_pow_right (by omega)).trans hN₀
+  have hN : q ^ N ≤ J := (Ideal.pow_le_pow_right (by omega)).trans hN₀
   obtain ⟨s, hs, t, ht, hq, hst⟩ := hnode N
   obtain ⟨x, hx, y, hy, a, hxy, hq'⟩ := exists_mul_sub_mem hR hs ht hπ hq hst N
   have hxy' : w (φ x * φ y - φ (algebraMap R B a)) ≤ δ := by

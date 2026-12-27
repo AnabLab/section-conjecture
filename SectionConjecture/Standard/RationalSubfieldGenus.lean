@@ -109,30 +109,8 @@ theorem genus_eq_zero_of_forall_mem_adjoin {k₀ k₁ L Λ : Type} [Field k₀] 
     obtain ⟨y, hy, hyx⟩ := h1 hx
     have : y = ⟨x, hx⟩ := Subtype.ext hyx
     exact this ▸ hy
-  have hfin : FiniteDimensional L M := by
-    have h1 : IntermediateField.adjoin L (Set.range (algebraMap k₁ M)) = ⊤ := htop
-    let b := Module.finBasis k₀ k₁
-    have h2 : IntermediateField.adjoin L (Set.range fun i => algebraMap k₁ M (b i)) = ⊤ := by
-      rw [← h1]
-      refine le_antisymm (IntermediateField.adjoin.mono _ _ _ ?_)
-        (IntermediateField.adjoin_le_iff.mpr ?_)
-      · rintro _ ⟨i, rfl⟩
-        exact ⟨_, rfl⟩
-      · rintro _ ⟨c, rfl⟩
-        rw [← b.sum_repr c, map_sum]
-        refine sum_mem fun i _ => ?_
-        rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply k₀ k₁ M,
-          IsScalarTower.algebraMap_apply k₀ L M]
-        exact mul_mem (IntermediateField.algebraMap_mem _ _)
-          (IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩)
-    have h3 : FiniteDimensional L
-        (IntermediateField.adjoin L (Set.range fun i => algebraMap k₁ M (b i))) := by
-      have := Set.finite_range fun i => algebraMap k₁ M (b i)
-      refine finiteDimensional_adjoin ?_
-      rintro _ ⟨i, rfl⟩
-      exact ((Algebra.IsIntegral.isIntegral (R := k₀) (b i)).algebraMap (B := M)).tower_top
-    rw [h2] at h3
-    exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  have hfin : FiniteDimensional L M :=
+    TauCeti.finiteDimensional_of_constantCompositum_eq_top (k := k₀) htop
   rw [← TauCeti.genus_eq_genus_of_constantCompositum_eq_top hL hex htop]
   exact genus_eq_zero_of_le_adjoin hζ M hM hbot
 

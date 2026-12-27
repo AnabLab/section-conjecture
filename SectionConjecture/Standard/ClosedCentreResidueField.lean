@@ -1,10 +1,12 @@
 import SectionConjecture.Foundations.GaussValuation
 import SectionConjecture.Foundations.RankOneValuation
 import SectionConjecture.Standard.NodeResidueField
+import SectionConjecture.Standard.SylowValuation
 import SectionConjecture.Standard.UnramifiedSubring
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Valuation.LocalSubring
+import ValuedFieldTheory.Valuation.DiscreteValuationField.ChevalleyExtension
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 
 /-!
@@ -26,47 +28,6 @@ noncomputable section
 namespace SectionConjecture.ClosedCentre
 
 open IsLocalRing Polynomial FundamentalInequality LineResidue
-
-/-- A valuation ring extends to every extension field. -/
-theorem exists_comap_eq {M Ω : Type*} [Field M] [Field Ω] [Algebra M Ω] (v : ValuationSubring M) :
-    ∃ V : ValuationSubring Ω, V.comap (algebraMap M Ω) = v := by
-  obtain ⟨V, hV⟩ := (v.toLocalSubring.map (algebraMap M Ω)).exists_le_valuationSubring
-  obtain ⟨hle, hloc⟩ := hV
-  have hmem (x : M) (hx : x ∈ v) : algebraMap M Ω x ∈ V := hle ⟨x, hx, rfl⟩
-  refine ⟨V, le_antisymm (fun x hx => ?_) hmem⟩
-  by_contra hxv
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hxv v.zero_mem
-  have hinv := (v.mem_or_inv_mem x).resolve_left hxv
-  let y : (v.toLocalSubring.map (algebraMap M Ω)).toSubring :=
-    ⟨algebraMap M Ω x⁻¹, ⟨x⁻¹, hinv, rfl⟩⟩
-  have hy : IsUnit (Subring.inclusion hle y) := by
-    refine .of_mul_eq_one ⟨algebraMap M Ω x, hx⟩ (Subtype.ext ?_)
-    change algebraMap M Ω x⁻¹ * algebraMap M Ω x = 1
-    rw [← map_mul, inv_mul_cancel₀ hx0, map_one]
-  obtain ⟨⟨_, z, hz, rfl⟩, hyz⟩ := (hloc.map_nonunit y hy).exists_right_inv
-  have h1 : algebraMap M Ω (x⁻¹ * z) = algebraMap M Ω 1 := by
-    rw [map_mul, map_one]
-    exact congrArg Subtype.val hyz
-  have h2 := (algebraMap M Ω).injective h1
-  exact hxv ((inv_mul_eq_one₀ hx0).mp h2 ▸ hz)
-
-/-- The residue field of a valuation ring of an algebraically closed field is algebraically
-closed. -/
-theorem isAlgClosed_residueField {Ω : Type*} [Field Ω] [IsAlgClosed Ω] (V : ValuationSubring Ω) :
-    IsAlgClosed (ResidueField V) := by
-  refine IsAlgClosed.of_exists_root _ fun p hp hirr => ?_
-  obtain ⟨P, hP, hdeg, hPm⟩ := lifts_and_natDegree_eq_and_monic
-    (map_surjective (residue V) residue_surjective p) hp
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero Ω P
-    (degree_ne_of_natDegree_ne (hdeg ▸ hirr.natDegree_pos.ne'))
-  have hint : IsIntegral V x := ⟨P, hPm, by rwa [← aeval_def]⟩
-  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  have hy : P.eval y = 0 := by
-    rw [aeval_algebraMap_apply, ← map_zero (algebraMap V Ω)] at hx
-    exact Subtype.val_injective hx
-  exact ⟨residue V y, by rw [← hP, eval_map, eval₂_hom, hy, map_zero]⟩
 
 section Base
 
@@ -186,7 +147,13 @@ theorem exists_mem_closure_of_chart {K M : Type} [Field K] [Field M] [Algebra K 
       ∀ t ∈ T, j t ∈ Subfield.closure (S ∪ {ζ}) := by
   let := residueAlgebra hv
   let Ω := AlgebraicClosure M
-  obtain ⟨V, hVv⟩ := exists_comap_eq (Ω := Ω) v
+  obtain ⟨V, -, -, hV⟩ :=
+    ValuationTheory.DiscreteValuationField.Valuation.exists_extension_valuationSubring
+      (L := Ω) v.valuation
+  have hVv : V.comap (algebraMap M Ω) = v := by
+    ext x
+    change algebraMap M Ω x ∈ V.toSubring ↔ x ∈ v
+    simpa only [v.valuationSubring_valuation] using hV x
   have hVO : V.comap (algebraMap K Ω) = O := by
     rw [← hv, ← hVv, ValuationSubring.comap_comap, IsScalarTower.algebraMap_eq K M Ω]
   let j : ResidueField v →+* ResidueField V := letI := residueAlgebra hVv; algebraMap _ _
@@ -200,7 +167,7 @@ theorem exists_mem_closure_of_chart {K M : Type} [Field K] [Field M] [Algebra K 
     rw [RingHom.comp_apply, residueAlgebra_algebraMap_residue hv, hj,
       residueAlgebra_algebraMap_residue hVO]
     exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply K M Ω o).symm)
-  have := isAlgClosed_residueField V
+  have := Standard.SylowValuation.isAlgClosed_residueField V
   -- the constants
   let κ := algebraicClosure (ResidueField O) (ResidueField V)
   have hκ : IsAlgClosed κ := IsAlgClosure.isAlgClosed (ResidueField O)

@@ -42,16 +42,10 @@ kernel is finitely generated. -/
 theorem comap_fg {A A' : Type*} [CommRing A] [CommRing A'] (θ : A →+* A')
     (hθ : Function.Surjective θ) {π : A} (hπ : RingHom.ker θ = Ideal.span {π}) {𝔫 : Ideal A'}
     (h : 𝔫.FG) : (𝔫.comap θ).FG := by
-  obtain ⟨T, rfl⟩ := h
-  choose l hl using hθ
-  have : (Ideal.span (T : Set A')).comap θ = Ideal.span (l '' T) ⊔ Ideal.span {π} := by
-    rw [← hπ, RingHom.ker_eq_comap_bot, ← Ideal.comap_map_of_surjective θ fun y => ⟨l y, hl y⟩,
-      Ideal.map_span, Set.image_image]
-    simp [hl]
-  change ((Ideal.span (T : Set A')).comap θ).FG
-  rw [this]
-  exact Submodule.FG.sup (Submodule.fg_span (T.finite_toSet.image l))
-    (Submodule.fg_span (Set.finite_singleton π))
+  apply Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective (f := θ) ?_ ?_ hθ
+  · rwa [Ideal.map_comap_of_surjective θ hθ]
+  · rw [inf_eq_right.mpr (Ideal.ker_le_comap _), hπ]
+    exact Submodule.fg_span_singleton π
 
 variable {Ω : Type*} [Field Ω] {V : ValuationSubring Ω} {C : Type*} [Field C] [IsAlgClosed C]
   [Algebra C Ω] {O κ R B₀ : Type*} [CommRing O] [Field κ] [Algebra O κ] [CommRing R] [Algebra O R]

@@ -24,26 +24,19 @@ open Polynomial
 
 variable {Ω : Type*} [Field Ω] {V : ValuationSubring Ω} {R : Subring Ω}
 
-theorem valuation_coe_le_one (hR : R ≤ V.toSubring) (r : R) : V.valuation (r : Ω) ≤ 1 :=
-  (V.valuation_le_one_iff _).mpr (hR r.2)
-
 /-- Polynomials over `R ⊆ V` preserve congruences modulo the maximal ideal. -/
 theorem valuation_aeval_sub_lt (hR : R ≤ V.toSubring) (h : R[X]) {a b : Ω}
     (ha : V.valuation a ≤ 1) (hb : V.valuation b ≤ 1) (hab : V.valuation (a - b) < 1) :
     V.valuation (aeval a h - aeval b h) < 1 := by
-  induction h using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [map_add, map_add, add_sub_add_comm]
-    exact Valuation.map_add_lt _ hp hq
-  | monomial n r =>
-    rw [aeval_monomial, aeval_monomial, ← mul_sub, map_mul]
-    refine (mul_le_of_le_one_left zero_le (valuation_coe_le_one hR r)).trans_lt ?_
-    obtain ⟨c, hc⟩ : ∃ c ∈ V, a ^ n - b ^ n = (a - b) * c := by
-      obtain ⟨c, hc⟩ := sub_dvd_pow_sub_pow
-        (⟨a, (V.valuation_le_one_iff a).mp ha⟩ : V) ⟨b, (V.valuation_le_one_iff b).mp hb⟩ n
-      exact ⟨c, c.2, congrArg Subtype.val hc⟩
-    rw [hc.2, map_mul]
-    exact mul_lt_one_of_lt_of_le hab ((V.valuation_le_one_iff c).mpr hc.1)
+  let a' : V := ⟨a, (V.valuation_le_one_iff _).mp ha⟩
+  let b' : V := ⟨b, (V.valuation_le_one_iff _).mp hb⟩
+  obtain ⟨c, hc⟩ := sub_dvd_eval_sub a' b' (h.map (Subring.inclusion hR))
+  have he : aeval a h - aeval b h = (a - b) * (c : Ω) := by
+    have he := congrArg V.subtype hc
+    rw [map_sub, map_mul, map_sub, eval_map, eval_map, hom_eval₂, hom_eval₂] at he
+    exact he
+  rw [he, map_mul]
+  exact mul_lt_one_of_lt_of_le hab ((V.valuation_le_one_iff _).mpr c.2)
 
 /-- If no monic polynomial of degree less than `d` takes a value in the maximal ideal at `e`, then
 a polynomial of degree less than `d` with this property has all its coefficients there. -/
@@ -58,7 +51,8 @@ theorem valuation_coeff_lt (hR : R ≤ V.toSubring)
     intro h hm hhd hv
     have hlead : V.valuation (h.leadingCoeff : Ω) < 1 := by
       by_contra hlt
-      have h1 := le_antisymm (valuation_coe_le_one hR _) (not_lt.mp hlt)
+      have h1 := le_antisymm ((V.valuation_le_one_iff _).mpr (hR h.leadingCoeff.2))
+        (not_lt.mp hlt)
       have hne : (h.leadingCoeff : Ω) ≠ 0 := by
         intro h0
         rw [h0, map_zero] at h1
@@ -68,7 +62,8 @@ theorem valuation_coeff_lt (hR : R ≤ V.toSubring)
       have hmon : (C u * h).Monic := monic_C_mul_of_mul_leadingCoeff_eq_one hu
       have h2 := hd _ hmon (by
         rw [map_mul, map_mul, aeval_C]
-        exact (mul_le_of_le_one_left zero_le (valuation_coe_le_one hR u)).trans_lt hv)
+        exact (mul_le_of_le_one_left zero_le
+          ((V.valuation_le_one_iff _).mpr (hR u.2))).trans_lt hv)
       exact absurd (h2.trans (natDegree_C_mul_le u h)) (not_le.mpr hhd)
     have hmon : V.valuation (aeval e (monomial h.natDegree h.leadingCoeff)) < 1 := by
       rw [aeval_monomial, map_mul, map_pow]
