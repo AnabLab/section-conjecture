@@ -3,6 +3,9 @@ import SectionConjecture.Phase2.ProductTheorem.BoundedEquation
 import SectionConjecture.Phase2.ProductTheorem.Main
 import SectionConjecture.Phase2.LowScales
 import SectionConjecture.Phase2.FiniteProjection.Cone
+import SectionConjecture.Phase2.MinimalProducts.Descent
+import SectionConjecture.Phase2.MinimalProducts.Equations
+import SectionConjecture.Phase2.MinimalProducts.Factor
 import SectionConjecture.Phase2.FiniteProjection.Homogenize
 import SectionConjecture.Phase2.FiniteProjection.Norm
 import SectionConjecture.Phase2.LowProjection
@@ -789,7 +792,11 @@ projective variety of degree `Δ` is the set of common zeros of the forms of deg
 which vanish on it. So the small bases of (2) in these degrees cut out `Z i l`, and zero forms pad
 the lists to a common length. The bound on the heights of the marked points holds eventually; the
 finitely many other indices are left out of the subsequence.
-This needs further decomposition. -/
+
+The proof is in `Phase2/MinimalProducts/`, in homogeneous coordinates. The bounded degrees are
+replaced there by equations of bounded degree; Bézout, the arithmetic Bézout inequality, the
+inequality of successive minima and `lemma:bounded-conormal` are replaced by monic relations of
+bounded degree over finite linear projections. -/
 theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → G.sch.left.Raw}
     (hξ : L.Generates ξ)
     (hi : AlgebraicGeometry.IsImmersion (CategoryTheory.Limits.prod.lift G.sch.hom hξ.hom))
@@ -800,7 +807,104 @@ theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → 
     (K₀ : IntermediateField ℚ k) (hK₀ : FiniteDimensional ℚ K₀) :
     ∃ u : ℕ → ℕ, StrictMono u ∧ ∃ Q : AuxiliaryProducts ξ Y (y ∘ u) (H ∘ u) K₀,
       Q.AvoidsCuts ∧ ∀ l, (∀ i, H i l = 1) → ∀ i, Q.Z i l = Q.Z 0 l := by
-  sorry
+  classical
+  have := Fintype.ofFinite σ
+  have := hK₀
+  have : Infinite k := IsAlgClosed.instInfinite
+  obtain ⟨Cy, hCy⟩ := hheight
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hCy
+  let u₀ : ℕ → ℕ := fun i => i + N₀
+  have hu₀ : StrictMono u₀ := fun a b h => by simp [u₀, h]
+  let y' : ℕ → Fin t → σ → k := fun i l => projCoords ξ (y (u₀ i) l)
+  let p₀ : Fin t → Ideal (MvPolynomial σ k) := fun l =>
+    vanishingIdeal k (FiniteProjection.cone ξ (Y l))
+  have hp₀ (l : Fin t) : (p₀ l).IsPrime :=
+    FiniteProjection.isPrime_vanishingIdeal_cone hξ (hYc l) (hYi l)
+  have hh₀ (l : Fin t) : MinimalProducts.IsHom (p₀ l) := fun P hP n =>
+    FiniteProjection.homogeneousComponent_mem (FiniteProjection.isCone_cone _) hP n
+  have hyp (i : ℕ) (l : Fin t) : y' i l ∈ zeroLocus k (p₀ l) := fun P hP =>
+    hP _ ⟨y (u₀ i) l, hy _ l, 1, (one_smul _ _).symm⟩
+  have hy0 (i : ℕ) (l : Fin t) : y' i l ≠ 0 := FiniteProjection.projCoords_ne_zero hξ _
+  obtain ⟨u₁, hu₁, A, hA, c, hc⟩ := MinimalProducts.exists_admissible_avoidsCuts y' (H ∘ u₀)
+    (fun i l => hH _ l) hy0 ⟨Cy, fun i l => hN₀ (u₀ i) (Nat.le_add_left _ _) l⟩ K₀ p₀ hp₀ hh₀ hyp
+  obtain ⟨N, m, f, hdef, ⟨D, hdeg⟩, ⟨C, hht⟩, hloc, hsm⟩ :=
+    MinimalProducts.exists_equations (fun i l => hH _ l) (fun i l => hy0 (u₁ i) l) A hA c hc
+  obtain ⟨B, hB⟩ := A.bounded
+  -- the factors which are fixed by Northcott's theorem
+  obtain ⟨v, hv, hvc⟩ := MinimalProducts.exists_subseq_const
+    (fun i l => {w : σ → k | ∀ a, eval w (f (i + N) l a) = 0})
+    (fun i l => H (u₀ (u₁ (i + N))) l = 1) fun l => by
+      refine (MinimalProducts.finite_zeroLoci (σ := σ) (k := k) m D B C).subset ?_
+      rintro _ ⟨i, hi, rfl⟩
+      refine ⟨A.K (i + N), A.finite _, hB _, f (i + N) l, hdef _ l, hdeg _ l, fun a => ?_, rfl⟩
+      have h1 : H (u₀ (u₁ (i + N))) l = 1 := hi
+      have := hht (i + N) l a
+      change _ ≤ C * H (u₀ (u₁ (i + N))) l at this
+      rwa [h1, mul_one] at this
+  let W : ℕ → ℕ := fun i => v i + N
+  have hW : StrictMono W := fun a b h => by simp [W, hv h]
+  have hne (j : ℕ) (l : Fin t) : ∃ w ∈ zeroLocus k (A.p j l), w ≠ 0 :=
+    ⟨_, A.mem j l, hy0 (u₁ j) l⟩
+  have hd (l : Fin t) : ∃ d : ℕ, ∀ j, (A.p j l).height + d + 1 = Fintype.card σ := by
+    have := A.prime 0 l
+    obtain ⟨d, hd⟩ := MinimalProducts.exists_height_add_one (A.hom 0 l) (hne 0 l)
+    exact ⟨d, fun j => by rw [hc, ← hc 0 l, hd]⟩
+  choose d hd using hd
+  obtain ⟨Cs, hCs⟩ := A.small
+  refine ⟨u₀ ∘ u₁ ∘ W, hu₀.comp (hu₁.comp hW),
+    { Z := fun i l => MinimalProducts.zeroSet ξ (A.p (W i) l)
+      closed := fun i l => MinimalProducts.isClosed_zeroSet _
+      irreducible := fun i l => by
+        have := A.prime (W i) l
+        exact MinimalProducts.isIrreducible_zeroSet hξ hi (hYc l) (A.hom _ l) (A.le _ l)
+          (hne _ l)
+      subset := fun i l => MinimalProducts.zeroSet_subset hξ hi (hYc l) (A.hom _ l) (A.le _ l)
+      mem := fun i l => (MinimalProducts.mem_zeroSet hξ (A.hom _ l) _).mpr (A.mem (W i) l)
+      d := d
+      dim := fun i l => by
+        have := A.prime (W i) l
+        exact MinimalProducts.topologicalKrullDim_zeroSet hξ hi (hYc l) (A.hom _ l) (A.le _ l)
+          (hne _ l) (hd l _)
+      K := fun i => A.K (W i)
+      base_le := fun i => A.base_le _
+      finite := fun i => A.finite _
+      bounded := ⟨B, fun i => hB _⟩
+      m := m
+      f := fun i => f (W i)
+      definedOver := fun i l a => hdef (W i) l a
+      degree := ⟨D, fun i l a => hdeg (W i) l a⟩
+      height := ⟨C, fun i l a => hht (W i) l a⟩
+      locus := fun i l w hw0 => by
+        rw [hloc]
+        constructor
+        · intro hw
+          exact MinimalProducts.exists_mem_zeroSet hξ hi (hYc l) (A.hom _ l) (A.le _ l) hw hw0
+        · rintro ⟨x, hx, c', -, rfl⟩
+          exact (A.hom _ l).isCone _ ((MinimalProducts.mem_zeroSet hξ (A.hom _ l) x).mp hx) c'
+      smooth := fun i l => by
+        have h1 := hsm (W i) (Nat.le_add_left _ _) l
+        have h2 := hd l (W i)
+        rw [hc] at h2
+        rw [Nat.card_eq_fintype_card]
+        change Module.finrank k (Submodule.span k (Set.range fun a j =>
+          eval (y' (u₁ (W i)) l) (pderiv j (f (W i) l a)))) + d l + 1 = _
+        rw [h1]
+        exact_mod_cast h2
+      dense := ⟨Cs, fun i l => MinimalProducts.zeroSet_subset_closure hξ hi (hYc l) (A.hom _ l)
+        (A.le _ l) (hCs (W i) l)⟩ }, ?_, ?_⟩
+  · intro D' B'
+    filter_upwards [(hA.comp hW) D' B'] with i hi l L hL hLB e he P hP hPdef hPy x hx
+    exact (MinimalProducts.mem_zeroSet hξ (A.hom _ l) x).mp hx P (hi l L hL hLB e he P hP hPdef hPy)
+  · intro l hl i
+    have h1 := hvc l (fun i => hl _) i
+    have h2 (j : ℕ) : A.p j l = vanishingIdeal k {w : σ → k | ∀ a, eval w (f j l a) = 0} := by
+      have := A.prime j l
+      have h3 : {w : σ → k | ∀ a, eval w (f j l a) = 0} = zeroLocus k (A.p j l) :=
+        Set.ext fun w => hloc j l w
+      rw [h3, IsPrime.vanishingIdeal_zeroLocus]
+    change MinimalProducts.zeroSet ξ (A.p (v i + N) l) = MinimalProducts.zeroSet ξ (A.p (v 0 + N) l)
+    rw [h2, h2]
+    exact congrArg (fun S => MinimalProducts.zeroSet ξ (vanishingIdeal k S)) h1
 
 /-- **Sections of positive index**, §6, §7 and the beginning of §8 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026): `prop:arithmetic-positive` and `lemma:small-sections`
