@@ -52,20 +52,21 @@ theorem emitted_installed [Arena.Facts] {a : Arena} (s : BlockStates ι R a) :
 
 end Page
 
-variable [Tangent.Current] {B : Type} {n : B → Type}
+variable {B : Type} {n : B → Type}
     [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R : ℕ → B → ℕ → Type} {Λ : Type u} (r : SourceRecipe Λ)
     {sh : Λ → BlockShape} {data : ℕ → Λ → PairedData}
-    (pages : ∀ i l, BlockPage (fun b => n b × n b) (R i) (sh l) (data i l))
+    (pages : ∀ i l, BlockPage n (R i) (sh l) (data i l))
     (b : CentralBand) (w : ℕ → ℕ) (D : FI)
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R i b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R i b K.len → ℂ → ℝ → Smooth (n b))
 
-/-- Recover the recentered block on the given grade before the shared
-pattern is applied. This is the state read by the moving program. -/
+/-- Recover the recentered block before applying the shared pattern.
+At a composite occurrence the argument to recenter is the complete
+smooth state in the ordered output frame of that occurrence. -/
 def directNotes (i : ℕ) (ν : N i) (z : ℂ) (α : ℝ) :
-    BlockStates (fun b => n b × n b) (R i) (A i) :=
-  fun b K q => recenter ((g i ν b K q).mark z α) (W i) K
+    BlockStates n (R i) (A i) :=
+  fun b K q => recenter (g i ν b K q z α) (W i) K
 
 /-- The ordinary comparison on the whole ordered source with a pattern
 chosen before the marking, but allowed to depend on the index. -/
