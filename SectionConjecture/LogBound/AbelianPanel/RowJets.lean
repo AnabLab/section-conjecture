@@ -61,9 +61,8 @@ theorem Standard.matrix_level
   refine std.matrix_cart hL (D.val.comp p.ψ) he cart e (U.generic K) ?_ T
     (U.flagData hh hinj (cart.liftBasis std.b)) ?_ ?_ (fun _ _ => rfl) δ
   · rw [← hgen]
-    apply Subtype.ext
-    change Z.val.map _ = Z.val.map _
-    rw [eq]
+    exact DFunLike.congr_fun (AGp.map_congr (G := E.total) (h := he)
+      (h' := map_eval (p.lift D.zero)) eq) Z
   · intro j
     rw [← level.coord, ← orig.coord, hσ]
     rfl
