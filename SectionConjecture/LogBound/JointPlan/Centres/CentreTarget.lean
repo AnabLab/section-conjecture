@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.JointPlan.Centres.SplitTargets
 import SectionConjecture.LogBound.JointPlan.Centres.DiskIdentify
+import SectionConjecture.LogBound.JointPlan.Centres.DiskDescent
 
 /-!
 # Doubt 3: the centre of the moving disk at the nominated moving target
@@ -21,6 +22,13 @@ issued disk must lie near the nominated moving target of the split product
   depth `c + 3`) a case carrying the display (`Measure.stable`).
 * `stage_move`: with a fixed bound `κ √(log u)` against an ordinary target whose transfer
   is the relabelled probe band.
+* `bandWire_star`, `arena_star`: the transferred band wire and arena are the internal line
+  and arena on which the disk lives.
+* `lineSamples`, `test_of_line`, `stageSpec_of_line`: `DiskDescent.StageSpec` from a field
+  on the internal line (as `MovingInput.spec` gives it), through the transferred test of the
+  ordinary statement, so without comparing the two typings of a transferred point.
+* `stage_spec`: `StageSpec` at a stage with the bound `κ √(log u)`, from `SpecAt` for every
+  marking and the centre bound of `centre_probe_dy` or `centre_probe_dy_near`.
 -/
 
 set_option autoImplicit false
@@ -277,6 +285,88 @@ theorem arena_star (Q : GridInputs.Input sch) :
   unfold GridInputs.Input.arenaAt
   transfer
   rfl
+
+/-- The transferred samples of a marking on the internal line of the moving block. -/
+@[implicit_reducible] def lineSamples [M : World] (a : Family Z.shape h d) (s : ℕ)
+    (Q : GridInputs.Input sch) {N : ℕ → Type}
+    (smp : ∀ j, N j → ℂ → ℝ → (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (i : ★ ℕ) (ν : ★ (N i)) :
+    Samples (Q.arenaAt i) (((a.labels s sch.scale).band i).line (columns Z.moving).E) :=
+  ☆(smp i ν)
+
+/-- The ordinary test from a field on the internal line of the moving block, with the
+transferred `SpecAt` for every marking and its centre within the bound of the target. -/
+theorem test_of_line (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch)
+    {N : ℕ → Type} (T k S C' ε b : ℕ → ℝ) (sector : ℕ → Set ℝ)
+    (smp : ∀ j, N j → ℂ → ℝ → (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (Pt : ∀ j, (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X) :
+    ∀ᵂ M, ∀ (i : ★ ℕ)
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i)),
+      (∀ ν : ★ (N i), IsSpec ☆(T i) ☆(k i) ☆(S i) ☆(C' i) ☆(ε i)
+        (lineSamples a s Q smp i ν) y ☆(sector i)) →
+      rd (y 0) (☆(Pt i) : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i)) ≤ ☆(b i) →
+      test {j | ∃ y : ℂ → (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X,
+        (∀ ν, HodgeBounds.SpecAt (T j) (k j) (S j) (C' j) (ε j) (smp j ν) y (sector j)) ∧
+          dist (y 0) (Pt j) ≤ b j} i := by
+  eventually M =>
+  intro i y hs hd
+  unfold IsSpec lineSamples at hs
+  unfold test
+  transfer [hs, hd]
+  exact ⟨y, hs, hd⟩
+
+/-- `StageSpec` at a stage from a field on the internal line of the moving block, as
+`MovingInput.spec` gives it: the transferred `SpecAt` for every marking and the centre within
+the bound of the target, both in the typing of the disk (`test_of_line`,
+`DiskDescent.stageSpec_of_test`). -/
+theorem stageSpec_of_line (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch)
+    {N : ℕ → Type} (T k S C' ε b : ℕ → ℝ) (sector : ℕ → Set ℝ)
+    (smp : ∀ j, N j → ℂ → ℝ → (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (Pt : ∀ j, (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X) :
+    ∀ᵂ M, ∀ (i : ★ ℕ)
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i)),
+      (∀ ν : ★ (N i), IsSpec ☆(T i) ☆(k i) ☆(S i) ☆(C' i) ☆(ε i)
+        (lineSamples a s Q smp i ν) y ☆(sector i)) →
+      rd (y 0) (☆(Pt i) : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i)) ≤ ☆(b i) →
+      StageSpec T k S C' ε b sector smp Pt i := by
+  eventually M =>
+  intro i y hs hd
+  exact ‡(stageSpec_of_test T k S C' ε b sector smp Pt) i
+    (‡(test_of_line a s Q T k S C' ε b sector smp Pt) i y hs hd)
+
+/-- Doubt 3 at one stage. The field of the issued disk has the transferred `SpecAt` for every
+marking, and its centre is near the relabelled probe band, which is the transfer of the
+ordinary target `Pt i`. Then `StageSpec` holds with the bound `κ √(log u)`, for any `κ > 0`. -/
+theorem stage_spec (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ)
+    (B : ℕ → LongBlocks Z) {N : ℕ → Type} (T k S C' ε : ℕ → ℝ) (sector : ℕ → Set ℝ)
+    (smp : ∀ j, N j → ℂ → ℝ → (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (Pt : ∀ j, (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (κ : ℝ) (n : ℕ) (hn : 0 < n) (hκ : (n : ℝ)⁻¹ ≤ κ) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] (i : ★ ℕ)
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i))
+      (r : Relabel (((a.labels s sch.scale).band i).line (columns Z.moving).E)
+        (((a.labels s sch.scale).band i).line (columns Z.moving).E)),
+      (∀ ν : ★ (N i), IsSpec ☆(T i) ☆(k i) ☆(S i) ☆(C' i) ☆(ε i)
+        (lineSamples a s Q smp i ν) y ☆(sector i)) →
+      ((☆(Pt i) : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i)) =
+        (r.play ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P
+          (Active.value u i) (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G)
+          ✧((B i).w)).band ((a.labels s sch.scale).band i))).shift (diskCap.lo - rig.lo)) →
+      (∀ δ : ★ℝ, 0 < st δ →
+        rd (y 0) ((r.play ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P
+            (Active.value u i) (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G)
+            ✧((B i).w)).band ((a.labels s sch.scale).band i))).shift (diskCap.lo - rig.lo)) ≤
+          δ * sSqrt (sLog (Active.value u i))) →
+      StageSpec T k S C' ε (fun j => κ * √(Real.log (u j : ℝ))) sector smp Pt i := by
+  eventually M =>
+  intro _ _ i y r hs hP hnear
+  exact ‡(stageSpec_of_line a s Q T k S C' ε (fun j => κ * √(Real.log (u j : ℝ))) sector
+    smp Pt) i y hs
+    (‡(stage_move a s Q P W u σ B Pt κ n hn hκ) i y r hP hnear)
 
 end
 
