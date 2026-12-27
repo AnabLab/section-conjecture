@@ -158,6 +158,7 @@ theorem construction
     ∃ (r : Room w.S.c w.M.F w.M.e) (_ : ConnectedSpace (PrimeSpectrum r.D))
     (C : Extension E) (cap : r.E →+* C.J) (op : r.M →+* C.K)
     (lift : tower.T n →+* C.K),
+    TraceCharts.FullRoom r ∧ Reads r ∧
     cap.comp r.rail = (algebraMap E.A C.J).comp rail ∧
     op.comp (algebraMap r.E r.M) = C.inc.comp cap ∧
     op.comp r.take = lift.comp read ∧
@@ -170,7 +171,7 @@ theorem construction
     rw [w.cusp, w.fits.root_kept none w.fits.kept] at h
     exact h.symm
   rw [order] at coord
-  obtain ⟨r, hr⟩ := healed_reads cusp w.M.F w.M.pitch
+  obtain ⟨r, hfull, hr⟩ := healed_reads cusp w.M.F w.M.pitch
   have : IsDomain r.D := TraceCharts.SheetAlgebras.isDomain r
   have unit := shade_unit cusp rail root (map.comp line) base coord
   let i : r.D →+* E.A := IsLocalization.Away.lift _ unit
@@ -203,7 +204,7 @@ theorem construction
     inc := inc.toRingHom
     comm := RingHom.ext inc.commutes
     inj := inj
-  }, cap, op, lift, ?_, punct, read_op, hlift, ?_⟩
+  }, cap, op, lift, hfull, hr, ?_, punct, read_op, hlift, ?_⟩
   · exact RingHom.ext fun t =>
       (RingHom.congr_fun hcap (algebraMap (Polynomial w.S.A) r.D t)).trans
         (congrArg (algebraMap E.A J) (hi t))
