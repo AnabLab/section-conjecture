@@ -53,7 +53,7 @@ theorem AtTips.readings (s : HyperbolicMarking P (P.base y)) (m : MarkedLine w.M
   obtain ⟨a, g, sample, hit⟩ := h i
   exact Reads.of_shifted_sample s B m u.main τ rep action i (c.name i) lands g sample hit
 
-variable {J : Type} [Finite J] {T : J → Type} [∀ j, TopologicalSpace (T j)]
+variable {J : Type} {T : J → Type} [∀ j, TopologicalSpace (T j)]
     {P : ∀ j, MarkedLines (T j)} {B : ∀ j, MarkedBlock (P j) b.n}
     {Z : J → Type} {c : ∀ j, ShearRoutes (B j).gen (Z j)}
     {k width H H₀ u₀ t₀ C M : ℝ} {L N n n₀ C₀ : ℕ}
@@ -81,30 +81,6 @@ def OnReserved (V : ∀ j, Set (T j)) (Ddet : ℕ) (D₀ r : ℝ) : Prop :=
       (v ψ).B = (E j).B s.atMark ∧ (v ψ).F = (E j).F s.atMark ∧
       (P j).base y ∈ V j
 
-/-- The auxiliary-column estimate needed on one fixed compact piece
-for the specified finite list of names. -/
-def Columns (K : ∀ j, Set (T j)) : Prop :=
-  ∀ j, ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ t in 𝓝ˢ (K j), ∀ z ∈ (P j).landing, (P j).base z = t →
-    ∀ i, FrameBound ((E j).B z) ((E j).F z) ((B j).gen.note ((c j).name i) z) M
-
-/-- Take one bound over the finite family before choosing the wire
-or the horizontal and vertical phases. Any smaller neighbourhood may
-be used when taking the intersection with the grid test. -/
-theorem reserve_columns (K : ∀ j, Set (T j)) (columns : Columns (c := c) E K) :
-    ∃ (M : ℝ) (V : ∀ j, Set (T j)), 0 ≤ M ∧ (∀ j, V j ∈ 𝓝ˢ (K j)) ∧
-      ∀ j z, z ∈ (P j).landing → (P j).base z ∈ V j →
-        ∀ i, FrameBound ((E j).B z) ((E j).F z) ((B j).gen.note ((c j).name i) z) M := by
-  choose M _ good using columns
-  obtain ⟨L, le⟩ := (Set.finite_range M).bddAbove
-  refine ⟨max 0 L, fun j => {t | ∀ z ∈ (P j).landing, (P j).base z = t →
-    ∀ i, FrameBound ((E j).B z) ((E j).F z) ((B j).gen.note ((c j).name i) z) (M j)},
-    le_max_left _ _, good, ?_⟩
-  intro j z hz mem i
-  obtain ⟨q, g, v, pol, vec, support, size⟩ := mem z hz rfl i
-  exact ⟨q, g, v, pol, vec, support,
-    fun k => (size k).trans ((le ⟨j, rfl⟩).trans (le_max_right _ _))⟩
-
-omit [Finite J] in
 /-- Apply the two bounds of the same issued cusp at every phase.
 The horizontal trip and the vertical reference use the very same
 lifts, including the two ends of the original wire. -/
