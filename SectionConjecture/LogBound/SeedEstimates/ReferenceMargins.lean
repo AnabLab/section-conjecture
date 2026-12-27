@@ -89,6 +89,28 @@ theorem reference_bounds {J : Type} [Finite J]
   refine ⟨D, r, pos, fun i => ⟨(c i).det, hD i, (hr i).and ?_⟩⟩
   exact ShearRoutes.By.moving stride_abides (f := f i) (vertices i) (sings i)
 
+/-- Pass to a neighbourhood of the base point. On each nearby
+fibre take the mark at exactly displacement one. In particular,
+a horizontal address need not prescribe this reference marking. -/
+theorem near_at_one {T : Type} [TopologicalSpace T] {P : MarkedLines T}
+    {I : Type} [Fintype I] [DecidableEq I] {B : Bell P I} {Z : Type}
+    {c : ShearRoutes B Z} {x : P.Y} {r : ℝ}
+    (a : T → S.A →+* ℂ) (f : T → Z → ℂ)
+    (cont : ContinuousAt (fun t => a t S.c) (P.base x))
+    (origin : P.z x = a (P.base x) S.c + 1)
+    (h : ∀ᶠ y in 𝓝 x, Margin S (a (P.base y)) r ∧ c.Sings (f (P.base y)) y) :
+    ∀ᶠ t in 𝓝 (P.base x), Margin S (a t) r ∧
+      ∃ y, P.base y = t ∧ P.z y = a t S.c + 1 ∧ c.Sings (f t) y := by
+  have ht : Tendsto (fun t => (t, a t S.c + 1)) (𝓝 (P.base x)) (𝓝 (P.co x)) := by
+    rw [P.co_eq x, origin]
+    exact tendsto_id.prodMk_nhds (cont.tendsto.add tendsto_const_nhds)
+  filter_upwards [ht (P.local_co.isOpenMap.image_mem_nhds h)] with t he
+  obtain ⟨y, hy, eq⟩ := he
+  have e : P.base y = t := (Prod.mk.inj eq).1
+  change Margin S (a (P.base y)) r ∧ c.Sings (f (P.base y)) y at hy
+  rw [e] at hy
+  exact ⟨hy.1, y, e, (Prod.mk.inj eq).2, hy.2⟩
+
 end
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire
