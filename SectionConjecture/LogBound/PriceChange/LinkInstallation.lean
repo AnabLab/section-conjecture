@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PriceChange.RayLayout
 import SectionConjecture.LogBound.PriceChange.Installation
 import SectionConjecture.LogBound.PriceChange.FinitePairs
 import SectionConjecture.LogBound.PriceChange.ArrayReference
@@ -92,11 +93,13 @@ variable (input : PairPlan.Input)
       (A j).ref = JointCast.warm (fest a.c.fuel.ink (melodies k η))
         (fest a.c.fuel.ink seed.M') seed.d seed.d' b.n ((link j).test (ray j)).expr)
 
-/-- Install the prescribed plan with the actual marked references.
-Only the chosen leaf is constrained by the list of the present test. -/
-def ofLink {R : Type} {u : R → List ℝ}
+/-- Install externally prescribed coordinates at every marking.
+The point equations are checked at the selected sample. -/
+def ofDigits {R : Type} {u : R → List ℝ}
     (p : PairPlan input.moving input.scalar u E E β) (pick : R)
-    (hp : u pick = input.widths s time J i.2 ()) :
+    (inputs : ∀ j, PanelDigits (v.pairAt i j) ha inner cal hb (φ j) (D j)
+      (hm j) (hm' j) (fun l => (u l).map (k * ·)) pick
+      (transportModes a.c orders r extra) (A j)) :
     Installation v i r n N X β ξ where
   ha := ha
   inner := inner
@@ -122,13 +125,30 @@ def ofLink {R : Type} {u : R → List ℝ}
   hm := hm
   hm' := hm'
   pick := pick
-  href j := by
-    rw [hp]
-    exact v.arrayLinkReference ha inner i cal hb φ D order A hl hr link ray href j ()
   L := L
   orders := orders
   extra := extra
+  inputs := inputs
   gate := gate
+
+/-- Install the prescribed plan with the actual marked references.
+Only the chosen leaf is constrained by the list of the present test. -/
+def ofLink {R : Type} {u : R → List ℝ}
+    (p : PairPlan input.moving input.scalar u E E β) (pick : R)
+    (hp : u pick = input.widths s time J i.2 ()) :
+    Installation v i r n N X β ξ := by
+  refine ofDigits v ha inner i cal hb φ D order A jobs d₀ hs z hξ orders extra gate
+    input hm hm' p pick fun j => ?_
+  let seed := (v.pairAt i j).seed ha inner
+  have hk := zero_lt_one.trans (one_lt_two.trans_le a.c.large)
+  let layouts := ray_layout hk (pageLen a.c.fuel.B b.n) (melodies k η b.n) (seed.M' b.n)
+    (transportModes a.c orders r extra).toReg seed.d seed.d' (hm j) (hm' j)
+    (link j).e.toEquiv (ray j).choose J time (ray j).choose_spec.1 (hl j) (hr j) p.fit pick hp
+  refine ⟨layouts.choose, ?_⟩
+  apply DigitLayout.Represents.testAt (link j) (ray j).choose (ray j).choose_spec.2
+    b.n (hm j) (hm' j) layouts.choose_spec
+  rw [link_testAt_expr, ← link_reference_expr (link j) (ray j)]
+  exact href j
 
 local notation "install₀" => ofLink v ha inner i cal hb φ D order A jobs d₀ hs z hξ orders extra
   gate input hm hm' hl hr link ray href

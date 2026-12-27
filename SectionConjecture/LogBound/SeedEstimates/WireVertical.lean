@@ -62,43 +62,57 @@ theorem VerticalRead.short {F : Patches P a} {c p : ℂ} {halo : CircleQuotient}
 
 variable {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
 
-/-- The marked lift comparisons on each vertical disk. Neither the
-patches nor the auxiliary centre lifts need to work at any other
-horizontal angle. -/
-def Wire.Vertical (w : Wire L ℓ σ) (wet : w.Wet) (A : Matrix L.n L.n ℤ) : Prop :=
+/-- The same main relabelling on both sectors. If the change to the
+issued labels is b, use its inverse for τ. -/
+def Wire.placedIdeal (L : TensorBand) (A : Matrix L.n L.n ℤ) (τ : Equiv.Perm L.X)
+    (rev : Bool) : PeriodCalibration.Token L :=
+  (PeriodCalibration.left L τ)⁻¹ * PeriodCalibration.pocket L A rev *
+    PeriodCalibration.left L τ
+
+/-- The transported reverse sector is still the inverse of the forward one. -/
+theorem Wire.placedIdeal_flip (A : Matrix L.n L.n ℤ) (τ : Equiv.Perm L.X) :
+    placedIdeal L A τ true = (placedIdeal L A τ false)⁻¹ := by
+  simp only [placedIdeal, PeriodCalibration.pocket_flip, _root_.mul_inv_rev, inv_inv,
+    mul_assoc]
+
+/-- The entry bound precedes the angular choices. On each horizontal
+fibre choose the integral matrix in a Betti chart and a single change
+of main labels before varying pages, modes or vertical angle. -/
+def Wire.Vertical (w : Wire L ℓ σ) (wet : w.Wet) (r : ℕ) : Prop :=
   ∃ (a : Circle → w.S.A →+* ℂ) (c p : Circle → ℂ) (halo : CircleQuotient),
     (∀ x, ‖p x‖ = exp (-ℓ.S false)) ∧ 4 * exp (-ℓ.S false) ≤ 1 ∧
     (∀ x, ∀ i ∈ w.S.C.holes, a x i = c x ∨ 4 * ‖p x‖ ≤ ‖a x i - c x‖) ∧
     (∀ x, ∀ i ∈ w.S.C.holes, 4 * ‖p x‖ ≤ ‖a x i - c x - 1‖) ∧
-    ∀ x, ∃ F : Patches w.M (a x), ∀ l i,
-      VerticalRead F (c x) (p x) halo (w.ρ l i)
-        (fun d => Transit.stamp L l i d (PeriodCalibration.pocket L A false)) (w.shear l i)
-        (fun θ => evalMarkings σ (w.palette (pair x θ)) (wet _))
+    ∀ x, ∃ (A : Matrix L.n L.n ℤ) (τ : Equiv.Perm L.X),
+      A.det ≠ 0 ∧ (∀ i j, (A i j).natAbs ≤ r) ∧
+      ∃ F : Patches w.M (a x), ∀ l i,
+        VerticalRead F (c x) (p x) halo (w.ρ l i)
+          (fun d => Transit.stamp L l i d (placedIdeal L A τ false)) (w.shear l i)
+          (fun θ => evalMarkings σ (w.palette (pair x θ)) (wet _))
 
 /-- One jet threshold before all wire choices. The centre error is
 bounded on every page, with no completion of the moving signal. -/
 theorem Wire.vertical_slices : ∀ᶠ C : ℕ in atTop,
     ∀ {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
       (w : Wire L ℓ σ) (_ : w.C = C) (wet : w.Wet)
-      (A : Matrix L.n L.n ℤ) (r : ℕ) (_ : A.det ≠ 0)
-      (_ : ∀ i j, (A i j).natAbs ≤ r) (_ : w.Vertical wet A),
+      (r : ℕ) (_ : w.Vertical wet r),
     Transit.UniformSlices w.S.C.holes.card (100 * w.C) r ℓ.S w.actual := by
   filter_upwards [exists_marked_step_close, eventually_ge_atTop 1] with C estimate hC
-  intro L ℓ σ w hj wet A r hdet hsize hv x
+  intro L ℓ σ w hj wet r hv x
   rw [← hj] at estimate hC
   obtain ⟨a, c, p, halo, hp, hs, hc, hu, h⟩ := hv
   obtain ⟨B, he, hh, dark, nz, free⟩ :=
     exists_disk w.S.C (a x) (c x) (p x) halo (ℓ.S false) (hp x)
       (by rw [hp x]; exact hs) (hc x) (hu x)
-  obtain ⟨F, samples⟩ := h x
+  obtain ⟨A, τ, hdet, hsize, F, samples⟩ := h x
   obtain ⟨K, hK, bound⟩ := estimate F σ
-  obtain ⟨H, accurate⟩ := page_accuracy K hK (w.r.n + (w.r.n + 1))
+  obtain ⟨H, accurate⟩ := page_accuracy_of_flip K hK (w.r.n + (w.r.n + 1))
   obtain ⟨W, ends⟩ := exists_ends w.M (a x) w.C hC
   have page (l : ℕ → ℕ) (i d : ℕ) :
       ∃ u : GL (L.box l i d) ℂ,
         Sky B (L.row l i) (L.row l i) (Bool × Fin d) (6 * (100 * w.C) * d + (6 * W + 3))
           u.val (fun θ => w.actual (pair x θ) l i d) ∧
-        ‖u.val - (pm ℂ (pageSector l (Fin d) (PeriodCalibration.pocket L A) i)).val‖ ≤
+        ‖u.val - (pm ℂ (pageSector l (Fin d) (placedIdeal L A τ) i)).val‖ ≤
           exp (H - d) := by
     obtain ⟨ρ, m, shear, v, γ, δ, g, hρ, base, first, last, hγ, hδ, h0, rim, len, along,
       perm, hrim⟩ := (samples l i).short σ w.C d
@@ -110,13 +124,14 @@ theorem Wire.vertical_slices : ∀ᶠ C : ℕ in atTop,
     · have E j := bound ρ d (along j)
       obtain ⟨f, b⟩ := forward_backward_trail σ ρ d (w.C * d) shear γ
         (fun j => modeAction ρ d (g j)) hK (fun j => (E j).1) (fun j => (E j).2)
-      exact accurate A l i d perm (f.mono (by omega)) (b.mono (by omega))
+      exact accurate _ (placedIdeal_flip A τ) l i d perm
+        (f.mono (by omega)) (b.mono (by omega))
   choose cp hc using page
-  refine ⟨B, he ▸ hp x, dark, ⟨⟨cp, 1, PeriodCalibration.pocket L A, ?_, 6 * W + 3,
+  refine ⟨B, he ▸ hp x, dark, ⟨⟨cp, τ, placedIdeal L A τ, ?_, 6 * W + 3,
     fun l i d => (hc l i d).1, 1, one_pos, H, ?_⟩⟩⟩
   · intro rev
     unfold Transit.glass
-    simpa using PeriodCalibration.ready L A r hdet hsize 1 rev
+    exact PeriodCalibration.ready L A r hdet hsize τ rev
   · intro l i d
     rw [div_one]
     exact (hc l i d).2
@@ -126,8 +141,7 @@ estimate for the very same signal as in the circuit comparison. -/
 theorem Wire.vertical : ∀ᶠ C : ℕ in atTop,
     ∀ {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
       (w : Wire L ℓ σ) (_ : w.C = C) (wet : w.Wet)
-      (A : Matrix L.n L.n ℤ) (r : ℕ) (_ : A.det ≠ 0)
-      (_ : ∀ i j, (A i j).natAbs ≤ r) (_ : w.Vertical wet A)
+      (r : ℕ) (_ : w.Vertical wet r)
       {d : ℕ} {k η J T D H δ : ℝ},
     0 < k → 0 ≤ η → 0 ≤ J + T → Adapter.volume L J T k ≤ H → L.rank ≤ d →
     ℓ.S false ≤ D * k →
@@ -135,7 +149,7 @@ theorem Wire.vertical : ∀ᶠ C : ℕ in atTop,
       ((w.S.C.holes.card+1:ℝ) * (2*D)) k η (ℓ.S false) ≤ δ →
     Adapter.Sight L (k := k) η J T w.actual δ := by
   filter_upwards [Wire.vertical_slices] with C h
-  intro L ℓ σ w hj wet A r hdet hsize hv d k η J T D H δ hk hη hJ hH hd hD small
-  exact sight_of_uniform hk hη hJ hH hd hD small (h w hj wet A r hdet hsize hv)
+  intro L ℓ σ w hj wet r hv d k η J T D H δ hk hη hJ hH hd hD small
+  exact sight_of_uniform hk hη hJ hH hd hD small (h w hj wet r hv)
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice

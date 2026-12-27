@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PriceChange.FixedPanel
 import SectionConjecture.LogBound.PriceChange.TransportModes
 import SectionConjecture.LogBound.PriceChange.MarkedPanels
 import SectionConjecture.LogBound.BoundaryCosts.MovingPlant
@@ -98,8 +99,9 @@ its own gate on the shared Taylor modes. -/
 def arrayPanels (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
     (hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀)
     (hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁)
-    (pick : R) (href : ∀ j, Displays (A j).ref (u pick))
-    {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (pick : R) {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (inputs : ∀ j, PanelDigits (v.pairAt i j) ha inner cal hb (φ j) (D j)
+      (hm j) (hm' j) u pick (transportModes a.c orders r extra) (A j))
     {E E' : ℕ} (hE : ∀ j, (job (v.pairAt i j).moving.ℓ (v.pairAt i j).move.gates
       (v.pairAt i j).moving.prep (v.pairAt i j).moving.q J (v.pairAt i j).moving.t b.n).Form k b.n E)
     (hE' : ∀ j, (job (v.pairAt i j).scalar.ℓ (v.pairAt i j).scalar.gates
@@ -117,8 +119,9 @@ def arrayPanels (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
   have hw := hr.warm (Calendar.dyadic orders r id)
   have hM := modes_ok a.c _ (mode_ok a.c ht) hw hr extra
   intro H g j
-  exact compilePanel (v.pairAt i j) ha inner cal hb (φ j) z (D j) (hm j) (hm' j)
-    fit q hc K hz d₀ hs hξ (A j) pick (href j) H hM.1 hM.2.1 hM.2.2 (g j)
+  exact fixedPanel (v.pairAt i j) ha inner cal hb (φ j) z (D j) (hm j) (hm' j)
+    fit q hc K hz d₀ hs hξ (A j) pick H (inputs j).digits (inputs j).points
+    hM.1 hM.2.1 hM.2.2 (g j)
     (hE j) (hE' j) hC hK
 
 
