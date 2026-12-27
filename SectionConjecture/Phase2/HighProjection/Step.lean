@@ -23,6 +23,7 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] {G : AbVar k}
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] (R : LieRep G V)
 
 omit [CharZero k] in
+/-- A closed set not contained in another closed set has a rational point outside it. -/
 theorem exists_point_notMem {Z T : Set G.sch.left} (hZ : IsClosed Z) (hT : IsClosed T)
     (h : ¬ Z ⊆ T) : ∃ p : G.Point k, image p ∈ Z ∧ image p ∉ T := by
   by_contra hne

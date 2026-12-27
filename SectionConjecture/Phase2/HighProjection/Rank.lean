@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Shared.Rank
 import SectionConjecture.Phase2.HighProjection.EndRing
 
 /-!
@@ -16,18 +17,6 @@ open AV
 
 noncomputable section
 
-/-- Rank–nullity on a submodule. -/
-theorem finrank_map_add {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W]
-    [Module ℂ W] [FiniteDimensional ℂ V] (f : V →ₗ[ℂ] W) (U : Submodule ℂ V) :
-    Module.finrank ℂ (U.map f) + Module.finrank ℂ (U ⊓ LinearMap.ker f : Submodule ℂ V) =
-      Module.finrank ℂ U := by
-  have h := LinearMap.finrank_range_add_finrank_ker (f.domRestrict U)
-  rw [LinearMap.range_domRestrict] at h
-  rw [← h, LinearMap.ker_domRestrict]
-  congr 1
-  rw [← Submodule.map_comap_subtype]
-  exact Submodule.finrank_map_subtype_eq _ _
-
 variable {k : Type} [Field k] {G : AbVar k}
 
 /-- Poincaré reducibility in the endomorphism ring. -/
@@ -44,8 +33,10 @@ theorem RegularEnd.exists_quotient (h : RegularEnd G) (b : endRing G) :
   obtain ⟨x, N, hN, hx⟩ := h.exists_inverse b
   exact ⟨N • 1 - b * x, x, N, hN, by rw [sub_mul, hx, sub_self], sub_add_cancel _ _⟩
 
+/-- A natural multiple of the unit endomorphism acts by that multiple on rational points. -/
 theorem hom_nsmul_one (N : ℕ) (p : G.Point k) : hom (N • (1 : endRing G)) p = N • p := rfl
 
+/-- A product of endomorphisms acts by composition on rational points. -/
 theorem hom_mul_apply (x y : endRing G) (p : G.Point k) : hom (x * y) p = hom x (hom y p) := rfl
 
 /-- A point killed by the quotient lies in the image up to torsion. -/
@@ -55,6 +46,7 @@ theorem nsmul_eq_of_quotient {ψ b x : endRing G} {N : ℕ} (h : ψ + b * x = N 
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 
+/-- The kernel of the quotient action is the image of the endomorphism being quotiented out. -/
 theorem ker_quotient (D : endRing G →+* Module.End ℂ V) {ψ b x : endRing G} {N : ℕ}
     (hN : 0 < N) (h0 : ψ * b = 0) (h : ψ + b * x = N • 1) :
     LinearMap.ker (D ψ) = LinearMap.range (D b) := by
@@ -80,24 +72,29 @@ variable (R : LieRep G V)
 def rk (x : endRing G) : ℕ := Module.finrank ℂ (LinearMap.range (R.D x))
 
 omit [FiniteDimensional ℂ V] in
+/-- The dimension of the image of an endomorphism equals its rank in the Lie representation. -/
 theorem dimN_act_eq (x : endRing G) :
     dimN (act (rep x) '' (Set.univ : Set G.sch.left)) = R.rk x :=
   R.dimN_act x
 
+/-- An endomorphism of rank zero in a faithful Lie representation is zero. -/
 theorem eq_zero_of_rk {x : endRing G} (hx : R.rk x = 0) : x = 0 :=
   R.eq_zero x (LinearMap.range_eq_bot.mp (Submodule.finrank_eq_zero.mp hx))
 
+/-- The rank of a composite plus the dimension lost in its kernel equals the initial rank. -/
 theorem rk_mul_add (ψ g : endRing G) : R.rk (ψ * g) + Module.finrank ℂ
     (LinearMap.range (R.D g) ⊓ LinearMap.ker (R.D ψ) : Submodule ℂ V) = R.rk g := by
-  have h := finrank_map_add (R.D ψ) (LinearMap.range (R.D g))
+  have h := LinearMap.finrank_map_add_finrank_inf_ker (R.D ψ) (LinearMap.range (R.D g))
   rw [← LinearMap.range_comp] at h
   unfold rk
   rw [map_mul]
   exact h
 
+/-- Left composition cannot increase the rank of an endomorphism in the Lie representation. -/
 theorem rk_mul_le (ψ g : endRing G) : R.rk (ψ * g) ≤ R.rk g := by
-  have := R.rk_mul_add ψ g
-  omega
+  unfold rk
+  rw [map_mul, show R.D ψ * R.D g = (R.D ψ).comp (R.D g) from rfl, LinearMap.range_comp]
+  exact Submodule.finrank_map_le _ _
 
 /-- Passing to the quotient by the image of `b` loses as much rank on `g` as passing to the
 quotient by the image of `g` loses on `b`. -/
@@ -138,9 +135,10 @@ variable {ι : Type*} [Fintype ι]
 
 /-- A family of linear maps acting on a product. -/
 def piEnd (f : ι → Module.End ℂ V) : (ι → V) →ₗ[ℂ] (ι → V) :=
-  LinearMap.pi fun l => f l ∘ₗ LinearMap.proj l
+  LinearMap.piMap f
 
 omit [FiniteDimensional ℂ V] [Fintype ι] in
+/-- The kernel of a coordinatewise linear action is the product of its coordinate kernels. -/
 theorem ker_piEnd (f : ι → Module.End ℂ V) :
     LinearMap.ker (piEnd f) = Submodule.pi Set.univ fun l => LinearMap.ker (f l) := by
   ext v
@@ -153,8 +151,8 @@ theorem finrank_map_piEnd (f g : ι → Module.End ℂ V)
     Module.finrank ℂ (U.map (piEnd f)) + Module.finrank ℂ
       (U ⊓ Submodule.pi Set.univ fun l => LinearMap.range (g l) : Submodule ℂ (ι → V)) =
         Module.finrank ℂ U := by
-  rw [← finrank_map_add (piEnd f) U, ker_piEnd, show (fun l => LinearMap.ker (f l)) =
-    fun l => LinearMap.range (g l) from funext h]
+  rw [← LinearMap.finrank_map_add_finrank_inf_ker (piEnd f) U, ker_piEnd,
+    show (fun l => LinearMap.ker (f l)) = fun l => LinearMap.range (g l) from funext h]
 
 end
 

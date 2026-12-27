@@ -1,4 +1,5 @@
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import OAI.AlgebraicGeometry.FunctionFieldBSD.FrobeniusGraphDetection.Dimension
 import SectionConjecture.Phase2.HighProjection.Matrix
 import SectionConjecture.Phase2.HighProjection.Step
 import SectionConjecture.Phase2.ScaledProjectors
@@ -56,36 +57,16 @@ theorem finrank_range_le_of_mem_closure {m d : ℕ} (T : Fin m → Module.End �
     omega
   exact (hiff z).mp (closure_minimal (fun z hz => (hiff z).mpr (hS z hz)) hcl hz)
 
-/-- The dimension of a product of subspaces. -/
-theorem finrank_pi_submodule {ι : Type*} [Fintype ι]
-    (p : ι → Submodule ℂ V) :
-    Module.finrank ℂ (Submodule.pi Set.univ p : Submodule ℂ (ι → V)) =
-      ∑ l, Module.finrank ℂ (p l) := by
-  let f : (∀ l, p l) →ₗ[ℂ] (ι → V) := LinearMap.pi fun l => (p l).subtype ∘ₗ LinearMap.proj l
-  have hf : Function.Injective f := fun v w h => funext fun l => Subtype.ext (congrFun h l)
-  have hr : LinearMap.range f = Submodule.pi Set.univ p := by
-    ext v
-    constructor
-    · rintro ⟨w, rfl⟩ l -
-      exact (w l).2
-    · exact fun h => ⟨fun l => ⟨v l, h l (Set.mem_univ l)⟩, rfl⟩
-  rw [← hr, LinearMap.finrank_range_of_inj hf, Module.finrank_pi_fintype]
-
 /-- If the sum of a family is invertible, the ranks add up to at least the dimension. -/
 theorem finrank_le_sum_rank {ι : Type*} [Fintype ι] (f : ι → Module.End ℂ V) {c : ℂ} (hc : c ≠ 0)
     (h : ∑ l, f l = c • 1) :
     Module.finrank ℂ V ≤ ∑ l, Module.finrank ℂ (LinearMap.range (f l)) := by
-  rw [← finrank_pi_submodule]
-  let g : V →ₗ[ℂ] (Submodule.pi Set.univ fun l => LinearMap.range (f l) : Submodule ℂ (ι → V)) :=
-    (LinearMap.pi f).codRestrict _ fun v l _ => ⟨v, rfl⟩
-  refine LinearMap.finrank_le_finrank_of_injective (f := g) fun v w hvw => ?_
-  have h1 (l) : f l v = f l w := congrFun (congrArg Subtype.val hvw) l
-  have h2 : c • v = c • w := by
-    have h3 (x : V) : c • x = ∑ l, f l x := by
-      rw [← LinearMap.sum_apply, h, LinearMap.smul_apply, Module.End.one_apply]
-    rw [h3, h3]
-    exact Finset.sum_congr rfl fun l _ => h1 l
-  exact smul_right_injective V hc h2
+  have hr := LinearMap.rank_finsetSum_le Finset.univ f
+  change (∑ l, f l).rank ≤ ∑ l, (f l).rank at hr
+  rw [h, LinearMap.rank, LinearMap.range_smul _ _ hc,
+    show LinearMap.range (1 : Module.End ℂ V) = ⊤ from LinearMap.range_id] at hr
+  simpa only [LinearMap.rank, ← Module.finrank_eq_rank, finrank_top,
+    ← Nat.cast_sum, Nat.cast_le] using hr
 
 end Linear
 
@@ -252,7 +233,8 @@ theorem exists_projection [CharZero k] {V : Type} [AddCommGroup V] [Module ℂ V
   rw [← hs1, ← hs2] at h1
   -- The rank of the complementary matrix on the direction.
   let U : Submodule ℂ (Fin J.card → V) := Submodule.pi Set.univ fun j => LinearMap.range (R.D (B j))
-  have hU : Module.finrank ℂ U = ∑ j, R.rk (B j) := finrank_pi_submodule _
+  have hU : Module.finrank ℂ U = ∑ j, R.rk (B j) :=
+    OAI.AlgebraicGeometry.FunctionFieldBSD.Detection.finrank_pi_space _
   let Ψ : (Fin J.card → V) →ₗ[ℂ] (Fin J.card → V) :=
     LinearMap.pi fun l => ∑ c, ∑ j, (w c : ℂ) • (R.D (F c l j) ∘ₗ LinearMap.proj j)
   have hΨ (v : Fin J.card → V) (l) : Ψ v l = ∑ c, ∑ j, (w c : ℂ) • R.D (F c l j) (v j) := by
@@ -285,7 +267,7 @@ theorem exists_projection [CharZero k] {V : Type} [AddCommGroup V] [Module ℂ V
     · change R.D (σ.π l * e l) (P x) ∈ _
       rw [hκr l hl, map_zero]
       exact Submodule.zero_mem _
-  have h2 := finrank_map_add Ψ U
+  have h2 := LinearMap.finrank_map_add_finrank_inf_ker Ψ U
   have h3 := (Submodule.finrank_mono hK).trans (Submodule.finrank_map_le _ _)
   have h4 := Submodule.finrank_mono hspan
   omega

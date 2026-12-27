@@ -49,15 +49,18 @@ theorem dimN_eq {Z : Set G.sch.left} (hZ : IsIrreducible Z) :
       exact absurd hle (ENat.natCast_ne_top D)
     | coe d => rfl
 
+/-- A natural-number bound on `dimN` is equivalent to the same Krull dimension bound. -/
 theorem dimN_le_iff {Z : Set G.sch.left} (hZ : IsIrreducible Z) {n : ℕ} :
     dimN Z ≤ n ↔ topologicalKrullDim Z ≤ n := by
   rw [← dimN_eq hZ, Nat.cast_le]
 
+/-- The natural-number dimension is monotone on irreducible subsets. -/
 theorem dimN_mono {Z Z' : Set G.sch.left} (hZ : IsIrreducible Z) (hZ' : IsIrreducible Z')
     (h : Z ⊆ Z') : dimN Z ≤ dimN Z' := by
   rw [dimN_le_iff hZ, dimN_eq hZ']
   exact (Topology.IsEmbedding.inclusion h).isInducing.topologicalKrullDim_le
 
+/-- A singleton has natural-number dimension zero. -/
 theorem dimN_singleton (x : G.sch.left) : dimN ({x} : Set G.sch.left) = 0 :=
   Nat.le_zero.mp <| (dimN_le_iff isIrreducible_singleton).mpr <| by
     rw [Nat.cast_zero]
@@ -71,11 +74,13 @@ section act
 
 variable {f : G.Point k →+ G.Point k} (hf : Represented f)
 
+/-- The underlying morphism sends the scheme point of `p` to the scheme point of `f p`. -/
 theorem act_image (p : G.Point k) : act hf (image p) = image (f p) := by
   unfold image
   rw [hf.choose_spec]
   rfl
 
+/-- The morphism representing an endomorphism is a closed map. -/
 theorem act_isClosedMap : IsClosedMap (act hf) := by
   have : IsProper (act hf ≫ G.sch.hom) := by
     unfold act
@@ -84,12 +89,14 @@ theorem act_isClosedMap : IsClosedMap (act hf) := by
   have : IsProper (act hf) := IsProper.of_comp _ G.sch.hom
   exact (act hf).isClosedMap
 
+/-- The image of an irreducible subset under a represented endomorphism is irreducible. -/
 theorem isIrreducible_act {Z : Set G.sch.left} (hZ : IsIrreducible Z) :
     IsIrreducible (act hf '' Z) :=
   hZ.image _ (act hf).continuous.continuousOn
 
 variable [IsAlgClosed k]
 
+/-- A rational point lies in the image of a closed set exactly when it has a rational lift. -/
 theorem mem_act {Z : Set G.sch.left} (hZ : IsClosed Z) {b : G.Point k} :
     image b ∈ act hf '' Z ↔ ∃ a, image a ∈ Z ∧ f a = b := by
   refine ⟨?_, fun ⟨a, ha, h⟩ => ⟨image a, ha, by rw [act_image, h]⟩⟩
@@ -98,6 +105,7 @@ theorem mem_act {Z : Set G.sch.left} (hZ : IsClosed Z) {b : G.Point k} :
     ⟨x, hx, he⟩ (hZ.inter ((isClosed_image b).preimage (act hf).continuous)).isLocallyClosed
   exact ⟨a, ha.1, image_injective ((act_image hf a).symm.trans ha.2)⟩
 
+/-- The image under a composite endomorphism is the successive image under its factors. -/
 theorem act_comp {g : G.Point k →+ G.Point k} (hg : Represented g) {Z : Set G.sch.left}
     (hZ : IsClosed Z) : act (hg.comp hf) '' Z = act hg '' (act hf '' Z) := by
   have h1 := act_isClosedMap (hg.comp hf) _ hZ

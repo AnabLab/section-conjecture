@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.Projection.Recovery
 import SectionConjecture.Phase2.HighProjection.Fiber
 
 /-!
@@ -20,13 +21,8 @@ noncomputable section
 variable {k : Type} [Field k]
 
 /-- The ring of represented endomorphisms of an abelian variety. -/
-def endRing (G : AbVar k) : Subring (AddMonoid.End (G.Point k)) where
-  carrier := {f | Represented f}
-  zero_mem' := Represented.zero
-  one_mem' := Represented.id
-  add_mem' := Represented.add
-  mul_mem' hf hg := Represented.comp hf hg
-  neg_mem' := Represented.neg
+def endRing (G : AbVar k) : Subring (AddMonoid.End (G.Point k)) :=
+  LogBound.Projection.ring G k
 
 /-- Poincaré reducibility for `G`, as von Neumann regularity of the endomorphism ring up to
 positive integers. -/
@@ -39,18 +35,24 @@ variable {G : AbVar k}
 /-- The homomorphism of rational points underlying an element of the endomorphism ring. -/
 def hom (x : endRing G) : G.Point k →+ G.Point k := x.1
 
+/-- The homomorphism underlying an element of `endRing G` is represented. -/
 theorem rep (x : endRing G) : Represented (hom x) := x.2
 
+/-- Multiplication in the endomorphism ring induces composition on rational points. -/
 theorem hom_mul (x y : endRing G) : hom (x * y) = (hom x).comp (hom y) := rfl
 
+/-- Addition in the endomorphism ring induces addition on rational points. -/
 theorem hom_add (x y : endRing G) : hom (x + y) = hom x + hom y := rfl
 
+/-- The unit of the endomorphism ring induces the identity on rational points. -/
 theorem hom_one : hom (1 : endRing G) = AddMonoidHom.id _ := rfl
 
+/-- Zero in the endomorphism ring induces the zero homomorphism on rational points. -/
 theorem hom_zero : hom (0 : endRing G) = 0 := rfl
 
 variable [Algebra k ℂ]
 
+/-- Equal represented endomorphisms have equal differentials. -/
 theorem lieMap_congr {f g : G.Point k →+ G.Point k} (hf : Represented f) (hg : Represented g)
     (h : f = g) : lieMap hf = lieMap hg := by
   subst h
@@ -59,20 +61,25 @@ theorem lieMap_congr {f g : G.Point k →+ G.Point k} (hf : Represented f) (hg :
 /-- The action of an endomorphism on the complex Lie algebra. -/
 def lieEnd (x : endRing G) : LieC G →ₗ[ℂ] LieC G := lieMap (rep x)
 
+/-- The Lie action of an endomorphism is the differential of its represented homomorphism. -/
 theorem lieEnd_eq (x : endRing G) : lieEnd x = lieMap (rep x) := rfl
 
 variable [IsAlgClosed k]
 
+/-- The unit endomorphism acts as the identity on the complex Lie algebra. -/
 theorem lieEnd_one : lieEnd (1 : endRing G) = LinearMap.id := by
   rw [lieEnd_eq, lieMap_congr (rep 1) Represented.id hom_one, lieMap_id]
 
+/-- The zero endomorphism acts as zero on the complex Lie algebra. -/
 theorem lieEnd_zero : lieEnd (0 : endRing G) = 0 := by
   rw [lieEnd_eq, lieMap_congr (rep 0) Represented.zero hom_zero, lieMap_zero]
 
+/-- The Lie action preserves addition of endomorphisms. -/
 theorem lieEnd_add (x y : endRing G) : lieEnd (x + y) = lieEnd x + lieEnd y := by
   rw [lieEnd_eq, lieEnd_eq, lieEnd_eq, lieMap_congr _ ((rep x).add (rep y)) (hom_add x y),
     lieMap_add (rep x) (rep y)]
 
+/-- The Lie action sends a product of endomorphisms to a composite of linear maps. -/
 theorem lieEnd_mul (x y : endRing G) : lieEnd (x * y) = lieEnd x ∘ₗ lieEnd y := by
   rw [lieEnd_eq, lieEnd_eq, lieEnd_eq, lieMap_congr _ ((rep x).comp (rep y)) (hom_mul x y),
     lieMap_comp (rep y) (rep x)]
@@ -129,6 +136,7 @@ theorem RegularEnd.dimN_act_lieEnd (h : RegularEnd G) (x : endRing G) :
     rfl
   exact_mod_cast h1.trans (h3.trans h2.symm)
 
+/-- An endomorphism with zero Lie action is zero under Poincaré reducibility. -/
 theorem RegularEnd.eq_zero_of_lieEnd (h : RegularEnd G) {x : endRing G} (hx : lieEnd x = 0) :
     x = 0 := by
   rw [lieEnd_eq] at hx

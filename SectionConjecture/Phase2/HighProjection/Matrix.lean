@@ -24,13 +24,12 @@ variable {A : Type*} [Ring A] {T : Type*} [AddCommGroup T] [Module ℝ T]
 
 /-- Extension of an additive map to real coefficients. -/
 def realLift (g : A →+ T) : ℝ ⊗[ℤ] A →+ T :=
-  TensorProduct.liftAddHom ((smulAddHom ℝ T).compl₂ g) fun n c a => by
-    change (n • c) • g a = c • g (n • a)
-    rw [map_zsmul, smul_comm c n, smul_assoc]
+  (g.toIntLinearMap.liftBaseChange ℝ).toAddMonoidHom
 
-@[simp]
-theorem realLift_tmul (g : A →+ T) (c : ℝ) (a : A) : realLift g (c ⊗ₜ a) = c • g a := rfl
+/-- The real extension sends a pure tensor to the corresponding scalar multiple. -/
+@[simp] theorem realLift_tmul (g : A →+ T) (c : ℝ) (a : A) : realLift g (c ⊗ₜ a) = c • g a := rfl
 
+/-- Multiplication by `c ⊗ a` gives `c` times the extension after right multiplication by `a`. -/
 theorem realLift_mul_tmul (g : A →+ T) (x : ℝ ⊗[ℤ] A) (c : ℝ) (a : A) :
     realLift g (x * c ⊗ₜ a) = c • realLift (g.comp (AddMonoidHom.mulRight a)) x := by
   induction x using TensorProduct.inductionOn with
@@ -70,20 +69,17 @@ section Representation
 variable {A : Type*} [Ring A] {V : Type*} [AddCommGroup V] [Module ℂ V]
   (D : A →+* Module.End ℂ V)
 
+/-- The real extension of a ring representation preserves multiplication. -/
 theorem realLift_mul (x y : ℝ ⊗[ℤ] A) :
     realLift D.toAddMonoidHom (x * y) =
       realLift D.toAddMonoidHom x * realLift D.toAddMonoidHom y := by
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => rw [mul_add, map_add, map_add, hy, hy', mul_add]
-  | tmul c a =>
-    rw [realLift_mul_tmul, realLift_tmul, mul_smul_comm]
-    congr 1
-    induction x using TensorProduct.inductionOn with
-    | add x x' hx hx' => rw [map_add, map_add, hx, hx', add_mul]
-    | tmul b a' =>
-      rw [realLift_tmul, realLift_tmul, smul_mul_assoc]
-      congr 1
-      exact map_mul D a' a
+  let F := Algebra.TensorProduct.lift (Algebra.ofId ℝ (Module.End ℂ V)) D.toIntAlgHom
+    (fun c a => Algebra.commutes c (D a))
+  have he (z : ℝ ⊗[ℤ] A) : realLift D.toAddMonoidHom z = F z := by
+    induction z using TensorProduct.inductionOn with
+    | add z z' hz hz' => rw [map_add, map_add, hz, hz']
+    | tmul c a => exact (Algebra.smul_def c (D a))
+  rw [he, he, he, map_mul]
 
 variable {t : ℕ}
 
@@ -91,6 +87,7 @@ variable {t : ℕ}
 def matAct (N : Matrix (Fin t) (Fin t) (ℝ ⊗[ℤ] A)) (v : Fin t → V) (l : Fin t) : V :=
   ∑ j, realLift D.toAddMonoidHom (N l j) (v j)
 
+/-- A product of matrices acts by successive application of the two matrix actions. -/
 theorem matAct_mul (N N' : Matrix (Fin t) (Fin t) (ℝ ⊗[ℤ] A)) (v : Fin t → V) :
     matAct D (N * N') v = matAct D N (matAct D N' v) := by
   funext l
@@ -98,6 +95,7 @@ theorem matAct_mul (N N' : Matrix (Fin t) (Fin t) (ℝ ⊗[ℤ] A)) (v : Fin t �
     Module.End.mul_apply]
   exact Finset.sum_comm
 
+/-- The identity matrix acts as the identity on tuples. -/
 theorem matAct_one (v : Fin t → V) : matAct D (1 : Matrix (Fin t) (Fin t) (ℝ ⊗[ℤ] A)) v = v := by
   classical
   funext l
@@ -108,6 +106,7 @@ theorem matAct_one (v : Fin t → V) : matAct D (1 : Matrix (Fin t) (Fin t) (ℝ
     rw [Matrix.one_apply_ne hj.symm, map_zero, LinearMap.zero_apply]
   · exact fun h => absurd (Finset.mem_univ l) h
 
+/-- The action of a difference of matrices is the difference of their actions. -/
 theorem matAct_sub (N N' : Matrix (Fin t) (Fin t) (ℝ ⊗[ℤ] A)) (v : Fin t → V) :
     matAct D (N - N') v = matAct D N v - matAct D N' v := by
   funext l

@@ -31,6 +31,7 @@ variable (K : Type*) [Field K] (E : Type*) [Ring E] [Algebra K E]
 def mulTraceForm : LinearMap.BilinForm K E :=
   (LinearMap.mul K E).compr₂ ((LinearMap.trace K E) ∘ₗ (LinearMap.mul K E))
 
+/-- The trace form evaluates to the trace of left multiplication by the product. -/
 @[simp] theorem mulTraceForm_apply (x y : E) :
     mulTraceForm K E x y = LinearMap.trace K E (LinearMap.mulLeft K (x * y)) := rfl
 

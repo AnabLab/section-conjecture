@@ -70,12 +70,14 @@ def lieMor (φ : A.sch ⟶ B.sch)
     LieC A →ₗ[ℂ] LieC B :=
   φ.left.dPt (𝟙 _) (f := A.sch.hom) (g := B.sch.hom) (by rw [Over.w, Category.comp_id]) h
 
+/-- The differential of a morphism acts on raw functions by pullback. -/
 theorem lieMor_raw (φ : A.sch ⟶ B.sch)
     (h : φ.left.pt (schemePt (0 : A.Point ℂ)) = schemePt (0 : B.Point ℂ))
     (v : LieC A) (s : B.sch.left.Raw) :
     (lieMor φ h v).raw s = v.raw (φ.left.rawMap s) :=
   Scheme.Hom.dPt_raw ..
 
+/-- The dual-number point of a differential is the image of the dual-number point. -/
 theorem lieMor_dualPt (φ : A.sch ⟶ B.sch)
     (h : φ.left.pt (schemePt (0 : A.Point ℂ)) = schemePt (0 : B.Point ℂ)) (v : LieC A) :
     (lieMor φ h v).dualPt = φ.left.pt v.dualPt :=
@@ -89,6 +91,7 @@ section
 
 variable [IsAlgClosed k]
 
+/-- The differential can be computed using any morphism representing the homomorphism. -/
 theorem lieMap_eq {f : A.Point k →+ B.Point k} (hf : Represented f) {φ : A.sch ⟶ B.sch}
     (hφ : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ φ) :
     lieMap hf = lieMor φ (pt_schemePt_zero hφ) := by
@@ -96,11 +99,13 @@ theorem lieMap_eq {f : A.Point k →+ B.Point k} (hf : Represented f) {φ : A.sc
   delta lieMap
   congr 1
 
+/-- The differential of a represented homomorphism acts on raw functions by pullback. -/
 theorem lieMap_raw {f : A.Point k →+ B.Point k} (hf : Represented f) {φ : A.sch ⟶ B.sch}
     (hφ : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ φ) (v : LieC A) (s : B.sch.left.Raw) :
     (lieMap hf v).raw s = v.raw (φ.left.rawMap s) := by
   rw [lieMap_eq hf hφ, lieMor_raw]
 
+/-- The differential of the identity homomorphism is the identity linear map. -/
 theorem lieMap_id (h : Represented (AddMonoidHom.id (A.Point k))) :
     lieMap h = LinearMap.id := by
   ext1 v
@@ -109,6 +114,7 @@ theorem lieMap_id (h : Represented (AddMonoidHom.id (A.Point k))) :
   rw [lieMap_raw h (φ := 𝟙 _) (fun _ => (Category.comp_id _).symm)]
   simp
 
+/-- The differential of a composite is the composite of the differentials. -/
 theorem lieMap_comp {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point k}
     (hf : Represented f) (hg : Represented g) (h : Represented (g.comp f)) :
     lieMap h = lieMap hg ∘ₗ lieMap hf := by
@@ -120,6 +126,7 @@ theorem lieMap_comp {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point k
       rw [AddMonoidHom.comp_apply, hg.choose_spec, hf.choose_spec, Category.assoc]]
   simp
 
+/-- The differential of the zero homomorphism is zero. -/
 theorem lieMap_zero (h : Represented (0 : A.Point k →+ B.Point k)) : lieMap h = 0 := by
   ext1 v
   apply Scheme.Hom.Tangent.ext_raw
@@ -189,6 +196,7 @@ theorem lieMap_lieMap {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point
   subst e
   rw [lieMap_comp hf hg hh, LinearMap.comp_apply]
 
+/-- The differential of a composite applies the two differentials successively. -/
 theorem lieMap_comp_apply {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point k}
     (hf : Represented f) (hg : Represented g) (h : Represented (g.comp f)) (v : LieC A) :
     lieMap h v = lieMap hg (lieMap hf v) :=
@@ -238,10 +246,12 @@ theorem finrank_lieC (A : AbVar k) : (Module.finrank ℂ (LieC A) : WithBot ℕ�
 instance : FiniteDimensional ℂ (LieC A) :=
   Scheme.Hom.finite_tangent A.sch.hom _
 
+/-- The differential of a sum acts as the sum of the differentials. -/
 theorem lieMap_add_apply {f g : A.Point k →+ B.Point k} (hf : Represented f) (hg : Represented g)
     (h : Represented (f + g)) (v : LieC A) : lieMap h v = lieMap hf v + lieMap hg v := by
   rw [lieMap_add hf hg h, LinearMap.add_apply]
 
+/-- The differential of a natural multiple is that multiple of the differential. -/
 theorem lieMap_nsmul {f : A.Point k →+ B.Point k} (hf : Represented f) (n : ℕ)
     (h : Represented (n • f)) : lieMap h = (n : ℂ) • lieMap hf := by
   induction n with
