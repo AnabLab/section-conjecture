@@ -50,4 +50,26 @@ theorem arc_pair_restriction (a : Γ → Sol B.atOrigin.toRingHom ringC) :
   exact RingHom.ext fun x =>
     congrArg χ (((a t).commutes x).trans ((a t').commutes x).symm)
 
+/-- A point of the receiver cover over `χ` is determined by its two arguments and by its
+restriction to `E`. -/
+theorem eq_of_restrictions (hopen : IsOpenImmersion (pairMap T B.left B.right))
+    (v : T.R →ₐ[k] k) {q q' : ringC →+* qbar}
+    (hl : q.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom)
+    (hl' : q'.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom)
+    (hr : q.comp ((inc).comp B.right.toRingHom) = χ.comp T.origin.toRingHom)
+    (hr' : q'.comp ((inc).comp B.right.toRingHom) = χ.comp T.origin.toRingHom)
+    (hE : q.comp (fromCover B.plus.toRingHom E) = q'.comp (fromCover B.plus.toRingHom E)) :
+    q = q' := by
+  have h : q.comp inc = q'.comp inc :=
+    B.common_pair_restriction E χ hopen v (fun b : Bool => bif b then q else q')
+      (Bool.forall_bool.mpr ⟨hl', hl⟩) (Bool.forall_bool.mpr ⟨hr', hr⟩) true false
+  let := B.plus.toRingHom.toAlgebra
+  refine RingHom.ext fun x => ?_
+  induction x using TensorProduct.inductionOn with
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+  | tmul a e =>
+    have ha : q (a ⊗ₜ 1) = q' (a ⊗ₜ 1) := DFunLike.congr_fun h a
+    have he : q (1 ⊗ₜ e) = q' (1 ⊗ₜ e) := DFunLike.congr_fun hE e
+    rw [← mul_one a, ← one_mul e, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, map_mul, ha, he]
+
 end SectionConjecture.LogBound.LocalSplitting.Receiver.PairPatch
