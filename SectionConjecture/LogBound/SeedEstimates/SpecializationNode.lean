@@ -26,6 +26,11 @@ is reached only through its own disk. This file carries the circle readings thro
   dyadic move reset at the pick (`across p n p 0`), on the sources with a cold input added.
 * `sectorCase_into`, `Reads.comap_node`: the same for the comap step along a good injection
   (`Case.Into`, `Reads.into`, with a hot input). The plus step is `Reads.sum`.
+* `frameCase`, `frameCase_onto`, `frameCase_into`, `Reads.frame_map_node`,
+  `Reads.frame_comap_node`, `Reads.frame_still_node`: the same steps for an arbitrary moving base
+  flag (an analytic frame at a displaced centre), given the filtered splittings only at the points
+  of the sampling circle, without strictness at the centre. `sectorCase_onto`/`into` are the case
+  of the small disc view (`sectorCase_eq`, `view_splitEpi`/`view_splitMono`).
 * `Reads.reset`: the leaf form (absolute move `X.move p u.turn`, bounded at a leaf by
   `sailMove_regular`) passes to the reset form by one fixed pull.
 * `Reads.still_node`: at a still node the reset move is trivial and the readings are those of
@@ -64,6 +69,79 @@ variable [M : World] [Arith M] [BandRules M] [AutWorld M]
     {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)} {E : S.Pick → GL J (★ℝ)}
     {f : Matrix J I S.K}
 
+/-- The measured case at a visitor with a prescribed moving base flag `A`: the active flag is
+`A` pushed by the period matrix and the sector spin of the pick, the dormant flag the quiescent
+flag of the node pushed by the same spin, the gauge `D`. With `A` the small disc view this is
+`sectorCase` (`sectorCase_eq`); at a displaced centre `A` is the flag of an analytic frame. -/
+def frameCase (X : ComparisonFamily S.diagram I) (A : ModuleFlag (★ℂ) I)
+    (D : S.Pick → GL I (★ℝ)) (q : S.Visitor) : Case I :=
+  ⟨push (X.spin q.p q.phase.sector).val (push (X.P q.p).val A),
+    push (X.spin q.p q.phase.sector).val (quiescent (X.H q.p)), D q.p⟩
+
+/-- `sectorCase` is the case of the small disc view. -/
+theorem sectorCase_eq (h : S.Good) (q : S.Visitor) (l : S.Pool q.p) :
+    sectorCase X F D h q l = frameCase X (l.view F (q.wet h)) D q := rfl
+
+/-- **The node step on the circle, quotients.** Along a good surjection, the measured cases with
+moving base flags `A` and `B` at one visitor are related by `Case.Onto`, given only the filtered
+splitting of `A` onto `B` at that circle point (no strictness at the centre is used). The
+dormant flags are carried exactly by the fixed diagram (`Realizes.H`). -/
+theorem frameCase_onto (h : S.Good) (a : S.Solid X D) (b : S.Solid Y E) (hf : X.GoodMap Y f)
+    (hs : Surjective f.mulVec)
+    (dg : ∀ p, Descend S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    (q : S.Visitor) (normal : q.phase.Normal) {A : ModuleFlag (★ℂ) I} {B : ModuleFlag (★ℂ) J}
+    (split : SplitEpi (Poly (S.puff q.β)) A B (f.map (S.twist q.p))) :
+    (frameCase X A D q).Onto S.k q.β (frameCase Y B E q)
+      ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
+  have g := h.puff_gap q.window
+  have g' := h.dust_gap.trans g
+  have : Giant (S.puff q.β) := ⟨g.upper⟩
+  have := h.giant
+  obtain ⟨_, e⟩ := hf.realizes
+  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
+  · rw [cx]
+    exact (split.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
+      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
+  · rw [cx]
+    obtain ⟨_, i⟩ := a.sound.casts
+    obtain ⟨_, j⟩ := b.sound.casts
+    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp ((hf.msurj _).mpr hs)
+    exact ((i q.p).splitEpi (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin ..)
+
+/-- **The node step on the circle, subobjects.** As `frameCase_onto`, along a good injection,
+given the filtered splitting of `A` into `B` at the circle point (`Case.Into`). -/
+theorem frameCase_into (h : S.Good) (a : S.Solid X D) (b : S.Solid Y E) (hf : X.GoodMap Y f)
+    (hi : Injective f.mulVec)
+    (dg : ∀ p, Inherit S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    (q : S.Visitor) (normal : q.phase.Normal) {A : ModuleFlag (★ℂ) I} {B : ModuleFlag (★ℂ) J}
+    (split : SplitMono (Poly (S.puff q.β)) A B (f.map (S.twist q.p))) :
+    (frameCase X A D q).Into S.k q.β (frameCase Y B E q)
+      ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
+  have g := h.puff_gap q.window
+  have g' := h.dust_gap.trans g
+  have : Giant (S.puff q.β) := ⟨g.upper⟩
+  have := h.giant
+  obtain ⟨_, e⟩ := hf.realizes
+  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
+  · rw [cx]
+    exact (split.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
+      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
+  · rw [cx]
+    obtain ⟨_, i⟩ := a.sound.casts
+    obtain ⟨_, j⟩ := b.sound.casts
+    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp ((hf.minj _).mpr hi)
+    exact ((i q.p).splitMono (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin ..)
+
 /-- Along a good surjection the measured cases of a node and of its image, at the same visitor
 and the same disk parameter, satisfy the subquotient test, with the rational Betti matrix at
 the pick. -/
@@ -75,30 +153,14 @@ theorem sectorCase_onto (h : S.Good) (a : S.HorizontalData X F D)
     (sectorCase X F D h q l).Onto S.k q.β (sectorCase Y (F.map (castL f)) E h q l)
       ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
   have g := h.puff_gap q.window
-  have g' := h.dust_gap.trans g
   have : Giant (S.puff q.β) := ⟨g.upper⟩
   have := h.giant
-  obtain ⟨_, e⟩ := hf.realizes
-  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
   have thick : Holds (Poly (S.puff q.β)) q.phase.s⁻¹ := by
     change Poly (S.puff _) (cnorm _)
     rw [ComplexAPI.cnorm_inv, q.phase.radius, Transport.Scale.rs, RealAPI.exp_neg, inv_inv]
     exact g.upper.cost.poly
-  have s := SmallDisc.view_splitEpi l (q.wet h) q.phase.nonzero g.poly thick (a.reel ..)
-    a.good b.good rfl
-  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
-  · rw [cx]
-    exact (s.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
-      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
-  · rw [cx]
-    obtain ⟨_, i⟩ := a.sound.casts
-    obtain ⟨_, j⟩ := b.sound.casts
-    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp ((hf.msurj _).mpr hs)
-    exact ((i q.p).splitEpi (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
-      rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin ..)
+  exact frameCase_onto h a.toSolid b.toSolid hf hs dg q normal
+    (SmallDisc.view_splitEpi l (q.wet h) q.phase.nonzero g.poly thick (a.reel ..) a.good b.good rfl)
 
 /-- Along a good injection the measured cases of the source node (the pulled-back Laurent flag)
 and of the target node, at the same visitor and disk parameter, are related by the pullback test
@@ -111,30 +173,15 @@ theorem sectorCase_into (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J}
     (sectorCase X (G.comap (castL f)) D h q l).Into S.k q.β (sectorCase Y G E h q l)
       ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
   have g := h.puff_gap q.window
-  have g' := h.dust_gap.trans g
   have : Giant (S.puff q.β) := ⟨g.upper⟩
   have := h.giant
-  obtain ⟨_, e⟩ := hf.realizes
-  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
   have thick : Holds (Poly (S.puff q.β)) q.phase.s⁻¹ := by
     change Poly (S.puff _) (cnorm _)
     rw [ComplexAPI.cnorm_inv, q.phase.radius, Transport.Scale.rs, RealAPI.exp_neg, inv_inv]
     exact g.upper.cost.poly
-  have s := SmallDisc.view_splitMono l (q.wet h) q.phase.nonzero g.poly thick (b.reel ..)
-    a.good b.good rfl
-  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
-  · rw [cx]
-    exact (s.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
-      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
-  · rw [cx]
-    obtain ⟨_, i⟩ := a.sound.casts
-    obtain ⟨_, j⟩ := b.sound.casts
-    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp ((hf.minj _).mpr hi)
-    exact ((i q.p).splitMono (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
-      rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin ..)
+  exact frameCase_into h a.toSolid b.toSolid hf hi dg q normal
+    (SmallDisc.view_splitMono l (q.wet h) q.phase.nonzero g.poly thick (b.reel ..) a.good b.good
+      rfl)
 
 variable [FrameIx I] [FrameIx J] {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ} {K : Band}
     {b : RegisterModel (sLog S.k) a' t} {d : Measure S.k β v N b.toValuedLattice} {B : Wire}
@@ -203,6 +250,75 @@ theorem Reads.comap_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} (bY : S.Hori
     wide costX costY (fun _ => (bY.comap h hf hi dg).sound.across ..)
     (fun _ => bY.sound.across ..) (max_rat _) (fun _ => hf.across ..)
     (fun u => sectorCase_into h (bY.comap h hf hi dg) bY hf hi dg ⟨p, β, w, u⟩ l (normal u)) r
+
+/-- **The circle input through one quotient, frame form.** `Reads.map_node` for moving base
+flags `A`, `B` (analytic frames at a displaced centre), given the filtered splittings only at the
+points `u.s` of the sampling circle. -/
+theorem Reads.frame_map_node (h : S.Good) (sX : S.Solid X D) (sY : S.Solid Y E)
+    (hf : X.GoodMap Y f) (hs : Surjective f.mulVec)
+    (dg : ∀ p, Descend S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    {p : S.Pick} (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
+    {A : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
+    (split : ∀ u : S.Phase β, SplitEpi (Poly (S.puff β)) (A u.s) (B' u.s) (f.map (S.twist p)))
+    (wide : Wide S.k (N m) K)
+    (costX : ∀ u : S.Phase β, (frameCase X (A u.s) D ⟨p, β, w, u⟩).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (frameCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
+    {x : S.Phase β → B.Register a'}
+    (r : Reads b x (fun u => untwist (X.across p u.turn p 0)
+      (d.run K (frameCase X (A u.s) D ⟨p, β, w, u⟩)))) :
+    Reads b (fun u => (x u).pack (cold a' t (K.line J)))
+      (fun u => untwist (Y.across p u.turn p 0)
+        (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩))) :=
+  Reads.onto (f := fun _ => X.rat Y f p) (r := (X.rat Y f p).map (Rat.castHom _))
+    (U := fun u => frameCase X (A u.s) D ⟨p, β, w, u⟩)
+    (V := fun u => frameCase Y (B' u.s) E ⟨p, β, w, u⟩)
+    (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
+    wide costX costY (fun _ => sX.sound.across ..) (fun _ => sY.sound.across ..)
+    (max_rat _) (fun _ => hf.across ..)
+    (fun u => frameCase_onto h sX sY hf hs dg ⟨p, β, w, u⟩ (normal u) (split u)) r
+
+/-- **The circle input through one pullback, frame form.** `Reads.comap_node` for moving base
+flags, given the filtered splittings only at the points of the sampling circle. -/
+theorem Reads.frame_comap_node (h : S.Good) (sX : S.Solid X D) (sY : S.Solid Y E)
+    (hf : X.GoodMap Y f) (hi : Injective f.mulVec)
+    (dg : ∀ p, Inherit S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    {p : S.Pick} (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
+    {A : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
+    (split : ∀ u : S.Phase β, SplitMono (Poly (S.puff β)) (A u.s) (B' u.s) (f.map (S.twist p)))
+    (wide : Wide S.k (N m) K)
+    (costX : ∀ u : S.Phase β, (frameCase X (A u.s) D ⟨p, β, w, u⟩).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (frameCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
+    {y : S.Phase β → B.Register a'}
+    (r : Reads b y (fun u => untwist (Y.across p u.turn p 0)
+      (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩)))) :
+    Reads b (fun u => (hot a' t (K.line I)).pack (y u))
+      (fun u => untwist (X.across p u.turn p 0)
+        (d.run K (frameCase X (A u.s) D ⟨p, β, w, u⟩))) := by
+  have sub (u : S.Phase β) := frameCase_into h sX sY hf hi dg ⟨p, β, w, u⟩ (normal u) (split u)
+  exact Reads.into (b := b) (d := d) (K := K) (y := y) (f := fun _ => X.rat Y f p)
+    (r := (X.rat Y f p).map (Rat.castHom _))
+    (U := fun u => frameCase X (A u.s) D ⟨p, β, w, u⟩)
+    (V := fun u => frameCase Y (B' u.s) E ⟨p, β, w, u⟩)
+    (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
+    wide costX costY (fun u => sX.sound.across p u.turn p 0)
+    (fun u => sY.sound.across p u.turn p 0) (max_rat _) (fun u => hf.across p u.turn p 0) sub r
+
+/-- **The still node, frame form.** At a still node the readings of the frame cases are those of
+the cases with active flag `push (Y.P p) (B' u.s)`, dormant `quiescent (Y.H p)` and gauge `E p`:
+the circle hypothesis of `AnalyticMovingInput` with `g = 1` for the frame `z ↦ push (Y.P p) (B' z)`
+and any central case with this dormant flag and gauge (the central flag `B' 0` is the saturated
+limit, which this step does not use). -/
+theorem Reads.frame_still_node {B' : ★ℂ → ModuleFlag (★ℂ) J} {p : S.Pick}
+    (w : β ∈ Set.Icc S.b₀ S.b₁) {x : S.Phase β → B.Register a'}
+    (r : Reads b x (fun u => untwist (Y.across p u.turn p 0)
+      (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩))))
+    (fixed : Y.Still) :
+    Reads b x (fun u => d.run K ⟨push (Y.P p).val (B' u.s), quiescent (Y.H p), E p⟩) := by
+  refine r.congr fun u => ?_
+  have one : Y.across p u.turn p 0 = 1 := by
+    rw [ComparisonFamily.across, fixed.move p u.turn 0, mul_inv_cancel]
+  rw [one, untwist_one]
+  simp only [frameCase, fixed.spin, Units.val_one, push_one]
 
 /-- **The still node.** At a node without cusp monodromy the reset dyadic move is trivial and
 the measured cases at the phases are the cases of OAI's `scene` of the specialized flag with the
