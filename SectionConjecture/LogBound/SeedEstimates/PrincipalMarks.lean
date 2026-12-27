@@ -1,3 +1,5 @@
+import OAI.NumberTheory.Transcendence.Geo.RET.Trace
+import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.Shrinking
 import OAI.NumberTheory.Transcendence.GeometricPeriods.GermGeometry.PrincipalCover
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.MarkedSpreads
 import OAI.NumberTheory.Transcendence.Geo.RET.Removal
@@ -25,19 +27,6 @@ open OAI.AlgebraicGeometry.ZilberPink.Availability
 
 variable {H J : Hall} {r : J.A}
 
-/-- Local complex coordinates on the mark space are induced from the base. -/
-private theorem local_chart {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] [Plots Y]
-    {p : X → Y} (h : IsLocalHomeomorph p) (x : X) :
-    letI := Plots.induced p; HolIsoAt p x := by
-  obtain ⟨e, hx, rfl⟩ := h x
-  let := Plots.induced e
-  have he := e.open_target.eventually_mem (e.map_source hx)
-  have right : e ∘ e.symm =ᶠ[𝓝 (e x)] id := he.mono fun _ hy => e.right_inv hy
-  refine ⟨regAt_induced _ h.continuous, e.symm,
-    regAt_induced_of_comp e ?_ (regAt_id.congr right.symm),
-    (e.open_source.eventually_mem hx).mono fun _ hy => e.left_inv hy, right⟩
-  exact he.mono fun _ hy => e.symm.continuousAt hy
-
 private theorem large_marks (J : Hall) (r : J.A)
     (hne : {s : J.Mark | J.loc s r ≠ 0}.Nonempty) :
     IsConnected {s : J.Mark | J.loc s r ≠ 0} ∧ Dense {s : J.Mark | J.loc s r ≠ 0} := by
@@ -46,7 +35,7 @@ private theorem large_marks (J : Hall) (r : J.A)
     HasRingHomProperty.Spec_iff.mpr (RingHom.smooth_algebraMap.mpr inferInstance)
   let q := (Sol.ptHomeo (algebraMap J.E ℂ) J.A) ∘ J.loc
   let := Plots.induced q
-  have iso : ∀ x, HolIsoAt q x := local_chart
+  have iso : ∀ x, HolIsoAt q x := holIsoAt_induced
     ((Sol.ptHomeo (algebraMap J.E ℂ) J.A).isLocalHomeomorph.comp J.covering.isLocalHomeomorph)
   have : CManifold J.Mark := ⟨fun x => ⟨_, (iso x).hasDim_iff.mpr (π.hasDim_an _)⟩⟩
   have hol := fun x => (iso x).1.subtype_val
@@ -96,10 +85,7 @@ private theorem lift_mark (f : Pass H J) (h : f.Inlet r)
     exact ((c a).div (c b) fun t => (val t).1).congr fun t => (val t).2.symm
   have u0 : u 0 = H.loc H.zero := by
     have eq : f.pt (u 0) = f.pt (H.loc H.zero) := by rw [hu, γ.source, f.loc_lift]
-    ext z
-    obtain ⟨a,b,hs⟩ := fraction f h z
-    have val (w : H.Pt) : w z = f.pt w a / f.pt w b := (hs w.toRingHom).2
-    rw [val (u 0), val (H.loc H.zero), eq]
+    exact h.principal.pt_injective eq
   obtain ⟨v, hv, v0⟩ := H.covering.exists_path_lifts ⟨u,cu⟩ H.zero u0
   have eq : f.lift ∘ v = γ := by
     refine J.covering.eq_of_comp_eq (f.lift.continuous.comp v.continuous) γ.continuous
