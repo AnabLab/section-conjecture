@@ -66,6 +66,7 @@ theorem Framed.offset_read (hg : G.AbVar) (hb : E.total.Balanced (base H))
     simp only [w, offsetLog, map_add, map_neg, Rat.cast_neg, Rat.cast_intCast, mul_neg,
       Finset.sum_neg_distrib, integral_lift_period E m hm hg ho ℓ hd z j, sub_eq_add_neg]
 
+omit [ExpTheory] in
 private lemma offset_reading_coeff {A : Type} [CommRing A] {s : A →+* ℂ}
     {X : SchFT ℂ} {x : Option Unit → (SFT.base (Sp ℂ) ⟶ X)}
     {U V : Cell (SchFT A)} (f : V ⟶ U) (g : Along (TwoMarks.cell x) V (Sp.map s))
@@ -75,6 +76,7 @@ private lemma offset_reading_coeff {A : Type} [CommRing A] {s : A →+* ℂ}
   simp only [TwoMarks.reading, LinearMap.comp_apply, ← coeffB_pullB, ← Along.coeffB_pullB]
   exact TwoMarks.read_coeff _ _ _ _ φ _
 
+omit [PreconnectedSpace (G.pt (base H))] in
 /-- A rational reading on an integral representative determines its
 reading in every finite coefficient ring. -/
 theorem logRead_of_int (R : Type) [CommRing R] (r : ℤ)
