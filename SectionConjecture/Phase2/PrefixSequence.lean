@@ -6,6 +6,7 @@ import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.ClosedDimension
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.Standard.FiberDimension
+import SectionConjecture.Standard.RationalEndomorphisms
 import SectionConjecture.Standard.TorsionFinite
 import SectionConjecture.Phase2.RealCalculus
 
@@ -608,7 +609,9 @@ theorem exists_high_projection_excluded (G : AbVar k)
           (x : Fin s → G.Point k) (R : Fin s → ℝ) (l : Fin t),
         ((n : ℝ) ^ 2) • normalizedHighImage h F w (fun j => π j (x (κ j))) (R ∘ κ) l =
           ∑ a, ∑ j, w a • highResidual (h.comp ((F a l j).comp (π j))) n e E z x R (κ j) := by
-  sorry
+  have : Module.Finite ℤ (HighProjection.endRing G) := Standard.finite_endomorphisms G k
+  exact exists_high_projection_excluded_of_regular G (fun _ hf => Standard.exists_regular hf)
+    e he hn hsum W hW Y hYc hYi μ y hy hfib d hd E hE z hz
 
 /-- Uniform lower bound for rational homomorphisms in a neighborhood of the limiting
 map. Use §3, `prop:tangent`, and §4, `lemma:intersection-lower-bound`, to fix the
