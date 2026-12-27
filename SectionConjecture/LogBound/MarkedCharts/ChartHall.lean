@@ -213,10 +213,11 @@ variable {A : RationalChart f} {p : E[X] →+* T} {q : T →+* E}
 the étale neighbourhood `T`. Paste three pushout squares: polynomials, the `baseChange` field of
 `RationalChart` (`A.R ⊗ k ≅ E`), polynomials in `X`, and the `baseChange` field of
 `MovingChart`. -/
-theorem MovingChart.exists_tensorEquiv (D : MovingChart A p q) :
+theorem MovingChart.exists_tensorEquiv_both (D : MovingChart A p q) :
     letI : Algebra A.F D.R := D.fieldMap.toAlgebra
     letI : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
-    ∃ φ : D.R ⊗[A.F] k →+* T, Function.Injective φ ∧ ∀ a : k, φ (1 ⊗ₜ a) = algebraMap k T a := by
+    ∃ φ : D.R ⊗[A.F] k ≃+* T,
+      (∀ a : k, φ (1 ⊗ₜ a) = algebraMap k T a) ∧ ∀ z : D.R, φ (z ⊗ₜ 1) = D.incl z := by
   let := A.param
   let : Algebra A.F A.R :=
     ((algebraMap (MvPolynomial (Fin g) A.F) A.R).comp MvPolynomial.C).toAlgebra
@@ -283,10 +284,44 @@ theorem MovingChart.exists_tensorEquiv (D : MovingChart A p q) :
   have sC : Algebra.IsPushout A.F D.R k T :=
     (Algebra.IsPushout.comp_iff (R := A.F) (S := A.R[X]) (R' := k) (S' := E[X]) (T := D.R)
       (T' := T)).mpr s4
-  refine ⟨(Algebra.IsPushout.equiv A.F D.R k T).toRingHom,
-    (Algebra.IsPushout.equiv A.F D.R k T).injective, fun a => ?_⟩
-  change Algebra.IsPushout.equiv A.F D.R k T (1 ⊗ₜ a) = _
-  rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]
+  refine ⟨(Algebra.IsPushout.equiv A.F D.R k T).toRingEquiv, fun a => ?_, fun z => ?_⟩
+  · change Algebra.IsPushout.equiv A.F D.R k T (1 ⊗ₜ a) = _
+    rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]
+  · change Algebra.IsPushout.equiv A.F D.R k T (z ⊗ₜ 1) = _
+    rw [Algebra.IsPushout.equiv_tmul, map_one, mul_one]
+    rfl
+
+/-- The injective map over `k` used for geometric integrality. -/
+theorem MovingChart.exists_tensorEquiv (D : MovingChart A p q) :
+    letI : Algebra A.F D.R := D.fieldMap.toAlgebra
+    letI : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+    ∃ φ : D.R ⊗[A.F] k →+* T, Function.Injective φ ∧ ∀ a : k, φ (1 ⊗ₜ a) = algebraMap k T a := by
+  obtain ⟨φ, hφ, _⟩ := D.exists_tensorEquiv_both
+  exact ⟨φ.toRingHom, φ.injective, hφ⟩
+
+/-- Extend a complex point of the moving chart to the étale
+neighbourhood with the prescribed embedding of the ground field. -/
+theorem MovingChart.extend_ordered_point (D : MovingChart A p q) (σ : k →+* ℂ) (s : D.R →+* ℂ)
+    (hs : ∀ x : A.F, s (D.fieldMap x) = σ x) :
+    ∃ u : T →+* ℂ, u.comp D.incl = s ∧
+      ∀ x : k, u (p (Polynomial.C (f (MvPolynomial.C x)))) = σ x := by
+  let : Algebra A.F D.R := D.fieldMap.toAlgebra
+  let : Algebra A.F ℂ := (σ.comp (algebraMap A.F k)).toAlgebra
+  let : Algebra k T := (p.comp (Polynomial.C.comp (f.comp MvPolynomial.C))).toAlgebra
+  obtain ⟨φ, hφk, hφr⟩ := D.exists_tensorEquiv_both
+  let s' : D.R →ₐ[A.F] ℂ := ⟨s, hs⟩
+  let σ' : k →ₐ[A.F] ℂ := ⟨σ, fun _ => rfl⟩
+  let _ : Algebra A.F (D.R ⊗[A.F] k) := Algebra.TensorProduct.leftAlgebra
+  let j : D.R ⊗[A.F] k →ₐ[A.F] ℂ := Algebra.TensorProduct.lift s' σ' fun _ _ => Commute.all _ _
+  refine ⟨j.toRingHom.comp φ.symm.toRingHom, ?_, fun x => ?_⟩
+  · apply RingHom.ext
+    intro z
+    change j (φ.symm (D.incl z)) = s' z
+    rw [← hφr, φ.symm_apply_apply]
+    simp [j]
+  · change j (φ.symm (algebraMap k T x)) = σ' x
+    rw [← hφk, φ.symm_apply_apply]
+    simp [j]
 
 end Pushout
 
