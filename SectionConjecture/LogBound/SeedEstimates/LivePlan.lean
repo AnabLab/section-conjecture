@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.RealizesOn
-import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.FormalFlags.Comparison
+import SectionConjecture.LogBound.SeedEstimates.OrderedWeights
 
 /-!
 # Joining the plans just before specialization
@@ -62,17 +62,6 @@ private theorem weight (s : LivePlan ok D) : WeightAt s.root.shot s.root.weight 
     | plus | map | comap => exact h.1
   exact aux s.strict
 
-private theorem weight_sum (s t : LivePlan ok D) :
-    WeightAt (n := FI.of (s.root.n.α ⊕ t.root.n.α))
-      (fun p => (s.root.shot p).sum (t.root.shot p))
-      (s.root.weight.plus t.root.weight) := by
-  intro p k
-  rw [ModuleFlag.scale_plus]
-  change _ = sumSub ((s.root.shot p).M.W (-k)) ((t.root.shot p).M.W (-k))
-  rw [← weight s p k, ← weight t p k]
-  ext v
-  exact Iff.rfl
-
 /-- Ordered sum, retaining repeated occurrences of a summand. -/
 def join (s t : LivePlan ok D) : LivePlan ok D where
   root := ⟨FI.of (s.root.n.α ⊕ t.root.n.α),
@@ -81,7 +70,8 @@ def join (s t : LivePlan ok D) : LivePlan ok D where
     s.root.weight.plus t.root.weight⟩
   factors := s.factors ++ t.factors
   plan := s.plan.plus t.plan
-  strict := ⟨weight_sum s t, _, _, s.strict, t.strict, rfl⟩
+  strict := ⟨WeightAt.OrderedSum s.root.shot t.root.shot s.root.weight t.root.weight
+    (weight s) (weight t), _, _, s.strict, t.strict, rfl⟩
   cut := .plus s.cut t.cut
   still p := by
     change fromBlocks (s.root.shot p).N 0 0 (t.root.shot p).N = 0
@@ -100,6 +90,8 @@ def table (s : LivePlan ok D) {ι : Type} [Finite ι] (π : MvPolynomial ι ℚ 
   ⟨π, onto, fun p => D.1.eval p.y, s.plan.inputs, s.plan.arrows,
     s.factors.map (fun t => (t, false)), s.root⟩
 
+/-- The ordered inputs, arrows, cut and vanishing residue all come from
+the same live plan used to form the table. -/
 theorem exhibits (s : LivePlan ok D) {ι : Type} [Finite ι] (π : MvPolynomial ι ℚ →+* D.1.A)
     (onto : Function.Surjective π) : (s.table π onto).Exhibits s.plan := by
   refine ⟨rfl, rfl, ?_, s.still⟩
