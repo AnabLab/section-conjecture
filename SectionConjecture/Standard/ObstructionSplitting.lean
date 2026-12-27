@@ -1,7 +1,9 @@
 import SectionConjecture.Standard.GeneralLinearHilbert90
 import SectionConjecture.Standard.GeometricMonodromy
+import SectionConjecture.Standard.InvariantDivisorDegree
 import SectionConjecture.Standard.ObstructionDeterminant
 import SectionConjecture.Standard.SplittingUnitCocycle
+import TauCeti.Algebra.CentralSimple.Splitting
 
 /-!
 # The function field of a curve splits the Brauer obstructions
@@ -43,7 +45,7 @@ theorem isSplittingField_of_algHom {k F D : Type} [Field k] [Field F] [Algebra k
     TauCeti.Algebra.IsSplittingField k D F := by
   let f' : F ⊗[k] D →ₐ[F] Matrix (Fin n) (Fin n) F := Algebra.TensorProduct.lift
     (Algebra.ofId F _) f fun a x ↦ Algebra.commutes a (f x)
-  have hinj : Function.Injective f' := (f' : F ⊗[k] D →+* _).injective
+  have hinj : Function.Injective f' := RingHom.injective (f' : F ⊗[k] D →+* Matrix (Fin n) (Fin n) F)
   have hdim : Module.finrank F (F ⊗[k] D) = Module.finrank F (Matrix (Fin n) (Fin n) F) := by
     rw [Module.finrank_baseChange, hD, Module.finrank_matrix, Fintype.card_fin, Module.finrank_self,
       mul_one, sq]
@@ -53,24 +55,24 @@ theorem isSplittingField_of_algHom {k F D : Type} [Field k] [Field F] [Algebra k
 
 /-- **The function field of a curve splits the obstructions.** Let `A_σ ∈ GL_n(K̄)` be descent data
 of the central simple `k`-algebra `D` of degree `n`, with `A_σ · σ(A_τ) = c(σ, τ) A_{στ}`. If `c` is
-the obstruction of a divisor class on `X_{K̄}`, then the function field `F` of `X` splits `D`. -/
-theorem IsObstruction.isSplittingField {k F : Type} [Field k] [CharZero k] [Field F] [Algebra k F]
-    (hF : IsCurveFunctionField k F) [IsFractionRing (Kbar k F ⊗[k] F) (geomField k F)]
-    {hL : TauCeti.IsFunctionField (Kbar k F) (geomField k F)}
-    {B : TauCeti.Divisor (Kbar k F) (geomField k F)} {g : Gal(Kbar k F/k) → (geomField k F)ˣ}
-    {c : Gal(Kbar k F/k) × Gal(Kbar k F/k) → (Kbar k F)ˣ} (h : IsObstruction F hL B g c)
+the obstruction of a divisor class on `X_{K̄}`, then the function field `F` of `X` splits `D`. The
+hypothesis `hfix` says that an invariant function on `X_{K̄}` comes from `X`
+(`exists_inc_eq_of_forall_extendConstants_eq`). -/
+theorem IsObstruction.isSplittingField {k F Kb L : Type} [Field k] [Field F] [Algebra k F]
+    [Field Kb] [Algebra k Kb] [Field L] [Algebra Kb L] [Algebra (Kb ⊗[k] F) L]
+    [IsScalarTower Kb (Kb ⊗[k] F) L] [IsFractionRing (Kb ⊗[k] F) L] [IsAlgClosure k Kb]
+    (hfix : ∀ x : L, (∀ σ : Gal(Kb/k), extendConstants (E := F) (L := L) σ x = x) →
+      ∃ y : F, inc (K := k) Kb L y = x)
+    {hL : TauCeti.IsFunctionField Kb L} {B : TauCeti.Divisor Kb L} {g : Gal(Kb/k) → Lˣ}
+    {c : Gal(Kb/k) × Gal(Kb/k) → Kbˣ} (h : IsObstruction F hL B g c)
     {D : Type} [Ring D] [Algebra k D] [FiniteDimensional k D] [Algebra.IsCentral k D]
-    [IsSimpleRing D] {n : ℕ} [NeZero n]
-    (φ : Kbar k F ⊗[k] D ≃ₐ[Kbar k F] Matrix (Fin n) (Fin n) (Kbar k F))
-    {A : Gal(Kbar k F/k) → GL (Fin n) (Kbar k F)} (hAloc : IsLocallyConstant A)
-    (hA : ∀ σ τ, (A σ : Matrix (Fin n) (Fin n) (Kbar k F)) *
-      (A τ : Matrix (Fin n) (Fin n) (Kbar k F)).map σ =
-        (c (σ, τ) : Kbar k F) • (A (σ * τ) : Matrix (Fin n) (Fin n) (Kbar k F)))
-    (hφ : ∀ σ (x : D), (A σ : Matrix (Fin n) (Fin n) (Kbar k F)) * (φ (1 ⊗ₜ x)).map σ =
+    [IsSimpleRing D] {n : ℕ} [NeZero n] (φ : Kb ⊗[k] D ≃ₐ[Kb] Matrix (Fin n) (Fin n) Kb)
+    {A : Gal(Kb/k) → GL (Fin n) Kb} (hAloc : IsLocallyConstant A)
+    (hA : ∀ σ τ, (A σ : Matrix (Fin n) (Fin n) Kb) * (A τ : Matrix (Fin n) (Fin n) Kb).map σ =
+      (c (σ, τ) : Kb) • (A (σ * τ) : Matrix (Fin n) (Fin n) Kb))
+    (hφ : ∀ σ (x : D), (A σ : Matrix (Fin n) (Fin n) Kb) * (φ (1 ⊗ₜ x)).map σ =
       φ (1 ⊗ₜ x) * A σ) :
     TauCeti.Algebra.IsSplittingField k D F := by
-  let Kb := Kbar k F
-  let L := geomField k F
   let ι : Kb →+* L := algebraMap Kb L
   let ρ : Gal(Kb/k) → L ≃+* L := fun σ ↦ extendConstants (E := F) (L := L) σ
   have hρι (σ : Gal(Kb/k)) (M : Matrix (Fin n) (Fin n) Kb) :
@@ -145,16 +147,20 @@ theorem IsObstruction.isSplittingField {k F : Type} [Field k] [CharZero k] [Fiel
       have h2 : (W : Matrix (Fin n) (Fin n) L) * θ x = ψ x * W := by
         simp only [θ]
         rw [mul_assoc, ← mul_assoc (W : Matrix (Fin n) (Fin n) L), Units.mul_inv, one_mul]
+      have h3 : ((W : Matrix (Fin n) (Fin n) L) * θ x).map (ρ σ) =
+          (W : Matrix (Fin n) (Fin n) L).map (ρ σ) * (θ x).map (ρ σ) := Matrix.map_mul
       calc _ = A' σ * ((W : Matrix (Fin n) (Fin n) L) * θ x).map (ρ σ) := by
-            rw [Matrix.map_mul, ← mul_assoc, hW]
+            rw [h3, ← mul_assoc, hW]
         _ = _ := by rw [h2, Matrix.map_mul, ← mul_assoc, hψ, mul_assoc, hW]
-    simp only [θ]
-    rw [mul_assoc, ← h1, ← mul_assoc, Units.inv_mul, one_mul]
+    calc _ = ((W⁻¹ : GL (Fin n) L) : Matrix (Fin n) (Fin n) L) *
+          ((W : Matrix (Fin n) (Fin n) L) * (θ x).map (ρ σ)) := by
+            rw [← mul_assoc, Units.inv_mul, one_mul]
+      _ = _ := by rw [h1, ← mul_assoc]
   let j : F →+* L := inc (K := k) Kb L
   have hinj : Function.Injective j.mapMatrix (α := Matrix (Fin n) (Fin n) F) :=
     Matrix.map_injective j.injective
   have hex (x : D) : ∃ M : Matrix (Fin n) (Fin n) F, j.mapMatrix M = θ x := by
-    choose M hM using fun i l ↦ exists_inc_eq_of_forall_extendConstants_eq hF (x := θ x i l)
+    choose M hM using fun i l ↦ hfix (θ x i l)
       fun σ ↦ congrFun (congrFun (hθ σ x) i) l
     exact ⟨Matrix.of M, Matrix.ext hM⟩
   choose f hf using hex
@@ -198,6 +204,6 @@ theorem IsObstruction.isSplittingField {k F : Type} [Field k] [CharZero k] [Fiel
       map_add' := fun x y ↦ hinj (by rw [hf, hθadd, map_add, hf, hf])
       commutes' := fun a ↦ hinj (by rw [hf, hθscalar, hjscalar]) }
   exact isSplittingField_of_algHom
-    (TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix k D (Kbar k F) φ) f'
+    (TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix k D Kb φ) f'
 
 end SectionConjecture.Standard
