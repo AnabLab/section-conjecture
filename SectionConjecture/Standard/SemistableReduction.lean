@@ -43,7 +43,7 @@ then semistable. As `X` is geometrically integral, the function field of `X_L` i
 Searched Mathlib, TauCeti, openai/math and the Stacks dependency (at its present commit): TauCeti
 has models over discrete valuation rings, numerical types of special fibres and the local model
 of a node (`TauCeti/AlgebraicGeometry/Curves/StableReduction`, `.../Curves/Node`), but not the
-theorem. -/
+theorem. This needs further decomposition. -/
 theorem exists_semistable_model {K M : Type} [Field K] [Field M] [Algebra K M]
     (O : ValuationSubring K) [IsDiscreteValuationRing O] (X : SmoothProjCurve K)
     (η : SAV.spec K M ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :

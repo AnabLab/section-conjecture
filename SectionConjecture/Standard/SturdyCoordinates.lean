@@ -181,8 +181,8 @@ the branches (as in Lemma 11), which does not change the kernel of specializatio
 then have multiplicity one, so the map from the tame inertia of a component to the tame inertia
 of the constants of `E` is an isomorphism (Proposition 8 (3)). Its composite with the restriction
 to the inertia of `k` is the same for all components, and the value on a component is measured
-by `χ` composed with it; `χ` factors through the `ℓ`-part of tame inertia. This needs further
-decomposition. -/
+by `χ` composed with it; `χ` factors through the `ℓ`-part of tame inertia.
+This needs further decomposition. -/
 theorem exists_component_character
     (χ : baseInertia k W →* Multiplicative ℚ_[ℓ]) (hχ : Continuous fun x => (χ x).toAdd)
     {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :

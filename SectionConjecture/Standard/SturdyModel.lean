@@ -343,8 +343,8 @@ point by `σ` gives another sturdy model of the same curve, whose component valu
 preimages under `σ`. Both are stable models, as all components have genus at least `2`, and the
 stable model of a curve is unique: P. Deligne and D. Mumford, *The irreducibility of the space of
 curves of given genus*, Publ. Math. IHÉS 36 (1969), Lemma 1.12; Stacks Project, Tag 0E97. An
-isomorphism of models that is the identity on the
-generic fibre identifies the component valuations. -/
+isomorphism of models that is the identity on the generic fibre identifies the component
+valuations. This needs further decomposition. -/
 theorem comap_mem_comp [CharZero K] (σ : M ≃+* M) (τ : K ≃+* K)
     (hτ : ∀ a, σ (algebraMap K M a) = algebraMap K M (τ a)) (hO : ∀ a, τ a ∈ O ↔ a ∈ O)
     {v : ValuationSubring M} (hv : v ∈ 𝒳.comp) : v.comap (σ : M →+* M) ∈ 𝒳.comp := by
@@ -422,7 +422,7 @@ restriction to the function field does not depend on the geometric point, since 
 points over `y` are conjugate over the model. So every automorphism that fixes `y` preserves it,
 even if it exchanges the two branches. On the fibre over `y` of the minimal resolution, a chain
 of projective lines, it is the valuation of the middle component, or that of the blowup of the
-middle node. -/
+middle node. This needs further decomposition. -/
 theorem exists_invariant_valuation [CharZero K] {v v' w : ValuationSubring M} (hne : v ≠ v')
     (hv : v ∈ 𝒳.through w) (hv' : v' ∈ 𝒳.through w) :
     ∃ R : ValuationSubring M, R.comap (algebraMap K M) = O ∧
