@@ -12,11 +12,14 @@ import Mathlib.RingTheory.Unramified.Field
 Let `K` be a number field, `K̄` an algebraic closure, `S` a finite set of rational primes and
 `J_S = ∏_{p ∈ S} (K_S ⊗_ℚ ℚ_p)^× × (K_S ⊗_ℚ ℝ)^×` (`idelesS`), realized as the elements of
 `IdeleCoeff K̄ S` fixed by `ramKernel`. This file shows that `J_S` is `q`-divisible for every odd
-prime `q ∈ S` (`exists_nsmul_eq_of_idelesS_prime`), component by component:
+prime `q ∈ S` (`exists_nsmul_eq_of_idelesS_prime`) and for `q = 2` if `2 ∈ S`
+(`exists_nsmul_eq_of_idelesS`), component by component:
 * at the archimedean component, for any set `H` of elements of `Gal(K̄/K)`, every element of
   `(K̄ ⊗_ℚ ℝ)^H` is an `n`-th power of an element of `(K̄ ⊗_ℚ ℝ)^H` for odd `n`
   (`exists_pow_eq_tensor_real_of_fixed`): such an element comes from `F ⊗_ℚ ℝ` for a number field
-  `F ⊆ K̄^H`, and `F ⊗_ℚ ℝ` is a finite product of copies of `ℝ` and `ℂ`;
+  `F ⊆ K̄^H`, and `F ⊗_ℚ ℝ` is a finite product of copies of `ℝ` and `ℂ`. The same holds for every
+  `n ≠ 0` if `H` fixes a square root of `-1`
+  (`exists_pow_eq_tensor_real_of_fixed_of_sq_eq_neg_one`);
 * at the components above `p ∈ S`, the units of `K_S ⊗_ℚ ℚ_p` are `q`-th powers of elements of
   `K_S ⊗_ℚ ℚ_p` for every prime `q ∈ S` (`exists_pow_eq_tensor_padic_of_fixed`). Such a unit comes
   from `ℚ_p ⊗_ℚ F` for a finite extension `F ⊆ K_S` of `K`
@@ -145,6 +148,87 @@ theorem exists_pow_eq_tensor_real_of_fixed [Algebra.IsAlgebraic ℚ Kb] (H : Set
     exact congrArg (· ⊗ₜ[ℚ] _) (hFH σ hσ a a.2)
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
+/-- If `F` contains a square root of `-1`, every element of `F ⊗_ℚ ℝ` has an `n`-th root for every
+`n ≠ 0`: the ring is a finite product of copies of `ℂ`. -/
+theorem exists_pow_eq_tensor_real_of_sq_eq_neg_one (F : Type*) [Field F] [CharZero F]
+    [FiniteDimensional ℚ F] {i : F} (hi : i ^ 2 = -1) {n : ℕ} (hn : n ≠ 0) (w : F ⊗[ℚ] ℝ) :
+    ∃ v : F ⊗[ℚ] ℝ, v ^ n = w := by
+  let A := ℝ ⊗[ℚ] F
+  have : Algebra.FormallyUnramified ℚ F := Algebra.FormallyUnramified.of_isSeparable ℚ F
+  have : IsReduced A := Algebra.FormallyUnramified.isReduced_of_field ℝ A
+  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
+  suffices h : ∀ a : A, ∃ b : A, b ^ n = a by
+    obtain ⟨b, hb⟩ := h (Algebra.TensorProduct.comm ℚ F ℝ w)
+    refine ⟨(Algebra.TensorProduct.comm ℚ F ℝ).symm b, ?_⟩
+    rw [← map_pow, hb, AlgEquiv.symm_apply_apply]
+  intro a
+  have hI (I : MaximalSpectrum A) : ∃ b : A ⧸ I.asIdeal, b ^ n = Ideal.Quotient.mk _ a := by
+    let := Ideal.Quotient.field I.asIdeal
+    have : FiniteDimensional ℝ (A ⧸ I.asIdeal) :=
+      Module.Finite.of_surjective (Ideal.Quotient.mkₐ ℝ I.asIdeal).toLinearMap
+        Ideal.Quotient.mk_surjective
+    let φ : A ⧸ I.asIdeal →ₐ[ℝ] ℂ := IsAlgClosed.lift
+    let j : A ⧸ I.asIdeal := Ideal.Quotient.mk _ (1 ⊗ₜ[ℚ] i)
+    have hj : φ j ^ 2 = -1 := by
+      have h1 : (1 ⊗ₜ[ℚ] i : A) ^ 2 = -1 := by
+        rw [Algebra.TensorProduct.tmul_pow, hi, one_pow, TensorProduct.tmul_neg]
+        rfl
+      rw [← map_pow, ← map_pow, h1, map_neg, map_neg, map_one, map_one]
+    have hI : Complex.I ∈ φ.range := by
+      have h2 : (φ j - Complex.I) * (φ j + Complex.I) = 0 := by
+        linear_combination hj - Complex.I_sq
+      rcases mul_eq_zero.1 h2 with h | h
+      · exact ⟨j, sub_eq_zero.1 h⟩
+      · exact ⟨-j, by rw [map_neg]; exact neg_eq_of_add_eq_zero_right h⟩
+    obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (φ (Ideal.Quotient.mk _ a))
+      (Nat.pos_of_ne_zero hn)
+    have hcr : c ∈ φ.range := by
+      rw [← Complex.re_add_im c]
+      exact add_mem (φ.range.algebraMap_mem c.re) (mul_mem (φ.range.algebraMap_mem c.im) hI)
+    obtain ⟨b, rfl⟩ := hcr
+    exact ⟨b, φ.injective ((map_pow φ b n).trans hc)⟩
+  choose b hb using hI
+  refine ⟨(IsArtinianRing.equivPi A).symm b, (IsArtinianRing.equivPi A).injective ?_⟩
+  rw [map_pow, AlgEquiv.apply_symm_apply]
+  funext I
+  rw [Pi.pow_apply, hb, IsArtinianRing.equivPi_apply]
+
+/-- For a set `H` of automorphisms of `K̄` fixing a square root of `-1`, every element of
+`K̄ ⊗_ℚ ℝ` fixed by `H` is the `n`-th power of an element fixed by `H`, for every `n ≠ 0`. -/
+theorem exists_pow_eq_tensor_real_of_fixed_of_sq_eq_neg_one [Algebra.IsAlgebraic ℚ Kb]
+    (H : Set Gal(Kb/K)) {i : Kb} (hi : i ^ 2 = -1) (hiH : ∀ σ ∈ H, σ i = i)
+    {n : ℕ} (hn : n ≠ 0) (u : Kb ⊗[ℚ] ℝ) (hu : ∀ σ ∈ H, tensorGal K ℝ σ u = u) :
+    ∃ v : Kb ⊗[ℚ] ℝ, (∀ σ ∈ H, tensorGal K ℝ σ v = v) ∧ v ^ n = u := by
+  obtain ⟨F, hF, hFH, w, rfl⟩ := exists_intermediateField_of_tensor_real_fixed H u hu
+  have hfi : FiniteDimensional ℚ (IntermediateField.adjoin ℚ {i}) :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral i)
+  let F' := F ⊔ IntermediateField.adjoin ℚ {i}
+  have hF'H : ∀ σ ∈ H, ∀ x ∈ F', σ x = x := by
+    intro σ hσ
+    let σ' : Gal(Kb/ℚ) := AlgEquiv.ofRingEquiv (f := (σ : Kb ≃+* Kb)) fun r ↦ map_ratCast σ r
+    let N : IntermediateField ℚ Kb := IntermediateField.fixedField (Subgroup.zpowers σ')
+    have hN {x : Kb} (hx : σ x = x) : x ∈ N := by
+      rw [IntermediateField.mem_fixedField_iff]
+      exact fun f hf ↦ (Subgroup.zpowers_le (H := MulAction.stabilizer Gal(Kb/ℚ) x)
+        (g := σ')).2 hx hf
+    have h : F' ≤ N := sup_le (fun x hx ↦ hN (hFH σ hσ x hx))
+      (IntermediateField.adjoin_simple_le_iff.2 (hN (hiH σ hσ)))
+    exact fun x hx ↦ (IntermediateField.mem_fixedField_iff _ _).1 (h hx) _
+      (Subgroup.mem_zpowers _)
+  let i' : F' := ⟨i, le_sup_right (a := F) (IntermediateField.mem_adjoin_simple_self ℚ i)⟩
+  let ψ : F →ₐ[ℚ] F' := IntermediateField.inclusion le_sup_left
+  obtain ⟨v, hv⟩ := exists_pow_eq_tensor_real_of_sq_eq_neg_one F' (i := i') (Subtype.ext hi) hn
+    (Algebra.TensorProduct.map ψ (AlgHom.id ℚ ℝ) w)
+  refine ⟨Algebra.TensorProduct.map F'.val (AlgHom.id ℚ ℝ) v, fun σ hσ ↦ ?_, ?_⟩
+  · clear hu hv
+    induction v using TensorProduct.inductionOn with
+    | tmul a r =>
+      rw [Algebra.TensorProduct.map_tmul, tensorGal_tmul]
+      exact congrArg (· ⊗ₜ[ℚ] _) (hF'H σ hσ a a.2)
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  · rw [← map_pow, hv, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp]
+    rfl
+
 end Real
 
 section Nsmul
@@ -196,6 +280,10 @@ theorem exists_pow_eq_of_forall_algHom_padic {p : ℕ} [Fact p.Prime] (B : Type*
     have : FiniteDimensional ℚ_[p] (B ⧸ I.asIdeal) :=
       Module.Finite.of_surjective (Ideal.Quotient.mkₐ ℚ_[p] I.asIdeal).toLinearMap
         Ideal.Quotient.mk_surjective
+    have : Module.Free ℚ_[p] (B ⧸ I.asIdeal) := Module.Free.of_divisionRing _ _
+    have : Module.Free ℚ_[p] (AlgebraicClosure ℚ_[p]) := Module.Free.of_divisionRing _ _
+    have : Module.IsTorsionFree ℚ_[p] (B ⧸ I.asIdeal) := Module.Free.instIsTorsionFree _ _
+    have : Module.IsTorsionFree ℚ_[p] (AlgebraicClosure ℚ_[p]) := Module.Free.instIsTorsionFree _ _
     let φ : B ⧸ I.asIdeal →ₐ[ℚ_[p]] AlgebraicClosure ℚ_[p] := IsAlgClosed.lift
     obtain ⟨c, hc⟩ := h (φ.comp (Ideal.Quotient.mkₐ ℚ_[p] I.asIdeal))
     simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at hc
@@ -430,14 +518,12 @@ local instance fact_prime_of_mem_filter_prime_div {S : Finset ℕ} (p : S.filter
     Fact (p : ℕ).Prime :=
   ⟨(Finset.mem_filter.mp p.2).2⟩
 
-/-- `J_S` is `q`-divisible for every odd prime `q ∈ S`. -/
-theorem exists_nsmul_eq_of_idelesS_prime (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
-    (hodd : Odd q) (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
+/-- `J_S` is `q`-divisible for a prime `q ∈ S` if its archimedean component is. -/
+private theorem exists_nsmul_eq_of_idelesS_of_real (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
+    (hreal : ∀ r : Kb ⊗[ℚ] ℝ, (∀ σ ∈ ramKernel K Kb S, tensorGal K ℝ σ r = r) →
+      ∃ v : Kb ⊗[ℚ] ℝ, (∀ σ ∈ ramKernel K Kb S, tensorGal K ℝ σ v = v) ∧ v ^ q = r)
+    (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
     ∃ y : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S), q • y = x := by
-  have : IsScalarTower ℚ K Kb :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (map_ratCast (algebraMap K Kb) x).symm
-  have : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
-  have : Algebra.IsAlgebraic ℚ Kb := Algebra.IsAlgebraic.trans ℚ K Kb
   obtain ⟨x, hx⟩ := x
   let u : (SAdeleRing Kb S)ˣ := Additive.toMul x
   have hu (σ) (hσ : σ ∈ ramKernel K Kb S) :
@@ -451,8 +537,8 @@ theorem exists_nsmul_eq_of_idelesS_prime (S : Finset ℕ) {q : ℕ} (hq : q.Prim
     ((u.isUnit.map (RingHom.fst _ (Kb ⊗[ℚ] ℝ))).map (Pi.evalRingHom _ p))
     (fun σ hσ ↦ congrArg (fun z : SAdeleRing Kb S ↦ z.1 p) (hu σ hσ))
   choose v hv hvq using hfin
-  obtain ⟨r, hr, hrq⟩ := exists_pow_eq_tensor_real_of_fixed (ramKernel K Kb S : Set _) hodd
-    (u : SAdeleRing Kb S).2 (fun σ hσ ↦ congrArg (fun z : SAdeleRing Kb S ↦ z.2) (hu σ hσ))
+  obtain ⟨r, hr, hrq⟩ := hreal (u : SAdeleRing Kb S).2
+    (fun σ hσ ↦ congrArg (fun z : SAdeleRing Kb S ↦ z.2) (hu σ hσ))
   let w : SAdeleRing Kb S := (v, r)
   have hwq : w ^ q = u := Prod.ext (funext fun p ↦ hvq p) hrq
   have hw : IsUnit w := (isUnit_pow_iff hq.ne_zero).mp (hwq ▸ u.isUnit)
@@ -461,6 +547,40 @@ theorem exists_nsmul_eq_of_idelesS_prime (S : Finset ℕ) {q : ℕ} (hq : q.Prim
       (Units.ext ?_))⟩
   · exact Prod.ext (funext fun p ↦ hv p σ σ.2) (hr σ σ.2)
   · exact hwq
+
+/-- `J_S` is `q`-divisible for every odd prime `q ∈ S`. -/
+theorem exists_nsmul_eq_of_idelesS_prime (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
+    (hodd : Odd q) (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
+    ∃ y : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S), q • y = x := by
+  have : IsScalarTower ℚ K Kb :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (map_ratCast (algebraMap K Kb) x).symm
+  have : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
+  have : Algebra.IsAlgebraic ℚ Kb := Algebra.IsAlgebraic.trans ℚ K Kb
+  exact exists_nsmul_eq_of_idelesS_of_real K Kb S hq hqS (fun r hr ↦
+    exists_pow_eq_tensor_real_of_fixed (ramKernel K Kb S : Set Gal(Kb/K)) hodd r hr) x
+
+/-- **`J_S` is `q`-divisible for every prime `q ∈ S`**, also for `q = 2`: then `K_S` contains a
+square root of `-1`, and the archimedean component of `J_S` is a union of products of copies
+of `ℂˣ`. -/
+theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
+    (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
+    ∃ y : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S), q • y = x := by
+  rcases hq.eq_two_or_odd' with rfl | hodd
+  swap
+  · exact exists_nsmul_eq_of_idelesS_prime K Kb S hq hqS hodd x
+  have : IsScalarTower ℚ K Kb :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (map_ratCast (algebraMap K Kb) x).symm
+  have : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
+  have : Algebra.IsAlgebraic ℚ Kb := Algebra.IsAlgebraic.trans ℚ K Kb
+  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
+  obtain ⟨i, hi⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : Kb) (n := 2) two_pos
+  have hiS : i ∈ IntermediateField.fixedField (ramKernel K Kb S) :=
+    natCast_radical_mem_fixedField_ramKernel (K := K) (S : Set ℕ) hq hqS hq hqS 2 (Or.inr rfl)
+      (by rw [pow_succ 2 1, pow_one, pow_mul, hi]; simp)
+  exact exists_nsmul_eq_of_idelesS_of_real K Kb S hq hqS
+    (fun r hr ↦ exists_pow_eq_tensor_real_of_fixed_of_sq_eq_neg_one
+      (ramKernel K Kb S : Set Gal(Kb/K)) hi
+      (fun σ hσ ↦ (IntermediateField.mem_fixedField_iff _ _).1 hiS σ hσ) two_ne_zero r hr) x
 
 end Ideles
 
