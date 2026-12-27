@@ -93,7 +93,6 @@ variable (g : FiveData w P v R n j h q A)
     (cover : Hubs.RootCover p (v.ordinary + v.privateDim) N)
     (u : UnitGrid.Torus p N) (value : Fin len → ℝ)
 
-
 variable {g ν hb pool block ρ hw gates cover u value}
 
 /-- It is enough to check the convergent positive windows at the actual
@@ -146,7 +145,6 @@ variable {Dg : OperandLetters.Design} {h' o n' d' : ℕ} [NeZero n'] [NeZero d']
   [Fintype Λ] {m₀ : ℕ} {K α' charge : ℝ} {al : Allocation o d' Λ m₀ K α' charge}
   {Pr : HProgram Dg h' o n' d'} {rate bound : ℝ} {θ : ℂ_[p]}
 
-
 variable (Rc : Receiver Pr al rate bound θ)
 
 /-- Assemble the actual roots and the evaluated common coordinates
@@ -195,6 +193,43 @@ theorem _root_.SectionConjecture.LogBound.OperandSheets.HSlots.Receiver.arcTuple
         apply (Set.ext_iff.1 herr l.1).2
         exact ⟨_, ⟨a, rfl⟩, ι.eq_symm_apply.mp h⟩
     exact Rc.arcTuple_shared root (common ∘ κ) ⟨_, free⟩
+
+variable {Bc : Type} [Fintype Bc] [DecidableEq Bc] [DecidableEq Λ]
+  {σ : qbar →+* ℂ_[p]} {actual trunc : Λ → ℂ_[p]} {root : Option Λ → ℂ_[p]}
+  {htime : root none ^ (al.axes.e none : ℕ) = θ}
+  {hroot : ∀ i, root (some i) ^ (al.axes.e (some i) : ℕ) = actual i - trunc i}
+
+omit [NeZero n'] [NeZero d'] in
+set_option maxHeartbeats 400000 in
+/-- Use the original receiver, actual roots and the fixed price extension
+of the pool. Each unpadded row is checked only at its own gates. -/
+theorem _root_.SectionConjecture.LogBound.OperandSheets.HSlots.Receiver.issued_windows
+    (ι : Pr.arc.L ≃ block.L) (κ : Pr.common.L ≃ (g.internal z.1.1.2.1).L)
+    (ht : gates.time = ι (Rc.axis none))
+    (herr : gates.errors = ι '' Set.range (Rc.axis ∘ some)) {ε : ℝ}
+    (ax : g.WitnessAxes ν block (RootData.ofArc Bc σ θ al.axes.e actual trunc root htime hroot) gates
+      (Rc.axis.trans ι.toEmbedding) (Rc.sharedAxis ι κ ht herr) ε bound)
+    (price :
+      let F := (g.five d pool ν hb).internal.receiver z.1.1.2.1
+      let y := fun l => F.x l *
+        ReceiverRows.restrict (g.internal z.1.1.2.1).slot (cover.lower u) l ^ (F.wind l : ℕ)
+      let tup := Rc.arcTuple root (y ∘ κ) ∘ ι.symm
+      ∀ c,
+        let row := (block.rows c).mark true q
+        let ok := fun A : (Block row.M block.L block.K)ˣ =>
+          AbsoluteM (σ.comp block.ι) tup A.val ∧ AbsoluteM (σ.comp block.ι) tup A.inv
+        (∀ l, ok (row.gate l)) → ok row.L₁ → ok row.L₂ →
+        (block.rows c).PositiveAt q .full pool.deluge.lift (σ.comp block.ι) tup (fun _ => 0)
+          block.slot (Parameters.atCharge (decode _ (z.1.2.2 ν g.u)) (congrArg (· * tick n) hw))
+          (cover.lower u) (value c)) :
+    g.WitnessWindows (z := z) ν hb pool block (RootData.ofArc Bc σ θ al.axes.e actual trunc root htime hroot) hw gates cover u value := by
+  let F := (g.five d pool ν hb).internal.receiver z.1.1.2.1
+  let y := fun l => F.x l *
+    ReceiverRows.restrict (g.internal z.1.1.2.1).slot (cover.lower u) l ^ (F.wind l : ℕ)
+  have h := Rc.arcTuple_at ι κ ht herr root y
+  refine ax.at_tuple _ h.1 h.2 ?_
+  intro conv
+  exact ⟨.full, pool.deluge.lift, fun c => price c (conv c).1 (conv c).2.1 (conv c).2.2⟩
 
 end Receiver
 

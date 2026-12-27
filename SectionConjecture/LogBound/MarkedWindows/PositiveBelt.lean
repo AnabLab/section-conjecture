@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.MarkedWindows.ReceiverBelt
 import SectionConjecture.LogBound.OperandSheets.BeltAbsolute
+import SectionConjecture.LogBound.OperandSheets.BeltReading
 
 /-!
 # The positive price at a physical receiver window
@@ -128,6 +129,32 @@ theorem positiveAt_belt
     a last q E σ x wind slot z Pr (fun b => (atoms b).1) (fun b => (atoms b).2)
     (fun b => leaf b _ _) charge bell (rec₀).T _ hpos.1
     (fun b => (ends b).1) (fun b => (ends b).2) (fun b => hT b _ _) scored)
+
+include hρ in
+/-- The negative comparison at the ordered position uses precisely
+the lead sheet required for the positive comparison. -/
+theorem belt_observations
+    {F : ValuedReading.Product W (active (rows (loc₀).1).run)}
+    (hp : F.Plays)
+    (U : D.α → Gate W ((belt P m₀).prod (active (rows (loc₀).1).run)))
+    (hU : U D.pair.o = Gate.identity W _)
+    (eq : (B (loc₀).1).code = WireScan.compile hp (D.pair.sealed hρ false)
+      (D.pair.sealed hρ true) hU)
+    (dir : Bool) (q : ℝ) (l : ℕ)
+    (port : ∀ v, (active (rows (loc₀).1).run) v ≃ (F.wire v).gen.portLayout.port)
+    (plain : ∀ v, (F.wire v).Plain (port v))
+    (a : ∀ v, Placement D ((receiverProduct (P := P) (m := m₀) F).bank v).W.gen.portLayout J L)
+    (last : ∀ v, Bool →
+      (Block ((receiverProduct (P := P) (m := m₀) F).bank v).W.gen.portLayout J L)ˣ) :
+    let read := beltReading D hρ hp U hU t δ dir port plain (loc₀).2 a last
+      (fun b => (rec₀).T (if b then dir else !dir))
+    (read.rows l).data =
+      ((onBelt (m := m₀) F port (loc₀).2 l (a l) (last l)).sheet ρ (!dir)).data.rounded t δ ∧
+    internalObservation rows grid₀ dir q l (loc₀) = read.reading.minus q l := by
+  intro read
+  exact ⟨beltReading_rows D hρ hp U hU t δ dir port plain (loc₀).2 a last _ l,
+    (internal_belt D hρ t δ rows B (loc₀) hp U hU eq dir q l).trans
+      (beltReading_minus D hρ hp U hU t δ dir port plain (loc₀).2 a last _ q l)⟩
 
 end
 end SectionConjecture.LogBound.MarkedWindows
