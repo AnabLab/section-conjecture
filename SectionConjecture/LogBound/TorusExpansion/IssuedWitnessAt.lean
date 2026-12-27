@@ -139,9 +139,25 @@ private theorem issued_changes (q₀ : Rᵣ.M.D.R →+* qbar)
     B.same_common cover χ hopen v common qb₀ hl hr hh.1 hh.2.1 (hi.trans hh.2.2.1.symm)
   have arc := Lift.plugChange g f₀ ℓ₀ he₀ U₀ π U (U.transport g) (fun _ => rfl)
   have base := Lift.commonChange g f₁ ℓ₁ (congrArg g.comp he₁) U₀ π E₁ E₁ eL Δ hd
-  dsimp only [old, LevelsAt.issuedWitness]
-  rw [LevelsAt.witness_arc, LevelsAt.witness_common]
-  exact And.intro arc base
+  let _fa : ∀ j, Fintype (Sol a.toRingHom (Rᵣ.sheet F bᵣ j)) := fun j =>
+    @Fintype.ofFinite _ (Rᵣ.issued_finite F bᵣ j a.toRingHom)
+  let _fb : ∀ j, Fintype (Sol (pair a).toRingHom (Rᵣ.sheet F bᵣ j)) := fun j =>
+    @Fintype.ofFinite _ (Rᵣ.issued_finite F bᵣ j (pair a).toRingHom)
+  have _ha : ∀ j, Nonempty (Sol a.toRingHom (Rᵣ.sheet F bᵣ j)) := fun j =>
+    Rᵣ.issued_nonempty F bᵣ j a.toRingHom χ
+  have _hc : ∀ j, Nonempty (Sol (pair a).toRingHom (Rᵣ.sheet F bᵣ j)) := fun j =>
+    Rᵣ.issued_nonempty F bᵣ j (pair a).toRingHom χ
+  exact hL.witness_change haux t eJ θ actual trunc pow_time pow_error (Rᵣ.marked F h₀ hb q₀)
+    Jᵣ Rᵣ.M.centre (fun j => if Rᵣ.M.centre j ∈ Rᵣ.M.line.holes then Polynomial.X else 0)
+    (fun j => Sol a.toRingHom (Rᵣ.sheet F bᵣ j))
+    (fun j => Sol (pair a).toRingHom (Rᵣ.sheet F bᵣ j))
+    (fun j => Rᵣ.issuedList F bᵣ j h₀ hb a.toRingHom χ q₀)
+    (fun j => Rᵣ.issuedList F bᵣ j h₀ hb (pair a).toRingHom χ q₀)
+    (fun prop hprop j δ i g =>
+      Rᵣ.sampledList_of_lit F bᵣ j h₀ hb (χ.comp a.toRingHom) q₀ hlit prop hprop (δ.map χ) i g)
+    (fun s' hkeep j δ i g =>
+      Rᵣ.issuedList_rooted F bᵣ j h₀ hb (pair a).toRingHom χ q₀ s' hkeep δ i g)
+    g sa sb arc base
 
 set_option maxHeartbeats 400000 in
 /-- The two packet lifts need not be the Taylor lifts used to prove the

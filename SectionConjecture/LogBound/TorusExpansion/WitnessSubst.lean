@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusExpansion.LevelWitnesses
+import SectionConjecture.LogBound.LocalSplitting.WitnessTransport
 
 /-!
 # Substitutions of a level witness
@@ -46,10 +47,9 @@ attribute [local instance] PairPatch.ring PairPatch.alg
 
 variable {den : l.T.R} (B : PairPatch l.T den (u ∘ ν.index) ν.coord)
     (E' : Type) [CommRing E'] [Algebra (Localization.Away den) E']
-    [Algebra.Etale (Localization.Away den) E']
 
-variable [IsAlgClosed k] [Module.Free (Localization.Away den) E']
-    [Module.Finite (Localization.Away den) E'] [Nontrivial E']
+
+variable
     (p₀ : Localization.Away den →ₐ[k] k)
     (hp₀ : B.atOrigin.toRingHom.comp B.plus.toRingHom = p₀.toRingHom)
     {right : ν.J → B.A}
@@ -82,21 +82,19 @@ variable (hL : LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t 
     (hrb : ∀ {K : Type} (s : Subst Wc.Var K qbar), none ∉ s.moved →
       ∀ v y i a, (Fb v).γ y i a ∈ s.Rooted)
 
-/-- The arc substitution uses the first chosen lift. -/
-theorem LevelsAt.witness_arc :
-    letI := coverAlgebra B E' right
-    let π := bottomMap B E' π₀
-    let f := Classical.choose (Classical.choose_spec hL)
-    (hL.witness hb₀ t₀ order θ actual trunc pow_time pow_error M V c cusp La Lb Fa Fb hla hrb).s =
-      (arcInputs Y n h hE eJ eL t err Δ hd).plug (f.increments Wc π) := rfl
 
-/-- The common substitution freezes the second argument. -/
-theorem LevelsAt.witness_common :
+/-- Transport the substitutions while the two full lists are still parameters. -/
+theorem LevelsAt.witness_change (g : qbar →+* qbar)
+    (sa : Subst Wc.Var (J ⊕ L) qbar) (sb : Subst Wc.Var L qbar) :
     letI := coverAlgebra B E' right
     let π := bottomMap B E' π₀
-    let f := Classical.choose (Classical.choose_spec (Classical.choose_spec hL))
-    (hL.witness hb₀ t₀ order θ actual trunc pow_time pow_error M V c cusp La Lb Fa Fb hla hrb).s' =
-      (Axes.common E₁ eL Δ hd).plug (f.increments Wc π) := rfl
+    let f₀ := Classical.choose (Classical.choose_spec hL)
+    let f₁ := Classical.choose (Classical.choose_spec (Classical.choose_spec hL))
+    CoeffChange g ((arcInputs Y n h hE eJ eL t err Δ hd).plug (f₀.increments Wc π)) sa →
+    CoeffChange g ((Axes.common E₁ eL Δ hd).plug (f₁.increments Wc π)) sb →
+    let old := hL.witness hb₀ t₀ order θ actual trunc pow_time pow_error M V c cusp La Lb Fa Fb hla hrb
+    CoeffChange g old.s sa ∧ CoeffChange g old.s' sb := by
+  exact fun ha hb => And.intro ha hb
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation

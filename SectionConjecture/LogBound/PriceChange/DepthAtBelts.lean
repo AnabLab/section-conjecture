@@ -25,8 +25,8 @@ theorem belt_floors {Δ : Type} (d : Depths) {k s g : ℝ}
     (hd : 1 ≤ g * d.deep.val) (hδ : 1 ≤ g * d.delta.val)
     (he : 1 ≤ g * d.error.val) (ht : 1 ≤ g * d.time.val) :
     (∀ x : Common Δ, k ^ s ≤ g * d.common k s x) ∧
-    (∀ x : Arc Δ, x ≠ time → k ^ s ≤ g * d.arc k s x) ∧
-    k ^ d.a ≤ g * d.arc k s (time : Arc Δ) := by
+    (∀ x : Arc Δ, x ≠ RoleSlots.time → k ^ s ≤ g * d.arc k s x) ∧
+    k ^ d.a ≤ g * d.arc k s (RoleSlots.time : Arc Δ) := by
   have hk₀ := zero_le_one.trans hk
   have lin {q : ℝ} (h : 1 ≤ g * q) : k ^ s ≤ g * (q * k) := by
     rw [← mul_assoc]
@@ -137,30 +137,31 @@ local notation "cost₀" =>
   cutbackPrice η (fun x => HRead.moving (a.p x)) (fun x => HRead.scalar s (a.p x))
     a.b (fun _ => a.ξ) a.φ n i a.last
 
-variable (count : (Fintype.card a.Y : ℝ) ≤ env.F)
-    (form : cost₀ = point.merge (seed.merge a.last))
-    (hp : point.offset ≤ U) (hs : seed.offset ≤ V) (hg : 0 < g)
-
-include count form hp hs hg
-
 set_option maxHeartbeats 400000 in
 /-- Use HRead.cutback_eq for form, and the two charges on the actual
 common slots for pay. This is independent of the lead alphabet. -/
-theorem atDesign_internal {H : ℝ} (hH : 0 < H) (last : a.last = 0)
+theorem atDesign_internal
+    (count : (Fintype.card a.Y : ℝ) ≤ env.F)
+    (form : cost₀ = point.merge (seed.merge a.last))
+    (hp : point.offset ≤ U) (hs : seed.offset ≤ V) (hg : 0 < g)
+    {H : ℝ} (hH : 0 < H) (last : a.last = 0)
     (pay : ∀ z, AxisCharge g H (k ^ σ) (point.slope z) (a.S z) ∧
       AxisCharge g H (k ^ σ) (seed.slope z) (a.S z)) :
     OperandCosts.Common (a.atDesign hd).1 env.F H σ g U V c := by
   cases hd
   refine Charges.internal_common (A := (a.atDesign rfl).1) (c := c)
     point seed count ?_ hp hs hk hg hH pay
-  change cost₀ = point.merge seed
-  rw [form, last, GrowthBudget.merge_zero]
+  exact form.trans (congrArg (point.merge ·) (by rw [last, GrowthBudget.merge_zero]))
 
 set_option maxHeartbeats 400000 in
 /-- Use the unchanged terminal price in the actual bank. The fixed
 part of the ramp increases the second offset. Time receives no ramp
 allowance. Each of the four charges may use its own multiplier. -/
-theorem atDesign_lead (band : Scales.Band) (α₀ : ℝ) (clock : a.Y)
+theorem atDesign_lead
+    (count : (Fintype.card a.Y : ℝ) ≤ env.F)
+    (form : cost₀ = point.merge (seed.merge a.last))
+    (hp : point.offset ≤ U) (hs : seed.offset ≤ V) (hg : 0 < g)
+    (band : Scales.Band) (α₀ : ℝ) (clock : a.Y)
     (motion regular : GrowthBudget a.L a.depth)
     (last : a.last = motion.merge regular)
     {U₀ : ℝ}
@@ -194,10 +195,16 @@ theorem atDesign_lead (band : Scales.Band) (α₀ : ℝ) (clock : a.Y)
   refine charge.lead hk hg {clock} ?_ ?_
   · intro z hz
     change z ≠ clock at hz
-    simpa only [if_neg hz] using pays z
+    have hpay := pays z
+    split_ifs at hpay with h
+    · exact (hz h).elim
+    · exact hpay
   · intro z hz
     change z = clock at hz
-    simpa only [if_pos hz] using pays z
+    have hpay := pays z
+    split_ifs at hpay with h
+    · exact hpay
+    · exact (h hz).elim
 
 end BeltRows
 end SeedEstimates.ArchSlice

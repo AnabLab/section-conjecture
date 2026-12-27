@@ -117,7 +117,7 @@ local notation "grid₀" => (fun z => MarkedWindows.Row.Program.onGrid
   (MarkedWindows.Row.Program.untransfer (prog z)) p₀ δ)
 
 local notation "pages₀" => Reg.prod (v.page η n) (M.prod (scalarPage s n))
-local notation "safe₀" => Reg.safe (FixedPorts.atDays (pages₀) τ) (ChargeScale.frost β .full)
+local notation "safe₀" => Reg.safe (FixedPorts.atDays (pages₀) τ) (ChargeScale.frost β DenseValueField.full)
 local notation "days₀" => (fun j => d (τ j))
 
 variable (step : β.step l = VolumeComparison.tick (τ l))
@@ -141,7 +141,7 @@ local notation "rawArc" => Banks.row (paid₀ arc) ia
 local notation "rawCommon" => Banks.row (paid₀ common) ic
 local notation "rl" iY:max => receiverLeg (P := P) (m := days₀) (product₀ iY) (port₀ iY) l
 local notation "lo" iY:max => Eq.symm (valued_layout (Y := reg₀) (pages₀)
-  τ .full side valuation t l P d q iY
+  τ DenseValueField.full side valuation t l P d q iY
   (Prod.snd (BeltRows.order arc ia)) step)
 local notation "layoutEq" iY:max => congrArg BeltLayout.M (lo iY)
 local notation "addrA" => Prod.fst (BeltRows.order arc ia)
@@ -239,7 +239,7 @@ theorem slots_of_compiled [DecidableEq arc.Y] [DecidableEq common.Y]
         (PriceRows.price par (τ l) a₀.val zf).2 (A.rows a) := by
   subst A
   subst B'
-  intro w a _ score conv
+  intro w a score conv
   obtain ⟨hwidth, U, e, hp, hU, ω, hω, code, pos, same, tags, hs, hs₀, hc₁, hc₂,
     leaf, terminal⟩ := slot w
   exact one_slot (τ := τ) (l := l) .full side valuation hδ dir norm weight hq arc common
