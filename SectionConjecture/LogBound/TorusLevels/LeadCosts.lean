@@ -121,15 +121,22 @@ variable (Pr ψ) in
 of the arc expansion other than the time axis `ψ none` and the error axes `ψ (some e)` are the
 shared axes of the lead gates. They map into the variables of the common expansion with the same
 root orders and depths. The root order of the time axis is divisible by `m₀`, and its depth read
-at the scale `K ^ α` marks the receiver time `θ` within the rate. -/
+at the scale `K ^ α` marks the receiver time `θ` within the rate, strictly below `-log ‖θ‖`
+(trperiod 978: `0 < c★ < -log ‖θ‖`; `MarkedCatalogue.exists_timeCharge`). -/
 structure SharedTime {F : Type} [NormedField F] (m₀ : ℕ) (K α rate : ℝ) (θ : F) where
   /-- The shared axes in the common expansion. -/
   axis : {l : Pr.arc.L // l ∉ Set.range ψ} → Pr.common.L
   he : ∀ l, Pr.common.e (axis l) = Pr.arc.e l.1
   hS : ∀ l, Pr.common.S (axis l) = Pr.arc.S l.1
   hd : m₀ ∣ (Pr.arc.e (ψ none) : ℕ)
-  hlo : Pr.arc.S (ψ none) / K ^ α ≤ -Real.log ‖θ‖
+  hlo : Pr.arc.S (ψ none) / K ^ α < -Real.log ‖θ‖
   hhi : -Real.log ‖θ‖ ≤ Pr.arc.S (ψ none) / K ^ α + rate
+
+omit [NeZero n] [NeZero d] in
+/-- The lower time marking in the form of `hlo` of `receiver_at_roots`. -/
+theorem SharedTime.hlo_le {F : Type} [NormedField F] {m₀ : ℕ} {K α rate : ℝ} {θ : F}
+    (x : SharedTime Pr ψ m₀ K α rate θ) : Pr.arc.S (ψ none) / K ^ α ≤ -Real.log ‖θ‖ :=
+  x.hlo.le
 
 omit [NeZero n] [NeZero d] in
 /-- The time marking at a time root: if `a` is a root of `θ` of the order of the time axis, then
