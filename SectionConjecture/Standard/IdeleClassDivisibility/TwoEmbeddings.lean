@@ -53,8 +53,8 @@ instance isUltrametricDist_algebraicClosure : IsUltrametricDist (PadicAlgCl p) :
 
 variable {Kb} {p}
 
-/-- The place of `K` defined by an embedding `ι : K̄ → ℚ̄_p`, together with a `K`-embedding `τ` of the
-separable closures: if `localPowers S p τ` is everything, then `ι` satisfies `LocalRoots`. -/
+/-- The place of `K` defined by an embedding `ι : K̄ → ℚ̄_p`, together with a `K`-embedding `τ` of
+the separable closures: if `localPowers S p τ` is everything, then `ι` satisfies `LocalRoots`. -/
 theorem exists_place_localRoots (hpS : p ∈ S) (ι : Kb →+* AlgebraicClosure ℚ_[p]) :
     ∃ v ∈ placesAboveS K S,
       (∀ a : 𝓞 K, a ∈ v.asIdeal ↔ ‖(ι (algebraMap K Kb a) : PadicAlgCl p)‖ < 1) ∧

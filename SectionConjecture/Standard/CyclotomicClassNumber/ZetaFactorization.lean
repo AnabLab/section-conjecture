@@ -332,7 +332,8 @@ lemma two_le_absNorm (𝔓 : RamifiedPrimes F) : 2 ≤ Ideal.absNorm 𝔓.1 := b
   omega
 
 /-- The Galois characters of a number field form a finite type. -/
-noncomputable scoped instance fintypeGaloisCharacter : Fintype (Gal(F/ℚ) →* ℂˣ) := Fintype.ofFinite _
+noncomputable scoped instance fintypeGaloisCharacter : Fintype (Gal(F/ℚ) →* ℂˣ) :=
+  Fintype.ofFinite _
 
 /-- **Factorization of the Dedekind zeta function of a subfield of a cyclotomic field.** -/
 theorem dedekindZeta_eq_prod [IsGalois ℚ K] [IsMulCommutative Gal(K/ℚ)]

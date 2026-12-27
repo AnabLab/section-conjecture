@@ -100,7 +100,8 @@ theorem splitHilbertField_le : splitHilbertField T F ≤ hilbertClassFieldOver K
 
 instance : NumberField (splitHilbertField T F) := by
   have : FiniteDimensional K (splitHilbertField T F) :=
-    FiniteDimensional.of_injective (IntermediateField.inclusion (splitHilbertField_le T F)).toLinearMap
+    FiniteDimensional.of_injective
+      (IntermediateField.inclusion (splitHilbertField_le T F)).toLinearMap
       (IntermediateField.inclusion (splitHilbertField_le T F)).injective
   exact NumberField.of_module_finite K _
 
@@ -296,7 +297,8 @@ theorem fixedField_commutator_eq {F E L : IntermediateField K (SeparableClosure 
   let P : Subgroup (AbsoluteGaloisGroup K) := Lay.subgroupGround (commutator Lay.Gal)
   have hLP : L.fixingSubgroup ≤ P := hL.symm.le.trans (Lay.top_le_subgroupGround _)
   have hPE : P ≤ E.fixingSubgroup :=
-    subgroupGround_commutator_le Lay hF (hL.le.trans (IntermediateField.fixingSubgroup_antitone hEL))
+    subgroupGround_commutator_le Lay hF
+      (hL.le.trans (IntermediateField.fixingSubgroup_antitone hEL))
   let A : IntermediateField K (SeparableClosure K) := fixedField P
   have hAP : A.fixingSubgroup = P := by
     have ho : IsOpen (P : Set (AbsoluteGaloisGroup K)) :=
@@ -346,7 +348,8 @@ theorem le_splitHilbertField_of_le [IsGalois K F] (A : IntermediateField K (Sepa
     have hgE : g ∈ E.fixingSubgroup := hE ▸ mem_fixingSubgroup_splitHilbertField T F hg hgF
     have hgL : g ∈ L.fixingSubgroup := hL ▸ mem_fixingSubgroup_splitHilbertField T E hg hgE
     exact IntermediateField.fixingSubgroup_antitone hAL hgL
-  rw [← InfiniteGalois.fixedField_fixingSubgroup A, ← InfiniteGalois.fixedField_fixingSubgroup E, hE]
+  rw [← InfiniteGalois.fixedField_fixingSubgroup A, ← InfiniteGalois.fixedField_fixingSubgroup E,
+    hE]
   exact IntermediateField.fixedField_antitone hfix
 
 /-- **Principal ideal theorem for the Hilbert class field in which the places above `T` split.**

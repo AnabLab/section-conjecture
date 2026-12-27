@@ -37,7 +37,7 @@ The proof is not the one of the book, which uses Poitou–Tate duality and the p
 `exists_pow_eq_of_mem_adjoin_padic_finset`, a consequence of class field theory and of the
 unboundedness of the class numbers of the fields `ℚ(ζ_{p^n})`
 (`exists_lt_classNumber_cyclotomic`). So the `S`-idèles are `p`-divisible
-(`exists_nsmul_eq_of_idelesS`), and so is their quotient `C_S`. -/
+(`exists_nsmul_eq_of_idelesS_of_mem`), and so is their quotient `C_S`. -/
 theorem exists_nsmul_eq_of_ideleClassesS (S : Finset ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     (x : (ideleClassesS K Kb S).obj.V) :
     ∃ y : (ideleClassesS K Kb S).obj.V, p • y = x := by
@@ -47,7 +47,7 @@ theorem exists_nsmul_eq_of_ideleClassesS (S : Finset ℕ) (p : ℕ) [Fact p.Prim
     (Rep.epi_iff_surjective ((DiscreteMod.smooth (GalS K Kb S)).ι.map π)).mp
       (by infer_instance)
   obtain ⟨j, rfl⟩ := hπ x
-  obtain ⟨y, rfl⟩ := exists_nsmul_eq_of_idelesS K Kb S Fact.out hp j
+  obtain ⟨y, rfl⟩ := exists_nsmul_eq_of_idelesS_of_mem K Kb S Fact.out hp j
   exact ⟨π.hom.hom y, (map_nsmul _ _ _).symm⟩
 
 end SectionConjecture.Standard

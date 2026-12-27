@@ -8,7 +8,7 @@ import SectionConjecture.Ported.TauCeti.FieldTheory.KummerCyclic
 Let `K` be a number field containing the `p`-th roots of unity and `S` a finite set of primes
 containing `p`. If the valuation of `e ∈ Kˣ` at every place outside `S` is divisible by `p`, then
 the `p`-th roots of `e` are fixed by the inertia groups outside `S`
-(`apply_eq_of_pow_eq_of_valuation`).
+(`ramKernel_le_fixingSubgroup_adjoin`).
 -/
 
 noncomputable section

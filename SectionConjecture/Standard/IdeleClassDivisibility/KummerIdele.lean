@@ -23,7 +23,7 @@ open IsDedekindDomain HeightOneSpectrum NumberField IntermediateField PartI TauC
 open scoped AdicCompletionExtension
 
 /-- A nonzero vector over `ZMod p` is detected by a surjective linear form. -/
-theorem exists_addMonoidHom_ne_zero' {V : Type} [AddCommGroup V] {p : ℕ} [Fact p.Prime]
+theorem exists_addMonoidHom_zmod_ne_zero' {V : Type} [AddCommGroup V] {p : ℕ} [Fact p.Prime]
     [Module (ZMod p) V] {v : V} (hv : v ≠ 0) :
     ∃ f : V →+ ZMod p, Function.Surjective f ∧ f v ≠ 0 := by
   have hF : Module.Free (ZMod p) V := Module.Free.of_divisionRing (ZMod p) V
@@ -34,10 +34,10 @@ theorem exists_addMonoidHom_ne_zero' {V : Type} [AddCommGroup V] {p : ℕ} [Fact
 
 /-- In an additive group killed by `p`, a nonzero element is detected by a surjection onto
 `ZMod p`. -/
-theorem exists_addMonoidHom_ne_zero {V : Type} [AddCommGroup V] {p : ℕ} [Fact p.Prime]
+theorem exists_addMonoidHom_zmod_ne_zero {V : Type} [AddCommGroup V] {p : ℕ} [Fact p.Prime]
     (hV : ∀ v : V, p • v = 0) {v : V} (hv : v ≠ 0) :
     ∃ f : V →+ ZMod p, Function.Surjective f ∧ f v ≠ 0 :=
-  @exists_addMonoidHom_ne_zero' V _ p _ (AddCommGroup.zmodModule hV) v hv
+  @exists_addMonoidHom_zmod_ne_zero' V _ p _ (AddCommGroup.zmodModule hV) v hv
 
 /-- Lifting a decomposition `X = r c^p` with `r / b^p = u` from a quotient group. -/
 theorem exists_mul_pow_mul_of_quotient {G : Type} [CommGroup G] (P : Subgroup G) {p : ℕ}
@@ -66,7 +66,7 @@ theorem exists_le_index_eq_prime {Q : Type} [CommGroup Q] {p : ℕ} [hp : Fact p
     exact (QuotientGroup.eq_one_iff (y ^ p)).2 (hN y)
   let v : V := .ofMul (QuotientGroup.mk x)
   have hv : v ≠ 0 := fun h ↦ hx ((QuotientGroup.eq_one_iff x).1 (congrArg Additive.toMul h))
-  obtain ⟨f, hfs, hf⟩ := exists_addMonoidHom_ne_zero (p := p) hV hv
+  obtain ⟨f, hfs, hf⟩ := exists_addMonoidHom_zmod_ne_zero (p := p) hV hv
   let g : Q →* Multiplicative (ZMod p) :=
     (AddMonoidHom.toMultiplicativeRight f).comp (QuotientGroup.mk' N)
   have hg : Function.Surjective g := by

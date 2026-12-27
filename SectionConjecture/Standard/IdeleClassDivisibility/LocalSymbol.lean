@@ -162,7 +162,7 @@ theorem exists_orthogonal {B : Subgroup Fˣ} (hB : powerSubgroup Fˣ p ≤ B) (h
 
 /-- **Nondegeneracy of the Hilbert symbol.** If `x ∈ Fˣ` is not a `p`-th power, then `(y, x) ≠ 0`
 for some `y ∈ Fˣ`. -/
-theorem exists_cup_ne_zero {x : Fˣ} (hx : x ∉ powerSubgroup Fˣ p) :
+theorem exists_cup_kummerClass_ne_zero {x : Fˣ} (hx : x ∉ powerSubgroup Fˣ p) :
     ∃ y : Fˣ,
       (kummerCupPairing ζ hζ).cup 1 1 (kummerClass F hn y) (kummerClass F hn x) ≠ 0 := by
   by_contra! h

@@ -6,17 +6,17 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.NormIndex
 # Local `p`-th roots at one of two places
 
 Let `K` be a number field containing the `p`-th roots of unity and `S ∋ p` a finite set of primes.
-For two different places `v₁`, `v₂` of `K` above `S`, at one of them every element of `K_{v_i}ˣ` is a
-product of a `p`-th power and the `p`-th power of an element of `K_S`
+For two different places `v₁`, `v₂` of `K` above `S`, at one of them every element of `K_{v_i}ˣ` is
+a product of a `p`-th power and the `p`-th power of an element of `K_S`
 (`localPowers_eq_top_or`).
 
 This is the core of the proof that the idèle class group `C_S(K_S)` is `p`-divisible
 (Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 10.11.5). Otherwise,
 the Hilbert symbol gives elements `x_i ∈ K_{v_i}ˣ`, not `p`-th powers, orthogonal to these products.
-By class field theory the idèle `(x₁, x₂)` is `e z^p u` with `e ∈ Kˣ` and a unit `u` outside `S`, and
-`L = K(e^{1/p})` is unramified outside `S`. Choose `y₁` with `(y₁, x₁) ≠ 0` and `y₂` such that the
-idèle `(y₁, y₂)` is a norm from `L`. Then `y₁` is a norm from `L` at `v₁` times an element orthogonal
-to `x₁`, and `(y₁, x₁) = 0`, a contradiction.
+By class field theory the idèle `(x₁, x₂)` is `e z^p u` with `e ∈ Kˣ` and a unit `u` outside `S`,
+and `L = K(e^{1/p})` is unramified outside `S`. Choose `y₁` with `(y₁, x₁) ≠ 0` and `y₂` such that the
+idèle `(y₁, y₂)` is a norm from `L`. Then `y₁` is a norm from `L` at `v₁` times an element
+orthogonal to `x₁`, and `(y₁, x₁) = 0`, a contradiction.
 -/
 
 noncomputable section
@@ -30,8 +30,8 @@ open scoped AdicCompletionExtension
 variable {K : Type} [Field K] [NumberField K] {S : Finset ℕ} {p : ℕ} [hp : Fact p.Prime]
   {ζ : K} (hζ : IsPrimitiveRoot ζ p) {v : HeightOneSpectrum (𝓞 K)}
 
-/-- If a `p`-th root of `e ∈ Kˣ` is fixed by the absolute Galois group of `K_v`, then `e` is a `p`-th
-power in `K_v`. -/
+/-- If a `p`-th root of `e ∈ Kˣ` is fixed by the absolute Galois group of `K_v`, then `e` is a
+`p`-th power in `K_v`. -/
 theorem mem_powerSubgroup_of_forall_apply_eq
     (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
     {ε : SeparableClosure K} {e : Kˣ} (hε : ε ^ p = algebraMap K _ (e : K))
@@ -72,11 +72,13 @@ theorem localArtinAt_surjective_of_notMem_powerSubgroup {ε : SeparableClosure K
       infer_instance
     have hs : algebraMap K⟮ε⟯ (w.adicCompletion K⟮ε⟯) (AdjoinSimple.gen K ε) ^ p =
         algebraMap (v.adicCompletion K) (w.adicCompletion K⟮ε⟯)
-          (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom e : (v.adicCompletion K)ˣ) := by
+          (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom e :
+            (v.adicCompletion K)ˣ) := by
       have h1 : AdjoinSimple.gen K ε ^ p = algebraMap K K⟮ε⟯ e := Subtype.ext hε
       rw [← map_pow, h1]
       change algebraMap K⟮ε⟯ (w.adicCompletion K⟮ε⟯) (algebraMap K K⟮ε⟯ e) =
-        algebraMap (v.adicCompletion K) (w.adicCompletion K⟮ε⟯) (algebraMap K (v.adicCompletion K) e)
+        algebraMap (v.adicCompletion K) (w.adicCompletion K⟮ε⟯)
+          (algebraMap K (v.adicCompletion K) e)
       rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
     refine (isPrimitiveRoot_adicCompletion hζ).mem_powerSubgroup_of_normGroup_eq_top hs
       (eq_top_iff.2 fun x _ ↦ ?_)
@@ -121,7 +123,7 @@ theorem localPowers_eq_top_or (hpS : p ∈ S) {v₁ v₂ : HeightOneSpectrum (�
     isUnit_natCast_adicCompletion (powerSubgroup_le_localPowers S p τ₁) hB.1
   obtain ⟨x₂, hx₂, ho₂⟩ := exists_orthogonal (isPrimitiveRoot_adicCompletion hζ)
     isUnit_natCast_adicCompletion (powerSubgroup_le_localPowers S p τ₂) hB.2
-  obtain ⟨y₁, hy₁⟩ := exists_cup_ne_zero (isPrimitiveRoot_adicCompletion hζ)
+  obtain ⟨y₁, hy₁⟩ := exists_cup_kummerClass_ne_zero (isPrimitiveRoot_adicCompletion hζ)
     isUnit_natCast_adicCompletion hx₁
   obtain ⟨e, z, u, hX⟩ := exists_eq_mul_pow_mul_of_orthogonal (S := S) hζ (τ₁ := τ₁) (τ₂ := τ₂)
     ho₁ ho₂
@@ -156,7 +158,7 @@ theorem localPowers_eq_top_or (hpS : p ∈ S) {v₁ v₂ : HeightOneSpectrum (�
   have : NumberField K⟮ε⟯ := NumberField.of_module_finite K _
   have hL : ramKernel K (SeparableClosure K) S ≤ K⟮ε⟯.fixingSubgroup := by
     refine ramKernel_le_fixingSubgroup_adjoin S hζ hpS hε fun v hv ↦ ?_
-    obtain ⟨c, hc⟩ := exists_valuation_eq (v.ideleFiniteCoord z)
+    obtain ⟨c, hc⟩ := exists_valuation_eq_adicCompletion (v.ideleFiniteCoord z)
     refine ⟨c, ?_⟩
     have h := hcomp v
     rw [ideleFiniteCoord_ofAdicCompletion_of_ne v (fun h ↦ hv (h ▸ hv₁)),

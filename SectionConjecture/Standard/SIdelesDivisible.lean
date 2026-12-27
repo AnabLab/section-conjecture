@@ -13,7 +13,7 @@ Let `K` be a number field, `K̄` an algebraic closure, `S` a finite set of ratio
 `J_S = ∏_{p ∈ S} (K_S ⊗_ℚ ℚ_p)^× × (K_S ⊗_ℚ ℝ)^×` (`idelesS`), realized as the elements of
 `IdeleCoeff K̄ S` fixed by `ramKernel`. This file shows that `J_S` is `q`-divisible for every odd
 prime `q ∈ S` (`exists_nsmul_eq_of_idelesS_prime`) and for `q = 2` if `2 ∈ S`
-(`exists_nsmul_eq_of_idelesS`), component by component:
+(`exists_nsmul_eq_of_idelesS_of_mem`), component by component:
 * at the archimedean component, for any set `H` of elements of `Gal(K̄/K)`, every element of
   `(K̄ ⊗_ℚ ℝ)^H` is an `n`-th power of an element of `(K̄ ⊗_ℚ ℝ)^H` for odd `n`
   (`exists_pow_eq_tensor_real_of_fixed`): such an element comes from `F ⊗_ℚ ℝ` for a number field
@@ -519,7 +519,8 @@ local instance fact_prime_of_mem_filter_prime_div {S : Finset ℕ} (p : S.filter
   ⟨(Finset.mem_filter.mp p.2).2⟩
 
 /-- `J_S` is `q`-divisible for a prime `q ∈ S` if its archimedean component is. -/
-private theorem exists_nsmul_eq_of_idelesS_of_real (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
+private theorem exists_nsmul_eq_of_idelesS_of_real (S : Finset ℕ) {q : ℕ} (hq : q.Prime)
+    (hqS : q ∈ S)
     (hreal : ∀ r : Kb ⊗[ℚ] ℝ, (∀ σ ∈ ramKernel K Kb S, tensorGal K ℝ σ r = r) →
       ∃ v : Kb ⊗[ℚ] ℝ, (∀ σ ∈ ramKernel K Kb S, tensorGal K ℝ σ v = v) ∧ v ^ q = r)
     (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
@@ -562,7 +563,7 @@ theorem exists_nsmul_eq_of_idelesS_prime (S : Finset ℕ) {q : ℕ} (hq : q.Prim
 /-- **`J_S` is `q`-divisible for every prime `q ∈ S`**, also for `q = 2`: then `K_S` contains a
 square root of `-1`, and the archimedean component of `J_S` is a union of products of copies
 of `ℂˣ`. -/
-theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
+theorem exists_nsmul_eq_of_idelesS_of_mem (S : Finset ℕ) {q : ℕ} (hq : q.Prime) (hqS : q ∈ S)
     (x : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S)) :
     ∃ y : FixedPoints.addSubgroup (ramKernel K Kb S) (IdeleCoeff Kb S), q • y = x := by
   rcases hq.eq_two_or_odd' with rfl | hodd

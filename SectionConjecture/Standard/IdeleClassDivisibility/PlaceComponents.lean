@@ -77,7 +77,7 @@ theorem ramKernel_le_fixingSubgroup_splitHilbertField (S : Finset ℕ)
   exact fun _ h ↦ absurd h (by simp)
 
 /-- Every value of the valuation of `K_v` is taken on `K`. -/
-theorem exists_valuation_eq (z : (v.adicCompletion K)ˣ) :
+theorem exists_valuation_eq_adicCompletion (z : (v.adicCompletion K)ˣ) :
     ∃ c : Kˣ, v.valuation K (c : K) = Valued.v (z : v.adicCompletion K) := by
   obtain ⟨c, hc⟩ := v.valuation_surjective K (Valued.v (z : v.adicCompletion K))
   have hc0 : c ≠ 0 := by

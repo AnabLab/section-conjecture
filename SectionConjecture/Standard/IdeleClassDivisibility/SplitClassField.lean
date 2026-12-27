@@ -9,11 +9,11 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.LocalArtin.Compa
 Let `K` be a number field, `T` a set of finite places of `K` and `F/K` a finite Galois extension
 inside `Kˢ`. The subextension `E` of the Hilbert class field of `F` fixed by the decomposition
 groups above `T` is the maximal unramified abelian extension of `F` in which all places above `T`
-split completely. This file proves the principal ideal theorem for `E`: every idèle class of `F`
-becomes in `E` the class of an idèle that is a unit outside the places above `T`
-(`exists_split_principalization`). The proof is the usual one, Furtwängler's transfer theorem
-(Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 10.8.? and
-Artin–Tate, *Class Field Theory*, Ch. XIII, §4).
+split completely. The principal ideal theorem for `E` says that every idèle class of `F` becomes in
+`E` the class of an idèle that is a unit outside the places above `T`. This file describes the
+elements of `Gal(E/F)` that are Artin symbols of such idèles; the theorem itself is
+`exists_sIdeles_ideleClassExtension` in the file `SplitHilbertField`. The proof is the usual one,
+by Furtwängler's transfer theorem (Artin–Tate, *Class Field Theory*, Ch. XIII, §4).
 -/
 
 noncomputable section
