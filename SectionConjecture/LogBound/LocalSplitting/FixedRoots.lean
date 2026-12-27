@@ -6,9 +6,9 @@ import SectionConjecture.LogBound.LocalSplitting.StoredMatch
 
 Doubt 4b (#3672), after oai-miner's rulings on #2721 (chit #380483, #380626, #381899, #382155).
 At each live success, before the order of the operands and the strike, fix the embedding, the
-receiver time, the actual entries, their truncations, the time and error roots on the named axes
-(zero error allowed) and the cusp root order (`RootData`; trperiod 935–943, trradius 386–395,
-Proof-InternalSpecialization §1).
+receiver time, the actual entries, their truncations and the time and error roots on the named
+axes, zero error allowed (`RootData`; trperiod 935–943, trradius 386–395,
+Proof-InternalSpecialization §1). The cusp root order is the exponent of each level's own chart.
 
 The actual count runs over every lift and over all factors of the joint sheet algebra. An outer
 bijection pairs the arc lifts with the common lifts, as `Interpolation.compare_divisions` gives
@@ -47,8 +47,9 @@ open MovingGates Specialize PadicMatch FullRows FourierGates PadicSchanuel.Local
 Proof-InternalSpecialization §1). The embedding `σ`; the time axis and the error axes `A` of the
 arc calculation and the common axes `B`; the receiver time `θ`, the actual entries and their
 truncations; the assigned roots `a` (time power `θ`, error powers actual minus truncated entries,
-so zero error gives zero roots); the root order at the cusp. None of these depends on the order of
-the operands, the strike, the shared tuple or the fill. -/
+so zero error gives zero roots). None of these depends on the order of the operands, the strike,
+the shared tuple or the fill. The cusp root order is not fixed here: it is the exponent `M.e` of
+the chart of each level. -/
 structure RootData (p : ℕ) [Fact p.Prime] where
   /-- The time and error axes of the arc calculation. -/
   A : Type
@@ -74,8 +75,6 @@ structure RootData (p : ℕ) [Fact p.Prime] where
   a : A → ℂ_[p]
   pow_time : a time ^ (order time : ℕ) = θ
   pow_error : ∀ x, x ≠ time → a x ^ (order x : ℕ) = actual x - trunc x
-  /-- The root order at the cusp. -/
-  e : ℕ
 
 attribute [instance] RootData.fA RootData.dA RootData.fB RootData.dB
 
@@ -83,7 +82,9 @@ attribute [instance] RootData.fA RootData.dA RootData.fB RootData.dB
 Proof-InternalSpecialization §1). The marked chart of the level, the arc centre `qa` of the arc
 lift and the common centre `qb` of the paired common lift, the substitutions `s`, `s'` with the
 inputs of `spec_base_eq` at the roots of `R`, an auxiliary nonzero common tuple, and at each
-vertex the full lists of sheets over the two centres, each list with its own enumeration. -/
+vertex the full lists of sheets over the two centres, each list with its own enumeration. Both
+lists use the root order `M.e` of the chart of the level. At the actual data the cusp
+polynomial is `X` at the cusp and `0` elsewhere (`TraceCharts.sampledVertex`). -/
 structure LevelWitness {p : ℕ} [Fact p.Prime] (R : RootData p) where
   /-- The bottom data. -/
   S : Bottom
@@ -126,9 +127,9 @@ structure LevelWitness {p : ℕ} [Fact p.Prime] (R : RootData p) where
   [nLa : ∀ v, Nonempty (La v)]
   [nLb : ∀ v, Nonempty (Lb v)]
   /-- The arc sheets at each vertex. -/
-  Fa : ∀ v, FullList M U qa (fun _ : Fin 1 => c v) (fun _ => cusp v) R.e (La v)
+  Fa : ∀ v, FullList M U qa (fun _ : Fin 1 => c v) (fun _ => cusp v) M.e (La v)
   /-- The common sheets at each vertex. -/
-  Fb : ∀ v, FullList M U qb (fun _ : Fin 1 => c v) (fun _ => cusp v) R.e (Lb v)
+  Fb : ∀ v, FullList M U qb (fun _ : Fin 1 => c v) (fun _ => cusp v) M.e (Lb v)
   hγ : ∀ v x i f, (Fa v).γ x i f ∈ s.Rooted
   hγ' : ∀ v x i f, (Fb v).γ x i f ∈ s'.Rooted
   hconv₀ : ∀ v x i f, RunConv s R.σ (Sum.elim R.a b₀) ((Fa v).γ x i f)
@@ -141,8 +142,8 @@ variable {p : ℕ} [Fact p.Prime] {R : RootData p} (w : LevelWitness R)
 
 /-- The bijection of the full lists at one vertex (`exists_full_matching`). -/
 @[irreducible] def ρ (v : w.V) : w.La v ≃ w.Lb v :=
-  (exists_full_matching R.σ R.a w.U w.qa w.qb (fun _ => w.c v) (fun _ => w.cusp v) R.e w.s w.s'
-    w.hm w.hι w.hnone (w.Fa v) (w.Fb v) (w.hγ v) (w.hγ' v) w.hU w.hkept w.hlift w.hb₀
+  (exists_full_matching R.σ R.a w.U w.qa w.qb (fun _ => w.c v) (fun _ => w.cusp v) w.M.e w.s
+    w.s' w.hm w.hι w.hnone (w.Fa v) (w.Fb v) (w.hγ v) (w.hγ' v) w.hU w.hkept w.hlift w.hb₀
     (w.hconv₀ v)).choose
 
 /-- Every arc sheet specializes to its matched common sheet. -/
@@ -150,7 +151,7 @@ theorem spec_ρ (v : w.V) (x : w.La v) (i : Fin 1) (f : w.M.F.A) :
     spec R.σ R.a (substMarking w.s ((w.Fa v).γ x i) (w.hγ v x i) f) =
       up R.σ (substMarking w.s' ((w.Fb v).γ (w.ρ v x) i) (w.hγ' v (w.ρ v x) i) f) := by
   unfold ρ
-  exact (exists_full_matching R.σ R.a w.U w.qa w.qb (fun _ => w.c v) (fun _ => w.cusp v) R.e
+  exact (exists_full_matching R.σ R.a w.U w.qa w.qb (fun _ => w.c v) (fun _ => w.cusp v) w.M.e
     w.s w.s' w.hm w.hι w.hnone (w.Fa v) (w.Fb v) (w.hγ v) (w.hγ' v) w.hU w.hkept w.hlift w.hb₀
     (w.hconv₀ v)).choose_spec.1 x i f
 
