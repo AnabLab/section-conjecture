@@ -189,6 +189,11 @@ theorem lieMap_lieMap {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point
   subst e
   rw [lieMap_comp hf hg hh, LinearMap.comp_apply]
 
+theorem lieMap_comp_apply {f : A.Point k →+ B.Point k} {g : B.Point k →+ D.Point k}
+    (hf : Represented f) (hg : Represented g) (h : Represented (g.comp f)) (v : LieC A) :
+    lieMap h v = lieMap hg (lieMap hf v) :=
+  (lieMap_lieMap hf hg h rfl v).symm
+
 /-- Differentiation is additive: on `B × B` the sum of the two projections restricts to the
 identity on each factor. -/
 theorem lieMap_add {f g : A.Point k →+ B.Point k} (hf : Represented f) (hg : Represented g)
@@ -232,6 +237,10 @@ theorem finrank_lieC (A : AbVar k) : (Module.finrank ℂ (LieC A) : WithBot ℕ�
 
 instance : FiniteDimensional ℂ (LieC A) :=
   Scheme.Hom.finite_tangent A.sch.hom _
+
+theorem lieMap_add_apply {f g : A.Point k →+ B.Point k} (hf : Represented f) (hg : Represented g)
+    (h : Represented (f + g)) (v : LieC A) : lieMap h v = lieMap hf v + lieMap hg v := by
+  rw [lieMap_add hf hg h, LinearMap.add_apply]
 
 theorem lieMap_nsmul {f : A.Point k →+ B.Point k} (hf : Represented f) (n : ℕ)
     (h : Represented (n • f)) : lieMap h = (n : ℂ) • lieMap hf := by
