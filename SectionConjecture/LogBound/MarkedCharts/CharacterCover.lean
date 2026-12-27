@@ -79,4 +79,26 @@ theorem IsFrameTorsor.character_iso :
   simp only [matrix, a, Equiv.symm_trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply]
   rfl
 
+/-- Aligning the reference frames intertwines the right actions
+on the algebras over the base. -/
+theorem IsFrameTorsor.character_act (g : GL I (ZMod (2 ^ b))) :
+    let φ := hF.character_iso.choose
+    (F.act g).toAlgHom.comp φ.toAlgHom =
+      φ.toAlgHom.comp ((characterCover F).act (glDual g)).toAlgHom := by
+  intro φ
+  have right {F : Torsor R (GL I (ZMod (2 ^ b)))} {ρ : Line x x →* GL I ℤ_[2]}
+      (h : IsFrameTorsor ρ b F) (u : Sol x F.A) (j : GL I (ZMod (2 ^ b))) :
+      h.matrix 1 (u.comp (F.act j).toAlgHom) = h.matrix 1 u * j := by
+    obtain ⟨z, rfl⟩ := (h.choose.trans (EtalePathAction.sol 1)).surjective u
+    rw [Equiv.trans_apply, ← EtalePathAction.sol_comp, h.choose_spec.2]
+    simp only [matrix, Equiv.symm_trans_apply, Equiv.symm_apply_apply]
+  apply EtalePathAction.faithful (x := x)
+  intro u
+  apply (hF.character.matrix 1).injective
+  change hF.character.matrix 1 ((u.comp (F.act g).toAlgHom).comp φ.toAlgHom) =
+    hF.character.matrix 1 ((u.comp φ.toAlgHom).comp
+      ((characterCover F).act (glDual g)).toAlgHom)
+  unfold φ
+  rw [hF.character_iso.choose_spec, right, right, hF.character_iso.choose_spec, map_mul]
+
 end SectionConjecture.LogBound.MarkedCharts.LevelTorsors
