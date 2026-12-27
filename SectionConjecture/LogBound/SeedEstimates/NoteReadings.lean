@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.LabelledLeaf
+import SectionConjecture.LogBound.SeedEstimates.SelectsNote
 
 /-!
 # Read a family of geometric notes on a single circle
@@ -71,6 +71,64 @@ theorem NoteBounds.costs : ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transpo
   obtain ⟨A, hA⟩ := bounds.phase c w u y hy
   exact (‡NoteAt.control h (bounds.gauge c) hA).1.mono hm
 
+/-- Read only the selected labels, using the gap of the issued meter.
+When there are labels, the move square at any one of them bounds the same
+turn-zero reset. A turn-zero sample need not be among the labels. -/
+theorem NoteAt.reads_selected : ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale},
+    ∀ {Ctr : Type z} {Tag : Type} {pk : Ctr → S.Pick} {ν : FuelNode S Tag}
+      {Φ : LeafFrame Ctr ν} {d q m : ℕ},
+      q ≤ m →
+      ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} (o : OrientationData S.k β a d)
+        (width : rig.width = t.width) {K : Band}, t.lo = 0 → OrientationData.ComesFromEngine a →
+      Wide S.k (OrientationData.margin m) K →
+      ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type} (ph : L → S.Phase β)
+        (x : L → Scale.Sm (ixOf ν.J)),
+      (∀ j, ∃ A, NoteAt pk ν Φ d q c w (ph j) (x j) A) →
+      (∀ j, (referenceCase pk ν Φ c w (ph j)).Costs S.k m) →
+      (∀ j, Both Limited (ν.Y.across (pk c) (ph j).turn (pk c) 0)) →
+      Reads (o.toRegisterModel.recast t width)
+        (fun j => (hot a t (K.line ν.J)).pack (readout o.W K (x j)))
+        (fun j => untwist (ν.Y.across (pk c) (ph j).turn (pk c) 0)
+          (o.meter.run K (referenceCase pk ν Φ c w (ph j)))) := by
+  eventually M =>
+  intro _ _ S Ctr Tag pk ν Φ d q m hm a t β o width K lo warm wide c w L ph x notes costU moves
+  have := o.giant
+  have := o.giant'
+  choose A note using notes
+  let U j := referenceCase pk ν Φ c w (ph j)
+  let g j := GeneralLinearGroup.map (Rat.castHom (★ℝ)) (A j)
+  let V j := (U j).changeBy (g j)
+  have cheap (j) : Both (Subpower S.k) (g j) := both_rat _
+  have costV (j) : (V j).Costs S.k m := (costU j).changeBy (cheap j)
+  have lim (j) := (‡Scale.sailMove_regular ν.J (x j) (note j).1).2
+  let f := fun j => (A j).val.map (Rat.castHom (★ℚ_[2]))
+  let G := fun j => ν.Y.across (pk c) (ph j).turn (pk c) 0
+  let H := fun j => Scale.sailMove (x j)
+  obtain ⟨r, hr, sq⟩ : ∃ r : Matrix ν.J ν.J (★ℚ_[2]), MaxEntry Limited r ∧
+      ∀ j, f j * (G j).val = (H j).val * r := by
+    rcases isEmpty_or_nonempty L with hempty | nonempty
+    · exact ⟨1, MaxEntry.one, fun j => isEmptyElim j⟩
+    let i := Classical.choice nonempty
+    have square (j) : f j * (G j).val = (H j).val * (ν.Y.move (pk c) 0)⁻¹.val := by
+      unfold G f H
+      rw [ComparisonFamily.across, Units.val_mul]
+      erw [← Matrix.mul_assoc, (note j).2.2.2.1]
+    refine ⟨_, ?_, square⟩
+    have val : MaxEntry Limited (f i) := max_rat _
+    have bound := (lim i).back.mul (val.mul (moves i).val)
+    change MaxEntry Limited ((H i)⁻¹.val * (f i * (G i).val)) at bound
+    rwa [square, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul] at bound
+  refine Reads.into (b := o.toRegisterModel.recast t width) (d := o.meter) (K := K)
+    (U := U) (V := V) (y := fun j => readout o.W K (x j))
+    (G := G) (H := H) (f := fun j => (A j).val) (r := r) wide costU costV moves lim hr sq
+    (fun j => (U j).into_change o.meter.gap (cheap j)) (Reads.single fun j => ?_)
+  obtain ⟨reg, polar, ht, _, act, dorm⟩ := note j
+  have near : (V j).NearCases S.k β (d + 3) (OrientationData.sample (x j) (V j).D) :=
+    ⟨act, dorm, .refl _⟩
+  rw [‡recentered]
+  exact ‡seed o width lo warm reg polar (ht.trans (Nat.cast_le.mpr hm)) (costV j).gauge
+    wide (costV j).good near rfl
+
 /-- All the selected notes at one centre, with one hot register and one reset
 at turn zero for the entire label set. The geometric note can vary with the label. -/
 theorem NoteBounds.reads : ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale}, S.Good →
@@ -88,9 +146,6 @@ theorem NoteBounds.reads : ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transpo
           (o.meter.run K (referenceCase pk ν Φ c w (ph j)))) := by
   eventually M =>
   intro _ _ S h Ctr Tag pk ν Φ allowed d q m bounds hm a t β o width K lo warm wide c w L ph x hx
-  have := h.giant
-  have := o.giant'
-  have gap : Gap S.k (swell S.k β) := h.dust_gap.trans (h.puff_gap w)
   -- The reset uses the same pick even when the labels omit turn zero.
   obtain ⟨u, hu⟩ := ‡Scale.Phase.exists_turn S β 0
   obtain ⟨y, hy⟩ := bounds.cover c w u
@@ -98,30 +153,9 @@ theorem NoteBounds.reads : ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transpo
   have zero := (‡NoteAt.control h (bounds.gauge c) note₀).2
   rw [hu] at zero
   choose A note using fun j => bounds.phase c w (ph j) (x j) (hx j)
-  let U j := referenceCase pk ν Φ c w (ph j)
-  let g j := GeneralLinearGroup.map (Rat.castHom (★ℝ)) (A j)
-  let V j := (U j).changeBy (g j)
-  have cheap (j) : Both (Subpower S.k) (g j) := both_rat _
   have co (j) := ‡NoteAt.control h (bounds.gauge c) (note j)
-  have costU (j) : (U j).Costs S.k m := (co j).1.mono hm
-  have costV (j) : (V j).Costs S.k m := (costU j).changeBy (cheap j)
-  have lim (j) := (‡Scale.sailMove_regular ν.J (x j) (note j).1).2
-  refine Reads.into (b := o.toRegisterModel.recast t width) (d := o.meter) (K := K)
-    (U := U) (V := V) (y := fun j => readout o.W K (x j))
-    (G := fun j => ν.Y.across (pk c) (ph j).turn (pk c) 0)
-    (H := fun j => Scale.sailMove (x j)) (f := fun j => (A j).val)
-    (r := (ν.Y.move (pk c) 0)⁻¹.val) wide costU costV
-    (fun j => (co j).2.mul zero.inv) lim zero.back ?_ ?_ (Reads.single fun j => ?_)
-  · intro j
-    rw [ComparisonFamily.across, Units.val_mul]
-    erw [← Matrix.mul_assoc, (note j).2.2.2.1]
-  · exact fun j => (U j).into_change gap (cheap j)
-  · obtain ⟨reg, polar, ht, _, act, dorm⟩ := note j
-    have near : (V j).NearCases S.k β (d + 3) (OrientationData.sample (x j) (V j).D) :=
-      ⟨act, dorm, .refl _⟩
-    rw [‡recentered]
-    exact ‡seed o width lo warm reg polar (ht.trans (Nat.cast_le.mpr hm)) (costV j).gauge
-      wide (costV j).good near rfl
+  exact ‡NoteAt.reads_selected hm o width lo warm wide c w ph x (fun j => ⟨A j, note j⟩)
+    (fun j => (co j).1.mono hm) (fun j => (co j).2.mul zero.inv)
 
 /-- On the small discs, the note is the specified symbol value itself. The chart
 change is the identity, and the height and gauge bounds precede the choice of depth. -/
@@ -167,6 +201,21 @@ private theorem read_placed [M : World] [Arith M] [BandRules M]
   change ∀ j, s.smooth π (f j) = x j at at_seat
   simp only [LeafSeat.source, sel, at_seat]
   exact r
+
+/-- Read a selected label family on the ordinary page with its exact seat order. -/
+theorem LeafSeat.transfer_reads (s : LeafSeat I R band n) :
+    ∀ᵂ M, ∀ [BandRules M] {a : ★ Arena} {t : Temp} {ρ : ★ℝ} {b : RegisterModel ρ a t}
+      {L : Type} {C : Wire} {Z : L → b.Obj C} {i : Ix} (index : i = ☆n)
+      (π : ★ P) (W : Sheet a) (f : L → ★(HodgeState.Flags (cols I) R)),
+    Reads b (fun j => (hot a t ((cut band π).wire i)).pack
+      (readout W (cut band π) (placed index s π (f j)))) Z →
+    Reads b (fun j => s.source π t (song W (f j))) Z := by
+  have hs := s.selectsNote
+  unfold SelectsNote at hs
+  eventually M =>
+  intro _ a t ρ b L C Z i index π W f reads
+  exact read_placed index s π W f _ (fun _ => rfl)
+    (fun j => ‡hs π W (f j) t.width) reads
 
 /-- Combine the two ordinary page lemmas with the geometric comparisons.
 Only the indicated occurrences are used, including any repeated system. -/
