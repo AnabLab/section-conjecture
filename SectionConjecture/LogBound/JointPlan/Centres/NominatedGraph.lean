@@ -102,6 +102,16 @@ private theorem read_back (f e : AddAut (Columns W.α K))
     exact (eq.mpr ⟨(raw.restrict x).property, rfl⟩).choose_spec
   exact ⟨raw, read⟩
 
+private theorem ingress_joint_poly (I X O : FI) (F : ShortTranslations.Frame h K.len)
+    (x : b.allowed K) :
+    (b.ingress K I X O F).poly x =
+      polynomial K F d (fun j => b.jointRead K x (.inl j)) := rfl
+
+private theorem ingress_joint_coeff (I X O : FI) (F : ShortTranslations.Frame h K.len)
+    (x : b.allowed K) :
+    (b.ingress K I X O F).coeff x = (fun j => b.jointRead K x (.inr j)) := rfl
+
+set_option maxHeartbeats 400000 in
 /-- The two readings in an independently chosen pair of polynomial frames. -/
 private theorem view_of_joint (E : Coeff h d R ≃ J × S.Pin)
     (r a : Chart (systems W h d R I X O) K h S Y y)
@@ -110,8 +120,17 @@ private theorem view_of_joint (E : Coeff h d R ≃ J × S.Pin)
       (r.frame a).act d (polynomial K F d (fun j => b.jointRead K (raw.restrict x) (.inl j))))
     (coeff : ∀ x : t.allowed K, (fun j => t.jointRead K x (.inr j)) =
       TorusActions.copies S E r.torus a.torus (fun j => b.jointRead K (raw.restrict x) (.inr j))) :
-    t.ingress K I X O F' = view E (b.ingress K I X O F) r a :=
-  view_of_actions E (b.ingress K I X O F) (t.ingress K I X O F') r a raw poly coeff
+    t.ingress K I X O F' = view E (b.ingress K I X O F) r a := by
+  refine view_of_actions E (b.ingress K I X O F) (t.ingress K I X O F') r a raw ?_ ?_
+  · intro x
+    change ↥(t.allowed K) at x
+    exact (t.ingress_joint_poly K I X O F' x).trans ((poly x).trans
+      (congrArg ((r.frame a).act d) (b.ingress_joint_poly K I X O F (raw.restrict x)).symm))
+  · intro x
+    change ↥(t.allowed K) at x
+    exact (t.ingress_joint_coeff K I X O F' x).trans ((coeff x).trans
+      (congrArg (TorusActions.copies S E r.torus a.torus)
+        (b.ingress_joint_coeff K I X O F (raw.restrict x)).symm))
 
 private theorem neutral (m : PathCoordinates.Mark h (2 ^ K.len) Y)
     (z : Columns (Request h d) K) :
