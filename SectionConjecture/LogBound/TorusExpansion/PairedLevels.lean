@@ -1,0 +1,287 @@
+import SectionConjecture.LogBound.TorusExpansion.ActualPairing
+
+/-!
+# Doubt 4b: the base inputs of the receiver matching at each paired lift
+
+Register #3672, doubt 4b. Proof-MarkedFibres, "Equality of germs and weights";
+Proof-InternalSpecialization §1; trperiod 982–1013.
+
+`Pairs` (the pairing of `compare_divisions`) gives, for each point `x` of the full fibre, an arc
+lift `f₀` at the centre `qa x` and a common lift `f₁` at the paired centre `qb` with equal reads
+after specialization at the roots `z'`. Together with the corrected tuple `z'` and the price
+conditions of that very lift `f₀`, this gives the three inputs of `spec_base_eq`, in the form of
+the fields `hU`, `hkept`, `hlift` of the level witnesses of the receiver matching
+(`LocalSplitting.LevelWitness`, #3736), for the substitutions `s = F.plug (f₀.increments W π)`
+and `s' = b₁.plug (f₁.increments W π)` and a nonzero auxiliary common tuple `b₀`
+(`Pairs.levels`). The roots `z'` are those of `actual_pairing`, fixed before the order and the
+strike.
+
+* `PairPriced`: the price conditions of `compare_divisions`, as a proposition.
+* `PairsAt`: the pairing of `Pairs` at one point of the full fibre; `Pairs.toAt`.
+* `LevelsAt`, `PairsAt.levels`, `Pairs.levels`: the base inputs at each paired lift.
+
+The statements at one point are definitions of their own: taking the whole statement of `Pairs`
+apart inside a proof makes the kernel time out, since each elimination carries all of it.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.TorusExpansion.Interpolation
+
+noncomputable section
+
+open SAV Filter Topology OAI.NumberTheory.Transcendence Arith
+open OAI.NumberTheory.Transcendence.PeriodBounds.ReturnBounds
+open AV SmallDivision Vertical Division Complexity
+open Counterexample Counterexample.Coordinates Counterexample.Coordinates.Prepared
+open Projection.Geometry TorusCharts Counterexample.Original.Charts TorusSamples InverseChart
+open PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds VolumeComparison Puiseux
+open MovingGates MarkedCharts Specialize LocalSplitting
+open LocalSplitting.Receiver LocalSplitting.Receiver.Pullback
+open Real (exp log)
+open scoped Classical
+attribute [local instance] Counterexample.Coordinates.completedAlgebra FixedField.number
+
+variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k]
+  [Algebra k (PadicAlgCl p)]
+  {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
+  {x : Counterexample G U m y} {o : x.Original}
+  {σ ρ τ : Type} [Finite σ] [Finite ρ] [Finite τ]
+  {I : Finset (PadicAlgCl p)} {K₀ : IntermediateField ℚ k} {R : ℕ}
+
+variable {c : x.Coordinates} {b : c.Prepared o.I.u} {f : b.Fixed} {C₁ : ℕ}
+variable {l : o.Charts f.π.toProjector}
+  {u : σ → l.T.R} {z : ρ → l.T.R} {T : Tower l.sectionAtZero u}
+  {V : TorusCharts.Values l.T τ} {A₀ : Patch T (PadicAlgCl p)} {B₀ : Disk l.T ℂ_[p]}
+  {hv : V.Fits B₀} {hw : Nested A₀ B₀}
+  {ν : Parameters l.T.origin u} {m₀ : ℕ}
+  {Q : ArcInput (Reserved.points (Slots σ ρ f.π.a) τ) K₀ I R}
+  {A : OnTower Q.ground hv hw z ν m₀}
+  {s : l.Multiple} {d : LocalData A₀ z I s} {c₀ : ℕ}
+
+attribute [local instance] PairPatch.ring PairPatch.alg
+
+variable {den : l.T.R} (B : PairPatch l.T den (u ∘ ν.index) ν.coord)
+    (E' : Type) [CommRing E'] [Algebra (Localization.Away den) E']
+    [Algebra.Etale (Localization.Away den) E']
+
+local notation "ringC" => Cover B.plus.toRingHom E'
+local notation "inc" => algebraMap B.A ringC
+local notation "args" => Sum.elim (B.left ∘ u ∘ ν.index) (B.right ∘ ν.coord)
+local notation "vars" => ν.J ⊕ ν.J
+
+variable [IsAlgClosed k] [Module.Free (Localization.Away den) E']
+    [Module.Finite (Localization.Away den) E'] [Nontrivial E']
+    (p₀ : Localization.Away den →ₐ[k] k)
+    (hp₀ : B.atOrigin.toRingHom.comp B.plus.toRingHom = p₀.toRingHom)
+
+local notation "incl" => fromCover B.plus.toRingHom E'
+
+/-- The algebra structure of the cover over the polynomial ring of the designated chart, by the
+arguments `args` (as in `compare_divisions`). -/
+abbrev coverAlgebra : Algebra (MvPolynomial vars k) ringC :=
+  coordinates (k := k) B.plus.toRingHom E' args
+
+/-- The arc centre at a point `x` of the full fibre of the target, read through `χ`. -/
+def arcCentre (χ : k →+* qbar) (x : Sol p₀.toRingHom E') : ringC →+* qbar :=
+  origin B.plus.toRingHom B.atOrigin χ ((fibre B.plus.toRingHom B.atOrigin hp₀).symm x)
+
+/-- The bottom `S` mapped into the cover. -/
+def bottomMap {S : Bottom} (π₀ : S.A →+* E') : S.A →+* ringC :=
+  (incl).comp π₀
+
+omit [CharZero k] [Finite σ] [Finite ρ] in
+/-- The arc inputs of `compare_divisions`: the corrected designated slots and the powered common
+increments, at level `n` and depth `⌊h ^ 2⌋₊`. -/
+def arcInputs (Y : Interpolation A c₀ d) (n : ℕ) (h : ℝ) {J L : Type} [Fintype J] [Fintype L]
+    {b' : Axes L} {E₀ : IntermediateField ℚ qbar} (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+)
+    (eL : L → ℕ+) (t : J) (err : ν.J ↪ J) (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) :=
+  Axes.arc Q.rule (RationalRows.weight Complexity.lie) c₀ A.expansion.chart
+    (Y.targets n) E₀ eJ eL t err ⌊h ^ 2⌋₊ (fun j => (.inl (.inl (ν.index j)) : Slots σ ρ f.π.a ⊕ τ))
+    Δ hE hd
+
+/-- The place `ξ`, with values in `ℂ_p`. -/
+def place (ξ : qbar →+* PadicAlgCl p) : qbar →+* ℂ_[p] := (localPlace ξ).cHom
+
+/-- The price conditions of `compare_divisions` at depth `R₀`: every Taylor lift `f₀` of the arc
+chart at every point `x` of the full fibre of the target locates the generators within `η` and
+the indicator within `1 / 3`, and has controls `C`, `C'` whose chart depths fit below `R₀`. -/
+def PairPriced (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p) (R₀ η : ℝ) {S : Bottom} (Wc : Coords S)
+    (π₀ : S.A →+* E') : Prop :=
+  letI := coverAlgebra B E'
+  let π := bottomMap B E' π₀
+  let qa := arcCentre B E' p₀ hp₀ χ
+  ∀ (x : Sol p₀.toRingHom E') (f₀ : Lift k (qa x) (some : vars → Option vars)),
+    Locates f₀ (fun i => inc (B.left (u i))) η R₀ ∧
+    Locates f₀ (incl ∘ Receiver.indicator p₀) (1 / 3) R₀ ∧
+    ∃ (C : Control f₀.map (π ∘ Wc.u)) (C' : Control (marked Wc ((qa x).comp π)) Wc.u)
+      (r : ℝ), 0 ≤ r ∧ chartDepth Wc.Var (C'.slope (localPlace ξ)) 0 ≤ r ∧
+      chartDepth vars (C.slope (localPlace ξ)) r ≤ R₀
+
+/-- The pairing of `Pairs` at one point `x` of the full fibre of the target, for the unit `hdv`
+and the bijection `pair` of the full fibres: a point `qb` of the cover over `χ ∘ v`, with Taylor
+lifts `f₀` (arc chart, at the centre `qa x`) and `f₁` (common chart, at `qb`), such that the arc
+reading under `spec ω z'` equals the common reading under `up ω`, on the cover and on the
+bottom `S`. -/
+def PairsAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) (h : ℝ) {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar)
+    (z' : J → ℂ_[p]) (hdv : IsUnit (v den))
+    (pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E')
+    (x : Sol p₀.toRingHom E') : Prop :=
+  let ω := place ξ
+  letI := coverAlgebra B E'
+  let F := arcInputs Y n h hE eJ eL t err Δ hd
+  let b₁ := Axes.common E₁ eL Δ hd
+  let π := bottomMap B E' π₀
+  let qa := arcCentre B E' p₀ hp₀ χ
+  ∃ (qb : ringC →+* qbar) (f₀ : Lift k (qa x) (some : vars → Option vars))
+      (f₁ : Lift k qb (freeze : vars → Option ν.J)),
+    qb.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom ∧
+    qb.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom ∧
+    qb.comp incl = χ.comp (pair x).toRingHom ∧
+    (qa x).comp π = (χ.comp x.toRingHom).comp π₀ ∧
+    qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ ∧
+    (∀ y, spec ω z' (f₀.read F y) = up ω (f₁.read b₁ y)) ∧
+    (∀ y, spec ω z' ((F.plug (f₀.increments Wc π)).run (Wc.baseSeries ((qa x).comp π) y)) =
+      up ω ((b₁.plug (f₁.increments Wc π)).run (Wc.baseSeries (qb.comp π) y)))
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
+/-- `Pairs`, with the pairing at each point written as `PairsAt` and the price conditions as
+`PairPriced`. -/
+theorem Pairs.toAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) (z' : J → ℂ_[p])
+    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
+    ∃ hdv : IsUnit (v den),
+    ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
+    ∀ x, PairsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x :=
+  hP price
+
+/-- **The base inputs at one paired lift.** With the paired centre `qb`, the arc lift `f₀`, the
+common lift `f₁` and a nonzero auxiliary common tuple `b₀`, and with
+`s = F.plug (f₀.increments W π)` and `s' = b₁.plug (f₁.increments W π)`:
+* the centre identities of `PairsAt` hold;
+* `s` and `s'` move the same coordinates, agree on the kept ones, and keep `none`;
+* (`hU`) specializing the arc increment of each moved coordinate gives the difference of the two
+  centre values plus the common increment;
+* (`hkept`) the two centres agree on the kept coordinates;
+* (`hlift`) the constant terms of the specialized arc expansion are the values at `qb`.
+
+These are the inputs of `spec_base_eq`, and the fields `hU`, `hkept`, `hlift` of
+`LocalSplitting.LevelWitness` (#3736). -/
+def LevelsAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) (h : ℝ) {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar)
+    (z' : J → ℂ_[p]) (hdv : IsUnit (v den))
+    (pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E')
+    (x : Sol p₀.toRingHom E') : Prop :=
+  let ω := place ξ
+  letI := coverAlgebra B E'
+  let F := arcInputs Y n h hE eJ eL t err Δ hd
+  let b₁ := Axes.common E₁ eL Δ hd
+  let π := bottomMap B E' π₀
+  let qa := arcCentre B E' p₀ hp₀ χ
+  ∃ (qb : ringC →+* qbar) (f₀ : Lift k (qa x) (some : vars → Option vars))
+      (f₁ : Lift k qb (freeze : vars → Option ν.J)) (b₀ : L → ℂ_[p]),
+    let s := F.plug (f₀.increments Wc π)
+    let s' := b₁.plug (f₁.increments Wc π)
+    qb.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom ∧
+    qb.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom ∧
+    qb.comp incl = χ.comp (pair x).toRingHom ∧
+    (qa x).comp π = (χ.comp x.toRingHom).comp π₀ ∧
+    qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ ∧
+    (∀ y, b₀ y ≠ 0) ∧
+    s.moved = s'.moved ∧ (∀ w, w ∉ s.moved → s.ι w = .inr (s'.ι w)) ∧ none ∉ s.moved ∧
+    (∀ j, some j ∈ s.moved → spec ω z' (s.U (some j)) =
+      HahnSeries.C (ω ((qb.comp π) (Wc.u j)) - ω (((qa x).comp π) (Wc.u j))) +
+        up ω (s'.U (some j))) ∧
+    (∀ j, some j ∉ s.moved → ((qa x).comp π) (Wc.u j) = (qb.comp π) (Wc.u j)) ∧
+    (∀ y, (spec ω z' (s.run (Wc.baseSeries ((qa x).comp π) y))).coeff 0 = ω ((qb.comp π) y))
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
+/-- At one point, the pairing gives the base inputs. The auxiliary tuple comes from the price
+conditions of the very lift `f₀` of `PairsAt` and the bounds of `Corrected` (`arc_auxiliary`);
+the increments from the equal readings (`increment_spec`), the constant terms from
+`residue_base`. -/
+theorem PairsAt.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    (hπ : π₀ (Wc.u 0) = 0)
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar)
+    (z' : J → ℂ_[p]) (hdv : IsUnit (v den))
+    (pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E')
+    (x : Sol p₀.toRingHom E')
+    {θ : ℂ_[p]}
+    (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
+      (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
+      (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀)
+    (hx : PairsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x) :
+    LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x := by
+  let := coverAlgebra B E'
+  let π := bottomMap B E' π₀
+  let slot : ν.J → Slots σ ρ f.π.a ⊕ τ := fun j => .inl (.inl (ν.index j))
+  refine hx.elim fun qb hx => hx.elim fun f₀ hx => hx.elim fun f₁ hh => ?_
+  refine (price x f₀).2.2.elim fun C hx => hx.elim fun C' hx => hx.elim fun r hr => ?_
+  have hπ' : π (Wc.u 0) = 0 := by
+    change incl (π₀ (Wc.u 0)) = 0
+    rw [hπ, map_zero]
+  have hle := div_le_div_of_nonneg_right (Real.exp_le_exp.mpr (neg_le_neg hr.2.2)) zero_le_two
+  have haux := arc_auxiliary Wc f₀ π C C' (localPlace ξ) z' Q.rule
+    (RationalRows.weight Complexity.lie) c₀ A.expansion.chart (Y.targets n) hE eJ eL t err
+    ⌊h ^ 2⌋₊ slot Δ hd A.growth_nonneg rfl hr.1 hr.2.1 hz.small (hz.scale.trans hle)
+    (fun j => (hz.bound j).trans hle)
+  refine (Auxiliary.absolute Wc f₀ π C C' _ (localPlace ξ) z' haux).elim fun b₀ hb => ?_
+  have he := hh.2.2.2.2.2.1
+  refine ⟨qb, f₀, f₁, b₀, hh.1, hh.2.1, hh.2.2.1, hh.2.2.2.1, hh.2.2.2.2.1, hb.1,
+    Axes.same_moved _ _ _ _, Axes.same_kept _ _ _ _,
+    fun hn => ((Axes.mem_moved Wc _).mp hn).1 rfl,
+    fun j _ => increment_spec f₀ f₁ _ _ _ z' Wc π hb.1 hb.2.2.1 he j, ?_,
+    residue_base Wc f₀ _ π _ z' hπ' (fun y => by rw [he, coeff_up, f₁.read_constant])⟩
+  intro j hj
+  obtain hj' | hj' := Axes.kept Wc hj
+  · cases hj'
+  · have hj'' := Option.some.inj hj'
+    subst j
+    rw [RingHom.comp_apply, RingHom.comp_apply, show bottomMap B E' π₀ (Wc.u 0) = 0 from hπ',
+      map_zero, map_zero]
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
+/-- **The base inputs at each paired lift.** Let `z'` be a corrected tuple on the axes `J` for
+which `Pairs` holds, as given by `actual_pairing`. Under the price conditions, `v` is a unit at
+`den`, and there is a bijection `pair` of the full fibres such that every point has the base
+inputs of `LevelsAt`. -/
+theorem Pairs.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    (hπ : π₀ (Wc.u 0) = 0)
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) {θ : ℂ_[p]}
+    (z' : J → ℂ_[p])
+    (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
+      (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
+      (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
+    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
+    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀) :
+    ∃ hdv : IsUnit (v den),
+    ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
+    ∀ x, LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x :=
+  (Pairs.toAt B E' p₀ hp₀ Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd E₁ z' hP price).elim
+    fun hdv hx => hx.elim fun pair hp => ⟨hdv, pair, fun x =>
+      PairsAt.levels B E' p₀ hp₀ Y n v χ ξ Wc π₀ hπ hE eJ eL t err Δ hd E₁ z' hdv pair x hz
+        price (hp x)⟩
+
+end
+end SectionConjecture.LogBound.TorusExpansion.Interpolation
