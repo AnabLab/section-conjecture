@@ -285,6 +285,9 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
     (hc : A.Centered) [Algebra.IsAlgebraic ℚ k] (hgen : Algebra.adjoin k (Set.range u) = ⊤)
     (hr : B₀.r ≤ (ν.uniform_eq hgen ℂ_[p]).choose) (hη : η ≤ (ν.uniform_eq hgen ℂ_[p]).choose) :
     ActualPairs (E := E) (D := D) (W := W) (H := H) B E' p₀ hp₀ Y r H₀ R₀ ε δ η := by
+  -- Use the coefficient instances here so the section-variable linter finds them
+  -- before traversing the expanded packet and receiver expressions.
+  have compare := compare_pairs B E' p₀ hp₀ Y H₀ hc
   unfold ActualPairs
   filter_upwards [Y.actual_base (H := H) r hγ (fun a => hu (ν.index a)) htail X hi hg hF,
     Y.actual_corrections (H := H) r hε hγ hR hu hκ hden X hi hg] with i hb ha
@@ -307,7 +310,7 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
   choose root hroot using fun e : Slots σ ρ f.π.a => IsAlgClosed.exists_pow_nat_eq
     (localEntries P u z j e - Y.truncAt (r.level i) (r.round.k i) (.inl e)) (eJ (some e)).pos
   let z₀ : Option (Slots σ ρ f.π.a) → ℂ_[p] := fun e => e.elim 0 root
-  refine (compare_pairs B E' p₀ hp₀ Y H₀ hc (r.level i) ((C a).g.q (r.level i)) g
+  refine (compare (r.level i) ((C a).g.q (r.level i)) g
     (C a).ext.toQ (hg'.1 a) ξ (R₀ := R₀) (h := r.round.k i) (ε := δ) (η := η) Wc π₀ hπ hE eJ eL
     none (designated ν) none_not_designated Δ hd E₁ z₀ h1.2.2.2.2 hsep).elim
     fun z' hz' => ⟨z', hz'.2.1.time, fun e => ?_, hz'.2.1, hz'.2.2⟩
