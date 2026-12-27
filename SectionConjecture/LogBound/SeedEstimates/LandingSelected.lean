@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.LandingPrice
 import SectionConjecture.LogBound.SeedEstimates.SelectedAt
 import SectionConjecture.LogBound.SeedEstimates.LandingActive
 import SectionConjecture.LogBound.SeedEstimates.DisplacedCasts
@@ -68,11 +69,11 @@ theorem LandingChart.quiet :
 
 /-- A paired leaf at a single selected lift, with the same sector and turn
 in the note and in the measured comparison. -/
-theorem LandingChart.selected_at (q : ℕ) :
+theorem WindowChart.selected_at (q : ℕ) :
     ∀ᵂ M, ∀ [IndexWorld M] [AutWorld M] [BandRules M]
       {S : Transport.Scale} {u : Stage R P S} {i : Ix} [Finite i.E]
       {X : EstimateFamily i} {p : S.Pick} {measured : Set S.Pick}
-      (r : PairLift u measured X H j W V) (t : LandingChart r p L) (l : L)
+      (r : PairLift u measured X H j W V) (t : WindowChart r p L) (l : L)
       {β : ★ℝ} (h : S.Phase β) {b : ★Arena} {d : ℕ} (_o : OrientationData S.k β b d),
       Limited S.C → 2 * ((d + 3 : ℕ) : ★ℝ) ≤ S.C →
       r.cost + r.cost ≤ q → ∀ (w : β ∈ Set.Icc S.b₀ S.b₁),
@@ -80,14 +81,16 @@ theorem LandingChart.selected_at (q : ℕ) :
   eventually M =>
   intro _ _ _ S u i _ X p measured r t l β h b d o limited depth large w
   have := o.giant
-  obtain ⟨reg, polar, cost, move, active⟩ :=
-    ‡(LandingChart.active (H := H) (j := j) (W := W) (V := V) (L := L)) r t l h o depth
+  obtain ⟨reg, polar, _, move, active⟩ :=
+    ‡(LandingChart.active (H := H) (j := j) (W := W) (V := V) (L := L)) t.lift t.chart l h o depth
+  have cost := ‡(LandingChart.small_price (H := H) (j := j) (W := W) (V := V) (L := L))
+    t.lift t.chart l h t.small
   refine (LeafData.selectedNote_iff _ _ _ _ _ _ _ _).mpr
     ⟨reg, ⟨polar, cost.trans (Nat.cast_le.mpr large), move, rfl⟩, active, ?_⟩
   have pos : 0 ≤ S.C := le_trans (by positivity) depth
   have sector := ‡Displaced.sector_poly o.giant.huge limited pos h
-  have spin := ‡arrival_spin r.cert p h.sector sector
-  exact ‡(LandingChart.quiet (H := H) (j := j) (W := W) (V := V) (L := L)) r t l h o
+  have spin := ‡arrival_spin t.lift.cert p h.sector sector
+  exact ‡(LandingChart.quiet (H := H) (j := j) (W := W) (V := V) (L := L)) t.lift t.chart l h o
     (spin.tens spin.dual) _ active
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree

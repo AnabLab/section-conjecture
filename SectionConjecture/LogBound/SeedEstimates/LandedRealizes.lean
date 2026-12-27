@@ -34,7 +34,7 @@ theorem Assembly.landed_realizes (f : Assembly q a) :
   | pair r =>
     eventually M =>
     intro _ _ _ S A g l β h y read
-    apply (‡(Emission.cast_note r.frame_eq) _ (read ())).congr
+    apply (‡(Emission.rename_frame r.frame_eq) _ (read ())).congr
     transfer +merge
     rfl
   | unit =>
@@ -56,9 +56,9 @@ theorem Assembly.landed_realizes (f : Assembly q a) :
     let yl : ★(q.Samples) := ☆(fun i => y (.inl i))
     let yr : ★(r.Samples) := ☆(fun i => y (.inr i))
     have left := ‡ih (fun i => g (.inl i)) l h yl (fun i =>
-      (read (.inl i)).congr (‡(Emission.left_slots (q := q) (r := r)) y i))
+      (read (.inl i)).congr (‡(Emission.tensor_left (q := q) (r := r)) y i))
     have right := ‡jh (fun i => g (.inr i)) l h yr (fun i =>
-      (read (.inr i)).congr (‡(Emission.right_slots (q := q) (r := r)) y i))
+      (read (.inr i)).congr (‡(Emission.tensor_right (q := q) (r := r)) y i))
     apply (‡(LeafData.RealizesAt.tensor (n := s.n) (n' := t.n)) left right).congr
     dsimp only [yl, yr]
     transfer +merge

@@ -49,7 +49,7 @@ theorem landing_table :
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : ∀ x j, ((q x).ask j).Data u measured pk L)
       {C : Type v'} (π : C → S.Pick) (c : C) {D : p.tree.Code → Type u'}
-      (z : ∀ x j, LandingChart (a x j).lift (π c) (D x)),
+      (z : ∀ x j, WindowChart (a x j).lift (π c) (D x)),
       let ref := fun x => (q x).run (a x)
       let leaf := fun x => (at_code.{z,v} p h x).2.landed (fun j => (z x j).data)
       let node := fun x => (ref x).node x
@@ -58,7 +58,7 @@ theorem landing_table :
         {β : ★ℝ} {b : ★Arena} {k : ℕ} (_o : OrientationData S.k β b k),
       Limited S.C → 2 * ((k + 3 : ℕ) : ★ℝ) ≤ S.C →
       (∀ x (ν : ★(A i)), ∃ l : D x, ∀ j,
-        ☆((M5.ReturnSlot.mk ⬡((a x j).i) ⬡((a x j).family) ⬡((z x j).step l)
+        ☆((M5.ReturnSlot.mk ⬡((a x j).i) ⬡((z x j).family) ⬡((z x j).step l)
           ⬡((z x j).a l) ⬡((z x j).b l)).read =
           (((q x).ask j).slotAt (atLanding ⬡(☆(w i ν x (band i) (pick x i))))).read)) →
       ∀ (ok : β ∈ Set.Icc S.b₀ S.b₁) (Φ : p.tree.Code → NodeFrames S C)

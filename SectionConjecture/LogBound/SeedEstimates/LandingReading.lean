@@ -33,9 +33,9 @@ theorem Assembly.realizes_at_landing {r : q.Emission} (f : Assembly q r) (ℓ : 
       {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : ∀ j, (q.ask j).Data u measured pk L) {π : S.Pick} {A : Type w}
-      (t : ∀ j, LandingChart (a j).lift π A) (l : A)
+      (t : ∀ j, WindowChart (a j).lift π A) (l : A)
       (p : ★(EmbeddingReturn E.1)),
-      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((a j).family) ⬡((t j).step l)
+      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((t j).family) ⬡((t j).step l)
         ⬡((t j).a l) ⬡((t j).b l)).read = ((q.ask j).slotAt (atLanding p)).read)) →
       ∀ (i : ★ℕ) (θ : ★Spin) {β : ★ℝ} (h : S.Phase β),
       h.s = ☆(swirl ((ℓ i).S true) θ) →

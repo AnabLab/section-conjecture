@@ -42,9 +42,9 @@ theorem placed_landing {r : q.Emission} (f : Assembly q r)
       {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : ∀ j, (q.ask j).Data u measured pk L) {π : S.Pick} {D : Type w}
-      (z : ∀ j, LandingChart (a j).lift π D) (l : D)
+      (z : ∀ j, WindowChart (a j).lift π D) (l : D)
       (hj : ixOf (f.landed (fun i => (z i).data)).ν.J = ☆m) (i : ★ℕ) (ν : ★(A i)),
-      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((a j).family) ⬡((z j).step l)
+      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((z j).family) ⬡((z j).step l)
         ⬡((z j).a l) ⬡((z j).b l)).read = ((q.ask j).slotAt (atLanding ⬡(☆(p i ν)))).read)) →
       ∀ (θ : ★Spin) {β : ★ℝ} (h : S.Phase β),
       h.s = ☆(swirl ((ℓ i).S true) θ) →

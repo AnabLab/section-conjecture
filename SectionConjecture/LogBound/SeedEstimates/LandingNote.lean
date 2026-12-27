@@ -56,11 +56,11 @@ theorem note_landing {r : q.Emission} (f : Assembly q r)
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : ∀ j, (q.ask j).Data u measured pk L)
       {C : Type v'} (π : C → S.Pick) (c : C) {D : Type w}
-      (z : ∀ j, LandingChart (a j).lift (π c) D) (l : D),
+      (z : ∀ j, WindowChart (a j).lift (π c) D) (l : D),
       let y := f.landed fun j => (z j).data
       ∀ (N : FuelNode S Tag), y.node tag = N →
       ∀ (hj : ixOf N.J = ☆m) (i : ★ℕ) (ν : ★(A i)),
-      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((a j).family) ⬡((z j).step l)
+      (∀ j, ☆((M5.ReturnSlot.mk ⬡((a j).i) ⬡((z j).family) ⬡((z j).step l)
         ⬡((z j).a l) ⬡((z j).b l)).read = ((q.ask j).slotAt (atLanding ⬡(☆(p i ν)))).read)) →
       ∀ (θ : ★Spin) {β : ★ℝ} (h : S.Phase β),
       h.s = ☆(swirl ((ℓ i).S true) θ) →

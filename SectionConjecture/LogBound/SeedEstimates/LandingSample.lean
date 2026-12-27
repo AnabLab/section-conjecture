@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.PrimitiveBridge
-import SectionConjecture.LogBound.SeedEstimates.LandingChart
+import SectionConjecture.LogBound.SeedEstimates.WindowChart
 import SectionConjecture.LogBound.SeedEstimates.RequestTarget
 
 /-!
@@ -35,8 +35,8 @@ theorem Data.landing_sample (ℓ : ℕ → PrescribedBranch ℂ) :
       {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : q.Data u measured pk L) {π : S.Pick} {A : Type w}
-      (t : LandingChart a.lift π A) (l : A) (p : ★(EmbeddingReturn E.1)),
-      ☆((M5.ReturnSlot.mk ⬡(a.i) ⬡(a.family) ⬡(t.step l)
+      (t : WindowChart a.lift π A) (l : A) (p : ★(EmbeddingReturn E.1)),
+      ☆((M5.ReturnSlot.mk ⬡(a.i) ⬡(t.family) ⬡(t.step l)
         ⬡(t.a l) ⬡(t.b l)).read = (q.slotAt (atLanding p)).read) →
       ∀ (i : ★ℕ) (θ : ★Spin) {β : ★ℝ} (h : S.Phase β),
       h.s = ☆(swirl ((ℓ i).S true) θ) →
@@ -49,9 +49,9 @@ theorem Data.landing_sample (ℓ : ℕ → PrescribedBranch ℂ) :
   let m := ixOf t.data.ν.J
   let y : Scale.Sm m := t.data.note () l h
   have read : ☆((⟨m, y⟩ : Σ k : FI, Smooth k.α) =
-      M5.ReturnSlot.read ⟨⬡(a.i), ⬡(a.family), ⬡(t.step l),
+      M5.ReturnSlot.read ⟨⬡(a.i), ⬡(t.family), ⬡(t.step l),
         ⬡(t.a l), ⬡(t.b l)⟩ ⬡(h.s) ⬡(h.sector) ⬡(h.turn)) :=
-    ‡M5.read_on_return (i := a.i) (X := a.family) (t.step l)
+    ‡M5.read_on_return (i := a.i) (X := t.family) (t.step l)
       (t.a l) (t.b l) h.s h.sector h.turn
   change ☆((⟨m, y⟩ : Σ k : FI, Smooth k.α) =
     ⟨q.frame, ⬡(☆(q.sampleAt (ℓ i) (atLanding p) (swirl ((ℓ i).S true) θ) (M5.rootAngle (ℓ i) θ)))⟩)
