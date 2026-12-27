@@ -43,13 +43,15 @@ def mapRoute (p : Route x s) : Route y s :=
   (p.map (f.an s).continuous).cast (DFunLike.congr_fun e (markPt s (Option Unit) none)).symm
     (DFunLike.congr_fun e (markPt s (Option Unit) (some ()))).symm
 
+set_option maxHeartbeats 400000 in
 theorem read_mapSections (p : Route x s) (a : (cell y).HB s R 1) :
     read x s R p (pullB s R 1 (mapSections f hf) a) = read y s R (mapRoute f hf p) a := by
   obtain ⟨b, rfl⟩ := (bijective y s R).2 a
   let g := pairMap (markMap x) (markMap y) (𝟙 _) f (mapMarks_square f hf)
   have comm : mapSections f hf ≫ toMarks y = toMarks x ≫ g := by
     unfold mapSections toMarks g pairMap
-    simp [coneMap_comp]
+    erw [coneMap_comp, coneMap_comp]
+    simp only [Category.id_comp, Category.comp_id, singleMap_id]
   have h : pullB s R 1 (mapSections f hf) (pullB s R 1 (toMarks y) b) =
       pullB s R 1 (toMarks x) (pullB s R 1 g b) := by
     unfold pullB
@@ -58,7 +60,7 @@ theorem read_mapSections (p : Route x s) (a : (cell y).HB s R 1) :
   dsimp only [g]
   rw [pairB_pullB]
   exact relValue_pull ((markMap x).an s) ((markMap y).an s) (f.an s)
-    ((𝟙 (markObj S (Option Unit))).an s) (SFT.Hom.anSquare s (mapMarks_square f hf))
+    (SFT.Hom.an (𝟙 (markObj S (Option Unit))) s) (SFT.Hom.anSquare s (mapMarks_square f hf))
     p (mapRoute f hf p) (fun _ => rfl) _
 
 theorem restrict_mapSections (a : (cell y).HB s R 1) :
@@ -78,7 +80,8 @@ theorem read_sub (p q : Route y s) (a : (cell y).HB s R 1) :
       (G.bettiRule s).Z (pullB s R 1 (inCone (diff y)) a)
         (loopLog (G := G) (s := s) (p.trans q.symm)) := by
   obtain ⟨b, rfl⟩ := (bijective y s R).2 a
-  rw [read_pull, read_pull, restrict, Z_bettiRule, hBetti_loopLog]
+  rw [read_pull, read_pull, restrict, Z_bettiRule]
+  erw [hBetti_loopLog]
   have he := relValue_loop ((markMap y).an s) (p.trans q.symm) (pairB s R 1 (markMap y) b)
   rw [relValue_trans, relValue_symm, ← sub_eq_add_neg, ← πH_apply, πH_pairB] at he
   exact he
@@ -89,7 +92,7 @@ theorem mapRoute_log {T : AGp S} {u : Option Unit → (SFT.base S ⟶ T.alg)}
     (f : T ⟶ G) (hf : ∀ i, u i ≫ f.alg = y i) (p : Route u s) :
     pathLog (G := G) (s := s) (mapRoute f.alg hf p) =
       f.d s (pathLog (G := T) (s := s) p) := by
-  rw [← pathLog_pt]
+  refine Eq.trans ?_ (pathLog_pt f p)
   exact pathLog_congr fun t => alg_pt f (p t)
 
 variable (N : ℕ) (hx : ∀ i, x i ≫ (N • 𝟙 G).alg = y i)
@@ -106,13 +109,14 @@ theorem division_read (a : (cell y).HB s R 1) :
   have hz : loopLog (G := G) (s := s)
       ((mapRoute (N • 𝟙 G).alg hx p).trans (mapRoute f.alg hu q).symm) = 0 := by
     apply Subtype.ext
-    rw [coe_loopLog, pathLog_trans, pathLog_symm, mapRoute_log, mapRoute_log,
+    erw [coe_loopLog, pathLog_trans, pathLog_symm, mapRoute_log, mapRoute_log,
       d_nsmul, d_id, LinearMap.smul_apply, LinearMap.id_apply, hp, add_neg_cancel]
     rfl
   rw [read_mapSections, read_mapSections]
   apply sub_eq_zero.mp
-  rw [read_sub (G := G), hz, map_zero]
+  erw [read_sub (G := G), hz, map_zero]
 
+omit [ExpTheory] in
 /-- A vanishing absolute restriction leaves just the boundary
 of the observed path value. -/
 theorem boundary_of_read {X : SFT S} {v : Option Unit → (SFT.base S ⟶ X)}
