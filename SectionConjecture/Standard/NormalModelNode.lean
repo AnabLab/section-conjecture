@@ -22,18 +22,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing TensorPr
 variable {K : Type} [Field K] {O : ValuationSubring K} [IsDiscreteValuationRing O]
   {X : SmoothProjCurve K} {F : Type} [Field F] [Algebra K F]
 
-omit [IsDiscreteValuationRing O] [Algebra K F] in
-private theorem comap_symm_comap (σ : F ≃+* F) (u : ValuationSubring F) :
-    (u.comap (σ : F →+* F)).comap (σ.symm : F →+* F) = u := by
-  ext z
-  change σ (σ.symm z) ∈ u ↔ _
-  rw [σ.apply_symm_apply]
-
-omit [IsDiscreteValuationRing O] [Algebra K F] in
-private theorem comap_comap_symm (σ : F ≃+* F) (u : ValuationSubring F) :
-    (u.comap (σ.symm : F →+* F)).comap (σ : F →+* F) = u :=
-  comap_symm_comap σ.symm u
-
 omit [IsDiscreteValuationRing O] in
 /-- The centre of a valuation ring over `O` lies in the special fibre. -/
 theorem base_centre (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) {w : ValuationSubring F}
@@ -67,7 +55,9 @@ theorem centre_comap_symm (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOv
   obtain ⟨S, _, _, ι, j, p, h, rfl⟩ := 𝒳.exists_chart η hη y
   obtain ⟨hSw, hpw⟩ := h.of_centre l hl hly.symm
   let w' := w.comap (σ.symm : F →+* F)
-  have hww' : w'.comap (σ : F →+* F) = w := comap_comap_symm σ w
+  have hww' : w'.comap (σ : F →+* F) = w := by
+    rw [ValuationSubring.comap_comap, RingEquiv.symm_comp]
+    rfl
   have hwO' : w'.comap (algebraMap K F) = O := by
     ext a
     change σ.symm (algebraMap K F a) ∈ w ↔ _
@@ -136,7 +126,8 @@ theorem centre_comap_symm (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOv
     exact h2.ne h6
   have hinj {a b : ValuationSubring F} (hab : a.comap (σ : F →+* F) = b) :
       b.comap (σ.symm : F →+* F) = a := by
-    rw [← hab, comap_symm_comap]
+    rw [← hab, ValuationSubring.comap_comap, RingEquiv.comp_symm]
+    rfl
   have hcases : (v = v.comap (σ.symm : F →+* F) ∧ v' = v'.comap (σ.symm : F →+* F)) ∨
       (v = v'.comap (σ.symm : F →+* F) ∧ v' = v.comap (σ.symm : F →+* F)) := by
     rcases hσ v (.inl rfl) with h1 | h1 <;> rcases hσ v' (.inr rfl) with h2 | h2
@@ -195,7 +186,7 @@ theorem exists_minimalPrimes {𝒳 : X.NormalModel O} {η : SAV.spec K F ⟶ X.t
         refine h.specializes_iff.mpr fun s hs => ?_
         rw [← hrv, ← hA, ← hP]
         exact hqP hs
-    have h2 : q₀ = r := h.apply_inj h1
+    have h2 : q₀ = r := ι.isOpenEmbedding.injective h1
     intro a ha
     obtain ⟨b, s, rfl⟩ := IsLocalization.exists_mk'_eq p.asIdeal.primeCompl a
     have h3 : algebraMap S A b ∈ q := by
@@ -211,7 +202,11 @@ theorem exists_minimalPrimes {𝒳 : X.NormalModel O} {η : SAV.spec K F ⟶ X.t
 /-- **The invariant valuation at a node of a semistable model.** Let `v ≠ v'` be the valuations of
 two components of a semistable normal model whose only common point is the centre of `w`. Some
 valuation ring of the function field over `O` is preserved by all automorphisms that preserve the
-constants, `O`, the set of components (in both directions) and the pair `{v, v'}`. -/
+constants, `O`, the set of components (in both directions) and the pair `{v, v'}`.
+
+This assembles the descent of the node, the automorphism comparison of local rings and the
+local invariant valuation. It supplies the valuation at the fixed node in Pop–Stix,
+arXiv:1111.1354v1, §5.2, whose fixed-point lifting is proved by Lemmas 32 and 33. -/
 theorem exists_invariant_valuation_of_node (𝒳 : X.NormalModel O)
     (h𝒳 : ∀ (κ : Type) [Field κ] [IsAlgClosed κ] (φ : O →+* κ), RingHom.ker φ = maximalIdeal O →
       ∀ x : (𝒳.fibre φ).X, IsClosed {x} →
@@ -322,7 +317,9 @@ theorem exists_invariant_valuation_of_node (𝒳 : X.NormalModel O)
   obtain ⟨hSw', hpw'⟩ := h.of_centre l' hl' (hp.trans hly'.symm)
   have hyp : IsClosed {ι p} := hp ▸ hy
   have hypO : 𝒳.sch.hom.base (ι p) = closedPoint O := hp ▸ hyO
-  have hww' := comap_comap_symm σ w
+  have hww' : (w.comap (σ.symm : F →+* F)).comap (σ : F →+* F) = w := by
+    rw [ValuationSubring.comap_comap, RingEquiv.symm_comp]
+    rfl
   -- `σ` and its inverse preserve the local ring
   have hpres (ρ : F ≃+* F) (w₁ w₂ : ValuationSubring F) (hw : w₁ = w₂.comap (ρ : F →+* F))
       (h1 : ∀ s, w₁.valuation (j s) < 1 ↔ s ∈ p.asIdeal) (h1' : ∀ s, j s ∈ w₂)
@@ -381,7 +378,9 @@ theorem exists_invariant_valuation_of_node (𝒳 : X.NormalModel O)
     rw [hP, hf, hQ, ← hvv, NodeMiddle.valuation_comap_lt_one_iff]
   have hinj {a b : ValuationSubring F} (hab : a.comap (σ : F →+* F) = b.comap (σ : F →+* F)) :
       a = b := by
-    rw [← comap_symm_comap σ a, hab, comap_symm_comap]
+    have h := congrArg (fun u : ValuationSubring F => u.comap (σ.symm : F →+* F)) hab
+    rw [ValuationSubring.comap_comap, ValuationSubring.comap_comap, RingEquiv.comp_symm] at h
+    exact h
   rcases hσ v (.inl rfl) with h1 | h1 <;> rcases hσ v' (.inr rfl) with h2 | h2
   · exact absurd (hinj (h1.trans h2.symm)) hne
   · exact .inl ⟨hc hPv hPv h1, hc hQv hQv h2⟩

@@ -29,8 +29,8 @@ variable {A : Type*} [CommRing A]
 
 section Symbolic
 
-/-- The symbolic power `{f | s f ∈ (π ^ n) for some s ∉ P}`: the elements of `A` whose value at `P`
-is at least that of `π ^ n`. -/
+/-- The contraction of `(π ^ n) A_P` to `A`: an element belongs if a multiplier outside `P`
+makes it divisible by `π ^ n`. This uses powers of `(π)`, rather than powers of `P`. -/
 def symb (π : A) (P : Ideal A) [hP : P.IsPrime] (n : ℕ) : Ideal A where
   carrier := {f | ∃ s ∉ P, π ^ n ∣ s * f}
   zero_mem' := ⟨1, hP.one_notMem, by simp⟩
@@ -41,9 +41,12 @@ def symb (π : A) (P : Ideal A) [hP : P.IsPrime] (n : ℕ) : Ideal A where
     rintro c f ⟨s, hs, a, ha⟩
     exact ⟨s, hs, c * a, by rw [smul_eq_mul]; linear_combination c * ha⟩
 
+/-- Membership in the contraction of `(π ^ n) A_P` means divisibility after multiplication
+by an element outside `P`. -/
 theorem mem_symb {π : A} {P : Ideal A} [P.IsPrime] {n : ℕ} {f : A} :
     f ∈ symb π P n ↔ ∃ s ∉ P, π ^ n ∣ s * f := Iff.rfl
 
+/-- The power `π ^ n` belongs to the contraction of its principal ideal from `A_P`. -/
 theorem pow_mem_symb (π : A) (P : Ideal A) [hP : P.IsPrime] (n : ℕ) : π ^ n ∈ symb π P n :=
   ⟨1, hP.one_notMem, by simp⟩
 
@@ -90,9 +93,9 @@ end Symbolic
 
 section Node
 
-/-- **The setting.** `A` is a local ring with prime ideals `P = (π, y)` and `Q = (π, x)` such that
-`P + Q` is the maximal ideal and `P ∩ Q = (π)`. So the closed subscheme `π = 0` has two components,
-which meet transversally. -/
+/-- **The setting.** A nonzero parameter `π` in a local ring has incomparable branch primes
+`P = (π, y)` and `Q = (π, x)`, with sum the maximal ideal and intersection `(π)`.
+Thus the special fibre has two branches meeting at the closed point. -/
 structure IsNode [IsLocalRing A] (π : A) (P Q : Ideal A) : Prop where
   ne_zero : π ≠ 0
   prime_left : P.IsPrime
@@ -104,12 +107,14 @@ structure IsNode [IsLocalRing A] (π : A) (P Q : Ideal A) : Prop where
   not_le : ¬ P ≤ Q
   not_ge : ¬ Q ≤ P
 
-/-- Generators `y` of `P` and `x` of `Q` modulo `π` with `x y = π ^ n c`. -/
+/-- Branch generators satisfying `P = (π, y)`, `Q = (π, x)` and `x y = π ^ n c`.
+The exponent `n` records divisibility of their product by the parameter of the special fibre. -/
 def Level (π : A) (P Q : Ideal A) (n : ℕ) (x y c : A) : Prop :=
   P = Ideal.span {π, y} ∧ Q = Ideal.span {π, x} ∧ x * y = π ^ n * c
 
 variable [IsLocalRing A] {π : A} {P Q : Ideal A}
 
+/-- The local node conditions are symmetric in its two branch primes. -/
 theorem IsNode.symm (h : IsNode π P Q) : IsNode π Q P where
   ne_zero := h.ne_zero
   prime_left := h.prime_right
@@ -122,15 +127,19 @@ theorem IsNode.symm (h : IsNode π P Q) : IsNode π Q P where
   not_ge := h.not_le
 
 omit [IsLocalRing A] in
+/-- Interchanging the branch primes and their generators preserves the level equation. -/
 theorem Level.symm {n : ℕ} {x y c : A} (h : Level π P Q n x y c) : Level π Q P n y x c :=
   ⟨h.2.1, h.1, by rw [mul_comm, h.2.2]⟩
 
+/-- The parameter of the special fibre belongs to the left branch prime. -/
 theorem IsNode.mem_left (h : IsNode π P Q) : π ∈ P := by
   obtain ⟨y, hy⟩ := h.left
   exact hy ▸ Ideal.subset_span (by simp)
 
+/-- The parameter of the special fibre belongs to the right branch prime. -/
 theorem IsNode.mem_right (h : IsNode π P Q) : π ∈ Q := h.symm.mem_left
 
+/-- A generator of the right branch modulo `π` does not belong to the left branch prime. -/
 theorem Level.x_notMem (hN : IsNode π P Q) {n : ℕ} {x y c : A} (h : Level π P Q n x y c) :
     x ∉ P := by
   intro hx
@@ -139,13 +148,17 @@ theorem Level.x_notMem (hN : IsNode π P Q) {n : ℕ} {x y c : A} (h : Level π 
   rintro _ (rfl | rfl)
   exacts [hN.mem_left, hx]
 
+/-- A generator of the left branch modulo `π` does not belong to the right branch prime. -/
 theorem Level.y_notMem (hN : IsNode π P Q) {n : ℕ} {x y c : A} (h : Level π P Q n x y c) :
     y ∉ Q := h.symm.x_notMem hN.symm
 
 omit [IsLocalRing A] in
+/-- The chosen generator of the left branch modulo `π` belongs to that branch prime. -/
 theorem Level.y_mem {n : ℕ} {x y c : A} (h : Level π P Q n x y c) : y ∈ P :=
   h.1 ▸ Ideal.subset_span (by simp)
 
+/-- Every element of the maximal ideal is a linear combination of `π` and the two branch
+generators. -/
 theorem IsNode.exists_of_mem (hN : IsNode π P Q) {n : ℕ} {x y c a : A} (h : Level π P Q n x y c)
     (ha : a ∈ maximalIdeal A) : ∃ α β γ, a = α * π + β * x + γ * y := by
   rw [← hN.sup, h.1, h.2.1] at ha
@@ -235,30 +248,31 @@ section Comap
 variable {M : Type*} [IsLocalRing A] [Field M] [Algebra A M] {R : ValuationSubring M}
   {σ : M ≃+* M} {s : A ≃+* A}
 
+/-- An element has value at most one for a pulled-back valuation ring exactly when its image
+has value at most one. -/
 theorem valuation_comap_le_one_iff {z : M} :
     (R.comap (σ : M →+* M)).valuation z ≤ 1 ↔ R.valuation (σ z) ≤ 1 := by
   rw [ValuationSubring.valuation_le_one_iff, ValuationSubring.valuation_le_one_iff]
   rfl
 
+/-- An element is a nonunit of a pulled-back valuation ring exactly when its image is a
+nonunit of the original valuation ring. -/
 theorem valuation_comap_lt_one_iff {z : M} :
     (R.comap (σ : M →+* M)).valuation z < 1 ↔ R.valuation (σ z) < 1 := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  rw [valuation_lt_one_iff_inv_notMem hz, valuation_lt_one_iff_inv_notMem (by simpa using hz),
-    ← map_inv₀]
-  rfl
+  have h : (R.comap (σ : M →+* M)).valuation.IsEquiv
+      (R.valuation.comap (σ : M →+* M)) :=
+    Valuation.isEquiv_iff_val_le_one.mpr fun {x} => valuation_comap_le_one_iff
+  exact Valuation.isEquiv_iff_val_lt_one.mp h
 
+/-- An element has value one for a pulled-back valuation ring exactly when its image has
+value one. -/
 theorem valuation_comap_eq_one_iff {z : M} :
     (R.comap (σ : M →+* M)).valuation z = 1 ↔ R.valuation (σ z) = 1 := by
-  rw [← not_iff_not, ← ne_eq, ← ne_eq]
-  constructor
-  · intro h h'
-    exact absurd (valuation_comap_lt_one_iff.mp (lt_of_le_of_ne
-      (valuation_comap_le_one_iff.mpr h'.le) h)) h'.not_lt
-  · intro h h'
-    exact absurd (valuation_comap_lt_one_iff.mpr (lt_of_le_of_ne
-      (valuation_comap_le_one_iff.mp h'.le) h)) h'.not_lt
+  apply Valuation.IsEquiv.eq_one_iff_eq_one (v₂ := R.valuation.comap (σ : M →+* M))
+  exact Valuation.isEquiv_iff_val_le_one.mpr fun {x} => valuation_comap_le_one_iff
 
+/-- Pulling back a dominating valuation ring along an automorphism preserving `A` still
+gives a valuation ring dominating `A`. -/
 theorem Dominates.comap (h : Dominates A R)
     (hs : ∀ a, σ (algebraMap A M a) = algebraMap A M (s a)) :
     Dominates A (R.comap (σ : M →+* M)) := by
@@ -268,6 +282,8 @@ theorem Dominates.comap (h : Dominates A R)
   · rw [valuation_comap_lt_one_iff, hs]
     exact h.2 _ ((map_mem_nonunits_iff s a).mpr ha)
 
+/-- Residual transcendence of the image of `t` becomes residual transcendence of `t` in the
+pulled-back valuation ring when the automorphism preserves `A`. -/
 theorem ResidueTranscendental.comap {t : M} (h : ResidueTranscendental A R (σ t))
     (hs : ∀ a, σ (algebraMap A M a) = algebraMap A M (s a)) :
     ResidueTranscendental A (R.comap (σ : M →+* M)) t := by
@@ -347,7 +363,10 @@ private theorem residueTranscendental_apply {R : ValuationSubring M} {t : M}
 /-- **The middle valuation, for a node of finite thickness.** Let `x y = π ^ e u` with `e ≥ 1` and
 a unit `u`. There is a valuation ring that dominates `A` and is preserved by all automorphisms that
 preserve `A` and the pair `{P, Q}`. If `e = 2 c`, it is the only one that dominates `A` and in which
-`x / π ^ c` is a unit with transcendental residue; if `e = 2 c + 1`, the same holds with `x / y`. -/
+`x / π ^ c` is a unit with transcendental residue; if `e = 2 c + 1`, the same holds with `x / y`.
+
+This is the finite-thickness local construction for the fixed-node case of Pop–Stix,
+arXiv:1111.1354v1, §5.2, whose geometric lifting argument uses Lemmas 32 and 33. -/
 theorem Level.exists_invariant [IsNoetherianRing A] [IsIntegrallyClosed A] (hN : IsNode π P Q)
     {e : ℕ} (he : e ≠ 0) {x y u : A} (h : Level π P Q e x y u) (hu : IsUnit u) :
     ∃ R : ValuationSubring M, Dominates A R ∧ ∀ (σ : M ≃+* M) (s : A ≃+* A),
@@ -473,8 +492,8 @@ theorem Level.exists_invariant [IsNoetherianRing A] [IsIntegrallyClosed A] (hN :
         S.valuation Y < 1 := by
       by_contra hge
       have h1 := hS.2 π hπm
-      have h2 : S.valuation (i u') = 1 := hS.eq_one (notMem_maximalIdeal.mpr
-        (.of_mul_eq_one u (by rw [mul_comm, hu'])))
+      have h2 : S.valuation (i u') = 1 := Valuation.Integers.one_of_isUnit'
+        (.of_mul_eq_one u (by rw [mul_comm, hu'])) hS.1
       change S.valuation (i π) < 1 at h1
       rw [hπt, map_mul, map_mul, map_mul, h2, hSt.eq_one, one_mul, one_mul] at h1
       exact absurd h1 (not_lt.mpr (one_le_mul (not_lt.mp hge) (not_lt.mp hge)))
@@ -524,7 +543,8 @@ variable {M : Type*} [IsDomain A] [IsLocalRing A] [Field M] [Algebra A M] [IsFra
   {π : A} {P Q : Ideal A}
 
 variable (A) in
-/-- The limit of valuation rings of `M` along an ultrafilter. -/
+/-- The valuation ring of elements of `M` that belong to almost every ring of the sequence,
+where almost every is measured by the ultrafilter `U`. -/
 def ultraLimit (U : Ultrafilter ℕ) (R : ℕ → ValuationSubring M) : ValuationSubring M where
   carrier := {z | ∀ᶠ n in (U : Filter ℕ), z ∈ R n}
   mul_mem' := fun ha hb => by filter_upwards [ha, hb] with n h h' using (R n).mul_mem _ _ h h'
@@ -623,10 +643,11 @@ theorem IsNode.exists_dominates_of_infinite [IsIntegrallyClosed A] (hN : IsNode 
   · rcases eq_or_ne a 0 with rfl | ha0
     · simp
     have ha0' : i a ≠ 0 := (map_ne_zero_iff i hi).mpr ha0
-    rw [valuation_lt_one_iff_inv_notMem ha0']
+    rw [← ValuationSubring.mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or,
+      or_iff_right ha0']
     intro hmem
     obtain ⟨n, hn⟩ := hmem.exists
-    exact (valuation_lt_one_iff_inv_notMem ha0').mp ((hR n).2 a ha) hn
+    exact ((R n).mem_nonunits_iff_or.mp ((hR n).2 a ha)).resolve_left ha0' hn
   · have h1 : ∀ᶠ m in (U : Filter ℕ), n ≤ m := Ultrafilter.of_le _ (Filter.eventually_ge_atTop n)
     filter_upwards [h1] with m hm using hRn m n hm a ha
 
@@ -685,7 +706,8 @@ private theorem IsNode.exists_eq_pow_mul (hN : IsNode π P Q) [P.IsPrime] [Q.IsP
   · have h1 : R.valuation (i (β * y + β' * x) / i π ^ (n + 1)) ≤ 1 :=
       (R.valuation_le_one_iff _).mpr (hRn _ _ (Ideal.add_mem _ (Ideal.mul_mem_left _ _ hyJ)
         (Ideal.mul_mem_left _ _ hxJ)))
-    have h2 : R.valuation (i (α + α')) = 1 := hR.eq_one hε
+    have h2 : R.valuation (i (α + α')) = 1 :=
+      Valuation.Integers.one_of_isUnit' (notMem_maximalIdeal.mp hε) hR.1
     rw [Valuation.map_add_eq_of_lt_left _ ?_, h2]
     rw [h2, map_mul]
     exact mul_lt_one_of_lt_of_le (hR.2 π hπm) h1
@@ -846,7 +868,10 @@ theorem IsNode.le_of_infinite [IsNoetherianRing A] [IsIntegrallyClosed A] (hN : 
 
 /-- **The invariant valuation at a node.** Let `A` be a noetherian integrally closed local domain
 with field of fractions `M`, and `P`, `Q`, `π` as in `IsNode`. Some valuation ring of `M` dominates
-`A` and is preserved by all automorphisms of `M` that preserve `A` and the pair `{P, Q}`. -/
+`A` and is preserved by all automorphisms of `M` that preserve `A` and the pair `{P, Q}`.
+
+This combines the finite and infinite thickness cases in the local construction for the
+fixed-node argument of Pop–Stix, arXiv:1111.1354v1, §5.2, Lemmas 32 and 33. -/
 theorem IsNode.exists_invariant [IsNoetherianRing A] [IsIntegrallyClosed A] (hN : IsNode π P Q) :
     ∃ R : ValuationSubring M, Dominates A R ∧ ∀ (σ : M ≃+* M) (s : A ≃+* A),
       (∀ a, σ (algebraMap A M a) = algebraMap A M (s a)) →
@@ -875,7 +900,7 @@ theorem IsNode.exists_invariant [IsNoetherianRing A] [IsIntegrallyClosed A] (hN 
     rw [← R.valuation_le_one_iff, map_div₀, map_pow] at h2
     rw [← ValuationSubring.valuation_le_one_iff, valuation_comap_le_one_iff, map_div₀, map_pow,
       hσ, hσ, hπ, map_div₀, map_pow, map_mul, map_mul,
-      hR.eq_one (notMem_maximalIdeal.mpr hu), mul_one]
+      Valuation.Integers.one_of_isUnit' hu hR.1, mul_one]
     exact h2
   exact le_antisymm (hN.le_of_infinite h hR' hR hRn' hRn) (hN.le_of_infinite h hR hR' hRn hRn')
 

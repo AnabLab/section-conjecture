@@ -6,8 +6,8 @@ import SectionConjecture.Standard.PositiveGenusComponents
 # Automorphisms of the function field and the local rings of a normal model
 
 Let `σ` be an automorphism of the function field of a normal model `𝒳` that preserves the constants
-and `O` and permutes the valuations of the components. Then `σ` extends to `𝒳`. The form needed here
-is `exists_mul_eq_of_automorphism`: if a valuation ring `w` has a closed point `y'` as its centre
+and `O` and permutes the valuations of the components. The local-ring comparison needed to extend
+`σ` to `𝒳` is `exists_mul_eq_of_automorphism`: if `w` has a closed point `y'` as its centre
 and `σ⁻¹(w)` has a closed point `y`, then `σ⁻¹` maps the local ring at `y'` into that at `y`.
 -/
 
@@ -29,7 +29,9 @@ chart `ι'` into the local ring at `ι p`.
 By `BirationalLocalRing.exists_mul_eq_of_forall_valuationSubring` it is enough to consider a
 valuation ring `u` with centre `ι p` such that the centre `z` of `σ(u)` specializes to `ι' p'`. If
 `z ≠ ι' p'`, then `z` is the generic point of a component, so `σ(u)` and therefore `u` are component
-valuations, but the centre of `u` is closed. -/
+valuations, but the centre of `u` is closed. This is the automorphism step before applying the
+local invariant-valuation construction in the fixed-node case of Pop–Stix, arXiv:1111.1354v1,
+§5.2; the algebraic form of Zariski's main theorem is Stacks Project, Tag 00Q9. -/
 theorem exists_mul_eq_of_automorphism (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
     (hη : Flat η.left ∧ Mono η.left) (σ : F ≃+* F) (τ : K ≃+* K)
     (hτ : ∀ a, σ (algebraMap K F a) = algebraMap K F (τ a)) (hO : ∀ a, τ a ∈ O ↔ a ∈ O)
@@ -46,6 +48,7 @@ theorem exists_mul_eq_of_automorphism (𝒳 : X.NormalModel O) (η : SAV.spec K 
     ∃ a s, s ∉ p.asIdeal ∧ σ.symm (j' x) * j s = j a := by
   have := h.finiteType
   have := h'.finiteType
+  have := h'.isOpenImmersion
   have hpm := h.isMaximal hp
   have hpm' := h'.isMaximal hp'
   have hpO1 := h.base_eq_iff.mp hpO
@@ -196,7 +199,7 @@ theorem exists_mul_eq_of_automorphism (𝒳 : X.NormalModel O) (η : SAV.spec K 
         intro hcl
         have h2 : ι' p' ∈ ({ι' r} : Set 𝒳.sch.left) :=
           ((h'.specializes_iff.mpr hrp).mem_closed hcl rfl)
-        exact hne (h'.apply_inj h2).symm
+        exact hne (ι'.isOpenEmbedding.injective h2).symm
       rw [← hl'r] at h1
       obtain ⟨ξ, hξ⟩ := hcomp u' ⟨_, 𝒳.isComponentValuation_of_centre η hη hl' h1⟩
       rw [huu'] at hξ

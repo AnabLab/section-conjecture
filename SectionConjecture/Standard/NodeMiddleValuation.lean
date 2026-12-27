@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
+import OAI.RingTheory.LogValuation.Extension
 import Mathlib.RingTheory.Valuation.LocalSubring
 
 /-!
@@ -14,6 +15,8 @@ Let `A` be an integrally closed local domain with field of fractions `M`, and `t
 
 These are used for the valuation of the middle component of a node in
 `SectionConjecture.Standard.NodeInvariantValuation`.
+They supply the local existence and uniqueness steps for the fixed-node argument of Pop–Stix,
+arXiv:1111.1354v1, §5.2; the source lifts fixed points through models using Lemmas 32 and 33.
 -/
 
 noncomputable section
@@ -25,25 +28,15 @@ open IsLocalRing Polynomial
 variable {A M : Type*} [CommRing A] [IsLocalRing A] [Field M] [Algebra A M]
 
 variable (A) in
-/-- The valuation ring `R` of `M` dominates the local ring `A`. -/
+/-- The valuation ring `R` contains the image of `A`, and the image of the maximal ideal of `A`
+lies in the maximal ideal of `R`; thus the induced homomorphism `A → R` is local. -/
 def Dominates (R : ValuationSubring M) : Prop :=
   (∀ a : A, R.valuation (algebraMap A M a) ≤ 1) ∧
     ∀ a ∈ maximalIdeal A, R.valuation (algebraMap A M a) < 1
 
-/-- Units of `A` are units of a dominating valuation ring. -/
-theorem Dominates.eq_one {R : ValuationSubring M} (h : Dominates A R) {a : A}
-    (ha : a ∉ maximalIdeal A) : R.valuation (algebraMap A M a) = 1 := by
-  obtain ⟨b, hb⟩ := (notMem_maximalIdeal.mp ha).exists_right_inv
-  refine (h.1 a).antisymm ?_
-  have h1 : R.valuation (algebraMap A M a) * R.valuation (algebraMap A M b) = 1 := by
-    rw [← map_mul, ← map_mul, hb, map_one, map_one]
-  rw [← h1]
-  exact mul_le_of_le_one_right' (h.1 b)
-
 variable (A) in
-/-- The residue of `t` in the valuation ring `R`, which dominates `A`, is transcendental over the
-residue field of `A`: the value at `t` of a polynomial over `A` with a unit among its coefficients
-is a unit of `R`. -/
+/-- Every polynomial over `A` with a unit coefficient takes a unit value at `t` in `R`. When `R`
+dominates `A`, this says that the residue of `t` is transcendental over the residue field of `A`. -/
 def ResidueTranscendental (R : ValuationSubring M) (t : M) : Prop :=
   ∀ p : A[X], (∃ i, p.coeff i ∉ maximalIdeal A) → R.valuation (aeval t p) = 1
 
@@ -144,49 +137,27 @@ theorem coeff_mem_of_aeval_eq_zero [IsIntegrallyClosed A] {t : M}
 
 /-- **Existence.** If neither `t` nor `1 / t` lies in the integrally closed local ring `A`, then
 some valuation ring dominates `A` and has `t` as a unit with residue transcendental over the residue
-field of `A`. -/
+field of `A`. This is the existence step for the local middle valuation used in the fixed-node
+case of Pop–Stix, arXiv:1111.1354v1, §5.2. -/
 theorem exists_dominates [IsIntegrallyClosed A] {t : M}
     (ht : t ∉ (algebraMap A M).range) (ht' : t⁻¹ ∉ (algebraMap A M).range) :
     ∃ R : ValuationSubring M, Dominates A R ∧ ResidueTranscendental A R t := by
   let f : A[X] →+* M := (aeval t : A[X] →ₐ[A] M).toRingHom
   let 𝔪 := (maximalIdeal A).map (C : A →+* A[X])
   have h𝔪 : 𝔪.IsPrime := Ideal.isPrime_map_C_of_isPrime
-  have hker : RingHom.ker f.rangeRestrict ≤ 𝔪 := by
+  have hker : RingHom.ker f ≤ 𝔪 := by
     intro p hp
-    have hp' : aeval t p = 0 := congrArg Subtype.val hp
-    exact Ideal.mem_map_C_iff.mpr (coeff_mem_of_aeval_eq_zero ht ht' hp')
-  let 𝔫 := 𝔪.map f.rangeRestrict
-  have h𝔫 : 𝔫.IsPrime := Ideal.map_isPrime_of_surjective f.rangeRestrict_surjective hker
-  have hcomap : 𝔫.comap f.rangeRestrict = 𝔪 := by
-    rw [Ideal.comap_map_of_surjective _ f.rangeRestrict_surjective]
-    exact sup_eq_left.mpr hker
-  obtain ⟨R, hR, hloc⟩ := (LocalSubring.ofPrime f.range 𝔫).exists_le_valuationSubring
-  have hle (p : A[X]) : f p ∈ R := hR (LocalSubring.le_ofPrime _ _ ⟨p, rfl⟩)
-  have hunit (p : A[X]) : p ∉ 𝔪 ↔ R.valuation (f p) = 1 := by
-    have h1 : p ∉ 𝔪 ↔ IsUnit (algebraMap f.range (LocalSubring.ofPrime f.range 𝔫).toSubring
-        (f.rangeRestrict p)) := by
-      rw [IsLocalization.AtPrime.isUnit_to_map_iff _ 𝔫, ← hcomap]
-      rfl
-    rw [h1, ← isUnit_map_iff (Subring.inclusion hR)]
-    exact (R.valuation_eq_one_iff ⟨f p, hle p⟩)
+    exact Ideal.mem_map_C_iff.mpr (coeff_mem_of_aeval_eq_zero ht ht' hp)
+  obtain ⟨R, hR, hcentre⟩ := OAI.RingTheory.LogValuation.exists_subring_with_center f 𝔪 hker
   have hC (a : A) : f (C a) = algebraMap A M a := aeval_C t a
   refine ⟨R, ⟨fun a => ?_, fun a ha => ?_⟩, ?_⟩
   · rw [← hC, R.valuation_le_one_iff]
-    exact hle _
-  · refine lt_of_le_of_ne ?_ ?_
-    · rw [← hC, R.valuation_le_one_iff]
-      exact hle _
-    · rw [← hC]
-      exact fun h => (hunit _).mpr h (Ideal.mem_map_of_mem _ ha)
+    exact hR _
+  · rw [← hC]
+    exact (hcentre _).mpr (Ideal.mem_map_of_mem _ ha)
   · rintro p ⟨i, hi⟩
-    exact (hunit p).mp fun h => hi (Ideal.mem_map_C_iff.mp h i)
-
-/-- A nonzero element is in the maximal ideal of a valuation ring if and only if its inverse is not
-in the ring. -/
-theorem valuation_lt_one_iff_inv_notMem {R : ValuationSubring M} {z : M} (hz : z ≠ 0) :
-    R.valuation z < 1 ↔ z⁻¹ ∉ R := by
-  rw [← R.valuation_le_one_iff, map_inv₀, not_le,
-    one_lt_inv₀ ((Valuation.pos_iff R.valuation).mpr hz)]
+    exact ((R.valuation_le_one_iff _).mpr (hR p)).antisymm
+      (not_lt.mp fun hp => hi (Ideal.mem_map_C_iff.mp ((hcentre p).mp hp) i))
 
 /-- Whether the quotient of `ϖ ^ n * f` and `ϖ ^ k * g` lies in a valuation ring with `ϖ` in its
 maximal ideal and units `f` and `g` depends on the exponents only. -/
@@ -217,7 +188,8 @@ theorem div_mem_of_pow {R R' : ValuationSubring M} {ϖ : M}
 /-- **Uniqueness.** Let `A` be a noetherian local domain, and `ϖ`, `t` elements of its field of
 fractions such that `ϖ` divides the maximal ideal of `A` in `A[ϖ, t, 1 / t]`. Then at most one
 valuation ring dominates `A`, has `ϖ` in its maximal ideal, and has `t` as a unit with residue
-transcendental over the residue field of `A`. -/
+transcendental over the residue field of `A`. This uniqueness step makes the middle valuation
+canonical in the fixed-node construction used for Pop–Stix, arXiv:1111.1354v1, §5.2. -/
 theorem eq_of_residueTranscendental [IsNoetherianRing A] {R R' : ValuationSubring M}
     (hR : Dominates A R) (hR' : Dominates A R') {ϖ t : M} (hϖ0 : ϖ ≠ 0)
     (hϖ : R.valuation ϖ < 1) (hϖ' : R'.valuation ϖ < 1)

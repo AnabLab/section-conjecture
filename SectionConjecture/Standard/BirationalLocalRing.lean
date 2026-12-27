@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Finiteness.NilpotentKer
 import Mathlib.RingTheory.Valuation.LocalSubring
+import OAI.RingTheory.LogValuation.Extension
 import Mathlib.RingTheory.ZariskisMainTheorem
 
 /-!
@@ -9,6 +10,9 @@ Let `S` and `S'` be finitely generated subalgebras of a field `M`, `S` normal at
 `𝔭`. The main result `exists_mul_eq_of_forall_valuationSubring` is a criterion for `S'` to lie in
 the local ring of `S` at `𝔭`, in terms of the valuation rings of `M` that contain `S` and `S'`. It
 follows from Zariski's main theorem (Stacks Project, Tag 00Q9), applied to `S → S S'`.
+The scheme-theoretic forms are discussed in
+[Stacks Project, Tag 02LQ](https://stacks.math.columbia.edu/tag/02LQ), including the finite
+factorization theorem [Tag 05K0](https://stacks.math.columbia.edu/tag/05K0).
 -/
 
 noncomputable section
@@ -113,20 +117,6 @@ theorem exists_monic_aeval_mem {O S : Type*} [CommRing O] [IsLocalRing O] [CommR
 
 variable {M : Type*} [Field M]
 
-/-- A prime ideal of a subring of a field is the centre of a valuation ring. -/
-theorem exists_valuationSubring_of_isPrime (T : Subring M) (q : Ideal T) [q.IsPrime] :
-    ∃ u : ValuationSubring M, (∀ x ∈ T, x ∈ u) ∧ ∀ x : T, u.valuation x < 1 ↔ x ∈ q := by
-  obtain ⟨u, hu, hloc⟩ := (LocalSubring.ofPrime T q).exists_le_valuationSubring
-  have hle (x : M) (hx : x ∈ T) : x ∈ u := hu (LocalSubring.le_ofPrime _ _ hx)
-  refine ⟨u, hle, fun x => ?_⟩
-  have h1 : x ∉ q ↔ IsUnit (algebraMap T (LocalSubring.ofPrime T q).toSubring x) := by
-    rw [IsLocalization.AtPrime.isUnit_to_map_iff _ q]
-    rfl
-  rw [← not_iff_not, h1, ← isUnit_map_iff (Subring.inclusion hu)]
-  have h2 := u.valuation_eq_one_iff ⟨x, hle x x.2⟩
-  have h3 := u.valuation_le_one ⟨x, hle x x.2⟩
-  refine Iff.trans ⟨fun h => h3.antisymm (not_lt.mp h), fun h => h.not_lt⟩ h2.symm
-
 /-- If `T / r` is integral over `S` and `r` lies over a maximal ideal, then `r` is maximal. -/
 theorem isMaximal_of_isIntegral_quotient {S T : Type*} [CommRing S] [CommRing T] [Algebra S T]
     (r : Ideal T) [r.IsPrime] [h : Algebra.IsIntegral S (T ⧸ r)] (hr : (r.under S).IsMaximal) :
@@ -167,7 +157,9 @@ Then `S' ⊆ S_𝔭`.
 Let `T = S[F]` and `q` the centre of `w` on `T`. By the last hypothesis, a prime ideal `r ⊆ q` of
 `T` over `𝔭` contains the centre of `w` on `S'`, so `T / r` is integral over `S / 𝔭`, thus a field,
 and `r = q`. So `T` is quasi-finite over `S` at `q`, and by Zariski's main theorem `T` is contained
-in the localization of the integral closure of `S` at an element outside `q`. -/
+in the localization of the integral closure of `S` at an element outside `q` (Stacks Project,
+Tag 00Q9). This is the birational local-ring comparison step used to transport a node's local
+ring under the automorphisms in the fixed-node case of Pop–Stix, arXiv:1111.1354v1, §5.2. -/
 theorem exists_mul_eq_of_forall_valuationSubring {O : Type*} [CommRing O] [Algebra O M]
     (S : Subalgebra O M) [IsNoetherianRing S] {F : Set M} (hF : F.Finite) (w : ValuationSubring M)
     (hSw : ∀ a ∈ S, a ∈ w) (hFw : ∀ a ∈ F, a ∈ w)
@@ -199,9 +191,12 @@ theorem exists_mul_eq_of_forall_valuationSubring {O : Type*} [CommRing O] [Algeb
   -- `T / r` is a field for the prime ideals `r ⊆ q` over the centre of `w` on `S`
   have key (r : Ideal T) (hr : r.IsPrime) (hrq : r ≤ q) (hqr : q.under S ≤ r.under S) :
       r.IsMaximal ∧ Algebra.IsIntegral S (T ⧸ r) := by
-    obtain ⟨u, hTu, hur⟩ := exists_valuationSubring_of_isPrime T.toSubring r
-    have h1 := hu u (fun a ha => hTu a (T.algebraMap_mem ⟨a, ha⟩))
-      (fun a ha => hTu a (Algebra.subset_adjoin ha)) (fun a ha haw => by
+    obtain ⟨u, hTu, hur⟩ := OAI.RingTheory.LogValuation.exists_subring_with_center
+      T.toSubring.subtype r (by
+        rw [(RingHom.injective_iff_ker_eq_bot _).mp Subtype.val_injective]
+        exact bot_le)
+    have h1 := hu u (fun a ha => hTu (algebraMap S T ⟨a, ha⟩))
+      (fun a ha => hTu ⟨a, Algebra.subset_adjoin ha⟩) (fun a ha haw => by
         have h2 : (⟨a, ha⟩ : S) ∈ q.under S := (hq (algebraMap S T ⟨a, ha⟩)).mpr haw
         exact (hur (algebraMap S T ⟨a, ha⟩)).mpr (hqr h2))
       (fun a ha hau => (hq ⟨a, hFT ha⟩).mp (hrq ((hur ⟨a, hFT ha⟩).mp hau)))

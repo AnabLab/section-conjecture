@@ -24,22 +24,11 @@ lies over `O`. -/
 theorem comap_eq_of_dominates {w : ValuationSubring F} (h : ∀ o : O, algebraMap K F o ∈ w)
     (h' : ∀ o ∈ maximalIdeal O, w.valuation (algebraMap K F o) < 1) :
     w.comap (algebraMap K F) = O := by
-  refine le_antisymm (fun x hx => ?_) fun x hx => h ⟨x, hx⟩
-  by_contra hxO
-  have hx' : x⁻¹ ∈ O := (O.mem_or_inv_mem x).resolve_left hxO
-  have hm : (⟨x⁻¹, hx'⟩ : O) ∈ maximalIdeal O := by
-    intro hu
-    obtain ⟨y, hy⟩ := hu.exists_right_inv
-    have h1 : x⁻¹ * (y : K) = 1 := congrArg Subtype.val hy
-    exact hxO (by rw [← inv_inv x, ← eq_inv_of_mul_eq_one_right h1]; exact y.2)
-  have h1 := h' _ hm
-  have h2 : w.valuation (algebraMap K F x) ≤ 1 := (w.valuation_le_one_iff _).mpr hx
-  have h3 : x ≠ 0 := by
-    rintro rfl
-    exact hxO O.zero_mem
-  have h4 : w.valuation (algebraMap K F x⁻¹) * w.valuation (algebraMap K F x) = 1 := by
-    rw [← map_mul, ← map_mul, inv_mul_cancel₀ h3, map_one, map_one]
-  exact (mul_lt_one_of_lt_of_le h1 h2).ne h4
+  refine le_antisymm ?_ (fun x hx => h ⟨x, hx⟩)
+  apply ValuationSubring.nonunits_le_nonunits.mp
+  intro x hx
+  rw [FundamentalInequality.mem_nonunits_comap]
+  exact h' ⟨x, O.nonunits_subset hx⟩ (O.coe_mem_nonunits_iff.mp hx)
 
 /-- A valuation ring over `O` has at most one centre. -/
 theorem centre_unique (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) {w : ValuationSubring F}
@@ -54,8 +43,9 @@ theorem centre_unique (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) 
     (Spec.map (CommRingCat.ofHom (algebraMap w F))) (hl.trans hl'.symm)
   rw [𝒳.comp_hom_eq η hw hl, 𝒳.comp_hom_eq η hw hl']
 
-/-- An affine chart `ι : Spec S → 𝒳` of a normal model, with `S` as a subring of the function field
-`F` by `j`. -/
+/-- A finite type affine open `ι : Spec S → 𝒳`, with `S` embedded in the function field `F` by `j`.
+The embedding identifies its generic point with the prescribed one, has fraction field `F`,
+and the localizations of `S` at prime ideals are integrally closed. -/
 structure Chart (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) (S : Type) [CommRing S]
     [Algebra O S] (ι : Spec (.of S) ⟶ 𝒳.sch.left) (j : S →+* F) : Prop where
   finiteType : Algebra.FiniteType O S
@@ -66,7 +56,10 @@ structure Chart (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) (S : T
   exists_div : ∀ x : F, ∃ f g, j g ≠ 0 ∧ x = j f / j g
   isIntegrallyClosed : ∀ (p : Ideal S) [p.IsPrime], IsIntegrallyClosed (Localization.AtPrime p)
 
-/-- Every point of a normal model lies in an affine chart. -/
+/-- Every point of a normal model has a finite type affine chart embedded in its function field,
+with normal local rings. This sets up the chart comparison in the fixed-node construction of
+Pop–Stix, arXiv:1111.1354v1, §5.2; for normal models see Liu,
+*Algebraic Geometry and Arithmetic Curves*. -/
 theorem exists_chart (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
     [IsDiscreteValuationRing O] (hη : Flat η.left ∧ Mono η.left) (y : 𝒳.sch.left) :
     ∃ (S : Type) (_ : CommRing S) (_ : Algebra O S) (ι : Spec (.of S) ⟶ 𝒳.sch.left) (j : S →+* F)
@@ -205,17 +198,12 @@ theorem specializes_iff {p q : PrimeSpectrum S} : ι p ⤳ ι q ↔ p.asIdeal �
   exact ι.isOpenEmbedding.isInducing.specializes_iff.trans
     (PrimeSpectrum.le_iff_specializes p q).symm
 
-/-- The chart is injective on points. -/
-theorem apply_inj {p q : PrimeSpectrum S} (hpq : ι p = ι q) : p = q :=
-  have := h.isOpenImmersion
-  ι.isOpenEmbedding.injective hpq
-
 /-- The ideal of a closed point is maximal. -/
 theorem isMaximal {p : PrimeSpectrum S} (hp : IsClosed {ι p}) : p.asIdeal.IsMaximal := by
   have := h.isOpenImmersion
   refine (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp ?_
   have h1 : ({p} : Set (PrimeSpectrum S)) = ι ⁻¹' {ι p} :=
-    Set.ext fun z => ⟨fun hz => congrArg ι hz, fun hz => h.apply_inj hz⟩
+    Set.ext fun z => ⟨fun hz => congrArg ι hz, fun hz => ι.isOpenEmbedding.injective hz⟩
   rw [h1]
   exact hp.preimage ι.continuous
 
