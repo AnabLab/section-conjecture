@@ -220,7 +220,8 @@ theorem approx_of_sub_mul [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K
   obtain ⟨V', hV', hVt', hG⟩ := hpt r hr0 hrβ
   obtain ⟨M, hM, hMv⟩ := hquot (ε * r) (mul_ne_zero hε hr0)
   refine ⟨M, hM, fun V hV ↦ ?_⟩
-  rcases le_or_gt (V.valuation (algebraMap K L r)) (V.valuation (t - algebraMap K L β)) with hle | hlt
+  rcases le_or_gt (V.valuation (algebraMap K L r)) (V.valuation (t - algebraMap K L β))
+    with hle | hlt
   · have h9 := hMv V hV
     rw [map_mul, map_mul, map_mul, mul_comm] at h9
     have h10 := h9.trans (mul_le_mul_right hle _)
