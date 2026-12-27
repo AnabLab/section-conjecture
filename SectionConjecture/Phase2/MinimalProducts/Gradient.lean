@@ -1,6 +1,7 @@
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import SectionConjecture.Phase2.MinimalProducts.Cut
+import SectionConjecture.Phase2.FiniteProjection.Factor
+import SectionConjecture.Phase2.MinimalProducts.Admissible
 
 /-!
 # Independent gradients of forms of bounded degree
@@ -275,5 +276,62 @@ theorem le_finrank_of_minor_ne_zero {ι : Type} {v : ι → σ → k} {c : ℕ} 
   rw [Fintype.card_fin] at h3
   rw [← h3]
   exact Submodule.finrank_mono (Submodule.span_mono (Set.range_comp_subset_range a v))
+
+omit [Fintype σ] [IsAlgClosed k] [CharZero k] in
+/-- The gradient of a linear combination is the linear combination of the gradients. -/
+theorem gradient_mem_span {ι : Type} {f : ι → MvPolynomial σ k} {P : MvPolynomial σ k}
+    (hP : P ∈ Submodule.span k (Set.range f)) (v : σ → k) :
+    (fun j => eval v (pderiv j P)) ∈
+      Submodule.span k (Set.range fun a j => eval v (pderiv j (f a))) := by
+  let T : MvPolynomial σ k →ₗ[k] σ → k :=
+    LinearMap.pi fun j => (aeval v).toLinearMap ∘ₗ (pderiv (R := k) j).toLinearMap
+  have h := Submodule.mem_map_of_mem (f := T) hP
+  rw [Submodule.map_span, ← Set.range_comp] at h
+  exact h
+
+/-- **A minor which is not in the ideal.** If the span of a family of polynomials contains the forms
+in `p` of degree at most `relDeg (Fintype.card σ) D`, some minor of size the height of `p` of the
+gradients of the family does not lie in `p`. -/
+theorem exists_minor_notMem {D c : ℕ} {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime]
+    (hh : IsHom p) (hD : CutBy D p) (hne : ∃ v ∈ zeroLocus k p, v ≠ 0) (hc : p.height = c)
+    {ι : Type} {f : ι → MvPolynomial σ k}
+    (hf : ∀ e ≤ relDeg (Fintype.card σ) D, ∀ P ∈ p, P.IsHomogeneous e →
+      P ∈ Submodule.span k (Set.range f)) :
+    ∃ (a : Fin c → ι) (b : Fin c → σ),
+      (Matrix.of fun i j => pderiv (b j) (f (a i))).det ∉ p := by
+  obtain ⟨d, hd⟩ := exists_height_add_one hh hne
+  obtain ⟨m, hm, G, hG, v, hv, hl⟩ := exists_independent_gradients hh hD (r := d + 1)
+    (by rw [← hd]; push_cast; ring) d.succ_pos hc
+  have h1 : c ≤ Module.finrank k (Submodule.span k (Set.range fun a j =>
+      eval v (pderiv j (f a)))) := by
+    refine hm.trans ?_
+    have h2 := finrank_span_eq_card hl
+    rw [Fintype.card_fin] at h2
+    rw [← h2]
+    refine Submodule.finrank_mono (Submodule.span_le.mpr ?_)
+    rintro _ ⟨a, rfl⟩
+    obtain ⟨hGp, e, he, hGe⟩ := hG a
+    exact gradient_mem_span (hf e he _ hGp hGe) v
+  obtain ⟨a, b, hab⟩ := exists_minor_ne_zero h1
+  refine ⟨a, b, fun h => hab ?_⟩
+  have h3 : eval v (Matrix.of fun i j => pderiv (b j) (f (a i))).det = 0 := hv _ h
+  rw [RingHom.map_det] at h3
+  exact h3
+
+omit [CharZero k] in
+/-- The rank of the gradients of elements of a prime ideal at a zero is at most the height. -/
+theorem finrank_gradients_le {c : ℕ} {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime]
+    (hc : p.height = c) {ι : Type} {f : ι → MvPolynomial σ k} (hf : ∀ a, f a ∈ p) {v : σ → k}
+    (hv : v ∈ zeroLocus k p) :
+    Module.finrank k (Submodule.span k (Set.range fun a j => eval v (pderiv j (f a)))) ≤ c := by
+  have hI : vanishingIdeal k (zeroLocus k p) = p := IsPrime.vanishingIdeal_zeroLocus p
+  have : (vanishingIdeal k (zeroLocus k p)).IsPrime := hI.symm ▸ hp
+  have h1 := Submodule.finrank_le (Submodule.span k (Set.range fun a j => eval v (pderiv j (f a))))
+  rw [Module.finrank_fintype_fun_eq_card] at h1
+  have h2 := card_le_height_add_of_rank (fun a => hI.symm ▸ hf a) hv (Nat.add_sub_cancel' h1)
+  rw [hI, hc] at h2
+  have h3 : Fintype.card σ ≤ c + (Fintype.card σ - Module.finrank k (Submodule.span k
+    (Set.range fun a j => eval v (pderiv j (f a))))) := by exact_mod_cast h2
+  omega
 
 end SectionConjecture.Phase2.MinimalProducts
