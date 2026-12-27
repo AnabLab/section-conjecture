@@ -79,12 +79,6 @@ variable (t : u.Basis) {I X O : FI} {J : Type} {S : Polylogarithm.Shape}
 
 open NominatedFrames
 
-private theorem plain_poly (I X O : FI) (m : PathCoordinates.Mark h (2 ^ K.len) Y)
-    (x : b.allowed K) :
-    (b.ingress K I X O (m.frame m 1 0)).poly x =
-      fromMonomial (Word K) h d (fun j => b.jointRead K x (.inl j)) :=
-  m.unchanged 0 _
-
 private theorem read_back (f e : AddAut (Columns W.α K))
     (g : Columns (Request h d ⊕ Coeff h d R) K → Columns (Request h d ⊕ Coeff h d R) K)
     (hg : Function.Surjective g) (back : ∀ x, e (f x) = x)
@@ -108,6 +102,22 @@ private theorem read_back (f e : AddAut (Columns W.α K))
     exact (eq.mpr ⟨(raw.restrict x).property, rfl⟩).choose_spec
   exact ⟨raw, read⟩
 
+/-- The two readings in an independently chosen pair of polynomial frames. -/
+private theorem view_of_joint (E : Coeff h d R ≃ J × S.Pin)
+    (r a : Chart (systems W h d R I X O) K h S Y y)
+    (F F' : ShortTranslations.Frame h K.len) (raw : Carries (a.raw r) (t.allowed K) (b.allowed K))
+    (poly : ∀ x : t.allowed K, polynomial K F' d (fun j => t.jointRead K x (.inl j)) =
+      (r.frame a).act d (polynomial K F d (fun j => b.jointRead K (raw.restrict x) (.inl j))))
+    (coeff : ∀ x : t.allowed K, (fun j => t.jointRead K x (.inr j)) =
+      TorusActions.copies S E r.torus a.torus (fun j => b.jointRead K (raw.restrict x) (.inr j))) :
+    t.ingress K I X O F' = view E (b.ingress K I X O F) r a :=
+  view_of_actions E (b.ingress K I X O F) (t.ingress K I X O F') r a raw poly coeff
+
+private theorem neutral (m : PathCoordinates.Mark h (2 ^ K.len) Y)
+    (z : Columns (Request h d) K) :
+    polynomial K (m.frame m 1 0) d z = fromMonomial (Word K) h d z :=
+  m.unchanged 0 _
+
 set_option maxHeartbeats 400000 in
 /-- A comparison of graphs, together with the actions on their two
 projections, gives equality of the entire nominated presentation.
@@ -127,15 +137,11 @@ theorem view_of_graph (E : Coeff h d R ≃ J × S.Pin)
     simp only [Chart.raw, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
       AddEquiv.apply_symm_apply]
   obtain ⟨raw, read⟩ := b.read_back K t (a.raw r) (r.raw a) g hg back graph
-  refine view_of_actions E _ _ r a raw ?_ ?_
+  refine b.view_of_joint K t E r a _ _ raw ?_ ?_
   · intro x
-    change ↥(t.allowed K) at x
-    rw [plain_poly, plain_poly, read]
+    rw [neutral, neutral, read]
     exact poly _
   · intro x
-    change ↥(t.allowed K) at x
-    change (fun j => t.jointRead K x (.inr j)) =
-      TorusActions.copies S E r.torus a.torus (fun j => b.jointRead K (raw.restrict x) (.inr j))
     rw [read]
     exact coeff _
 
