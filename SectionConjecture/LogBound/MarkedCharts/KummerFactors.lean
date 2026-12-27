@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.MarkedCharts.LevelFactors
 import SectionConjecture.LogBound.MarkedCharts.Simultaneous
 import OAI.AlgebraicGeometry.ZilberPink.Tangent.Route
+import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.PeriodSystem
 import OAI.NumberTheory.Transcendence.PeriodLemmas.Kummer.LoopAction
 
 /-!
@@ -41,7 +42,7 @@ theorem moves_of_factor (P : EtRoot H.A) (a : Sol x B) (c : B)
   have eq := EtalePathAction.natural σ (Tangent.seat _ hx) (Tangent.seat _ hy) w.toRingHom
     (RingHom.ext w.commutes') γ d a rfl
   have root_eq : w P.root = c := P.lift_root ρ c hc
-  refine ⟨(read (H.eval s)).symm d, ?_, ?_⟩
+  refine ⟨(EtalePathAction.read (H.eval s)).symm d, ?_, ?_⟩
   · exact congrArg a root_eq.symm
   · exact (congrArg (sol γ a) root_eq.symm).trans (DFunLike.congr_fun eq P.root).symm
 
