@@ -1,0 +1,97 @@
+import SectionConjecture.LogBound.JointPlan.Centres.SplitTargets
+import SectionConjecture.LogBound.JointPlan.Centres.DiskIdentify
+
+/-!
+# Doubt 3: the centre of the moving disk at the nominated moving target
+
+Doubt 3 of #3672 (trcal 114–189, trwindow 26–59). The moving centre `y 0` of the
+issued disk must lie near the nominated moving target of the split product
+(`ProbeProducts.movingTarget`) on the same lift. This is the `move` input of
+`Link.of_targets`.
+
+* `movingAt`: the transfer of the shifted ordinary moving point at an internal index.
+* `movingAt_probe`: it is the band of the transferred probe, shifted by `-1/4`.
+* `centre_probe`: when the central case of the disk carries the flags and markers of
+  the probe (`CentralDisplay`), the centre bound of the disk (as `MovingInput.spec`
+  states it, for `g = 1`) puts `y 0` near the transferred moving point. The bound is
+  every standard multiple of `√(log k)`.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.JointPlan.ProbeProducts
+
+noncomputable section
+
+open OAI.AlgebraicGeometry.ZilberPink
+open OAI.NumberTheory.Transcendence PeriodBounds Groups DigitWindows
+open Nonstandard Grid ValuedLattice
+open scoped Alphabet Schanuel.Circuit
+open Filter Topology
+open Active Active.Stage Realization MeasuredFlags ScalarCopy ScalarCopy.Labels
+open FlagInterpolation (Tape Fits ReindexesFlags)
+open Centres Centres.WireSide MarkedWires MarkedSystems FormalFlags Jet.PowerFrame Availability
+open Wire Wire.Register DiskCentre
+
+attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
+
+variable {Z : Systems} {V : Flags.Survey} {sch : V.Schedule} {h d : ℕ}
+
+/-- The transfer of an ordinary point of the moving block at an internal index. -/
+def movingAt [M : World] (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch)
+    (x : ∀ i, (Q.engine i).arena (bandWireAt (sch := sch) a s Z.moving i).X) (i : ★ ℕ) :
+    (((a.labels s sch.scale).band i).wire (columns Z.moving)).Register (Q.arenaAt i) :=
+  ☆(x i)
+
+/-- The shifted ordinary moving point of `movingTarget`, before the chart `eM`. -/
+abbrev shiftedMoving (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (B : ℕ → LongBlocks Z)
+    (i : ℕ) : (Q.engine i).arena (bandWireAt (sch := sch) a s Z.moving i).X :=
+  (Q.engine i).arena.shift
+    ((B i).movingPoint (W i) P (u i) (σ i) ((a.labels s sch.scale).region i)) (-ScaleCap.l)
+
+/-- The transferred shifted moving point is the band of the transferred moving probe,
+shifted by `-1/4` (`rig_lo`, `diskCap_lo`). -/
+theorem movingAt_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ)
+    (B : ℕ → LongBlocks Z) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] (i : ★ ℕ),
+      movingAt a s Q (shiftedMoving a s Q P W u σ B) i =
+        ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P (Active.value u i)
+          (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G) ✧((B i).w)).band
+            ((a.labels s sch.scale).band i)).shift (diskCap.lo - rig.lo) := by
+  sorry
+
+/-- Doubt 3, the centre of the disk at the moving target, at one internal index. The
+field `y` is the issued disk on the moving block. Its centre bound is the one of
+`MovingInput.spec` for `g = 1`: near the recast of every representative of the
+measurement of the central case `X`. If `X` carries the flags and markers of the
+moving probe of the lift (`CentralDisplay`), then `y 0` is within every standard
+multiple of `√(log k)` of the transferred shifted moving point. -/
+theorem centre_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ)
+    (B : ℕ → LongBlocks Z) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] [Fintype (columns Z.moving).E]
+      [DecidableEq (columns Z.moving).E] (i : ★ ℕ) {c : ℕ}
+      (m : GridSystem (Active.value u i) (Q.arenaAt i) c)
+      (hβ : m.Generic (Active.Stage.sample σ i)) {X : Case (columns Z.moving).E} {R : ℕ}
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i)),
+      (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (Q.sheetAt W i) j) (m.node j)) →
+      ☆(Fits P (B i).F) → ☆(Fits P (B i).G) →
+      (∀ j, |asVec ℝ (columns Z.moving).E ✧((B i).w) j| ≤ P) →
+      CentralDisplay (I := (columns Z.moving).E) (Active.value u i) X ✧((B i).F) ✧((B i).G) ✧((B i).w) →
+      X.Costs (Active.value u i) R →
+      (∀ m' : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i),
+        m.toRegisterModel.Rep m'
+          (untwist 1 ((Active.measure m hβ).run ((a.labels s sch.scale).band i) X)) →
+        ∀ ε : ★ℝ, 0 < st ε →
+          rd (y 0) (m'.shift (diskCap.lo - rig.lo)) ≤ ε * sSqrt (sLog (Active.value u i))) →
+      ∀ ε : ★ℝ, 0 < st ε →
+        rd (y 0) (movingAt a s Q (shiftedMoving a s Q P W u σ B) i) ≤
+          ε * sSqrt (sLog (Active.value u i)) := by
+  sorry
+
+end
+
+end SectionConjecture.LogBound.JointPlan.ProbeProducts
