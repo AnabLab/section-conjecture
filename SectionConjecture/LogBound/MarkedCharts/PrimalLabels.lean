@@ -49,7 +49,6 @@ theorem carried_entry (i j : Z.moving.α) :
     refine ((s.raw.full n).relative s.path hl (carried n)).trans ?_
     ext i j
     simp [reduce, reduceP, GeneralLinearGroup.map_apply, PadicInt.cast_toZModPow _ _ hl]
-    rfl
   have pair (n : s.names) :
       (glDual ((s.raw.value s.path g hl n)⁻¹ * s.raw.value s.path f hl n)).val =
         ((T n).val.map σ)ᵀ := by
