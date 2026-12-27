@@ -69,11 +69,15 @@ theorem cold_trZ (c : ColdCoordinates p (a.rationalColumns b))
 
 include hm hn
 
+set_option maxHeartbeats 400000 in
 theorem rationalColumns_bijective : Function.Bijective (a.rationalColumns b).mulVec := by
   rw [a.rationalColumns_display b]
-  exact displayColumns_bijective _
-    ((fromFrame_injective a.frame).comp (a.adjusted m n).subtype_injective)
-    (model_full _ (fromFrame_full a.frame) _ _ hm hn) b
+  refine displayColumns_bijective ((fromFrame a.frame).comp (a.adjusted m n).subtype) ?_ ?_ b
+  · intro x y e
+    exact Subtype.ext (fromFrame_injective a.frame e)
+  · exact model_full (fromFrame a.frame) (fromFrame_full a.frame)
+      a.clear.equations.rangeRestrict
+      (a.clear.columns.comp a.clear.equations.rangeRestrict.ker.subtype) hm hn
 
 /-- Use one cold panel for both flag tapes and every arithmetic path.
 The inverse cyclotomic twist is measured on the projected route of the
