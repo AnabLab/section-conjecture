@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.IssuedTraversal
-import SectionConjecture.LogBound.SeedEstimates.WireVisits
+import SectionConjecture.LogBound.SeedEstimates.ShiftedVisits
 
 /-!
 # Realize the visits at every issued address on the grid
@@ -44,6 +44,14 @@ abbrev BandVisits {b : TensorBand} {k : ℝ} {a : ThermalData k}
     (g : GridW a t) (v : Smooth b.n) (D ε : ℝ) (L : ℕ) :=
   u.Visits wet θ s g v.B v.F D ε L
 
+/-- The same wire may use different interior sheets from
+the analytic lift. Use the original labels and the same two cusp ends. -/
+abbrev ShiftedBandVisits {b : TensorBand} {k : ℝ} {a : ThermalData k}
+    {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {w : Wire b ℓ σ}
+    (u : w.Letters) (wet : w.Wet) (θ : Spin) (s : Equiv.Perm b.X)
+    (g : GridW a t) (v : Smooth b.n) (D ε : ℝ) (L : ℕ) :=
+  u.ShiftedVisits wet θ s g v.B v.F D ε L
+
 variable (b : TensorBand) [d : DecidableEq b.n] [f : Fintype b.n]
 
 /-- Use the very same pair and flag with the enumerations of the band. -/
@@ -58,15 +66,15 @@ omit [OriginalSpaceLaws] [Arena.Facts] in
 private theorem realize_home {k : ℝ} {a : ThermalData k} (g : GridW a t)
     {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {w : Wire b ℓ σ} {wet : w.Wet}
     {u : w.Letters} {θ : Spin} {s : Equiv.Perm b.X} {D ε : ℝ} {L : ℕ}
-    (v : Smooth b.n) (visits : BandVisits u wet θ s g (inBand b v) D ε L) :
+    (v : Smooth b.n) (visits : ShiftedBandVisits u wet θ s g (inBand b v) D ε L) :
     ∃ (c : ChartCover w.M visits.π b.X)
       (tour : c.Tour t D ε L (home g v b.R) (witness b g)),
-      ∀ n, ∀ᶠ (i : ℕ) in a.c.pod.b.U, tour.AtGate s n i (w.ρ (span n) i)
+      ∀ n, ∀ᶠ (i : ℕ) in a.c.pod.b.U, tour.AtIssued s n i (w.ρ (span n) i)
         (w.shear (span n) i) w.C (evalMarkings σ (w.palette θ) (wet θ)) := by
   cases Subsingleton.elim b.I.dec d
   cases Subsingleton.elim b.I.fin f
   obtain ⟨c, hc⟩ := visits.m.realize
-  exact ⟨c, visits.trip.tour hc, visits.atGate hc⟩
+  exact ⟨c, visits.trip.tour hc, visits.atIssued hc⟩
 
 end Home
 
@@ -89,7 +97,7 @@ def OnGrid (ι : B → Type) [∀ b, DecidableEq (ι b)] [∀ b, Fintype (ι b)]
     ∀ {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
       {w : Wire (band ι p z) ℓ σ} {hw : w.Wet}
       (u : w.Letters) {D δ η : ℝ} {L : ℕ},
-      BandVisits u hw θ (labels (selected p v z θ) (p.bin z).r).toEquiv g
+      ShiftedBandVisits u hw θ (labels (selected p v z θ) (p.bin z).r).toEquiv g
         (inBand (band ι p z) (selected p v z θ)) D (δ*η) L →
       Nonempty (Traversal g v r η L D δ z w hw θ)
 

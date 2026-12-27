@@ -98,6 +98,13 @@ theorem issuedWire_marks (i : Fin (l + 1)) (y : M.F.A) :
     (issuedWire X pr hr g laws w lit u f e C B n T hf σ hd depth hs hc phase jets ρ shear).marks
       i y = (u.plug f).run ((X.selected g pr _ hr i).1 y) := rfl
 
+/-- Reusing the cusp vertex forces equality of the endpoint
+markings for every issued assignment, before any choice of phase. -/
+theorem issuedWire_closed (loop : pr (Fin.last l) = pr 0) :
+    let w₀ := issuedWire X pr hr g laws w lit u f e C B n T hf σ hd depth hs hc phase jets ρ shear
+    (w₀.γ (Fin.last w₀.r.n)).1 = (w₀.γ 0).1 :=
+  X.selected_same g hr hr loop
+
 /-- The numerical tests on the diagram, substitutions and depths
 supply the input of `Wire.uniform_issued` for this wire. -/
 def issuedWire_issued {k D H c t M₀ s a : ℝ} {m n₀ C₀ : ℕ}
