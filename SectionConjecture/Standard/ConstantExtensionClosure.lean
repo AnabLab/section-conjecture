@@ -35,8 +35,8 @@ variable {K C T : Type} [Field K] [Field C] [Field T] [Algebra K C] [Algebra K T
 
 /-- An element of the `C`-span of a `K`-subspace has coordinates in the subspace, for each basis
 of `C` over `K`. -/
-theorem exists_coordinates {ι : Type} (b : Module.Basis ι K C) (U : Submodule K T) {f : T}
-    (hf : f ∈ Submodule.span C (U : Set T)) :
+theorem exists_coordinates_of_mem_span {ι : Type} (b : Module.Basis ι K C)
+    (U : Submodule K T) {f : T} (hf : f ∈ Submodule.span C (U : Set T)) :
     ∃ (s : Finset ι) (u : ι → T), (∀ i, u i ∈ U) ∧ (∀ i ∉ s, u i = 0) ∧
       f = ∑ i ∈ s, b i • u i := by
   classical
@@ -64,7 +64,7 @@ theorem notMem_span_of_linearDisjoint {A : IntermediateField K T} (hA : A.Linear
   classical
   intro h
   let b := Module.Basis.ofVectorSpace K C
-  obtain ⟨s, u, hu, hu0, hs⟩ := exists_coordinates b U h
+  obtain ⟨s, u, hu, hu0, hs⟩ := exists_coordinates_of_mem_span b U h
   have hb := hA.linearIndependent_right' b.linearIndependent
   let t := s ∪ (b.repr 1).support
   have e1 : (1 : T) = ∑ i ∈ t, b i • algebraMap K T (b.repr 1 i) := by
@@ -161,8 +161,10 @@ theorem isIntegrallyClosedIn_constantExtension [Algebra K M'] [IsScalarTower K C
     (hgen ▸ IntermediateField.mem_top : x ∈ IntermediateField.adjoin C _)
   by_cases hg0 : g = 0
   · exact ⟨0, by rw [hfg, hg0, div_zero, map_zero]⟩
-  obtain ⟨s, u, hu, hu0, hs⟩ := exists_coordinates b (Subalgebra.toSubmodule S) (hadj f hf)
-  obtain ⟨t, v, hv, hv0, ht⟩ := exists_coordinates b (Subalgebra.toSubmodule S) (hadj g hg)
+  obtain ⟨s, u, hu, hu0, hs⟩ :=
+    exists_coordinates_of_mem_span b (Subalgebra.toSubmodule S) (hadj f hf)
+  obtain ⟨t, v, hv, hv0, ht⟩ :=
+    exists_coordinates_of_mem_span b (Subalgebra.toSubmodule S) (hadj g hg)
   have hSA (z : T) (hz : z ∈ Subalgebra.toSubmodule S) : z ∈ A := by
     obtain ⟨m, rfl⟩ := hz
     exact (algebraicClosure M T).algebraMap_mem m

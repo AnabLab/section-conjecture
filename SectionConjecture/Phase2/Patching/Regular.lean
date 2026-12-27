@@ -7,6 +7,11 @@ import SectionConjecture.Phase2.SpectralCollar
 Comparison of the rings `Standard.regularRing` for different fields and different sets of functions,
 and existence of their completions for the points of an affinoid domain. For the gluing step of §3
 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
+
+For a single function `h`, the ring `Standard.regularRing K {h}` is by definition the ring
+`WeilCurves.FunctionField.chartRing K h`, with scalars restricted from `K[h]` to `K`. The version
+for a set of functions is needed for `{h, h⁻¹}`: the functions regular where `h` has neither a zero
+nor a pole.
 -/
 
 namespace SectionConjecture.Phase2
