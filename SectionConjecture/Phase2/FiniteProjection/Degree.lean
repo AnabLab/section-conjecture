@@ -1,3 +1,4 @@
+import SectionConjecture.Masser.S6.Hilbert.Specialize
 import SectionConjecture.Phase2.FiniteProjection.Forms
 import SectionConjecture.Phase2.ProductTheorem.HilbertFunction
 
@@ -45,17 +46,6 @@ theorem mem_box_of_totalDegree_le {D T : ℕ} {P : MvPolynomial σ F}
     (hP : P.totalDegree ≤ T * (D + 1)) : P ∈ box F (fun _ : σ => D + 1) T := by
   exact restrictTotalDegree_le_restrictDegree σ F _
     ((mem_restrictTotalDegree σ _ P).mpr hP)
-
-omit [Infinite F] [Fintype σ] in
-/-- Substitution of linear forms does not increase the total degree. -/
-theorem totalDegree_aeval_forms_le {τ : Type*} {l : τ → MvPolynomial σ F}
-    (hl : ∀ i, (l i).IsHomogeneous 1) (G : MvPolynomial τ F) :
-    (aeval l G).totalDegree ≤ G.totalDegree := by
-  conv_lhs => rw [← sum_homogeneousComponent G, map_sum]
-  refine totalDegree_finsetSum_le fun m hm => ?_
-  have h1 := (homogeneousComponent_isHomogeneous m G).aeval l hl
-  rw [one_mul] at h1
-  exact h1.totalDegree_le.trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))
 
 /-- **A relation of bounded degree** between `d + 2` linear forms on a cone of dimension at most
 `d + 1`, obtained from its Hilbert function. This supplies a uniform bound for the coordinate
@@ -109,7 +99,8 @@ theorem exists_relation {ι : Type} {D d : ℕ} {E : ι → MvPolynomial σ F}
     simp [T]
   have hψ : LinearMap.range ψ ≤ boxMod w p T := by
     rintro _ ⟨⟨G, hG⟩, rfl⟩
-    exact ⟨aeval l G, mem_box_of_totalDegree_le ((totalDegree_aeval_forms_le hl G).trans
+    have hdeg := Masser.Hilbert.totalDegree_aeval_le (fun i => (hl i).totalDegree_le) G
+    exact ⟨aeval l G, mem_box_of_totalDegree_le (hdeg.trans
       ((hdegU G hG).trans (Nat.le_mul_of_pos_right T D.succ_pos))), rfl⟩
   have hfin : A.Finite := hA ▸ Set.finite_Iic _
   have := hfin.to_subtype
@@ -158,7 +149,7 @@ theorem exists_relation {ι : Type} {D d : ℕ} {E : ι → MvPolynomial σ F}
   refine ⟨N, ?_, homogeneousComponent N G, homogeneousComponent_isHomogeneous N G, hN, ?_⟩
   · by_contra! h
     exact hN (homogeneousComponent_eq_zero _ _ ((hdegU G hG).trans_lt h))
-  · rw [← homogeneousComponent_aeval hl]
+  · rw [← Masser.Hilbert.homogeneousComponent_aeval l hl]
     exact hph _ hGp N
 
 end SectionConjecture.Phase2.FiniteProjection

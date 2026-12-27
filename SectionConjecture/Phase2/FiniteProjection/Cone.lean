@@ -50,8 +50,10 @@ end Chart
 variable {k : Type} [Field k] {G : AbVar k} {σ : Type} {L : G.sch.left.Line}
   {ξ : σ → G.sch.left.Raw}
 
-/-- The homogeneous coordinates of a rational point. -/
-noncomputable def coords (ξ : σ → G.sch.left.Raw) (p : G.Point k) (j : σ) : k :=
+/-- Homogeneous coordinates of a rational point for the morphism to projective space given by
+the sections `ξ`, up to a common factor. -/
+noncomputable def _root_.SectionConjecture.Phase2.projCoords (ξ : σ → G.sch.left.Raw)
+    (p : G.Point k) (j : σ) : k :=
   (schemePt p).eval (ξ j)
 
 /-- The value of a function at a point is zero if and only if its germ is not a unit. -/
@@ -63,13 +65,13 @@ theorem eval_eq_zero_iff (p : G.Point k) (s : G.sch.left.Raw) :
     exact h (isUnit_of_map_unit (schemePt p).evalOs _ (isUnit_iff_ne_zero.mpr h0))⟩
 
 /-- Some homogeneous coordinate of a point is not zero. -/
-theorem coords_ne_zero (hξ : L.Generates ξ) (p : G.Point k) : coords ξ p ≠ 0 := by
+theorem projCoords_ne_zero (hξ : L.Generates ξ) (p : G.Point k) : projCoords ξ p ≠ 0 := by
   obtain ⟨i, hi⟩ := hξ.exists_isUnit (image p)
   exact fun h => (eval_eq_zero_iff p (ξ i)).mp (congrFun h i) hi
 
 /-- The value of a form in the sections `ξ` at a point is its value at the coordinates. -/
 theorem eval_polyRaw_point (P : MvPolynomial σ k) (p : G.Point k) :
-    (schemePt p).eval (G.sch.hom.polyRaw ξ P) = eval (coords ξ p) P := by
+    (schemePt p).eval (G.sch.hom.polyRaw ξ P) = eval (projCoords ξ p) P := by
   have : G.sch.hom.pt (schemePt p) = Sp.pt (algebraMap k k) :=
     Scheme.pt.ext (Over.w (Additive.toMul p))
   rw [Scheme.pt.eval_polyRaw, this, Sp.toRingHom_pt]
@@ -78,7 +80,7 @@ theorem eval_polyRaw_point (P : MvPolynomial σ k) (p : G.Point k) :
 /-- The points where a form vanishes are those of a closed subset. -/
 theorem exists_isClosed_form (hξ : L.Generates ξ) {P : MvPolynomial σ k} {n : ℕ}
     (hP : P.IsHomogeneous n) : ∃ C : Set G.sch.left, IsClosed C ∧
-      ∀ p : G.Point k, image p ∈ C ↔ eval (coords ξ p) P = 0 := by
+      ∀ p : G.Point k, image p ∈ C ↔ eval (projCoords ξ p) P = 0 := by
   refine ⟨(G.sch.left.unitOpen (G.sch.hom.polyRaw ξ P) : Set G.sch.left)ᶜ,
     (G.sch.left.unitOpen _).isOpen.isClosed_compl, fun p => ?_⟩
   rw [← eval_polyRaw_point, eval_eq_zero_iff, Set.mem_compl_iff, SetLike.mem_coe,
@@ -88,7 +90,8 @@ theorem exists_isClosed_form (hξ : L.Generates ξ) {P : MvPolynomial σ k} {n :
 theorem exists_form_separating (hξ : L.Generates ξ)
     [IsClosedImmersion (prod.lift G.sch.hom hξ.hom)] {S : Set G.sch.left} (hS : IsClosed S)
     {p : G.Point k} (hp : image p ∉ S) : ∃ (n : ℕ) (P : MvPolynomial σ k), P.IsHomogeneous n ∧
-      eval (coords ξ p) P ≠ 0 ∧ ∀ p' : G.Point k, image p' ∈ S → eval (coords ξ p') P = 0 := by
+      eval (projCoords ξ p) P ≠ 0 ∧
+        ∀ p' : G.Point k, image p' ∈ S → eval (projCoords ξ p') P = 0 := by
   obtain ⟨i, hi⟩ := hξ.exists_isUnit (image p)
   have hiU : image p ∈ G.sch.left.unitOpen (ξ i) := ((hξ.reg i) _).mem_unitOpen.mpr hi
   have haff : IsAffineOpen (G.sch.left.unitOpen (ξ i)) := by
@@ -109,13 +112,13 @@ theorem exists_form_separating (hξ : L.Generates ξ)
   · rw [map_mul, eval_X, ← eval_polyRaw_point]
     by_cases h : image p' ∈ G.sch.left.unitOpen (ξ i)
     · rw [(eval_eq_zero_iff p' _).mpr fun hu => haS ((hunit p' h).mp hu) hp', mul_zero]
-    · have : coords ξ p' i = 0 :=
+    · have : projCoords ξ p' i = 0 :=
         (eval_eq_zero_iff p' _).mpr fun hu => h (((hξ.reg i) _).mem_unitOpen.mpr hu)
       rw [this, zero_mul]
 
 /-- The cone of the homogeneous coordinates of the points of a subset of `G`. -/
 def cone (ξ : σ → G.sch.left.Raw) (S : Set G.sch.left) : Set (σ → k) :=
-  {w | ∃ p : G.Point k, image p ∈ S ∧ ∃ c : k, w = c • coords ξ p}
+  {w | ∃ p : G.Point k, image p ∈ S ∧ ∃ c : k, w = c • projCoords ξ p}
 
 /-- The cone of a subset is closed under multiplication by scalars. -/
 theorem isCone_cone (S : Set G.sch.left) : IsCone (cone ξ S) := by
@@ -125,7 +128,8 @@ theorem isCone_cone (S : Set G.sch.left) : IsCone (cone ξ S) := by
 /-- A form vanishes on the cone if and only if it vanishes at the points of the subset. -/
 theorem mem_vanishingIdeal_cone_of_isHomogeneous {S : Set G.sch.left} {P : MvPolynomial σ k}
     {n : ℕ} (hP : P.IsHomogeneous n) :
-    P ∈ vanishingIdeal k (cone ξ S) ↔ ∀ p : G.Point k, image p ∈ S → eval (coords ξ p) P = 0 := by
+    P ∈ vanishingIdeal k (cone ξ S) ↔
+      ∀ p : G.Point k, image p ∈ S → eval (projCoords ξ p) P = 0 := by
   rw [mem_vanishingIdeal_iff]
   refine ⟨fun h p hp => h _ ⟨p, hp, 1, (one_smul _ _).symm⟩, ?_⟩
   rintro h _ ⟨p, hp, c, rfl⟩
@@ -219,7 +223,7 @@ theorem height_cone_add_le [Fintype σ] (hξ : L.Generates ξ)
   -- the ideal of the origin
   have h2 : I 0 < vanishingIdeal k {(0 : σ → k)} := by
     obtain ⟨p, hp⟩ := exists_point_of_nonempty (hZi 0).nonempty (hZc 0).isLocallyClosed
-    refine lt_of_le_of_ne (vanishingIdeal_anti_mono ?_) fun he => coords_ne_zero hξ p ?_
+    refine lt_of_le_of_ne (vanishingIdeal_anti_mono ?_) fun he => projCoords_ne_zero hξ p ?_
     · rintro _ rfl
       exact ⟨p, hp, 0, (zero_smul _ _).symm⟩
     · funext j

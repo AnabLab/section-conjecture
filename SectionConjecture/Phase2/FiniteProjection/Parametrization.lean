@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.MvPowerSeries.Rename
+import SectionConjecture.Masser.S6.Hilbert.Noether
 import SectionConjecture.Phase2.FiniteProjection.Dimension
 import SectionConjecture.Phase2.FiniteProjection.Inverse
 
@@ -424,7 +425,8 @@ theorem mem_vanishingIdeal_of_aeval_param [Infinite k] {d : ℕ} {V : Set (σ �
   have h1 : l G - P * Q ∈ I := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, ← hx, proj_apply, sub_self]
   have h2 : homogeneousComponent N (l G) = l (homogeneousComponent N G) :=
-    homogeneousComponent_aeval (fun i => isHomogeneous_lin (L i)) G N
+    Masser.Hilbert.homogeneousComponent_aeval (fun i => lin (L i))
+      (fun i => isHomogeneous_lin (L i)) G N
   have h3 : aeval φ (homogeneousComponent N (P * Q)) = 0 := by
     by_cases hnN : n ≤ N
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hnN

@@ -605,11 +605,6 @@ open MvPolynomial OAI.NumberTheory.Transcendence LowIndex
 
 variable {k : Type} [Field k] {G : AbVar k} {σ : Type} {t : ℕ}
 
-/-- Homogeneous coordinates of a rational point for the morphism to projective space given by
-the sections `ξ`, up to a common factor. -/
-noncomputable def projCoords (ξ : σ → G.sch.left.Raw) (p : G.Point k) (j : σ) : k :=
-  (schemePt p).eval (ξ j)
-
 /-- Homogeneous coordinates of a tuple of points, one block of variables for each factor. -/
 noncomputable def tupleCoords (ξ : σ → G.sch.left.Raw) (p : Fin t → G.Point k)
     (q : Fin t × σ) : k :=
@@ -883,7 +878,7 @@ theorem exists_isChart_factor [Fintype σ] {L : G.sch.left.Line} (hξ : L.Genera
     (aeval_map_algebraMap k w P).symm
   have halg : Algebra.IsAlgebraic (Q.K i) k := Algebra.IsAlgebraic.tower_top (K := ℚ) _
   have hy : projCoords ξ (y i l) ∈ cone ξ (Q.Z i l) := ⟨_, Q.mem i l, 1, (one_smul _ _).symm⟩
-  have hy0 : projCoords ξ (y i l) ≠ 0 := coords_ne_zero hξ _
+  have hy0 : projCoords ξ (y i l) ≠ 0 := projCoords_ne_zero hξ _
   have hyf (a) : eval (projCoords ξ (y i l)) (Q.f i l a) = 0 :=
     (Q.locus i l _ hy0).mpr ⟨_, Q.mem i l, 1, one_ne_zero, (one_smul _ _).symm⟩ a
   have := isPrime_vanishingIdeal_cone hξ (Q.closed i l) (Q.irreducible i l)
@@ -963,7 +958,7 @@ theorem isParametrization_of_isChart {L : G.sch.left.Line} (hξ : L.Generates ξ
     have h1 : aeval (fun j => blockSeries φ (l, j)) (Q.f i l a) = 0 := by
       have h2 : Q.f i l a ∈ vanishingIdeal k (cone ξ (Q.Z i l)) :=
         (mem_vanishingIdeal_cone_of_isHomogeneous h).mpr fun p hp =>
-          (Q.locus i l _ (coords_ne_zero hξ p)).mpr
+          (Q.locus i l _ (projCoords_ne_zero hξ p)).mpr
             ⟨p, hp, 1, one_ne_zero, (one_smul _ _).symm⟩ a
       have h3 := congrArg (MvPowerSeries.rename (blockEmb Q.d l)) ((hC l).vanish _ h2)
       rw [map_zero, ← AlgHom.comp_apply, comp_aeval] at h3

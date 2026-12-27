@@ -329,23 +329,6 @@ theorem homogeneousComponent_mul_left {P Q : MvPolynomial σ k} {e : ℕ} (hP : 
   · rfl
   · rw [homogeneousComponent_eq_zero _ _ (not_le.mp hn), mul_zero]
 
-omit [Fintype σ] in
-/-- Substitution of linear forms commutes with homogeneous components. -/
-theorem homogeneousComponent_aeval {τ : Type*} {l : τ → MvPolynomial σ k}
-    (hl : ∀ i, (l i).IsHomogeneous 1) (G : MvPolynomial τ k) (N : ℕ) :
-    homogeneousComponent N (aeval l G) = aeval l (homogeneousComponent N G) := by
-  conv_lhs => rw [← sum_homogeneousComponent G, map_sum, map_sum]
-  have h (m : ℕ) : homogeneousComponent N (aeval l (homogeneousComponent m G)) =
-      if m = N then aeval l (homogeneousComponent m G) else 0 := by
-    have h1 := (homogeneousComponent_isHomogeneous m G).aeval l hl
-    rw [one_mul] at h1
-    rw [homogeneousComponent_of_mem h1]
-    simp only [eq_comm]
-  simp only [h, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
-  split_ifs with hn
-  · rfl
-  · rw [homogeneousComponent_eq_zero _ _ (not_le.mp hn), map_zero]
-
 variable {D : ℕ} {V : Set (σ → k)}
 
 /-- The images of the linear forms in the coordinate ring of `V` give the projection. -/
