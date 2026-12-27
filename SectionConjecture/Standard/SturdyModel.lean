@@ -1,6 +1,9 @@
 import SectionConjecture.Foundations.CurveNormalModel
+import SectionConjecture.Standard.NormalModelComponents
 import SectionConjecture.Standard.NormalModelRealize
 import Mathlib.RingTheory.AdicCompletion.Algebra
+import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -19,17 +22,17 @@ type `1v` in the paper, Appendix A.2.2).
 * `SturdyModel K M O`: a sturdy model over `O` of the curve over `K` with function field `M`.
 * `SturdyModel.through w`: the components through the centre of `w`.
 
-The three statements about these models that §5.2 uses are `SturdyModel.comap_mem_comp`
-(automorphisms of the function field permute the components), `SturdyModel.card_through_le_two`
-and `SturdyModel.exists_invariant_valuation` (the node on two components carries a valuation
-invariant under all automorphisms that preserve the pair).
+§5.2 uses three facts about these models: automorphisms of the function field permute the
+components (`SturdyModel.comap_mem_comp`), at most two components pass through a point
+(`SturdyModel.card_through_le_two`, proved), and the node on two components carries a valuation
+invariant under all automorphisms that preserve the pair (`SturdyModel.exists_invariant_valuation`).
 -/
 
 noncomputable section
 
 namespace SectionConjecture
 
-open AlgebraicGeometry CategoryTheory IsLocalRing
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing
 
 namespace SmoothProjCurve.NormalModel
 
@@ -50,6 +53,176 @@ def IsSemistable : Prop :=
         Nonempty (AdicCompletion (maximalIdeal R) R ≃+*
           MvPowerSeries (Fin 2) κ ⧸
             Ideal.span {(MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) κ)})
+
+/-- `κ⟦x, y⟧ → κ⟦t⟧` that sends the variable `i` to `t` and the other one to `0`. -/
+private def nodeBranch (κ : Type) [Field κ] (i : Fin 2) :
+    MvPowerSeries (Fin 2) κ →+* PowerSeries κ where
+  toFun f := PowerSeries.mk fun n => MvPowerSeries.coeff (Finsupp.single i n) f
+  map_zero' := by ext n; simp
+  map_one' := by ext n; simp [MvPowerSeries.coeff_one, PowerSeries.coeff_one]
+  map_add' f g := by ext n; simp
+  map_mul' f g := by
+    ext n
+    rw [PowerSeries.coeff_mk, MvPowerSeries.coeff_mul, PowerSeries.coeff_mul,
+      Finsupp.antidiagonal_single, Finset.sum_map]
+    simp
+
+private theorem mem_ker_nodeBranch {κ : Type} [Field κ] {i j : Fin 2} (hij : i ≠ j)
+    {f : MvPowerSeries (Fin 2) κ} (hf : f ∈ RingHom.ker (nodeBranch κ i)) :
+    MvPowerSeries.X j ∣ f := by
+  rw [MvPowerSeries.X_dvd_iff]
+  intro m hm
+  have h : m = Finsupp.single i (m i) := by
+    ext l
+    rcases eq_or_ne l i with rfl | hl
+    · simp
+    · have : l = j := by omega
+      rw [this, hm, Finsupp.single_eq_of_ne hij.symm]
+  have h1 : PowerSeries.coeff (m i) (nodeBranch κ i f) = 0 := by
+    rw [RingHom.mem_ker.mp hf, map_zero]
+  rw [h]
+  simpa [nodeBranch] using h1
+
+/-- The completed local ring at a smooth point or an ordinary double point has at most two minimal
+primes. -/
+private theorem exists_two_minimal {κ S : Type} [Field κ] [CommRing S]
+    (h : Nonempty (S ≃+* PowerSeries κ) ∨ Nonempty (S ≃+* MvPowerSeries (Fin 2) κ ⧸
+      Ideal.span {(MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) κ)})) :
+    ∃ q : Fin 2 → PrimeSpectrum S, ∀ p : PrimeSpectrum S, ∃ i, q i ≤ p := by
+  rcases h with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+  · have : IsDomain S := e.injective.isDomain e.toRingHom
+    exact ⟨fun _ => ⊥, fun p => ⟨0, bot_le⟩⟩
+  · let I := Ideal.span {(MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) κ)}
+    let π : MvPowerSeries (Fin 2) κ →+* S := e.symm.toRingHom.comp (Ideal.Quotient.mk I)
+    have hI (i : Fin 2) : ∀ a ∈ I, nodeBranch κ i a = 0 := by
+      have hX : nodeBranch κ i (MvPowerSeries.X 0 * MvPowerSeries.X 1) = 0 := by
+        have h (j : Fin 2) (hj : j ≠ i) : nodeBranch κ i (MvPowerSeries.X j) = 0 := by
+          ext n
+          simp only [nodeBranch, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+            PowerSeries.coeff_mk, MvPowerSeries.coeff_X, map_zero]
+          rw [ite_eq_right]
+          intro h
+          have := DFunLike.congr_fun h j
+          rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hj] at this
+          exact zero_ne_one this
+        rw [map_mul]
+        fin_cases i
+        · rw [h 1 (by decide), mul_zero]
+        · rw [h 0 (by decide), zero_mul]
+      intro a ha
+      obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp ha
+      rw [map_mul, hX, zero_mul]
+    let b (i : Fin 2) : S →+* PowerSeries κ := (Ideal.Quotient.lift I _ (hI i)).comp e.toRingHom
+    refine ⟨fun i => ⟨RingHom.ker (b i), RingHom.ker_isPrime _⟩, fun p => ?_⟩
+    have hle (i j : Fin 2) (hij : i ≠ j) (hp : π (MvPowerSeries.X j) ∈ p.asIdeal) :
+        RingHom.ker (b i) ≤ p.asIdeal := by
+      intro s hs
+      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (e s)
+      have hs' : s = π a := by
+        change s = e.symm (Ideal.Quotient.mk I a)
+        rw [ha, e.symm_apply_apply]
+      have h0 : nodeBranch κ i a = 0 := by
+        have : Ideal.Quotient.lift I _ (hI i) (e s) = 0 := hs
+        rwa [← ha, Ideal.Quotient.lift_mk] at this
+      obtain ⟨c, rfl⟩ := mem_ker_nodeBranch hij h0
+      rw [hs', map_mul]
+      exact p.asIdeal.mul_mem_right _ hp
+    have h0 : π (MvPowerSeries.X 0) * π (MvPowerSeries.X 1) ∈ p.asIdeal := by
+      rw [← map_mul]
+      change e.symm (Ideal.Quotient.mk I _) ∈ _
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _), map_zero]
+      exact zero_mem _
+    rcases p.2.mem_or_mem h0 with h | h
+    exacts [⟨1, hle 1 0 (by decide) h⟩, ⟨0, hle 0 1 (by decide) h⟩]
+
+/-- **At most two components pass through a point of the special fibre of a semistable model**
+(for the two branches at a node see Stacks Project, Tag 0C4D). -/
+theorem IsSemistable.exists_two_specializes (h : 𝒳.IsSemistable) {y : 𝒳.sch.left}
+    (hy : 𝒳.sch.hom.base y = closedPoint O) :
+    ∃ q : Fin 2 → 𝒳.sch.left, ∀ ξ, 𝒳.IsComponentPoint ξ → ξ ⤳ y → ∃ i, ξ = q i := by
+  let k := ResidueField O
+  let κ := AlgebraicClosure k
+  let φ : O →+* κ := (algebraMap k κ).comp (algebraMap O k)
+  have hφ : RingHom.ker φ = maximalIdeal O := by
+    rw [← ker_residue]
+    ext x
+    exact map_eq_zero (algebraMap k κ)
+  let s : Spec (.of k) ⟶ Spec (.of O) := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  let t : Spec (.of κ) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k κ))
+  have hts : t ≫ s = Spec.map (CommRingCat.ofHom φ) := by
+    rw [← Spec.map_comp]
+    rfl
+  -- the geometric special fibre is flat over the special fibre
+  let i := pullback.fst 𝒳.sch.hom s
+  let P := pullback (pullback.snd 𝒳.sch.hom s) t
+  let c : P ≅ (𝒳.fibre φ).X := pullbackLeftPullbackSndIso _ _ _ ≪≫ pullback.congrHom rfl hts
+  let g : (𝒳.fibre φ).X ⟶ pullback 𝒳.sch.hom s := c.inv ≫ pullback.fst _ _
+  have ht : Flat t := Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have hts' : Surjective t := by
+    refine ⟨fun x => ?_⟩
+    exact ⟨closedPoint κ, Subsingleton.elim (α := PrimeSpectrum k) _ _⟩
+  have hg : Flat g := inferInstance
+  have hgs : Surjective g := inferInstance
+  have hs : IsClosedImmersion s := IsClosedImmersion.spec_of_surjective _ residue_surjective
+  have hi : IsClosedImmersion i := inferInstance
+  have hloc : IsLocalHom (algebraMap O k) := inferInstanceAs (IsLocalHom (residue O))
+  have hrange (x : 𝒳.sch.left) (hx : 𝒳.sch.hom.base x = closedPoint O) : ∃ z, i z = x := by
+    have : x ∈ Set.range i := by
+      rw [Scheme.Pullback.range_fst]
+      exact ⟨closedPoint k, (IsLocalRing.comap_closedPoint (algebraMap O k)).trans hx.symm⟩
+    exact this
+  -- a closed point of the geometric special fibre over a specialization of `y`
+  obtain ⟨z, rfl⟩ := hrange y hy
+  obtain ⟨x₀, rfl⟩ := hgs.surj z
+  have : CompactSpace (𝒳.fibre φ).X := QuasiCompact.compactSpace_of_compactSpace (𝒳.fibre φ).π
+  obtain ⟨x, hx, hxc⟩ := IsClosed.exists_closed_singleton (S := closure {x₀}) isClosed_closure
+    ⟨x₀, subset_closure rfl⟩
+  have hx₀ : x₀ ⤳ x := specializes_iff_mem_closure.mpr hx
+  let R := (𝒳.fibre φ).X.presheaf.stalk x
+  have : IsLocallyNoetherian (𝒳.fibre φ).X :=
+    LocallyOfFiniteType.isLocallyNoetherian (𝒳.fibre φ).π
+  have : IsNoetherianRing R := inferInstance
+  let S := AdicCompletion (maximalIdeal R) R
+  let j : Spec (.of S) ⟶ (𝒳.fibre φ).X :=
+    Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ (𝒳.fibre φ).X.fromSpecStalk x
+  obtain ⟨q, hq⟩ := exists_two_minimal (S := S) (h κ φ hφ x hxc)
+  have hj : Flat (j ≫ g) := by
+    have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+      Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+    infer_instance
+  have hRS : IsLocalHom (algebraMap R S) := by
+    refine ⟨fun a ha => ?_⟩
+    by_contra hna
+    have h1 : AdicCompletion.evalₐ (maximalIdeal R) 1 (algebraMap R S a) = 0 := by
+      rw [AlgHom.commutes, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem, pow_one]
+      exact (mem_maximalIdeal a).mpr hna
+    have h2 := h1 ▸ ha.map (AdicCompletion.evalₐ (maximalIdeal R) 1)
+    have : Nontrivial (R ⧸ maximalIdeal R ^ 1) :=
+      Ideal.Quotient.nontrivial_iff.mpr (by rw [pow_one]; exact Ideal.IsPrime.ne_top')
+    exact not_isUnit_zero h2
+  have hjx : j (closedPoint S) = x := by
+    change (𝒳.fibre φ).X.fromSpecStalk x (PrimeSpectrum.comap (algebraMap R S) (closedPoint S)) = x
+    rw [IsLocalRing.comap_closedPoint]
+    exact Scheme.fromSpecStalk_closedPoint
+  refine ⟨fun l => i ((j ≫ g) (q l)), fun ξ hξ hξy => ?_⟩
+  obtain ⟨w, rfl⟩ := hrange ξ hξ.1
+  have hw : w ⤳ (j ≫ g) (closedPoint S) := by
+    have h1 : w ⤳ g x₀ := hi.isClosedEmbedding.isInducing.specializes_iff.mp hξy
+    have h2 : (j ≫ g) (closedPoint S) = g x := congrArg g hjx
+    rw [h2]
+    exact h1.trans (hx₀.map g.continuous)
+  obtain ⟨p, -, hp⟩ := Flat.generalizingMap (j ≫ g) hw
+  obtain ⟨l, hl⟩ := hq p
+  refine ⟨l, (hξ.2 _ ?_ ?_).symm⟩
+  · have h1 := congrArg (fun f => f ((j ≫ g) (q l)))
+      (pullback.condition (f := 𝒳.sch.hom) (g := s))
+    refine h1.trans ?_
+    have h2 (a : Spec (.of k)) : s a = closedPoint O := by
+      rw [Subsingleton.elim (α := PrimeSpectrum k) a (closedPoint k)]
+      exact IsLocalRing.comap_closedPoint (algebraMap O k)
+    exact h2 _
+  · rw [← hp]
+    exact (((PrimeSpectrum.le_iff_specializes _ _).mp hl).map (j ≫ g).continuous).map i.continuous
 
 /-- `y` is the centre on `𝒳` of the valuation ring `w` of the function field: the generic point
 `Spec F → 𝒳` extends to a morphism `Spec w → 𝒳` that maps the closed point to `y`. -/
@@ -177,6 +350,28 @@ theorem comap_mem_comp [CharZero K] (σ : M ≃+* M) (τ : K ≃+* K)
     {v : ValuationSubring M} (hv : v ∈ 𝒳.comp) : v.comap (σ : M →+* M) ∈ 𝒳.comp := by
   sorry
 
+/-- A valuation ring has at most one centre, as the model is separated. -/
+theorem isCentre_unique {w : ValuationSubring M} {y y' : 𝒳.model.sch.left}
+    (h : 𝒳.model.IsCentre 𝒳.η w y) (h' : 𝒳.model.IsCentre 𝒳.η w y') : y = y' := by
+  obtain ⟨φ, hφ, rfl⟩ := h
+  obtain ⟨φ', hφ', rfl⟩ := h'
+  have hd : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap w M))) :=
+    ⟨(PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical (algebraMap w M)).mpr
+      (((RingHom.injective_iff_ker_eq_bot (algebraMap w M)).mp Subtype.val_injective).trans_le
+        bot_le)⟩
+  have hO : φ ≫ 𝒳.model.sch.hom = φ' ≫ 𝒳.model.sch.hom := by
+    obtain ⟨a, ha⟩ := Spec.map_surjective (φ ≫ 𝒳.model.sch.hom)
+    obtain ⟨a', ha'⟩ := Spec.map_surjective (φ' ≫ 𝒳.model.sch.hom)
+    have h := congrArg (· ≫ 𝒳.model.sch.hom) (hφ.trans hφ'.symm)
+    simp only [Category.assoc] at h
+    rw [← ha, ← ha', ← Spec.map_comp, ← Spec.map_comp] at h
+    rw [← ha, ← ha']
+    congr 1
+    ext x
+    exact congr(($(Spec.map_injective h)).hom x)
+  rw [ext_of_isDominant_of_isSeparated 𝒳.model.sch.hom hO
+    (Spec.map (CommRingCat.ofHom (algebraMap w M))) (hφ.trans hφ'.symm)]
+
 /-- **At most two components pass through a point of a semistable model** (Pop–Stix,
 arXiv:1111.1354v1, §5.2, p. 19: a point on two components is a node; for the two branches at a
 node see Stacks Project, Tag 0C4D). A valuation ring has at most one centre `y`, since the model is
@@ -185,7 +380,32 @@ special fibre is flat over the special fibre, so each component through `y` lies
 through that point. The completed local ring there, `κ⟦t⟧` or `κ⟦x, y⟧ / (x y)`, is faithfully
 flat over the local ring and has at most two minimal primes. -/
 theorem card_through_le_two (w : ValuationSubring M) : (𝒳.through w).card ≤ 2 := by
-  sorry
+  have := 𝒳.dvr
+  by_contra hcard
+  obtain ⟨v₁, h₁, v₂, h₂, v₃, h₃, h₁₂, h₁₃, h₂₃⟩ := Finset.two_lt_card.mp (not_le.mp hcard)
+  obtain ⟨hc₁, ξ₁, y, hv₁, hy, hξ₁⟩ := 𝒳.mem_through.mp h₁
+  obtain ⟨-, ξ₂, y₂, hv₂, hy₂, hξ₂⟩ := 𝒳.mem_through.mp h₂
+  obtain ⟨-, ξ₃, y₃, hv₃, hy₃, hξ₃⟩ := 𝒳.mem_through.mp h₃
+  obtain rfl := 𝒳.isCentre_unique hy hy₂
+  obtain rfl := 𝒳.isCentre_unique hy hy₃
+  have hys : 𝒳.model.sch.hom.base y = closedPoint O := by
+    have h := hξ₁.map 𝒳.model.sch.hom.continuous
+    rw [show 𝒳.model.sch.hom ξ₁ = closedPoint O from hv₁.1.1] at h
+    exact ((isClosed_singleton_closedPoint O).stableUnderSpecialization h rfl)
+  obtain ⟨q, hq⟩ := 𝒳.semistable.exists_two_specializes _ hys
+  obtain ⟨i₁, hi₁⟩ := hq ξ₁ hv₁.1 hξ₁
+  obtain ⟨i₂, hi₂⟩ := hq ξ₂ hv₂.1 hξ₂
+  obtain ⟨i₃, hi₃⟩ := hq ξ₃ hv₃.1 hξ₃
+  have key {v v' : ValuationSubring M} {ξ : 𝒳.model.sch.left}
+      (h : 𝒳.model.IsComponentValuation 𝒳.η v ξ) (h' : 𝒳.model.IsComponentValuation 𝒳.η v' ξ) :
+      v = v' := by
+    obtain ⟨-, l, hl, hlξ, -⟩ := h
+    exact h'.eq_of_center _ l hl hlξ
+  have : i₁ = i₂ ∨ i₁ = i₃ ∨ i₂ = i₃ := by omega
+  rcases this with rfl | rfl | rfl
+  · exact h₁₂ (key hv₁ (hi₁.trans hi₂.symm ▸ hv₂))
+  · exact h₁₃ (key hv₁ (hi₁.trans hi₃.symm ▸ hv₃))
+  · exact h₂₃ (key hv₂ (hi₂.trans hi₃.symm ▸ hv₃))
 
 /-- **The invariant valuation at a node.** Let `v ≠ v'` be components of a sturdy model that meet
 in the centre of some valuation ring `w`. There is a valuation ring `R` of the function field over
@@ -194,13 +414,13 @@ in the centre of some valuation ring `w`. There is a valuation ring `R` of the f
 This is the use of Lemmas 32 and 33 in Pop–Stix, arXiv:1111.1354v1, §5.2, p. 20, in the form of
 valuations. An automorphism as in the statement extends to the model (`comap_mem_comp`) and fixes
 the unique common point `y` of the two components (condition (ii)). At a geometric point over `y`
-the completed local ring of the model over the strict henselization of `O` is
-`Ô⟦x, y⟧ / (x y - a)`, where `a` is a nonzero nonunit (Stacks Project, Tag 0CBX), and `x` and `y` are determined up to order and units. Take the
-valuation with `val x = val y = val a / 2`, the minimum of the values of the terms of a reduced
-series `∑ aᵢ xⁱ + ∑ bⱼ yʲ`. It does not depend on the choices, so every automorphism that fixes
-`y` preserves it, even if it exchanges the two branches. On the fibre over `y` of the minimal
-resolution, a chain of projective lines, it is the valuation of the middle component, or that of
-the blowup of the middle node. -/
+the completed local ring of the model over the strict henselization of `O` is `Ô⟦x, y⟧ / (x y - a)`,
+where `a` is a nonzero nonunit (Stacks Project, Tag 0CBX), and `x` and `y` are determined up to
+order and units. Take the valuation with `val x = val y = val a / 2`, the minimum of the values of
+the terms of a reduced series `∑ aᵢ xⁱ + ∑ bⱼ yʲ`. It does not depend on the choices, so every
+automorphism that fixes `y` preserves it, even if it exchanges the two branches. On the fibre over
+`y` of the minimal resolution, a chain of projective lines, it is the valuation of the middle
+component, or that of the blowup of the middle node. -/
 theorem exists_invariant_valuation [CharZero K] {v v' w : ValuationSubring M} (hne : v ≠ v')
     (hv : v ∈ 𝒳.through w) (hv' : v' ∈ 𝒳.through w) :
     ∃ R : ValuationSubring M, R.comap (algebraMap K M) = O ∧
