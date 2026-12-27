@@ -92,7 +92,7 @@ def of_visits (η' : ℝ) (scalar : Program k η' J ε)
     (visits : ∀ z θ (wet : (v.r z).Wet),
       let g := selected v.p (v.marks φ arg) z θ
       let x := inBand (band ι v.p z) g
-      Nonempty (BandVisits (letters z) wet θ (labels g (v.p.bin z).r).toEquiv W x
+      Nonempty (ShiftedBandVisits (letters z) wet θ (labels g (v.p.bin z).r).toEquiv W x
         D (err*η) L))
     (zero : Wire.ZeroArc)
     (pathsAtOne : ∀ z, Adapter.volume (band ι v.p z) J v.temp.width k ≠ 0 →
