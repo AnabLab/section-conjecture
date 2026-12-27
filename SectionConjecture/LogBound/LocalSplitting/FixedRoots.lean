@@ -21,7 +21,19 @@ This gives the hypothesis of `frozenUnit_moving_spec`, hence equal frozen units 
 stored point gates.
 
 Nothing here depends on the order, the strike, the shared tuple or the fill. No equality of error
-radii is used and no last gates occur. Liveness on the used cells is a separate hypothesis.
+radii is used and no last gates occur.
+
+Premises left to the producer of the witnesses (oai-miner, chit #383300):
+1. Liveness on the used cells.
+2. The fixed marking convention: one marked chart per level, frozen at the designated seed
+   centre. The full lists are the underlying maps of the moving sections, with their base
+   identities at the two actual centres `qa`, `qb`; the two `MarkedChart` or `Marking` objects
+   are not identified.
+3. The shared seed: the seed route and markings (`r`, `γS` of `walk_frozen`) are the same on
+   both sides.
+4. Deck changes fixed before the matching are absorbed into the full lists, simultaneously for
+   all visits, windows, strikes and directions; deck changes chosen later act by the same
+   elements on both sides, as in `arcWalk` and `commonWalk` (basischange 10–28).
 
 * `RootData`: the data fixed once per success.
 * `LevelWitness`: one paired lift at one level; `LevelWitness.ρ`, `LevelWitness.spec_ρ`: the
