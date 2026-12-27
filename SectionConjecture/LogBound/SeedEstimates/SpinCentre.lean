@@ -44,10 +44,10 @@ local notation "J" => Ix.E (columns Z.root.n)
 variable {B : Type} {n : B → Type}
     [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R : B → ℕ → Type} {sh : d.tree.Code → BlockShape} {data : ℕ → d.tree.Code → PairedData}
-    (pages : ∀ i j, BlockPage (fun b => n b × n b) R (sh j) (data i j))
+    (pages : ∀ i j, BlockPage n R (sh j) (data i j))
     (b : CentralBand) (w : ℕ → ℕ)
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → ℂ → ℝ → Smooth (n b))
     (ℓ : ℕ → PrescribedBranch ℂ) (C' : ℕ → ℝ) (ε κ : ℝ)
     (Pt : ∀ i, A i (Band.regionWire (b.band (w i)) Z.root.n).X)
 
@@ -83,7 +83,7 @@ theorem stage_nominated (r : GL Z.root.n.α ℤ)
       let α₀ := ☆(A i)
       let K : Band := ☆(b.preimage (w i))
       ∀ (lw : FuelNode σ d.tree.Code → Wire)
-        (ls : ∀ ν, ★(BlockStates (fun b => n b × n b) R α₀) → (lw ν).Register α₀),
+        (ls : ∀ ν, ★(BlockStates n R α₀) → (lw ν).Register α₀),
       (∀ x, Emits (fun i => pages i x) i diskCap.width (ls (ev.node x))) →
       (∀ ph : ★Spin → σ.Phase β,
         (∀ θ, (ph θ).s = ☆(swirl ((ℓ i).S true) θ) ∧

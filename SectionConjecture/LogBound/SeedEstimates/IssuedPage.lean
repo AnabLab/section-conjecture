@@ -23,14 +23,14 @@ open scoped Grid Alphabet
 
 universe u
 
-variable [Tangent.Current] {B : Type} {n : B → Type}
+variable {B : Type} {n : B → Type}
     [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R : B → ℕ → Type} {Λ : Type u} (r : SourceRecipe Λ)
     {sh : Λ → BlockShape} {data : ℕ → Λ → PairedData}
-    (pages : ∀ i l, BlockPage (fun b => n b × n b) R (sh l) (data i l))
+    (pages : ∀ i l, BlockPage n R (sh l) (data i l))
     (b : CentralBand) (w : ℕ → ℕ) (D : FI)
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → ℂ → ℝ → Smooth (n b))
     (ℓ : ℕ → PrescribedBranch ℂ) (C' : ℕ → ℝ) (ε κ : ℝ)
     (Pt : ∀ i, A i (Band.regionWire (b.band (w i)) D).X)
 
@@ -49,7 +49,6 @@ def outputSample (song : ★(ℂ → ℝ → BlockStates I R a)) :
 
 end Sample
 
-omit [Tangent.Current] in
 /-- The sample value is the displayed register of the very same song. -/
 theorem outputSample_at {J : Type} [Finite J] {I : B → Type} {W₀ : J → Type}
     [∀ j, Finite (W₀ j)] :
@@ -67,7 +66,7 @@ theorem outputSample_at {J : Type} [Finite J] {I : B → Type} {W₀ : J → Typ
   simp only [hx]
 
 local notation "shape₀" => r.shape sh
-local notation "I₀" => fun b => n b × n b
+local notation "I₀" => n
 local notation "page₀" => fun j => r.page (b.preimage (w j)) (pages j)
 
 set_option maxHeartbeats 400000 in
