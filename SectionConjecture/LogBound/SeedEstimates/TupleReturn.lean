@@ -65,7 +65,7 @@ theorem tuple_walks (map : Z.A →+* W) (s t : Z.Mark)
   funext k
   exact send_lift map s t i j (a k) (leg k) (maps k) (start k) (finish k) r
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance tupleReturnDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable [Current] {h₀ : E.Runs q₀ x₀ u₀} (h : E.Runs q x u) (base : φ.comp x₀ = x)
     {V : TensorPresentation O I} {a : ∀ k, Pass Z (O.U k)} {K : Region}
