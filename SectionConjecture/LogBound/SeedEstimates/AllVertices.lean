@@ -178,4 +178,3 @@ theorem Plan.installs_of_estimates (d : Plan φ m B F) (l : d.Charts) (r : d.Ord
     exact install_comap (g := r.1) (t := r.2.1) (ha l r.2.2 u c p) v e hB hC
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
-
