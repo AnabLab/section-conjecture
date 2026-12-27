@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.MumfordTate.J.GlobalCandidates
 import SectionConjecture.LogBound.SeedEstimates.MovingGrades
 import SectionConjecture.LogBound.SeedEstimates.CuspLifts
 import SectionConjecture.LogBound.MarkedCharts.MixedNF
@@ -45,23 +46,11 @@ theorem initial_shift (centre : w.r.centre 0 = w.S.c) (arc : w.r.arc 0 = Polynom
 variable {I : Type} [DecidableEq I] [Fintype I]
 
 /-- Lift the fixed change before choosing a grade or an angle, including
-bands of length zero. Compare OAI's `surj_redGL`. -/
+bands of length zero. -/
 theorem lift_level (K : Region) (g : GL I (Word K)) :
-    ∃ d : GL I ℤ_[2], reduceP K d = g := by
-  by_cases h : Subsingleton (Word K)
-  · exact ⟨1, Subsingleton.elim ..⟩
-  have : Nontrivial (Word K) := not_subsingleton_iff_nontrivial.mp h
-  let f := PadicInt.toZModPow (p := 2) K.len
-  choose a ha using fun i j => ZMod.ringHom_surjective f (g.val i j)
-  let A := Matrix.of a
-  have hA : f.mapMatrix A = g.val := Matrix.ext ha
-  have := IsLocalHom.of_surjective f (ZMod.ringHom_surjective f)
-  have hu : IsUnit A := by
-    rw [isUnit_iff_isUnit_det]
-    apply isUnit_of_map_unit f
-    rw [RingHom.map_det, hA, ← isUnit_iff_isUnit_det]
-    exact g.isUnit
-  exact ⟨hu.unit, Units.ext hA⟩
+    ∃ d : GL I ℤ_[2], reduceP K d = g :=
+  OAI.NumberTheory.Transcendence.MumfordTate.J.Global.Graph.surj_redGL
+    (n := I) ⟨2, Nat.prime_two⟩ K.len g
 
 /-- Move the actual integral marking, retaining the pairing and flag.
 Using moveZ keeps the relabelling formula valid even off the circle. -/
