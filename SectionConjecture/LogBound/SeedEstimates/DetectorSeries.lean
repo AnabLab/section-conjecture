@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.LegTaylor
 import SectionConjecture.LogBound.SeedEstimates.MarkedPair
 import SectionConjecture.LogBound.SeedEstimates.SeriesPair
 import SectionConjecture.LogBound.SeedEstimates.DetectorWindow
@@ -31,12 +32,7 @@ family, with its given degree order and the same radius for all marks. -/
 theorem Ray.paired_window [HodgeMetric.Rules] (h : Y.Good d)
     (unit : IsUnit (f.ψ (denominator w))) (W : Set H.Mark)
     (e : n ≃ Fin m) (t : Fin k ≃ Fin m × Fin m)
-    (hW : IsCompact W) (hS : ∀ x ∈ W, (w.j.comp f).lift x ∈ Y.S)
-    (ht : ∀ x ∈ W, HasTaylorMatrix
-      (horizontalLeg Y ((w.j.comp f).lift x) (Pi.single a (H.eval x c)))
-      (r.active ℂ (H.eval x)).M)
-    (ht₀ : ∀ x ∈ W, HasTaylorMatrix (horizontalLeg Y ((w.j.comp f).lift x) 0)
-      (idle w f ℂ (H.eval x)).M) :
+    (hW : IsCompact W) (hS : ∀ x ∈ W, (w.j.comp f).lift x ∈ Y.S) :
     ∃ A B : Matrix n n H.A⟦X⟧, IsUnit A ∧ IsUnit B ∧
       (∀ {K : Type} [Field K] (ψ : H.A →+* K),
         (r.active K ψ).M = A.map (PowerSeries.map ψ) ∧
@@ -57,12 +53,12 @@ theorem Ray.paired_window [HodgeMetric.Rules] (h : Y.Good d)
     (fun y => Pi.single a (H.eval y c)) hr ha e A hA (by
       intro x hx
       rw [← (spec (H.eval x)).1]
-      exact ht x hx)
+      exact r.active_taylor x h (hr x hx) (ha x hx))
   obtain ⟨h₂, s₂, σ, D, hσ, _, b₂⟩ := arm_data h H.eval (w.j.comp f).lift
     (fun _ => 0) hr (fun _ _ => by simpa using (Real.exp_pos u).le) e B hB (by
       intro x hx
       rw [← (spec (H.eval x)).2]
-      exact ht₀ x hx)
+      exact idle_taylor w f x h (hr x hx))
   obtain ⟨hu, hs, L, hL, hb⟩ := paired_series s₁ s₂ h₁ h₂ hρ hσ b₁ b₂ t
   obtain ⟨M, hM, hm⟩ := marked_bounds e t h (w.j.comp f).lift
     (fun y => Pi.single a (H.eval y c)) (fun _ => 0) hr hb
