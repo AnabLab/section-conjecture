@@ -118,36 +118,47 @@ private theorem poly_etale (F : Type) [Field F] [CharZero F] [FiniteDimensional 
     (MvPolynomial (Fin g) F) (RingHom.etale_algebraMap.mpr he)
 
 /-- Descend the chart and every function of a prescribed finite list
-to one number field. The descended ring is étale over rational affine
-space of the original dimension. -/
-theorem exists_rationalChart [Algebra.IsAlgebraic ℚ k] (f : MvPolynomial (Fin g) k →+* E)
+to a number field containing the prescribed ground field. -/
+theorem exists_rationalChart_over [Algebra.IsAlgebraic ℚ k]
+    (F₀ : IntermediateField ℚ k) [FiniteDimensional ℚ F₀] (f : MvPolynomial (Fin g) k →+* E)
     (hf : f.Etale) (s : Set E) (hs : s.Finite) :
-    ∃ A : RationalChart f, s ⊆ Set.range A.incl := by
+    ∃ A : RationalChart f, F₀ ≤ A.F ∧ s ⊆ Set.range A.incl := by
   classical
   let := f.toAlgebra
   have : Algebra.Etale (MvPolynomial (Fin g) k) E := hf
   obtain ⟨t, ht, _, _, h⟩ := descendEtale (MvPolynomial (Fin g) k) s hs
   let b : Set k := ⋃ p ∈ t, (p.coeffs : Set k)
   have hb : b.Finite := ht.biUnion fun _ _ => Finset.finite_toSet _
-  let F := IntermediateField.adjoin ℚ b
+  let F := IntermediateField.adjoin ℚ b ⊔ F₀
   have : Finite b := hb.to_subtype
-  have : FiniteDimensional ℚ F :=
+  have : FiniteDimensional ℚ (IntermediateField.adjoin ℚ b) :=
     IntermediateField.finiteDimensional_adjoin fun x _ => Algebra.IsIntegral.isIntegral x
+  have : FiniteDimensional ℚ F := IntermediateField.finiteDimensional_sup _ _
+  have hF : IntermediateField.adjoin ℚ b ≤ F := le_sup_left
   have hc : t ⊆ Set.range (algebraMap (MvPolynomial (Fin g) F) (MvPolynomial (Fin g) k)) := by
     intro p hp
     rw [MvPolynomial.algebraMap_def, mem_range_map_iff_coeffs_subset]
     intro x hx
-    exact ⟨⟨x, IntermediateField.subset_adjoin ℚ b (Set.mem_iUnion₂.mpr ⟨p, hp, hx⟩)⟩, rfl⟩
+    exact ⟨⟨x, hF (IntermediateField.subset_adjoin ℚ b (Set.mem_iUnion₂.mpr ⟨p, hp, hx⟩))⟩, rfl⟩
   obtain ⟨B, _, _, hB, i, hi, his, hcomp, he, _⟩ := h (MvPolynomial (Fin g) F) hc
   let j := algebraMap (MvPolynomial (Fin g) F) B
   let e := algebraMap (MvPolynomial (Fin g) ℚ) (MvPolynomial (Fin g) F)
   refine ⟨⟨B, j.comp e, RingHom.Etale.stableUnderComposition _ _ (poly_etale F g)
     (RingHom.etale_algebraMap.mpr hB), i, hi, ?_, F, inferInstance,
-    hB, rfl, he⟩, his⟩
+    hB, rfl, he⟩, le_sup_right, his⟩
   intro l
   change i (algebraMap _ B (e (X l))) = _
   rw [hcomp, show e (X l) = X l by simp [e], MvPolynomial.algebraMap_def, map_X]
   rfl
+
+/-- Descend the chart and every function of a prescribed finite list
+to one number field. The descended ring is étale over rational affine
+space of the original dimension. -/
+theorem exists_rationalChart [Algebra.IsAlgebraic ℚ k] (f : MvPolynomial (Fin g) k →+* E)
+    (hf : f.Etale) (s : Set E) (hs : s.Finite) :
+    ∃ A : RationalChart f, s ⊆ Set.range A.incl := by
+  obtain ⟨A, _, hA⟩ := exists_rationalChart_over ⊥ f hf s hs
+  exact ⟨A, hA⟩
 
 open OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems
 
