@@ -559,6 +559,7 @@ def AvoidsCuts : Prop :=
       eval (projCoords ξ (y i l)) P = 0 →
         ∀ p : G.Point k, image p ∈ Q.Z i l → eval (projCoords ξ p) P = 0
 
+/-- The cut exclusion passes to subsequences. -/
 theorem AvoidsCuts.comp {Q : AuxiliaryProducts ξ Y y H K₀} (h : Q.AvoidsCuts) {v : ℕ → ℕ}
     (hv : StrictMono v) : (Q.comp v).AvoidsCuts :=
   fun D B => hv.tendsto_atTop.eventually (h D B)
