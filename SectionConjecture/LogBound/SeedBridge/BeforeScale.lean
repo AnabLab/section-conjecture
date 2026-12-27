@@ -58,6 +58,61 @@ variable {G : AGp (Sp S.E)} {E : G.VecExt} {Z : E.total.pt (Sp.pt (algebraMap S.
 /-- Intersect the native open with the detector opens for the curve and
 all the Kummer generators. The Kummer anchors are given before the level
 cover, so only the product of their localizing elements is pulled back. -/
+theorem joint_detectors_of_relative (A : AbelianPanel.RelativeData S ι)
+    (Y : Panel 2 S n) (C₀ : Panel 2 S c) (R : Panel 2 S r)
+    (m : SpanMaps C₀ Y R A.P)
+    (sound : Y.Sound) (growth : Coefficients.Moderate Y.P)
+    (w d : n → ℤ)
+    (W : ∀ s j, (Y.fiber s).W j = std (-w) (-j))
+    (F : ∀ s, (Y.fiber s).F = push (Y.P s).val (std d))
+    {κ : Type} [Finite κ] {y : κ → H.Aˣ} {z : κ → C(H.Mark, ℂ)}
+    (hz : ∀ j s, Complex.exp (z j s) = H.eval s (y j))
+    (hi : Complex.I ∈ H.E) (p : Pass S H)
+    (ak : ∀ j, CurveDetection.Anchor ((kummerPanel (hz j)).pull p))
+    (f : Pass J S) (he : f.ψ.Etale) (hf : f.ψ.Finite)
+    (fourA : Period.LevelFour (A.P.pull f).toArithmeticSystem)
+    (fourY : Period.LevelFour (Y.pull f).toArithmeticSystem)
+    (u : (Panel.tate 2 J 0).Map (Y.pull f)) (hu : u.Mono)
+    (ay : CurveDetection.Anchor (Y.pull f)) :
+    ∃ b : J.A, b ≠ 0 ∧ ∀ (K : Hall) (g : Pass K J), IsUnit (g.ψ b) →
+      NativePair (j := n) (n := FI.of (Unit ⊕ ι)) (Y.pull (f.comp g)) (A.P.pull (f.comp g))
+        AbelianPanel.relativeWeight (AbelianPanel.relativeGrade A.support) ∧
+      WithDetectors (n := n) (Y.pull (f.comp g)) u.β (u.dR.map g.ψ) ∧
+      ∀ j, let q := p.comp (f.comp g)
+           let v := (rescale (hz j)).comp (unitMap (hz j))
+           let V := (fourPanel (hz j)).pull q
+           NativePanel (n := FI.of (Fin 2)) V ∧
+           WithDetectors (n := FI.of (Fin 2)) V v.β (v.dR.map q.ψ) := by
+  have : HodgeMetric.Rules := HodgeMetric.rules
+  have : LineCohomology.Rules := LineCohomology.rules
+  have : CurveDetection.CurveCriterion :=
+    CurveDetection.curveCriterion Coefficients.exists_clean Coefficients.exists_legendre
+  obtain ⟨b₀,hb₀,h₀⟩ :=
+    joint_open_of_relative A Y C₀ R m sound growth w d W F hz hi p ak f he hf fourA fourY u hu ay
+  obtain ⟨b₁,hb₁,h₁⟩ := CurveDetection.CurveCriterion.detectorFamily ay
+  let := Fintype.ofFinite κ
+  choose e ne detect using fun j =>
+    CurveDetection.CurveCriterion.detectorFamily
+      (anchor_of_epi ((rescale (hz j)).pull p) (rescale_epi (hz j)) (ak j))
+  have hprod : ∏ j, e j ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => ne j
+  have hb₂ : f.ψ (∏ j, e j) ≠ 0 :=
+    (map_ne_zero_iff _ (finite_etale_injective f he hf)).mpr hprod
+  refine ⟨b₀ * b₁ * f.ψ (∏ j, e j), mul_ne_zero (mul_ne_zero hb₀ hb₁) hb₂, ?_⟩
+  intro K g hg
+  rw [map_mul, IsUnit.mul_iff, map_mul, IsUnit.mul_iff] at hg
+  obtain ⟨pair,native⟩ := h₀ K g hg.1.1
+  refine ⟨pair, ?_, fun j => ⟨native j, ?_⟩⟩
+  · rw [Panel.pull_comp]
+    exact pulled_with_detectors (n := n) u hu g (h₁ K g hg.1.2)
+  · have he' : IsUnit ((f.comp g).ψ (e j)) :=
+      isUnit_of_dvd_unit (map_dvd (f.comp g).ψ (Finset.dvd_prod_of_mem e (Finset.mem_univ j))) hg.2
+    have det : DetectorFamily ((fourPanel (hz j)).pull (p.comp (f.comp g))) := by
+      rw [Panel.pull_comp]
+      exact detect j K (f.comp g) he'
+    exact pulled_with_detectors (n := FI.of (Fin 2)) ((rescale (hz j)).comp (unitMap (hz j)))
+      (fourPanel_unit (hz j)) (p.comp (f.comp g)) det
+
+/-- Specialization to the full standard presentation on the same Hall. -/
 theorem joint_detectors (A : AbelianPanel.Standard E Z a L)
     (Y : Panel 2 S n) (C₀ : Panel 2 S c) (R : Panel 2 S r)
     (m : SpanMaps C₀ Y R A.F.P)
@@ -82,34 +137,8 @@ theorem joint_detectors (A : AbelianPanel.Standard E Z a L)
            let v := (rescale (hz j)).comp (unitMap (hz j))
            let V := (fourPanel (hz j)).pull q
            NativePanel (n := FI.of (Fin 2)) V ∧
-           WithDetectors (n := FI.of (Fin 2)) V v.β (v.dR.map q.ψ) := by
-  have : HodgeMetric.Rules := HodgeMetric.rules
-  have : LineCohomology.Rules := LineCohomology.rules
-  have : CurveDetection.CurveCriterion :=
-    CurveDetection.curveCriterion Coefficients.exists_clean Coefficients.exists_legendre
-  obtain ⟨b₀,hb₀,h₀⟩ :=
-    joint_open A Y C₀ R m sound growth w d W F hz hi p ak f he hf fourA fourY u hu ay
-  obtain ⟨b₁,hb₁,h₁⟩ := CurveDetection.CurveCriterion.detectorFamily ay
-  let := Fintype.ofFinite κ
-  choose e ne detect using fun j =>
-    CurveDetection.CurveCriterion.detectorFamily
-      (anchor_of_epi ((rescale (hz j)).pull p) (rescale_epi (hz j)) (ak j))
-  have hprod : ∏ j, e j ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => ne j
-  have hb₂ : f.ψ (∏ j, e j) ≠ 0 :=
-    (map_ne_zero_iff _ (finite_etale_injective f he hf)).mpr hprod
-  refine ⟨b₀ * b₁ * f.ψ (∏ j, e j), mul_ne_zero (mul_ne_zero hb₀ hb₁) hb₂, ?_⟩
-  intro K g hg
-  rw [map_mul, IsUnit.mul_iff, map_mul, IsUnit.mul_iff] at hg
-  obtain ⟨pair,native⟩ := h₀ K g hg.1.1
-  refine ⟨pair, ?_, fun j => ⟨native j, ?_⟩⟩
-  · rw [Panel.pull_comp]
-    exact pulled_with_detectors (n := n) u hu g (h₁ K g hg.1.2)
-  · have he' : IsUnit ((f.comp g).ψ (e j)) :=
-      isUnit_of_dvd_unit (map_dvd (f.comp g).ψ (Finset.dvd_prod_of_mem e (Finset.mem_univ j))) hg.2
-    have det : DetectorFamily ((fourPanel (hz j)).pull (p.comp (f.comp g))) := by
-      rw [Panel.pull_comp]
-      exact detect j K (f.comp g) he'
-    exact pulled_with_detectors (n := FI.of (Fin 2)) ((rescale (hz j)).comp (unitMap (hz j)))
-      (fourPanel_unit (hz j)) (p.comp (f.comp g)) det
+           WithDetectors (n := FI.of (Fin 2)) V v.β (v.dR.map q.ψ) :=
+  joint_detectors_of_relative A.asRelative Y C₀ R m sound growth w d W F hz hi p ak f he hf
+    fourA fourY u hu ay
 
 end SectionConjecture.LogBound.SeedBridge

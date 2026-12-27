@@ -103,6 +103,53 @@ variable {G : AGp (Sp S.E)} {E : G.VecExt} {Z : E.total.pt (Sp.pt (algebraMap S.
 /-- Put the Kummer systems on the actual curve sectors before taking
 ordinary tests. Keep the generic point, localization, designated unit
 matrices and abelian companion from the joint detector construction. -/
+theorem joint_sector_tests_of_relative (A : AbelianPanel.RelativeData S ι)
+    (Y : Panel 2 S n) (C₀ : Panel 2 S c) (R : Panel 2 S r)
+    (m : SpanMaps C₀ Y R A.P)
+    (sound : Y.Sound) (growth : Coefficients.Moderate Y.P)
+    (w d : n → ℤ)
+    (W : ∀ s j, (Y.fiber s).W j = std (-w) (-j))
+    (F : ∀ s, (Y.fiber s).F = push (Y.P s).val (std d))
+    {κ : Type} [Finite κ] {y : κ → H.Aˣ} {z : κ → C(H.Mark, ℂ)}
+    (hz : ∀ j s, Complex.exp (z j s) = H.eval s (y j))
+    (hi : Complex.I ∈ H.E) (p : Pass S H)
+    (ak : ∀ j, CurveDetection.Anchor ((kummerPanel (hz j)).pull p))
+    (f : Pass J S) (he : f.ψ.Etale) (hf : f.ψ.Finite)
+    (fourA : Period.LevelFour (A.P.pull f).toArithmeticSystem)
+    (fourY : Period.LevelFour (Y.pull f).toArithmeticSystem)
+    (u : (Panel.tate 2 J 0).Map (Y.pull f)) (hu : u.Mono)
+    (ay : CurveDetection.Anchor (Y.pull f)) :
+    ∃ b : J.A, b ≠ 0 ∧ ∀ x : J.Mark, Function.Injective (J.loc x) →
+      ∃ (K : IntermediateField ℚ ℂ) (D : Desk K),
+        (letI := D.val.toAlgebra; IsFractionRing D.A K) ∧
+        ∃ g : Pass D J, g.Inlet b ∧ IsUnit (g.ψ b) ∧ g.lift D.zero = x ∧
+          (∀ r, (D.val (g.ψ r) : ℂ) = J.loc x r) ∧
+          let q := p.comp (f.comp g)
+          let v := fun j => (rescale (hz j)).comp (unitMap (hz j))
+          ∃ (curve : DetectedBox (n := n) (Y.pull (f.comp g)) u.β (u.dR.map g.ψ))
+            (logs : ∀ j, DetectedBox (n := FI.of (Fin 2)) ((fourPanel (hz j)).pull q)
+              (v j).β ((v j).dR.map q.ψ)),
+            (∃ (ω : Form curve.i (Unit ⊕ ι)) (k : ℕ),
+              let B := Box.mk (V := A.P.pull (f.comp g)) (n := FI.of (Unit ⊕ ι))
+                curve.box.coord AbelianPanel.relativeWeight (AbelianPanel.relativeGrade A.support)
+                ω curve.box.c k
+              B.X.Good ∧ DegreeEstimates.Native RealizableData B.X) ∧
+            (∀ j, ∃ (w d : Fin 2 → ℤ) (ω : Form curve.i (Fin 2)) (k : ℕ),
+              (logs j).system = companion curve.system (i := FI.of (Fin 2))
+                ((fourPanel (hz j)).pull q) w d ω k) ∧
+            let N : Generators (⟨D, principal.self D⟩ : Subtype (principal D)) :=
+              Listed D curve.system (.id D) (fun j => (logs j).system) (fun _ => .id D)
+            Nonempty (Tests N) ∧ SharedReturns N curve.system (.id D) := by
+  obtain ⟨b, hb, at_point⟩ :=
+    joint_tests_of_relative A Y C₀ R m sound growth w d W F hz hi p ak f he hf fourA fourY u hu ay
+  refine ⟨b, hb, fun x hx => ?_⟩
+  obtain ⟨K, D, frac, g, inlet, unit, mark, eval, curve, logs, abelian, _⟩ := at_point x hx
+  have moderate (j : κ) : Coefficients.Moderate ((fourPanel (hz j)).pull (p.comp (f.comp g))).P :=
+    Coefficients.Moderate.pull (fourPanel_moderate (hz j)) (p.comp (f.comp g))
+  obtain ⟨z, eq, tests⟩ := shared_tests (D := D) (m := n) (n := FI.of (Fin 2)) curve logs moderate
+  exact ⟨K, D, frac, g, inlet, unit, mark, eval, curve, z, abelian, eq, tests⟩
+
+/-- Specialization to the full standard presentation on the same Hall. -/
 theorem joint_sector_tests (A : AbelianPanel.Standard E Z a L)
     (Y : Panel 2 S n) (C₀ : Panel 2 S c) (R : Panel 2 S r)
     (m : SpanMaps C₀ Y R A.F.P)
@@ -139,14 +186,8 @@ theorem joint_sector_tests (A : AbelianPanel.Standard E Z a L)
                 ((fourPanel (hz j)).pull q) w d ω k) ∧
             let N : Generators (⟨D, principal.self D⟩ : Subtype (principal D)) :=
               Listed D curve.system (.id D) (fun j => (logs j).system) (fun _ => .id D)
-            Nonempty (Tests N) ∧ SharedReturns N curve.system (.id D) := by
-  obtain ⟨b, hb, at_point⟩ :=
-    joint_tests A Y C₀ R m sound growth w d W F hz hi p ak f he hf fourA fourY u hu ay
-  refine ⟨b, hb, fun x hx => ?_⟩
-  obtain ⟨K, D, frac, g, inlet, unit, mark, eval, curve, logs, abelian, _⟩ := at_point x hx
-  have moderate (j : κ) : Coefficients.Moderate ((fourPanel (hz j)).pull (p.comp (f.comp g))).P :=
-    Coefficients.Moderate.pull (fourPanel_moderate (hz j)) (p.comp (f.comp g))
-  obtain ⟨z, eq, tests⟩ := shared_tests (D := D) (m := n) (n := FI.of (Fin 2)) curve logs moderate
-  exact ⟨K, D, frac, g, inlet, unit, mark, eval, curve, z, abelian, eq, tests⟩
+            Nonempty (Tests N) ∧ SharedReturns N curve.system (.id D) :=
+  joint_sector_tests_of_relative A.asRelative Y C₀ R m sound growth w d W F hz hi p ak f he hf
+    fourA fourY u hu ay
 
 end SectionConjecture.LogBound.SeedBridge
