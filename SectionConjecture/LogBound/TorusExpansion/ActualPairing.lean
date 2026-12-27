@@ -205,7 +205,10 @@ Read the centre `v` of the label through `χ = g⁻¹ ∘ ext`. Then:
   correction at `j`. On the designated slots it is the corrected tuple of `compare_divisions`.
   Under the price conditions, it pairs the full fibres with equal arc and common readings.
 
-The fixed spread enters through `B`, `hB`, `hc`, the axes and the price conditions. -/
+The fixed spread enters through `B`, `hB`, `hc` and the price conditions. The bottom coordinates
+`Wc`, the axes, their exponents `eJ`, `eL` and the fields `E₀`, `E₁` are chosen after the packet,
+at the representative `j`: the eventual range of `i` does not depend on them, so they may vary
+with the packet. -/
 theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r : Stages f C₁)
     {R₀ ε δ η : ℝ} (hε : ε < 1) (hγ : ε < r.window.γ / 8) (hR : 0 < R)
     (hu : ∀ a, u a ∈ B₀.s) {κ : ℝ} (hκ : 0 < κ)
@@ -216,10 +219,7 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
     (hB : ∃ h : l.T.R, IsUnit (B.right h) ∧
       (MvPolynomial.aeval (R := k)
         (algebraMap l.T.R (Localization.Away h) ∘ ν.coord)).toRingHom.Etale)
-    (hc : A.Centered) {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E') (hπ : π₀ (Wc.u 0) = 0)
-    {L : Type} [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
-    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : Option (Slots σ ρ f.π.a) → ℕ+) (eL : L → ℕ+)
-    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) :
+    (hc : A.Centered) :
     ∀ᶠ i in atTop, ∀ {t q : ℕ} (P : Packet r E D B₀ W t i q)
       (C : ∀ a : P.Label, Centre P a H),
       ∃ g : qbar ≃ₐ[ℚ] qbar, (∀ a x, g (Q.ground.φ x) = (C a).ext.toQ x.val) ∧
@@ -236,6 +236,10 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
           let v := (C a).g.q (r.level i)
           let ω := (localPlace ξ).cHom
           (∀ e : σ, ω (χ (v (u e))) = (P.point.middle j).val (u e)) ∧
+          ∀ {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E') (_ : π₀ (Wc.u 0) = 0)
+            {L : Type} [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+            (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : Option (Slots σ ρ f.π.a) → ℕ+) (eL : L → ℕ+)
+            (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar),
           ((∀ x : l.T.R →+* qbar, x.comp (algebraMap k l.T.R) = χ →
               (∀ i, ‖ω (x (u i)) - ω (χ (l.T.origin (u i)))‖ ≤ η) →
               (∀ i, x (u (ν.index i)) = χ (v (u (ν.index i)))) → x = χ.comp v.toRingHom) →
@@ -259,7 +263,8 @@ theorem actual_pairing [Fintype σ] [Fintype ρ] (Y : Interpolation A c₀ d) (r
   have hest (e : Slots σ ρ f.π.a) :
       ‖localEntries P u z j e - Y.truncAt (r.level i) (r.round.k i) (.inl e)‖ ≤
         exp (-((r.round.k i : ℝ) ^ (1 + ε))) := hjj ▸ h2.2.2 e
-  refine ⟨ξ, j, h1.1, h1.2.1, h1.2.2.1, hest, h1.2.2.2.1, fun hsep => ?_⟩
+  refine ⟨ξ, j, h1.1, h1.2.1, h1.2.2.1, hest, h1.2.2.2.1,
+    fun {S} Wc π₀ hπ {L} _ {b'} {E₀} hE eJ eL Δ hd E₁ hsep => ?_⟩
   have hfix : (localPlace ξ).cHom.comp Q.ground.φ =
       (algebraMap k ℂ_[p]).comp Q.ground.F.val.toRingHom := by
     refine RingHom.ext fun x => (RingHom.congr_fun h1.1 _).trans ?_
