@@ -38,10 +38,10 @@ variable [Tangent.Current] {R P : Type} [CommRing R]
     (d : Plan φ D B F) (l : d.Charts) (u : d.Curves)
     {B₀ : Type} {n : B₀ → Type} [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R₀ : B₀ → ℕ → Type} {sh : d.tree.Code → BlockShape} {data : ℕ → d.tree.Code → PairedData}
-    (pages : ∀ i x, BlockPage (fun b => n b × n b) R₀ (sh x) (data i x))
+    (pages : ∀ i x, BlockPage n R₀ (sh x) (data i x))
     (b : CentralBand) (w : ℕ → ℕ)
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R₀ b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R₀ b K.len → ℂ → ℝ → Smooth (n b))
     (ℓ : ℕ → PrescribedBranch ℂ)
 
 local notation "J" => Ix.E (columns D)
@@ -75,7 +75,7 @@ theorem plan_spins (r : GL D.α ℤ) (b₁ : GL D.α ℂ) (eq : r.val.map (Int.c
       let α₀ := ☆(A i)
       let K : Band := ☆(b.preimage (w i))
       ∀ (lw : FuelNode S d.tree.Code → Wire)
-        (ls : ∀ ν, ★(BlockStates (fun b => n b × n b) R₀ α₀) → (lw ν).Register α₀),
+        (ls : ∀ ν, ★(BlockStates n R₀ α₀) → (lw ν).Register α₀),
       (∀ x, Emits (fun i => pages i x) i diskCap.width (ls (ev.node x))) →
       (∀ ph : ★Spin → S.Phase β,
         (∀ θ, (ph θ).s = ☆(swirl ((ℓ i).S true) θ) ∧

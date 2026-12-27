@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PriceChange.FixedTerminal
 import SectionConjecture.LogBound.PriceChange.FinitePairs
+import SectionConjecture.LogBound.PriceChange.RegisterSize
 import SectionConjecture.LogBound.PriceChange.TransportModes
 import SectionConjecture.LogBound.TorusLevels.LabelPrices
 
@@ -26,41 +27,20 @@ open scoped Classical
 
 variable {k S H θ : ℝ} {j b L D : ℕ} {X Z Y : Reg ℕ}
 
-/- These two elementary support lemmas can instead be made public in
-   PriceChange/BankHeat and applied under ArchProducts. -/
-private theorem atom_support {A : Type} [Fintype A] [Nonempty A] {z t : ℝ}
-    (h : z = 0 ∨ z = t) : (Scored.Wire.atom z A).gen.portLayout.sites ⊆ {0, t} := by
-  intro y hy
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  rcases (PortLayout.mem_sites ..).mp hy with hy | hy
-  · exact Or.inl hy
-  · have he : y = z := Layout.supp_atom z A hy
-    exact he.symm ▸ h
-
-private theorem prod_support {A B : Type} [Fintype A] [Fintype B] [Nonempty A] [Nonempty B]
-    {g : Scored.Wire A} {f : Scored.Wire B} {t : ℝ}
-    (hg : g.gen.portLayout.sites ⊆ {0, t}) (hf : f.gen.portLayout.sites ⊆ {0, t}) :
-    (g.prod f).gen.portLayout.sites ⊆ {0, t} := by
-  intro y hy
-  rcases (PortLayout.mem_sites ..).mp hy with rfl | hy
-  · exact Finset.mem_insert_self ..
-  rcases Layout.supp_prod g.gen.portLayout.net f.gen.portLayout.net hy with ha | hb
-  · exact hg ((PortLayout.mem_sites ..).mpr (.inr ha))
-  · exact hf ((PortLayout.mem_sites ..).mpr (.inr hb))
-
 private theorem pad_support (V : Reg ℕ) (z : ℝ) (i q : ℕ) :
     (padWire V z i q).gen.portLayout.sites ⊆ {0,z} := by
   induction q with
-  | zero => exact atom_support (.inr rfl)
-  | succ n ih => exact prod_support ih (atom_support (.inl rfl))
+  | zero => exact ArchProducts.atom_sites (.inr rfl)
+  | succ n ih => exact ArchProducts.prod_sites ih (ArchProducts.atom_sites (.inl rfl))
 
 /-- Only the first heated slot contributes a nonzero site. -/
 theorem bank_heated (V : Reg ℕ) (P : ℕ) [NeZero P] (m : ℕ → ℕ) [∀ i, NeZero (m i)]
     (q : ℕ) (hk : 2 ≤ k) (b j : ℕ) {t F : ℝ} (hF : 2 ≤ F) (ht : |t| ≤ k * F) :
     (bank V P m t (tick b) q b).Heated (units hk b j) F := by
   have hs : (bank V P m t (tick b) q b).sites ⊆ {0,t * tick b} :=
-    prod_support (atom_support (.inl rfl))
-      (prod_support (atom_support (.inl (zero_mul _))) (pad_support V (t * tick b) b q))
+    ArchProducts.prod_sites (ArchProducts.atom_sites (.inl rfl))
+      (ArchProducts.prod_sites (ArchProducts.atom_sites (.inl (zero_mul _)))
+        (pad_support V (t * tick b) b q))
   refine ⟨tick b, {0,t}, (abs_of_pos (tick_pos b)).le, ?_, ?_, ?_⟩
   · have hc : ({0,t} : Finset ℝ).card ≤ 2 := Finset.card_le_two
     exact (Nat.cast_le.mpr hc).trans (by norm_num; exact hF)
@@ -98,29 +78,12 @@ theorem card_row (X Z Y : Reg ℕ) (P : ℕ) [NeZero P] (m : ℕ → ℕ) [∀ i
     pow_add _ 1, pow_one, pow_add _ 1, pow_one]
   ring
 
-/- Can likewise reuse PriceChange.alphabet_bound if made public. -/
-private theorem alphabet (hk : 2 ≤ k) (d : ℕ) :
-    ∃ A : ℕ, 0 < A ∧ d * Real.log k < Real.log A ∧
-      Real.log A ≤ ((d : ℝ) + 1) * Real.log k := by
-  have hk₁ : 1 ≤ k := one_le_two.trans hk
-  have h : 1 ≤ k ^ d := one_le_pow₀ hk₁
-  refine ⟨⌊k ^ d⌋₊ + 1, Nat.succ_pos _, ?_, ?_⟩
-  · rw [← Real.log_pow]
-    apply Real.log_lt_log (zero_lt_one.trans_le h)
-    push_cast
-    exact Nat.lt_floor_add_one _
-  · rw [← Nat.cast_succ, ← Real.log_pow]
-    apply Real.log_le_log (by positivity)
-    rw [pow_succ, Nat.cast_add, Nat.cast_one]
-    exact (add_le_add (Nat.floor_le (zero_le_one.trans h)) h).trans
-      (by rw [← mul_two]; exact mul_le_mul_of_nonneg_left hk (zero_le_one.trans h))
-
 private theorem page_alphabet (hk : 2 ≤ k) {V : Reg ℕ}
     (h : tick b ^ 2 * Real.log (Fintype.card (V b)) ≤ D * (signal k (j + 3) / k) ^ 2)
     (a : ℕ) :
     ∃ A : ℕ, Fintype.card (V b) ^ a ≤ A ^ (2 ^ (j + 3) * b.succ) ∧
       Real.log A ≤ ((↑(a * D : ℕ) : ℝ) + 1) * Real.log k := by
-  obtain ⟨A, hpos, hlow, hhigh⟩ := alphabet hk (a * D)
+  obtain ⟨A, hpos, hlow, hhigh⟩ := PriceChange.alphabet_bound hk (a * D)
   refine ⟨A, ?_, hhigh⟩
   have hs : (signal k (j + 3) / k) ^ 2 = 2 ^ (j + 3) * Real.log k := by
     have hp : 0 < k := by linarith
