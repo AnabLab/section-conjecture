@@ -53,6 +53,37 @@ private theorem on_power (p : Line (x.comp σ) (y.comp σ)) (u : Rˣ) (b : ℕ)
 variable {N I : Type} {ι : N → Type} [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n)]
     {b : ℕ} (F : ∀ n, Torsor R (GL (ι n) (ZMod (2 ^ (b + 1))))) (u : I → Rˣ)
 
+omit [ConnectedSpace (PrimeSpectrum S)] in
+/-- The componentwise formula holds on every path transporting the
+parameter sections. This allows a single path upstairs to be used
+for the different base rings of the vertex diagrams. -/
+theorem level_on_path (h₂ : IsUnit (2 : R))
+    (t : Frames (family F u) (x.comp σ))
+    (d : I → ℂˣ) (hd : ∀ i, Units.map (x.comp σ).toMonoidHom (u i) *
+      d i ^ (2 ^ (b + 1) : ℕ) = Units.map (y.comp σ).toMonoidHom (u i))
+    (c : S) (hc : c ^ (2 ^ b : ℕ) = -1)
+    (cx : x c = ((roots F u (x.comp σ)).long t).ζ) (cy : y c = x c)
+    (r : I → S) (hr : ∀ i, r i ^ (2 ^ (b + 1) : ℕ) = σ (u i))
+    (rx : ∀ i, x (r i) = ((roots F u (x.comp σ)).long t).r i)
+    (ry : ∀ i, y (r i) = x (r i) * d i)
+    (p : Line (x.comp σ) (y.comp σ))
+    (hp : ∀ (A : Type) [CommRing A] [Algebra R A] [Algebra.Etale R A] [Module.Finite R A]
+      (s : Sol σ A), sol p (s.map x) = s.map y) :
+    letI := etale F u h₂
+    ∀ j, sol p (t j) = transport F u d p hd t j := by
+  have := etale F u h₂
+  rintro (n | ⟨⟩ | i)
+  · rfl
+  · have := DyadicCover.finite (-1 : Rˣ) b
+    have := DyadicCover.etale (-1 : Rˣ) b h₂
+    exact on_power σ x y p (-1 : Rˣ) b (hp _) (t (.inr none)) c
+      (by change _ = σ (-1); rw [hc, map_neg, map_one]) 1
+      (by apply Units.ext; simp) cx (by simp [cy])
+  · have := DyadicCover.finite (u i) (b + 1)
+    have := DyadicCover.etale (u i) (b + 1) h₂
+    exact on_power σ x y p (u i) (b + 1) (hp _) (t (.inr (some i))) (r i) (hr i)
+      (d i) (hd i) (rx i) (ry i)
+
 /-- Realize the componentwise formula by one path. The first conclusion
 covers all the tested maps and system sections in the same parameter ring,
 including any additional covers. The second covers the whole tuple. -/
@@ -70,19 +101,7 @@ theorem simultaneous_level (h₂ : IsUnit (2 : R))
       (∀ (A : Type) [CommRing A] [Algebra R A] [Algebra.Etale R A] [Module.Finite R A]
         (s : Sol σ A), sol p (s.map x) = s.map y) ∧
       ∀ j, sol p (t j) = transport F u d p hd t j := by
-  have := etale F u h₂
   obtain ⟨p, hp⟩ := simultaneous σ x y
-  refine ⟨p, hp, ?_⟩
-  rintro (n | ⟨⟩ | i)
-  · rfl
-  · have := DyadicCover.finite (-1 : Rˣ) b
-    have := DyadicCover.etale (-1 : Rˣ) b h₂
-    exact on_power σ x y p (-1 : Rˣ) b (hp _) (t (.inr none)) c
-      (by change _ = σ (-1); rw [hc, map_neg, map_one]) 1
-      (by apply Units.ext; simp) cx (by simp [cy])
-  · have := DyadicCover.finite (u i) (b + 1)
-    have := DyadicCover.etale (u i) (b + 1) h₂
-    exact on_power σ x y p (u i) (b + 1) (hp _) (t (.inr (some i))) (r i) (hr i)
-      (d i) (hd i) (rx i) (ry i)
+  exact ⟨p, hp, level_on_path σ x y F u h₂ t d hd c hc cx cy r hr rx ry p hp⟩
 
 end SectionConjecture.LogBound.MarkedCharts.LevelFactors
