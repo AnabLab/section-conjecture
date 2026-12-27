@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedCategory.DetectorFace
 import SectionConjecture.LogBound.SeedCategory.DetectorSharp
 import SectionConjecture.LogBound.SeedEstimates.AdmissibleInputs
 import SectionConjecture.LogBound.SeedEstimates.SpeedRich
@@ -59,12 +60,9 @@ theorem detectorTests [HodgeMetric.Rules] {D : Desk K} (X : SystemData)
     obtain ⟨g, e, bounded⟩ := marks (f.lift D.zero)
     refine ⟨⟨n, regauge Y g e, regaugeData w g e, bounded, ?_, Detector.sharp_bound hx bounded,
       ?_, windows⟩⟩
-    · change X.X.H.eval (f.lift D.zero) (g.map (w.j.ψ.comp Y.B.base.ψ)).det ≠ 0
-      rw [RingHom.map_det, RingHom.mapMatrix_apply, ← isUnit_iff_ne_zero,
-        ← Matrix.isUnit_iff_isUnit_det]
-      change IsUnit (((sheet g).map w.j.ψ).map (X.X.H.eval (f.lift D.zero)))
-      rw [w.j.eval_matrix]
-      exact bounded.boundedGauge.unit
+    · let c : GenericArcs.FaceChoice Y w.j (f.lift D.zero) :=
+        ⟨g, e, bounded.boundedGauge.adapts, bounded.boundedGauge.unit⟩
+      exact c.regular_pivot.ne_zero
     apply fixed_packet _ (k := k)
     intro s
     obtain ⟨g', e', h'⟩ := marks s
