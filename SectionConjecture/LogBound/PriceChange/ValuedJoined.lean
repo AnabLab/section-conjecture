@@ -19,7 +19,7 @@ The common tuple here is the whole tuple of the receiver test, including
 the wind at the lowered unit. The positive tuple has its phases included.
 
 The identified common grid at signal κ j is the output of Banks.Fits.grid_rows.
-For collected_receiver_minus take point to be the point of the transported
+For collected_receiver_minus_at take point to be the point of the transported
 common placement and project the displayed conjunction into hD, hG, hG', hV.
 The remaining receiver inputs are the charge, bell and zero tolerance score.
 -/
