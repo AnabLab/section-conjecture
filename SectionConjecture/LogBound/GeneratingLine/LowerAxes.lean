@@ -69,15 +69,11 @@ theorem lower_D (b : I → ℂ) {w : ℂ} (hw : w ≠ 0) :
   refine and_congr_right fun hd => ?_
   rw [extra, _root_.map_mul, mul_ne_zero_iff, axis_ne z P b hw hd, axis_ne z P b hw hd]
 
-private theorem combine (x y : ℂ) {d : ℂ} (hd : d ≠ 0) :
-    x + y / d = (x * d + y) / d := by
-  rw [add_div, mul_div_cancel_right₀ _ hd]
-
 private theorem vertical (w a u h : ℂ) {d : ℂ} (hd : d ≠ 0) (hh : d ^ 2 * h ≠ 0) :
     w + w ^ 2 * ((a * d + w * (d + w * a) * u) * h) / (d ^ 2 * h) =
       (w + w ^ 2 * a / d) * (1 + w ^ 2 * u / d) := by
-  rw [combine _ _ hh, combine _ _ hd, combine _ _ hd, div_mul_div_comm,
-    div_eq_div_iff hh (mul_ne_zero hd hd)]
+  rw [add_div_eq_mul_add_div _ _ hh, add_div_eq_mul_add_div _ _ hd,
+    add_div_eq_mul_add_div _ _ hd, div_mul_div_comm, div_eq_div_iff hh (mul_ne_zero hd hd)]
   ring
 
 /-- The original tuple is read on the same line at every horizontal input
