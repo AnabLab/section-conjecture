@@ -8,6 +8,7 @@ import SectionConjecture.Standard.Koenigsmann
 import SectionConjecture.Phase2.Coarsening
 import SectionConjecture.Phase2.HorizontalSection
 import SectionConjecture.Phase2.LocalSection
+import SectionConjecture.Phase2.Patching.Main
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
@@ -503,8 +504,9 @@ theorem exists_patched_cover_of_trivial_branch_collars
             letI := Valued.mk' v
             letI : Algebra K₀ (UniformSpace.Completion U) :=
               ((algebraMap U (UniformSpace.Completion U)).comp (algebraMap K₀ U)).toAlgebra
-            HasAffineEvaluation K₀ E (UniformSpace.Completion U) := by
-  sorry
+            HasAffineEvaluation K₀ E (UniformSpace.Completion U) :=
+  exists_patched_field p hF W hW hp E hbranch S hS t ht u hu
+    fun _ _ _ hx ↦ ⟨bot_le (α := IntermediateField K₀ (Ω F)) hx.1, hx.2⟩
 
 end BranchPatching
 

@@ -19,6 +19,8 @@ field `K` and `C ⊇ K` is algebraically closed, then `π₁(Y_C) → π₁(Y)` 
 Let `Y` be the smooth proper connected curve over `K` with function field `M`, and let `M'` be
 the function field of `Y_C`: it is a curve function field over `C`, generated over `C` by `M`.
 Then each finite étale cover `N'` of `Y_C` is the base change of a finite étale cover `N` of `Y`.
+*The p-adic section conjecture* (6 October 2026) quotes this in §4, proof of `prop:first-stage`
+(`build/sections/04-tame-roots.tex`, line 306).
 
 Searched Mathlib, openai/math, TauCeti, pi1, belyi, iut and this project. The theorem
 `exists_descent_punctured_line` (`Standard/PuncturedLineBaseChange.lean`) descends covers of a

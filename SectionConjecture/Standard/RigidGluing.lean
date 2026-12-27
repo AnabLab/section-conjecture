@@ -67,7 +67,7 @@ The pieces are an admissible covering of `Y^an`, so the finite algebras `B₀` a
 *Non-Archimedean Analysis*, Springer 1984, 9.4.3, Thm. 3). By GAGA for the proper curve `Y`
 (U. Köpf, *Über eigentliche Familien algebraischer Varietäten über affinoiden Räumen*, Schriftenr.
 Math. Inst. Univ. Münster (2) 7 (1974); J. Fresnel, M. van der Put, *Rigid Analytic Geometry and
-Its Applications*, Birkhäuser 2004, Thm. 4.10.5; J. Poineau, *Raccord sur les espaces de
+Its Applications*, Birkhäuser 2004, §4.10; J. Poineau, *Raccord sur les espaces de
 Berkovich*, Algebra Number Theory 4 (2010), Appendix A, Thm. A.1) it is the analytification of a
 finite `𝒪_Y`-algebra, which is étale since this can be tested after analytification. The spectrum
 of that algebra is normal, so over the affine curve `h ≠ ∞` its ring of functions is the integral
@@ -75,7 +75,7 @@ closure of `regularRing C {h}` in `N`; the restriction to `{|h| ≤ 1}` is the b
 ring to `A₀`. The same holds for the other two pieces.
 
 This is the theorem quoted in the proof of `prop:patching` of *The p-adic section conjecture*
-(6 October 2026), §3 (`build/sections/03-patching.tex`, lines 146–156).
+(6 October 2026), §3 (`build/sections/03-patching.tex`, lines 111–119).
 
 Searched Mathlib, openai/math, TauCeti, AINTLIB (its project AdicSpaces has Tate acyclicity for
 rational coverings, but no coherent sheaves and no GAGA), formal-schemes, tate-curves-theta,
