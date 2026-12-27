@@ -58,7 +58,7 @@ theorem traversals (grid : GridBounds (HodgeState.sequence a grows).K N W)
           (tour : c.Tour t D (δ*η) L
             (home g (selected p v z θ) (p.bin z).r) (witness (band ι p z) g)),
           (∀ m, ∀ᶠ (h : ℕ) in a₀.c.pod.b.U,
-            tour.AtGate (labels (selected p v z θ) (p.bin z).r).toEquiv m h
+            tour.AtIssued (labels (selected p v z θ) (p.bin z).r).toEquiv m h
               (w.ρ (span m) h) (w.shear (span m) h) w.C (evalMarkings σ (w.palette θ) (hw θ))) →
           Nonempty (Traversal g v r η L D δ z w hw θ) := by
   choose u hu bound using fun j => grid_endpoints grid (punctured j) (plays j) (hs j) H
