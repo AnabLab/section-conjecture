@@ -51,10 +51,10 @@ def HeightInequality [Algebra k ℂ] {G : AbVar k} {V : Type} [NormedAddCommGrou
 /-- **The height inequality with a uniform constant**, §4 of *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `04-high.tex`): `lemma:intersection-lower-bound` (lines 28–110),
 `thm:dill-form` (lines 131–191; G. A. Dill, *Generalized Vojta–Rémond inequality*, Int. J. Number
-Theory 16 (2020), 107–120, Theorem 1.1, after G. Rémond, *Inégalité de Vojta généralisée*, Bull. Soc.
-Math. France 133 (2005), 459–495),
-and the choice of the bundles and sections in the proof of `thm:all-high` (lines 235–243 and
-273–377). There are at least two factors, as in Dill's theorem.
+Theory 16 (2020), 107–120, Theorem 1.1, after G. Rémond, *Inégalité de Vojta généralisée*,
+Bull. Soc. Math. France 133 (2005), 459–495), and the choice of the bundles and sections in the
+proof of `thm:all-high` (lines 235–243 and 273–377). There are at least two
+factors, as in Dill's theorem.
 
 Let `P_Z(g)` be the top self-intersection number of `g^* L` on `Z`, for a symmetric very ample `L`
 on the target. On the box, `g ↦ P_Z(g)` is a polynomial in the coordinates with rational
