@@ -31,9 +31,18 @@ lemma cast_constantBettiInt (v : H.Mark)
     (ha : ∀ i, (single G.alg).castB (base H) 1 ℤ ℚ (b i) = a i) (i : ι) :
     (single (overHall G)).castB (H.seat (H.loc v)) 1 ℤ ℚ (constantBettiInt v b i) =
       constantBetti v a i := by
-  rw [constantBettiInt, constantBetti, Basis.map_apply, Basis.map_apply,
-    Along.IsCart.pullBEquiv_apply, Along.IsCart.pullBEquiv_apply,
-    ← coeffB_algebraMap, Along.coeffB_pullB, coeffB_algebraMap, ha]
+  let f := Along.singleCart (G.alg.cart (toE H))
+  exact (f.coeffB_pullB 1 (seat_over H v) (algebraMap ℤ ℚ) (b i)).trans
+    (congrArg (f.pullB ℚ 1 (seat_over H v)) (ha i))
+
+private lemma reading_coeff {A : Type} [CommRing A] {s : A →+* ℂ}
+    {X : SchFT ℂ} {x : Option Unit → (SFT.base (Sp ℂ) ⟶ X)}
+    {U V : Cell (SchFT A)} (f : V ⟶ U) (g : Along (TwoMarks.cell x) V (Sp.map s))
+    (p : TwoMarks.Route x (Sp.pt (RingHom.id ℂ)))
+    {R T : Type} [CommRing R] [CommRing T] (φ : R →+* T) (a : U.HB (Sp.pt s) R 1) :
+    TwoMarks.reading f g p T (U.coeffB (Sp.pt s) 1 φ a) = φ (TwoMarks.reading f g p R a) := by
+  simp only [TwoMarks.reading, LinearMap.comp_apply, ← coeffB_pullB, ← Along.coeffB_pullB]
+  exact TwoMarks.read_coeff _ _ _ _ φ _
 
 section Reading
 
@@ -63,10 +72,8 @@ lemma logRead_boundary (R : Type) [CommRing R] (r : R) :
 lemma logRead_cast_int (x : (relative Y₀).HB s₀ ℤ 1) :
     logRead E Z v z hz ℚ ((relative Y₀).castB s₀ 1 ℤ ℚ x) =
       algebraMap ℤ ℚ (logRead E Z v z hz ℤ x) := by
-  rw [← coeffB_algebraMap]
-  simp only [logRead, TwoMarks.reading, LinearMap.comp_apply, ← coeffB_pullB,
-    ← Along.coeffB_pullB]
-  exact TwoMarks.read_coeff _ _ _ _ (algebraMap ℤ ℚ) _
+  exact reading_coeff (extensionMap E Z) (fieldAlong Z (H.eval v))
+    (logRoute v Z z hz) (algebraMap ℤ ℚ) x
 
 /-- The two readings separate relative classes, including over finite rings. -/
 lemma eq_of_restrict_logRead (R : Type) [CommRing R]
@@ -116,12 +123,13 @@ theorem integral_log_basis (h : G.Good)
     unfold y
     rw [map_sub, hx, map_smul, he.apply_apply_eq_zero, smul_zero, sub_zero]
   obtain ⟨b, hb, hb'⟩ := specified_basis f g hi he pt (constantBettiInt v a) y hy
-  refine ⟨b, ?_, fun j => by rw [hb']; exact hy j, ?_⟩
-  · simpa only [pt, Basis.map_apply, Basis.singleton_apply] using hb
+  refine ⟨b, ?_, fun j => (congrArg g (hb' j)).trans (hy j), ?_⟩
+  · exact hb.trans (congrArg f (show pt () = unitB s₀ ℤ 1 by
+      simp only [pt, Basis.map_apply, Basis.singleton_apply]))
   · intro j
-    change q (b (.inr j)) = 0
-    rw [hb', show y j = x j - q (x j) • f (pt ()) from rfl,
-      map_sub, map_smul, hq, smul_eq_mul, mul_one, sub_self]
+    refine (congrArg q (hb' j)).trans ?_
+    unfold y
+    rw [map_sub, map_smul, hq, smul_eq_mul, mul_one, sub_self]
 
 set_option maxHeartbeats 400000 in
 /-- The pullback and period row retained by `logarithmic_frame` force the
@@ -149,6 +157,7 @@ theorem Framed.logRead_zero_of_row [Fintype ι] [DecidableEq ι]
     rw [logRead_period E Z v z hz h hb (ℓ j) _ (hc j), F.period_matrix ho v] at hp
     simp only [Fintype.sum_sum_type, Fintype.sum_unique, Matrix.fromBlocks_apply₁₂,
       Matrix.fromBlocks_apply₂₂, Matrix.of_apply, hfirst, Rat.cast_one, mul_one, hr] at hp
+    change (w ᵥ* Ω.val) j = ((0 : ι → ℂ) ᵥ* Ω.val) j
     rw [Matrix.zero_vecMul, Pi.zero_apply]
     refine Eq.trans ?_ (add_left_cancel (hp.trans (add_zero _).symm))
     exact Finset.sum_congr rfl fun i _ => mul_comm (w i) (Ω.val i j)
@@ -196,7 +205,7 @@ theorem Framed.lattice_of_logRead (h : G.AbVar)
   apply integral_of_cast_basis ((relative Y₀).castB s₀ 1 ℤ ℚ) c (F.m.b H.zero)
   intro i
   apply eq_of_restrict_logRead E Z H.zero z hz ℚ
-  · rw [← coeffB_algebraMap, ← coeffB_pullB, coeffB_algebraMap]
+  · refine (coeffB_pullB s₀ 1 (inCone D₀) (algebraMap ℤ ℚ) (c i)).symm.trans ?_
     cases i with
     | inl u =>
       cases u
@@ -209,9 +218,9 @@ theorem Framed.lattice_of_logRead (h : G.AbVar)
       rw [hℤ, map_zero]
       exact (eℚ.apply_apply_eq_zero _).symm
     | inr j =>
-      rw [hr, cast_constantBettiInt H.zero b a ha]
-      exact (F.restB j).symm
-  · rw [logRead_cast_int]
+      exact (congrArg ((single (overHall G)).coeffB s₀ 1 (algebraMap ℤ ℚ)) (hr j)).trans
+        ((cast_constantBettiInt H.zero b a ha j).trans (F.restB j).symm)
+  · refine (logRead_cast_int E Z H.zero z hz (c i)).trans ?_
     cases i with
     | inl u =>
       cases u
