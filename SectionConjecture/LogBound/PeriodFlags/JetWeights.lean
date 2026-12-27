@@ -45,7 +45,7 @@ theorem map_std_of_surjective {I J : Type} [Fintype I] [Fintype J]
     obtain ⟨x, hxy⟩ := surj y
     let z : J → ℂ := fun j => if u j < p then 0 else x j
     have hz : z ∈ FlagInterpolation.std u p :=
-      FlagInterpolation.mem_std.mpr fun j hj => if_pos hj
+      FlagInterpolation.mem_std.mpr fun j hj => ite_eq_left hj
     refine ⟨z, hz, ?_⟩
     funext i
     by_cases hi : w i < p
@@ -57,7 +57,7 @@ theorem map_std_of_surjective {I J : Type} [Fintype I] [Fintype J]
       by_cases h : A i j = 0
       · rw [h, zero_mul, zero_mul]
       · have hj : ¬ u j < p := by rwa [← same i j h]
-        exact congrArg (A i j * ·) (show z j = x j from if_neg hj)
+        exact congrArg (A i j * ·) (show z j = x j from ite_eq_right hj)
 
 /-- Multiplication by the path preserves degree, while multiplication by
 a linear variable adds one to the degree and hence contributes weight `-a`. -/
@@ -79,9 +79,40 @@ theorem productMatrix_weight {h m : ℕ} (a : ℤ) (ν : Request h (m + 1))
     change -a * (ν.degree : ℤ) = -a * (μ.degree : ℤ) + -a
     rw [deg, Nat.cast_add, Nat.cast_one, mul_add, mul_one]
 
-/-- The common path has weight zero and the individual loops have weight two.
-To lift a Deligne component through the joint quotient, project each coordinate
-of an arbitrary lift onto the same component. -/
+/-- Strictness for a jointly surjective family of Hodge morphisms.
+Project an arbitrary lift of a Deligne component onto that component
+in each summand. -/
+private theorem joint_weight {I J L : Type} [Fintype I] [Fintype J] [Fintype L]
+    [DecidableEq I] [DecidableEq J]
+    (M : L → MHS J) (B : MHS I) (T : Matrix I (L × J) ℂ) (D : L → Matrix I J ℂ)
+    (hom : ∀ j, (M j).IsHom B (D j)) (onto : Function.Surjective T.mulVec)
+    (columns : ∀ x, T.mulVecLin x = ∑ j, (D j).mulVecLin (fun p => x (j, p)))
+    (k : ℤ) (S : Submodule ℂ (L × J → ℂ))
+    (steps : ∀ x, x ∈ S ↔ ∀ j, (fun p => x (j, p)) ∈ (M j).W k) :
+    B.W k = S.map T.mulVecLin := by
+  apply le_antisymm
+  · rw [B.W_eq]
+    refine DirectSum.part_le fun i hi b hb => ?_
+    obtain ⟨x, hx⟩ := onto b
+    change T.mulVecLin x = b at hx
+    let t (j : L) := (M j).internal.proj i (fun p => x (j, p))
+    refine ⟨fun a => t a.1 a.2, (steps _).mpr (fun j => ?_), ?_⟩
+    · change (M j).internal.proj i (fun p => x (j, p)) ∈ (M j).W k
+      have hp := (M j).internal.proj_mem i (fun p => x (j, p))
+      exact (M j).opposed.monoW hi ((M j).piece_le_W i hp)
+    · rw [columns]
+      calc
+        _ = B.internal.proj i (T.mulVecLin x) := by
+          rw [columns, map_sum]
+          exact Finset.sum_congr rfl fun j _ =>
+            ((M j).internal.proj_natural B.internal (hom j).map_piece i
+              (fun p => x (j, p))).symm
+        _ = b := by rw [hx, B.internal.proj_same hb]
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [columns]
+    exact Submodule.sum_mem _ fun j _ => (hom j).map_W k ⟨_, (steps x).mp hx j, rfl⟩
+
+/-- The common path has weight zero and the individual loops have weight two. -/
 theorem CommonBoundary.weight {H : Hall} {h : ℕ} {y : Fin h → H.Aˣ}
     {z : Fin h → C(H.Mark, ℂ)} {hz : ∀ j v, Complex.exp (z j v) = H.eval v (y j)}
     {B : Panel 2 H (Unit ⊕ Fin h)} (e : CommonBoundary hz B) (v : H.Mark) (k : ℤ) :
@@ -122,26 +153,8 @@ theorem CommonBoundary.weight {H : Hall} {h : ℕ} {y : Fin h → H.Aˣ}
     · simp [h0, show k < 2 by omega, funext_iff, Fin.forall_fin_two]
     · simp [h0, h2, mem_lineW]
     · simp [h0, h2]
-  refine Eq.trans ?_ (map_std_of_surjective T w u onto same (-k))
-  apply le_antisymm
-  · rw [(B.fiber v).W_eq]
-    refine DirectSum.part_le fun i hi b hb => ?_
-    obtain ⟨x, hx⟩ := onto b
-    change T.mulVecLin x = b at hx
-    let t (j : Fin h) := (M j).internal.proj i (fun p => x (j, p))
-    refine ⟨fun a => t a.1 a.2, (steps _).mpr (fun j => ?_), ?_⟩
-    · exact (M j).opposed.monoW hi ((M j).piece_le_W i ((M j).internal.proj_mem i _))
-    · rw [columns]
-      calc
-        _ = (B.fiber v).internal.proj i (T.mulVecLin x) := by
-          rw [columns, map_sum]
-          exact Finset.sum_congr rfl fun j _ =>
-            ((M j).internal.proj_natural (B.fiber v).internal (hom j).map_piece i
-              (fun p => x (j, p))).symm
-        _ = b := by rw [hx, (B.fiber v).internal.proj_same hb]
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [columns]
-    exact Submodule.sum_mem _ fun j _ => (hom j).map_W k ⟨_, (steps x).mp hx j, rfl⟩
+  exact (joint_weight M (B.fiber v) T D hom onto columns k _ steps).trans
+    (map_std_of_surjective T w u onto same (-k))
 
 section Weights
 
@@ -163,7 +176,7 @@ private theorem tensor_weight {P : Panel 2 H I} {Q : Panel 2 H J}
     (hP : ∀ k, (P.fiber v).W k = std p (-k))
     (hQ : ∀ k, (Q.fiber v).W k = std q (-k)) (k : ℤ) :
     ((P.tensor Q).fiber v).W k = std (fun r : I × J => p r.1 + q r.2) (-k) := by
-  rw [← tensor_std ℂ p q]
+  rw [← tensor_std (k := ℂ) p q]
   change convSub vecTensor (P.fiber v).W (Q.fiber v).W k =
     convSub vecTensor (std p) (std q) (-k)
   apply le_antisymm
