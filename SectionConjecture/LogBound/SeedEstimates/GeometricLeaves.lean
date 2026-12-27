@@ -38,12 +38,14 @@ variable [M : World] [Arith M] [BandRules M] [AutWorld M] [IndexWorld M]
   {X : EstimateFamily i}
   {H : HodgeEstimate n} {j : P → EmbeddingReturn H.B.D}
   {W V : ∀ (K : Type) [Field K], (R →+* K) → FormalTransport K n}
-  {Ctr : Type z} {L : Ctr → Type v} {pk : Ctr → S.Pick}
+  {Ctr : Type z} {L : Ctr → Type v} {pk : Ctr → S.Pick} {measured : Set S.Pick}
 
 /-- The two rays share the certificate, ordered coordinates, marked returns and
 specialization of R. Matching the shots allows the packet gauge to vary as in
-`shot_regauge`. The two specialized flag identities require the chart calculations. -/
-structure PairLift (u : Stage R P S) (X : EstimateFamily i)
+`shot_regauge`. The two specialized flag identities require the chart calculations.
+Only the picks in `measured` need the small return estimate. Every pick still
+participates in the marked comparison and the certificate. -/
+structure PairLift (u : Stage R P S) (measured : Set S.Pick) (X : EstimateFamily i)
     (H : HodgeEstimate n) (j : P → EmbeddingReturn H.B.D)
     (W V : ∀ (K : Type) [Field K], (R →+* K) → FormalTransport K n) where
   e : n.α ≃ i.E
@@ -55,7 +57,7 @@ structure PairLift (u : Stage R P S) (X : EstimateFamily i)
   cost : ℕ
   cert : X.Cert S cost point pick
   sharp : X.Sharp
-  low (p) : X.ReturnEstimates S (X.landing (pick p))
+  low (p) : p ∈ measured → X.ReturnEstimates S (X.landing (pick p))
   a : X.Slope
   b : X.Slope
   first : FormalTransport S.K i.E
@@ -75,7 +77,7 @@ def pairedGauge (X : EstimateFamily i) (S : Transport.Scale) (y : X.Mark) :
 at turn zero. The nilpotent logarithm is already independent of the return in
 `HodgeEstimate.shot`. Gauge comparison and the dormant estimate compare the
 two centres before the spin. There is no requirement that their periods coincide. -/
-structure PairChart (r : PairLift u X H j W V) (pk : Ctr → S.Pick) (L : Ctr → Type v) where
+structure PairChart (r : PairLift u measured X H j W V) (pk : Ctr → S.Pick) (L : Ctr → Type v) where
   depth : ★ℝ
   limited : Limited depth
   step : ∀ c, L c → X.Step
@@ -109,6 +111,22 @@ structure LeafData (S : Transport.Scale) (Ctr : Type z) (L : Ctr → Type v) whe
   displacedGauge : ∀ c, L c → GL ν.J (★ℝ)
   note : ∀ c, L c → ∀ {β : ★ℝ}, S.Phase β → Scale.Sm (ixOf ν.J)
 
+omit [IndexWorld M] in
+/-- Certification gives one weight at every mark. A reference gauge only
+needs precision on the measured picks. These include every centre, so the
+same comparison holds at every displaced lift. -/
+theorem PairLift.precision (r : PairLift u measured X H j W V)
+    (t : PairChart r pk L) (h : ∀ c, pk c ∈ measured)
+    (a : DiscChoices S) [Alcove S.dust] :
+    ∃ F : ModuleFlag ℚ i.E, F.Good ∧
+      (∀ y, F.vecScale (Rat.castHom (★ℂ)) = X.weight y) ∧
+      (∀ p ∈ measured, Matches S.dust (rootK S.k) (F.tensor (dualF F)) (X.duo S r.pick p)) ∧
+      ∀ c l, Matches S.dust (rootK S.k) (F.tensor (dualF F))
+        (pairedGauge X S (X.landing (t.step c l))) := by
+  obtain ⟨F, good, wt, at_p⟩ := (a.perform r.cert).sharp r.sharp
+  refine ⟨F, good, wt, fun p hp => at_p p (r.low p hp), ?_⟩
+  exact fun c l => (at_p (pk c) (r.low _ (h c))).congr (t.gauge c l)
+
 namespace LeafData
 
 /-- Install exactly the labelled occurrence, keeping the comparison and the entire gauge. -/
@@ -117,7 +135,7 @@ def node (a : LeafData S Ctr L) {Tag : Type} (tag : Tag) : FuelNode S Tag :=
 
 /-- Both smooth samples use the displaced return, the sector representative and
 the actual turn. The weight and gauge at the reference still use the packet return. -/
-def pair (r : PairLift u X H j W V) (t : PairChart r pk L) : LeafData S Ctr L where
+def pair (r : PairLift u measured X H j W V) (t : PairChart r pk L) : LeafData S Ctr L where
   ν := {
     tag := ()
     J := i.E × i.E
@@ -198,33 +216,35 @@ end LeafData
 
 /-- Construction of a fuel occurrence from the actual paired chart data and
 the operations of its ordinary seed. This has no symbol or reading hypotheses. -/
-inductive Supplies (u : Stage R P S) (pk : Ctr → S.Pick) (L : Ctr → Type v) :
+inductive Supplies (u : Stage R P S) (measured : Set S.Pick)
+    (pk : Ctr → S.Pick) (L : Ctr → Type v) :
     {n : FI} → {B : P → PointComparison n} →
     {Y : ∀ (K : Type) [Field K], (R →+* K) → ModuleFlag K⸨X⸩ n} →
     Seed R P n B Y → LeafData S Ctr L → Prop
   | pair {n : FI} {H : HodgeEstimate n} {j : P → EmbeddingReturn H.B.D}
       {W V : ∀ (K : Type) [Field K], (R →+* K) → FormalTransport K n}
       {i : Ix} [Finite i.E] {X : EstimateFamily i}
-      (r : PairLift u X H j W V) (t : PairChart r pk L) :
-      Supplies u pk L (.pair n H j W V) (.pair r t)
-  | unit : Supplies u pk L .unit (.unit S L)
+      (r : PairLift u measured X H j W V) (t : PairChart r pk L) :
+      Supplies u measured pk L (.pair n H j W V) (.pair r t)
+  | unit : Supplies u measured pk L .unit (.unit S L)
   | plus {i j : FI} {X Y F G} {a : Seed R P i X F} {b : Seed R P j Y G}
-      {x y : LeafData S Ctr L} (hx : Supplies u pk L a x) (hy : Supplies u pk L b y) :
-      Supplies u pk L (.plus a b) (.plus x y)
+      {x y : LeafData S Ctr L} (hx : Supplies u measured pk L a x) (hy : Supplies u measured pk L b y) :
+      Supplies u measured pk L (.plus a b) (.plus x y)
   | tensor {i j : FI} {X Y F G} {a : Seed R P i X F} {b : Seed R P j Y G}
-      {x y : LeafData S Ctr L} (hx : Supplies u pk L a x) (hy : Supplies u pk L b y) :
-      Supplies u pk L (.tensor a b) (.tensor x y)
+      {x y : LeafData S Ctr L} (hx : Supplies u measured pk L a x) (hy : Supplies u measured pk L b y) :
+      Supplies u measured pk L (.tensor a b) (.tensor x y)
   | dual {i : FI} {X F} {a : Seed R P i X F} {x : LeafData S Ctr L}
-      (hx : Supplies u pk L a x) : Supplies u pk L (.dual a) (.dual x)
+      (hx : Supplies u measured pk L a x) : Supplies u measured pk L (.dual a) (.dual x)
 
 /-- Identify the *same* rational flag at each reference pick, each displaced
 landing, and in the original ordered Betti basis whenever its weight is given.
+Only the gauge comparison at a reference pick requires membership in `measured`.
 The condition on Q is the fuel clause of the ordinary strictness calculation. -/
-def LeafData.Weights (a : LeafData S Ctr L) (B : P → PointComparison n)
+def LeafData.Weights (a : LeafData S Ctr L) (measured : Set S.Pick) (B : P → PointComparison n)
     (W : ModuleFlag ℚ a.ν.J) : Prop :=
   W.Good ∧
   (∀ p, W.vecScale (Rat.castHom (★ℂ)) = a.weight p ∧
-    Matches S.dust (rootK S.k) W (a.ν.E p)) ∧
+    (p ∈ measured → Matches S.dust (rootK S.k) W (a.ν.E p))) ∧
   (∀ c l, W.vecScale (Rat.castHom (★ℂ)) = a.displacedWeight c l ∧
     Matches S.dust (rootK S.k) W (a.displacedGauge c l)) ∧
   ∀ Q : ModuleFlag ℚ n, (∀ p k, (Q.vecScale (Rat.castHom ℂ)) k = (B p).M.W (-k)) →
@@ -261,11 +281,12 @@ def Plan.LeafProduction {φ : P → R →+* ℂ} (d : Plan φ n B Y) : Prop :=
   ∀ᵂ M, ∀ [BandRules M] [AutWorld M] [IndexWorld M] {S : Transport.Scale},
     S.Good → Nonempty S.Pick → ∀ (u : Stage R P S) {Ctr : Type z} (pk : Ctr → S.Pick)
       (L : Ctr → Type v), (∀ c, Nonempty (L c)) →
+    ∀ measured : Set S.Pick, (∀ c, pk c ∈ measured) →
     ∀ a : d.tree.Code → LeafData S Ctr L,
-      (∀ i, Supplies u pk L (d.tree.input i).2.seed (a i)) →
+      (∀ i, Supplies u measured pk L (d.tree.input i).2.seed (a i)) →
       let ν := fun i => (a i).node i
       (∃ x : ∀ i, S.PhaseSection (ixOf (ν i).J), u.leaves d ν x) ∧
-      (∀ i, ∃ W, (a i).Weights (d.tree.input i).2.shot W) ∧
+      (∀ i, ∃ W, (a i).Weights measured (d.tree.input i).2.shot W) ∧
       d.GeometricNotes pk a
 
 end
