@@ -74,7 +74,7 @@ theorem RoomCap.nominate_on_face (r : Room w.S.c w.M.F w.M.e)
   rw [eq]
   exact hi t
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance oneReturnDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable [Current] {O : VariationTuple} {l : w.Letters}
     {H : Hall} {D : Cage H}
@@ -113,6 +113,7 @@ theorem Source.one_return (h₀ : E.Runs a₀ b₀ u₀) (base : φ.comp b₀ = 
   ∃ (C : Extension E) (M : w.M.RoomLift w.U) (d : Source C h₀ V (chosen full) n α),
     d.o = o ∧ d.y₀ = y₀ ∧ d.map = map ∧ d.leg = leg ∧ d.read = read ∧ d.deck = deck ∧
     d.nom.1 = M.marking ∧ w.M.F.push d.shift (w.γ 0).1 = M.marking ∧
+    TraceCharts.FullRoom M.r ∧ RoomCap.Reads M.r ∧
     ((∀ t, Inside (w := w) M (displacement w (Polynomial.eval₂RingHom (π t) 0))) →
   ∀ (x θ : Circle) {s τ : ℂ}, Source.AtAngles ℓ x θ s τ →
     ∀ {u : W →+* ℂ} {a : Ray E.A} (h : E.Runs a b u),
@@ -122,7 +123,7 @@ theorem Source.one_return (h₀ : E.Runs a₀ b₀ u₀) (base : φ.comp b₀ = 
     (∀ t, Inside (w := w) M (displacement w ((h.path t).comp rail))) →
     (∀ f, RunConv w.s σ (w.palette (DiagramBounds.pair x θ)) (M.marking f)) →
     d.Evaluates h x θ (EtalePathAction.sol (E.up h₀ h (via φ base)) d.m₀) φ) := by
-  obtain ⟨r, hr, C, cap, op, lift, closed, punct, read_op, map_lift, surj⟩ :=
+  obtain ⟨r, hr, C, cap, op, lift, hfull, hreads, closed, punct, read_op, map_lift, surj⟩ :=
     construction (E := E) w (chosen full) n cusp rail root line map line_base coord
       read hread deck faithful push
   have pull := surj u₀ y₀ i
@@ -137,7 +138,7 @@ theorem Source.one_return (h₀ : E.Runs a₀ b₀ u₀) (base : φ.comp b₀ = 
     exact ArithmeticSystem.toSpool_low le A
   let d := Source.of_level full C h₀ V n α o y₀ map i leg start lift map_lift pull
     read deck push reduce size down ⟨M.marking, M.isMixed⟩ g hg
-  refine ⟨C, M, d, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hg, fun hi => ?_⟩
+  refine ⟨C, M, d, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hg, hfull, hreads, fun hi => ?_⟩
   exact d.evaluates_of_cap M rfl rail root cap op closed punct read_op base (hs hi)
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep

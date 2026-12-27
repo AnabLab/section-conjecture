@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PadicMatch.Algebraic
 import SectionConjecture.LogBound.SeedEstimates.RoomCap
 import SectionConjecture.LogBound.SeedEstimates.CapTransport
 
@@ -34,19 +35,8 @@ theorem descend (y : r.E →+* ℂ)
     change y.comp r.rail = σ.comp (a.comp r.rail)
     rw [hy, show a.comp r.rail = _ from ha]
     exact Polynomial.ringHom_ext (fun c => by simp) (by simp)
-  have hr (x : r.E) : y x ∈ σ.range := by
-    have eq : (y.comp (algebraMap r.D r.E)).IsIntegralElem (y x) :=
-      RingHom.IsIntegralElem.map (Algebra.IsIntegral.isIntegral x) y
-    rw [comm] at eq
-    obtain ⟨p, hp, he⟩ := eq
-    refine (IsAlgClosed.splits (p.map b)).mem_range_of_isRoot (hp.map b).ne_zero ?_
-    rw [Polynomial.IsRoot.def, Polynomial.map_map, Polynomial.eval_map]
-    exact he
-  let e := RingEquiv.ofBijective σ.rangeRestrict
-    ⟨fun _ _ h => σ.injective (congrArg Subtype.val h), σ.rangeRestrict_surjective⟩
-  let δ := e.symm.toRingHom.comp (y.codRestrict σ.range hr)
-  have he : σ.comp δ = y := RingHom.ext fun x =>
-    congrArg Subtype.val (e.apply_symm_apply (y.codRestrict σ.range hr x))
+  obtain ⟨δ, he⟩ := PadicMatch.exists_of_mem_range σ y
+    (PadicMatch.mem_range_of_etale σ y b comm)
   refine ⟨δ, ?_, he⟩
   change δ.comp r.rail = Polynomial.eval₂RingHom w.M.q 0
   rw [← show a.comp r.rail = _ from ha]
