@@ -482,6 +482,84 @@ theorem globalTrace_conjH
 
 end GlobalTrace
 
+open TauCeti.ContCohomology in
+/-- The cup product argument for a centre-free geometric group, given a lift of the edge
+class and a bound on local cohomological dimension. Keeping the groups abstract makes the
+comparisons between the two descriptions of local cohomology cheaper for Lean. -/
+private theorem edgePairing_cup_localize_of_lift
+    {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
+    {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+    {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    (ιv : H →* G) (hιv : Continuous ιv) (p : ℕ) [Fact p.Prime]
+    (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (P : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ P)] (hP : IsOpen (P : Set (Gamma ρ))) (m : ℕ)
+    [CompactSpace (OuterPullback ρ)] [TotallyDisconnectedSpace (OuterPullback ρ)]
+    [T2Space (OuterPullback ρ)]
+    [CompactSpace (OuterPullback (ρ.comp ιv))]
+    [TotallyDisconnectedSpace (OuterPullback (ρ.comp ιv))]
+    [T2Space (OuterPullback (ρ.comp ιv))]
+    (τ : continuousCohomology 2 (ofDiscreteModule ℤ (geomKernel ρ) (LevelMod p s (χ ^ 2) ⊤ m)) →+
+      LevelMod p s χ ⊤ m)
+    (hτ : ∀ (g : OuterPullback ρ) z,
+      τ (Standard.conjH (geomKernel ρ) (LevelMod p s (χ ^ 2) ⊤ m) 2 g z) = g • τ z)
+    (y : continuousCohomology 2 (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)))
+    (hy : ContinuousCohomology.map (OuterPullback.inclHom (ρ.comp ιv)) (𝟙 _) 2 y = 0)
+    (horth : ∀ X' : continuousCohomology 2 (levelModRep p s χ P m),
+      ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X' = 0 →
+      ((levelDotPairing p s χ P m).res (OuterPullback.comap ρ ιv)).cup 2 2 y
+        (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιv)
+          (Y := TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) (𝟙 _) 2 X') = 0)
+    (c : LevelEdgeH p s χ P hρ hχ hP m)
+    (hc : Subgroup.center D = ⊥)
+    (hcd : CohomologicalDimensionLE.{0} p (geomKernel (ρ.comp ιv)) 2)
+    (hsurj : ∃ z ∈ restrictionKernel (OuterPullback ρ) (LevelMod p s χ P m) (geomKernel ρ),
+      edge (levelEdgeCoeffs p s χ P m hρ hχ hP) z = c) :
+    (edgePairing (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv)
+      (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv) (localDotPairing ιv p s χ P m)
+      (localTrace ιv hιv p s χ m τ) (localTrace_conjH ιv hιv p s χ m τ hτ)).cup 1 1
+      (edge (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv) y)
+      (localizeLevelEdge ιv hιv p s χ P m hρ hχ hP c) = 0 := by
+  obtain ⟨z, hz, hzc⟩ := hsurj
+  have hloc : localizeLevelEdge ιv hιv p s χ P m hρ hχ hP c =
+      edge (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv)
+        (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιv)
+          (Y := TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) (𝟙 _) 2 z) := by
+    rw [← hzc]
+    exact localizeLevelEdge_edge ιv hιv p s χ P m hρ hχ hP z hz
+  refine (congrArg _ hloc).trans ?_
+  have hN : IsClosed ((geomKernel (ρ.comp ιv) : Subgroup (OuterPullback (ρ.comp ιv))) :
+      Set (OuterPullback (ρ.comp ιv))) :=
+    (isCompact_iff_compactSpace.mpr (compactSpace_geomKernel (ρ.comp ιv))).isClosed
+  have hχ2 : Continuous ⇑(χ ^ 2) := (continuous_pow 2).comp hχ
+  have hTop : IsOpen ((⊤ : Subgroup (Gamma ρ)) : Set (Gamma ρ)) := by
+    rw [Subgroup.coe_top]
+    exact isOpen_univ
+  have := LocalLevelMod.continuousSMul ιv p s (χ ^ 2) ⊤ m hρ hχ2 hTop hιv
+  have := LocalLevelMod.continuousSMul ιv p s χ ⊤ m hρ hχ hTop hιv
+  have := continuousSMul_quotient_fixedPoints (geomKernel (ρ.comp ιv))
+    (LocalLevelMod ιv p s χ ⊤ m)
+  have hM'' : IsPPrimaryTorsion p (LocalLevelMod ιv p s (χ ^ 2) ⊤ m) :=
+    isPPrimaryTorsion_iff.mpr fun φ ↦ ⟨m, funext fun t ↦ by
+      change (p ^ m) • LevelMod.toFun p s (χ ^ 2) ⊤ m φ t = 0
+      rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]⟩
+  have hx : restriction (OuterPullback (ρ.comp ιv)) (LocalLevelMod ιv p s χ P m)
+      (geomKernel (ρ.comp ιv)) 2 y = 0 :=
+    res_geomKernel_eq_zero (ρ.comp ιv) hc
+      (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) 2 y hy
+  have hz' := LevelEdgeLim.map_inclHom_eq_zero_of_mem p s χ P hz
+  have hy' : restriction (OuterPullback (ρ.comp ιv)) (LocalLevelMod ιv p s χ P m)
+      (geomKernel (ρ.comp ιv)) 2 (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιv)
+          (Y := TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) (𝟙 _) 2 z) = 0 :=
+    res_geomKernel_eq_zero (ρ.comp ιv) hc
+      (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) 2 _
+      (map_incl_map_comapHom_id_eq_zero ιv hιv 2 z hz')
+  exact Standard.cup_edge_eq_zero_of_cup_eq_zero hN p hcd
+    (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv)
+    (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv) hM'' (localDotPairing ιv p s χ P m)
+    (localTrace ιv hιv p s χ m τ) (localTrace_conjH ιv hιv p s χ m τ hτ) _
+    (edgePairing_bil _ _ _ _ _) hx hy' (horth z hz')
+
 section StepAGal
 
 open TauCeti.ContCohomology
@@ -522,48 +600,9 @@ theorem edgePairing_cup_localizeLevelEdge_eq_zero
       (localTrace ιv hιv p s χ m τ) (localTrace_conjH ιv hιv p s χ m τ hτ)).cup 1 1
       (edge (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv) y)
       (localizeLevelEdge ιv hιv p s χ P m hρ hχ hP c) = 0 := by
-  have hc := center_geomProP_eq_bot hF hg p
-  have hsurj := levelEdge_surjective (Kbar K F) S p s χ P hF hp hpS hρ hχ hP m c
-  obtain ⟨z, hz, hzc⟩ := hsurj
-  have hloc : localizeLevelEdge ιv hιv p s χ P m hρ hχ hP c =
-      edge (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv)
-        (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιv)
-          (Y := TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) (𝟙 _) 2 z) := by
-    rw [← hzc]
-    exact localizeLevelEdge_edge ιv hιv p s χ P m hρ hχ hP z hz
-  refine (congrArg _ hloc).trans ?_
-  have hN : IsClosed ((geomKernel (ρ.comp ιv) : Subgroup (OuterPullback (ρ.comp ιv))) :
-      Set (OuterPullback (ρ.comp ιv))) :=
-    (isCompact_iff_compactSpace.mpr (compactSpace_geomKernel (ρ.comp ιv))).isClosed
-  have hχ2 : Continuous ⇑(χ ^ 2) := (continuous_pow 2).comp hχ
-  have hTop : IsOpen ((⊤ : Subgroup (Gamma ρ)) : Set (Gamma ρ)) := by
-    rw [Subgroup.coe_top]
-    exact isOpen_univ
-  have := LocalLevelMod.continuousSMul ιv p s (χ ^ 2) ⊤ m hρ hχ2 hTop hιv
-  have := LocalLevelMod.continuousSMul ιv p s χ ⊤ m hρ hχ hTop hιv
-  have := continuousSMul_quotient_fixedPoints (geomKernel (ρ.comp ιv))
-    (LocalLevelMod ιv p s χ ⊤ m)
-  have hM'' : IsPPrimaryTorsion p (LocalLevelMod ιv p s (χ ^ 2) ⊤ m) :=
-    isPPrimaryTorsion_iff.mpr fun φ ↦ ⟨m, funext fun t ↦ by
-      change (p ^ m) • LevelMod.toFun p s (χ ^ 2) ⊤ m φ t = 0
-      rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]⟩
-  have hx : restriction (OuterPullback (ρ.comp ιv)) (LocalLevelMod ιv p s χ P m)
-      (geomKernel (ρ.comp ιv)) 2 y = 0 :=
-    res_geomKernel_eq_zero (ρ.comp ιv) hc
-      (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) 2 y hy
-  have hz' := LevelEdgeLim.map_inclHom_eq_zero_of_mem p s χ P hz
-  have hy' : restriction (OuterPullback (ρ.comp ιv)) (LocalLevelMod ιv p s χ P m)
-      (geomKernel (ρ.comp ιv)) 2 (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιv)
-          (Y := TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) (𝟙 _) 2 z) = 0 :=
-    res_geomKernel_eq_zero (ρ.comp ιv) hc
-      (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) 2 _
-      (map_incl_map_comapHom_id_eq_zero ιv hιv 2 z hz')
-  exact Standard.cup_edge_eq_zero_of_cup_eq_zero hN p
-    (cohomologicalDimensionLE_geomKernel hF hg p (ρ.comp ιv))
-    (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv)
-    (localLevelEdgeCoeffs ιv p s χ P m hρ hχ hP hιv) hM'' (localDotPairing ιv p s χ P m)
-    (localTrace ιv hιv p s χ m τ) (localTrace_conjH ιv hιv p s χ m τ hτ) _
-    (edgePairing_bil _ _ _ _ _) hx hy' (horth z hz')
+  exact edgePairing_cup_localize_of_lift ιv hιv p s χ hρ hχ P hP m τ hτ y hy horth c
+    (center_geomProP_eq_bot hF hg p) (cohomologicalDimensionLE_geomKernel hF hg p (ρ.comp ιv))
+    (levelEdge_surjective (Kbar K F) S p s χ P hF hp hpS hρ hχ hP m c)
 
 end StepAGal
 
