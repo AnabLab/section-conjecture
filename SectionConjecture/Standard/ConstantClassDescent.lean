@@ -40,12 +40,10 @@ def galHom : Gal(Kb/k) →* Gal(L/F) where
   map_mul' σ τ := AlgEquiv.ext fun x ↦ extendConstants_mul σ τ x
 
 omit [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
+/-- The induced automorphism of the geometric function field is extension of the
+automorphism of the constants. -/
 theorem galHom_apply (σ : Gal(Kb/k)) (x : L) :
     galHom hinc σ x = extendConstants (E := F) (L := L) σ x := rfl
-
-theorem galHom_algebraMap (σ : Gal(Kb/k)) (x : Kb) :
-    galHom hinc σ (algebraMap Kb L x) = algebraMap Kb L (σ x) :=
-  extendConstants_algebraMap_const σ x
 
 include hinc in
 /-- `L` is generated over `F` by the constants. -/
@@ -114,7 +112,8 @@ theorem galHom_bijective [CharZero k] :
   have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed k
   have : Normal k Kb := IsAlgClosure.normal k Kb
   refine ⟨fun σ τ h ↦ AlgEquiv.ext fun x ↦ (algebraMap Kb L).injective ?_, fun g ↦ ?_⟩
-  · rw [← galHom_algebraMap hinc, h, galHom_algebraMap]
+  · exact (extendConstants_algebraMap_const (E := F) σ x).symm.trans
+      ((DFunLike.congr_fun h _).trans (extendConstants_algebraMap_const τ x))
   · let : Algebra k L := ((algebraMap Kb L).comp (algebraMap k Kb)).toAlgebra
     have : IsScalarTower k Kb L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     have : IsScalarTower k F L := IsScalarTower.of_algebraMap_eq fun c ↦
@@ -129,7 +128,7 @@ theorem galHom_bijective [CharZero k] :
     induction hx using IntermediateField.adjoin_induction with
     | mem x hx =>
       obtain ⟨a, rfl⟩ := hx
-      rw [galHom_algebraMap, hσ]
+      rw [galHom_apply, extendConstants_algebraMap_const, hσ]
     | algebraMap x => rw [AlgEquiv.commutes, AlgEquiv.commutes]
     | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
     | inv x _ hx => rw [map_inv₀, map_inv₀, hx]
@@ -168,33 +167,23 @@ variable (E : FiniteGaloisIntermediateField F L)
 /-- The action of `Gal(K̄/k)` on a finite Galois extension of `F` in `L`. -/
 def resHom : Gal(Kb/k) →* Gal(E/F) := (AlgEquiv.restrictNormalHom E).comp (galHom hinc)
 
-omit [IsAlgClosure k Kb] [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
-theorem coe_resHom (σ : Gal(Kb/k)) (x : E) :
-    (resHom hinc E σ x : L) = extendConstants (E := F) (L := L) σ (x : L) :=
-  AlgEquiv.restrictNormalHom_apply E.toIntermediateField (galHom hinc σ) x
-
-omit [IsAlgClosure k Kb] [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
-theorem resHom_eq_one_iff (σ : Gal(Kb/k)) : resHom hinc E σ = 1 ↔
-    ∀ x ∈ E.toIntermediateField, extendConstants (E := F) (L := L) σ x = x := by
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ AlgEquiv.ext fun x ↦ Subtype.ext ?_⟩
-  · rw [← coe_resHom hinc E σ ⟨x, hx⟩, h]
-    rfl
-  · rw [coe_resHom, h _ x.2]
-    rfl
-
+/-- Every automorphism of a finite Galois layer extends to an automorphism of the constants. -/
 theorem resHom_surjective [CharZero k] :
     Function.Surjective (resHom (k := k) (Kb := Kb) hinc E) := by
   have := isGalois_of_inc (k := k) (Kb := Kb) hinc
   exact (AlgEquiv.restrictNormalHom_surjective L).comp (galHom_bijective hinc).2
 
 omit [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
+/-- Restriction of constant-field automorphisms to a finite Galois layer is locally constant. -/
 theorem isLocallyConstant_resHom : IsLocallyConstant (resHom (k := k) (Kb := Kb) hinc E) := by
   refine (IsLocallyConstant.iff_exists_open _).mpr fun σ ↦ ?_
   have h1 := isOpen_comap_fixingSubgroup (k := k) (Kb := Kb) hinc E.toIntermediateField
   refine ⟨_, h1.preimage (continuous_const_mul σ⁻¹), ?_, fun τ hτ ↦ ?_⟩
-  · change ∀ x ∈ E.toIntermediateField, extendConstants (E := F) (L := L) (σ⁻¹ * σ) x = x
-    rw [← resHom_eq_one_iff hinc E, inv_mul_cancel, map_one]
-  · have h2 := (resHom_eq_one_iff hinc E (σ⁻¹ * τ)).mpr hτ
+  · exact (AlgEquiv.restrictNormal_eq_one_iff E.toIntermediateField
+      (galHom hinc (σ⁻¹ * σ))).mp (by change resHom hinc E (σ⁻¹ * σ) = 1; simp)
+  · have h2 := (AlgEquiv.restrictNormal_eq_one_iff E.toIntermediateField
+      (galHom hinc (σ⁻¹ * τ))).mpr hτ
+    change resHom hinc E (σ⁻¹ * τ) = 1 at h2
     rwa [map_mul, map_inv, inv_mul_eq_one, eq_comm] at h2
 
 variable {E}
@@ -204,14 +193,16 @@ def pullCocycle (w : TwoCocycle F E) (p : Gal(Kb/k) × Gal(Kb/k)) : Lˣ :=
   Units.map (algebraMap E L : E →* L) (w.toFun (resHom hinc E p.1) (resHom hinc E p.2))
 
 omit [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
+/-- Pulling a cocycle back from a finite Galois layer gives a locally constant cochain. -/
 theorem isLocallyConstant_pullCocycle (w : TwoCocycle F E) :
     IsLocallyConstant (pullCocycle (k := k) (Kb := Kb) hinc w) := by
   have h := isLocallyConstant_resHom (k := k) (Kb := Kb) hinc E
   exact ((h.comp_continuous continuous_fst).prodMk (h.comp_continuous continuous_snd)).comp
     fun q ↦ Units.map (algebraMap E L : E →* L) (w.toFun q.1 q.2)
 
-/-- **Triviality at the points.** If the class of `w` has a representative with values `≡ 1` over
-the closed point of `X` under `Q`, then the cochain of `w` is trivial at `Q`. -/
+/-- A cocycle represented by values congruent to `1` over the closed point under `Q` pulls
+back to a cochain trivial at `Q`. This transfers local vanishing to the geometric function field
+in Lichtenbaum's *Duality theorems for curves over p-adic fields*. -/
 theorem isTrivialAt_pullCocycle (hL : TauCeti.IsFunctionField Kb L) (Q : TauCeti.Place Kb L)
     (w : TwoCocycle F E)
     (h : HasTrivialCocycleAt (placeUnder (k := k) (F := F) Q).1 E (crossedProductClass w)) :
@@ -230,7 +221,8 @@ theorem isTrivialAt_pullCocycle (hL : TauCeti.IsFunctionField Kb L) (Q : TauCeti
       change algebraMap E L (b (resHom hinc E (σ * τ))) = _
       rw [map_mul]
     have h5 : algebraMap E L (resHom hinc E σ (b (resHom hinc E τ) : E)) =
-        (funAct F σ (y τ) : L) := coe_resHom hinc E σ _
+        (funAct F σ (y τ) : L) :=
+      AlgEquiv.restrictNormalHom_apply E.toIntermediateField (galHom hinc σ) _
     change _ = algebraMap E L (w'.toFun (resHom hinc E σ) (resHom hinc E τ))
     rw [h3, map_mul, map_mul, map_mul, h5]
     change _ * (((funAct F σ (y τ) : Lˣ) / y (σ * τ) * y σ : Lˣ) : L) = _
@@ -265,13 +257,14 @@ theorem isTrivialAt_pullCocycle (hL : TauCeti.IsFunctionField Kb L) (Q : TauCeti
   rw [Units.val_one, map_one]
   rwa [hz, map_sub, map_one] at h4
 
-/-- **Constant cocycles come from algebras over `k`.** If the cochain of `w` is a cochain of
-constants times the coboundary of a locally constant cochain, then the class of `w` is the image of
-the class of a central simple `k`-algebra. -/
+/-- If the pullback of `w` is a cochain of constants times a locally constant coboundary,
+its Brauer class comes from a central simple algebra over `k`. This finite Galois descent
+completes the constant-class step in Lichtenbaum's *Duality theorems for curves over p-adic
+fields*. -/
 theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Algebra F A]
     [FiniteDimensional F A] [Algebra.IsCentral F A] [IsSimpleRing A]
-    (hE : TauCeti.Algebra.IsSplittingField F A E) {w : TwoCocycle F E}
-    (hw : crossedProductClass w = mk (CSA.of F A)) {c : Gal(Kb/k) × Gal(Kb/k) → Kbˣ}
+    {w : TwoCocycle F E} (hw : crossedProductClass w = mk (CSA.of F A))
+    {c : Gal(Kb/k) × Gal(Kb/k) → Kbˣ}
     {ψ : Gal(Kb/k) → Lˣ} (hψ : IsLocallyConstant ψ)
     (h : ∀ p, pullCocycle hinc w p = constL (c p) * funCob F ψ p) :
     ∃ (C : Type) (_ : Ring C) (_ : Algebra k C) (_ : FiniteDimensional k C)
@@ -303,10 +296,12 @@ theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Alge
   let r : Gal(Kb/k) →* Gal(M/F) := resHom hinc M
   have hr : Function.Surjective r := resHom_surjective hinc M
   have hrL (σ : Gal(Kb/k)) (x : M) :
-      (r σ x : L) = extendConstants (E := F) (L := L) σ (x : L) := coe_resHom hinc M σ x
+      (r σ x : L) = extendConstants (E := F) (L := L) σ (x : L) :=
+    AlgEquiv.restrictNormalHom_apply M.toIntermediateField (galHom hinc σ) x
   let U : Subgroup Gal(Kb/k) := r.ker
   have hU (u) (hu : u ∈ U) (x : L) (hx : x ∈ M.toIntermediateField) :
-      extendConstants (E := F) (L := L) u x = x := (resHom_eq_one_iff hinc M u).mp hu x hx
+      extendConstants (E := F) (L := L) u x = x :=
+    (AlgEquiv.restrictNormal_eq_one_iff M.toIntermediateField (galHom hinc u)).mp hu x hx
   have hUKb (u) (hu : u ∈ U) (x : Kb) (hx : algebraMap Kb L x ∈ M.toIntermediateField) :
       u x = x := (algebraMap Kb L).injective (by
     rw [← extendConstants_algebraMap_const (E := F) (L := L) u x, hU u hu _ hx])
@@ -325,7 +320,7 @@ theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Alge
     have h1 := isOpen_comap_fixingSubgroup (k := k) (Kb := Kb) hinc M.toIntermediateField
     convert h1 using 1
     ext u
-    exact resHom_eq_one_iff hinc M u
+    exact AlgEquiv.restrictNormal_eq_one_iff M.toIntermediateField (galHom hinc u)
   let κ' : IntermediateField k Kb := IntermediateField.fixedField U
   have hκU : κ'.fixingSubgroup = U :=
     InfiniteGalois.fixingSubgroup_fixedField ⟨U, U.isClosed_of_isOpen hUopen⟩
@@ -360,9 +355,9 @@ theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Alge
       IntermediateField.mem_fixedField_iff]
     intro g hg
     obtain ⟨σ, rfl⟩ := (galHom_bijective (k := k) (Kb := Kb) hinc).2 g
-    rw [galHom_algebraMap]
+    rw [galHom_apply, extendConstants_algebraMap_const]
     refine congrArg _ ((IntermediateField.mem_fixedField_iff _ _).mp x.2 σ ?_)
-    exact (resHom_eq_one_iff hinc M σ).mpr fun y hy ↦
+    exact (AlgEquiv.restrictNormal_eq_one_iff M.toIntermediateField (galHom hinc σ)).mpr fun y hy ↦
       (IntermediateField.mem_fixingSubgroup_iff _ _).mp hg y hy
   let ι : κ' →+* M := ((algebraMap Kb L).comp (algebraMap κ' Kb)).codRestrict
     M.toIntermediateField hιmem
@@ -376,7 +371,11 @@ theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Alge
   let : Algebra E M :=
     (IntermediateField.inclusion (E := E.toIntermediateField) hEM).toRingHom.toAlgebra
   have : IsScalarTower F E M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have hw' := crossedProductClass_inflate (M := M) hE hw
+  have hcomm (g : Gal(M/F)) (x : E) :
+      IsScalarTower.toAlgHom F E M (AlgEquiv.restrictNormalHom E g x) =
+        g (IsScalarTower.toAlgHom F E M x) := AlgEquiv.restrictNormal_commutes g E x
+  have hw' := (crossedProductClass_comap (AlgEquiv.restrictNormalHom E)
+    (IsScalarTower.toAlgHom F E M) hcomm w).trans hw
   let s := Function.surjInv hr
   have hψs (σ : Gal(Kb/k)) : ψ (s (r σ)) = ψ σ := by
     have h1 : σ⁻¹ * s (r σ) ∈ U := by
@@ -392,14 +391,13 @@ theorem exists_constant_of_pullCocycle_eq [CharZero k] {A : Type} [Ring A] [Alge
     rw [← hψs]
     exact congrArg (fun u : Mˣ ↦ ((u : M) : L)) (inv_inv _)
   obtain ⟨w₂, hw₂, hw₂y⟩ := BrauerLocalCocycle.exists_twist
-    (w.comap (AlgEquiv.restrictNormalHom E) (IsScalarTower.toAlgHom F E M)
-      toAlgHom_restrictNormalHom) y
+    (w.comap (AlgEquiv.restrictNormalHom E) (IsScalarTower.toAlgHom F E M) hcomm) y
   have hrE (σ : Gal(Kb/k)) : AlgEquiv.restrictNormalHom E (r σ) = resHom hinc E σ := by
     refine AlgEquiv.ext fun x ↦ Subtype.ext ?_
     have h1 := congrArg (Subtype.val : M → L)
-      (toAlgHom_restrictNormalHom (K := F) (L := E) (r σ) x)
-    rw [coe_resHom]
-    exact h1.trans (hrL σ _)
+      (AlgEquiv.restrictNormal_commutes (r σ) E x)
+    exact (h1.trans (hrL σ _)).trans
+      (AlgEquiv.restrictNormalHom_apply E.toIntermediateField (galHom hinc σ) x).symm
   have hconst (σ τ : Gal(Kb/k)) :
       ((w₂.toFun (r σ) (r τ) : M) : L) = algebraMap Kb L (c (σ, τ)) := by
     have h1 : (((w.toFun (resHom hinc E σ) (resHom hinc E τ) : E) : L)) =

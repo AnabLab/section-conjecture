@@ -28,11 +28,11 @@ the image of a class of `Br(k)`: there is a central simple `k`-algebra `C` such 
 are Brauer equivalent.
 
 This is the step of the proof of S. Lichtenbaum, *Duality theorems for curves over p-adic fields*,
-Invent. Math. 7 (1969), 120–136, §5, Theorem 4, that uses the duality with the Jacobian: a class of
+Invent. Math. 7 (1969), 120–136, that uses the duality with the Jacobian: a class of
 `Br(X)` that is orthogonal to the divisor classes of degree zero on `X` is constant. (A class that
 is orthogonal to all of `Pic(X)` is then zero, by `isSplittingField_of_forall_index_dvd_degree`.)
 The duality used is that of J. Tate, *WC-groups over p-adic fields*, Séminaire Bourbaki 156
-(1957/58); see J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Corollary I.3.4.
+(1957/58); see J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed.
 
 **The statement is true.** A cocycle with values `≡ 1` over `x` becomes trivial over the completion
 at `x`: on a decomposition group its values lie in the group of units `≡ 1` of a complete discrete
@@ -49,7 +49,8 @@ function field of `X_{k̄}`.
 2. By the hypothesis for `E`, at every point `f` is up to a coboundary `≡ 1`
    (`isTrivialAt_pullCocycle`). The orders of these cochains give divisors `D_σ` of degree zero on
    `X_{k̄}` with `σ D_τ - D_{στ} + D_σ = div f(σ, τ)` (`exists_divisor_cochain`).
-3. `Pic⁰(X_{k̄})` is divisible with torsion `H¹`, so one can change `D_σ` by a coboundary such that
+3. `Pic⁰(X_{k̄})` is divisible and `H¹(G, Pic⁰(X_{k̄}))` is torsion, so one can change `D_σ`
+   by a coboundary such that
    `n [D_σ] = 0` for some `n > 0`.
 4. The cup product of `[D_σ]` and the Kummer cocycle of a divisor class of degree zero under the
    Weil pairing is, up to coboundaries, the value of `f` at a divisor
@@ -111,6 +112,6 @@ theorem exists_constant_of_hasTrivialCocycleAt (p : ℕ) [Fact p.Prime] (k : Typ
       rw [hw]
       let v := placeUnder (k := k) (F := K) Q
       exact h E hE v.1 v.2.2 v.2.1))
-  exact exists_constant_of_pullCocycle_eq hinc hE hw hψ hcψ
+  exact exists_constant_of_pullCocycle_eq hinc hw hψ hcψ
 
 end SectionConjecture.Standard

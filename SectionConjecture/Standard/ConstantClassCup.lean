@@ -17,7 +17,7 @@ of `f` at `E'`:
 
 (`isUnitCoboundary_eval_div_cup`). This is the compatibility between the pairing
 `Br(X) × Pic⁰(X) → Br(k)` given by evaluation and Tate's pairing `H¹(k, J) × J(k) → Br(k)`; see
-S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), §§3–5.
+S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969).
 
 Proof. Write `n D_σ = div r_σ` and put `ρ(σ) = r_σ(σ E)`, `ψ(σ) = (σ φ)(D_σ)`. As
 `r_σ · σ r_τ = f(σ, τ)ⁿ r_{στ}` up to constants, and by Weil reciprocity for `f(σ, τ)` and `στ φ`,
@@ -44,12 +44,14 @@ def funCob (u : Gal(Kb/k) → Lˣ) (p : Gal(Kb/k) × Gal(Kb/k)) : Lˣ :=
   funAct F p.1 (u p.2) / u (p.1 * p.2) * u p.1
 
 omit [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
+/-- The coboundary of a product of cochains is the product of their coboundaries. -/
 theorem funCob_mul (u v : Gal(Kb/k) → Lˣ) (p : Gal(Kb/k) × Gal(Kb/k)) :
     funCob F (u * v) p = funCob F u p * funCob F v p := by
   simp only [funCob, Pi.mul_apply, map_mul, div_eq_mul_inv, mul_inv]
   ac_rfl
 
 omit [Algebra Kb L] [IsScalarTower Kb (Kb ⊗[k] F) L] in
+/-- The coboundary of the inverse cochain is the inverse coboundary. -/
 theorem funCob_inv (u : Gal(Kb/k) → Lˣ) (p : Gal(Kb/k) × Gal(Kb/k)) :
     funCob F u⁻¹ p = (funCob F u p)⁻¹ := by
   simp only [funCob, Pi.inv_apply, map_inv, div_eq_mul_inv, mul_inv]
@@ -94,7 +96,9 @@ private theorem cup_aux {G : Type*} [CommGroup G] (y a w b v z c d : G) :
     y * a / w * (b / v * z) / (y / c / (d / z)) * (w * v) = a * b * (c * d) :=
   cup_aux_add (G := Additive G) y a w b v z c d
 
-/-- **The cup product with the divisor class of `f` is evaluation of `f`.** -/
+/-- The cup product with the divisor class of `f` agrees with evaluation of `f`, up to a
+coboundary. This is the compatibility of evaluation and the Weil pairing in Lichtenbaum's
+*Duality theorems for curves over p-adic fields*. -/
 theorem isUnitCoboundary_eval_div_cup [CharZero k] (hF : IsCurveFunctionField k F) {n : ℕ}
     {f : Gal(Kb/k) × Gal(Kb/k) → Lˣ} {D : Gal(Kb/k) → TauCeti.Divisor Kb L}
     (hDloc : IsLocallyConstant D)

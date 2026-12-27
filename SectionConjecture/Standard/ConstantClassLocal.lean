@@ -31,22 +31,27 @@ variable {k F Kb L : Type} [Field k] [Field F] [Algebra k F] [Field Kb] [Algebra
   [Field L] [Algebra Kb L] [Algebra (Kb ⊗[k] F) L] [IsScalarTower Kb (Kb ⊗[k] F) L]
   [IsFractionRing (Kb ⊗[k] F) L]
 
+/-- The action of a product of constant-field automorphisms is the composite action on places. -/
 theorem placeAct_mul (σ τ : Gal(Kb/k)) (P : TauCeti.Place Kb L) :
     placeAct F (σ * τ) P = placeAct F σ (placeAct F τ P) :=
   equivOfRingEquiv_extendConstants_mul σ τ P
 
+/-- The identity automorphism fixes every geometric place. -/
 theorem placeAct_one (P : TauCeti.Place Kb L) : placeAct F (1 : Gal(Kb/k)) P = P :=
   (placeAct F (1 : Gal(Kb/k))).injective (by rw [← placeAct_mul, mul_one])
 
+/-- Transporting both a place and a function by the same automorphism preserves the order. -/
 theorem ord_placeAct_funAct (σ : Gal(Kb/k)) (P : TauCeti.Place Kb L) (f : Lˣ) :
     (placeAct F σ P).ord (funAct F σ f : L) = P.ord (f : L) := by
   refine (TauCeti.Place.ord_equivOfRingEquiv _ _ _ P _).trans ?_
   exact congrArg P.ord ((extendConstants (E := F) (L := L) σ).symm_apply_apply (f : L))
 
+/-- The order of a conjugate function is the order of the original function at the inverse
+conjugate place. -/
 theorem ord_funAct (σ ρ : Gal(Kb/k)) (P : TauCeti.Place Kb L) (f : Lˣ) :
     (placeAct F ρ P).ord (funAct F σ f : L) = (placeAct F (σ⁻¹ * ρ) P).ord (f : L) := by
-  rw [← ord_placeAct_funAct (F := F) σ (placeAct F (σ⁻¹ * ρ) P), ← placeAct_mul,
-    mul_inv_cancel_left]
+  rw [← ord_placeAct_funAct (F := F) σ (placeAct F (σ⁻¹ * ρ) P),
+    ← placeAct_mul, mul_inv_cancel_left]
 
 /-- The points of `X_{K̄}` have finitely many conjugates. -/
 theorem finite_range_placeAct [IsAlgClosure k Kb] [CharZero k] (hF : IsCurveFunctionField k F)
@@ -76,6 +81,7 @@ theorem IsTrivialAt.mul_funCob (h : IsTrivialAt F f P) {u : Gal(Kb/k) → Lˣ}
   rw [funCob_mul, funCob_inv, Pi.mul_apply, mul_mul_mul_comm, mul_inv_cancel, mul_one]
   exact h σ τ ρ
 
+/-- The order of a function coboundary is the additive coboundary of its orders on the orbit. -/
 theorem ord_funCob (y : Gal(Kb/k) → Lˣ) (σ τ ρ : Gal(Kb/k)) (P : TauCeti.Place Kb L) :
     (placeAct F ρ P).ord (funCob F y (σ, τ) : L) = (placeAct F (σ⁻¹ * ρ) P).ord (y τ : L) -
       (placeAct F ρ P).ord (y (σ * τ) : L) + (placeAct F ρ P).ord (y σ : L) := by
@@ -135,7 +141,8 @@ theorem IsTrivialAt.exists_unit [IsAlgClosure k Kb] [CharZero k] (hF : IsCurveFu
   -- so it is the coboundary of a function `Z` on the orbit
   have hZ {ρ ρ' : Gal(Kb/k)} (hρ : placeAct F ρ P = placeAct F ρ' P) : n ρ ρ = n ρ' ρ' := by
     have h1 : placeAct F (ρ⁻¹ * ρ') P = P := by
-      rw [placeAct_mul, ← hρ, ← placeAct_mul, inv_mul_cancel, placeAct_one]
+      rw [placeAct_mul, ← hρ,
+        ← placeAct_mul, inv_mul_cancel, placeAct_one]
     have h2 := hn ρ (ρ⁻¹ * ρ') ρ'
     rw [mul_inv_cancel_left, hn' (ρ⁻¹ * ρ') (h1.trans (placeAct_one P).symm), hstab _ h1,
       add_zero] at h2
@@ -224,8 +231,9 @@ theorem isLocallyConstant_finsetSum {X ι A : Type*} [TopologicalSpace X] [AddCo
     exact (h i (Finset.mem_insert_self i s)).add
       (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
-/-- **The divisor class of a cocycle that is trivial at every point.** The divisor of `f` is the
-coboundary of a cochain of divisors of degree zero. -/
+/-- The divisor of a cochain trivial at every point is the coboundary of a locally constant
+cochain of degree-zero divisors. This constructs the divisor-class cocycle in Lichtenbaum's
+*Duality theorems for curves over p-adic fields*. -/
 theorem exists_divisor_cochain [IsAlgClosure k Kb] [CharZero k] (hF : IsCurveFunctionField k F)
     (hL : TauCeti.IsFunctionField Kb L) (hfloc : IsLocallyConstant f)
     (hf : ∀ P, IsTrivialAt F f P) :

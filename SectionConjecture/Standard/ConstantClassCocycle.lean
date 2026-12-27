@@ -3,8 +3,18 @@ import SectionConjecture.Standard.ConstantClassDuality
 /-!
 # Cocycles of functions that are trivial at every point come from constants
 
-The main step of the argument described in `Standard/ConstantClassDuality.lean`
-(`exists_eq_constL_mul_funCob`).
+Let `L` be the geometric function field of a curve over a finite extension `k` of `ℚ_p`.
+A locally constant cochain `f : Gal(K̄/k)² → Lˣ` trivial at every geometric point is the product
+of a cochain of constants and a function coboundary (`exists_eq_constL_mul_funCob`).
+
+Its divisor is a coboundary of degree-zero divisors. After making their classes torsion,
+evaluation and the Weil pairing show that their cup product on Kummer cocycles factors through
+the Brauer obstruction. Subtracting a multiple of the cocycle of a degree-one divisor makes the
+pairing vanish; local duality then makes the remaining divisor-class cocycle a coboundary.
+Lifting back to functions gives the required constant cochain.
+
+This is the constant-class step in S. Lichtenbaum, *Duality theorems for curves over p-adic
+fields*, Invent. Math. 7 (1969).
 -/
 
 noncomputable section
@@ -22,9 +32,9 @@ variable {k F Kb L : Type} [Field k] [Field F] [Algebra k F] [Field Kb] [Algebra
 
 attribute [local instance] torsionByAction
 
-/-- **Vanishing of the cup product.** Let `f` be trivial at every point, with divisor the coboundary
-of `D_σ`, where `n [D_σ] = 0`, and let `n E` be linearly equivalent to an invariant divisor. Then
-the cup product of `[D_σ]` and the Kummer cocycle `[σ E - E]` is a coboundary. -/
+/-- If `f` is trivial at every point, its divisor is the coboundary of `D_σ` with `n [D_σ] = 0`,
+and `n E` is linearly equivalent to an invariant divisor, then the cup product of `[D_σ]` and the
+Kummer cocycle `[σ E - E]` is a coboundary. -/
 theorem isUnitCoboundary_unitCup_of_isTrivialAt [IsAlgClosed Kb] (hF : IsCurveFunctionField k F)
     (ab : AbelIso hL A)
     (hab : ∀ (σ : Gal(Kb/k)) (D : TauCeti.Divisor Kb L), degree D = 0 →
@@ -100,11 +110,10 @@ theorem isUnitCoboundary_unitCup_of_isTrivialAt [IsAlgClosed Kb] (hF : IsCurveFu
   refine Eq.mp (congrArg _ (funext fun p ↦ ?_)) (h1.div h2)
   rw [Pi.div_apply, div_div_cancel]
 
-/-- **A cocycle that is trivial at every point comes from constants.** Let `X` be a smooth
-projective curve over a finite extension `k` of `ℚ_p`, given with Abel data for `X_{K̄}` in a Galois
-module `A` with enough classes of invariants modulo `n`. Then a locally constant cochain
-`f : G × G → Lˣ` that is trivial at every point of `X_{K̄}` is the product of a cochain of
-constants and a coboundary. -/
+/-- Over a finite extension of `ℚ_p`, a locally constant cochain trivial at every geometric
+point is a cochain of constants times a coboundary, given Abel data with the stated invariant
+cardinality bound. This is the constant-class conclusion of the Jacobian duality argument in
+Lichtenbaum's *Duality theorems for curves over p-adic fields*. -/
 theorem exists_eq_constL_mul_funCob (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] (hF : IsCurveFunctionField k F) (ab : AbelIso hL A)
     (hab : ∀ (σ : Gal(Kb/k)) (D : TauCeti.Divisor Kb L), degree D = 0 →

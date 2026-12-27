@@ -1,29 +1,25 @@
 import Mathlib.Algebra.Category.Grp.Injective
+import TauCeti.Algebra.AddCircle
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import SectionConjecture.Standard.ConstantClassLocal
 import SectionConjecture.Standard.PeriodObstruction
 
 /-!
-# Cocycles of functions that are trivial at every point come from constants
+# Kummer cocycles and local duality for divisor classes
 
-Let `X` be a smooth projective curve over a finite extension `k` of `ℚ_p`, `L` the function field of
-`X_{K̄}` and `G = Gal(K̄/k)`. Let `f : G × G → Lˣ` be a locally constant cochain that is trivial at
-every point of `X_{K̄}` (`IsTrivialAt`). Then `f = c · ∂ψ` for locally constant `c : G × G → K̄ˣ`
-and `ψ : G → Lˣ` (`exists_eq_constL_mul_funCob`). This is the step of the proof of S. Lichtenbaum,
-*Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), §5, Theorem 4, that uses
-Tate's duality for the Jacobian (J. S. Milne, *Arithmetic Duality Theorems*, Corollary I.3.4).
+Let `L` be the geometric function field of a curve over a finite extension `k` of `ℚ_p`, and
+identify its degree-zero divisor class group with a Galois module `A`. The subgroup
+`kummerCocycles k Kb A n` consists of the cocycles `σ ↦ σ x - x` valued in `A[n]`.
 
-Proof. The divisor of `f` is the coboundary of a cochain `D_σ` of divisors of degree zero
-(`exists_divisor_cochain`). The class of `[D_σ]` in `H¹(G, Pic⁰(X_{K̄}))` is torsion, so for some
-`Y` the classes `a_σ = [D_σ - (σ Y - Y)]` are killed by some `n > 0`. One can take `n` to be a
-multiple of the degree of an invariant divisor; then there is a divisor `D₁` of degree one such that
-the class of `n D₁` is invariant. Let `s_σ = [σ E - E]` be a Kummer cocycle, for a divisor `E` of
-degree zero such that the class of `n E` is invariant. The cup product of `[σ D₁ - D₁]` and `s` is
-the Brauer obstruction of `n E` (`IsObstruction.isUnitCoboundary_cup`). If it vanishes, the class of
-`n E` contains an invariant divisor `E'`, and the cup product of `a` and `s` is the value of `f` at
-`E'` (`isUnitCoboundary_eval_div_cup`), which is zero (`isUnitCoboundary_eval_of_invariant`). So, as
-characters of the group of Kummer cocycles with values in `(1/n)ℤ/ℤ`, the cup product with `a` is a
-multiple `m` of the cup product with `[σ D₁ - D₁]`. By local duality `a_σ - m [σ D₁ - D₁]` is a
-Kummer cocycle `[σ E - E]`. Hence `D_σ - (σ Z - Z)` is principal for `Z = Y + m D₁ + E`.
+The Weil pairing expresses the cup product of two Kummer cocycles in terms of the Brauer
+obstruction (`isUnitCoboundary_div_unitCup`), and the cup product with the divisor class of a
+cochain of functions in terms of evaluation (`isUnitCoboundary_eval_div_unitCup`). Local duality
+then says that the Kummer subgroup is its own annihilator
+(`mem_kummerCocycles_of_forall_isUnitCoboundary`). These are the pairing and duality steps used
+in `ConstantClassCocycle` to show that a class trivial at every point comes from constants.
+
+See S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), and
+J. S. Milne, *Arithmetic Duality Theorems*.
 -/
 
 noncomputable section
@@ -42,17 +38,7 @@ theorem exists_nsmul_eq_smul_sub {G A : Type*} [Group G] [TopologicalSpace G]
     (ha : IsLocallyConstant a) (hac : ∀ σ τ, a (σ * τ) = a σ + σ • a τ) :
     ∃ N : ℕ, N ≠ 0 ∧ ∃ z : A, ∀ σ, N • a σ = σ • z - z := by
   classical
-  have h1 : a 1 = 0 := by simpa using hac 1 1
-  let U : Subgroup G :=
-    { carrier := {σ | a σ = 0}
-      one_mem' := h1
-      mul_mem' := fun {σ τ} hσ hτ ↦ by
-        change a (σ * τ) = 0
-        rw [hac, show a σ = 0 from hσ, show a τ = 0 from hτ, smul_zero, add_zero]
-      inv_mem' := fun {σ} hσ ↦ by
-        change a σ⁻¹ = 0
-        have h2 := hac σ⁻¹ σ
-        rwa [inv_mul_cancel, h1, show a σ = 0 from hσ, smul_zero, add_zero, eq_comm] at h2 }
+  let U := groupCohomology.zeroLocus (f := a) fun σ τ ↦ (hac σ τ).trans (add_comm _ _)
   have hU : IsOpen (U : Set G) := ha.isOpen_fiber 0
   have : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
   have := Fintype.ofFinite (G ⧸ U)
@@ -78,19 +64,13 @@ theorem exists_eq_zsmul_of_ker_le {S : Type*} [AddCommGroup S] {n : ℕ} (hn : n
     (χ θ : S →+ AddCircle (1 : ℚ)) (hθ : ∀ s, n • θ s = 0)
     (h : ∀ s, θ s = 0 → χ s = 0) : ∃ m : ℤ, ∀ s, χ s = m • θ s := by
   let u : AddCircle (1 : ℚ) := ((n : ℚ)⁻¹ : ℚ)
-  have hnQ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   have hu (x : AddCircle (1 : ℚ)) (hx : n • x = 0) : ∃ m : ℤ, x = m • u := by
-    obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective x
-    obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff (1 : ℚ) (x := n • q)).mp hx
-    refine ⟨m, ?_⟩
-    change (q : AddCircle (1 : ℚ)) = ((m • (n : ℚ)⁻¹ : ℚ) : AddCircle (1 : ℚ))
-    congr 1
-    rw [zsmul_one, nsmul_eq_mul] at hm
-    rw [zsmul_eq_mul, hm, mul_comm (n : ℚ), mul_inv_cancel_right₀ hnQ]
+    obtain ⟨m, hm⟩ := AddCircle.exists_zsmul_eq_of_mem_torsionBy (1 : ℚ)
+      (Nat.cast_ne_zero.mpr hn) (AddSubgroup.torsionBy.nsmul_iff.mpr hx)
+    exact ⟨m, by simpa only [one_div] using hm.symm⟩
   have hun : n • u = 0 := by
-    change ((n • (n : ℚ)⁻¹ : ℚ) : AddCircle (1 : ℚ)) = 0
-    rw [nsmul_eq_mul, mul_inv_cancel₀ hnQ]
-    exact AddCircle.coe_period 1
+    simpa only [one_div] using AddSubgroup.torsionBy.nsmul_iff.mp
+      (AddCircle.coe_period_div_mem_torsionBy (1 : ℚ) (n := n))
   -- `χ` factors through `θ`
   obtain ⟨Θ, hΘ⟩ := (Module.Baer.of_divisible (AddCircle (1 : ℚ))).extension_property_addMonoidHom
     (QuotientAddGroup.kerLift θ) (QuotientAddGroup.kerLift_injective θ)
@@ -160,6 +140,8 @@ def kummerCocycles (n : ℕ) : AddSubgroup (Gal(Kb/k) → AddSubgroup.torsionBy 
     rw [hs, smul_neg]
     abel
 
+/-- Kummer cocycles are locally constant when the action on the ambient group is locally
+constant on every element. -/
 theorem isLocallyConstant_of_mem_kummerCocycles
     (hA : ∀ x : A, IsLocallyConstant fun σ : Gal(Kb/k) ↦ σ • x) {n : ℕ}
     {s : Gal(Kb/k) → AddSubgroup.torsionBy A (n : ℤ)} (hs : s ∈ kummerCocycles k Kb A n) :
@@ -169,6 +151,7 @@ theorem isLocallyConstant_of_mem_kummerCocycles
   rw [show (Subtype.val ∘ s : Gal(Kb/k) → A) = fun σ ↦ σ • x - x from funext hs]
   exact (hA x).comp (· - x)
 
+/-- A Kummer cocycle satisfies the one-cocycle identity in the torsion subgroup. -/
 theorem map_mul_of_mem_kummerCocycles {n : ℕ}
     {s : Gal(Kb/k) → AddSubgroup.torsionBy A (n : ℤ)} (hs : s ∈ kummerCocycles k Kb A n)
     (σ τ : Gal(Kb/k)) : s (σ * τ) = s σ + σ • s τ := by
@@ -293,10 +276,9 @@ theorem isUnitCoboundary_eval_div_unitCup [IsAlgClosed Kb] (hF : IsCurveFunction
   simp only [key]
   exact isUnitCoboundary_eval_div_cup hF hDloc hDf (hDloc.comp R) hr hE hinv hdE hdφ
 
-/-- **Local duality for the Jacobian, in terms of cocycles.** A cocycle in `A[n]` whose cup product
-with every Kummer cocycle is a coboundary is a Kummer cocycle. This is
-`mem_of_forall_isUnitCoboundary_cup` for the Kummer cocycles, which are isotropic by
-`IsObstruction.isUnitCoboundary_cup`. -/
+/-- A cocycle in `A[n]` pairing trivially with every Kummer cocycle is itself a Kummer cocycle.
+This is the annihilator step in Lichtenbaum's *Duality theorems for curves over p-adic fields*,
+using local duality and the isotropy supplied by `IsObstruction.isUnitCoboundary_cup`. -/
 theorem mem_kummerCocycles_of_forall_isUnitCoboundary [IsAlgClosed Kb] (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (hF : IsCurveFunctionField k F)
     (ab : AbelIso hL A)
@@ -428,7 +410,8 @@ theorem exists_invariant_degree_pos (hF : IsCurveFunctionField k F)
       exact ⟨σ * τ, placeAct_mul σ τ R⟩
     · rintro ⟨τ, h⟩
       refine ⟨σ⁻¹ * τ, ?_⟩
-      rw [placeAct_mul, h, ← placeAct_mul, inv_mul_cancel, placeAct_one]
+      rw [placeAct_mul, h,
+        ← placeAct_mul, inv_mul_cancel, placeAct_one]
 
 end Kummer
 
