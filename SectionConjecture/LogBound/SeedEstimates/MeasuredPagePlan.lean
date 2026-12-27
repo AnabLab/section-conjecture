@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.FuelMeasured
+import SectionConjecture.LogBound.SeedEstimates.IssuedSector
 
 /-!
 # The preimage page of the marked plan
@@ -63,6 +64,33 @@ variable {W : Set P} (band : Param → Region) {sh : d.tree.Code → BlockShape}
 
 set_option maxHeartbeats 400000 in
 /-- A single measurement, from the first fuel page through the last comparison. -/
+theorem Plan.installs.measures_of_depth (h : d.installs.{v} l u W) :
+    ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M]
+      {S : Transport.Scale} [Giant S.k], Limited S.C → 0 ≤ S.C →
+      (∀ β ∈ Set.Icc S.b₀ S.b₁, Huge (S.k ^ β)) → ∀ {s : Stage R P S}
+      {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+      {X : ComparisonFamily S.diagram I} {A : ModuleFlag S.K⸨X⸩ I}
+      {D : S.Pick → GL I (★ℝ)} (ev : Evaluation s.realizes d.tree X A D)
+      {Ctr : Type v} (pk : Ctr → S.Pick) (y : Ctr → ★P),
+      X.Still → (∀ c, ☆(⬡(y c) ∈ W)) → List.Forall₂ s.sameArrow d.arrows (evaluatedArrows ev) →
+      d.measures l u band p ev pk y := by
+  unfold Plan.installs at h
+  eventually M =>
+  intro _ _ _ _ S _ hc pos big s I _ _ _ X A D ev Ctr pk y fixed hy arrows
+  obtain ⟨Φ, laws, play, fuel⟩ := ‡h ev y big hy arrows
+  have sector : ∀ {β} (x : S.Phase β), Holds (Poly S.k) x.sector :=
+    fun x => ‡Displaced.sector_poly Giant.huge hc pos x
+  obtain ⟨Q, run⟩ := ‡(d.tree.vertexCircleReads_of_sector band p) sector pk Φ ev (laws pk)
+  refine ⟨Q, ?_⟩
+  intro m hm a t β v N b μ π K lo hk wide c wβ L ph song lw ls emits reads
+  obtain ⟨cost, read⟩ := run m hm
+  obtain ⟨Kr, blocks, e, pg, r⟩ := read b μ lo hk wide c wβ ph song lw ls
+    ((d.tree.recipe_all_iff _).mpr emits) ((d.tree.recipe_all_iff _).mpr
+      (fun i => fuel.framed (‡(d.fuel_unique l u)) i (reads i)))
+  exact ⟨CircleSeed.inputs blocks e t.width, ⟨Kr, blocks, e, pg, fun _ => rfl⟩,
+    play.measured fixed cost r⟩
+
+/-- At a good scale the required depth estimates hold throughout the window. -/
 theorem Plan.installs.measures (h : d.installs.{v} l u W) :
     ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M]
       {S : Transport.Scale}, S.Good → ∀ {s : Stage R P S}
@@ -72,20 +100,10 @@ theorem Plan.installs.measures (h : d.installs.{v} l u W) :
       {Ctr : Type v} (pk : Ctr → S.Pick) (y : Ctr → ★P),
       X.Still → (∀ c, ☆(⬡(y c) ∈ W)) → List.Forall₂ s.sameArrow d.arrows (evaluatedArrows ev) →
       d.measures l u band p ev pk y := by
-  unfold Plan.installs at h
   eventually M =>
   intro _ _ _ _ S hs s I _ _ _ X A D ev Ctr pk y fixed hy arrows
   have := hs.giant
-  have big := fun β w => hs.k.rpow_of_st (hs.beta_pos (β := β) w)
-  obtain ⟨Φ, laws, play, fuel⟩ := ‡h ev y big hy arrows
-  obtain ⟨Q, run⟩ := ‡(d.tree.vertexCircleReads band p) hs pk Φ ev (laws pk)
-  refine ⟨Q, ?_⟩
-  intro m hm a t β v N b μ π K lo hk wide c wβ L ph song lw ls emits reads
-  obtain ⟨cost, read⟩ := run m hm
-  obtain ⟨Kr, blocks, e, pg, r⟩ := read b μ lo hk wide c wβ ph song lw ls
-    ((d.tree.recipe_all_iff _).mpr emits) ((d.tree.recipe_all_iff _).mpr
-      (fun i => fuel.framed (‡(d.fuel_unique l u)) i (reads i)))
-  exact ⟨CircleSeed.inputs blocks e t.width, ⟨Kr, blocks, e, pg, fun _ => rfl⟩,
-    play.measured fixed cost r⟩
+  exact ‡(Plan.installs.measures_of_depth band p h) hs.C hs.C_pos.le
+    (fun _ w => hs.k.rpow_of_st (hs.beta_pos w)) ev pk y fixed hy arrows
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
