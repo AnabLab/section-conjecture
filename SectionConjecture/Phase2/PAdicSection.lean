@@ -478,9 +478,9 @@ relative decomposition group acts trivially. Evaluate the exterior projection
 on an affine chart in the completed residue field of each exterior point.
 Only the upper cover is descended.
 
-The proof is in `Phase2/Patching`. It uses the two theorems quoted here, rigid gluing
+The proof is in `Phase2/Patching`. It uses the two theorems quoted here: rigid gluing
 with GAGA (`Standard.exists_etaleCurveCover_of_gluing`) and the descent of covers
-(`Standard.exists_descent_etaleCurveCover`), which are stated there and not yet proved. -/
+(`Standard.exists_descent_etaleCurveCover`). -/
 theorem exists_patched_cover_of_trivial_branch_collars
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
