@@ -56,7 +56,7 @@ theorem mk_tensor_crossedProduct (θ : (E ≃ₐ[F] E) ≃* (k' ≃ₐ[k] k')) (
         rw [map_one, CrossedProduct.basis_one, hf, hc, map_one])
   let G : F ⊗[k] CrossedProduct c →ₐ[F] CrossedProduct c' :=
     Algebra.TensorProduct.lift (Algebra.ofId F _) g fun a b ↦ Algebra.commutes a (g b)
-  have hinj : Function.Injective G := 
+  have hinj : Function.Injective G :=
     RingHom.injective G.toRingHom
   have hdim : Module.finrank F (F ⊗[k] CrossedProduct c) =
       Module.finrank F (CrossedProduct c') := by

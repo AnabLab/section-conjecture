@@ -7,8 +7,8 @@ import SectionConjecture.Standard.PeriodObstruction
 
 Let `X` be a smooth projective curve over a finite extension `k` of `ℚ_p`, `L` the function field of
 `X_{K̄}` and `G = Gal(K̄/k)`. Let `f : G × G → Lˣ` be a locally constant cochain that is trivial at
-every point of `X_{K̄}` (`IsTrivialAt`). Then `f = c · ∂ψ` for locally constant `c : G × G → K̄ˣ` and
-`ψ : G → Lˣ` (`exists_eq_constL_mul_funCob`). This is the step of the proof of S. Lichtenbaum,
+every point of `X_{K̄}` (`IsTrivialAt`). Then `f = c · ∂ψ` for locally constant `c : G × G → K̄ˣ`
+and `ψ : G → Lˣ` (`exists_eq_constL_mul_funCob`). This is the step of the proof of S. Lichtenbaum,
 *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), §5, Theorem 4, that uses
 Tate's duality for the Jacobian (J. S. Milne, *Arithmetic Duality Theorems*, Corollary I.3.4).
 

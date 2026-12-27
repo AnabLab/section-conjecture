@@ -177,7 +177,8 @@ theorem exists_trivializations [IsAlgClosure k Kb] [CharZero k] (hF : IsCurveFun
       (∀ (P : TauCeti.Place Kb L) σ τ, P.ord (f (σ, τ) * funCob F (Y P) (σ, τ) : Lˣ) = 0 ∧
         P.normResidueOrOne (f (σ, τ) * funCob F (Y P) (σ, τ)) = 1) ∧
       ∀ P : TauCeti.Place Kb L,
-        (∀ σ τ ρ : Gal(Kb/k), (placeAct F ρ P).ord (f (σ, τ) : L) = 0) → ∀ σ, P.ord (Y P σ : L) = 0 := by
+        (∀ σ τ ρ : Gal(Kb/k), (placeAct F ρ P).ord (f (σ, τ) : L) = 0) →
+          ∀ σ, P.ord (Y P σ : L) = 0 := by
   classical
   let := geomPlaceAction (k := k) (Kb := Kb) (L := L) F
   have key (P : TauCeti.Place Kb L) : ∃ y : Gal(Kb/k) → Lˣ, IsLocallyConstant y ∧

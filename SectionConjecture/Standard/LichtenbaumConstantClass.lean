@@ -1,5 +1,8 @@
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.ConstantClassCocycle
+import SectionConjecture.Standard.ConstantClassDescent
+import SectionConjecture.Standard.LichtenbaumIndex
 import SectionConjecture.Standard.BrauerLocalCocycle
 
 /-!
@@ -38,39 +41,28 @@ in `Br(X)` and vanishes at every closed point, and by Lichtenbaum's theorem it i
 a way to prove the statement here: Lichtenbaum's theorem is
 `exists_matrix_algEquiv_of_forall_isAzumaya`, which is deduced from this statement.
 
-**Outline of a proof.** Let `k̄/k` be an algebraic closure and `G` its Galois group.
-1. By Tsen's theorem `K k'` splits `A` for a finite extension `k'/k` of the constants, which one can
-   take Galois (`HasseNorm.exists_splitBy_constantCompositum`; it is stated for factor sets, which
-   have to be compared with `TwoCocycle`). So the class of `A` is given by a cocycle `c` of
-   `Gal(k'/k)` with values in the functions on `X_{k'}`.
-2. By the hypothesis for `E = K k'`, at every closed point `c` is cohomologous to a cocycle of units
-   (`crossedProductClass_eq_iff`). The orders of these cochains at the finitely many points where
-   `c` is not a unit give divisors `D_σ` on `X_{k'}` with `σ D_τ - D_{στ} + D_σ = div c(σ, τ)`.
-   Their degrees are a homomorphism to `ℤ`, so they are zero, and the classes `[D_σ]` are a cocycle
-   of `G` in `Pic⁰(X_{k̄})`.
-3. As this group is divisible and its `H¹` is torsion, one can replace `D_σ` by `D_σ + σ Y - Y` for
-   a divisor `Y` of degree zero, over a larger `k'`, such that then `n [D_σ] = 0` for some `n > 0`.
-4. For a divisor `F` of degree zero on `X`, the cup product of `[D_σ]` and the Kummer cocycle of `F`
-   under the Weil pairing is the value of the class at `F`, up to sign. By the hypothesis the value
-   is zero. This formula is the main step that is missing: `IsObstruction.isUnitCoboundary_cup`
-   proves it only for the cocycles `[σ D - D]`.
-5. So the character of the group of invariant classes of degree zero that `[D_σ]` defines vanishes
-   on the classes of the divisors of `X`. These are the kernel of the Brauer obstruction
-   (`IsObstruction.exists_invariant`), whose image is a finite subgroup of `Br(k) = ℚ/ℤ`
-   (`brInv_bijective`). So the character is an integral multiple `m` of the obstruction. The
-   obstruction is the pairing with `[σ D₁ - D₁]` for a divisor `D₁` of degree one such that the
-   class of `n D₁` is invariant, by `IsObstruction.isUnitCoboundary_cup`.
-6. By Tate's duality `[D_σ] - m [σ D₁ - D₁]` is then a coboundary in `Pic⁰(X_{k̄})`. In this project
-   the duality is `mem_of_forall_isUnitCoboundary_cup`, for a finite module with a nondegenerate
-   pairing and an isotropic group of cocycles of the right order; `Standard/PeriodObstruction.lean`
-   shows how to apply it to the torsion of `Pic⁰(X_{k̄})` and the Kummer cocycles
-   (`exists_invariant_degree_of_isUnitCoboundary_pow`). So one can change `c` by a coboundary such
-   that its divisor is zero. Then `c` has values in `k'ˣ`, and is the cocycle of a central simple
-   `k`-algebra.
-
-This needs further decomposition. The lemmas named are in `Standard/HasseNormFunctionField/`,
-`Standard/ObstructionCup.lean`, `Standard/BrauerObstruction.lean`, `Standard/LocalInvariant.lean`,
-`Standard/IsotropicCocycles.lean` and `Standard/PeriodObstruction.lean`. -/
+**Outline of the proof.** Let `k̄/k` be an algebraic closure, `G` its Galois group and `L` the
+function field of `X_{k̄}`.
+1. By Tsen's theorem `L` splits `A`, so a finite Galois extension `E/K` with `E ⊆ L` does
+   (`exists_finiteGalois_isSplittingField`). As `G = Gal(L/K)`, the class of `A` is given by a
+   locally constant cocycle `f` of `G` with values in `Lˣ` (`pullCocycle`).
+2. By the hypothesis for `E`, at every point `f` is up to a coboundary `≡ 1`
+   (`isTrivialAt_pullCocycle`). The orders of these cochains give divisors `D_σ` of degree zero on
+   `X_{k̄}` with `σ D_τ - D_{στ} + D_σ = div f(σ, τ)` (`exists_divisor_cochain`).
+3. `Pic⁰(X_{k̄})` is divisible with torsion `H¹`, so one can change `D_σ` by a coboundary such that
+   `n [D_σ] = 0` for some `n > 0`.
+4. The cup product of `[D_σ]` and the Kummer cocycle of a divisor class of degree zero under the
+   Weil pairing is, up to coboundaries, the value of `f` at a divisor
+   (`isUnitCoboundary_eval_div_cup`). It vanishes if the class contains an invariant divisor
+   (`isUnitCoboundary_unitCup_of_isTrivialAt`).
+5. The classes that contain an invariant divisor are the kernel of the Brauer obstruction, which is
+   the pairing with `[σ D₁ - D₁]` for a divisor `D₁` of degree one such that the class of `n D₁` is
+   invariant. So for some integer `m` the class `[D_σ] - m [σ D₁ - D₁]` is orthogonal to the Kummer
+   cocycles.
+6. By Tate's duality (`mem_kummerCocycles_of_forall_isUnitCoboundary`) it is a coboundary in
+   `Pic⁰(X_{k̄})`. So `f` is a cochain of constants times a coboundary
+   (`exists_eq_constL_mul_funCob`), and the constants are the cocycle of a central simple
+   `k`-algebra (`exists_constant_of_pullCocycle_eq`). -/
 theorem exists_constant_of_hasTrivialCocycleAt (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (K : Type) [Field K] [Algebra k K]
     (hK : IsCurveFunctionField k K) (A : Type) [Ring A] [Algebra K A] [FiniteDimensional K A]
@@ -82,6 +74,43 @@ theorem exists_constant_of_hasTrivialCocycleAt (p : ℕ) [Fact p.Prime] (k : Typ
     ∃ (C : Type) (_ : Ring C) (_ : Algebra k C) (_ : FiniteDimensional k C)
       (_ : Algebra.IsCentral k C) (_ : IsSimpleRing C),
       mk (CSA.of K (K ⊗[k] C)) = mk (CSA.of K A) := by
-  sorry
+  classical
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  -- the curve over the algebraic closure of `k`, with its Jacobian
+  let := isFractionRing_geomField k K hK
+  have hLc := isCurveFunctionField_geomField hK
+  have : Algebra.EssFiniteType (Kbar k K) (geomField k K) :=
+    IntermediateField.fg_top_iff.mp hLc.fg
+  have hL : TauCeti.IsFunctionField (Kbar k K) (geomField k K) :=
+    TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hLc.trdeg_eq_one
+  obtain ⟨ab, hab⟩ := exists_abelIso_transport hK (geomField k K) hL
+  let := pointAction hK.jacobian (Kbar k K)
+  have : IsAlgClosed (Kbar k K) := IsAlgClosure.isAlgClosed k
+  have : CharZero (geomField k K) :=
+    charZero_of_injective_algebraMap (algebraMap (Kbar k K) (geomField k K)).injective
+  let : Algebra K (geomField k K) :=
+    (ConstantExtension.inc (K := k) (Kbar k K) (geomField k K)).toAlgebra
+  have hinc (x : K) : algebraMap K (geomField k K) x =
+      ConstantExtension.inc (K := k) (Kbar k K) (geomField k K) x := rfl
+  -- a finite Galois extension inside it that splits `A`, and its cocycle
+  have : IsGalois K (geomField k K) := isGalois_of_inc hinc
+  obtain ⟨E, hE⟩ := exists_finiteGalois_isSplittingField
+    ((TauCeti.Algebra.isSplittingField_baseChange_self_iff K A (geomField k K)).mp
+      (isSplittingField_self_of_curve hLc))
+  obtain ⟨w, hw⟩ := exists_crossedProductClass_eq_of_isSplittingField hE
+  -- it is constant up to a coboundary
+  obtain ⟨c, ψ, -, hψ, hcψ⟩ := exists_eq_constL_mul_funCob p hK ab hab
+    (fun x ↦ isLocallyConstant_map_apply x)
+    (fun n hn ↦ Nat.finite_of_card_ne_zero (by
+      rw [card_torsionBy_point _ _ hn]
+      exact pow_ne_zero _ hn))
+    (fun n hn ↦ (card_fixedPoints_quotient_nsmul hK.jacobian (Kbar k K) p hn).le)
+    (isLocallyConstant_pullCocycle hinc w)
+    (fun Q ↦ isTrivialAt_pullCocycle hinc hL Q w (by
+      rw [hw]
+      let v := placeUnder (k := k) (F := K) Q
+      exact h E hE v.1 v.2.2 v.2.1))
+  exact exists_constant_of_pullCocycle_eq hinc hE hw hψ hcψ
 
 end SectionConjecture.Standard

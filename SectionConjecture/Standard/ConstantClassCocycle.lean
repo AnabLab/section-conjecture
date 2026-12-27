@@ -242,7 +242,8 @@ theorem exists_eq_constL_mul_funCob (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k]
       rw [← map_add, ← ofMul_mul]
       congr 2
       refine Subtype.ext (funext fun q ↦ ?_)
-      change ((Additive.toMul (e (a q.1) (q.1 • (s.1 q.2 + t.1 q.2))) : rootsOfUnity n Kb) : Kbˣ) = _
+      change ((Additive.toMul (e (a q.1) (q.1 • (s.1 q.2 + t.1 q.2))) :
+        rootsOfUnity n Kb) : Kbˣ) = _
       rw [smul_add, map_add]
       rfl
   have hχ {a : Gal(Kb/k) → AddSubgroup.torsionBy A (n : ℤ)} (ha : IsLocallyConstant a)
