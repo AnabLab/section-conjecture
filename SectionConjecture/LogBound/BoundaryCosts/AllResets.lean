@@ -23,7 +23,7 @@ open Seating Arena SeedCompilation Transport Adapter ShiftedLattice
 open Construction BoundaryCosts Schanuel.ThermalPrice
 open scoped Grid Alphabet
 
-local instance : InterpolationSystem := recovery.sky
+local instance allResetsInterpolationSystem : InterpolationSystem := recovery.sky
 
 variable {B : Type} [Fintype B] {ι : B → Type} [∀ z, Finite (ι z)]
   {k η J ε G : ℝ} {M : ℕ}

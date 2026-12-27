@@ -39,10 +39,10 @@ open Construction BoundaryCosts PriceBounds SeedEstimates SeedEstimates.ArchSlic
 open OAI.AlgebraicGeometry.ZilberPink
 open scoped Grid Alphabet
 
-local instance : InterpolationSystem := recovery.sky
-local instance : GlobalRecentering := GlobalRecentering.holds
-local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
-local instance : Arena.Facts := Arena.Facts.holds
+local instance paidChartsInterpolationSystem : InterpolationSystem := recovery.sky
+local instance paidChartsGlobalRecentering : GlobalRecentering := GlobalRecentering.holds
+local instance paidChartsOriginalSpaceLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance paidChartsArenaFacts : Arena.Facts := Arena.Facts.holds
 
 variable {a : RowAssembly.Lists r E D B t d R} {place : Reverse.Place p}
   {ha : r.Affine} {hc : a.Costs place} {z : Construction.Regime} {sel : ℕ → ℕ → ℕ → ℕ}

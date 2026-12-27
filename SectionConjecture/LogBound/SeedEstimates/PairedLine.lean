@@ -25,9 +25,9 @@ open Construction BoundaryCosts Schanuel.ThermalPrice HodgeState Transport.Perio
 open MarkedCharts MovingGates MumfordTate.Spec ArchSlice
 open scoped Grid Alphabet
 
-local instance : InterpolationSystem := recovery.sky
-local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
-local instance : Arena.Facts := Arena.Facts.holds
+local instance pairedLineInterpolationSystem : InterpolationSystem := recovery.sky
+local instance pairedLineOriginalSpaceLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance pairedLineArenaFacts : Arena.Facts := Arena.Facts.holds
 
 section
 variable {B : Type} [Fintype B] {ι : B → Type} [∀ b, Fintype (ι b)]
