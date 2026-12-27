@@ -94,7 +94,7 @@ theorem blocks_eval (fixed : ∀ j x y,
     ∀ᶠ l in U, s.ReadsAt d₁ l := by
   have h := v.array_readings s.ha s.inner i s.cal s.hb s.φ s.D s.order s.A
     (scaled_pair_fits s.p.fit s.positive) s.p.q s.p.hc s.p.K s.p.hz s.d₀ s.hs s.z s.hξ
-    s.hm s.hm' s.pick s.href s.orders s.extra (fun j => (s.jobs j s.b.n).1)
+    s.hm s.hm' s.pick s.orders s.extra s.inputs (fun j => (s.jobs j s.b.n).1)
     (fun j => (s.jobs j s.b.n).2) (s.p.rate k s.positive) s.p.gates fixed s.gate
   filter_upwards [h] with l hl
   intro u j p σ hport hu hG

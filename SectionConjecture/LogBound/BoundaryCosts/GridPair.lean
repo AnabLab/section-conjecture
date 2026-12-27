@@ -73,13 +73,8 @@ def of_grid (η' : ℝ) (scalar : Program k η' J ε)
     (walk : ∀ z θ, Nonempty (Traversal W (v.marks φ arg) r η L D err z (v.r z)
       ((v.r z).wet_of_room (tests.price.room z)) θ))
     (rim : ∀ z, Adapter.volume (band ι v.p z) J v.temp.width k ≠ 0 →
-      let b := band ι v.p z
-      letI : DecidableEq b.n := b.I.dec
-      letI : Fintype b.n := b.I.fin
       let w := v.r z
-      Moving.firstJets ≤ w.C ∧ ∃ A : Matrix b.n b.n ℤ,
-        A.det ≠ 0 ∧ (∀ i j, (A i j).natAbs ≤ d) ∧
-        w.Vertical (w.wet_of_room (tests.price.room z)) A)
+      Moving.firstJets ≤ w.C ∧ w.Vertical (w.wet_of_room (tests.price.room z)) d)
     (paths : ∀ z, CuspPath.Family scalar.P scalar.o scalar.d (band scalar.ι scalar.p z))
     (cusp : scalar.mesh = tateMesh paths)
     [∀ b, Fintype (scalar.ι b)] [∀ b, DecidableEq (scalar.ι b)]
