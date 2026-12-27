@@ -270,21 +270,100 @@ theorem HighProjectionExcluded.false_of_single [Algebra k ℂ] {G : AbVar k} {s 
   exact congrArg (fun φ : HighLie G →ₗ[ℂ] HighLie G => (w a : ℂ) • φ (x l₀))
     (highDifferential_congr _ _)
 
+/-- The order of the columns of `c` copies of `t` columns, through `finProdFinEquiv`: an
+earlier column lies in an earlier copy, or in the same copy at an earlier place. -/
+theorem lt_or_eq_and_lt_of_finProdFinEquiv {c t : ℕ} {q q' : Fin (c * t)} (h : q < q') :
+    (finProdFinEquiv.symm q).1 < (finProdFinEquiv.symm q').1 ∨
+      ((finProdFinEquiv.symm q).1 = (finProdFinEquiv.symm q').1 ∧
+        (finProdFinEquiv.symm q).2 < (finProdFinEquiv.symm q').2) := by
+  simp only [finProdFinEquiv_symm_apply, Fin.lt_def, Fin.ext_iff, Fin.coe_divNat,
+    Fin.coe_modNat]
+  rw [Fin.lt_def] at h
+  by_cases hd : (q : ℕ) / t = (q' : ℕ) / t
+  · right
+    refine ⟨hd, ?_⟩
+    have h1 := Nat.div_add_mod (q : ℕ) t
+    have h2 := Nat.div_add_mod (q' : ℕ) t
+    rw [hd] at h1
+    omega
+  · left
+    exact lt_of_le_of_ne (Nat.div_le_div_right h.le) hd
+
 /-- **Interleaved subsequences**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September 2026),
 proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 278–284). Let the scales `R i l` of `t`
 columns tend to infinity, each column of smaller order than the next. Then `c` subsequences can be
 chosen so that, with the copies put one after the other, every scale is of smaller order than
 every later one: choose each copy so far out that its smallest scale is much larger than the
 largest scale of the previous copy. The column `q` of the copies is the column
-`(finProdFinEquiv.symm q).2` of the copy `(finProdFinEquiv.symm q).1`.
-This needs further decomposition. -/
+`(finProdFinEquiv.symm q).2` of the copy `(finProdFinEquiv.symm q).1`. -/
 theorem exists_interleaved_subsequences {t : ℕ} (R : ℕ → Fin t → ℝ) (hR : ∀ i l, 1 ≤ R i l)
     (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
     (hgrow : ∀ l, Tendsto (fun i => R i l) atTop atTop) (c : ℕ) :
     ∃ φ : Fin c → ℕ → ℕ, (∀ j, StrictMono (φ j)) ∧ ∀ q q' : Fin (c * t), q < q' →
       Tendsto (fun i => R (φ (finProdFinEquiv.symm q).1 i) (finProdFinEquiv.symm q).2 /
         R (φ (finProdFinEquiv.symm q').1 i) (finProdFinEquiv.symm q').2) atTop (𝓝 0) := by
-  sorry
+  -- `B N` bounds every scale at an index at most `N`.
+  let B : ℕ → ℝ := fun N => ∑ n ∈ Finset.range (N + 1), ∑ l, R n l
+  have hpos (n : ℕ) (l : Fin t) : 0 < R n l := zero_lt_one.trans_le (hR n l)
+  have hBmono : Monotone B := fun N N' hN => Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_subset_range.mpr (Nat.succ_le_succ hN))
+    fun n _ _ => Finset.sum_nonneg fun l _ => (hpos n l).le
+  have hRB (n : ℕ) (l : Fin t) : R n l ≤ B n :=
+    (Finset.single_le_sum (fun l _ => (hpos n l).le) (Finset.mem_univ l)).trans
+      (Finset.single_le_sum (f := fun n => ∑ l, R n l)
+        (fun n _ => Finset.sum_nonneg fun l _ => (hpos n l).le)
+        (Finset.self_mem_range_succ n))
+  have hB0 (N : ℕ) : 0 ≤ B N :=
+    Finset.sum_nonneg fun n _ => Finset.sum_nonneg fun l _ => (hpos n l).le
+  -- The next index makes every scale larger than `(N + 1) * B N`.
+  have hex (N : ℕ) : ∃ k, N < k ∧ ∀ l, ((N : ℝ) + 1) * B N ≤ R k l := by
+    obtain ⟨k, hk, hkN⟩ := ((Filter.eventually_all.2 fun l =>
+      (hgrow l).eventually_ge_atTop (((N : ℝ) + 1) * B N)).and
+        (Filter.eventually_gt_atTop N)).exists
+    exact ⟨k, hkN, hk⟩
+  choose ψ hψlt hψ using hex
+  let g : ℕ → ℕ := fun n => ψ^[n] 0
+  have hg_succ (n : ℕ) : g (n + 1) = ψ (g n) := Function.iterate_succ_apply' ψ n 0
+  have hgmono : StrictMono g := strictMono_nat_of_lt_succ fun n => by
+    rw [hg_succ]; exact hψlt _
+  -- Scales at a later index of `g` dominate `(g a + 1) * B (g a)`.
+  have hlater {a b : ℕ} (hab : a < b) (l : Fin t) :
+      ((g a : ℝ) + 1) * B (g a) ≤ R (g b) l := by
+    obtain ⟨d, rfl⟩ : ∃ d, b = d + 1 := ⟨b - 1, by omega⟩
+    rw [hg_succ]
+    refine le_trans ?_ (hψ (g d) l)
+    have hle : g a ≤ g d := hgmono.monotone (by omega)
+    exact mul_le_mul (by exact_mod_cast Nat.succ_le_succ hle) (hBmono hle) (hB0 _)
+      (by positivity)
+  refine ⟨fun j i => g (c * i + j), fun j a b hab => hgmono ?_, fun q q' hqq' => ?_⟩
+  · have hc : 0 < c := Nat.zero_lt_of_lt j.isLt
+    have := Nat.mul_lt_mul_of_pos_left hab hc
+    omega
+  rcases lt_or_eq_and_lt_of_finProdFinEquiv hqq' with hj | ⟨hj, hl⟩
+  · -- Different copies: the ratio is at most `1 / (i + 1)`.
+    refine squeeze_zero (fun i => div_nonneg (hpos _ _).le (hpos _ _).le) (fun i => ?_)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+    set a := c * i + ((finProdFinEquiv.symm q).1 : ℕ)
+    set b := c * i + ((finProdFinEquiv.symm q').1 : ℕ)
+    have hab : a < b := by simp only [a, b]; exact Nat.add_lt_add_left hj _
+    have hga : (i : ℝ) + 1 ≤ (g a : ℝ) + 1 := by
+      have hc : 0 < c := Nat.zero_lt_of_lt (finProdFinEquiv.symm q).1.isLt
+      have hia : i ≤ a := le_trans (Nat.le_mul_of_pos_left i hc) (Nat.le_add_right _ _)
+      exact_mod_cast Nat.succ_le_succ (hia.trans (hgmono.id_le a))
+    have hBa : 0 < B (g a) := (hpos (g a) (finProdFinEquiv.symm q).2).trans_le (hRB _ _)
+    rw [div_le_iff₀ (hpos _ _)]
+    calc R (g a) (finProdFinEquiv.symm q).2 ≤ B (g a) := hRB _ _
+      _ = 1 / ((g a : ℝ) + 1) * (((g a : ℝ) + 1) * B (g a)) := by field_simp
+      _ ≤ 1 / ((i : ℝ) + 1) * R (g b) (finProdFinEquiv.symm q').2 :=
+        mul_le_mul (one_div_le_one_div_of_le (by positivity) hga) (hlater hab _)
+          (by positivity) (by positivity)
+  · -- The same copy: the separation of the columns along a subsequence.
+    have hc : 0 < c := Nat.zero_lt_of_lt (finProdFinEquiv.symm q).1.isLt
+    have hsub : Tendsto (fun i => g (c * i + ((finProdFinEquiv.symm q).1 : ℕ))) atTop atTop :=
+      hgmono.tendsto_atTop.comp (Filter.tendsto_atTop_mono (fun i => le_trans
+        (Nat.le_mul_of_pos_left i hc) (Nat.le_add_right _ _)) Filter.tendsto_id)
+    have := (hsep _ _ hl).comp hsub
+    simpa only [hj, Function.comp_def] using this
 
 /-- A represented endomorphism applied after the real matrix keeps the normalized images tending
 to zero, by the comparison of height norms of §2, `lemma:real-calculus`. -/
