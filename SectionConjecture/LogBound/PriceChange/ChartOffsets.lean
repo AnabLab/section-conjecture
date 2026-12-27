@@ -28,7 +28,9 @@ local instance offsetSky : InterpolationSystem := recovery.sky
 
 variable {K : Type} [Field K] [NumberField K]
 
-private theorem maximum_b {I Y : Type} {p : Y → ℕ+} (u : I → GrowthBudget K p)
+/-- At a place, the offset of the supremum over a finite list
+is the largest offset among its members, with zero for an empty list. -/
+theorem maximum_b {I Y : Type} {p : Y → ℕ+} (u : I → GrowthBudget K p)
     (v : Option Nat.Primes) (σ : K →+* completedAt v) (t : Finset I) :
     (t.sup u).b v σ = t.fold max 0 (fun j => (u j).b v σ) := by
   induction t using Finset.induction_on with
@@ -37,7 +39,8 @@ private theorem maximum_b {I Y : Type} {p : Y → ℕ+} (u : I → GrowthBudget 
     rw [Finset.sup_insert, GrowthBudget.sup_b, Pi.sup_apply, Pi.sup_apply,
       Finset.fold_insert hj, ih]
 
-private theorem offset_of_constant {Y : Type} {p : Y → ℕ+} (u : GrowthBudget K p)
+/-- Sum a placewise offset that is independent of the embedding. -/
+theorem offset_of_constant {Y : Type} {p : Y → ℕ+} (u : GrowthBudget K p)
     (f : Option Nat.Primes → ℝ) (h : ∀ v σ, u.b v σ = f v) :
     u.offset = ∑' v, f v := by
   simp only [GrowthBudget.offset, h, Finset.expect_const Finset.univ_nonempty]

@@ -115,6 +115,17 @@ theorem wire_pit_eventually {k η : ℝ} {S : Bool → ℝ} (fit : ModeEstimates
     _ = (2 * M * M + 1) * η * signal k n := by field_simp; ring
     _ ≤ _ := by gcongr; simp [Pool.fee]
 
+/-- At the arithmetic index three steps above the request, convert the
+calibrated mesh charge to the same units as the moving gate. -/
+theorem wire_signal {k η : ℝ} {S : Bool → ℝ} (fit : ModeEstimates.Fit k η S M)
+    (charge : MarkedMesh.charge M η ≤ 1) {n j : ℕ} (hn : n = j + 3) :
+    ∀ᶠ i in atTop, VolumeComparison.tick i *
+      (wire φ p o l M (TensorBand.tone k η n i)).pit S ≤ 2 * signal k j := by
+  filter_upwards [wire_pit_eventually φ p o l M fit n] with i hi
+  refine hi.trans ?_
+  rw [← MarkedMesh.charge_eq, ← PassiveWindows.JointCast.native_scale, ← hn]
+  exact mul_le_of_le_one_left (uMac_pos fit.k_gt n).le charge
+
 variable {p o l M D} {Y : Type} [Fintype Y] [DecidableEq Y]
 
 private theorem private_tag (A : Matrix Y Y (Puiseux Unit qbar))
@@ -225,13 +236,10 @@ theorem scalar_pit {r : ℕ} (hn : n = r + 3) :
       signal k r * (10 * DiagramBounds.size v.scalar.prep.pile) := by
   have hc : MarkedMesh.charge v.fixed.M v.η' ≤ 1 :=
     (v.fixed.cost.trans (min_le_left ..)).trans v.fixed.unit
-  have hcost : Pool.fee v.fixed.M * v.η' * signal k n ≤ 2 * signal k r := by
-    rw [← MarkedMesh.charge_eq, ← PassiveWindows.JointCast.native_scale, ← hn]
-    exact mul_le_of_le_one_left (uMac_pos v.fixed.field.fit.k_gt n).le hc
-  filter_upwards [a.c.free (CuspBudget.wire_pit_eventually φ v.scalar.P v.scalar.o
-    v.scalar.d v.fixed.M v.fixed.field.fit n)] with i hi
+  filter_upwards [a.c.free (CuspBudget.wire_signal φ v.scalar.P v.scalar.o
+    v.scalar.d v.fixed.M v.fixed.field.fit hc hn)] with i hi
   rw [scalarBudget, GrowthBudget.pit_dilate, mul_left_comm, mul_left_comm (VolumeComparison.tick i)]
-  have h := mul_le_mul_of_nonneg_left (hi.trans hcost)
+  have h := mul_le_mul_of_nonneg_left hi
     (Nat.cast_nonneg (factors v.scalar.prep.pile))
   rw [factors_cast] at h ⊢
   refine (mul_le_mul_of_nonneg_left h (by norm_num : (0 : ℝ) ≤ 5)).trans_eq ?_

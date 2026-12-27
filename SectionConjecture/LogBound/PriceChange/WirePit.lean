@@ -71,6 +71,32 @@ theorem pit_sup_one_axis (x : J) (h : ∀ i y, y ≠ x → (s i).m y = 0)
 
 end Sup
 
+/-- Charge a wire's pole separately for its fixed fare and the sampled tone.
+This pointwise estimate also applies before passing to the thermal filter. -/
+theorem Wire.pole_of_tone {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
+    (p : Wire L ℓ σ) {k η G : ℝ} {n i : ℕ} (hk : 0 < k) (hG : 0 ≤ G)
+    (u : GrowthBudget F p.e) (f : ℕ)
+    (hm : u.m = pin p.e (p.s.ι none)
+      (2 * (30 * p.r.n * ((p.C + 1) * TensorBand.tone k η n i)) + f))
+    (pay : ((30 * p.r.n * (p.C + 1) : ℕ) : ℝ) * ℓ.S false ≤ G * k)
+    (hi : VolumeComparison.tick i * (ℓ.S false * f) ≤ η * signal k n)
+    (hu : VolumeComparison.tick i * (TensorBand.tone k η n i : ℝ) ≤ 2 * η * (signal k n / k)) :
+    VolumeComparison.tick i * u.pit p.W ≤ (1 + 4 * G) * η * signal k n := by
+  rw [GrowthBudget.pit, hm, depth_pin, ← p.cusp, p.scale]
+  let r := 30 * p.r.n * (p.C + 1)
+  let D := TensorBand.tone k η n i
+  have hz := VolumeComparison.tick_pos i
+  calc
+    _ = VolumeComparison.tick i * (ℓ.S false * f) +
+        2 * ((r * ℓ.S false) * (VolumeComparison.tick i * D)) := by
+      dsimp [r, D]
+      push_cast
+      ring
+    _ ≤ η * signal k n + 2 * (G * k * (2 * η * (signal k n / k))) :=
+      add_le_add hi (mul_le_mul_of_nonneg_left
+        (mul_le_mul pay hu (by positivity) (by positivity)) (by positivity))
+    _ = _ := by field_simp; ring
+
 namespace Moving
 
 variable {B : Type} [Fintype B] {ι : B → Type} [∀ j, Finite (ι j)]
@@ -169,27 +195,28 @@ theorem pit_commonBudget_eventually {G η : ℝ} {M : ℕ} (h : Priced v.r k G M
   · intro j y hy
     rw [hm, ← (v.r j).cusp, pin, Pi.single_eq_of_ne hy]
   intro j
-  rw [GrowthBudget.pit, hm, depth_pin, ← (v.r j).cusp, (v.r j).scale]
-  let r := 30 * (v.r j).r.n * ((v.r j).C + 1)
-  have pay : (r : ℝ) * v.ℓ.S false ≤ G * k :=
-    (mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_left ((v.r j).v.s.nonneg (Transport.Port.arch v.σ)))
-      (Nat.cast_nonneg r)).trans (h.pay j)
-  let D := TensorBand.tone k η n i
-  have hu : VolumeComparison.tick i * (D : ℝ) ≤ 2 * η * (signal k n / k) := ht.2.le
-  have hz := VolumeComparison.tick_pos i
-  calc
-    _ = VolumeComparison.tick i * (v.ℓ.S false * f j) +
-        2 * ((r * v.ℓ.S false) * (VolumeComparison.tick i * D)) := by
-      dsimp [r, D]
-      push_cast
-      ring
-    _ ≤ η * signal k n + 2 * (G * k * (2 * η * (signal k n / k))) :=
-      add_le_add (hi j) (mul_le_mul_of_nonneg_left
-        (mul_le_mul pay hu (by positivity) (by positivity)) (by positivity))
-    _ = _ := by field_simp; ring
+  refine (v.r j).pole_of_tone hk hG (u i j) (f j) (hm i j) ?_ (hi j) ht.2.le
+  exact (mul_le_mul_of_nonneg_left
+    (le_add_of_nonneg_left ((v.r j).v.s.nonneg (Transport.Port.arch v.σ)))
+    (Nat.cast_nonneg _)).trans (h.pay j)
 
 end Moving
+
+/-- Convert from the actual cast index to the signal of the request. -/
+theorem Wire.point_cap {k η G : ℝ} (hk : 1 < k) (he : 0 < η)
+    (charge : Wire.charge G η ≤ 1) (j : ℕ) :
+    (1 + 4 * G) * η * signal k (j + 3) ≤ 4 * signal k j := by
+  calc
+    _ ≤ 2 * ((1 + 2 * G) * η) * signal k (j + 3) := by
+      apply mul_le_mul_of_nonneg_right _ (signal_pos hk _).le
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_right (by linarith) he.le
+    _ = 2 * (Wire.charge G η * uMac k (j + 3)) := by
+      rw [Wire.charge, uMac, mul_assoc ((1 + 2 * G) * η),
+        mul_div_cancel₀ _ (by positivity : Real.sqrt 2 ≠ 0), mul_assoc]
+    _ ≤ 2 * uMac k (j + 3) := mul_le_mul_of_nonneg_left
+      (mul_le_of_le_one_left (uMac_pos hk _).le charge) zero_le_two
+    _ = _ := by rw [PassiveWindows.JointCast.native_scale]; ring
 
 namespace Paired
 
@@ -222,17 +249,8 @@ theorem moving_pit {r n : ℕ} (hn : n = r + 3) (f : B × Fin v.moving.N → ℕ
   have hc : Wire.charge H η ≤ 1 :=
     (p.charge η he).trans ((v.move.paid.cost.trans (min_le_left ..)).trans h₁)
   have hcost : (1 + 4 * H) * η * signal k n ≤ 4 * signal k r := by
-    calc
-      _ ≤ 2 * ((1 + 2 * H) * η) * signal k n := by
-        apply mul_le_mul_of_nonneg_right _ (signal_pos p.large n).le
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right (by linarith) he.le
-      _ = 2 * (Wire.charge H η * uMac k n) := by
-        rw [Wire.charge, uMac, mul_assoc ((1 + 2 * H) * η),
-          mul_div_cancel₀ _ (by positivity : Real.sqrt 2 ≠ 0), mul_assoc]
-      _ ≤ 2 * uMac k n := mul_le_mul_of_nonneg_left
-        (mul_le_of_le_one_left (uMac_pos p.large n).le hc) zero_le_two
-      _ = _ := by rw [hn, PassiveWindows.JointCast.native_scale]; ring
+    rw [hn]
+    exact Wire.point_cap p.large he hc r
   filter_upwards [v.moving.pit_commonBudget_eventually v.moving.prep.pile p
     (retained a) he n f u hm] with i hi
   rw [(retained a).c.tick] at hi
