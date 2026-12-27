@@ -39,7 +39,8 @@ theorem finrank_range_le_of_mem_closure {m d : ℕ} (T : Fin m → Module.End �
   have hPc : Continuous P := continuous_finsetSum _ fun a _ =>
     (Complex.continuous_ofReal.comp (continuous_apply a)).smul continuous_const
   have hP (z : Fin m → ℝ) : ((P z : W →L[ℂ] W) : W →ₗ[ℂ] W) = φ.conj (∑ a, (z a : ℂ) • T a) := by
-    simp only [P, T', map_sum, map_smul, ContinuousLinearMap.toLinearMap_sum, ContinuousLinearMap.toLinearMap_smul,
+    simp only [P, T', map_sum, map_smul, ContinuousLinearMap.toLinearMap_sum,
+      ContinuousLinearMap.toLinearMap_smul,
       LinearMap.coe_toContinuousLinearMap]
   have hrk (M : Module.End ℂ V) : Module.finrank ℂ (LinearMap.range (φ.conj M)) =
       Module.finrank ℂ (LinearMap.range M) := by
@@ -55,9 +56,8 @@ theorem finrank_range_le_of_mem_closure {m d : ℕ} (T : Fin m → Module.End �
     omega
   exact (hiff z).mp (closure_minimal (fun z hz => (hiff z).mpr (hS z hz)) hcl hz)
 
-omit [FiniteDimensional ℂ V] in
 /-- The dimension of a product of subspaces. -/
-theorem finrank_pi_submodule [FiniteDimensional ℂ V] {ι : Type*} [Fintype ι]
+theorem finrank_pi_submodule {ι : Type*} [Fintype ι]
     (p : ι → Submodule ℂ V) :
     Module.finrank ℂ (Submodule.pi Set.univ p : Submodule ℂ (ι → V)) =
       ∑ l, Module.finrank ℂ (p l) := by
@@ -180,7 +180,8 @@ theorem exists_projection [CharZero k] {V : Type} [AddCommGroup V] [Module ℂ V
         obtain ⟨t, ht⟩ := hKe p hp
         exact ⟨t, by rw [← one_mul (e l)]; exact ht⟩
       codim := by
-        have h1 : Module.finrank ℂ (space R e P fun _ => 1) ≤ Module.finrank ℂ (LinearMap.range P) := by
+        have h1 : Module.finrank ℂ (space R e P fun _ => 1) ≤
+            Module.finrank ℂ (LinearMap.range P) := by
           have : space R e P (fun _ => 1) =
               (LinearMap.range P).map (LinearMap.pi fun l => R.D (1 * e l)) := by
             unfold space
@@ -274,7 +275,8 @@ theorem exists_projection [CharZero k] {V : Type} [AddCommGroup V] [Module ℂ V
       rw [hx]
       simp only [P, LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, map_mul,
         Module.End.mul_apply]
-    refine ⟨fun l => R.D (σ.π l * e l) (P x), ⟨⟨x, rfl⟩, fun l _ => ?_⟩, funext fun j => (hx' j).symm⟩
+    refine ⟨fun l => R.D (σ.π l * e l) (P x), ⟨⟨x, rfl⟩, fun l _ => ?_⟩,
+      funext fun j => (hx' j).symm⟩
     by_cases hl : l ∈ Set.range κ
     · obtain ⟨j, rfl⟩ := hl
       change R.D (σ.π (κ j) * e (κ j)) (P x) ∈ LinearMap.range (R.D (B' (κ j)))

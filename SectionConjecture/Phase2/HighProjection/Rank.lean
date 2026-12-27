@@ -110,6 +110,7 @@ theorem rk_quotient {ψ b g q : endRing G} (hψ : LinearMap.ker (R.D ψ) = Linea
   rw [hq, inf_comm] at h2
   omega
 
+omit [FiniteDimensional ℂ V] in
 /-- If the quotient `ψ` loses no rank on `π`, then `π` factors through it up to isogeny. -/
 theorem exists_left_inverse (h : RegularEnd G) {ψ π : endRing G}
     (hrk : LinearMap.range (R.D π) ⊓ LinearMap.ker (R.D ψ) = ⊥) :

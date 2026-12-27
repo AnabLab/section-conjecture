@@ -103,7 +103,8 @@ theorem act_comp {g : G.Point k →+ G.Point k} (hg : Represented g) {Z : Set G.
   have h1 := act_isClosedMap (hg.comp hf) _ hZ
   have h2 := act_isClosedMap hf _ hZ
   have h3 := act_isClosedMap hg _ h2
-  have key (p : G.Point k) : image p ∈ act (hg.comp hf) '' Z ↔ image p ∈ act hg '' (act hf '' Z) := by
+  have key (p : G.Point k) :
+      image p ∈ act (hg.comp hf) '' Z ↔ image p ∈ act hg '' (act hf '' Z) := by
     rw [mem_act _ hZ, mem_act _ h2]
     constructor
     · rintro ⟨a, ha, rfl⟩
@@ -150,7 +151,8 @@ variable [IsAlgClosed k]
 /-- An irreducible closed set whose points differ from a marked point by elements of the image
 of `B` up to torsion lies in one coset of the image of `B`. -/
 theorem sub_mem_range [CharZero k] {B : G.Point k →+ G.Point k} (hB : Represented B)
-    {K : Set G.sch.left} (hK : IsClosed K) (hi : IsIrreducible K) {y : G.Point k} (hy : image y ∈ K) {N : ℕ}
+    {K : Set G.sch.left} (hK : IsClosed K) (hi : IsIrreducible K) {y : G.Point k}
+    (hy : image y ∈ K) {N : ℕ}
     (hN : 0 < N) (h : ∀ p, image p ∈ K → ∃ t, N • (p - y) = B t) :
     ∀ p, image p ∈ K → ∃ t, p - y = B t := by
   have : Finite {x : G.Point k // N • x = 0} := Standard.finite_nsmul_eq_zero G k hN

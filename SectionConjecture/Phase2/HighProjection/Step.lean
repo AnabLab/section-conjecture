@@ -133,6 +133,7 @@ def State.Violates (σ : State R e P y) (B : ι → endRing G) (i : ℕ) (Z : ι
     (space R e P σ.π ⊓ Submodule.pi Set.univ fun l => LinearMap.range (R.D (B l)) :
       Submodule ℂ (ι → V))
 
+omit [CharZero k] [IsAlgClosed k] in
 /-- The numerical part of the step (`eq:projection-codimension`). -/
 theorem finrank_space_quotient (e : ι → endRing G) (P : Module.End ℂ V) (π ψ B : ι → endRing G)
     (h : ∀ l, LinearMap.ker (R.D (ψ l)) = LinearMap.range (R.D (B l))) :
