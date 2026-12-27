@@ -62,6 +62,32 @@ private theorem projected_sum [Fintype ι] (B : ATower 2) (l : ℕ)
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [map_smul, ATower.proj_apply, coeff_smul]
 
+private theorem trZ_entry [DecidableEq ι] [Fintype ι]
+    {A : ArithmeticSystem 2 H ι} (hA : A.Integral)
+    (s t : H.Mark) (q : H.Route (H.loc s) (H.loc t)) (k j : ι) :
+    algebraMap ℤ_[2] ℚ_[2] ((hA.trZ s t q).val k j) = (A.tr s t q).val k j :=
+  congrArg (fun M : GL ι ℚ_[2] => M.val k j) (hA.up_trZ s t q)
+
+/-- Compare sums before specializing the tower to the étale complex. -/
+private theorem rat_combination [Fintype ι] (C : ATower 2)
+    (v : ι → C.Lim) (w : ι → C.Rat) (z : ι → ℤ_[2]) (r : ι → ℚ_[2])
+    (hv : ∀ k, C.toRat (v k) = w k)
+    (hz : ∀ k, algebraMap ℤ_[2] ℚ_[2] (z k) = r k) :
+    C.toRat (∑ k, z k • v k) = ∑ k, r k • w k := by
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_smul, hv k, ← hz k, IsScalarTower.algebraMap_smul]
+
+private theorem rat_column_of_lifts [Fintype ι] {B C : ATower 2}
+    (F : B.Hom C) (u : B.Lim) (x : B.Rat)
+    (v : ι → C.Lim) (w : ι → C.Rat) (z : ι → ℤ_[2]) (r : ι → ℚ_[2])
+    (hu : B.toRat u = x) (hv : ∀ k, C.toRat (v k) = w k)
+    (hz : ∀ k, algebraMap ℤ_[2] ℚ_[2] (z k) = r k)
+    (h : F.rat x = ∑ k, r k • w k) :
+    C.toRat (F.lim u) = C.toRat (∑ k, z k • v k) :=
+  (F.rat_toRat u).symm.trans ((congrArg F.rat hu).trans
+    (h.trans (rat_combination C v w z r hv hz).symm))
+
 variable [DecidableEq ι] [Fintype ι] [ArtinKit]
     {A : ArithmeticSystem 2 H ι} (ht : m.DefinesArithmeticTransport A) (hA : A.Integral)
     (s t : H.Mark) (q : H.Route (H.loc s) (H.loc t))
@@ -73,11 +99,12 @@ theorem rational_column (j : ι) :
         ((ht.ready.transportTower 2 i a b q).lim (towerMark lat s a j)) =
       (b.cell.etTower 2 i).toRat
         (∑ k, (hA.trZ s t q).val k j • towerMark lat t b k) := by
-  rw [← ATower.Hom.rat_toRat, towerMark_rat, ht.tr s t q a b j, map_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [map_smul, towerMark_rat,
-    ← IsScalarTower.algebraMap_smul ℚ_[2] ((hA.trZ s t q).val k j)]
-  exact congrArg (fun M : GL ι ℚ_[2] => M.val k j • m.et 2 t b k) (hA.up_trZ s t q).symm
+  exact rat_column_of_lifts (B := a.cell.etTower 2 i) (C := b.cell.etTower 2 i)
+    (ht.ready.transportTower 2 i a b q) (towerMark lat s a j) (m.et 2 s a j)
+    (towerMark lat t b) (m.et 2 t b)
+    (fun k => (hA.trZ s t q).val k j) (fun k => (A.tr s t q).val k j)
+    (towerMark_rat lat s a j) (towerMark_rat lat t b)
+    (fun k => trZ_entry hA s t q k j) (ht.tr s t q a b j)
 
 /-- Even with torsion present, the coordinates of *any* integral tower
 lifting the transported finite class are the reduced matrix column.
