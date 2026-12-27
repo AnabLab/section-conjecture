@@ -54,6 +54,13 @@ private theorem exists_vertex :
 /-- The room marking for the actual arc of this vertex. -/
 def vertexMarking : M.F.A →+* Puiseux U.Var qbar := (exists_vertex L).choose
 
+/-- The vertex retains the entire mixed series at a cusp and the terms of
+root degree zero at an ordinary vertex. -/
+theorem coeff_vertexMarking (f : M.F.A) (i : U.Var → ℤ) :
+    (vertexMarking L f).coeff i =
+      if S.c ∈ S.C.holes ∨ i none = 0 then (L.marking f).coeff i else 0 :=
+  (exists_vertex L).choose_spec f i
+
 /-- Evaluation on the original mixed chart, setting the root argument
 to zero precisely at ordinary vertices. -/
 theorem eval_vertexMarking (σ : qbar →+* ℂ) (w : U.Var → ℂ) (τ : ℂ) (f : M.F.A) :
