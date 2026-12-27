@@ -126,7 +126,17 @@ theorem exists_pow_valuation_le {M Ω : Type*} [Field M] [Field Ω] [Algebra M �
         exact pow_le_of_le_one zero_le hg1 he'
 
 open TensorProduct in
-/-- **The residue field of a valuation centred at a closed point of a semistable curve.** -/
+/-- **The residue field of a valuation centred at a closed point of a semistable curve.** Let `v` be
+a discrete valuation ring of `M` over the discrete valuation ring `O` of `K`, and `a : B₀ → v` a
+chart of a model: `B₀` is a finitely generated `O`-algebra, every element of `M` is a quotient of
+elements of its image (`hfrac`), and the residues of the elements of its image are algebraic over
+the residue field of `O` (`halg`: the centre of `v` is a closed point of the special fibre). Suppose
+that the points of the geometric special fibres `κ ⊗ B₀` are smooth points or nodes, in this form:
+for every `N`, the maximal ideal `𝔫` of the point is generated modulo `𝔫 ^ N` by two elements whose
+product lies in `𝔫 ^ N` (`hnode`). Let `T` be a finite subset of the residue field of `v` that
+contains an element transcendental over the residue field of `O`. Then there are an embedding `j`
+of the residue field of `v` in a field `Λ`, a subfield `S` of `Λ` that is algebraic over the residue
+field of `O`, and `ζ ∈ Λ` such that `j` maps `T` into `S(ζ)`. -/
 theorem exists_mem_closure_of_chart {K M : Type} [Field K] [Field M] [Algebra K M]
     {O : ValuationSubring K} [IsDiscreteValuationRing O] {v : ValuationSubring M}
     [IsDiscreteValuationRing v] (hv : v.comap (algebraMap K M) = O) {B₀ : Type} [CommRing B₀]
