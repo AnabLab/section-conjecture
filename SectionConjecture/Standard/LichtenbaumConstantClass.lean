@@ -50,8 +50,7 @@ function field of `X_{k̄}`.
    (`isTrivialAt_pullCocycle`). The orders of these cochains give divisors `D_σ` of degree zero on
    `X_{k̄}` with `σ D_τ - D_{στ} + D_σ = div f(σ, τ)` (`exists_divisor_cochain`).
 3. `Pic⁰(X_{k̄})` is divisible and `H¹(G, Pic⁰(X_{k̄}))` is torsion, so one can change `D_σ`
-   by a coboundary such that
-   `n [D_σ] = 0` for some `n > 0`.
+   by a coboundary such that `n [D_σ] = 0` for some `n > 0`.
 4. The cup product of `[D_σ]` and the Kummer cocycle of a divisor class of degree zero under the
    Weil pairing is, up to coboundaries, the value of `f` at a divisor
    (`isUnitCoboundary_eval_div_cup`). It vanishes if the class contains an invariant divisor
