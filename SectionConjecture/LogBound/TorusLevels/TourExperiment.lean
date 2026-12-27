@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.GridPairing
 import SectionConjecture.LogBound.TorusLevels.JointExperiment
 import SectionConjecture.LogBound.TorusLevels.PairedTour
 
@@ -83,6 +84,7 @@ attribute [local instance] JointPlan.Frame.finite JointPlan.Frame.metric
 
 open SeedEstimates.ArchSlice
 
+open SeedEstimates
 namespace PriceSequence
 variable {ha : r.Affine} {z₀ : Regime}
   (g : PriceSequence r E B t d place pair L hv he w) (tables : g.Registers z₀)
@@ -98,7 +100,7 @@ def TourExperiment (D H u t C : ℝ) (m n₀ C₀ : ℕ) (G : ℝ) (M₀ : ℕ)
     ∀ M : ∀ i, g.modesAt q u₀ i, (∀ i, g.Issued q u₀ i (M i)) →
     ∃ (N l₀ : ℕ) (y : PhysicalLayer u₀ N l₀)
       (E₀ : Set ℝ) (A₀ : ℝ → Set ℝ) (common arc : ℕ → ℚ → ℚ → ℕ → Prop),
-      y.PeriodEstimate ∧ E₀.Countable ∧ (∀ s, (A₀ s).Countable) ∧
+      E₀.Countable ∧ (∀ s, (A₀ s).Countable) ∧
       (∀ a s : ℚ, r.window.admits a s → ∀ n ≥ 2, ∀ᶠ i in y.L.toFilter, common i a s n) ∧
       (∀ a s : ℚ, r.window.admits a s → ∀ n ≥ 2, ∀ᶠ i in y.L.toFilter, arc i a s n) ∧
       ∀ s ∈ Active.interval r.window.toBand, s ∉ E₀ →
@@ -148,7 +150,7 @@ theorem TourExperiment.same
     (h : g.TourExperiment tables D₁ H₁ u₁ t₁ C m₁ n₀ C₀ G₁ M₀ S width R₀ t₀ δ Bc ha) :
     g.SameExperiment tables S width R₀ t₀ δ Bc ha := by
   intro q sel hs u₀ M hi
-  obtain ⟨N, l, y, E₀, A₀, common, arc, period, hE, hA, hc, harc, run⟩ := h q sel hs u₀ M hi
+  obtain ⟨N, l, y, E₀, A₀, common, arc, hE, hA, hc, harc, run⟩ := h q sel hs u₀ M hi
   refine ⟨N, l, y, E₀, A₀, y.withEdges common, arc, hE, hA,
     fun a s has n hn => y.withEdges_eventually (hc a s has n hn), harc, ?_⟩
   intro s hs he a ha ha' v slope hv
@@ -160,6 +162,12 @@ theorem TourExperiment.same
   let T' := CalibratedSides.append (ChosenModes.rates scalar) T
   refine ⟨a₀, c₀, ha₀, R, T', moving, ?_⟩
   intro P A ready usable imposed growth
+  have period : y.PeriodEstimate := by
+    intro m small edge d h D ε speed he
+    exact HodgeState.grid_pairing (a := y.thermalSeed) (U := y.L)
+      (grows := (ThermalSamples.input u₀ y.V y.free).Z.grows) (t := GridInputs.cap)
+      (W := y.g.W) (η := fun i => Amplitude.dyadic (m i)) y.g.all
+      (fun i => by unfold Amplitude.dyadic; positivity) small edge d h speed he
   obtain ⟨passes, tours⟩ :=
     g.paired_tours q u₀ M y common arc price period ha₀ R T' moving A v.α v.σ ready imposed
   exact build A passes (usable.mono fun _ h => ChosenModes.forget (y.region ha₀ R T) scalar h)
