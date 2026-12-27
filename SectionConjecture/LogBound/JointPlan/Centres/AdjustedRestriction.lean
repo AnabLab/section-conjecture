@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.ClearedLattice
 import SectionConjecture.LogBound.JointPlan.Centres.IntegralFlagBasis
 import SectionConjecture.LogBound.JointPlan.Centres.MarkedRestriction
 import SectionConjecture.LogBound.JointPlan.Centres.StrictRead
@@ -39,14 +40,15 @@ private theorem pure_intersection {N X : Type} [AddCommGroup N] [AddCommGroup X]
     Module.IsTorsionFree ℤ (N ⧸ ((A.restrictScalars ℤ).comap i)) := by
   let F := (A.restrictScalars ℤ).comap i
   have e : F = rationalCut i F := by
-    refine le_antisymm ?_ (le_rationalCut i F)
+    refine le_antisymm (le_rationalCut i F) ?_
     have h : Submodule.span ℚ (i '' (F : Set N)) ≤ A :=
       Submodule.span_le.mpr (by rintro _ ⟨x, hx, rfl⟩; exact hx)
-    exact fun x hx => h hx
+    exact fun x hx => h (show i x ∈ Submodule.span ℚ (i '' (F : Set N)) from hx)
   change Module.IsTorsionFree ℤ (N ⧸ F)
   rw [e]
   exact pure_rationalCut i F
 
+set_option maxHeartbeats 400000 in
 /-- The two uniform multipliers and an integral marking of the resulting
 model. The marking identifies every ambient cut and the restriction
 kernel. The last two conditions are the inputs to the adapted
@@ -91,14 +93,10 @@ theorem exists_adjusted_restriction {M Q X Y I : Type}
   let J := Request h d ⊕ Coeff h d R
   let ν : J → ℝ := movingWeight (R := R)
   let k : (J → ℤ) →ₗ[ℤ] (J → ℚ) :=
-    { toFun := fun x c => (x c : ℚ)
-      map_add' := by intros; ext; simp
-      map_smul' := by intros; ext; simp }
+    LinearMap.pi fun c => (algebraMap ℤ ℚ).toIntLinearMap.comp (LinearMap.proj c)
   have hk : Function.Injective k := by
     intro x y e
-    funext c
-    have hc : (x c : ℚ) = (y c : ℚ) := congrFun e c
-    exact_mod_cast hc
+    exact funext fun c => Int.cast_injective (α := ℚ) (congrFun e c)
   let W := fun t => ((A t).restrictScalars ℤ).comap i
   let C : ℝ → Submodule ℤ (J → ℤ) := fun t => Submodule.pi {c | t < ν c} ⊥
   let B : ℝ → Submodule ℚ (J → ℚ) := fun t => Submodule.pi {c | t < ν c} ⊥
