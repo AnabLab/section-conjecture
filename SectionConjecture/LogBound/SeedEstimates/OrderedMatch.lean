@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.SeedEstimates.GeometricCoordinates
 import SectionConjecture.LogBound.SeedEstimates.GeometricLeaves
 import OAI.AlgebraicGeometry.ZilberPink.Availability.LocalComparison
+import OAI.NumberTheory.Transcendence.Groups.RSys.Monoidal
 
 /-!
 # Matching tensor and dual inputs in the ordered reference frames
@@ -51,11 +52,8 @@ theorem Coordinates.prod (m n : FI) :
 
 private theorem tensor_basis {K : Type} [Field K] {i j I J : Type}
     (e : i ≃ I) (f : j ≃ J) :
-    basisMap K (e.prodCongr f) = basisMap K e ⊗ₖ basisMap K f := by
-  classical
-  ext ⟨a,b⟩ ⟨x,y⟩
-  simp only [basisMap_apply, Equiv.prodCongr_apply, kroneckerMap_apply]
-  split_ifs <;> simp_all
+    basisMap K (e.prodCongr f) = basisMap K e ⊗ₖ basisMap K f :=
+  (RSys.Pred.basisMap_kronecker (R := K) e f).symm
 
 private theorem dual_basis {K : Type} [Field K] {i I : Type}
     [Fintype i] [Fintype I] (e : i ≃ I) (F : ModuleFlag K i) :
