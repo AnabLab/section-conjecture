@@ -100,7 +100,7 @@ def seriesOff : Subalgebra k (MvPowerSeries τ k) where
   algebraMap_mem' := by
     classical
     intro c γ hγ i
-    rw [algebraMap_eq_C, MvPowerSeries.coeff_C] at hγ
+    rw [← MvPowerSeries.c_eq_algebraMap, MvPowerSeries.coeff_C] at hγ
     split_ifs at hγ with h
     · simp [h]
     · exact (hγ rfl).elim
@@ -156,7 +156,7 @@ theorem aeval_C_eq_zero_of_aeval_rename {R : MvPolynomial σ (MvPowerSeries τ k
     have h3 : ∏ j ∈ α.support, MvPowerSeries.rename e (φ j) ^ α j =
         MvPowerSeries.rename e (∏ j ∈ α.support, φ j ^ α j) := by simp
     rw [h3, Algebra.algebraMap_self, RingHom.id_apply, coeff_mul_rename (hR α) _ hβ,
-      aeval_monomial, algebraMap_eq_C, MvPowerSeries.coeff_C_mul]
+      aeval_monomial, ← MvPowerSeries.c_eq_algebraMap, MvPowerSeries.coeff_C_mul]
     rfl
   ext γ
   rw [aeval_def, eval₂_eq, map_sum, map_zero]
@@ -272,7 +272,7 @@ theorem aeval_blockSeries_eq_zero (hV : ∀ l, (V l).Nonempty)
     | empty =>
       have := congrArg (algebraMap k (MvPowerSeries ((l : Fin t) × Fin (d l)) k)) (hP w hw)
       rw [map_zero, ← aeval_algebraMap_apply] at this
-      simpa [algebraMap_eq_C, Function.comp_def] using this
+      simpa [← MvPowerSeries.c_eq_algebraMap, Function.comp_def] using this
     | insert m s hm ih =>
       let z (q : Fin t × σ) : MvPowerSeries ((l : Fin t) × Fin (d l)) k :=
         if q.1 ∈ s then blockSeries φ q else MvPowerSeries.C (w q.1 q.2)
@@ -291,7 +291,7 @@ theorem aeval_blockSeries_eq_zero (hV : ∀ l, (V l).Nonempty)
           funext ⟨l, j⟩
           by_cases hl : l = m
           · subst hl
-            simp [hm, algebraMap_eq_C]
+            simp [hm, ← MvPowerSeries.c_eq_algebraMap]
           · simp [hl, z]
         · by_cases hl : l = m
           · subst hl

@@ -43,8 +43,8 @@ omit [Infinite F] [Fintype σ] in
 /-- A polynomial of total degree at most `T` lies in the box of side `T`. -/
 theorem mem_box_of_totalDegree_le {D T : ℕ} {P : MvPolynomial σ F}
     (hP : P.totalDegree ≤ T * (D + 1)) : P ∈ box F (fun _ : σ => D + 1) T := by
-  refine (mem_restrictSupport_iff (R := F)).mpr fun a ha i => ?_
-  exact ((monomial_le_degreeOf i ha).trans (degreeOf_le_totalDegree P i)).trans hP
+  exact restrictTotalDegree_le_restrictDegree σ F _
+    ((mem_restrictTotalDegree σ _ P).mpr hP)
 
 omit [Infinite F] [Fintype σ] in
 /-- Substitution of linear forms does not increase the total degree. -/
@@ -58,7 +58,8 @@ theorem totalDegree_aeval_forms_le {τ : Type*} {l : τ → MvPolynomial σ F}
   exact h1.totalDegree_le.trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))
 
 /-- **A relation of bounded degree** between `d + 2` linear forms on a cone of dimension at most
-`d + 1`. -/
+`d + 1`, obtained from its Hilbert function. This supplies a uniform bound for the coordinate
+degrees of the finite projections in §8 (`08-cut.tex`, lines 50–62). -/
 theorem exists_relation {ι : Type} {D d : ℕ} {E : ι → MvPolynomial σ F}
     (hE : ∀ a, (E a).totalDegree ≤ D) (p : Ideal (MvPolynomial σ F)) [p.IsPrime]
     (hp : (Ideal.span (Set.range E)).IsMinimalPrime p)

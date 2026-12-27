@@ -988,7 +988,10 @@ theorem isParametrization_of_isChart {L : G.sch.left.Line} (hξ : L.Generates ξ
 omit [IsAlgClosed k] in
 /-- The local form of the norm, §8, `08-cut.tex`, lines 63–104: a section over `K i` of the
 external product of the `O(M l)` has an expansion `h` of the given index which divides the
-expansion of a nonzero polynomial over `K i` in the coordinates of the projections. -/
+expansion of a nonzero polynomial over `K i` in the coordinates of the projections. Its block
+degree bounds use the constant coefficient of the minimal polynomial and the uniform multiplier
+`U ^ (t * Fintype.card σ)`, in place of the norm and the product of degrees in
+`eq:cut-multidegrees`; divisibility gives `eq:cut-polynomial-index`. -/
 theorem HasSectionOfIndex.exists_norm {L : G.sch.left.Line} (hξ : L.Generates ξ)
     {M w : Fin t → ℕ} {η : ℝ}
     (hs : Q.HasSectionOfIndex i M w η)
@@ -1062,9 +1065,9 @@ theorem HasSectionOfIndex.exists_norm {L : G.sch.left.Line} (hξ : L.Generates �
 
 end Section
 
-/-- The projected products of the factors of positive dimension, listed by `e`, on the charts where
-the first forms of the projections do not vanish. The projections are onto, and only the projected
-points are needed. -/
+/-- The projected products of the positive-dimensional factors, listed by `e`, using affine target
+charts and the projected marked points. This is the omission of zero-dimensional factors after
+`eq:cut-polynomial-index` in §8 (`08-cut.tex`, lines 88–104). -/
 noncomputable def projected [Fintype σ] (Q : AuxiliaryProducts ξ Y y H K₀)
     (F : (i : ℕ) → (l : Fin t) → Fin (Q.d l + 1) → σ → Q.K i) {r : ℕ} (hr : 0 < r)
     (e : Fin r → Fin t) (he : ∀ m, 0 < Q.d (e m)) : ProjectedProducts k where
@@ -1118,7 +1121,9 @@ theorem AvoidsCuts.eq_zero [Fintype σ] {Q : AuxiliaryProducts ξ Y y H K₀} (h
     ((mem_vanishingIdeal_cone_of_isHomogeneous hP').mpr (h l E hfin hB D le_rfl P' hP' h1 h2))
 
 omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
-/-- The projected products satisfy the cut exclusion. -/
+/-- The projected products satisfy the cut exclusion: homogenizing a relation at a projected
+marked point yields a cut on its original factor. This is the cut exclusion for the general finite
+projections of §8 (`08-cut.tex`, lines 50–62). -/
 theorem AvoidsCuts.projected [Fintype σ] {Q : AuxiliaryProducts ξ Y y H K₀} (hcut : Q.AvoidsCuts)
     {F : (i : ℕ) → (l : Fin t) → Fin (Q.d l + 1) → σ → Q.K i}
     {φ : ℕ → (l : Fin t) → σ → MvPowerSeries (Fin (Q.d l)) k} {U : ℕ}
@@ -1129,8 +1134,10 @@ theorem AvoidsCuts.projected [Fintype σ] {Q : AuxiliaryProducts ξ Y y H K₀} 
     (congrArg (eval z) (h (e m) E hfin hB P hP hPE hz)).trans (map_zero _)
 
 omit [IsAlgClosed k] in
-/-- The norm forms of the projected products, §8, `08-cut.tex`, lines 63–104
-(`eq:cut-multidegrees`, `eq:cut-polynomial-index`). -/
+/-- The projected products have nonzero polynomials of bounded block degrees and positive index,
+as in §8 (`08-cut.tex`, lines 63–104, `eq:cut-multidegrees` and `eq:cut-polynomial-index`). The
+constant coefficient of the minimal polynomial replaces the norm, with uniform multiplier
+`U ^ (t * Fintype.card σ) * t₀` in place of the product of projection degrees times `t₀`. -/
 theorem HasPositiveIndex.projected [Fintype σ] {Q : AuxiliaryProducts ξ Y y H K₀}
     (hindex : Q.HasPositiveIndex) {L : G.sch.left.Line} (hξ : L.Generates ξ)
     {F : (i : ℕ) → (l : Fin t) → Fin (Q.d l + 1) → σ → Q.K i}

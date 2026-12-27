@@ -84,7 +84,7 @@ theorem mem_sup_pow_of_aeval_eq_zero {D : ℕ} {v : σ → k} {J : Ideal (MvPoly
   have hSm : S ≤ m := Ideal.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hsm i)
   have hc (P : MvPolynomial σ k) : MvPowerSeries.constantCoeff (aeval ρ P) = eval v P := by
     induction P using MvPolynomial.induction_on with
-    | C a => rw [algHom_C, algebraMap_eq_C, MvPowerSeries.constantCoeff_C, eval_C]
+    | C a => rw [algHom_C, ← MvPowerSeries.c_eq_algebraMap, MvPowerSeries.constantCoeff_C, eval_C]
     | add P Q hP hQ => simp only [map_add, hP, hQ]
     | mul_X P i hP => simp only [map_mul, hP, aeval_X, hρ, eval_X]
   -- the powers of `m` map to series of large order
@@ -211,7 +211,7 @@ theorem exists_param_aux [IsAlgClosed k] {ι : Type} {D : ℕ} {V : Set (σ → 
   let κ : MvPowerSeries (Fin (D + c)) k →ₐ[k] MvPowerSeries (Fin D) k :=
     MvPowerSeries.killCompl (Fin.castAddEmb c)
   have hκC (x : k) : κ (MvPowerSeries.C x) = MvPowerSeries.C x := by
-    rw [← algebraMap_eq_C, AlgHom.commutes, algebraMap_eq_C]
+    rw [MvPowerSeries.c_eq_algebraMap, AlgHom.commutes, ← MvPowerSeries.c_eq_algebraMap]
   let ρ : σ → MvPowerSeries (Fin D) k := fun j => κ (ρ₀ j)
   have hρ₁ (P : MvPolynomial σ k) : aeval ρ P = κ (aeval ρ₀ P) := by
     rw [← AlgHom.comp_apply]
@@ -262,7 +262,7 @@ theorem exists_param_aux [IsAlgClosed k] {ι : Type} {D : ℕ} {V : Set (σ → 
     intro P hP
     have h1 (N : ℕ) : P ∈ J ⊔ m ^ N := by
       refine mem_sup_pow_of_aeval_eq_zero hsm hmJ hρ (fun i => ?_) hρJ N P ?_
-      · rw [map_sub, hρL, algHom_C, algebraMap_eq_C, add_sub_cancel_left]
+      · rw [map_sub, hρL, algHom_C, ← MvPowerSeries.c_eq_algebraMap, add_sub_cancel_left]
       · rw [show aeval ρ P = 0 from hP, MvPowerSeries.order_zero]
         exact le_top
     have h2 : Ideal.Quotient.mk J P ∈
@@ -320,7 +320,7 @@ theorem exists_param [IsAlgClosed k] {ι : Type} {d : ℕ} {V : Set (σ → k)}
   let κ : MvPowerSeries (Fin (d + 1)) k →ₐ[k] MvPowerSeries (Fin d) k :=
     MvPowerSeries.killCompl (Fin.succEmb d)
   have hκC (x : k) : κ (MvPowerSeries.C x) = MvPowerSeries.C x := by
-    rw [← algebraMap_eq_C, AlgHom.commutes, algebraMap_eq_C]
+    rw [MvPowerSeries.c_eq_algebraMap, AlgHom.commutes, ← MvPowerSeries.c_eq_algebraMap]
   have hφ (P : MvPolynomial σ k) : aeval (fun j => κ (ρ j)) P = κ (aeval ρ P) := by
     rw [← AlgHom.comp_apply]
     congr 1

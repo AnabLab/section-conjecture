@@ -134,7 +134,9 @@ theorem mem_vanishingIdeal_cone_of_isHomogeneous {S : Set G.sch.left} {P : MvPol
 
 variable [IsAlgClosed k]
 
-/-- The ideal of the cone of an irreducible closed subset is prime. -/
+/-- The ideal of the cone of an irreducible closed subset is prime, since homogeneous zero loci
+detect irreducibility. This expresses the irreducible factors in the projection step of §8
+(`08-cut.tex`, lines 50–62) in terms of affine coordinate rings. -/
 theorem isPrime_vanishingIdeal_cone (hξ : L.Generates ξ) {S : Set G.sch.left}
     (hS : IsClosed S) (hSi : IsIrreducible S) : (vanishingIdeal k (cone ξ S)).IsPrime := by
   have hI (P : MvPolynomial σ k) (hP : P ∈ vanishingIdeal k (cone ξ S)) (n : ℕ) :=

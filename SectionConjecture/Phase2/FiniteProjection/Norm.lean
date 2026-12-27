@@ -66,8 +66,8 @@ theorem weight_blockWeight (l : Fin t) (a : (l : Fin t) × Fin (d l) →₀ ℕ)
     Finset.sum_eq_single l (fun m _ hm => by simp [blockWeight, hm]) (by simp)]
   simp [blockWeight]
 
-/-- The multigraded polynomials in new variables, one for each block, whose coefficient in
-multidegree `B` has degree at most `B l` in block `l`. -/
+/-- The multigraded algebra whose coefficient in grading degree `B` has degree at most `B l` in
+block `l`. It records the block degree filtrations using one new grading variable per block. -/
 def rees (K : Type) [Field K] (d : Fin t → ℕ) :
     Subalgebra K (MvPolynomial (Fin t) (MvPolynomial ((l : Fin t) × Fin (d l)) K)) where
   carrier := {g | ∀ B, ∀ a ∈ (g.coeff B).support, ∀ l, Finsupp.weight (blockWeight d l) a ≤ B l}
@@ -384,7 +384,11 @@ theorem isIntegral_X_mul_C_blockSeries [Algebra.IsAlgebraic K k] [Infinite k]
       rw [← h2, ← reesHom_X_mul_C_X]
       exact hθ _
 
-/-- **The norm of a section** (§8, `08-cut.tex`, lines 63–87). -/
+/-- **The norm polynomial of a section**: its formal expansion divides a nonzero polynomial in the
+projected coordinates with block degrees at most `U ^ (t * Fintype.card σ) * M l`. For §8
+(`08-cut.tex`, lines 63–94, `eq:cut-multidegrees` and `eq:cut-polynomial-index`), the constant
+coefficient of the minimal polynomial replaces the norm, and a uniform bound replaces the product
+of the projection degrees. -/
 theorem exists_norm [Algebra.IsAlgebraic K k] [Infinite K] (hV : ∀ l, IsCone (V l))
     (hVne : ∀ l, (V l).Nonempty) {A N : MvPolynomial (Fin t × σ) K} {β M : Fin t → ℕ}
     (hA : IsMultiform (β + M) (map (algebraMap K k) A))

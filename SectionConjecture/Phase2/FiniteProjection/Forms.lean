@@ -54,12 +54,9 @@ theorem aeval_smul_of_isHomogeneous {A : Type*} [CommRing A] [Algebra k A] {P : 
     aeval (c • v) P = c ^ n * aeval v P := by
   rw [aeval_def, aeval_def, eval₂_eq, eval₂_eq, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a ha => ?_
-  have h : ∑ i ∈ a.support, a i = n := by
-    have := hP (mem_support_iff.mp ha)
-    rwa [Finsupp.weight_apply, Finsupp.sum, Finset.sum_congr rfl (fun i _ => by
-      rw [Pi.one_apply, smul_eq_mul, mul_one])] at this
   simp only [Pi.smul_apply, smul_eq_mul, mul_pow]
-  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, h]
+  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
+    ← hP.degree_eq_sum_deg_support ha]
   ring
 
 omit [Fintype σ] in
@@ -168,6 +165,8 @@ theorem mem_common {n : ℕ} {L : Fin n → σ → k} {t : σ → k} :
     t ∈ common L ↔ ∀ i, ∑ j, L i j * t j = 0 := by
   simp [common, funext_iff, Fintype.linearCombination_apply, mul_comm]
 
+/-- Choose forms successively, lowering the tangent-space dimension and raising the heights of
+the remaining minimal primes at each step. -/
 private theorem exists_forms_aux [Infinite K] (I : Ideal (MvPolynomial σ k))
     (T : Submodule k (σ → k)) {v₀ : σ → k} (hv₀ : v₀ ≠ 0) (D : ℕ)
     (hT : Module.finrank k T ≤ D) (hI : (Fintype.card σ : ℕ∞) ≤ I.height + D)

@@ -23,28 +23,15 @@ noncomputable def expand {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) :
     MvPolynomial σ k →ₐ[k] MvPowerSeries (Fin n) k :=
   MvPolynomial.aeval fun j => MvPowerSeries.C (v j) + MvPowerSeries.X (e.symm j)
 
-/-- The structure map of a ring of power series over a field is the constant series. -/
-theorem algebraMap_eq_C {τ : Type} (a : k) :
-    algebraMap k (MvPowerSeries τ k) a = MvPowerSeries.C a := by
-  rw [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
-
-/-- The expansion of a constant. -/
-theorem expand_C {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (a : k) :
-    expand e v (MvPolynomial.C a) = MvPowerSeries.C a := by
-  rw [expand, MvPolynomial.algHom_C, algebraMap_eq_C]
-
-/-- The expansion of a variable. -/
-theorem expand_X {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (j : σ) :
-    expand e v (MvPolynomial.X j) = MvPowerSeries.C (v j) + MvPowerSeries.X (e.symm j) :=
-  MvPolynomial.aeval_X _ _
-
 /-- The constant coefficient of the expansion is the value at the centre. -/
 theorem constantCoeff_expand {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (P : MvPolynomial σ k) :
     MvPowerSeries.constantCoeff (expand e v P) = MvPolynomial.eval v P := by
   induction P using MvPolynomial.induction_on with
-  | C a => rw [expand_C, MvPowerSeries.constantCoeff_C, MvPolynomial.eval_C]
+  | C a => simp [expand, ← MvPowerSeries.c_eq_algebraMap]
   | add P Q hP hQ => simp [hP, hQ]
-  | mul_X P i hP => simp [hP, expand_X]
+  | mul_X P i hP =>
+    rw [map_mul, map_mul, hP]
+    simp [expand]
 
 /-- The linear coefficients of the expansion are the partial derivatives. -/
 theorem coeff_single_expand [DecidableEq σ] {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (i : Fin n)
@@ -52,7 +39,7 @@ theorem coeff_single_expand [DecidableEq σ] {n : ℕ} (e : Fin n ≃ σ) (v : �
     MvPowerSeries.coeff (Finsupp.single i 1) (expand e v P) =
       MvPolynomial.eval v (MvPolynomial.pderiv (e i) P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => rw [expand_C, MvPowerSeries.coeff_C]; simp
+  | C a => simp [expand, ← MvPowerSeries.c_eq_algebraMap, MvPowerSeries.coeff_C]
   | add P Q hP hQ => simp [hP, hQ]
   | mul_X P j hP =>
     rw [map_mul, coeff_single_one_mul, hP, constantCoeff_expand]
@@ -61,13 +48,14 @@ theorem coeff_single_expand [DecidableEq σ] {n : ℕ} (e : Fin n ≃ σ) (v : �
       rw [MvPowerSeries.coeff_X]
       simp only [Finsupp.single_left_inj one_ne_zero, Equiv.eq_symm_apply]
       simp only [eq_comm]
-    rw [expand_X, map_add, h2]
+    rw [expand, MvPolynomial.aeval_X, map_add, h2]
     by_cases hj : j = e i <;>
       simp [hj, MvPowerSeries.coeff_C, Derivation.leibniz, MvPolynomial.pderiv_X, mul_comm,
         add_comm]
 
-/-- **Formal inverse function theorem** for polynomials whose gradients at `v` span the
-covectors. -/
+/-- **Formal inverse function theorem**: independent polynomial gradients at `v` give power series
+centred at `v` on which the polynomials are shifted variables. This supplies the inverse coordinates
+for the factorwise completed local rings in §8 (`08-cut.tex`, lines 88–93). -/
 theorem exists_formal_inverse {n : ℕ} (e : Fin n ≃ σ) (v : σ → k)
     (g : Fin n → MvPolynomial σ k)
     (hg : ⊤ ≤ Submodule.span k (Set.range fun i j =>
@@ -109,10 +97,10 @@ theorem exists_formal_inverse {n : ℕ} (e : Fin n ≃ σ) (v : σ → k)
       MvPolynomial σ k →ₐ[k] MvPowerSeries (Fin n) k) =
       (MvPowerSeries.substAlgHom hbs).comp (expand e v) := by
     ext1 j
-    rw [MvPolynomial.aeval_X, AlgHom.comp_apply, expand_X, map_add, MvPowerSeries.substAlgHom_X,
-      ← algebraMap_eq_C, AlgHom.commutes]
+    rw [MvPolynomial.aeval_X, AlgHom.comp_apply, expand, MvPolynomial.aeval_X, map_add,
+      MvPowerSeries.substAlgHom_X, MvPowerSeries.c_eq_algebraMap, AlgHom.commutes]
   have h1 : expand e v (g i) = MvPowerSeries.C (MvPolynomial.eval v (g i)) + y i := by simp [y]
   rw [hcomp, AlgHom.comp_apply, h1, map_add, MvPowerSeries.substAlgHom_apply hbs (y i), hby,
-    ← algebraMap_eq_C, AlgHom.commutes]
+    MvPowerSeries.c_eq_algebraMap, AlgHom.commutes]
 
 end SectionConjecture.Phase2.FiniteProjection

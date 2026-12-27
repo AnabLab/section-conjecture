@@ -99,7 +99,8 @@ theorem IsChart.linearIndependent (h : IsChart V v L φ U) :
         c * MvPowerSeries.coeff (Finsupp.single i 1) (aeval φ (form (k := k) (L m))) := by
     rw [hΛ, form, aeval_lin, aeval_lin, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [algebraMap_eq_C, MvPowerSeries.coeff_C_mul, Algebra.algebraMap_self, RingHom.id_apply]
+    rw [← MvPowerSeries.c_eq_algebraMap, MvPowerSeries.coeff_C_mul, Algebra.algebraMap_self,
+      RingHom.id_apply]
     ring
   have h0 (i : Fin d) : (Finsupp.single i 1 : Fin d →₀ ℕ) ≠ 0 := by simp
   rw [Fintype.linearIndependent_iff]

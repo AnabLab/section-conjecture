@@ -26,12 +26,14 @@ section Weight
 variable {K ι : Type} [Field K] (ω : ι → ℕ) (M : ℕ)
 
 omit [Field K] in
+/-- Scaling each variable by a power of `T` multiplies a monomial by `T` to its weighted degree. -/
 private theorem prod_mul_pow {A : Type*} [CommSemiring A] (g : ι → A) (T : A) (a : ι →₀ ℕ) :
     (a.prod fun i e => (g i * T ^ ω i) ^ e) =
       (a.prod fun i e => g i ^ e) * T ^ Finsupp.weight ω a := by
   simp only [Finsupp.weight_apply, Finsupp.prod, Finsupp.sum, _root_.mul_pow,
     Finset.prod_mul_distrib, ← pow_mul, Finset.prod_pow_eq_pow_sum, smul_eq_mul, mul_comm (ω _)]
 
+/-- Scaling the outer variable by `T ^ M` adds `j * M` to the weight of its `j`th power. -/
 private theorem mul_pow_pow {A : Type*} [CommSemiring A] (y T : A) (j : ℕ) :
     (y * T ^ M) ^ j = y ^ j * T ^ (j * M) := by
   rw [_root_.mul_pow, ← pow_mul, mul_comm M]
@@ -240,9 +242,9 @@ theorem exists_dvd_of_monic {K ι : Type} [Field K] {W : Type} [CommRing W] [IsD
     · exact (h2.map (aeval h)).ne_zero ((mul_eq_zero.mp h1).resolve_left hh0)
   refine ⟨p.coeff 0, h0, fun a ha l => ?_, ?_⟩
   · exact (weight_le_of_monic_mul hpm hqm (hω l) a ha).trans (Nat.mul_le_mul_right _ hU)
-  · have h1 : aeval h p = 0 := minpoly.aeval _ h
-    rw [← divX_mul_X_add p, map_add, map_mul, aeval_X, aeval_C] at h1
-    rw [← (neg_eq_of_add_eq_zero_right h1)]
-    exact (Dvd.intro_left _ rfl).neg_right
+  · have hr : (p.map (algebraMap _ W)).IsRoot h := by
+      rw [Polynomial.IsRoot, eval_map_algebraMap]
+      exact minpoly.aeval _ h
+    simpa only [coeff_map] using hr.dvd_coeff_zero
 
 end SectionConjecture.Phase2.FiniteProjection

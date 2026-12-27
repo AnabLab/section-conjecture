@@ -163,7 +163,10 @@ theorem exists_tangent [Finite ι] (w : ι → σ → k)
   · ext a
     exact ht a
 
-/-- **The finite projection of a factor** (§8, `08-cut.tex`, lines 47–62 and 88–93). -/
+/-- **The finite projection of a factor**: linear forms over the field of definition give a finite
+projection étale at the marked smooth point, with formal parameters and uniformly bounded coordinate
+relations. This is the factorwise projection and completed-local-ring step of §8 (`08-cut.tex`,
+lines 50–62 and 88–93). -/
 theorem exists_chart [Finite ι] [Infinite K] [IsAlgClosed k] [Algebra.IsAlgebraic K k]
     {E : ι → MvPolynomial σ K}
     (hE : ∀ a, ∃ e ≤ D, (E a).IsHomogeneous e) {V : Set (σ → k)}
@@ -214,7 +217,8 @@ theorem exists_chart [Finite ι] [Infinite K] [IsAlgClosed k] [Algebra.IsAlgebra
       aeval φ' (lin fun j => c⁻¹ * algebraMap K k (L i j)) := by
     rw [form, aeval_lin, aeval_lin]
     refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [φ, Pi.smul_apply, smul_eq_mul, map_mul, algebraMap_eq_C, Function.comp_apply]
+    simp only [φ, Pi.smul_apply, smul_eq_mul, map_mul, ← MvPowerSeries.c_eq_algebraMap,
+      Function.comp_apply]
     ring
   have hφV' (P : MvPolynomial σ k) (hP : P ∈ vanishingIdeal k V) : aeval φ P = 0 := by
     rw [← sum_homogeneousComponent P, map_sum]
