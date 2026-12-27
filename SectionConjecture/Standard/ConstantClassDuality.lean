@@ -2,6 +2,7 @@ import Mathlib.Algebra.Category.Grp.Injective
 import TauCeti.Algebra.AddCircle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import SectionConjecture.Standard.ConstantClassLocal
+import SectionConjecture.Standard.ObstructionSurjective
 import SectionConjecture.Standard.PeriodObstruction
 
 /-!
@@ -382,36 +383,17 @@ theorem mem_kummerCocycles_of_forall_isUnitCoboundary [IsAlgClosed Kb] (p : ℕ)
   · rw [hfixcard]
     exact hcard
 
-/-- There is a Galois invariant divisor of positive degree on `X_{K̄}`, for instance the sum of the
-conjugates of a point. -/
+/-- There is a Galois invariant divisor of positive degree on `X_{K̄}`: change the sign of the
+divisor of `exists_invariant_degree_ne_zero` if necessary. -/
 theorem exists_invariant_degree_pos (hF : IsCurveFunctionField k F)
     (hL : TauCeti.IsFunctionField Kb L) :
     ∃ (P : ℕ) (D : TauCeti.Divisor Kb L), P ≠ 0 ∧ degree D = P ∧
       ∀ σ : Gal(Kb/k), divAct F σ D = D := by
-  classical
-  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed k
-  obtain ⟨R⟩ := TauCeti.Place.nonempty hL
-  let s := (finite_range_placeAct hF hL R).toFinset
-  have hs (Q) : Q ∈ s ↔ ∃ σ : Gal(Kb/k), placeAct F σ R = Q := by
-    simp only [s, Set.Finite.mem_toFinset, Set.mem_range]
-  let D : TauCeti.Divisor Kb L := ∑ Q ∈ s, Finsupp.single Q 1
-  refine ⟨s.card, D, Finset.card_ne_zero_of_mem ((hs R).mpr ⟨1, placeAct_one R⟩), ?_, fun σ ↦ ?_⟩
-  · have h1 (Q : TauCeti.Place Kb L) :
-        degree (Finsupp.single Q 1 : TauCeti.Divisor Kb L) = 1 := by
-      have := TauCeti.Divisor.degree_ofPoint Q
-      rwa [WeilPairing.degree_place hL] at this
-    simp only [D, map_sum, h1, Finset.sum_const, nsmul_eq_mul, mul_one]
-  · simp only [D, map_sum]
-    refine Finset.sum_bijective (placeAct F σ) (placeAct F σ).bijective (fun Q ↦ ?_)
-      fun Q _ ↦ transport_single _ _ _ Q 1
-    rw [hs, hs]
-    constructor
-    · rintro ⟨τ, rfl⟩
-      exact ⟨σ * τ, placeAct_mul σ τ R⟩
-    · rintro ⟨τ, h⟩
-      refine ⟨σ⁻¹ * τ, ?_⟩
-      rw [placeAct_mul, h,
-        ← placeAct_mul, inv_mul_cancel, placeAct_one]
+  obtain ⟨D, hD, hinv⟩ := exists_invariant_degree_ne_zero hF hL
+  rcases le_total 0 (degree D) with h | h
+  · exact ⟨(degree D).toNat, D, by omega, (Int.toNat_of_nonneg h).symm, hinv⟩
+  · refine ⟨(-degree D).toNat, -D, by omega, ?_, fun σ ↦ by rw [map_neg, hinv]⟩
+    rw [map_neg, Int.toNat_of_nonneg (by omega)]
 
 end Kummer
 
