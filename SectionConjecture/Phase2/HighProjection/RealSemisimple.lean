@@ -114,11 +114,9 @@ theorem isSemisimpleRing_real_of_equiv {A E : Type*} [Ring A] [Ring E] [Algebra 
     [IsSemisimpleRing (ℝ ⊗[ℚ] E)] : IsSemisimpleRing (ℝ ⊗[ℤ] A) := by
   have hmul (x y : ℝ ⊗[ℤ] A) : e (x * y) = e x * e y := by
     induction x using TensorProduct.inductionOn with
-    | zero => rw [zero_mul, map_zero, zero_mul]
     | add x x' hx hx' => rw [add_mul, map_add, map_add, hx, hx', add_mul]
     | tmul c a =>
       induction y using TensorProduct.inductionOn with
-      | zero => rw [mul_zero, map_zero, mul_zero]
       | add y y' hy hy' => rw [mul_add, map_add, map_add, hy, hy', mul_add]
       | tmul c' a' =>
         rw [Algebra.TensorProduct.tmul_mul_tmul, he, he, he, Algebra.TensorProduct.tmul_mul_tmul,
