@@ -25,7 +25,7 @@ open scoped LaurentSeries
 
 variable {I J : Type} [DecidableEq I] [Fintype I] [DecidableEq J] [Fintype J]
 
-private theorem plain_map {H : Hall} {A : Panel 2 H I} {B : Panel 2 H J} (u : A.Map B) :
+theorem plain_map {H : Hall} {A : Panel 2 H I} {B : Panel 2 H J} (u : A.Map B) :
     (LogPanel.plain A).LogPanelMap (.plain B) u.β u.dR := by
   refine ⟨⟨u, rfl, rfl⟩, ?_⟩
   change u.β * 0 = 0 * u.β
@@ -35,7 +35,7 @@ variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {ok : Inputs P} {X : Object P I} {Y : Object P J} {D : Subtype P}
     {M : Matrix J I K} {F : ModuleFlag K⸨X⸩ I} {G : ModuleFlag K⸨X⸩ J}
 
-private theorem root_weight {A T : Type} [CommRing A] {φ : T → A →+* ℂ} {n : FI}
+theorem root_weight {A T : Type} [CommRing A] {φ : T → A →+* ℂ} {n : FI}
     {B : T → PointComparison n} {Z : ∀ (L : Type) [Field L], (A →+* L) → ModuleFlag L⸨X⸩ n}
     {d : Plan φ n B Z} {W : ModuleFlag ℚ n} (h : d.Strict W) : WeightAt B W := by
   cases d with

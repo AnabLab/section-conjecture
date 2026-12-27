@@ -54,20 +54,72 @@ theorem back_apply (l : RefinementChain D E) (y : EmbeddingReturn E.1) (a : D.1.
 
 end RefinementChain
 
+/-- At a point in the original gauge open, use the original frame and labels.
+The bounds on the pins are taken at the new mark. They involve the boundary
+pair and its centre, which do not change under regauging. -/
+private theorem on_original_open {X : SystemData} {n : FI} {Y : HodgeEstimate n}
+    {w : DetectorData X Y} {m d k k' : ℕ} {s s₀ : X.X.H.Mark}
+    {g : Matrix n n Y.B.A} {e : n → ℤ}
+    (b : w.SatisfiesBounds m d k s₀)
+    (a : (regaugeData w g e).SatisfiesBounds m d k' s)
+    (nz : X.X.H.eval s (Detector.denominator w) ≠ 0) : w.SatisfiesBounds m d k' s := by
+  have hg := b.boundedGauge
+  refine ⟨b.boundedDetector, ⟨hg.adapts, ?_, hg.allowance, hg.programBounds, hg.grade⟩,
+    b.good, b.region_eq, a.card, a.flower, a.pins⟩
+  change X.X.H.eval s (Y.g.map (w.j.ψ.comp Y.B.base.ψ)).det ≠ 0 at nz
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← isUnit_iff_ne_zero,
+    ← Matrix.isUnit_iff_isUnit_det] at nz
+  change IsUnit (((sheet Y.g).map w.j.ψ).map (X.X.H.eval s)) at nz
+  rw [w.j.eval_matrix] at nz
+  exact nz
+
+/-- The cost, ordinary gauge and regauged packets belong to the same order. -/
+private theorem Tests.Selected.with_bounds {X : SystemData} {n : FI} {Y : HodgeEstimate n}
+    {w : DetectorData X Y} {f : Pass D.1 X.X.H} {a : Y.ι} {c : D.1.A}
+    {r : Detector.Ray w f a c} (h : B.Selected D r) :
+    X.X.Good ∧ Y.V.Adapts Y.g Y.e ∧ IsUnit (f.ψ (Detector.denominator w)) ∧
+    (∃ b, Y.Sharp b) ∧ ∃ m, PacketsOn w m h.cost ∧
+      ∃ k s₀, w.SatisfiesBounds m h.cost k s₀ := by
+  cases h with
+  | @mk X f x m D i a c r _ unit =>
+    let b := (B X f x).test m
+    exact ⟨(B X f x).good, b.bounded.good.adapts, unit, b.sharp, m, b.packets, _, _, b.bounded⟩
+
 /-- The cost, ordinary gauge and regauged packets belong to the same order. -/
 theorem Tests.Selected.witnesses {X : SystemData} {n : FI} {Y : HodgeEstimate n}
     {w : DetectorData X Y} {f : Pass D.1 X.X.H} {a : Y.ι} {c : D.1.A}
     {r : Detector.Ray w f a c} (h : B.Selected D r) :
     X.X.Good ∧ Y.V.Adapts Y.g Y.e ∧ IsUnit (f.ψ (Detector.denominator w)) ∧
     (∃ b, Y.Sharp b) ∧ ∃ m, PacketsOn w m h.cost := by
+  obtain ⟨a, b, c, e, m, p, _⟩ := h.with_bounds
+  exact ⟨a, b, c, e, m, p⟩
+
+theorem Tests.Selected.windowed {X : SystemData} {n : FI} {Y : HodgeEstimate n}
+    {w : DetectorData X Y} {f : Pass D.1 X.X.H} {a : Y.ι} {c : D.1.A}
+    {r : Detector.Ray w f a c} (h : B.Selected D r) : ∃ d, Y.Good d ∧ EveryWindow Y := by
   cases h with
   | @mk X f x m D i a c r _ unit =>
     let b := (B X f x).test m
-    exact ⟨(B X f x).good, b.bounded.good.adapts, unit, b.sharp, m, b.packets⟩
+    exact ⟨_, b.bounded.good, b.windows⟩
 
 namespace PairRequest
 
 variable (q : PairRequest B E)
+
+/-- Enlarge the set of marks, retaining the original variation, frame,
+labels and gauge height. Only the numerical cusp bound is replaced. -/
+def onWindow (W : Set q.Y.B.D.Mark) (k : ℕ) : HodgeEstimate q.n :=
+  {q.Y with S := W, K := k}
+
+/-- The chosen occurrence admits both estimates on a later window.
+This applies to a displaced mark even when it is not a sector lift. -/
+theorem good_window {W : Set q.Y.B.D.Mark} (hW : HodgeMetric.Window W) :
+    ∃ k d, (q.onWindow W k).Good d ∧ ∃ b, (q.onWindow W k).Sharp b := by
+  obtain ⟨d, good, all⟩ := q.selected.windowed
+  obtain ⟨k, est⟩ := all W hW
+  exact ⟨k, max k d, ⟨good.periodVariation, est, good.adapts, good.withinBound,
+    le_max_left .., good.w_le.trans (le_max_right ..), good.L_le.trans (le_max_right ..)⟩,
+    q.Y.c.sharp good.periodVariation hW⟩
 
 section
 variable [M : World] [Arith M] [BandRules M] [AutWorld M] [IndexWorld M]
@@ -92,6 +144,7 @@ structure Reference (u : Stage E.1.A (EmbeddingReturn E.1) S)
   named (j : q.Y.ι) : ☆(HEq ⬡(axis j) j)
   first : lift.a = GeometricDetection.ray family (axis q.axis) (q.chain.restrict u.ψ q.slope)
   second : lift.b = GeometricDetection.ray family (axis q.axis) (q.chain.restrict u.ψ 0)
+  fixed : ☆(family = q.Y)
 
 /-- Supply the displaced chart without changing the reference lifts. -/
 def Reference.data {q : PairRequest B E} {u : Stage E.1.A (EmbeddingReturn E.1) S}
@@ -110,7 +163,7 @@ end
 /-- One finite test on the final desk gives the reference pair. The jumps
 are the prescribed restrictions of the terminal returns. Only the measured
 picks need the low jump bound. The ordered equivalences from
-#4141 are chosen for the very regauging used by the detector. -/
+#4141 are chosen for the original frame on the chosen determinant open. -/
 theorem of_stage [HodgeMetric.Rules]
     (orders : ∀ᵂ M, ∀ {X : EstimateFamily ☆q.n} (g : Gauge q.Y)
       (e : SeedCategory.Labels q.n), ☆(X = regauge q.Y g e) →
@@ -124,7 +177,7 @@ theorem of_stage [HodgeMetric.Rules]
         (∀ p ∈ measured, LowJump ☆q.X S.k (v p)) →
         ∀ p, (∀ a ∈ U, S.twist p (u.ψ a) = ☆(E.1.eval (⬡(u.mark p)).y a)) →
         Nonempty (q.Reference u measured v) := by
-  obtain ⟨good, adapt, unit, ⟨b, sharp⟩, m, packets⟩ := q.selected.witnesses
+  obtain ⟨good, adapt, unit, ⟨b, sharp⟩, m, packets, k, s₀, bounded⟩ := q.selected.with_bounds
   obtain ⟨c⟩ := Formula.nonempty (Detector.actualGauge (w := q.w) (f := q.f) adapt unit)
   unfold PacketsOn at packets
   refine ⟨q.chain.extend '' c.tests q.slope 0, (c.finite_tests _ _).image _, ?_⟩
@@ -145,7 +198,39 @@ theorem of_stage [HodgeMetric.Rules]
   let ctx : JumpContext S ☆q.X := ⟨s, v, v₀, st, hv₀⟩
   obtain ⟨t, tg, -⟩ := ‡common_tests ctx small (by transfer; exact good)
   change TangentStage S ☆q.X s v t at tg
-  obtain ⟨g, e, Y, w, hY, hw, sb, _⟩ := ‡packets s
+  obtain ⟨g', e', Y', w', hY', hw', ⟨k', hk', sb'⟩, _⟩ := ‡packets s
+  have nz : ☆(q.X.X.H.eval s (Detector.denominator q.w) ≠ 0) := by
+    have at_p' := hv p
+    have jump := st.jump p
+    unfold RightJump at jump
+    transfer +merge [at_p', jump]
+    rw [← jump.1, ← at_p']
+    change q.X.X.H.eval (q.f.lift _) _ ≠ 0
+    rw [q.f.eval_lift]
+    exact (unit.map (q.D.1.eval _)).ne_zero
+  let g : Gauge q.Y := ✧q.Y.g
+  let e : SeedCategory.Labels q.n := ✧q.Y.e
+  obtain ⟨Y, fixed⟩ : ∃ Y : EstimateFamily ☆q.n, ☆(Y = q.Y) := by
+    transfer
+    exact ⟨_, rfl⟩
+  have hY : ☆(Y = regauge q.Y g e) := by
+    unfold g e
+    transfer [fixed]
+    exact fixed
+  obtain ⟨w, hw⟩ : ∃ w : InternalDetector ☆q.X Y, ☆(HEq w (regaugeData q.w g e)) := by
+    transfer [hY]
+    subst hY
+    exact ⟨_, HEq.rfl⟩
+  have sb : w.SatisfiesBounds m q.selected.cost s := by
+    refine ⟨k', hk', ?_⟩
+    rw [‡(natCast_fixed m), ‡(natCast_fixed q.selected.cost)] at sb' ⊢
+    unfold g e at hw
+    transfer +merge [fixed, hw, hY', hw', sb', nz]
+    subst fixed
+    subst hY'
+    obtain rfl := eq_of_heq hw
+    obtain rfl := eq_of_heq hw'
+    exact on_original_open bounded sb' nz
   obtain ⟨fn, fax⟩ := ‡InternalDetector.rank sb
   have sealH := ‡InternalDetector.inverseClosedWorld
   have legal := ‡InternalDetector.frameDescentWorld
@@ -180,7 +265,7 @@ theorem of_stage [HodgeMetric.Rules]
     ⟨b₀, ordered, w.give ∘ v, ?_, w.pass s, q.selected.cost, cy,
       ‡(Detector.sharp_regauge sharp) Y g e hY,
       fun i hi => ‡InternalDetector.low sb tg.stage.good (v i) (low i hi),
-      _, _, _, _, left, right, ?_, ?_⟩, rfl, rfl, a₀, axes, rfl, rfl⟩⟩
+      _, _, _, _, left, right, ?_, ?_⟩, rfl, rfl, a₀, axes, rfl, rfl, fixed⟩⟩
   · intro i
     dsimp only [Function.comp_apply]
     have at_i := hv i
