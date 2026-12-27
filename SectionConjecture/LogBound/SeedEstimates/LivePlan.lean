@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.RealizesOn
+import SectionConjecture.LogBound.SeedEstimates.OrdinaryImages
 import SectionConjecture.LogBound.SeedEstimates.OrderedWeights
 
 /-!
@@ -53,14 +53,8 @@ def leaf {I : Type} [DecidableEq I] [Fintype I] (X : Panel 2 D.1 I)
   still _ := rfl
   allowed := a
 
-private theorem weight (s : LivePlan ok D) : WeightAt s.root.shot s.root.weight := by
-  have aux {n : FI} {B : EmbeddingReturn D.1 → PointComparison n} {F}
-      {t : Plan (fun p : EmbeddingReturn D.1 => D.1.eval p.y) n B F} {W} (h : t.Strict W) :
-      WeightAt B W := by
-    cases t with
-    | fuel => exact h
-    | plus | map | comap => exact h.1
-  exact aux s.strict
+private theorem weight (s : LivePlan ok D) : WeightAt s.root.shot s.root.weight :=
+  root_weight s.strict
 
 /-- Ordered sum, retaining repeated occurrences of a summand. -/
 def join (s t : LivePlan ok D) : LivePlan ok D where
