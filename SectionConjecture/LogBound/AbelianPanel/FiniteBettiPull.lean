@@ -62,7 +62,8 @@ private theorem leg_square (f : Along Y X u) {x : S.pt ℂ} {y : T.pt ℂ} (e : 
     ∃ j : Along b.cell a.cell (𝟙 _), j.base ≫ a.arrow.base = b.arrow.base ≫ f.base := by
   subst x
   refine ⟨a.cart.lift (b.arrow.comp f) (𝟙 _) (Category.id_comp _), ?_⟩
-  simp [Along.comp]
+  exact (a.cart.lift_base (b.arrow.comp f) (𝟙 _) (Category.id_comp _)).trans
+    (Along.comp'_base b.arrow f _ rfl)
 
 private abbrev complexLift (u : T ⟶ S) {x : S.pt ℂ} {y : T.pt ℂ} (e : u.pt y = x) :
     (toGeomPt x).Lift u :=
