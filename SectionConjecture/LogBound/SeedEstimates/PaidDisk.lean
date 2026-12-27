@@ -89,7 +89,7 @@ theorem Source.paid_disk (A : DiskArms a₁ a₂ P₀ hc ev Z r δ ℓ.d)
     (hk : 0 ≤ k) (small : Real.exp (-k / 4) ≤ 1/8)
     (hc₁ : 1 ≤ cost) (rate : speed ≤ cost) (hr : Real.exp (-k / 4) ≤ r)
     (radius : ‖Puiseux.q τ‖ = Real.exp (-cost * k)) :
-    ∃ p : Smooth (I × I), p.Regular ∧
+    ∃ p : Smooth (I × I), p.Regular ∧ p.B = (V₀).B ∧
       dist (recenter ((V₀).value f) W₀ K) (recenter p W₀ K) ≤ 4 * Real.exp (-k / 4) ∧
       ∀ F₁ : letters.Frames wet α x B t,
         F₁.fr = (fun y => ((chosen full).frame n (chart.mark y)).toRingHom.comp d.read) →
@@ -114,6 +114,6 @@ theorem Source.paid_disk (A : DiskArms a₁ a₂ P₀ hc ev Z r δ ℓ.d)
     point origin src dst (congrFun legs) left right clear₀ hz₀ clear hz cap₀ cap
     angles G y witness eval foot (pair y) ((flag y).trans (congrArg (V₀).F dst.symm))
     grid hk small hc₁ rate hr radius
-  exact ⟨_, reg, paid, fun F₁ ref => ret F₁ (congrFun ref y)⟩
+  exact ⟨_, reg, rfl, paid, fun F₁ ref => ret F₁ (congrFun ref y)⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
