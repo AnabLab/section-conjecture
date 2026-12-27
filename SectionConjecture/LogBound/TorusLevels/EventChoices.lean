@@ -129,5 +129,46 @@ theorem EventWitness.positions (u : a.EventWitness) (φ : a.Matching pool cloud)
 
 end WindowPrograms
 end PricePlan
+
+
+open Construction ProductDisks PassiveWindows
+open OAI.AlgebraicGeometry.ZilberPink.Nonstandard
+
+local instance receiverEventDigit : Digit := ⟨2, Nat.prime_two⟩
+local instance receiverEventArena : Arena.Facts := Arena.Facts.holds
+variable {O : ℕ → Opens D} {w : ∀ j, Working (O j)} {z₀ : Regime}
+
+namespace GateSequence
+
+variable (b : GateSequence r E B t d Y H w z₀)
+
+
+/-- Choose the receiver data at issue time as a function of its own event.
+The level, packet and original two orders remain available. -/
+abbrev EventChoices :=
+  ∀ n i (hi : (b.lists n).plan.threshold ≤ i) (ha : Accurate r D (b.lists n).plan.watch i)
+    (P : Packet r E D B (O n).W t i (w n).w.q) (C : ∀ a : P.Label, Centre P a H),
+    (b.entries n i hi ha P C).programs.EventWitness
+
+variable {b}
+
+variable (L hv place pair he) in
+/-- The very lists passed to the receiver comparison at every live cell. -/
+def EventChoices.lists (v : b.EventChoices) : b.ReceiverLists L hv place pair he :=
+  fun n i hi ha P C =>
+    let _ := place.valuation
+    (v n i hi ha P C).lists place.phases _
+
+variable (L hv place pair he) in
+/-- The physical order is common to every later schedule. In particular,
+the returned proof is on the lists calculated from the event witnesses. -/
+theorem EventChoices.matched (v : b.EventChoices) :
+    ∃ φ : b.PhysicalMatching L hv place pair he,
+      ∀ n i hi ha P C,
+        let _ := place.valuation
+        (v.lists L hv place pair he n i hi ha P C).Realizes (φ n i hi ha P C) :=
+  b.physicalMatching_of_lists (v.lists L hv place pair he)
+
+end GateSequence
 end
 end SectionConjecture.LogBound.TorusLevels
