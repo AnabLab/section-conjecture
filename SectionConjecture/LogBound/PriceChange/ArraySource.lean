@@ -1,0 +1,122 @@
+import SectionConjecture.LogBound.PriceChange.ArrayGroup
+
+/-!
+# The marked source in the prescribed arithmetic order
+
+Trmark 269–273 and trchoice 425–438. Count the lifts before
+repeating the measurements over copies.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.SeedEstimates.ArchSlice.MarkedArray
+
+noncomputable section
+
+open Filter OAI.Analysis.Harmonic
+open OAI.NumberTheory.Transcendence PeriodBounds
+open Schanuel Presentation Circuit CAT Window
+open HodgeBounds.FourierGates Pitch.Stock
+open SurfaceEnergy.JetCost Construction JointPlan Flags
+open VolumeComparison HodgeBounds.DiagramBounds
+open ProductDisks BoundaryCosts HodgeBounds
+open ArchProducts FinitePanels PassiveWindows Schanuel.Pairing
+open scoped Alphabet Classical
+
+local instance arraySourceSky : InterpolationSystem := recovery.sky
+
+attribute [local instance] WindowErrors.Arch.nonzero
+
+open LeafLinks HodgeBounds LeafPlacement LeafTemplates
+
+open BoundaryCosts.Physical
+
+
+
+open OAI.AlgebraicGeometry.ZilberPink
+open Seating Arena SeedCompilation Transport Adapter ShiftedLattice
+open Schanuel.ThermalPrice PriceChange PriceBounds PeriodBounds.ExactCosts Arith
+open Flags.PhaseTests ScalarSteps
+open scoped Grid
+
+local instance sourceRecentering : GlobalRecentering := GlobalRecentering.holds
+attribute [local instance] mask_full Sampling.full Arena.Facts.holds
+
+variable {Z : Type} {B : Z → Type} [∀ z, Fintype (B z)]
+    {k η J α G : ℝ} {w : Regime} {U : Ultrafilter ℕ} {τ : ℕ → ℕ}
+    {T : ∀ i, Thermal (VolumeComparison.tick (τ i))}
+    {h d : ℕ} {Γ : Type} [Fintype Γ] [Nonempty Γ] {m : Request h d → Test → ℕ+}
+    {a : ThermalSamples.Sample k U τ T} [a.c.fuel.Policy]
+    [Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)]
+    {ι : ∀ z, B z → Type} [∀ z b, Finite (ι z b)]
+    {e : Request h d → Test → ℝ} {M : Z → ℕ}
+    {entry : ∀ ν j, Γ → Fin (m ν j) → Z}
+    (v : MarkedArray a ι w η J α e G M entry)
+    (ha : 0 < α)
+    (inner : ∀ β ≤ w.βmax, ∀ z : ℂ, ‖z‖ ≤ Real.exp (-w.C * k) → z ∈ specDom (k ^ β))
+    (i : Request h d × Test)
+
+open Plant.Readings (count count_pos)
+
+local notation "entries" => Plant.Readings.entry Γ m i
+
+variable {r n : ℕ} (cal : WindowCalendar w k (e i.1 i.2))
+    {b : (fest a.c.fuel.ink (melodies k η)).Cast} (hb : b.n = r + 3)
+    (φ : Fin (count Γ m i) → Phases n)
+    (D : ∀ j, ((v.pairAt i j).seed ha inner).Disk b)
+    {N : ℕ} (order : Fin N ≃ Fin (count Γ m i) × Fin (a.priceBoard cal r).board.P)
+
+local notation "group₀" => arrayGroup v ha inner i cal hb φ D order
+
+variable {X : Γ → ℝ} {ξ : ℝ}
+    (A : ∀ j, Installed ((v.arrayGroup ha inner i cal hb φ D order).v j)
+      r ξ (X (Plant.Readings.entry Γ m i j).1))
+    {m₀ m₁ : Menu} {u : Unit → List ℝ} {t C ζ : ℝ}
+    (fit : Fits (Sum.elim (pairSites k m₀ m₁) u) t)
+    (q : ℕ) (hc : 0 < C) (K : ℝ) (hz : 0 < ζ)
+    {R₀ : Roof qbar Set.univ} (d₀ : ThermalSamples.Companion R₀ a)
+    (hs : 0 < PeriodBounds.signal k r)
+
+    (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
+    (hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀)
+    (hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁)
+    (href : ∀ j l, Displays (A j).ref (u l))
+    {L : ℕ} (orders : SharedOrders k L)
+    {E E' : ℕ} (hE : ∀ j, (job (v.pairAt i j).moving.ℓ (v.pairAt i j).move.gates
+      (v.pairAt i j).moving.prep (v.pairAt i j).moving.q J (v.pairAt i j).moving.t b.n).Form k b.n E)
+    (hE' : ∀ j, (job (v.pairAt i j).scalar.ℓ (v.pairAt i j).scalar.gates
+      (v.pairAt i j).scalar.prep (v.pairAt i j).scalar.q J (v.pairAt i j).scalar.t b.n).Form k b.n E')
+    (hC : rateConstant k t (E + E') = C) (hK : gateAllowance m₀ + gateAllowance m₁ ≤ K)
+
+local notation "panels" => arrayPanels v ha inner i cal hb φ D order A fit q hc K hz d₀ hs
+  z hξ hm hm' href orders hE hE' hC hK
+
+open WindowErrors Volume OperandTests
+attribute [local instance] Operands.lattice Operands.book Operands.metric Operands.priced
+
+set_option maxHeartbeats 400000 in
+/-- Use the prices of the constructed panels, with the given arithmetic
+order. The lift counts and indices are those required before repeating
+the tests over copies. -/
+def arraySource {β : ℝ} (hβ : ζ + C / √(2 ^ q) ≤ β)
+    {N' : ℕ} (perm : Fin N' ≃ Fin N) (hn : 0 < N') :
+    letI : NeZero (group₀).P := inferInstanceAs (NeZero (a.priceBoard cal r).board.P)
+    letI : ∀ i, NeZero (Calendar.width orders r i) := fun _ => ⟨(Calendar.positive orders).ne'⟩
+    let H := safeMode a.c.pod (Calendar.width orders r)
+    ∀ g : ∀ j, H.post ◇ ((group₀).v j).Y.post ⇝ H.post ◇ ((group₀).v j).Y.post,
+      let endpoint := fun j => displacement (A j) H (g j)
+      let op := Panel.prices (g := group₀) (D := fun j => X ((entries) j).1)
+        (endpoint := endpoint) ((panels) g) perm hn
+      Flags.rms endpoint ≤ (7 * ξ / 128) * PeriodBounds.signal k r →
+        {s : MarkedSource (group₀) r z X op β ξ //
+          (∀ x : Γ, (Finset.univ.filter (fun j => s.lift j = x)).card = m i.1 i.2) ∧
+          ∀ l, s.index l = ((entries) (order (perm l)).1).1} := by
+  intro H g endpoint op h
+  letI : NeZero (group₀).P := inferInstanceAs (NeZero (a.priceBoard cal r).board.P)
+  refine ⟨Panel.marked (g := group₀) (endpoint := endpoint) X (fun j => ((entries) j).1)
+    ((panels) g) perm hn hξ hβ h, ?_, fun _ => rfl⟩
+  exact fun x => Plant.index_card (m i.1 i.2) x
+
+
+end
+end SectionConjecture.LogBound.SeedEstimates.ArchSlice.MarkedArray
