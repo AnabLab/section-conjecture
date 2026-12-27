@@ -1,5 +1,6 @@
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
 import OAI.NumberTheory.Transcendence.Geo.Proj.VectorLine
+import OAI.NumberTheory.ShaAV.PV.Coord
 import SectionConjecture.AbelianVarieties.Cyclic
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.Masser.S9.Bridge.Laws
@@ -53,28 +54,13 @@ theorem eq_of_eval_eq_mul (hs : L.Generates s) (hi : IsImmersion (prod.lift G.sc
   exact congrArg Additive.ofMul
     (Over.OverMorphism.ext (congrArg Scheme.pt.hom (Scheme.Hom.pt_injective _ e)))
 
-/-- The value of a polynomial in the sections at a rational point. -/
-theorem eval_polyRaw_schemePt (y : G.Point k) (P : MvPolynomial σ k) :
-    (schemePt y).eval (G.sch.hom.polyRaw s P) =
-      MvPolynomial.eval (fun i => (schemePt y).eval (s i)) P := by
-  rw [Scheme.pt.eval_polyRaw, toRingHom_pt_schemePt_k]
-  rfl
-
 /-- A form with coefficients in a subfield takes values in the subfield, up to a power of the
 common factor of the coordinates. -/
 theorem pow_mul_eval_mem {K : Type*} [Field K] (F : Subfield K) {P : MvPolynomial σ K} {d : ℕ}
     (hP : P.IsHomogeneous d) (hF : ∀ e, P.coeff e ∈ F) {c : K} {x : σ → K}
     (hx : ∀ i, c * x i ∈ F) : c ^ d * MvPolynomial.eval x P ∈ F := by
-  have e : c ^ d * MvPolynomial.eval x P = MvPolynomial.eval (fun i => c * x i) P := by
-    rw [MvPolynomial.eval_eq, MvPolynomial.eval_eq, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m hm => ?_
-    have hd : ∑ i ∈ m.support, m i = d := by
-      have := hP (MvPolynomial.mem_support_iff.mp hm)
-      simpa [Finsupp.weight_apply, Finsupp.sum] using this
-    simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hd]
-    ring
-  rw [e, MvPolynomial.eval_eq]
-  exact F.sum_mem fun m _ => F.mul_mem (hF m) (F.prod_mem fun i _ => F.pow_mem (hx i) _)
+  rw [← hP.eval_smul]
+  exact MvPolynomial.eval_mem (fun e _ ↦ hF e) hx
 
 /-- A morphism `u : G → G` preserves rationality of homogeneous coordinates over every subfield
 containing a certain finite set. -/
@@ -100,7 +86,9 @@ theorem exists_finite_forall_rational [Finite σ] (hs : L.Generates s)
   refine ⟨c ^ d * a, mul_ne_zero (pow_ne_zero _ hc) ha0, fun i => ?_⟩
   have e : a * (schemePt (Additive.ofMul (Additive.toMul y ≫ u) : G.Point k)).eval (s i) =
       MvPolynomial.eval (fun i => (schemePt y).eval (s i)) (P j i) := by
-    rw [← eval_polyRaw_schemePt]
+    change _ = (MvPolynomial.eval₂Hom (algebraMap k k)
+      (fun i ↦ (schemePt y).eval (s i))) (P j i)
+    rw [← toRingHom_pt_schemePt_k G y, ← Scheme.pt.eval_polyRaw]
     refine Eq.trans ?_ (congrFun ha i).symm
     rw [Pi.smul_apply, smul_eq_mul, ← Scheme.pt.eval_pt]
     rfl
@@ -177,10 +165,9 @@ theorem finite_weilHeight_le_of_rational [CharZero k] [Algebra.IsAlgebraic ℚ k
     field_simp at this ⊢
     exact this
 
-/-- **Northcott's theorem for a height norm** (used in §2, `lemma:real-calculus`, of *The Abelian
-Zilber–Pink Conjecture*, 24 September 2026, for the real height space): a finitely generated
-group of points has only finitely many points of bounded height norm. See Hindry–Silverman,
-*Diophantine Geometry*, Theorem B.2.3, for Northcott's theorem in projective space. -/
+/-- A finitely generated group of points has only finitely many points of bounded height norm,
+as used in the setup of §2 of *The Abelian Zilber–Pink Conjecture* (24 September 2026).
+See Hindry–Silverman, *Diophantine Geometry*, for Northcott's theorem in projective space. -/
 theorem IsHeightNorm.finite_norm_le [CharZero k] [Algebra.IsAlgebraic ℚ k]
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] {h : G.Point k →+ V}
     (hh : IsHeightNorm h) {T : Set (G.Point k)} (hT : T.Finite) (R : ℝ) :
@@ -205,8 +192,6 @@ theorem IsHeightNorm.exists_nsmul_eq_zero [CharZero k] [Algebra.IsAlgebraic ℚ 
       rw [map_nsmul, hq, nsmul_zero, norm_zero]⟩
   have hfin : (Set.range fun n : ℕ => n • q).Finite :=
     (hh.finite_norm_le (Set.finite_singleton q) 0).subset (Set.range_subset_iff.mpr hmem)
-  by_contra hinf
-  exact Set.infinite_range_of_injective (injective_nsmul_iff_not_isOfFinAddOrder.mpr
-    fun ho => hinf (isOfFinAddOrder_iff_nsmul_eq_zero.mp ho)) hfin
+  exact isOfFinAddOrder_iff_nsmul_eq_zero.mp (finite_multiples.mp hfin)
 
 end SectionConjecture.Phase2

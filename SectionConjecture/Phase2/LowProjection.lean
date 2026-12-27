@@ -208,10 +208,10 @@ theorem image_mem_shift_preimage {G : AbVar k} (A : Subvariety G) (p : G.Point k
   exact A.zero
 
 omit [Algebra.IsAlgebraic ℚ k] in
-/-- **Evaluation is injective up to torsion**, §5, proof of `lemma:fixed-low-point`
-(`05-minimal.tex`, lines 251–253). Let `p` be a point of an abelian subvariety `A` which lies in no
-torsion coset of smaller dimension. An endomorphism `φ` that takes `p` to a torsion point vanishes
-on `A`, so `φ ∘ B = 0` for every endomorphism `B` with values in `A`. -/
+/-- An endomorphism taking a point of `A` outside the smaller torsion cosets to torsion vanishes
+on `A`, so its composite with every endomorphism with values in `A` is zero.
+This is the evaluation argument in §5, proof of `lemma:fixed-low-point` (`05-minimal.tex`,
+lines 251–253), of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
 theorem comp_eq_zero_of_nsmul_apply_eq_zero {G : AbVar k} (A : Subvariety G) {p : G.Point k}
     (hpA : p ∈ A.points) (havoid : ∀ C : TorsionCoset G, C.B.dim < A.dim → p ∉ C.points)
     {φ : G.Point k →+ G.Point k} (hφ : Represented φ) {n : ℕ} (hn : 0 < n) (h0 : n • φ p = 0)
@@ -250,8 +250,10 @@ one finitely generated group, near the line it spans, with bounded height norm, 
 Northcott's theorem. Hence `∑ a, w a • F a l j` vanishes on `A` in `Hom(A, G) ⊗ ℝ`, so
 `∑ a, w a • (F a l j ∘ B) = 0` in `End(G) ⊗ ℝ`, and the differential is additive.
 
-The proof uses `sum_smul_eq_zero_of_finite_norm_le` instead of tensor products, for the two maps
-`φ ↦ h (φ p)` and `φ ↦ d(φ ∘ B)` on `End(G)`. -/
+The formal proof applies `sum_smul_eq_zero_of_finite_norm_le` to `φ ↦ h (φ p)` and
+`φ ↦ d(φ ∘ B)` on represented endomorphisms: Northcott makes the finitely generated height image
+a lattice, and the second map extends real linearly from this lattice because it kills the
+kernel of the first map by the torsion evaluation argument. -/
 theorem sum_highDifferential_apply_eq_zero [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
