@@ -1,0 +1,142 @@
+import SectionConjecture.LogBound.TraceCharts.FourierRay
+
+/-!
+# Reading the moving gate on the ordinary ray
+
+Trmean 217–250. The sheet varies with the ordinary displacement. The
+sampling angles and the permutation of the cusp frames stay fixed.
+-/
+
+set_option autoImplicit false
+noncomputable section
+
+namespace SectionConjecture.LogBound.TraceCharts
+
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds
+open Filter Topology Metric Polynomial InternalSheets MovingGates
+open Real (exp)
+
+open TorusCharts SAV AV Vertical MarkedCharts LevelTorsors LegendreBlock
+open SampleDisc VolumeComparison Puiseux
+open scoped TensorProduct Classical
+
+variable {k : Type} [Field k] [CharZero k] {G : AbVar k} {n N : ℕ} {V : Universal G n}
+  {U : ScalarOpen V.family} {K L : Type} [Field K] [Field L]
+  [Algebra (MvPolynomial (Fin n) U.C.R) K] [Algebra K L]
+  {B : Centre U N K L} {J I H : Type} {D : B.Paths J I H}
+  {σ : k →+* ℂ} {O : OriginChart G} {s : V.family.Normalized O}
+  {ι : Type} {z : ι → O.R} {C : D.OnCover s z σ}
+  {T : Type} [CommRing T] {p : B.ring[X] →+* T} {q : T →+* B.ring}
+  {P : PuncturedLineData B.ring} {Q : PuncturedLineData T}
+
+open OAI.AlgebraicGeometry.ZilberPink Coefficients LegendreFamily Transport
+
+namespace BlockModel
+
+variable [IsAlgClosed k] [IsDomain T]
+  {A : Type} {Y : A → T} (R : BlockModel C p q P Q Y)
+  {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
+  {c : E} {a : LegendreBlock.Pair c}
+
+variable {Λ₀ : Type} [DecidableEq Λ₀]
+  (paths : Λ₀ → Pass R.cage.W (chart c).U)
+  (frames : ∀ i, BlockFrames R.cage a (paths i))
+  (levels : Λ₀ → ℕ)
+
+local notation "N₁" => C.P.Cover B.ring
+local notation "Γ" b => GL (Ix × Ix) (ZMod (2 ^ b))
+local notation "levelAt" i => R.lineLevel (frames i) (levels i)
+variable {Λ : Type} [Fintype Λ] {e : Λ → ℕ+} {W : Λ → ℝ}
+  {iσ iκ : Λ} {H₀ L₀ ρ : ℝ}
+
+variable [DecidableEq J] {Y₀ : Type} [Fintype Y₀] [DecidableEq Y₀]
+  {l b₀ : ℕ}
+
+local notation "allPaths" => (fun t : Λ₀ × J => paths (Prod.fst t))
+local notation "allFrames" => (fun t : Λ₀ × J => frames (Prod.fst t))
+local notation "allLevels" => (fun t : Λ₀ × J => levels (Prod.fst t))
+local notation "Towers" =>
+  (⨂[N₁] t : Λ₀ × J, R.sheet (frames (Prod.fst t)) (levels (Prod.fst t)) (Prod.snd t))
+local notation "sample" => R.sampleMark allPaths allFrames allLevels Prod.snd
+
+open Arith LocalSplitting FullRows Specialize EndpointBase
+
+local notation "xb" => R.coverReading allPaths allFrames allLevels Prod.snd
+
+variable (u : (⨂[C.P.Cover B.ring] t : Λ₀ × J,
+    R.sheet (frames t.1) (levels t.1) t.2) →+* qbar)
+  (i : Λ₀) (h₀ : 1 ≤ b₀) (hi : b₀ ≤ levels i)
+  (pr : Fin (l + 1) → J) (g : J → GL (Ix × Ix) (ZMod (2 ^ levels i)))
+
+local notation "U₀" => R.M.D.coords R.M.line R.M.cusp (BlockFrames.level (frames i) b₀)
+local notation "M₀" => R.marked (frames i) h₀ hi (RingHom.comp (xb u) R.coverBase)
+local notation "X₀" => R.spread (BlockFrames.level (frames i) b₀)
+local notation "sheet" j => R.sampledSheet paths frames levels u i j
+local notation "lift" j => R.roomLift (frames i) (levels i) j h₀ hi (xb u) (sheet j)
+
+local notation "routeAt" sh => R.sampledRoute paths frames levels u i h₀ hi pr g sh
+
+open Receiver
+
+variable {k₁ A₁ X₁ I₁ : Type} [CommRing k₁] [CommRing A₁] [Algebra (MvPolynomial X₁ k₁) A₁]
+  [Algebra.Etale (MvPolynomial X₁ k₁) A₁] [Fintype I₁] {p₁ : A₁ →+* qbar}
+  {η : X₁ → Option I₁} (L₁ : Receiver.Lift k₁ p₁ η) (π : C.P.Cover B.ring →+* A₁)
+  {J₁ : Type} [Fintype J₁] {E₁ : IntermediateField ℚ qbar} {d₁ : Axes J₁}
+  (u₁ : Axes.Inputs d₁ E₁ I₁)
+
+local notation "s₁" => u₁.plug (L₁.increments U₀ (π.comp R.coverBase))
+
+/-- Read all Fourier entries on one germ of the sheet along the given ray.
+Only the free slots must match the initial palette, as the two special
+slots are supplied by the sigma samples and the cusp frames. -/
+theorem graphGate_read_ray [DecidableEq Λ] {N₀ d₀ : ℕ} (τ : qbar →+* ℂ)
+    (graph : (J₁ → ℂ) → Towers →+* ℂ) (hstart : graph 0 = τ.comp u)
+    {D₀ : Set (J₁ → ℂ)} (hD : D₀ ∈ 𝓝 0)
+    (hgraph : ∀ x, ContinuousOn (fun y => graph y x) D₀)
+    (hp : p₁.comp π = xb u)
+    (hπ : ∀ y ∈ D₀, (readPoint L₁ u₁ τ y).comp π = xb (graph y))
+    (b : (Towers →+* ℂ) → ℂ → R.M.D.R →+* ℂ)
+    (hb : ∀ y ∈ D₀, R.discAt allPaths allFrames allLevels Prod.snd H₀ L₀ b (graph y))
+    (hρ : 1 < ρ) (hr : ∀ z ∈ ball (0 : Λ → ℂ) ρ, ∀ l, H₀ * (1 + L₀) < W l →
+      ‖scale e W l z‖ ^ (e l).val < exp (-H₀ * (1 + L₀)))
+    (hσ : e iσ = 1) (hs : H₀ * (1 + L₀) < W iσ) (hk : H₀ * (1 + L₀) < W iκ)
+    (hκ : (e iκ).val = Nat.card (Γ (levels i)))
+    {ink : Ink (U₀).Var}
+    (hlit : ∀ {l : ℕ} {Z : Type} (j : Fin (l + 1) → J) (shear : Fin (l + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route j shear).Markings M₀ U₀), Lit ink ((X₀).route j shear) γ)
+    (hsmall : ∀ j, ∃ d > 0, ∀ z : (U₀).Var → ℂ, (∀ t, ‖z t‖ < d) →
+      (∀ x, Absolute τ z (RoomEndpoint.series (lift j) x)) ∧
+      (z none ≠ 0 → ∀ f, Absolute τ z ((lift j).marking f)))
+    (ω : Circle) (θ : Λ → Circle) (q₀ : (levelAt i).A →+* ℂ)
+    (act : (Γ (levels i)) → Equiv.Perm Y₀) (d m : ℕ)
+    (shear : Fin (l + 1) → Equiv.Perm Y₀)
+    (hs' : ink.h (Emb.ofCompleted none τ) (some 0) < W iσ)
+    (hk' : ink.h (Emb.ofCompleted none τ) none < W iκ)
+    (hf : ∀ j, (u₁.val j).support.Finite)
+    (ψ : J₁ ↪ Λ) (hψ : ψ d₁.sigma = iσ) (hψ' : ψ d₁.cusp = iκ)
+    (x : J₁ → ℂ) (hx : ∀ j ∈ d₁.free, x j = tint e W θ (ψ j)) :
+    let γ := routeAt shear
+    let hkeep : none ∉ (s₁).moved := fun h => ((Axes.mem_moved U₀ _).mp h).1 rfl
+    let hγ := fun j f => (hlit pr shear γ j).2.rooted s₁ hkeep f
+    let G := gate (M := M₀) HahnSeries.C act d m shear fun j =>
+      substMarking s₁ (γ j).1 (hγ j)
+    ∀ᶠ t : ℂ in 𝓝 0, ∀ a : Fin N₀, ∀ r : Fin d₀,
+      let v := ordinaryRay d₁ (FourierPump.read iσ iκ ω (tint e W θ) a r ∘ ψ) t
+      ∃ hg : AbsoluteGate τ v G,
+        (gate (M := M₀) τ act d m shear fun j =>
+          (levelAt i).push (g (pr j)) (sample b e W iσ iκ ρ (i, pr j)
+            (ω ^ r.val) (angles iσ a θ) q₀ (graph (t • x)))) = evalUnit τ v G hg := by
+  intro γ hkeep hγ G
+  let M (y : J₁ → ℂ) (a : Fin N₀) (r : Fin d₀) :=
+    gate (M := M₀) τ act d m shear fun j =>
+      (levelAt i).push (g (pr j)) (sample b e W iσ iκ ρ (i, pr j)
+        (ω ^ r.val) (angles iσ a θ) q₀ (graph y))
+  refine fourier_ray d₁ ψ hψ hψ' ω (tint e W θ) hx τ G M ?_
+  have h := R.graphGate_read (N₀ := N₀) (d₀ := d₀) paths frames levels u i h₀ hi pr g L₁ π
+    u₁ τ graph hstart hD hgraph hp hπ b hb hρ hr hσ hs hk hκ hlit hsmall ω θ q₀ act d m
+    shear hs' hk' hf ψ hψ hψ'
+  filter_upwards [h] with y hy v hvσ hvκ hv
+  exact (hy v hvσ hvκ hv).2
+
+end BlockModel
+end SectionConjecture.LogBound.TraceCharts
