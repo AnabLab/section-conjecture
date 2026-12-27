@@ -108,10 +108,6 @@ theorem reset_samples {R₀ : ℝ}
         (PeriodBounds.signal k r * y) (fun l => (D true l).source) ∧
     WindowPrice.Samples U (fun f => (run₀ f).backward)
         (PeriodBounds.signal k r * y) (fun l => (D false l).source) := by
-  have tends (j : Fin s.group.m) : Tendsto (fun l => s.day l j) U (s.group.v j).F.W.U := by
-    change Tendsto τ U a.c.pod.b.U
-    rw [a.filter]
-    exact le_rfl
   have fixed : ∀ j x z, (s.φ j).u.shift x (s.φ j).j = (s.φ j).u.shift z (s.φ j).j := by
     obtain ⟨_, _, _, _, _, _, _, _, slots, _⟩ := issued.exists
     exact slots.fixed
@@ -125,7 +121,7 @@ theorem reset_samples {R₀ : ℝ}
     (P₀ := c) (ρ := ρ) (M := M₀) (δ := δ₀) (y := y) (E := E)
     (hk := a.c.large) (J := Y) (L := K) (depth := b.p)
     X lift₀ (s.resetPanel input) perm hn s.hξ s.p.close he
-    b.φ b.S b.slot b.wind b.shift p hδ₀ hy τ (fun j l => s.day l j) tends D ?_
+    b.φ b.S b.slot b.wind b.shift p hδ₀ hy τ (fun j l => s.day l j) s.day_tendsto D ?_
   filter_upwards [s.reset_paid_readings input b perm (M₀ := M₀) (δ := δ₀)
     hn hl ht room hD allow fixed, issued] with l h run
   obtain ⟨x, steps, last, C₁, C₂, thermal, hx, slots, hsteps, pit, carries, rows⟩ := run

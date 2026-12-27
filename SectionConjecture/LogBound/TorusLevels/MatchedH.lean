@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.LocalSplitting.FixedRoots
+import SectionConjecture.LogBound.TorusLevels.ActualNegative
 import SectionConjecture.LogBound.TorusLevels.WitnessPacket
 import SectionConjecture.LogBound.TorusLevels.RootReadings
 
@@ -161,11 +162,7 @@ theorem root_readings_H [HasFullValueGroup]
   have horder := (alignedTrial_of_lists (successListsOf (a := book₀) Live witness)
     hφ e ν hl hfix live).1
   change (actual dir t l).minus (physicalOrder φ e (L₀ := L₀) ν .H l v) = _
-  have act {m n : ℕ} (e : m = n) (π : Equiv.Perm (Fin m)) (i : Fin n) :
-      (e ▸ π : Equiv.Perm (Fin n)) i = Fin.cast e (π (Fin.cast e.symm i)) := by
-    subst n
-    rfl
-  rw [horder, act]
+  rw [horder, castForward_apply]
   exact (hboth dir t).1 (Fin.cast (congrFun (congrFun hfix ν) (s₀.alt ν .H)).symm v)
 
 end PacketBlocks
