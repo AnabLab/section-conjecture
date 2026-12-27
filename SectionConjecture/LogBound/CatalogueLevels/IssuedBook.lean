@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.BoundaryCosts.PaidMarkings
+import SectionConjecture.LogBound.CatalogueLevels.PlantedReplica
 import SectionConjecture.LogBound.CatalogueLevels.MarkedReplica
 import SectionConjecture.LogBound.MarkedCatalogue.MarkedOrder
 
@@ -31,31 +31,6 @@ variable {h d : ℕ} {w : Regime} {n : Request h d → Test → ℕ+}
   {e : Request h d → Test → ℝ}
 
 local notation "A" => Request h d × Test
-
-section Book
-
-variable {Γ : Type} [Fintype Γ] {k ε α : ℝ}
-  {U : Ultrafilter ℕ} {τ : ℕ → ℕ} {T : ∀ i, Thermal (VolumeComparison.tick (τ i))}
-  {a : ThermalSamples.Sample k U τ T} [a.c.fuel.Policy]
-  [Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)]
-  {X : Request h d → Test → Γ → ℝ} {p : Plant a.c w α Γ n}
-  (R : Readings a p e X ε)
-
-/-- The actual unpadded groups. Both the length of the selected
-alternative and the number of angular coordinates are explicit. -/
-def issuedBook {m D : ℕ} (b : (fest p.I p.M).Cast) (hb : b.n = m + 3)
-    (disks : ∀ i (j : Fin (count Γ n i)),
-      (p.seed i.1 i.2 (entry Γ n i j).1 (entry Γ n i j).2).Disk b)
-    (V : ∀ i : A, WindowCalendar w k (e i.1 i.2))
-    (φ : ∀ i, Fin (count Γ n i) → Physical.Phases D) (N : Request h d → ℕ)
-    (order : ∀ i : A, Fin (N i.1) ≃ Fin (count Γ n i) × Fin (a.priceBoard (V i) m).board.P) :
-    A → Grouped w k D :=
-  let := R.inhabited
-  fun i => Seeds.grouped (fun j =>
-    (R.sample i.1 i.2 (entry Γ n i j).1 (entry Γ n i j).2).sample (V i) m b hb (φ i j))
-    (disks i) (count_pos Γ n i) (N i.1) (order i)
-
-end Book
 
 open Volume SectionConjecture.LogBound.Sampling Planning RowLaws Hubs RecoveredTables JointInputs
 
@@ -107,14 +82,13 @@ def IssuedReplica (R : Readings a p₀ e X (allowance σ B))
       (disks : ∀ c (j : Fin (count (Γ i) n c)),
         (p₀.seed c.1 c.2 (entry (Γ i) n c j).1 (entry (Γ i) n c j).2).Disk b)
       (φ : ∀ c, Fin (count (Γ i) n c) → Physical.Phases v.stage.B.d),
-      let Q c := (R.issuedBook b hb disks V φ (fun ν => L ν (alt ν)) order c).pad
+      let Q c := (R.physicalBook b hb disks V φ (fun ν => L ν (alt ν)) order c).pad
         (WindowCopies.common (hp c.1) (alt c.1))
       (∀ c j, BoundaryCosts.Cost.Paid ((Q c).v j)
         (Book.accuracy (allowance σ B / 4 / 2) (5 * Request.count h d))) ∧
       ∃ receivers : Hubs.Lists p h d u.cloud (u.ok m),
         PricedMenu (i := i) (k := k) place r P t G x m σ B
           (fun ν => WindowCopies.length (L ν)) price Q receivers
-
 
 /-- Forget the extra identifications only after applying the menu test. -/
 theorem IssuedReplica.native (R : Readings a p₀ e X (allowance σ B))

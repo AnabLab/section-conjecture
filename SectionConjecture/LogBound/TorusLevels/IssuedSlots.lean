@@ -116,7 +116,7 @@ section Slots
 variable (Γ : ℕ → Type) [∀ i, Fintype (Γ i)]
 
 /-- An address in the issued order. Use the enumeration of Readings.entry
-also used by issuedBook. No permutation is left to choose on a cell. -/
+also used by physicalBook. No permutation is left to choose on a cell. -/
 def slot {n : ℕ → RQ → Bool → ℕ+} {i : ℕ} {alt : RQ → (g.plans (u₀.depth (i + 2))).Active}
     (hi : placed Γ n i alt) (ν : RQ) (j : Test) (m : ℕ) :
     Fin ((keys i).marks m ν (alt ν)) ≃ Γ i × Fin (n i ν (decide (j = .H))) :=

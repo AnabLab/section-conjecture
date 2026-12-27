@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.OperandLetters.FibreTable
 import SectionConjecture.LogBound.TorusLevels.JointExperiment
 
 /-!
+# Recovering both orders from the original issued packet
 
 Trchoice 348–405. Use the matched centres and the programme positions
 from one receipt. Select one active label for every request at the
@@ -160,7 +161,6 @@ theorem paired_alternative {common arc : ℕ → ℚ → ℚ → ℕ → Prop}
       (∀ ν, (alt ν).2 = refineAt ν) ∧ common i α σ m ∧ arc i α σ m := by
   obtain ⟨a, ha, _⟩ := (hp.2.2.2.2.2 m hp.2.1 le_rfl).2.2
   exact ⟨fun ν => (a, refineAt ν), fun _ => ha.1, fun _ => rfl, hp.2.2.2.1, hp.2.2.2.2.1⟩
-
 
 open scoped Classical
 open Schanuel
