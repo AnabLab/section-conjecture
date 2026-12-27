@@ -84,9 +84,8 @@ theorem level_above (q : Pass J H) (hq : q.ψ.Etale) (u : Pass D H)
     ∃ z : J.Mark, Injective (J.loc z).toRingHom ∧
       ∀ a, J.loc z (q.ψ a) = algebraMap K ℂ (v a) := by
   have hy : Injective (D.loc D.zero).toRingHom := by
-    change Injective (D.eval D.zero)
-    rw [← D.embed_comp]
-    exact (algebraMap F ℂ).injective.comp D.inj
+    rw [Hall.loc_zero]
+    exact D.generic
   obtain ⟨z, hz, e⟩ := level_mark q hq (u.pt (D.loc D.zero)) (hy.comp hu)
   refine ⟨z, hz, fun a => (e a).trans ?_⟩
   change D.eval D.zero (u.ψ a) = _
