@@ -62,7 +62,7 @@ theorem fromBlocks_mul_boundaryRow [Fintype ι] {R : Type} [CommRing R] (B : Mat
     (Ω : Matrix ι ι R) (v : ι → R) :
     Matrix.fromBlocks 1 B 0 Ω * boundaryRow v = boundaryRow v := by
   ext (i | i) (j | j) <;>
-    simp [boundaryRow, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [boundaryRow, Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- A plot of the Hall as an analytic disk over its field of definition. -/
 def plotDisk (g : Plot H) : IteratedPeriods.AnalyticDisk H.E H.A where
@@ -150,6 +150,35 @@ theorem Standard.matrix_eq {h : ℕ} {a : Basis (Fin h) ℚ ((single G.alg).HB (
     std.F.P.matrix φ δ = PeriodFlags.boundaryConnection (fun k =>
       (PeriodFlags.overBase H.E δ).liftKaehlerDifferential
         (invariant (std.b.coord k) (E.total.map φ hφ Z))) := by
-  sorry
+  choose w hw using fun k =>
+    KaehlerDifferential.map_surjective ℚ H.E H.A (invariant (std.b.coord k) Z)
+  let : Algebra H.A K := φ.toAlgebra
+  have hc (r : H.E) : algebraMap H.E K r = φ (algebraMap H.E H.A r) := by
+    have h1 := congrArg (fun s => s.toRingHom r) hφ
+    simpa using h1.symm
+  have : IsScalarTower H.E H.A K := IsScalarTower.of_algebraMap_eq hc
+  rw [Panel.matrix, std.conn_eq hL w hw, boundaryRow_map _ _ (map_zero _),
+    ← boundaryRow_eq_boundaryConnection]
+  congr 1
+  funext k
+  rw [Function.comp_apply]
+  have hinv : invariant (std.b.coord k) (E.total.map φ hφ Z) =
+      KaehlerDifferential.map H.E H.E H.A K (invariant (std.b.coord k) Z) :=
+    (map_invariant _ _).symm
+  rw [hinv, ← hw k]
+  generalize w k = x
+  have hx : x ∈ Submodule.span H.A (Set.range (KaehlerDifferential.D ℚ H.A)) := by
+    rw [KaehlerDifferential.span_range_derivation]; trivial
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨a, rfl⟩ := hy
+    rw [impulse_D, KaehlerDifferential.map_D, KaehlerDifferential.map_D,
+      Derivation.liftKaehlerDifferential_comp_D, PeriodFlags.overBase_apply]
+    rfl
+  | zero => simp only [map_zero]
+  | add y z _ _ hy hz => simp only [map_add, hy, hz]
+  | smul a y _ hy =>
+    rw [map_smulₛₗ, map_smul, map_smul, hy, LinearMap.map_smul_of_tower]
+    rfl
 
 end SectionConjecture.LogBound.AbelianPanel
