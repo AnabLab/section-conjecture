@@ -204,8 +204,9 @@ theorem exists_residue_mem_closure [IsAlgClosed C] (S : Subfield (ResidueField V
     · simp [hp]
     by_cases hq : aeval X q = 0
     · simp [hq]
-    obtain ⟨c, m, u, hu, he⟩ := (Monomial.of_aeval p hp (fun β _ => hlin β) (Units.mk0 _ hp) rfl).mul
-      (Monomial.of_aeval q hq (fun β _ => hlin β) (Units.mk0 _ hq) rfl).inv
+    obtain ⟨c, m, u, hu, he⟩ :=
+      (Monomial.of_aeval p hp (fun β _ => hlin β) (Units.mk0 _ hp) rfl).mul
+        (Monomial.of_aeval q hq (fun β _ => hlin β) (Units.mk0 _ hq) rfl).inv
     have he' : aeval X p / aeval X q = algebraMap C Ω c * u := by
       simpa [div_eq_mul_inv] using congrArg Units.val he
     rw [he'] at hpq ⊢
@@ -265,7 +266,9 @@ theorem exists_residue_mem_closure [IsAlgClosed C] (S : Subfield (ResidueField V
             rw [this]
             exact (Valuation.map_sub _ _ _).trans (max_le le_rfl hle)
           exact absurd h4 (not_le.mpr hlt)
-        refine ⟨Units.mk0 _ hδ, 0, Units.mk0 _ (mul_ne_zero ((_root_.map_ne_zero _).mpr (inv_ne_zero hδ)) (hX' β')),
+        have h5 : algebraMap C Ω (β - β')⁻¹ ≠ 0 :=
+          (_root_.map_ne_zero _).mpr (inv_ne_zero hδ)
+        refine ⟨Units.mk0 _ hδ, 0, Units.mk0 _ (mul_ne_zero h5 (hX' β')),
           ⟨h2, hu⟩, Units.ext ?_⟩
         simp only [Units.val_mul, Units.coe_map, Units.val_mk0, zpow_zero, mul_one,
           MonoidHom.coe_coe]
