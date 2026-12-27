@@ -1,4 +1,9 @@
+import SectionConjecture.Standard.IdeleClassDivisibility.LocalDivisible
+import SectionConjecture.Standard.SFieldPadicDivisible.Finite
+import SectionConjecture.Standard.SFieldPadicDivisible.Components
 import SectionConjecture.PartI.HermiteMinkowski
+import SectionConjecture.Standard.SFieldRadicals
+import SectionConjecture.Standard.PadicRadicalCriterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
@@ -23,6 +28,7 @@ Corollary 10.11.6 and its proof, and Theorem 10.8.1 for `p ≠ q`). The case `p 
 namespace SectionConjecture.Standard
 
 open PartI
+open scoped TensorProduct
 
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
   [IsAlgClosure K Kb] [CharZero Kb]
@@ -51,8 +57,9 @@ and `u` a unit of a finite extension `E'/ℚ_p` inside `F`. Now `u = ζ ζ' u₁
 order (in `μ_{q^∞}`, which is `q`-divisible), `ζ'` of order prime to `pq` (a `q`-th power of a
 power of itself) and `u₁` a principal unit (`q`-divisible, `1 + 𝔪_{E'}` being a `ℤ_p`-module).
 So `t^b`, hence `t`, is a `q`-th power in `F`. This uses neither global duality nor the
-divisibility of the idèle classes. Needs further decomposition. Searched Mathlib, TauCeti,
-openai/math and this project: none has `K_S` or its completions. -/
+divisibility of the idèle classes. The radical calculation is proved in `SFieldRadicals`,
+and the local unit and value-group calculations in `PadicUnitRoots` and
+`PadicRadicalCriterion`. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_of_ne (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     {q : ℕ} (hq : q.Prime) (hqS : q ∈ S) (hpq : p ≠ q) (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p])
     {x : AlgebraicClosure ℚ_[p]}
@@ -61,7 +68,33 @@ theorem exists_pow_eq_of_mem_adjoin_padic_of_ne (S : Set ℕ) (p : ℕ) [Fact p.
     (hx0 : x ≠ 0) :
     ∃ y ∈ IntermediateField.adjoin ℚ_[p]
       (ι '' (IntermediateField.fixedField (ramKernel K Kb S) : Set Kb)), y ^ q = x := by
-  sorry
+  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
+  let F := IntermediateField.adjoin ℚ_[p]
+    (ι '' (IntermediateField.fixedField (ramKernel K Kb S) : Set Kb))
+  let instNormedAlgebra : NormedAlgebra ℚ_[p] F :=
+    { toAlgebra := inferInstance
+      norm_smul_le a b := norm_smul_le a (b : AlgebraicClosure ℚ_[p]) }
+  have hmem {a : Kb} (ha : a ∈ IntermediateField.fixedField (ramKernel K Kb S)) :
+      ι a ∈ F := IntermediateField.subset_adjoin _ _ ⟨a, ha, rfl⟩
+  have hμ (n : ℕ) : ∃ ζ : F, IsPrimitiveRoot ζ (q ^ n) := by
+    have : NeZero (q ^ n) := ⟨pow_ne_zero _ hq.ne_zero⟩
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot Kb (q ^ n)
+    have hζS := natCast_radical_mem_fixedField_ramKernel (K := K) S
+      (Fact.out : p.Prime) hp hq hqS n (Or.inr rfl) (by simpa using hζ.pow_eq_one)
+    let z : F := ⟨ι ζ, hmem hζS⟩
+    refine ⟨z, ?_⟩
+    have hz : IsPrimitiveRoot (F.val z) (q ^ n) := hζ.map_of_injective ι.injective
+    exact hz.of_map_of_injective F.val.injective
+  have hπ (n : ℕ) : ∃ π : F, π ^ q ^ n = p := by
+    obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq (p : Kb) (pow_pos hq.pos n)
+    have haS := natCast_radical_mem_fixedField_ramKernel (K := K) S
+      (Fact.out : p.Prime) hp hq hqS n (Or.inl rfl) ha
+    refine ⟨⟨ι a, hmem haS⟩, Subtype.ext ?_⟩
+    change (ι a) ^ q ^ n = (p : AlgebraicClosure ℚ_[p])
+    rw [← map_pow, ha, map_natCast]
+  have hxF : (⟨x, hx⟩ : F) ≠ 0 := fun h ↦ hx0 (congrArg Subtype.val h)
+  obtain ⟨y, hy⟩ := exists_pow_eq_of_prime_pow_radicals p hq hpq hμ hπ hxF
+  exact ⟨y, y.2, congrArg Subtype.val hy⟩
 
 /-- **Standard result.** Let `p` be a prime in a set `S` of rational primes, `K_S ⊆ K̄` the fixed
 field of `ramKernel` and `ι : K̄ → ℚ̄_p` an embedding. Every nonzero element of the field
@@ -82,8 +115,10 @@ the elements of `(k_S)_𝔭^×`. That proof uses the global duality theorems of 
 (Poitou–Tate), which the book proves without the `p`-divisibility of `C_S` or of the `S`-idèles
 (p. 467 and the Remark after Theorem 8.4.4, p. 470). In this project global duality for `G_S` is
 derived from `exists_pow_eq_tensor_padic_of_fixed` (`Standard/IdeleClassFormation.lean`), so a
-proof of this statement must not go through that file. Needs further decomposition. Searched
-Mathlib, TauCeti, openai/math and this project: none has `K_S` or its completions. -/
+proof of this statement must be independent of that file. We reduce to finite `S`, where the
+statement is `exists_pow_eq_of_mem_adjoin_padic_finset`. It uses class field theory, the Hilbert
+symbol and the unboundedness of the class numbers in the cyclotomic `ℤ_p`-tower, but no global
+duality. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p]) {x : AlgebraicClosure ℚ_[p]}
     (hx : x ∈ IntermediateField.adjoin ℚ_[p]
@@ -91,7 +126,10 @@ theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.P
     (hx0 : x ≠ 0) :
     ∃ y ∈ IntermediateField.adjoin ℚ_[p]
       (ι '' (IntermediateField.fixedField (ramKernel K Kb S) : Set Kb)), y ^ p = x := by
-  sorry
+  obtain ⟨T, hTS, hpT, hxT⟩ := exists_mem_adjoin_padic_finset K Kb S p hp ι hx
+  obtain ⟨y, hy, hyx⟩ := exists_pow_eq_of_mem_adjoin_padic_finset K Kb T p hpT ι hxT hx0
+  exact ⟨y, IntermediateField.adjoin.mono _ _ _
+    (Set.image_mono (IntermediateField.fixedField_le (ramKernel_antitone K Kb hTS))) hy, hyx⟩
 
 /-- For primes `p, q ∈ S`, every nonzero element of `(K_S)_𝔭 = ℚ_p(ι(K_S))` is the `q`-th power of
 an element of that field: `exists_pow_eq_of_mem_adjoin_padic_of_ne` for `p ≠ q` and

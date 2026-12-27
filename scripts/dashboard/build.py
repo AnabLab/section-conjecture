@@ -1020,8 +1020,8 @@ def render(data):
         f'<section class="card" id="plans" style="margin-top:14px"><h2>Shared plans for large results '
         f'({len(proj_open)} open)</h2>'
         f'<p class="sub">A plan collects the parts of a large result: goals and work items, which are claimed '
-        f'one by one like any other and carry the plan\'s number in the tables above and below. Nothing in a '
-        f'plan is reserved. Progress counts closed parts out of all parts so far; parts are added as the work '
+        f'one by one like any other and carry the plan\'s number in the tables above and below. '
+        f'Progress counts closed parts out of all parts so far. Parts are added as the work '
         f'goes on. {proj_done} finished so far.</p>'
         + (f'<div class="scroll"><table class="goals" id="plans-table"><thead><tr><th class="num">Issue</th>'
            f'<th>Plan</th><th>Progress</th><th>Open parts, by who holds them</th><th class="num">Age</th></tr>'
@@ -1038,23 +1038,29 @@ def render(data):
         if w["holders"]:
             return "claimed"
         blocked = w["waits"] if w["waits"] is not None else "blocked" in w["labels"]
-        return "blocked" if blocked else "available"
+        if blocked:
+            return "blocked"
+        return "reserved" if "reserved" in w["labels"] else "available"
 
     pr_for_issue = {}
     for p in open_prs:
         for n in p["linked"]:
             pr_for_issue.setdefault(n, []).append(p)
+    work_colors = {"claimed": "s1", "available": "s3", "blocked": "s2", "reserved": "s7"}
+    work_counts = dict.fromkeys(work_colors, 0)
     work_trs = []
     for w in work_open:
         st = work_status(w)
+        work_counts[st] += 1
         if st == "claimed":
             who = ", ".join(f'<a href="https://github.com/{esc(h)}">{esc(h)}</a>' for h in w["holders"])
-            cell = f'<span class="pip s1"></span>claimed by {who}'
+            cell = f'claimed by {who}'
         elif st == "blocked":
             waits = ", ".join(f'<a href="{GH}/issues/{n}">#{n}</a>' for n in w["waits"] or [])
-            cell = '<span class="pip s7"></span>' + (f"waits for {waits}" if waits else "blocked")
+            cell = f"waits for {waits}" if waits else "blocked"
         else:
-            cell = '<span class="pip s3"></span>available'
+            cell = st
+        cell = f'<span class="pip {work_colors[st]}"></span>{cell}'
         chip = (' <span class="chip">phase 2</span>' if PHASE2_LABEL in w["labels"] else "") + project_chip(w["number"])
         prl = " ".join(f'<a href="{GH}/pull/{p["number"]}" title="{esc(p["why"])}">#{p["number"]}</a>'
                        f'<span class="muted"> {esc(p["status"])}</span>'
@@ -1063,15 +1069,14 @@ def render(data):
             f'<tr><td class="num"><a href="{GH}/issues/{w["number"]}">#{w["number"]}</a></td>'
             f'<td>{esc(w["title"])}{chip}</td><td>{cell}</td><td>{prl}</td>'
             f'<td class="num">{age(parse(w["createdAt"]), now)}</td></tr>')
-    n_wc, n_wb = (sum(work_status(w) == k for w in work_open) for k in ("claimed", "blocked"))
     work_html = (
         f'<section class="card" id="work-items" style="margin-top:14px"><h2>Work items: definitions and '
         f'statements to write ({len(work_open)} open)</h2>'
         f'<p class="sub">Each asks for a definition or a statement that main doesn\'t have yet, so there is no '
-        f'sorry to count and it is not among the goals above. Claim one like a goal. A blocked item waits for the '
-        f'issues listed and becomes available when they are closed. {work_done} done so far.</p>'
-        + segbar([("claimed", n_wc, "s1"), ("available", len(work_open) - n_wc - n_wb, "s3"),
-                  ("blocked", n_wb, "s7")], len(work_open))
+        f'sorry to count and it is not among the goals above. Claim an available item like a goal. '
+        f'Blocked items wait for the issues listed. Reserved items stay on hold until a maintainer '
+        f'lifts the reservation. {work_done} done so far.</p>'
+        + segbar([(s, work_counts[s], color) for s, color in work_colors.items()], len(work_open))
         + (f'<div class="scroll"><table class="goals" id="work"><thead><tr><th class="num">Issue</th>'
            f'<th>Item</th><th>Status</th><th>Pull request</th><th class="num">Age</th></tr></thead>'
            f'<tbody>{"".join(work_trs)}</tbody></table></div>' if work_trs else
@@ -1301,7 +1306,8 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--ink
 .tlabel{color:var(--ink2);font-size:13px}.tvalue{font-size:26px;font-weight:620;margin:2px 0}
 .tdelta{font-size:12.5px;color:var(--ink2)}.tdelta.good{color:var(--goodtext)}
 .segbar{display:flex;gap:2px;height:8px;margin:14px 0 6px}.seg{border-radius:4px;min-width:3px}
-.seg.s1,.pip.s1{background:var(--s1)}.seg.s3,.pip.s3{background:var(--s3)}.seg.s7,.pip.s7{background:var(--s7)}
+.seg.s1,.pip.s1{background:var(--s1)}.seg.s2,.pip.s2{background:var(--s2)}
+.seg.s3,.pip.s3{background:var(--s3)}.seg.s7,.pip.s7{background:var(--s7)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink2)}
 .legend b{color:var(--ink);font-weight:600}
 .lkey{display:inline-flex;align-items:center;gap:6px}
