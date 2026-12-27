@@ -1,13 +1,14 @@
 import SectionConjecture.Phase2.Patching.Collar
 import SectionConjecture.Phase2.Patching.Cover
+import OAI.NumberTheory.Transcendence.Deep.RZ.Place
 import SectionConjecture.Phase2.Patching.System
 
 /-!
 # The patched cover of the geometric curve
 
-The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*, together with the
-descent in §4 (`prop:first-stage`), for covers of the geometric curve inside the algebraic closure
-`Ω` of the function field.
+The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026),
+together with the descent in §4 (`prop:first-stage`), for covers of the geometric curve inside the
+algebraic closure `Ω` of the function field.
 -/
 
 namespace SectionConjecture.Phase2
@@ -21,7 +22,8 @@ section Abstract
 variable {K C X : Type} [Field K] [NontriviallyNormedField C] [Algebra K C] [Field X] [Algebra K X]
   {U Γ : Type} [Field U] [Algebra X U] [LinearOrderedCommGroupWithZero Γ]
 
-/-- A point with `|τ Q| > |π Q|` for all `Q` lies outside the disks. -/
+/-- A point with `|τ Q| > |π Q|` for all `Q` lies outside the disks (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem IsDiskSystem.valuation_sum_le_one {β : Type} [Fintype β]
     {P : β → WeilCurves.FunctionField.Place K X} {τ υ : β → X} {ϖ : K} {π : β → K} {x : β → X}
     (hx : IsDiskSystem K C P τ υ ϖ π x) (v : Valuation U Γ)
@@ -33,12 +35,8 @@ theorem IsDiskSystem.valuation_sum_le_one {β : Type} [Fintype β]
   let V : ValuationSubring X := v.valuationSubring.comap (algebraMap X U)
   have hVv (y z : X) : V.valuation y ≤ V.valuation z ↔
       v (algebraMap X U y) ≤ v (algebraMap X U z) := by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    · rw [← div_le_one₀ ((Valuation.pos_iff _).mpr hz), ← map_div₀, V.valuation_le_one_iff,
-        ← div_le_one₀ ((Valuation.pos_iff _).mpr
-          ((map_ne_zero (algebraMap X U)).mpr hz)), ← map_div₀, ← map_div₀]
-      exact v.mem_valuationSubring_iff _
+    exact (Valuation.isEquiv_valuation_valuationSubring
+      (Valuation.comap (algebraMap X U) v)).symm y z
   have hV : ExtendsNorm K C V := fun c ↦ by
     have h1 := hv c 0
     rw [zpow_zero, zpow_zero] at h1
@@ -53,7 +51,8 @@ theorem IsDiskSystem.valuation_sum_le_one {β : Type} [Fintype β]
     exact ((hτ Q).trans_le h2).not_ge h3
   exact sum_mem (S := V) fun Q _ ↦ hxV Q
 
-/-- Evaluate the functions on the cover `E` at the point of `U` given by a valuation. -/
+/-- Evaluate the functions on the cover `E` at the point of `U` given by a valuation (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem hasAffineEvaluation_completion {D E B : Type} [Field D] [Algebra K D] [Algebra X D]
     [IsScalarTower K X D] [Field E] [Algebra X E] [CommRing B] [Algebra D B] {ϖ : K} {h : X}
     [MulArchimedean Γ]
@@ -96,7 +95,7 @@ local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
 attribute [local instance] constantsAlgebra isScalarTower_constants
 
-/-- The image in `Ω` of a finite étale algebra over `D`. -/
+/-- The image of a finite algebra in `Ω` is a finite intermediate field containing `D`. -/
 theorem exists_intermediateField_range (D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D]
     {N : Type} [CommRing N] [Algebra D N] [Module.Finite D N] (j : N →ₐ[D] Ω F) :
     ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
@@ -114,8 +113,8 @@ theorem exists_intermediateField_range (D : IntermediateField K₀ (Ω F)) [Fini
 /-- **The patched cover.** Suppose that the cover `E` of the geometric curve is split over the
 closed collars `|p|^b ≤ |t|^r ≤ |p|^a`, after pullback to the auxiliary curve of `D`, at all
 ramified geometric places. If the collars are deep enough, there is a finite étale cover of the
-curve of `D` with field `U` whose points outside the disks have an evaluation of the functions on
-the cover `E`. -/
+curve of `D` with field `U` whose points outside the disks have an evaluation of the functions
+on the cover `E` (see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_patched_field (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -272,7 +271,8 @@ theorem exists_patched_field (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k] [Finit
   obtain ⟨B, _, _, hB, _, heval⟩ := exists_patched_cover (C := ℂ_[p]) (E := E) hD hκ1 hP hx hp0
     hκlt hτinv (fun Q ↦ (e₀ Q (u (i Q) (V Q) (hV Q))).2) hcirc (h := h) rfl hfix
   have := hB.finite
-  obtain ⟨j⟩ := exists_algHom_of_finite (D := D) (Ω := Ω F) (N := B)
+  obtain ⟨j⟩ := OAI.NumberTheory.Transcendence.RZ.Place.nonempty_algHom
+    (K := D) (L := Ω F) (A := B)
   obtain ⟨U, hU1, hDU, hU⟩ := exists_intermediateField_range D j
   refine ⟨U, hU1, hDU, fun R V' hV' x hxU σ hσ ↦ ?_, fun Γ _ _ v hv hvt ↦ ?_⟩
   · obtain ⟨n, rfl⟩ := (hU x).mp hxU

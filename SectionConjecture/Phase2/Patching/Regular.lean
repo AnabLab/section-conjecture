@@ -4,9 +4,9 @@ import SectionConjecture.Phase2.SpectralCollar
 /-!
 # Rings of regular functions: comparison and completion
 
-Comparison of the rings `Standard.regularRing` for different fields and different sets of
-functions, and existence of their completions for the points of an affinoid domain. For the
-gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*.
+Comparison of the rings `Standard.regularRing` for different fields and different sets of functions,
+and existence of their completions for the points of an affinoid domain. For the gluing step of §3
+(`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
 -/
 
 namespace SectionConjecture.Phase2
@@ -36,6 +36,7 @@ theorem algebraMap_mem_regularRing {s : Set L} {s' : Set M} (hs : algebraMap L M
       (Algebra.adjoin C s').toSubring fun y ↦ h y y.2
   exact hx'.map_of_comp_eq j (algebraMap L M) (RingHom.ext fun _ ↦ rfl)
 
+/-- Enlarging the set of generators enlarges its integral closure in the function field. -/
 theorem regularRing_mono {s s' : Set M} (hs : s ⊆ s') : regularRing C s ≤ regularRing C s' :=
   fun x hx ↦ algebraMap_mem_regularRing (K := C) (L := M) (by simpa using hs) hx
 
@@ -150,9 +151,10 @@ theorem bddAbove_regularRing {s : Set M} (x : regularRing C s) :
     exact le_add_of_nonneg_left zero_le_one
   exact h1.trans (le_self_pow₀ (by linarith) (by omega))
 
-/-- A completion of the ring of regular functions for the supremum over a set of Berkovich points
-at which the coordinates are bounded by one exists. For the set of all such points it is the
-affinoid algebra of the domain where the coordinates are bounded by one. -/
+/-- A completion of the ring of regular functions for the supremum over a set of Berkovich points at
+which the coordinates are bounded by one exists. For the set of all such points it is the
+affinoid algebra of the domain where the coordinates are bounded by one (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_isSupCompletion_regularRing {s : Set M} (Φ : Set (MulRingSeminorm (regularRing C s)))
     (hΦ : ∀ φ ∈ Φ, IsBerkovichPoint C φ ∧ ∀ (y : M) (hy : y ∈ s), φ (regularRing.of hy) ≤ 1) :
     ∃ (A : Type) (_ : NormedCommRing A) (_ : CompleteSpace A) (f : regularRing C s →+* A),

@@ -7,7 +7,7 @@ import Mathlib.RingTheory.TensorProduct.Pi
 
 A finite flat algebra of constant rank that splits completely over each of finitely many rings
 splits over their product. In the gluing step of §3 (`prop:patching`) of *The p-adic section
-conjecture* the rings are the affinoid algebras of the circles in the overlap.
+conjecture* (6 October 2026) the rings are the affinoid algebras of the circles in the overlap.
 -/
 
 namespace SectionConjecture.Phase2

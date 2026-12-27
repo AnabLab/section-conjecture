@@ -7,7 +7,7 @@ A point of the analytic curve is a multiplicative seminorm `φ` on a ring `R` of
 possibly with a kernel. There is a valuation ring of the function field, in general of rank two,
 that compares the elements of `R` as `φ` does. In this way the estimates of
 `Phase2/Patching/Near.lean` apply to all points that occur in the gluing step of §3
-(`prop:patching`) of *The p-adic section conjecture*.
+(`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
 -/
 
 namespace SectionConjecture.Phase2

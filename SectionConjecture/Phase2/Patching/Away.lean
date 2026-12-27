@@ -7,9 +7,9 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 /-!
 # Regular functions on affine curves and localization
 
-The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* compares the ring of
-functions regular where a parameter is a unit with the ring of functions regular where `h` is
-finite. They become equal after inverting one function that has no zeros on the overlap.
+The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026) compares
+the ring of functions regular where a parameter is a unit with the ring of functions regular where
+`h` is finite. They become equal after inverting one function that has no zeros on the overlap.
 -/
 
 namespace SectionConjecture.Phase2
@@ -77,18 +77,6 @@ theorem exists_pow_mul_mem [IsAlgClosed K] [CharZero K]
   omega
 
 end Places
-
-/-- A criterion for a subring to be the localization at an element. -/
-theorem isLocalization_away_of_injective {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
-    (hi : Function.Injective (algebraMap A B)) {g : A} (hg : IsUnit (algebraMap A B g))
-    (h : ∀ b : B, ∃ (k : ℕ) (a : A), algebraMap A B g ^ k * b = algebraMap A B a) :
-    IsLocalization.Away g B := by
-  refine ⟨?_, fun b ↦ ?_, fun {x y} hxy ↦ ⟨1, by rw [hi hxy]⟩⟩
-  · rintro ⟨_, k, rfl⟩
-    rw [map_pow]
-    exact hg.pow k
-  · obtain ⟨k, a, ha⟩ := h b
-    exact ⟨(a, ⟨g ^ k, k, rfl⟩), by rw [map_pow, mul_comm]; exact ha⟩
 
 /-- Base change to a ring in which `g` is invertible does not change if `g` is inverted first. -/
 theorem nonempty_algEquiv_tensor_away {R R' S S' A : Type} [CommRing R] [CommRing R'] [CommRing S]

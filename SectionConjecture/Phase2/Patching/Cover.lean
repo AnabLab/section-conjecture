@@ -11,9 +11,9 @@ import SectionConjecture.PartI.Horizontal
 # The patched cover
 
 The gluing argument of §3 (`prop:patching`) and §4 (`prop:first-stage`) of *The p-adic section
-conjecture*, for the function fields `X ⊆ D, E` of curves over an algebraically closed field `K`
-that is dense in a complete field `C`. Glue the pullback of `E / X` over the exterior of small
-disks to trivial covers of the disks, algebraize over `C` and descend to `K`.
+conjecture* (6 October 2026), for the function fields `X ⊆ D, E` of curves over an algebraically
+closed field `K` that is dense in a complete field `C`. Glue the pullback of `E / X` over the
+exterior of small disks to trivial covers of the disks, algebraize over `C` and descend to `K`.
 -/
 
 namespace SectionConjecture.Phase2
@@ -42,13 +42,7 @@ theorem exists_isBerkovichPoint {C M : Type} [NontriviallyNormedField C] [IsUltr
   let i : regularRing C {h} →+* P.1 :=
     (regularRing C {h}).val.toRingHom.codRestrict P.1.toSubring fun x ↦ hle x x.2
   let r : regularRing C {h} →+* C := e.symm.toRingHom.comp (P.residue.comp i)
-  let ν : MulRingSeminorm C :=
-    { toFun := norm
-      map_zero' := norm_zero
-      map_one' := norm_one
-      map_mul' := norm_mul
-      add_le' := norm_add_le
-      neg' := norm_neg }
+  let ν : MulRingSeminorm C := (NormedField.toMulRingNorm C).toMulRingSeminorm
   refine ⟨comapSeminorm ν r, ⟨fun x y ↦ ?_, fun c ↦ ?_⟩, ?_⟩
   · rw [comapSeminorm_apply, map_add]
     exact IsUltrametricDist.norm_add_le_max (r x) (r y)
@@ -93,9 +87,9 @@ variable {K C X D E : Type} [Field K] [IsAlgClosed K] [CharZero K]
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
-/-- **The patched cover.** It is a finite étale cover of the curve of `D`. At each point outside
-the disks the functions on the cover `E / X` can be evaluated, compatibly with the functions on
-`X`. -/
+/-- **The patched cover.** It is a finite étale cover of the curve of `D`. At each point outside the
+disks the functions on the cover `E / X` can be evaluated, compatibly with the functions on `X`
+(see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_patched_cover (hD : IsCurveFunctionField K D)
     (hdense : DenseRange (algebraMap K C)) {β : Type} [Fintype β] [Nonempty β]
     {P : β → WeilCurves.FunctionField.Place K X} (hP : Function.Injective P)
@@ -132,7 +126,7 @@ theorem exists_patched_cover (hD : IsCurveFunctionField K D)
   -- `h` is not constant.
   have hhK : Transcendental K h := fun hal ↦ by
     obtain ⟨Q⟩ : Nonempty β := inferInstance
-    obtain ⟨c, rfl⟩ : h ∈ (algebraMap K X).range := 
+    obtain ⟨c, rfl⟩ : h ∈ (algebraMap K X).range :=
       IntermediateField.mem_bot.mp (IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic
         (algebraicClosure K X) ▸ mem_algebraicClosure_iff.mpr hal)
     exact (hx.sum_mem_iff hP (P Q)).mp (hh ▸ (P Q).algebraMap_mem c) ⟨Q, rfl⟩

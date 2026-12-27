@@ -3,10 +3,10 @@ import SectionConjecture.Phase2.Patching.Regular
 /-!
 # Rings of functions with poles along a divisor
 
-Functions that become regular after multiplication by a power of a fixed function `g`. In the
-gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* the functions regular over
-the punctured line of a parameter and the functions regular over `h ≠ ∞` have the same such ring.
-So a splitting over the first ring is a splitting over the second one, as soon as `g` is
+Functions that become regular after multiplication by a power of a fixed function `g`. In the gluing
+step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026) the functions
+regular over the punctured line of a parameter and the functions regular over `h ≠ ∞` have the same
+such ring. So a splitting over the first ring is a splitting over the second one, as soon as `g` is
 invertible in the coefficients.
 -/
 
@@ -36,6 +36,7 @@ def awayRing (R : Type) {L : Type} [CommRing R] [Field L] [Algebra R L] (g : R) 
     rw [map_mul, ← h, ← h', pow_add]
     ring
 
+/-- The image of the original ring consists of functions with no additional poles along `g`. -/
 theorem algebraMap_mem_awayRing (g : R) (r : R) :
     algebraMap R L r ∈ (awayRing R g : Subring L) := ⟨0, r, by simp⟩
 
@@ -43,18 +44,24 @@ theorem algebraMap_mem_awayRing (g : R) (r : R) :
 def toAwayRing (g : R) : R →+* (awayRing R g : Subring L) :=
   (algebraMap R L).codRestrict _ (algebraMap_mem_awayRing g)
 
+/-- For an embedded ring and a nonzero `g`, the functions with poles along `g` form its
+localization at `g`. -/
 theorem isLocalization_awayRing (hi : Function.Injective (algebraMap R L)) {g : R}
     (hg : g ≠ 0) :
     letI := (toAwayRing (L := L) g).toAlgebra
     IsLocalization.Away g (awayRing R g : Subring L) := by
   let := (toAwayRing (L := L) g).toAlgebra
   have hg' : algebraMap R L g ≠ 0 := by rwa [Ne, map_eq_zero_iff _ hi]
-  refine isLocalization_away_of_injective (fun a b h ↦ hi (Subtype.ext_iff.mp h)) ?_ ?_
+  refine IsLocalization.Away.mk g ?_ ?_
+    (fun a b h ↦ ⟨0, by simpa using hi (Subtype.ext_iff.mp h)⟩)
   · refine IsUnit.of_mul_eq_one ⟨(algebraMap R L g)⁻¹, 1, 1, ?_⟩ (Subtype.ext ?_)
     · rw [pow_one, mul_inv_cancel₀ hg', map_one]
     · exact mul_inv_cancel₀ hg'
   · rintro ⟨b, k, r, h⟩
-    exact ⟨k, r, Subtype.ext h⟩
+    refine ⟨k, r, Subtype.ext ?_⟩
+    change b * algebraMap R L g ^ k = algebraMap R L r
+    rw [mul_comm]
+    exact h
 
 /-- A homomorphism for which `g` becomes a unit extends to functions with poles along `g`. -/
 theorem exists_lift_awayRing (hi : Function.Injective (algebraMap R L)) {g : R} (hg : g ≠ 0)
@@ -120,17 +127,19 @@ theorem nonempty_algEquiv_of_away {R S R₁ S₁ X E A : Type} [CommRing R] [Com
   have : IsLocalization.Away g R' := isLocalization_awayRing hi hg
   have : IsLocalization.Away (algebraMap R S g) S' := isLocalization_awayRing hiS hgS
   have : IsLocalization.Away g₁ R' := by
-    refine isLocalization_away_of_injective (fun a b h ↦ hi₁ (Subtype.ext_iff.mp h)) ?_ ?_
+    refine IsLocalization.Away.mk g₁ ?_ ?_
+      (fun a b h ↦ ⟨0, by simpa using hi₁ (Subtype.ext_iff.mp h)⟩)
     · have : algebraMap R₁ R' g₁ = algebraMap R R' g := Subtype.ext hgg.symm
       rw [this]
       exact IsLocalization.Away.algebraMap_isUnit g
     · rintro ⟨x, k, r, h⟩
       obtain ⟨l, r', h'⟩ := h1 r
       refine ⟨l + k, r', Subtype.ext ?_⟩
-      change algebraMap R₁ X g₁ ^ (l + k) * x = algebraMap R₁ X r'
-      rw [← h', ← h, hgg, pow_add, mul_assoc]
+      change x * algebraMap R₁ X g₁ ^ (l + k) = algebraMap R₁ X r'
+      rw [mul_comm x, ← h', ← h, hgg, pow_add, mul_assoc]
   have : IsLocalization.Away (algebraMap R₁ S₁ g₁) S' := by
-    refine isLocalization_away_of_injective (fun a b h ↦ hiS₁ (Subtype.ext_iff.mp h)) ?_ ?_
+    refine IsLocalization.Away.mk (algebraMap R₁ S₁ g₁) ?_ ?_
+      (fun a b h ↦ ⟨0, by simpa using hiS₁ (Subtype.ext_iff.mp h)⟩)
     · have : algebraMap S₁ S' (algebraMap R₁ S₁ g₁) = algebraMap S S' (algebraMap R S g) :=
         Subtype.ext hgg'.symm
       rw [this]
@@ -138,8 +147,8 @@ theorem nonempty_algEquiv_of_away {R S R₁ S₁ X E A : Type} [CommRing R] [Com
     · rintro ⟨x, k, r, h⟩
       obtain ⟨l, r', h'⟩ := h3 r
       refine ⟨l + k, r', Subtype.ext ?_⟩
-      change algebraMap S₁ E (algebraMap R₁ S₁ g₁) ^ (l + k) * x = algebraMap S₁ E r'
-      rw [← h', ← h, hgg', pow_add, mul_assoc]
+      change x * algebraMap S₁ E (algebraMap R₁ S₁ g₁) ^ (l + k) = algebraMap S₁ E r'
+      rw [mul_comm x, ← h', ← h, hgg', pow_add, mul_assoc]
   obtain ⟨e⟩ := nonempty_algEquiv_tensor_away (A := A) (R' := R') (S' := S') (S := S) g
   obtain ⟨e₁⟩ := nonempty_algEquiv_tensor_away (A := A) (R' := R') (S' := S') (S := S₁) g₁
   exact ⟨e.trans e₁.symm⟩

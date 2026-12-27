@@ -8,8 +8,8 @@ import SectionConjecture.PartI.Horizontal
 # Disks about the ramified places
 
 The disks about the ramified geometric places and the constants of the gluing step of §3
-(`prop:patching`) of *The p-adic section conjecture*, in the notation of the geometric function
-field.
+(`prop:patching`) of *The p-adic section conjecture* (6 October 2026), in the notation of the
+geometric function field.
 -/
 
 namespace SectionConjecture.Phase2
@@ -17,7 +17,8 @@ namespace SectionConjecture.Phase2
 open Standard
 open _root_.ValuationSubring
 
-/-- The disk functions of `exists_disk_functions` form a disk system. -/
+/-- The disk functions of `exists_disk_functions` form a disk system (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_isDiskSystem {K C X : Type} [Field K] [NontriviallyNormedField C] [Algebra K C]
     [Field X] [Algebra K X] [IsAlgClosed K] [CharZero K]
     [WeilCurves.FunctionField.IsFunctionField K X]
@@ -94,7 +95,8 @@ theorem exists_sub_mem_nonunits_of_liesOver [CharZero k] (hF : IsCurveFunctionFi
   · exact .inr fun h' ↦ h ((hQV _).mp h')
 
 /-- **The algebraic constants in `ℂ_p`.** The absolute value of `ℂ_p` induces the valuation of `W`
-on the algebraic constants. -/
+on the algebraic constants (see *The p-adic section conjecture*, 6 October 2026, §3,
+`prop:patching`). -/
 theorem exists_constants_norm (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)

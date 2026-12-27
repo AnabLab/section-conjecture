@@ -11,8 +11,8 @@ import Mathlib.RingTheory.Localization.BaseChange
 Let `D / K` be the function field of a curve, `C ⊇ K` a field extension and `N / D` a finite étale
 algebra. A function on the base change of the cover `N` to `C` that is integral over the functions
 regular on an affine curve is a finite sum `∑ c ⊗ n`. So it can be evaluated at a point of `N` with
-values in a field containing `C`. This is used to evaluate the patched cover of §3
-(`prop:patching`) of *The p-adic section conjecture* at the exterior points.
+values in a field containing `C`. This is used to evaluate the patched cover of §3 (`prop:patching`)
+of *The p-adic section conjecture* (6 October 2026) at the exterior points.
 -/
 
 namespace SectionConjecture.Phase2
@@ -103,12 +103,9 @@ theorem exists_eq_of_isIntegral {T D M N : Type} [CommRing T] [IsDomain T] [IsIn
 theorem exists_ringHom_lift {R T M : Type} [CommRing R] [CommRing T] [CommRing M] {g : T →+* M}
     (hg : Function.Injective g) (f : R →+* M) (h : ∀ r, ∃ t, g t = f r) :
     ∃ i : R →+* T, ∀ r, g (i r) = f r := by
-  choose i hi using h
-  exact ⟨{ toFun := i
-           map_zero' := hg (by rw [hi, map_zero, map_zero])
-           map_one' := hg (by rw [hi, map_one, map_one])
-           map_add' := fun x y ↦ hg (by rw [hi, map_add, map_add, hi, hi])
-           map_mul' := fun x y ↦ hg (by rw [hi, map_mul, map_mul, hi, hi]) }, hi⟩
+  let e : T ≃+* g.range := RingEquiv.ofLeftInverse (Function.leftInverse_invFun hg)
+  exact ⟨e.symm.toRingHom.comp (f.codRestrict g.range h), fun r ↦
+    congrArg Subtype.val (e.apply_symm_apply ⟨f r, h r⟩)⟩
 
 /-- **Evaluation of integral functions.** Let `M` be the fraction field of `C ⊗ D`. A pair of
 homomorphisms from `C` and `N` to a ring `H` that agree on `K` extends to the functions on the cover

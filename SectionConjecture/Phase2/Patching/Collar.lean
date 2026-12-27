@@ -8,7 +8,7 @@ import SectionConjecture.Phase2.Patching.Geometric
 The functions of `collarRing D t` are the functions on the curve of `D` that are regular over the
 punctured line of `t`. So a cover that splits over a closed collar splits over each circle in the
 collar, in the sense of `SplitsOnCircle`. Used for §3 (`prop:patching`) of *The p-adic section
-conjecture*.
+conjecture* (6 October 2026).
 -/
 
 namespace SectionConjecture.Phase2
@@ -21,46 +21,29 @@ section Transport
 variable {R R' S S' A : Type} [CommRing R] [CommRing R'] [CommRing S] [CommRing S'] [CommRing A]
   [Algebra R S] [Algebra R' S'] [Algebra R A] [Algebra R' A]
 
-private theorem exists_tensor_map (e : R →+* R') (g : S →+* S')
-    (h1 : ∀ r, g (algebraMap R S r) = algebraMap R' S' (e r))
-    (h2 : ∀ r, algebraMap R A r = algebraMap R' A (e r)) :
-    ∃ G : A ⊗[R] S →ₐ[A] A ⊗[R'] S', ∀ s, G (1 ⊗ₜ s) = 1 ⊗ₜ g s := by
-  have h3 (r : R) : algebraMap R (A ⊗[R'] S') r = algebraMap A _ (algebraMap R A r) := rfl
-  let g' : S →ₐ[R] A ⊗[R'] S' :=
-    { (Algebra.TensorProduct.includeRight (R := R') (A := A)).toRingHom.comp g with
-      commutes' := fun r ↦ by
-        change (1 : A) ⊗ₜ[R'] g (algebraMap R S r) = _
-        rw [h1, h3, h2, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
-          RingHom.id_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul] }
-  refine ⟨Algebra.TensorProduct.lift (Algebra.ofId A _) g' fun _ _ ↦ Commute.all _ _, fun s ↦ ?_⟩
-  rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
-  rfl
-
 /-- A base change does not see an isomorphism of the base. -/
 theorem nonempty_tensor_equiv (e : R ≃+* R') (g : S ≃+* S')
     (h1 : ∀ r, g (algebraMap R S r) = algebraMap R' S' (e r))
     (h2 : ∀ r, algebraMap R A r = algebraMap R' A (e r)) :
     Nonempty (A ⊗[R] S ≃ₐ[A] A ⊗[R'] S') := by
-  obtain ⟨G, hG⟩ := exists_tensor_map (A := A) (e : R →+* R') (g : S →+* S') h1 h2
-  obtain ⟨G', hG'⟩ := exists_tensor_map (A := A) (e.symm : R' →+* R) (g.symm : S' →+* S)
-    (fun r ↦ by
-      change g.symm _ = algebraMap R S (e.symm r)
-      rw [RingEquiv.symm_apply_eq, h1, e.apply_symm_apply])
-    fun r ↦ by
-      change _ = algebraMap R A (e.symm r)
-      rw [h2, e.apply_symm_apply]
-  refine ⟨AlgEquiv.ofAlgHom G G' (Algebra.TensorProduct.ext' fun a s ↦ ?_)
-    (Algebra.TensorProduct.ext' fun a s ↦ ?_)⟩
-  · have h : a ⊗ₜ[R'] s = a • ((1 : A) ⊗ₜ[R'] s) := by rw [TensorProduct.smul_tmul', smul_eq_mul,
-      mul_one]
-    rw [h, map_smul, AlgHom.comp_apply, hG', hG]
-    exact congrArg (a • (1 : A) ⊗ₜ[R'] ·) (g.apply_symm_apply s)
-  · have h : a ⊗ₜ[R] s = a • ((1 : A) ⊗ₜ[R] s) := by rw [TensorProduct.smul_tmul', smul_eq_mul,
-      mul_one]
-    rw [h, map_smul, AlgHom.comp_apply, hG, hG']
-    exact congrArg (a • (1 : A) ⊗ₜ[R] ·) (g.symm_apply_apply s)
+  let G : A ⊗[R] S →ₐ[A] A ⊗[R'] S' :=
+    { Algebra.TensorProduct.mapRingHom e.toRingHom (RingHom.id A) g.toRingHom
+        (RingHom.ext h2) (RingHom.ext h1) with
+      commutes' := fun a ↦ by simp [Algebra.TensorProduct.algebraMap_apply] }
+  let G' : A ⊗[R'] S' →ₐ[A] A ⊗[R] S :=
+    { Algebra.TensorProduct.mapRingHom e.symm.toRingHom (RingHom.id A) g.symm.toRingHom
+        (RingHom.ext fun r ↦ by
+          change algebraMap R' A r = algebraMap R A (e.symm r)
+          rw [h2, e.apply_symm_apply])
+        (RingHom.ext fun r ↦ by
+          change g.symm _ = algebraMap R S (e.symm r)
+          rw [RingEquiv.symm_apply_eq, h1, e.apply_symm_apply]) with
+      commutes' := fun a ↦ by simp [Algebra.TensorProduct.algebraMap_apply] }
+  exact ⟨AlgEquiv.ofAlgHom G G' (Algebra.TensorProduct.ext' fun a s ↦ by simp [G, G'])
+    (Algebra.TensorProduct.ext' fun a s ↦ by simp [G, G'])⟩
 
-/-- Splitting over a circle can be tested on isomorphic copies of the rings of functions. -/
+/-- Splitting over a circle can be tested on isomorphic copies of the rings of functions (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem splitsOnCircle_of_equiv {K C X D E : Type} [Field K] [IsAlgClosed K] [CharZero K]
     [NormedField C] [Algebra K C]
     [Field X] [Algebra K X] [WeilCurves.FunctionField.IsFunctionField K X]
@@ -119,7 +102,8 @@ local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
 attribute [local instance] constantsAlgebra isScalarTower_constants
 
-/-- The functions regular over the punctured line of `t`, on a curve between `K₀` and `Ω`. -/
+/-- The functions regular over the punctured line of `t`, on a curve between `K₀` and `Ω` (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem mem_regularRing_iff_liesOver [CharZero k] (hF : IsCurveFunctionField k F) {L : Type}
     [Field L] [Algebra (Kbar k F) L] [Algebra L (Ω F)] [IsScalarTower (Kbar k F) L (Ω F)]
     [WeilCurves.FunctionField.IsFunctionField (Kbar k F) L] {t x : L} (ht : t ≠ 0) :
@@ -160,7 +144,7 @@ section Bridge
 variable [CharZero k]
 
 /-- `collarRing D t` consists of the functions on the curve of `D` regular over the punctured line
-of `t`. -/
+of `t` (see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_collarRing_equiv {t : K₀} (hF : IsCurveFunctionField k F) (ht : t ≠ 0)
     (D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D] :
     ∃ e : collarRing D t ≃+* integralClosure (regularRing (Kbar k F) {t, t⁻¹}) D,
@@ -179,7 +163,8 @@ theorem exists_collarRing_equiv {t : K₀} (hF : IsCurveFunctionField k F) (ht :
            map_mul' := fun _ _ ↦ rfl
            map_add' := fun _ _ ↦ rfl }, fun _ ↦ rfl⟩
 
-/-- The functions on the curve of `K₀` regular over the punctured line of `t`. -/
+/-- The functions on the curve of `K₀` regular over the punctured line of `t` (see *The p-adic
+section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_collarRing_bot_equiv {t : K₀} (hF : IsCurveFunctionField k F) (ht : t ≠ 0) :
     ∃ e : collarRing (⊥ : IntermediateField K₀ (Ω F)) t ≃+* regularRing (Kbar k F) {t, t⁻¹},
       ∀ x, ((e x : K₀) : Ω F) = x := by
@@ -200,7 +185,8 @@ theorem exists_collarRing_bot_equiv {t : K₀} (hF : IsCurveFunctionField k F) (
            map_add' := fun _ _ ↦ rfl }, fun _ ↦ rfl⟩
 
 /-- **From a collar to a circle.** A cover that splits over the part of a closed collar in the disk
-`|u| ≤ |p|` splits over each circle in this collar. -/
+`|u| ≤ |p|` splits over each circle in this collar (see *The p-adic section conjecture*, 6
+October 2026, §3, `prop:patching`). -/
 theorem splitsOnCircle_of_collar {t : K₀} (hF : IsCurveFunctionField k F) (ht : t ≠ 0)
     {C : Type} [NormedField C] [Algebra (Kbar k F) C] {p : ℕ}
     {W : ValuationSubring (Ω F)} (hp : ‖algebraMap (Kbar k F) C p‖ = 1 / (p : ℝ))

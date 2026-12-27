@@ -6,11 +6,11 @@ import SectionConjecture.Phase2.Patching.Near
 /-!
 # Gluing the exterior cover to trivial covers of the disks
 
-The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*. Let `x Q` be functions
-as in `Phase2/Patching/Disks.lean`: they cut out disjoint small disks `|x Q| ≥ 1` about the branch
-points, with boundary circles `|x Q| = 1`. For `h = ∑ x Q` the domain `|h| ≤ 1` is the exterior of
-the disks and `|h| = 1` is the union of the circles. A cover that splits over each circle is glued
-to trivial covers of the disks. The standard theorem on gluing and GAGA
+The gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026). Let `x
+Q` be functions as in `Phase2/Patching/Disks.lean`: they cut out disjoint small disks `|x Q| ≥ 1`
+about the branch points, with boundary circles `|x Q| = 1`. For `h = ∑ x Q` the domain `|h| ≤ 1` is
+the exterior of the disks and `|h| = 1` is the union of the circles. A cover that splits over each
+circle is glued to trivial covers of the disks. The standard theorem on gluing and GAGA
 (`Standard.exists_etaleCurveCover_of_gluing`) gives an algebraic cover.
 -/
 
@@ -22,7 +22,8 @@ open scoped TensorProduct
 variable {K C X D E M : Type} [Field K] [IsAlgClosed K] [CharZero K]
 
 omit [IsAlgClosed K] [CharZero K] in
-/-- The valuation ring attached to a point extends the absolute value of the constants. -/
+/-- The valuation ring attached to a point extends the absolute value of the constants (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem extendsNorm_comap [NormedField C] [Algebra K C] [Field X] [Algebra K X] [Field M]
     [Algebra C M] [Algebra K M] [Algebra X M] [IsScalarTower K C M] [IsScalarTower K X M]
     {s : Set M} {φ : MulRingSeminorm (regularRing C s)} (hφ : IsBerkovichPoint C φ)
@@ -52,7 +53,7 @@ variable [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [Is
 
 variable (K C) in
 /-- Functions `x Q` that cut out disjoint small disks about the places `P Q`, with boundary circles
-`|τ Q| = |π Q|`. -/
+`|τ Q| = |π Q|` (see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 structure IsDiskSystem {β : Type} (P : β → WeilCurves.FunctionField.Place K X) (τ υ : β → X)
     (ϖ : K) (π : β → K) (x : β → X) : Prop where
   pole : ∀ Q, x Q ∉ (P Q).1
@@ -75,7 +76,8 @@ variable {β : Type} [Fintype β] {P : β → WeilCurves.FunctionField.Place K X
 
 omit [IsAlgClosed K] [CharZero K] [WeilCurves.FunctionField.IsFunctionField K X]
   [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C] [CharZero C] in
-/-- The poles of `h = ∑ x Q` are the places `P Q`. -/
+/-- The poles of `h = ∑ x Q` are the places `P Q` (see *The p-adic section conjecture*, 6 October
+2026, §3, `prop:patching`). -/
 theorem IsDiskSystem.sum_mem_iff (hx : IsDiskSystem K C P τ υ ϖ π x) (hP : Function.Injective P)
     (R : WeilCurves.FunctionField.Place K X) : ∑ Q, x Q ∈ R.1 ↔ R ∉ Set.range P := by
   classical
@@ -90,7 +92,8 @@ theorem IsDiskSystem.sum_mem_iff (hx : IsDiskSystem K C P τ υ ϖ π x) (hP : F
 
 omit [CharZero K] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C] [CharZero C]
   [IsAlgClosed K] [WeilCurves.FunctionField.IsFunctionField K X] in
-/-- Estimates at a point of the disk about `P Q`. -/
+/-- Estimates at a point of the disk about `P Q` (see *The p-adic section conjecture*, 6 October
+2026, §3, `prop:patching`). -/
 theorem IsDiskSystem.estimates (hx : IsDiskSystem K C P τ υ ϖ π x) {s : Set M}
     (X' : β → regularRing C s) (hX' : ∀ Q, (X' Q : M) = algebraMap X M (x Q))
     {φ : MulRingSeminorm (regularRing C s)} (hφ : IsBerkovichPoint C φ) {Q : β}
@@ -114,13 +117,10 @@ theorem IsDiskSystem.estimates (hx : IsDiskSystem K C P τ υ ϖ π x) {s : Set 
     have hcmp (y z : X) : (V.comap (algebraMap X M)).valuation y ≤
         (V.comap (algebraMap X M)).valuation z ↔
           V.valuation (algebraMap X M y) ≤ V.valuation (algebraMap X M z) := by
-      rcases eq_or_ne z 0 with rfl | hz
-      · simp
-      have h3 : 0 < (V.comap (algebraMap X M)).valuation z := by simpa [Valuation.pos_iff] using hz
-      have h4 : 0 < V.valuation (algebraMap X M z) := by simpa [Valuation.pos_iff] using hz
-      rw [← div_le_one₀ h3, ← div_le_one₀ h4, ← map_div₀, ← map_div₀, ← map_div₀,
-        ValuationSubring.valuation_le_one_iff, ValuationSubring.valuation_le_one_iff]
-      rfl
+      exact Valuation.isEquiv_of_val_le_one (v := (V.comap (algebraMap X M)).valuation)
+        (v' := Valuation.comap (algebraMap X M) V.valuation) (fun z ↦ by
+          simp only [Valuation.comap_apply, ValuationSubring.valuation_le_one_iff,
+            ValuationSubring.mem_comap]) y z
     have h5 : 1 ≤ (V.comap (algebraMap X M)).valuation (x Q) := by
       have := h2 1 (X' Q) (by linarith) (by rwa [map_one])
       rw [hX', OneMemClass.coe_one, ← map_one (algebraMap X M), ← hcmp, map_one] at this
@@ -158,7 +158,8 @@ theorem IsDiskSystem.estimates (hx : IsDiskSystem K C P τ υ ϖ π x) {s : Set 
     exact h3.trans (h1 Q' (Finset.ne_of_mem_erase hQ'))
 
 omit [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C] [CharZero C] in
-/-- The cover splits over the affinoid algebra of the union of the circles. -/
+/-- The cover splits over the affinoid algebra of the union of the circles (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_split_overlap [Nonempty β] (hP : Function.Injective P)
     (hx : IsDiskSystem K C P τ υ ϖ π x)
     (hϖ : ‖algebraMap K C ϖ‖ < 1) (hτ : ∀ Q, (τ Q)⁻¹ ∉ (P Q).1)
@@ -335,7 +336,8 @@ theorem exists_split_overlap [Nonempty β] (hP : Function.Injective P)
 
 omit [IsAlgClosed K] [CharZero K] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
   [CharZero C] in
-/-- Restriction between affinoid domains given by inequalities `|y| ≤ 1` on the same curve. -/
+/-- Restriction between affinoid domains given by inequalities `|y| ≤ 1` on the same curve (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_restriction_regularRing {s s' : Set M} (hs : s ⊆ s') {A A' : Type}
     [NormedCommRing A] [NormedCommRing A'] [CompleteSpace A']
     {Φ : Set (MulRingSeminorm (regularRing C s))} {Φ' : Set (MulRingSeminorm (regularRing C s'))}
@@ -358,7 +360,8 @@ theorem exists_restriction_regularRing {s s' : Set M} (hs : s ⊆ s') {A A' : Ty
   exact ⟨G, hG, fun x y hxy ↦ by rw [hG', hi hxy]⟩
 
 omit [IsAlgClosed K] [CharZero K] in
-/-- The gluing step for a cover given over a ring `R` of functions regular for `|h| ≤ 1`. -/
+/-- The gluing step for a cover given over a ring `R` of functions regular for `|h| ≤ 1` (see *The
+p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_etaleCurveCover_of_split (hM : IsCurveFunctionField C M) {h : M}
     (htr : Transcendental C h) {R S A₀₁ : Type} [CommRing R] [CommRing S] [Algebra R S]
     [Module.Finite R S] [Algebra.Etale R S] (i : R →+* regularRing C {h}) [NormedCommRing A₀₁]
@@ -405,7 +408,7 @@ theorem exists_etaleCurveCover_of_split (hM : IsCurveFunctionField C M) {h : M}
     N, inferInstance, inferInstance, hN, ⟨e₀⟩⟩
 
 /-- **Gluing.** A cover of the exterior that splits over the circles is glued to trivial covers of
-the disks. -/
+the disks (see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_etaleCurveCover_of_disks [Nonempty β] (hP : Function.Injective P)
     (hx : IsDiskSystem K C P τ υ ϖ π x)
     (hϖ : ‖algebraMap K C ϖ‖ < 1) (hτ : ∀ Q, (τ Q)⁻¹ ∉ (P Q).1)

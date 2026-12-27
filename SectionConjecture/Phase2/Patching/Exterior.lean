@@ -7,9 +7,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 /-!
 # Evaluation at an exterior point
 
-Evaluate the patched cover of §3 (`prop:patching`) of *The p-adic section conjecture* at a point
-of rank one where `|h| ≤ 1`, with values in a completed residue field. There the patched cover is
-the pullback of the given cover `E / X`, so the functions on that cover can be evaluated too.
+Evaluate the patched cover of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October
+2026) at a point of rank one where `|h| ≤ 1`, with values in a completed residue field. There the
+patched cover is the pullback of the given cover `E / X`, so the functions on that cover can be
+evaluated too.
 -/
 
 namespace SectionConjecture.Phase2
@@ -44,9 +45,7 @@ theorem exists_real_norm {ϖ : H} (h0 : ϖ ≠ 0) (h1 : Valued.v ϖ < (1 : Γ)) 
   have hg1 : g 1 = 1 := by simp [g]
   have hgm (x y : H) : g (x * y) = g x * g y := by simp [g]
   have hga (x y : H) : g (x + y) ≤ max (g x) (g y) := by
-    rcases le_total (v x) (v y) with h | h
-    · exact ((hg _ _).mpr ((v.map_add x y).trans (max_le h le_rfl))).trans (le_max_right _ _)
-    · exact ((hg _ _).mpr ((v.map_add x y).trans (max_le le_rfl h))).trans (le_max_left _ _)
+    exact_mod_cast v.norm_add_le x y
   have hgϖ0 : 0 < g ϖ := by
     rw [← hg0, ← not_le, hg, map_zero, le_zero_iff]
     exact hv0
@@ -123,7 +122,9 @@ theorem eq_of_pow_le_iff {ρ a b : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) (ha : 0 ≤ 
       linarith
   exact le_antisymm (key hb fun m n ↦ (h m n).mpr) (key ha fun m n ↦ (h m n).mp)
 
-/-- **Evaluation at an exterior point.** -/
+/-- An exterior point of the descended cover extends to an evaluation of the original cover in its
+complete valued residue field (see *The p-adic section conjecture*, 6 October 2026, §3,
+`prop:patching`). -/
 theorem exists_exterior_evaluation {K C X D M E N N' H Γ : Type} [Field K] [CharZero K]
     [NormedField C] [Algebra K C] [Field X] [Algebra K X] [Field D] [Algebra K D] [Algebra X D]
     [IsScalarTower K X D] (hD : IsCurveFunctionField K D) [Field M] [Algebra C M]

@@ -4,10 +4,10 @@ import SectionConjecture.Phase2.Patching.Transfer
 /-!
 # Splitting over one circle
 
-One step of the gluing in §3 (`prop:patching`) of *The p-adic section conjecture*. The splitting on
-a closed collar is given for functions regular over the punctured line of a parameter `t`. We
-restrict it to the circle `|t| = |π|` about one branch point and read it as a splitting of the
-cover of the affine curve `h ≠ ∞`.
+One step of the gluing in §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
+The splitting on a closed collar is given for functions regular over the punctured line of a
+parameter `t`. We restrict it to the circle `|t| = |π|` about one branch point and read it as a
+splitting of the cover of the affine curve `h ≠ ∞`.
 -/
 
 namespace SectionConjecture.Phase2
@@ -25,6 +25,7 @@ def comapSeminorm {R A : Type} [CommRing R] [CommRing A] (ψ : MulRingSeminorm A
   add_le' x y := by rw [map_add]; exact map_add_le_add ψ _ _
   neg' x := by rw [map_neg, map_neg_eq_map]
 
+/-- Pulling back a multiplicative seminorm evaluates it on the image of the argument. -/
 @[simp] theorem comapSeminorm_apply {R A : Type} [CommRing R] [CommRing A] (ψ : MulRingSeminorm A)
     (f : R →+* A) (x : R) : comapSeminorm ψ f x = ψ (f x) := rfl
 
@@ -74,7 +75,8 @@ variable {K C X D E M : Type} [Field K] [IsAlgClosed K] [CharZero K] [NormedFiel
 
 variable (K C) in
 /-- The functions of the pullback to `D` of the punctured line of `t` have a point `φ` over the
-circle `|t| = |π|` in the disk given by `|u| ≤ |ϖ|`. -/
+circle `|t| = |π|` in the disk given by `|u| ≤ |ϖ|` (see *The p-adic section conjecture*, 6
+October 2026, §3, `prop:patching`). -/
 structure IsCirclePoint {T T' : Type} [CommRing T] [CommRing T'] [Algebra K T] [Algebra T T']
     (t u : T) (π ϖ : K) (φ : MulRingSeminorm T') : Prop where
   nonarchimedean : IsNonarchimedean φ
@@ -83,9 +85,10 @@ structure IsCirclePoint {T T' : Type} [CommRing T] [CommRing T'] [Algebra K T] [
   disk : φ (algebraMap T T' u) ≤ ‖algebraMap K C ϖ‖
 
 variable (K C D E) in
-/-- The cover `E / X` splits over the part of the circle `|t| = |π|` above `D` that lies in the
-disk `|u| ≤ |ϖ|`. The splitting holds over every Banach algebra that receives the functions regular
-over the punctured line of `t` and satisfies the bounds of the supremum over this circle. -/
+/-- The cover `E / X` splits over the part of the circle `|t| = |π|` above `D` that lies in the disk
+`|u| ≤ |ϖ|`. The splitting holds over every Banach algebra that receives the functions regular
+over the punctured line of `t` and satisfies the bounds of the supremum over this circle (see
+*The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 def SplitsOnCircle {s : Set X} (t u : regularRing K s) (π ϖ : K) : Prop :=
   ∀ (A : Type) [NormedCommRing A] [CompleteSpace A]
     (f : integralClosure (regularRing K s) D →+* A),
@@ -97,7 +100,9 @@ def SplitsOnCircle {s : Set X} (t u : regularRing K s) (π ϖ : K) : Prop :=
       letI := (f.comp (algebraMap (regularRing K s) _)).toAlgebra
       Nonempty (A ⊗[regularRing K s] integralClosure (regularRing K s) E ≃ₐ[A] (ι → A))
 
-/-- **Splitting over one circle.** -/
+/-- A cover split over a circle in a punctured parameter chart is also split there when presented by
+functions regular where `h` is finite (see *The p-adic section conjecture*, 6 October 2026, §3,
+`prop:patching`). -/
 theorem exists_split_circle {h t : X} {u : regularRing K {t, t⁻¹}} {π ϖ : K}
     (hsplit : SplitsOnCircle K C D E (regularRing.of (Set.mem_insert t {t⁻¹})) u π ϖ)
     {g : X} (hg0 : g ≠ 0) (hgh : g ∈ regularRing K {h}) (hgt : g ∈ regularRing K {t, t⁻¹})

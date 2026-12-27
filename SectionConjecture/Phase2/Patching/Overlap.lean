@@ -3,10 +3,10 @@ import SectionConjecture.Phase2.Patching.SupCompletion
 /-!
 # The affinoid algebra of a disjoint union of circles
 
-In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*, the overlap
-`{|h| = 1}` is a disjoint union of circles, one for each branch disk. Its affinoid algebra is the
-product of the algebras of the circles: the characteristic functions of the circles are uniform
-limits of rational functions.
+In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026), the
+overlap `{|h| = 1}` is a disjoint union of circles, one for each branch disk. Its affinoid algebra
+is the product of the algebras of the circles: the characteristic functions of the circles are
+uniform limits of rational functions.
 -/
 
 namespace SectionConjecture.Phase2

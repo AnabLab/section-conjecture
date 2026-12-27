@@ -11,7 +11,7 @@ import SectionConjecture.Standard.ValuationInertia
 The compositum `K₀` of `F` and the algebraic constants `k̄` is the function field of a curve over
 `k̄`, and so is each finite extension of `K₀`. Outside the places in `RamifiesOver` the inertia
 groups of a finite Galois extension of `K₀` are trivial. Used for §3 (`prop:patching`) of *The
-p-adic section conjecture*.
+p-adic section conjecture* (6 October 2026).
 -/
 
 namespace SectionConjecture.Phase2
@@ -24,20 +24,23 @@ variable {k F : Type} [Field k] [Field F] [Algebra k F]
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
 variable (k F) in
-/-- The algebraic constants in the geometric function field. -/
+/-- The algebraic constants in the geometric function field (see *The p-adic section conjecture*, 6
+October 2026, §3, `prop:patching`). -/
 noncomputable abbrev constantsAlgebra : Algebra (Kbar k F) K₀ :=
   ((algebraMap (Kbar k F) (Ω F)).codRestrict K₀ fun c ↦
     IntermediateField.subset_adjoin F _ c.2).toAlgebra
 
 attribute [local instance] constantsAlgebra
 
-/-- The constants of `K₀` are those of `Ω`. -/
+/-- The embeddings of the algebraic constants into `K₀` and then into `Ω` agree with their original
+embedding in `Ω` (see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem isScalarTower_constants : IsScalarTower (Kbar k F) K₀ (Ω F) :=
   .of_algebraMap_eq fun _ ↦ rfl
 
 attribute [local instance] isScalarTower_constants
 
-/-- `K₀` is the function field of a curve over the algebraic constants. -/
+/-- `K₀` is the function field of a curve over the algebraic constants (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem isCurveFunctionField_adjoin [CharZero k] (hF : IsCurveFunctionField k F) :
     IsCurveFunctionField (Kbar k F) K₀ := by
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
@@ -59,7 +62,8 @@ theorem isCurveFunctionField_adjoin [CharZero k] (hF : IsCurveFunctionField k F)
   exact Standard.curve_of_finite_extension_of_isAlgClosed (E := B)
     (isCurve_geometric_compositum hF B hB)
 
-/-- A finite extension of `K₀` is the function field of a curve over the algebraic constants. -/
+/-- A finite extension of `K₀` is the function field of a curve over the algebraic constants (see
+*The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem isCurveFunctionField_of_finite_adjoin [CharZero k] (hF : IsCurveFunctionField k F)
     (D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D] :
     IsCurveFunctionField (Kbar k F) D := by
@@ -67,7 +71,8 @@ theorem isCurveFunctionField_of_finite_adjoin [CharZero k] (hF : IsCurveFunction
   exact Standard.curve_of_finite_extension_of_isAlgClosed (E := K₀) (isCurveFunctionField_adjoin hF)
 
 /-- An inertia automorphism of a finite Galois extension of `K₀` is trivial if no prolongation of
-the valuation lies over a place in `RamifiesOver`. -/
+the valuation lies over a place in `RamifiesOver` (see *The p-adic section conjecture*, 6
+October 2026, §3, `prop:patching`). -/
 theorem eq_one_of_not_ramifiesOver [CharZero k] (hF : IsCurveFunctionField k F)
     (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
     (V : ValuationSubring E) (hV : ∀ c : Kbar k F, algebraMap K₀ E (algebraMap _ K₀ c) ∈ V)

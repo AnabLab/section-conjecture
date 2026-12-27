@@ -3,12 +3,12 @@ import SectionConjecture.Phase2.Patching.Near
 /-!
 # Disjoint small disks about finitely many points
 
-For the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*, let `P Q` be
-finitely many places of the curve and `τ Q` functions vanishing there. We choose functions `x Q`
-whose only pole is at `P Q` such that `|x Q| = 1` is the circle `|τ Q| = |π Q|` about `P Q` and
-`|x Q| ≥ 1` is the closed disk with this boundary. The radii `|π Q|` are arbitrary up to a bound
-that depends only on the places and functions. The disks are disjoint, and the functions
-`x Q - c` with `|c| < 1` have no zeros on the circle.
+For the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026), let
+`P Q` be finitely many places of the curve and `τ Q` functions vanishing there. We choose functions
+`x Q` whose only pole is at `P Q` such that `|x Q| = 1` is the circle `|τ Q| = |π Q|` about `P Q`
+and `|x Q| ≥ 1` is the closed disk with this boundary. The radii `|π Q|` are arbitrary up to a bound
+that depends only on the places and functions. The disks are disjoint, and the functions `x Q - c`
+with `|c| < 1` have no zeros on the circle.
 -/
 
 namespace SectionConjecture.Phase2
@@ -17,14 +17,8 @@ open _root_.ValuationSubring FreeCoverRigidity
 
 variable {K C X : Type} [Field K] [NormedField C] [Algebra K C] [Field X] [Algebra K X]
 
-theorem exists_forall_norm_le {ι : Type} [Finite ι] (f : ι → K) :
-    ∃ c : K, ∀ i, ‖algebraMap K C (f i)‖ ≤ ‖algebraMap K C c‖ := by
-  cases isEmpty_or_nonempty ι
-  · exact ⟨0, fun i ↦ isEmptyElim i⟩
-  · obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ ‖algebraMap K C (f i)‖
-    exact ⟨f i, hi⟩
-
-/-- **Disjoint disks with prescribed small radii.** -/
+/-- There are rational functions with distinct prescribed poles whose unit disks are disjoint and
+whose boundary circles have any sufficiently small prescribed radii. -/
 theorem exists_disk_functions [IsAlgClosed K] [CharZero K]
     [WeilCurves.FunctionField.IsFunctionField K X] {β : Type} [Finite β]
     (P : β → WeilCurves.FunctionField.Place K X) (hP : Function.Injective P)
@@ -93,9 +87,10 @@ theorem exists_disk_functions [IsAlgClosed K] [CharZero K]
       (∀ Q', ‖algebraMap K C (m Q' Q / ϖ)‖ ≤ ‖algebraMap K C T‖) ∧
       ∀ R, ‖algebraMap K C (a Q R / ϖ)‖ ≤ ‖algebraMap K C T‖ := by
     have := (hZ Q).to_subtype
-    obtain ⟨T, hT⟩ := exists_forall_norm_le (C := C) (ι := Bool ⊕ (β ⊕ (β ⊕ Z Q)))
-      (Sum.elim (fun i ↦ if i then T₁ Q else T₂ Q) (Sum.elim (T₃ Q)
-        (Sum.elim (fun Q' ↦ m Q' Q / ϖ) fun R ↦ a Q R / ϖ)))
+    obtain ⟨T, hT⟩ :=
+      (Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖)).finite_le
+        (Sum.elim (fun i : Bool ↦ if i then T₁ Q else T₂ Q) (Sum.elim (T₃ Q)
+          (Sum.elim (fun Q' ↦ m Q' Q / ϖ) fun R : Z Q ↦ a Q R / ϖ)))
     exact ⟨T, hT (.inl true), hT (.inl false), fun Q' ↦ hT (.inr (.inl Q')),
       fun Q' ↦ hT (.inr (.inr (.inl Q'))), fun R ↦ hT (.inr (.inr (.inr R)))⟩
   choose T hTa hTb hTc hTd hTe using h4

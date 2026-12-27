@@ -4,9 +4,9 @@ import SectionConjecture.Standard.PuncturedLine.Etale
 /-!
 # The cover is étale away from the branch points
 
-In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture*, the poles of `h` are
-the geometric branch points of the cover `E / X`. So the cover is finite étale over the affine
-curve `h ≠ ∞`.
+In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026), the
+poles of `h` are the geometric branch points of the cover `E / X`. So the cover is finite étale over
+the affine curve `h ≠ ∞`.
 -/
 
 namespace SectionConjecture.Phase2

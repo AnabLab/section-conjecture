@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.EtaleCurveCover
+import OAI.Algebra.LocalRing.HenselianLifting
 import Mathlib.RingTheory.Unramified.Finite
 import Mathlib.RingTheory.Localization.Integral
 
@@ -6,9 +7,9 @@ import Mathlib.RingTheory.Localization.Integral
 # Decomposition groups act trivially on étale covers
 
 Let `N / D` be a finite étale cover of a curve over an algebraically closed field. An automorphism
-over `D` that preserves a valuation ring at a point above fixes the residue field of that point.
-As the cover is unramified, it fixes the image of `N`. This is the condition at horizontal
-valuations in the patching of §3 (`prop:patching`) of *The p-adic section conjecture*.
+over `D` that preserves a valuation ring at a point above fixes the residue field of that point. As
+the cover is unramified, it fixes the image of `N`. This is the condition at horizontal valuations
+in the patching of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
 -/
 
 namespace SectionConjecture.Phase2
@@ -16,37 +17,9 @@ namespace SectionConjecture.Phase2
 open Standard
 open scoped TensorProduct
 
-/-- Two homomorphisms from an unramified algebra to a local domain that agree modulo the maximal
-ideal are equal. -/
-theorem algHom_eq_of_sub_mem {O B V : Type} [CommRing O] [CommRing B] [CommRing V] [IsDomain V]
-    [IsLocalRing V] [Algebra O B] [Algebra O V] [Algebra.EssFiniteType O B]
-    [Algebra.FormallyUnramified O B] (f g : B →ₐ[O] V)
-    (h : ∀ b, f b - g b ∈ IsLocalRing.maximalIdeal V) : f = g := by
-  obtain ⟨t, ht1, ht2⟩ := (Algebra.FormallyUnramified.iff_exists_tensorProduct (R := O)
-    (S := B)).mp inferInstance
-  let F : B ⊗[O] B →ₐ[O] V := Algebra.TensorProduct.lift f g fun _ _ ↦ Commute.all _ _
-  have h1 (x : B ⊗[O] B) : F x - f (Algebra.TensorProduct.lmul' O x) ∈
-      IsLocalRing.maximalIdeal V := by
-    induction x with
-    | add x y hx hy =>
-      rw [map_add, map_add, map_add, add_sub_add_comm]
-      exact add_mem hx hy
-    | tmul x y =>
-      rw [Algebra.TensorProduct.lift_tmul, Algebra.TensorProduct.lmul'_apply_tmul, map_mul,
-        ← mul_sub, ← neg_sub, mul_neg]
-      exact neg_mem (Ideal.mul_mem_left _ _ (h y))
-  have h2 : F t ≠ 0 := by
-    intro h3
-    have h4 := h1 t
-    rw [h3, ht2, map_one, zero_sub, neg_mem_iff] at h4
-    exact (IsLocalRing.maximalIdeal.isMaximal V).ne_top ((Ideal.eq_top_iff_one _).mpr h4)
-  ext b
-  have h3 := congrArg F (ht1 b)
-  rw [map_mul, map_zero, map_sub] at h3
-  simp only [F, Algebra.TensorProduct.lift_tmul, map_one, one_mul, mul_one] at h3
-  exact (sub_eq_zero.mp ((mul_eq_zero.mp h3).resolve_right h2)).symm
-
-/-- **Trivial decomposition groups.** -/
+/-- An automorphism preserving a valuation ring with constant residue field fixes the image of a
+finite étale cover of the curve (see *The p-adic section conjecture*, 6 October 2026, §3,
+`prop:patching`). -/
 theorem apply_eq_of_isEtaleCurveCover {K D Ω N : Type} [Field K] [Field D] [Algebra K D] [Field Ω]
     [Algebra D Ω] [CommRing N] [Algebra D N] (hN : IsEtaleCurveCover K D N) (j : N →ₐ[D] Ω)
     (V : ValuationSubring Ω) (hK : ∀ c : K, algebraMap D Ω (algebraMap K D c) ∈ V)
@@ -71,7 +44,11 @@ theorem apply_eq_of_isEtaleCurveCover {K D Ω N : Type} [Field K] [Field D] [Alg
     refine hx.imp (fun h ↦ by rw [h, map_zero]) fun h ↦ ?_
     rwa [← map_inv₀, hσ]
   have hfg : f j = f (σ.toAlgHom.comp j) := by
-    refine algHom_eq_of_sub_mem _ _ fun b ↦ ?_
+    apply OAI.Algebra.LocalRing.HenselianLifting.Construction.unramified_hom_ext_of_quotient
+      O (integralClosure O N) (IsLocalRing.maximalIdeal V)
+      (IsLocalRing.maximalIdeal_le_jacobson ⊥) (f j) (f (σ.toAlgHom.comp j))
+    ext b
+    apply Ideal.Quotient.eq.mpr
     obtain ⟨c, hc⟩ := hres _ (hint j b)
     have h1 := hσn hc
     rw [map_sub, σ.commutes] at h1
@@ -95,14 +72,5 @@ theorem apply_eq_of_isEtaleCurveCover {K D Ω N : Type} [Field K] [Field D] [Alg
     exact fun h ↦ nonZeroDivisors.ne_zero m.2 (Subtype.ext h)
   rw [h2, map_mul, j.commutes, map_mul, σ.commutes] at h1
   exact (mul_left_cancel₀ h3 h1).symm
-
-/-- A nonzero finite étale algebra over a field has a point in an algebraically closed extension. -/
-theorem exists_algHom_of_finite {D Ω N : Type} [Field D] [Field Ω] [IsAlgClosed Ω] [Algebra D Ω]
-    [CommRing N] [Nontrivial N] [Algebra D N] [Module.Finite D N] : Nonempty (N →ₐ[D] Ω) := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal N
-  let := Ideal.Quotient.field m
-  have : Module.Finite D (N ⧸ m) := Module.Finite.of_surjective (Ideal.Quotient.mkₐ D m).toLinearMap
-    Ideal.Quotient.mk_surjective
-  exact ⟨(IsAlgClosed.lift (R := D) (S := N ⧸ m) (M := Ω)).comp (Ideal.Quotient.mkₐ D m)⟩
 
 end SectionConjecture.Phase2

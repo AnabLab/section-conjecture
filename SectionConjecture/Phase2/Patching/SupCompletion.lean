@@ -6,8 +6,8 @@ import Mathlib.Topology.Algebra.UniformRing
 # Completions for a supremum of multiplicative seminorms
 
 The affinoid algebras used in the gluing step of §3 (`prop:patching`) of *The p-adic section
-conjecture* are completions of rings of rational functions for the supremum over a set of
-points (`Standard.IsSupCompletion`). We construct these completions, extend homomorphisms and
+conjecture* (6 October 2026) are completions of rings of rational functions for the supremum over a
+set of points (`Standard.IsSupCompletion`). We construct these completions, extend homomorphisms and
 points to them, and compute the norm from the extended points.
 -/
 
@@ -75,10 +75,12 @@ theorem exists_isSupCompletion (hb : ∀ x, BddAbove ((fun φ : MulRingSeminorm 
 
 variable {A : Type} [NormedCommRing A] {f : R →+* A}
 
+/-- Each defining seminorm is bounded by the supremum norm on the image of the original ring. -/
 theorem _root_.SectionConjecture.Standard.IsSupCompletion.le_norm (h : IsSupCompletion Φ f)
     {φ : MulRingSeminorm R} (hφ : φ ∈ Φ) (x : R) : φ x ≤ ‖f x‖ :=
   (h.isLUB_norm x).1 (Set.mem_insert_of_mem _ ⟨φ, hφ, rfl⟩)
 
+/-- A nonnegative common bound for the defining seminorms bounds the norm in the completion. -/
 theorem _root_.SectionConjecture.Standard.IsSupCompletion.norm_le (h : IsSupCompletion Φ f)
     {x : R} {c : ℝ} (hc : 0 ≤ c) (hx : ∀ φ ∈ Φ, φ x ≤ c) : ‖f x‖ ≤ c := by
   refine (h.isLUB_norm x).2 ?_

@@ -5,12 +5,12 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 /-!
 # Functions near a point of a curve
 
-Let `K` be algebraically closed with an absolute value, and `X/K` the function field of a curve.
-A rational function `s` whose only pole is at the place `P` cuts out small disks about `P` by
-`|s| ≥ |T|`. In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* we need
-uniform bounds on such a disk: functions regular at `P` are bounded, and functions vanishing at
-`P` are small. We test them at all valuation rings of `X` extending the one of `K`. This covers all
-points of the analytic curve, also those where evaluation has a kernel.
+Let `K` be algebraically closed with an absolute value, and `X/K` the function field of a curve. A
+rational function `s` whose only pole is at the place `P` cuts out small disks about `P` by `|s| ≥
+|T|`. In the gluing step of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026)
+we need uniform bounds on such a disk: functions regular at `P` are bounded, and functions vanishing
+at `P` are small. We test them at all valuation rings of `X` extending the one of `K`. This covers
+all points of the analytic curve, also those where evaluation has a kernel.
 -/
 
 namespace SectionConjecture.Phase2
@@ -25,6 +25,7 @@ given by an embedding of `K` in the normed field `C`. -/
 def ExtendsNorm (V : ValuationSubring X) : Prop :=
   ∀ c : K, algebraMap K X c ∈ V ↔ ‖algebraMap K C c‖ ≤ 1
 
+/-- A valuation extending the norm compares constants in the same order as that norm. -/
 theorem ExtendsNorm.valuation_le_iff {V : ValuationSubring X} (hV : ExtendsNorm K C V) (c d : K) :
     V.valuation (algebraMap K X c) ≤ V.valuation (algebraMap K X d) ↔
       ‖algebraMap K C c‖ ≤ ‖algebraMap K C d‖ := by
@@ -36,6 +37,7 @@ theorem ExtendsNorm.valuation_le_iff {V : ValuationSubring X} (hV : ExtendsNorm 
   rw [← div_le_one₀ h1, ← map_div₀, ← map_div₀, V.valuation_le_one_iff, hV, map_div₀, norm_div,
     div_le_one h2]
 
+/-- A valuation extending the norm strictly compares constants as that norm does. -/
 theorem ExtendsNorm.valuation_lt_iff {V : ValuationSubring X} (hV : ExtendsNorm K C V) (c d : K) :
     V.valuation (algebraMap K X c) < V.valuation (algebraMap K X d) ↔
       ‖algebraMap K C c‖ < ‖algebraMap K C d‖ := by
@@ -86,14 +88,9 @@ theorem exists_single_pole [IsAlgClosed K] [CharZero K]
     exacts [Q.ord_nonneg_of_mem hsP, hQ Q hQP]
   omega
 
-theorem exists_norm_ge (a b : K) :
-    ∃ c : K, ‖algebraMap K C a‖ ≤ ‖algebraMap K C c‖ ∧ ‖algebraMap K C b‖ ≤ ‖algebraMap K C c‖ := by
-  rcases le_total ‖algebraMap K C a‖ ‖algebraMap K C b‖ with h | h
-  exacts [⟨b, h, le_rfl⟩, ⟨a, le_rfl, h⟩]
-
 variable (K C) in
-/-- The functions that are bounded by a constant on a neighbourhood `|s| ≥ |T|` of the poles of
-`s`. -/
+/-- The functions that are bounded by a constant on a neighbourhood `|s| ≥ |T|` of the poles of `s`
+(see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 def boundedNear (s : X) : Subring X where
   carrier := {x | ∃ m T : K, 1 ≤ ‖algebraMap K C m‖ ∧ ∀ V : ValuationSubring X, ExtendsNorm K C V →
     V.valuation (algebraMap K X T) ≤ V.valuation s → V.valuation x ≤ V.valuation (algebraMap K X m)}
@@ -103,8 +100,10 @@ def boundedNear (s : X) : Subring X where
     rw [Valuation.map_neg]; exact h V hV hs⟩
   add_mem' := by
     rintro x y ⟨m, T, hm, h⟩ ⟨n, U, hn, h'⟩
-    obtain ⟨W, h1, h2⟩ := exists_norm_ge (C := C) T U
-    obtain ⟨l, h3, h4⟩ := exists_norm_ge (C := C) m n
+    obtain ⟨W, h1, h2⟩ :=
+      Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) T U
+    obtain ⟨l, h3, h4⟩ :=
+      Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) m n
     refine ⟨l, W, hm.trans h3, fun V hV hs ↦ ?_⟩
     refine (V.valuation.map_add x y).trans (max_le ?_ ?_)
     · exact (h V hV (((hV.valuation_le_iff _ _).mpr h1).trans hs)).trans
@@ -113,7 +112,8 @@ def boundedNear (s : X) : Subring X where
         ((hV.valuation_le_iff _ _).mpr h4)
   mul_mem' := by
     rintro x y ⟨m, T, hm, h⟩ ⟨n, U, hn, h'⟩
-    obtain ⟨W, h1, h2⟩ := exists_norm_ge (C := C) T U
+    obtain ⟨W, h1, h2⟩ :=
+      Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) T U
     refine ⟨m * n, W, ?_, fun V hV hs ↦ ?_⟩
     · rw [map_mul, norm_mul]
       exact one_le_mul_of_one_le_of_one_le hm hn
@@ -121,8 +121,10 @@ def boundedNear (s : X) : Subring X where
       exact mul_le_mul' (h V hV (((hV.valuation_le_iff _ _).mpr h1).trans hs))
         (h' V hV (((hV.valuation_le_iff _ _).mpr h2).trans hs))
 
+/-- A constant function is bounded on every neighbourhood of the poles of `s`. -/
 theorem algebraMap_mem_boundedNear (s : X) (c : K) : algebraMap K X c ∈ boundedNear K C s := by
-  obtain ⟨m, h1, h2⟩ := exists_norm_ge (C := C) c 1
+  obtain ⟨m, h1, h2⟩ :=
+    Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) c 1
   exact ⟨m, 0, by simpa using h2, fun V hV _ ↦ (hV.valuation_le_iff _ _).mpr h1⟩
 
 /-- A root of a monic polynomial with coefficients of value at most `γ ≥ 1` has value at most
@@ -147,25 +149,22 @@ theorem valuation_le_of_monic {Γ : Type} [LinearOrderedCommGroupWithZero Γ] (v
   exact lt_irrefl _ h
 
 open Polynomial in
+/-- Functions integral over the functions bounded near the poles of `s` are themselves bounded
+near those poles. -/
 theorem isIntegrallyClosedIn_boundedNear (s : X) : IsIntegrallyClosedIn (boundedNear K C s) X := by
   refine isIntegrallyClosedIn_iff.mpr ⟨Subtype.val_injective, fun {x} hx ↦ ?_⟩
   obtain ⟨q, hq, hqx⟩ := hx
   suffices x ∈ boundedNear K C s from ⟨⟨x, this⟩, rfl⟩
   choose m T hm h using fun i ↦ (q.coeff i).2
-  have hfin (n : ℕ) (f : ℕ → K) :
-      ∃ c : K, ∀ i < n, ‖algebraMap K C (f i)‖ ≤ ‖algebraMap K C c‖ := by
-    induction n with
-    | zero => exact ⟨0, by simp⟩
-    | succ n ih =>
-      obtain ⟨c, hc⟩ := ih
-      obtain ⟨e, h1, h2⟩ := exists_norm_ge (C := C) c (f n)
-      refine ⟨e, fun i hi ↦ ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl
-      exacts [(hc i h).trans h1, h2]
-  obtain ⟨M₀, hM₀⟩ := hfin q.natDegree m
-  obtain ⟨M, hM, hM1⟩ := exists_norm_ge (C := C) M₀ 1
-  obtain ⟨W, hW⟩ := hfin q.natDegree T
-  rw [map_one, norm_one] at hM1
+  obtain ⟨M₀, hM₀⟩ :=
+    (Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖)).finite_le
+      (fun i : Fin q.natDegree ↦ m i)
+  obtain ⟨M, hM, hM1⟩ :=
+    Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) M₀ 1
+  obtain ⟨W, hW⟩ :=
+    (Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖)).finite_le
+      (fun i : Fin q.natDegree ↦ T i)
+  simp only [map_one, norm_one] at hM1
   refine ⟨M, W, hM1, fun V hV hs ↦ ?_⟩
   refine valuation_le_of_monic V.valuation (d := q.natDegree) ?_
     (fun i ↦ if i < q.natDegree then -(q.coeff i : X) else 0) (fun i ↦ ?_) ?_
@@ -173,8 +172,8 @@ theorem isIntegrallyClosedIn_boundedNear (s : X) : IsIntegrallyClosedIn (bounded
     simpa using this
   · split_ifs with hi
     · rw [Valuation.map_neg]
-      exact (h i V hV (((hV.valuation_le_iff _ _).mpr (hW i hi)).trans hs)).trans
-        ((hV.valuation_le_iff _ _).mpr ((hM₀ i hi).trans hM))
+      exact (h i V hV (((hV.valuation_le_iff _ _).mpr (hW ⟨i, hi⟩)).trans hs)).trans
+        ((hV.valuation_le_iff _ _).mpr ((hM₀ ⟨i, hi⟩).trans hM))
     · simp
   · rw [hq.as_sum] at hqx
     simp only [eval₂_add, eval₂_pow, eval₂_X, eval₂_finsetSum, eval₂_mul, eval₂_C] at hqx
@@ -185,7 +184,8 @@ theorem isIntegrallyClosedIn_boundedNear (s : X) : IsIntegrallyClosedIn (bounded
 
 /-- **Functions regular at the poles of `s` are bounded near them.** The bounded functions form an
 integrally closed ring. A valuation ring that contains it is trivial on the constants. If it is
-not a pole of `s`, then `s` has a value `c` there; but `(s - c)⁻¹` is bounded near the poles. -/
+not a pole of `s`, then `s` has a value `c` there; but `(s - c)⁻¹` is bounded near the poles
+(see *The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem mem_boundedNear [IsAlgClosed K] [CharZero K]
     [WeilCurves.FunctionField.IsFunctionField K X] {s w : X}
     (hK : ∀ r : ℝ, ∃ c : K, r < ‖algebraMap K C c‖)
@@ -224,7 +224,8 @@ theorem mem_boundedNear [IsAlgClosed K] [CharZero K]
       exact inv_le_one_of_one_le₀ h1
     exact (V.mem_nonunits_iff_or.mp hc).resolve_left h0 (hBV hz)
 
-/-- **Functions vanishing at the pole of `s` are small near it.** -/
+/-- **Functions vanishing at the pole of `s` are small near it.** (see *The p-adic section
+conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_forall_valuation_le [IsAlgClosed K] [CharZero K]
     [WeilCurves.FunctionField.IsFunctionField K X] {s w : X}
     (hK : ∀ r : ℝ, ∃ c : K, r < ‖algebraMap K C c‖) {P : WeilCurves.FunctionField.Place K X}
@@ -249,7 +250,8 @@ theorem exists_forall_valuation_le [IsAlgClosed K] [CharZero K]
     rw [Q.ord_mul (pow_ne_zero _ hw0) hs0, Q.ord_pow]
     have : (n : ℤ) * 1 ≤ n * Q.ord w := mul_le_mul_of_nonneg_left hordw (by positivity)
     omega
-  obtain ⟨W, h1, h2⟩ := exists_norm_ge (C := C) T (m / ε ^ n)
+  obtain ⟨W, h1, h2⟩ :=
+    Std.Total.directed (r := (· ≤ ·)) (fun c : K ↦ ‖algebraMap K C c‖) T (m / ε ^ n)
   refine ⟨W, fun V hV hW ↦ ?_⟩
   have h3 := h V hV (((hV.valuation_le_iff _ _).mpr h1).trans hW)
   have h4 := ((hV.valuation_le_iff _ _).mpr h2).trans hW
@@ -270,7 +272,8 @@ theorem exists_forall_valuation_le [IsAlgClosed K] [CharZero K]
     rw [h0, zero_mul] at h4
     exact absurd h4 (not_le.mpr hVm))
 
-/-- A function with a nonzero value `c` at the pole of `s` has absolute value `|c|` near it. -/
+/-- A function with a nonzero value `c` at the pole of `s` has absolute value `|c|` near it (see
+*The p-adic section conjecture*, 6 October 2026, §3, `prop:patching`). -/
 theorem exists_forall_valuation_eq [IsAlgClosed K] [CharZero K]
     [WeilCurves.FunctionField.IsFunctionField K X] {s w : X}
     (hK : ∀ r : ℝ, ∃ c : K, r < ‖algebraMap K C c‖) {P : WeilCurves.FunctionField.Place K X}

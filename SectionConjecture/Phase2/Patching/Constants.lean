@@ -6,8 +6,8 @@ import Mathlib.NumberTheory.Padics.Complex
 
 An algebraic closure of `ℚ_p` with a valuation ring `V` above `ℤ_p` embeds in `ℂ_p` with dense
 image, and `V` is the ring of elements of absolute value at most one. For the gluing step of §3
-(`prop:patching`) of *The p-adic section conjecture*, which takes place over the completed
-algebraic closure.
+(`prop:patching`) of *The p-adic section conjecture* (6 October 2026), which takes place over the
+completed algebraic closure.
 -/
 
 namespace SectionConjecture.Phase2
@@ -54,7 +54,8 @@ theorem norm_le_one_iff_mem (V : ValuationSubring K) (hV : ∀ a : ℚ_[p], ‖a
   have h2 := V.mul_mem _ _ h1 (V.toSubring.pow_mem hx n)
   rwa [mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ hx0), mul_one] at h2
 
-/-- **The embedding of the algebraic constants in `ℂ_p`.** -/
+/-- An algebraic closure of `ℚ_p` with a valuation ring above `ℤ_p` embeds densely in `ℂ_p`,
+identifying that valuation ring with the closed unit ball. -/
 theorem exists_constants_embedding [IsAlgClosed K] [Algebra.IsAlgebraic ℚ_[p] K]
     (V : ValuationSubring K) (hV : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap ℚ_[p] K a ∈ V)
     (hp : (p : K)⁻¹ ∉ V) :
