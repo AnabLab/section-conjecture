@@ -22,6 +22,9 @@ bank (`OperandCosts.Inside.banks`) and does not cover this program.
 
 * `MovingLeaf`: all the data of `PointLeaf.moving`; `MovingLeaf.leaf`, its point leaf.
 * `HFrame`, `HExpansion`, `HExpansion.banks`: the shared frame, one expansion and its bank.
+* `HFrame.shape`, `HExpansion.reads_sheet`, `HExpansion.reads_issue`: the rows of the bank, and
+  the issued rows, read its moving point leaves on the shape of the window with the shared
+  preparations (`LocalSplitting.RowShape.Reads`, the form of `LocalSplitting.HLeaves`).
 * `HProgram`: the frame with the arc and the common expansion; `HProgram.lead`,
   `HProgram.internal`, the two banks; `HProgram.internal_fits`: the internal bank fits once its
   own depths, pit and moving leaves are paid.
@@ -188,6 +191,15 @@ structure HExpansion (F : HFrame D h) (o n d : ℕ) where
   /-- The moving point leaf of every letter at every window. -/
   leaf : ∀ i, D.I → MovingLeaf n d L (F.B i).W.gen.portLayout.port
 
+/-- The shape of the rows at the window `i`: the addresses of the design, with the shared
+preparations of the references and of the letters. -/
+def HFrame.shape (F : HFrame D h) (i : Fin h) : LocalSplitting.RowShape where
+  M := (F.B i).W.gen.portLayout
+  I := Address D.I D.q
+  J := Address D.J D.q
+  τ a := F.prep i (.inr a.1) a.2
+  π a := F.prep i (.inl a.1) a.2
+
 namespace HExpansion
 
 attribute [instance] HExpansion.finite HExpansion.field HExpansion.number
@@ -221,6 +233,26 @@ theorem banks_motion (last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout x.L
     (c : D.I) :
     ((x.banks last).row i).placement.motion c = (x.leaf i c).leaf.point x.js x.jc n d x.ι x.hζ :=
   rfl
+
+/-- **The rows of the bank read its moving point leaves**, on the shape of the window with the
+shared preparations, at every signal and in both orders (`LocalSplitting.RowShape.Reads`). -/
+theorem reads_sheet (last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout x.L x.K)ˣ) (i : Fin h)
+    (R : ℝ) (dir : Bool) :
+    (F.shape i).Reads x.js x.jc n d x.ι x.hζ (fun a => (x.leaf i a.1).leaf)
+      (((x.banks last).row i).sheet R dir).data :=
+  ⟨_, _, _, _, _, _, _, _, _, _, rfl⟩
+
+variable {k M : ℝ} {b j : ℕ} {E : Envelope} {hk : 2 ≤ k} {d₀ d' : ℕ} {Y : Type}
+
+/-- **The issued rows read the moving point leaves** (`Banks.Fits.issue`). -/
+theorem reads_issue (last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout x.L x.K)ˣ)
+    (a : (x.banks last).Fits hk b j M E) (T : ProgramTerms d₀ d' Y) (ν : Request d₀ d') (y : Y)
+    (t : LogBound.Test)
+    (he : T.pair b j ν y t =
+      ⟨D.α, D.pair.term (signal k j) false, D.pair.term (signal k j) true⟩) (i : Fin h) :
+    (F.shape i).Reads x.js x.jc n d x.ι x.hζ (fun a => (x.leaf i a.1).leaf)
+      ((a.issue T ν y t he).block.rows i) :=
+  x.reads_sheet last i _ false
 
 end HExpansion
 
