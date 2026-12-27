@@ -64,6 +64,31 @@ theorem Standard.division_comparison (lat : A.F.m.Lattice)
   exact A.F.exists_carried E m hm Z L hL lat hA hg (hu.balanced hg.semi _) A.b.coord
     A.match_d hc hr x y p l C
 
+/-- Identify the action on a prescribed marking. The pointwise premise
+can be checked on the long root and cycle columns by
+`DivisionCover.carried_of_generators`. -/
+theorem Standard.DivisionComparison.path_points
+    (compare : A.DivisionComparison E Z hg m hm L hL hA)
+    {J : Hall} (r : Pass J H) (s t : J.Mark) (q : J.Route (J.loc s) (J.loc t)) (l : ℕ)
+    (k : PathCoordinates.Mark h (2 ^ l) (atMark G (E.p.pt _ Z) (r.lift t)))
+    (carried :
+      let C := divisionCover hg.toGood (E.p.pt _ Z) (show 0 < 2 ^ l by positivity)
+      ∀ (a : Sol (H.eval (r.lift s)) C.B) z,
+        (divisionMark E m hm Z L hL hg l (r.lift s)).point z =
+          C.specialize (map_eval (r.lift s)) a →
+        k.point z = C.specialize (map_eval (r.lift t))
+          (EtalePathAction.sol (x := H.eval (r.lift s)) (y := H.eval (r.lift t))
+            (r.sendLift s t q) a)) :
+    PathPoints k (divisionMark E m hm Z L hL hg l (r.lift t))
+      (GeneralLinearGroup.map (PadicInt.toZModPow l) ((hA.pull r).trZ s t q)).val := by
+  obtain ⟨k', pts, action⟩ := compare r s t q l
+  let C := divisionCover hg.toGood (E.p.pt _ Z) (show 0 < 2 ^ l by positivity)
+  let src := divisionMark E m hm Z L hL hg l (r.lift s)
+  have eq (z) : k.point z = k'.point z := by
+    obtain ⟨a, ha, -⟩ := C.lift (map_eval (r.lift s)) (src.point z) (src.over_point z)
+    exact (carried a z ha.symm).trans (action a z ha.symm).symm
+  exact ⟨(eq _).trans pts.origin, fun i => (eq _).trans (pts.basis i)⟩
+
 end Comparison
 
 include hu in
