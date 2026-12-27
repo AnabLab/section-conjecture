@@ -31,8 +31,8 @@ theorem eventually_scalar_at_bank {k η J α : ℝ} (s : Program k η J α) (hk 
       let cost := s.scalarBudget φ n i (s.P.cutback s.d)
       Real.exp (cost.b none (τ.comp φ) + cost.pit (S ∘ ξ)) ≤
         Real.exp (F * signal k j / VolumeComparison.tick i) := by
-  let c := (LeafGates.factors s.prep.pile : ℝ) *
-    (s.P.fare s.o s.d).2.envelope.choose none
+  -- The archimedean offset is independent of the field, replica and day.
+  let c := (s.scalarBudget s.φ 0 0 (s.P.cutback s.d)).b none (s.σ.comp s.φ)
   have hk' : 1 < k := lt_of_lt_of_le (by norm_num) hk
   have h₀ := signal_pos hk' 0
   have hc := VolumeComparison.tick_tendsto.mul_const c
@@ -50,7 +50,7 @@ theorem eventually_scalar_at_bank {k η J α : ℝ} (s : Program k η J α) (hk 
       _ = signal k j := by simp only [signal, pow_zero, one_mul, mul_assoc]
       _ ≤ signal k j * F := le_mul_of_one_le_right (signal_pos hk' j).le hF
   have ht := VolumeComparison.tick_pos i
-  change Real.exp (c + cost.pit (S ∘ ξ)) ≤ _
+  change Real.exp (c + cost.pit (S ∘ ξ)) ≤ Real.exp (F * signal k j / VolumeComparison.tick i)
   rw [Real.exp_le_exp, le_div_iff₀ ht]
   linarith only [hi, h₀, hsig, hp, mul_le_mul_of_nonneg_left hcost ht.le]
 
