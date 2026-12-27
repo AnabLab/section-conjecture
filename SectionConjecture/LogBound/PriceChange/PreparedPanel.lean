@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PriceChange.SelectedCharts
+import SectionConjecture.LogBound.PriceChange.GridSource
 
 /-!
 # Installing a prepared cast on its actual calendar
@@ -89,7 +90,7 @@ variable {E : ℕ} (jobs : V.JobsWithin c E)
       (R.test c.1 c.2 r.1 r.2).expr =
         .perm (link j).e.toEquiv ((chart j).expr J (time * ScaleCap.width)))
     {I : Type} {costs : I → List ℝ}
-    (plan : PairPlan input.moving input.scalar costs E E (σ / 2)) (pick : I)
+    (plan : PairPlan input.moving input.scalar costs E E (σ / 4)) (pick : I)
     (cost : costs pick = input.widths depth time J c.2 ())
 
 set_option maxHeartbeats 400000 in
@@ -98,7 +99,7 @@ The angle can vary with the successful phase. No chart or expression
 is chosen after receiving this angle. -/
 def preparedPanel :
     MarkedArray.Installation V c m v.stage.B.d (s.L c.1 (alt c.1))
-      (X c.1 c.2) (σ / 2) (PassiveWindows.allowance σ B) := by
+      (X c.1 c.2) (σ / 4) (PassiveWindows.allowance σ B) := by
   refine MarkedArray.Installation.ofReference V ha inner c (s.V c) b.height (φ c)
     (b.disks c) (s.order c) (A₀).choose jobs d₀ (signal_pos (one_lt_two.trans_le a.c.large) m)
     (angle v.stage.setup sel u j₀) R.tolerance orders extra gate input hm hm' hl hr
@@ -120,24 +121,22 @@ theorem preparedPanel_spec :
   ⟨(panel₀).design_eq, rfl, rfl, rfl⟩
 
 
-/-- The source input of `of_signed` at the unpadded length. Use the
-same private phases as the receiver comparison. -/
-def preparedSource (perm : Equiv.Perm (Fin (s.L c.1 (alt c.1))))
+/-- Install the actual grid terms on the selected chart. The unit
+plan used a quarter of the tolerance. Rounding uses the second quarter. -/
+def preparedSource (hσ : 0 < σ) (perm : Equiv.Perm (Fin (s.L c.1 (alt c.1))))
     (he : Flags.rms (panel₀).endpoint ≤ 7 * PassiveWindows.allowance σ B / 128 *
-      PeriodBounds.signal (((k i) ^ 2 : ℕ) : ℝ) m) :
-    MarkedSource (groups R s b φ c) m (angle v.stage.setup sel u j₀) (X c.1 c.2)
-      ((panel₀).prices perm (s.positive c.1 (alt c.1))) (σ / 2) (PassiveWindows.allowance σ B) :=
-  ((panel₀).source perm (s.positive c.1 (alt c.1)) he).val
+      PeriodBounds.signal (((k i) ^ 2 : ℕ) : ℝ) m) :=
+  (panel₀).gridSource perm (s.positive c.1 (alt c.1)) he p hσ
 
 /-- The two source alignment requirements on the original book.
 Take one permutation for the ordinary four and another at H. -/
-theorem preparedSource_spec (perm : Equiv.Perm (Fin (s.L c.1 (alt c.1))))
+theorem preparedSource_spec (hσ : 0 < σ) (perm : Equiv.Perm (Fin (s.L c.1 (alt c.1))))
     (he : Flags.rms (panel₀).endpoint ≤ 7 * PassiveWindows.allowance σ B / 128 *
       PeriodBounds.signal (((k i) ^ 2 : ℕ) : ℝ) m) :
-    let src := preparedSource V ha inner R s b φ hp c jobs d₀ j₀ orders extra
-      gate input hm hm' hl hr link chart level ray expr plan pick cost perm he
+    let src := preparedSource (p := p) V ha inner R s b φ hp c jobs d₀ j₀ orders extra
+      gate input hm hm' hl hr link chart level ray expr plan pick cost hσ perm he
     src.e = perm ∧ ∀ j, src.lift j = (entry (Γ i) n c j).1 :=
-  ⟨(panel₀).source_order perm (s.positive c.1 (alt c.1)) he, (panel₀).source_label perm (s.positive c.1 (alt c.1)) he⟩
+  (panel₀).gridSource_order perm (s.positive c.1 (alt c.1)) he p hσ
 
 end
 end SectionConjecture.LogBound.Plant.Readings
