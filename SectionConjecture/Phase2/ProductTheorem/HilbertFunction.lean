@@ -27,6 +27,7 @@ variable (k) in
 /-- The polynomials of degree at most `T * w i` in each variable `X i`. -/
 noncomputable def box (T : ℕ) : Submodule k (MvPolynomial ι k) := restrictSupport k (boxSet w T)
 
+/-- The set of exponents of a box is finite. -/
 theorem finite_boxSet (T : ℕ) : (boxSet w T).Finite := by
   let f : boxSet w T → ∀ i, Fin (T * w i + 1) := fun a i => ⟨a.1 i, Nat.lt_succ_of_le (a.2 i)⟩
   refine Set.finite_coe_iff.mp (Finite.of_injective f fun a b hab => ?_)
@@ -37,6 +38,7 @@ instance (T : ℕ) : Module.Finite k (box k w T) :=
   have := (finite_boxSet w T).to_subtype
   Module.Finite.of_basis (basisRestrictSupport k (boxSet w T))
 
+/-- The box has dimension at most `∏ i, (T * w i + 1)`. -/
 theorem finrank_box_le [Fintype ι] (T : ℕ) :
     Module.finrank k (box k w T) ≤ ∏ i, (T * w i + 1) := by
   classical
@@ -97,10 +99,12 @@ instance (J : Ideal (MvPolynomial ι k)) (T : ℕ) : Module.Finite k (boxMod w J
 noncomputable def hilb (J : Ideal (MvPolynomial ι k)) (T : ℕ) : ℕ :=
   Module.finrank k (boxMod w J T)
 
+/-- `hilb` is monotone in the size of the box. -/
 theorem hilb_mono (J : Ideal (MvPolynomial ι k)) {S T : ℕ} (h : S ≤ T) :
     hilb w J S ≤ hilb w J T :=
   Submodule.finrank_mono (Submodule.map_mono (box_mono w h))
 
+/-- `hilb` is at most the dimension bound `∏ i, (T * w i + 1)` of the box. -/
 theorem hilb_le [Fintype ι] (J : Ideal (MvPolynomial ι k)) (T : ℕ) :
     hilb w J T ≤ ∏ i, (T * w i + 1) :=
   (Submodule.finrank_map_le _ _).trans (finrank_box_le w T)

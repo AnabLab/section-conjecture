@@ -28,12 +28,14 @@ noncomputable def expBox (S : Finset ι) (n : ι → ℕ) : Finset (ι →₀ �
   (Fintype.piFinset fun i => if i ∈ S then Finset.range (n i) else {0}).map
     Finsupp.equivFunOnFinite.symm.toEmbedding
 
+/-- Membership in `expBox`. -/
 theorem mem_expBox {S : Finset ι} {n : ι → ℕ} {a : ι →₀ ℕ} :
     a ∈ expBox S n ↔ (∀ i ∈ S, a i < n i) ∧ ∀ i ∉ S, a i = 0 := by
   rw [expBox, Finset.mem_map_equiv, Fintype.mem_piFinset, ← forall_and]
   refine forall_congr' fun i => ?_
   by_cases hi : i ∈ S <;> simp [hi]
 
+/-- The box of exponents has `∏ i ∈ S, n i` elements. -/
 theorem card_expBox (S : Finset ι) (n : ι → ℕ) : (expBox S n).card = ∏ i ∈ S, n i := by
   rw [expBox, Finset.card_map, Fintype.card_piFinset]
   have (i : ι) : (if i ∈ S then Finset.range (n i) else {0}).card = if i ∈ S then n i else 1 := by

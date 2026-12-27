@@ -32,6 +32,7 @@ inductive IsDeriv (P : MvPolynomial ι k) : (ι →₀ ℕ) → MvPolynomial ι 
   | refl : IsDeriv P 0 P
   | step {a g} (i : ι) (h : IsDeriv P a g) : IsDeriv P (a + Finsupp.single i 1) (pderiv i g)
 
+/-- Every exponent `a` has an iterated derivative of `P` of that order. -/
 theorem exists_isDeriv (P : MvPolynomial ι k) (a : ι →₀ ℕ) : ∃ g, IsDeriv P a g := by
   classical
   induction a using Finsupp.induction₂ with
@@ -49,6 +50,7 @@ theorem exists_isDeriv (P : MvPolynomial ι k) (a : ι →₀ ℕ) : ∃ g, IsDe
 noncomputable def translate {K : Type} [CommRing K] [Algebra k K] (x : ι → K) :
     MvPolynomial ι k →ₐ[k] MvPolynomial ι K := aeval fun i => X i + C (x i)
 
+/-- Partial derivatives commute with translation. -/
 theorem pderiv_translate {K : Type} [CommRing K] [Algebra k K] (x : ι → K) (i : ι)
     (f : MvPolynomial ι k) : pderiv i (translate x f) = translate x (pderiv i f) := by
   classical
@@ -77,6 +79,7 @@ theorem IsDeriv.exists_coeff_eq {P : MvPolynomial ι k} {a : ι →₀ ℕ} {g :
     push_cast
     ring
 
+/-- An iterated derivative of a polynomial in the box `box k w 1` is in that box. -/
 theorem IsDeriv.mem_box {P : MvPolynomial ι k} {a : ι →₀ ℕ} {g : MvPolynomial ι k}
     (h : IsDeriv P a g) {w : ι → ℕ} (hP : P ∈ box k w 1) : g ∈ box k w 1 := by
   induction h with

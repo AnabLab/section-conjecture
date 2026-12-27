@@ -25,10 +25,12 @@ variable {k ι : Type*} [Field k] [Fintype ι] (w : ι → ℕ) (ε : ℝ)
 /-- The weighted order of an exponent, §7, `eq:weighted-index`. -/
 noncomputable def weight (a : ι →₀ ℕ) : ℝ := ∑ i, (a i : ℝ) / w i
 
+/-- The weighted order is monotone. -/
 theorem weight_mono {a b : ι →₀ ℕ} (h : a ≤ b) : weight w a ≤ weight w b :=
   Finset.sum_le_sum fun i _ =>
     div_le_div_of_nonneg_right (Nat.cast_le.mpr (h i)) (Nat.cast_nonneg _)
 
+/-- The weighted order is additive. -/
 theorem weight_add (a b : ι →₀ ℕ) : weight w (a + b) = weight w a + weight w b := by
   simp [weight, add_div, Finset.sum_add_distrib]
 
@@ -46,6 +48,7 @@ noncomputable def taylorIdeal : Ideal (MvPolynomial ι k) :=
   (restrictSupportIdeal (R := MvPolynomial ι k ⧸ p) {b : ι →₀ ℕ | ε ≤ weight w b}
     fun _ _ hab (ha : ε ≤ _) => ha.trans (weight_mono w hab)).comap (genericTaylor p)
 
+/-- Membership in `taylorIdeal`, by the Taylor coefficients of small weighted order. -/
 theorem mem_taylorIdeal {f : MvPolynomial ι k} :
     f ∈ taylorIdeal w ε p ↔ ∀ b, weight w b < ε → (genericTaylor p f).coeff b = 0 := by
   change (↑(genericTaylor p f).support ⊆ {b : ι →₀ ℕ | ε ≤ weight w b}) ↔ _
