@@ -59,6 +59,25 @@ theorem faceSeries_base (x : S.A) :
   rw [faceSeries, RingHom.comp_apply, RingHom.comp_apply, L.faceTaylor_base]
   rfl
 
+/-- Every nonzero coefficient of the horizontal section has zero root degree. -/
+theorem faceSeries_horizontal (x : L.r.E ⧸ L.faceIdeal) (i) (hi : i ∈ (L.faceSeries x).support) :
+    0 ≤ i ∧ i none = 0 := by
+  have hn : 0 ≤ i := by
+    by_contra h
+    exact hi (coeff_sew_of_not_nonneg _ h)
+  refine ⟨hn, ?_⟩
+  obtain ⟨m, rfl⟩ := (Sew.mem_range_extend i).mpr hn
+  rw [HahnSeries.mem_support, faceSeries, RingHom.comp_apply, coeff_sew] at hi
+  by_contra hm
+  refine hi (MvPowerSeries.coeff_rename_eq_zero _ _ ?_)
+  rintro ⟨k, rfl⟩
+  apply hm
+  change ((Finsupp.mapDomain some k none : ℕ) : ℤ) = 0
+  rw [Finsupp.mapDomain_of_notMem_range]
+  · rfl
+  · rintro ⟨j, hj⟩
+    exact Option.some_ne_none j hj
+
 end SectionConjecture.LogBound.MarkedCharts.MarkedChart.RoomLift
 
 namespace SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.Placed
