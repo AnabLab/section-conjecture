@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusLevels.TrialWindow
+import SectionConjecture.LogBound.TorusLevels.ResetWindow
 import SectionConjecture.LogBound.TorusLevels.RootReadings
 import SectionConjecture.LogBound.CatalogueLevels.ReceiverOrder
 import SectionConjecture.LogBound.MarkedWindows.Transfer
@@ -10,7 +10,8 @@ import SectionConjecture.LogBound.MarkedWindows.GridReceiver
 Trchoice 371–425. The lift and window numbers on the issued table
 determine one receiver order. On the four common tests the slot is
 unchanged. At H read the inverse image under that order. Use the
-same order for both signs and every strike.
+same order for both signs and every strike. On the source use the
+installed reset panel with its original digits and both final actions.
 -/
 
 set_option autoImplicit false
@@ -181,6 +182,7 @@ def Framed.CoveredWindow : Prop :=
     {V : MarkedArray sam ι z₀ μ J α depth B₁ M entry}
     (s : ∀ b, MarkedArray.Installation V (ν, b) j (a.plan.params i P).privateDim
       (S.L ν (alt ν)) (X ν b) (η / 4) (PassiveWindows.allowance η B₀))
+    (input : ∀ b j, (s b).ResetDigits j)
     (he : ∀ b, Flags.rms (s b).endpoint ≤ 7 * (PassiveWindows.allowance η B₀) / 128 * PeriodBounds.signal lev₀ j)
     (_scale : (r.round.k i : ℝ) = lev₀)
     (_design : ∀ b, (s b).design = D₁ b)
@@ -188,10 +190,19 @@ def Framed.CoveredWindow : Prop :=
     (_group : ∀ b, (s b).group = groups R S b₁ φ (ν, b))
     (_angle : ∀ b, (s b).z = Planning.angle
       (augmented cloud (v.issue.programs.rows.series pool)).batch.stage.setup sel u j₀)
-    (_samples : ∀ b, v.TrialSources (s₀ := str₀) (L₀ := S.L) hη raw ν b (s b) (S.positive ν (alt ν)) (he b))
+    (_samples : ∀ b,
+      let perm := Equiv.refl (Fin (S.L ν (alt ν)))
+      let src := resetGridSource (s b) (input b) perm (S.positive ν (alt ν)) (he b) p hη
+      ∀ q : (str₀.mesh ν b).mesh.Q,
+        let run := PassiveWindows.programs src.a perm
+        let strike := PeriodBounds.signal lev₀ j * (q : ℝ)
+        WindowPrice.Samples u.cloud (fun f => (run f).forward) strike
+          (fun l => (trial (a := v.issue.programs) (s₀ := str₀) raw ν b S.L true q l).source) ∧
+        WindowPrice.Samples u.cloud (fun f => (run f).backward) strike
+          (fun l => (trial (a := v.issue.programs) (s₀ := str₀) raw ν b S.L false q l).source))
     (_decay : ∀ b,
       let perm := Equiv.refl (Fin (S.L ν (alt ν)))
-      let src := gridSource (s b) perm (S.positive ν (alt ν)) (he b) p hη
+      let src := resetGridSource (s b) (input b) perm (S.positive ν (alt ν)) (he b) p hη
       ∃ i, ∀ k, ArchDecay.Covered (tails ν b i) (cell.pair ν b).Rc
         ((PassiveWindows.programs src.a perm) k).forward)
     (ρ : ∀ ν y, Equiv.Perm (Fin (S.L ν y)))
@@ -235,7 +246,7 @@ theorem Framed.covered_window [CompleteSpace SpreadDescent]
       (B₀ := B₀) (c₀ := c₀) v alt I tails hη herr ht rows calculation hpos covers x₀ := by
   unfold Framed.CoveredWindow
   intro str₀ hf R S b₁ φ ψ cell ν P₀ t₀ D₁ raw _ Z H _ μ J α B₁ ι _ M entry V
-    s he scale design marks group angle samples decay ρ fixed filter hm mark window A G read
+    s input he scale design marks group angle samples decay ρ fixed filter hm mark window A G read
   obtain ⟨length, wide, e, same, ord⟩ := S.receiver_order ν hm mark window (ρ ν (alt ν))
   obtain ⟨obs, tail, paid⟩ := read length wide e same ord
   let recv := fun b => alignLocal length (wide b)
@@ -243,9 +254,10 @@ theorem Framed.covered_window [CompleteSpace SpreadDescent]
   have signed := fun b => RootReadings.evidence (a := v.issue.programs) (j := j)
     (s₀ := str₀) (L₀ := S.L) ψ raw S.positive S.stable ν b fixed hpos covers x₀
     rows finProdFinEquiv.symm e (G b) calculation length (wide b) filter same (obs b)
-  refine v.trial_window (j := j) (hr := hr) (hsel := hsel) (hsq := hsq)
+  refine v.reset_window (j := j) (hr := hr) (hsel := hsel) (hsq := hsq)
     (G₀ := lists₀) (w₀ := x₀) (κ := κ) (i₀ := i₀) (Γ := Γ) (sam := sam) (hok := hok)
-    alt I tails hη herr ht (hf := hf) R S b₁ φ ψ cell ν P₀ t₀ recv s he scale design marks
+    (p₀ := p₀) (X := X) (depth := depth) (B₀ := B₀) (c₀ := c₀)
+    alt I tails hη herr ht (hf := hf) R S b₁ φ ψ cell ν P₀ t₀ recv s input he scale design marks
     group angle (fun b => (signed b).1) (fun b => (signed b).2) samples decay ?_ paid
   intro b
   rw [(matched_scales scale cell ν b).1]
