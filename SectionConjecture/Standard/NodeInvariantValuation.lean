@@ -710,7 +710,8 @@ theorem exists_notMem_of_height_le_one {B : Type*} [CommRing B] [IsDomain B] [Is
     refine ⟨s, r, ?_, by rw [← h1, mul_comm], .inl s.2⟩
     rintro rfl
     rw [mul_zero] at h1
-    exact mul_ne_zero hb (fun h => s.2 (show (s : B) ∈ q from h.symm ▸ q.zero_mem)) h1
+    have hs0 : (s : B) ≠ 0 := fun h => s.2 (h ▸ q.zero_mem)
+    exact mul_ne_zero hb hs0 h1
   · obtain ⟨r, s, rfl⟩ := IsLocalization.exists_mk'_eq q.primeCompl z
     have h1 : a * s = b * r := hinj (by
       rw [map_mul, map_mul, hz, mul_assoc, IsLocalization.mk'_spec])
