@@ -391,8 +391,7 @@ theorem exists_block_mem_of_isProduct {p : Ideal (MvPolynomial (Variables d) k)}
     (hp : p ≠ ⊥) (hprod : IsProduct p) :
     ∃ (l : Fin r) (g : MvPolynomial (Fin (d l)) k), g ≠ 0 ∧ rename (Sigma.mk l) g ∈ p := by
   classical
-  have hrad : vanishingIdeal k (zeroLocus k p) = p := by
-    rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical ‹_›]
+  have hrad : vanishingIdeal k (zeroLocus k p) = p := IsPrime.vanishingIdeal_zeroLocus p
   obtain ⟨z, hz⟩ : (zeroLocus k p).Nonempty := by
     by_contra h
     rw [Set.not_nonempty_iff_eq_empty] at h

@@ -92,18 +92,13 @@ theorem dvd_of_mem_of_algebraicIndependent {B : Finset ι} {u : ι}
     rw [h4] at h2
     exact (ENat.add_le_add_iff_right (ENat.natCast_ne_top B.card)).mp
       (((add_le_add_right h2 _).trans h1).trans h3)
-  have hQle : Ideal.span {Q} ≤ p₁ := (Ideal.span_singleton_le_iff_mem _).mpr hQp
-  have hprime : (Ideal.span {Q}).IsPrime := (Ideal.span_singleton_prime hQ'.ne_zero).mpr hQ'
-  have heq : Ideal.span {Q} = p₁ := by
-    by_contra hne
-    have h1 := Ideal.height_add_one_le_of_lt_of_isPrime (lt_of_le_of_ne hQle hne)
-    have h2 : (⊥ : Ideal (MvPolynomial S F)) < Ideal.span {Q} :=
-      bot_lt_iff_ne_bot.mpr (by simpa using hQ'.ne_zero)
-    have h3 := Ideal.height_add_one_le_of_lt_of_isPrime h2
-    have h4 := ((add_le_add_left (le_add_self.trans h3) 1).trans h1).trans hht
-    norm_num at h4
-  have hf : f ∈ Ideal.span {Q} := heq ▸ hfp
-  exact map_dvd φ (Ideal.mem_span_singleton.mp hf)
+  have heq : p₁ = Ideal.span {Q} := p₁.eq_span_singleton_of_height_eq_one
+    (le_antisymm hht (by
+      rw [Order.one_le_iff_ne_zero]
+      intro hzero
+      have hpbot := Ideal.height_eq_zero_iff_eq_bot.mp hzero
+      exact hQ'.ne_zero (Ideal.mem_bot.mp (hpbot ▸ hQp)))) hQp hQ'
+  exact map_dvd φ (Ideal.mem_span_singleton.mp (heq ▸ hfp))
 
 end Relation
 
@@ -122,107 +117,44 @@ theorem exists_mul_le_hilb [CharZero k] (hw : ∀ i, 0 < w i) {B : Finset ι} {u
     (q : ι → ℕ) (hq : ∀ b ∈ (Bᶜ.finsupp fun i ↦ Finset.range (q i)), weight w b < ε) :
     ∃ M : ℕ, 0 < M ∧ ∀ J ≤ taylorIdeal w ε p,
       (e * ∏ i ∈ B, (M * w i + 1)) * ∏ i ∈ Bᶜ, q i ≤ hilb w J (2 * M) := by
-  have hpar (v : ι) : ∃ h W, v ∉ B → h ∈ p ∧ partialTaylor p (B : Set ι) h = X v * W ∧
-      constantCoeff W ≠ 0 := by
-    by_cases hv : v ∈ B
-    · exact ⟨0, 0, fun h => (h hv).elim⟩
-    · obtain ⟨h, hh, W, hW⟩ := exists_parameter p (B : Set ι) (by simpa using hv) (hB v)
-      exact ⟨h, W, fun _ => ⟨hh, hW⟩⟩
-  choose h W hhW using hpar
-  let t : ℕ := ∑ i, (h i).totalDegree
-  have ht (i : ι) : h i ∈ box k w t := by
-    refine (mem_restrictSupport_iff k).mpr fun a ha j => ?_
-    calc a j ≤ a.sum fun _ n => n := by
-          rw [Finsupp.sum_fintype _ _ fun _ => rfl]
-          exact Finset.single_le_sum (f := fun i => a i) (fun _ _ => Nat.zero_le _)
-            (Finset.mem_univ j)
-      _ ≤ (h i).totalDegree := le_totalDegree ha
-      _ ≤ t := Finset.single_le_sum (f := fun i => (h i).totalDegree) (fun _ _ => Nat.zero_le _)
-          (Finset.mem_univ i)
-      _ ≤ t * w j := Nat.le_mul_of_pos_right _ (hw j)
-  let M : ℕ := (∑ i, q i) * t + e + 1
   -- the exponents in the variables `B` and `u`
-  let A : Finset (ι →₀ ℕ) := (insert u B).finsupp
+  let A (M : ℕ) : Finset (ι →₀ ℕ) := (insert u B).finsupp
     fun i ↦ Finset.range (if i = u then e else M * w i + 1)
-  let U : Submodule k (MvPolynomial ι k) := restrictSupport k (A : Set (ι →₀ ℕ))
-  let E := (Bᶜ.finsupp fun i ↦ Finset.range (q i))
-  have hA {a : ι →₀ ℕ} (ha : a ∈ A) (i : ι) :
+  let U (M : ℕ) : Submodule k (MvPolynomial ι k) := restrictSupport k (A M : Set (ι →₀ ℕ))
+  have hA (M : ℕ) {a : ι →₀ ℕ} (ha : a ∈ A M) (i : ι) :
       (i ∉ insert u B → a i = 0) ∧ (i ∈ insert u B → a i < if i = u then e else M * w i + 1) := by
     have := Finset.mem_finsupp_iff.mp ha
     exact ⟨fun hi => Finsupp.notMem_support_iff.mp fun h => hi (this.1 h),
       fun hi => Finset.mem_range.mp (this.2 i hi)⟩
-  have hU {f : MvPolynomial ι k} (hf : f ∈ U) : f ∈ box k w M := by
+  have hU (M : ℕ) (hM : e ≤ M) {f : MvPolynomial ι k} (hf : f ∈ U M) : f ∈ box k w M := by
     refine (mem_restrictSupport_iff k).mpr fun a ha i => ?_
-    have := hA ((mem_restrictSupport_iff k).mp hf ha) i
+    have := hA M ((mem_restrictSupport_iff k).mp hf ha) i
     by_cases hi : i ∈ insert u B
     · have h1 := this.2 hi
       split_ifs at h1
       · have h2 : M ≤ M * w i := Nat.le_mul_of_pos_right _ (hw i)
-        have h3 : e ≤ M := by omega
         omega
       · omega
     · rw [this.1 hi]
       exact Nat.zero_le _
-  have hU0 {f : MvPolynomial ι k} (hf : f ∈ U) (hfp : f ∈ p) : f = 0 := by
+  have hU0 (M : ℕ) {f : MvPolynomial ι k} (hf : f ∈ U M) (hfp : f ∈ p) : f = 0 := by
     refine he f hfp (mem_supported.mpr fun i hi => ?_) fun a ha => ?_
     · obtain ⟨a, ha, hia⟩ := (mem_vars_iff_mem_support i).mp hi
       by_contra hiB
       exact Finsupp.mem_support_iff.mp hia
-        ((hA ((mem_restrictSupport_iff k).mp hf ha) i).1 (by simpa using hiB))
-    · simpa using (hA ((mem_restrictSupport_iff k).mp hf ha) u).2 (Finset.mem_insert_self _ _)
-  have hUfin : Module.Finite k U :=
-    Module.Finite.of_basis (basisRestrictSupport k (A : Set (ι →₀ ℕ)))
-  have hprod (b : ι →₀ ℕ) (hb : b ∈ E) : ∏ i, h i ^ b i ∈ box k w M := by
-    refine box_mono w ?_ (prod_mem_box w Finset.univ _ (fun i => b i * t)
-      fun i _ => pow_mem_box w (ht i) (b i))
-    rw [← Finset.sum_mul]
-    refine (Nat.mul_le_mul_right t (Finset.sum_le_sum fun i _ => ?_)).trans
-      (show (∑ i, q i) * t ≤ M by omega)
-    by_cases hi : i ∈ Bᶜ
-    · exact (Finset.mem_range.mp ((Finset.mem_finsupp_iff.mp hb).2 i hi)).le
-    · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hi ((Finset.mem_finsupp_iff.mp hb).1 h))]
-      exact Nat.zero_le _
-  refine ⟨M, Nat.succ_pos _, fun J hJ => ?_⟩
-  let Λ₀ : (E → U) →ₗ[k] MvPolynomial ι k :=
-    ∑ b : E, (LinearMap.mulRight k (∏ i, h i ^ b.1 i)).comp (U.subtype.comp (LinearMap.proj b))
-  have hΛ₀ (G : E → U) : Λ₀ G = ∑ b : E, (G b : MvPolynomial ι k) * ∏ i, h i ^ b.1 i := by
-    simp [Λ₀]
-  let Λ : (E → U) →ₗ[k] boxMod w J (2 * M) :=
-    ((Ideal.Quotient.mkₐ k J).toLinearMap.comp Λ₀).codRestrict _ (by
-      intro G
-      refine ⟨Λ₀ G, ?_, rfl⟩
-      rw [hΛ₀, two_mul]
-      exact Submodule.sum_mem _ fun b _ => mul_mem_box w (hU (G b).2) (hprod b.1 b.2))
-  have hinj : Function.Injective Λ := by
-    refine (injective_iff_map_eq_zero Λ).mpr fun G hG => ?_
-    have h0 : Λ₀ G ∈ J := Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val hG)
-    rw [hΛ₀] at h0
-    let G' : (ι →₀ ℕ) → MvPolynomial ι k := fun b => if hb : b ∈ E then G ⟨b, hb⟩ else 0
-    have hG' (b : E) : G' b = G b := dite_eq_left b.2
-    have h1 : ∑ b ∈ E, G' b * ∏ i, h i ^ b i ∈ taylorIdeal w ε p := by
-      rw [← Finset.sum_coe_sort]
-      simp_rw [hG']
-      exact hJ h0
-    have h2 := eq_zero_of_sum_mem w ε p (B : Set ι) (h := h) (W := W)
-      (fun v hv => (hhW v (by simpa using hv)).2) E
-      (fun b hb => ⟨fun i hi ↦ Finsupp.notMem_support_iff.mp
-        (fun h ↦ Finset.mem_compl.mp ((Finset.mem_finsupp_iff.mp hb).1 h) hi), hq b hb⟩) G'
-      (fun b hb hbp => hU0 (by rw [hG' ⟨b, hb⟩]; exact (G ⟨b, hb⟩).2) hbp) h1
-    funext b
-    apply Subtype.ext
-    rw [← hG' b]
-    exact h2 b b.2
-  have hle := LinearMap.finrank_le_finrank_of_injective hinj
-  have hUcard : Module.finrank k U = e * ∏ i ∈ B, (M * w i + 1) := by
-    rw [Module.finrank_eq_card_basis (basisRestrictSupport k (A : Set (ι →₀ ℕ)))]
+        ((hA M ((mem_restrictSupport_iff k).mp hf ha) i).1 (by simpa using hiB))
+    · simpa using (hA M ((mem_restrictSupport_iff k).mp hf ha) u).2 (Finset.mem_insert_self _ _)
+  have hUfin (M : ℕ) : Module.Finite k (U M) :=
+    Module.Finite.of_basis (basisRestrictSupport k (A M : Set (ι →₀ ℕ)))
+  obtain ⟨M, hM, hle⟩ := exists_finrank_mul_le_hilb w hw hB q hq e U hUfin
+    (fun M hM _ hf => hU M hM hf) (fun M _ hf hfp => hU0 M hf hfp)
+  have hUcard : Module.finrank k (U M) = e * ∏ i ∈ B, (M * w i + 1) := by
+    rw [Module.finrank_eq_card_basis (basisRestrictSupport k (A M : Set (ι →₀ ℕ)))]
     simp only [Finset.coe_sort_coe, Fintype.card_coe, A, Finset.card_finsupp, Finset.card_range]
     rw [Finset.prod_insert hu, ite_eq_left rfl]
     congr 1
     exact Finset.prod_congr rfl fun i hi => ite_eq_right fun h : i = u => hu (h ▸ hi)
-  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
-    Finset.card_finsupp, hUcard, smul_eq_mul, mul_comm] at hle
-  simp only [Finset.card_range] at hle
-  exact hle
+  exact ⟨M, hM, hUcard ▸ hle⟩
 
 end Lower
 
@@ -245,100 +177,12 @@ theorem le_compareConst {k ι : Type*} [Field k] [Fintype ι] [DecidableEq ι] [
     (hh : p.height + B.card = Fintype.card ι) :
     (e : ℝ) ≤ compareConst (Fintype.card ι) ε := by
   have : Nonempty ι := ⟨u⟩
-  set N := Fintype.card ι with hN
-  have hNpos : 0 < N := Fintype.card_pos
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
-  have hBN : B.card ≤ N := Finset.card_le_univ B
-  have hc : p.height = (N - B.card : ℕ) := by
-    have h1 : p.height ≠ ⊤ := fun h => by
-      rw [h, top_add] at hh
-      exact ENat.natCast_ne_top N hh.symm
-    obtain ⟨c, hc⟩ := ENat.ne_top_iff_exists.mp h1
-    rw [← hc] at hh ⊢
-    norm_cast at hh ⊢
-    omega
-  set c := N - B.card with hcdef
-  let q : ι → ℕ := fun i => ⌈ε * w i / N⌉₊
-  have hq (b : ι →₀ ℕ) (hb : b ∈ (Bᶜ.finsupp fun i ↦ Finset.range (q i))) : weight w b < ε := by
-    have hi (i : ι) : (b i : ℝ) / w i < ε / N := by
-      have hwi : (0 : ℝ) < w i := Nat.cast_pos.mpr (hw i)
-      by_cases hiB : i ∈ Bᶜ
-      · have := Nat.lt_ceil.mp (Finset.mem_range.mp ((Finset.mem_finsupp_iff.mp hb).2 i hiB))
-        rw [div_lt_iff₀ hwi]
-        calc (b i : ℝ) < ε * w i / N := this
-          _ = ε / N * w i := by ring
-      · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hiB ((Finset.mem_finsupp_iff.mp hb).1 h))]
-        simpa using div_pos hε hNr
-    calc weight w b < ∑ _i : ι, ε / N :=
-          Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ => hi i
-      _ = ε := by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hN]
-          field_simp
-  have : Infinite k := Infinite.of_injective _ (Nat.cast_injective (R := k))
-  obtain ⟨J, hJ, hup⟩ := exists_ideal_hilb_le w V hV p hp hc
-  obtain ⟨M, hM, hlow⟩ := exists_mul_le_hilb w (ε := ε) hw hu he hB q hq
-  have hJ' := hJ _ hVp fun s f hs hsf => mem_taylorIdeal_of_mul_mem w ε p hs hsf
-  have h1 := (Nat.mul_le_mul_left ((2 * M) ^ c) (hlow J hJ')).trans (hup (2 * M))
-  have hMr : (0 : ℝ) < M := Nat.cast_pos.mpr hM
-  have hBc : Bᶜ.card = c := by rw [Finset.card_compl]
-  -- the upper bound
-  have h2 : ((∏ i, (2 ^ c * (2 * M) * w i + 1) : ℕ) : ℝ) ≤
-      (2 ^ (N + 2) * (M : ℝ)) ^ N * ∏ i, (w i : ℝ) := by
-    rw [hN, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib, Nat.cast_prod]
-    refine Finset.prod_le_prod₀ (fun _ _ => Nat.cast_nonneg _) fun i _ => ?_
-    have h3 : 1 ≤ 2 ^ c * (2 * M) * w i :=
-      Nat.mul_pos (Nat.mul_pos (by positivity) (by omega)) (hw i)
-    have h4 : 2 ^ c ≤ 2 ^ N := Nat.pow_le_pow_right (by omega) (Nat.sub_le _ _)
-    have h5 : 2 ^ c * (2 * M) * w i + 1 ≤ 2 ^ (N + 2) * M * w i := by
-      calc 2 ^ c * (2 * M) * w i + 1 ≤ 2 * (2 ^ c * (2 * M) * w i) := by omega
-        _ ≤ 2 * (2 ^ N * (2 * M) * w i) := by gcongr
-        _ = _ := by ring
-    rw [Finset.card_univ, ← hN]
-    exact_mod_cast h5
-  -- the lower bound
-  have h3 : (e : ℝ) * ((M : ℝ) ^ B.card * ∏ i ∈ B, (w i : ℝ)) *
-      ((ε / N) ^ c * ∏ i ∈ Bᶜ, (w i : ℝ)) ≤
-      (((e * ∏ i ∈ B, (M * w i + 1)) * ∏ i ∈ Bᶜ, q i : ℕ) : ℝ) := by
-    rw [← hBc, ← Finset.prod_const, ← Finset.prod_const, ← Finset.prod_mul_distrib,
-      ← Finset.prod_mul_distrib, Nat.cast_mul, Nat.cast_mul, Nat.cast_prod, Nat.cast_prod]
-    refine mul_le_mul (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)) ?_ (by positivity)
-      (by positivity)
-    · refine Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_
-      push_cast
-      linarith
-    · refine Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_
-      calc ε / N * w i = ε * w i / N := by ring
-        _ ≤ _ := Nat.le_ceil _
-  have h4 : (M : ℝ) ^ c * ((e : ℝ) * ((M : ℝ) ^ B.card * ∏ i ∈ B, (w i : ℝ)) *
-      ((ε / N) ^ c * ∏ i ∈ Bᶜ, (w i : ℝ))) ≤
-      (2 ^ (N + 2) * (M : ℝ)) ^ N * ∏ i, (w i : ℝ) := by
-    refine le_trans ?_ ((Nat.cast_le (α := ℝ)).mpr h1 |>.trans h2)
-    rw [Nat.cast_mul]
-    refine mul_le_mul ?_ h3 (by positivity) (by positivity)
-    push_cast
-    exact pow_le_pow_left₀ hMr.le (by linarith) c
-  have hcN : c + B.card = N := Nat.sub_add_cancel hBN
-  have hMN : (M : ℝ) ^ N = M ^ c * M ^ B.card := by rw [← pow_add, hcN]
-  have h5 : (e : ℝ) * (ε / N) ^ c ≤ 2 ^ (N * (N + 2)) := by
-    have hpos : 0 < (M : ℝ) ^ N * ∏ i, (w i : ℝ) :=
-      mul_pos (by positivity) (Finset.prod_pos fun i _ => Nat.cast_pos.mpr (hw i))
-    refine le_of_mul_le_mul_right ?_ hpos
-    calc _ = (M : ℝ) ^ c * ((e : ℝ) * ((M : ℝ) ^ B.card * ∏ i ∈ B, (w i : ℝ)) *
-          ((ε / N) ^ c * ∏ i ∈ Bᶜ, (w i : ℝ))) := by
-          rw [hMN, ← Finset.prod_mul_prod_compl B fun i => (w i : ℝ)]
-          ring
-      _ ≤ _ := h4
-      _ = _ := by rw [mul_pow, ← pow_mul, mul_comm (N + 2) N]; ring
-  have h6 : 1 ≤ (N : ℝ) / ε := by
-    rw [one_le_div hε]
-    exact hε₁.trans (by exact_mod_cast hNpos)
-  rw [compareConst]
-  calc (e : ℝ) = e * (ε / N) ^ c * (N / ε) ^ c := by
-        rw [mul_assoc, ← mul_pow, div_mul_div_cancel₀ hNr.ne', div_self hε.ne', one_pow, mul_one]
-    _ ≤ 2 ^ (N * (N + 2)) * (N / ε) ^ c := by gcongr
-    _ ≤ 2 ^ (N * (N + 2)) * (N / ε) ^ N := by
-        gcongr
-        exact Nat.sub_le _ _
+  have h := mul_prod_weights_le_of_hilb w hw hε hε₁ p V hV hVp hp rfl hh e
+    (fun q hq => exists_mul_le_hilb w hw hu he hB q hq)
+  have hpos : (0 : ℝ) < ∏ i ∈ B, (w i : ℝ) :=
+    Finset.prod_pos fun i _ => Nat.cast_pos.mpr (hw i)
+  push_cast at h
+  exact (mul_le_mul_iff_left₀ hpos).mp h
 
 /-- Let `p` and `V` be as in `le_compareConst`. If a nonzero element of `p` involves only the
 variables in `S`, there is one whose degree in each variable is at most `compareConst`. -/
@@ -453,7 +297,7 @@ theorem exists_mem_comap_map_ne_zero [Algebra.IsAlgebraic F k] {p : Ideal (MvPol
     have : g ∈ p₁ := hg
     rw [h, Ideal.mem_bot] at this
     exact hg0 (by rw [this]; exact map_zero _)
-  have h2 : p₁.under (MvPolynomial S F) ≠ ⊥ := fun h => hne (Ideal.eq_bot_of_under_eq_bot h)
+  have h2 : p₁.under (MvPolynomial S F) ≠ ⊥ := Ideal.under_ne_bot _ hne
   obtain ⟨f, hf, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h2
   refine ⟨rename (↑) f, ?_, ?_, ?_⟩
   · rw [Ideal.mem_comap, map_rename]
@@ -488,10 +332,8 @@ theorem exists_equation_of_common_component [CharZero F] [IsAlgClosed k] [Algebr
     rw [one_mul]
     exact hP a ha i
   have hV : V ≤ box F w 1 := Submodule.span_le.mpr fun g ⟨a, hg, _⟩ => hg.mem_box hPbox
-  have hspan : Ideal.span (V : Set (MvPolynomial ι F)) = Ideal.span G := by
-    refine le_antisymm (Ideal.span_le.mpr fun v hv => ?_) (Ideal.span_mono Submodule.subset_span)
-    have : V ≤ (Ideal.span G).restrictScalars F := Submodule.span_le.mpr Ideal.subset_span
-    exact this hv
+  have hspan : Ideal.span (V : Set (MvPolynomial ι F)) = Ideal.span G :=
+    Submodule.span_span_of_tower F (MvPolynomial ι F) G
   have hrad : vanishingIdeal k {x | IndexGE w (map (algebraMap F k) P) x σ} =
       ((Ideal.span G).map (map (algebraMap F k))).radical := by
     rw [← vanishingIdeal_zeroLocus_eq_radical (K := k), Ideal.map_span, zeroLocus_span]
@@ -507,9 +349,8 @@ theorem exists_equation_of_common_component [CharZero F] [IsAlgClosed k] [Algebr
   have hmin : (Ideal.span (V : Set (MvPolynomial ι F))).IsMinimalPrime p₀ := by
     rw [hspan]
     refine isMinimalPrime_comap_map ?_
-    rw [hrad] at hp
-    exact ⟨⟨hp.1.1, Ideal.le_radical.trans hp.1.2⟩, fun q hq hqp =>
-      hp.2 ⟨hq.1, hq.1.isRadical.radical_le_iff.mpr hq.2⟩ hqp⟩
+    change p ∈ ((Ideal.span G).map (map (algebraMap F k))).minimalPrimes
+    rwa [← Ideal.radical_minimalPrimes, ← hrad]
   have hchar : CharZero (MvPolynomial ι F ⧸ p₀) :=
     charZero_of_injective_algebraMap (algebraMap F _).injective
   -- the Taylor coefficients of `P` at the generic point
