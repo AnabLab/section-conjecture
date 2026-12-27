@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Geo.Proj.Equations
 import SectionConjecture.AbelianVarieties.NeronTate
 import SectionConjecture.Phase2.FiniteProjection.Cone
 import SectionConjecture.Phase2.MinimalProducts.Small
@@ -50,18 +51,40 @@ theorem mem_zeroSet (hξ : L.Generates ξ) {p : Ideal (MvPolynomial σ k)} (hh :
 
 variable [Fintype σ] [IsAlgClosed k]
 
-/-- **The cone over a closed subset is closed** (projective Nullstellensatz for the embedding
-given by `ξ`; R. Hartshorne, *Algebraic Geometry*, Exercise I.2.4 and Theorem II.4.9). The image
-of the closed subset `Y` of the projective variety `G` in projective space is closed, and its
-`k`-points are the images of the `k`-points of `Y`. So a nonzero common zero of the forms which
-vanish on the cone of `Y` is a multiple of the coordinates of a point of `Y`. -/
+omit [IsAlgClosed k] in
+/-- **The cone over a closed subset is closed.** A nonzero common zero of the forms which vanish
+on the cone of the closed subset `Y` is a multiple of the coordinates of a point of `Y`. A point
+of projective space lifts through a closed immersion if it satisfies its homogeneous equations
+(`PSpace.Rep.exists_lift_iff` of openai/math), which gives a point of `G`; it lies in `Y` because
+a form separates a point outside `Y` from `Y`. -/
 theorem exists_eq_smul_projCoords (hξ : L.Generates ξ)
     (hi : IsImmersion (prod.lift G.sch.hom hξ.hom))
     {Y : Set G.sch.left} (hY : IsClosed Y) {v : σ → k}
     (hv : v ∈ zeroLocus k (vanishingIdeal k (cone ξ Y))) (hv0 : v ≠ 0) :
     ∃ x : G.Point k, image x ∈ Y ∧ ∃ c : k, v = c • projCoords ξ x := by
-  sorry
+  have := Standard.isClosedImmersion_of_isImmersion G.sch.hom hξ.hom
+  obtain ⟨i, hi'⟩ := Function.ne_iff.mp hv0
+  have hu : PSpace.Unimod v := PSpace.unimod_of_isUnit (isUnit_iff_ne_zero.mpr hi')
+  obtain ⟨z, hz, hzy⟩ := (PSpace.Rep.exists_lift_iff G.sch.hom hξ.hom
+    (Sp.pt (algebraMap k k)) (PSpace.rep_ofVec _ hu)).mpr fun q hq => by
+      obtain ⟨⟨n, hn⟩, hq0⟩ := (hξ.hasCoords.mem_polys_iff G.sch.hom).mp hq
+      rw [Sp.toRingHom_pt]
+      refine hv q ((mem_vanishingIdeal_cone_of_isHomogeneous hn).mpr fun p _ => ?_)
+      rw [← eval_polyRaw_point, hq0, map_zero]
+  let x : G.Point k := Additive.ofMul (Over.homMk z.hom (congrArg Scheme.pt.hom hz) :
+    spec k k ⟶ G.sch)
+  have hz' := hξ.hasCoords.rep z
+  rw [hzy] at hz'
+  obtain ⟨u, hu'⟩ := hz'.exists_unit_smul (PSpace.rep_ofVec _ hu)
+  have hvx : v = (u : k) • projCoords ξ x := hu'.symm
+  refine ⟨x, ?_, u, hvx⟩
+  by_contra hxY
+  obtain ⟨n, P, hP, hPx, hPY⟩ := exists_form_separating hξ hY hxY
+  have h1 := hv P ((mem_vanishingIdeal_cone_of_isHomogeneous hP).mpr hPY)
+  rw [hvx, aeval_smul_of_isHomogeneous hP] at h1
+  exact hPx ((mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ u.ne_zero))
 
+omit [IsAlgClosed k] in
 /-- The forms of a homogeneous prime ideal containing the ideal of the cone of a closed subset `Y`
 vanish only at multiples of the coordinates of points of `zeroSet ξ p`. -/
 theorem exists_mem_zeroSet (hξ : L.Generates ξ) (hi : IsImmersion (prod.lift G.sch.hom hξ.hom))
@@ -136,16 +159,146 @@ theorem isIrreducible_zeroSet (hξ : L.Generates ξ)
   · exact hPx ((mem_zeroSet hξ hh x).mp hx.1 P h)
   · exact hPx' ((mem_zeroSet hξ hh x').mp hx'.1 P' h)
 
-/-- **Dimension of the zero set**, lower bound (R. Hartshorne, *Algebraic Geometry*, Exercise
-I.2.6 and Proposition I.1.7): the projective variety of a homogeneous prime ideal `p` with a
-nonzero zero has dimension `dim k[X] / p - 1 = card σ - height p - 1`. -/
+/-- **A hypersurface section of a cone.** A homogeneous prime ideal `p` whose zero locus has
+dimension at least two lies in a homogeneous prime ideal `q` whose height is larger by one and
+which has a nonzero zero: `q` is a minimal prime over `p` and a coordinate outside `p`. -/
+theorem exists_isHom_lt_of_height_add {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime]
+    (hh : IsHom p)
+    {d : ℕ} (hd : p.height + (d + 1 : ℕ) + 1 = Fintype.card σ) :
+    ∃ q : Ideal (MvPolynomial σ k), q.IsPrime ∧ IsHom q ∧ p < q ∧
+      q.height + d + 1 = Fintype.card σ ∧ ∃ v ∈ zeroLocus k q, v ≠ 0 := by
+  have hm : (vanishingIdeal k {(0 : σ → k)}).IsMaximal :=
+    isMaximal_iff_eq_vanishingIdeal_singleton.mpr ⟨0, rfl⟩
+  have hpt : p.height ≠ ⊤ := fun h => by simp [h] at hd
+  -- the ideal of the origin has full height
+  have hfull (q : Ideal (MvPolynomial σ k)) [q.IsPrime] (hhq : IsHom q)
+      (hq : ¬ ∃ v ∈ zeroLocus k q, v ≠ 0) : (Fintype.card σ : ℕ∞) ≤ q.height := by
+    push Not at hq
+    have h := card_le_height_add (v := (0 : σ → k)) (q := q) (D := 0) ?_ (fun i => 0) ?_ (by simp)
+    · simpa using h
+    · rw [← IsPrime.vanishingIdeal_zeroLocus (K := k) q]
+      refine vanishingIdeal_anti_mono ?_
+      rintro _ rfl
+      have : (zeroLocus k q).Nonempty := by
+        by_contra h
+        rw [Set.not_nonempty_iff_eq_empty] at h
+        have h2 := IsPrime.vanishingIdeal_zeroLocus (K := k) q
+        rw [h] at h2
+        exact (inferInstance : q.IsPrime).ne_top (by
+          rw [← h2, eq_top_iff]
+          intro P _
+          rw [mem_vanishingIdeal_iff]
+          exact fun v hv => hv.elim)
+      obtain ⟨v, hv⟩ := this
+      rwa [← hq v hv]
+    · refine le_trans ?_ (le_sup_left.trans le_sup_left)
+      rw [← IsPrime.vanishingIdeal_zeroLocus (K := k) q]
+      exact vanishingIdeal_anti_mono hq
+  -- a coordinate outside p
+  obtain ⟨j, hj⟩ : ∃ j, (X j : MvPolynomial σ k) ∉ p := by
+    by_contra! h
+    have h1 := hfull p hh (by
+      rintro ⟨v, hv, hv0⟩
+      exact hv0 (funext fun j => by simpa using hv _ (h j)))
+    rw [← hd, ← ENat.natCast_toNat hpt] at h1
+    norm_cast at h1
+    omega
+  have hJ : p ⊔ Ideal.span {X j} ≠ ⊤ := by
+    intro h
+    have h0 : p ⊔ Ideal.span {X j} ≤ vanishingIdeal k {(0 : σ → k)} := by
+      refine sup_le ?_ ?_
+      · intro P hP
+        rw [mem_vanishingIdeal_singleton_iff, ← sum_homogeneousComponent P, map_sum]
+        refine Finset.sum_eq_zero fun n _ => ?_
+        have hc := hh P hP n
+        rcases n with _ | n
+        · rw [homogeneousComponent_zero] at hc ⊢
+          by_cases h0 : coeff 0 P = 0
+          · simp [h0]
+          · exact absurd (p.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr h0).map C)) hp.ne_top
+        · have := aeval_smul_of_isHomogeneous
+            (homogeneousComponent_isHomogeneous (n + 1) P) (0 : k) (0 : σ → k)
+          simpa using this
+      · rw [Ideal.span_singleton_le_iff_mem]
+        simp
+    exact hm.ne_top (top_le_iff.mp (h ▸ h0))
+  obtain ⟨q, hq⟩ := Ideal.nonempty_minimalPrimes hJ
+  have hqp : q.IsPrime := hq.1.1
+  have hhq := (hh.sup_span (isHomogeneous_X k j)).of_mem_minimalPrimes hq
+  have hht := height_of_mem_minimalPrimes hj hq
+  have hd' : q.height + d + 1 = Fintype.card σ := by
+    rw [hht, ← hd]; push_cast; ring
+  refine ⟨q, hqp, hhq, lt_of_le_of_ne (le_sup_left.trans hq.1.2) ?_, hd', ?_⟩
+  · rintro rfl
+    exact hj (hq.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)))
+  · by_contra hne
+    have h1 := hfull q hhq hne
+    rw [← hd', hht, ← ENat.natCast_toNat hpt] at h1
+    norm_cast at h1
+    omega
+
+/-- **Dimension of the zero set**, lower bound: the projective variety of a homogeneous prime
+ideal `p` with a nonzero zero has dimension at least `card σ - height p - 1` (R. Hartshorne,
+*Algebraic Geometry*, Exercise I.2.6). Hypersurface sections by coordinates give a chain of
+homogeneous primes above `p` whose heights grow by one (`exists_isHom_lt_of_height_add`), and
+their zero sets are a strictly decreasing chain of irreducible closed subsets. -/
 theorem le_topologicalKrullDim_zeroSet (hξ : L.Generates ξ)
     (hi : IsImmersion (prod.lift G.sch.hom hξ.hom)) {Y : Set G.sch.left} (hY : IsClosed Y)
     {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh : IsHom p)
     (hle : vanishingIdeal k (cone ξ Y) ≤ p) (hne : ∃ v ∈ zeroLocus k p, v ≠ 0) {d : ℕ}
     (hd : p.height + d + 1 = Fintype.card σ) :
     (d : WithBot ℕ∞) ≤ topologicalKrullDim (zeroSet ξ p) := by
-  sorry
+  suffices H : ∀ (d : ℕ) (p : Ideal (MvPolynomial σ k)) [p.IsPrime], IsHom p →
+      vanishingIdeal k (cone ξ Y) ≤ p → (∃ v ∈ zeroLocus k p, v ≠ 0) →
+      p.height + d + 1 = Fintype.card σ →
+      ∃ s : LTSeries {Z : Set G.sch.left // IsClosed Z ∧ IsIrreducible Z}, s.length = d ∧
+        s.last.1 = zeroSet ξ p by
+    obtain ⟨s, hs, hsl⟩ := H d p hh hle hne hd
+    have hsub (i) : (s i).1 ⊆ zeroSet ξ p := hsl ▸ s.monotone (Fin.le_last i)
+    have hE := (isClosed_zeroSet (ξ := ξ) p).isClosedEmbedding_subtypeVal
+    refine Order.le_krullDim_iff.mpr ⟨⟨s.length, fun i =>
+      ⟨Subtype.val ⁻¹' (s i).1, ?_, (s i).2.1.preimage continuous_subtype_val⟩, fun i => ?_⟩, hs⟩
+    · have : (Subtype.val '' (Subtype.val ⁻¹' (s i).1 : Set (zeroSet ξ p))) = (s i).1 := by
+        rw [Subtype.image_preimage_coe, Set.inter_eq_right.mpr (hsub i)]
+      have hA : IsIrreducible (Subtype.val '' (Subtype.val ⁻¹' (s i).1 : Set (zeroSet ξ p))) := by
+        rw [this]; exact (s i).2.2
+      refine ⟨Set.image_nonempty.mp hA.1,
+        isPreirreducible_iff_isClosed_union_isClosed.mpr fun C C' hC hC' hs => ?_⟩
+      have := isPreirreducible_iff_isClosed_union_isClosed.mp hA.2 _ _ (hE.isClosedMap _ hC)
+        (hE.isClosedMap _ hC') (by rw [← Set.image_union]; exact Set.image_mono hs)
+      exact this.imp (Set.image_subset_image_iff Subtype.val_injective).mp
+        (Set.image_subset_image_iff Subtype.val_injective).mp
+    · have h := s.step i
+      constructor
+      · exact fun x hx => h.1 hx
+      · intro h'
+        refine h.2 fun x hx => ?_
+        exact h' (show (⟨x, hsub _ hx⟩ : zeroSet ξ p) ∈ _ from hx)
+  intro d
+  induction d with
+  | zero =>
+    intro p _ hh hle hne _
+    exact ⟨RelSeries.singleton _ ⟨_, isClosed_zeroSet p, isIrreducible_zeroSet hξ hi hY hh hle hne⟩,
+      rfl, rfl⟩
+  | succ d ih =>
+    intro p _ hh hle hne hd
+    obtain ⟨q, hq, hhq, hpq, hdq, hneq⟩ := exists_isHom_lt_of_height_add hh hd
+    have hleq := hle.trans hpq.le
+    obtain ⟨s, hs, hsl⟩ := ih q hhq hleq hneq hdq
+    have hlt : s.last < (⟨zeroSet ξ p, isClosed_zeroSet p,
+        isIrreducible_zeroSet hξ hi hY hh hle hne⟩ :
+        {Z : Set G.sch.left // IsClosed Z ∧ IsIrreducible Z}) := by
+      change s.last.1 < zeroSet ξ p
+      rw [hsl]
+      refine lt_of_le_of_ne (Set.iInter_mono' fun P => ⟨⟨P.1, hpq.le P.2.1, P.2.2⟩, le_rfl⟩)
+        fun h => ?_
+      have h1 := vanishingIdeal_cone_zeroSet hξ hi hY hh hle hne
+      have h2 := vanishingIdeal_cone_zeroSet hξ hi hY hhq hleq hneq
+      rw [h, h1] at h2
+      exact hpq.ne h2
+    refine ⟨s.snoc _ hlt, ?_, ?_⟩
+    · rw [RelSeries.snoc_length, hs]
+    · rw [RelSeries.last_snoc]
 
 /-- **Dimension of the zero set.** -/
 theorem topologicalKrullDim_zeroSet (hξ : L.Generates ξ)
