@@ -1,9 +1,9 @@
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import SectionConjecture.LogBound.GeneratingLine.Pullback
+import SectionConjecture.LogBound.GeneratingLine.RegularLine
 
 /-! The multiplicity at the cusp and the auxiliary value. -/
 
@@ -80,18 +80,6 @@ theorem cleared_X_mul (i : ι) (g : MvPolynomial ι ℂ) (b : ι → ℂ) :
   ring
 
 omit [Fintype ι] in
-private lemma at_auxiliary (b : ι → ℂ) :
-    P.atPoint b 1 = algebraMap E ℂ ∘ c := by
-  have h (f : E[X]) : aeval (1 : ℂ) f = algebraMap E ℂ (f.eval 1) := by
-    simpa only [map_one] using aeval_algebraMap_apply_eq_algebraMap_eval (A := ℂ) (1 : E) f
-  have hd := P.aeval_D_one
-  rw [h] at hd
-  funext i
-  simp only [atPoint, Function.comp_apply, h, P.cancel, P.aux, map_neg, map_sub, map_mul]
-  field_simp
-  ring
-
-omit [Fintype ι] in
 private lemma split_vertical (b : ι → ℂ) (i : ι) (hb : b i = 0) (hv : v i = 1) :
     ∃ R : ℂ[X], P.num b i = X * R ∧ R.eval 0 ≠ 0 := by
   refine ⟨P.D.map (algebraMap E ℂ) + X * (P.A i).map (algebraMap E ℂ), ?_, ?_⟩
@@ -120,7 +108,7 @@ theorem zero_two (x : ι → ℂ) (l r : ι) (_hlr : l ≠ r)
     rw [eval_mul, eval_mul, P.eval_cleared _ _ P.aeval_D_zero, hx₀]
     exact mul_ne_zero (mul_ne_zero hL₀ hR₀) (mul_ne_zero (pow_ne_zero _ P.aeval_D_zero) hx)
   · have hne : (P.cleared g x).eval 1 ≠ 0 := by
-      rw [P.eval_cleared _ _ P.aeval_D_one, P.at_auxiliary]
+      rw [P.eval_cleared _ _ P.aeval_D_one, P.atPoint_one]
       exact mul_ne_zero (pow_ne_zero _ P.aeval_D_one) aux
     rw [eq, eval_mul, eval_pow, eval_X, one_pow, one_mul] at hne
     exact hne

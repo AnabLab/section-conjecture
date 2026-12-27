@@ -1,4 +1,5 @@
 import Mathlib.FieldTheory.Perfect
+import OAI.NumberTheory.Transcendence.Shared.LinearNormalization
 import SectionConjecture.LogBound.GeneratingLine.Shadows
 import SectionConjecture.LogBound.GeneratingLine.SimplePullback
 import SectionConjecture.LogBound.GeneratingLine.ZeroTwo
@@ -84,7 +85,8 @@ theorem good_perturbations (P : Formula c v)
   obtain ⟨T, ht, hT⟩ := specialization Q (D.map ιC)
     (PerfectField.separable_iff_squarefree.mpr (squarefree_fraction Q hs)) hcop
   refine ⟨m, T * MvPolynomial.homogeneousComponent g.totalDegree g,
-    mul_ne_zero ht (top_component_ne_zero sq.ne_zero), fun a ha => ?_⟩
+    mul_ne_zero ht (OAI.NumberTheory.Transcendence.Shared.LinearNormalization.topComponent_ne_zero
+      sq.ne_zero), fun a ha => ?_⟩
   rw [_root_.map_mul, mul_ne_zero_iff] at ha
   obtain ⟨q, hq', hzero, hone⟩ := hq a
   obtain ⟨hsep, hcp⟩ := hT _ ha.1
