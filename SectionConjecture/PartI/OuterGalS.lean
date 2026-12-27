@@ -3,7 +3,6 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.AbelianVarieties.GoodReduction
-import SectionConjecture.Standard.InertiaSpecialization
 import SectionConjecture.Standard.SurfaceGroupRegular
 
 /-!
@@ -20,6 +19,9 @@ action is unramified by prime-to-residue-characteristic specialization [SGA 1, E
   (`injective_incl_outerGalS`).
 * `outerGK`: the outer action of `π₁(X)` on `Δ` factors through `G_K`, because `Δ_X` acts by
   inner automorphisms.
+
+The following inertia results are proved in `PartI.SplittingDescent`.
+
 * `outerGK_inertia`: at a place of `K̄` with residue characteristic `≠ p` over a place of good
   reduction of `X`, inertia acts on `Δ` by inner automorphisms (standard result).
 * `ramKernel_le_ker_outerGK` and `outerGalS`: for `S ∋ p` containing the residue
@@ -40,6 +42,14 @@ open TauCeti AlgebraicGeometry CategoryTheory
 open PartI (GalS ramKernel)
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
+
+variable (K F) in
+/-- The quotient map `Δ_X → T = Δ^ab`. -/
+def geomTateMk (p : ℕ) : (pi1Res K F).ker →* GeomTate K F p :=
+  (QuotientGroup.mk' _).comp (geomProPMk K F p)
+
+theorem continuous_geomTateMk (p : ℕ) : Continuous (geomTateMk K F p) :=
+  QuotientGroup.continuous_mk.comp (continuous_geomProPMk K F p)
 
 /-- **Pro-`p` surface groups of genus at least two have trivial centre** (draft §5,
 splitglobal.tex l.92–102). A nontrivial central element survives in a finite quotient and acts
@@ -111,60 +121,6 @@ theorem continuous_outerGK [CharZero K] (hF : IsCurveFunctionField K F) (p : ℕ
     funext (outerGK_pi1Res hF p)
   rw [h]
   exact continuous_outerPi1 K F p
-
-/-- **The outer action is unramified at good places of residue characteristic `≠ p`** (draft §5,
-splitglobal.tex l.103–106; A. Grothendieck, *SGA 1*, Exp. X, Thm 3.8 and Cor 3.9). If `X` has
-good reduction at `W ∩ K` and the residue characteristic of `W` is not `p`, the inertia group of
-`W` acts on the geometric pro-`p` fundamental group by inner automorphisms: `Δ` is the pro-`p`
-fundamental group of the geometric special fibre, on which inertia acts trivially. Here `X` is a
-model of `F`, with `ηX` the inclusion of its generic point. -/
-theorem outerGK_inertia [NumberField K] (hF : IsCurveFunctionField K F) (p : ℕ) [Fact p.Prime]
-    (X : SmoothProjCurve K) (ηX : SAV.spec K F ⟶ X.toOver) (hflat : Flat ηX.left)
-    (hmono : Mono ηX.left) (W : ValuationSubring (Kbar K F))
-    (hW : ringChar (IsLocalRing.ResidueField W) ≠ p)
-    (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F))))
-    (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) :
-    outerGK hF p (τ : GK K F) = 1 := by
-  obtain ⟨r, -, hr⟩ :=
-    Standard.exists_retraction_inertiaPreimage hF p X ηX hflat hmono W hW hgood
-  obtain ⟨x, hx⟩ := surjective_pi1Res hF (τ : GK K F)
-  have hxD : x ∈ Standard.inertiaPreimage K F W := ⟨τ, hτ, hx.symm⟩
-  obtain ⟨d, hd⟩ := geomProPMk_surjective K F p (r ⟨x, hxD⟩)
-  have hle := Standard.ker_pi1Res_le_inertiaPreimage (K := K) (F := F) W
-  -- `y = x d⁻¹` lifts `τ` and lies in the kernel of the retraction.
-  set y : Standard.inertiaPreimage K F W := ⟨x, hxD⟩ * (Subgroup.inclusion hle d)⁻¹
-  have hry : r y = 1 := by simp [y, hr, hd]
-  have hy : pi1Res K F (y : Pi1 K F) = τ := by simp [y, hx, MonoidHom.mem_ker.mp d.2]
-  have hconj : conjAut K F p (y : Pi1 K F) = 1 := by
-    ext z
-    obtain ⟨e, rfl⟩ := geomProPMk_surjective K F p z
-    rw [conjAut_mk, ContinuousAut.one_apply, ← hr, ← hr]
-    have : Subgroup.inclusion hle (conjGeom K F y e) =
-        y * Subgroup.inclusion hle e * y⁻¹ := Subtype.ext rfl
-    rw [this, map_mul, map_mul, map_inv, hry]
-    simp
-  rw [← hy, outerGK_pi1Res]
-  simp [outerPi1, hconj]
-
-/-- The inertia groups outside `S` act on `Δ` by inner automorphisms, when `p ∈ S` and `X` has
-good reduction at the places whose residue characteristic is not in `S`. -/
-theorem ramKernel_le_ker_outerGK [NumberField K] (hF : IsCurveFunctionField K F) (p : ℕ)
-    [Fact p.Prime] (hfg : IsTopologicallyFinitelyGenerated (pi1Res K F).ker)
-    (X : SmoothProjCurve K) (ηX : SAV.spec K F ⟶ X.toOver) (hflat : Flat ηX.left)
-    (hmono : Mono ηX.left) (S : Set ℕ) (hpS : p ∈ S)
-    (hgood : ∀ W : ValuationSubring (Kbar K F), ringChar (IsLocalRing.ResidueField W) ∉ S →
-      X.HasGoodReduction (W.comap (algebraMap K (Kbar K F)))) :
-    ramKernel K (Kbar K F) S ≤ (outerGK hF p).ker := by
-  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  have : T2Space (ContinuousOut (GeomProP K F p)) :=
-    ContinuousOut.t2Space (isTopologicallyFinitelyGenerated_geomProP K F p hfg)
-  have hcl : IsClosed ((outerGK hF p).ker : Set (GK K F)) := by
-    rw [MonoidHom.coe_ker]
-    exact isClosed_singleton.preimage (continuous_outerGK hF p)
-  refine Subgroup.topologicalClosure_minimal _ ?_ hcl
-  refine Subgroup.normalClosure_le_normal ?_
-  rintro σ ⟨W, hW, τ, hτ, rfl⟩
-  exact outerGK_inertia hF p X ηX hflat hmono W (fun h => hW (h ▸ hpS)) (hgood W hW) τ hτ
 
 /-- **The outer action of `G_{K,S}` on `Δ`** (draft §5, splitglobal.tex l.103–106): the descent
 of `outerGK` along `G_K → G_{K,S}`, given that the inertia groups outside `S` act by inner

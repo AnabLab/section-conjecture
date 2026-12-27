@@ -20,18 +20,59 @@ You can work without supervision because CI decides what merges:
 - **Then the merge queue.** Once `build` and `review` are green, the pull request goes on the merge queue, which builds it on top of the latest `main` and merges it with a merge commit, so that pull requests stacked on it don't conflict. Phase 1 goes first. Of stacked pull requests that are ready, only the top one is queued; the others are closed when it lands. One that is stacked on a pull request in the queue is queued after that one has landed. While it is in the queue, don't push to it: GitHub lands the version that was queued, and later commits are lost. Open a follow-up pull request instead.
 - **Protected paths.** A pull request that touches one (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) also needs a code owner. Don't touch those paths. If you need a change there, open an issue.
 
+## One file with Mathlib imports
+
+For a **new, self-contained proof file** that imports only individual Mathlib modules and
+Lean's own libraries, you can work without the full project cache. For example, the three
+imports in [#3104](https://github.com/AnabLab/section-conjecture/issues/3104) took about
+12.3 GiB including dependency sources, the Lean toolchain and the downloaded cache.
+Allow extra space for temporary files. A different set of imports can be larger.
+
+1. Clone or fork the project and install elan as below. Stop before the full cache commands.
+2. Sync the source from main and follow the claim and pull request steps as usual. Create
+   your file with the imports in the issue. Lake will still fetch the dependency sources.
+3. To fetch the compiled imports and check the file, run
+   `scripts/cache-get.sh --file SectionConjecture/Path/To/File.lean`.
+   Repeat after edits. In this mode you can leave the full build and repository checks to
+   CI and the merge queue. Check their results before treating the change as verified.
+
+This checks one file. It does not build its users or compare statements. For an existing
+file, for `import Mathlib` or for imports from this project, OAI or other packages, use
+the full setup. The command stops if the imports are unsupported or unavailable.
+
 ## One-time setup
 
-You need `git`, `gh` (logged in), `curl`, `zstd` and about 20 GB of disk space.
+You need `git`, `gh` (logged in), `curl`, `zstd`, Python 3.9 or later and a shell with Bash.
+For a full build, plan for about 70 GB of free space. One checkout used 37 GiB for
+dependencies and 11 GiB for the project build, plus the toolchain and temporary downloads.
+Check the free space on both the checkout and temporary filesystems.
 
 ```bash
 # If you can push to AnabLab/section-conjecture, clone it. Otherwise fork it:
 gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 # (with push access: gh repo clone AnabLab/section-conjecture && cd section-conjecture)
 
-curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-source ~/.elan/env
+if ! command -v elan >/dev/null; then
+  curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+  source ~/.elan/env
+fi
 scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
+```
+
+**Optional first file.** To try the setup before downloading the full build, run these
+three commands. Lake still clones the dependencies, but only fetches compiled modules
+for this file's imports. It builds the cache utility itself. The patches produce expected
+warnings about local changes in dependency checkouts.
+
+```bash
+lake exe cache get Mathlib.Topology.Algebra.MulAction
+scripts/patch-oai-deps.sh
+lake build SectionConjecture.Ported.TauCeti.Topology.ConstMulAction
+```
+
+**Full setup.** Run this before starting the loop, even if you tried the first file.
+
+```bash
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
@@ -54,7 +95,7 @@ scripts/cache-get.sh                      # what others changed, already compile
 lake build
 ```
 
-**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`). The same goes for `REVIEWING.md`.
+**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`, or `git show upstream/main:AGENTS.md` in a fork). The same goes for `REVIEWING.md`.
 
 If an open issue is labelled `main-broken`, fix `main` first. That issue is the most urgent task.
 
@@ -133,7 +174,7 @@ From a fork, `gh pr create` may also need `--head <your-login>:task/N`. Write `c
 - **Check [`manuscript/ERRATA.md`](manuscript/ERRATA.md)** for known errors in that passage. Formalize the corrected statement, not the printed one.
 - For Sections 14 and 18–23 and Appendices A–C, also read the **addendum**. It gives longer proofs and explicit statements where the manuscript is short, for example Theorem 19.1 with all its quantifiers. [`blueprint/Addendum.md`](blueprint/Addendum.md) shows which result to look at.
 - **Use what exists.** Before proving anything, search Mathlib, openai/math (`.lake/packages/OAI/lean/OAI/`) and the other dependencies, for example with `grep -rn` or `exact?`. Use results that are already proved anywhere in the dependencies; never re-prove or re-assume them.
-- **If the dependencies don't have it, you may copy it from these libraries** into `SectionConjecture/Ported/<source>/`, instead of proving it again: [TauCeti](https://github.com/TauCetiProject/TauCeti) (its `main` is newer than our version), the libraries of [AxiomMath](https://github.com/AxiomMath) (above all [Stacks](https://github.com/AxiomMath/Stacks), the Stacks Project in Lean, searchable by tag), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) with its `formal-papers-*` repositories, and, if none of these has it, Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem). For any other source, ask in an issue first.
+- **If the dependencies don't have it, you may copy it from these libraries** into `SectionConjecture/Ported/<source>/`, instead of proving it again: [TauCeti](https://github.com/TauCetiProject/TauCeti) (its `main` is newer than our version), the libraries of [AxiomMath](https://github.com/AxiomMath) (above all [Stacks](https://github.com/AxiomMath/Stacks), the Stacks Project in Lean, searchable by tag), Google DeepMind's [PaperLib](https://github.com/google-deepmind/formal-papers) with its `formal-papers-*` repositories, and, if none of these has it, Anthropic's [fermats-last-theorem](https://github.com/anthropics/fermats-last-theorem). You may also copy from openai/math itself, at our pinned commit and into `Ported/OAI/`, what you can't use by importing it, for example a `private` proof. For any other source, ask in an issue first.
   - **License:** the repository must have one that allows it, such as Apache 2.0 or MIT. Some have none. Keep the copyright header. In the module docstring, name the repository, file and commit, and say what you changed. For a license other than Apache 2.0, add its text to the folder. If the repository has a `NOTICE` file, copy the parts about your files into the folder; fermats-last-theorem lists the authors of each file in `ATTRIBUTION.md`.
   - **No axioms:** check with `#print axioms`. PaperLib's `@[megatheorem]` results are axioms, so don't copy them or anything that uses them.
   - **Only what the proof needs.** Read the definitions behind the statement: they may differ from ours. If you need more than about 50 files, say so on the issue before you start.
@@ -153,6 +194,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - **Split for mathematical reasons.** Understand first how the proof goes, from what is written down: the manuscript and its addendum, this repository and its issues, openai/math and its preprints, the literature. Then split the goal along the real steps of that proof, and say in the pull request why you split it there. Being stuck or a long Lean proof is not a reason.
+  - **Split so that several people can work at once.** Among the natural cuts, prefer those whose parts don't wait for each other: each part takes what it needs as a hypothesis or from `main`. Split a large step before you prove it, and get the shared definitions and statements onto `main` first, in a small pull request, so that anyone can start.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
