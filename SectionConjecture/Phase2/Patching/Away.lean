@@ -101,7 +101,8 @@ theorem nonempty_algEquiv_tensor_away {R R' S S' A : Type} [CommRing R] [CommRin
   have : IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers g)) S' := by
     rw [h]
     infer_instance
-  have : Algebra.IsPushout R S R' S' := Algebra.isPushout_of_isLocalization (Submonoid.powers g) _ _ _
+  have : Algebra.IsPushout R S R' S' :=
+    Algebra.isPushout_of_isLocalization (Submonoid.powers g) _ _ _
   have : Algebra.IsPushout R R' S S' := this.symm
   exact ⟨((Algebra.TensorProduct.congr AlgEquiv.refl
     (Algebra.IsPushout.equiv R R' S S').symm).trans

@@ -164,7 +164,8 @@ theorem exists_split_circle {h t : X} {u : regularRing K {t, t⁻¹}} {π ϖ : K
     · refine le_antisymm ((hle _ ⟨_, hπ π⟩ ?_).trans_eq (hconst π _ rfl))
         ((hconst π ⟨_, hπ π⟩ rfl).symm.trans_le (hle _ _ ?_))
       · exact (congrArg V.valuation (hX _)).trans_le hVt.le
-      · exact hVt.ge.trans_eq (congrArg V.valuation (hX (regularRing.of (Set.mem_insert t {t⁻¹})))).symm
+      · exact hVt.ge.trans_eq
+          (congrArg V.valuation (hX (regularRing.of (Set.mem_insert t {t⁻¹})))).symm
     · refine (hle _ ⟨_, hπ ϖ⟩ ?_).trans_eq (hconst ϖ _ rfl)
       exact (congrArg V.valuation (hX _)).trans_le hVu
   refine ⟨ι, hι, ?_⟩

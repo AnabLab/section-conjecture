@@ -43,7 +43,8 @@ theorem isSupCompletion_pi {Φ : Set (MulRingSeminorm R)} {Ψ : β → Set (MulR
     IsSupCompletion Φ (RingHom.pi f) := by
   classical
   wlog hθ0 : 0 ≤ θ generalizing θ
-  · refine this (θ := max θ 0) (max_lt hθ one_pos) (fun Q φ hφ ↦ (hz Q φ hφ).trans (le_max_left _ _))
+  · refine this (θ := max θ 0) (max_lt hθ one_pos)
+      (fun Q φ hφ ↦ (hz Q φ hφ).trans (le_max_left _ _))
       (fun Q Q' h φ hφ ↦ (hz' Q Q' h φ hφ).trans (le_max_left _ _)) (le_max_right _ _)
   have hmem {Q : β} {φ : MulRingSeminorm R} (hφ : φ ∈ Ψ Q) : φ ∈ Φ := by
     rw [hΦ]

@@ -75,7 +75,8 @@ theorem exists_valuationSubring_of_seminorm {R M : Type} [CommRing R] [Field M] 
       ⟨b, a, ha, hlt.le, div_mul_cancel₀ _ (hne ha)⟩
     have hn : algebraMap R M b / algebraMap R M a ∈ V.nonunits :=
       hIV ⟨⟨_, hmem⟩, ⟨b, a, ha, hlt, div_mul_cancel₀ _ (hne ha)⟩, rfl⟩
-    rw [ValuationSubring.mem_nonunits_iff, map_div₀, div_lt_one₀ (by simpa [Valuation.pos_iff] using hne ha)] at hn
+    rw [ValuationSubring.mem_nonunits_iff, map_div₀,
+      div_lt_one₀ (by simpa [Valuation.pos_iff] using hne ha)] at hn
     exact hn.not_ge h
   · have hvb : 0 < V.valuation (algebraMap R M b) := by simpa [Valuation.pos_iff] using hne hb
     have hmem : algebraMap R M a / algebraMap R M b ∈ V :=

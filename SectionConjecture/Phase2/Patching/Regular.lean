@@ -115,7 +115,8 @@ theorem bddAbove_regularRing {s : Set M} (x : regularRing C s) :
       refine ⟨B + B', by linarith, fun φ hφ h ↦ ?_⟩
       exact (map_add_le_add φ (algebraMap (Algebra.adjoin C s)
         (integralClosure (Algebra.adjoin C s) M) ⟨x, hx⟩) (algebraMap (Algebra.adjoin C s)
-        (integralClosure (Algebra.adjoin C s) M) ⟨y, hy⟩)).trans (add_le_add (h1 φ hφ h) (h2 φ hφ h))
+        (integralClosure (Algebra.adjoin C s) M) ⟨y, hy⟩)).trans
+          (add_le_add (h1 φ hφ h) (h2 φ hφ h))
     | mul x y hx hy h1 h2 =>
       obtain ⟨B, hB, h1⟩ := h1
       obtain ⟨B', hB', h2⟩ := h2

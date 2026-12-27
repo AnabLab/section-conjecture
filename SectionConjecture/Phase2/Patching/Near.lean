@@ -152,7 +152,8 @@ theorem isIntegrallyClosedIn_boundedNear (s : X) : IsIntegrallyClosedIn (bounded
   obtain ⟨q, hq, hqx⟩ := hx
   suffices x ∈ boundedNear K C s from ⟨⟨x, this⟩, rfl⟩
   choose m T hm h using fun i ↦ (q.coeff i).2
-  have hfin (n : ℕ) (f : ℕ → K) : ∃ c : K, ∀ i < n, ‖algebraMap K C (f i)‖ ≤ ‖algebraMap K C c‖ := by
+  have hfin (n : ℕ) (f : ℕ → K) :
+      ∃ c : K, ∀ i < n, ‖algebraMap K C (f i)‖ ≤ ‖algebraMap K C c‖ := by
     induction n with
     | zero => exact ⟨0, by simp⟩
     | succ n ih =>

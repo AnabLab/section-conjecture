@@ -84,7 +84,8 @@ theorem exists_eq_of_isIntegral {T D M N : Type} [CommRing T] [IsDomain T] [IsIn
     [IsScalarTower D T M] [Algebra D N] [Algebra.Etale D N] {x : M ⊗[D] N} (hx : IsIntegral T x) :
     ∃ y : T ⊗[D] N, Algebra.TensorProduct.map (IsScalarTower.toAlgHom D T M) (AlgHom.id D N) y =
       x := by
-  have := OAI.NumberTheory.Transcendence.Shared.isIntegrallyClosedIn_baseChange_of_smooth T (T ⊗[D] N) M
+  have :=
+    OAI.NumberTheory.Transcendence.Shared.isIntegrallyClosedIn_baseChange_of_smooth T (T ⊗[D] N) M
   let e : M ⊗[T] (T ⊗[D] N) ≃ₐ[M] M ⊗[D] N := Algebra.TensorProduct.cancelBaseChange D T M M N
   let e' : (T ⊗[D] N) ⊗[T] M ≃ₐ[T] M ⊗[D] N := (Algebra.TensorProduct.comm T (T ⊗[D] N) M).trans
     (e.restrictScalars T)
@@ -118,12 +119,14 @@ theorem exists_evaluation (hD : IsCurveFunctionField K D) {C M N N' H : Type} [F
     [IsScalarTower C (C ⊗[K] D) M] [IsScalarTower D (C ⊗[K] D) M] [CommRing N] [Algebra D N]
     [Algebra.Etale D N] [CommRing N'] [Algebra M N'] (e : M ⊗[D] N ≃ₐ[M] N') [CommRing H]
     (fC : C →+* H) (fN : N →+* H)
-    (hf : ∀ c : K, fC (algebraMap K C c) = fN (algebraMap D N (algebraMap K D c))) {h : D} :
-    ∃ Θ : integralClosure (regularRing C {algebraMap D M h}) N' →+* H,
-      (∀ (s : integralClosure (regularRing C {algebraMap D M h}) N') (n : N),
+    (hf : ∀ c : K, fC (algebraMap K C c) = fN (algebraMap D N (algebraMap K D c)))
+    {h : D} {h' : M} (hh : h' = algebraMap D M h) :
+    ∃ Θ : integralClosure (regularRing C {h'}) N' →+* H,
+      (∀ (s : integralClosure (regularRing C {h'}) N') (n : N),
         (s : N') = e (1 ⊗ₜ n) → Θ s = fN n) ∧
-      ∀ (s : integralClosure (regularRing C {algebraMap D M h}) N') (c : C),
+      ∀ (s : integralClosure (regularRing C {h'}) N') (c : C),
         (s : N') = algebraMap M N' (algebraMap C M c) → Θ s = fC c := by
+  subst hh
   have := ConstantExtension.tensor_domain C hD
   have := isIntegrallyClosed_tensor hD C
   let j : (C ⊗[K] D) ⊗[D] N →ₐ[D] M ⊗[D] N :=
