@@ -1,7 +1,9 @@
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.LiftsTorsor
+import SectionConjecture.PartI.SplitField.Cover
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.PartI.SplitNear.EtaleFactor
+import SectionConjecture.PartI.SplitNear.KernelQuotient
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.ConnectedKernel
 import SectionConjecture.Standard.SmoothProperFibres
@@ -85,6 +87,36 @@ theorem mulMap_jacGeneric (N : ℕ) :
   rw [comp_mulMap, ← cancel_mono (jacSelfIso 𝒥).hom, h2, h1, jacGeneric, Iso.trans_hom,
     Iso.symm_hom, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id,
     MonObj.pow_comp, Category.id_comp]
+
+/-- The identification of the generic fibre of `𝒜` with `A` is a homomorphism. -/
+theorem isMonHom_jacGeneric : IsMonHom 𝒢.jacGeneric.hom := by
+  have : IsMonHom (jacSelfIso 𝒥).hom := SplitPieces.isMonHom_baseChangeSelf_hom 𝒥.J
+  have : IsMonHom 𝒢.jac.generic.hom := 𝒢.jac.isMonHom_generic
+  exact inferInstanceAs (IsMonHom (𝒢.jac.generic.hom ≫ (jacSelfIso 𝒥).inv))
+
+/-- **The generic fibre of a morphism on points.** Let `φ : 𝒜 → 𝒜'` be a morphism over `O`. The
+image under `φ` of a point `t ∈ J(Ω)`, viewed in `𝒜`, corresponds to the image of `t` under the
+generic fibre `A → A'_k` of `φ`. -/
+theorem genericPoint_comp {Ω : Type} [Field Ω] [Algebra k Ω] {𝒜' : Over (Spec (.of O))}
+    (φ : 𝒢.jac.sch ⟶ 𝒜') (t : (ofTC 𝒥.J).Point Ω) :
+    Additive.toMul (𝒢.jac.genericPoint t) ≫ φ = SAV.AbVar.GoodModel.specGeneric O Ω ≫
+      ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap O k)))).homEquiv _ _).symm
+        (pointMorph 𝒥 k t ≫ 𝒢.jacGeneric.inv ≫ (genericFibre O).map φ) := by
+  let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap O k)))
+  -- `pointMorph t` is `t` under `A = J`.
+  have ht : pointMorph 𝒥 k t ≫ (jacSelfIso 𝒥).hom = Additive.toMul t := by
+    rw [comp_jacSelfIso]
+    change overMapSelf _ ≫ homEquivMul _ _ ((homEquivMul _ _).symm (specTower ≫ ptHom 𝒥 t)) = _
+    rw [MulEquiv.apply_symm_apply]
+    apply Over.OverMorphism.ext
+    change 𝟙 _ ≫ 𝟙 _ ≫ _ = _
+    rw [Category.id_comp, Category.id_comp]
+    rfl
+  change (SAV.AbVar.GoodModel.specGeneric O Ω ≫ (adj.homEquiv _ _).symm
+    (Additive.toMul t ≫ 𝒢.jac.generic.inv)) ≫ φ = _
+  rw [Category.assoc, ← adj.homEquiv_naturality_right_symm, ← ht]
+  simp only [jacGeneric, Iso.trans_inv, Iso.symm_inv, Category.assoc]
+  rfl
 
 /-- **The division torsor `𝒞_N = 𝒳 ×_{𝒜,[N]} 𝒜`** (splitlocal.tex l.23–24): the pullback of
 multiplication by `N` on `𝒜` along the Abel map `𝒳 → 𝒜`. Its generic fibre is the local cover
@@ -326,6 +358,9 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
+-- The statement keeps `[FiniteDimensional ℚ_[p] k]` and `[IsScalarTower ℚ_[p] k ℂ_[p]]`, although
+-- the proof does not use them.
+set_option linter.unusedSectionVars false in
 /-- **The generic fibre of the push-out is the quotient by the kernel of `φ`** (splitlocal.tex
 l.22–26). Let `[N] = ψ ∘ φ` on `𝒜`, with `φ : 𝒜 → 𝒜'` a finite flat surjective homomorphism, and
 suppose that `H ⊆ J[N](ℂ_p)` is the set of `N`-torsion points that `φ` kills. Then the generic fibre
@@ -341,8 +376,10 @@ constant group `K(ℂ_p) = H`: every point of `K` is `N`-torsion, since `ψ ∘ 
 `H`-orbits, on which `π` is constant. So `π` descends along the fpqc covering `(id, φ)_k`, and the
 two maps are inverse to each other.
 
-This needs further decomposition: the torsor structure of `(id, φ)_k`, the constancy of `K` over
-`ℂ_p`, and the descent of `π`. -/
+Proof: from `CoverQuotient.exists_iso_of_isPullback` (`SplitNear/KernelQuotient.lean`: the torsor
+structure of `(id, φ)_k`, the constancy of `K` over `ℂ_p` and the descent of `π`). The generic fibre
+of `𝒴` is `X ×_{A,ψ_k} A'_k`, and `φ` kills the same points as its generic fibre
+(`GoodModels.genericPoint_comp`). -/
 theorem exists_genericIso_of_ker (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {N : ℕ} {H : AddSubgroup (Torsion 𝒥 ℂ_[p] N)} (q : CoverQuotient 𝒥 z ℂ_[p] N H)
     {𝒜' : Over (Spec (.of (placeSubring p (algebraMap k ℂ_[p]))))} [GrpObj 𝒜']
@@ -352,7 +389,49 @@ theorem exists_genericIso_of_ker (𝒢 : GoodModels 𝒥 z (placeSubring p (alge
       t ∈ H ↔ Additive.toMul (𝒢.jac.genericPoint (t : (ofTC 𝒥.J).Point ℂ_[p])) ≫ φ = 1) :
     ∃ e : (genericFibre _).obj (pullback 𝒢.abel ψ) ≅ q.curve.toOver,
       (𝒢.torsorGenericIso N).inv ≫ (genericFibre _).map (𝒢.torsorPushout φ ψ h) ≫ e.hom = q.π := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let F := genericFibre (placeSubring p (algebraMap k ℂ_[p]))
+  -- The generic fibres `A → A'_k → A` of `φ` and `ψ`.
+  have : IsMonHom 𝒢.jacGeneric.hom := 𝒢.isMonHom_jacGeneric
+  let φk : (LocalCover.jac 𝒥 k).toOver ⟶ F.obj 𝒜' := 𝒢.jacGeneric.inv ≫ F.map φ
+  let ψk : F.obj 𝒜' ⟶ (LocalCover.jac 𝒥 k).toOver := F.map ψ ≫ 𝒢.jacGeneric.hom
+  have hφψ : φk ≫ ψk = LocalCover.mulMap 𝒥 k N := by
+    simp only [φk, ψk, Category.assoc]
+    rw [← F.map_comp_assoc, h, 𝒢.mulMap_jacGeneric, Iso.inv_hom_id_assoc]
+  have : IsMonHom φk := inferInstanceAs (IsMonHom (_ ≫ _))
+  have : IsMonHom ψk := inferInstanceAs (IsMonHom (_ ≫ _))
+  have : IsIso 𝒢.jacGeneric.inv.left := (Over.forget _).map_isIso 𝒢.jacGeneric.inv
+  have : IsFinite (F.map φ).left := MorphismProperty.overPullbackMap (P := @IsFinite) _ φ ‹_›
+  have : Flat (F.map φ).left := MorphismProperty.overPullbackMap (P := @Flat) _ φ ‹_›
+  have : Surjective (F.map φ).left := MorphismProperty.overPullbackMap (P := @Surjective) _ φ ‹_›
+  have : IsFinite φk.left := inferInstanceAs (IsFinite (𝒢.jacGeneric.inv.left ≫ (F.map φ).left))
+  have : Flat φk.left := inferInstanceAs (Flat (𝒢.jacGeneric.inv.left ≫ (F.map φ).left))
+  have : Surjective φk.left :=
+    inferInstanceAs (Surjective (𝒢.jacGeneric.inv.left ≫ (F.map φ).left))
+  -- The generic fibre of `𝒴 = 𝒳 ×_{𝒜,ψ} 𝒜'` is `X ×_{A,ψ_k} A'_k`.
+  have hP : IsPullback (F.map (pullback.fst 𝒢.abel ψ) ≫ 𝒢.curveGeneric.hom)
+      (F.map (pullback.snd 𝒢.abel ψ)) (abelEmbedding 𝒥 z) ψk :=
+    ((IsPullback.of_hasPullback 𝒢.abel ψ).map F).of_iso (Iso.refl _) 𝒢.curveGeneric (Iso.refl _)
+      𝒢.jacGeneric (by simp) (by simp) 𝒢.abel_jacGeneric (by simp [ψk])
+  -- `φ` kills the same points as its generic fibre.
+  have hiso : IsIso (SAV.AbVar.GoodModel.specGeneric (placeSubring p (algebraMap k ℂ_[p])) ℂ_[p]) :=
+    (Over.isoMk (f := specOver _) (g := (Over.map _).obj (SAV.spec k ℂ_[p])) (Iso.refl _)
+      (Over.w (SAV.AbVar.GoodModel.specGeneric _ ℂ_[p]))).isIso_hom
+  obtain ⟨e, he⟩ := q.exists_iso_of_isPullback φk hφψ
+    (fun t ↦ (hH t).trans (by
+      rw [𝒢.genericPoint_comp, ← MonObj.comp_one (SAV.AbVar.GoodModel.specGeneric _ _),
+        cancel_epi]
+      exact adjunction_homEquiv_symm_eq_one_iff _ _)) hP
+    (r := (𝒢.torsorGenericIso N).inv ≫ F.map (𝒢.torsorPushout φ ψ h))
+    (by
+      rw [Category.assoc, ← F.map_comp_assoc, GoodModels.torsorPushout_fst, Iso.inv_comp_eq,
+        GoodModels.torsorGenericIso_hom_toCurve])
+    (by
+      rw [Category.assoc, ← F.map_comp, GoodModels.torsorPushout_snd, Iso.inv_comp_eq,
+        F.map_comp]
+      simp only [φk]
+      rw [GoodModels.torsorGenericIso_hom_toJac_assoc, Iso.hom_inv_id_assoc])
+  exact ⟨e, (Category.assoc _ _ _).symm.trans he⟩
 
 /-- **The generic fibre of the push-out is `Y_n`** (splitlocal.tex l.14–26). Let `[p^n] = ψ ∘ φ`
 on `𝒜`, with `φ : 𝒜 → 𝒜'` a finite flat surjective homomorphism with connected kernel and

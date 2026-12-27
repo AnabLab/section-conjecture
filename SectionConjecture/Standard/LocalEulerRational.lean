@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
+import SectionConjecture.Standard.LocalEulerLattice
 
 /-!
 # Tate's local Euler characteristic formula, rationally
@@ -51,6 +52,25 @@ theorem finrank_continuousCohomology_one_eq_of_isOpen (p : ℕ) [Fact p.Prime]
       Module.finrank ℚ_[p] (continuousCohomology 0 W) +
         Module.finrank ℚ_[p] (continuousCohomology 2 W) +
           H.index * Module.finrank ℚ_[p] k * Module.finrank ℚ_[p] W.V := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨L, _, _, _, e, hL⟩ := exists_galoisEquiv_of_isOpen_finrank k H hH
+  let : Algebra ℚ_[p] L := ((algebraMap k L).comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] L := Module.Finite.trans k L
+  let φ : Field.absoluteGaloisGroup L →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let W' := TopRep.res (φ : Field.absoluteGaloisGroup L →* H) W
+  have : FiniteDimensional ℚ_[p] W'.V := inferInstanceAs (FiniteDimensional ℚ_[p] W.V)
+  have : T2Space W'.V := inferInstanceAs (T2Space W.V)
+  have hc : Continuous fun x : Field.absoluteGaloisGroup L × W'.V ↦ W'.ρ x.1 x.2 :=
+    hWc.comp ((e.continuous.comp continuous_fst).prodMk continuous_snd)
+  obtain ⟨E₀⟩ := nonempty_linearEquiv_continuousCohomology_res e W 0
+  obtain ⟨E₁⟩ := nonempty_linearEquiv_continuousCohomology_res e W 1
+  obtain ⟨E₂⟩ := nonempty_linearEquiv_continuousCohomology_res e W 2
+  have : Module.Free ℚ_[p] k := Module.Free.of_divisionRing ℚ_[p] k
+  have : Module.Free k L := Module.Free.of_divisionRing k L
+  have hkL : Module.finrank ℚ_[p] L = H.index * Module.finrank ℚ_[p] k := by
+    rw [← Module.finrank_mul_finrank ℚ_[p] k L, hL, mul_comm]
+  rw [E₀.finrank_eq, E₁.finrank_eq, E₂.finrank_eq]
+  exact (finrank_continuousCohomology_one_eq_absolute p L W' hc).trans (by rw [hkL])
 
 end SectionConjecture.Standard

@@ -9,6 +9,7 @@ import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Standard.DecompositionResidue
 import SectionConjecture.Standard.InertiaNorm
 import SectionConjecture.Standard.ValuationConjugate
+import SectionConjecture.Standard.ValuationInertia
 
 /-!
 # The inertia field is unramified
@@ -398,16 +399,6 @@ section Infinite
 
 open ValuationSubring IsLocalRing
 open scoped Pointwise
-
-/-- An automorphism `τ` with `τ y ∈ W ↔ y ∈ W` for all `y` lies in the decomposition group. -/
-theorem mem_decompositionSubgroup_of_forall_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
-    {W : ValuationSubring L} {τ : L ≃ₐ[K] L} (h : ∀ x, τ x ∈ W ↔ x ∈ W) :
-    τ ∈ W.decompositionSubgroup K := by
-  refine MulAction.mem_stabilizer_iff.mpr ?_
-  ext x
-  rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← h]
-  change τ (τ.symm x) ∈ W ↔ _
-  rw [AlgEquiv.apply_symm_apply]
 
 /-- `Standard.exists_mem_inertiaSubgroup_inv_mul_mem_fixingSubgroup` for a Galois extension
 `L / K`: an element `τ` of the decomposition group of `W` that acts trivially on the residue field

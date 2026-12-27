@@ -1,3 +1,6 @@
+import Mathlib.Topology.Algebra.OpenSubgroup
+import SectionConjecture.Standard.CoinducedCoordinates
+import SectionConjecture.Standard.CoinducedRetract
 import SectionConjecture.Standard.PermutationModule
 
 /-!
@@ -23,6 +26,8 @@ namespace SectionConjecture.Standard
 
 open CategoryTheory
 
+open OrbitShapiro (onH onH_apply onH_comp onH_id) in
+open TauCeti.ContinuousCohomology (coeffMap_id continuousCohomologyFunctor map_comp_coeffMap) in
 /-- **Standard result.** Shapiro's lemma for a finite sum of coinduced representations of an
 open subgroup. Let `U` be an open subgroup of a profinite group `G`, with representatives `t j`
 of its right cosets. Let `π k : Y → W k` be maps of `U`-representations such that
@@ -38,11 +43,11 @@ between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2: the Frobenius
 isomorphism of cochains holds for any topological module, and since `G/U` is finite and
 discrete, restriction to `U` followed by `π` is a quasi-isomorphism of continuous cochains.
 
-Searched Mathlib, TauCeti and openai/math. TauCeti proves Shapiro's lemma for discrete
-coefficients (`ContCohomology/Shapiro/AllDegrees.lean`). This project proves it for permutation
-modules (`Standard.bijective_shapiroMap`) and for functions on a finite `G`-set with values in a
-representation of `G` (`Standard.OrbitShapiro.sh_surjective_and_proj`), where the fibre is a
-representation of all of `G`. -/
+For the orbit decomposition in draft Lemma 5.2 (`lem:approx`, splitglobal.tex lines 209–216),
+the coset projections exhibit `Y` as a retract of the functions on `G ⧸ U` with values in `Y`.
+By `OrbitShapiro.sh_surjective_and_proj`, evaluation at the identity coset gives a Shapiro
+isomorphism for these functions. Naturality identifies the retract on the subgroup side
+with the sum of the fibres split off by the maps `π k`. -/
 theorem bijective_map_pi_of_coinduced {R : Type} [CommRing R] [TopologicalSpace R]
     [IsTopologicalRing R]
     {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -55,6 +60,55 @@ theorem bijective_map_pi_of_coinduced {R : Type} [CommRing R] [TopologicalSpace 
     (he : ∀ y k j, e y k j = (π k).hom (Y.ρ (t j) y)) (n : ℕ) :
     Function.Bijective fun x : continuousCohomology n Y ↦
       fun k ↦ ContinuousCohomology.map (permRep.subtypeHom U) (π k) n x := by
-  sorry
+  classical
+  let := Fintype.ofFinite κ
+  have : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
+  let := Fintype.ofFinite (G ⧸ U)
+  obtain ⟨P, s, hP, hdiag, hoff, ho, hπP, hsum⟩ :=
+    Coinduced.exists_projections U hU t ht Y W π e he
+  obtain ⟨Z, q, p, v, hqp, hvq, hp, hbij⟩ :=
+    Coinduced.exists_retract U hU Y P hP hsum n
+  let r := permRep.subtypeHom U
+  constructor
+  · refine (injective_iff_map_eq_zero (LinearMap.pi fun k ↦
+      (ContinuousCohomology.map r (π k) n).hom.toLinearMap)).mpr fun x hx ↦ ?_
+    let res := ContinuousCohomology.map (X := Y) r (𝟙 _) n
+    have hπ (k : κ) : onH (π k) n (res x) = 0 := by
+      have h := map_comp_coeffMap r (𝟙 _) (π k) (𝟙 Y) (π k) rfl n
+      rw [coeffMap_id, Category.id_comp] at h
+      exact (ConcreteCategory.congr_hom h x).trans (congrFun hx k)
+    -- Evaluation after inclusion retains just the fibres over the identity coset.
+    have hqv : (TopRep.resFunctor r.toMonoidHom).map q ≫ v = 𝟙 _ ≫ (∑ k, π k ≫ s k) := by
+      rw [Category.id_comp]
+      exact Shapiro.hom_ext' fun y ↦ (hvq y).trans (ho y)
+    have hqx : onH q n x = 0 := by
+      apply hbij.1
+      rw [map_zero]
+      calc
+        _ = onH (∑ k, π k ≫ s k) n (res x) :=
+          (ConcreteCategory.congr_hom (map_comp_coeffMap r (𝟙 _) v q _ hqv n) x).symm
+        _ = 0 := by
+          rw [onH_apply, ContinuousCohomology.coeffMap_finset_sum_apply]
+          refine Finset.sum_eq_zero fun k _ ↦ ?_
+          rw [← onH_apply, onH_comp, hπ, map_zero]
+    rw [← onH_id n x, ← hqp, onH_comp, hqx, map_zero]
+  · intro a
+    -- Lift the sum of the sections by Shapiro, then retract to Y.
+    obtain ⟨z, hz⟩ := hbij.2 (∑ l, onH (s l) n (a l))
+    refine ⟨onH p n z, funext fun k ↦ ?_⟩
+    have hpπ : (TopRep.resFunctor r.toMonoidHom).map p ≫ π k = v ≫ π k :=
+      Shapiro.hom_ext' (hp (W k) (π k) (hπP k))
+    calc
+      _ = onH (π k) n (ContinuousCohomology.map r v n z) :=
+        (ConcreteCategory.congr_hom (map_comp_coeffMap r v (π k) p (π k) hpπ n) z).symm
+      _ = a k := by
+        rw [hz, map_sum, Finset.sum_eq_single k]
+        · rw [← onH_comp, hdiag, onH_id]
+        · intro l _ hl
+          rw [← onH_comp, hoff l k hl]
+          change (continuousCohomologyFunctor R U n).map (0 : W l ⟶ W k) (a l) = 0
+          rw [Functor.map_zero]
+          rfl
+        · simp
 
 end SectionConjecture.Standard

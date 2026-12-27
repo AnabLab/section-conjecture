@@ -351,6 +351,27 @@ theorem natCard_quotient_integralClosure [Algebra ℤ_[p] E] [IsScalarTower ℤ_
   rw [← hmap, Module.natCard_eq_pow_finrank (K := ℤ_[p] ⧸ maximalIdeal ℤ_[p]),
     IsLocalRing.finrank_quotient_map, hrank, hres]
 
+/-- A valuation ring `V` of an extension `E` of `ℚ_p` in which `p` is not a unit and such that
+`V / pV` is finite meets `ℚ_p` in `ℤ_p`. -/
+theorem algebraMap_mem_iff_norm_le_one {E : Type*} [Field E] [Algebra ℚ_[p] E]
+    (V : ValuationSubring E) (hpV : ¬ IsUnit (p : V))
+    [Finite (V ⧸ Ideal.span {(p : V)})] (x : ℚ_[p]) : algebraMap ℚ_[p] E x ∈ V ↔ ‖x‖ ≤ 1 := by
+  set R := V.comap (algebraMap ℚ_[p] E)
+  have hR : ¬ IsUnit (p : R) := not_isUnit_natCast_comap _ V p hpV
+  have hp0 : (p : ℚ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
+  have : Finite (R ⧸ Ideal.span {(p : R)}) := finite_quotient_comap _ V p hp0
+  refine ⟨fun hx ↦ ?_, fun hx ↦ coe_mem_of_finite_quotient R hR ⟨x, hx⟩⟩
+  by_contra h
+  have hx0 : x ≠ 0 := by rintro rfl; simp at h
+  have hinv : ‖x⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ (not_le.1 h)
+  obtain ⟨u, hu⟩ := (PadicInt.norm_lt_one_iff_dvd ⟨x⁻¹, hinv.le⟩).1 hinv
+  have hu' : x⁻¹ = p * u := by simpa using congrArg ((↑) : ℤ_[p] → ℚ_[p]) hu
+  have huR : (u : ℚ_[p]) ∈ R := coe_mem_of_finite_quotient R hR u
+  refine hR (IsUnit.of_mul_eq_one (⟨u, huR⟩ * ⟨x, hx⟩) ?_)
+  ext
+  push_cast
+  rw [← mul_assoc, ← hu', inv_mul_cancel₀ hx0]
+
 /-- **The p-rank of a valuation ring of a finite extension of `ℚ_p`.** If `V` is a valuation
 ring of a finite extension `E` of `ℚ_p` in which `p` is not a unit and `V / pV` is finite, then
 `V / pV` has `p ^ [E : ℚ_p]` elements. -/
@@ -359,23 +380,7 @@ theorem natCard_quotient_eq_pow_finrank (V : ValuationSubring E) (hpV : ¬ IsUni
     Nat.card (V ⧸ Ideal.span {(p : V)}) = p ^ Module.finrank ℚ_[p] E := by
   let : Algebra ℤ_[p] E := ((algebraMap ℚ_[p] E).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
   have : IsScalarTower ℤ_[p] ℚ_[p] E := IsScalarTower.of_algebraMap_eq' rfl
-  set R := V.comap (algebraMap ℚ_[p] E)
-  have hR : ¬ IsUnit (p : R) := not_isUnit_natCast_comap _ V p hpV
-  have hp0 : (p : ℚ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
-  have : Finite (R ⧸ Ideal.span {(p : R)}) := finite_quotient_comap _ V p hp0
-  have hV : ∀ x : ℚ_[p], algebraMap ℚ_[p] E x ∈ V ↔ ‖x‖ ≤ 1 := by
-    intro x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ coe_mem_of_finite_quotient R hR ⟨x, hx⟩⟩
-    by_contra h
-    have hx0 : x ≠ 0 := by rintro rfl; simp at h
-    have hinv : ‖x⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ (not_le.1 h)
-    obtain ⟨u, hu⟩ := (PadicInt.norm_lt_one_iff_dvd ⟨x⁻¹, hinv.le⟩).1 hinv
-    have hu' : x⁻¹ = p * u := by simpa using congrArg ((↑) : ℤ_[p] → ℚ_[p]) hu
-    have huR : (u : ℚ_[p]) ∈ R := coe_mem_of_finite_quotient R hR u
-    refine hR (IsUnit.of_mul_eq_one (⟨u, huR⟩ * ⟨x, hx⟩) ?_)
-    ext
-    push_cast
-    rw [← mul_assoc, ← hu', inv_mul_cancel₀ hx0]
+  have hV := algebraMap_mem_iff_norm_le_one V hpV
   have hVS : V.toSubring = (integralClosure ℤ_[p] E).toSubring := by
     ext x
     exact mem_iff_isIntegral E V hV x

@@ -112,9 +112,11 @@ def compare(base_dir, pr_dir):
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("bad main.sha")
         files = git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
+        # Only for CI's shallow checkout: in a full one, --depth would cut off the history of all worktrees.
+        depth = ["--depth=1"] if git("rev-parse", "--is-shallow-repository").strip() == "true" else []
         for attempt in range(3):  # GitHub sometimes doesn't answer
             try:
-                git("fetch", "-q", "--depth=1", "origin", sha)
+                git("fetch", "-q", *depth, "origin", sha)
                 break
             except subprocess.CalledProcessError:
                 if attempt == 2:

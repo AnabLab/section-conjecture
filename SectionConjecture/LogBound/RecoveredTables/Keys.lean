@@ -77,5 +77,51 @@ def Key.pair {Rp Rc W : ℝ} (hW : 0 < W)
   first := Key.uses hW kf
   second := Key.uses hW kr
 
+/-- The trials read by keys on a set `S` of cloud positions: the key reading at the successful
+positions of `S`, and the zero block elsewhere. -/
+def Key.trialsOn {Rp Rc W : ℝ} (hW : 0 < W) (S : Set ℕ)
+    (k : ∀ l ∈ S, u.ok m l j → ∀ x : τ.mesh.Q, Key r sel u m a n τ Rp Rc W l x.val) :
+    Signed.Trials n τ where
+  weight _ := W
+  positive _ := hW
+  block x l := by
+    classical
+    exact if hs : l ∈ S ∧ u.ok m l j then (k l hs.1 hs.2 x).read (j := j)
+      else ⟨⟨0, 0⟩, ⟨0, 0⟩, 0, 0, 0⟩
+
+theorem Key.trialsOn_block {Rp Rc W : ℝ} (hW : 0 < W) {S : Set ℕ}
+    (k : ∀ l ∈ S, u.ok m l j → ∀ x : τ.mesh.Q, Key r sel u m a n τ Rp Rc W l x.val)
+    {l : ℕ} (hl : l ∈ S) (ho : u.ok m l j) (x : τ.mesh.Q) :
+    (Key.trialsOn hW S k).block x l = (k l hl ho x).read (j := j) :=
+  dite_eq_left ⟨hl, ho⟩
+
+/-- The trials read by keys on a set of the cloud are registered on the book of the reports. -/
+theorem Key.usesOn {Rp Rc W : ℝ} (hW : 0 < W) {S : Set ℕ} (hS : S ∈ u.cloud)
+    (k : ∀ l ∈ S, u.ok m l j → ∀ x : τ.mesh.Q, Key r sel u m a n τ Rp Rc W l x.val) :
+    Uses r.book sel u m j a Rp Rc (Key.trialsOn hW S k) := by
+  filter_upwards [hS] with l hl ho x
+  rw [Key.trialsOn_block hW k hl ho x]
+  generalize k l hl ho x = K
+  obtain ⟨key, hl, ht, hs, hp, hc, hw, ha⟩ := K
+  subst hl
+  exact ⟨(r.report m _ key).probe, ⟨key, rfl⟩, ht, hs, hp, hc, hw, ha, rfl⟩
+
+/-- **A raw pair from keys on a set of the cloud** (blueprint `Proof-PrescribedRows.md` §7): keys
+in both orders at the successful positions of a set of the cloud ultrafilter, at every mesh point
+and at one weight and length. On the cell of the ultrafilter where the lengths and weights take
+one value these are the lookups of §7; if success fails on a set of the cloud, take that set. -/
+def Key.pairOn {Rp Rc W : ℝ} (hW : 0 < W) {S : Set ℕ} (hS : S ∈ u.cloud)
+    (kf kr : ∀ l ∈ S, u.ok m l j → ∀ x : τ.mesh.Q, Key r sel u m a n τ Rp Rc W l x.val) :
+    Pair r.book sel u m j a n σ where
+  I := I
+  tails := tails
+  t := τ
+  Rp := Rp
+  Rc := Rc
+  forward := Key.trialsOn hW S kf
+  reverse := Key.trialsOn hW S kr
+  first := Key.usesOn hW hS kf
+  second := Key.usesOn hW hS kr
+
 end
 end SectionConjecture.LogBound.RecoveredTables

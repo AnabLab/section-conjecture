@@ -38,8 +38,11 @@ structure OnGrid (a : ℕ → Display S) (g : p.Full u i c) (x : RankProfiles.Da
   room : (p.band i).Holds (sLog (Active.value u i)) (OrientationData.margin g.P)
   activeCost : Poly (swell (Active.value u i) g.β) (sample (fun n => (a n).activeBound) i)
   dormantCost : Poly (Active.value u i) (sample (fun n => (a n).dormantBound) i)
-  lengths : ∀ j, x j = st (sample (fun n => (a n).lengths
-    (st ((p.band i).right (sLog (Active.value u i)))) (x .eta) j) i)
+  /-- The uncharged lengths at the right end of the band and at `x .eta`. Both numbers are chosen
+  after the world, so they enter as internal numbers, through `realEmbed`: a constant sequence
+  `fun _ => r` need not have the value `r` at `i` when `r` is chosen after the world. -/
+  lengths : ∀ j, x j = st ✧((a i).lengths
+    ⬡(realEmbed (st ((p.band i).right (sLog (Active.value u i))))) ⬡(realEmbed (x .eta)) j)
 end
 
 open Flags MeasuredFlags

@@ -551,7 +551,7 @@ models. Then:
   type-II points of `D_χ` are the Gauss point of `X`, with purely inseparable residue extension of
   degree `p^n`, and Artin–Schreier points of `p`-rank zero over the zeros of the special
   differential, and their genera add up to `g(D_χ)` (§3.2, the D3 computation of #869, and S1,
-  `Standard.exists_goodModel_pRank_eq_sum`).
+  `Standard.exists_goodModel_specialFibre_splitting`).
 
 Needs further decomposition. -/
 theorem exists_isogenyFactor_imageAV

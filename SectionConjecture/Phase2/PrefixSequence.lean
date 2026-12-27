@@ -1,9 +1,13 @@
+import OAI.NumberTheory.Transcendence.Geo.Smooth.TangentDefs
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.ScaledProjectors
+import SectionConjecture.Phase2.HighProjection.Main
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.ClosedDimension
+import SectionConjecture.Phase2.AllHigh.Main
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.Standard.FiberDimension
+import SectionConjecture.Standard.RationalEndomorphisms
 import SectionConjecture.Standard.TorsionFinite
 import SectionConjecture.Phase2.RealCalculus
 
@@ -41,13 +45,6 @@ theorem LocalDimLE.mono {T : Type*} [TopologicalSpace T] {Z Z' : Set T} {z : T} 
     (h : Z ⊆ Z') (hz : LocalDimLE Z' z n) : LocalDimLE Z z n :=
   fun C hC => hz C (hC.trans h)
 
-/-- A nonempty irreducible set has nonnegative dimension. -/
-theorem topologicalKrullDim_nonneg_of_isIrreducible {T : Type*} [TopologicalSpace T]
-    {S : Set T} (h : IsIrreducible S) : 0 ≤ topologicalKrullDim S := by
-  have : IrreducibleSpace S := isIrreducible_iff_irreducibleSpace.mp h
-  exact Order.krullDim_nonneg_iff.mpr
-    ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ S, isClosed_univ⟩⟩
-
 /-- Partial sums bounded by a chain of dimensions. If `a l = n l + c l` and `a l ≤ c (l + 1)`,
 the first `L + 1` terms `n l` sum to at most `a L`. This is the telescoping in the proof of
 `prop:sequence-implies-nondensity` (`02-sequences.tex`, lines 292–293). -/
@@ -68,50 +65,6 @@ theorem sum_le_of_steps {N : ℕ} (n a c : ℕ → WithBot ℕ∞) (hac : ∀ l 
 section Fibers
 
 variable {k : Type} [Field k] [IsAlgClosed k] {G : AbVar k}
-
-omit [IsAlgClosed k] in
-/-- A representing morphism acts on the underlying scheme points as the homomorphism. -/
-theorem left_image_of_represented {f : G.Point k →+ G.Point k} {g : G.sch ⟶ G.sch}
-    (hg : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ g) (y : G.Point k) :
-    g.left (image y) = image (f y) := by
-  unfold image
-  rw [hg]
-  rfl
-
-omit [IsAlgClosed k] in
-/-- An endomorphism of the scheme of an abelian variety over `k` is proper, so it is closed. -/
-theorem isClosedMap_left (g : G.sch ⟶ G.sch) : IsClosedMap g.left := by
-  have : IsProper (g.left ≫ G.sch.hom) := by rw [Over.w]; infer_instance
-  have : IsProper g.left := IsProper.of_comp _ G.sch.hom
-  exact g.left.isClosedMap
-
-/-- A rational point in the image of a closed set lifts to a rational point of the set. -/
-theorem exists_point_of_mem_image (g : G.sch ⟶ G.sch) {S : Set G.sch.left} (hS : IsClosed S)
-    {b : G.Point k} (hb : image b ∈ g.left '' S) :
-    ∃ a : G.Point k, image a ∈ S ∧ g.left (image a) = image b := by
-  obtain ⟨x, hx, he⟩ := hb
-  obtain ⟨a, ha⟩ := exists_point_of_nonempty (G := G) (U := S ∩ g.left ⁻¹' {image b})
-    ⟨x, hx, he⟩ (hS.inter ((isClosed_image b).preimage g.left.continuous)).isLocallyClosed
-  exact ⟨a, ha.1, ha.2⟩
-
-omit [IsAlgClosed k] in
-/-- An irreducible subset of an abelian variety has finite dimension. -/
-theorem exists_nat_eq_topologicalKrullDim {S : Set G.sch.left} (hS : IsIrreducible S) :
-    ∃ d : ℕ, topologicalKrullDim S = d := by
-  obtain ⟨D, hD⟩ : ∃ D : ℕ, (D : WithBot ℕ∞) = G.dim := ⟨_, G.toTC.finrank_tangentSpace_eq_dim⟩
-  have hle : topologicalKrullDim S ≤ D := by
-    rw [hD, ← Subvariety.whole_dim G]
-    exact (Topology.IsEmbedding.inclusion (Set.subset_univ S)).isInducing.topologicalKrullDim_le
-  have h0 := topologicalKrullDim_nonneg_of_isIrreducible hS
-  generalize topologicalKrullDim S = x at hle h0 ⊢
-  induction x using WithBot.recBotCoe with
-  | bot => exact absurd h0 (by simp)
-  | coe e =>
-    induction e using ENat.recTopCoe with
-    | top =>
-      rw [← WithBot.coe_natCast, WithBot.coe_le_coe, top_le_iff] at hle
-      exact absurd hle (ENat.natCast_ne_top D)
-    | coe d => exact ⟨d, rfl⟩
 
 omit [IsAlgClosed k] in
 /-- The dimension of a closed irreducible image is at most the dimension of the source. -/
@@ -342,6 +295,378 @@ section AllHigh
 
 variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
+/-- The complex Lie algebra at the origin, using the differential of the structural
+morphism in OAI to define the relative tangent space. -/
+noncomputable abbrev HighLie [Algebra k ℂ] (G : AbVar k) :=
+  G.sch.hom.Tangent (schemePt (0 : G.Point ℂ))
+
+/-- The complex differential at zero of the morphism representing an endomorphism.
+The geometric origin comes from the rational origin by base change. -/
+noncomputable def highDifferential [Algebra k ℂ] {G : AbVar k} {g : G.Point k →+ G.Point k}
+    (hg : Represented g) : HighLie G →ₗ[ℂ] HighLie G := by
+  let f := hg.choose
+  have h : Additive.toMul (0 : G.Point k) = Additive.toMul (0 : G.Point k) ≫ f := by
+    simpa only [map_zero] using hg.choose_spec 0
+  refine f.left.dPt (𝟙 _) (f := G.sch.hom) (g := G.sch.hom)
+    (by rw [Over.w, Category.comp_id]) ?_
+  let ι := Algebra.ofId k ℂ
+  rw [← map_zero (G.map ι)]
+  change schemePt (Additive.ofMul (Additive.toMul (G.map ι 0) ≫ f) : G.Point ℂ) = _
+  congr 1
+  change Additive.ofMul ((specMap ι ≫ Additive.toMul (0 : G.Point k)) ≫ f) =
+    Additive.ofMul (specMap ι ≫ Additive.toMul (0 : G.Point k))
+  rw [Category.assoc, ← h]
+
+/-- Projection exclusion in §3 (`eq:excluded-tangent-configuration`).
+Test the matrix `∑ a, w a • F a` on the product of the images of the endomorphisms
+`B j`. These exhaust the abelian product directions by Poincaré reducibility. The
+dimension on the left is tested on every choice of irreducible closed subsets of
+the indicated local fibers through the marked points. The column compositions
+with the `B j` compute the rank on the right by surjectivity onto the image Lie
+algebras. The cutoff index may depend on the chosen direction. -/
+def HighProjectionExcluded [Algebra k ℂ] {G : AbVar k} {s m : ℕ}
+    (Y : Fin s → Set G.sch.left) (y : ℕ → Fin s → G.Point k)
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
+    (hF : ∀ a l j, Represented (F a l j)) (w : Fin m → ℝ) : Prop :=
+  ∀ (C : Fin s → Subvariety G) (B : Fin s → (G.Point k →+ G.Point k)),
+    ∀ hB : ∀ j, Represented (B j),
+      (∀ j p, p ∈ (C j).points ↔ ∃ t, B j t = p) → (∃ j, B j ≠ 0) →
+      ∀ᶠ i in atTop, ∀ Z : Fin s → Set G.sch.left,
+        (∀ l, IsClosed (Z l) ∧ IsIrreducible (Z l) ∧ image (y i l) ∈ Z l ∧
+          Z l ⊆ Y l ∩ (shift (y i l)).left ⁻¹' (C l).carrier) →
+        (∑ l, topologicalKrullDim (Z l)) <
+          (Module.finrank ℂ (Submodule.span ℂ (Set.range (fun x : Fin s → HighLie G =>
+            fun l : Fin s => ∑ a, ∑ j,
+              (w a : ℂ) • highDifferential ((hF a l j).comp (hB j)) (x j)))) : WithBot ℕ∞)
+
+/-- One output coordinate of a real matrix of homomorphisms applied to the
+height vectors after dividing column `j` by `R j`. -/
+noncomputable def normalizedHighImage {G : AbVar k} {s m : ℕ}
+    {V : Type} [AddCommGroup V] [Module ℝ V]
+    (h : G.Point k →+ V) (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k))
+    (w : Fin m → ℝ) (y : Fin s → G.Point k) (R : Fin s → ℝ) (l : Fin s) : V :=
+  ∑ a, ∑ j, w a • ((R j)⁻¹ • h (F a l j (y j)))
+
+/-- The complementary operator `n² (1 - j P ρ)` of the all-high theorem,
+evaluated in a real module by applying `h` to the points in each term. -/
+noncomputable def highResidual {G : AbVar k} {s m : ℕ}
+    {V : Type} [AddCommGroup V] [Module ℝ V] (h : G.Point k →+ V) (n : ℕ)
+    (e : Fin s → (G.Point k →+ G.Point k)) (E : Fin m → (G.Point k →+ G.Point k))
+    (z : Fin m → ℝ) (y : Fin s → G.Point k) (R : Fin s → ℝ) (l : Fin s) : V :=
+  ((n : ℝ) ^ 2 * (R l)⁻¹) • h (y l) -
+    ∑ a, ∑ j, (z a * (R j)⁻¹) • h (e l (E a (e j (y j))))
+
+/-- The rank of the span of a family depends only on the family. -/
+theorem lt_finrank_of_eq {V ι : Type*} [AddCommGroup V] [Module ℂ V] {f f' : ι → V} (h : f = f')
+    {N : WithBot ℕ∞}
+    (hN : N < (Module.finrank ℂ (Submodule.span ℂ (Set.range f')) : WithBot ℕ∞)) :
+    N < (Module.finrank ℂ (Submodule.span ℂ (Set.range f)) : WithBot ℕ∞) := by
+  rw [h]
+  exact hN
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- Exclusion on the endomorphism ring gives exclusion for abelian subvarieties. -/
+theorem lt_finrank_of_dimN {G : AbVar k} {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (R : HighProjection.LieRep G V) {t r : ℕ} (w : Fin r → ℝ) (Y : Fin t → Set G.sch.left)
+    (y : ℕ → Fin t → G.Point k) (F : Fin r → Fin t → Fin t → HighProjection.endRing G)
+    (hexcl : ∀ B : Fin t → HighProjection.endRing G, (∃ j, B j ≠ 0) →
+      ∀ᶠ i in atTop, ∀ Z : Fin t → Set G.sch.left,
+        (∀ l, IsClosed (Z l) ∧ IsIrreducible (Z l) ∧ image (y i l) ∈ Z l ∧ Z l ⊆ Y l ∧
+          ∀ p, image p ∈ Z l → ∃ q, p - y i l = HighProjection.hom (B l) q) →
+        ∑ l, HighProjection.dimN (Z l) < Module.finrank ℂ (Submodule.span ℂ (Set.range
+          fun (x : Fin t → V) (l : Fin t) =>
+            ∑ c, ∑ j, (w c : ℂ) • R.D (F c l j * B j) (x j)))) :
+    ∀ (C : Fin t → Subvariety G) (B : Fin t → (G.Point k →+ G.Point k)),
+      ∀ hB : ∀ j, Represented (B j),
+        (∀ j p, p ∈ (C j).points ↔ ∃ t, B j t = p) → (∃ j, B j ≠ 0) →
+        ∀ᶠ i in atTop, ∀ Z : Fin t → Set G.sch.left,
+          (∀ l, IsClosed (Z l) ∧ IsIrreducible (Z l) ∧ image (y i l) ∈ Z l ∧
+            Z l ⊆ Y l ∩ (shift (y i l)).left ⁻¹' (C l).carrier) →
+          (∑ l, topologicalKrullDim (Z l)) <
+            (Module.finrank ℂ (Submodule.span ℂ (Set.range (fun x : Fin t → V =>
+              fun l : Fin t => ∑ a, ∑ j, (w a : ℂ) • R.D (F a l j * ⟨B j, hB j⟩) (x j)))) :
+                WithBot ℕ∞) := by
+  intro C B hB hC ⟨j₀, hj₀⟩
+  let B₀ (j : Fin t) : HighProjection.endRing G := ⟨B j, hB j⟩
+  filter_upwards [hexcl B₀ ⟨j₀, fun h0 => hj₀ (congrArg Subtype.val h0)⟩] with i hi Z hZ
+  have h1 := hi Z fun l => by
+    obtain ⟨hc, hir, hz, hsub⟩ := hZ l
+    refine ⟨hc, hir, hz, fun x hx => (hsub hx).1, fun p hp => ?_⟩
+    have h2 := (hsub hp).2
+    rw [Set.mem_preimage, shift_image] at h2
+    obtain ⟨q, hq⟩ := (hC l _).mp h2
+    exact ⟨q, hq.symm⟩
+  have h2 : ∑ l, topologicalKrullDim (Z l) = ((∑ l, HighProjection.dimN (Z l) : ℕ) :
+      WithBot ℕ∞) := by
+    rw [Nat.cast_sum]
+    exact Finset.sum_congr rfl fun l _ => (HighProjection.dimN_eq (hZ l).2.1).symm
+  rw [h2]
+  exact_mod_cast h1
+
+/-- Reordering of a fourfold sum. -/
+theorem sum_rotate {M α β γ δ : Type*} [AddCommMonoid M] [Fintype α] [Fintype β] [Fintype γ]
+    [Fintype δ] (f : α → β → γ → δ → M) :
+    ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ d, ∑ b, ∑ c, ∑ a, f a b c d := by
+  calc
+    _ = ∑ a, ∑ b, ∑ d, ∑ c, f a b c d :=
+      Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_comm
+    _ = ∑ a, ∑ d, ∑ b, ∑ c, f a b c d := Finset.sum_congr rfl fun a _ => Finset.sum_comm
+    _ = ∑ d, ∑ a, ∑ b, ∑ c, f a b c d := Finset.sum_comm
+    _ = ∑ d, ∑ b, ∑ a, ∑ c, f a b c d := Finset.sum_congr rfl fun d _ => Finset.sum_comm
+    _ = _ := Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun b _ => Finset.sum_comm
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- The action on the Lie algebra, as a representation of the endomorphism ring. -/
+theorem exists_lieRep_highLie [Algebra k ℂ] {G : AbVar k} (hreg : HighProjection.RegularEnd G) :
+    ∃ R : HighProjection.LieRep G (HighLie G), ∀ (g : G.Point k →+ G.Point k) (hg : Represented g),
+      highDifferential hg = R.D ⟨g, hg⟩ := by
+  obtain ⟨R, hR⟩ := hreg.exists_lieRep
+  exact ⟨R, fun g hg => (hR ⟨g, hg⟩).symm⟩
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- Exclusion on the endomorphism ring gives `HighProjectionExcluded`. -/
+theorem highProjectionExcluded_of_dimN [Algebra k ℂ] {G : AbVar k}
+    (R : HighProjection.LieRep G (HighLie G)) {t r : ℕ} (w : Fin r → ℝ)
+    (Y : Fin t → Set G.sch.left) (y : ℕ → Fin t → G.Point k)
+    (F₀ : Fin r → Fin t → Fin t → HighProjection.endRing G)
+    (F : Fin r → Fin t → Fin t → (G.Point k →+ G.Point k)) (hF : ∀ a l j, Represented (F a l j))
+    (h₀ : ∀ a l j, F a l j = HighProjection.hom (F₀ a l j))
+    (h : ∀ (g : G.Point k →+ G.Point k) (hg : Represented g), highDifferential hg = R.D ⟨g, hg⟩)
+    (hexcl : ∀ B : Fin t → HighProjection.endRing G, (∃ j, B j ≠ 0) →
+      ∀ᶠ i in atTop, ∀ Z : Fin t → Set G.sch.left,
+        (∀ l, IsClosed (Z l) ∧ IsIrreducible (Z l) ∧ image (y i l) ∈ Z l ∧ Z l ⊆ Y l ∧
+          ∀ p, image p ∈ Z l → ∃ q, p - y i l = HighProjection.hom (B l) q) →
+        ∑ l, HighProjection.dimN (Z l) < Module.finrank ℂ (Submodule.span ℂ (Set.range
+          fun (x : Fin t → HighLie G) (l : Fin t) =>
+            ∑ c, ∑ j, (w c : ℂ) • R.D (F₀ c l j * B j) (x j)))) :
+    HighProjectionExcluded Y y F hF w := by
+  intro C B hB hC hne
+  filter_upwards [lt_finrank_of_dimN R w Y y F₀ hexcl C B hB hC hne] with i hi Z hZ
+  refine lt_finrank_of_eq (funext fun x => funext fun l => Finset.sum_congr rfl fun a _ =>
+    Finset.sum_congr rfl fun j _ => ?_) (hi Z hZ)
+  exact congrArg (fun M : HighLie G →ₗ[ℂ] HighLie G => (w a : ℂ) • M (x j)) ((h _ _).trans
+    (congrArg R.D (Subtype.ext
+      (congrArg (fun g : G.Point k →+ G.Point k => g.comp (B j)) (h₀ a l j)))))
+
+/-- `exists_high_projection_excluded`, from finite generation and Poincaré reducibility of the
+endomorphism ring. The quotient construction is `HighProjection.State.exists_excluded`; the
+matrix comes from `HighProjection.exists_complementary_matrix`. -/
+theorem exists_high_projection_excluded_of_regular (G : AbVar k)
+    [Module.Finite ℤ (HighProjection.endRing G)] (hreg : HighProjection.RegularEnd G)
+    {s : ℕ} (e : Fin s → (G.Point k →+ G.Point k)) (he : ∀ l, Represented (e l))
+    {n : ℕ} (hn : 0 < n) (hsum : ∑ l, e l = n • AddMonoidHom.id _)
+    (W : Fin s → Subvariety G) (hW : ∀ l p, p ∈ (W l).points ↔ ∃ t, e l t = p)
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (μ : Fin s → ℕ) (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (hfib : ∀ᶠ i in atTop, ∀ l,
+      LocalDimLE (Y l ∩ (shift (y i l)).left ⁻¹' (W l).carrier) (image (y i l)) (μ l))
+    (d : ℕ) (hd : ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d)) :
+    ∃ (_ : Algebra k ℂ) (t : ℕ) (_ : Nonempty (Fin t)) (κ : Fin t → Fin s)
+      (u : ℕ → ℕ) (π : Fin t → (G.Point k →+ G.Point k)) (Y' : Fin t → Set G.sch.left)
+      (r : ℕ) (F : Fin r → Fin t → Fin t → (G.Point k →+ G.Point k))
+      (hF : ∀ a l j, Represented (F a l j)) (w : Fin r → ℝ),
+      StrictMono κ ∧ StrictMono u ∧ (∀ j, Represented (π j)) ∧
+      (∀ j, (π j).comp (e (κ j)) ≠ 0) ∧
+      (∀ l, IsClosed (Y' l)) ∧ (∀ l, IsIrreducible (Y' l)) ∧
+      (∀ i l, image (π l (y (u i) (κ l))) ∈ Y' l) ∧
+      HighProjectionExcluded Y' (fun i l => π l (y (u i) (κ l))) F hF w ∧
+      ∀ {T : Type} [AddCommGroup T] [Module ℝ T] (h : G.Point k →+ T)
+          (x : Fin s → G.Point k) (R : Fin s → ℝ) (l : Fin t),
+        ((n : ℝ) ^ 2) • normalizedHighImage h F w (fun j => π j (x (κ j))) (R ∘ κ) l =
+          ∑ a, ∑ j, w a • highResidual (h.comp ((F a l j).comp (π j))) n e E z x R (κ j) := by
+  obtain ⟨alg⟩ : Nonempty (Algebra k ℂ) :=
+    ⟨(IsAlgClosed.lift (R := ℚ) (S := k) (M := ℂ)).toRingHom.toAlgebra⟩
+  obtain ⟨R, hR⟩ := exists_lieRep_highLie hreg
+  let e₀ (l : Fin s) : HighProjection.endRing G := ⟨e l, he l⟩
+  let E₀ (a : Fin m) : HighProjection.endRing G := ⟨E a, hE a⟩
+  have hsum₀ : ∑ l, e₀ l = n • 1 := by
+    refine Subtype.ext ?_
+    rw [AddSubmonoidClass.coe_finsetSum]
+    exact hsum
+  obtain ⟨t, ht, κ, u, π, Y', r, F, w, hκ, hu, hne', hYc', hYi', hmem, hexcl, hF⟩ :=
+    HighProjection.exists_projection R hreg e₀ hn hsum₀ Y hYc hYi μ y hy (by
+      filter_upwards [hfib] with i hi l K hK hKc hKi hyK hKe
+      rw [HighProjection.dimN_le_iff hKi]
+      refine hi l K (Set.subset_inter hK ?_) hKc hKi hyK
+      refine closed_subset_of_points hKc ((W l).closed.preimage (shift (y i l)).left.continuous)
+        fun p hp => ?_
+      obtain ⟨q, hq⟩ := hKe p hp
+      rw [Set.mem_preimage, shift_image, hq]
+      exact (hW l _).mpr ⟨q, rfl⟩) d hd E₀ z hz
+  refine ⟨alg, t, ht, κ, u, fun j => HighProjection.hom (π j), Y', r,
+    fun a l j => HighProjection.hom (F a l j), fun a l j => HighProjection.rep _, w, hκ, hu,
+    fun j => HighProjection.rep _, fun j h0 => hne' j (Subtype.ext h0), hYc', hYi', hmem, ?_, ?_⟩
+  · exact highProjectionExcluded_of_dimN R w Y' _ F _ _ (fun _ _ _ => rfl) hR hexcl
+  · intro T _ _ h x Q l
+    -- The relation of the matrix with the projected projector, at the point `e i (x i)`.
+    let g (i : Fin s) : HighProjection.endRing G →+ T :=
+      { toFun := fun f => h (HighProjection.hom f (e i (x i)))
+        map_zero' := map_zero h
+        map_add' := fun _ _ => map_add h _ _ }
+    have h0 : ∑ a, ∑ j, w a • ∑ b, ∑ i, (z b * (Q i)⁻¹) •
+        g i (F a l j * (π j * e₀ (κ j) * E₀ b)) = 0 := by
+      have h1 : ∑ i, (Q i)⁻¹ • ∑ j, ∑ b, ∑ a, (w a * z b) •
+          g i (F a l j * (π j * e₀ (κ j) * E₀ b)) = 0 :=
+        Finset.sum_eq_zero fun i _ => by rw [hF, smul_zero]
+      rw [← h1]
+      simp only [Finset.smul_sum, smul_smul]
+      rw [sum_rotate]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+        Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
+      congr 1
+      ring
+    simp only [normalizedHighImage, highResidual, smul_sub, Finset.sum_sub_distrib]
+    refine Eq.trans ?_ ((sub_zero _).symm.trans (congrArg _ h0.symm))
+    simp only [Finset.smul_sum, smul_smul]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun j _ => ?_
+    change ((n : ℝ) ^ 2 * (w a * (Q (κ j))⁻¹)) • _ = (w a * ((n : ℝ) ^ 2 * (Q (κ j))⁻¹)) • _
+    rw [mul_left_comm]
+    rfl
+
+/-- Projection reduction, §3, `lemma:projection`, and §2, `lemma:real-calculus`.
+Iterate the quotient construction while a product direction violates exclusion.
+The gain in fiber bounds pays for the loss of rank (`eq:projection-codimension`).
+Discard factors with trivial distinguished subgroup. Realize the surviving quotient
+maps up to isogeny as endomorphisms `π j` into `G`, take closures of generic
+subsequences as parents and extend the final projector by the identity on
+complementary factors. The final identity is `Φ'π = Φ'πΦ` evaluated on arbitrary
+real combinations. This step uses no heights. This needs further decomposition. -/
+theorem exists_high_projection_excluded (G : AbVar k)
+    {s : ℕ} (e : Fin s → (G.Point k →+ G.Point k)) (he : ∀ l, Represented (e l))
+    (hne : ∀ l, e l ≠ 0) {n : ℕ} (hn : 0 < n) (hsum : ∑ l, e l = n • AddMonoidHom.id _)
+    (hsquare : ∀ l, (e l).comp (e l) = n • e l)
+    (hdisj : ∀ j l, j ≠ l → (e j).comp (e l) = 0)
+    (W : Fin s → Subvariety G) (hW : ∀ l p, p ∈ (W l).points ↔ ∃ t, e l t = p)
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (μ : Fin s → ℕ) (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (hfib : ∀ᶠ i in atTop, ∀ l,
+      LocalDimLE (Y l ∩ (shift (y i l)).left ⁻¹' (W l).carrier) (image (y i l)) (μ l))
+    (d : ℕ) (hd : ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d)) :
+    ∃ (_ : Algebra k ℂ) (t : ℕ) (_ : Nonempty (Fin t)) (κ : Fin t → Fin s)
+      (u : ℕ → ℕ) (π : Fin t → (G.Point k →+ G.Point k)) (Y' : Fin t → Set G.sch.left)
+      (r : ℕ) (F : Fin r → Fin t → Fin t → (G.Point k →+ G.Point k))
+      (hF : ∀ a l j, Represented (F a l j)) (w : Fin r → ℝ),
+      StrictMono κ ∧ StrictMono u ∧ (∀ j, Represented (π j)) ∧
+      (∀ j, (π j).comp (e (κ j)) ≠ 0) ∧
+      (∀ l, IsClosed (Y' l)) ∧ (∀ l, IsIrreducible (Y' l)) ∧
+      (∀ i l, image (π l (y (u i) (κ l))) ∈ Y' l) ∧
+      HighProjectionExcluded Y' (fun i l => π l (y (u i) (κ l))) F hF w ∧
+      ∀ {T : Type} [AddCommGroup T] [Module ℝ T] (h : G.Point k →+ T)
+          (x : Fin s → G.Point k) (R : Fin s → ℝ) (l : Fin t),
+        ((n : ℝ) ^ 2) • normalizedHighImage h F w (fun j => π j (x (κ j))) (R ∘ κ) l =
+          ∑ a, ∑ j, w a • highResidual (h.comp ((F a l j).comp (π j))) n e E z x R (κ j) := by
+  have : Module.Finite ℤ (HighProjection.endRing G) := Standard.finite_endomorphisms G k
+  exact exists_high_projection_excluded_of_regular G (fun _ hf => Standard.exists_regular hf)
+    e he hn hsum W hW Y hYc hYi μ y hy hfib d hd E hE z hz
+
+/-- Uniform lower bound for rational homomorphisms in a neighborhood of the limiting
+map. Use §3, `prop:tangent`, and §4, `lemma:intersection-lower-bound`, to fix the
+multiplicative constant in `thm:dill-form`. The dyadic balancing and comparison in
+`thm:all-high` then give the bound, with a cutoff that may depend on the rational
+map. For one factor apply the duplication argument to any violating subsequence.
+The proof is in `SectionConjecture.Phase2.AllHigh.Main`. -/
+theorem eventually_le_sum_norm_normalizedHighImage [Algebra k ℂ] {G : AbVar k}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    {s m : ℕ} [Nonempty (Fin s)]
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (R : ℕ → Fin s → ℝ) (hR : ∀ i l, 1 ≤ R i l)
+    (hbound : ∀ l, ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (hgrow : ∀ l, Tendsto (fun i => R i l) atTop atTop)
+    (hlower : ∀ l, ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R i l)⁻¹ • h (y i l)‖)
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)) (hF : ∀ a l j, Represented (F a l j))
+    (w : Fin m → ℝ) (hexcl : HighProjectionExcluded Y y F hF w) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ q : Fin m → ℝ in 𝓝 w, (∀ a, ∃ b : ℚ, q a = (b : ℝ)) →
+      ∀ᶠ i in atTop, c ≤ ∑ l, ‖normalizedHighImage h F q (y i) (R i) l‖ := by
+  have hD : AllHigh.DirectionExclusion (@highDifferential k _ _ G) Y y F hF w := by
+    refine fun C B hB hC hne => (hexcl C B hB hC hne).mono fun i hi Z hZ => (hi Z hZ).trans_eq ?_
+    refine congrArg (fun f : (Fin s → HighLie G) → Fin s → HighLie G =>
+      ((Module.finrank ℂ (Submodule.span ℂ (Set.range f)) : ℕ) : WithBot ℕ∞))
+        (funext fun x => funext fun l => Finset.sum_congr rfl fun a _ =>
+          Finset.sum_congr rfl fun j _ => ?_)
+    exact congrArg (fun f : HighLie G →ₗ[ℂ] HighLie G => (w a : ℂ) • f (x j))
+      (a₁ := highDifferential _) (a₂ := highDifferential _) rfl
+  exact AllHigh.exists_eventually_le_sum_norm h hh Y hYc hYi y hy R hR hbound hsep hgrow hlower
+    F hF w hD
+
+omit [IsAlgClosed k] in
+/-- The upper scale bound is preserved by a fixed homomorphism (§3, `lemma:projection`). -/
+theorem exists_bound_normalized_high_map {G : AbVar k}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    (y : ℕ → G.Point k) (R : ℕ → ℝ) (hbound : ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i)⁻¹ • h (y i)‖ ≤ C)
+    {g : G.Point k →+ G.Point k} (hg : Represented g) :
+    ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i)⁻¹ • h (g (y i))‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hbound
+  obtain ⟨K, hK⟩ := hh.exists_norm_map_le hh hg
+  refine ⟨|K| * C, ?_⟩
+  filter_upwards [hC] with i hi
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hi (abs_nonneg K))
+  rw [norm_smul, norm_smul, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left
+    ((hK _).trans (mul_le_mul_of_nonneg_right (le_abs_self K) (norm_nonneg _))) (norm_nonneg _)
+
+/-- Apply a represented endomorphism to every term of the complementary image.
+The result still tends to zero by §2, `lemma:real-calculus`. -/
+theorem tendsto_highResidual_comp {G : AbVar k} {s m : ℕ}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h) (n : ℕ)
+    (e : Fin s → (G.Point k →+ G.Point k)) (E : Fin m → (G.Point k →+ G.Point k))
+    (z : Fin m → ℝ) (y : ℕ → Fin s → G.Point k) (R : ℕ → Fin s → ℝ) (l : Fin s)
+    (hlim : Tendsto (fun i => highResidual h n e E z (y i) (R i) l) atTop (𝓝 0))
+    {g : G.Point k →+ G.Point k} (hg : Represented g) :
+    Tendsto (fun i => highResidual (h.comp g) n e E z (y i) (R i) l) atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hh.exists_norm_sum_smul_map_le hh hg
+  refine squeeze_zero_norm (a := fun i => C * ‖highResidual h n e E z (y i) (R i) l‖)
+    (fun i => ?_) (by simpa using hlim.norm.const_mul C)
+  let c : Unit ⊕ (Fin m × Fin s) → ℝ :=
+    Sum.elim (fun _ => (n : ℝ) ^ 2 * (R i l)⁻¹) fun q => -(z q.1 * (R i q.2)⁻¹)
+  let p : Unit ⊕ (Fin m × Fin s) → G.Point k :=
+    Sum.elim (fun _ => y i l) fun q => e l (E q.1 (e q.2 (y i q.2)))
+  simpa only [c, p, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_unique,
+    Fintype.sum_prod_type, neg_smul, Finset.sum_neg_distrib, ← sub_eq_add_neg,
+    highResidual, AddMonoidHom.comp_apply] using hC Finset.univ c p
+
+omit [IsAlgClosed k] in
+/-- Passing to nearby homomorphisms in the real height space, as in
+`eq:high-small-image` of §4. The normalized inputs are bounded, so convergence
+to zero persists in the joint limit of coefficients and sequence index. -/
+theorem tendsto_sum_norm_normalizedHighImage {G : AbVar k}
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    {s m : ℕ} (y : ℕ → Fin s → G.Point k) (R : ℕ → Fin s → ℝ)
+    (hbound : ∀ l, ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (F : Fin m → Fin s → Fin s → (G.Point k →+ G.Point k)) (hF : ∀ a l j, Represented (F a l j))
+    (w : Fin m → ℝ)
+    (hsmall : ∀ l, Tendsto (fun i => normalizedHighImage h F w (y i) (R i) l) atTop (𝓝 0)) :
+    Tendsto (fun p : (Fin m → ℝ) × ℕ => ∑ l,
+      ‖normalizedHighImage h F p.1 (y p.2) (R p.2) l‖) (𝓝 w ×ˢ atTop) (𝓝 0) := by
+  let L := 𝓝 w ×ˢ (atTop : Filter ℕ)
+  have hq : Tendsto Prod.fst L (𝓝 w) := Filter.tendsto_fst
+  have hi : Tendsto Prod.snd L atTop := Filter.tendsto_snd
+  have hterm (l : Fin s) (a : Fin m) (j : Fin s) :
+      Tendsto (fun p : (Fin m → ℝ) × ℕ =>
+        (p.1 a - w a) • ((R p.2 j)⁻¹ • h (F a l j (y p.2 j)))) L (𝓝 0) := by
+    refine (tendsto_sub_nhds_zero_iff.2 (tendsto_pi_nhds.1 hq a)).zero_smul_isBoundedUnder_le ?_
+    obtain ⟨C, hC⟩ := exists_bound_normalized_high_map h hh
+      (fun i => y i j) (fun i => R i j) (hbound j) (hF a l j)
+    exact ⟨C, hi.eventually hC⟩
+  have hrow (l : Fin s) :
+      Tendsto (fun p => normalizedHighImage h F p.1 (y p.2) (R p.2) l) L (𝓝 0) := by
+    have hdiff := tendsto_finsetSum Finset.univ fun a _ =>
+      tendsto_finsetSum Finset.univ fun j _ => hterm l a j
+    simpa only [normalizedHighImage, sub_smul, Finset.sum_sub_distrib, Finset.sum_const_zero,
+      Function.comp_apply, sub_add_cancel, add_zero] using
+      hdiff.add ((hsmall l).comp hi)
+  simpa only [norm_zero, Finset.sum_const_zero] using
+    tendsto_finsetSum Finset.univ fun l _ => (hrow l).norm
+
 /-- **The all-high sequence theorem on one ambient variety**, §2 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `02-sequences.tex`): `def:sequence-data` (lines 120–155) and
 `thm:sequence` (lines 162–178) for all-high data, which §4 proves as `thm:all-high`
@@ -358,8 +683,9 @@ most `d`, by continuity of minors. Hence `V = j (im P)` is the image of the idem
 `j P ρ` and has codimension greater than `∑ l, μ l` in `Lie (∏ W l)`. The last hypothesis
 says that `n ^ 2` times the complementary idempotent `1 - j P ρ`, whose kernel is `V`, sends
 the normalized points `(y i l / R i l)_l` to zero. By `lemma:real-calculus` so does the
-orthogonal projector with kernel `V`. This is `eq:forbidden-sequence`. This needs further
-decomposition. -/
+orthogonal projector with kernel `V`. This is `eq:forbidden-sequence`. The proof passes
+to the quotient maps of `exists_high_projection_excluded` and applies the height bound
+to one fixed rational approximation. -/
 theorem no_forbidden_sequence_allHigh (G : AbVar k)
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h)
@@ -384,7 +710,42 @@ theorem no_forbidden_sequence_allHigh (G : AbVar k)
     (hΦ : ∀ l, Tendsto (fun i => ((n : ℝ) ^ 2 * (R i l)⁻¹) • h (y i l) -
       ∑ a, ∑ l', (z a * (R i l')⁻¹) • h (e l (E a (e l' (y i l'))))) atTop (𝓝 0)) :
     False := by
-  sorry
+  obtain ⟨ak, t, ht, κ, u, π, Y', r, F, hF, w, hκ, hu, hπ, hπe, hYc', hYi', hy',
+    hexcl, hfactor⟩ := exists_high_projection_excluded G e he hne hn hsum hsquare hdisj
+      W hW Y hYc hYi μ y hy hfib d hd E hE z hz
+  let y' (i : ℕ) (j : Fin t) := π j (y (u i) (κ j))
+  let R' (i : ℕ) := R (u i) ∘ κ
+  have hbound' (j : Fin t) : ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R' i j)⁻¹ • h (y' i j)‖ ≤ C := by
+    obtain ⟨C, hC⟩ := hbound
+    exact exists_bound_normalized_high_map h hh (fun i => y (u i) (κ j)) (fun i => R' i j)
+      ⟨C, (hu.tendsto_atTop.eventually hC).mono fun _ hi => hi (κ j)⟩ (hπ j)
+  have hlower' (j : Fin t) : ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R' i j)⁻¹ • h (y' i j)‖ := by
+    obtain ⟨c, hc, hev⟩ := hnd (κ j) (π j) (hπ j) (hπe j)
+    exact ⟨c, hc, hu.tendsto_atTop.eventually hev⟩
+  have hsmall (l : Fin t) :
+      Tendsto (fun i => normalizedHighImage h F w (y' i) (R' i) l) atTop (𝓝 0) := by
+    have hterm (a : Fin r) (j : Fin t) := ((tendsto_highResidual_comp h hh n e E z y R (κ j)
+      (hΦ (κ j)) ((hF a l j).comp (hπ j))).comp hu.tendsto_atTop).const_smul (w a)
+    have hsum' := tendsto_finsetSum Finset.univ fun a _ =>
+      tendsto_finsetSum Finset.univ fun j _ => hterm a j
+    have hn' : (n : ℝ) ^ 2 ≠ 0 := by positivity
+    have hscaled : Tendsto (fun i => ((n : ℝ) ^ 2) • normalizedHighImage h F w (y' i) (R' i) l)
+        atTop (𝓝 0) := by
+      simpa only [Function.comp_apply, smul_zero, Finset.sum_const_zero, ← hfactor, y', R'] using hsum'
+    have hdiv := hscaled.const_smul (((n : ℝ) ^ 2)⁻¹)
+    rw [smul_zero] at hdiv
+    exact hdiv.congr (fun i => inv_smul_smul₀ hn' (normalizedHighImage h F w (y' i) (R' i) l))
+  have hlim := tendsto_sum_norm_normalizedHighImage h hh y' R' hbound' F hF w hsmall
+  obtain ⟨c, hc, hlb⟩ := eventually_le_sum_norm_normalizedHighImage h hh Y' hYc' hYi' y' hy'
+    R' (fun i j => hR (u i) (κ j)) hbound' (fun _ _ hj => (hsep _ _ (hκ hj)).comp hu.tendsto_atTop)
+    (fun j => (hgrow (κ j)).comp hu.tendsto_atTop) hlower' F hF w hexcl
+  -- Choose a single rational approximation first. Its height threshold can be arbitrary.
+  have hdense : DenseRange (fun q : Fin r → ℚ => fun a => (q a : ℝ)) :=
+    DenseRange.piMap (fun _ => Rat.denseRange_cast)
+  obtain ⟨q, hq₁, hq₂⟩ := hdense.mem_nhds (hlb.and (hlim.eventually (gt_mem_nhds hc)).curry)
+  obtain ⟨i, hle, hlt⟩ := ((hq₁ fun a => ⟨q a, rfl⟩).and hq₂).exists
+  exact (not_lt_of_ge hle) hlt
+
 
 /-- **The all-high sequence theorem for prefix data**, §2 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `02-sequences.tex`): `def:sequence-data` (lines 120–155),

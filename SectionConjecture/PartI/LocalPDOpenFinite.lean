@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.OuterPullbackFinite
+import SectionConjecture.PartI.OuterPullbackLocal
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.PartI.CohomologySpecialization
 import SectionConjecture.Standard.OuterPullbackCohomology
@@ -29,7 +29,7 @@ noncomputable section
 
 namespace SectionConjecture
 
-open CategoryTheory TauCeti Standard ContRepresentation PartI TopRep Topology
+open CategoryTheory TauCeti Standard ContRepresentation PartI _root_.TopRep Topology
 
 section Comparison
 

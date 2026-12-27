@@ -115,9 +115,11 @@ private theorem exists_extension_of_isIntegralHom {R F : Type u}
       Category.comp_id]
 
 /-- If every valuation centre of a generic point over the closed point is closed,
-its graph has finite closed fibre, so the generic point extends over the regular
-local base. This is the finite graph argument in `splitlocal.tex`, lines 274–277. -/
-theorem exists_extension_of_closed_centers {R F : Type u} [CommRing R] [IsRegularLocalRing R]
+its graph has finite closed fibre, so the generic point extends over the normal
+local base. This is the finite graph argument of Liu, §4.4, Corollary 4.3,
+applied over an integrally closed local domain. -/
+theorem exists_extension_of_closed_centers_of_normal {R F : Type u} [CommRing R]
+    [IsLocalRing R] [IsNoetherianRing R] [IsDomain R] [IsIntegrallyClosed R]
     [Field F] [Algebra R F] [IsFractionRing R F] {X : Scheme.{u}}
     (p : X ⟶ Spec (.of R)) [IsProper p] (x : Spec (.of F) ⟶ X)
     (hx : x ≫ p = sp[algebraMap R F])
@@ -125,8 +127,6 @@ theorem exists_extension_of_closed_centers {R F : Type u} [CommRing R] [IsRegula
       V.subtype.comp i = algebraMap R F → ∀ w : Spec (.of V) ⟶ X,
       w ≫ p = sp[i] → sp[V.subtype] ≫ w = x → IsClosed ({w (closedPoint V)} : Set X)) :
     ∃ z : Spec (.of R) ⟶ X, z ≫ p = 𝟙 _ ∧ sp[algebraMap R F] ≫ z = x := by
-  have : IsDomain R := IsRegularLocalRing.isDomain R
-  have : UniqueFactorizationMonoid R := IsRegularLocalRing.uniqueFactorizationMonoid R
   let q := x.imageι ≫ p
   have : IsProper q := inferInstanceAs (IsProper (x.imageι ≫ p))
   have : IsNoetherian x.image :=
@@ -173,5 +173,20 @@ theorem exists_extension_of_closed_centers {R F : Type u} [CommRing R] [IsRegula
   refine ⟨z ≫ x.imageι, ?_, ?_⟩
   · rwa [Category.assoc]
   · rw [← Category.assoc, hzgen, x.toImage_imageι]
+
+/-- If every valuation centre of a generic point over the closed point is closed,
+its graph has finite closed fibre, so the generic point extends over the regular
+local base. This is the finite graph argument in `splitlocal.tex`, lines 274–277. -/
+theorem exists_extension_of_closed_centers {R F : Type u} [CommRing R] [IsRegularLocalRing R]
+    [Field F] [Algebra R F] [IsFractionRing R F] {X : Scheme.{u}}
+    (p : X ⟶ Spec (.of R)) [IsProper p] (x : Spec (.of F) ⟶ X)
+    (hx : x ≫ p = sp[algebraMap R F])
+    (h : ∀ (V : ValuationSubring F) (i : R →+* V), IsLocalHom i →
+      V.subtype.comp i = algebraMap R F → ∀ w : Spec (.of V) ⟶ X,
+      w ≫ p = sp[i] → sp[V.subtype] ≫ w = x → IsClosed ({w (closedPoint V)} : Set X)) :
+    ∃ z : Spec (.of R) ⟶ X, z ≫ p = 𝟙 _ ∧ sp[algebraMap R F] ≫ z = x := by
+  have : IsDomain R := IsRegularLocalRing.isDomain R
+  have : UniqueFactorizationMonoid R := IsRegularLocalRing.uniqueFactorizationMonoid R
+  exact exists_extension_of_closed_centers_of_normal p x hx h
 
 end SectionConjecture.SectionExtension

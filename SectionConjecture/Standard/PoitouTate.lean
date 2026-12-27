@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.CyclotomicReciprocity
 import SectionConjecture.Standard.TateUnramified
 import SectionConjecture.Standard.LocalTateH1Finite
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -7,12 +8,14 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
-# Poitou–Tate duality for `V_pA` in its self-annihilator form (statements)
+# Reciprocity for `V_pA`: the global image is isotropic at the places over `p`
 
-The second part of item LD of the plan on #557 (#706), in the form posted on #706. The bound
-`eq:pt` of the draft (`splitglobal.tex` l.358–376, #708) uses that the image of the global
-cohomology `H¹(G_{L,S}, V_pA)` in `⊕_{w ∈ S} H¹(L_w, V_pA)` is its own annihilator, by
-Poitou–Tate duality and rational Weil self-duality.
+The second part of item LD of the plan on #557 (#706). The draft (`splitglobal.tex` l.358–376)
+uses that the image of the global cohomology `H¹(G_{L,S}, V_pA)` in `⊕_{w ∈ S} H¹(L_w, V_pA)` is
+its own annihilator, by Poitou–Tate duality and rational Weil self-duality. This file proves that
+the image is isotropic, which is reciprocity. It does not contain the other inclusion: for the bound
+`eq:pt`, Poitou–Tate duality is applied to finite modules instead
+(`exists_sub_intInflH2_eq_pow_smul_of_orthogonal` in `PartI/GlobalImageLocal.lean`).
 
 **Only the places over `p` matter, and no `G_{L,S}` is needed.** At a place `w ∤ p`,
 `H¹(L_w, V_pA) = 0` by the local Euler characteristic, since `H⁰ = H² = 0` there. So every class of
@@ -28,8 +31,7 @@ over `p`, each once, exactly when the canonical map `ℚ_p ⊗_ℚ L → ∏ᵢ 
 the localization of a class does not depend on its choice.
 
 **The pairing** is a parameter, as in `Standard/TateDuality.lean`: a Galois-equivariant pairing
-`e : T_pA × T_pA → ℤ_p(1)` over `L`, nondegenerate for the second statement, and local pairings
-`eL i` over the `L_i` that agree with `e` along the comparison maps.
+`e : T_pA × T_pA → ℤ_p(1)` over `L`. It need not be nondegenerate.
 
 ## Statements
 
@@ -40,11 +42,6 @@ the localization of a class does not depend on its choice.
   They do (`locCyclo_cup_eq_zero_of_natCast_ne_zero`): there `c ∪ c'` is the local cup product of
   the localizations, `H¹(L_w, T_pA)` is finite (`finite_tateRep_H1_of_natCast_ne_zero`) and
   `H²(L_w, ℤ_p(1))` is torsion free (`eq_zero_of_nsmul_eq_zero_cycloRep`).
-* `exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`: **maximality, up to torsion.**
-  A family of local classes orthogonal to all global classes has a nonzero multiple that is the
-  localization of a global class.
-* `cup_kummer_kummer`: **local isotropy of the Kummer image**, from its rational form
-  `exists_nsmul_cup_kummer_kummer_eq_zero` and the torsion-freeness of `H²(G_L, ℤ_p(1))`.
 
 When `p` splits completely in `K`, the completions over `p` are `ℚ_p` along the embeddings
 `σ : K →+* ℚ_p` (`bijective_completionsMap_embQp`, proved), and isotropy against Kummer classes
@@ -53,11 +50,10 @@ proved from `finsum_cycloInv_locCyclo_cup`.
 
 ## References
 
-* J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I, §4 (Poitou–Tate) and I.6.15
-  (orthogonality of Kummer images, for `finsum_cycloInv_locCyclo_cup_globalKummer`).
+* J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I, I.6.15 (orthogonality of Kummer
+  images, for `finsum_cycloInv_locCyclo_cup_globalKummer`).
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (8.1.17) (the
-  sum formula `0 → Br(k) → ⊕_v Br(k_v) → ℚ/ℤ → 0`) and Chapter VIII, §6 (the Poitou–Tate
-  sequence).
+  sum formula `0 → Br(k) → ⊕_v Br(k_v) → ℚ/ℤ → 0`).
 * J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2 (continuous
   cohomology of `T_pA` as a limit).
 -/
@@ -147,6 +143,36 @@ theorem eq_zero_of_nsmul_eq_zero_cycloRep (x : continuousCohomology 2 (cycloRep 
   exact addOrderOf_dvd_iff_nsmul_eq_zero.1 (hj ▸ pow_dvd_pow p hjm)
 
 end Cyclotomic
+
+/-- A compatible tower of sums of local cyclotomic invariants annihilated by two at
+every level vanishes, including at the prime two. -/
+theorem finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero
+    {p : ℕ} [Fact p.Prime] {I : Type} [Finite I] (F : I → Type)
+    [∀ i, Field (F i)] [∀ i, CharZero (F i)] [∀ i, ValuativeRel (F i)]
+    [∀ i, TopologicalSpace (F i)] [∀ i, IsNonarchimedeanLocalField (F i)]
+    (x : ∀ i, continuousCohomology 2 (cycloRep (F i) p))
+    (h : ∀ k, 2 • ∑ᶠ i, cycloInv (F i) p k (x i) = 0) (k : ℕ) :
+    ∑ᶠ i, cycloInv (F i) p k (x i) = 0 := by
+  let _ := Fintype.ofFinite I
+  simp only [finsum_eq_sum_of_fintype] at h ⊢
+  have hp := (Fact.out : p.Prime)
+  by_cases he : p = 2
+  · have hstep (i : I) : cycloInv (F i) p k (x i) = 2 • cycloInv (F i) p (k + 1) (x i) := by
+      rw [cycloInv_eq_pow_nsmul (F i) p (x i) k 1, pow_one]
+      exact congrArg (fun n : ℕ ↦ n • cycloInv (F i) p (k + 1) (x i)) he
+    simp only [hstep, ← Finset.smul_sum]
+    exact h (k + 1)
+  · have ht : p ^ k • ∑ i, cycloInv (F i) p k (x i) = 0 := by
+      rw [Finset.smul_sum]
+      refine Finset.sum_eq_zero fun i _ ↦ ?_
+      have : NeZero ((p ^ k : ℕ) : F i) :=
+        ⟨Nat.cast_ne_zero.2 (pow_ne_zero _ hp.ne_zero)⟩
+      exact nsmul_inv _
+    have hcop := ((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm he)).pow_right k
+    have hd := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero (h k))
+      (addOrderOf_dvd_of_nsmul_eq_zero ht)
+    rw [hcop.gcd_eq_one, addOrderOf_dvd_iff_nsmul_eq_zero, one_smul] at hd
+    exact hd
 
 section Comparison
 
@@ -256,44 +282,6 @@ theorem finite_tateRep_H1_of_natCast_ne_zero (hp : ((p : ℕ) : 𝓀[F]) ≠ 0) 
 
 end Local
 
-/-! ### Isotropy of the Kummer image -/
-
-section KummerIsotropy
-
-variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [Algebra k L]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
-  {p : ℕ} [Fact p.Prime]
-
-/-- **Standard result.** The Kummer image is isotropic up to torsion: for every equivariant pairing
-`e : T_pA × T_pA → ℤ_p(1)`, the cup product of two local Kummer classes is torsion in
-`H²(G_L, ℤ_p(1))`. If the residue characteristic `ℓ` of `L` is not `p`, the Kummer classes are
-already torsion: `A(L)` is a finite group times `ℤ_ℓ^{g [L : ℚ_ℓ]}` (A. Mattuck, Ann. of Math. 62
-(1955)), and `H¹(G_L, T_pA)` is finitely generated over `ℤ_p`. If `ℓ = p`, write `V = T_pA ⊗ ℚ_p`;
-then `H²(G_L, ℤ_p(1)) ⊗ ℚ_p = H²(G_L, ℚ_p(1))` (J. Tate, *Relations between K₂ and Galois
-cohomology*, Invent. Math. 36 (1976), §2). The Kummer image spans `H¹_f(G_L, V)` (S. Bloch and
-K. Kato, *L-functions and Tamagawa numbers of motives*, Example 3.11). The pairing `e` is a
-`G_L`-map `V → V^*(1)`, which carries `H¹_f(V)` into `H¹_f(V^*(1))` since `H¹_f` is functorial,
-and the cup product `H¹_f(V) × H¹_f(V^*(1)) → H²(G_L, ℚ_p(1))` vanishes (Bloch–Kato, Proposition
-3.8). Searched Mathlib, TauCeti and openai/math (`H¹_f`, Bloch–Kato, `PadicTateTwist`): none has
-`H¹_f`, local Tate duality or the local cohomology of abelian varieties. -/
-theorem exists_nsmul_cup_kummer_kummer_eq_zero
-    (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p)) (P Q : A.Point L) :
-    ∃ m : ℕ, m ≠ 0 ∧ m • e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
-
-/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
-vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
-`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
-(Bloch–Kato, Proposition 3.8): `exists_nsmul_cup_kummer_kummer_eq_zero`. And `H²(G_L, ℤ_p(1))` is
-torsion free (`eq_zero_of_nsmul_eq_zero_cycloRep`). -/
-theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (P Q : A.Point L) :
-    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  obtain ⟨m, hm, h⟩ := exists_nsmul_cup_kummer_kummer_eq_zero e P Q
-  exact eq_zero_of_nsmul_eq_zero_cycloRep L p _ hm h
-
-end KummerIsotropy
-
 section Vanishing
 
 variable {K : Type} [Field K] [CharZero K] {A : AbVar K} {Kb : Type} [Field Kb] [Algebra K Kb]
@@ -344,29 +332,35 @@ variable {p L Lw} [NumberField L] [Finite I] [∀ i, ValuativeRel (Lw i)]
   (A : AbVar L) {Lb : Type} [Field Lb] [Algebra L Lb] [IsAlgClosure L Lb]
 
 open scoped ValuativeRel in
-/-- **Standard result.** Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
+/-- Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
 be the completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i`
 extend `L → L_i`. If a class `y ∈ H²(Gal(L̄/L), ℤ_p(1))` localizes to zero in every
 nonarchimedean local field `F` over `L` of characteristic zero and residue characteristic `≠ p`,
 along every `L̄ → F̄` over `L`, then the invariants of its localizations at the places over `p` sum
 to zero, at every level `p^k`.
 
-This is the sum formula of Albert–Brauer–Hasse–Noether for the image `y_k` of `y` in
-`H²(Gal(L̄/L), μ_{p^k}) = Br(L)[p^k]`: by the exact sequence `0 → Br(L) → ⊕_v Br(L_v) → ℚ/ℤ → 0`
-(Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., (8.1.17)), the local invariants
-of `y_k` at all places `v` of `L` sum to zero. The completions at the finite places `w ∤ p` are
-among the `F`, so `inv_w(y_k) = 0` there. At a real place `y_k` comes from
-`H²(Gal(ℂ/ℝ), ℤ_p(1)) = ℤ_p(1)^{c = 1} / (1 + c) = 0`, as complex conjugation acts on `ℤ_p(1)` by
-`-1`, and `Br(ℂ) = 0`. What remains is the sum over the places over `p`. No Lean proof: Mathlib,
-TauCeti and openai/math have no Brauer group of a number field and no reciprocity sum, and the
-`ClassFieldTheory` dependency states global class field theory through Artin maps only. -/
+Apply Albert–Brauer–Hasse–Noether (NSW (8.1.17)) to the image of `y` in the Brauer group
+at each level. The finite places away from `p` contribute zero by hypothesis, and the sum over
+the real places is killed by two. Thus the sum above `p` is killed by both two and `p^k`.
+When `p = 2`, use that this sum equals twice the sum at the next level. -/
 theorem finsum_cycloInv_locCyclo_eq_zero (hL : Function.Bijective (completionsMap p L Lw))
     (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i)) (y : continuousCohomology 2 (globalCycloRep L Lb p))
     (hy : ∀ (F : Type) [Field F] [CharZero F] [Algebra L F] [ValuativeRel F] [TopologicalSpace F]
       [IsNonarchimedeanLocalField F], ((p : ℕ) : 𝓀[F]) ≠ 0 →
         ∀ ι' : Lb →ₐ[L] AlgebraicClosure F, locCyclo ι' 2 y = 0) (k : ℕ) :
     ∑ᶠ i, cycloInv (Lw i) p k (locCyclo (ι i) 2 y) = 0 := by
-  sorry
+  refine finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero (p := p) Lw
+    (fun i ↦ locCyclo (ι i) 2 y) ?_ k
+  intro j
+  let v : BrauerFactors L Lb ⟨p, Fact.out⟩ := ⟨I, Lw, ι, hL⟩
+  let x := reduceCohomology (globalCycloToUnits L Lb p j) 2 y
+  have h : v.invSum x = ∑ᶠ i, cycloInv (Lw i) p j (locCyclo (ι i) 2 y) :=
+    congrArg finsum (funext fun i ↦ brInv_locBr_globalCycloToUnits (ι i) y j)
+  rw [← h]
+  apply v.two_nsmul_invSum_eq_zero
+  intro F _ _ _ _ _ _ hp ι'
+  rw [show brInv F (locBr ι' x) = _ from brInv_locBr_globalCycloToUnits ι' y j,
+    hy F hp ι', map_zero]
 
 /-- **Standard result.** Isotropy of the global image (reciprocity). Let the `L_i` be the
 completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i` extend
@@ -387,100 +381,6 @@ theorem finsum_cycloInv_locCyclo_cup (hL : Function.Bijective (completionsMap p 
     ∑ᶠ i, cycloInv (Lw i) p k (locCyclo (ι i) 2 (e.cup 1 1 c c')) = 0 :=
   finsum_cycloInv_locCyclo_eq_zero hL ι _
     (fun _ _ _ _ _ _ _ hp ι' ↦ locCyclo_cup_eq_zero_of_natCast_ne_zero hp ι' e c c') k
-
-/-- **Standard result.** Poitou–Tate duality for `p`-adic representations, at the places over `p`
-and up to torsion. Let `T` and `T'` be finite free `ℤ_p`-modules with their `p`-adic topology and
-continuous actions of `Gal(L̄/L)` unramified outside a finite set `S` of rational primes, and
-`b : T × T' → ℤ_p(1)` an equivariant pairing that is perfect after `⊗ ℚ_p` (nondegenerate on the
-left, with `rank T = rank T'`). Let the `L_i` be the completions of `L` at the places over `p`
-(`completionsMap` bijective), `ι i : L̄ → L̄_i` extend `L → L_i`, the `T_i`, `T'_i` be `T` and `T'`
-as representations of `G_{L_i}` (through comparison isomorphisms `φ i`, `φ' i` along the
-decomposition map of `ι i`), and `bL i` the local pairings that agree with `b`. If a family `x` of
-local classes in `H¹(G_{L_i}, T_i)` is orthogonal, at every level `p^k`, to the localizations of
-all global classes of `T'`, then a nonzero multiple of `x` is the localization of a global class.
-
-This is exactness of the Poitou–Tate sequence
-`H¹(G_{L,S'}, V) → ⊕_{w ∈ S'} H¹(L_w, V) → H¹(G_{L,S'}, V^*(1))^*` at the middle term, for
-`V = T ⊗ ℚ_p` and `S' = S ∪ {p}`, applied to `x` extended by zero to the places of `S'` not over
-`p`. For finite modules it is Tate's nine-term sequence (J. S. Milne, *Arithmetic Duality
-Theorems*, 2nd ed., I.4.10(b); Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-VIII §6). For `T` it follows by passing to the limit over `T/p^n`, which is exact on these compact
-groups, and then tensoring with `ℚ_p`: `H¹(G_{L,S'}, T)` and `H²(G_{L,S'}, T')` are finitely
-generated over `ℤ_p` (J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36
-(1976), §2), so the Pontryagin dual of `H¹(G_{L,S'}, T' ⊗ ℚ_p/ℤ_p)`, tensored with `ℚ_p`, is the
-linear dual of `H¹(G_{L,S'}, V')` (compare `splitglobal.tex` l.362–371). Since `b` identifies
-`V'` with `V^*(1)`, orthogonality to the global classes of `T'` is orthogonality to the image of
-`H¹(G_{L,S'}, V^*(1))`. Inflation from `G_{L,S'}` to `Gal(L̄/L)` changes neither hypothesis nor
-conclusion. No Lean proof: Mathlib, TauCeti and openai/math have no Poitou–Tate duality. -/
-theorem exists_loc_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero (S : Finset ℕ)
-    (hL : Function.Bijective (completionsMap p L Lw)) (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i))
-    (T T' : TopRep.{0} ℤ_[p] Gal(Lb/L)) [Module.Free ℤ_[p] T] [Module.Finite ℤ_[p] T]
-    [CompactSpace T] [T2Space T] [Module.Free ℤ_[p] T'] [Module.Finite ℤ_[p] T']
-    [CompactSpace T'] [T2Space T']
-    (hT : ∀ σ ∈ PartI.ramKernel L Lb (S : Set ℕ), ∀ t, T.ρ σ t = t)
-    (hT' : ∀ σ ∈ PartI.ramKernel L Lb (S : Set ℕ), ∀ t, T'.ρ σ t = t)
-    (b : TopPairing T T' (globalCycloRep L Lb p)) (hb : ∀ x, (∀ y, b.bil x y = 0) → x = 0)
-    (hrank : Module.finrank ℤ_[p] T = Module.finrank ℤ_[p] T')
-    (Ti Ti' : ∀ i, TopRep.{0} ℤ_[p] (Field.absoluteGaloisGroup (Lw i)))
-    [∀ i, T2Space (Ti i)] [∀ i, T2Space (Ti' i)]
-    (φ : ∀ i, TopRep.res (decompHom (ι i) : Field.absoluteGaloisGroup (Lw i) →* Gal(Lb/L)) T ⟶
-      Ti i)
-    (φ' : ∀ i, TopRep.res (decompHom (ι i) : Field.absoluteGaloisGroup (Lw i) →* Gal(Lb/L)) T' ⟶
-      Ti' i)
-    (hφ : ∀ i, Function.Bijective (φ i).hom) (hφ' : ∀ i, Function.Bijective (φ' i).hom)
-    (bL : ∀ i, TopPairing (Ti i) (Ti' i) (cycloRep (Lw i) p))
-    (hbL : ∀ i x y, (bL i).bil ((φ i).hom x) ((φ' i).hom y) =
-      (cycloComparison (ι i)).hom (b.bil x y))
-    (x : ∀ i, continuousCohomology 1 (Ti i))
-    (hx : ∀ (c : continuousCohomology 1 T') (k : ℕ), ∑ᶠ i, cycloInv (Lw i) p k
-      ((bL i).cup 1 1 (x i) (ContinuousCohomology.map (decompHom (ι i)) (φ' i) 1 c)) = 0) :
-    ∃ m : ℕ, m ≠ 0 ∧ ∃ c : continuousCohomology 1 T,
-      ∀ i, ContinuousCohomology.map (decompHom (ι i)) (φ i) 1 c = m • x i := by
-  sorry
-
-/-- **Standard result.** The global image is its own annihilator, up to torsion (Poitou–Tate duality
-with rational Weil self-duality; `splitglobal.tex` l.358–361). Let the `L_i` be the completions of
-`L` at the places over `p` (`completionsMap` bijective), `ι i : L̄ → L̄_i` extend `L → L_i`, `e` a
-nondegenerate equivariant pairing `T_pA × T_pA → ℤ_p(1)` over `L`, and `eL i` local pairings that
-agree with `e` along the comparison maps. If a family `x` of local classes in `H¹(G_{L_i}, T_pA)` is
-orthogonal to the localizations of all global classes, then a nonzero multiple of `x` is the
-localization of a global class.
-
-Rationally: by Poitou–Tate, the image of `H¹(G_{L,S}, V)` in `⊕_{w ∈ S} H¹(L_w, V)` is the exact
-annihilator of the image of `H¹(G_{L,S}, V^*(1))` (Milne, *Arithmetic Duality Theorems*, I.4.10;
-Neukirch–Schmidt–Wingberg, VIII §6), and `e` identifies `V` with `V^*(1)`. The places `w ∤ p`
-drop out because `H¹(L_w, V) = 0`, and `H¹(G_{L,S}, V) = H¹(G_L, V)`. No Lean proof: Mathlib,
-TauCeti and openai/math have no Poitou–Tate duality. -/
-theorem exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero
-    (hL : Function.Bijective (completionsMap p L Lw)) (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i))
-    (e : TopPairing (globalTateRep A Lb p) (globalTateRep A Lb p) (globalCycloRep L Lb p))
-    (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0)
-    (eL : ∀ i, TopPairing (tateRep A (Lw i) p) (tateRep A (Lw i) p) (cycloRep (Lw i) p))
-    (heL : ∀ i x y, (eL i).bil ((tateComparison (ι i)).hom x) ((tateComparison (ι i)).hom y) =
-      (cycloComparison (ι i)).hom (e.bil x y))
-    (x : ∀ i, continuousCohomology 1 (tateRep A (Lw i) p))
-    (hx : ∀ (c : continuousCohomology 1 (globalTateRep A Lb p)) (k : ℕ),
-      ∑ᶠ i, cycloInv (Lw i) p k ((eL i).cup 1 1 (x i) (locTate (ι i) 1 c)) = 0) :
-    ∃ m : ℕ, m ≠ 0 ∧ ∃ c : continuousCohomology 1 (globalTateRep A Lb p),
-      ∀ i, locTate (ι i) 1 c = m • x i := by
-  have : IsAlgClosed Lb := IsAlgClosure.isAlgClosed L
-  obtain ⟨S, hS⟩ := exists_finset_ramKernel_acts_trivially_globalTateRep A Lb p
-  obtain ⟨r, hr⟩ := AV.tate_card A Lb p
-  have : ∀ n, Finite (TateModuleLevel p (A.Point Lb) n) := fun n ↦
-    Nat.finite_of_card_ne_zero (by
-      rw [hr n]
-      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
-  have : Module.Free ℤ_[p] (globalTateRep A Lb p) := TateModule.free_of_natCard hr
-  have : Module.Finite ℤ_[p] (globalTateRep A Lb p) := TateModule.finite_of_natCard hr
-  have : CompactSpace (globalTateRep A Lb p) :=
-    inferInstanceAs (CompactSpace (TateModule p (A.Point Lb)))
-  have : T2Space (globalTateRep A Lb p) := inferInstanceAs (T2Space (TateModule p (A.Point Lb)))
-  have : ∀ i, T2Space (tateRep A (Lw i) p) := fun i ↦
-    inferInstanceAs (T2Space (TateModule p (A.Point (AlgebraicClosure (Lw i)))))
-  exact exists_loc_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero S hL ι _ _ hS hS e he rfl
-    (fun i ↦ tateRep A (Lw i) p) (fun i ↦ tateRep A (Lw i) p) (fun i ↦ tateComparison (ι i))
-    (fun i ↦ tateComparison (ι i)) (fun i ↦ bijective_tateComparison (ι i))
-    (fun i ↦ bijective_tateComparison (ι i)) eL heL x hx
 
 end General
 

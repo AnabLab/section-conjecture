@@ -227,6 +227,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
     rfl
   have hXk : (𝒞.X.baseChangeCurve k).HasGoodReduction Ok :=
     SAVGoodModel.curve_hasGoodReduction_baseChange (hgood σ₀) hOK
+  have : PerfectField (IsLocalRing.ResidueField Ok) :=
+    Standard.perfectField_residueField_placeSubring p _
   have hobt5 := LocalCover.exists_goodModels (𝒥 := 𝒞.𝒥X.baseChange k) (z := z) hXk
   obtain ⟨𝒢⟩ := hobt5
   have hκ : (SAVGoodModel.residueFieldMap (algebraMap K k) hOK).IsIntegral :=

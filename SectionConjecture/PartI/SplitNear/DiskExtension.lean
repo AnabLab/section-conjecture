@@ -3,6 +3,7 @@ import SectionConjecture.PartI.SplitNear.DiskReduction
 import SectionConjecture.PartI.GoodModelsSpecialFibre
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.Standard.AbelJacobiSystem
+import SectionConjecture.Standard.FiniteFieldOfDefinition
 import Mathlib.RingTheory.Localization.Finiteness
 import OAI.NumberTheory.Transcendence.Modularity.CNL.Regular
 
@@ -130,6 +131,7 @@ theorem exists_extension_of_positive_genus (𝒥 : Y.AbelJacobiSystem) (z : Y.Po
   have := isDiscreteValuationRing_placeSubring_algebraMap p k
   have := isDiscreteValuationRing_intSubring_of_finiteDimensional p E
   have := OAI.NumberTheory.Transcendence.Modularity.CNL.PowerSeriesAux.regular (intSubring p E)
+  have := Standard.perfectField_residueField_placeSubring p (algebraMap k ℂ_[p])
   obtain ⟨𝒢, rfl⟩ := exists_goodModels_for 𝒥 z 𝒴
   have := GoodModels.isClosedImmersion_abel_of_pos 𝒥 z hg 𝒢
   let O := placeSubring p (algebraMap k ℂ_[p])

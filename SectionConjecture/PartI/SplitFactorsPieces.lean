@@ -11,9 +11,13 @@ import SectionConjecture.Standard.AbelianHomTorsionFree
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.Standard.CompactTypeJacobian
+import SectionConjecture.Standard.CurveFunctionFieldBaseChange
+import SectionConjecture.Standard.ResidueCurves
 import SectionConjecture.PartI.TranslationSeparation
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.PartI.SplitRowCover
+import SectionConjecture.PartI.SplitResidueData
 
 /-!
 # The pieces of `exists_split_factors` (#1302)
@@ -1177,6 +1181,157 @@ theorem exists_splitting_of_exists_splitting {K E : IntermediateField k ℂ_[p]}
   · choose ρ d hd hρ using hN ν hν Ν hΝ
     exact ⟨_, @Nat.card_pos _ ⟨0⟩ _, pow_comp_eq_comp_of_deckNorm hν hΝ hd hρ⟩
 
+open MonoidalCategory in
+/-- **Regrouping a splitting of a commutative group scheme over `κ = κ̄`** (step (e) of #1977).
+Let `D` carry homomorphisms `φ_i : D → B_i` and `ψ_i : B_i → D` to abelian varieties, with
+`Σ_i ψ_i φ_i = 1`, where every `B_i` other than `B_{i₀}` is one of the `Y_l`. Then `D` splits
+as `ε + Σ_a ψ'_a φ'_a = 1` with factors among the `Y_l` and `ε = ψ_{i₀} φ_{i₀}`. If an
+endomorphism `N` of `D` satisfies `N ψ_{i₀} = m ψ_{i₀}` with `m ≠ 0`, then every `κ`-point of
+the image of `ε` is the image under `N` of a `κ`-point: write `φ_{i₀} x = m x'` in the divisible
+group `B_{i₀}(κ)`; then `ε x = m ψ_{i₀} x' = N ψ_{i₀} x'`. -/
+theorem exists_regroup_splitting {κ' : Type} [Field κ'] [IsAlgClosed κ']
+    {D : Over (Spec (.of κ'))} {_ : MonObj D} {_ : IsCommMonObj D} {I : Type} [Fintype I]
+    (i₀ : I) (B : I → SAV.AbVar κ') {t : ℕ} (Y : Fin t → SAV.AbVar κ')
+    (hB : ∀ i, i ≠ i₀ → ∃ l, B i = Y l) (φ : ∀ i, D ⟶ (B i).sch) (ψ : ∀ i, (B i).sch ⟶ D)
+    (hφ : ∀ i, IsMonHom (φ i)) (hψ : ∀ i, IsMonHom (ψ i)) (hprod : ∏ i, (φ i ≫ ψ i) = 𝟙 _) :
+    ∃ (r : ℕ) (l : Fin r → Fin t) (φ' : ∀ a, D ⟶ (Y (l a)).sch) (ψ' : ∀ a, (Y (l a)).sch ⟶ D)
+      (ε : D ⟶ D), (∀ a, IsMonHom (φ' a)) ∧ (∀ a, IsMonHom (ψ' a)) ∧
+      (∏ a, φ' a ≫ ψ' a) * ε = 𝟙 _ ∧
+      ∀ m : ℕ, m ≠ 0 → ∀ N : D ⟶ D, ψ i₀ ≫ N = ψ i₀ ^ m →
+        ∀ x : 𝟙_ (Over (Spec (.of κ'))) ⟶ D, ∃ y : 𝟙_ (Over (Spec (.of κ'))) ⟶ D,
+          x ≫ ε = y ≫ N := by
+  classical
+  let I' := {i : I // i ≠ i₀}
+  let e' : Fin (Fintype.card I') ≃ I' := (Fintype.equivFin I').symm
+  choose l hl using fun i' : I' ↦ hB i'.1 i'.2
+  have htr (A A' : SAV.AbVar κ') (hAA : A = A') :
+      ∃ (f : A.sch ⟶ A'.sch) (g : A'.sch ⟶ A.sch), IsMonHom f ∧ IsMonHom g ∧ f ≫ g = 𝟙 _ := by
+    subst hAA
+    exact ⟨𝟙 _, 𝟙 _, inferInstance, inferInstance, Category.id_comp _⟩
+  choose f g hf hg hfg using fun a ↦ htr _ _ (hl (e' a))
+  refine ⟨Fintype.card I', fun a ↦ l (e' a), fun a ↦ φ (e' a).1 ≫ f a,
+    fun a ↦ g a ≫ ψ (e' a).1, φ i₀ ≫ ψ i₀, fun a ↦ ?_, fun a ↦ ?_, ?_, ?_⟩
+  · have := hφ (e' a).1
+    have := hf a
+    infer_instance
+  · have := hψ (e' a).1
+    have := hg a
+    infer_instance
+  · have hi (a : Fin (Fintype.card I')) :
+        (φ (e' a).1 ≫ f a) ≫ g a ≫ ψ (e' a).1 = φ (e' a).1 ≫ ψ (e' a).1 := by
+      rw [Category.assoc, ← Category.assoc (f a), hfg a, Category.id_comp]
+    rw [Finset.prod_congr rfl (fun a _ ↦ hi a),
+      Equiv.prod_comp e' (fun i' : I' ↦ φ i'.1 ≫ ψ i'.1), ← hprod,
+      ← Fintype.prod_subtype_mul_prod_subtype (fun i : I ↦ i ≠ i₀)]
+    congr 1
+    exact (Fintype.prod_eq_single (f := fun i : {i : I // ¬ i ≠ i₀} ↦ φ i.1 ≫ ψ i.1)
+      ⟨i₀, not_not.mpr rfl⟩ (fun x hx ↦ absurd (Subtype.ext (not_not.mp x.2)) hx)).symm
+  · intro m hm N hψN x
+    let eS : SAV.spec κ' κ' ≅ 𝟙_ (Over (Spec (.of κ'))) := Over.isoMk (Iso.refl _) (by simp)
+    obtain ⟨y, hy⟩ := (B i₀).nsmul_surjective_of_isAlgClosed hm
+      (Additive.ofMul (eS.hom ≫ x ≫ φ i₀))
+    let y₁ : SAV.spec κ' κ' ⟶ (B i₀).sch := y
+    have hy' : y₁ ^ m = eS.hom ≫ x ≫ φ i₀ := hy
+    have := hψ i₀
+    refine ⟨eS.inv ≫ y₁ ≫ ψ i₀, ?_⟩
+    calc x ≫ φ i₀ ≫ ψ i₀ = eS.inv ≫ (eS.hom ≫ x ≫ φ i₀) ≫ ψ i₀ := by simp
+      _ = eS.inv ≫ y₁ ≫ ψ i₀ ^ m := by
+        rw [← hy', MonObj.pow_comp, comp_monPow y₁ (ψ i₀)]
+      _ = (eS.inv ≫ y₁ ≫ ψ i₀) ≫ N := by simp only [Category.assoc, hψN]
+
+set_option maxHeartbeats 400000 in
+open CpExt MonoidalCategory in
+open scoped CategoryTheory.Obj in
+/-- **S1 and step (e) for one cover** (assembly of #1977). For one quotient
+`D = C_n / H` over `K`, valuations `ws` of its function field `F` over `ℂ_p` as produced by
+`exists_residueValuations_of_isPullback`, with central `w₀`, and curves `C_w` over `κ̄_E` with
+function fields `κ(w)` whose Jacobians are among `Y` for `w ≠ w₀`: S1
+(`Standard.exists_goodModel_specialFibre_splitting`) gives the good model of `J_{D,E}` and the
+splitting of its special fibre, and the norm over `L_n` has the central factor in its image. -/
+theorem exists_specialFibre_splitting_of_residueCurves (K : IntermediateField k ℂ_[p])
+    [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) {n : ℕ}
+    {H : AddSubgroup (Torsion 𝒥 ℂ_[p] (p ^ n))} (qD : CoverQuotient 𝒥 z ℂ_[p] (p ^ n) H)
+    (𝒥D : qD.curve.AbelJacobiSystem) (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
+    [Algebra K E] [IsScalarTower K E ℂ_[p]]
+    {FK : Type} [Field FK] [Algebra K FK] (hFK : IsCurveFunctionField K FK)
+    (ηK : SAV.spec K FK ⟶ qD.curve.toOver) (hηK : Flat ηK.left ∧ Mono ηK.left)
+    {F : Type} [Field F] [Algebra ℂ_[p] F] [Algebra FK F] [IsScalarTower K FK F]
+    (hF : IsCurveFunctionField ℂ_[p] F)
+    (hgen : IntermediateField.adjoin ℂ_[p] (Set.range (algebraMap FK F)) = ⊤)
+    (ηΩ : SAV.spec ℂ_[p] F ⟶ qD.curve.baseChange ℂ_[p]) (hηΩ : Flat ηΩ.left ∧ Mono ηΩ.left)
+    (hηΩη : ηΩ.left ≫ Limits.pullback.fst _ _ =
+      Spec.map (CommRingCat.ofHom (algebraMap FK F)) ≫ ηK.left)
+    {FE : Type} [Field FE] [Algebra E FE] [Algebra FE F] [IsScalarTower E FE F]
+    (hFE : Set.range (algebraMap FE F) =
+      (Subfield.closure (Set.range (algebraMap FK F) ∪ Set.range (algebraMap E F)) : Set F))
+    (ws : Finset (OverInt p F)) (w₀ : OverInt p F) (hw₀ : w₀ ∈ ws)
+    (hwκ : ∀ w ∈ ws, TauCeti.IsFunctionField (κ p) (IsLocalRing.ResidueField w.1))
+    (hgenus : ∑ w ∈ ws, TauCeti.genus (κ p) (IsLocalRing.ResidueField w.1) =
+      TauCeti.genus ℂ_[p] F)
+    (hgF : 2 ≤ TauCeti.genus ℂ_[p] F) (hdef : ∀ w ∈ ws, Standard.IsDefinedOver E FE w.1 w.2)
+    (hdeck : ∀ t ∈ subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n,
+      ∃ τF : F ≃ₐ[ℂ_[p]] F,
+        ηΩ ≫ (qD.deck (Multiplicative.ofAdd t)).hom = SAV.specMap τF.toAlgHom ≫ ηΩ ∧
+        w₀.1.comap (τF : F →+* F) = w₀.1 ∧ ∀ x ∈ w₀.1, w₀.1.valuation (τF x - x) < 1)
+    (j : AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)) →+*
+      IsLocalRing.ResidueField (PadicComplexInt p))
+    (hj : j.comp (specialGeometric (intSubring p E)) =
+      residueMap (Standard.comap_padicComplexInt_intSubring E))
+    (C : {w // w ∈ ws} → SmoothProjCurve (AlgebraicClosure (IsLocalRing.ResidueField
+      (intSubring p E))))
+    (𝒥C : ∀ i, (C i).AbelJacobiSystem)
+    (ηC : ∀ i : {w // w ∈ ws},
+        letI : Algebra (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))
+            (IsLocalRing.ResidueField i.1.1) :=
+          ((algebraMap (κ p) (IsLocalRing.ResidueField i.1.1)).comp j).toAlgebra
+        SAV.spec (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))
+          (IsLocalRing.ResidueField i.1.1) ⟶ (C i).toOver)
+    (hηC : ∀ i, Flat (ηC i).left ∧ Mono (ηC i).left) {t : ℕ}
+    (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
+    (hB : ∀ i : {w // w ∈ ws}, i ≠ ⟨w₀, hw₀⟩ → ∃ l, ofTC (𝒥C i).J = Y l) :
+    ∃ (𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E)) (r : ℕ)
+      (l : Fin r → Fin t) (φ : ∀ i, 𝒟.specialFibre ⟶ (Y (l i)).sch)
+      (ψ : ∀ i, (Y (l i)).sch ⟶ 𝒟.specialFibre) (ε : 𝒟.specialFibre ⟶ 𝒟.specialFibre),
+      (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ (∏ i, φ i ≫ ψ i) * ε = 𝟙 _ ∧
+      ∀ ν : AbelianVariety.End 𝒥D.J, AbelianVariety.End.baseChange 𝒥D.J ℂ_[p] ν =
+          deckNorm qD 𝒥D (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n) →
+        ∀ Ν : 𝒟.sch ⟶ 𝒟.sch, 𝒟.IsExtension 𝒟
+            (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
+          ∀ x : 𝟙_ (Over (Spec (.of (AlgebraicClosure
+              (IsLocalRing.ResidueField (intSubring p E)))))) ⟶ 𝒟.specialFibre,
+            ∃ y : 𝟙_ (Over (Spec (.of (AlgebraicClosure
+                (IsLocalRing.ResidueField (intSubring p E)))))) ⟶ 𝒟.specialFibre,
+              x ≫ ε = y ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
+  let i₀ : {w // w ∈ ws} := ⟨w₀, hw₀⟩
+  -- S1 for the valuations `ws`
+  have hgenus' : ∑ i : {w // w ∈ ws}, (letI := Standard.residueAlgebra i.1.2
+      TauCeti.genus (IsLocalRing.ResidueField (PadicComplexInt p))
+        (IsLocalRing.ResidueField i.1.1)) = TauCeti.genus ℂ_[p] F :=
+    (Finset.sum_coe_sort ws _).trans hgenus
+  obtain ⟨𝒜, φ, ψ, hφ, hψ, hprod, hN⟩ :=
+    Standard.exists_goodModel_specialFibre_splitting (p := p) (k := k) (K₀ := K) E 𝒥D hFK ηK
+      hηK hF hgen ηΩ hηΩ hηΩη hFE (fun i : {w // w ∈ ws} ↦ i.1.1)
+      (fun a b hab ↦ Subtype.ext (Subtype.ext hab)) (fun i ↦ i.1.2) (fun i ↦ hwκ i.1 i.2)
+      hgenus' hgF (fun i ↦ hdef i.1 i.2) j hj C 𝒥C ηC hηC
+  obtain ⟨r, l, φ', ψ', ε, hφ', hψ', hprod', hε⟩ :=
+    exists_regroup_splitting i₀ (fun i ↦ ofTC (𝒥C i).J) Y hB φ ψ
+      hφ hψ hprod
+  refine ⟨𝒜, r, l, φ', ψ', ε, hφ', hψ', hprod', fun ν hν Ν hΝ x ↦ ?_⟩
+  -- step (e): the deck translations fix `w₀` and act trivially on `κ(w₀)`
+  let M := subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n
+  choose τF hτF using fun s : M ↦ hdeck s.1 s.2
+  obtain ⟨-, hψN⟩ := hN M (fun s ↦ qD.deck (Multiplicative.ofAdd (s : Torsion 𝒥 ℂ_[p] (p ^ n))))
+    τF (fun s ↦ (hτF s).1) i₀ (fun s ↦ (hτF s).2.1) (fun s ↦ (hτF s).2.2) qD.basePointΩ ν hν
+    Ν hΝ
+  obtain ⟨r₀, hr₀⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have : Finite (Torsion 𝒥 ℂ_[p] (p ^ n)) :=
+    Nat.finite_of_card_ne_zero (by
+      rw [show Nat.card (Torsion 𝒥 ℂ_[p] (p ^ n)) = (p ^ n) ^ r₀ from hr₀ n]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  exact hε _ (@Nat.card_pos M ⟨0⟩ _).ne' _ hψN x
+
+set_option maxHeartbeats 400000 in
 open CpExt MonoidalCategory in
 open scoped CategoryTheory.Obj in
 /-- **The special fibres of the covers of one row, given `D_χ`** (splitlocal.tex l.115–156). Let
@@ -1216,7 +1371,14 @@ is onto on Jacobians by norm and equality of genera, and it is constant on the o
 which is the image of `ε`. The case `n = b` is included; for rows that are not selected the
 statement is vacuous.
 
-This needs further decomposition. -/
+Proof, in the language of valuations (the split of #1977):
+`exists_residueValuations_of_isPullback` (steps (b)–(c)) gives the valuations `ws` of the
+function field of `D_{χ,n}` over `ℂ_p`, with a central `w₀` fixed by the deck translations, and
+the other residue fields among those of a list `ws_N` fixed before `n`.
+`Standard.exists_smoothProjCurve_forall_algEquiv` gives curves over `κ̄_E` with these function
+fields; `Y` lists the Jacobians for `ws_N`. S1 (`Standard.exists_goodModel_specialFibre_splitting`,
+the main difficulty) gives the good model and the splitting, and
+`exists_specialFibre_splitting_of_residueCurves` regroups it and proves step (e). -/
 theorem exists_specialFibre_splitting_of_isPullback (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
@@ -1265,7 +1427,70 @@ theorem exists_specialFibre_splitting_of_isPullback (K : IntermediateField k ℂ
                   ∃ y : 𝟙_ (Over (Spec (.of (AlgebraicClosure
                       (IsLocalRing.ResidueField (intSubring p E)))))) ⟶ 𝒟.specialFibre,
                     x ≫ ε = y ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
-  sorry
+  classical
+  obtain ⟨-, -, -, FDχ, _, _, -, -, ηχ, -, -, -, -, -, hηχ, -⟩ :=
+    qχ.curve.exists_functionField_baseChange ℂ_[p]
+  obtain ⟨E₀, hE₀, wsN, hwsN, hwsN0, hR⟩ :=
+    exists_residueValuations_of_isPullback p K 𝒥 z hg hp 𝒢 hf hb hsplit χ₀ χ' hχ' qχ ηχ
+      hηχ
+  refine ⟨E₀, hE₀, fun E hE _ _ hle ↦ ?_⟩
+  have hW := Standard.comap_padicComplexInt_intSubring (p := p) E
+  obtain ⟨j, hj⟩ := @exists_residueMap_factor E _ (intSubring p E) ℂ_[p] _ _
+    (PadicComplexInt p) (PadicComplex.isAlgClosed p) hW
+  have hjb := Standard.bijective_of_comp_specialGeometric hW j hj
+  -- the list `Y`: Jacobians of curves over `κ̄_E` with the function fields `κ(v)`, `v ∈ wsN`
+  have hCv (v : wsN) :=
+    Standard.exists_smoothProjCurve_forall_algEquiv (p := p) j hjb (hwsN v.1 v.2)
+  choose Cv hgv htors using hCv
+  let 𝒥v : ∀ v : wsN, (Cv v).AbelJacobiSystem := fun v ↦ (Cv v).exists_abelJacobiSystem.some
+  let eN : Fin wsN.card ≃ wsN := wsN.equivFin.symm
+  refine ⟨wsN.card, fun i ↦ ofTC (𝒥v (eN i)).J,
+    fun i x hx ↦ htors (eN i) (hwsN0 _ (eN i).2 _) (𝒥v (eN i)) x hx, ?_⟩
+  intro n hn χ hres hsel qD 𝒥D qY h₁ h₂ hpb
+  -- function fields of `D_{χ,n}` over `K`, `ℂ_p` and `E`
+  obtain ⟨FK, _, _, F, _, _, _, ηK, ηΩ, hFK, hF, hcomp, hgen, hηK, hηΩ, hηΩη⟩ :=
+    qD.curve.exists_functionField_baseChange ℂ_[p]
+  have : IsScalarTower K FK F := IsScalarTower.of_algebraMap_eq' hcomp.symm
+  let S : Subfield F :=
+    Subfield.closure (Set.range (algebraMap FK F) ∪ Set.range (algebraMap E F))
+  let : Algebra E S := (RingHom.codRestrict (algebraMap E F) S
+    (fun x ↦ Subfield.subset_closure (Or.inr ⟨x, rfl⟩))).toAlgebra
+  have : IsScalarTower E S F := IsScalarTower.of_algebraMap_eq (fun _ ↦ rfl)
+  have hFE : Set.range (algebraMap S F) =
+      (Subfield.closure (Set.range (algebraMap FK F) ∪ Set.range (algebraMap E F)) : Set F) :=
+    Subtype.range_coe
+  obtain ⟨ws, w₀, hw₀, hwκ, hgenus, hgF, hdef, hiso, hdeck⟩ :=
+    hR E hE ‹Algebra K E› ‹IsScalarTower K E ℂ_[p]› hle n hn χ hres hsel qD qY h₁ h₂ hpb hFK ηK
+      hηK hF hgen ηΩ hηΩ hηΩη hFE
+  -- the curves `C_w` over `κ̄_E`: from `κ(w₀)` for the central `w₀`, and `C_v` for the others
+  let i₀ : {w // w ∈ ws} := ⟨w₀, hw₀⟩
+  have hCw (i : {w // w ∈ ws}) :=
+    Standard.exists_smoothProjCurve_forall_algEquiv (p := p) j hjb (hwκ i.1 i.2)
+  choose Cw hgw _ using hCw
+  choose vOf hvOf heOf using hiso
+  have hC (i : {w // w ∈ ws}) : ∃ (C : SmoothProjCurve (AlgebraicClosure (IsLocalRing.ResidueField
+      (intSubring p E)))) (𝒥C : C.AbelJacobiSystem)
+      (ηx :
+        letI : Algebra (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))
+            (IsLocalRing.ResidueField i.1.1) :=
+          ((algebraMap (κ p) (IsLocalRing.ResidueField i.1.1)).comp j).toAlgebra
+        SAV.spec (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))
+          (IsLocalRing.ResidueField i.1.1) ⟶ C.toOver),
+      (Flat ηx.left ∧ Mono ηx.left) ∧ (i.1 ≠ w₀ → ∃ v : wsN, ofTC 𝒥C.J = ofTC (𝒥v v).J) := by
+    by_cases h : i.1 = w₀
+    · have hη := hgw i (IsLocalRing.ResidueField i.1.1) ⟨AlgEquiv.refl⟩
+      exact ⟨Cw i, (Cw i).exists_abelJacobiSystem.some, hη.choose, hη.choose_spec,
+        fun h' ↦ absurd h h'⟩
+    · have hη := hgv ⟨vOf i.1 i.2 h, hvOf i.1 i.2 h⟩ (IsLocalRing.ResidueField i.1.1)
+        (heOf i.1 i.2 h)
+      exact ⟨Cv _, 𝒥v _, hη.choose, hη.choose_spec, fun _ ↦ ⟨_, rfl⟩⟩
+  choose C 𝒥C ηC hηC hY using hC
+  have hB (i : {w // w ∈ ws}) (h : i ≠ ⟨w₀, hw₀⟩) :
+      ∃ l, ofTC (𝒥C i).J = ofTC (𝒥v (eN l)).J := by
+    obtain ⟨v, hv⟩ := hY i (fun h' ↦ h (Subtype.ext h'))
+    exact ⟨eN.symm v, by rw [Equiv.apply_symm_apply]; exact hv⟩
+  exact exists_specialFibre_splitting_of_residueCurves p K 𝒥 z 𝒢 qD 𝒥D E hFK ηK hηK hF hgen
+    ηΩ hηΩ hηΩη hFE ws w₀ hw₀ hwκ hgenus hgF hdef hdeck j hj C 𝒥C ηC hηC _ hB
 
 open CpExt in
 open scoped CategoryTheory.Obj in

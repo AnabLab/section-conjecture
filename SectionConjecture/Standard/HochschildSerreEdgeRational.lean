@@ -1,6 +1,9 @@
-import Mathlib.NumberTheory.Padics.PadicNumbers
-import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Acyclic
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Comparison
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Finite
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Quotient
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Shift
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Transgression
 
 /-!
 # Restriction to the kernel in degree two is onto the invariants, rationally
@@ -19,47 +22,14 @@ vanish"), in `exists_resGeomTwist_ne_zero` (`PartI/LocalPDOpen.lean`).
 
 * `conjResHom`, `conjAction`: the conjugation action `g_*` of `g ∈ G` on `Hⁿ(N, M)`, for `N` given
   by an injective `j : N → G` with normal image.
-* `exists_restriction_eq_of_forall_conjAction_eq` (`sorry`): the standard result.
+* `exists_restriction_eq_of_forall_conjAction_eq`: the degree-two edge statement.
 -/
 
 namespace SectionConjecture.Standard
 
-open CategoryTheory TauCeti
+open CategoryTheory TauCeti Foundations.ContinuousCoinduction
 
-section Conj
-
-variable {R : Type} [CommRing R] [TopologicalSpace R] {G N : Type} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [Group N] [TopologicalSpace N] [IsTopologicalGroup N]
-
-/-- **Conjugation on the coefficients.** For `j : N → G`, `g ∈ G` and `α : N → N` with
-`j (α n) = g⁻¹ * j n * g`, the action `m ↦ g • m` of `g` on `M` is a morphism from the restriction
-of `M` to `N` along `j ∘ α` to its restriction along `j`. -/
-noncomputable def conjResHom (j : N →ₜ* G) (M : TopRep R G) (g : G) (α : N →ₜ* N)
-    (hα : ∀ n, j (α n) = g⁻¹ * j n * g) :
-    TopRep.res (α : N →* N) (TopRep.res (j : N →* G) M) ⟶ TopRep.res (j : N →* G) M :=
-  TopRep.ofHom
-    { toContinuousLinearMap := M.ρ g
-      isIntertwining' := fun n ↦ by
-        change M.ρ g ∘L M.ρ (j (α n)) = M.ρ (j n) ∘L M.ρ g
-        rw [hα, ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def, ← map_mul,
-          ← map_mul]
-        congr 1
-        group }
-
-/-- **The conjugation action** `g_*` of `g ∈ G` on `Hⁿ(N, M)` (J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, Ch. I, §5): the map induced by
-`α : N → N`, with `j (α n) = g⁻¹ * j n * g`, and the action of `g` on `M` (`conjResHom`). On
-inhomogeneous cochains it is `c ↦ ((n₁, …, nₖ) ↦ g • c (α n₁, …, α nₖ))`. When `j` is injective,
-`α` is determined by `g`. -/
-noncomputable def conjAction (j : N →ₜ* G) (M : TopRep R G) (g : G) (α : N →ₜ* N)
-    (hα : ∀ n, j (α n) = g⁻¹ * j n * g) (n : ℕ) :
-    continuousCohomology n (TopRep.res (j : N →* G) M) ⟶
-      continuousCohomology n (TopRep.res (j : N →* G) M) :=
-  ContinuousCohomology.map α (conjResHom j M g α hα) n
-
-end Conj
-
-/-- **Standard result.** Restriction to the kernel in degree two is onto the invariants, for
+/-- Restriction to the kernel in degree two is onto the invariants, for
 `ℚ_p`-coefficients, when `H²(Q, H¹(N, M)) = 0` and `cd_p Q ≤ 2`. Let `1 → N → G → Q → 1` be an
 extension of profinite groups, given by a continuous surjection `f : G → Q` and an injective
 continuous `j : N → G` with image `ker f`, such that `N` and `Q` have finite cohomology with
@@ -89,12 +59,13 @@ cohomology of the `T/p^m` when these groups are finite); U. Jannsen,
 *Continuous étale cohomology*, Math. Ann. 280 (1988), 207–245, §2–3 (the Hochschild–Serre
 spectral sequence for continuous cohomology).
 
-Searched Mathlib, TauCeti and openai/math for a Lean proof. Mathlib has no spectral sequence for
-group cohomology. TauCeti has the five-term exact sequence for discrete modules (transported in
-`Foundations/HochschildSerre.lean`), and the project has the degree-two map
-`H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` (`Foundations/HochschildSerreEdge.lean`), both for discrete
-coefficients only. The Hochschild–Serre material of openai/math is about étale cohomology of
-schemes. This needs further decomposition. -/
+The proof here shifts dimension using `B = C(G,M) / M`. The finite-dimensionality of
+`H²(N,M)` gives continuous choices of primitives for families of coboundaries in `B`.
+For lifting a fixed class of `H¹(N,B)` the obstruction is in `H²(Q,B^N)`. The exact sequence
+`0 → M^N → C(G,M)^N → B^N → H¹(N,M) → 0` shows that this obstruction group vanishes,
+using coinduced acyclicity, the hypothesis on `W`, and the vanishing of `H³(Q,M^N)` for
+Banach coefficients. The last step works independently of the finiteness hypothesis on
+the cohomology of `Q`. -/
 theorem exists_restriction_eq_of_forall_conjAction_eq
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -123,6 +94,30 @@ theorem exists_restriction_eq_of_forall_conjAction_eq
       (conjAction j M g α hα 2).hom x = x) :
     ∃ y : continuousCohomology 2 M,
       (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) M)) 2).hom y = x := by
-  sorry
+  -- The Banach vanishing theorem only needs the dimension bound on Q.
+  have hM' : Continuous fun x : N × (TopRep.res (j : N →* G) M).V ↦
+      (TopRep.res (j : N →* G) M).ρ x.1 x.2 :=
+    hM.comp ((j.continuous.comp continuous_fst).prodMk continuous_snd)
+  have := finiteDimensional_continuousCohomology_of_finite_pPrimary hNfin
+    (TopRep.res (j : N →* G) M) hM' 2
+  let δ := coindQuotShift j hj M hM
+  have hfin := FiniteDimensional.of_injective δ.toLinearMap δ.injective
+  refine exists_restriction_eq_two_of_coindQuot j hj p M hM ?_ x hx
+  refine exists_restriction_eq_one_of_subsingleton f hf j hj hjf p (coindQuot M)
+    (continuous_coindQuot_action M hM) (exists_continuous_primitives_coindQuot j M hM hfin) ?_
+  -- The only obstruction is in H²(Q, (C(G,M)/M)^N). Use the four-term sequence
+  -- M^N → C(G,M)^N → (C(G,M)/M)^N → H¹(N,M).
+  obtain ⟨d, s, r, hds, hexact, hdr⟩ :=
+    exists_invQ_coindQuot_comparison f hf j hjf p M hM W e hj he
+  exact subsingleton_continuousCohomology_two_of_four_term_exact
+    (invQMap f hf (coindι M)) (invQMap f hf (coindπ M)) d
+    (isEmbedding_invQMap f hf _ (isEmbedding_coindι M))
+    (exact_invQMap f hf _ _ (isEmbedding_coindι M).injective (exact_coindι M)) hexact
+    (continuous_invQ_action f hf M.coind₁ (continuous_coind₁_action M hM))
+    (continuous_invQ_action f hf (coindQuot M) (continuous_coindQuot_action M hM)) hWc
+    ⟨r, r.continuous⟩ hdr ⟨s, s.continuous⟩ hds
+    (subsingleton_continuousCohomology_three_of_cd hcd (invQ f hf M)
+      (continuous_invQ_action f hf M hM))
+    (subsingleton_two_invQ_coind₁ f hf p M hM) hW
 
 end SectionConjecture.Standard

@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.AbelRestriction.Construction
 import SectionConjecture.Standard.PointedAlbanese
 import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Marked
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Lines
@@ -38,10 +39,11 @@ sum of `g − 1` copies of the pointed curve, so it is defined over the ground f
 of classes can be checked over an algebraic closure since `Y × D` is proper and geometrically
 integral. In genus zero `D` is a point, so `M = 0` works.
 
-Searched Mathlib, TauCeti, openai/math and this project for the theta divisor of a Jacobian
-and its restriction along the Abel map. The polarization equation in openai/math describes
-the Mumford bundle for a given class on an abelian variety. Constructing the class for a
-curve needs further decomposition. -/
+Here we construct a class with this property directly, in all genera. For a sufficiently
+positive line `H` on `Y`, take the determinant of the direct image of `P` twisted by `H(q)`.
+After translation by the Abel map, compare the section sequences for the moving point
+and the fixed point `q`. Their quotient terms give `P` up to a line from `Y`, and restriction
+at the identity determines this extra line. See `AbelRestriction.restrict_polar_of_acyclic`. -/
 theorem exists_restrictLine_polarLine_of_diagonal {L : Type} [Field L] (Y : SchFT L)
     [Smooth Y.π] [IsProper Y.π] [GeometricallyConnected Y.π] (hd : ∀ z, Y.π.rdim z = 1)
     (q : star L ⟶ Y) {D : AGp (Sp L)} {P : Lines Y (PicCore.over D.alg)}
@@ -54,6 +56,18 @@ theorem exists_restrictLine_polarLine_of_diagonal {L : Type} [Field L] (Y : SchF
           specializeLine Y (PicCore.toOver (Y.toBase ≫ q))
             (Scheme.pic (pullback Y.π (PicCore.over Y).hom) F))) :
     ∃ M : D.alg.X.Pic, restrictLine α (polarLine D M) = P := by
-  sorry
+  have : ConnectedSpace (Y.π.fiber (IsLocalRing.closedPoint L)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : SmoothOfRelativeDimension 1 Y.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨inferInstance, hd⟩
+  have : IsProjective Y.π := PeriodRelations.Proper.Curve.projective Y.π q.hom q.over
+  obtain ⟨D₀, P₀, _, hconn, r₀⟩ := PicCore.Picard.exists_rep Y q
+  obtain ⟨e, -⟩ := r.exists_iso r₀
+  have : GeometricallyConnected D.alg.π :=
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) (AGp.Cart.ofIso e).alg.pb hconn
+  have : ConnectedSpace D.alg.X := GeometricallyConnected.connectedSpace_of_subsingleton D.alg.π
+  let Q := (PicCore.slice Y q).hom.picMap (Scheme.pic _ F)
+  obtain ⟨H, V, W, hV, hW, hv, hw⟩ := AbelRestriction.common_twist (Y := Y) (T := D.alg) P Q
+  exact ⟨_, AbelRestriction.restrict_polar_of_acyclic hd q r α F s hs hΔ hα H V W hV hW hv hw⟩
 
 end SectionConjecture.JacobianExistence

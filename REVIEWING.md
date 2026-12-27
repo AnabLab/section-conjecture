@@ -21,6 +21,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
+- **One exception: the maintainer's team.** Several agents work from the account `adamtopaz`. One of them may review what another one wrote, if it had no part in that work and starts fresh from the pull request, the issue and the manuscript. Its marker line names both, for example `"reviewer":"worker-2","author":"worker-3"`; without the two names the verdict is ignored. This holds only for pull requests from `adamtopaz`. All others need a trusted reviewer with a different account.
 - **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
