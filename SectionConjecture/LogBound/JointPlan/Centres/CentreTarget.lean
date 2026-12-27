@@ -158,6 +158,69 @@ theorem centre_probe_dy (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input
     show (dyGL U⁻¹).val = U⁻¹.val.map dyMap from rfl, (numer_dy _).push, ← hF', ← hG']
   exact hrep.play hr
 
+/-- `1/n ≤ κ` bounds the transferred `√(log u)` by the transfer of `κ √(log u)`. -/
+theorem inv_le_bound (u : ℕ → ℕ) (κ : ℝ) (n : ℕ) (hn : (n : ℝ)⁻¹ ≤ κ) :
+    ∀ᵂ M, ∀ i : ★ ℕ, ((☆n : ★ℕ) : ★ℝ)⁻¹ * sSqrt (sLog (Active.value u i)) ≤
+      ☆(κ * √(Real.log (u i : ℝ))) := by
+  eventually M =>
+  intro i
+  unfold Active.value sSqrt sLog
+  transfer +merge
+  exact mul_le_mul_of_nonneg_right hn (Real.sqrt_nonneg _)
+
+/-- The standard part of `1/n`, transferred. -/
+theorem st_inv_fixed (n : ℕ) : ∀ᵂ M, st (((☆n : ★ℕ) : ★ℝ)⁻¹) = (n : ℝ)⁻¹ := by
+  eventually M =>
+  rw [← ‡(natCast_fixed n), coeNR, map_natCast, st_inv, st_natCast]
+
+/-- Doubt 3, the move bound at one stage with a fixed standard bound. The field `y` is the
+issued disk on the moving block, with its centre bound for `untwist (dyGL U)`. The
+relabelled probe band is assumed to be the transfer of the ordinary target `Pt i` (for
+`U = 1` and `r` the identity this is `movingAt_probe`). Then `y 0` is within the transfer
+of `κ √(log u)` of it, for any `κ > 0`. This is the centre half of
+`DiskDescent.StageSpec`. -/
+theorem stage_move (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ)
+    (B : ℕ → LongBlocks Z)
+    (Pt : ∀ j, (Q.engine j).arena (bandWireAt (sch := sch) a s Z.moving j).X)
+    (κ : ℝ) (n : ℕ) (hn : 0 < n) (hκ : (n : ℝ)⁻¹ ≤ κ) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] [Fintype (columns Z.moving).E]
+      [DecidableEq (columns Z.moving).E] (i : ★ ℕ) {c : ℕ}
+      (m : GridSystem (Active.value u i) (Q.arenaAt i) c)
+      (hβ : m.Generic (Active.Stage.sample σ i)) {X : Case (columns Z.moving).E} {R : ℕ}
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i))
+      (U : GL (columns Z.moving).E (★ℤ_[2]))
+      (r : Relabel (((a.labels s sch.scale).band i).line (columns Z.moving).E)
+        (((a.labels s sch.scale).band i).line (columns Z.moving).E)),
+      r.Mirrors (((a.labels s sch.scale).band i).pMap U⁻¹.val) →
+      ((☆(Pt i) : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i)) =
+        (r.play ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P
+          (Active.value u i) (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G)
+          ✧((B i).w)).band ((a.labels s sch.scale).band i))).shift (diskCap.lo - rig.lo)) →
+      (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (Q.sheetAt W i) j) (m.node j)) →
+      ☆(Fits P (B i).F) → ☆(Fits P (B i).G) →
+      (∀ j, |asVec ℝ (columns Z.moving).E ✧((B i).w) j| ≤ P) →
+      CentralDisplay (I := (columns Z.moving).E) (Active.value u i) X ✧((B i).F) ✧((B i).G)
+        ✧((B i).w) →
+      X.Costs (Active.value u i) R →
+      (∀ m' : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i),
+        m.toRegisterModel.Rep m'
+          (untwist (dyGL U) ((Active.measure m hβ).run ((a.labels s sch.scale).band i) X)) →
+        ∀ ε : ★ℝ, 0 < st ε →
+          rd (y 0) (m'.shift (diskCap.lo - rig.lo)) ≤ ε * sSqrt (sLog (Active.value u i))) →
+      rd (y 0) (☆(Pt i) : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i)) ≤ ☆(κ * √(Real.log (u i : ℝ))) := by
+  eventually M =>
+  intro _ _ _ _ i c m hβ X R y U r hr hP sound hF hG hw hX hc hcen
+  have hpos : 0 < st (((☆n : ★ℕ) : ★ℝ)⁻¹) := by
+    rw [‡(st_inv_fixed n)]
+    exact inv_pos.mpr (by exact_mod_cast hn)
+  have h := ‡(centre_probe_dy a s Q P W u σ B) i m hβ y U r hr sound hF hG hw hX hc hcen _ hpos
+  rw [hP]
+  exact h.trans (‡(inv_le_bound u κ n hκ) i)
+
 end
 
 end SectionConjecture.LogBound.JointPlan.ProbeProducts
