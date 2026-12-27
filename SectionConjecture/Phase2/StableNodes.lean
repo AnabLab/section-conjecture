@@ -446,92 +446,6 @@ private theorem zpow_pow {G : Type*} [DivisionMonoid G] (y : G) (m : ℤ) (c : �
     (y ^ m) ^ c = y ^ (m * c) := by
   rw [← zpow_natCast, ← zpow_mul]
 
-/-- A fraction of natural numbers strictly between two reals, the lower one nonnegative. -/
-private theorem exists_nat_div_btwn {lo hi : ℝ} (h0 : 0 ≤ lo) (h : lo < hi) :
-    ∃ a b : ℕ, 0 < b ∧ lo < (a : ℝ) / b ∧ (a : ℝ) / b < hi := by
-  obtain ⟨q, h1, h2⟩ := exists_rat_btwn h
-  have hq : 0 < q := by exact_mod_cast h0.trans_lt h1
-  refine ⟨q.num.toNat, q.den, q.den_pos, ?_⟩
-  have : ((q.num.toNat : ℕ) : ℝ) / q.den = q := by
-    rw [Rat.cast_def]
-    congr 1
-    exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq.le)
-  rw [this]
-  exact ⟨h1, h2⟩
-
-/-- **Comparison with an irrational level.** Let `π < 1`, and let `τ` sit at the level `x > 0`
-in the sense that `τ ^ n ≤ π ^ i` for `i / n < x` and `π ^ i ≤ τ ^ n` for `x < i / n`.
-Then `π ^ A * τ ^ B < 1` whenever `A + B x > 0`. -/
-private theorem zpow_mul_zpow_lt_one {π τ : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) (hτ0 : τ ≠ 0)
-    {x : ℝ} (hx : 0 < x)
-    (hlev : ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → τ ^ n ≤ π ^ i) ∧
-      (x < (i : ℝ) / n → π ^ i ≤ τ ^ n))
-    {A B : ℤ} (h : 0 < A + B * x) : π ^ A * τ ^ B < 1 := by
-  have hπ : 0 < π := zero_lt_iff.mpr hπ0
-  have hτ : 0 < τ := zero_lt_iff.mpr hτ0
-  suffices hb : ∃ b : ℕ, 0 < b ∧ (π ^ A * τ ^ B) ^ b < 1 by
-    obtain ⟨b, hb0, hb⟩ := hb
-    by_contra hge
-    exact hb.not_ge (one_le_pow₀ (not_lt.mp hge))
-  rcases lt_trichotomy B 0 with hB | rfl | hB
-  · obtain ⟨N, rfl⟩ : ∃ N : ℕ, B = -N := ⟨B.natAbs, by omega⟩
-    have hN : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-    have hxA : x < (A : ℝ) / N := by
-      rw [lt_div_iff₀ hN]
-      push_cast at h
-      linarith
-    obtain ⟨a, b, hb, hxa, haA⟩ := exists_nat_div_btwn hx.le hxA
-    have hb' : (0 : ℝ) < b := by exact_mod_cast hb
-    have hlt : a * N < A * b := by
-      rw [div_lt_div_iff₀ hb' hN] at haA
-      exact_mod_cast haA
-    have h1 : π ^ a ≤ τ ^ b := (hlev a b hb).2 hxa
-    have h2 : π ^ (a * N) ≤ τ ^ (b * N) := by
-      rw [pow_mul, pow_mul]
-      exact pow_le_pow_left₀ zero_le h1 N
-    have h3 : π ^ (A * b) < τ ^ ((N : ℤ) * b) := by
-      calc π ^ (A * b) < π ^ ((a * N : ℕ) : ℤ) :=
-            zpow_lt_zpow_right_of_lt_one₀ hπ hπ1 (by exact_mod_cast hlt)
-        _ = π ^ (a * N) := zpow_natCast _ _
-        _ ≤ τ ^ (b * N) := h2
-        _ = τ ^ ((N : ℤ) * b) := by rw [← zpow_natCast]; push_cast; rw [mul_comm]
-    refine ⟨b, hb, ?_⟩
-    rw [mul_pow, zpow_pow, zpow_pow, neg_mul, zpow_neg, ← div_eq_mul_inv]
-    exact (div_lt_one₀ (zpow_pos hτ _)).mpr h3
-  · refine ⟨1, one_pos, ?_⟩
-    have hA : 0 < A := by
-      have : (0 : ℝ) < A := by simpa using h
-      exact_mod_cast this
-    rw [zpow_zero, mul_one, pow_one]
-    simpa using zpow_lt_zpow_right_of_lt_one₀ hπ hπ1 hA
-  · obtain ⟨N, rfl⟩ : ∃ N : ℕ, B = N := ⟨B.natAbs, by omega⟩
-    have hN : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-    have hlo : max (-(A : ℝ) / N) 0 < x := by
-      refine max_lt ?_ hx
-      rw [div_lt_iff₀ hN]
-      push_cast at h
-      linarith
-    obtain ⟨a, b, hb, hxa, hax⟩ := exists_nat_div_btwn (le_max_right _ _) hlo
-    have hb' : (0 : ℝ) < b := by exact_mod_cast hb
-    have hlt : 0 < A * b + a * N := by
-      have h4 : -(A : ℝ) / N < a / b := (le_max_left _ _).trans_lt hxa
-      rw [div_lt_div_iff₀ hN hb'] at h4
-      have : (0 : ℝ) < A * b + a * N := by linarith
-      exact_mod_cast this
-    have h1 : τ ^ b ≤ π ^ a := (hlev a b hb).1 hax
-    have h2 : τ ^ (b * N) ≤ π ^ (a * N) := by
-      rw [pow_mul, pow_mul]
-      exact pow_le_pow_left₀ zero_le h1 N
-    refine ⟨b, hb, ?_⟩
-    rw [mul_pow, zpow_pow, zpow_pow]
-    calc π ^ (A * b) * τ ^ ((N : ℤ) * b) = π ^ (A * b) * τ ^ (b * N) := by
-          rw [← zpow_natCast τ (b * N)]; push_cast; rw [mul_comm (N : ℤ)]
-      _ ≤ π ^ (A * b) * π ^ (a * N) := by gcongr
-      _ = π ^ (A * b + ((a * N : ℕ) : ℤ)) := by rw [zpow_add₀ hπ0, zpow_natCast]
-      _ < 1 := by
-          rw [← zpow_zero π]
-          exact zpow_lt_zpow_right_of_lt_one₀ hπ hπ1 (by push_cast; exact hlt)
-
 /-- **Order at an irrational level.** If `u ^ n = π ^ a * τ ^ b` and `w ^ n' = π ^ a' * τ ^ b'`,
 then `(a + b x) / n < (a' + b' x) / n'` gives `w < u`. -/
 private theorem lt_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) (hτ0 : τ ≠ 0)
@@ -546,7 +460,7 @@ private theorem lt_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1
     rw [div_lt_div_iff₀ hnr hnr'] at h
     push_cast
     linarith
-  have hcore := zpow_mul_zpow_lt_one hπ0 hπ1 hτ0 hx hlev hA
+  have hcore := DeepLevels.IsLevel.zpow_mul_zpow_lt_one hlev (zero_lt_iff.mpr hπ0) hπ1 hx hA
   have hu0 : u ≠ 0 := by
     rintro rfl
     rw [zero_pow hn.ne'] at hu
@@ -560,16 +474,6 @@ private theorem lt_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1
   refine lt_of_pow_lt_pow_left₀ (n * n') zero_le ?_
   rw [hwn]
   exact mul_lt_of_lt_one_left (pow_pos (zero_lt_iff.mpr hu0) _) hcore
-
-/-- At an irrational `x`, `A + B x = 0` with integers `A, B` forces `A = B = 0`. -/
-private theorem eq_zero_of_irrational {x : ℝ} (hxi : Irrational x) {A B : ℤ}
-    (h : (A : ℝ) + B * x = 0) : A = 0 ∧ B = 0 := by
-  have hB : B = 0 := by
-    by_contra hB
-    exact ((hxi.intCast_mul hB).intCast_add A).ne_zero h
-  subst hB
-  simp only [Int.cast_zero, zero_mul, add_zero, Int.cast_eq_zero] at h
-  exact ⟨h, rfl⟩
 
 /-- At an irrational level, equal values have equal exponents: if `u ^ n = π ^ a * τ ^ b` and
 `u ^ n' = π ^ a' * τ ^ b'`, then `a n' = a' n` and `b n' = b' n`. -/
@@ -587,7 +491,7 @@ private theorem eq_of_level {π τ u : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) 
     · exact h
     · exact absurd (lt_of_level hπ0 hπ1 hτ0 hx hlev hn' hn hu' hu h) (lt_irrefl u)
   rw [div_eq_div_iff hnr.ne' hnr'.ne'] at heq
-  have h0 := eq_zero_of_irrational hxi (A := a * n' - a' * n) (B := b * n' - b' * n)
+  have h0 := DeepLevels.eq_zero_of_irrational hxi (A := a * n' - a' * n) (B := b * n' - b' * n)
     (by push_cast; linarith)
   omega
 
@@ -606,7 +510,8 @@ private theorem le_iff_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
   have hnr' : (0 : ℝ) < n' := by exact_mod_cast hn'
   rw [div_eq_div_iff hnr'.ne' hnr.ne'] at heq
-  obtain ⟨h1, h2⟩ := eq_zero_of_irrational hxi (A := a' * n - a * n') (B := b' * n - b * n')
+  obtain ⟨h1, h2⟩ := DeepLevels.eq_zero_of_irrational hxi (A := a' * n - a * n')
+    (B := b' * n - b * n')
     (by push_cast; linarith)
   refine le_of_pow_le_pow_left₀ (Nat.mul_pos hn hn').ne' zero_le (le_of_eq ?_)
   rw [pow_mul, hu, mul_comm n n', pow_mul, hw, mul_pow, mul_pow, zpow_pow, zpow_pow, zpow_pow,
@@ -760,7 +665,7 @@ private theorem isCoatom_of_level {M : Type*} [Field M] (V : ValuationSubring M)
   have hE : (a + b * x) / n < 0 := by
     rcases lt_trichotomy ((a + b * x) / n) 0 with h | h | h
     · exact h
-    · obtain ⟨rfl, rfl⟩ := eq_zero_of_irrational hxi (A := a) (B := b)
+    · obtain ⟨rfl, rfl⟩ := DeepLevels.eq_zero_of_irrational hxi (A := a) (B := b)
         ((div_eq_zero_iff.mp h).resolve_right hnr.ne')
       rw [zpow_zero, zpow_zero, mul_one] at hab
       exact absurd hab (one_lt_pow₀ hz1 hn.ne').ne'
