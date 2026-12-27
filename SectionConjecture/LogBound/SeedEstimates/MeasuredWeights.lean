@@ -135,24 +135,6 @@ private def Requests.Weighted (q : Requests.{z,v} B E s) : Prop :=
     (a : ∀ j, (q.ask j).Data u measured pk L), S.Good → DiscChoices S →
       ∀ p ∈ measured, ReferenceWeight (E := E) s.n s.shot (q.run a) p
 
-omit [Tangent.Current] in
-private theorem dual_reindex {i I : Type} [Fintype i] [Fintype I]
-    (e : i ≃ I) (F : ModuleFlag ℚ i) :
-    (dualF F).map (basisMap ℚ e) = dualF (F.map (basisMap ℚ e)) := by
-  rw [dualF_map]
-  ext k v
-  rw [ModuleFlag.mem_comap, basisMap_transpose_mulVec, ModuleFlag.mem_map]
-  simp only [basisMap_mulVec_equiv]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    simpa [Function.comp_assoc] using hw
-  · exact fun hv => ⟨_, hv, by ext; simp⟩
-
-omit [Tangent.Current] in
-private theorem tensor_basis {i j I J : Type} (e : i ≃ I) (f : j ≃ J) :
-    basisMap ℚ (e.prodCongr f) = basisMap ℚ e ⊗ₖ basisMap ℚ f :=
-  (RSys.Pred.basisMap_kronecker (R := ℚ) e f).symm
-
 private theorem Requests.Weighted.dual {q : Requests.{z,v} B E s}
     (a : q.Weighted) : q.dual.Weighted := by
   unfold Weighted at *
@@ -160,7 +142,7 @@ private theorem Requests.Weighted.dual {q : Requests.{z,v} B E s}
   intro _ _ _ _ S u measured Ctr pk L data good disc p hp
   obtain ⟨W, hw, e, he, h⟩ := ‡a data good disc p hp
   refine ⟨dualF W, hw.dual, e, he, ?_⟩
-  erw [dual_reindex e W]
+  erw [← dual_basis e W]
   exact h.dual
 
 private theorem Requests.Weighted.tensor {q : Requests.{z,v} B E s}
@@ -172,7 +154,7 @@ private theorem Requests.Weighted.tensor {q : Requests.{z,v} B E s}
   obtain ⟨W, hw, e, he, l⟩ := ‡a (fun j => data (.inl j)) good disc p hp
   obtain ⟨V, hv, f, hf, r⟩ := ‡b (fun j => data (.inr j)) good disc p hp
   refine ⟨W.tensor V, hw.tensor hv, e.prodCongr f, ‡(Coordinates.prod s.n t.n) e f he hf, ?_⟩
-  erw [tensor_basis e f, ModuleFlag.map_tensor]
+  erw [← RSys.Pred.basisMap_kronecker (R := ℚ) e f, ModuleFlag.map_tensor]
   exact l.tens r
 
 private theorem Requests.unit_weight : (Requests.unit.{z,v} B E).Weighted := by
@@ -208,7 +190,7 @@ private theorem Requests.pair_weight (flag : RationalFlags) (q : PairRequest B E
   rw [q.input_eq]
   refine ⟨_, hw.tensor hw.dual, e.prodCongr e,
     ‡(Coordinates.prod q.n q.n) e e z₀.lift.ordered z₀.lift.ordered, ?_⟩
-  erw [tensor_basis e e, ModuleFlag.map_tensor, dual_reindex e]
+  erw [← RSys.Pred.basisMap_kronecker (R := ℚ) e e, ModuleFlag.map_tensor, ← dual_basis e]
   exact h
 
 
