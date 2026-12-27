@@ -475,8 +475,8 @@ theorem exists_copies_projector [Algebra k ℂ] {G : AbVar k} {t m : ℕ}
   obtain ⟨D, hD⟩ := exists_lieRep_highLie hreg
   obtain ⟨m', F', w', r, M, μ, hker, hfactor⟩ := HighProjection.exists_copies_matrix
     (A := HighProjection.endRing G) (fun x => by
-      obtain ⟨y, hy, N, hN, h⟩ := hreg x.1 x.2
-      exact ⟨⟨y, hy⟩, N, hN, Subtype.ext (AddMonoidHom.ext h)⟩)
+      obtain ⟨y, N, hN, hx⟩ := hreg.exists_inverse x
+      exact ⟨y, N, hN, by simpa only [smul_mul_assoc, one_mul] using hx⟩)
     (fun a l j => ⟨F a l j, hF a l j⟩) w c
   refine ⟨m', fun a q q' => HighProjection.hom (F' a q q'), fun _ _ _ => HighProjection.rep _,
     w', r, fun b q j l => HighProjection.hom (M b q j l), fun _ _ _ _ => HighProjection.rep _, μ,

@@ -1,4 +1,6 @@
 import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import SectionConjecture.Phase2.HighProjection.Matrix
 
 /-!
@@ -64,20 +66,20 @@ section Coordinates
 
 variable {A : Type*} [Ring A] {ι κ ν : Type*} [Fintype ι] [Fintype κ]
 
-/-- A matrix over `ℝ ⊗ A` is a finite real combination of matrices over `A`. -/
-theorem exists_real_matrix_coordinates [Module.Finite ℤ A] (N : Matrix ι κ (ℝ ⊗[ℤ] A)) :
+/-- A finite rectangular matrix over `ℝ ⊗[ℤ] A` is a finite real combination of matrices
+over `A`, with coefficients independent of the row and column. -/
+theorem exists_real_matrix_coordinates (N : Matrix ι κ (ℝ ⊗[ℤ] A)) :
     ∃ (r : ℕ) (F : Fin r → ι → κ → A) (w : Fin r → ℝ),
       ∀ i j, N i j = ∑ c, w c ⊗ₜ F c i j := by
   classical
-  obtain ⟨q, s, hs⟩ := exists_real_coordinates (A := A)
-  choose W hW using fun i j => hs (N i j)
-  let ε := Fintype.equivFin ((ι × κ) × Fin q)
-  refine ⟨_, fun c i j => if (ε.symm c).1 = (i, j) then s (ε.symm c).2 else 0,
-    fun c => W (ε.symm c).1.1 (ε.symm c).1.2 (ε.symm c).2, fun i j => ?_⟩
-  rw [Equiv.sum_comp ε.symm fun c : (ι × κ) × Fin q =>
-    W c.1.1 c.1.2 c.2 ⊗ₜ[ℤ] (if c.1 = (i, j) then s c.2 else 0), Fintype.sum_prod_type,
-    Finset.sum_eq_single (i, j) (fun p _ hp => by simp [hp]) (by simp), hW i j]
-  simp
+  let er := TensorProduct.piRight ℤ ℝ ℝ (fun _ : κ ↦ A)
+  let e := TensorProduct.piRight ℤ ℝ ℝ (fun _ : ι ↦ κ → A)
+  obtain ⟨r, w, F, h⟩ := TensorProduct.exists_sum_tmul_eq
+    (e.symm (fun i ↦ er.symm (N i)))
+  refine ⟨r, F, w, fun i j ↦ ?_⟩
+  have he := congrArg (fun x ↦ er (e x i) j) h
+  simp only [LinearEquiv.apply_symm_apply, map_sum, Finset.sum_apply] at he
+  simpa only [e, er, TensorProduct.piRight_apply, TensorProduct.piRightHom_tmul] using he
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] (D : A →+* Module.End ℂ V)
 
@@ -92,7 +94,8 @@ theorem sum_realLift_mul_apply [Fintype ν] (N : Matrix ι κ (ℝ ⊗[ℤ] A))
   simp only [Matrix.mul_apply, map_sum, realLift_mul, LinearMap.sum_apply, Module.End.mul_apply]
   exact Finset.sum_comm
 
-/-- The action of one row of a real combination of matrices over `A`, term by term. -/
+/-- Acting on a tuple by a real combination of rows over `A` equals summing the actions of
+their real tensor coefficients. -/
 theorem sum_sum_smul_apply_eq_sum_realLift {r : ℕ} (F : Fin r → κ → A) (w : Fin r → ℝ)
     (v : κ → V) :
     ∑ a, ∑ j, (w a : ℂ) • D (F a j) (v j) =
@@ -102,7 +105,8 @@ theorem sum_sum_smul_apply_eq_sum_realLift {r : ℕ} (F : Fin r → κ → A) (w
   rw [map_sum, LinearMap.sum_apply]
   rfl
 
-/-- The real extension of an additive map at a product of two real combinations. -/
+/-- The real extension of an additive map sends a product of two finite real combinations
+to the double sum of the images of their products, weighted by the products of coefficients. -/
 theorem realLift_sum_mul_sum {T : Type*} [AddCommGroup T] [Module ℝ T] (g : A →+ T) {r m : ℕ}
     (μ : Fin r → ℝ) (M : Fin r → A) (w : Fin m → ℝ) (F : Fin m → A) :
     realLift g ((∑ b, μ b ⊗ₜ M b) * ∑ a, w a ⊗ₜ F a) =
@@ -112,13 +116,14 @@ theorem realLift_sum_mul_sum {T : Type*} [AddCommGroup T] [Module ℝ T] (g : A 
 end Coordinates
 
 /-- **The real matrix of the copies**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September
-2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 286–306), over a ring `A` whose
-real extension is semisimple. Let `Φ = ∑ a, w a • F a` act on `t + 1` columns, the column `0` being
-low, and take `c` copies of the high columns. There is a real matrix `P = ∑ a, w' a • F' a` whose
-kernel, in every complex representation, consists of the tuples `(v₁, …, v_c)` for which some `v₀`
-puts every `(v₀, v_j)` in the kernel of `Φ`. There is a real matrix `N = ∑ b, μ b • M b` with
-`P v = N (Φ (v₀, v_j))_j`. The last identity is stated for additive maps `g j l` on `A` to a real
-module that do not depend on the copy `j` in the low column. -/
+2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 286–306), over a ring `A` which is
+finite over `ℤ` and regular up to positive integers, so that `ℝ ⊗[ℤ] A` is semisimple. Let
+`Φ = ∑ a, w a • F a` act on `t + 1` columns, the column `0` being low, and take `c` copies of the
+high columns. There is a real matrix `P = ∑ a, w' a • F' a` whose kernel, in every complex
+representation, consists of the tuples `(v₁, …, v_c)` for which some `v₀` puts every `(v₀, v_j)`
+in the kernel of `Φ`. There is a real matrix `N = ∑ b, μ b • M b` with `P v = N (Φ (v₀, v_j))_j`.
+The last identity is stated for additive maps `g j l` on `A` to a real module that do not depend
+on the copy `j` in the low column. -/
 theorem exists_copies_matrix {A : Type} [Ring A] [Module.Finite ℤ A]
     (h : ∀ x : A, ∃ (y : A) (N : ℕ), 0 < N ∧ x * y * x = N • x) {t m : ℕ}
     (F : Fin m → Fin (t + 1) → Fin (t + 1) → A) (w : Fin m → ℝ) (c : ℕ) :
