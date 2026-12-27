@@ -211,6 +211,56 @@ theorem isMaximal {p : PrimeSpectrum S} (hp : IsClosed {ι p}) : p.asIdeal.IsMax
   rw [h1]
   exact hp.preimage ι.continuous
 
+/-- An element of `F` integral over `S` lies in the localization of `S` at every prime ideal. -/
+theorem exists_mul_eq_of_isIntegralElem {z : F} (hz : j.IsIntegralElem z) (p : Ideal S)
+    [p.IsPrime] : ∃ a s, s ∉ p ∧ z * j s = j a := by
+  have := h.isIntegrallyClosed p
+  have hS : IsDomain S := h.injective.isDomain j
+  let : Algebra S F := j.toAlgebra
+  have : FaithfulSMul S F := (faithfulSMul_iff_algebraMap_injective S F).mpr h.injective
+  have hfr : IsFractionRing S F := by
+    refine IsFractionRing.of_field S F fun x => ?_
+    obtain ⟨f, g, -, hx⟩ := h.exists_div x
+    exact ⟨f, g, hx⟩
+  let L := Localization.AtPrime p
+  have hu (s : p.primeCompl) : IsUnit (j s) := by
+    refine isUnit_iff_ne_zero.mpr fun h0 => s.2 ?_
+    rw [(map_eq_zero_iff j h.injective).mp h0]
+    exact zero_mem _
+  let : Algebra L F := (IsLocalization.lift hu).toAlgebra
+  have : IsScalarTower S L F := .of_algebraMap_eq fun s => (IsLocalization.lift_eq hu s).symm
+  have : IsFractionRing L F :=
+    IsFractionRing.isFractionRing_of_isDomain_of_isLocalization p.primeCompl L F
+  have hz' : IsIntegral S z := hz
+  obtain ⟨c, hc⟩ := IsIntegrallyClosed.isIntegral_iff.mp (hz'.tower_top (A := L))
+  obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq p.primeCompl c
+  refine ⟨a, s, s.2, ?_⟩
+  have h1 := congrArg (algebraMap L F) (IsLocalization.mk'_spec L a s)
+  rw [map_mul, hc, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply] at h1
+  exact h1
+
 end Chart
+
+/-- A valuation ring over `O` centred at the generic point of a component is the valuation of the
+component. -/
+theorem isComponentValuation_of_centre [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) {w : ValuationSubring F}
+    {l : Spec (.of w) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap w F)) ≫ l = 𝒳.genericPoint η)
+    (h : 𝒳.IsComponentPoint (l (closedPoint w))) :
+    𝒳.IsComponentValuation η w (l (closedPoint w)) := by
+  obtain ⟨v, -, hv⟩ := 𝒳.exists_isComponentValuation η hη _ h
+  have hwv : w = v := hv.eq_of_center 𝒳 l hl rfl
+  generalize l (closedPoint w) = ξ at hv
+  exact hwv ▸ hv
+
+/-- The centre of a component valuation is the generic point of the component. -/
+theorem IsComponentValuation.centre_eq {𝒳 : X.NormalModel O} {η : SAV.spec K F ⟶ X.toOver}
+    {w : ValuationSubring F} {ξ : 𝒳.sch.left} (h : 𝒳.IsComponentValuation η w ξ)
+    (hw : w.comap (algebraMap K F) = O) {l : Spec (.of w) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap w F)) ≫ l = 𝒳.genericPoint η) :
+    l (closedPoint w) = ξ := by
+  obtain ⟨-, φ, hφ, rfl, -⟩ := h
+  rw [𝒳.centre_unique η hw hl hφ]
 
 end SectionConjecture.SmoothProjCurve.NormalModel

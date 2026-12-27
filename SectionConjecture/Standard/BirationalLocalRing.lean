@@ -83,6 +83,29 @@ theorem weaklyQuasiFiniteAt_of_forall_eq {S T : Type*} [CommRing S] [CommRing T]
     exact h5 hx'
   infer_instance
 
+/-- In a finitely generated algebra over a local ring `O`, every element is a root, modulo a maximal
+ideal over that of `O`, of a monic polynomial over `O`. -/
+theorem exists_monic_aeval_mem {O S : Type*} [CommRing O] [IsLocalRing O] [CommRing S] [Algebra O S]
+    [Algebra.FiniteType O S] (p : Ideal S) [p.IsMaximal]
+    (hp : ∀ o ∈ maximalIdeal O, algebraMap O S o ∈ p) (s : S) :
+    ∃ q : O[X], q.Monic ∧ aeval s q ∈ p := by
+  let : Field (S ⧸ p) := Ideal.Quotient.field p
+  have hloc : IsLocalHom (algebraMap O (S ⧸ p)) := ⟨fun o ho => by
+    by_contra ho'
+    exact ho.ne_zero (Ideal.Quotient.eq_zero_iff_mem.mpr (hp o ho'))⟩
+  let : Algebra (ResidueField O) (S ⧸ p) := (ResidueField.lift (algebraMap O (S ⧸ p))).toAlgebra
+  have : IsScalarTower O (ResidueField O) (S ⧸ p) := .of_algebraMap_eq fun _ => rfl
+  have h1 : Algebra.FiniteType O (S ⧸ p) :=
+    .of_surjective (Ideal.Quotient.mkₐ O p) Ideal.Quotient.mk_surjective
+  have h2 : Algebra.FiniteType (ResidueField O) (S ⧸ p) :=
+    .of_restrictScalars_finiteType O (ResidueField O) (S ⧸ p)
+  have h3 : Module.Finite (ResidueField O) (S ⧸ p) := finite_of_finite_type_of_isJacobsonRing _ _
+  have h4 : Module.Finite O (S ⧸ p) := .trans (ResidueField O) _
+  obtain ⟨q, hq, hq0⟩ := Algebra.IsIntegral.isIntegral (R := O) (Ideal.Quotient.mk p s)
+  refine ⟨q, hq, ?_⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem, aeval_def, hom_eval₂]
+  exact hq0
+
 variable {M : Type*} [Field M]
 
 /-- A prime ideal of a subring of a field is the centre of a valuation ring. -/
