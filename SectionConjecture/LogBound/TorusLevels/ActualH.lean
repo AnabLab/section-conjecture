@@ -23,7 +23,8 @@ trivial lists would satisfy `Nonempty SuccessWitness`.
 * `LocalSplitting.HLeaves`: the tie of a common internal and an arc lead block of marked rows to a
   witness.
 * `WindowPrograms.ActualH`: one witness tying the H programs of every strike, order and label at a
-  success; `WindowPrograms.actualLists`, the receiver lists of `successListsOf`.
+  success; `WindowPrograms.actualLists`, the receiver lists of `successListsOf` for a producer of
+  `ActualH` at the live successes.
 -/
 
 set_option autoImplicit false
@@ -280,8 +281,11 @@ attribute [local instance] MarkedRows.fintype MarkedRows.field MarkedRows.number
 193–220, Proof-BranchPrograms §5). One witness `wit` of the success, with `ns` samples and `ds`
 cusp branches, such that at every strike, order and label the common internal rows and the arc
 lead rows of the H entry are the rows with explicit point gates of the moving gates at the sheets
-of their positions (`LocalSplitting.HLeaves`). Without this tie the statement is nearly empty: a
-`SuccessWitness` never mentions the sample, and trivial lists would satisfy it. -/
+of their positions (`LocalSplitting.HLeaves`). The levels of `wit` are the actual H factors used
+by the labels, each once, so labels using one factor share it and the prescribed count is kept.
+Without this tie the statement is nearly empty: a `SuccessWitness` never mentions the sample, and
+trivial lists would satisfy it. Only the point gates are identified here; the test, scores, sites
+and evaluation of the compiled readings are matched separately. -/
 structure ActualH (j n : ℕ) (hn : a.start j ≤ n) (ν : Request (2 * f.π.a) d) (y : a.alts j) {z}
     (_ : Success cloud (a.rows.series pool) j (n := n) z) where
   /-- The witness of the success, fixed before the strike, the order and the label. -/
@@ -297,19 +301,22 @@ structure ActualH (j n : ℕ) (hn : a.start j ≤ n) (ν : Request (2 * f.π.a) 
     LocalSplitting.HLeaves wit ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).internal ℓ)
       ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).lead ℓ) ns ds
 
-/-- A success is live if its H programs read the sheets of a witness. -/
-def ActualLive (j n : ℕ) (hn : a.start j ≤ n) (ν : Request (2 * f.π.a) d) (y : a.alts j) (z)
-    (hz : Success cloud (a.rows.series pool) j (n := n) z) : Prop :=
-  Nonempty (ActualH (a := a) j n hn ν y hz)
+variable (Live : ∀ j n, a.start j ≤ n → ∀ (_ : Request (2 * f.π.a) d) (_ : a.alts j) z,
+    Success cloud (a.rows.series pool) j (n := n) z → Prop)
+  (act : ∀ j n hn ν y z hz, Live j n hn ν y z hz → ActualH (a := a) j n hn ν y hz)
 
-/-- **The receiver lists of the actual H programs**: at each live success, those of one witness
-chosen once, for both orders, every strike and every label. -/
+/-- **The receiver lists of the actual H programs**: at each live success, those of the witness
+that the producer `act` gives there, for both orders, every strike and every label. The producer
+fixes the relation of the witness to the draw (its roots, pairing of the lifts and positions), so
+that the same witness serves `physicalOrder`, the actual base and the receiver `hV`; no witness
+is chosen here. -/
 def actualLists : a.SuccessLists pool cloud :=
-  successListsOf ActualLive fun _ _ _ _ _ _ _ h => h.some.wit
+  successListsOf Live fun j n hn ν y z hz h => (act j n hn ν y z hz h).wit
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 /-- One physical matching realizes the receiver lists of the actual H programs. -/
-theorem realizes_actualLists : ∃ φ : a.Matching pool cloud, (actualLists (a := a)).Realizes φ :=
+theorem realizes_actualLists :
+    ∃ φ : a.Matching pool cloud, (actualLists Live act).Realizes φ :=
   realizes_successListsOf _ _
 
 end WindowPrograms
