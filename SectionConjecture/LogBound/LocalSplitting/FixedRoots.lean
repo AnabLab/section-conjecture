@@ -4,7 +4,7 @@ import SectionConjecture.LogBound.LocalSplitting.StoredMatch
 /-!
 # The receiver matching on the whole fibre, with the roots fixed once per success
 
-Doubt 4b (#3672), after oai-miner's rulings on #2721 (chit #380483, #380626, #381899, #382155).
+Doubt 4b in #3672.
 At each live success, before the order of the operands and the strike, fix the embedding, the
 receiver time, the actual entries, their truncations and the time and error roots on the named
 axes, zero error allowed (`RootData`; trperiod 935–943, trradius 386–395,
@@ -23,7 +23,7 @@ stored point gates.
 Nothing here depends on the order, the strike, the shared tuple or the fill. No equality of error
 radii is used and no last gates occur.
 
-Premises left to the producer of the witnesses (oai-miner, chit #383300):
+Premises left to the producer of the witnesses (doubt 4b in #3672):
 1. Liveness on the used cells.
 2. The fixed marking convention: one marked chart per level, frozen at the designated seed
    centre. The full lists are the underlying maps of the moving sections, with their base
