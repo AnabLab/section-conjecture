@@ -19,7 +19,7 @@ open OAI.AlgebraicGeometry.ZilberPink Transport
 open OAI.NumberTheory.Transcendence PeriodBounds HodgeBounds MarkedSystems
 open GeneratingLine Polynomial MarkedCharts.HallFrames
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance compositeLineDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {J : Hall} {C : Cage J} {T : Type} [TopologicalSpace T]
     {P : MarkedLines T} {π : T → J.Pt} (a : Placement C P (fun t => (π t).toRingHom))
