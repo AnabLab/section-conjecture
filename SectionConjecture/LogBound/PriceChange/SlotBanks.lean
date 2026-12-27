@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PriceChange.SplitTerminal
 import SectionConjecture.LogBound.PriceChange.ScheduledFare
 
 /-!
@@ -61,6 +62,55 @@ private theorem slot_cap [DecidableEq Y] (b : ChartRoute v i Y K (o + n))
   rw [Finset.sup_const Finset.univ_nonempty] at hp
   exact ramp_cap x y s.orders a.c.large hl hs hp
 
+/-- The two terminal estimates used both by the fitted chart and by
+the comparison with the issued reset banks. -/
+theorem slot_payment [DecidableEq Y] (b : ChartRoute v i Y K (o + n))
+    {l : ℕ} (h₀ : s.orders.start ≤ τ l) (x y t : Y)
+    (d₀ : ∀ j, s.Scheduled l j K b.p) (ramp regular : GrowthBudget K b.p)
+    (hr : ramp.m ≤ axes b.p x y (1 + 3 * Calendar.width s.orders r (τ l)))
+    (ht : regular.m ≤ axes b.p x t (1 + 3 * Calendar.width s.orders r (τ l)))
+    (hc : ∀ j, (d₀ j).Covered ramp regular)
+    {p : Port Y K .arch} (hp : ∀ j, (d₀ j).Reads p) :
+    VolumeComparison.tick (τ l) * (5 * (sharedFare s.extra ramp regular).pit b.S) ≤
+      PeriodBounds.signal k r * (60 * (b.S x + b.S y) / k ^ 9 +
+        s.extra * (60 * (b.S x + b.S t) / k ^ 9)) ∧
+      ∀ j, (sharedFare s.extra ramp regular).Carries (s.scheduledUnits d₀ j) := by
+  refine ⟨?_, fun j => (d₀ j).carries (hc j) (hp j)⟩
+  have ha := slot_cap s b h₀ x y ramp hr
+  have hb := mul_le_mul_of_nonneg_left (slot_cap s b h₀ x t regular ht)
+    (Nat.cast_nonneg s.extra : (0 : ℝ) ≤ _)
+  rw [sharedFare, GrowthBudget.pit_merge, GrowthBudget.pit_dilate]
+  linarith only [ha, hb]
+
+/-- Keep the initial deep move, the shared ramp and the supremum of
+pure time charges distinct. Each occurrence is charged once at that
+same budget, including after replication over the windows. -/
+theorem split_payment [DecidableEq Y] (b : ChartRoute v i Y K (o + n))
+    {l : ℕ} (h₀ : s.orders.start ≤ τ l) (x y t : Y)
+    (d₀ : ∀ j, s.Scheduled l j K b.p) (pre : GrowthBudget K b.p)
+    (ramp time : Fin (count Γ m i) → GrowthBudget K b.p)
+    {p : Nat.Primes} {σ : K →+* completedAt (some p)} {n₁ C : ℝ}
+    (hn : 0 ≤ n₁) (hC : 0 ≤ C)
+    (hpre : pre.m ≤ axes b.p x x (1 + 3 * Calendar.width s.orders r (τ l)))
+    (hr : ∀ j, (ramp j).m ≤ axes b.p x y (1 + 3 * Calendar.width s.orders r (τ l)))
+    (ht : ∀ j, ScalarGates.TimeCost σ t (Calendar.width s.orders r (τ l)) n₁ C (time j))
+    (hc : ∀ j, (d₀ j).piece.cost ≤ pre.merge ((ramp j).merge (time j)))
+    {port : Port Y K .arch} (hp : ∀ j, (d₀ j).Reads port) :
+    VolumeComparison.tick (τ l) * (5 * (pre.merge (splitLast ramp time)).pit b.S) ≤
+      PeriodBounds.signal k r * (60 * (b.S x + b.S x) / k ^ 9 +
+        60 * (b.S x + b.S y + n₁ * b.S t) / k ^ 9) ∧
+      ∀ j, (pre.merge (splitLast ramp time)).Carries (s.scheduledUnits d₀ j) := by
+  constructor
+  · have ha := slot_cap s b h₀ x x pre hpre
+    have hb := splitLast_cap ramp time x y s.orders a.c.large h₀ b.S
+      (fun z => (b.depth z).le) hn hC hr ht
+    rw [GrowthBudget.pit_merge, mul_add, mul_add, mul_add]
+    exact add_le_add ha hb
+  · intro j
+    exact ((d₀ j).paid (hp j)).paid.up ((hc j).trans (GrowthBudget.merge_mono le_rfl
+      (GrowthBudget.merge_mono (Finset.le_sup (f := ramp) (Finset.mem_univ j))
+        (Finset.le_sup (f := time) (Finset.mem_univ j)))))
+
 set_option maxHeartbeats 400000 in
 /-- A common event for schedules with one ordinary ramp and a
 prefix price supported on the two slot motions. The regular
@@ -89,13 +139,9 @@ theorem slot_banks [DecidableEq Y] (b : ChartRoute v i Y K (o + n))
     exact ThermalSamples.days.mp hs
   filter_upwards [days, s.paid_readings b perm (M₀ := M₀) (δ := δ) hn hl ht hm hD
     allow slots.fixed] with l h₀ h
-  refine ⟨h.1, fun d₀ ramp regular hr ht hc hp => h.2 (s.scheduledUnits d₀)
-    (sharedFare s.extra ramp regular) ?_ (fun j => (d₀ j).carries (hc j) (hp j))⟩
-  have ha := slot_cap s b h₀ x y ramp hr
-  have hb := mul_le_mul_of_nonneg_left (slot_cap s b h₀ x t regular ht)
-    (Nat.cast_nonneg s.extra : (0 : ℝ) ≤ _)
-  rw [sharedFare, GrowthBudget.pit_merge, GrowthBudget.pit_dilate]
-  linarith only [ha, hb]
+  refine ⟨h.1, fun d₀ ramp regular hr ht hc hp => ?_⟩
+  obtain ⟨pit, paid⟩ := s.slot_payment b h₀ x y t d₀ ramp regular hr ht hc hp
+  exact h.2 (s.scheduledUnits d₀) (sharedFare s.extra ramp regular) pit paid
 
 end
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.MarkedArray.Installation
