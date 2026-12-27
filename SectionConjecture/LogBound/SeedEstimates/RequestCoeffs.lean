@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.RequestLift
 import SectionConjecture.LogBound.SeedEstimates.RequestTarget
 import SectionConjecture.LogBound.SeedEstimates.Rearc
 
@@ -22,21 +23,8 @@ open scoped Classical
 
 universe z v
 
-variable {K : IntermediateField ℚ ℂ} {P : Desk K → Prop} {d D E : Subtype P}
+variable {K : IntermediateField ℚ ℂ} {P : Desk K → Prop} {d E : Subtype P}
     [Tangent.Current] {N : Generators d} {B : Tests N}
-
-omit [Tangent.Current] in
-/-- An actual function on the original desk, read via the same sequence
-of refinements used for the return of the detector. -/
-theorem RefinementChain.eval_back (l : RefinementChain D E) (p : EmbeddingReturn E.1) :
-    D.1.eval (l.back p).y = (E.1.eval p.y).comp (l.restrict (RingHom.id _)) := by
-  induction l with
-  | nil => rfl
-  | @step D E F i t ih =>
-    let f := Desk.arrow (show D.1 ≤ E.1 from i)
-    change D.1.eval (f.lift (t.back p).y) = _
-    rw [f.eval_lift, ih]
-    rfl
 
 namespace GradePresentation
 
@@ -110,7 +98,7 @@ theorem chart :
     (q.presentation x).HasChart (E := E)
       (fun ℓ p => q.presentation (q.targetArcs ℓ p)) := by
   let f := q.w.j.comp q.f
-  let h := q.chain.restrict (RingHom.id E.1.A)
+  let h := q.chain.extend
   let a (j : q.Y.ι) := h (f.ψ (q.Y.B.face.X j))
   let b : q.Y.ι → E.1.A := Pi.single q.axis (h q.slope)
   let O := q.Y.flower.limb x.1
@@ -126,20 +114,15 @@ theorem chart :
   refine ⟨_, ReadsOn.pair q.selected.readiness.2 x.1 x.2 y.1 y.2, ?_, ?_⟩
   · have eq (i : q.Y.ι) : E.1.eval p.y (a i) =
         q.Y.hall.eval (f.lift (q.chain.back p).y) (q.Y.B.face.X i) := by
-      rw [f.eval_lift, q.chain.eval_back]
-      rfl
+      rw [f.eval_lift, RingHom.comp_apply]
+      exact (q.chain.back_apply p _).symm
     rintro (j|j) i <;> exact eq i
   · rintro (j|j) i
     · refine Eq.trans ?_ (congrFun (M5.grade_left q.w q.f q.axis q.slope ℓ
         (q.chain.back p)).symm i)
       change E.1.eval p.y (b i) = _
-      rw [q.chain.eval_back]
-      by_cases e : i = q.axis
-      · subst i
-        simp only [b, Pi.single_eq_same]
-        rfl
-      · unfold b
-        erw [Pi.single_eq_of_ne e, map_zero, Pi.single_eq_of_ne e]
+      rw [q.chain.back_apply]
+      exact Pi.apply_single (fun _ => E.1.eval p.y) (fun _ => map_zero _) q.axis (h q.slope) i
     · exact (map_zero (E.1.eval p.y)).trans (congrFun
         (M5.grade_right q.w q.f q.axis q.slope ℓ (q.chain.back p)).symm i)
 
