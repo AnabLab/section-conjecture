@@ -177,7 +177,7 @@ theorem at_issued_grid
       exact run.good.k.rpow_of_st (run.good.beta_pos hβ)
     have h₂ : Huge ☆((ℓ i).S false) := by
       rw [cusp]
-      exact fun n => (m.huge_k n).trans_le (le_mul_of_one_le_left m.huge_k.nonneg one)
+      exact m.huge_k.of_le (le_mul_of_one_le_left m.huge_k.nonneg one)
     refine ⟨?_, ‡diagonal i hi h₁ h₂⟩
     have openAt : ☆(Z.X.H.loc (⬡(✧a : Head ☆Z)) r ≠ 0) := by
       transfer
