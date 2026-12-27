@@ -66,19 +66,6 @@ private lemma sum {α : Type} {f : α → ℂ[X]} {a : α → ℂ}
 
 end AtDegree
 
-omit [Fintype ι] in
-/-- Nontriviality of the polynomial test for the degree at infinity. -/
-theorem top_component_ne_zero {g : MvPolynomial ι ℂ} (hg : g ≠ 0) :
-    MvPolynomial.homogeneousComponent g.totalDegree g ≠ 0 := by
-  obtain ⟨d, hd, hdg⟩ := g.support.exists_mem_eq_sup
-    (MvPolynomial.support_nonempty.mpr hg) Finsupp.degree
-  have h : Finsupp.degree d = g.totalDegree := hdg.symm
-  intro hzero
-  apply MvPolynomial.mem_support_iff.mp hd
-  have hcoeff := MvPolynomial.coeff_homogeneousComponent g.totalDegree g d
-  rw [hzero, AddMonoidAlgebra.coeff_zero, ite_eq_left h] at hcoeff
-  exact hcoeff.symm
-
 namespace Formula
 
 omit [Fintype ι] in
