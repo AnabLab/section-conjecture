@@ -55,7 +55,7 @@ structure Emission (q : Requests.{z,v} B E s) where
 namespace Emission
 
 omit [Tangent.Current] in
-private theorem cast_note {m n : FI} (e : m = n) :
+theorem cast_note {m n : FI} (e : m = n) :
     ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale}
       {Ctr : Type z} {L : Ctr → Type v} {a : LeafData S Ctr L}
       {c : Ctr} {l : L c} {β : ★ℝ} {h : S.Phase β} (y : ★(Smooth m.α)),
@@ -96,7 +96,7 @@ def dual {q : Requests.{z,v} B E s} (p : q.Emission) : q.dual.Emission where
     transfer +merge
     rfl
 
-private theorem left_slots {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t} :
+theorem left_slots {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t} :
     ∀ᵂ M, ∀ y : ★((q.tensor r).Samples),
       let yl : ★(q.Samples) := ☆(fun i => y (.inl i))
       ∀ i : q.Slot, ☆(y (.inl i)) = ☆(yl i) := by
@@ -113,7 +113,7 @@ private theorem left_slots {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t}
   intro y _ i
   exact ‡all i y
 
-private theorem right_slots {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t} :
+theorem right_slots {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t} :
     ∀ᵂ M, ∀ y : ★((q.tensor r).Samples),
       let yr : ★(r.Samples) := ☆(fun i => y (.inr i))
       ∀ i : r.Slot, ☆(y (.inr i)) = ☆(yr i) := by
