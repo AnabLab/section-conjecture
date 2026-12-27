@@ -235,7 +235,7 @@ end SmoothProjCurve.NormalModel
 
 /-- The valuation of a component of the special fibre restricts to the valuation of the
 base. -/
-theorem SmoothProjCurve.NormalModel.IsComponentValuation.comap_eq {K : Type} [Field K]
+theorem SmoothProjCurve.NormalModel.IsComponentValuation.comap_base_eq {K : Type} [Field K]
     {X : SmoothProjCurve K} {O : ValuationSubring K} {𝒳 : X.NormalModel O} {F : Type} [Field F]
     [Algebra K F] {η : SAV.spec K F ⟶ X.toOver} {v : ValuationSubring F} {ξ : 𝒳.sch.left}
     (h : 𝒳.IsComponentValuation η v ξ) : v.comap (algebraMap K F) = O := by
@@ -314,7 +314,7 @@ variable {K M : Type} [Field K] [Field M] [Algebra K M] {O : ValuationSubring K}
 /-- The component valuations restrict to the valuation of the base. -/
 theorem comap_eq {v : ValuationSubring M} (hv : v ∈ 𝒳.comp) : v.comap (algebraMap K M) = O :=
   have ⟨_, h⟩ := (𝒳.mem_comp v).mp hv
-  h.comap_eq
+  h.comap_base_eq
 
 /-- The component with valuation `v` passes through the centre of the valuation ring `w` on the
 model. -/
