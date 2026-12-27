@@ -29,6 +29,7 @@ issued disk must lie near the nominated moving target of the split product
   ordinary statement, so without comparing the two typings of a transferred point.
 * `stage_spec`: `StageSpec` at a stage with the bound `κ √(log u)`, from `SpecAt` for every
   marking and the centre bound of `centre_probe_dy` or `centre_probe_dy_near`.
+* `rpow_star`: the transferred circle exponent `u ^ σ` is `k ^ β`.
 -/
 
 set_option autoImplicit false
@@ -367,6 +368,16 @@ theorem stage_spec (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch)
   exact ‡(stageSpec_of_line a s Q T k S C' ε (fun j => κ * √(Real.log (u j : ℝ))) sector
     smp Pt) i y hs
     (‡(stage_move a s Q P W u σ B Pt κ n hn hκ) i y r hP hnear)
+
+/-- The transferred exponent `u j ^ σ j` is `k ^ β` at the internal index: the circle radius
+`exp (-(k ^ β))` of `local_circle` is the transferred `exp (-S i)` for `S j = u j ^ σ j`. -/
+theorem rpow_star (u : ℕ → ℕ) (σ : ℕ → ℝ) :
+    ∀ᵂ M, ∀ i : ★ ℕ, (☆((u i : ℝ) ^ σ i) : ★ℝ) = Active.value u i ^ Active.Stage.sample σ i := by
+  eventually M =>
+  intro i
+  unfold Active.value Active.Stage.sample
+  transfer +merge
+  rfl
 
 end
 
