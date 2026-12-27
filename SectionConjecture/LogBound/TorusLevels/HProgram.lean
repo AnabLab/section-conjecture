@@ -2,26 +2,33 @@ import SectionConjecture.LogBound.TorusLevels.ActualH
 import SectionConjecture.LogBound.OperandSheets.Issued
 
 /-!
-# The H program: banks whose moving leaves are moving point gates
+# The H program: two fixed expansions whose moving leaves are moving point gates
 
 Doubt 4b in #3672, step 2 (P1); part of #2101 and #2130, on the way to `gate_lists` (#2098,
 F9/G9 at H).
 
-trmean 190–268, trchoice 351–360, Proof-PrescribedRows §§2–4, Proof-TemplateProducts §§4–6. The
-H pair is issued from one family of banks (`OperandSheets.Banks`): the lead rows from the banks,
-the internal rows from the same banks without the two last actions (`Banks.internal`), at the
-price of `Banks.Fits` (`Banks.Fits.issue`, `Banks.Fits.price_rows`). At each window the point gate
-of an address is the moving leaf of its letter times its preparation permutation
-(`Placement.point`). The H program fixes, before any draw, every moving leaf as the point gate of
-a moving point leaf (`FullRows.PointLeaf.moving`): the moving gate of the markings of the moving
-sections in the chart frozen at the seed centre along a walk, with the Tate seed. Nothing here
-depends on the draw.
+trmean 190–205 and 256–274, trchoice 351–360 and 407–425, Proof-InternalSpecialization §1. The
+H pair is issued from two banks (`OperandSheets.Banks`) on the same design and length: the lead
+rows from a bank around the issued arc centre with its two last actions, the internal rows from a
+second bank around the issued common centre with both last actions the identity. Both banks share
+the scored banks of the windows, the scalar preparations and the fills (`HFrame`); the moving
+point series, the variables, depths and budgets, and the enumeration are those of each expansion
+(`HExpansion`). At each window the point gate of an address is the moving leaf of its letter times
+its preparation permutation (`Placement.point`); here every moving leaf is the point gate of a
+moving point leaf (`FullRows.PointLeaf.moving`): the moving gate of the markings of the moving
+sections around the centre of the expansion along a walk, with the Tate seed. Nothing here
+depends on the draw. The general `Placements.Priced.pairs` reads the internal rows from the lead
+bank (`OperandCosts.Inside.banks`) and does not cover this program.
 
 * `MovingLeaf`: all the data of `PointLeaf.moving`; `MovingLeaf.leaf`, its point leaf.
-* `HProgram`: banks with the moving leaves of every window given by moving point leaves.
+* `HFrame`, `HExpansion`, `HExpansion.banks`: the shared frame, one expansion and its bank.
+* `HProgram`: the frame with the arc and the common expansion; `HProgram.lead`,
+  `HProgram.internal`, the two banks; `HProgram.internal_fits`: the internal bank fits once its
+  own depths, pit and moving leaves are paid.
 
-Still to be supplied: the numerical requirements `Banks.Fits` of the program on the prescribed
-grid (P2), the budget `Window.Paid` of its moving leaves (P4), and, at each success, the witness
+Still to be supplied: the numerical requirements `Banks.Fits` of the lead bank and the three
+conditions of `internal_fits` on the prescribed grid, and the assembly of `OperandPairs` at H from
+them (P2), the budget `Window.Paid` of the moving leaves (P4), and, at each success, the witness
 whose sheets are these markings at the actual centres (P3).
 -/
 
@@ -34,7 +41,8 @@ namespace SectionConjecture.LogBound
 open OAI.NumberTheory.Transcendence VolumeComparison PeriodBounds Puiseux FullRows
 open PadicSchanuel.LocalWeights Schanuel Schanuel.Presentation Schanuel.Pairing
 open MarkedSystems HodgeBounds MarkedCharts MovingGates FourierGates TateSeeds SignedSamples
-open OperandLetters
+open OperandLetters Schanuel.ThermalPrice PlacementMean InternalSheets PriceRows CostedLists
+open MarkedCatalogue
 open scoped Classical
 
 namespace OperandSheets
@@ -125,25 +133,144 @@ variable {D : Design} {h o : ℕ}
 
 attribute [local instance] Banks.finite Banks.field Banks.number Banks.ports
 
-/-- **The H program** (doubt 4b step 2, P1; trmean 190–268): banks of the H instruction whose
-moving leaf at every window and letter is the point gate of a moving point leaf, with the
-sampling and cusp variables `js`, `jc` and the root of unity `ζ` of the Fourier conjugation. The
-lead rows are issued from `A`, the internal rows from `A.internal`; both have these point gates.
-Fixed before any draw. -/
-structure HProgram (D : Design) (h o n d : ℕ) [NeZero n] [NeZero d] where
-  /-- The banks. -/
-  A : Banks D h o
+/-- **The frame shared by both expansions** of the H program (trmean 190–205, trchoice
+407–425): the scored bank of every window, the scalar preparations of all placed copies and the
+fills. The design and the length are those of the H instruction. -/
+structure HFrame (D : Design) (h : ℕ) where
+  /-- The ports of each window. -/
+  X : Fin h → Type
+  [ports : ∀ i, Fintype (X i)]
+  /-- The scored bank of each window. -/
+  B : ∀ i, Scored.Bank (X i)
+  /-- The scalar preparations of all placed copies. -/
+  prep : ∀ i, D.I ⊕ D.J → Slot D.q × List Bool → Equiv.Perm (B i).W.gen.portLayout.port
+  /-- The present legs. -/
+  present : ∀ i, Set (B i).Leg
+  /-- The future legs. -/
+  future : ∀ i, Set (B i).Leg
+  disjoint : ∀ i, Disjoint (present i) (future i)
+
+attribute [instance] HFrame.ports
+
+/-- **One algebraic expansion of the H program** around a fixed centre: the variables with their
+root orders, the field with its embedding, the ordinary depths and budget, the slots, winds and
+shifts, the sampling and cusp variables `js`, `jc`, the root of unity `ζ` of the Fourier
+conjugation, and the moving point leaf of every letter at every window. -/
+structure HExpansion (F : HFrame D h) (o n d : ℕ) where
+  /-- The variables. -/
+  L : Type
+  [finite : Fintype L]
+  /-- The coefficient field. -/
+  K : Type
+  [field : Field K]
+  [number : NumberField K]
+  /-- The root orders. -/
+  e : L → ℕ+
+  /-- The embedding of the coefficients. -/
+  ι : K →+* qbar
+  /-- The ordinary depths. -/
+  S : L → ℝ
+  /-- The budget. -/
+  s : GrowthBudget K e
+  /-- The slots. -/
+  slot : L ↪ Fin o
+  /-- The winds. -/
+  wind : L → ℕ+
+  /-- The shifts. -/
+  shift : L → Circle
   /-- The sampling variable. -/
-  js : A.L
+  js : L
   /-- The cusp variable. -/
-  jc : A.L
+  jc : L
   /-- The root of unity of the Fourier conjugation. -/
-  ζ : A.K
+  ζ : K
   hζ : IsPrimitiveRoot ζ d
   /-- The moving point leaf of every letter at every window. -/
-  leaf : ∀ i, D.I → MovingLeaf n d A.L (A.B i).W.gen.portLayout.port
-  /-- The moving leaves are their point gates. -/
-  motion_eq : ∀ i c, (A.row i).placement.motion c = (leaf i c).leaf.point js jc n d A.ι hζ
+  leaf : ∀ i, D.I → MovingLeaf n d L (F.B i).W.gen.portLayout.port
+
+namespace HExpansion
+
+attribute [instance] HExpansion.finite HExpansion.field HExpansion.number
+
+variable {F : HFrame D h} {o n d : ℕ} [NeZero n] [NeZero d] (x : HExpansion F o n d)
+
+/-- The bank of the expansion with the given last gates: at every window the moving leaf of a
+letter is the point gate of its moving point leaf, prepared by the shared preparation. -/
+def banks (last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout x.L x.K)ˣ) : Banks D h o where
+  L := x.L
+  K := x.K
+  e := x.e
+  ι := x.ι
+  S := x.S
+  s := x.s
+  slot := x.slot
+  wind := x.wind
+  shift := x.shift
+  X := F.X
+  B := F.B
+  row i :=
+    { placement :=
+        { motion := fun c => (x.leaf i c).leaf.point x.js x.jc n d x.ι x.hζ
+          prep := F.prep i }
+      last := last i
+      present := F.present i
+      future := F.future i
+      disjoint := F.disjoint i }
+
+theorem banks_motion (last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout x.L x.K)ˣ) (i : Fin h)
+    (c : D.I) :
+    ((x.banks last).row i).placement.motion c = (x.leaf i c).leaf.point x.js x.jc n d x.ι x.hζ :=
+  rfl
+
+end HExpansion
+
+/-- **The H program** (doubt 4b step 2, P1; trmean 190–205, trchoice 407–425): two algebraic
+expansions fixed before any draw, one around the issued arc centre and one around the issued
+common centre, on one shared frame (scored banks, scalar preparations, fills) of the H design.
+The lead rows are issued from the arc expansion with its last gates (`HProgram.lead`), the
+internal rows from the common expansion without last gates (`HProgram.internal`). The moving
+point series, the variables and the enumeration of the two expansions are independent; they are
+compared only after evaluation, through the witness of a success (`LocalSplitting.HLeaves`). -/
+structure HProgram (D : Design) (h o n d : ℕ) where
+  /-- The shared frame. -/
+  F : HFrame D h
+  /-- The expansion around the arc centre. -/
+  arc : HExpansion F o n d
+  /-- The two last gates of the lead rows. -/
+  last : ∀ i, Bool → (Block (F.B i).W.gen.portLayout arc.L arc.K)ˣ
+  /-- The expansion around the common centre. -/
+  common : HExpansion F o n d
+
+namespace HProgram
+
+variable {n d : ℕ} [NeZero n] [NeZero d] (Pr : HProgram D h o n d)
+
+/-- The bank of the lead rows. -/
+def lead : Banks D h o := Pr.arc.banks Pr.last
+
+/-- The bank of the internal rows: the common expansion, both last gates the identity. -/
+def internal : Banks D h o := Pr.common.banks fun _ _ => 1
+
+variable {k M : ℝ} {b j : ℕ} {E : Envelope} {hk : 2 ≤ k}
+
+/-- **The internal bank fits once its own depths, pit and moving leaves are paid**: the size,
+heat, letters and margin are those of the lead bank, since both share the frame and the design. -/
+theorem internal_fits (a : Pr.lead.Fits hk b j M E) (depth : ∀ l, 0 < Pr.common.S l)
+    (pit : tick b * (5 * Pr.common.s.pit Pr.common.S) ≤ signal k j * E.F)
+    (motion : ∀ i c, Pr.common.s.Carries
+      ((Pr.common.leaf i c).leaf.point Pr.common.js Pr.common.jc n d Pr.common.ι
+        Pr.common.hζ)) :
+    Pr.internal.Fits hk b j M E where
+  pos := a.pos
+  depth := depth
+  pit := pit
+  letters := a.letters
+  margin := a.margin
+  heat := a.heat
+  size := a.size
+  paid i := ⟨motion i, fun _ => Pr.common.s.carries_one⟩
+
+end HProgram
 
 end OperandSheets
 
