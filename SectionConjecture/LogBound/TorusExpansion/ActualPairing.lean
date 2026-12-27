@@ -76,6 +76,12 @@ theorem none_not_designated : none ∉ Set.range (designated (ρ := ρ) (f := f)
   rintro ⟨i, hi⟩
   exact Option.some_ne_none _ hi
 
+/- `Pairs` and `compare_pairs` are stated here, without the local instances `Packet.ground` and
+`Packet.tower` of the section `Receiver` below. With those instances in scope, the pairing part
+of `compare_divisions` elaborates to a different term (the binder `qb : ringC →+* qbar` and the
+terms under it differ), although it prints the same. Lean then times out (`isDefEq`) comparing
+it with the conclusion of `compare_divisions`. For the same reason, `rw` with an equation from
+one section in a hypothesis from the other can time out; use `congrArg` instead. -/
 section Pairing
 
 attribute [local instance] PairPatch.ring PairPatch.alg
@@ -171,6 +177,7 @@ section Receiver
 
 open PeriodBounds.ExactCosts MarkedDraws MarkedCentres MarkedTransfer MarkedAgreement
 open Marking AffinePackets Fibres AffinePackets.Graph.Extensions
+-- Needed for the packet data below; keep the pairing out of this section (see `Pairs`).
 attribute [local instance] Packet.ground Packet.tower
 attribute [local instance] PairPatch.ring PairPatch.alg
 
