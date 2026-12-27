@@ -31,7 +31,8 @@ lemma map_divisionMatrix {R S : Type} [CommRing R] [CommRing S]
     (σ : R →+* S) (N : ℕ) (z : ι → ℤ) :
     (divisionMatrix R N z).map σ = divisionMatrix S N z := by
   ext (i | i) (j | j) <;>
-    simp [divisionMatrix, Matrix.one_apply, apply_ite]
+    simp [divisionMatrix, Matrix.one_apply, Matrix.natCast_apply, apply_ite] <;>
+    split_ifs <;> simp_all
 
 variable [Fintype ι]
 
@@ -61,8 +62,8 @@ private lemma expresses_divisionMatrix {V : Type} [AddCommGroup V] [Module ℚ V
       Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁, Matrix.one_apply_eq,
       Matrix.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, one_smul] using h₀
   · rw [hr]
-    simp [divisionMatrix, Fintype.sum_sum_type, Matrix.one_apply, Matrix.smul_apply,
-      smul_eq_mul, mul_ite, ite_smul,
+    simp [divisionMatrix, Fintype.sum_sum_type, Matrix.one_apply, Matrix.natCast_apply,
+      ite_smul,
       Nat.cast_smul_eq_nsmul, sub_eq_add_neg, add_comm]
 
 section Panel
@@ -72,6 +73,7 @@ variable {H : Hall} {G : AGp (Sp H.E)}
     {a a' : Basis ι ℚ ((single G.alg).HB (base H) ℚ 1)}
     {d d' : Basis ι H.E ((single G.alg).HN 1)}
 
+set_option maxHeartbeats 400000 in
 /-- The positive boundary is fixed. The other columns at H.zero determine
 the common Betti matrix of the geometric map, including its arithmetic action. -/
 theorem Framed.division_panel_map (F : Framed (E.p.pt _ ((N • 𝟙 E.total).pt _ D)) a d)
@@ -86,6 +88,9 @@ theorem Framed.division_panel_map (F : Framed (E.p.pt _ ((N • 𝟙 E.total).pt
         (pullB (H.seat (H.loc v)) ℚ 1 (divisionMap E N D) ∘ F.m.b v) (K.m.b v) := by
   have := MarkedGeneratorLaws.holds
   obtain ⟨u, hd, hβ⟩ := MarkedGeneratorLaws.panel_map
+    (H := H) (i := 1) (X := relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D)))
+    (Y := relative (E.p.pt _ D)) (m := F.m) (k := K.m) (d := F.c) (d' := K.c)
+    (R := F.P) (S := K.P)
     (compatible_eCell G h (E.p.pt _ ((N • 𝟙 E.total).pt _ D)))
     (compatible_eCell G h (E.p.pt _ D)) F.frame K.frame (divisionMap E N D)
   have hu : u.β = divisionMatrix ℚ N z := by
@@ -148,6 +153,7 @@ theorem division_trZ_at_reference_marks (N : ℕ) (z w : ι → ℤ)
   have hv : (hP.trZ x y (φ.send e f r)).val.map ι₂ = (P.tr x y (φ.send e f r)).val :=
     congrArg Units.val (hP.up_trZ x y (φ.send e f r))
   apply Matrix.map_injective (f := ι₂) Subtype.val_injective
+  dsimp only
   rw [Matrix.map_mul, Matrix.map_mul, map_divisionMatrix, map_divisionMatrix, hu, hv]
   exact sq
 
