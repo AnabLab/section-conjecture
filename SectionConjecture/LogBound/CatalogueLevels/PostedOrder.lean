@@ -80,9 +80,9 @@ private theorem placed_order {U : Type} [AddCommGroup U]
   exact congrArg eM (DFunLike.congr_fun (m₀.reset_after ω X) l).symm
 
 set_option maxHeartbeats 400000 in
-/-- The moving band map is the original transported chart followed by
-the reset. The scalar chart uses the same selected marking. -/
-theorem BandCharts.order_of_reset {F : Type} [Fintype F] {ι : F → Type} [∀ j, Finite (ι j)]
+/-- The two chart maps of the same posted sample, before any phase or cast. -/
+def BandCharts.ResetOrder : Prop :=
+  ∀ {F : Type} [Fintype F] {ι : F → Type} [∀ j, Finite (ι j)]
     {η J ε H : ℝ} {M : ℕ} {Ω : Type}
     (w : MarkedWires.Family W.shape (2 * f.π.a) d) (B₀ : LongBlocks W)
     (v : letI := (Y.V i).c.fuel.regular
@@ -90,7 +90,7 @@ theorem BandCharts.order_of_reset {F : Type} [Fintype F] {ι : F → Type} [∀ 
          ArchSlice.Paired (Y.V i) ι (Y.V i).c.fuel.ink z η J ε (q.σ i) H M)
     (ρ : ℝ)
     {cut : MarkedWires.Ingress W (w.band ((sch₀).scale i)) (2 * f.π.a) d}
-    (m₀ : MarkedFibre cut Ω) (ω : Ω) (X : Smooth W.moving.α) :
+    (m₀ : MarkedFibre cut Ω) (ω : Ω) (X : Smooth W.moving.α),
     letI := (Y.V i).c.fuel.regular
     letI := (Y.V i).laws
     let levels := (W.shape.format width).levels r.window.lambda₀
@@ -107,7 +107,14 @@ theorem BandCharts.order_of_reset {F : Type} [Fintype F] {ι : F → Type} [∀ 
     let p := renameP (w.band ((sch₀).scale i)) X.moveZ⁻¹
     let a := m₀.placed ω X eM
     chart.val.1 = (p.trans eM).trans a ∧
-    chart.val.2 = (m₀.scalarChange ω).trans eA := by
+    chart.val.2 = (m₀.scalarChange ω).trans eA
+
+set_option maxHeartbeats 400000 in
+/-- The moving band map is the original transported chart followed by
+the reset. The scalar chart uses the same selected marking. -/
+theorem BandCharts.order_of_reset :
+    BandCharts.ResetOrder (W := W) (i := i) (q := q) (width := width) (P := P) := by
+  intro F hF ι hι η J ε H M Ω w B₀ v ρ cut m₀ ω X
   let := (Y.V i).c.fuel.regular
   let := (Y.V i).laws
   intro levels eM eA y₀ hm ha hy hd chart p a
