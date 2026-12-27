@@ -79,7 +79,7 @@ theorem Standard.matrix_cart {a : Basis (Fin h) ℚ ((single G.alg).HB (base H) 
   obtain ⟨D, hD, hs⟩ := T.joint_derivation S hy j
   suffices (std.F.P.matrix φ (T.δ j)).map (algebraMap F W) =
       (boundaryConnection (T.dlog (T.δ j))).map (algebraMap F W) by
-    exact Matrix.ext fun i l => (algebraMap F W).injective (congrFun (congrFun this i) l)
+    exact Matrix.map_injective (algebraMap F W).injective this
   rw [Panel.Roll.matrix_comm _ φ _ _ D (fun x => (hD x).symm), std.matrix_eq hL _ hφ,
     hgen, ← boundaryRow_eq_boundaryConnection, ← boundaryRow_eq_boundaryConnection,
     boundaryRow_map _ _ (map_zero _)]
