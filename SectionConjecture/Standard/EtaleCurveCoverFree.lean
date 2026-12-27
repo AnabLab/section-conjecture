@@ -161,12 +161,10 @@ theorem exists_descent_field [Algebra K M'] [IsScalarTower K C M'] [IsScalarTowe
     Algebra.TensorProduct.lift (Algebra.ofId M' T) N.val fun _ _ ↦ mul_comm _ _
   have hΦt (a : M') (x : N) : Φ (a ⊗ₜ x) = algebraMap M' T a * x := rfl
   have hΦ : Function.Injective Φ := by
-    refine LinearMap.injective_of_linearIndependent (f := Φ.toLinearMap)
-      (b.baseChange M').span_eq ?_
-    rw [show Φ.toLinearMap ∘ b.baseChange M' = N.val ∘ b from funext fun i ↦ by
-      rw [Function.comp_apply, Module.Basis.baseChange_apply]
-      exact (hΦt 1 (b i)).trans (by rw [map_one, one_mul]; rfl)]
-    exact hb
+    let : Field (M' ⊗[M] N) :=
+      ((Algebra.TensorProduct.comm M M' N).toMulEquiv.isField
+        (hd.isField_of_isAlgebraic (.inl inferInstance))).toField
+    exact Φ.toRingHom.injective
   have hr : Φ.range = j.range := by
     refine le_antisymm ?_ ?_
     · rintro _ ⟨z, rfl⟩
@@ -190,7 +188,10 @@ theorem exists_descent_field [Algebra K M'] [IsScalarTower K C M'] [IsScalarTowe
         rwa [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic fun x _ ↦
           Algebra.IsAlgebraic.isAlgebraic x]
       obtain ⟨n, c, a, hca⟩ := Submodule.mem_span_set'.mp
-        (mem_span_of_mem_adjoin (C := M') A.toSubalgebra h2)
+        (by
+          exact (A.toSubalgebra.adjoin_eq_span_of_eq_span M'
+            (Submodule.span_eq A.toSubalgebra.toSubmodule).symm) ▸
+            (show j y ∈ (Algebra.adjoin M' (A : Set T)).toSubmodule from h2))
       -- Average the algebraic elements over the embeddings that fix `I`.
       let F : IntermediateField I T := IntermediateField.adjoin I (Set.range fun i ↦ (a i : T))
       have : Algebra.IsAlgebraic I T := Algebra.IsAlgebraic.tower_top (K := M') I

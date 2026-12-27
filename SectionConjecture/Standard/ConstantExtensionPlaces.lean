@@ -52,7 +52,9 @@ theorem exists_valuationSubring_extension {A : IntermediateField K T} (hA : A.Li
       | add a b _ _ ha hb => exact add_mem ha hb
       | smul a r _ hr =>
         change (a : T) * r ∈ _
-        have ha := mem_span_of_mem_adjoin S a.2
+        have ha : (a : T) ∈ Submodule.span C (S : Set T) := by
+          exact (S.adjoin_eq_span_of_eq_span C (Submodule.span_eq S.toSubmodule).symm) ▸
+            (show (a : T) ∈ (Algebra.adjoin C (S : Set T)).toSubmodule from a.2)
         have h1 := Submodule.mul_mem_mul ha hr
         rw [Submodule.span_mul_span] at h1
         refine Submodule.span_mono ?_ h1
@@ -103,7 +105,9 @@ theorem exists_valuation_eq_uniformizer_zpow [IsAlgClosed K] [CharZero K] [IsFun
       ∃ n : ℤ, W.valuation f = W.valuation (algebraMap N T π) ^ n := by
     let b := Module.Basis.ofVectorSpace K C
     obtain ⟨s, u, hu, -, hs⟩ := exists_coordinates_of_mem_span b (Subalgebra.toSubmodule S)
-      (mem_span_of_mem_adjoin S hf)
+      (by
+        exact (S.adjoin_eq_span_of_eq_span C (Submodule.span_eq S.toSubmodule).symm) ▸
+          (show f ∈ (Algebra.adjoin C (S : Set T)).toSubmodule from hf))
     choose m hm using hu
     have hm (i) : algebraMap N T (m i) = u i := hm i
     have hne : (s.filter fun i ↦ m i ≠ 0).Nonempty := by
