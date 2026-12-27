@@ -23,14 +23,16 @@ is reached only through its own disk. This file carries the circle readings thro
 * `Reads.map_node`: the input of `local_circle` passes from a node to its image under a good
   surjection, with the inherited turn, the same disk parameter, the same grid and band, and the
   dyadic move reset at the pick (`across p n p 0`), on the sources with a cold input added.
+* `sectorCase_into`, `Reads.comap_node`: the same for the comap step along a good injection
+  (`Case.Into`, `Reads.into`, with a hot input). The plus step is `Reads.sum`.
 * `Reads.reset`: the leaf form (absolute move `X.move p u.turn`, bounded at a leaf by
   `sailMove_regular`) passes to the reset form by one fixed pull.
 * `Reads.still_node`: at a still node the reset move is trivial and the readings are those of
   `{scene Y G.sp E p with F := A u.s}`, the input of `local_circle` with `g = 1`.
 
-The chain leaf → `reset` → `map_node` (once per map) → `still_node` → `local_circle` is the
-circle side of the central disk at the `sp` node. The centre itself (the identification of the
-two output flags with the installed display) is not in this file.
+The chain leaf → `reset` → `map_node`/`comap_node` (once per step) → `still_node` →
+`local_circle` is the circle side of the central disk at the `sp` node. The centre itself (the
+identification of the two output flags with the installed display) is not in this file.
 -/
 
 set_option autoImplicit false
@@ -93,6 +95,42 @@ theorem sectorCase_onto (h : S.Good) (a : S.HorizontalData X F D)
       exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
         spinX spinY (e.spin ..)
 
+/-- Along a good injection the measured cases of the source node (the pulled-back Laurent flag)
+and of the target node, at the same visitor and disk parameter, are related by the pullback test
+`Case.Into`, by the rational Betti matrix of the pick (OAI's `InductionData.into`). -/
+theorem sectorCase_into (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J}
+    (a : S.HorizontalData X (G.comap (castL f)) D) (b : S.HorizontalData Y G E)
+    (hf : X.GoodMap Y f) (hi : Injective f.mulVec)
+    (dg : ∀ p, Inherit S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    (q : S.Visitor) (l : S.Pool q.p) (normal : q.phase.Normal) :
+    (sectorCase X (G.comap (castL f)) D h q l).Into S.k q.β (sectorCase Y G E h q l)
+      ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
+  have g := h.puff_gap q.window
+  have g' := h.dust_gap.trans g
+  have : Giant (S.puff q.β) := ⟨g.upper⟩
+  have := h.giant
+  obtain ⟨_, e⟩ := hf.realizes
+  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
+  have thick : Holds (Poly (S.puff q.β)) q.phase.s⁻¹ := by
+    change Poly (S.puff _) (cnorm _)
+    rw [ComplexAPI.cnorm_inv, q.phase.radius, Transport.Scale.rs, RealAPI.exp_neg, inv_inv]
+    exact g.upper.cost.poly
+  have s := SmallDisc.view_splitMono l (q.wet h) q.phase.nonzero g.poly thick (b.reel ..)
+    a.good b.good rfl
+  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
+  · rw [cx]
+    exact (s.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
+      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
+  · rw [cx]
+    obtain ⟨_, i⟩ := a.sound.casts
+    obtain ⟨_, j⟩ := b.sound.casts
+    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp ((hf.minj _).mpr hi)
+    exact ((i q.p).splitMono (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin ..)
+
 variable [FrameIx I] [FrameIx J] {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ} {K : Band}
     {b : RegisterModel (sLog S.k) a' t} {d : Measure S.k β v N b.toValuedLattice} {B : Wire}
 
@@ -134,6 +172,32 @@ theorem Reads.map_node (h : S.Good) (a : S.HorizontalData X F D) (hf : X.GoodMap
     wide costX costY (fun _ => a.sound.across ..) (fun _ => (a.map h hf hs dg).sound.across ..)
     (max_rat _) (fun _ => hf.across ..)
     (fun u => sectorCase_onto h a (a.map h hf hs dg) hf hs dg ⟨p, β, w, u⟩ l (normal u)) r
+
+/-- **The circle input through one pullback.** The comap step of the generation tree: the
+reset-form readings of the target node pass to the source node, whose Laurent flag is the
+pullback along a good injection, with the inherited turn, the same disk parameter, grid and band,
+on the sources with a hot input added. -/
+theorem Reads.comap_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} (bY : S.HorizontalData Y G E)
+    (hf : X.GoodMap Y f) (hi : Injective f.mulVec)
+    (dg : ∀ p, Inherit S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
+    {p : S.Pick} (l : S.Pool p) (w : β ∈ Set.Icc S.b₀ S.b₁)
+    (normal : ∀ u : S.Phase β, u.Normal) (wide : Wide S.k (N m) K)
+    (costX : ∀ u : S.Phase β,
+      (sectorCase X (G.comap (castL f)) D h ⟨p, β, w, u⟩ l).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (sectorCase Y G E h ⟨p, β, w, u⟩ l).Costs S.k m)
+    {y : S.Phase β → B.Register a'}
+    (r : Reads b y (fun u => untwist (Y.across p u.turn p 0)
+      (d.run K (sectorCase Y G E h ⟨p, β, w, u⟩ l)))) :
+    Reads b (fun u => (hot a' t (K.line I)).pack (y u))
+      (fun u => untwist (X.across p u.turn p 0)
+        (d.run K (sectorCase X (G.comap (castL f)) D h ⟨p, β, w, u⟩ l))) :=
+  Reads.into (f := fun _ => X.rat Y f p) (r := (X.rat Y f p).map (Rat.castHom _))
+    (U := fun u => sectorCase X (G.comap (castL f)) D h ⟨p, β, w, u⟩ l)
+    (V := fun u => sectorCase Y G E h ⟨p, β, w, u⟩ l)
+    (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
+    wide costX costY (fun _ => (bY.comap h hf hi dg).sound.across ..)
+    (fun _ => bY.sound.across ..) (max_rat _) (fun _ => hf.across ..)
+    (fun u => sectorCase_into h (bY.comap h hf hi dg) bY hf hi dg ⟨p, β, w, u⟩ l (normal u)) r
 
 /-- **The still node.** At a node without cusp monodromy the reset dyadic move is trivial and
 the measured cases at the phases are the cases of OAI's `scene` of the specialized flag with the
