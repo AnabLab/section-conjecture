@@ -51,6 +51,31 @@ theorem sectorCase_costs (h : S.Good) {I : Type} [Fintype I] [DecidableEq I]
     (gauge _).relax (.cost (Nat.cast_le.mpr hn))⟩
 
 omit [AutWorld M] in
+/-- Change the framing by the identity test and add the hot register. -/
+theorem Reads.reframe_of_gap [Giant S.k] {I : Type} [Fintype I] [DecidableEq I]
+    {a : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ}
+    {b : RegisterModel (sLog S.k) a t} {d : Measure S.k β v N b.toValuedLattice} {K : Band}
+    (gap : Gap S.k (swell S.k β)) (fr orig : FrameIx I)
+    {L : Type} {U : L → Case I} {G : L → GL I (★ℚ_[2])} (lim : ∀ u, Both Limited (G u))
+    (wide : Wide S.k (N m) K) (cost : ∀ u, (U u).Costs S.k m) {B : Wire}
+    {y : L → B.Register a}
+    (r : Reads b y (fun u => untwist (G u) (d.run K (U u)))) :
+    letI := fr
+    Reads b (fun u => (hot a t (K.line I)).pack (y u))
+      (fun u => untwist (G u) (d.run K (U u))) := by
+  refine @Reads.into _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ I I _ _ fr _ _ orig U U G G
+    (fun _ => 1) 1 wide cost cost lim lim ?_ ?_ ?_ r
+  · rw [show (1 : Matrix I I (★ℚ_[2])) = (1 : Matrix I I ℚ).map (Rat.castHom _) from
+      (Matrix.map_one _ (map_zero _) (map_one _)).symm]
+    exact max_rat _
+  · intro u
+    rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
+    exact Matrix.one_mul _
+  · intro u
+    rw [Matrix.map_one _ (map_zero _) (map_one _)]
+    simpa only [one_smul] using (Case.nat_one (U u) gap (n := 1) one_ne_zero).1
+
+omit [AutWorld M] in
 /-- **Change of framing.** Readings for one framing of the index give readings for any other
 framing, with the hot register added (`Reads.into` along the identity, as OAI's
 `Heard.audible`). -/
@@ -64,19 +89,8 @@ theorem Reads.reframe (h : S.Good) {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v 
     letI := fr
     Reads b (fun u => (hot a' t (K.line I)).pack (y u))
       (fun u => untwist (G u) (d.run K (U u))) := by
-  have gap : Gap S.k (swell S.k β) := h.dust_gap.trans (h.puff_gap w)
-  refine @Reads.into _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ I I _ _ fr _ _ orig U U G G
-    (fun _ => 1) 1 wide cost cost lim lim ?_ ?_ ?_ r
-  · rw [show (1 : Matrix I I (★ℚ_[2])) = (1 : Matrix I I ℚ).map (Rat.castHom _) from
-      (Matrix.map_one _ (map_zero _) (map_one _)).symm]
-    exact max_rat _
-  · intro u
-    rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
-    exact Matrix.one_mul _
-  · have := h.giant
-    intro u
-    rw [Matrix.map_one _ (map_zero _) (map_one _)]
-    simpa only [one_smul] using (Case.nat_one (U u) gap (n := 1) one_ne_zero).1
+  have := h.giant
+  exact Reads.reframe_of_gap (h.dust_gap.trans (h.puff_gap w)) fr orig lim wide cost r
 
 /-- The measured cases of a direct sum are the sums of the measured cases (the Laurent views
 add on the circle, `Loop.Probe.view_plus`; the quiescent flags add, `Casts.read_sum`). -/
