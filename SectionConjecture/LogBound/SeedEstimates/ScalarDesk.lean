@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.DeskList
 import SectionConjecture.LogBound.SeedEstimates.GenericDesk
+import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.CommonSpread
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.PeriodSystem
 
 /-!
@@ -62,9 +63,9 @@ theorem generic_mark {F : IntermediateField ℚ ℂ} (D : Desk F)
     {B : Type} [CommRing B] (e : B →+* E) (v : D.A →+* B)
     (hv : ∀ a, e (v a) = σ (D.val a)) :
     D.eval D.zero = (τ.comp e).comp v := by
-  rw [Hall.eval, Hall.loc_zero]
+  rw [← D.embed_comp]
   ext a
-  change D.a a = τ (e (v a))
-  rw [hv, hs, D.eq]
+  change (D.val a).val = τ (e (v a))
+  rw [hv, hs]
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
