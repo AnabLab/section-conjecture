@@ -52,21 +52,26 @@ namespace Standard
 
 /-- **Standard result.** **Resolution of nonsingularities** for proper curves over `p`-adic
 local fields: S. Mochizuki, S. Tsujimura, *Resolution of Nonsingularities, Point-theoreticity,
-and Metric-admissibility for `p`-adic Hyperbolic Curves*, RIMS Preprint 1974 (revision of
-March 30, 2024), Theorem A (= Theorem 2.17) for the set `Σ` of all primes, in the form of
-Definition 2.2 (vii) and Remark 2.2.2. Let `X` be a proper curve of genus at least two over a
+and Metric-admissibility for `p`-adic Hyperbolic Curves*, RIMS Preprint 1974 (June 2023),
+Theorem A (= Theorem 2.17) for the set `Σ` of all primes, in the form of Definition 2.2 (vii)
+and Remark 2.2.2. Let `X` be a proper curve of genus at least two over a
 finite extension `k` of `ℚ_p`, with function field `F`, and let `V` be a rank-one valuation
 over `ℤ_p` of an algebraic closure of `F`, whose residue field is transcendental over that of
 the constants: `z` is integral, and its residue differs from that of every constant. Then `X_k̄`
 has a finite étale cover, with function field `Y`, such that `V` restricts on `Y` to the
 generic point of a component of genus at least two of the special fibre of the stable model.
 
-The reference concerns the curve over a finite extension `k'` of `k` in `k̄`. There `V` induces a
-discrete residue-transcendental valuation of the function field. (The value group on `F k̄` is
-that of the constants up to torsion, and `F k'` is finitely generated over `k'`.) The cover of
-the reference is Galois, so its group permutes the prolongations of this valuation
-transitively, and one may take the restriction of the given `V`. The genus at least two is
-Remark 2.2.2 (pass to an admissible cover of the stable model).
+The reference concerns the curve over a finite extension `k'` of `k` in `k̄`, and a discrete
+residue-transcendental valuation of its function field. The restriction of `V` to `F k'` is
+one: its residue field is transcendental over that of `k'`, as the residue field of `V` is
+algebraic over it; and for `f` in `F k'` with transcendental residue it restricts to the
+Gauss valuation of `k'(f)`, which is discrete, while `F k'` is finite over `k'(f)`. The cover
+of the reference is Galois, so its group permutes the prolongations of this valuation
+transitively, and it acts on the stable model. Hence the restriction of the given `V` is
+also the generic point of a component, of the same genus. The genus at least two is Remark
+2.2.2 (pass to an admissible cover of the stable model), which applies as `Σ` contains a
+prime other than `p`. The residue field of the restriction of `V` to the function field over
+`k̄` is the function field of a component of the geometric special fibre.
 
 We searched for a Lean proof in this project, Mathlib, openai/math, TauCeti, Stacks and
 `tempered-fundamental-groups` ("nonsingularities", "stable model", "stable reduction",

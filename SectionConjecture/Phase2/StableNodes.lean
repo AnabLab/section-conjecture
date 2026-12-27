@@ -488,20 +488,38 @@ on the levels `x₁ < x < x₂`, and suppose that finite étale covers `Y₁` an
 residue curves of genus at least two there. Then on a finite étale cover the value at `ξ` of
 every function on `X` is divisible by `ℓ`.
 
-*From the hypotheses to a stable node annulus.* Let `Y` be the Galois closure of `Y₁ Y₂`; its
-residue curves above `V₁` and `V₂` have positive genus, as they dominate those of `Y₁` and
-`Y₂`. The sets `v(u) < x` and `v(u) > x` in `X` are connected, since `ξ` is the only boundary
-point of their components and `v(u)` is strictly monotone along the skeleton at `ξ`. So for
-each point `ξ'` of `Y` above `ξ` the components of these two sets in `Y` adjacent to `ξ'` map
-onto them, and both contain a point of positive genus. Hence neither side of `ξ'` is an open
-disk, and `ξ'` lies on an open edge of the stable skeleton of `Y`: it belongs to a stable node
-annulus.
+The preprint gets the stable node annuli from blowups and model domination. Here they come
+from the genus on both sides, by the following argument on the analytic curve of `X` over
+the completion of `k̄`.
 
-*The cover.* By `lem:stable-edge-root` a further finite étale cover extracts an `ℓ`-th root of
-the coordinates `S` of these annuli, and it descends to `k̄` (SGA 1, Exposé X, Corollary 1.8).
-By `lem:annular-unit` a function on `X` is near `ξ'` of the form `c S ^ d (1 + h)` with
-`|h| < 1`, and the values of constants are divisible. Completion does not change the value
-group. This needs further decomposition. -/
+*The two sides of `ξ`.* A point of irrational level is of type three, and it is determined by
+its restriction to `K₀`, since the functions over `k̄` are dense. So by `huniq` the level is
+one point `ξ`. Every connected component of the complement of `ξ` has `ξ` in its closure, and
+a point of type three has two branches, so there are at most two components. On each of them
+`v(u) - x` has constant sign, and both signs occur, at the zeros and the poles of `u`. Hence
+the sets `v(u) < x` and `v(u) > x` are the two components: they are connected.
+
+*From the hypotheses to a stable node annulus.* Let `Y` be the Galois closure of `Y₁ Y₂`, a
+finite étale cover of `X_k̄`. Its residue curve at the restriction of `V₁` dominates that of
+`Y₁`, so it has positive genus, and by conjugation so has the residue curve at every point
+of `Y` above the point of `X` given by `V₁`; likewise for `V₂`. Let `ξ'` be a point of `Y`
+above `ξ`. Its two branches map to the two branches of `ξ`. Let `D` be the connected
+component of the inverse image of `v(u) < x` containing the branch on that side. A finite map
+of curves is open and closed, so `D` maps onto the connected set `v(u) < x`, and `D` contains
+a point of positive genus. The same holds on the other side. A point of type three outside
+the stable skeleton lies in an open disk attached to the skeleton, and one of its two sides
+is an open disk, which has no point of positive genus. Hence `ξ'` lies on the stable skeleton
+of `Y`, and on an open edge, as the vertices are of type two: it belongs to a stable node
+annulus. There are finitely many such `ξ'`.
+
+*The cover.* By `lem:stable-edge-root` a further finite étale cover `Y'` extracts an `ℓ`-th
+root of the coordinates `S` of these annuli on their whole inverse images, and it descends to
+`k̄` (SGA 1, Exposé X, Corollary 1.8). Let `a` be a nonzero function on `X`. On a smaller
+annulus around `ξ'` without zeros and poles of `a`, `lem:annular-unit` gives
+`a = c S ^ d (1 + h)` with `|h| < 1`, and the values of constants are divisible. So the value
+of `a` at a point `ξ''` of `Y'` above `ξ'` is the `ℓ`-th power of the value of an analytic
+function near `ξ''`. The function field of `Y'` is dense in the completed residue field of
+`ξ''`, so this is the value of a function on `Y'`. This needs further decomposition. -/
 theorem exists_etale_root_of_genus_on_both_sides [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -779,9 +797,11 @@ cover and descend the cover. The annular unit formula gives divisibility of the 
 of `t` there, since the constant value group is divisible. Completion does not change
 the value group of a rank-one valued field.
 
-We take the zeros one at a time, by functions `u i` with a single zero
-(`exists_local_levels`). A deep irrational level of `u i` is a single point. The étale covers
-come from `exists_etale_root_at_single_point`, and we take their compositum. -/
+The proof here takes the zeros one at a time, by functions `u i` with a single zero
+(`exists_local_levels`): a deep irrational level of `u i` is a single point. Instead of
+blowups and model domination, it uses points of positive genus on both sides of that point,
+given by resolution of nonsingularities (`exists_etale_root_at_single_point`). The cover is
+the compositum of the étale covers so obtained. -/
 theorem exists_etale_divisible_level [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)

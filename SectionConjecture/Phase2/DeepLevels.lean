@@ -28,6 +28,7 @@ open scoped IntermediateField Polynomial
 
 variable {C K : Type} [Field C] [Field K] [Algebra C K]
 
+/-- A nonunit of a valuation ring has value less than one. -/
 theorem lt_one_of_mem_nonunits {V : ValuationSubring K} {a : K} (h : a ∈ V.nonunits) :
     V.valuation a < 1 := h
 
@@ -51,14 +52,17 @@ theorem exists_sub_mem_nonunits (P : Place C K) {a : K} (ha : a ∈ P.1) :
     rw [← P.residue_eq_zero_iff, map_sub, ← hc, P.algebraMap_residueField, sub_self]
   exact (ValuationSubring.coe_mem_nonunits_iff).mpr h
 
+/-- Over an algebraically closed field of constants every place has degree one. -/
 theorem deg_eq_one (P : Place C K) : P.deg = 1 := by
   have h := IsAlgClosed.algebraMap_bijective_of_isIntegral (k := C) (K := P.ResidueField)
   exact (LinearEquiv.ofBijective (Algebra.linearMap C P.ResidueField) h).finrank_eq.symm.trans
     (Module.finrank_self C)
 
+/-- A nonzero element of the maximal ideal of a place has positive order there. -/
 theorem ord_pos_of_mem_nonunits {P : Place C K} {a : K} (ha : a ∈ P.1.nonunits) (h0 : a ≠ 0) :
     0 < P.ord a := P.ord_pos_iff.mpr ⟨h0, ha⟩
 
+/-- An element congruent to one at a place is nonzero, of order zero there. -/
 theorem ord_eq_zero_of_sub_one {P : Place C K} {a : K} (ha : a - 1 ∈ P.1.nonunits) :
     a ≠ 0 ∧ P.ord a = 0 := by
   have h1 : P.1.valuation (a - 1) < 1 := lt_one_of_mem_nonunits ha
@@ -373,6 +377,7 @@ rational exponents. -/
 def IsLevel {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] (π τ : Γ) (x : ℝ) : Prop :=
   ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → τ ^ n ≤ π ^ i) ∧ (x < (i : ℝ) / n → π ^ i ≤ τ ^ n)
 
+/-- Between real numbers `0 ≤ a < b` there is a quotient of two natural numbers. -/
 theorem exists_nat_div_btwn {a b : ℝ} (ha : 0 ≤ a) (h : a < b) :
     ∃ i n : ℕ, 0 < n ∧ a < (i : ℝ) / n ∧ (i : ℝ) / n < b := by
   obtain ⟨q, h1, h2⟩ := exists_rat_btwn h
@@ -387,6 +392,8 @@ section Group
 
 variable {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {π τ : Γ} {x : ℝ}
 
+/-- At the level `x`, a monomial `π ^ A * τ ^ B` with `0 < A + B * x` has value less than
+one. -/
 theorem IsLevel.zpow_mul_zpow_lt_one (h : IsLevel π τ x) (hπ0 : 0 < π) (hπ1 : π < 1)
     (hx : 0 < x) {A B : ℤ} (hAB : 0 < A + B * x) : π ^ A * τ ^ B < 1 := by
   obtain ⟨i, n, hn, hpos, hle⟩ : ∃ i n : ℕ, 0 < n ∧ 0 < A * n + B * i ∧
@@ -457,6 +464,7 @@ section Point
 
 variable {u : K} {x : ℝ} {Γ : Type} [LinearOrderedCommGroupWithZero Γ] {v : Valuation K Γ}
 
+/-- A constant that is a unit of `O` has value one. -/
 theorem consts_eq_one (hv : ∀ c : C, v (algebraMap C K c) ≤ 1 ↔ c ∈ O) {c : C}
     (h : O.valuation c = 1) : v (algebraMap C K c) = 1 := by
   have hc : c ≠ 0 := by rintro rfl; simp at h
@@ -466,6 +474,7 @@ theorem consts_eq_one (hv : ∀ c : C, v (algebraMap C K c) ≤ 1 ↔ c ∈ O) {
   rw [map_inv₀, map_inv₀] at h1
   exact (inv_le_one₀ (v.pos_iff.mpr ((map_ne_zero _).mpr hc))).mp h1
 
+/-- A relation between the values in `O` of a constant and of `ϖ` also holds for `v`. -/
 theorem consts_pow_eq (hv : ∀ c : C, v (algebraMap C K c) ≤ 1 ↔ c ∈ O) (hϖ : ϖ ≠ 0) {c : C}
     {m : ℕ} {i : ℤ} (h : O.valuation c ^ m = O.valuation ϖ ^ i) :
     v (algebraMap C K c) ^ m = v (algebraMap C K ϖ) ^ i := by
@@ -476,6 +485,7 @@ theorem consts_pow_eq (hv : ∀ c : C, v (algebraMap C K c) ≤ 1 ↔ c ∈ O) (
   exact (div_eq_one_iff_eq (zpow_ne_zero _ ((Valuation.ne_zero_iff _).mpr
     ((map_ne_zero _).mpr hϖ)))).mp h1
 
+/-- The value of `ϖ` lies strictly between zero and one. -/
 theorem consts_pos_lt_one (hv : ∀ c : C, v (algebraMap C K c) ≤ 1 ↔ c ∈ O) (hϖ : ϖ⁻¹ ∉ O) :
     0 < v (algebraMap C K ϖ) ∧ v (algebraMap C K ϖ) < 1 := by
   have h0 : ϖ ≠ 0 := by rintro rfl; exact hϖ (by simp [O.zero_mem])
@@ -706,6 +716,7 @@ section Main
 
 variable {O : ValuationSubring C} {ϖ : C} [IsAlgClosed C] [IsFunctionField C K]
 
+/-- At a level above the natural number `M`, the value is at most `π ^ M`. -/
 theorem isLevel_le {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {π τ : Γ} {x : ℝ}
     (h : IsLevel π τ x) {M : ℕ} (hM : (M : ℝ) < x) : τ ≤ π ^ M := by
   simpa using (h M 1 one_pos).1 (by simpa using hM)
@@ -737,6 +748,7 @@ theorem exists_rescale (P : Place C K) {f g : K} (hf : f ≠ 0) (hg : g ≠ 0) {
   exact (mul_le_of_le_one_left zero_le
     ((P.1.valuation_le_one_iff _).mpr (P.algebraMap_mem _))).trans_lt (lt_one_of_mem_nonunits hc)
 
+/-- If `f ^ n / g ^ e` is congruent to one, then `v f ^ n = v g ^ e`. -/
 theorem pow_eq_pow_of_div_sub_one {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
     {v : Valuation K Γ} {f g : K} (hg : g ≠ 0) {n e : ℕ} (h : v (f ^ n / g ^ e - 1) < 1) :
     v f ^ n = v g ^ e := by
