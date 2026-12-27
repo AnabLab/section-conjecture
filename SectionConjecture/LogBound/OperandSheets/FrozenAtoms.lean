@@ -67,7 +67,7 @@ theorem copies_instructions :
 
 variable {C E} (matchC : (placedLeaves (R := R) (D := D) A σ y r good hG hG').Matched C E)
 
-theorem placed_unit (k : ι) (hk : good k) (a : D.α) :
+theorem placedLeaves_unit (k : ι) (hk : good k) (a : D.α) :
     (placedLeaves (R := R) (D := D) A σ y r good hG hG').unit E k hk a =
       frozenUnit (E k) (σ k) (y k) (r k) ((A k).gates a) (hG k hk a) (hG' k hk a) := rfl
 
@@ -87,7 +87,7 @@ theorem copies_frozen {k : ι} (hk : good k) (a : D.α) :
   have hclip : (A k).gates .base = 1 := rfl
   exact (copyMatrix (W := W) (D := D) (C := C) (E := E) hC t
     (placedLeaves (R := R) (D := D) A σ y r good hG hG') matchC (k := k) hk hclip a).trans
-    (placed_unit (R := R) A σ y r good hG hG' (E := E) k hk a)
+    (placedLeaves_unit (R := R) A σ y r good hG hG' (E := E) k hk a)
 
 include matchC in
 /-- The same instruction realizes the moving unit followed by its
