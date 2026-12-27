@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.CircleFamily
 import SectionConjecture.LogBound.SeedEstimates.CirclePattern
+import SectionConjecture.LogBound.JointPlan.Centres.DiskIdentify
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Arc.StrictMaps
 import OAI.AlgebraicGeometry.ZilberPink.Availability.CenterProgram
 import OAI.AlgebraicGeometry.ZilberPink.Availability.GradedSplitting
@@ -31,8 +32,12 @@ is reached only through its own disk. This file carries the circle readings thro
   `{scene Y G.sp E p with F := A u.s}`, the input of `local_circle` with `g = 1`.
 
 The chain leaf → `reset` → `map_node`/`comap_node` (once per step) → `still_node` →
-`local_circle` is the circle side of the central disk at the `sp` node. The centre itself (the
-identification of the two output flags with the installed display) is not in this file.
+`local_circle` is the circle side of the central disk at the `sp` node.
+
+* `OutputDisplay`, `OutputDisplay.nearCases`: the centre. The identification (14.4) of the two
+  output flags with the installed display (active exact, dormant vague-close, markers separate)
+  is an explicit hypothesis; with it the shifted central case `scene Y G₀ E p` is near every case
+  carrying the display (`CentralDisplay`), as `DiskCentre.near_probe_centre` needs.
 -/
 
 set_option autoImplicit false
@@ -221,6 +226,38 @@ theorem Reads.still_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} {p : S.Pick}
     simp only [sectorCase, Transport.Scale.focusHead, fixed.spin, Units.val_one, push_one,
       Availability.scene]
   exact funext e ▸ r
+
+/-- **(S2) The output display**, the identification (14.4) at one still node `Y` and pick `p`:
+on the full output tapes, after the same basis transport, the generated active flag (the
+specialized flag `G₀` twisted and pushed by the period matrix, kernel included) is the active
+flag `F` of the installed display, and the quiescent dormant flag of the node is vague-close to
+its dormant flag `G` (at the displaced centre the dormant extension columns are only
+exponentially close). The markers are a separate condition. Its producer, the generation of
+(14.4) on the actual spread, is not in Lean; it stays an explicit hypothesis. -/
+structure OutputDisplay (k β : ★ℝ) (Y : ComparisonFamily S.diagram J) (G₀ : ModuleFlag S.K J)
+    (p : S.Pick) (F G : iFlt ℂ J) : Prop where
+  active : push (Y.P p).val (G₀.vecScale (S.twist p)) = asFlt ℂ J F
+  dormant : ∃ ε : ℝ, 0 < ε ∧ NearFlags (vague k β ε) (quiescent (Y.H p)) (asFlt ℂ J G)
+
+/-- **The central case near the display.** With the output display and the markers of the
+shifted central case, the central case `(scene Y G₀ E p).shift n` of the disk at the still node
+is near every case `C` carrying the display exactly (`CentralDisplay`): the active flags agree,
+the dormant flags are vague-close, and the gauges are close by the markers. This is the
+hypothesis `NearCases … (c + 3) Y` of `DiskCentre.near_probe_centre` and of
+`centre_probe_dy_near`, with `n = -b.move (w ^ 2)` as in `local_circle`. -/
+theorem OutputDisplay.nearCases {k : ★ℝ} (hk : Huge k) {G₀ : ModuleFlag S.K J} {p : S.Pick}
+    {F G : iFlt ℂ J} (o : OutputDisplay k β Y G₀ p F G) {C : Case J} {w : iVec ℝ J}
+    (display : JointPlan.DiskCentre.CentralDisplay k C F G w) {n : ★ℤ}
+    (markers : Active.Markers k ((Availability.scene Y G₀ E p).shift n)
+      (fun j => st (asVec ℝ J w j))) :
+    ((Availability.scene Y G₀ E p).shift n).NearCases k β v C := by
+  have : Giant (sExp k) := ⟨hk.exp⟩
+  refine JointPlan.DiskCentre.nearCases_of_markers hk ?_ ?_ markers display.markers
+  · change NearFlags _ (push (Y.P p).val (G₀.vecScale (S.twist p))) C.F
+    rw [display.active, o.active]
+    exact NearFlags.refl _
+  · rw [display.dormant]
+    exact o.dormant
 
 end
 
