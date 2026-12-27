@@ -43,7 +43,7 @@ theorem CommonBoundary.unit_inclusion :
   change torusColumn j * pathCol ℚ = _
   apply Matrix.ext
   rintro (⟨⟩ | i) ⟨⟩ <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, torusColumn, pathCol, AbelianPanel.inclusion]
+    simp [Matrix.mul_apply, torusColumn, pathCol, AbelianPanel.inclusion]
 
 /-- Each loop column has the inverse cyclotomic scale on the diagonal
 and the negative scaled Kummer shift in the common boundary row. -/
@@ -70,6 +70,7 @@ theorem CommonBoundary.trZ_inr (r : Pass G H) (hB : (B.pull r).toArithmeticSyste
     have up : (hB.trZ s t q).val.map ι = ((B.pull r).tr s t q).val :=
       congrArg Units.val (hB.up_trZ s t q)
     apply Matrix.map_injective (f := ι) Subtype.val_injective
+    change ((hB.trZ s t q).val * M).map ι = (M * K.val).map ι
     rw [Matrix.map_mul, Matrix.map_mul, up, hM]
     exact f.ar (r.lift s) (r.lift t) (r.sendLift s t q)
   have col : ((hB.trZ s t q).val * M) i 0 = (hB.trZ s t q).val i (.inr j) := by
