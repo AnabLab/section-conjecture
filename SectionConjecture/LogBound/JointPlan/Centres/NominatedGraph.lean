@@ -102,6 +102,16 @@ private theorem read_back (f e : AddAut (Columns W.α K))
     exact (eq.mpr ⟨(raw.restrict x).property, rfl⟩).choose_spec
   exact ⟨raw, read⟩
 
+private theorem ingress_blocks (I X O : FI) (F : ShortTranslations.Frame h K.len) :
+    ∃ (P : b.allowed K →+ Ranks.Block h d K.len) (C : b.allowed K →+ Columns (Coeff h d R) K)
+      (onto : Function.Surjective P),
+      b.ingress K I X O F = ⟨b.allowed K, P, C, onto⟩ ∧
+      (∀ x, P x = polynomial K F d (fun j => b.jointRead K x (.inl j))) ∧
+      (∀ x, C x = (fun j => b.jointRead K x (.inr j))) := by
+  let U := b.ingress K I X O F
+  exact ⟨U.poly, U.coeff, U.onto, rfl, fun _ => rfl, fun _ => rfl⟩
+
+set_option maxHeartbeats 400000 in
 /-- The two readings in an independently chosen pair of polynomial frames. -/
 private theorem view_of_joint (E : Coeff h d R ≃ J × S.Pin)
     (r a : Chart (systems W h d R I X O) K h S Y y)
@@ -110,8 +120,17 @@ private theorem view_of_joint (E : Coeff h d R ≃ J × S.Pin)
       (r.frame a).act d (polynomial K F d (fun j => b.jointRead K (raw.restrict x) (.inl j))))
     (coeff : ∀ x : t.allowed K, (fun j => t.jointRead K x (.inr j)) =
       TorusActions.copies S E r.torus a.torus (fun j => b.jointRead K (raw.restrict x) (.inr j))) :
-    t.ingress K I X O F' = view E (b.ingress K I X O F) r a :=
-  view_of_actions E (b.ingress K I X O F) (t.ingress K I X O F') r a raw poly coeff
+    t.ingress K I X O F' = view E (b.ingress K I X O F) r a := by
+  obtain ⟨P, C, hP, e, ep, ec⟩ := b.ingress_blocks K I X O F
+  obtain ⟨Q, B, hQ, f, fp, fc⟩ := t.ingress_blocks K I X O F'
+  rw [e, f]
+  have hp (x : t.allowed K) : Q x = (r.frame a).act d (P (raw.restrict x)) := by
+    rw [fp, ep, poly]
+  have hc (x : t.allowed K) :
+      B x = TorusActions.copies S E r.torus a.torus (C (raw.restrict x)) := by
+    rw [fc, ec, coeff]
+  exact view_of_actions (Z := systems W h d R I X O) (K := K) (h := h) (d := d)
+    (S := S) (Y := Y) (y := y) E ⟨b.allowed K, P, C, hP⟩ ⟨t.allowed K, Q, B, hQ⟩ r a raw hp hc
 
 private theorem neutral (m : PathCoordinates.Mark h (2 ^ K.len) Y)
     (z : Columns (Request h d) K) :
