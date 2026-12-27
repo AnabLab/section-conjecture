@@ -1,4 +1,4 @@
-import SectionConjecture.Phase2.MinimalProducts.Admissible
+import SectionConjecture.Phase2.MinimalProducts.Fixed
 
 /-!
 # The parents are admissible, and a violated cut gives a smaller product
@@ -26,7 +26,28 @@ theorem exists_admissible_parents (y : ℕ → Fin t → σ → k) (H : ℕ → 
     (p₀ : Fin t → Ideal (MvPolynomial σ k)) (hp : ∀ l, (p₀ l).IsPrime) (hh : ∀ l, IsHom (p₀ l))
     (hy : ∀ i l, y i l ∈ zeroLocus k (p₀ l)) (hy0 : ∀ i l, y i l ≠ 0) :
     Nonempty (Admissible y H K₀ p₀) := by
-  sorry
+  classical
+  have hne (l : Fin t) : ∃ v ∈ zeroLocus k (p₀ l), v ≠ 0 := ⟨y 0 l, hy 0 l, hy0 0 l⟩
+  obtain ⟨K, hK₀K, hKf, hKs⟩ := exists_isStable K₀ p₀
+  have hD (l : Fin t) := exists_cutBy (p₀ l)
+  choose D hD using hD
+  have hT (l : Fin t) := have := hp l; exists_small_of_fixed (hh l) (hne l)
+  choose T hT0 hT using hT
+  have hsum : 0 ≤ ∑ l, T l := Finset.sum_nonneg fun l _ => hT0 l
+  exact ⟨{ p := fun _ l => p₀ l
+           prime := fun _ l => hp l
+           hom := fun _ l => hh l
+           le := fun _ _ => le_rfl
+           mem := hy
+           K := fun _ => K
+           base_le := fun _ => hK₀K
+           finite := fun _ => hKf
+           bounded := ⟨Module.finrank ℚ K, fun _ => le_rfl⟩
+           stable := fun _ l => hKs l
+           cutBy := ⟨Finset.univ.sup D, fun _ l => (hD l).mono (Finset.le_sup (Finset.mem_univ l))⟩
+           small := ⟨∑ l, T l, fun i l => (hT l).mono ((Finset.single_le_sum
+             (fun l _ => hT0 l) (Finset.mem_univ l)).trans (le_mul_of_one_le_right hsum
+               (hH i l)))⟩ }⟩
 
 /-- **A violated cut gives a smaller product** (`05-minimal.tex`, lines 156–203). If an admissible
 choice violates the cut exclusion, then on a subsequence some factor `l` meets a hypersurface of
