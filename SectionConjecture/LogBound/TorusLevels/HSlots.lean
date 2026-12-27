@@ -16,7 +16,7 @@ fixed before the draw and common to all labels:
   sampling and cusp variables `js`, `jc`, and one coefficient field with its embedding and the
   primitive root `ζ`.
 * `ArcAxes`: the time and error axes `Option Λ` of the arc calculation, with their own root
-  orders, depths, winds, shifts and perturbation slots, disjoint from the shared slots.
+  orders, depths, winds, shifts and slots, disjoint from the shared slots.
 * `HSlots.arc`, `HSlots.common`: the arc expansion on `Option Λ ⊕ L` and the common expansion on
   `L`, given the budget and the moving leaves of each. The shared axes enter the arc expansion by
   `Sum.inr`, so the root orders, depths, slots, winds, shifts, `js`, `jc` and `ζ` of the two
@@ -95,13 +95,13 @@ attribute [instance] HSlots.finite HSlots.field HSlots.number
 variable {o d : ℕ} (Hs : HSlots o d)
 
 /-- **The time and error axes of the arc calculation** (`none` is the time): their root orders,
-depths, winds, shifts and perturbation slots, disjoint from the shared slots. -/
+depths, winds, shifts and slots, disjoint from the shared slots. -/
 structure ArcAxes (Λ : Type) where
   /-- The root orders. -/
   e : Option Λ → ℕ+
   /-- The depths. -/
   S : Option Λ → ℝ
-  /-- The perturbation slots. -/
+  /-- The slots of the time and error axes. -/
   slot : Option Λ → Fin o
   /-- The winds. -/
   wind : Option Λ → ℕ+
@@ -154,7 +154,7 @@ def common (s : GrowthBudget Hs.K Hs.e)
 variable {Hs}
 
 omit [Fintype Λ] in
-/-- The shared slots are outside the perturbation slots. -/
+/-- The shared slots are outside the slots of the time and error axes. -/
 theorem slot_ne (a : Option Λ) (l : Hs.L) : Ax.slot a ≠ Hs.slot l := fun h =>
   Sum.inl_ne_inr (Ax.inj (a₁ := .inl a) (a₂ := .inr l) h)
 
