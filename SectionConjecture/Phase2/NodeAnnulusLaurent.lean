@@ -117,7 +117,7 @@ theorem approx_of_sub_mul [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K
       have h5 : algebraMap K L (-β⁻¹) ≠ 0 :=
         (_root_.map_ne_zero _).mpr (neg_ne_zero.mpr (inv_ne_zero hβ0))
       rw [this]
-      exact eq_mul_inv_of_mul_eq₀ (mul_ne_zero htβ h5) (by ring)
+      exact (eq_mul_inv_iff_mul_eq₀ (mul_ne_zero htβ h5)).mpr (by ring)
     rw [he]
     exact (hh.mul hS (.const _) bth (.const _)).mul hS (hau.inv_one_add D.isCoatom hS hκ hu)
       (bth.mul (.const _)) (hval _ _ hκ hu)
@@ -212,11 +212,10 @@ theorem approx_of_sub_mul [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K
     exact V.valuation.map_add_le (hfv V hV) (((hS V hV).le_iff _ _).mpr hc)
   -- a fixed radius around `β`
   intro ε hε
-  let r := β * α
-  have hr0 : r ≠ 0 := mul_ne_zero hβ0 D.ne_zero
+  obtain ⟨r, hr⟩ : ∃ r, r = β * α := ⟨_, rfl⟩
+  have hr0 : r ≠ 0 := hr ▸ mul_ne_zero hβ0 D.ne_zero
   have hrβ : W.valuation (algebraMap K L r) < W.valuation (algebraMap K L β) := by
-    simp only [r]
-    rw [map_mul, map_mul]
+    rw [hr, map_mul, map_mul]
     exact mul_lt_of_lt_one_right ((Valuation.pos_iff _).mpr hβ0') D.lt_one
   obtain ⟨V', hV', hVt', hG⟩ := hpt r hr0 hrβ
   obtain ⟨M, hM, hMv⟩ := hquot (ε * r) (mul_ne_zero hε hr0)
@@ -265,7 +264,7 @@ theorem approx_of_sub_mul [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K
         refine V'.valuation.map_sub_le (hMv V' hV') ((hMv₂ V' hV').trans ?_)
         rw [map_mul, map_mul]
         exact mul_le_of_le_one_right zero_le (hαn V' hV')
-      rw [map_mul, hVt', map_mul, map_mul, mul_comm] at h14
+      rw [map_mul, hVt', mul_comm, map_mul (algebraMap K L) ε r, map_mul] at h14
       have hr0' : algebraMap K L r ≠ 0 := (_root_.map_ne_zero _).mpr hr0
       exact le_of_mul_le_mul_right h14 ((Valuation.pos_iff _).mpr hr0')
     have h15 := valuation_aeval_le_of_gauss (hS V hV) (hS V' hV') hr0 hlt.le hG h13
@@ -274,6 +273,288 @@ theorem approx_of_sub_mul [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K
       ((Valuation.pos_iff _).mpr ((_root_.map_ne_zero _).mpr (pow_ne_zero _ hβ0)))
   rw [← sub_add_sub_cancel h M₂ M]
   exact V.valuation.map_add_le h11 h12
+
+/-- The coordinate `z` of the cover is a uniform limit of Laurent polynomials: it is `η` times
+an `ℓ`-th root of the principal unit `(1 - t) / (1 - α / t)`. -/
+theorem approx_z (D : IsCyclicCover W t z α η ℓ)
+    (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
+    (h₁ : W.valuation (algebraMap K L ρ₁) < 1) :
+    Approx K (closedAnnulus W t z α η ρ₁ ρ₂) t z ∧ Bdd K (closedAnnulus W t z α η ρ₁ ρ₂) z := by
+  set S := closedAnnulus W t z α η ρ₁ ρ₂
+  have hS : ∀ V ∈ S, SameConst K W V := sameConst_of_mem
+  obtain ⟨bt, bt'⟩ := bdd_t (t := t) (z := z) (η := η) (ρ₁ := ρ₁) h₂
+  have hρ₂ := ne_zero_of_lt h₂
+  have hρ₂' : algebraMap K L ρ₂ ≠ 0 := (_root_.map_ne_zero _).mpr hρ₂
+  have hη : algebraMap K L η ≠ 0 := (_root_.map_ne_zero _).mpr D.root_ne_zero
+  have h3 : W.valuation (algebraMap K L (α / ρ₂)) < 1 := by
+    rw [map_div₀, map_div₀]
+    exact (div_lt_one₀ ((Valuation.pos_iff _).mpr hρ₂')).mpr h₂
+  have hu (V) (hV : V ∈ S) : V.valuation (algebraMap K L (-α) * t⁻¹) ≤
+      V.valuation (algebraMap K L (α / ρ₂)) := by
+    rw [map_mul, map_neg, V.valuation.map_neg, div_eq_mul_inv, map_mul, map_mul, map_inv₀,
+      map_inv₀, map_inv₀]
+    exact mul_le_mul_right (inv_anti₀ ((Valuation.pos_iff _).mpr hρ₂') hV.2.1) _
+  have hau : Approx K S t (algebraMap K L (-α) * t⁻¹) := .of_mem
+    (mul_mem (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin (by simp)))
+  have hue : 1 + algebraMap K L (-α) * t⁻¹ = 1 + -(algebraMap K L α / t) := by
+    rw [map_neg]; ring
+  have hinv1 (V) (hV : V ∈ S) : V.valuation (1 + algebraMap K L (-α) * t⁻¹)⁻¹ ≤ 1 := by
+    rw [hue, map_inv₀, D.valuation_one_add hV.1.2.2.1, inv_one]
+  have at1 : Approx K S t (1 + algebraMap K L (-1) * t) := .of_mem
+    (add_mem (one_mem _) (mul_mem (Subalgebra.algebraMap_mem _ _)
+      (Algebra.subset_adjoin (by simp))))
+  have bt1 : Bdd K S (1 + algebraMap K L (-1) * t) := by
+    refine .add hS (.of_le_one fun V _ ↦ by simp) ((Bdd.const _).mul bt)
+  have hzℓ : Approx K S t (-(z ^ ℓ + 1)) := by
+    have : z ^ ℓ + 1 = -((1 + algebraMap K L (-1) * t) * (1 + algebraMap K L (-α) * t⁻¹)⁻¹) +
+        algebraMap K L 1 := by
+      rw [D.pow_eq', hue, map_neg, map_one]
+      ring
+    rw [this]
+    exact .neg (.add (.neg (at1.mul hS (hau.inv_one_add D.isCoatom hS h3 hu) bt1
+      (.of_le_one hinv1))) (.const _))
+  obtain ⟨κ, hκ, hκv⟩ := exists_max_const W ρ₁ (α / ρ₂)
+  have hκ1 : W.valuation (algebraMap K L κ) < 1 := by rcases hκ with rfl | rfl <;> assumption
+  have hw (V) (hV : V ∈ S) : V.valuation (-(z ^ ℓ + 1)) ≤ V.valuation (algebraMap K L κ) := by
+    rw [V.valuation.map_neg]
+    refine (D.valuation_pow_add_one_le hV.1.2.2.1).trans (max_le
+      (hV.2.2.trans (hκv V (hS V hV)).1) (le_trans ?_ (hκv V (hS V hV)).2))
+    have := hu V hV
+    rwa [map_neg, neg_mul, V.valuation.map_neg, ← div_eq_mul_inv] at this
+  have hy : (z * (algebraMap K L η)⁻¹) ^ ℓ = 1 + -(z ^ ℓ + 1) := by
+    rw [mul_pow, inv_pow, ← map_pow, D.root, map_neg, map_one]
+    ring
+  have hy1 (V) (hV : V ∈ S) : V.valuation (z * (algebraMap K L η)⁻¹ - 1) < 1 := by
+    rw [show z * (algebraMap K L η)⁻¹ - 1 = (z - algebraMap K L η) * (algebraMap K L η)⁻¹ by
+      rw [sub_mul, mul_inv_cancel₀ hη], map_mul, map_inv₀, D.valuation_root V D.root, inv_one,
+      mul_one]
+    exact hV.1.2.2.2.2
+  have hya := hzℓ.root D.isCoatom hS D.valuation_prime hy hy1 hκ1 hw
+  have hby : Bdd K S (z * (algebraMap K L η)⁻¹) := .of_le_one fun V hV ↦ by
+    rw [← sub_add_cancel (z * (algebraMap K L η)⁻¹) 1]
+    exact V.valuation.map_add_le (hy1 V hV).le (by simp)
+  have he : z = z * (algebraMap K L η)⁻¹ * algebraMap K L η := by field_simp
+  rw [he]
+  exact ⟨hya.mul hS (.const _) hby (.const _), hby.mul (.const _)⟩
+
+/-- A function of the cyclic cover is a polynomial in `t` and `z` divided by a polynomial
+in `t`. -/
+theorem exists_aeval_mul_mem (D : IsCyclicCover W t z α η ℓ) {G : L} (hG : G ∈ K⟮t⟯⟮z⟯) :
+    ∃ q : K[X], q ≠ 0 ∧ aeval t q * G ∈ Algebra.adjoin K {t, z} := by
+  have htK : t ∈ K⟮t⟯ := IntermediateField.mem_adjoin_simple_self K t
+  have hz : IsIntegral K⟮t⟯ z := by
+    let φ : K⟮t⟯ := ⟨z ^ ℓ, D.pow_eq ▸ div_mem (mul_mem htK
+      (sub_mem htK (one_mem _))) (sub_mem htK (IntermediateField.algebraMap_mem _ α))⟩
+    exact .of_pow D.prime.pos (show IsIntegral K⟮t⟯ (algebraMap K⟮t⟯ L φ) from
+      isIntegral_algebraMap)
+  have hinj := transcendental_iff_injective.mp D.transcendental
+  have hP (q : K[X]) : aeval t q ∈ Algebra.adjoin K {t, z} :=
+    Algebra.adjoin_mono (by simp) (aeval_mem_adjoin_singleton K t)
+  rw [← IntermediateField.mem_toSubalgebra,
+    IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hz.isAlgebraic] at hG
+  induction hG using Algebra.adjoin_induction with
+  | mem y hy =>
+    rcases hy with rfl
+    exact ⟨1, one_ne_zero, by simpa using Algebra.subset_adjoin (by simp)⟩
+  | algebraMap c =>
+    obtain ⟨f, g, hfg⟩ := (IntermediateField.mem_adjoin_simple_iff K (c : L)).mp c.2
+    rcases eq_or_ne g 0 with rfl | hg
+    · refine ⟨1, one_ne_zero, ?_⟩
+      change _ * (c : L) ∈ _
+      simp [hfg]
+    · refine ⟨g, hg, ?_⟩
+      change _ * (c : L) ∈ _
+      rw [hfg, mul_div_cancel₀ _ (by rwa [Ne, map_eq_zero_iff _ hinj])]
+      exact hP f
+  | add x y _ _ hx hy =>
+    obtain ⟨p, hp, hpx⟩ := hx
+    obtain ⟨q, hq, hqy⟩ := hy
+    refine ⟨p * q, mul_ne_zero hp hq, ?_⟩
+    rw [map_mul, show aeval t p * aeval t q * (x + y) = aeval t q * (aeval t p * x) +
+      aeval t p * (aeval t q * y) by ring]
+    exact add_mem (mul_mem (hP q) hpx) (mul_mem (hP p) hqy)
+  | mul x y _ _ hx hy =>
+    obtain ⟨p, hp, hpx⟩ := hx
+    obtain ⟨q, hq, hqy⟩ := hy
+    refine ⟨p * q, mul_ne_zero hp hq, ?_⟩
+    rw [map_mul, show aeval t p * aeval t q * (x * y) = (aeval t p * x) *
+      (aeval t q * y) by ring]
+    exact mul_mem hpx hqy
+
+/-- **Runge approximation on a node annulus**: a function of the cyclic cover which is bounded on
+a closed subannulus is there a uniform limit of Laurent polynomials in `t`. -/
+theorem approx_of_bdd [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
+    [CharZero L] (D : IsCyclicCover W t z α η ℓ)
+    (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ₂))
+    (h₁ : W.valuation (algebraMap K L ρ₁) < 1) {G : L} (hG : G ∈ K⟮t⟯⟮z⟯)
+    (hb : Bdd K (closedAnnulus W t z α η ρ₁ ρ₂) G) :
+    Approx K (closedAnnulus W t z α η ρ₁ ρ₂) t G := by
+  set S := closedAnnulus W t z α η ρ₁ ρ₂
+  have hS : ∀ V ∈ S, SameConst K W V := sameConst_of_mem
+  obtain ⟨bt, -⟩ := bdd_t (t := t) (z := z) (η := η) (ρ₁ := ρ₁) h₂
+  obtain ⟨az, bz⟩ := D.approx_z (ρ₁ := ρ₁) h₂ h₁
+  obtain ⟨q, hq, hqG⟩ := D.exists_aeval_mul_mem hG
+  have hadj (x : L) (hx : x ∈ Algebra.adjoin K {t, z}) : Approx K S t x ∧ Bdd K S x := by
+    induction hx using Algebra.adjoin_induction with
+    | mem y hy =>
+      rcases hy with rfl | rfl
+      · exact ⟨.of_mem (Algebra.subset_adjoin (by simp)), bt⟩
+      · exact ⟨az, bz⟩
+    | algebraMap c => exact ⟨.const c, .const c⟩
+    | add x y _ _ hx hy => exact ⟨hx.1.add hy.1, hx.2.add hS hy.2⟩
+    | mul x y _ _ hx hy => exact ⟨hx.1.mul hS hy.1 hx.2 hy.2, hx.2.mul hy.2⟩
+  have key (s : Multiset K) (h : L) (hh : Bdd K S h)
+      (ha : Approx K S t (aeval t (s.map fun a ↦ X - C a).prod * h)) : Approx K S t h := by
+    induction s using Multiset.induction_on generalizing h with
+    | empty => simpa using ha
+    | cons a s ih =>
+      refine D.approx_of_sub_mul h₂ h₁ hh a (ih _ ?_ ?_)
+      · refine .mul ?_ hh
+        rw [sub_eq_add_neg, ← map_neg]
+        exact bt.add hS (.const _)
+      · rw [Multiset.map_cons, Multiset.prod_cons, map_mul, map_sub, aeval_X, aeval_C] at ha
+        convert ha using 1
+        ring
+  refine key q.roots G hb ?_
+  have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hq
+  have hlc' : algebraMap K L q.leadingCoeff ≠ 0 := (_root_.map_ne_zero _).mpr hlc
+  have : aeval t (q.roots.map fun a ↦ X - C a).prod * G =
+      algebraMap K L q.leadingCoeff⁻¹ * (aeval t q * G) := by
+    have h9 : aeval t q = algebraMap K L q.leadingCoeff *
+        aeval t (q.roots.map fun a ↦ X - C a).prod := by
+      conv_lhs => rw [(IsAlgClosed.splits q).eq_prod_roots]
+      rw [map_mul, aeval_C]
+    rw [h9, map_inv₀]
+    field_simp
+  rw [this]
+  exact Approx.mul hS (.const _) (hadj _ hqG).1 (.const _) (hadj _ hqG).2
+
+/-- Gauss points of every radius on the annulus. -/
+theorem exists_gauss_point_zero [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
+    [CharZero L] (D : IsCyclicCover W t z α η ℓ) {ρ : K}
+    (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ))
+    (h₁ : W.valuation (algebraMap K L ρ) < 1) :
+    ∃ V ∈ annulus W t z α η, V.valuation t = V.valuation (algebraMap K L ρ) ∧
+      ∀ (P : K[X]) (i : ℕ), V.valuation (algebraMap K L (P.coeff i * ρ ^ i)) ≤
+        V.valuation (aeval t P) := by
+  obtain ⟨V, hV, hVt, hG⟩ := D.exists_gauss_point 0 (ne_zero_of_lt h₂) fun V hV hVt ↦ by
+    rw [map_zero, sub_zero] at hVt
+    rw [hVt]
+    exact ⟨(hV.lt_iff _ _).mpr h₂, (hV.lt_one_iff _).mpr h₁⟩
+  refine ⟨V, hV, by simpa using hVt, fun P i ↦ ?_⟩
+  have := hG P i
+  rwa [map_zero, add_zero, comp_C_mul_X_coeff] at this
+
+/-- The coefficients of a Laurent polynomial close to a function of absolute value one. -/
+theorem valuation_coeff_le [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
+    [CharZero L] (D : IsCyclicCover W t z α η ℓ) {G : L}
+    (hG1 : ∀ V ∈ annulus W t z α η, V.valuation G = 1) {ε : K}
+    (hε : W.valuation (algebraMap K L ε) < 1) {N : ℕ} {P : K[X]}
+    (hP : ∀ V ∈ closedAnnulus W t z α η ρ₁ ρ₂,
+      V.valuation (G - t⁻¹ ^ N * aeval t P) ≤ V.valuation (algebraMap K L ε)) {ρ : K}
+    (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ))
+    (h₁ : W.valuation (algebraMap K L ρ) < 1)
+    (h₂' : W.valuation (algebraMap K L ρ₂) ≤ W.valuation (algebraMap K L ρ))
+    (h₁' : W.valuation (algebraMap K L ρ) ≤ W.valuation (algebraMap K L ρ₁)) (i : ℕ) :
+    W.valuation (algebraMap K L (P.coeff i)) * W.valuation (algebraMap K L ρ) ^ i ≤
+      W.valuation (algebraMap K L ρ) ^ N := by
+  obtain ⟨V, hV, hVt, hG⟩ := D.exists_gauss_point_zero h₂ h₁
+  have hVc := hV.2.1
+  have hVS : V ∈ closedAnnulus W t z α η ρ₁ ρ₂ :=
+    ⟨hV, by rw [hVt]; exact (hVc.le_iff _ _).mpr h₂', by rw [hVt]; exact (hVc.le_iff _ _).mpr h₁'⟩
+  have h3 : V.valuation (t⁻¹ ^ N * aeval t P) ≤ 1 := by
+    rw [← sub_sub_cancel G (t⁻¹ ^ N * aeval t P)]
+    exact V.valuation.map_sub_le (hG1 V hV).le
+      ((hP V hVS).trans ((hVc.lt_one_iff _).mpr hε).le)
+  have h4 : V.valuation (aeval t P) ≤ V.valuation (algebraMap K L (ρ ^ N)) := by
+    have ht0 := D.t_ne_zero
+    have h8 : t⁻¹ ^ N * t ^ N = 1 := by rw [← mul_pow, inv_mul_cancel₀ ht0, one_pow]
+    rw [show aeval t P = (t⁻¹ ^ N * aeval t P) * t ^ N by
+      linear_combination -(aeval t P) * h8, map_mul, map_pow, map_pow, map_pow, hVt]
+    exact mul_le_of_le_one_left zero_le h3
+  have h5 := (hG P i).trans h4
+  rw [hVc.le_iff] at h5
+  simpa only [map_mul, map_pow] using h5
+
+/-- Comparison of the coefficients of two Laurent polynomials close to each other. -/
+theorem valuation_coeff_sub_le [IsAlgClosed K] [IsAlgClosed L] [Algebra.IsAlgebraic K⟮t⟯ L]
+    [CharZero L] (D : IsCyclicCover W t z α η ℓ) {G : L} {ρ₁' ρ₂' ε : K} {N N' : ℕ} {P P' : K[X]}
+    (hP : ∀ V ∈ closedAnnulus W t z α η ρ₁ ρ₂,
+      V.valuation (G - t⁻¹ ^ N * aeval t P) ≤ V.valuation (algebraMap K L ε))
+    (hP' : ∀ V ∈ closedAnnulus W t z α η ρ₁' ρ₂',
+      V.valuation (G - t⁻¹ ^ N' * aeval t P') ≤ V.valuation (algebraMap K L ε)) {ρ : K}
+    (h₂ : W.valuation (algebraMap K L α) < W.valuation (algebraMap K L ρ))
+    (h₁ : W.valuation (algebraMap K L ρ) < 1)
+    (h₂' : W.valuation (algebraMap K L ρ₂) ≤ W.valuation (algebraMap K L ρ))
+    (h₁' : W.valuation (algebraMap K L ρ) ≤ W.valuation (algebraMap K L ρ₁))
+    (h₂'' : W.valuation (algebraMap K L ρ₂') ≤ W.valuation (algebraMap K L ρ))
+    (h₁'' : W.valuation (algebraMap K L ρ) ≤ W.valuation (algebraMap K L ρ₁')) {i j : ℕ}
+    (hij : i + N' = j + N) :
+    W.valuation (algebraMap K L (P.coeff i - P'.coeff j)) * W.valuation (algebraMap K L ρ) ^ i ≤
+      W.valuation (algebraMap K L ε) * W.valuation (algebraMap K L ρ) ^ N := by
+  obtain ⟨V, hV, hVt, hG⟩ := D.exists_gauss_point_zero h₂ h₁
+  have hVc := hV.2.1
+  have hρ := ne_zero_of_lt h₂
+  have h3 := hP V ⟨hV, by rw [hVt]; exact (hVc.le_iff _ _).mpr h₂', by
+    rw [hVt]; exact (hVc.le_iff _ _).mpr h₁'⟩
+  have h4 := hP' V ⟨hV, by rw [hVt]; exact (hVc.le_iff _ _).mpr h₂'', by
+    rw [hVt]; exact (hVc.le_iff _ _).mpr h₁''⟩
+  have ht0 := D.t_ne_zero
+  have h5 : V.valuation (aeval t (P * X ^ N' - P' * X ^ N)) ≤
+      V.valuation (algebraMap K L (ε * ρ ^ (N + N'))) := by
+    have h8 (n : ℕ) : t⁻¹ ^ n * t ^ n = 1 := by rw [← mul_pow, inv_mul_cancel₀ ht0, one_pow]
+    have : aeval t (P * X ^ N' - P' * X ^ N) = ((G - t⁻¹ ^ N' * aeval t P') -
+        (G - t⁻¹ ^ N * aeval t P)) * t ^ (N + N') := by
+      simp only [map_sub, map_mul, map_pow, aeval_X, pow_add]
+      linear_combination -(aeval t P * t ^ N') * h8 N + (aeval t P' * t ^ N) * h8 N'
+    rw [this, map_mul, map_pow, hVt, map_mul, map_mul, map_pow, map_pow]
+    exact mul_le_mul_left (V.valuation.map_sub_le h4 h3) _
+  have h6 := (hG _ (i + N')).trans h5
+  rw [coeff_sub, coeff_mul_X_pow, hij, coeff_mul_X_pow, ← hij, hVc.le_iff] at h6
+  simp only [map_mul, map_pow, pow_add, ← mul_assoc] at h6
+  exact le_of_mul_le_mul_right h6
+    (pow_pos ((Valuation.pos_iff _).mpr ((_root_.map_ne_zero _).mpr hρ)) _)
+
+/-- Splitting a Laurent polynomial at its constant term. -/
+theorem inv_pow_mul_aeval_eq (ht0 : t ≠ 0) (hα : α ≠ 0) {n : ℕ} {P : K[X]}
+    (hc : P.coeff (n + 1) ≠ 0) :
+    t⁻¹ ^ (n + 1) * aeval t P = algebraMap K L (P.coeff (n + 1)) * (1 +
+      t * aeval t (∑ i ∈ Finset.range (P.natDegree + 1),
+        C (P.coeff (n + 2 + i) / P.coeff (n + 1)) * X ^ i) +
+      algebraMap K L α / t * aeval (algebraMap K L α / t) (∑ i ∈ Finset.range (n + 1),
+        C (P.coeff (n - i) / (P.coeff (n + 1) * α ^ (i + 1))) * X ^ i)) := by
+  have hc' : algebraMap K L (P.coeff (n + 1)) ≠ 0 := (_root_.map_ne_zero _).mpr hc
+  have hα' : algebraMap K L α ≠ 0 := (_root_.map_ne_zero _).mpr hα
+  have h1 : aeval t P = (∑ i ∈ Finset.range (n + 1), algebraMap K L (P.coeff (n - i)) *
+      t ^ (n - i) + algebraMap K L (P.coeff (n + 1)) * t ^ (n + 1)) +
+      ∑ i ∈ Finset.range (P.natDegree + 1),
+        algebraMap K L (P.coeff (n + 2 + i)) * t ^ (n + 2 + i) := by
+    rw [aeval_eq_sum_range' (n := (n + 2) + (P.natDegree + 1)) (by omega), Finset.sum_range_add,
+      Finset.sum_range_succ, ← Finset.sum_range_reflect]
+    simp only [Algebra.smul_def, Nat.add_sub_cancel]
+  rw [h1, map_sum, map_sum, mul_add, mul_add, mul_add, mul_add, mul_one, Finset.mul_sum,
+    Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  have h2 : t⁻¹ ^ (n + 1) * (algebraMap K L (P.coeff (n + 1)) * t ^ (n + 1)) =
+      algebraMap K L (P.coeff (n + 1)) := by
+    rw [inv_pow]; field_simp
+  have e1 (i) (hi : i ∈ Finset.range (n + 1)) :
+      t⁻¹ ^ (n + 1) * (algebraMap K L (P.coeff (n - i)) * t ^ (n - i)) =
+        algebraMap K L (P.coeff (n + 1)) * (algebraMap K L α / t * aeval (algebraMap K L α / t)
+          (C (P.coeff (n - i) / (P.coeff (n + 1) * α ^ (i + 1))) * X ^ i)) := by
+    have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    have : t ^ (n + 1) = t ^ (n - i) * t ^ (i + 1) := by rw [← pow_add]; congr 1; omega
+    simp only [map_mul, aeval_C, map_pow, aeval_X, map_div₀, div_pow]
+    rw [inv_pow, this, pow_succ, pow_succ]
+    field_simp
+  have e2 (i) (_ : i ∈ Finset.range (P.natDegree + 1)) :
+      t⁻¹ ^ (n + 1) * (algebraMap K L (P.coeff (n + 2 + i)) * t ^ (n + 2 + i)) =
+        algebraMap K L (P.coeff (n + 1)) *
+          (t * aeval t (C (P.coeff (n + 2 + i) / P.coeff (n + 1)) * X ^ i)) := by
+    simp only [map_mul, aeval_C, map_pow, aeval_X, map_div₀]
+    rw [show n + 2 + i = (n + 1) + (i + 1) by ring, pow_add t (n + 1), pow_succ t i, inv_pow]
+    field_simp
+  rw [h2, Finset.sum_congr rfl e1, Finset.sum_congr rfl e2]
+  ring
 
 end IsCyclicCover
 
