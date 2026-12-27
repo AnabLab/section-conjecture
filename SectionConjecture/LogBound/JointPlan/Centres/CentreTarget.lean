@@ -15,6 +15,8 @@ issued disk must lie near the nominated moving target of the split product
   the probe (`CentralDisplay`), the centre bound of the disk (as `MovingInput.spec`
   states it, for `g = 1`) puts `y 0` near the transferred moving point. The bound is
   every standard multiple of `√(log k)`.
+* `centre_probe_dy`: the same for a dyadic change of marking `g = dyGL U`, with the
+  probe band relabelled by the mirror of `U⁻¹` (`OrientationData.rep_chime`).
 -/
 
 set_option autoImplicit false
@@ -107,6 +109,54 @@ theorem centre_probe (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sc
     (by transfer [hG, hG']; subst hG'; exact hG) hw hX hc
   rw [‡(movingAt_probe a s Q P W u σ B) i, ← hF', ← hG']
   exact hcen _ hrep ε hε
+
+/-- `centre_probe` for a dyadic change of marking `g = dyGL U` with `U` integral, as in
+`OrientationData.rep_chime`: the centre bound of the disk is for `untwist g`, and `y 0` is
+near the band of the probe relabelled by `r`, which mirrors `J.pMap U⁻¹`. Whether `r`
+agrees with the chart `eM` of the target is a separate identity. -/
+theorem centre_probe_dy (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ)
+    (B : ℕ → LongBlocks Z) :
+    ∀ᵂ M, ∀ [Arith M] [BandRules M] [Fintype (columns Z.moving).E]
+      [DecidableEq (columns Z.moving).E] (i : ★ ℕ) {c : ℕ}
+      (m : GridSystem (Active.value u i) (Q.arenaAt i) c)
+      (hβ : m.Generic (Active.Stage.sample σ i)) {X : Case (columns Z.moving).E} {R : ℕ}
+      (y : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Field (Q.arenaAt i))
+      (U : GL (columns Z.moving).E (★ℤ_[2]))
+      (r : Relabel (((a.labels s sch.scale).band i).line (columns Z.moving).E)
+        (((a.labels s sch.scale).band i).line (columns Z.moving).E)),
+      r.Mirrors (((a.labels s sch.scale).band i).pMap U⁻¹.val) →
+      (∀ j, Grid.In P j → m.Sound (I := Unit) (cellAt (Q.sheetAt W i) j) (m.node j)) →
+      ☆(Fits P (B i).F) → ☆(Fits P (B i).G) →
+      (∀ j, |asVec ℝ (columns Z.moving).E ✧((B i).w) j| ≤ P) →
+      CentralDisplay (I := (columns Z.moving).E) (Active.value u i) X ✧((B i).F) ✧((B i).G)
+        ✧((B i).w) →
+      X.Costs (Active.value u i) R →
+      (∀ m' : (((a.labels s sch.scale).band i).line (columns Z.moving).E).Register
+          (Q.arenaAt i),
+        m.toRegisterModel.Rep m'
+          (untwist (dyGL U) ((Active.measure m hβ).run ((a.labels s sch.scale).band i) X)) →
+        ∀ ε : ★ℝ, 0 < st ε →
+          rd (y 0) (m'.shift (diskCap.lo - rig.lo)) ≤ ε * sSqrt (sLog (Active.value u i))) →
+      ∀ ε : ★ℝ, 0 < st ε →
+        rd (y 0) ((r.play ((ProbeState.probeAt (I := (columns Z.moving).E) (Q.sheetAt W i) P
+            (Active.value u i) (Active.Stage.sample σ i) ✧((B i).F) ✧((B i).G)
+            ✧((B i).w)).band ((a.labels s sch.scale).band i))).shift (diskCap.lo - rig.lo)) ≤
+          ε * sSqrt (sLog (Active.value u i)) := by
+  eventually M =>
+  intro _ _ _ _ i c m hβ X R y U r hr sound hF hG hw hX hc hcen ε hε
+  obtain ⟨F, hF'⟩ : ∃ F : iFlt ℂ (columns Z.moving).E, F = ✧((B i).F) := ⟨_, rfl⟩
+  obtain ⟨G, hG'⟩ : ∃ G : iFlt ℂ (columns Z.moving).E, G = ✧((B i).G) := ⟨_, rfl⟩
+  rw [← hF', ← hG'] at hX
+  have hrep := ‡(rep_probe_central P) (columns Z.moving).E m hβ (Q.sheetAt W i)
+    F G ✧((B i).w) ((a.labels s sch.scale).band i) sound
+    (by transfer [hF, hF']; subst hF'; exact hF)
+    (by transfer [hG, hG']; subst hG'; exact hG) hw hX hc
+  rw [untwist_one] at hrep
+  refine hcen _ ?_ ε hε
+  rw [untwist_push (dy_both U), ← map_inv,
+    show (dyGL U⁻¹).val = U⁻¹.val.map dyMap from rfl, (numer_dy _).push, ← hF', ← hG']
+  exact hrep.play hr
 
 end
 
