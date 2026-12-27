@@ -96,6 +96,9 @@ theorem Framed.finite_offset_column {Y : G.pt (base H)}
   refine NormalizedRow.of_boundary rfl _ ?_ (TwoMarks.read _ _ (ZMod N) p)
     (TwoMarks.read_boundary _ _ _ p 1)
   intro i
-  exact (col i).trans (by rw [read, divisionAlong_boundary])
+  refine (col i).trans ?_
+  rw [read]
+  exact congrArg (divisionVec z i • ·)
+    (divisionAlong_boundary (H.eval v) (E.p.pt _ Z) N D hD e' (ZMod N) 1)
 
 end SectionConjecture.LogBound.AbelianPanel

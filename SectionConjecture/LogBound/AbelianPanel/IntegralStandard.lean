@@ -43,7 +43,8 @@ theorem integral_standard (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E 
       (Matrix.of fun _ j => (extendBasis (base H) b).repr (L v) j) 0 Ω.val := by
     intro v
     simpa only [extend_coord, Basis.coord_apply] using hp Ω ho v
-  have reg := moderate E Z h L hL (extendBasis (base H) b) Ω F.P.P row
+  have reg : Coefficients.Moderate (H := H) F.P.P :=
+    moderate E Z h L hL (extendBasis (base H) b) Ω F.P.P row
   obtain ⟨N, hn, hs⟩ := F.exists_steps h
   have absF := absolute_F_one h ho hn (cotangent E b) (fun φ => cotangent_absolute E b φ h hd)
   obtain ⟨weight, filtration, floor⟩ := standard_shapes F.P I (fun v => (hs v).weight) (by
