@@ -38,6 +38,8 @@ def Everywhere : Prop :=
     Diagonal.OnFibres (placed a) d.left ∧ Diagonal.OnFibres (placed a) d.right ∧
     ∀ x ∈ P.landing, (placed a).Full ((V.pull d.left).tensor (V.dual.pull d.right)) x
 
+/-- Carry the approximating loops from the anchor to the point beneath
+each marked line. Both projections follow the same transport. -/
 theorem everywhere (aux : C.aux = 1) {y : B.U.Pt}
     (hc : algebraMap F ℂ ∘ c = Sum.elim (B.open.coord y) (B.open.coord y))
     {L : Type} (γ : L → Path y y) (h : Spanning V γ) (h' : Spanning V.dual (fun j => (γ j).symm))
