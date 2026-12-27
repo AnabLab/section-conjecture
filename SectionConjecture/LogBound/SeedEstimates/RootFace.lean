@@ -60,3 +60,44 @@ theorem faceSeries_base (x : S.A) :
   rfl
 
 end SectionConjecture.LogBound.MarkedCharts.MarkedChart.RoomLift
+
+namespace SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.Placed
+
+open AlgebraicGeometry OAI.AlgebraicGeometry.ZilberPink OAI.NumberTheory.Transcendence
+open PeriodBounds MarkedSystems HodgeBounds Transport PeriodCalibration
+open DiagramBounds FourierGates VolumeComparison Puiseux Arith MovingGates
+open MarkedCharts LevelFactors EtalePathAction PointEndpoint
+open scoped Grid Alphabet
+
+variable {b : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
+    {p : Wire b ℓ σ} {K : Type} [Field K] [NumberField K] {ψ : K →+* qbar}
+    {D : ℕ} {v : Emb qbar} {J : Type} [Fintype J] {j : p.A ↪ J}
+    {e : J → ℕ+} {h : J → ℝ} {z w : J → completedAt v.base}
+    (a : p.Placed ψ D v j e h z w)
+    {R I : Type} [CommRing R] (φ : R →+* p.S.A) (u : I → Rˣ) {N : ℕ}
+    (paid : PaidUnits p.U p.M N (fun i => Units.map φ.toMonoidHom (u i)) p.w)
+    (L : p.M.RoomLift p.U)
+    {A : Type} [CommRing A] [Algebra R A] (ι : A →+* (L.r.E ⧸ L.faceIdeal))
+
+local notation "F₀" => (fun r => rename j (p.s.run (L.faceSeries (ι r))))
+
+/-- Restrict a factor of the normalized frame family, before passing to the
+issued placement. Only convergence on this factor is required. -/
+def onFace
+    (square : ∀ x, ι (algebraMap R A x) =
+      Ideal.Quotient.mk L.faceIdeal (L.r.rail (Polynomial.C (φ x))))
+    (hz : ∀ r, Absolute v.cHom z (F₀ r)) (hw : ∀ r, Absolute v.cHom w (F₀ r)) :
+    Sol (a.chart φ u paid).ρ A := by
+  have hr (x) : L.faceSeries x ∈ p.s.Rooted := by
+    intro i hi b _
+    have hn : 0 ≤ i := by
+      by_contra hneg
+      exact hi (coeff_sew_of_not_nonneg _ hneg)
+    exact hn b
+  let f := (rename j).comp (p.s.hom.comp ((L.faceSeries.codRestrict _ hr).comp ι))
+  refine ⟨f.codRestrict _ (fun r => ⟨hz r, hw r⟩), fun x => Subtype.ext ?_⟩
+  change rename j (p.s.run (L.faceSeries (ι (algebraMap R A x)))) = _
+  rw [square, L.faceSeries_base]
+  exact (a.chart_read φ u paid x 0).1.symm
+
+end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.Placed
