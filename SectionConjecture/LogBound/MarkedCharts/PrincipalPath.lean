@@ -71,6 +71,57 @@ def atParameter {B : Subring (Puiseux J K)} (hz : B ≤ absoluteRing σ z) :
     B →+* ℂ :=
   τ.comp ((evalRingHom σ z).comp (Subring.inclusion hz))
 
+/-- Use the normalized power sections on the projection of a chosen
+path of the common convergence ring. Both the generator and the
+coordinate multipliers are then fixed across all the vertex maps. -/
+theorem principal_on_path (h₂ : IsUnit (2 : R))
+    (wild₀ : wild v (2 ^ (b + 1)) = 0) (hν : ∀ x, ν (τ x) = ‖x‖)
+    (hv : IsNonarchimedean ν) (hz : ∀ j, ‖z j‖ < rad e h j) (hw : ∀ j, ‖w j‖ < rad e h j)
+    (ρ : R →+* ↥(absoluteRing σ z ⊓ absoluteRing σ w))
+    (g : I → Puiseux J K) (H : ∀ i, Bill e v σ h 0 0 (g i)) (hg : ∀ i, Based (g i))
+    (zero : ∀ i, eval σ z (g i) = 0)
+    (ζ : K) (hζ : ζ ^ (2 ^ b : ℕ) = -1) (P : I → K)
+    (hP : ∀ i, (ρ (u i)).val = C (P i ^ (2 ^ (b + 1) : ℕ)) * (1 + g i))
+    (d : I → ℂˣ) (hd : ∀ i, Branch (2 ^ (b + 1)) ν (τ (eval σ w (g i))) (d i)) :
+    let x := atParameter τ (show absoluteRing σ z ⊓ absoluteRing σ w ≤ absoluteRing σ z from inf_le_left)
+    let y := atParameter τ (show absoluteRing σ z ⊓ absoluteRing σ w ≤ absoluteRing σ w from inf_le_right)
+    letI := etale F u h₂
+    ∀ t : Frames (family F u) (x.comp ρ),
+      τ (σ ζ) = ((roots F u (x.comp ρ)).long t).ζ →
+      (∀ i, τ (σ (P i)) = ((roots F u (x.comp ρ)).long t).r i) →
+      ∀ q : Line x y,
+      ∃ (hd' : ∀ i, Units.map (x.comp ρ).toMonoidHom (u i) *
+        d i ^ (2 ^ (b + 1) : ℕ) = Units.map (y.comp ρ).toMonoidHom (u i)),
+        ∀ j, sol (restrictLine ρ q) (t j) =
+          transport F u d (restrictLine ρ q) hd' t j := by
+  intro x y t ht ht' q
+  have : IsDomain (Puiseux J K) := HodgeBounds.CompositeHeights.coreDomain J K
+  let B := absoluteRing σ z ⊓ absoluteRing σ w
+  let c : B := ⟨C ζ, absolute_C _, absolute_C _⟩
+  have hc : c ^ (2 ^ b : ℕ) = -1 := by
+    apply Subtype.ext
+    change C ζ ^ (2 ^ b : ℕ) = (-1 : Puiseux J K)
+    rw [← map_pow, hζ, map_neg, map_one]
+  have hx : x c = τ (σ ζ) := congrArg τ (eval_C _)
+  have hy : y c = τ (σ ζ) := congrArg τ (eval_C _)
+  have hp (i : I) := principal τ wild₀ hν hv hz hw (H i) (hg i) (zero i) (P i) (d i) (hd i)
+  let r (i : I) : B := ⟨C (P i) * (radical (2 ^ (b + 1)) (g i) : Puiseux J K),
+    (hp i).2.1, (hp i).2.2.1⟩
+  have hr (i : I) : r i ^ (2 ^ (b + 1) : ℕ) = ρ (u i) :=
+    Subtype.ext ((hp i).1.trans (hP i).symm)
+  have rx (i : I) : x (r i) = τ (σ (P i)) := (hp i).2.2.2.1
+  have ry (i : I) : y (r i) = x (r i) * d i := by
+    rw [rx]
+    exact (hp i).2.2.2.2
+  have hpow (i : I) : Units.map (x.comp ρ).toMonoidHom (u i) *
+      d i ^ (2 ^ (b + 1) : ℕ) = Units.map (y.comp ρ).toMonoidHom (u i) := by
+    apply Units.ext
+    change x (ρ (u i)) * (d i : ℂ) ^ (2 ^ (b + 1) : ℕ) = y (ρ (u i))
+    rw [← hr, map_pow, map_pow, ry, mul_pow]
+  exact ⟨hpow, level_on_path ρ x y F u h₂ t d hpow c hc (hx.trans ht)
+    (hy.trans hx.symm) r hr (fun i => (rx i).trans (ht' i)) ry
+      (restrictLine ρ q) (restrictLine_sol ρ x y q)⟩
+
 /-- Construct the power sections on the same parameter ring as the
 system solutions. Every principal choice at the endpoint is thus
 realized by one path, also on the generator and all tested maps. -/
@@ -97,29 +148,9 @@ theorem principal_path (h₂ : IsUnit (2 : R))
         ∀ j, sol p (t j) = transport F u d p hd' t j := by
   intro x y t ht ht'
   have : IsDomain (Puiseux J K) := HodgeBounds.CompositeHeights.coreDomain J K
-  let B := absoluteRing σ z ⊓ absoluteRing σ w
-  let c : B := ⟨C ζ, absolute_C _, absolute_C _⟩
-  have hc : c ^ (2 ^ b : ℕ) = -1 := by
-    apply Subtype.ext
-    change C ζ ^ (2 ^ b : ℕ) = (-1 : Puiseux J K)
-    rw [← map_pow, hζ, map_neg, map_one]
-  have hx : x c = τ (σ ζ) := congrArg τ (eval_C _)
-  have hy : y c = τ (σ ζ) := congrArg τ (eval_C _)
-  have hp (i : I) := principal τ wild₀ hν hv hz hw (H i) (hg i) (zero i) (P i) (d i) (hd i)
-  let r (i : I) : B := ⟨C (P i) * (radical (2 ^ (b + 1)) (g i) : Puiseux J K),
-    (hp i).2.1, (hp i).2.2.1⟩
-  have hr (i : I) : r i ^ (2 ^ (b + 1) : ℕ) = ρ (u i) :=
-    Subtype.ext ((hp i).1.trans (hP i).symm)
-  have rx (i : I) : x (r i) = τ (σ (P i)) := (hp i).2.2.2.1
-  have ry (i : I) : y (r i) = x (r i) * d i := by
-    rw [rx]
-    exact (hp i).2.2.2.2
-  have hpow (i : I) : Units.map (x.comp ρ).toMonoidHom (u i) *
-      d i ^ (2 ^ (b + 1) : ℕ) = Units.map (y.comp ρ).toMonoidHom (u i) := by
-    apply Units.ext
-    change x (ρ (u i)) * (d i : ℂ) ^ (2 ^ (b + 1) : ℕ) = y (ρ (u i))
-    rw [← hr, map_pow, map_pow, ry, mul_pow]
-  exact ⟨hpow, simultaneous_level ρ x y F u h₂ t d hpow c hc (hx.trans ht)
-    (hy.trans hx.symm) r hr (fun i => (rx i).trans (ht' i)) ry⟩
+  obtain ⟨q⟩ : Nonempty (Line x y) := EtSite.path_nonempty ..
+  obtain ⟨hpow, formula⟩ := principal_on_path τ F u h₂ wild₀ hν hv hz hw ρ g H hg zero
+    ζ hζ P hP d hd t ht ht' q
+  exact ⟨hpow, restrictLine ρ q, restrictLine_sol ρ x y q, formula⟩
 
 end SectionConjecture.LogBound.MarkedCharts.LevelFactors
