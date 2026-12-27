@@ -115,7 +115,8 @@ theorem noZero_of_section {J : Ideal (MvPolynomial σ k)} (hJ : IsHom J) {t : �
     rintro _ ⟨i, hi, rfl⟩
     refine (mem_vanishingIdeal_singleton_iff _ _).mpr ?_
     simpa using hvt i hi
-  have hm : (vanishingIdeal k {v}).IsMaximal := isMaximal_iff_eq_vanishingIdeal_singleton.mpr ⟨v, rfl⟩
+  have hm : (vanishingIdeal k {v}).IsMaximal :=
+    isMaximal_iff_eq_vanishingIdeal_singleton.mpr ⟨v, rfl⟩
   obtain ⟨q, hq, hqv⟩ := Ideal.exists_minimalPrimes_le hle
   have : q.IsPrime := hq.1.1
   have hqh : IsHom q := (section'_isHom hJ t m).of_mem_minimalPrimes hq
@@ -150,7 +151,8 @@ theorem exists_mem_notMem [Infinite k] (A : Submodule k (σ → k)) (S : Set (Su
     refine h U (hS.mem_toFinset.mp hU) fun x hx => ?_
     have : (⟨x, hx⟩ : A) ∈ U.comap A.subtype := hUt ▸ Submodule.mem_top
     exact this
-  obtain ⟨L, hL⟩ := (Set.ne_univ_iff_exists_notMem _).mp (Subspace.biUnion_ne_univ_of_top_notMem hne)
+  obtain ⟨L, hL⟩ :=
+    (Set.ne_univ_iff_exists_notMem _).mp (Subspace.biUnion_ne_univ_of_top_notMem hne)
   refine ⟨L, L.2, fun U hU hLU => hL ?_⟩
   exact Set.mem_biUnion (Finset.mem_image_of_mem _ (hS.mem_toFinset.mpr hU)) hLU
 

@@ -71,7 +71,8 @@ theorem projectiveHeight_minors_le {m : ℕ} (a : Fin m → Fin (m + 1) → k) {
     rw [minors, map_mul, h1, one_mul, Matrix.det_apply]
     refine v.abv_sum_le_of_card (le_of_eq ?_) fun σ _ => ?_
     · rw [Real.exp_log (by positivity), Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
-    · have h2 : v.abv (Equiv.Perm.sign σ • ∏ i, (Matrix.of fun i l => a i (j.succAbove l)) (σ i) i) =
+    · have h2 :
+          v.abv (Equiv.Perm.sign σ • ∏ i, (Matrix.of fun i l => a i (j.succAbove l)) (σ i) i) =
           v.abv (∏ i, (Matrix.of fun i l => a i (j.succAbove l)) (σ i) i) := by
         rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
       rw [h2, ← Equiv.sum_comp σ]

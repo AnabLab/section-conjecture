@@ -164,7 +164,8 @@ theorem projHom_injective {p : Ideal (MvPolynomial σ k)} [hp : p.IsPrime] (hh :
   have hg : Function.Injective g := Ideal.kerLiftAlg_injective _
   have hgi : g.toRingHom.IsIntegral := by
     refine RingHom.IsIntegral.tower_top (Ideal.Quotient.mk K) g.toRingHom ?_
-    have : g.toRingHom.comp (Ideal.Quotient.mk K) = (projHom p t).toRingHom := RingHom.ext fun _ => rfl
+    have : g.toRingHom.comp (Ideal.Quotient.mk K) = (projHom p t).toRingHom :=
+      RingHom.ext fun _ => rfl
     rwa [this]
   let _ := g.toRingHom.toAlgebra
   have : IsScalarTower k (MvPolynomial (Fin r) k ⧸ K) (MvPolynomial σ k ⧸ p) :=

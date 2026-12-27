@@ -812,8 +812,10 @@ theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → 
   let u₀ : ℕ → ℕ := fun i => i + N₀
   have hu₀ : StrictMono u₀ := fun a b h => by simp [u₀, h]
   let y' : ℕ → Fin t → σ → k := fun i l => projCoords ξ (y (u₀ i) l)
-  let p₀ : Fin t → Ideal (MvPolynomial σ k) := fun l => vanishingIdeal k (FiniteProjection.cone ξ (Y l))
-  have hp₀ (l : Fin t) : (p₀ l).IsPrime := FiniteProjection.isPrime_vanishingIdeal_cone hξ (hYc l) (hYi l)
+  let p₀ : Fin t → Ideal (MvPolynomial σ k) := fun l =>
+    vanishingIdeal k (FiniteProjection.cone ξ (Y l))
+  have hp₀ (l : Fin t) : (p₀ l).IsPrime :=
+    FiniteProjection.isPrime_vanishingIdeal_cone hξ (hYc l) (hYi l)
   have hh₀ (l : Fin t) : MinimalProducts.IsHom (p₀ l) := fun P hP n =>
     FiniteProjection.homogeneousComponent_mem (FiniteProjection.isCone_cone _) hP n
   have hyp (i : ℕ) (l : Fin t) : y' i l ∈ zeroLocus k (p₀ l) := fun P hP =>
