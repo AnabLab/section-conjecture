@@ -23,18 +23,22 @@ noncomputable def expand {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) :
     MvPolynomial σ k →ₐ[k] MvPowerSeries (Fin n) k :=
   MvPolynomial.aeval fun j => MvPowerSeries.C (v j) + MvPowerSeries.X (e.symm j)
 
+/-- The structure map of a ring of power series over a field is the constant series. -/
 theorem algebraMap_eq_C {τ : Type} (a : k) :
     algebraMap k (MvPowerSeries τ k) a = MvPowerSeries.C a := by
   rw [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
 
+/-- The expansion of a constant. -/
 theorem expand_C {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (a : k) :
     expand e v (MvPolynomial.C a) = MvPowerSeries.C a := by
   rw [expand, MvPolynomial.algHom_C, algebraMap_eq_C]
 
+/-- The expansion of a variable. -/
 theorem expand_X {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (j : σ) :
     expand e v (MvPolynomial.X j) = MvPowerSeries.C (v j) + MvPowerSeries.X (e.symm j) :=
   MvPolynomial.aeval_X _ _
 
+/-- The constant coefficient of the expansion is the value at the centre. -/
 theorem constantCoeff_expand {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (P : MvPolynomial σ k) :
     MvPowerSeries.constantCoeff (expand e v P) = MvPolynomial.eval v P := by
   induction P using MvPolynomial.induction_on with
@@ -42,6 +46,7 @@ theorem constantCoeff_expand {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (P : Mv
   | add P Q hP hQ => simp [hP, hQ]
   | mul_X P i hP => simp [hP, expand_X]
 
+/-- The linear coefficients of the expansion are the partial derivatives. -/
 theorem coeff_single_expand [DecidableEq σ] {n : ℕ} (e : Fin n ≃ σ) (v : σ → k) (i : Fin n)
     (P : MvPolynomial σ k) :
     MvPowerSeries.coeff (Finsupp.single i 1) (expand e v P) =

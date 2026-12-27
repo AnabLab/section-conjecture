@@ -47,7 +47,8 @@ omit [Fintype σ] in
 theorem height_le_height_comap [Algebra.IsAlgebraic K k] (I : Ideal (MvPolynomial σ k))
     [hI : I.IsPrime] : I.height ≤ (I.comap (map (algebraMap K k))).height := by
   let _ : Algebra (MvPolynomial σ K) (MvPolynomial σ k) := algebraMvPolynomial
-  have : Algebra.IsIntegral K k := ⟨fun x => (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral⟩
+  have : Algebra.IsIntegral K k :=
+    ⟨fun x => (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral⟩
   let f : PrimeSpectrum (MvPolynomial σ k) → PrimeSpectrum (MvPolynomial σ K) :=
     PrimeSpectrum.comap (map (algebraMap K k))
   have hf : StrictMono f := fun p q hpq =>

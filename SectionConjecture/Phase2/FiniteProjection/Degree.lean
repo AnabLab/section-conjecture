@@ -30,6 +30,7 @@ def relationBound (n D d : ℕ) : ℕ := (d + 2) * relationExp n D d
 variable {F σ : Type} [Field F] [Infinite F] [Fintype σ]
 
 omit [Infinite F] in
+/-- The dimension of a space of polynomials modulo an ideal is antitone in the ideal. -/
 theorem hilb_anti (w : σ → ℕ) {J p : Ideal (MvPolynomial σ F)} (h : J ≤ p) (T : ℕ) :
     hilb w p T ≤ hilb w J T := by
   have : boxMod w p T = (boxMod w J T).map (Ideal.Quotient.factorₐ F h).toLinearMap := by
@@ -39,12 +40,14 @@ theorem hilb_anti (w : σ → ℕ) {J p : Ideal (MvPolynomial σ F)} (h : J ≤ 
   exact Submodule.finrank_map_le _ _
 
 omit [Infinite F] [Fintype σ] in
+/-- A polynomial of total degree at most `T` lies in the box of side `T`. -/
 theorem mem_box_of_totalDegree_le {D T : ℕ} {P : MvPolynomial σ F}
     (hP : P.totalDegree ≤ T * (D + 1)) : P ∈ box F (fun _ : σ => D + 1) T := by
   refine (mem_restrictSupport_iff (R := F)).mpr fun a ha i => ?_
   exact ((monomial_le_degreeOf i ha).trans (degreeOf_le_totalDegree P i)).trans hP
 
 omit [Infinite F] [Fintype σ] in
+/-- Substitution of linear forms does not increase the total degree. -/
 theorem totalDegree_aeval_forms_le {τ : Type*} {l : τ → MvPolynomial σ F}
     (hl : ∀ i, (l i).IsHomogeneous 1) (G : MvPolynomial τ F) :
     (aeval l G).totalDegree ≤ G.totalDegree := by

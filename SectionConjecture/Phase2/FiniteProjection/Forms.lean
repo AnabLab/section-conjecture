@@ -21,7 +21,7 @@ first does not vanish at `v₀` (`exists_forms`). They are chosen one after the 
 avoids finitely many proper subspaces.
 
 The first property makes the coordinate ring of `V` integral over the polynomials in the forms
-(`isIntegral_mk`).
+(`proj_isIntegral`).
 -/
 
 open MvPolynomial
@@ -33,10 +33,12 @@ variable {K k σ : Type} [Field K] [Field k] [Algebra K k] [Fintype σ]
 /-- The linear form with coefficients `L`. -/
 noncomputable def lin (L : σ → k) : MvPolynomial σ k := ∑ i, C (L i) * X i
 
+/-- A linear form is homogeneous of degree one. -/
 theorem isHomogeneous_lin (L : σ → k) : (lin L).IsHomogeneous 1 :=
   IsHomogeneous.sum _ _ _ fun i _ => by
     simpa using (isHomogeneous_C σ (L i)).mul (isHomogeneous_X k i)
 
+/-- The value of a linear form. -/
 @[simp]
 theorem aeval_lin {A : Type*} [CommRing A] [Algebra k A] (L : σ → k) (v : σ → A) :
     aeval v (lin L) = ∑ i, algebraMap k A (L i) * v i := by
@@ -46,6 +48,7 @@ theorem aeval_lin {A : Type*} [CommRing A] [Algebra k A] (L : σ → k) (v : σ 
 def IsCone (V : Set (σ → k)) : Prop := ∀ v ∈ V, ∀ c : k, c • v ∈ V
 
 omit [Fintype σ] in
+/-- The value of a form of degree `n` at a multiple of a point. -/
 theorem aeval_smul_of_isHomogeneous {A : Type*} [CommRing A] [Algebra k A] {P : MvPolynomial σ k}
     {n : ℕ} (hP : P.IsHomogeneous n) (c : A) (v : σ → A) :
     aeval (c • v) P = c ^ n * aeval v P := by
@@ -126,9 +129,11 @@ theorem exists_notMem_of_ne_top [Infinite K] (S : Set (Submodule k (σ → k))) 
 noncomputable def linMem (q : Ideal (MvPolynomial σ k)) : Submodule k (σ → k) :=
   (q.restrictScalars k).comap (Fintype.linearCombination k (X : σ → MvPolynomial σ k))
 
+/-- Membership in `linMem`. -/
 theorem mem_linMem {q : Ideal (MvPolynomial σ k)} {L : σ → k} : L ∈ linMem q ↔ lin L ∈ q := by
   simp [linMem, Fintype.linearCombination_apply, lin, smul_eq_C_mul]
 
+/-- If all linear forms lie in an ideal, so do the variables. -/
 theorem X_mem_of_linMem_eq_top {q : Ideal (MvPolynomial σ k)} (h : linMem q = ⊤) (i : σ) :
     X i ∈ q := by
   classical
@@ -142,9 +147,11 @@ theorem X_mem_of_linMem_eq_top {q : Ideal (MvPolynomial σ k)} (h : linMem q = �
 noncomputable def ann (v : σ → k) : Submodule k (σ → k) :=
   LinearMap.ker (Fintype.linearCombination k v)
 
+/-- Membership in `ann`. -/
 theorem mem_ann {v L : σ → k} : L ∈ ann v ↔ ∑ i, L i * v i = 0 := by
   simp [ann, Fintype.linearCombination_apply]
 
+/-- Some linear form does not vanish at a nonzero vector. -/
 theorem ann_ne_top {v : σ → k} (hv : v ≠ 0) : ann v ≠ ⊤ := by
   classical
   intro h
@@ -156,6 +163,7 @@ theorem ann_ne_top {v : σ → k} (hv : v ≠ 0) : ann v ≠ ⊤ := by
 noncomputable def common {n : ℕ} (L : Fin n → σ → k) : Submodule k (σ → k) :=
   LinearMap.ker (LinearMap.pi fun i => Fintype.linearCombination k (L i))
 
+/-- Membership in `common`. -/
 theorem mem_common {n : ℕ} {L : Fin n → σ → k} {t : σ → k} :
     t ∈ common L ↔ ∀ i, ∑ j, L i j * t j = 0 := by
   simp [common, funext_iff, Fintype.linearCombination_apply, mul_comm]
@@ -346,6 +354,7 @@ noncomputable def proj (V : Set (σ → k)) (L : Fin D → σ → k) :
     MvPolynomial (Fin D) k →ₐ[k] MvPolynomial σ k ⧸ vanishingIdeal k V :=
   aeval fun i => Ideal.Quotient.mk _ (lin (L i))
 
+/-- The projection substitutes the linear forms. -/
 theorem proj_apply (L : Fin D → σ → k) (P : MvPolynomial (Fin D) k) :
     proj V L P = Ideal.Quotient.mk _ (aeval (fun i => lin (L i)) P) := by
   have : proj V L = (Ideal.Quotient.mkₐ k _).comp (aeval fun i => lin (L i)) := by
@@ -384,7 +393,8 @@ theorem proj_isIntegral [Infinite k] (hV : IsCone V) (L : Fin D → σ → k)
     refine ⟨fun i => homogeneousComponent (N - 1) (a i),
       fun i => homogeneousComponent_isHomogeneous _ _, ?_⟩
     have h := congrArg (homogeneousComponent N) hrs
-    rw [map_add, map_sum, homogeneousComponent_of_mem (isHomogeneous_X_pow j N), ite_eq_left rfl] at h
+    rw [map_add, map_sum, homogeneousComponent_of_mem (isHomogeneous_X_pow j N),
+      ite_eq_left rfl] at h
     rw [← h, sub_eq_add_neg, add_assoc, ← sub_eq_add_neg, ← Finset.sum_sub_distrib,
       Finset.sum_eq_zero fun i _ => ?_, add_zero]
     · exact homogeneousComponent_mem hV hr N

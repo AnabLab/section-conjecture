@@ -23,6 +23,7 @@ def IsMultiform {R : Type*} [CommSemiring R] [Fintype σ] {t : ℕ} (D : Fin t �
     (P : MvPolynomial (Fin t × σ) R) : Prop :=
   ∀ a ∈ P.support, ∀ l, ∑ j, a (l, j) = D l
 
+/-- The value of a multihomogeneous polynomial when each block is multiplied by a scalar. -/
 theorem IsMultiform.aeval_mul [Fintype σ] {t : ℕ} {D : Fin t → ℕ}
     {P : MvPolynomial (Fin t × σ) k} (hP : IsMultiform D P) {A : Type*} [CommRing A] [Algebra k A]
     (c : Fin t → A) (x : Fin t × σ → A) :
@@ -106,6 +107,7 @@ def seriesOff : Subalgebra k (MvPowerSeries τ k) where
 
 variable {e}
 
+/-- The coefficients of a product of series in separated variables are products. -/
 theorem coeff_mul_rename {a : MvPowerSeries τ k} (ha : a ∈ seriesOff e) (f : MvPowerSeries ρ k)
     {β : τ →₀ ℕ} (hβ : ∀ i, β (e i) = 0) (δ : ρ →₀ ℕ) :
     MvPowerSeries.coeff (β + δ.embDomain e) (a * MvPowerSeries.rename e f) =
@@ -189,6 +191,7 @@ noncomputable def blockSeries (φ : (l : Fin t) → σ → MvPowerSeries (Fin (d
     (q : Fin t × σ) : MvPowerSeries ((l : Fin t) × Fin (d l)) k :=
   MvPowerSeries.rename (blockEmb d q.1) (φ q.1 q.2)
 
+/-- The parameters of the other factors do not involve block `m`. -/
 theorem blockSeries_mem {φ : (l : Fin t) → σ → MvPowerSeries (Fin (d l)) k} {q : Fin t × σ}
     {m : Fin t} (h : q.1 ≠ m) : blockSeries φ q ∈ seriesOff (k := k) (blockEmb d m) := by
   intro γ hγ i
@@ -206,6 +209,7 @@ noncomputable def freeBlock (m : Fin t) (z : Fin t × σ → B) (P : MvPolynomia
     MvPolynomial σ B :=
   aeval (fun q => if q.1 = m then X q.2 else C (z q)) P
 
+/-- Substitution in the remaining block. -/
 theorem aeval_freeBlock (m : Fin t) (z : Fin t × σ → B) (P : MvPolynomial (Fin t × σ) k)
     (x : σ → B) :
     aeval x (freeBlock m z P) = aeval (fun q => if q.1 = m then x q.2 else z q) P := by
@@ -215,6 +219,7 @@ theorem aeval_freeBlock (m : Fin t) (z : Fin t × σ → B) (P : MvPolynomial (F
   simp only [AlgHom.comp_apply, aeval_X, AlgHom.restrictScalars_apply]
   split_ifs <;> simp
 
+/-- The coefficients lie in any subalgebra which contains the substituted values. -/
 theorem coeff_freeBlock_mem {S : Subalgebra k B} {m : Fin t} {z : Fin t × σ → B}
     (hz : ∀ q, q.1 ≠ m → z q ∈ S) (P : MvPolynomial (Fin t × σ) k) (α : σ →₀ ℕ) :
     (freeBlock m z P).coeff α ∈ S := by
@@ -231,6 +236,7 @@ theorem coeff_freeBlock_mem {S : Subalgebra k B} {m : Fin t} {z : Fin t × σ �
 
 variable [Fintype σ]
 
+/-- The remaining polynomial is homogeneous. -/
 theorem IsMultiform.isHomogeneous_freeBlock {D : Fin t → ℕ} {P : MvPolynomial (Fin t × σ) k}
     (hP : IsMultiform D P) (m : Fin t) (z : Fin t × σ → B) :
     (freeBlock m z P).IsHomogeneous (D m) := by

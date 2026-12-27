@@ -54,6 +54,7 @@ variable {k : Type} [Field k] {G : AbVar k} {σ : Type} {L : G.sch.left.Line}
 noncomputable def coords (ξ : σ → G.sch.left.Raw) (p : G.Point k) (j : σ) : k :=
   (schemePt p).eval (ξ j)
 
+/-- The value of a function at a point is zero if and only if its germ is not a unit. -/
 theorem eval_eq_zero_iff (p : G.Point k) (s : G.sch.left.Raw) :
     (schemePt p).eval s = 0 ↔ ¬ IsUnit (s (image p)) := by
   rw [Scheme.pt.eval_def]
@@ -61,10 +62,12 @@ theorem eval_eq_zero_iff (p : G.Point k) (s : G.sch.left.Raw) :
     by_contra h0
     exact h (isUnit_of_map_unit (schemePt p).evalOs _ (isUnit_iff_ne_zero.mpr h0))⟩
 
+/-- Some homogeneous coordinate of a point is not zero. -/
 theorem coords_ne_zero (hξ : L.Generates ξ) (p : G.Point k) : coords ξ p ≠ 0 := by
   obtain ⟨i, hi⟩ := hξ.exists_isUnit (image p)
   exact fun h => (eval_eq_zero_iff p (ξ i)).mp (congrFun h i) hi
 
+/-- The value of a form in the sections `ξ` at a point is its value at the coordinates. -/
 theorem eval_polyRaw_point (P : MvPolynomial σ k) (p : G.Point k) :
     (schemePt p).eval (G.sch.hom.polyRaw ξ P) = eval (coords ξ p) P := by
   have : G.sch.hom.pt (schemePt p) = Sp.pt (algebraMap k k) :=
@@ -114,10 +117,12 @@ theorem exists_form_separating (hξ : L.Generates ξ)
 def cone (ξ : σ → G.sch.left.Raw) (S : Set G.sch.left) : Set (σ → k) :=
   {w | ∃ p : G.Point k, image p ∈ S ∧ ∃ c : k, w = c • coords ξ p}
 
+/-- The cone of a subset is closed under multiplication by scalars. -/
 theorem isCone_cone (S : Set G.sch.left) : IsCone (cone ξ S) := by
   rintro _ ⟨p, hp, c, rfl⟩ c'
   exact ⟨p, hp, c' * c, smul_smul _ _ _⟩
 
+/-- A form vanishes on the cone if and only if it vanishes at the points of the subset. -/
 theorem mem_vanishingIdeal_cone_of_isHomogeneous {S : Set G.sch.left} {P : MvPolynomial σ k}
     {n : ℕ} (hP : P.IsHomogeneous n) :
     P ∈ vanishingIdeal k (cone ξ S) ↔ ∀ p : G.Point k, image p ∈ S → eval (coords ξ p) P = 0 := by
@@ -159,6 +164,7 @@ theorem isPrime_vanishingIdeal_cone (hξ : L.Generates ξ) {S : Set G.sch.left}
     · exact (mem_vanishingIdeal_cone_of_isHomogeneous hQ).mpr fun p hp => (hCp' p).mp (h hp)
 
 omit [IsAlgClosed k] in
+/-- The ideal of the cone is antitone in the subset. -/
 theorem vanishingIdeal_cone_anti {S S' : Set G.sch.left} (h : S ⊆ S') :
     vanishingIdeal k (cone ξ S') ≤ vanishingIdeal k (cone ξ S) :=
   vanishingIdeal_anti_mono fun _ ⟨p, hp, c, hw⟩ => ⟨p, h hp, c, hw⟩

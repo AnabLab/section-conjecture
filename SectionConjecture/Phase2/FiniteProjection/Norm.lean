@@ -22,6 +22,7 @@ namespace SectionConjecture.Phase2.FiniteProjection
 
 section Integral
 
+/-- Transitivity of integrality for a ring map with integral values. -/
 theorem isIntegral_of_isIntegralElem {R B P : Type*} [CommRing R] [CommRing B] [CommRing P]
     [Algebra R B] (f : P →+* B) (hf : ∀ x, IsIntegral R (f x)) {b : B}
     (hb : f.IsIntegralElem b) : IsIntegral R b := by
@@ -33,6 +34,7 @@ theorem isIntegral_of_isIntegralElem {R B P : Type*} [CommRing R] [CommRing B] [
     exact hp0
   exact isIntegral_trans b h1
 
+/-- A root of a monic equation with integral coefficients is integral. -/
 theorem isIntegral_of_pow_add_sum {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] {b : B}
     {e : ℕ} (c : Fin e → B) (hc : ∀ j, IsIntegral R (c j))
     (h : b ^ e + ∑ j, c j * b ^ (j : ℕ) = 0) : IsIntegral R b := by
@@ -57,6 +59,7 @@ variable {K : Type} [Field K] {t : ℕ} {d : Fin t → ℕ}
 def blockWeight (d : Fin t → ℕ) (l : Fin t) (i : (l : Fin t) × Fin (d l)) : ℕ :=
   if i.1 = l then 1 else 0
 
+/-- The weight of a multi-index is its total degree in block `l`. -/
 theorem weight_blockWeight (l : Fin t) (a : (l : Fin t) × Fin (d l) →₀ ℕ) :
     Finsupp.weight (blockWeight d l) a = ∑ j, a ⟨l, j⟩ := by
   rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp), Fintype.sum_sigma,
@@ -95,6 +98,7 @@ def rees (K : Type) [Field K] (d : Fin t → ℕ) :
       · exact (ha rfl).elim
     · simp at ha
 
+/-- The grading variables lie in the Rees algebra. -/
 theorem X_mem_rees (l : Fin t) : X l ∈ rees K d := by
   classical
   intro B a ha m
@@ -106,6 +110,7 @@ theorem X_mem_rees (l : Fin t) : X l ∈ rees K d := by
     · exact (ha rfl).elim
   · simp at ha
 
+/-- The products of a grading variable and a variable of its block lie in the Rees algebra. -/
 theorem X_mul_C_X_mem_rees (l : Fin t) (i : Fin (d l)) :
     X l * C (X ⟨l, i⟩) ∈ rees K d := by
   classical
@@ -127,11 +132,13 @@ noncomputable def reesHom {W : Type} [CommRing W] [Algebra K W]
     (η : MvPolynomial ((l : Fin t) × Fin (d l)) K →ₐ[K] W) : rees K d →+* MvPolynomial (Fin t) W :=
   (map η.toRingHom).comp (rees K d).val.toRingHom
 
+/-- The image of a grading variable. -/
 theorem reesHom_X {W : Type} [CommRing W] [Algebra K W]
     (η : MvPolynomial ((l : Fin t) × Fin (d l)) K →ₐ[K] W) (l : Fin t) :
     reesHom η ⟨X l, X_mem_rees l⟩ = X l :=
   map_X _ _
 
+/-- The image of a variable multiplied by its grading variable. -/
 theorem reesHom_X_mul_C_X {W : Type} [CommRing W] [Algebra K W]
     (η : MvPolynomial ((l : Fin t) × Fin (d l)) K →ₐ[K] W) (l : Fin t) (i : Fin (d l)) :
     reesHom η (⟨_, X_mul_C_X_mem_rees (K := K) l i⟩ : rees K d) = X l * C (η (X ⟨l, i⟩)) := by
@@ -193,6 +200,18 @@ theorem exists_monic_of_isIntegral {W : Type} [CommRing W] [Algebra K W]
         _ = E * M l := by rw [← add_mul, Nat.sub_add_cancel hj]
     · simp at ha
 
+/-- The Taylor expansion of a polynomial as a power series. -/
+theorem coe_bind₁_X_add_C {k τ : Type} [Field k] (c : τ → k) (P : MvPolynomial τ k) :
+    (bind₁ (fun j => X j + C (c j)) P : MvPowerSeries τ k) =
+      aeval (fun j => MvPowerSeries.C (c j) + MvPowerSeries.X j : τ → MvPowerSeries τ k) P := by
+  induction P using MvPolynomial.induction_on with
+  | C a =>
+    rw [bind₁_C_right, coe_C, aeval_C]
+    rfl
+  | add P P' h1 h2 => simp only [map_add, coe_add, h1, h2]
+  | mul_X P j h1 =>
+    rw [map_mul, map_mul, coe_mul, h1, bind₁_X_right, coe_add, coe_X, coe_C, aeval_X, add_comm]
+
 section Chart
 
 variable {k σ : Type} [Field k] [Algebra K k] [Fintype σ]
@@ -210,6 +229,7 @@ noncomputable def expandAt (c : (l : Fin t) × Fin (d l) → k) :
       MvPowerSeries ((l : Fin t) × Fin (d l)) k :=
   aeval fun i => MvPowerSeries.C (c i) + MvPowerSeries.X i
 
+/-- A polynomial with zero expansion is zero. -/
 theorem expandAt_injective (c : (l : Fin t) × Fin (d l) → k) :
     Function.Injective (expandAt (K := K) c) := by
   refine (injective_iff_map_eq_zero _).mpr fun P hP => ?_
@@ -221,12 +241,14 @@ theorem expandAt_injective (c : (l : Fin t) × Fin (d l) → k) :
 variable (hC : ∀ l, IsChart (V l) (v l) (L l) (φ l) U)
 include hC
 
+/-- The first form of each projection takes the value one at the parameters. -/
 theorem aeval_blockSeries_form_zero (l : Fin t) :
     aeval (fun j => blockSeries φ (l, j)) (form (k := k) (L l 0)) = 1 := by
   have h := congrArg (MvPowerSeries.rename (blockEmb d l)) (hC l).first
   rw [map_one, ← AlgHom.comp_apply, comp_aeval] at h
   exact h
 
+/-- The other forms are the affine coordinates of the projection. -/
 theorem aeval_blockSeries_form_succ (l : Fin t) (i : Fin (d l)) :
     aeval (fun j => blockSeries φ (l, j)) (form (k := k) (L l i.succ)) =
       MvPowerSeries.C (center v L ⟨l, i⟩) + MvPowerSeries.X ⟨l, i⟩ := by
@@ -375,10 +397,12 @@ theorem exists_norm [Algebra.IsAlgebraic K k] [Infinite K] (hV : ∀ l, IsCone (
       (map (algebraMap K k) A ^ e + ∑ j : Fin e, c j * map (algebraMap K k) A ^ (j : ℕ) *
         map (algebraMap K k) N ^ (e - (j : ℕ))) = 0) :
     ∃ h : MvPowerSeries ((l : Fin t) × Fin (d l)) k,
-      aeval (blockSeries φ) A = h * aeval (blockSeries φ) N ∧
+      aeval (blockSeries φ) (map (algebraMap K k) A) =
+        h * aeval (blockSeries φ) (map (algebraMap K k) N) ∧
       ∃ P : MvPolynomial ((l : Fin t) × Fin (d l)) K, P ≠ 0 ∧
         (∀ a ∈ P.support, ∀ l, ∑ j, a ⟨l, j⟩ ≤ U ^ (t * Fintype.card σ) * M l) ∧
-        h ∣ expandAt (center v L) P := by
+        h ∣ aeval (fun i => MvPowerSeries.C (center v L i) + MvPowerSeries.X i)
+          (map (algebraMap K k) P) := by
   let W := MvPowerSeries ((l : Fin t) × Fin (d l)) k
   have : Infinite k := Infinite.of_injective _ (algebraMap K k).injective
   have : IsDomain W := NoZeroDivisors.to_isDomain _
@@ -426,7 +450,7 @@ theorem exists_norm [Algebra.IsAlgebraic K k] [Infinite K] (hV : ∀ l, IsCone (
   have hh0 : h ≠ 0 := by
     rintro rfl
     exact ha0 (hh.trans (zero_mul _))
-  refine ⟨h, hh, ?_⟩
+  refine ⟨h, by rw [ha, hn, hh], ?_⟩
   -- the equation of the section
   have heq : h ^ e + ∑ j : Fin e, aeval (blockSeries φ) (c j) * h ^ (j : ℕ) = 0 := by
     refine (mul_eq_zero.mp (?_ : _ * n ^ e = 0)).resolve_right (pow_ne_zero _ hn0)
@@ -498,7 +522,7 @@ theorem exists_norm [Algebra.IsAlgebraic K k] [Infinite K] (hV : ∀ l, IsCone (
     (fun q => exists_relation_blockSeries hC q) ⟨H, hH, hHh⟩ A N hn0 hh
   rw [Fintype.card_prod, Fintype.card_fin] at hdeg
   obtain ⟨P, hP0, hPw, hPh⟩ := exists_dvd_of_monic hh0 hH hHh (blockWeight d) M hHw hdeg
-  refine ⟨P, hP0, fun a ha l => ?_, hPh⟩
+  refine ⟨P, hP0, fun a ha l => ?_, hPh.trans (aeval_map_algebraMap _ _ _).symm.dvd⟩
   rw [← weight_blockWeight]
   exact hPw a ha l
 

@@ -41,6 +41,7 @@ noncomputable def weightHom : (MvPolynomial ι K)[X] →+* (MvPolynomial ι K)[X
   eval₂RingHom (MvPolynomial.aeval (R := K) fun i =>
     (C (C (MvPolynomial.X i)) * X ^ ω i : (MvPolynomial ι K)[X][X])).toRingHom (C X * X ^ M)
 
+/-- A monomial is multiplied by the power of the new variable given by its weight. -/
 theorem weightHom_monomial (j : ℕ) (a : ι →₀ ℕ) (c : K) :
     weightHom ω M (monomial j (MvPolynomial.monomial a c)) =
       C (monomial j (MvPolynomial.monomial a c)) * X ^ (Finsupp.weight ω a + j * M) := by
@@ -58,6 +59,7 @@ theorem weightHom_monomial (j : ℕ) (a : ι →₀ ℕ) (c : K) :
   change C (C (MvPolynomial.C c)) * _ * _ = _
   ring
 
+/-- The coefficients of a polynomial can be read off from its image under `weightHom`. -/
 theorem coeff_weightHom (p : (MvPolynomial ι K)[X]) (j : ℕ) (a : ι →₀ ℕ) :
     (((weightHom ω M p).coeff (Finsupp.weight ω a + j * M)).coeff j).coeff a =
       (p.coeff j).coeff a := by
@@ -79,6 +81,7 @@ theorem coeff_weightHom (p : (MvPolynomial ι K)[X]) (j : ℕ) (a : ι →₀ �
         · split_ifs <;> simp [MvPolynomial.coeff_monomial, hb]
       · split_ifs <;> simp [coeff_monomial, hj]
 
+/-- A bound for the weights bounds the degree in the grading variable. -/
 theorem natDegree_weightHom_le {p : (MvPolynomial ι K)[X]} {B : ℕ}
     (hp : ∀ j, ∀ a ∈ (p.coeff j).support, Finsupp.weight ω a + j * M ≤ B) :
     (weightHom ω M p).natDegree ≤ B := by
@@ -91,6 +94,7 @@ theorem natDegree_weightHom_le {p : (MvPolynomial ι K)[X]} {B : ℕ}
 
 variable {ω M}
 
+/-- The degree in the grading variable bounds the weights. -/
 theorem le_natDegree_weightHom {p : (MvPolynomial ι K)[X]} {j : ℕ} {a : ι →₀ ℕ}
     (h : a ∈ (p.coeff j).support) :
     Finsupp.weight ω a + j * M ≤ (weightHom ω M p).natDegree := by
@@ -98,12 +102,14 @@ theorem le_natDegree_weightHom {p : (MvPolynomial ι K)[X]} {j : ℕ} {a : ι �
   rw [← coeff_weightHom ω M, h0]
   simp
 
+/-- The weight of a monic polynomial is at least that of its leading term. -/
 theorem le_natDegree_weightHom_of_monic {p : (MvPolynomial ι K)[X]} (hp : p.Monic) :
     p.natDegree * M ≤ (weightHom ω M p).natDegree := by
   classical
   simpa using le_natDegree_weightHom (ω := ω) (M := M) (p := p) (j := p.natDegree) (a := 0)
     (by rw [hp.coeff_natDegree]; simp)
 
+/-- The image of a monic polynomial is not zero. -/
 theorem weightHom_ne_zero {p : (MvPolynomial ι K)[X]} (hp : p.Monic) : weightHom ω M p ≠ 0 := by
   classical
   intro h
@@ -130,6 +136,7 @@ section Degree
 
 open IntermediateField
 
+/-- Finitely many elements of degree at most `U` generate an extension of bounded degree. -/
 theorem finrank_adjoin_range_le {F E ι : Type*} [Field F] [Field E] [Algebra F E] [Fintype ι]
     (u : ι → E) {U : ℕ} (hu : ∀ i, IsIntegral F (u i)) (hU : ∀ i, (minpoly F (u i)).natDegree ≤ U) :
     FiniteDimensional F (adjoin F (Set.range u)) ∧
