@@ -38,7 +38,7 @@ private theorem axes {α : Type} (d : TupleIndex O → α) (P : α → Prop) :
 
 set_option maxHeartbeats 400000 in
 /-- Order the punctures on the pulled-back tuple, before the final descent. -/
-theorem tuple_formula (h : ∀ j, (O.t j).E ≤ F)
+theorem tuple_formula_early (h : ∀ j, (O.t j).E ≤ F)
     (dense : DenseRange (algebraMap F ℂ))
     (hf : f.Etale) (hp : p.Etale) (hq : q.comp p = evalRingHom 0)
     (zero : ∀ j, b ⟨j, none⟩ = 0) (hv : ∀ j, v ⟨j, none⟩ = 1)
@@ -48,8 +48,9 @@ theorem tuple_formula (h : ∀ j, (O.t j).E ≤ F)
     (h₀ : ∀ y ∈ K, ∀ j, y ⟨j, none⟩ = 0) {Λ : Type} [Finite Λ]
     (γ : Λ → Path (algebraMap F ℂ ∘ c) (algebraMap F ℂ ∘ c)) (δ : ℝ) (hδ : 0 < δ) :
     ∃ P : Formula c v, Shadows P K γ δ ∧
-      ∀ {J : Type} [Finite J] (w : J → E) (s : Set E), s.Finite → ∀ (t : Set R), t.Finite →
-        Nonempty (OrderedTuple (p := p) (q := q) O σ hz w b s t P) := by
+      ∃ e : TupleOrigin f p q z, ∀ (L : e.Lift) {J : Type} [Finite J] (w : J → E)
+        (s : Set E), s.Finite → ∀ (t : Set R), t.Finite → ∀ (extra : Set L.B), extra.Finite →
+          Nonempty (TupleAt O σ hz w b s t P e L extra) := by
   obtain ⟨a, F', hF', ha, mem⟩ := exists_ground_lift σ F
   have hx (j : O.J) : (z ∘ q ∘ b) ⟨j, none⟩ = 0 := by simp [zero]
   let m := parameters p f a b
@@ -69,10 +70,31 @@ theorem tuple_formula (h : ∀ j, (O.t j).E ≤ F)
       ((axes O v (· = 1)).mpr hv) K hK (fun y hy => (axes O y (· = 0)).mpr (h₀ y hy))
       (z ∘ q ∘ b) ((axes O (z ∘ q ∘ b) (· = 0)).mpr hx) (tupleProduct O h) face
       ⟨(axes O (algebraMap F ℂ ∘ c) (· ≠ 0)).mpr aux.1, aux.2⟩ γ δ hδ (i.comp m) π hmi
-  refine ⟨P, shadow, fun w s hs t ht =>
-    ordered_tuple O σ hz w b h hf hp hq zero s hs t ht a F' ha mem i π hi hπ unit o P ?_⟩
+  refine ⟨P, shadow, ordered_tuple_early O σ hz b h hf hp hq zero
+    a F' ha mem i π hi hπ unit o P ?_⟩
   intro t x htx h₁ w
   rw [eq t x htx ((axes O x (· = 0)).mpr h₁), axes O (P.atPoint x w) (· ≠ 0)]
   rfl
+
+set_option maxHeartbeats 400000 in
+/-- Specialize the common formula to the initial lift. -/
+theorem tuple_formula (h : ∀ j, (O.t j).E ≤ F)
+    (dense : DenseRange (algebraMap F ℂ))
+    (hf : f.Etale) (hp : p.Etale) (hq : q.comp p = evalRingHom 0)
+    (zero : ∀ j, b ⟨j, none⟩ = 0) (hv : ∀ j, v ⟨j, none⟩ = 1)
+    (face : MvPolynomial.aeval (z ∘ q ∘ b) (tupleProduct O h) ≠ 0)
+    (hc : algebraMap F ℂ ∘ c = tupleCenter O)
+    (K : Set (TupleIndex O → ℂ)) (hK : IsCompact K)
+    (h₀ : ∀ y ∈ K, ∀ j, y ⟨j, none⟩ = 0) {Λ : Type} [Finite Λ]
+    (γ : Λ → Path (algebraMap F ℂ ∘ c) (algebraMap F ℂ ∘ c)) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ P : Formula c v, Shadows P K γ δ ∧
+      ∀ {J : Type} [Finite J] (w : J → E) (s : Set E), s.Finite → ∀ (t : Set R), t.Finite →
+        Nonempty (OrderedTuple (p := p) (q := q) O σ hz w b s t P) := by
+  obtain ⟨P, shadow, e, choose⟩ :=
+    tuple_formula_early O σ hz b h dense hf hp hq zero hv face hc K hK h₀ γ δ hδ
+  refine ⟨P, shadow, ?_⟩
+  intro J _ w s hs t ht
+  obtain ⟨r⟩ := choose e.base w s hs t ht ∅ Set.finite_empty
+  exact ⟨r.tuple⟩
 
 end SectionConjecture.LogBound.SeedEstimates.GeneratingLine
