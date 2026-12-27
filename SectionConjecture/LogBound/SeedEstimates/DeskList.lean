@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.JetOpen
-import SectionConjecture.LogBound.TorusCharts.GenericData
+import SectionConjecture.LogBound.TorusCharts.PolynomialLine
 
 /-!
 # The finite diagram in the common marking field
@@ -82,12 +82,10 @@ theorem on_spread (c : JetChart t D) (onto : Surjective π) (q : ℚ →+* B)
       (∀ i, ψ (c.entry i) = v.coord (.inl i)) ∧
       ∀ a ∈ S, a ≠ 0 → IsUnit (ψ a) := by
   let x := genericList t σ (values π σ S) xl
-  let b := (markingField K x).val.toRingHom.comp e
-  have hb : Injective b := (markingField K x).val.injective.comp v.injective
+  let b := TorusCharts.GenericData.Reading.ambient e
+  have hb : Injective b := v.ambient_injective
   have coord (i) : b (v.coord i) = x i := by
-    have hv := v.correct (X i)
-    rw [eval₂Hom_X', valued, eval₂Hom_X'] at hv
-    exact congrArg (fun a : markingField K x => (a : Ω)) hv
+    simpa only [eval₂Hom_X', generic] using! v.ambient_eval (X i)
   obtain ⟨ψ, hψ⟩ := descend q (σ.comp D.val) b hb π onto
     (fun i => v.coord (.inr (.inl (.inl i)))) (fun i => coord _)
   refine ⟨ψ, hψ, fun i => hb ((hψ _).trans (coord (.inr (.inl (.inl i)))).symm), ?_, ?_⟩
