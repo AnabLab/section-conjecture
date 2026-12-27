@@ -259,6 +259,25 @@ theorem stage_move (a : Family Z.shape h d) (s : ℕ) (Q : GridInputs.Input sch)
   rw [hP]
   exact (hnear _ hpos).trans (‡(inv_le_bound u κ n hκ) i)
 
+/-- The transferred band wire of the moving block is the internal line of its columns. -/
+theorem bandWire_star (a : Family Z.shape h d) (s : ℕ) :
+    ∀ᵂ M, ∀ i : ★ ℕ, (☆(bandWireAt (sch := sch) a s Z.moving i) : Wire) =
+      ((a.labels s sch.scale).band i).line (columns Z.moving).E := by
+  eventually M =>
+  intro i
+  unfold bandWireAt Labels.band columns Band.line Band.wire
+  transfer
+  rfl
+
+/-- The transferred arena of the engine is the arena at the internal index. -/
+theorem arena_star (Q : GridInputs.Input sch) :
+    ∀ᵂ M, ∀ i : ★ ℕ, (☆((Q.engine i).arena) : ★ Arena) = Q.arenaAt i := by
+  eventually M =>
+  intro i
+  unfold GridInputs.Input.arenaAt
+  transfer
+  rfl
+
 end
 
 end SectionConjecture.LogBound.JointPlan.ProbeProducts
