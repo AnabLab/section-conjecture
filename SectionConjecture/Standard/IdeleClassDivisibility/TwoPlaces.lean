@@ -14,8 +14,8 @@ This is the core of the proof that the idèle class group `C_S(K_S)` is `p`-divi
 (Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 10.11.5). Otherwise,
 the Hilbert symbol gives elements `x_i ∈ K_{v_i}ˣ`, not `p`-th powers, orthogonal to these products.
 By class field theory the idèle `(x₁, x₂)` is `e z^p u` with `e ∈ Kˣ` and a unit `u` outside `S`,
-and `L = K(e^{1/p})` is unramified outside `S`. Choose `y₁` with `(y₁, x₁) ≠ 0` and `y₂` such that the
-idèle `(y₁, y₂)` is a norm from `L`. Then `y₁` is a norm from `L` at `v₁` times an element
+and `L = K(e^{1/p})` is unramified outside `S`. Choose `y₁` with `(y₁, x₁) ≠ 0` and `y₂` such that
+the idèle `(y₁, y₂)` is a norm from `L`. Then `y₁` is a norm from `L` at `v₁` times an element
 orthogonal to `x₁`, and `(y₁, x₁) = 0`, a contradiction.
 -/
 
