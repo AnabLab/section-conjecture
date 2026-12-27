@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.OrdinaryTreeReplay
+import SectionConjecture.LogBound.SeedEstimates.MeasuredSound
 
 /-!
 # Moving flags at individual vertices of the ordinary diagram
@@ -145,13 +145,14 @@ def VertexLaws (pk : Ctr → S.Pick) (ev : Evaluation realizes T X F D) :
 
 omit [Tangent.Current] [FrameIx I] in
 private theorem vertex_sum {J : Type} [Fintype J] [DecidableEq J]
-    {Y : ComparisonFamily S.diagram J} {G : ModuleFlag S.K⸨X⸩ J} {E : S.Pick → GL J (★ℝ)}
-    (a : S.HorizontalData X F D) (b : S.HorizontalData Y G E) (q : S.Visitor)
+    {Y : ComparisonFamily S.diagram J} {E : S.Pick → GL J (★ℝ)}
+    (a : X.Sound (fun _ => True) (Poly S.k) Limited)
+    (b : Y.Sound (fun _ => True) (Poly S.k) Limited) (q : S.Visitor)
     (A : ModuleFlag (★ℂ) I) (B : ModuleFlag (★ℂ) J) :
     bettiCase (X.sum Y) (A.plus B) (fun t => glSum (D t, E t)) q =
       (bettiCase X A D q).sum (bettiCase Y B E q) := by
-  obtain ⟨_, s⟩ := a.sound.casts
-  obtain ⟨_, r⟩ := b.sound.casts
+  obtain ⟨_, s⟩ := a.casts
+  obtain ⟨_, r⟩ := b.casts
   simp only [bettiCase, Case.sum, ComparisonFamily.sum, glSum_val, (s _).read_sum (r _)]
   have eq : @ModuleFlag.plus (★ℂ) _ I J = pairTape := rfl
   erw [eq]
@@ -163,8 +164,8 @@ step the source address is unchanged, while the output has its own frame.
 
 The maximum is independent of the centre, the radius and the set of labels.
 Each centre uses one reading on the common family of labels. -/
-private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
-    (normal : ∀ {β : ★ℝ} (u : S.Phase β), u.Normal)
+private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
+    (sector : ∀ {β : ★ℝ} (u : S.Phase β), Holds (Poly S.k) u.sector)
     (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ) :
     ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk (Φ T.top) X F D m ∧
       ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
@@ -191,16 +192,15 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
     refine ⟨max P Q, fun m hm => ?_⟩
     obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
     obtain ⟨cy, ry⟩ := ht m (le_trans (le_max_right ..) hm)
-    have ax := h.coat g.toLReal
-    have ay := h.coat g'.toLReal
+    have ax := g.betti_sound
+    have ay := g'.betti_sound
     constructor
     · intro c β w u
       rw [top, add c w u, vertex_sum ax ay]
-      have := h.giant
       exact (cx c w u).sum (cy c w u)
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
     have rs := Reads.sum wide.1 (fun j => (cx c w (ph j)).good) (fun j => (cy c w (ph j)).good)
-      (fun j => ax.sound.across ..) (fun j => ay.sound.across ..)
+      (fun j => ax.across ..) (fun j => ay.across ..)
       (rx b d K wide c w ph (node ∘ Sum.inl) lw x (fun i => leaves (.inl i)))
       (ry b d K wide c w ph (node ∘ Sum.inr) lw x (fun i => leaves (.inr i)))
     exact rs.congr fun j => by
@@ -215,10 +215,8 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
       fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
     refine ⟨cy, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
-    have ax := h.coat g.toLReal
-    have ay := ax.map h hf hs dg
-    have nx := bettiNode_of_solid ax.toSolid (pk c)
-    have ny := bettiNode_of_solid ay.toSolid (pk c)
+    have nx := g.betti_node (pk c)
+    have ny := (g.map anchor hf hs dg).betti_node (pk c)
     have e := bettiEdge_of_goodMap hf (pk c)
     simp only [compile, SourceRecipe.src, SourceRecipe.wire]
     rw [← anchor]
@@ -230,8 +228,9 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
       (H := fun l => Y.across (pk c) (ph l).turn (pk c) 0)
       wide (fun l => cx c w (ph l)) (fun l => cy c w (ph l))
       (fun l => nx.across _ _) (fun l => ny.across _ _) (max_rat _) (fun l => e.across _ _)
-      (fun l => bettiCase_onto (q := ⟨pk c, β, w, ph l⟩) h nx ny e ((hf.msurj _).mpr hs)
-        (dg _) (normal _) (split c w (ph l))) (rx b d K wide c w ph node lw x leaves)
+      (fun l => bettiCase_onto_of_gap (q := ⟨pk c, β, w, ph l⟩) d.gap nx ny e
+        ((hf.msurj _).mpr hs)
+        (dg _) (sector _) (split c w (ph l))) (rx b d K wide c w ph node lw x leaves)
   | @comap r n i _ _ _ j _ _ _ X Y f G D E g anchor hf hi dg ih =>
     obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
     have split := laws.2.1
@@ -242,10 +241,8 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
       fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
     refine ⟨cx, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
-    have ay := h.coat g.toLReal
-    have ax := ay.comap h hf hi dg
-    have nx := bettiNode_of_solid ax.toSolid (pk c)
-    have ny := bettiNode_of_solid ay.toSolid (pk c)
+    have ny := g.betti_node (pk c)
+    have nx := (g.comap anchor hf hi dg).betti_node (pk c)
     have e := bettiEdge_of_goodMap hf (pk c)
     simp only [compile, SourceRecipe.src, SourceRecipe.wire]
     rw [← anchor]
@@ -257,8 +254,9 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
       (H := fun l => Y.across (pk c) (ph l).turn (pk c) 0)
       wide (fun l => cx c w (ph l)) (fun l => cy c w (ph l))
       (fun l => nx.across _ _) (fun l => ny.across _ _) (max_rat _) (fun l => e.across _ _)
-      (fun l => bettiCase_into (q := ⟨pk c, β, w, ph l⟩) h nx ny e ((hf.minj _).mpr hi)
-        (dg _) (normal _) (split c w (ph l))) (ry b d K wide c w ph node lw x leaves)
+      (fun l => bettiCase_into_of_gap (q := ⟨pk c, β, w, ph l⟩) d.gap nx ny e
+        ((hf.minj _).mpr hi)
+        (dg _) (sector _) (split c w (ph l))) (ry b d K wide c w ph node lw x leaves)
   | @reframe r n i _ _ orig fr X F D g anchor ih =>
     obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
     have same := laws.2
@@ -269,13 +267,14 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) (h : S.Good)
       rw [top, same c w u]
       exact cx c w u
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
-    have ax := h.coat (by let _ := orig; exact g.toLReal : (mill S).LReal X F D)
+    have ax := (by let _ := orig; exact g.betti_sound :
+      X.Sound (fun _ => True) (Poly S.k) Limited)
     simp only [compile, SourceRecipe.src, SourceRecipe.wire]
     rw [← anchor]
-    have rs := Reads.reframe (b := b) (d := d) (K := K)
+    have rs := Reads.reframe_of_gap (b := b) (d := d) (K := K)
       (U := fun l => bettiCase X (Φ (some r.top) c X F D (ph l).s) D ⟨pk c, β, w, ph l⟩)
       (G := fun l => X.across (pk c) (ph l).turn (pk c) 0)
-      h w fr orig (fun _ => ax.sound.across ..) wide (fun l => cx c w (ph l))
+      d.gap fr orig (fun _ => ax.across ..) wide (fun l => cx c w (ph l))
       (rx b d K wide c w ph node lw x leaves)
     exact rs.congr fun j => by rw [top, same c w (ph j)]
 
@@ -317,6 +316,31 @@ end Stage
 Fix the actual tree, band and page families before the world. At the stage supply the
 evaluation, the reference picks, and the per-vertex tests for the actual centres.
 One cost bound then applies at every centre, with one reading over its entire label set. -/
+theorem vertexCircleReads_of_sector [Tangent.Current] {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
+    {P : Type w} [Core.Fits.{w}] (T : OrdinaryTree System) (band : P → Region)
+    {sh : T.Code → BlockShape} {A : T.Code → P → PairedData}
+    (p : ∀ i π, BlockPage Ib Rb (sh i) (A i π)) :
+  ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale} [Giant S.k],
+    (∀ {β} (u : S.Phase β), Holds (Poly S.k) u.sector) →
+    ∀ {Ctr : Type z} (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr)
+      {realizes : Realizes S System} {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+      {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)}
+      (ev : Evaluation realizes T X F D), ev.VertexLaws pk Φ →
+    T.VertexTransfer band p ev.node pk (Φ T.top) (fun i => Φ (T.leafVertex i)) X F D := by
+  eventually M =>
+  intro _ _ S _ sector Ctr pk Φ realizes I _ _ _ X F D ev laws
+  obtain ⟨Q, hQ⟩ := ev.vertex_reads sector pk Φ laws
+  refine ⟨Q, fun m hm => ?_⟩
+  obtain ⟨cost, read⟩ := hQ m hm
+  refine ⟨cost, ?_⟩
+  intro a t β v N b d π K lo hK wide c w L ph song lw ls emits leaves
+  have src := ‡(T.recipe.src_emits band p) lo rfl hK ev.node lw ls emits
+  have hr := read b d K wide c w ph ev.node lw (fun ν j => ls ν (song j))
+    ((T.recipe_all_iff _).mp leaves)
+  rw [← T.recipe_map] at hr
+  exact src.reads (song := song) hr
+
+/-- At good scales the sector bound is automatic. -/
 theorem vertexCircleReads [Tangent.Current] {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
     {P : Type w} [Core.Fits.{w}] (T : OrdinaryTree System) (band : P → Region)
     {sh : T.Code → BlockShape} {A : T.Code → P → PairedData}
@@ -329,16 +353,9 @@ theorem vertexCircleReads [Tangent.Current] {B₀ : Type} {Ib : B₀ → Type} {
     T.VertexTransfer band p ev.node pk (Φ T.top) (fun i => Φ (T.leafVertex i)) X F D := by
   eventually M =>
   intro _ _ S h Ctr pk Φ realizes I _ _ _ X F D ev laws
-  obtain ⟨Q, hQ⟩ := ev.vertex_reads h (fun u => ‡Scale.Phase.normal h u) pk Φ laws
-  refine ⟨Q, fun m hm => ?_⟩
-  obtain ⟨cost, read⟩ := hQ m hm
-  refine ⟨cost, ?_⟩
-  intro a t β v N b d π K lo hK wide c w L ph song lw ls emits leaves
-  have src := ‡(T.recipe.src_emits band p) lo rfl hK ev.node lw ls emits
-  have hr := read b d K wide c w ph ev.node lw (fun ν j => ls ν (song j))
-    ((T.recipe_all_iff _).mp leaves)
-  rw [← T.recipe_map] at hr
-  exact src.reads (song := song) hr
+  have := h.giant
+  exact ‡(T.vertexCircleReads_of_sector band p)
+    (fun u => (‡Scale.Phase.normal h u).cost.relax .costPoly) pk Φ ev laws
 
 end
 

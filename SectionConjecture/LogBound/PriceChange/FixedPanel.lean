@@ -77,13 +77,21 @@ structure PanelDigits (u : R → List ℝ) (pick : R) (M : Safe a.c.pod.C.mood)
   digits : DigitLayout (chart₀).X.toReg M.toReg (chart₀).Y.toReg (pairSites k m m') u
   points : digits.Matches (C := a.c.pod.C) (move₀) (scalar₀) pick a₀.ref
 
+local notation "board" M:max => Safe.post (ProductDisks.Chart.X chart₀) ◇ Safe.post M ◇
+  Safe.post (ProductDisks.Chart.Y chart₀)
+local notation "copies" M:max => (board M) ◇ ampR (board M) q
+
 set_option maxHeartbeats 400000 in
-/-- Compile the panel at the sample, keeping the same layout on
-the actual and the unused reference leaves. -/
-def fixedPanel {ξ V : ℝ} (hξ : 0 < ξ) (a₀ : Installed (chart₀) r ξ V)
+/-- Keep the actual point slots and reference digits. The final reference
+permutation changes just the marking and acts trivially on all copies. -/
+def fixedReferencePanel {ξ V : ℝ} (hξ : 0 < ξ) (a₀ : Installed (chart₀) r ξ V)
     (pick : R) (M : Safe a.c.pod.C.mood)
     (digits : DigitLayout (chart₀).X.toReg M.toReg (chart₀).Y.toReg (pairSites k m m') u)
-    (points : digits.Matches (C := a.c.pod.C) (move₀) (scalar₀) pick a₀.ref)
+    (points : digits.Matches (C := a.c.pod.C) (move₀) (scalar₀) pick (digits.y pick a.c.pod.C))
+    (R₁ : (board M) ⇝ (board M)) (R₂ : (copies M) ⇝ (copies M)) (hr₂ : R₂ = R₁ ⨷ idG)
+    (send : run R₁ (interpose (W := (chart₀).F.W) (X := (chart₀).X.post) (Y := (chart₀).Y.post)
+      M.post (digits.y pick a.c.pod.C).toCell) = interpose (W := (chart₀).F.W)
+      (X := (chart₀).X.post) (Y := (chart₀).Y.post) M.post a₀.ref.toCell)
     (ho : (chart₀).c.l.Radius.ok M) (hw : M.post.Warm) (hm₀ : M.post.HasRate 0)
     (g : M.post ◇ (chart₀).Y.post ⇝ M.post ◇ (chart₀).Y.post)
     {N E : ℕ} (hD : ((movingJob) b.n).Form k b.n N) (hE : ((scalarJob) b.n).Form k b.n E)
@@ -111,13 +119,30 @@ def fixedPanel {ξ V : ℝ} (hξ : 0 < ξ) (a₀ : Installed (chart₀) r ξ V)
   let A : j.Charts fit (.leaf pick) hc K hz := j.fixedCharts fit (.leaf pick) hc K hz
     digits.digits (inferInstance : Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)).out
     d.laws.out d.ghz d.step d.agree warm points.columns
-  let L : Bool → j.register ⇝ j.register := fun b => if b then idG else (idG ⨷ g) ⨷ idG
+  let L : Bool → j.register ⇝ j.register := fun b => if b then R₂ else (idG ⨷ g) ⨷ idG
   refine ⟨f, j, A, ?_, L, W, l.ht, rfl, hw₀.2.1, l.split_bound, ?_, hw₀.2.2.2⟩
   · exact seed_onScale (p₀) cal hb φ z hm hm' hr hv hr' D f j A rfl rfl ha'
       (fun _ => rfl) M rfl ho hw hm₀ (η' := v.η') rfl d.step hD hE hC hK
       (v.moving_sturdy b.n) (v.scalar_sturdy b.n)
-  · exact A.issue_cost hs L idG rfl l.fixed g a₀ hw₀.2.2.1 hw₀.1.2.2.choose_spec
-      (congrArg (fun x => x.toCell) points.1) rfl (id_seq idG)
+  · exact A.issue_reference hs L idG rfl l.fixed g a₀ hw₀.2.2.1 hw₀.1.2.2.choose_spec
+      R₁ send rfl ((seq_id R₂).trans hr₂)
+
+set_option maxHeartbeats 400000 in
+/-- Compile the panel at the sample, keeping the same layout on
+the actual and the unused reference leaves. -/
+def fixedPanel {ξ V : ℝ} (hξ : 0 < ξ) (a₀ : Installed (chart₀) r ξ V)
+    (pick : R) (M : Safe a.c.pod.C.mood)
+    (digits : DigitLayout (chart₀).X.toReg M.toReg (chart₀).Y.toReg (pairSites k m m') u)
+    (points : digits.Matches (C := a.c.pod.C) (move₀) (scalar₀) pick a₀.ref)
+    (ho : (chart₀).c.l.Radius.ok M) (hw : M.post.Warm) (hm₀ : M.post.HasRate 0)
+    (g : M.post ◇ (chart₀).Y.post ⇝ M.post ◇ (chart₀).Y.post)
+    {N E : ℕ} (hD : ((movingJob) b.n).Form k b.n N) (hE : ((scalarJob) b.n).Form k b.n E)
+    (hC : rateConstant k t (N + E) = C) (hK : gateAllowance m + gateAllowance m' ≤ K) :
+    Panel (chart₀) z fit (.leaf pick) q hc K hz r hs ξ V (displacement a₀ M g) := by
+  refine fixedReferencePanel v he inner cal hb φ z D hm hm' fit q hc K hz d hs hξ a₀ pick M
+    digits ⟨rfl, points.2⟩ idG idG (by rw [par_id_id]) ?_ ho hw hm₀ g hD hE hC hK
+  rw [run_id, points.1]
+  rfl
 
 end
 end SectionConjecture.LogBound.PriceChange
