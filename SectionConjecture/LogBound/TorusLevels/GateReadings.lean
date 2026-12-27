@@ -104,5 +104,16 @@ theorem compiled_hub_plus (transfer : Q.matrix k = 1)
     sites transfer σ x wind slot z point τ L₁ L₂ hG hG' hA₁ hA₁' hA₂ hA₂'
     E r plain hV hT₁ hT₂ _ _ (fun _ => padicRound_ne_zero p _) Pr bell scored
 
+omit [ValuedLatticeLaws] in
+/-- At H the positive test uses the chosen roots, while the same
+site and scalar vector witness the one-sided comparison. -/
+theorem positiveAt_of_hub {value : ℝ}
+    (scored : (d.mark true q).test.Scored (.frost .full) θ 0
+      (E.ι ∘ frostScalars p (d.mark true q).test.score θ))
+    (eq : value = (d.hub q true σ x wind slot Pr).limit z) :
+    d.PositiveAt q .full E σ x wind slot Pr z value :=
+  ⟨⟨_, (d.mark true q).test.nonempty.choose_spec⟩, _,
+    fun _ => padicRound_ne_zero p _, scored, eq⟩
+
 end
 end SectionConjecture.LogBound.FullRows
