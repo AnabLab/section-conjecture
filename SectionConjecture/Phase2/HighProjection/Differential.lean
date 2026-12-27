@@ -6,6 +6,7 @@ import SectionConjecture.AbelianVarieties.Product
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Subvariety.Relative
 import SectionConjecture.Standard.Projective
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # The action of homomorphisms on the complex Lie algebra
@@ -231,6 +232,95 @@ theorem finrank_lieC (A : AbVar k) : (Module.finrank ℂ (LieC A) : WithBot ℕ�
 
 instance : FiniteDimensional ℂ (LieC A) :=
   Scheme.Hom.finite_tangent A.sch.hom _
+
+theorem lieMap_nsmul {f : A.Point k →+ B.Point k} (hf : Represented f) (n : ℕ)
+    (h : Represented (n • f)) : lieMap h = (n : ℂ) • lieMap hf := by
+  induction n with
+  | zero =>
+    have h' : Represented (0 : A.Point k →+ B.Point k) := Represented.zero
+    have e : lieMap h = lieMap h' := by congr 1
+    rw [e, lieMap_zero, Nat.cast_zero, zero_smul]
+  | succ n ih =>
+    have h' : Represented (n • f + f) := (hf.nsmul n).add hf
+    have e : lieMap h = lieMap h' := by congr 1
+    rw [e, lieMap_add (hf.nsmul n) hf, ih, Nat.cast_succ, add_smul, one_smul]
+
+omit [Algebra k ℂ] in
+/-- Abelian subvarieties with the same rational points agree. -/
+theorem carrier_eq_of_points {G : AbVar k} {H H' : Subvariety G}
+    (h : ∀ p, p ∈ H.points ↔ p ∈ H'.points) : H.carrier = H'.carrier :=
+  (closed_subset_of_points H.closed H'.closed fun x hx => (h x).mp hx).antisymm
+    (closed_subset_of_points H'.closed H.closed fun x hx => (h x).mpr hx)
+
+/-- **The rank of the differential is the dimension of the image.** The hypothesis is Poincaré
+reducibility: every endomorphism has a generalized inverse up to a positive integer. -/
+theorem finrank_range_lieMap {G : AbVar k}
+    (hreg : ∀ f : G.Point k →+ G.Point k, Represented f → ∃ g : G.Point k →+ G.Point k,
+      Represented g ∧ ∃ N : ℕ, 0 < N ∧ ∀ x, f (g (f x)) = N • f x)
+    {f : G.Point k →+ G.Point k} (hf : Represented f) {H : Subvariety G}
+    (hH : ∀ p, p ∈ H.points ↔ ∃ t, f t = p) :
+    (Module.finrank ℂ (LinearMap.range (lieMap hf)) : WithBot ℕ∞) = H.dim := by
+  obtain ⟨φ, hφ⟩ := id hf
+  obtain ⟨H', hH'⟩ := image_subgroup φ hφ
+  obtain ⟨q, hq, hqs, hqf⟩ := lift_to_image hφ H' hH'
+  have hdim : H.dim = H'.dim := by
+    unfold Subvariety.dim
+    rw [carrier_eq_of_points (H := H) (H' := H') fun p => by
+      rw [hH, Subvariety.mem_points H', hH', image_membership hφ]]
+  obtain ⟨g, hg, N, hN, hgN⟩ := hreg f hf
+  have hE : Represented (H'.embed (K := k)) := ⟨H'.varietyInclusion, fun _ => rfl⟩
+  -- `q ∘ g` is a left inverse of the inclusion up to `N`.
+  have hqg : (q.comp g).comp H'.embed = N • AddMonoidHom.id (H'.variety.Point k) := by
+    ext z
+    obtain ⟨x, rfl⟩ := hqs z
+    apply H'.embed_injective (K := k)
+    change H'.embed (q (g (H'.embed (q x)))) = H'.embed (N • q x)
+    rw [hqf, hqf, hgN, map_nsmul, hqf]
+  have hI : Represented (AddMonoidHom.id (H'.variety.Point k)) := Represented.id
+  have hNI := hI.nsmul N
+  have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+  have hv (v : LieC H'.variety) : lieMap hNI v = (N : ℂ) • v := by
+    rw [lieMap_nsmul hI, lieMap_id, LinearMap.smul_apply, LinearMap.id_apply]
+  have hinj : Function.Injective (lieMap hE) := by
+    refine (injective_iff_map_eq_zero _).mpr fun v h0 => ?_
+    have := lieMap_lieMap hE (hq.comp hg) hNI hqg v
+    rw [h0, map_zero, hv] at this
+    exact (smul_eq_zero.mp this.symm).resolve_left hN0
+  have hsurj : Function.Surjective (lieMap hq) := fun v => by
+    refine ⟨lieMap (hg.comp hE) ((N : ℂ)⁻¹ • v), ?_⟩
+    rw [lieMap_lieMap (hg.comp hE) hq hNI hqg, hv, smul_inv_smul₀ hN0]
+  have hcomp : lieMap hf = lieMap hE ∘ₗ lieMap hq := by
+    ext1 v
+    rw [LinearMap.comp_apply, lieMap_lieMap hq hE hf (AddMonoidHom.ext hqf)]
+  rw [hcomp, LinearMap.range_comp, LinearMap.range_eq_top.mpr hsurj, Submodule.map_top,
+    LinearMap.finrank_range_of_inj hinj, finrank_lieC, Subvariety.variety_dim, hdim]
+
+/-- The Lie action is faithful (§2, `lemma:real-calculus`). -/
+theorem eq_zero_of_lieMap_eq_zero {G : AbVar k}
+    (hreg : ∀ f : G.Point k →+ G.Point k, Represented f → ∃ g : G.Point k →+ G.Point k,
+      Represented g ∧ ∃ N : ℕ, 0 < N ∧ ∀ x, f (g (f x)) = N • f x)
+    {f : G.Point k →+ G.Point k} (hf : Represented f) (h0 : lieMap hf = 0) : f = 0 := by
+  obtain ⟨φ, hφ⟩ := id hf
+  obtain ⟨H, hH⟩ := image_subgroup φ hφ
+  have hp (p) : p ∈ H.points ↔ ∃ t, f t = p := by
+    rw [Subvariety.mem_points H, hH, image_membership hφ]
+  have hdim := finrank_range_lieMap hreg hf hp
+  rw [h0, LinearMap.range_zero, finrank_bot] at hdim
+  have hirr : IrreducibleSpace H.variety.sch.left :=
+    inferInstanceAs (IrreducibleSpace H.variety.toTC.toScheme)
+  have hgen (z : H.variety.Point k) : image z = genericPoint H.variety.sch.left := by
+    have hco : Order.coheight (image z) = 0 := by
+      apply le_antisymm _ bot_le
+      have h1 := TauCeti.coheight_le_topologicalKrullDim (image z)
+      have h2 : topologicalKrullDim H.variety.sch.left = ((0 : ℕ) : WithBot ℕ∞) :=
+        H.variety_dim.trans hdim.symm
+      exact_mod_cast h1.trans h2.le
+    have hs : genericPoint H.variety.sch.left ⤳ image z := genericPoint_specializes _
+    exact (Specializes.antisymm ((Order.coheight_eq_zero.mp hco) hs) hs).eq
+  ext x
+  obtain ⟨z, hz⟩ := (H.range_embed (f x)).mpr ((hp _).mpr ⟨x, rfl⟩)
+  rw [← hz, image_injective ((hgen z).trans (hgen 0).symm), map_zero]
+  rfl
 
 end
 
