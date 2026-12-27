@@ -32,7 +32,7 @@ theorem pull_frame_at (hX : Compatible X) (hY : Compatible Y)
   have := BettiMarkingLaws.holds
   have := MarkedGeneratorLaws.holds
   obtain ⟨l, hl⟩ := BettiMarkingLaws.pull m φ a ha
-  have el : l.b s = k.b s := Basis.ext fun j => (hl s j).symm.trans (eq j)
+  have el : l.b s = k.b s := Basis.ext _ _ fun j => (hl s j).symm.trans (eq j)
   have ek : l = k :=
     (BettiMarkingLaws.marking (BettiMarkingLaws.solid hY) s (k.b s)).unique el rfl
   subst l

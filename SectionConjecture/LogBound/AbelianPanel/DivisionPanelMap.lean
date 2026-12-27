@@ -31,8 +31,8 @@ lemma map_divisionMatrix {R S : Type} [CommRing R] [CommRing S]
     (σ : R →+* S) (N : ℕ) (z : ι → ℤ) :
     (divisionMatrix R N z).map σ = divisionMatrix S N z := by
   ext (i | i) (j | j) <;>
-    simp [divisionMatrix, Matrix.one_apply, Matrix.natCast_apply, apply_ite] <;>
-    split_ifs <;> simp_all
+    simp [divisionMatrix, Matrix.one_apply, apply_ite]
+  split_ifs <;> simp_all
 
 variable [Fintype ι]
 
@@ -62,7 +62,7 @@ private lemma expresses_divisionMatrix {V : Type} [AddCommGroup V] [Module ℚ V
       Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁, Matrix.one_apply_eq,
       Matrix.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, one_smul] using h₀
   · rw [hr]
-    simp [divisionMatrix, Fintype.sum_sum_type, Matrix.one_apply, Matrix.natCast_apply,
+    simp [divisionMatrix, Fintype.sum_sum_type, Matrix.natCast_apply,
       ite_smul,
       Nat.cast_smul_eq_nsmul, sub_eq_add_neg, add_comm]
 

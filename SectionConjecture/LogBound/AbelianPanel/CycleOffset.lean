@@ -63,8 +63,17 @@ theorem Framed.offset_read (hg : G.AbVar) (hb : E.total.Balanced (base H))
     exact logRead_unit E Z v w hw
   · intro j
     rw [logRead_period E Z v w hw hg hb (ℓ j) _ (hc j), hr]
-    simp only [w, offsetLog, map_sub, Rat.cast_neg, Rat.cast_intCast, mul_neg,
+    simp only [w, offsetLog, map_add, map_neg, Rat.cast_neg, Rat.cast_intCast, mul_neg,
       Finset.sum_neg_distrib, integral_lift_period E m hm hg ho ℓ hd z j, sub_eq_add_neg]
+
+private lemma offset_reading_coeff {A : Type} [CommRing A] {s : A →+* ℂ}
+    {X : SchFT ℂ} {x : Option Unit → (SFT.base (Sp ℂ) ⟶ X)}
+    {U V : Cell (SchFT A)} (f : V ⟶ U) (g : Along (TwoMarks.cell x) V (Sp.map s))
+    (p : TwoMarks.Route x (Sp.pt (RingHom.id ℂ)))
+    {R T : Type} [CommRing R] [CommRing T] (φ : R →+* T) (a : U.HB (Sp.pt s) R 1) :
+    TwoMarks.reading f g p T (U.coeffB (Sp.pt s) 1 φ a) = φ (TwoMarks.reading f g p R a) := by
+  simp only [TwoMarks.reading, LinearMap.comp_apply, ← coeffB_pullB, ← Along.coeffB_pullB]
+  exact TwoMarks.read_coeff _ _ _ _ φ _
 
 /-- A rational reading on an integral representative determines its
 reading in every finite coefficient ring. -/
@@ -79,8 +88,7 @@ theorem logRead_of_int (R : Type) [CommRing R] (r : ℤ)
     exact Int.cast_injective (α := ℚ) e
   have hr := congrArg (algebraMap ℤ R) hx
   refine Eq.trans ?_ hr
-  unfold logRead TwoMarks.reading
-  simp only [LinearMap.comp_apply, ← coeffB_pullB, ← Along.coeffB_pullB]
-  exact TwoMarks.read_coeff _ _ _ _ _ _
+  exact offset_reading_coeff (extensionMap E Z) (fieldAlong Z (H.eval v))
+    (logRoute v Z L hL) (algebraMap ℤ R) x
 
 end SectionConjecture.LogBound.AbelianPanel

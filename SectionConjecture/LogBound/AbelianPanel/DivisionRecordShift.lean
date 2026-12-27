@@ -97,7 +97,7 @@ theorem Framed.division_shift_of_logs [ExpTheory] [PreconnectedSpace (G.pt (base
       intro j
       rw [hr, hr, integral_lift_period E m hm h ho ℓ hd,
         integral_lift_period E m hm h ho ℓ hd, liftZ_divisionRecord, liftZ_divisionRecord,
-        ← map_sub, ← map_sub]
+        ← map_sub (extendDual (base H) (ℓ j)), ← map_sub (extendDual (base H) (ℓ j))]
       change _ = extendDual (base H) (ℓ j) (c.val - (c.val - (L (φ.lift s) - L x)))
       rw [sub_sub_cancel])
   rw [hβ, hs, divisionMatrix_shift]
