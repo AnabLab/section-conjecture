@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.Main
+import SectionConjecture.PartI.InvariantValuation
 
 /-!
 # Horizontal valuations fixed by a section

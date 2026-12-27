@@ -3,8 +3,9 @@ import SectionConjecture.PartI.LevelPoitouTate
 import SectionConjecture.PartI.LocalGradedPieces
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.LocalPairing
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 import SectionConjecture.PartI.MetroIndex
+import SectionConjecture.PartI.PairClasses
 import SectionConjecture.PartI.PermutationLevels
 import SectionConjecture.PartI.RatPermSpec
 import SectionConjecture.PartI.SplitFactor
@@ -642,13 +643,6 @@ theorem inl_smul_geomSup (P : Subgroup (Gamma ρ)) (t : TopologicalAbelianizatio
     refine Subgroup.mem_sup_right ?_
     have := hn.conj_mem _ ⟨t, rfl⟩ γ⁻¹
     simpa [mul_assoc] using this
-
-omit [IsTopologicalGroup G] in
-/-- The right component of `Π → Γ` is the image of `G` in `Aut T`. -/
-theorem toGammaHom_right (s : AbelianSplitting ρ) (y : OuterPullback ρ) :
-    (AbelianSplitting.toGammaHom ρ s y).right =
-      ((outerAb D).comp ρ).rangeRestrict (OuterPullback.proj ρ y) :=
-  Subtype.ext (by simp [AbelianSplitting.toGammaHom])
 
 omit [IsTopologicalGroup G] in
 theorem toGammaHom_inv_smul_geomSup (s : AbelianSplitting ρ) (P : Subgroup (Gamma ρ))
@@ -1588,22 +1582,25 @@ and be orthogonal, for the cup product of the dot product, to the localizations 
 classes. Then `y` is the localization of a global class modulo the image of inflation from
 `H²(G_k, ℚ_p[Γ/PT](1))`, the bottom step of the Hochschild–Serre filtration.
 
-Proof sketch (l.355–375). By Shapiro, the middle graded piece of `y` is a class `ȳ` in
-`⊕_{w ∣ v} H¹(L_w, V_p J_n)`, and the cup product of two classes of geometric degree zero is the
-sum of the local Tate pairings of their middle pieces. The global classes of geometric degree zero
-surject onto `H¹(G_{L,S}, V_p J_n)` (`exists_levelEdgeMod_eq`, G3), compatibly with
-localization, so `ȳ` annihilates the image of `H¹(G_{L,S}, V_p J_n)`. Extended by zero to the
-other places of `S`, it annihilates the image in `⊕_{w ∈ S} H¹(L_w, V_p J_n)`, which is its own
-annihilator by Poitou–Tate duality and the Weil self-duality of `V_p J_n` (J. Neukirch,
-A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 8.6.10; J. S. Milne,
-*Arithmetic Duality Theorems*, 2nd ed., Chapter I, Theorem 4.10;
-`Standard.exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`, #988). So `ȳ` is the
-localization of a global class `x` of geometric degree zero, and `y − loc x` has middle piece
-zero, so it lies in the image of inflation. Here `k = ℚ_p · K` is the completion at `v ∣ p`.
+Proof. The draft applies Poitou–Tate duality to `V_p J_n` over the field `L` cut out by `H`
+(l.355–375). The proof here works with integral classes and finite coefficients instead.
+* Some `p^a y` is the specialization `Y ⊗ 1` of an integral class `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))`
+  (`Standard.exists_pow_smul_eq_cohomologySpecialization`). It satisfies the same two hypotheses,
+  so `exists_spec_sub_eq_inflH2` applies to it, and dividing by `p^a` gives the claim for `y`.
+* For `Y ⊗ 1`, some `p^b Y − loc X`, with `X` a global integral class, is congruent modulo every
+  `p^m` to an integral inflated class (`exists_sub_intInflH2_eq_pow_smul_of_orthogonal`). This is
+  where duality enters. For a suitable `b`, the reduction of `p^b Y` at each level `m` is orthogonal
+  to the localizations of all global classes of geometric degree zero
+  (`exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal`). So its edge class is the localization of a
+  global class, by Poitou–Tate for the finite module `H¹(Δ, ℤ/p^m[Γ/P](1))`
+  (`exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero`; J. Neukirch, A. Schmidt,
+  K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 8.6.10; J. S. Milne, *Arithmetic
+  Duality Theorems*, 2nd ed., Chapter I, Theorem 4.10). By compactness one `X` serves all levels
+  (`exists_localizeLevelEdge_levelEdgeMod_eq`).
+* So the specialization `p^b (Y ⊗ 1) − loc (X ⊗ 1)` is inflated
+  (`exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul`), and one divides by `p^b`.
 
-Proof: some `p^a y` is the specialization of an integral class
-(`Standard.exists_pow_smul_eq_cohomologySpecialization`), and `exists_spec_sub_eq_inflH2` applies
-to it. -/
+Here `k = ℚ_p · K` is the completion at `v ∣ p`. -/
 theorem exists_sub_eq_inflH2 (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
     (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
