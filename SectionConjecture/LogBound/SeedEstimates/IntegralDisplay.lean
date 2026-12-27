@@ -52,7 +52,7 @@ theorem integral_display {W : ModuleFlag ℚ I} (h : W.Good) :
   rw [neg_neg] at hw
   rw [hw, Submodule.map_span, ← Set.image_comp, eq, Module.Basis.mem_span_image, mem_std]
   simp [Set.subset_def]
-  exact forall_congr' fun i => not_imp_comm.trans (by simp; rw [show -k < w i ↔ -w i < k by omega])
+  exact forall_congr' fun i => not_imp_comm.trans (by simp; rw [show -k < w i ↔ -w i < k from neg_lt])
 
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {E : Subtype P} {ok : Inputs P}
