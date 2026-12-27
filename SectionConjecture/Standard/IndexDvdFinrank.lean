@@ -51,7 +51,7 @@ theorem deg_dvd_finrank_of_divisionRing {k F : Type*} [Field k] [Field F] [Algeb
 
 /-- **The index divides the degree of every splitting field.** (If `F/k` is infinite, its degree is
 `0` by convention.) See P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology*,
-Proposition 4.5.1. -/
+§4.5, where the index is shown to divide the degrees of the finite separable splitting fields. -/
 theorem index_dvd_finrank {k F C : Type} [Field k] [Field F] [Algebra k F] [Ring C] [Algebra k C]
     [FiniteDimensional k C] [Algebra.IsCentral k C] [IsSimpleRing C]
     (h : TauCeti.Algebra.IsSplittingField k C F) :

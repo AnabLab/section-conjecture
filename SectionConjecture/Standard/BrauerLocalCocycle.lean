@@ -290,12 +290,14 @@ noncomputable def orderRep {m : ℕ} (e : K ⊗[O] B ≃ₐ[K] A)
 
 omit [FiniteDimensional K E] [IsGalois K E] [FiniteDimensional K A] [Algebra.IsCentral K A]
   [IsSimpleRing A] in
+/-- The matrix of `b` is the image of `1 ⊗ e (1 ⊗ b)` under the splitting. -/
 theorem orderRep_apply {m : ℕ} (e : K ⊗[O] B ≃ₐ[K] A)
     (φ : E ⊗[K] A ≃ₐ[E] Matrix (Fin m) (Fin m) E) (b : B) :
     orderRep K O e φ b = φ (1 ⊗ₜ e (1 ⊗ₜ b)) := rfl
 
 omit [FiniteDimensional K E] [IsGalois K E] [FiniteDimensional K A] [Algebra.IsCentral K A]
   [IsSimpleRing A] in
+/-- The matrices of the elements of `B` are compatible with multiplication by `O`. -/
 theorem orderRep_smul {m : ℕ} (e : K ⊗[O] B ≃ₐ[K] A)
     (φ : E ⊗[K] A ≃ₐ[E] Matrix (Fin m) (Fin m) E) (a : O) (b : B) :
     orderRep K O e φ (a • b) = algebraMap K E a • orderRep K O e φ b := by

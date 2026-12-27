@@ -19,11 +19,13 @@ extension `k` of `ℚ_p`, with function field `K`. If the index of a central sim
 divides the index of `X`, that is, the degree of every closed point of `X`, then `K` splits `C`.
 
 P. Roquette, *Splitting of algebras by function fields of one variable*, Nagoya Math. J. 27 (1966),
-625–642; S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969),
-120–136, Theorem 3: the kernel of `Br(k) → Br(K)` is the subgroup of `Br(k) = ℚ/ℤ` of order the
-index `i` of `X`, which is the group of all classes killed by `i`. Over `k` the order of a class
-equals the index of the algebra (J.-P. Serre, *Local Fields*, Chapter XIII, §3), so a class is
-killed by `i` if and only if the index of the algebra divides `i`.
+625–642, Theorem 1; S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math.
+7 (1969), 120–136, Theorem 3: the kernel of `Br(k) → Br(K)` is the subgroup of `Br(k) = ℚ/ℤ` of
+order the index `i` of `X`, which is the group of all classes killed by `i`. Over `k` the order of a
+class equals the index of the algebra (J.-P. Serre, *Local Fields*, Chapter XIII, §3, Corollary 3 of
+Proposition 7), so a class is killed by `i` if and only if the index of the algebra divides `i`.
+The hypothesis says that the index of `C` divides `i`: the degrees of the divisors of `X` are the
+multiples of `i` (`IsCurveIndex` in `Standard/LichtenbaumIndex.lean`).
 
 Only the deep inclusion is stated. The other one, that the index of `C` divides the degree of every
 closed point if `K` splits `C`, is elementary and holds over every field: compare `index_dvd_degree`
@@ -40,12 +42,18 @@ the obstructions of degree zero, by Tate's local duality. For these steps this p
 `exists_isObstruction` (`Standard/BrauerObstruction.lean`), `IsObstruction.dvd_degree`
 (`Standard/InvariantDivisorDegree.lean`), `exists_invariant_degree_of_isUnitCoboundary_pow`
 (`Standard/PeriodObstruction.lean`) and `dvd_of_degree_obstruction`
-(`Standard/PeriodIndexRelation.lean`). What is missing is the comparison of the unit cocycles used
-there with central simple algebras over `k` and `K`.
+(`Standard/PeriodIndexRelation.lean`), which is stated for an abstract homomorphism `b`; the
+obstruction itself is only given by unit cocycles (`IsObstruction`), not yet as a homomorphism to
+`Br(k)`. For central simple algebras over `k` the project has the local invariant
+(`brInv_bijective` in `Standard/LocalInvariant.lean`) and the splitting of a division algebra by
+the extensions of degree divisible by its index (`isSplittingField_of_dvd_finrank` and
+`isSplittingField_iff_finrank_nsmul_eq_zero` in `Standard/LocalDivisionAlgebraSplitting.lean`).
+What is missing is the comparison of the unit cocycles of the obstruction with central simple
+algebras over `k` and `K`.
 
 Searched Mathlib, openai/math, TauCeti, Stacks, ClassFieldTheory and this project for Roquette,
-Lichtenbaum, relative Brauer groups and splitting by function fields: only the lemmas named above
-were found. This needs further decomposition. -/
+Lichtenbaum, relative Brauer groups and splitting by function fields: no statement of this theorem
+was found, only the lemmas named above. This needs further decomposition. -/
 theorem isSplittingField_of_forall_index_dvd_degree (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (K : Type) [Field K] [Algebra k K]
     (hK : IsCurveFunctionField k K) (C : Type) [Ring C] [Algebra k C] [FiniteDimensional k C]
