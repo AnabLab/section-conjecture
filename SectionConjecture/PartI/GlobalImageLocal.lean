@@ -221,9 +221,9 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
     rfl
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+    (inferInstance : CompactSpace Gal(AlgebraicClosure k/k))
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
     (continuous_localOuter p π k ι hF hπ)
   -- `finrank_range_resGeomTwist` assumes `ρ` continuous; the topology on `G` does not enter
@@ -304,11 +304,11 @@ private theorem finrank_range_resGeom_eq_finsum_aux (hF : IsCurveFunctionField K
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+    (inferInstance : CompactSpace Gal(AlgebraicClosure k/k))
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+    (inferInstance : TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
   have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
     hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
@@ -558,11 +558,11 @@ theorem finrank_localH2_eq (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+    (inferInstance : CompactSpace Gal(AlgebraicClosure k/k))
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+    (inferInstance : TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
   have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
     hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
@@ -797,7 +797,7 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
       ((inflH2 p s χ π k ι P).hom u) z = 0 := by
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
     hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
@@ -809,18 +809,18 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
       | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
   have : FiniteDimensional ℚ_[p]
       (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
-    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ P → ℚ_[p]))
+    (inferInstance : FiniteDimensional ℚ_[p] (Gamma ρ ⧸ P → ℚ_[p]))
   have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
-    inferInstanceAs (T2Space (Gamma ρ ⧸ P → ℚ_[p]))
+    (inferInstance : T2Space (Gamma ρ ⧸ P → ℚ_[p]))
   have : FiniteDimensional ℚ_[p]
       (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
-    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+    (inferInstance : FiniteDimensional ℚ_[p] ℚ_[p])
   have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
-    inferInstanceAs (T2Space ℚ_[p])
+    (inferInstance : T2Space ℚ_[p])
   have : FiniteDimensional ℚ_[p] (ratPermRepBase p χ π k ι P).V :=
-    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+    (inferInstance : FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
   have : T2Space (ratPermRepBase p χ π k ι P).V :=
-    inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+    (inferInstance : T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
   -- The actions on the coefficients are continuous. `Γ` acts continuously on `ℚ_p[Γ/P]` as `P`
   -- is open, and the character `χ ∘ π` is the cyclotomic character on `G_k` (`hcyc`).
   have : IsTopologicalGroup (Gamma ρ) := isTopologicalGroup_gamma ρ hD
@@ -1095,7 +1095,7 @@ theorem exists_map_baseLevelInfl_eq_inflation (P : Subgroup (Gamma ρ)) (m : ℕ
         (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m)
         (geomKernel (localOuter p π k ι (ρ := ρ))) 2 z₀ := by
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   exact exists_map_ofDiscreteModulePair_eq_inflation (localProjHom (ρ := ρ) p π k ι)
     (OuterPullback.proj_surjective _) (toQuotientGeomKernel (localOuter p π k ι (ρ := ρ)))
     (fun x ↦ (quotientGeomKernelEquiv _).symm_apply_apply
@@ -1279,7 +1279,7 @@ theorem exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal (hF : IsCurveFunction
       (Standard.decompHom ι).continuous
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have hloc : Continuous (localOuter p π k ι (ρ := ρ)) := hρ.comp hιv
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
   have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
@@ -1479,7 +1479,7 @@ theorem exists_sub_intInflH2_eq_pow_smul_of_orthogonal (hF : IsCurveFunctionFiel
   have hπc := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+    (inferInstance : T2Space Gal(AlgebraicClosure k/k))
   have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
     hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
