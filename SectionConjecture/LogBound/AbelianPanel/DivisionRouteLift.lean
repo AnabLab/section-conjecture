@@ -32,7 +32,7 @@ theorem lift_affine_route (f : A →+* B) (he : f.Etale) (hf : f.Finite)
     (a : B →+* ℂ) (e : a.comp f = x) (r : Tangent.Route x y) :
     ∃ b : B →+* ℂ, ∃ j : b.comp f = y, ∃! q : Tangent.Route a b,
       Tangent.send f e j q = r := by
-  letI : Algebra A B := f.toAlgebra
+  let : Algebra A B := f.toAlgebra
   have : Algebra.Etale A B := he
   have : Module.Finite A B := hf
   obtain ⟨b, j, q, hq⟩ := Tangent.lift_send (R := A) (B := B) (a := a) e r
@@ -42,20 +42,39 @@ theorem lift_affine_route (f : A →+* B) (he : f.Etale) (hf : f.Finite)
     (hq'.trans hq.symm)
 
 variable [Algebra A B] [Algebra.Etale A B] [Module.Finite A B]
-    [ConnectedSpace (PrimeSpectrum A)] [ConnectedSpace (PrimeSpectrum B)]
+    [ConnectedSpace (PrimeSpectrum A)]
+
+open OAI.NumberTheory.Transcendence.Curves.Paths
+
+omit [IsNoetherianRing A] in
+private lemma affine_route_target_aux {u v : (Sp B).pt ℂ} {c d : (Sp A).pt ℂ}
+    (e : (Sp.map (algebraMap A B)).pt u = c)
+    (j : (Sp.map (algebraMap A B)).pt v = d)
+    (q : ComplexEtalePath u v) (a : Sol (Arch.toGeomPt c).rv B)
+    (ha : a.toRingHom = (Arch.toGeomPt u).rv) :
+    ((mapEtalePath _ e j q).trSol a).toRingHom = (Arch.toGeomPt v).rv := by
+  subst c d
+  let b : Sol (algebraMap A B) B := ⟨RingHom.id B, fun _ => rfl⟩
+  have hb : a = EtSite.ev (Arch.toGeomPt u) b := by
+    apply Sol.ext
+    intro z
+    exact DFunLike.congr_fun ha z
+  rw [hb]
+  change (((EtSite.spMap (algebraMap A B)).sendPath q).trSol
+    (EtSite.ev (Arch.toGeomPt u) b)).toRingHom = _
+  rw [Site.FPath.trSol_ev]
+  rfl
 
 omit [IsNoetherianRing A] in
 /-- The endpoint of any lift is the image of the given solution under
-the finite étale fibre functor. On the cover use the identity algebra. -/
+the finite étale fibre functor. Only the base needs to be connected. -/
 lemma affine_route_target (a : Sol x B) (b : B →+* ℂ)
     (e : a.toRingHom.comp (algebraMap A B) = x) (j : b.comp (algebraMap A B) = y)
     (q : Tangent.Route a.toRingHom b) :
     (EtalePathAction.sol (Tangent.send (algebraMap A B) e j q) a).toRingHom = b := by
-  let a₀ : Sol a.toRingHom B := ⟨a.toRingHom, fun _ => rfl⟩
-  have h := EtalePathAction.natural (algebraMap A B)
-    (Tangent.seat _ e) (Tangent.seat _ j) (RingHom.id B) rfl q a a₀ rfl
-  rw [EtalePathAction.self q a₀, RingHom.comp_id] at h
-  exact h
+  exact (affine_route_target_aux (A := A) (B := B)
+    (Tangent.seat _ e) (Tangent.seat _ j) q ((EtalePathAction.read x).symm a)
+    (Sp.toRingHom_pt a.toRingHom).symm).trans (Sp.toRingHom_pt b)
 
 /-- Use the actual transported endpoint as the target of the upstairs
 cohomology tower, without choosing any marked presentation of that cover. -/
@@ -81,23 +100,22 @@ section Marked
 variable {H J : Hall} (φ : Pass J H) (s : J.Mark) (x y : H.Mark)
     (e : φ.pt (J.loc s) = H.loc x) (r : H.Route (H.loc x) (H.loc y))
 
-include e in
-private lemma source_comp :
-    (J.loc s).toRingHom.comp φ.ψ = (H.loc x).toRingHom :=
-  congrArg (fun u : H.Pt => u.toRingHom) e
-
 /-- The only additional point condition for marking an arbitrary lifted
 endpoint is agreement with the distinguished embedding of the constants. -/
 theorem mark_lifted_route (b : J.A →+* ℂ) (j : b.comp φ.ψ = (H.loc y).toRingHom)
     (q : Tangent.Route (J.loc s).toRingHom b)
-    (hq : Tangent.send φ.ψ (source_comp φ s x e) j q = r)
+    (hq : Tangent.send φ.ψ (show (J.loc s).toRingHom.comp φ.ψ = (H.loc x).toRingHom from
+      congrArg (fun u : H.Pt => u.toRingHom) e) j q = r)
     (hc : ∀ d : J.E, b (algebraMap J.E J.A d) = algebraMap J.E ℂ d) :
     ∃ t : J.Mark, ∃ f : φ.pt (J.loc t) = H.loc y,
       ∃ q : J.Route (J.loc s) (J.loc t), φ.send e f q = r := by
   obtain ⟨t, ht⟩ := J.surjective (⟨b, hc⟩ : J.Pt)
   have ht' : (J.loc t).toRingHom = b := congrArg (fun u : J.Pt => u.toRingHom) ht
   subst b
-  have f : φ.pt (J.loc t) = H.loc y := Sol.ext (DFunLike.congr_fun j)
+  have f : φ.pt (J.loc t) = H.loc y := by
+    apply Sol.ext
+    intro d
+    exact DFunLike.congr_fun j d
   exact ⟨t, f, q, hq⟩
 
 /-- For a finite étale pass with unchanged constants every route lifts
@@ -106,8 +124,10 @@ theorem lift_marked_route (he : φ.ψ.Etale) (hf : φ.ψ.Finite) (hc : J.E ≤ H
     ∃ t : J.Mark, ∃ f : φ.pt (J.loc t) = H.loc y,
       ∃ q : J.Route (J.loc s) (J.loc t), φ.send e f q = r := by
   have : IsNoetherianRing H.A := Algebra.FiniteType.isNoetherianRing H.E H.A
+  have es : (J.loc s).toRingHom.comp φ.ψ = (H.loc x).toRingHom :=
+    congrArg (fun u : H.Pt => u.toRingHom) e
   obtain ⟨b, j, q, hq, -⟩ := lift_affine_route φ.ψ he hf (J.loc s).toRingHom
-    (source_comp φ s x e) r
+    es r
   refine mark_lifted_route φ s x y e r b j q hq ?_
   intro d
   let c := IntermediateField.inclusion hc d

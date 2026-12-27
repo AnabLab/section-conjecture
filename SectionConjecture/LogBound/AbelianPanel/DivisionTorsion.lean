@@ -45,7 +45,7 @@ theorem towerMark_rat [ArtinKit] (s : H.Mark) (a : X.Leg (H.port (H.loc s))) (j 
 theorem toRat_injective [ArtinKit] {κ : Type*} (t : H.Mark)
     (b : X.Leg (H.port (H.loc t))) (c : Basis κ ℤ (X.HB (H.seat (H.loc t)) ℤ i)) :
     Function.Injective (b.cell.etTower 2 i).toRat := by
-  letI : Module.Free ℤ_[2] (b.cell.ETZ 2 i) :=
+  let : Module.Free ℤ_[2] (b.cell.ETZ 2 i) :=
     Module.Free.of_basis ((isBaseChange_etLiftZ 2 i b).basis c)
   exact Module.Flat.tensorProduct_mk_injective ℤ_[2] (b.cell.ETZ 2 i) ℚ_[2]
 
@@ -67,6 +67,7 @@ variable [DecidableEq ι] [Fintype ι] [ArtinKit]
     (s t : H.Mark) (q : H.Route (H.loc s) (H.loc t))
     (a : X.Leg (H.port (H.loc s))) (b : X.Leg (H.port (H.loc t)))
 
+set_option maxHeartbeats 400000 in
 theorem rational_column (j : ι) :
     (b.cell.etTower 2 i).toRat
         ((ht.ready.transportTower 2 i a b q).lim (towerMark lat s a j)) =
@@ -131,6 +132,39 @@ theorem transport_reading (l : ℕ)
       ((fun k => read (towerMark lat t b k l)) ᵥ*
         (hA.trZ s t q).val.map (PadicInt.toZModPow l)) j := by
   rw [transport_column lat ht hA s t q a b c, Matrix.vecMul, dotProduct]
+  simp only [map_sum, map_smul, smul_eq_mul]
+  exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+
+set_option maxHeartbeats 400000 in
+/-- The finite comparison sends the transported column to the same
+linear combination of the reductions of the integral Betti lifts. -/
+theorem transport_betti_column (l : ℕ) (j : ι) :
+    X.relEB (ZMod (2 ^ l)) i (H.seat (H.loc t)) (b.stalk (ZMod (2 ^ l)) i
+      (ht.ready.transportHet (2 ^ l) i a b q (towerMark lat s a j l))) =
+      ∑ k, ((hA.trZ s t q).val.map (PadicInt.toZModPow l)) k j •
+        X.castB (H.seat (H.loc t)) i ℤ (ZMod (2 ^ l)) (integralMark lat t k) := by
+  have e (w : b.cell.Het (ZMod (2 ^ l)) i) :
+      b.arrow.pullB (ZMod (2 ^ l)) i (pt_idC (H.seat (H.loc t)))
+        (X.relEB (ZMod (2 ^ l)) i (H.seat (H.loc t)) (b.stalk (ZMod (2 ^ l)) i w)) =
+      b.cell.EB (Sp.pt (RingHom.id ℂ)) (ZMod (2 ^ l)) i w :=
+    b.cart.relEB_stalk (s := H.seat (H.loc t)) w
+  apply (b.cart.bijective_pullB (ZMod (2 ^ l)) i (pt_idC (H.seat (H.loc t)))).injective
+  rw [e, transport_column lat ht hA s t q a b c]
+  simp only [map_sum, ZMod.map_smul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← e, towerMark, relEB_etLiftZ]
+
+/-- In particular, `read` can be a division reading on the target
+relative Betti group. No comparison between the endpoint embeddings
+is needed. -/
+theorem transport_betti_reading (l : ℕ)
+    (read : X.HB (H.seat (H.loc t)) (ZMod (2 ^ l)) i →ₗ[ZMod (2 ^ l)] ZMod (2 ^ l))
+    (j : ι) :
+    read (X.relEB (ZMod (2 ^ l)) i (H.seat (H.loc t)) (b.stalk (ZMod (2 ^ l)) i
+      (ht.ready.transportHet (2 ^ l) i a b q (towerMark lat s a j l)))) =
+      ((fun k => read (X.castB (H.seat (H.loc t)) i ℤ (ZMod (2 ^ l)) (integralMark lat t k))) ᵥ*
+        (hA.trZ s t q).val.map (PadicInt.toZModPow l)) j := by
+  rw [transport_betti_column lat ht hA s t q a b c, Matrix.vecMul, dotProduct]
   simp only [map_sum, map_smul, smul_eq_mul]
   exact Finset.sum_congr rfl fun k _ => mul_comm _ _
 
