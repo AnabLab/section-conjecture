@@ -38,16 +38,23 @@ private theorem fixed {A : Type} [CommRing A] {E : IntermediateField ℚ ℂ}
   exact (isPreconnected_range (continuous_points.mp hg (algebraMap E A a))).infinite_of_nontrivial
     ⟨_, Set.mem_range_self u, _, Set.mem_range_self 0, h⟩ small
 
+/-- On a connected ray, the face data and the coordinate functions
+determine the whole ring map, including its field of constants. -/
+theorem End.point_eq (j : O.J) {g : I → (O.B j).A →+* ℂ}
+    (cont : Continuous g) (start : g 0 = (p.ray j).point 0)
+    (coords : ∀ u i, g u ((O.B j).X i) = point f H z j u i) (u : I) :
+    g u = (p.ray j).point u := by
+  refine (O.B j).ext_ring (fun a => ?_) (fun i =>
+    (coords u i).trans (p.point_X j u i).symm)
+  rw [fixed cont u a, fixed (p.runs j).cont u a, start]
+
 /-- A possible new marking of the endpoint changes neither the geometric
 ray nor the logarithmic branch. The field of constants is fixed since
 the path is connected and there are only finitely many embeddings. -/
 theorem End.ray_eq (j : O.J) : p.ray j = q.ray j := by
   apply Ray.ext
-  · funext u
-    refine (O.B j).ext_ring (fun a => ?_) (fun i =>
-      (p.point_X j u i).trans (q.point_X j u i).symm)
-    rw [fixed (p.runs j).cont u a, fixed (q.runs j).cont u a,
-      (p.runs j).start, (q.runs j).start]
+  · exact funext (q.point_eq j (p.runs j).cont
+      ((p.runs j).start.trans (q.runs j).start.symm) (p.point_X j))
   · exact funext fun u => (p.root j u).trans (q.root j u).symm
 
 theorem End.same : O.Same p.mark q.mark := by
