@@ -72,7 +72,7 @@ local notation "group₀" => arrayGroup v ha inner i cal hb φ D order
 variable {X : Γ → ℝ} {ξ : ℝ}
     (A : ∀ j, Installed ((v.arrayGroup ha inner i cal hb φ D order).v j)
       r ξ (X (Plant.Readings.entry Γ m i j).1))
-    {m₀ m₁ : Menu} {u : Unit → List ℝ} {t C ζ : ℝ}
+    {m₀ m₁ : Menu} {R : Type} {u : R → List ℝ} {t C ζ : ℝ}
     (fit : Fits (Sum.elim (pairSites k m₀ m₁) u) t)
     (q : ℕ) (hc : 0 < C) (K : ℝ) (hz : 0 < ζ)
     {R₀ : Roof qbar Set.univ} (d₀ : ThermalSamples.Companion R₀ a)
@@ -81,8 +81,8 @@ variable {X : Γ → ℝ} {ξ : ℝ}
     (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
     (hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀)
     (hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁)
-    (href : ∀ j l, Displays (A j).ref (u l))
-    {L : ℕ} (orders : SharedOrders k L)
+    (pick : R) (href : ∀ j, Displays (A j).ref (u pick))
+    {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
     {E E' : ℕ} (hE : ∀ j, (job (v.pairAt i j).moving.ℓ (v.pairAt i j).move.gates
       (v.pairAt i j).moving.prep (v.pairAt i j).moving.q J (v.pairAt i j).moving.t b.n).Form k b.n E)
     (hE' : ∀ j, (job (v.pairAt i j).scalar.ℓ (v.pairAt i j).scalar.gates
@@ -90,7 +90,7 @@ variable {X : Γ → ℝ} {ξ : ℝ}
     (hC : rateConstant k t (E + E') = C) (hK : gateAllowance m₀ + gateAllowance m₁ ≤ K)
 
 local notation "panels" => arrayPanels v ha inner i cal hb φ D order A fit q hc K hz d₀ hs
-  z hξ hm hm' href orders hE hE' hC hK
+  z hξ hm hm' pick href orders extra hE hE' hC hK
 
 open LeafGates
 
@@ -100,8 +100,7 @@ event of retained pages. They use precisely the modes, leaves and
 angles of the issued panels. -/
 theorem array_readings (fixed : ∀ j x y, (φ j).u.shift x (φ j).j = (φ j).u.shift y (φ j).j) :
     letI : NeZero (group₀).P := inferInstanceAs (NeZero (a.priceBoard cal r).board.P)
-    letI : ∀ i, NeZero (Calendar.width orders r i) := fun _ => ⟨(Calendar.positive orders).ne'⟩
-    let H := safeMode a.c.pod (Calendar.width orders r)
+    let H := transportModes a.c orders r extra
     ∀ g : ∀ j, H.post ◇ ((group₀).v j).Y.post ⇝ H.post ◇ ((group₀).v j).Y.post,
       ∀ᶠ l in U, ∀ j,
         let day := τ l
