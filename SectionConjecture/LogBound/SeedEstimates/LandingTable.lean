@@ -37,14 +37,15 @@ variable {A : ℕ → Type} {R : p.tree.Code → ℕ → Type} (ℓ : ℕ → Pr
     (w : ∀ i, A i → ∀ c (K : Region), R c K.len → EmbeddingReturn E.1)
     {band : ℕ → Region} (pick : ∀ c i, R c (band i).len)
 
-/-- The table and common cost precede the stage, reference, centre and lift.
+/-- The maximum request exponent is fixed before choosing the table.
 The original reference may have been built with no labels. -/
 theorem landing_table :
     let q := requests.{z,v} p h
     let seats := allocation p (band := band) pick
     let land := fun i (ν : A i) x K j => atLanding (w i ν x K j)
     let g := table p h ℓ land (fun x => (at_code.{z,v} p h x).1)
-    ∃ Q : ℕ, ∀ᵂ M, ∀ [BandRules M] [AutWorld M] [IndexWorld M]
+    let Q := Finset.univ.sup fun x => (q x).exponent
+    ∀ᵂ M, ∀ [BandRules M] [AutWorld M] [IndexWorld M]
       {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
       {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
       (a : ∀ x j, ((q x).ask j).Data u measured pk L)
@@ -73,14 +74,12 @@ theorem landing_table :
         NoteAt π (diagonalNode (node x) (Z x c (node x).Y))
           (fun y => Φ x y (node x).Y (node x).G (node x).E) k Q c ok (ph t.2)
           (placed (hj x) (seats x) i ☆(M5.flagsAt g ℓ i ⬡(t.1) ⬡(t.2))) d := by
-  intro q seats land g
-  let Q := Finset.univ.sup fun x => (q x).exponent
+  intro q seats land g Q
   have le (x) : (q x).exponent ≤ Q :=
     Finset.le_sup (f := fun x => (q x).exponent) (Finset.mem_univ x)
   have all := Filter.eventually_all.mpr fun x =>
     Emission.note_landing g ℓ (fun i ν => w i ν x (band i) (pick x i)) (seats x)
       (at_code.{z,v} p h x).2 (assigned_at p h ℓ land (band := band) pick x) x (le x)
-  refine ⟨Q, ?_⟩
   eventually M =>
   intro _ _ _ S u measured Ctr pk L a C π c D z ref leaf node
   refine ⟨fun x => (at_code.{z,v} p h x).2.over_reference (a x) (z x), ?_⟩

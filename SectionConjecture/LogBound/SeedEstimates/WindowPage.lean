@@ -46,7 +46,8 @@ theorem window_page (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsCom
     let seats := allocation p (band := band) pick
     let land := fun i (ν : A i) x K j => atLanding (w i ν x K j)
     let g := table p h ℓ land (fun x => (at_code.{z,v} p h x).1)
-    ∃ Q : ℕ, ∀ᵂ M, ∀ [BandRules M] [AutWorld M] [IndexWorld M]
+    let Q := Finset.univ.sup fun x => (q x).exponent
+    ∀ᵂ M, ∀ [BandRules M] [AutWorld M] [IndexWorld M]
       {S : Transport.Scale} {s : Stage E.1.A (EmbeddingReturn E.1) S}
       {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
       {X : ComparisonFamily S.diagram I} {L : ModuleFlag S.K⸨X⸩ I}
@@ -80,9 +81,9 @@ theorem window_page (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsCom
         Emits (fun j => p.tree.recipe.page (band j) fun x => (seats x).page j) i t.width out ∧
         centreReads π (Φ p.tree.top) (Z p.tree.top) (o.toRegisterModel.recast t width) o.meter
           K' c ok (fun j : ★(A i) × ★Spin => ph j.2) (fun j => out (song o.W (f j))) X L D := by
-  intro q seats land g
-  obtain ⟨Q, notes⟩ := window_notes.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
-  refine ⟨Q, ?_⟩
+  intro q seats land g Q
+  have notes := window_notes.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
+  dsimp only at notes
   eventually M =>
   intro _ _ _ S s I _ _ _ X L D ev C Φ y fuel measured jump a π c mem hc input node hn
     Z n hQ laws edges costs bounds grad i β b k o lim depth common ok ph labels t width lo warm wide K' lw U f

@@ -5,8 +5,8 @@ import SectionConjecture.LogBound.SeedEstimates.WindowPage
 /-!
 # The measured table at the displaced root
 
-The ordinary reference exponent and the estimates determine a single
-threshold before the stage. Each realized evaluation gets one matrix
+The maximum request exponent, the reference exponent and the ordinary
+orders determine the threshold before the window or the branch is chosen. Each realized evaluation gets one matrix
 at each displaced mark before the choice of the measured picks. It
 serves all spins of all lifts with the nominated landing.
 -/
@@ -50,7 +50,8 @@ theorem window_run (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsComp
     let seats := allocation p (band := band) pick
     let land := fun i (ν : A i) x K j => atLanding (w i ν x K j)
     let g := table p h ℓ land (fun x => (at_code.{z,v} p h x).1)
-    ∃ m₁ : ℕ, ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M]
+    let m₁ := max (max (Finset.univ.sup fun x => (q x).exponent) m₀) (p.fuelBound r)
+    ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M]
       {S : Transport.Scale} [Giant S.k] {s : Stage E.1.A (EmbeddingReturn E.1) S}
       {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
       {X : ComparisonFamily S.diagram I} {L : ModuleFlag S.K⸨X⸩ I}
@@ -86,12 +87,11 @@ theorem window_run (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsComp
         p.rootMeasured l u (y c) (π c) (atCentre X (H c)) D
           (o.toRegisterModel.recast t width) o.meter K'
           (fun j : ★(A i) × ★Spin => ph j.2) (fun j => out (song o.W (f j))) := by
-  intro q seats land g
-  obtain ⟨Q, page⟩ := window_page.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
+  intro q seats land g m₁
+  have page := window_page.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
   have assign := window_data.{z,v,v'} p h W hW l r u est per
   dsimp only at assign
-  let m := Finset.univ.sup fun x => (q x).exponent
-  refine ⟨max (max Q m₀) (max (p.fuelBound r) m), ?_⟩
+  dsimp only at page
   eventually M =>
   intro _ _ _ _ S _ s I _ _ _ X L D ev C y measured jump a input ref node arrows fixed before
     big hy hw
@@ -100,8 +100,8 @@ theorem window_run (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsComp
   intro π paid n hn c i β b k o lim depth common ok ph labels t width lo warm wide K' lw V f
   obtain ⟨laws, edges, bounds⟩ := cost π paid
   obtain ⟨hq, hm₀⟩ := max_le_iff.mp (max_le_iff.mp hn).1
-  obtain ⟨fit, hm⟩ := max_le_iff.mp (max_le_iff.mp hn).2
-  obtain ⟨co, cb⟩ := bounds m₀ n hm₀ fit hm before
+  have fit := (max_le_iff.mp hn).2
+  obtain ⟨co, cb⟩ := bounds m₀ n hm₀ fit hq before
   obtain ⟨out, emit, read⟩ := ‡page ev Φ y fuel a π c (paid c) (hw c) node Z hq laws edges co cb
     (fun x => leaf x c) i o lim depth common ok ph labels width lo warm wide
   have pos : 0 ≤ S.C := le_trans (by positivity) depth

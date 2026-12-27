@@ -4,6 +4,7 @@ import SectionConjecture.LogBound.SeedEstimates.RootSpins
 /-!
 # The spin comparison for one displaced root
 
+The bound depends only on the ordinary requests, orders and reference cost.
 At a prescribed landing fix the full ordinary table, the two actual
 depths and one sheet. Measure the original expression through its
 finite tree and put both flags in the specified display coordinates.
@@ -60,7 +61,8 @@ theorem window_spins (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsCo
     let seats := allocation p (band := band) pick
     let land := fun i (ν : A i) x K j => atLanding (w i ν x K j)
     let g := table p h ℓ land (fun x => (at_code.{z,v} p h x).1)
-    ∃ m₁ : ℕ, ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M] [Fintype J] [DecidableEq J]
+    let m₁ := max (max (Finset.univ.sup fun x => (q x).exponent) m₀) (p.fuelBound r)
+    ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M] [Fintype J] [DecidableEq J]
       {S : Transport.Scale} [Giant S.k] {s : Stage E.1.A (EmbeddingReturn E.1) S}
       {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
       {X : ComparisonFamily S.diagram I} {L : ModuleFlag S.K⸨X⸩ I}
@@ -98,11 +100,11 @@ theorem window_spins (l : p.Charts) (u : p.Curves) (W : Set E.1.Mark) (hW : IsCo
       ComparisonGauge (Subpower S.k) H₀ (D (π c)) (back.map zReal) →
       Active.Markers S.k refCase μ → GaugeClose (Subpower S.k) H₀ refCase.D →
       OnSpins p.tree.recipe (fun i x => (seats x).page i) b len nF marks g ℓ i m hβ width A₀ G H₀ T := by
-  intro band q seats land g
-  obtain ⟨m₁, run⟩ := window_run.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
+  intro band q seats land g m₁
+  have run := window_run.{z,v,v'} p h ℓ w (band := band) pick l u W hW hr matchU
     r est per m₀
   have place := M5.root_spins p l u (fun i x => (seats x).page i) b len marks g ℓ basis b₁ eq
-  refine ⟨m₁, ?_⟩
+  dsimp only at run
   eventually M =>
   intro _ _ _ _ _ _ S _ s I _ _ _ X L D ev C y measured jump a input ref node arrows fixed before
     big hy hw
