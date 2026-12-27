@@ -158,16 +158,67 @@ private theorem vertex_sum {J : Type} [Fintype J] [DecidableEq J]
   erw [eq]
   rw [push_pair, push_pair]
 
+/-- A prescribed bound in the actual frame at every vertex. -/
+def VertexCosts (pk : Ctr → S.Pick) (ev : Evaluation realizes T X F D)
+    (Φ : T.VertexFrames S Ctr) (m : ℕ) : Prop :=
+  ev.AtVertices fun v {_} _ _ Y G E => FramedCosts pk (Φ v) Y G E m
+
+/-- The finite maximum incurs no new cost at a sum or a change of frame. -/
+theorem vertex_costs (ev : Evaluation realizes T X F D) [Giant S.k]
+    (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ) :
+    ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk (Φ T.top) X F D m ∧ ev.VertexCosts pk Φ m := by
+  induction ev with
+  | fuel ν _ _ _ =>
+    obtain ⟨P, co⟩ := laws
+    refine ⟨P, fun m hm => ?_⟩
+    have c : FramedCosts pk (Φ ()) ν.Y ν.G ν.E m := fun c _ w u => (co c w u).mono hm
+    exact ⟨c, c⟩
+  | @plus r s i _ _ _ j _ _ _ X Y F G D E g g' ih ih' =>
+    obtain ⟨P, hr⟩ := ih (fun v => Φ (some (.inl v))) laws.1
+    obtain ⟨Q, ht⟩ := ih' (fun v => Φ (some (.inr v))) laws.2.1
+    refine ⟨max P Q, fun m hm => ?_⟩
+    obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
+    obtain ⟨cy, ry⟩ := ht m (le_trans (le_max_right ..) hm)
+    have co : FramedCosts pk (Φ none) (X.sum Y) (F.plus G) (fun t => glSum (D t, E t)) m := by
+      intro c β w u
+      rw [laws.2.2 c w u, vertex_sum g.betti_sound g'.betti_sound]
+      exact (cx c w u).sum (cy c w u)
+    exact ⟨co, co, rx, ry⟩
+  | @map r _ _ _ _ _ _ _ _ _ X Y f F D E _ _ _ _ _ ih =>
+    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    obtain ⟨Q, co⟩ := laws.2.2
+    refine ⟨max P Q, fun m hm => ?_⟩
+    have cy : FramedCosts pk (Φ none) Y (F.map (castL f)) E m :=
+      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
+    exact ⟨cy, cy, (hr m (le_trans (le_max_left ..) hm)).2⟩
+  | @comap r _ _ _ _ _ _ _ _ _ X Y f G D E _ _ _ _ _ ih =>
+    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    obtain ⟨Q, co⟩ := laws.2.2
+    refine ⟨max P Q, fun m hm => ?_⟩
+    have cx : FramedCosts pk (Φ none) X (G.comap (castL f)) D m :=
+      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
+    exact ⟨cx, cx, (hr m (le_trans (le_max_left ..) hm)).2⟩
+  | @reframe r _ _ _ _ _ _ X F D _ _ ih =>
+    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    refine ⟨P, fun m hm => ?_⟩
+    obtain ⟨cx, rx⟩ := hr m hm
+    have co : FramedCosts pk (Φ none) X F D m := by
+      intro c β w u
+      rw [laws.2 c w u]
+      exact cx c w u
+    exact ⟨co, co, rx⟩
+
 /-- Compile each subtree with its addresses in the full tree. The two children
 of a sum inherit disjoint addresses and separate frame assignments. At a unary
 step the source address is unchanged, while the output has its own frame.
 
 The maximum is independent of the centre, the radius and the set of labels.
 Each centre uses one reading on the common family of labels. -/
-private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
+theorem vertex_reads_at (ev : Evaluation realizes T X F D) [Giant S.k]
     (sector : ∀ {β : ★ℝ} (u : S.Phase β), Holds (Poly S.k) u.sector)
-    (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ) :
-    ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk (Φ T.top) X F D m ∧
+    (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ)
+    {m : ℕ} (cost : ev.VertexCosts pk Φ m) :
+    FramedCosts pk (Φ T.top) X F D m ∧
       ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
         (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band),
       Wide S.k (N m) K → ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type}
@@ -179,25 +230,17 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
         (fun j => (T.compile node).src a t K lw (fun ν => x ν j)) X F D := by
   induction ev with
   | fuel ν _ _ _ =>
-    obtain ⟨P, co⟩ := laws
-    refine ⟨P, fun m hm => ⟨?_, ?_⟩⟩
-    · intro c β w u
-      exact (co c w u).mono hm
-    · intro a t β v N b d K wide c w L ph Λ node lw x leaf
-      exact leaf ()
+    refine ⟨cost, ?_⟩
+    intro a t β v N b d K wide c w L ph Λ node lw x leaf
+    exact leaf ()
   | @plus r s i _ _ _ j _ _ _ X Y F G D E g g' ih ih' =>
-    obtain ⟨P, hr⟩ := ih (fun v => Φ (some (.inl v))) laws.1
-    obtain ⟨Q, ht⟩ := ih' (fun v => Φ (some (.inr v))) laws.2.1
+    obtain ⟨co, cr, cs⟩ := cost
+    obtain ⟨cx, rx⟩ := ih (fun v => Φ (some (.inl v))) laws.1 cr
+    obtain ⟨cy, ry⟩ := ih' (fun v => Φ (some (.inr v))) laws.2.1 cs
     have add := laws.2.2
-    refine ⟨max P Q, fun m hm => ?_⟩
-    obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
-    obtain ⟨cy, ry⟩ := ht m (le_trans (le_max_right ..) hm)
     have ax := g.betti_sound
     have ay := g'.betti_sound
-    constructor
-    · intro c β w u
-      rw [top, add c w u, vertex_sum ax ay]
-      exact (cx c w u).sum (cy c w u)
+    refine ⟨co, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
     have rs := Reads.sum wide.1 (fun j => (cx c w (ph j)).good) (fun j => (cy c w (ph j)).good)
       (fun j => ax.across ..) (fun j => ay.across ..)
@@ -206,13 +249,9 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
     exact rs.congr fun j => by
       rw [top, add c w (ph j), vertex_sum ax ay, ComparisonFamily.across_sum]
   | @map r n i _ _ _ j _ _ _ X Y f F D E g anchor hf hs dg ih =>
-    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    obtain ⟨cy, child⟩ := cost
+    obtain ⟨cx, rx⟩ := ih (fun v => Φ (some v)) laws.1 child
     have split := laws.2.1
-    obtain ⟨Q, co⟩ := laws.2.2
-    refine ⟨max P Q, fun m hm => ?_⟩
-    obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
-    have cy : FramedCosts pk (Φ none) Y (F.map (castL f)) E m :=
-      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
     refine ⟨cy, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
     have nx := g.betti_node (pk c)
@@ -232,13 +271,9 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
         ((hf.msurj _).mpr hs)
         (dg _) (sector _) (split c w (ph l))) (rx b d K wide c w ph node lw x leaves)
   | @comap r n i _ _ _ j _ _ _ X Y f G D E g anchor hf hi dg ih =>
-    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    obtain ⟨cx, child⟩ := cost
+    obtain ⟨cy, ry⟩ := ih (fun v => Φ (some v)) laws.1 child
     have split := laws.2.1
-    obtain ⟨Q, co⟩ := laws.2.2
-    refine ⟨max P Q, fun m hm => ?_⟩
-    obtain ⟨cy, ry⟩ := hr m (le_trans (le_max_left ..) hm)
-    have cx : FramedCosts pk (Φ none) X (G.comap (castL f)) D m :=
-      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
     refine ⟨cx, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
     have ny := g.betti_node (pk c)
@@ -258,14 +293,10 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
         ((hf.minj _).mpr hi)
         (dg _) (sector _) (split c w (ph l))) (ry b d K wide c w ph node lw x leaves)
   | @reframe r n i _ _ orig fr X F D g anchor ih =>
-    obtain ⟨P, hr⟩ := ih (fun v => Φ (some v)) laws.1
+    obtain ⟨co, child⟩ := cost
+    obtain ⟨cx, rx⟩ := ih (fun v => Φ (some v)) laws.1 child
     have same := laws.2
-    refine ⟨P, fun m hm => ?_⟩
-    obtain ⟨cx, rx⟩ := hr m hm
-    constructor
-    · intro c β w u
-      rw [top, same c w u]
-      exact cx c w u
+    refine ⟨co, ?_⟩
     intro a t β v N b d K wide c w L ph Λ node lw x leaves
     have ax := (by let _ := orig; exact g.betti_sound :
       X.Sound (fun _ => True) (Poly S.k) Limited)
@@ -277,6 +308,22 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
       d.gap fr orig (fun _ => ax.across ..) wide (fun l => cx c w (ph l))
       (rx b d K wide c w ph node lw x leaves)
     exact rs.congr fun j => by rw [top, same c w (ph j)]
+
+private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
+    (sector : ∀ {β : ★ℝ} (u : S.Phase β), Holds (Poly S.k) u.sector)
+    (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ) :
+    ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk (Φ T.top) X F D m ∧
+      ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
+        (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band),
+      Wide S.k (N m) K → ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type}
+        (ph : L → S.Phase β) {Λ : Type v} (node : T.Code → Λ) (lw : Λ → Wire)
+        (x : ∀ ν, L → (lw ν).Register a),
+      (∀ i, let ν := ev.node i
+        FramedReads pk (Φ (T.leafVertex i)) b d K c w ph (x (node i)) ν.Y ν.G ν.E) →
+      FramedReads pk (Φ T.top) b d K c w ph
+        (fun j => (T.compile node).src a t K lw (fun ν => x ν j)) X F D := by
+  obtain ⟨P, co⟩ := ev.vertex_costs pk Φ laws
+  exact ⟨P, fun m hm => ev.vertex_reads_at sector pk Φ laws (co m hm).2⟩
 
 /-- The threshold is fixed before specifying the page data or the preimage band.
 For each occurrence use the actual node of the evaluation, even when two

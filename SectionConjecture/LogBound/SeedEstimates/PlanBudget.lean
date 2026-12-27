@@ -45,6 +45,29 @@ def Plan.budget (d : Plan φ m B F) (l : d.Charts) (u : d.Curves)
     d.rootMeasured l u (y c) (pk c) X D b μ K ph
       (fun j => (d.tree.recipe.map ev.node).src a t K lw (fun ν => x ν j))
 
+/-- Use the prescribed exponent at every vertex. In particular it can have
+been reserved in the ordinary cuts before the comparison world was chosen. -/
+theorem Plan.budget.of_costs (d : Plan φ m B F) (l : d.Charts) (u : d.Curves) :
+    ∀ᵂ M, ∀ [IndexWorld M] [BaseArith M] [BandRules M] [AutWorld M]
+      {S : Transport.Scale} [Giant S.k], Limited S.C → 0 ≤ S.C →
+      ∀ {s : Stage R P S}
+      {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+      {X : ComparisonFamily S.diagram I} {A : ModuleFlag S.K⸨X⸩ I}
+      {D : S.Pick → GL I (★ℝ)} (ev : Evaluation s.realizes d.tree X A D)
+      {Ctr : Type v} (pk : Ctr → S.Pick) (y : Ctr → ★P) (Φ : d.tree.VertexFrames S Ctr) {n : ℕ},
+      X.Still → ev.VertexLaws pk Φ → d.plays l u y X A D (Φ d.tree.top) →
+      d.atFuel l u y ev Φ → ev.VertexCosts pk Φ n → d.budget l u ev pk y n := by
+  eventually M =>
+  intro _ _ _ _ S _ hc pos s I _ _ _ X A D ev Ctr pk y Φ n fixed laws play fuel costs
+    a t β v N b μ K wide c wβ L ph lw x reads
+  have sector : ∀ {β} (x : S.Phase β), Holds (Poly S.k) x.sector :=
+    fun x => ‡Displaced.sector_poly Giant.huge hc pos x
+  obtain ⟨cost, read⟩ := ev.vertex_reads_at sector pk Φ laws costs
+  have out := read b μ K wide c wβ ph ev.node lw x fun i =>
+    fuel.framed (‡(d.fuel_unique l u)) i (reads i)
+  rw [← d.tree.recipe_map] at out
+  exact play.measured fixed cost out
+
 variable {W : Set P}
 
 /-- The bound is simultaneous in the grid, the band and the songs. -/
@@ -62,14 +85,9 @@ theorem Plan.installs.budget (h : d.installs.{v} l u W) :
   eventually M =>
   intro _ _ _ _ S _ hc pos big s I _ _ _ X A D ev Ctr pk y fixed hy arrows
   obtain ⟨Φ, laws, play, fuel⟩ := ‡h ev y big hy arrows
-  have sector : ∀ {β} (x : S.Phase β), Holds (Poly S.k) x.sector :=
-    fun x => ‡Displaced.sector_poly Giant.huge hc pos x
-  obtain ⟨Q, run⟩ := ev.reads_at_nodes sector pk Φ (laws pk)
-  refine ⟨Q, ?_⟩
-  intro n hn a t β v N b μ K wide c wβ L ph lw x reads
-  obtain ⟨cost, read⟩ := run n hn
-  exact play.measured fixed cost (read b μ K wide c wβ ph lw x fun i =>
-    fuel.framed (‡(d.fuel_unique l u)) i (reads i))
+  obtain ⟨Q, run⟩ := ev.vertex_costs pk Φ (laws pk)
+  exact ⟨Q, fun n hn => ‡(Plan.budget.of_costs d l u) hc pos ev pk y Φ fixed (laws pk)
+    play fuel (run n hn).2⟩
 
 variable {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
     {Param : Type w} [Core.Fits.{w}]
