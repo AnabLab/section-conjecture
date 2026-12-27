@@ -118,9 +118,11 @@ theorem active (z : EmbeddingReturn D.1) :
     push (c.live.root.shot z).P.val (c.live.root.flag ℂ (D.1.eval z.y)).sp =
       push (c.q.β.map (algebraMap ℚ ℂ))
         (push (s.root.shot z).P.val (s.root.flag ℂ (D.1.eval z.y)).sp) := by
-  rw [c.sp, ← push_mul, ← push_mul]
-  exact congrArg (fun M : Matrix J s.root.n ℂ =>
-    push M (s.root.flag ℂ (D.1.eval z.y)).sp) (c.agrees z).P
+  rw [c.sp]
+  let V := (s.root.flag ℂ (D.1.eval z.y)).sp
+  exact (push_mul (z.shot c.target).P.val (c.q.dR.map (D.1.eval z.y)) V).symm.trans
+    ((congrArg (fun M : Matrix J s.root.n ℂ => push M V) (c.agrees z).P).trans
+      (push_mul (c.q.β.map (algebraMap ℚ ℂ)) (s.root.shot z).P.val V))
 
 /-- The dormant flag uses that very Betti change. -/
 theorem dormant (z : EmbeddingReturn D.1) :
@@ -172,10 +174,12 @@ theorem at_window {ι : Type} [Finite ι]
   have ha := c.undo w.b b.activeMoving _
     ((a.trans (push_mul _ _ _)).trans (congrArg (push w.b.val) (c.active z)))
   have hd := c.undo w.b b.dormantMoving _ (d.trans (congrArg (push w.b.val) (c.dormant z)))
-  rw [ha, hd]
-  refine ⟨p.active z, ?_⟩
-  rw [PointComparison.H, PointComparison.H, quiescent_mu, quiescent_mu]
-  exact p.dormant z
+  have fin : p.read.Carries (quiescent (s.root.shot z).H) (quiescent (z.shot X).H) := by
+    rw [PointComparison.H, PointComparison.H, quiescent_mu, quiescent_mu]
+    exact p.dormant z
+  exact ⟨(congrArg (fun V => p.read.Carries V
+    (push (X.P z.y).val (p.evaluate (D.1.eval z.y)))) ha).mpr (p.active z),
+    (congrArg (fun V => p.read.Carries V (quiescent (z.shot X).H)) hd).mpr fin⟩
 
 end ColdCoordinates
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
