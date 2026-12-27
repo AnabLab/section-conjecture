@@ -82,6 +82,12 @@ theorem reserve_room (q : Prescription r E B t w τ) (templates : Λ → Five)
   rw [h.cutoff_eq]
   exact (le_max_right _ _).trans h.format
 
+/-- Use the tolerance of the physical reading for the tail cutoff
+and its error budget, before computing the score allowance. -/
+def forReading (q : Prescription r E B t w τ) {δ : ℝ} (hδ : 0 < δ) :
+    Prescription r E B t w τ :=
+  { q with η := δ / 100, hη := by positivity }
+
 /-- The budget choices of `JointExperiment`. The physical cap is
 selected before the regime. For that regime each list can then fix
 its envelope before the packets pick among the finite designs. -/
@@ -95,13 +101,16 @@ theorem joint_room (S : MarkedWires.Shape) (width : ℝ) (t₀ d : ℕ) :
           {τ Λ ι : Type} [Finite τ] [Finite Λ] [Finite ι]
           (q : Prescription r E B t w τ) (templates : Λ → Five)
           {depth N : ℕ} {g : PricePlan r E B t w},
-          (q.reserve templates).Fits ι z depth N g →
-          q.env.F ≤ g.env.F ∧ g.error = q.η ^ 2 / 12 ∧
+          ((q.forReading hδ).reserve templates).Fits ι z depth N g →
+          q.env.F ≤ g.env.F ∧ g.error = (δ / 100) ^ 2 / 12 ∧
+          (∀ a, (q.tails a).start ≤ g.cutoff ∧
+            (q.tails a).bound g.cutoff ^ 2 ≤ 2 * g.error) ∧
           ∀ T : Instructions (2 * f.π.a) d g.Active,
-            (∀ n j ν y, ∃ a, T.five n j ν y = templates a) → g.ScoreRoom T q.η := by
+            (∀ n j ν y, ∃ a, T.five n j ν y = templates a) → g.ScoreRoom T (δ / 100) := by
   refine ⟨_, le_rfl, JointPlan.Frame.distanceCap_le_sourceCap, ?_⟩
   intro δ D₀ C hδ hl hc z U w τ Λ ι _ _ _ q templates depth N g h
-  exact ⟨(le_max_left _ _).trans h.format, h.error_eq, q.reserve_room templates h⟩
+  exact ⟨(le_max_left _ _).trans h.format, h.error_eq, h.small,
+    (q.forReading hδ).reserve_room templates h⟩
 
 end Prescription
 end
