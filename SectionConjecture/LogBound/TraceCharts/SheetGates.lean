@@ -66,13 +66,7 @@ variable {F : Type} [Field F] [Algebra F ℂ] {A₀ : AbVar F} {incl : F →+* k
   (α : SFT.Cart (Sp.map incl) (model G).alg (model A₀).alg)
   {g : ℕ} (o : Origin A₀ g) {ι₀ : Type} [Fintype ι₀] (cuts : ι₀ → Cut A₀)
   (hg : 0 < g) (i : ι₀)
-  [Algebra k ℂ] (hincl : (algebraMap k ℂ).comp incl = algebraMap F ℂ)
-  {Λ' : Trace.Basis g} {S : Set (Space g)} (ev : Evaluation C Λ' S)
-  {x₀ : Space g} (hx : x₀ ∈ S)
   (hT : α.hom ⁻¹ᵁ (cuts i).locus ≤ (principalEmb O C.P.d).opensRange)
-  (c₀ : Coordinates A₀ (2 * g))
-  (hdom : S ⊆ ((Cut.divisors o cuts hg).sections c₀).region.domain L₀)
-  (hE : ∀ u ∈ S, ev.u u = chartValue O (pointAt hincl α o.lie u))
   (b : ((C.P.Cover B.ring) →+* ℂ) → ℂ → R.M.D.R →+* ℂ)
 
 local notation "over" => overPeriod o cuts hg (periodProjection α C)
@@ -86,18 +80,27 @@ attribute [local instance] MarkedRows.fintype MarkedRows.field MarkedRows.number
 variable [Finite Λ₀] {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hi : ∀ i, b₀ ≤ levels i)
   (v : R.M.D.R →+* qbar)
 
-include hT hdom hE hi v in
+include hT hi v in
 set_option maxHeartbeats 400000 in
 /-- At every replica and every mode after one common cutoff,
 the actual moving and seed matrices satisfy both bounds required
-for the corresponding window. -/
+for the corresponding window. The cutoff is chosen before the period
+evaluation: it serves every complex embedding of `k` over the ground
+embedding, every evaluation over the same translated cover and every
+system of period coordinates (doubt 4a of #3672). -/
 theorem sheet_gates {P₀ : ℝ → (R.M.D.R →+* ℂ) → Prop} (hP : Growth P₀)
     (hH : 1 ≤ H₀) (hL : 0 ≤ L₀) {K₀ : ℝ} (hK : H₀ * (1 + L₀) < K₀)
     (hb : ∀ χ, over L₀ χ → R.coverDisc H₀ L₀ b χ ∧
       ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) → P₀ L₀ (b χ s))
     {κ : ℕ} {C₀ : ℝ} (hk : 2 ≤ (κ : ℝ)) (hl : L₀ ≤ κ) (hC : 0 ≤ C₀) (hk' : K₀ ≤ C₀ * κ)
     (C₁ L₁ : ℕ) (B₁ F₁ : ℝ) :
-    ∀ᶠ b₁ in atTop, ∀ {v : RowLaws.Parameters} {band : Scales.Band} {N : ℕ}
+    ∀ᶠ b₁ in atTop,
+    ∀ [Algebra k ℂ] (hincl : (algebraMap k ℂ).comp incl = algebraMap F ℂ)
+      {Λ' : Trace.Basis g} {S : Set (Space g)} (ev : Evaluation C Λ' S)
+      {x₀ : Space g} (hx : x₀ ∈ S) (c₀ : Coordinates A₀ (2 * g)),
+      S ⊆ ((Cut.divisors o cuts hg).sections c₀).region.domain L₀ →
+      (∀ u ∈ S, ev.u u = chartValue O (pointAt hincl α o.lie u)) →
+    ∀ {v : RowLaws.Parameters} {band : Scales.Band} {N : ℕ}
       (P : ProgramModes v band N κ) (y : band.ProgramMode N) (hy : P.orders.start ≤ b₁) (j : ℕ),
     let D := (2 : ℕ) ^ (P.cutoffs y hy j).moving
     ∀ {n N₀ d₀ : ℕ} [NeZero d₀] {q : ℝ} {ι₁ Port : Type}
@@ -122,11 +125,12 @@ theorem sheet_gates {P₀ : ℝ → (R.M.D.R →+* ℂ) → Prop} (hP : Growth P
       let ma := exp (movingRate H₀ C₀ (C₁ + 1) L₁ * (units hk b₁ j).R / (units hk b₁ j).lam)
       let sa := exp (seedRate C₀ C₁ L₁ * (units hk b₁ j).R / (units hk b₁ j).lam)
       (Op sm.val ma ∧ Op sm⁻¹.val ma) ∧ (Op ss.val sa ∧ Op ss⁻¹.val sa) := by
-  filter_upwards [R.moving_modes paths frames levels α o cuts hg i hincl ev hx hT c₀ hdom hE b
+  filter_upwards [R.moving_modes paths frames levels α o cuts hg i hT b
     h₀ hi v hP hH hL hK hb hk hl hC hk' C₁ L₁, seed_modes hk hC C₁ L₁ B₁ F₁] with b₁ h₁ h₂
-  intro v' band N P y hy j D n N₀ d₀ _ q ι₁ Port m a₁ ζ hζ jσ jκ ρ hρ hr hσ hs he
-    x hκ hx₁ hd c hc hm s l f hs₁ hl₁ hf ψ hψ w hw hg₀ hs₀ z hz u hu a r
-  refine ⟨h₁ P y hy j m.e m.S jσ jκ ρ hρ hr hσ hs he z hz u hu x.moving hκ hx₁ hd c hc hm
+  intro _ hincl Λ' S ev x₀ hx c₀ hdom hE v' band N P y hy j D n N₀ d₀ _ q ι₁ Port m a₁ ζ hζ
+    jσ jκ ρ hρ hr hσ hs he x hκ hx₁ hd c hc hm s l f hs₁ hl₁ hf ψ hψ w hw hg₀ hs₀ z hz u hu a r
+  refine ⟨h₁ hincl ev hx c₀ hdom hE P y hy j m.e m.S jσ jκ ρ hρ hr hσ hs he z hz u hu x.moving
+    hκ hx₁ hd c hc hm
     (palette m a₁).1.1 (cuspPhase m a₁ hζ) (palette m a₁).2 a r, ?_⟩
   have hcusp := (congrArg m.S hψ).trans he
   subst jκ

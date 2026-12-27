@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PriceChange.SlicePanel
 import SectionConjecture.LogBound.PriceChange.SeedReference
+import SectionConjecture.LogBound.LeafTemplates.SpareDigits
 
 /-!
 # Compiling a panel from one paid joint reference
@@ -32,8 +33,6 @@ open LeafLinks HodgeBounds LeafPlacement LeafTemplates
 
 open BoundaryCosts.Physical
 
-
-
 open OAI.AlgebraicGeometry.ZilberPink
 open Seating Arena SeedCompilation Transport Adapter ShiftedLattice
 open Schanuel.ThermalPrice SeedEstimates PriceBounds PeriodBounds.ExactCosts Arith
@@ -54,7 +53,7 @@ variable [OriginalSpaceLaws] [Arena.Facts] {k η J ε e : ℝ} {w : Regime}
     {b : (fest I (melodies k η)).Cast} (hb : b.n = r + 3) (φ : Phases n)
     (z : UnitAddTorus (Fin n)) (D : (v.seed he inner).Disk b)
     {m m' : Menu} (hm : v.moving.prep.meal.menu = m) (hm' : v.scalar.prep.meal.menu = m')
-    {u : Unit → List ℝ} {t C ζ : ℝ}
+    {R : Type} {u : R → List ℝ} {t C ζ : ℝ}
     (fit : Fits (Sum.elim (pairSites k m m') u) t)
     (q : ℕ) (hc : 0 < C) (K : ℝ) (hz : 0 < ζ)
     {R₀ : Roof qbar Set.univ} (d : ThermalSamples.Companion R₀ a)
@@ -67,24 +66,31 @@ local notation "movingJob" => job v.moving.ℓ v.move.gates v.moving.prep v.movi
 local notation "scalarJob" => job v.scalar.ℓ v.scalar.gates v.scalar.prep v.scalar.q J v.scalar.t
 
 set_option maxHeartbeats 400000 in
-/-- Choose both trays from the physical comparison, with one reference
-leaf for the joint ray. The original factor arrays and last gates are
-kept definitionally for the window comparison. -/
+/-- Choose both trays from the physical comparison, selecting one leaf
+for the joint ray and filling the unused positions. The original
+factor arrays and last gates are kept definitionally for the window comparison. -/
 def compilePanel {ξ V : ℝ} (hξ : 0 < ξ) (a₀ : Installed (chart₀) r ξ V)
-    (href : ∀ i, Displays a₀.ref (u i))
+    (pick : R) (href : Displays a₀.ref (u pick))
     (M : Safe a.c.pod.C.mood)
     (ho : (chart₀).c.l.Radius.ok M) (hw : M.post.Warm) (hm₀ : M.post.HasRate 0)
     (g : M.post ◇ (chart₀).Y.post ⇝ M.post ◇ (chart₀).Y.post)
     {N E : ℕ} (hD : ((movingJob) b.n).Form k b.n N) (hE : ((scalarJob) b.n).Form k b.n E)
     (hC : rateConstant k t (N + E) = C) (hK : gateAllowance m + gateAllowance m' ≤ K) :
-    Panel (chart₀) z fit (.leaf ()) q hc K hz r hs ξ V (displacement a₀ M g) := by
+    Panel (chart₀) z fit (.leaf pick) q hc K hz r hs ξ V (displacement a₀ M g) := by
+  have hu : ∀ i, ∀ w ∈ u i, 0 ≤ w := by
+    intro i w hw
+    obtain ⟨j, rfl⟩ := List.mem_iff_get.mp hw
+    exact (fit.2 (.inr i) j).1
+  let y := Displays.fill (inferInstance : Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)).out
+    u pick href hu
   let ref := a₀.reference default default hξ hs
   let W := ref.choose
   have hw₀ := ref.choose_spec
   have hδ : 0 < ξ / 32 * signal k r := by positivity
   let trays := exists_transport_trays v he inner cal hb φ D W hδ M ho q
-  exact slicePanel v he inner cal hb φ z D hm hm' fit (.leaf ()) q hc K hz d hs a₀ W
-    hw₀.1.2.2.choose_spec hw₀.2.1 hw₀.2.2.1 hw₀.2.2.2 (fun _ => a₀.ref) href rfl
+  exact slicePanel v he inner cal hb φ z D hm hm' fit (.leaf pick) q hc K hz d hs a₀ W
+    hw₀.1.2.2.choose_spec hw₀.2.1 hw₀.2.2.1 hw₀.2.2.2 y.choose y.choose_spec.2
+    (congrArg (fun x => x.toCell) y.choose_spec.1)
     M ho hw hm₀ g trays.choose trays.choose_spec hD hE hC hK
 
 
