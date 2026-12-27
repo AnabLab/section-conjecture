@@ -792,7 +792,11 @@ projective variety of degree `Δ` is the set of common zeros of the forms of deg
 which vanish on it. So the small bases of (2) in these degrees cut out `Z i l`, and zero forms pad
 the lists to a common length. The bound on the heights of the marked points holds eventually; the
 finitely many other indices are left out of the subsequence.
-This needs further decomposition. -/
+
+The proof is in `Phase2/MinimalProducts/`, in homogeneous coordinates. The bounded degrees are
+replaced there by equations of bounded degree; Bézout, the arithmetic Bézout inequality, the
+inequality of successive minima and `lemma:bounded-conormal` are replaced by monic relations of
+bounded degree over finite linear projections. -/
 theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → G.sch.left.Raw}
     (hξ : L.Generates ξ)
     (hi : AlgebraicGeometry.IsImmersion (CategoryTheory.Limits.prod.lift G.sch.hom hξ.hom))
