@@ -181,7 +181,7 @@ private theorem transfer_seats :
     obtain ⟨one, fit, plan, assigned⟩ := seats π
     exact ⟨one, fit, plan, reset π, assigned.1⟩
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Transfer the actual page and use the same assignment for the two
 centres. The two quotient patterns are chosen before the label. The
 flattened pattern represents the full sum before the final row. -/
