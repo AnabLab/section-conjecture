@@ -57,16 +57,16 @@ framing, with the hot register added (`Reads.into` along the identity, as OAI's
 theorem Reads.reframe (h : S.Good) {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ}
     {b : RegisterModel (sLog S.k) a' t} {d : Measure S.k β v N b.toValuedLattice} {K : Band}
     (w : β ∈ Set.Icc S.b₀ S.b₁) {I : Type} [Fintype I] [DecidableEq I] (fr orig : FrameIx I)
-    {U : S.Phase β → Case I} {G : S.Phase β → GL I (★ℚ_[2])} (lim : ∀ u, Both Limited (G u))
+    {L : Type} {U : L → Case I} {G : L → GL I (★ℚ_[2])} (lim : ∀ u, Both Limited (G u))
     (wide : Wide S.k (N m) K) (cost : ∀ u, (U u).Costs S.k m) {B : Wire}
-    {y : S.Phase β → B.Register a'}
+    {y : L → B.Register a'}
     (r : Reads b y (fun u => untwist (G u) (d.run K (U u)))) :
     letI := fr
-    ∃ (B' : Wire) (z : S.Phase β → B'.Register a'),
-      Reads b z (fun u => untwist (G u) (d.run K (U u))) := by
+    Reads b (fun u => (hot a' t (K.line I)).pack (y u))
+      (fun u => untwist (G u) (d.run K (U u))) := by
   have gap : Gap S.k (swell S.k β) := h.dust_gap.trans (h.puff_gap w)
-  refine ⟨_, _, @Reads.into _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ I I _ _ fr _ _ orig U U G G
-    (fun _ => 1) 1 wide cost cost lim lim ?_ ?_ ?_ r⟩
+  refine @Reads.into _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ I I _ _ fr _ _ orig U U G G
+    (fun _ => 1) 1 wide cost cost lim lim ?_ ?_ ?_ r
   · rw [show (1 : Matrix I I (★ℚ_[2])) = (1 : Matrix I I ℚ).map (Rat.castHom _) from
       (Matrix.map_one _ (map_zero _) (map_one _)).symm]
     exact max_rat _
@@ -156,10 +156,10 @@ theorem circleReads_of_LReal [Tangent.Current] (h : S.Good)
       rw [sectorCase_sum h aX aY, ComparisonFamily.across_sum]
     let orig : FrameIx (i ⊕ j) := inferInstance
     intro fr
-    exact Reads.reframe (b := b) (d := d) (K := K)
+    exact ⟨_, _, Reads.reframe (b := b) (d := d) (K := K)
       (U := fun u => sectorCase (X.sum Y) (F.plus G) (fun t => glSum (D t, E t)) h ⟨p, β, w, u⟩ l)
       (G := fun u => (X.sum Y).across p u.turn p 0) h w fr orig
-      (fun u => aS.sound.across ..) wide (fun u => (cS ⟨p, β, w, u⟩ l).mono (by omega)) rS'
+      (fun u => aS.sound.across ..) wide (fun u => (cS ⟨p, β, w, u⟩ l).mono (by omega)) rS'⟩
   | @map i _ _ j _ _ X Y f F D E g hf hs dg ih =>
     obtain ⟨P, hP⟩ := ih
     have aX := h.coat g
@@ -239,7 +239,7 @@ recipe. The moving flags need only add or split on sampling circles in the windo
 these conditions do not make an assertion about the flags at the centre. -/
 inductive FramedReal [Tangent.Current] {Ctr : Type} {Tag : Type u} (pk : Ctr → S.Pick)
     (Φ : NodeFrames S Ctr) : SourceRecipe (FuelNode S Tag) →
-    {i : Type} → [Fintype i] → [DecidableEq i] → [frame : FrameIx i] →
+    {i : Type} → [Fintype i] → [DecidableEq i] → [_frame : FrameIx i] →
     ComparisonFamily S.diagram i → ModuleFlag S.K⸨X⸩ i → (S.Pick → GL i (★ℝ)) → Prop
   | fuel (ν : FuelNode S Tag) (h : ν.Genuine) (cost : ∃ m, FramedCosts pk Φ ν.Y ν.G ν.E m) :
       FramedReal pk Φ (.leaf ν) ν.Y ν.G ν.E
@@ -283,10 +283,165 @@ inductive FramedReal [Tangent.Current] {Ctr : Type} {Tag : Type u} (pk : Ctr →
       (cost : ∃ m, FramedCosts pk Φ X (G.comap (castL f)) D m) :
       FramedReal pk Φ (.hot n R) X (G.comap (castL f)) D
   | reframe {R : SourceRecipe (FuelNode S Tag)} {n : FI}
-      {i : Type} [Fintype i] [DecidableEq i] [FrameIx i] {orig : FrameIx i}
+      {i : Type} [Fintype i] [DecidableEq i] {orig : FrameIx i} [FrameIx i]
       {X : ComparisonFamily S.diagram i} {F : ModuleFlag S.K⸨X⸩ i} {D : S.Pick → GL i (★ℝ)}
-      (h : FramedReal pk Φ R (frame := orig) X F D) (anchor : ixOf i = ☆n) :
+      (h : FramedReal pk Φ R (_frame := orig) X F D) (anchor : ixOf i = ☆n) :
       FramedReal pk Φ (.hot n R) X F D
+
+/-- The readings at a node, for one label set covering the installed markings and phases. -/
+abbrev FramedReads {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+    {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
+    (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band)
+    (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type} (ph : L → S.Phase β)
+    {B : Wire} (x : L → B.Register a) {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+    (X : ComparisonFamily S.diagram I) (F : ModuleFlag S.K⸨X⸩ I) (D : S.Pick → GL I (★ℝ)) : Prop :=
+  Reads b x (fun j => untwist (X.across (pk c) (ph j).turn (pk c) 0)
+    (d.run K (bettiCase X (Φ c X F D (ph j).s) D ⟨pk c, β, w, ph j⟩)))
+
+section Derivation
+
+variable [Tangent.Current] {Ctr : Type} {Tag : Type u} {pk : Ctr → S.Pick}
+    {Φ : NodeFrames S Ctr} {R : SourceRecipe (FuelNode S Tag)}
+    {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+    {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)}
+
+/-- Forgetting sources and frames recovers the Laurent derivation of the node. -/
+theorem FramedReal.toLReal (g : FramedReal pk Φ R X F D) : (mill S).LReal X F D := by
+  induction g with
+  | fuel ν h _ => exact .fuel h
+  | plus _ _ _ ih ih' => exact .plus ih ih'
+  | map _ _ hf hs dg _ _ ih => exact .map ih hf hs dg
+  | comap _ _ hf hi dg _ _ ih => exact .comap ih hf hi dg
+  | reframe _ _ ih => exact ih
+
+/-- The derivation certifies that each requested leaf is fuel. -/
+theorem FramedReal.genuine (g : FramedReal pk Φ R X F D) : R.Genuine := by
+  induction g with
+  | fuel ν h _ => exact h
+  | plus _ _ _ ih ih' => exact ⟨ih, ih'⟩
+  | map _ _ _ _ _ _ _ ih | comap _ _ _ _ _ _ _ ih | reframe _ _ ih => exact ih
+
+omit [Tangent.Current] [FrameIx I] in
+private theorem bettiCase_sum {J : Type} [Fintype J] [DecidableEq J]
+    {Y : ComparisonFamily S.diagram J} {G : ModuleFlag S.K⸨X⸩ J} {E : S.Pick → GL J (★ℝ)}
+    (a : S.HorizontalData X F D) (b : S.HorizontalData Y G E) (q : S.Visitor)
+    (A : ModuleFlag (★ℂ) I) (B : ModuleFlag (★ℂ) J) :
+    bettiCase (X.sum Y) (A.plus B) (fun t => glSum (D t, E t)) q =
+      (bettiCase X A D q).sum (bettiCase Y B E q) := by
+  obtain ⟨_, s⟩ := a.sound.casts
+  obtain ⟨_, r⟩ := b.sound.casts
+  simp only [bettiCase, Case.sum, ComparisonFamily.sum, glSum_val, (s _).read_sum (r _)]
+  have eq : @ModuleFlag.plus (★ℂ) _ I J = pairTape := rfl
+  erw [eq]
+  rw [push_pair, push_pair]
+
+/-- Assemble a single simultaneous reading of the indicated sources. At each step use the
+costs of the children at the same budget. The source at a change of framing includes a hot
+register, just as it does at a pullback. -/
+theorem FramedReal.reads (g : FramedReal pk Φ R X F D) (h : S.Good)
+    (normal : ∀ {β : ★ℝ} (u : S.Phase β), u.Normal) :
+    ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk Φ X F D m ∧
+      ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
+        (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band),
+      Wide S.k (N m) K → ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type}
+        (ph : L → S.Phase β) (lw : FuelNode S Tag → Wire) (x : ∀ ν, L → (lw ν).Register a),
+      (R.All fun ν => FramedReads pk Φ b d K c w ph (x ν) ν.Y ν.G ν.E) →
+      FramedReads pk Φ b d K c w ph (fun j => R.src a t K lw (fun ν => x ν j)) X F D := by
+  induction g with
+  | fuel ν _ cost =>
+    obtain ⟨P, co⟩ := cost
+    refine ⟨P, fun m hm => ⟨?_, ?_⟩⟩
+    · intro c β w u
+      exact (co c w u).mono hm
+    · intro a t β v N b d K wide c w L ph lw x leaf
+      exact leaf
+  | @plus R T i _ _ _ j _ _ _ X Y F G D E g g' add ih ih' =>
+    obtain ⟨P, hr⟩ := ih
+    obtain ⟨Q, ht⟩ := ih'
+    refine ⟨max P Q, fun m hm => ?_⟩
+    obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
+    obtain ⟨cy, ry⟩ := ht m (le_trans (le_max_right ..) hm)
+    have ax := h.coat g.toLReal
+    have ay := h.coat g'.toLReal
+    constructor
+    · intro c β w u
+      rw [add c w u, bettiCase_sum ax ay]
+      have := h.giant
+      exact (cx c w u).sum (cy c w u)
+    intro a t β v N b d K wide c w L ph lw x leaves
+    have rs := Reads.sum wide.1 (fun j => (cx c w (ph j)).good) (fun j => (cy c w (ph j)).good)
+      (fun j => ax.sound.across ..) (fun j => ay.sound.across ..)
+      (rx b d K wide c w ph lw x leaves.1) (ry b d K wide c w ph lw x leaves.2)
+    exact rs.congr fun j => by
+      rw [add c w (ph j), bettiCase_sum ax ay, ComparisonFamily.across_sum]
+  | @map R n i _ _ _ j _ _ _ X Y f F D E g anchor hf hs dg split cost ih =>
+    obtain ⟨P, hr⟩ := ih
+    obtain ⟨Q, co⟩ := cost
+    refine ⟨max P Q, fun m hm => ?_⟩
+    obtain ⟨cx, rx⟩ := hr m (le_trans (le_max_left ..) hm)
+    have cy : FramedCosts pk Φ Y (F.map (castL f)) E m :=
+      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
+    refine ⟨cy, ?_⟩
+    intro a t β v N b d K wide c w L ph lw x leaves
+    have ax := h.coat g.toLReal
+    have ay := ax.map h hf hs dg
+    have nx := bettiNode_of_solid ax.toSolid (pk c)
+    have ny := bettiNode_of_solid ay.toSolid (pk c)
+    have e := bettiEdge_of_goodMap hf (pk c)
+    simp only [SourceRecipe.src, SourceRecipe.wire]
+    rw [← anchor]
+    exact Reads.onto (b := b) (d := d) (K := K)
+      (f := fun _ => X.rat Y f (pk c)) (r := (X.rat Y f (pk c)).map (Rat.castHom _))
+      (U := fun l => bettiCase X (Φ c X F D (ph l).s) D ⟨pk c, β, w, ph l⟩)
+      (V := fun l => bettiCase Y (Φ c Y (F.map (castL f)) E (ph l).s) E ⟨pk c, β, w, ph l⟩)
+      (G := fun l => X.across (pk c) (ph l).turn (pk c) 0)
+      (H := fun l => Y.across (pk c) (ph l).turn (pk c) 0)
+      wide (fun l => cx c w (ph l)) (fun l => cy c w (ph l))
+      (fun l => nx.across _ _) (fun l => ny.across _ _) (max_rat _) (fun l => e.across _ _)
+      (fun l => bettiCase_onto (q := ⟨pk c, β, w, ph l⟩) h nx ny e ((hf.msurj _).mpr hs)
+        (dg _) (normal _) (split c w (ph l))) (rx b d K wide c w ph lw x leaves)
+  | @comap R n i _ _ _ j _ _ _ X Y f G D E g anchor hf hi dg split cost ih =>
+    obtain ⟨P, hr⟩ := ih
+    obtain ⟨Q, co⟩ := cost
+    refine ⟨max P Q, fun m hm => ?_⟩
+    obtain ⟨cy, ry⟩ := hr m (le_trans (le_max_left ..) hm)
+    have cx : FramedCosts pk Φ X (G.comap (castL f)) D m :=
+      fun c _ w u => (co c w u).mono (le_trans (le_max_right ..) hm)
+    refine ⟨cx, ?_⟩
+    intro a t β v N b d K wide c w L ph lw x leaves
+    have ay := h.coat g.toLReal
+    have ax := ay.comap h hf hi dg
+    have nx := bettiNode_of_solid ax.toSolid (pk c)
+    have ny := bettiNode_of_solid ay.toSolid (pk c)
+    have e := bettiEdge_of_goodMap hf (pk c)
+    simp only [SourceRecipe.src, SourceRecipe.wire]
+    rw [← anchor]
+    exact Reads.into (b := b) (d := d) (K := K)
+      (f := fun _ => X.rat Y f (pk c)) (r := (X.rat Y f (pk c)).map (Rat.castHom _))
+      (U := fun l => bettiCase X (Φ c X (G.comap (castL f)) D (ph l).s) D ⟨pk c, β, w, ph l⟩)
+      (V := fun l => bettiCase Y (Φ c Y G E (ph l).s) E ⟨pk c, β, w, ph l⟩)
+      (G := fun l => X.across (pk c) (ph l).turn (pk c) 0)
+      (H := fun l => Y.across (pk c) (ph l).turn (pk c) 0)
+      wide (fun l => cx c w (ph l)) (fun l => cy c w (ph l))
+      (fun l => nx.across _ _) (fun l => ny.across _ _) (max_rat _) (fun l => e.across _ _)
+      (fun l => bettiCase_into (q := ⟨pk c, β, w, ph l⟩) h nx ny e ((hf.minj _).mpr hi)
+        (dg _) (normal _) (split c w (ph l))) (ry b d K wide c w ph lw x leaves)
+  | @reframe R n i _ _ orig fr X F D g anchor ih =>
+    obtain ⟨P, hr⟩ := ih
+    refine ⟨P, fun m hm => ?_⟩
+    obtain ⟨cx, rx⟩ := hr m hm
+    refine ⟨cx, ?_⟩
+    intro a t β v N b d K wide c w L ph lw x leaves
+    have ax := h.coat (by let _ := orig; exact g.toLReal : (mill S).LReal X F D)
+    simp only [SourceRecipe.src, SourceRecipe.wire]
+    rw [← anchor]
+    exact Reads.reframe (b := b) (d := d) (K := K)
+      (U := fun l => bettiCase X (Φ c X F D (ph l).s) D ⟨pk c, β, w, ph l⟩)
+      (G := fun l => X.across (pk c) (ph l).turn (pk c) 0)
+      h w fr orig (fun _ => ax.sound.across ..) wide (fun l => cx c w (ph l))
+      (rx b d K wide c w ph lw x leaves)
+
+end Derivation
 
 end
 
