@@ -50,12 +50,9 @@ theorem generic_desk (H : Hall) (f : H.A →+* E) (hf : Injective f)
     rw [hw]
     exact IsFractionRing.lift_algebraMap hf a
   · intro z
-    obtain ⟨x, y, _, rfl⟩ := IsFractionRing.div_surjective H.A z
-    rw [map_div₀, map_div₀]
-    have hv (a : H.A) : τ (σ (algebraMap H.A F a)) = ((algebraMap H.A F a : F) : ℂ) :=
+    have hτσ : τ.comp σ = F.val.toRingHom := IsFractionRing.ringHom_ext (A := H.A) fun a =>
       (congrArg τ (IsFractionRing.lift_algebraMap hf a)).trans (eq a).symm
-    rw [hv, hv]
-    rfl
+    exact RingHom.congr_fun hτσ z
 
 /-- The reference mark of the chosen desk, or of any principal
 refinement of it, reads the map of `DeskList.on_spread` at the
