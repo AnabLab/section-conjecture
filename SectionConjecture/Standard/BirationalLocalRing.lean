@@ -4,6 +4,11 @@ import Mathlib.RingTheory.ZariskisMainTheorem
 
 /-!
 # Local rings of birational algebras, by Zariski's main theorem
+
+Let `S` and `S'` be finitely generated subalgebras of a field `M`, `S` normal at a maximal ideal
+`𝔭`. The main result `exists_mul_eq_of_forall_valuationSubring` is a criterion for `S'` to lie in
+the local ring of `S` at `𝔭`, in terms of the valuation rings of `M` that contain `S` and `S'`. It
+follows from Zariski's main theorem (Stacks Project, Tag 00Q9), applied to `S → S S'`.
 -/
 
 noncomputable section
@@ -12,8 +17,8 @@ namespace SectionConjecture.BirationalLocalRing
 
 open IsLocalRing Polynomial
 
-/-- A maximal ideal `q` of a noetherian finitely generated `S`-algebra `T`, with `T / q` integral over
-`S`, that contains no other prime ideal in its fibre is isolated in its fibre. -/
+/-- A maximal ideal `q` of a noetherian finitely generated `S`-algebra `T`, with `T / q` integral
+over `S`, that contains no other prime ideal in its fibre is isolated in its fibre. -/
 theorem weaklyQuasiFiniteAt_of_forall_eq {S T : Type*} [CommRing S] [CommRing T] [Algebra S T]
     [Algebra.FiniteType S T] [IsNoetherianRing T] (q : Ideal T) [q.IsMaximal]
     [Algebra.IsIntegral S (T ⧸ q)]
@@ -148,9 +153,9 @@ theorem isIntegral_quotient_adjoin {S : Type*} [CommRing S] [Algebra S M] (F : S
     h1 ▸ Algebra.mem_top
   exact h2
 
-/-- **A birational local ring, by Zariski's main theorem.** Let `S` be a noetherian `O`-subalgebra of
-the field `M`, and `S' = O[F]` a finitely generated one, both contained in the valuation ring `w`.
-Suppose that
+/-- **A birational local ring, by Zariski's main theorem.** Let `S` be a noetherian `O`-subalgebra
+of the field `M`, and `S' = O[F]` a finitely generated one, both contained in the valuation ring
+`w`. Suppose that
 
 * the centre `𝔭` of `w` on `S` is a maximal ideal, and `S_𝔭` is integrally closed;
 * the residues in `w` of the elements of `F` are integral over `O`;
@@ -159,10 +164,10 @@ Suppose that
 
 Then `S' ⊆ S_𝔭`.
 
-Let `T = S[F]` and `q` the centre of `w` on `T`. By the last hypothesis, a prime ideal `r ⊆ q` of `T`
-over `𝔭` contains the centre of `w` on `S'`, so `T / r` is integral over `S / 𝔭`, thus a field, and
-`r = q`. So `T` is quasi-finite over `S` at `q`, and by Zariski's main theorem `T` is contained in
-the localization of the integral closure of `S` at an element outside `q`. -/
+Let `T = S[F]` and `q` the centre of `w` on `T`. By the last hypothesis, a prime ideal `r ⊆ q` of
+`T` over `𝔭` contains the centre of `w` on `S'`, so `T / r` is integral over `S / 𝔭`, thus a field,
+and `r = q`. So `T` is quasi-finite over `S` at `q`, and by Zariski's main theorem `T` is contained
+in the localization of the integral closure of `S` at an element outside `q`. -/
 theorem exists_mul_eq_of_forall_valuationSubring {O : Type*} [CommRing O] [Algebra O M]
     (S : Subalgebra O M) [IsNoetherianRing S] {F : Set M} (hF : F.Finite) (w : ValuationSubring M)
     (hSw : ∀ a ∈ S, a ∈ w) (hFw : ∀ a ∈ F, a ∈ w)

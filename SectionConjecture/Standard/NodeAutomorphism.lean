@@ -4,6 +4,11 @@ import SectionConjecture.Standard.PositiveGenusComponents
 
 /-!
 # Automorphisms of the function field and the local rings of a normal model
+
+Let `σ` be an automorphism of the function field of a normal model `𝒳` that preserves the constants
+and `O` and permutes the valuations of the components. Then `σ` extends to `𝒳`. The form needed here
+is `exists_mul_eq_of_automorphism`: if a valuation ring `w` has a closed point `y'` as its centre
+and `σ⁻¹(w)` has a closed point `y`, then `σ⁻¹` maps the local ring at `y'` into that at `y`.
 -/
 
 noncomputable section
@@ -15,6 +20,16 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing Polynomi
 variable {K : Type} [Field K] {O : ValuationSubring K} [IsDiscreteValuationRing O]
   {X : SmoothProjCurve K} {F : Type} [Field F] [Algebra K F]
 
+/-- **Automorphisms and local rings.** Let `σ` be an automorphism of the function field that
+preserves the constants and `O`, and such that `σ⁻¹(v)` is a component valuation for every component
+valuation `v`. Let `w` be a valuation ring whose centre is the closed point `ι' p'`, and suppose
+that the centre of `σ⁻¹(w)` is the closed point `ι p`. Then `σ⁻¹` maps the coordinate ring of the
+chart `ι'` into the local ring at `ι p`.
+
+By `BirationalLocalRing.exists_mul_eq_of_forall_valuationSubring` it is enough to consider a
+valuation ring `u` with centre `ι p` such that the centre `z` of `σ(u)` specializes to `ι' p'`. If
+`z ≠ ι' p'`, then `z` is the generic point of a component, so `σ(u)` and therefore `u` are component
+valuations, but the centre of `u` is closed. -/
 theorem exists_mul_eq_of_automorphism (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
     (hη : Flat η.left ∧ Mono η.left) (σ : F ≃+* F) (τ : K ≃+* K)
     (hτ : ∀ a, σ (algebraMap K F a) = algebraMap K F (τ a)) (hO : ∀ a, τ a ∈ O ↔ a ∈ O)

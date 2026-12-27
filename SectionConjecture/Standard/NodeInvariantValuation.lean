@@ -5,6 +5,18 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 
 /-!
 # The invariant valuation at a node
+
+Let `A` be a noetherian integrally closed local domain with field of fractions `M`, with prime
+ideals `P = (π, y)` and `Q = (π, x)` such that `P + Q` is the maximal ideal and `P ∩ Q = (π)`
+(`IsNode`). This is the local ring at a node of a semistable model. The main result
+`IsNode.exists_invariant` gives a valuation ring of `M` that dominates `A` and is preserved by all
+automorphisms of `M` that preserve `A` and the pair `{P, Q}`.
+
+No completion is needed. Either `x y = π ^ e u` with a unit `u` for some choice of `x` and `y`; then
+the valuation with `val x = val y = e / 2 * val π` is characterized in terms of `A`
+(`Level.exists_invariant`). Or there are generators with `x y ∈ (π ^ n)` for every `n`; then the
+valuation is characterized by its values on the symbolic powers of `P` and `Q`
+(`IsNode.exists_dominates_of_infinite`, `IsNode.le_of_infinite`).
 -/
 
 noncomputable section
@@ -155,7 +167,8 @@ theorem IsNode.exists_level_one (hN : IsNode π P Q) : ∃ x y c, Level π P Q 1
 /-- **Improving the generators.** If `x y = π ^ n c` with a nonunit `c = α π + β x + γ y`, then
 `(x - π ^ n γ) (y - π ^ n β)` is divisible by `π ^ (n + 1)`. -/
 theorem Level.succ (hN : IsNode π P Q) {n : ℕ} (hn : n ≠ 0) {x y c : A}
-    (h : Level π P Q n x y c) (hc : c ∈ maximalIdeal A) : ∃ x' y' c', Level π P Q (n + 1) x' y' c' := by
+    (h : Level π P Q n x y c) (hc : c ∈ maximalIdeal A) :
+    ∃ x' y' c', Level π P Q (n + 1) x' y' c' := by
   obtain ⟨α, β, γ, habc⟩ := hN.exists_of_mem h hc
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have hspan (z d : A) : Ideal.span {π, z} = Ideal.span {π, z - π ^ (k + 1) * d} := by
@@ -246,7 +259,8 @@ theorem valuation_comap_eq_one_iff {z : M} :
     exact absurd (valuation_comap_lt_one_iff.mpr (lt_of_le_of_ne
       (valuation_comap_le_one_iff.mp h'.le) h)) h'.not_lt
 
-theorem Dominates.comap (h : Dominates A R) (hs : ∀ a, σ (algebraMap A M a) = algebraMap A M (s a)) :
+theorem Dominates.comap (h : Dominates A R)
+    (hs : ∀ a, σ (algebraMap A M a) = algebraMap A M (s a)) :
     Dominates A (R.comap (σ : M →+* M)) := by
   refine ⟨fun a => ?_, fun a ha => ?_⟩
   · rw [valuation_comap_le_one_iff, hs]
@@ -715,7 +729,8 @@ theorem exists_notMem_of_height_le_one {B : Type*} [CommRing B] [IsDomain B] [Is
   · obtain ⟨r, s, rfl⟩ := IsLocalization.exists_mk'_eq q.primeCompl z
     have h1 : a * s = b * r := hinj (by
       rw [map_mul, map_mul, hz, mul_assoc, IsLocalization.mk'_spec])
-    exact ⟨r, s, fun h => s.2 (show (s : B) ∈ q from h.symm ▸ q.zero_mem), by rw [h1, mul_comm], .inr s.2⟩
+    exact ⟨r, s, fun h => s.2 (show (s : B) ∈ q from h.symm ▸ q.zero_mem),
+      by rw [h1, mul_comm], .inr s.2⟩
 
 /-- **Infinite thickness, uniqueness.** At most one valuation ring is as in
 `IsNode.exists_dominates_of_infinite`. The elements of `A` outside the intersection `q` of the

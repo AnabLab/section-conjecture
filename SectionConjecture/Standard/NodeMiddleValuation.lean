@@ -4,6 +4,16 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 
 /-!
 # Valuation rings that dominate a normal local domain
+
+Let `A` be an integrally closed local domain with field of fractions `M`, and `t = x / y` for `x`,
+`y` in the maximal ideal of `A`, under the hypotheses below.
+
+* `exists_dominates`: some valuation ring of `M` dominates `A` and gives `t` a transcendental
+  residue.
+* `eq_of_residueTranscendental`: such a valuation ring is unique.
+
+These are used for the valuation of the middle component of a node in
+`SectionConjecture.Standard.NodeInvariantValuation`.
 -/
 
 noncomputable section
@@ -20,6 +30,7 @@ def Dominates (R : ValuationSubring M) : Prop :=
   (∀ a : A, R.valuation (algebraMap A M a) ≤ 1) ∧
     ∀ a ∈ maximalIdeal A, R.valuation (algebraMap A M a) < 1
 
+/-- Units of `A` are units of a dominating valuation ring. -/
 theorem Dominates.eq_one {R : ValuationSubring M} (h : Dominates A R) {a : A}
     (ha : a ∉ maximalIdeal A) : R.valuation (algebraMap A M a) = 1 := by
   obtain ⟨b, hb⟩ := (notMem_maximalIdeal.mp ha).exists_right_inv
@@ -36,6 +47,7 @@ is a unit of `R`. -/
 def ResidueTranscendental (R : ValuationSubring M) (t : M) : Prop :=
   ∀ p : A[X], (∃ i, p.coeff i ∉ maximalIdeal A) → R.valuation (aeval t p) = 1
 
+/-- An element with transcendental residue is a unit. -/
 theorem ResidueTranscendental.eq_one {R : ValuationSubring M} {t : M}
     (h : ResidueTranscendental A R t) : R.valuation t = 1 := by
   have := h X ⟨1, by simp⟩

@@ -12,6 +12,14 @@ import StacksFrontier.RingTheory.MvPowerSeries.RegularLocal
 
 /-!
 # The local ring of a semistable model at a node
+
+Let `S` be an algebra of finite type over a local ring `O` with principal maximal ideal `(ϖ)`, and
+`A` the local ring of `S` at a maximal ideal over that of `O`. Suppose that the completed local
+rings of the geometric special fibre are `κ⟦t⟧` or `κ⟦x, y⟧ / (x y)`. If `A` has two distinct
+minimal prime ideals `P` and `Q` over `ϖ`, then these satisfy the conditions of `NodeMiddle.IsNode`
+(`isNode_of_chart`): `P = (ϖ, y)`, `Q = (ϖ, x)`, `P + Q` is the maximal ideal and `P ∩ Q = (ϖ)`. The
+two branches are thus defined over `A`, although the residue field of `O` is arbitrary. The proof is
+descent along the flat local map from `A / ϖ` to the completed local ring (`IsNodeRing.descend`).
 -/
 
 noncomputable section
@@ -81,7 +89,8 @@ theorem exists_eq_span_singleton {p : Ideal D} {x : N}
       have h2 : algebraMap D N y ∈ Ideal.span {x} := h ▸ Ideal.mem_map_of_mem _ hy
       obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp h2
       rw [Ideal.mem_comap, hc, mul_comm x c]
-      exact Ideal.mul_mem_mul ((mem_maximalIdeal c).mpr fun hu => hex y hy c hu hc) (Ideal.mem_span_singleton_self x)
+      exact Ideal.mul_mem_mul ((mem_maximalIdeal c).mpr fun hu => hex y hy c hu hc)
+        (Ideal.mem_span_singleton_self x)
     have h3 : Ideal.span {x} = (⊥ : Ideal N) := by
       refine Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal N) _ ?_ (h ▸ h1)
         (IsLocalRing.maximalIdeal_le_jacobson _)
@@ -95,9 +104,10 @@ theorem exists_eq_span_singleton {p : Ideal D} {x : N}
 and `p ≠ q` two minimal primes of `D`. Then `p` and `q` are principal, their sum
 is the maximal ideal, and their intersection is `0`.
 
-Up to order, `p` lies under `(x)` and `q` under `(y)`. An element `b` of `q` outside `p` is a multiple
-of `y` in `N`, so `b x = 0`. By flatness, `b` is not a zero divisor modulo `p N`, so `x ∈ p N`, and
-`p N = (x)`. The same holds for `q`, and everything descends since `N` is faithfully flat. -/
+Up to order, `p` lies under `(x)` and `q` under `(y)`. An element `b` of `q` outside `p` is a
+multiple of `y` in `N`, so `b x = 0`. By flatness, `b` is not a zero divisor modulo `p N`, so
+`x ∈ p N`, and `p N = (x)`. The same holds for `q`, and everything descends since `N` is faithfully
+flat. -/
 theorem IsNodeRing.descend {x y : N} (h : IsNodeRing x y) {p q : Ideal D}
     (hp : p ∈ minimalPrimes D) (hq : q ∈ minimalPrimes D) (hpq : p ≠ q) :
     (∃ a, p = Ideal.span {a}) ∧ (∃ b, q = Ideal.span {b}) ∧ p ⊔ q = maximalIdeal D ∧ p ⊓ q = ⊥ := by
@@ -150,7 +160,8 @@ theorem IsNodeRing.descend {x y : N} (h : IsNodeRing x y) {p q : Ideal D}
     rintro a ⟨ha, hb⟩
     refine FaithfulSMul.algebraMap_injective D N ?_
     rw [map_zero]
-    exact h.eq_zero _ (Ideal.mem_span_singleton.mp (hx.ge ha)) (Ideal.mem_span_singleton.mp (hy.ge hb))
+    exact h.eq_zero _ (Ideal.mem_span_singleton.mp (hx.ge ha))
+      (Ideal.mem_span_singleton.mp (hy.ge hb))
 
 /-- If `D → N` is flat and local and `N` is a domain, then `D` has only one minimal prime. -/
 theorem eq_of_isDomain [IsDomain N] {p q : Ideal D} (hp : p ∈ minimalPrimes D)

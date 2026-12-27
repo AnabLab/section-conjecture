@@ -3,6 +3,11 @@ import SectionConjecture.Standard.NormalModelComponents
 
 /-!
 # Affine charts of normal models
+
+An affine open of a normal model of a curve is given by a subring `S` of the function field `F`
+(`NormalModel.Chart`, `NormalModel.exists_chart`). A valuation ring `w` of `F` over `O` has its
+centre in the chart if and only if it contains `S`, and the centre is then given by the prime ideal
+of the nonunits of `w` in `S` (`Chart.of_centre`, `Chart.centre_eq`).
 -/
 
 noncomputable section
@@ -124,6 +129,7 @@ variable {𝒳 : X.NormalModel O} {η : SAV.spec K F ⟶ X.toOver} {S : Type} [C
   [Algebra O S] {ι : Spec (.of S) ⟶ 𝒳.sch.left} {j : S →+* F} (h : Chart 𝒳 η S ι j)
 include h
 
+/-- The embedding of `S` in `F` is compatible with the structure maps from `O`. -/
 theorem apply_algebraMap (o : O) : j (algebraMap O S o) = algebraMap K F o := by
   have h1 : Spec.map (CommRingCat.ofHom (algebraMap O S) ≫ CommRingCat.ofHom j) =
       Spec.map (CommRingCat.ofHom ((algebraMap K F).comp (algebraMap O K))) := by
@@ -193,11 +199,13 @@ theorem base_eq_iff {p : PrimeSpectrum S} :
     exact PrimeSpectrum.ext ((maximalIdeal.isMaximal O).eq_of_le
       (Ideal.comap_ne_top _ p.2.ne_top) h2).symm
 
+/-- Specializations of points of the chart are inclusions of prime ideals. -/
 theorem specializes_iff {p q : PrimeSpectrum S} : ι p ⤳ ι q ↔ p.asIdeal ≤ q.asIdeal := by
   have := h.isOpenImmersion
   exact ι.isOpenEmbedding.isInducing.specializes_iff.trans
     (PrimeSpectrum.le_iff_specializes p q).symm
 
+/-- The chart is injective on points. -/
 theorem apply_inj {p q : PrimeSpectrum S} (hpq : ι p = ι q) : p = q :=
   have := h.isOpenImmersion
   ι.isOpenEmbedding.injective hpq
