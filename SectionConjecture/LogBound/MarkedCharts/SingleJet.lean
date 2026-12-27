@@ -52,7 +52,8 @@ theorem single_jet (q : H.Route (H.loc s) (H.loc t)) {K : Region} (hl : K.len �
     let src := singleSource (Z := Z) (S := S) (X := X) (h := h) (t := t) full u p
     (src.moving hl g).symm.trans (src.moving hl k) = bandMatrix K c M := by
   intro src
-  letI : DecidableEq src.positions := inferInstanceAs (DecidableEq Unit)
+  letI : DecidableEq (singleSource (Z := Z) (S := S) (X := X) (h := h) (t := t)
+      full u p).positions := (inferInstance : DecidableEq Unit)
   let T : ∀ n, GL (src.raw.size n) ℤ_[2] := fun _ => h.trZ s t q
   apply (relative_band_iff K _ _ c M).mpr
   intro i j
