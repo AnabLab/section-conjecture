@@ -135,17 +135,16 @@ section Read
 variable [ExpTheory] (v : H.Mark) (z : E.total.Lie (base H))
     (hz : E.total.exp (base H) z = atMark E.total D v)
 
-local notation "Y₁" => E.p.pt _ ((N • 𝟙 E.total).pt _ D)
 local notation "t₁" => H.seat (H.loc v)
 
 /-- The path functional on the target of multiplication, ready to apply
 to the period identity at the given mark. -/
 def divisionRead (R : Type) [CommRing R] :
-    (relative Y₁).HB t₁ R 1 →ₗ[R] R :=
+    (relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D))).HB t₁ R 1 →ₗ[R] R :=
   (logRead E D v z hz R).comp (pullB t₁ R 1 (divisionMap E N D))
 
-lemma divisionRead_cast (x : (relative Y₁).HB t₁ ℚ 1) :
-    divisionRead E N D v z hz ℂ ((relative Y₁).coeffB t₁ 1 (algebraMap ℚ ℂ) x) =
+lemma divisionRead_cast (x : (relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D))).HB t₁ ℚ 1) :
+    divisionRead E N D v z hz ℂ ((relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D))).coeffB t₁ 1 (algebraMap ℚ ℂ) x) =
       (divisionRead E N D v z hz ℚ x : ℂ) := by
   simp only [divisionRead, LinearMap.comp_apply, ← coeffB_pullB]
   exact TwoMarks.reading_cast (extensionMap E D) (fieldAlong D (H.eval v))
@@ -153,16 +152,17 @@ lemma divisionRead_cast (x : (relative Y₁).HB t₁ ℚ 1) :
 
 lemma divisionRead_unit :
     divisionRead E N D v z hz ℚ
-      (boundaryB (sectionOf G 0) (sectionOf G Y₁) t₁ (unitB t₁ ℚ 1)) = 1 := by
+      (boundaryB (sectionOf G 0) (sectionOf G (E.p.pt _ ((N • 𝟙 E.total).pt _ D))) t₁
+        (unitB t₁ ℚ 1)) = 1 := by
   rw [divisionRead, LinearMap.comp_apply, divisionMap, boundaryB, pullB_boundary]
   exact logRead_unit E D v z hz
 
 lemma divisionRead_period (φ : Module.Dual H.E E.total.ratLie)
-    (b : (relative Y₁).HN 1)
+    (b : (relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D))).HN 1)
     (hc : pullN 1 (extensionMap E ((N • 𝟙 E.total).pt _ D)) b =
       relativeInvariant φ ((N • 𝟙 E.total).pt _ D))
     (h : G.AbVar) (hb : E.total.Balanced (base H)) :
-    divisionRead E N D v z hz ℂ ((relative Y₁).periodN (H.eval v) 1 b) =
+    divisionRead E N D v z hz ℂ ((relative (E.p.pt _ ((N • 𝟙 E.total).pt _ D))).periodN (H.eval v) 1 b) =
       N • extendDual (base H) φ z := by
   have := Geo.Comparison.assembled
   refine Eq.trans ?_ (logRead_division_period E N D φ b hc h hb v z hz)

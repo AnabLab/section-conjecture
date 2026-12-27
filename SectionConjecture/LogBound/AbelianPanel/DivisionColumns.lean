@@ -75,4 +75,28 @@ theorem Framed.division_columns (F : Framed (E.p.pt _ ((N • 𝟙 E.total).pt _
     rw [divisionRead_period E N D v L hL (ℓ j) _ (hc j) h hb, record]
     simp [Finset.sum_neg_distrib]
 
+/-- Restriction fixes the absolute part, and the positive path fixes
+the remaining boundary coefficient. -/
+theorem Framed.division_pullB (F : Framed (E.p.pt _ ((N • 𝟙 E.total).pt _ D)) a d)
+    (T : Framed (E.p.pt _ D) a d) (h : G.Good) (L : E.total.Lie (base H))
+    (hL : E.total.exp (base H) L = atMark E.total D H.zero)
+    (tz : ∀ j, logRead E D H.zero L hL ℚ (T.m.b H.zero (.inr j)) = 0)
+    (z : ι → ℤ) (hz : ∀ i, divisionRead E N D H.zero L hL ℚ (F.m.b H.zero (.inr i)) =
+      -(z i : ℚ)) (i : ι) :
+    pullB (H.seat (H.loc H.zero)) ℚ 1 (divisionMap E N D) (F.m.b H.zero (.inr i)) =
+      N • T.m.b H.zero (.inr i) - (z i : ℚ) • T.m.b H.zero (.inl ()) := by
+  apply eq_of_restrict_logRead E D H.zero L hL ℚ
+  · have hf := F.restB i
+    have ht := T.restB i
+    unfold restrictB at hf ht
+    have he : restrictB (sectionOf G 0) (sectionOf G (E.p.pt _ D)) (H.seat (H.loc H.zero))
+        (T.m.b H.zero (.inl ())) = 0 := by
+      rw [T.firstB]
+      exact (exact_δS_pullS _ _ _ (show (0 : ℤ) + 1 = 1 from rfl)).apply_apply_eq_zero _
+    unfold restrictB at he
+    rw [division_restrictB E N D h, map_sub, map_nsmul, map_smul, hf, ht, he, smul_zero, sub_zero]
+  · rw [map_sub, map_nsmul, map_smul, tz, T.firstB, logRead_unit, nsmul_zero,
+      smul_eq_mul, mul_one, zero_sub]
+    exact hz i
+
 end SectionConjecture.LogBound.AbelianPanel
