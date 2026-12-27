@@ -8,9 +8,9 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.LocalArtin.Finit
 Let `K` be a number field and `T` a set of finite places of `K`. The elements of the decomposition
 groups of `Gal(Kˢ/K)` at the places above `T` are the images of the local Galois groups `G_{K_v}`,
 `v ∈ T`, under all embeddings `Kˢ → K_vˢ` (`decompositionSet`). This file relates them to the local
-Artin symbols of a finite abelian extension `E/F` with `E/K` Galois: the symbols at the places of
-`F` above `T` vanish exactly when every element of a decomposition group above `T` that fixes `F`
-fixes `E` (`localArtinAt_eq_one_of_decompositionSet`, `mem_fixingSubgroup_of_localArtinAt`).
+Artin symbols of a finite extension `E/F` with `E/K` Galois: if such an element fixes `F`, then its
+class in `Gal(E/F)^ab` is a local Artin symbol at a place of `F` above `T`
+(`exists_localArtinAt_eq`).
 -/
 
 noncomputable section
@@ -133,72 +133,29 @@ theorem isScalarTower_base : IsScalarTower K F E :=
   IsScalarTower.of_algebraMap_eq fun c ↦ Subtype.ext
     (coe_algebraMap_tower F E (algebraMap K F c)).symm
 
-/-- Vanishing of the local Artin symbols from the decomposition groups: if every element of a
-decomposition group above `T` that fixes `F` fixes `E`, then the local Artin symbols of `E/F` at
-the places above `T` vanish. -/
-theorem localArtinAt_eq_one_of_decompositionSet [IsGalois F E]
-    (h : ∀ g ∈ decompositionSet T, g ∈ F.fixingSubgroup → g ∈ E.fixingSubgroup)
-    (w : HeightOneSpectrum (𝓞 F)) (hw : w.under (𝓞 K) ∈ T) (x : (w.adicCompletion F)ˣ) :
-    localArtinAt F E w x = 1 := by
-  obtain ⟨Q, hQ, hQw⟩ := (inferInstance : Nonempty (w.asIdeal.primesOver (𝓞 E)))
-  let u : HeightOneSpectrum (𝓞 E) := ⟨Q, hQ, Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q⟩
-  have : u.asIdeal.LiesOver w.asIdeal := hQw
-  have hx : localArtinAt F E w x ∈ (localArtinAt F E w).range := ⟨x, rfl⟩
-  rw [range_localArtinAt w u] at hx
-  obtain ⟨σ, hσ, hσx⟩ := hx
-  have := isScalarTower_base F E
-  have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := ⟨rfl⟩
-  obtain ⟨τ, hτ⟩ := AlgHom.exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer
-    (F := F) E.val (v := w.under (𝓞 K)) (u := w) u
-  obtain ⟨g, hg⟩ := hτ σ hσ
-  have h1 : absoluteGaloisGroupMap τ g ∈ E.fixingSubgroup := by
-    refine h _ ⟨_, hw, τ, g, rfl⟩ ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun y hy ↦ ?_)
-    have := hg (algebraMap F E ⟨y, hy⟩)
-    rw [σ.commutes] at this
-    rwa [show E.val (algebraMap F E ⟨y, hy⟩) = y from coe_algebraMap_tower F E ⟨y, hy⟩] at this
-  have : σ = 1 := by
-    refine AlgEquiv.ext fun y ↦ Subtype.ext ?_
-    exact (hg y).symm.trans ((IntermediateField.mem_fixingSubgroup_iff _ _).1 h1 y y.2)
-  rw [← hσx, this, map_one]
-
-/-- If `E/F` is abelian, `E/K` is Galois and the local Artin symbols of `E/F` at the places above
-`T` vanish, then every element of a decomposition group above `T` that fixes `F` fixes `E`. -/
-theorem mem_fixingSubgroup_of_localArtinAt [IsGalois K E] [IsAbelianGalois F E]
-    (h : ∀ w : HeightOneSpectrum (𝓞 F), w.under (𝓞 K) ∈ T → ∀ x : (w.adicCompletion F)ˣ,
-      localArtinAt F E w x = 1)
-    {g : AbsoluteGaloisGroup K} (hg : g ∈ decompositionSet T) (hgF : g ∈ F.fixingSubgroup) :
-    g ∈ E.fixingSubgroup := by
+/-- Let `E/K` be Galois. If an element of a decomposition group above `T` acts on `E` as
+`σ ∈ Gal(E/F)`, then the class of `σ` in `Gal(E/F)^ab` is a local Artin symbol of `E/F` at a place
+of `F` above `T`. -/
+theorem exists_localArtinAt_eq [IsGalois K E] [IsGalois F E] {g : AbsoluteGaloisGroup K}
+    (hg : g ∈ decompositionSet T) (σ : Gal(E/F)) (hσ : ∀ x : E, g x = σ x) :
+    ∃ w : HeightOneSpectrum (𝓞 F), w.under (𝓞 K) ∈ T ∧
+      ∃ x : (w.adicCompletion F)ˣ, localArtinAt F E w x = Abelianization.of σ := by
   have := isScalarTower_base F E
   have : IsScalarTower (𝓞 K) (𝓞 F) (𝓞 E) := IsScalarTower.of_algebraMap_eq fun c ↦ by
     apply RingOfIntegers.coe_injective
     exact IsScalarTower.algebraMap_apply K F E c
   obtain ⟨v, hv, τ, t, rfl⟩ := hg
-  let σ : Gal(E/K) := AlgEquiv.restrictNormalHom E (absoluteGaloisGroupMap τ t)
-  have hσ (x : E) : absoluteGaloisGroupMap τ t x = σ x :=
-    (AlgEquiv.restrictNormal_commutes _ E x).symm
-  obtain ⟨u, huv, hu⟩ := exists_place_of_absoluteGaloisGroupMap E τ t σ hσ
-  let σF : Gal(E/F) :=
-    { σ.toRingEquiv with
-      commutes' := fun c ↦ Subtype.ext <| (hσ _).symm.trans <| by
-        rw [coe_algebraMap_tower]
-        exact (IntermediateField.mem_fixingSubgroup_iff _ _).1 hgF c c.2 }
+  obtain ⟨u, huv, hu⟩ := exists_place_of_absoluteGaloisGroupMap E τ t (σ.restrictScalars K) hσ
   let w := u.under (𝓞 F)
   have : u.asIdeal.LiesOver w.asIdeal := ⟨rfl⟩
-  have hmem : Abelianization.of σF ∈ (localArtinAt F E w).range := by
-    rw [range_localArtinAt w u]
-    exact ⟨σF, hu, rfl⟩
-  obtain ⟨x, hx⟩ := hmem
   have hw : w.under (𝓞 K) = v := by
     ext1
     rw [HeightOneSpectrum.under_asIdeal, HeightOneSpectrum.under_asIdeal, Ideal.under_under]
     exact huv.over.symm
-  rw [h w (hw ▸ hv)] at hx
-  have h1 : σF ∈ commutator Gal(E/F) := by
-    rw [← Abelianization.ker_of]
-    exact hx.symm
-  rw [show commutator Gal(E/F) = ⊥ from commutator_eq_bot _, Subgroup.mem_bot] at h1
-  refine (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun y hy ↦ ?_
-  exact (hσ ⟨y, hy⟩).trans (congrArg (fun s : Gal(E/F) ↦ ((s ⟨y, hy⟩ : E) : SeparableClosure K)) h1)
+  refine ⟨w, hw ▸ hv, ?_⟩
+  change _ ∈ (localArtinAt F E w).range
+  rw [range_localArtinAt w u]
+  exact ⟨σ, hu, rfl⟩
 
 end Artin
 
