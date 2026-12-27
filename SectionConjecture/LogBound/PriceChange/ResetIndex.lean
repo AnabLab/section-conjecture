@@ -62,11 +62,8 @@ variable {A' : Type} [Fintype A'] (e : A' ≃ A)
 omit [Fintype Y] in
 private theorem sup_comp_order (f : A → GrowthBudget L depth) :
     Finset.univ.sup (fun j => f (e j)) = Finset.univ.sup f := by
-  apply le_antisymm
-  · exact Finset.sup_le fun j _ => Finset.le_sup (f := f) (Finset.mem_univ (e j))
-  · refine Finset.sup_le fun j _ => ?_
-    obtain ⟨x, rfl⟩ := e.surjective j
-    exact Finset.le_sup (f := fun j => f (e j)) (Finset.mem_univ x)
+  simpa only [Finset.map_univ_equiv, Equiv.coe_toEmbedding, Function.comp_def] using
+    (Finset.sup_map Finset.univ e.toEmbedding f).symm
 
 omit [Fintype Y] in
 /-- The cutback of the scalar program is taken per occurrence,
