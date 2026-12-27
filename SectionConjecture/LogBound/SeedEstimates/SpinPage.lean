@@ -29,19 +29,19 @@ open OAI.NumberTheory.Transcendence.PeriodBounds.FlagInterpolation hiding ht Map
 open MarkedSystems FormalFlags
 universe u
 
-variable [Tangent.Current] {B : Type} {n : B → Type}
+variable {B : Type} {n : B → Type}
     [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R : B → ℕ → Type} {Λ : Type u} (r : SourceRecipe Λ)
     {sh : Λ → BlockShape} {data : ℕ → Λ → PairedData}
-    (pages : ∀ i l, BlockPage (fun b => n b × n b) R (sh l) (data i l))
+    (pages : ∀ i l, BlockPage n R (sh l) (data i l))
     (b : CentralBand) (w : ℕ → ℕ) (D : FI)
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R b K.len → ℂ → ℝ → Smooth (n b))
     (ℓ : ℕ → PrescribedBranch ℂ) (C' : ℕ → ℝ) (ε κ : ℝ)
     (Pt : ∀ i, A i (Band.regionWire (b.band (w i)) D).X)
 
 
-local notation "I₀" => fun b => n b × n b
+local notation "I₀" => n
 local notation "page₀" => fun j => r.page (b.preimage (w j)) (pages j)
 
 /-- The actual input at a full label, with both the mark and the root angle. -/

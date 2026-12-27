@@ -37,9 +37,9 @@ variable [Tangent.Current] {R P : Type} [CommRing R]
     (d : Plan φ D B F) (l : d.Charts) (u : d.Curves)
     {B₀ : Type} {n : B₀ → Type} [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
     {R₀ : B₀ → ℕ → Type} (b : CentralBand) (w : ℕ → ℕ)
-    (seats : Allocation d.tree (fun b => FI.of (n b × n b)) R₀ (fun i => b.preimage (w i)))
+    (seats : Allocation d.tree (fun b => FI.of (n b)) R₀ (fun i => b.preimage (w i)))
     {A : ℕ → Arena} (W : ∀ i, ℤ → ComplexState (A i) GridInputs.cap Unit)
-    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R₀ b K.len → Displaced.Grade (n b))
+    {N : ℕ → Type} (g : ∀ i, N i → ∀ b (K : Region), R₀ b K.len → ℂ → ℝ → Smooth (n b))
     (ℓ : ℕ → PrescribedBranch ℂ)
 
 set_option maxHeartbeats 400000 in
@@ -57,7 +57,7 @@ theorem seated_spins :
         (width : rig.width = diskCap.width) (wβ : β ∈ Set.Icc S.b₀ S.b₁),
       S.k = ☆((w i ^ 2 : ℕ) : ℝ) → OrientationData.ComesFromEngine ☆(A i) →
       OnSheet W i m.W →
-      let f := fun t : ★(N i) × ★Spin => ☆(spinFlags g ℓ i ⬡(t.1) ⬡(t.2))
+      let f := fun t : ★(N i) × ★Spin => ☆(flagsAt g ℓ i ⬡(t.1) ⬡(t.2))
       (∀ ph : ★Spin → S.Phase β,
         (∀ θ, (ph θ).s = ☆(swirl ((ℓ i).S true) θ) ∧
           (ph θ).τ = ☆(cuspLog (ℓ i) (rootAngle (ℓ i) θ)) ∧
@@ -100,7 +100,7 @@ theorem seated_spins :
   let o : OrientationData S.k β ☆(A i) a := ⟨m, hβ⟩
   have he := ‡(spinSong_on_sheet W g ℓ) i m.W sheet
   have equal : spinSong W g ℓ i = fun j =>
-      song (I := fun b => FI.of (n b × n b)) (R := R₀) o.W (f j) := funext he
+      song (I := fun b => FI.of (n b)) (R := R₀) o.W (f j) := funext he
   rw [equal]
   exact (‡(Plan.atFuel.seated d l u seats) ev pk y Φ fuel costs hq o width i ‡diskCap_lo
     warm wide c wβ (fun j : ★(N i) × ★Spin => ph j.2) f (notes ph labels)).2 x
