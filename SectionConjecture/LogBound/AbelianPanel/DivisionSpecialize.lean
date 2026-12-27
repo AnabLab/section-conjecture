@@ -120,9 +120,7 @@ private lemma singleCart_comp_of_hom {S T U : Scheme.{0}}
     (p : SFT.Cart u X Y) (q : SFT.Cart v Y Z) (r : SFT.Cart w X Z)
     (e : u ≫ v = w) (h : p.hom ≫ q.hom = r.hom) :
     (Along.singleCart p).comp' (Along.singleCart q) w e = Along.singleCart r := by
-  have eq : (p.comp q).cast e = r := SFT.Cart.ext h
-  exact (Along.single_comp' (X := X) (Y := Y) (Z := Z)
-    u p.hom p.over v q.hom q.over w e).trans (congrArg Along.singleCart eq)
+  simp only [Along.singleCart, Along.single_comp', h]
 
 private lemma cone_eq_of_legs {S T : Scheme.{0}} {u : S ⟶ T}
     {A A' : Cell (SFT S)} {B B' : Cell (SFT T)} {a : A ⟶ A'} {b : B ⟶ B'}
