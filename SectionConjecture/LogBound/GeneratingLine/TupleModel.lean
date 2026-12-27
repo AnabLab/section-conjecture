@@ -73,14 +73,16 @@ set_option maxHeartbeats 400000 in
 /-- The paths and formula are fixed before the finite list of
 descent functions. At the anchor the two actions are realized on
 every placement of this very line. -/
-theorem tuple_model (front : V.CenteredVariation d) (back : V.dual.CenteredVariation d)
+theorem tuple_model_early (front : V.CenteredVariation d) (back : V.dual.CenteredVariation d)
     (hf : f.Etale) (hp : p.Etale) (hq : q.comp p = evalRingHom 0)
     (face : ∀ j, z ∘ a j ∈ (O.B j).face.good) :
     ∃ (F : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ F)
       (c : TupleIndex O → F) (_hc : algebraMap F ℂ ∘ c = tupleCenter O)
-      (l : ColumnLoops V d) (r : ColumnLoops V.dual d) (Q : Formula c (tupleJet O F)),
-      ∀ {J : Type} [Finite J] (w : J → E) (s : Set E) (_ : s.Finite) (t : Set R) (_ : t.Finite),
-      ∃ D : OrderedTuple (p := p) (q := q) O σ hz w (b₀) (tupleCoeffs O a m ∪ s) t Q,
+      (l : ColumnLoops V d) (r : ColumnLoops V.dual d) (Q : Formula c (tupleJet O F))
+      (o : TupleOrigin f p q z), ∀ (H : o.Lift) {J : Type} [Finite J] (w : J → E)
+        (s : Set E), s.Finite → ∀ t : Set R, t.Finite → ∀ extra : Set H.B, extra.Finite →
+        ∃ A : TupleAt O σ hz w (b₀) (tupleCoeffs O a m ∪ s) t Q o H extra,
+        let D := A.tuple
         ∀ {T : Type} [TopologicalSpace T] {P : MarkedLines T} {π : T → D.hall.Pt}
           (u : Placement (H := D.hall) D.M.line P (fun t => (π t).toRingHom)),
           Realizes (placed u) D.legs.arm l.path ∧ Realizes (placed u) D.legs.arm r.path := by
@@ -92,14 +94,35 @@ theorem tuple_model (front : V.CenteredVariation d) (back : V.dual.CenteredVaria
   have zero (y) (hy : y ∈ K) (j) : y ⟨j, none⟩ = 0 := by
     obtain rfl : y = z ∘ q ∘ (b₀) := hy
     simp [tupleBase, splice]
-  obtain ⟨Q, shadow, pick⟩ := tuple_formula O σ hz (b₀)
+  obtain ⟨Q, shadow, o, pick⟩ := tuple_formula_early O σ hz (b₀)
     (v := tupleJet O F) h dense hf hp hq (fun _ => rfl) (fun _ => rfl)
     (face_at a m h hq face) hc K isCompact_singleton zero
     (tupleLoops hc (Sum.elim l.path r.path)) δ pos
+  refine ⟨F, hF, c, hc, l, r, Q, o, ?_⟩
+  intro H J _ w s hs t ht extra hextra
+  obtain ⟨A⟩ := pick H w _ ((tupleCoeffs_finite a m).union hs) t ht extra hextra
+  let D := A.tuple
+  refine ⟨A, fun u => ?_⟩
+  exact (D.line hc).both_loops u l r clear shadow D.hall.a D.anchor (D.liftable D.hall.a)
+
+set_option maxHeartbeats 400000 in
+/-- Use the initial horizontal lift without further requests. -/
+theorem tuple_model (front : V.CenteredVariation d) (back : V.dual.CenteredVariation d)
+    (hf : f.Etale) (hp : p.Etale) (hq : q.comp p = evalRingHom 0)
+    (face : ∀ j, z ∘ a j ∈ (O.B j).face.good) :
+    ∃ (F : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ F)
+      (c : TupleIndex O → F) (_hc : algebraMap F ℂ ∘ c = tupleCenter O)
+      (l : ColumnLoops V d) (r : ColumnLoops V.dual d) (Q : Formula c (tupleJet O F)),
+      ∀ {J : Type} [Finite J] (w : J → E) (s : Set E) (_ : s.Finite) (t : Set R) (_ : t.Finite),
+      ∃ D : OrderedTuple (p := p) (q := q) O σ hz w (b₀) (tupleCoeffs O a m ∪ s) t Q,
+        ∀ {T : Type} [TopologicalSpace T] {P : MarkedLines T} {π : T → D.hall.Pt}
+          (u : Placement (H := D.hall) D.M.line P (fun t => (π t).toRingHom)),
+          Realizes (placed u) D.legs.arm l.path ∧ Realizes (placed u) D.legs.arm r.path := by
+  obtain ⟨F, hF, c, hc, l, r, Q, o, pick⟩ :=
+    tuple_model_early V σ hz a m front back hf hp hq face
   refine ⟨F, hF, c, hc, l, r, Q, ?_⟩
   intro J _ w s hs t ht
-  obtain ⟨D⟩ := pick w _ ((tupleCoeffs_finite a m).union hs) t ht
-  refine ⟨D, fun u => ?_⟩
-  exact (D.line hc).both_loops u l r clear shadow D.hall.a D.anchor (D.liftable D.hall.a)
+  obtain ⟨A, both⟩ := pick o.base w s hs t ht ∅ Set.finite_empty
+  exact ⟨A.tuple, both⟩
 
 end SectionConjecture.LogBound.SeedEstimates.GeneratingLine
