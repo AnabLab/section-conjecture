@@ -11,6 +11,11 @@ import TauCeti.Algebra.CrossedProduct.Splitting.Class
 
 /-!
 # Cocycles of Brauer classes that vanish at a point
+
+Let `A` be a central simple algebra over the function field `K` of a curve. If near a closed point
+`x` it comes from an Azumaya algebra whose fibre at `x` is a matrix algebra, then for every finite
+Galois extension `E/K` that splits `A`, the class of `A` is given by a two-cocycle of `E/K` whose
+values are `≡ 1` modulo the maximal ideals over `x` (`hasTrivialCocycleAt_of_isAzumaya`).
 -/
 
 open IsLocalRing TauCeti TauCeti.BrauerGroup Matrix
@@ -21,9 +26,9 @@ namespace SectionConjecture.Standard
 /-- Let `O` be a valuation ring of `K` and `E/K` a finite Galois extension. A class of `Br(K)`
 **has a cocycle for `E/K` that is trivial at `O`** if it is the class of the crossed product of a
 two-cocycle `w : Gal(E/K)² → Eˣ` such that `w(σ, τ) ≡ 1` modulo the maximal ideal of every
-valuation ring of `E` over `O`. If `O` is the local ring of a curve at a closed point `x`, this
-means that `E` splits the class, and that the class is unramified at `x` with value zero in the
-Brauer group of the residue field of `x`. -/
+valuation ring of `E` over `O`. If `O` is the local ring of a curve over a field of characteristic
+zero at a closed point `x`, this implies that `E` splits the class, and that the class is unramified
+at `x` with value zero in the Brauer group of the residue field of `x`. -/
 def HasTrivialCocycleAt {K : Type} [Field K] (O : ValuationSubring K) (E : Type) [Field E]
     [Algebra K E] [FiniteDimensional K E] [IsGalois K E] (x : _root_.BrauerGroup.{0, 0} K) :
     Prop :=
@@ -226,7 +231,8 @@ theorem exists_cohomologous_of_single [FiniteDimensional K E] [IsGalois K E] {A 
       rfl
     have h3 (c : Eˣ) (Y : GL (Fin m) E) : Matrix.GeneralLinearGroup.scalar (Fin m) c * Y =
         Y * Matrix.GeneralLinearGroup.scalar (Fin m) c :=
-      Units.ext (Matrix.scalar_commute (c : E) (fun _ ↦ mul_comm _ _) (Y : Matrix (Fin m) (Fin m) E)).eq
+      Units.ext (Matrix.scalar_commute (c : E) (fun _ ↦ mul_comm _ _)
+        (Y : Matrix (Fin m) (Fin m) E)).eq
     simp only [h, g]
     rw [← h1, map_mul, map_mul, map_inv, h2]
     change _ = W⁻¹ * (_ * (splittingConjugator φ σ * mσ σ (splittingConjugator φ τ))) * _
@@ -407,7 +413,9 @@ theorem hasTrivialCocycleAt_of_isAzumaya {K : Type} [Field K] (O : ValuationSubr
     simp only [W, x, Units.val_mul]
     rw [← mul_assoc, hr, mul_assoc, mul_assoc, h1, ← Matrix.map_mul, ← Matrix.map_mul,
       ← mul_assoc, ← mul_assoc, Units.mul_inv, one_mul]
-  have hg (σ : E ≃ₐ[K] E) (y : B) : (splittingConjugator φ σ : Matrix (Fin m) (Fin m) E) * (ρ y).map σ = ρ y * splittingConjugator φ σ := by
+  have hg (σ : E ≃ₐ[K] E) (y : B) :
+      (splittingConjugator φ σ : Matrix (Fin m) (Fin m) E) * (ρ y).map σ =
+        ρ y * splittingConjugator φ σ := by
     have h1 := splittingConjugator_mul_mul_inv φ σ ((ρ y).map σ)
     have h2 : splittingAut φ σ ((ρ y).map σ) = ρ y := by
       rw [splittingAut_map]
@@ -420,7 +428,8 @@ theorem hasTrivialCocycleAt_of_isAzumaya {K : Type} [Field K] (O : ValuationSubr
     rw [h2, ← Matrix.coe_units_inv] at h1
     conv_rhs => rw [← h1]
     rw [mul_assoc _ _ (splittingConjugator φ σ : Matrix (Fin m) (Fin m) E)]
-    change _ = _ * (((splittingConjugator φ σ)⁻¹ : GL (Fin m) E) * (splittingConjugator φ σ : Matrix (Fin m) (Fin m) E))
+    change _ = _ * (((splittingConjugator φ σ)⁻¹ : GL (Fin m) E) *
+      (splittingConjugator φ σ : Matrix (Fin m) (Fin m) E))
     rw [Units.inv_mul, mul_one]
   let s (σ : E ≃ₐ[K] E) : S ≃+* S := (σ.restrictScalars O).mapIntegralClosure.toRingEquiv
   obtain ⟨w, hcw, hw⟩ := exists_cohomologous_of_single φ s (fun _ _ ↦ rfl) (fun i j ↦ ρ (b i j))

@@ -212,7 +212,8 @@ theorem exists_conj_single {S B κ : Type*} [CommRing S] [Finite (MaximalSpectru
   · subst h
     rw [hmul M hM, Matrix.mul_single_apply_same, mul_one]
     exact (congrFun (hV₀ ⟨M, hM⟩ i) s).symm
-  · rw [hmul' M hM _ _ _ _ h, Matrix.zero_mulVec, Matrix.mul_single_apply_of_ne _ _ _ _ _ (Ne.symm h),
+  · rw [hmul' M hM _ _ _ _ h, Matrix.zero_mulVec,
+      Matrix.mul_single_apply_of_ne _ _ _ _ _ (Ne.symm h),
       map_zero, Pi.zero_apply]
 
 /-- **A nonzero matrix over the fraction field is a scalar multiple of a primitive one.** -/
@@ -245,8 +246,8 @@ theorem exists_primitive {m n : Type*} [Finite m] [Finite n] (h : Matrix m n E) 
   refine ⟨Units.mk0 (algebraMap S E g / algebraMap S E d) (div_ne_zero hg0' hd0),
     Matrix.of fun i j ↦ H (i, j), ?_, fun M hM ↦ ?_⟩
   · ext i j
-    rw [Matrix.smul_apply, Matrix.map_apply, Matrix.of_apply, Units.val_mk0, smul_eq_mul, div_mul_eq_mul_div,
-      ← map_mul, ← hH, ha', mul_div_cancel_left₀ _ hd0]
+    rw [Matrix.smul_apply, Matrix.map_apply, Matrix.of_apply, Units.val_mk0, smul_eq_mul,
+      div_mul_eq_mul_div, ← map_mul, ← hH, ha', mul_div_cancel_left₀ _ hd0]
   · by_contra! hc
     have h1 : Ideal.span (Set.range a) ≤ Ideal.span {g} * M := by
       rw [Ideal.span_le]

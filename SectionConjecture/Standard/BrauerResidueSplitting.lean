@@ -9,6 +9,12 @@ import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Specialization of split algebras over a discrete valuation ring
+
+Let `O` be a discrete valuation ring with fraction field `K` and residue field `κ`. If the generic
+fibre of an algebra over `O` is a matrix algebra and the closed fibre is simple, then the closed
+fibre is a matrix algebra (`exists_matrix_residueField`). It follows that a constant Brauer class on
+a curve that vanishes at a closed point is split by the residue field
+(`isSplittingField_residueField`).
 -/
 
 open IsLocalRing TauCeti TauCeti.BrauerGroup
@@ -66,8 +72,8 @@ theorem exists_matrix_residueField {O K : Type*} [CommRing O] [IsDomain O]
   exact ⟨AlgEquiv.ofBijective f hbij⟩
 
 /-- Let `B` and `D` be finite free algebras over a discrete valuation ring `O`, with generic fibres
-`A`, `A'` and closed fibres `M_n(κ)`, `C'` central simple. If the classes of `A` and `A'` are inverse
-to each other, then the class of `C'` is trivial. -/
+`A`, `A'` and closed fibres `M_n(κ)`, `C'` central simple. If the classes of `A` and `A'` are
+inverse to each other, then the class of `C'` is trivial. -/
 theorem mk_eq_one_of_mul_eq_one {O K : Type} [CommRing O] [IsDomain O]
     [IsDiscreteValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K]
     {B D : Type} [Ring B] [Algebra O B] [Module.Finite O B] [Module.Free O B]
