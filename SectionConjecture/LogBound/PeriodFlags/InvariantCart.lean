@@ -59,8 +59,10 @@ theorem invariant_cart (e : u.pt (Sp.pt (algebraMap k E)) = Sp.pt (algebraMap k�
     (x : G.pt (Sp.pt (algebraMap k E))) (D : Derivation ℚ E E) (i : I) :
     (overBase k₀ D).liftKaehlerDifferential (invariant (b.coord i) (a.pt e x)) =
       (overBase k D).liftKaehlerDifferential (invariant ((pulledBasis a b).coord i) x) := by
-  rw [lift_invariant (b.coord i) (a.pt e x) (overBase k₀ D) (prolongHom D) (prolong_base D) (fun _ => rfl),
-    lift_invariant ((pulledBasis a b).coord i) x (overBase k D) (prolongHom D) (prolong_base D) (fun _ => rfl),
+  rw [lift_invariant (b.coord i) (a.pt e x) (overBase k₀ D) (prolongHom D)
+      (prolong_base D) (fun _ => rfl),
+    lift_invariant ((pulledBasis a b).coord i) x (overBase k D) (prolongHom D)
+      (prolong_base D) (fun _ => rfl),
     ← a.pt_map e (thick_pt e) (prolongHom D) (prolong_base D) (prolong_base D),
     a.dlog_pt, dual_pulled a b _ _ e]
   rfl
