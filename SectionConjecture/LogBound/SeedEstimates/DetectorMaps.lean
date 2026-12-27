@@ -18,14 +18,14 @@ namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
 
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration GeometricDetection
 open OAI.NumberTheory.Transcendence Groups PeriodBounds MarkedSystems FormalFlags
-open Transport Period FlagRealization Ordinary Matrix
+open Transport Period FlagRealization Ordinary
 
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     [IsDirectedOrder (Subtype P)] {ok : Inputs P} {d : Subtype P}
     {X : SystemData}
 
-/-- This arrow is independent of the order of detection. Its monicity at
-the generic field follows from the period square at the desk's zero mark. -/
+/-- This arrow is independent of the order of detection. The rank theorem
+for panel morphisms gives injectivity at the generic field. -/
 theorem Ordinary.Model.starts_map (M : Model ok) (f : Pass d.1 X.X.H)
     (sound : X.X.V.Sound) (u : Starts X) (mono : u.Mono) :
     let a := (u.pull f).dR.map d.1.val
@@ -50,11 +50,8 @@ theorem Ordinary.Model.starts_map (M : Model ok) (f : Pass d.1 X.X.H)
       funext δ
       exact Panel.powers_matrix _ _ _
     rwa [zero] at hor
-  · apply (injective_mulVec_map_iff _ (algebraMap K ℂ)).mp
-    rw [Desk.embed_matrix]
-    apply minj_of_mul (A := ((X.X.V.pull f).P d.1.zero).val)
-    rw [v.comm]
-    exact minj_mul ((injective_mulVec_map_iff ..).mpr hm) (minj_gl _)
+  · let : Clarity := Clarity.holds
+    exact (v.dR_inj d.1.val).mp hm
 
 variable {n : FI} {Y : HodgeEstimate n} {w : DetectorData X Y} {f : Pass d.1 X.X.H}
 
