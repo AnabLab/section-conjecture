@@ -51,7 +51,8 @@ def HeightInequality [Algebra k ℂ] {G : AbVar k} {V : Type} [NormedAddCommGrou
 /-- **The height inequality with a uniform constant**, §4 of *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `04-high.tex`): `lemma:intersection-lower-bound` (lines 28–110),
 `thm:dill-form` (lines 131–191; G. A. Dill, *Generalized Vojta–Rémond inequality*, Int. J. Number
-Theory 16 (2020), 107–120, Theorem 1.1, after G. Rémond, *Inégalité de Vojta généralisée*, 2005),
+Theory 16 (2020), 107–120, Theorem 1.1, after G. Rémond, *Inégalité de Vojta généralisée*, Bull. Soc.
+Math. France 133 (2005), 459–495),
 and the choice of the bundles and sections in the proof of `thm:all-high` (lines 235–243 and
 273–377). There are at least two factors, as in Dill's theorem.
 
@@ -72,8 +73,8 @@ the image `f (v • y)` the comparison has no additive error, since both sides a
 If a parent is a point, or if `G = 0`, there are no points with `‖h (y l)‖ ≥ T` for large `T`.
 
 Variety heights, nef bundles and intersection numbers on products are not available in Mathlib,
-openai/math or this project, so Dill's theorem is not stated separately here. This needs further
-decomposition. -/
+openai/math or this project, so Dill's theorem is not stated separately here.
+This needs further decomposition. -/
 theorem exists_heightInequality [Algebra k ℂ] {G : AbVar k} {V : Type} [NormedAddCommGroup V]
     [NormedSpace ℝ V] (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ} (hs : 2 ≤ s)
     (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))

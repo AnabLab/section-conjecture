@@ -51,9 +51,10 @@ theorem map_pi_range_eq_directionImage {W : Type*} [AddCommGroup W] [Module ℂ 
       congrArg ((w a : ℂ) • ·) (hD _ _ (hB j) (hF a l j) _ (x j))
 
 /-- The projection exclusion `eq:excluded-tangent-configuration` of §3 (`03-tangent.tex`), where the
-Lie algebra of `G` is given by `W` and `D` as in `directionImage`. `HighProjectionExcluded` of `SectionConjecture.Phase2.PrefixSequence` is the case of
-the tangent space at the origin. The parameters `W` and `D` allow passing between two descriptions
-of this space without unfolding it. -/
+Lie algebra of `G` is given by `W` and `D` as in `directionImage`. `HighProjectionExcluded` of
+`SectionConjecture.Phase2.PrefixSequence` is the case of the tangent space at the origin. The
+parameters `W` and `D` allow passing between two descriptions of this space without unfolding
+it. -/
 def DirectionExclusion {W : Type*} [AddCommGroup W] [Module ℂ W]
     (D : ∀ g : G.Point k →+ G.Point k, Represented g → (W →ₗ[ℂ] W)) {s m : ℕ}
     (Y : Fin s → Set G.sch.left) (y : ℕ → Fin s → G.Point k)

@@ -46,9 +46,10 @@ theorem exists_dyadic {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : N ≤ x) :
   rw [abs_le]
   constructor <;> nlinarith
 
-/-- **Comparison of the two sides** (`eq:high-small-image` and `eq:high-large-source`, `04-high.tex`,
-lines 379–433), after division by the common scale. The vectors `x l` are the normalized points,
-`z a l j` their images, `ρ j` the balancing ratios and `t` the error of the height inequality. -/
+/-- **Comparison of the two sides** (`eq:high-small-image` and `eq:high-large-source`,
+`04-high.tex`, lines 379–433), after division by the common scale. The vectors `x l` are the
+normalized points, `z a l j` their images, `ρ j` the balancing ratios and `t` the error of the
+height inequality. -/
 theorem lt_of_balanced {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {s m : ℕ}
     [Nonempty (Fin s)] {c₁ κ A c t : ℝ} {N : ℕ} (hc₁ : 0 < c₁) (hκ : 0 < κ) (hN : 2 ≤ N)
     (hNA : c₁ * (2 * (s * (A / N) ^ 2)) ≤ κ ^ 2 / 16) (hc : c₁ * (2 * c ^ 2) ≤ κ ^ 2 / 16)
