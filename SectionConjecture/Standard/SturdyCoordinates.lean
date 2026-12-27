@@ -136,7 +136,9 @@ genus at least `2` for a large enough quotient. Then take the cover given by the
 of exponent `2` of the abelianized completely split fundamental group of the special fibre, that
 is of the homology of the dual graph. It does not change the genus of the components. After the
 first such cover the dual graph has no loops, and after the second one no double edges (Lemma 11).
-All these subgroups of the geometric fundamental group are characteristic, hence normal in the
+The subgroups of the first step are characteristic in the geometric fundamental group. Those of
+the graph covers are attached to the stable model, which is unique, so they are stable under the
+automorphisms of the geometric curve over the curve of `F`. Hence all of them are normal in the
 fundamental group of the curve of `F`. An open normal subgroup of the latter meets the geometric
 fundamental group in the given one, and a finite Galois extension of the constants makes the
 components, the nodes and the model rational. This needs further decomposition. -/
@@ -172,11 +174,15 @@ positive genus impose no condition in the limit, since they have étale covers o
 by any power of `ℓ`. Here the components of genus `0` are those of the chains of projective lines
 over the nodes. Take the function that is constant equal to `1` on the components over `v`, `0`
 on those over the other components of the sturdy model, and affine along the chains; multiply it
-by a common denominator, and divide the resulting character by it. All components of the minimal
-regular model have multiplicity one, so the map from the tame inertia of a component to the tame
-inertia of the constants is an isomorphism (Proposition 8 (3)), and the value on a component is
-measured by the restriction of `χ`, which factors through the `ℓ`-part of tame inertia. This
-needs further decomposition. -/
+by a common denominator, and divide the resulting character by it. The sequence (2.5) is stated
+for a model whose special fibre has strict normal crossings, and a component of the minimal
+regular model may meet itself: apply it after a finite étale cover of the model that separates
+the branches (as in Lemma 11), which does not change the kernel of specialization. All components
+then have multiplicity one, so the map from the tame inertia of a component to the tame inertia
+of the constants of `E` is an isomorphism (Proposition 8 (3)). Its composite with the restriction
+to the inertia of `k` is the same for all components, and the value on a component is measured
+by `χ` composed with it; `χ` factors through the `ℓ`-part of tame inertia. This needs further
+decomposition. -/
 theorem exists_component_character
     (χ : baseInertia k W →* Multiplicative ℚ_[ℓ]) (hχ : Continuous fun x => (χ x).toAdd)
     {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
@@ -202,10 +208,14 @@ By Proposition 17 the character factors through the logarithmic quotient. By Cor
 logarithmic inertia group of `W'` lies in that of the centre `y`, and a subgroup of finite index
 lies in the sum of the inertia groups of (prolongations of) the components through `y`. The
 character vanishes on this subgroup, hence on the whole group, since `ℚ_ℓ` is torsion-free. The
-corollary is stated for valuations of type `2`; if the centre `y` is the generic point of a
-component, then `W'` is a prolongation of that component, and there is nothing to prove.
-Valuations trivial on `k`, of type `1h`, do not lie over `ℤ_p`. This needs further
-decomposition. -/
+corollary is stated for valuations of type `2`. If the centre `y` is the generic point of a
+component, then `W'` is a prolongation of that component, and there is nothing to prove. A
+valuation of type `1v` whose centre on the sturdy model is a closed point `y` is the valuation of
+a component of a finer model, and its logarithmic inertia group lies in that of `y` by
+Proposition 5 and Lemma 7, so the same argument applies. At a node of a single component the two
+branches belong to different prolongations of that component, which is why the hypothesis is
+about all valuations over the components through `y`. Valuations trivial on `k`, of type `1h`,
+do not lie over `ℤ_p`. This needs further decomposition. -/
 theorem eq_zero_of_component_inertia
     (f : specializationKernel p k E →* Multiplicative ℚ_[ℓ])
     (hf : Continuous fun n => (f n).toAdd)

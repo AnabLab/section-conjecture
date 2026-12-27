@@ -417,10 +417,12 @@ the unique common point `y` of the two components (condition (ii)). At a geometr
 the completed local ring of the model over the strict henselization of `O` is `Ô⟦x, y⟧ / (x y - a)`,
 where `a` is a nonzero nonunit (Stacks Project, Tag 0CBX), and `x` and `y` are determined up to
 order and units. Take the valuation with `val x = val y = val a / 2`, the minimum of the values of
-the terms of a reduced series `∑ aᵢ xⁱ + ∑ bⱼ yʲ`. It does not depend on the choices, so every
-automorphism that fixes `y` preserves it, even if it exchanges the two branches. On the fibre over
-`y` of the minimal resolution, a chain of projective lines, it is the valuation of the middle
-component, or that of the blowup of the middle node. -/
+the terms of a reduced series `∑ aᵢ xⁱ + ∑ bⱼ yʲ`. It does not depend on the choices, and its
+restriction to the function field does not depend on the geometric point, since the geometric
+points over `y` are conjugate over the model. So every automorphism that fixes `y` preserves it,
+even if it exchanges the two branches. On the fibre over `y` of the minimal resolution, a chain
+of projective lines, it is the valuation of the middle component, or that of the blowup of the
+middle node. -/
 theorem exists_invariant_valuation [CharZero K] {v v' w : ValuationSubring M} (hne : v ≠ v')
     (hv : v ∈ 𝒳.through w) (hv' : v' ∈ 𝒳.through w) :
     ∃ R : ValuationSubring M, R.comap (algebraMap K M) = O ∧
