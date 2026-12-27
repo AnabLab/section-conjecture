@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TorusExpansion.WitnessSubst
 import SectionConjecture.LogBound.TorusExpansion.IssuedWitness
 import SectionConjecture.LogBound.LocalSplitting.LiftTransport
 import SectionConjecture.LogBound.LocalSplitting.PairUnique
@@ -136,8 +137,11 @@ private theorem issued_changes (q₀ : Rᵣ.M.D.R →+* qbar)
     rfl
   have he₁ : common = qb₀ :=
     B.same_common cover χ hopen v common qb₀ hl hr hh.1 hh.2.1 (hi.trans hh.2.2.1.symm)
-  exact ⟨Lift.plugChange g f₀ ℓ₀ he₀ U₀ π U (U.transport g) (fun _ => rfl),
-    Lift.commonChange g f₁ ℓ₁ (congrArg g.comp he₁) U₀ π E₁ E₁ eL Δ hd⟩
+  have arc := Lift.plugChange g f₀ ℓ₀ he₀ U₀ π U (U.transport g) (fun _ => rfl)
+  have base := Lift.commonChange g f₁ ℓ₁ (congrArg g.comp he₁) U₀ π E₁ E₁ eL Δ hd
+  dsimp only [old, LevelsAt.issuedWitness]
+  rw [LevelsAt.witness_arc, LevelsAt.witness_common]
+  exact And.intro arc base
 
 set_option maxHeartbeats 400000 in
 /-- The two packet lifts need not be the Taylor lifts used to prove the
@@ -172,15 +176,17 @@ def LevelsAt.issuedWitnessAt (q₀ : Rᵣ.M.D.R →+* qbar)
   let old := LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time pow_error
   let qa := (φ.comp a.toRingHom).comp Rᵣ.coverBase
   let qb := (φ.comp (pair a).toRingHom).comp Rᵣ.coverBase
-  have hqa : qa = g.comp old.qa := by unfold qa; rw [hφ]; rfl
-  have hqb : qb = g.comp old.qb := by unfold qb; rw [hφ]; rfl
+  have hqa := congrArg (fun e : k →+* qbar => (e.comp a.toRingHom).comp Rᵣ.coverBase) hφ
+  have hqb := congrArg (fun e : k →+* qbar =>
+    (e.comp (pair a).toRingHom).comp Rᵣ.coverBase) hφ
   let π := bottomMap B cover Rᵣ.coverBase
   let U := arcInputs Y n h hE eJ eL t err Δ hd
   let V := Axes.common E₁ eL Δ hd
   let sa := (U.transport g).plug (ℓ₀.increments U₀ π)
   let sb := V.plug (ℓ₁.increments U₀ π)
-  have changes := issued_changes Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time pow_error
-    g φ hφ het hopen common hl hr hi ℓ₀ ℓ₁
+  have changes : CoeffChange g old.s sa ∧ CoeffChange g old.s' sb :=
+    issued_changes Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time pow_error
+      g φ hφ het hopen common hl hr hi ℓ₀ ℓ₁
   old.atPlace ω g hω qa qb hqa hqb sa sb changes
     (fun j : Jᵣ => cusp_map g (Rᵣ.M.centre j ∈ Rᵣ.M.line.holes))
     (fun j => Rᵣ.issuedList F bᵣ j h₀ hb a.toRingHom φ q₀)

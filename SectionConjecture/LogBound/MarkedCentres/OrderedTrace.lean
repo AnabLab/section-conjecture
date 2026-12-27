@@ -269,6 +269,8 @@ theorem ordered_trace [Algebra.IsAlgebraic ℚ k]
       (hsB : ∀ a, (common a).S (ψB a (.inl true)) = (ℓB a).S true)
       (hcB : ∀ a, (common a).S (ψB a (.inl false)) = (ℓB a).S false),
     (∀ a, ord.em = (ℓA a).d) → (∀ a, ord.em = (ℓB a).d) →
+    let dArc : DecidableEq (Option Δ) := Classical.typeDecidableEq _
+    let dWire : DecidableEq (Bool ⊕ Δ) := Classical.typeDecidableEq _
     (∀ a, let Z := arc a
           let PA := fun i j => R.ShotPrice paths frames levels (markA a i) (sources j).i h₀
             (sources j).hi (la a ((rA a).lift i)) π uA (Z.depth ∘ ψA a) (ℓA a)
@@ -300,7 +302,7 @@ theorem ordered_trace [Algebra.IsAlgebraic ℚ k]
     hc' ht ht' hcusp hδ htime ha herr twist alg δ hd eB uA uB χ ψB
     ψA same extra depth Γ _ _ bB rA rB labelsA labelsB pair qb left right base
     origin lead comm markA markB compactB la lb ℓA ℓB σA σB θA θB haxA haxB hsA hcA hsB hcB
-    hℓA hℓB issuedA issuedB
+    hℓA hℓB dArc dWire issuedA issuedB
   refine enough plan y hy j₁ v sources size ready M d hm hm' fit F q hc₂ K₂ hz D₀ hw
     hε dir gates price roof rate hrate arc common roleA roleB ix anchor hs he horder ink K'
     hk'' hU hL' hK₁ both hC₃ hc hm₀ hm₁ family hr own first second ?_
@@ -326,11 +328,7 @@ theorem ordered_trace [Algebra.IsAlgebraic ℚ k]
     rw [e₀.apply_symm_apply]
     exact axes.position z.1 j
   rw [hφ] at accepted₁
-  have da : Classical.typeDecidableEq (Option Δ) = (inferInstance : DecidableEq (Option Δ)) :=
-    Subsingleton.elim _ _
-  have db : Classical.typeDecidableEq (Bool ⊕ Δ) = (inferInstance : DecidableEq (Bool ⊕ Δ)) :=
-    Subsingleton.elim _ _
-  refine ordered_germs (ax := wireAxes (Δ := Δ)) (ℓA := ℓA z.1) (ℓB := ℓB z.1)
+  exact ordered_germs (ax := wireAxes (Δ := Δ)) (ℓA := ℓA z.1) (ℓB := ℓB z.1)
     (H₀ := H₀) (K₁ := dep.delta.val * scale₀) (L₀ := L₀)
     w C R paths frames levels geom cuts hg i₀ hT hε dir actual price h₀ disc
     v η s₀ M d hm hm' fit F q hc₂ K₂ hz D₀ hw arc common sources (fun χ h => (hb χ h).1)
@@ -341,10 +339,6 @@ theorem ordered_trace [Algebra.IsAlgebraic ℚ k]
     (haxA z.1) (haxB z.1) (σA z.1) (σB z.1) (θA z.1) (θB z.1)
     (hsA z.1) (hcA z.1) (hsB z.1) (hcB z.1)
     frame hcut hL₃ hP₂ hD₀ hB₂ ht₂ hκ hI hn horder rfl (hℓA z.1) (hℓB z.1)
-    (compactB z.1 _ accepted₁) (la z.1) (lb z.1) ?_ ?_ Z tagsA tagsB change
-  · rw [da, db]
-    exact issuedA z.1
-  · rw [db]
-    exact issuedB z.1
+    (compactB z.1 _ accepted₁) (la z.1) (lb z.1) (issuedA z.1) (issuedB z.1) Z tagsA tagsB change
 
 end SectionConjecture.LogBound.MarkedCentres

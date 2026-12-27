@@ -102,7 +102,8 @@ theorem at_packet_roots (hω : place ξ = ω.comp g)
 local notation "args" => Sum.elim (B.left ∘ u ∘ ν.index) right
 local notation "vars" => ν.J ⊕ ν.J
 
-omit [Fintype Jᵣ] [Module.Finite (Localization.Away C.P.d) (C.P.Cover Bᵣ.ring)] in
+omit [Finite σ] [Algebra.IsAlgebraic ℚ k] [DecidableEq Jᵣ] [Fintype Jᵣ]
+  [Module.Finite (Localization.Away C.P.d) (C.P.Cover Bᵣ.ring)] in
 set_option maxHeartbeats 400000 in
 /-- Specialize the actual one-vertex list at each occurrence. Its deck
 translation changes the test function on the level torsor. -/
