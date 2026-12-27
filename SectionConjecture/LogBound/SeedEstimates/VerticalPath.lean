@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.WireCrossing
+import SectionConjecture.LogBound.SeedEstimates.RowPlacement
 import SectionConjecture.LogBound.SeedEstimates.CuspLifts
 
 /-!
@@ -23,7 +24,7 @@ open MovingGates MovingGates.Vertical PeriodCalibration Real
 open scoped OAI.AlgebraicGeometry.ZilberPink.Grid
 
 variable {b : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
-    {w : Wire b ℓ σ} {u : Letters w} {wet : w.Wet} {A : Matrix b.n b.n ℤ}
+    {w : Wire b ℓ σ} {u : Letters w} {wet : w.Wet} {D d : ℕ}
 
 /-- The support calculation required only at a zero arc. -/
 def ZeroArc : Prop :=
@@ -32,8 +33,8 @@ def ZeroArc : Prop :=
       ∀ f, ∀ i ∈ (χ f).support, i none = 0
 
 /-- The reference path on each actual horizontal fibre. The cost of
-the transported shear can be tested on its integral matrix alone. -/
-structure Letters.Path (u : Letters w) (wet : w.Wet) (A : Matrix b.n b.n ℤ) : Prop where
+the transported shear uses only the common determinant bound. -/
+structure Letters.Path (u : Letters w) (wet : w.Wet) (D : ℕ) : Prop where
   start : w.r.centre 0 = w.S.c
   arc : w.r.arc 0 = Polynomial.X
   middle (j) : j ≠ 0 → j ≠ Fin.last w.r.n → w.r.arc j = 0
@@ -43,12 +44,15 @@ structure Letters.Path (u : Letters w) (wet : w.Wet) (A : Matrix b.n b.n ℤ) : 
     4 * exp (-ℓ.S false) ≤ ‖foot wet x j - foot wet x w.S.c‖
   apart (x) : ∀ j ∈ w.S.C.holes,
     4 * exp (-ℓ.S false) ≤ ‖foot wet x j - foot wet x w.S.c - 1‖
-  steps (x) : ∃ F : Patches w.M (foot wet x),
-    Letters.Crossing F (foot wet x w.S.c) u.main (pocket b A false) u.row (lift wet x 1)
+  steps (x) : ∃ (A : Matrix b.n b.n ℤ) (τ : Equiv.Perm b.X),
+    A.det ≠ 0 ∧ A.det.natAbs ≤ D ∧
+    ∃ F : Patches w.M (foot wet x),
+      Letters.Crossing F (foot wet x w.S.c) u.main (placedIdeal b A τ false) u.row (lift wet x 1)
 
 /-- The vertical comparison simultaneously on every angle, width and
 page, using the unrelabelled visits of the full algebraic wire. -/
-theorem Letters.Path.vertical (h : u.Path wet A) (zero : ZeroArc) : w.Vertical wet A := by
+theorem Letters.Path.vertical (h : u.Path wet D) (zero : ZeroArc)
+    (rows : Reduces b.n D d) : w.Vertical wet d := by
   have norm : ‖(exp (-ℓ.S false) : ℂ)‖ = exp (-ℓ.S false) := by
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
   refine ⟨foot wet, fun x => foot wet x w.S.c, fun _ => exp (-ℓ.S false),
@@ -58,8 +62,10 @@ theorem Letters.Path.vertical (h : u.Path wet A) (zero : ZeroArc) : w.Vertical w
   · simp only [norm]
     exact h.apart
   intro x
-  obtain ⟨F, path⟩ := h.steps x
-  refine ⟨F, fun l i => ?_⟩
+  obtain ⟨A, τ, det, size, F, path⟩ := h.steps x
+  obtain ⟨g, eq, bound⟩ := rows A det size
+  refine ⟨g.val * A, PeriodCalibration.labels b g * τ, eq.trans_ne det, bound, F, fun l i => ?_⟩
+  simp only [placedIdeal_mul]
   rw [show w.shear l i = _ from funext (u.shear l i)]
   refine path.read (δ := lift wet x) (lift_base wet x 1) ?_ ?_
     (lift_rim wet h.start h.arc x) l i _ (u.action l i)

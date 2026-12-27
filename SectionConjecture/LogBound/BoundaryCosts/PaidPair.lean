@@ -77,7 +77,8 @@ def of_visits (η' : ℝ) (scalar : Program k η' J ε)
     (defect : ∀ θ, (songs W (v.marks φ arg) θ).Still v.temp.width
       (v.budget.η * Real.log k))
     (hJ : 0 ≤ J) (ready : Ready k v.m v.p)
-    {D₀ H₀ u t C : ℝ} {m n₀ C₀ N₀ d : ℕ}
+    {D₀ H₀ u t C : ℝ} {m n₀ C₀ N₀ Ddet d : ℕ}
+    (rows : ∀ b, Wire.Reduces (ι b) Ddet d)
     (entry : PricedEntry ι (bill) η G v.A (J + v.temp.width) err D₀ H₀ u t C
       m n₀ C₀ N₀ d a.c.fuel)
     (issued : ∀ z, (v.r z).Issued k D₀ H₀ u t C m n₀ C₀)
@@ -95,11 +96,7 @@ def of_visits (η' : ℝ) (scalar : Program k η' J ε)
         D (err*η) L))
     (zero : Wire.ZeroArc)
     (pathsAtOne : ∀ z, Adapter.volume (band ι v.p z) J v.temp.width k ≠ 0 →
-      let b := band ι v.p z
-      letI : DecidableEq b.n := b.I.dec
-      letI : Fintype b.n := b.I.fin
-      Moving.firstJets ≤ (v.r z).C ∧ ∃ A : Matrix b.n b.n ℤ,
-        A.det ≠ 0 ∧ (∀ i j, (A i j).natAbs ≤ d) ∧ ∀ wet, (letters z).Path wet A)
+      Moving.firstJets ≤ (v.r z).C ∧ ∀ wet, (letters z).Path wet Ddet)
     (paths : ∀ z, CuspPath.Family scalar.P scalar.o scalar.d (band scalar.ι scalar.p z))
     (cusp : scalar.mesh = tateMesh paths)
     [∀ b, Fintype (scalar.ι b)] [∀ b, DecidableEq (scalar.ι b)]
@@ -123,8 +120,8 @@ def of_visits (η' : ℝ) (scalar : Program k η' J ε)
     obtain ⟨trip⟩ := visits z θ ((v.r z).wet_of_room (tests.price.room z))
     exact walk _ z θ (loc z θ) (letters z) trip
   · intro z hz
-    obtain ⟨jets, A, det, size, cross⟩ := pathsAtOne z hz
-    exact ⟨jets, A, det, size, (cross _).vertical zero⟩
+    obtain ⟨jets, cross⟩ := pathsAtOne z hz
+    exact ⟨jets, (cross _).vertical zero ((rows z.1).band rfl)⟩
 
 end Paired
 end
