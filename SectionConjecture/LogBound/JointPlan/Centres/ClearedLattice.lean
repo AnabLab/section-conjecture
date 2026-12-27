@@ -29,34 +29,6 @@ private lemma mem_times {X : Type} [AddCommGroup X] {d : ℕ} {A : Submodule ℤ
     x ∈ times d A ↔ ∃ a ∈ A, (d : ℤ) • a = x := by
   simp only [times, Submodule.mem_map, LinearMap.smul_apply, LinearMap.id_apply]
 
-/-- A pure submodule contains `x` once it contains a nonzero multiple of `x`. -/
-private lemma mem_of_smul_mem {X : Type} [AddCommGroup X] {A : Submodule ℤ X}
-    (hA : Module.IsTorsionFree ℤ (X ⧸ A)) {d : ℤ} (hd : d ≠ 0) {x : X} (hx : d • x ∈ A) :
-    x ∈ A := by
-  rw [← Submodule.Quotient.mk_eq_zero] at hx ⊢
-  rw [Submodule.Quotient.mk_smul] at hx
-  exact (smul_eq_zero_iff_right hd).mp hx
-
-/-- Divide a map with values in the multiples by `d`, in a torsion-free target. -/
-private def divide {A X : Type} [AddCommGroup A] [AddCommGroup X] [Module.IsTorsionFree ℤ X]
-    {d : ℕ} (hd : 0 < d) (g : A →ₗ[ℤ] X) (hg : ∀ a, g a ∈ times d (⊤ : Submodule ℤ X)) :
-    A →ₗ[ℤ] X where
-  toFun a := (mem_times.mp (hg a)).choose
-  map_add' a b := by
-    refine (smul_right_inj (by exact_mod_cast hd.ne' : (d : ℤ) ≠ 0)).mp ?_
-    rw [smul_add, (mem_times.mp (hg (a + b))).choose_spec.2,
-      (mem_times.mp (hg a)).choose_spec.2, (mem_times.mp (hg b)).choose_spec.2, map_add]
-  map_smul' c a := by
-    refine (smul_right_inj (by exact_mod_cast hd.ne' : (d : ℤ) ≠ 0)).mp ?_
-    rw [RingHom.id_apply, smul_comm, (mem_times.mp (hg (c • a))).choose_spec.2,
-      (mem_times.mp (hg a)).choose_spec.2, map_smul]
-
-private lemma smul_divide {A X : Type} [AddCommGroup A] [AddCommGroup X]
-    [Module.IsTorsionFree ℤ X] {d : ℕ} (hd : 0 < d) (g : A →ₗ[ℤ] X)
-    (hg : ∀ a, g a ∈ times d (⊤ : Submodule ℤ X)) (a : A) :
-    (d : ℤ) • divide hd g hg a = g a :=
-  (mem_times.mp (hg a)).choose_spec.2
-
 /-- An element of the model is an element of `U₁` plus a multiple of `m * n`. -/
 private lemma decomp {p : M →ₗ[ℤ] Q} {f : p.ker →ₗ[ℤ] V} {m n : ℕ} {x : M}
     (hx : x ∈ model p f m n) :
@@ -128,8 +100,15 @@ theorem model_spec [Module.IsTorsionFree ℤ V] [Module.IsTorsionFree ℤ Q]
     refine mem_times.mpr ⟨p z, trivial, ?_⟩
     show _ = p x.val
     rw [← hz, map_add, LinearMap.mem_ker.mp a.property, zero_add, map_smul]
-  let r := divide (Nat.mul_pos hm hn) q q_mem
-  have hr (x : L) : ((m * n : ℕ) : ℤ) • r x = q x := smul_divide _ _ _ x
+  have inj_mn : Function.Injective (((m * n : ℕ) : ℤ) • LinearMap.id : Q →ₗ[ℤ] Q) :=
+    smul_right_injective Q hmn
+  have range_mn (x : L) :
+      q x ∈ LinearMap.range (((m * n : ℕ) : ℤ) • LinearMap.id : Q →ₗ[ℤ] Q) := by
+    rw [LinearMap.range_eq_map]
+    exact q_mem x
+  let r := q.codLift _ inj_mn range_mn
+  have hr (x : L) : ((m * n : ℕ) : ℤ) • r x = q x :=
+    LinearMap.congr_fun (LinearMap.comp_codLift q _ inj_mn range_mn) x
   have range_q : LinearMap.range q = times (m * n) ⊤ := by
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩
@@ -147,7 +126,9 @@ theorem model_spec [Module.IsTorsionFree ℤ V] [Module.IsTorsionFree ℤ Q]
       obtain ⟨y, -, hy⟩ := mem_times.mp (q_mem x)
       have hD : q x ∈ D t := (right t).2 ⟨x.val, hx, rfl⟩
       rw [← hy] at hD ⊢
-      exact mem_times.mpr ⟨y, mem_of_smul_mem (pureD t) hmn hD, rfl⟩
+      have := pureD t
+      exact mem_times.mpr
+        ⟨y, mem_of_isSMulRegular_quotient_of_smul_mem (IsSMulRegular.of_ne_zero hmn) hD, rfl⟩
     · intro y hy
       obtain ⟨y', hy', rfl⟩ := mem_times.mp hy
       obtain ⟨x, hx, hpx⟩ := (right t).1 (mem_times.mpr ⟨y', hy', rfl⟩)
@@ -198,16 +179,23 @@ theorem model_spec [Module.IsTorsionFree ℤ V] [Module.IsTorsionFree ℤ Q]
   -- The read map: divide `f` by `m` on `U`, where it takes values in `m V`.
   have hread (x : U) : f ⟨x.val.val, x.property⟩ ∈ times m ⊤ :=
     read_mem hm hn x.val.property x.property
-  let read := divide hm (f ∘ₗ LinearMap.codRestrict p.ker (L.subtype ∘ₗ U.subtype)
-    fun x => LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.property)) hread
+  let g := f ∘ₗ LinearMap.codRestrict p.ker (L.subtype ∘ₗ U.subtype)
+    fun x => LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.property)
+  have inj_m : Function.Injective ((m : ℤ) • LinearMap.id : V →ₗ[ℤ] V) :=
+    smul_right_injective V hm'
+  have range_m (x : U) : g x ∈ LinearMap.range ((m : ℤ) • LinearMap.id : V →ₗ[ℤ] V) := by
+    rw [LinearMap.range_eq_map]
+    exact hread x
+  let read := g.codLift _ inj_m range_m
   have hread_spec (x : U) : (m : ℤ) • read x = f ⟨x.val.val, x.property⟩ :=
-    smul_divide hm _ hread x
+    LinearMap.congr_fun (LinearMap.comp_codLift g _ inj_m range_m) x
   have cut_read (t : ℝ) : ((F t).comap U.subtype).map read = C t := by
     apply le_antisymm
     · rintro _ ⟨x, hx, rfl⟩
       have hC : f ⟨x.val.val, x.property⟩ ∈ C t := (left t).2 ⟨⟨x.val.val, x.property⟩, hx, rfl⟩
       rw [← hread_spec] at hC
-      exact mem_of_smul_mem (pureC t) hm' hC
+      have := pureC t
+      exact mem_of_isSMulRegular_quotient_of_smul_mem (IsSMulRegular.of_ne_zero hm') hC
     · intro y hy
       obtain ⟨a, ha, hfa⟩ := (left t).1 (mem_times.mpr ⟨y, hy, rfl⟩)
       have haL : a.val ∈ L :=
