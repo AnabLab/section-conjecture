@@ -194,7 +194,7 @@ theorem circleReads_of_LReal [Tangent.Current] (h : S.Good)
 open Schanuel Circuit HodgeBounds MarkedWires Arena DigitWindows
 open scoped Alphabet
 
-universe u v w
+universe u v w z
 
 /-- A fuel occurrence with its own tag and choice of coordinates. Two occurrences of the same
 system can use different pages. The proof that this is genuine fuel is required at the leaf. -/
@@ -222,12 +222,12 @@ def SourceRecipe.Genuine [Tangent.Current] {Tag : Type u}
 /-- The moving flag in Betti coordinates at each centre and node. This assignment is coherent
 by construction for repeated uses of the same node data. Supplying it requires that the chosen
 analytic frames give the same flag there. The derivation uses its values only on the circles. -/
-abbrev NodeFrames (S : Transport.Scale) (Ctr : Type) : Type 1 :=
+abbrev NodeFrames (S : Transport.Scale) (Ctr : Type z) : Type (max z 1) :=
   Ctr → ∀ {J : Type} [Fintype J] [DecidableEq J], ComparisonFamily S.diagram J →
     ModuleFlag S.K⸨X⸩ J → (S.Pick → GL J (★ℝ)) → ★ℂ → ModuleFlag (★ℂ) J
 
 /-- One bound for the costs at every installed centre and every sampling phase in the window. -/
-def FramedCosts {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+def FramedCosts {Ctr : Type z} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
     {I : Type} [Fintype I] [DecidableEq I] (X : ComparisonFamily S.diagram I)
     (F : ModuleFlag S.K⸨X⸩ I) (D : S.Pick → GL I (★ℝ)) (m : ℕ) : Prop :=
   ∀ (c : Ctr) {β : ★ℝ} (w : β ∈ Set.Icc S.b₀ S.b₁) (u : S.Phase β),
@@ -237,7 +237,7 @@ def FramedCosts {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
 the sum frame. Every quotient, pullback and change of framing records its actual anchor in the
 recipe. The moving flags need only add or split on sampling circles in the window. In particular
 these conditions do not make an assertion about the flags at the centre. -/
-inductive FramedReal [Tangent.Current] {Ctr : Type} {Tag : Type u} (pk : Ctr → S.Pick)
+inductive FramedReal [Tangent.Current] {Ctr : Type z} {Tag : Type u} (pk : Ctr → S.Pick)
     (Φ : NodeFrames S Ctr) : SourceRecipe (FuelNode S Tag) →
     {i : Type} → [Fintype i] → [DecidableEq i] → [_frame : FrameIx i] →
     ComparisonFamily S.diagram i → ModuleFlag S.K⸨X⸩ i → (S.Pick → GL i (★ℝ)) → Prop
@@ -289,7 +289,7 @@ inductive FramedReal [Tangent.Current] {Ctr : Type} {Tag : Type u} (pk : Ctr →
       FramedReal pk Φ (.hot n R) X F D
 
 /-- The readings at a node, for one label set covering the installed markings and phases. -/
-abbrev FramedReads {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+abbrev FramedReads {Ctr : Type z} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
     {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
     (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band)
     (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type} (ph : L → S.Phase β)
@@ -300,7 +300,7 @@ abbrev FramedReads {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
 
 section Derivation
 
-variable [Tangent.Current] {Ctr : Type} {Tag : Type u} {pk : Ctr → S.Pick}
+variable [Tangent.Current] {Ctr : Type z} {Tag : Type u} {pk : Ctr → S.Pick}
     {Φ : NodeFrames S Ctr} {R : SourceRecipe (FuelNode S Tag)}
     {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
     {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)}
@@ -442,6 +442,91 @@ theorem FramedReal.reads (g : FramedReal pk Φ R X F D) (h : S.Good)
       (rx b d K wide c w ph lw x leaves)
 
 end Derivation
+
+/-- At a still root the cost bound and reading give the two circle hypotheses of
+`local_circle` at the identity marking. This works for one simultaneous label set including
+lifts and markings, even when different labels have the same phase. -/
+theorem FramedReads.still {Ctr : Type z} {pk : Ctr → S.Pick} {Φ : NodeFrames S Ctr}
+    {a : ★ Arena} {t : Temp} {β : ★ℝ} {v m : ℕ} {N : ℕ → ℕ}
+    {b : RegisterModel (sLog S.k) a t} {d : Measure S.k β v N b.toValuedLattice} {K : Band}
+    {c : Ctr} {w : β ∈ Set.Icc S.b₀ S.b₁} {L : Type} {ph : L → S.Phase β}
+    {B : Wire} {x : L → B.Register a} {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+    {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)}
+    (read : FramedReads pk Φ b d K c w ph x X F D)
+    (cost : FramedCosts pk Φ X F D m) (fixed : X.Still) :
+    let U (j : L) : Case I := ⟨Φ c X F D (ph j).s, quiescent (X.H (pk c)), D (pk c)⟩
+    (∀ j, (U j).Good S.k) ∧ Reads b x (fun j => untwist (1 : GL I (★ℚ_[2])) (d.run K (U j))) := by
+  intro U
+  constructor
+  · intro j
+    simpa only [U, bettiCase, fixed.spin, Units.val_one, push_one] using (cost c w (ph j)).good
+  · refine Reads.congr read fun j => ?_
+    have one : X.across (pk c) (ph j).turn (pk c) 0 = 1 := by
+      rw [ComparisonFamily.across, fixed.move (pk c) (ph j).turn 0, mul_inv_cancel]
+    simp only [one, U, bettiCase, fixed.spin, Units.val_one, push_one]
+
+section Transfer
+
+variable {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
+    {Leaf : Type u} {P : Type w} [Core.Fits.{w}]
+    {sh : Leaf → BlockShape} {A : Leaf → P → PairedData}
+
+/-- The conclusion for the installed tree. The radius, grid, band, centre, labels and songs
+come after the cost bound. The leaves need only emit their prescribed pages and read the
+assigned flags for these labels. A single order and a single reading work for all labels. -/
+def FramedTransfer {Tag : Type v} {Ctr : Type z}
+    (R₀ : SourceRecipe Leaf) (band : P → Region) (p : ∀ ℓ π, BlockPage Ib Rb (sh ℓ) (A ℓ π))
+    (node : Leaf → FuelNode S Tag) (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+    {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+    (X : ComparisonFamily S.diagram I) (F : ModuleFlag S.K⸨X⸩ I) (D : S.Pick → GL I (★ℝ)) : Prop :=
+  ∃ Q : ℕ, ∀ m, Q ≤ m → FramedCosts pk Φ X F D m ∧
+    ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
+      (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice)
+      {π : ★ P} {K : Band}, t.lo = 0 → K = ☆(band π) → Wide S.k (N m) K →
+    ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type}
+      (ph : L → S.Phase β) (song : L → ★(BlockStates Ib Rb a)) (lw : FuelNode S Tag → Wire)
+      (ls : ∀ ν, ★(BlockStates Ib Rb a) → (lw ν).Register a),
+    (R₀.All fun ℓ => Emits (p ℓ) π t.width (ls (node ℓ))) →
+    (R₀.All fun ℓ => let ν := node ℓ
+      FramedReads pk Φ b d K c w ph (fun j => ls ν (song j)) ν.Y ν.G ν.E) →
+    let σ := R₀.shape sh
+    let B := (R₀.map node).wire K lw
+    ∃ (Kr : ★(σ.J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (σ.W j) (Kr j)))
+      (e : ★((∀ j, panel (σ.W j) (Kr j)) ≃+ B.X)),
+      IsPage (fun π => R₀.page (band π) fun ℓ => p ℓ π) π v e ∧
+      FramedReads pk Φ b d K c w ph (fun j => inputs v e t.width (song j)) X F D
+
+omit M [Arith M] [BandRules M] [AutWorld M] in
+/-- **Circle readings over one ordinary recipe.** Fix the code tree, root index, band family
+and ordinary pages before the world. Inside the world instantiate the nodes and give a framed
+derivation for exactly this recipe, including all its anchors. This certifies the requested
+fuel occurrences and reads the issued inputs in the order of the prescribed page.
+
+The frame assignment and derivation can depend on the scale. Constructing them compatibly
+with the ordinary tree and realizing the leaf pages remain separate obligations. -/
+theorem circleReads_of_framed [Tangent.Current] (R₀ : SourceRecipe Leaf) (r : FI)
+    (band : P → Region) (p : ∀ ℓ π, BlockPage Ib Rb (sh ℓ) (A ℓ π)) :
+    ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale}, S.Good →
+      ∀ {Tag : Type v} {Ctr : Type z} (node : Leaf → FuelNode S Tag)
+        (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+        {I : Type} [Fintype I] [DecidableEq I] [FrameIx I]
+        {X : ComparisonFamily S.diagram I} {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)},
+      ixOf I = ☆r → FramedReal pk Φ (R₀.map node) X F D →
+      (R₀.All fun ℓ => (node ℓ).Genuine) ∧ FramedTransfer R₀ band p node pk Φ X F D := by
+  eventually M =>
+  intro _ _ S h Tag Ctr node pk Φ I _ _ _ X F D _root gen
+  refine ⟨(R₀.all_map node FuelNode.Genuine).mp gen.genuine, ?_⟩
+  obtain ⟨Q, hQ⟩ := gen.reads h (fun u => ‡Transport.Scale.Phase.normal h u)
+  refine ⟨Q, fun m hm => ?_⟩
+  obtain ⟨cost, read⟩ := hQ m hm
+  refine ⟨cost, ?_⟩
+  intro a t β v N b d π K lo hK wide c w L ph song lw ls emits leaves
+  have src := ‡(R₀.src_emits band p) lo rfl hK node lw ls emits
+  have hr := read b d K wide c w ph lw (fun ν j => ls ν (song j))
+    ((R₀.all_map node _).mpr leaves)
+  exact src.reads (song := song) hr
+
+end Transfer
 
 end
 
