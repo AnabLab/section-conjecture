@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.SpecializationNode
 import OAI.AlgebraicGeometry.ZilberPink.Availability.Induction.CommonStep
-import SectionConjecture.LogBound.SeedEstimates.CircleLocal
+import SectionConjecture.LogBound.SeedEstimates.SourceRecipe
 
 /-!
 # Doubt 3: the circle readings over the generation tree
@@ -10,6 +10,13 @@ Part of #2721 and of doubt 3 in #3672. The node steps of `SpecializationNode` (`
 as OAI's `liftSamples`: readings at the leaves in, readings at the root out. The cost bound
 depends only on the derivation and is chosen before the grid, the band, the centre (pick), the
 disk and the phases (angle and turn).
+
+`circleReads_of_framed` keeps the sources. The recipe, including the anchor indices, the
+ordinary leaf pages and the root index are fixed before the world. The generation derivation
+and the Betti frames at the actual centres are supplied in the world. The conclusion uses the
+issued inputs of the resulting page in its prescribed order, with one reading for all labels.
+This is the assembly for the register just before specialization (trperiod, lines 1145–1155,
+and trmark, lines 7–18 and 49–58). Producing the compatible derivation is a separate step.
 -/
 
 set_option autoImplicit false
@@ -182,209 +189,104 @@ theorem circleReads_of_LReal [Tangent.Current] (h : S.Good)
       (fun u => (cX ⟨p, β, w, u⟩ l).mono (by omega))
       (fun u => (cY ⟨p, β, w, u⟩ l).mono (by omega)) r⟩
 
-
-/-! ### Explicit sources and frames (statement; oai-miner #389061, #389887, #390997, #391023)
-
-The result above keeps only `∃ B x`, which erases the source construction. Below, the sources
-are a **recipe** fixed before the grid, the band, the centre and the phases: the leaf pages
-joined by `pack` at sums, with the cold anchor at a quotient and the hot anchor at a pullback or a
-change of framing. The node flags are an arbitrary **frame assignment** in Betti coordinates
-(analytic frames at displaced centres), split on the sampling circles by the rational Betti
-matrices of the edges; `sectorCase` is the case of the small disc views (Scale picks). -/
+/-! ### Framed derivations indexed by source recipes -/
 
 open Schanuel Circuit HodgeBounds MarkedWires Arena DigitWindows
 open scoped Alphabet
 
-/-- **Source recipes.** The source expression of the circle readings at a node of a generation
-tree, as finite data: the leaf pages, joined at the sum nodes, with the cold anchor on the wire
-`K.wire ☆n` of an ordinary finite index `n` added at a quotient and the hot anchor added at a
-pullback or a change of framing. -/
-inductive SourceRecipe (Leaf : Type) : Type 1
-  | leaf (ℓ : Leaf)
-  | plus (r s : SourceRecipe Leaf)
-  | cold (r : SourceRecipe Leaf) (n : FI)
-  | hot (n : FI) (r : SourceRecipe Leaf)
+universe u v w
 
-namespace SourceRecipe
+/-- A fuel occurrence with its own tag and choice of coordinates. Two occurrences of the same
+system can use different pages. The proof that this is genuine fuel is required at the leaf. -/
+structure FuelNode (S : Transport.Scale) (Tag : Type u) where
+  tag : Tag
+  J : Type
+  [fin : Fintype J]
+  [dec : DecidableEq J]
+  [frame : FrameIx J]
+  Y : ComparisonFamily S.diagram J
+  G : ModuleFlag S.K⸨X⸩ J
+  E : S.Pick → GL J (★ℝ)
 
-variable {Leaf : Type}
+attribute [instance] FuelNode.fin FuelNode.dec FuelNode.frame
 
-/-- The wire of the sources of a recipe on the band `K`, given the wires of the leaf pages. -/
-def wire (K : Band) (lw : Leaf → Wire) : SourceRecipe Leaf → Wire
-  | leaf ℓ => lw ℓ
-  | plus r s => (r.wire K lw).prod (s.wire K lw)
-  | cold r n => (r.wire K lw).prod (K.wire ☆n)
-  | hot n r => (K.wire ☆n).prod (r.wire K lw)
+/-- A genuine fuel occurrence in the internal diagram. -/
+def FuelNode.Genuine [Tangent.Current] {Tag : Type u} (ν : FuelNode S Tag) : Prop :=
+  (mill S).ThermalInput ν.Y ν.G ν.E
 
-/-- The sources of a recipe on the band `K`, given the sources `ls` of the leaf pages: `pack` at
-the sum nodes, `cold`/`hot` anchors at the quotients, pullbacks and changes of framing. -/
-def src (a' : ★ Arena) (t : Temp) (K : Band) (lw : Leaf → Wire)
-    (ls : ∀ ℓ, (lw ℓ).Register a') : (r : SourceRecipe Leaf) → (r.wire K lw).Register a'
-  | leaf ℓ => ls ℓ
-  | plus r s => (r.src a' t K lw ls).pack (s.src a' t K lw ls)
-  | cold r n => (r.src a' t K lw ls).pack (Wire.Register.cold a' t (K.wire ☆n))
-  | hot n r => (Wire.Register.hot a' t (K.wire ☆n)).pack (r.src a' t K lw ls)
+/-- Only the fuel occurrences requested by this recipe have to be genuine. -/
+def SourceRecipe.Genuine [Tangent.Current] {Tag : Type u}
+    (R : SourceRecipe (FuelNode S Tag)) : Prop :=
+  R.All FuelNode.Genuine
 
-/-- Every leaf of the recipe satisfies `Q`. -/
-def All (Q : Leaf → Prop) : SourceRecipe Leaf → Prop
-  | leaf ℓ => Q ℓ
-  | plus r s => r.All Q ∧ s.All Q
-  | cold r _ => r.All Q
-  | hot _ r => r.All Q
-
-end SourceRecipe
-
-/-- **The leaf-to-page rule**, fixed before any recipe: the page of a node (used at genuine fuel
-only). -/
-abbrev PageRule (S : Transport.Scale) (Leaf : Type) : Type 1 :=
-  ∀ {J : Type} [Fintype J] [DecidableEq J], ComparisonFamily S.diagram J →
-    ModuleFlag S.K⸨X⸩ J → (S.Pick → GL J (★ℝ)) → Leaf
-
-/-- **Certificate**: every leaf requested by the recipe is the page of a genuine fuel node. -/
-def SourceRecipe.Genuine [Tangent.Current] {Leaf : Type} (page : PageRule S Leaf)
-    (r : SourceRecipe Leaf) : Prop :=
-  r.All fun ℓ => ∃ (J : Type) (_ : Fintype J) (_ : DecidableEq J)
-    (Y : ComparisonFamily S.diagram J) (G : ModuleFlag S.K⸨X⸩ J) (E : S.Pick → GL J (★ℝ)),
-    (mill S).ThermalInput Y G E ∧ page Y G E = ℓ
-
-/-- **A frame assignment**: for every centre `c` (at the pick `pk c`, given separately) and every
-node, a moving flag in Betti coordinates, as a function of the disk parameter. -/
+/-- The moving flag in Betti coordinates at each centre and node. This assignment is coherent
+by construction for repeated uses of the same node data. Supplying it requires that the chosen
+analytic frames give the same flag there. The derivation uses its values only on the circles. -/
 abbrev NodeFrames (S : Transport.Scale) (Ctr : Type) : Type 1 :=
   Ctr → ∀ {J : Type} [Fintype J] [DecidableEq J], ComparisonFamily S.diagram J →
     ModuleFlag S.K⸨X⸩ J → (S.Pick → GL J (★ℝ)) → ★ℂ → ModuleFlag (★ℂ) J
 
-/-- **A framed generation tree.** The rules of `LReal`, where in addition every node has a cost
-bound for its Betti cases, uniform in the centre and the visitor, the frame of a sum is the sum
-of the frames, and along every quotient (pullback) the frames split onto (into) each other by the
-rational Betti matrix of the edge at the points of the sampling circles. Nothing is required at
-the centre. The splittings are those consumed by `Reads.betti_map_node`/`betti_comap_node`. -/
-inductive FramedReal [Tangent.Current] {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr) :
-    {i : Type} → [Fintype i] → [DecidableEq i] → ComparisonFamily S.diagram i →
-      ModuleFlag S.K⸨X⸩ i → (S.Pick → GL i (★ℝ)) → Prop
-  | fuel {i : Type} [Fintype i] [DecidableEq i] {X : ComparisonFamily S.diagram i}
-      {F : ModuleFlag S.K⸨X⸩ i} {D : S.Pick → GL i (★ℝ)} (h : (mill S).ThermalInput X F D)
-      (cost : ∃ P : ℕ, ∀ (c : Ctr) {β : ★ℝ} (w : β ∈ Set.Icc S.b₀ S.b₁) (u : S.Phase β),
-        (bettiCase X (Φ c X F D u.s) D ⟨pk c, β, w, u⟩).Costs S.k P) :
-      FramedReal pk Φ X F D
-  | plus {i : Type} [Fintype i] [DecidableEq i] {j : Type} [Fintype j] [DecidableEq j]
+/-- One bound for the costs at every installed centre and every sampling phase in the window. -/
+def FramedCosts {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr)
+    {I : Type} [Fintype I] [DecidableEq I] (X : ComparisonFamily S.diagram I)
+    (F : ModuleFlag S.K⸨X⸩ I) (D : S.Pick → GL I (★ℝ)) (m : ℕ) : Prop :=
+  ∀ (c : Ctr) {β : ★ℝ} (w : β ∈ Set.Icc S.b₀ S.b₁) (u : S.Phase β),
+    (bettiCase X (Φ c X F D u.s) D ⟨pk c, β, w, u⟩).Costs S.k m
+
+/-- A derivation of the Laurent node with the indicated source recipe. The frame of a sum is
+the sum frame. Every quotient, pullback and change of framing records its actual anchor in the
+recipe. The moving flags need only add or split on sampling circles in the window. In particular
+these conditions do not make an assertion about the flags at the centre. -/
+inductive FramedReal [Tangent.Current] {Ctr : Type} {Tag : Type u} (pk : Ctr → S.Pick)
+    (Φ : NodeFrames S Ctr) : SourceRecipe (FuelNode S Tag) →
+    {i : Type} → [Fintype i] → [DecidableEq i] → [frame : FrameIx i] →
+    ComparisonFamily S.diagram i → ModuleFlag S.K⸨X⸩ i → (S.Pick → GL i (★ℝ)) → Prop
+  | fuel (ν : FuelNode S Tag) (h : ν.Genuine) (cost : ∃ m, FramedCosts pk Φ ν.Y ν.G ν.E m) :
+      FramedReal pk Φ (.leaf ν) ν.Y ν.G ν.E
+  | plus {R T : SourceRecipe (FuelNode S Tag)}
+      {i : Type} [Fintype i] [DecidableEq i] [FrameIx i]
+      {j : Type} [Fintype j] [DecidableEq j] [FrameIx j]
       {X : ComparisonFamily S.diagram i} {Y : ComparisonFamily S.diagram j}
       {F : ModuleFlag S.K⸨X⸩ i} {G : ModuleFlag S.K⸨X⸩ j}
       {D : S.Pick → GL i (★ℝ)} {E : S.Pick → GL j (★ℝ)}
-      (h : FramedReal pk Φ X F D) (h' : FramedReal pk Φ Y G E)
-      (sum : ∀ (c : Ctr) (z : ★ℂ), Φ c (X.sum Y) (F.plus G) (fun t => glSum (D t, E t)) z =
-        (Φ c X F D z).plus (Φ c Y G E z)) :
-      FramedReal pk Φ (X.sum Y) (F.plus G) (fun t => glSum (D t, E t))
-  | map {i : Type} [Fintype i] [DecidableEq i] {j : Type} [Fintype j] [DecidableEq j]
+      (h : FramedReal pk Φ R X F D) (h' : FramedReal pk Φ T Y G E)
+      (sum : ∀ (c : Ctr) {β : ★ℝ}, β ∈ Set.Icc S.b₀ S.b₁ → ∀ (u : S.Phase β),
+        Φ c (X.sum Y) (F.plus G) (fun t => glSum (D t, E t)) u.s =
+          (Φ c X F D u.s).plus (Φ c Y G E u.s)) :
+      FramedReal pk Φ (.plus R T) (X.sum Y) (F.plus G) (fun t => glSum (D t, E t))
+  | map {R : SourceRecipe (FuelNode S Tag)} {n : FI}
+      {i : Type} [Fintype i] [DecidableEq i] [FrameIx i]
+      {j : Type} [Fintype j] [DecidableEq j] [FrameIx j]
       {X : ComparisonFamily S.diagram i} {Y : ComparisonFamily S.diagram j} {f : Matrix j i S.K}
       {F : ModuleFlag S.K⸨X⸩ i} {D : S.Pick → GL i (★ℝ)} {E : S.Pick → GL j (★ℝ)}
-      (h : FramedReal pk Φ X F D) (hf : X.GoodMap Y f) (hs : Function.Surjective f.mulVec)
+      (h : FramedReal pk Φ R X F D) (anchor : ixOf j = ☆n)
+      (hf : X.GoodMap Y f) (hs : Function.Surjective f.mulVec)
       (dg : ∀ t, Descend S.dust (D t) (E t) ((X.rat Y f t).map (Rat.castHom (★ℝ))))
-      (split : ∀ (c : Ctr) {β : ★ℝ} (u : S.Phase β), SplitEpi (Poly (S.puff β))
+      (split : ∀ (c : Ctr) {β : ★ℝ}, β ∈ Set.Icc S.b₀ S.b₁ → ∀ (u : S.Phase β),
+        SplitEpi (Poly (S.puff β))
         (Φ c X F D u.s) (Φ c Y (F.map (castL f)) E u.s)
         ((X.rat Y f (pk c)).map (Rat.castHom (★ℂ))))
-      (cost : ∃ P : ℕ, ∀ (c : Ctr) {β : ★ℝ} (w : β ∈ Set.Icc S.b₀ S.b₁) (u : S.Phase β),
-        (bettiCase Y (Φ c Y (F.map (castL f)) E u.s) E ⟨pk c, β, w, u⟩).Costs S.k P) :
-      FramedReal pk Φ Y (F.map (castL f)) E
-  | comap {i : Type} [Fintype i] [DecidableEq i] {j : Type} [Fintype j] [DecidableEq j]
+      (cost : ∃ m, FramedCosts pk Φ Y (F.map (castL f)) E m) :
+      FramedReal pk Φ (.cold R n) Y (F.map (castL f)) E
+  | comap {R : SourceRecipe (FuelNode S Tag)} {n : FI}
+      {i : Type} [Fintype i] [DecidableEq i] [FrameIx i]
+      {j : Type} [Fintype j] [DecidableEq j] [FrameIx j]
       {X : ComparisonFamily S.diagram i} {Y : ComparisonFamily S.diagram j} {f : Matrix j i S.K}
       {G : ModuleFlag S.K⸨X⸩ j} {D : S.Pick → GL i (★ℝ)} {E : S.Pick → GL j (★ℝ)}
-      (h : FramedReal pk Φ Y G E) (hf : X.GoodMap Y f) (hi : Function.Injective f.mulVec)
+      (h : FramedReal pk Φ R Y G E) (anchor : ixOf i = ☆n)
+      (hf : X.GoodMap Y f) (hi : Function.Injective f.mulVec)
       (dg : ∀ t, Inherit S.dust (D t) (E t) ((X.rat Y f t).map (Rat.castHom (★ℝ))))
-      (split : ∀ (c : Ctr) {β : ★ℝ} (u : S.Phase β), SplitMono (Poly (S.puff β))
+      (split : ∀ (c : Ctr) {β : ★ℝ}, β ∈ Set.Icc S.b₀ S.b₁ → ∀ (u : S.Phase β),
+        SplitMono (Poly (S.puff β))
         (Φ c X (G.comap (castL f)) D u.s) (Φ c Y G E u.s)
         ((X.rat Y f (pk c)).map (Rat.castHom (★ℂ))))
-      (cost : ∃ P : ℕ, ∀ (c : Ctr) {β : ★ℝ} (w : β ∈ Set.Icc S.b₀ S.b₁) (u : S.Phase β),
-        (bettiCase X (Φ c X (G.comap (castL f)) D u.s) D ⟨pk c, β, w, u⟩).Costs S.k P) :
-      FramedReal pk Φ X (G.comap (castL f)) D
-
-/-- **The circle readings over a framed generation tree, with explicit sources** (statement).
-
-Order of choices: the frame assignment `Φ` (with its centres) and the leaf-to-page rule `page`
-are given first; then the theorem produces the **recipe** `R` of the tree, with the certificate
-that every leaf it requests is the page of a genuine fuel node, and then the cost bound `P`.
-After that come the grid `b`, `d` and band `K` (wide for `m ≥ P`), the centre `c`, the radius `w`,
-**one label set** `L` covering all markings and phases (`ph`, one `DropSpec` for all labels in
-`Reads`), the **song** of each label (a parameter, not chosen by the theorem) and the evaluation
-of the leaf pages on the installed band (`lw`, `ls`). If the leaf readings hold for that song at
-every genuine fuel node, then the root readings hold with sources `R.src`.
-
-The root framing is fixed before `R` (`local_circle` quantifies its blocks `v`, `e` universally,
-so blocks depending on the framing are allowed) and is ordinary (`root`), as the frames
-`InductionData.frameIx` of the internal nodes: the anchors then live on wires of finite rank.
-
-**Scope.** The recipe depends on the tree (on `S` and the derivation). This gives no uniformity
-across scales or installations: that needs a common tree or a replay result for a prescribed
-recipe.
-
-At a still root `Reads.betti_still_node` turns the conclusion into the Reads hypothesis of
-`local_circle` (`g = 1`, `z j = (ph j).s`), and `SourceRecipe.src_eq_inputs` identifies the sources
-with `inputs v e t.width (song j)`. The Scale case (`sectorCase`): `Ctr = Σ p, S.Pool p`,
-`Φ ⟨p, l⟩ Y G E = push (Y.P p) (l.view G ·)` on the disc, with `FramedReal` from `LReal` and the
-horizontal data (`sectorCase_sum`, `view_splitEpi`/`view_splitMono`, `sectorCase_costs`). -/
-theorem circleReads_of_framed [Tangent.Current] (h : S.Good)
-    (normal : ∀ {β : ★ℝ} (u : S.Phase β), u.Normal)
-    {Ctr : Type} (pk : Ctr → S.Pick) (Φ : NodeFrames S Ctr) {Leaf : Type} (page : PageRule S Leaf)
-    {I : Type} [Fintype I] [DecidableEq I] [FrameIx I] {X : ComparisonFamily S.diagram I}
-    (root : ∃ r : FI, ixOf I = ☆r)
-    {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)} (gen : FramedReal pk Φ X F D) :
-    ∃ R : SourceRecipe Leaf, R.Genuine page ∧ ∃ P : ℕ, ∀ m, P ≤ m →
-      ∀ {a' : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
-        (b : RegisterModel (sLog S.k) a' t) (d : Measure S.k β v N b.toValuedLattice) (K : Band),
-      Wide S.k (N m) K → ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type} (ph : L → S.Phase β)
-        {Song : Type} (song : L → Song) (lw : Leaf → Wire) (ls : ∀ ℓ, Song → (lw ℓ).Register a'),
-      (∀ {J : Type} [Fintype J] [DecidableEq J] [FrameIx J] {Y : ComparisonFamily S.diagram J}
-          {G : ModuleFlag S.K⸨X⸩ J} {E : S.Pick → GL J (★ℝ)}, (mill S).ThermalInput Y G E →
-        Reads b (fun j => ls (page Y G E) (song j))
-          (fun j => untwist (Y.across (pk c) (ph j).turn (pk c) 0)
-            (d.run K (bettiCase Y (Φ c Y G E (ph j).s) E ⟨pk c, β, w, ph j⟩)))) →
-      Reads b (fun j => R.src a' t K lw (fun ℓ => ls ℓ (song j)))
-        (fun j => untwist (X.across (pk c) (ph j).turn (pk c) 0)
-          (d.run K (bettiCase X (Φ c X F D (ph j).s) D ⟨pk c, β, w, ph j⟩))) := by
-  sorry
-
-/-- **The cold anchor is an issued input** (statement). At temperature `t` with `t.lo = 0` and
-`T = t.width` (as in `local_circle`), the cold register of the wire `K.wire ☆n` of an ordinary
-finite index is `inputs v e T s` for a list of anchor blocks, uniformly in the song `s`
-(`Feed.emit` puts the anchors at `0` and `T`). -/
-theorem cold_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type} {a' : ★ Arena}
-    {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band) (n : FI) :
-    let A : Wire := K.wire ☆n
-    ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
-      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.cold a' t A = inputs v e T s := by
-  sorry
-
-/-- **The hot anchor is an issued input** (statement). As `cold_eq_inputs`, for the hot
-register (at `t.hi`, which is `T` when `t.lo = 0` and `T = t.width`). -/
-theorem hot_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type} {a' : ★ Arena}
-    {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band) (n : FI) :
-    let A : Wire := K.wire ☆n
-    ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
-      ∀ s : ★(BlockStates Ib Rb a'), Wire.Register.hot a' t A = inputs v e T s := by
-  sorry
-
-/-- **The root sources are issued inputs** (statement). If every leaf page is the issued input of
-a block list in a fixed order (`inputs v e T s`, uniformly in the song `s`), then so are the
-sources of every recipe at temperature `t` with `t.lo = 0` and `T = t.width`: one block list and
-one order for the whole recipe, fixed before the song (by `SamplePages.pair_inputs` at the sums,
-`cold_eq_inputs`/`hot_eq_inputs` for the anchors). -/
-theorem SourceRecipe.src_eq_inputs {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type}
-    {a' : ★ Arena} {t : Temp} {T : ★ℝ} (hlo : t.lo = 0) (hT : T = t.width) (K : Band)
-    {Leaf : Type} (lw : Leaf → Wire) (ls : ∀ ℓ, ★(BlockStates Ib Rb a') → (lw ℓ).Register a')
-    (leaves : ∀ ℓ, let A : Wire := lw ℓ
-      ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)), ∀ s, ls ℓ s = inputs v e T s)
-    (R : SourceRecipe Leaf) :
-    let A : Wire := R.wire K lw
-    ∃ (J : Type) (_ : Finite J) (W : J → Type) (_ : ∀ j, Finite (W j))
-      (Kr : ★(J → Region)) (v : ★(∀ j, SamplePages.Block Ib Rb (W j) (Kr j)))
-      (e : ★((∀ j, panel (W j) (Kr j)) ≃+ A.X)),
-      ∀ s, (R.src a' t K lw (fun ℓ => ls ℓ s) : A.Register a') = inputs v e T s := by
-  sorry
+      (cost : ∃ m, FramedCosts pk Φ X (G.comap (castL f)) D m) :
+      FramedReal pk Φ (.hot n R) X (G.comap (castL f)) D
+  | reframe {R : SourceRecipe (FuelNode S Tag)} {n : FI}
+      {i : Type} [Fintype i] [DecidableEq i] [FrameIx i] {orig : FrameIx i}
+      {X : ComparisonFamily S.diagram i} {F : ModuleFlag S.K⸨X⸩ i} {D : S.Pick → GL i (★ℝ)}
+      (h : FramedReal pk Φ R (frame := orig) X F D) (anchor : ixOf i = ☆n) :
+      FramedReal pk Φ (.hot n R) X F D
 
 end
 
