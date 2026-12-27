@@ -67,7 +67,8 @@ lemma specialize_section (b : Sol σ C.B) :
     (C.specialize (map_eval s) ((b.map x).ofEq hx)).val =
       (C.specialize (x := σ) rfl b).val.map x := by
   unfold specialize
-  rw [AGp.val_map, AGp.val_map, Scheme.pt.map_map] <;> rfl
+  rw [AGp.val_map, AGp.val_map, Scheme.pt.map_map]
+  rfl
 
 include hq in
 /-- It suffices to construct the division points themselves over the
