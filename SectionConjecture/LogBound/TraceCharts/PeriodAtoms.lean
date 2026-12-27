@@ -63,6 +63,8 @@ local notation "Towers" =>
 
 open AlgebraicGeometry CategoryTheory PeriodBoxes Trace TraceRows
 
+section Single
+
 variable {F : Type} [Field F] [Algebra F ℂ] {A₀ : AbVar F} {incl : F →+* k}
   (α : SFT.Cart (Sp.map incl) (model G).alg (model A₀).alg)
   {g : ℕ} (o : Origin A₀ g) {ι₀ : Type} [Fintype ι₀] (cuts : ι₀ → Cut A₀)
@@ -107,18 +109,43 @@ theorem moving_atom_holo (hb : ∀ χ, over L₀ χ → R.coverDisc H₀ L₀ b 
   exact R.discAt_period α o cuts hg i allPaths allFrames allLevels Prod.snd hincl ev hx hT c₀
     hdom hE b hb (hu hz) _ (he z hz).1
 
-variable [Finite Λ₀] (hi : ∀ i, b₀ ≤ levels i) (v : R.M.D.R →+* qbar)
+end Single
 
-include hT hdom hE hi v in
+section Uniform
+
+variable {F : Type} [Field F] [Algebra F ℂ] {A₀ : AbVar F} {incl : F →+* k}
+  (α : SFT.Cart (Sp.map incl) (model G).alg (model A₀).alg)
+  {g : ℕ} (o : Origin A₀ g) {ι₀ : Type} [Fintype ι₀] (cuts : ι₀ → Cut A₀)
+  (hg : 0 < g) (i : ι₀)
+  (hT : α.hom ⁻¹ᵁ (cuts i).locus ≤ (principalEmb O C.P.d).opensRange)
+  (b : ((C.P.Cover B.ring) →+* ℂ) → ℂ → R.M.D.R →+* ℂ)
+
+local notation "over" => overPeriod o cuts hg (periodProjection α C)
+local notation "R₁" => Localization.Away C.P.d
+local notation "xb" => R.coverReading allPaths allFrames allLevels Prod.snd
+
+variable {b₀ : ℕ} (h₀ : 1 ≤ b₀) [Finite Λ₀] (hi : ∀ i, b₀ ≤ levels i) (v : R.M.D.R →+* qbar)
+
+include hT hi v in
 /-- One cutoff suffices for all physical programme modes, all graph
-points in the period domain and all the indicated moving atoms. -/
+points in the period domain and all the indicated moving atoms. It is
+chosen before the period evaluation: uniformly over every complex
+embedding of `k` over the ground embedding, every evaluation over the
+same translated cover and every system of period coordinates (doubt 4a
+of #3672). -/
 theorem moving_modes {P₀ : ℝ → (R.M.D.R →+* ℂ) → Prop} (hP : Growth P₀)
     (hH : 1 ≤ H₀) (hL : 0 ≤ L₀) {K₀ : ℝ} (hK : H₀ * (1 + L₀) < K₀)
     (hb : ∀ χ, over L₀ χ → R.coverDisc H₀ L₀ b χ ∧
       ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) → P₀ L₀ (b χ s))
     {κ : ℕ} {C₀ : ℝ} (hk : 2 ≤ (κ : ℝ)) (hl : L₀ ≤ κ) (hC : 0 ≤ C₀) (hk' : K₀ ≤ C₀ * κ)
     (C₁ L₁ : ℕ) :
-    ∀ᶠ b₁ in atTop, ∀ {v : RowLaws.Parameters} {band : Scales.Band} {N : ℕ}
+    ∀ᶠ b₁ in atTop,
+    ∀ [Algebra k ℂ] (hincl : (algebraMap k ℂ).comp incl = algebraMap F ℂ)
+      {Λ' : Trace.Basis g} {S : Set (Space g)} (ev : Evaluation C Λ' S)
+      {x₀ : Space g} (hx : x₀ ∈ S) (c₀ : Coordinates A₀ (2 * g)),
+      S ⊆ ((Cut.divisors o cuts hg).sections c₀).region.domain L₀ →
+      (∀ u ∈ S, ev.u u = chartValue O (pointAt hincl α o.lie u)) →
+    ∀ {v : RowLaws.Parameters} {band : Scales.Band} {N : ℕ}
       (P : ProgramModes v band N κ) (y : band.ProgramMode N) (hy : P.orders.start ≤ b₁) (j : ℕ),
     let D := (2 : ℕ) ^ (P.cutoffs y hy j).moving
     ∀ {Λ : Type} [Fintype Λ] [DecidableEq Λ] (e : Λ → ℕ+) (W : Λ → ℝ) (iσ iκ : Λ) (ρ : ℝ), 1 < ρ →
@@ -136,14 +163,16 @@ theorem moving_modes {P₀ : ℝ → (R.M.D.R →+* ℂ) → Prop} (hP : Growth 
       Op V.val R ∧ Op V⁻¹.val R := by
   filter_upwards [R.moving_atoms paths frames levels h₀ hi v hP hH hL hK hk hl hC hk'
     (show 0 ≤ (C₁ : ℝ) + 1 by positivity) L₁] with b₁ h
-  intro v' band N P y hy j D Λ _ _ e W iσ iκ ρ hρ hr hσ hs he z hz u hu
-    x hκ hx₁ hd c hc hm τ ω θ N₀ d₀ a r
+  intro _ hincl Λ' S ev x₀ hx c₀ hdom hE v' band N P y hy j D Λ _ _ e W iσ iκ ρ hρ hr hσ hs he
+    z hz u hu x hκ hx₁ hd c hc hm τ ω θ N₀ d₀ a r
   obtain ⟨ho, hG, hp⟩ := mode_orders P y hy j C₁ L₁ 0
   obtain ⟨hd₀, hq⟩ := hb _ (overPeriod_of_evaluation α C o cuts hg i hincl ev hx hz
     (hE z hz) c₀ (hdom hz) hT _ (R.coverReading_over allPaths allFrames allLevels Prod.snd u hu))
   refine h j ho hG e W iσ iκ ρ hρ hr hσ hs he u (b ∘ xb) hd₀ hq x hκ hx₁ ?_ τ ω θ a r
   rw [hd, hm]
   exact (hp c hc).1
+
+end Uniform
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts

@@ -84,12 +84,18 @@ abbrev ReferenceCharts :=
     (referenceDepth S width r.window.lambda₀ .V) t₀
     (L.rayF i) (L.rayE i) (L.rayGraph i) (L.rayV i) (L.rayH i)
 
+/-- Simultaneous realizability of all five reference rays. -/
+def HasReferenceCharts (L : frame.LayerDistances (ThermalSamples.input u y.V y.free) y.g
+    width r.window.lambda₀ σ t₀) (i : ℕ) : Prop :=
+  Nonempty (ReferenceCharts L i)
+
 namespace JointReading
 
 include w in
 /-- One simultaneous family is always available. Issued tests can also
 use any other prescribed family realizing the same ordinary rays. -/
-theorem reference_charts : Nonempty (ReferenceCharts L i) := by
+theorem reference_charts : HasReferenceCharts L i := by
+  unfold HasReferenceCharts
   have rays := w.conditions.ordinary i
   obtain ⟨⟨F, hF, hF'⟩, ⟨E, hE, hE'⟩, ⟨G, hG, hG'⟩, V, ⟨H, hH, hH'⟩⟩ := rays
   choose v hv hv' using V
@@ -120,14 +126,20 @@ def issuedTests (ν : Request (2 * f.π.a) d) (j : Test) (g : frame.Γ i)
   | V => exact Link.onRay l (rays.V ν)
 
 set_option maxHeartbeats 400000 in
-/-- The forms used for the common price cap apply to these particular
-tests on the full population. -/
-theorem issuedTests_form (ν : Request (2 * f.π.a) d) (j : Test) (g : frame.Γ i)
-    (b : Fin (n i ν (decide (j = .H)))) :
+/-- The entire family of tests realizes the prescribed price forms. -/
+def IssuedForms : Prop :=
+  ∀ (ν : Request (2 * f.π.a) d) (j : Test) (g : frame.Γ i)
+    (b : Fin (n i ν (decide (j = .H)))),
     letI := (y.V i).c.fuel.regular
     letI := (y.V i).laws
     rayForm (w.issuedTests i hi rays ν j g b).val =
-      referenceForm S width r.window.lambda₀ t₀ ((w.planted i hi).1.seed ν j g b).J j := by
+      referenceForm S width r.window.lambda₀ t₀ ((w.planted i hi).1.seed ν j g b).J j
+
+set_option maxHeartbeats 400000 in
+/-- The forms used for the common price cap apply to these particular
+tests on the full population. -/
+theorem issuedTests_form : IssuedForms w i hi rays := by
+  intro ν j g b
   let := (y.V i).c.fuel.regular
   let := (y.V i).laws
   let l := ((w.planted i hi).2 ν j g b).1
