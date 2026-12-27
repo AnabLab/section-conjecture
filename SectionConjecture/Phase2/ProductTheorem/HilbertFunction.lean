@@ -85,7 +85,8 @@ theorem pow_mem_box {f : MvPolynomial ι k} {T : ℕ} (h : f ∈ box k w T) (n :
   simpa using prod_mem_box w (Finset.range n) (fun _ => f) (fun _ => T) fun _ _ => h
 
 /-- The image of the box in the quotient by an ideal. -/
-noncomputable def boxMod (J : Ideal (MvPolynomial ι k)) (T : ℕ) : Submodule k (MvPolynomial ι k ⧸ J) :=
+noncomputable def boxMod (J : Ideal (MvPolynomial ι k)) (T : ℕ) :
+    Submodule k (MvPolynomial ι k ⧸ J) :=
   (box k w T).map (Ideal.Quotient.mkₐ k J).toLinearMap
 
 instance (J : Ideal (MvPolynomial ι k)) (T : ℕ) : Module.Finite k (boxMod w J T) := by
@@ -216,7 +217,8 @@ theorem exists_ideal_hilb_le [Fintype ι] [Infinite k] (V : Submodule k (MvPolyn
     rintro x hx
     obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hx
     exact Ideal.mem_map_of_mem _ (hVM (hgV g (List.mem_of_mem_take hg)))
-  obtain ⟨s, hs, hsf⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl L M f).mp hf'
+  obtain ⟨s, hs, hsf⟩ :=
+    (IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl L M f).mp hf'
   exact hM s f hs hsf
 
 end SectionConjecture.Phase2.ProductTheorem

@@ -124,8 +124,8 @@ theorem coeff_partialTaylor (f : MvPolynomial ι k) {b : ι →₀ ℕ} (hb : �
       rw [this, ← monomial_eq]
     · push Not at ha
       obtain ⟨i, hiB, hi⟩ := ha
-      rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hi), mul_zero, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply, coeff_monomial, ite_eq_right]
+      rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hi), mul_zero,
+        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_monomial, ite_eq_right]
       · rintro rfl
         exact hi (hb i hiB)
       · simp [hiB, hi]
