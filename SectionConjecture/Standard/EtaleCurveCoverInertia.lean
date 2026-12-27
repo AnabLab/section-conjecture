@@ -9,12 +9,13 @@ import Mathlib.RingTheory.Localization.Integral
 Let `N / D` be a finite étale cover of a curve over an algebraically closed field. An automorphism
 over `D` that preserves a valuation ring at a point above fixes the residue field of that point. As
 the cover is unramified, it fixes the image of `N`. This is the condition at horizontal valuations
-in the patching of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026).
+in the patching of §3 (`prop:patching`) of *The p-adic section conjecture* (6 October 2026), and
+it makes the Galois group of an étale cover act freely on the places, for the descent of covers to
+smaller constants (`Standard/EtaleCurveCoverFree.lean`).
 -/
 
-namespace SectionConjecture.Phase2
+namespace SectionConjecture.Standard
 
-open Standard
 open scoped TensorProduct
 
 /-- An automorphism preserving a valuation ring with constant residue field fixes the image of a
@@ -73,4 +74,4 @@ theorem apply_eq_of_isEtaleCurveCover {K D Ω N : Type} [Field K] [Field D] [Alg
   rw [h2, map_mul, j.commutes, map_mul, σ.commutes] at h1
   exact (mul_left_cancel₀ h3 h1).symm
 
-end SectionConjecture.Phase2
+end SectionConjecture.Standard

@@ -1,6 +1,6 @@
 import SectionConjecture.Phase2.Patching.Exterior
 import SectionConjecture.Phase2.Patching.Gluing
-import SectionConjecture.Phase2.Patching.Decomposition
+import SectionConjecture.Standard.EtaleCurveCoverInertia
 import SectionConjecture.Phase2.Patching.Unramified
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Standard.EtaleCoverDescent

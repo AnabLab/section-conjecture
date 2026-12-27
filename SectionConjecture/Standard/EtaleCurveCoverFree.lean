@@ -1,5 +1,5 @@
 import SectionConjecture.PartI.PointedRestriction
-import SectionConjecture.Phase2.Patching.Decomposition
+import SectionConjecture.Standard.EtaleCurveCoverInertia
 import SectionConjecture.Standard.ConstantExtensionClosure
 import SectionConjecture.Standard.EtaleCurveCoverField
 import SectionConjecture.Standard.FiniteCurveField
@@ -91,7 +91,7 @@ theorem mem_compositum_of_isEtaleCurveCover (hM : IsCurveFunctionField K M)
             change f (p (algebraMap M' N' x)) = algebraMap M' T x
             rw [p.commutes, IsScalarTower.algebraMap_apply M' B E, f.commutes,
               ← IsScalarTower.algebraMap_apply M' B T]) }
-      refine Phase2.apply_eq_of_isEtaleCurveCover hN' q V (fun c ↦ ?_) (fun x hx ↦ ?_)
+      refine apply_eq_of_isEtaleCurveCover hN' q V (fun c ↦ ?_) (fun x hx ↦ ?_)
         (σ.restrictScalars M') (fun x ↦ ?_) n
       · rw [← hCN]
         exact hVC c

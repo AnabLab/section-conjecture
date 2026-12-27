@@ -232,16 +232,8 @@ theorem isEtaleCurveCover_of_baseChange (hM : IsCurveFunctionField K M)
     exact hWC c
   let i : O' →+* W := ((algebraMap M' T).comp O'.subtype).codRestrict W.toSubring fun x ↦ x.2
   let : Algebra O' W := i.toAlgebra
-  have : IsLocalHom (algebraMap O' W) := ⟨fun x hx ↦ by
-    obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hx
-    have hy : algebraMap M' T x * (y : T) = 1 := congrArg Subtype.val hy
-    refine isUnit_iff_exists_inv.mpr ⟨⟨(x : M')⁻¹, ?_⟩, Subtype.ext (mul_inv_cancel₀ ?_)⟩
-    · change algebraMap M' T (x : M')⁻¹ ∈ W
-      rw [map_inv₀, inv_eq_of_mul_eq_one_right hy]
-      exact y.2
-    · rintro h
-      rw [h, map_zero, zero_mul] at hy
-      exact zero_ne_one hy⟩
+  have : IsLocalHom (algebraMap O' W) :=
+    (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap M' T) i fun _ ↦ rfl).mpr rfl
   have hint (b : integralClosure O' N') : j b ∈ W := by
     have h2 : IsIntegral W (j b) := b.2.map_of_comp_eq i j.toRingHom (RingHom.ext fun x ↦
       (j.commutes (x : M')).symm)
