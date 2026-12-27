@@ -20,9 +20,11 @@ costs are all the ordinary slots.
   slopes, depths and rates of `GateBlock.LocalCosts`.
 * `LeadNumbers.costs`: the local costs of every block issued from the lead bank, with time
   `ψ none` and errors all the ordinary slots (`costs_time`, `costs_errors`).
+* `SharedTime`: the shared axes into the common expansion and the time marking, the remaining
+  inputs of `FiveData.receiver_at_roots`; `SharedTime.marking`, the marking `t₀ ^ m₀ = θ`.
 
-Still to be supplied: the numbers of the actual instance (`LeadNumbers` for the arc expansion of
-the actual H program), on the cutoffs of each order.
+Still to be supplied: the numbers of the actual instance (`LeadNumbers` and `SharedTime` for the
+actual H program), on the cutoffs of each order.
 -/
 
 set_option autoImplicit false
@@ -112,6 +114,30 @@ theorem LeadNumbers.costs_errors (x : Pr.LeadNumbers ψ B s g C₁ c p τ)
     (he : T.pair b j ν y t =
       ⟨D.α, D.pair.term (signal k j) false, D.pair.term (signal k j) true⟩) :
     (x.costs a T ν y t he).errors = Set.range (ψ ∘ some) := rfl
+
+variable (Pr ψ) in
+/-- **The shared axes and the time marking of the H program** (F7), in the form of the inputs
+`axis`, `he`, `hS`, `hd`, `hlo`, `hhi` of `MarkedCatalogue.FiveData.receiver_at_roots`. The axes
+of the arc expansion other than the time axis `ψ none` and the error axes `ψ (some e)` are the
+shared axes of the lead gates. They map into the variables of the common expansion with the same
+root orders and depths. The root order of the time axis is divisible by `m₀`, and its depth read
+at the scale `K ^ α` marks the receiver time `θ` within the rate. -/
+structure SharedTime {F : Type} [NormedField F] (m₀ : ℕ) (K α rate : ℝ) (θ : F) where
+  /-- The shared axes in the common expansion. -/
+  axis : {l : Pr.arc.L // l ∉ Set.range ψ} → Pr.common.L
+  he : ∀ l, Pr.common.e (axis l) = Pr.arc.e l.1
+  hS : ∀ l, Pr.common.S (axis l) = Pr.arc.S l.1
+  hd : m₀ ∣ (Pr.arc.e (ψ none) : ℕ)
+  hlo : Pr.arc.S (ψ none) / K ^ α ≤ -Real.log ‖θ‖
+  hhi : -Real.log ‖θ‖ ≤ Pr.arc.S (ψ none) / K ^ α + rate
+
+omit [NeZero n] [NeZero d] in
+/-- The time marking at a time root: if `a` is a root of `θ` of the order of the time axis, then
+`t₀ = a ^ (e / m₀)` is a root of `θ` of order `m₀` (`ht` and `hat` of `receiver_at_roots`). -/
+theorem SharedTime.marking {F : Type} [NormedField F] {m₀ : ℕ} {K α rate : ℝ} {θ : F}
+    (x : SharedTime Pr ψ m₀ K α rate θ) {a : F} (ha : a ^ (Pr.arc.e (ψ none) : ℕ) = θ) :
+    (a ^ ((Pr.arc.e (ψ none) : ℕ) / m₀)) ^ m₀ = θ := by
+  rw [← pow_mul, Nat.div_mul_cancel x.hd, ha]
 
 end HProgram
 
