@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.LocalSplitting.ReceiverMarks
 import SectionConjecture.LogBound.TorusExpansion.ActualPairing
 
 /-!
@@ -9,20 +10,26 @@ Proof-InternalSpecialization §1; trperiod 982–1013.
 `Pairs` (the pairing of `compare_divisions`) gives, for each point `x` of the full fibre, an arc
 lift `f₀` at the centre `qa x` and a common lift `f₁` at the paired centre `qb` with equal reads
 after specialization at the roots `z'`. Together with the corrected tuple `z'` and the price
-conditions of that very lift `f₀`, this gives the three inputs of `spec_base_eq`, in the form of
-the fields `hU`, `hkept`, `hlift` of the level witnesses of the receiver matching
-(`LocalSplitting.LevelWitness`, #3736), for the substitutions `s = F.plug (f₀.increments W π)`
-and `s' = b₁.plug (f₁.increments W π)` and a nonzero auxiliary common tuple `b₀`
-(`Pairs.levels`). The roots `z'` are those of `actual_pairing`, fixed before the order and the
-strike.
+conditions, this gives the inputs of `spec_base_eq` and the convergence of the lit sheets, in the
+form of the fields `hU`, `hkept`, `hlift`, `hb₀`, `hconv₀` of the level witnesses of the receiver
+matching (`LocalSplitting.LevelWitness`, #3736), for the substitutions
+`s = F.plug (f₀.increments W π)` and `s' = b₁.plug (f₁.increments W π)` (`Pairs.levels`). The
+auxiliary common tuple `b₀` is one for all points and lifts: `Corrected.common_marks` chooses it
+from one radius `r`, before the lifts, their controls and the inks. The ink may depend on the
+point. The roots `z'` are those of `actual_pairing`, fixed before the order and the strike.
 
-* `PairPriced`: the price conditions of `compare_divisions`, as a proposition.
+* `PairPriced`: the price conditions of `compare_divisions`, as a proposition, with one radius
+  for all points and an ink at each point.
 * `PairsAt`: the pairing of `Pairs` at one point of the full fibre; `Pairs.toAt`.
-* `LevelsAt`, `MarksAt`, `PairsAt.levels`, `Pairs.levels`: the base inputs at each paired lift,
-  for one auxiliary tuple `b₀` chosen before the points (`Corrected.common_marks`).
+* `LevelsAt`: the base inputs at one paired lift, for a given ink and auxiliary tuple.
+* `MarksAt`, `PairPriced.marks`: the facts of `Corrected.common_marks` at one point, and one
+  auxiliary tuple with these facts at every point.
+* `PairsAt.levels`, `Pairs.levels`: the base inputs at each paired lift.
 
 The statements at one point are definitions of their own: taking the whole statement of `Pairs`
-apart inside a proof makes the kernel time out, since each elimination carries all of it.
+apart inside a proof makes the kernel time out, since each elimination carries all of it. For the
+same reason `PairPriced.marks` restates `Corrected.common_marks` through `arcInputs` before taking
+it apart.
 -/
 
 set_option autoImplicit false
@@ -104,19 +111,21 @@ def arcInputs (Y : Interpolation A c₀ d) (n : ℕ) (h : ℝ) {J L : Type} [Fin
 /-- The place `ξ`, with values in `ℂ_p`. -/
 def place (ξ : qbar →+* PadicAlgCl p) : qbar →+* ℂ_[p] := (localPlace ξ).cHom
 
-/-- The price conditions of `compare_divisions` at depth `R₀`, with one radius `r` for all lifts:
-the ink `w` of the marked sheets has slope below `r`, and every Taylor lift `f₀` of the arc chart
-at every point `x` of the full fibre of the target locates the generators within `η` and the
-indicator within `1 / 3`, and has controls `C`, `C'` whose chart depths fit below `r` and `R₀`.
-The radius and the ink come before the lifts, as `Corrected.common_marks` needs them to choose
-one auxiliary tuple for all lifts. -/
+/-- The price conditions of `compare_divisions` at depth `R₀`, with one radius `r` for all points
+and lifts: at every point `x` of the full fibre of the target the ink `w x` of the marked sheets
+has slope below `r`, and every Taylor lift `f₀` of the arc chart at `x` locates the generators
+within `η` and the indicator within `1 / 3`, and has controls `C`, `C'` whose chart depths fit
+below `r` and `R₀`. The radius comes before the points, as `Corrected.common_marks` needs it to
+choose one auxiliary tuple for all of them; the ink may depend on the point. This is the order of
+the producer `TraceCharts.OverSpread.ArcScale.separate`, which fixes `r` and `R₀` together and
+then an ink at each point. -/
 def PairPriced (χ : k →+* qbar) (ξ : qbar →+* PadicAlgCl p) (R₀ η : ℝ) {S : Bottom} (Wc : Coords S)
-    (π₀ : S.A →+* E') (w : Ink Wc.Var) : Prop :=
+    (π₀ : S.A →+* E') (w : Sol p₀.toRingHom E' → Ink Wc.Var) : Prop :=
   letI := coverAlgebra B E'
   let π := bottomMap B E' π₀
   let qa := arcCentre B E' p₀ hp₀ χ
-  ∃ r : ℝ, 0 ≤ r ∧ w.s (localPlace ξ) < r ∧
-  ∀ (x : Sol p₀.toRingHom E') (f₀ : Lift k (qa x) (some : vars → Option vars)),
+  ∃ r : ℝ, 0 ≤ r ∧ ∀ x : Sol p₀.toRingHom E', (w x).s (localPlace ξ) < r ∧
+  ∀ f₀ : Lift k (qa x) (some : vars → Option vars),
     Locates f₀ (fun i => inc (B.left (u i))) η R₀ ∧
     Locates f₀ (incl ∘ Receiver.indicator p₀) (1 / 3) R₀ ∧
     ∃ (C : Control f₀.map (π ∘ Wc.u)) (C' : Control (marked Wc ((qa x).comp π)) Wc.u),
@@ -162,14 +171,14 @@ theorem Pairs.toAt (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k
     {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
     (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
     (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) (z' : J → ℂ_[p])
-    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z') (w : Ink Wc.Var)
-    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀ w) :
+    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
+    (w : Sol p₀.toRingHom E' → Ink Wc.Var) (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀ w) :
     ∃ hdv : IsUnit (v den),
     ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
     ∀ x, PairsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x :=
   hP fun x f₀ => price.elim fun r hr =>
-    ⟨(hr.2.2 x f₀).1, (hr.2.2 x f₀).2.1, (hr.2.2 x f₀).2.2.elim fun C hC => hC.elim fun C' hC' =>
-      ⟨C, C', r, hr.1, hC'.1, hC'.2⟩⟩
+    ⟨((hr.2 x).2 f₀).1, ((hr.2 x).2 f₀).2.1, ((hr.2 x).2 f₀).2.2.elim fun C hC =>
+      hC.elim fun C' hC' => ⟨C, C', r, hr.1, hC'.1, hC'.2⟩⟩
 
 /-- **The base inputs at one paired lift.** With the paired centre `qb`, the arc lift `f₀`, the
 common lift `f₁`, for the auxiliary common tuple `b₀` (one for all points, chosen before them),
@@ -278,12 +287,58 @@ theorem PairsAt.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[
 
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
+/-- **One auxiliary tuple for all points.** On the corrected tuple `z'`, under the price
+conditions with one radius `r`, one nonzero auxiliary common tuple `b₀` has the facts of `MarksAt`
+at every point `x`, for the ink `w x` of that point. This is `Corrected.common_marks`, which
+chooses `b₀` before the lifts, their controls and the inks. -/
+theorem PairPriced.marks (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) {θ : ℂ_[p]} (z' : J → ℂ_[p])
+    (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
+      (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
+      (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
+    (w : Sol p₀.toRingHom E' → Ink Wc.Var) (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀ w) :
+    ∃ b₀ : L → ℂ_[p], (∀ y, b₀ y ≠ 0) ∧
+      ∀ x, MarksAt B E' p₀ hp₀ Y n χ ξ h Wc π₀ hE eJ eL t err Δ hd z' (w x) b₀ x := by
+  let := coverAlgebra B E'
+  let π := bottomMap B E' π₀
+  let F := arcInputs Y n h hE eJ eL t err Δ hd
+  let slot : ν.J → Slots σ ρ f.π.a ⊕ τ := fun j => .inl (.inl (ν.index j))
+  refine price.elim fun r hr => ?_
+  -- `common_marks` restated through `arcInputs`, before taking it apart (kernel).
+  have hm : ∃ b : L → ℂ_[p], (∀ j, b j ≠ 0) ∧
+      (∀ i, Absolute (localPlace ξ).cHom (Sum.elim z' b) (F.val i)) ∧
+      ∀ {qa : ringC →+* qbar} (f₀ : Lift k qa (some : vars → Option vars))
+        (C : Control f₀.map (π ∘ Wc.u)) (C' : Control (marked Wc (qa.comp π)) Wc.u)
+        {w : Ink Wc.Var},
+        chartDepth Wc.Var (C'.slope (localPlace ξ)) 0 ≤ r →
+        chartDepth vars (C.slope (localPlace ξ)) r ≤ R₀ → w.s (localPlace ξ) < r →
+      (∀ y, Absolute (localPlace ξ).cHom (Sum.elim z' b) (f₀.read F y)) ∧
+      (∀ y, Absolute (localPlace ξ).cHom (Sum.elim z' b)
+        ((F.plug (f₀.increments Wc π)).run (Wc.baseSeries (qa.comp π) y))) ∧
+      ∀ {Y' : Type} {M : MarkedChart S} {R : Route S Y'} {γ : R.Markings M Wc},
+        Lit w R γ → ∀ i y,
+          RunConv (F.plug (f₀.increments Wc π)) (localPlace ξ).cHom (Sum.elim z' b) ((γ i).1 y) ∧
+          Absolute (localPlace ξ).cHom (Sum.elim z' b)
+            ((F.plug (f₀.increments Wc π)).run ((γ i).1 y)) :=
+    Corrected.common_marks (o := localPlace ξ) (W := Wc) (k := k) (r := r) π Q.rule
+      (RationalRows.weight Complexity.lie) c₀ A.expansion.chart (Y.targets n) hE eJ eL t err
+      ⌊h ^ 2⌋₊ slot Δ hd θ _ A.growth_nonneg rfl hz
+  refine hm.elim fun b₀ hb => ⟨b₀, hb.1, fun x f₀ => ?_⟩
+  refine ((hr.2 x).2 f₀).2.2.elim fun C hC => hC.elim fun C' hC' => ?_
+  have hl := hb.2.2 f₀ C C' hC'.1 hC'.2 (hr.2 x).1
+  exact ⟨hl.1, fun hγ i y => (hl.2.2 hγ i y).1⟩
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
 /-- **The base inputs at each paired lift.** Let `z'` be a corrected tuple on the axes `J` for
 which `Pairs` holds, as given by `actual_pairing`, and let the price conditions hold with one
-radius for all lifts and the ink `w`. Then there is one nonzero auxiliary common tuple `b₀`
-(`Corrected.common_marks`, chosen before the points and the lifts), `v` is a unit at `den`, and
-there is a bijection `pair` of the full fibres such that every point has the base inputs of
-`LevelsAt` at `b₀`. -/
+radius for all points and lifts and the ink `w x` at each point `x`. Then there is one nonzero
+auxiliary common tuple `b₀` (`PairPriced.marks`, chosen before the points and the lifts), `v` is
+a unit at `den`, and there is a bijection `pair` of the full fibres such that every point `x` has
+the base inputs of `LevelsAt` at `b₀` and `w x`. -/
 theorem Pairs.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
     (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
     (hπ : π₀ (Wc.u 0) = 0)
@@ -294,16 +349,17 @@ theorem Pairs.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k]
     (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
       (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
       (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
-    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z') (w : Ink Wc.Var)
-    (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀ w) :
+    (hP : Pairs B E' p₀ hp₀ Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
+    (w : Sol p₀.toRingHom E' → Ink Wc.Var) (price : PairPriced B E' p₀ hp₀ χ ξ R₀ η Wc π₀ w) :
     ∃ b₀ : L → ℂ_[p], (∀ y, b₀ y ≠ 0) ∧
     ∃ hdv : IsUnit (v den),
     ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
-    ∀ x, LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀ hdv pair x := by
-  -- To do (see the plan): `Corrected.common_marks` once, restated through `arcInputs`, gives
-  -- `b₀`, `hb₀` and `MarksAt` at every point (with the controls of `price`); then
-  -- `Pairs.toAt` and `PairsAt.levels`.
-  sorry
+    ∀ x, LevelsAt B E' p₀ hp₀ Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' (w x) b₀ hdv pair x :=
+  (PairPriced.marks B E' p₀ hp₀ Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd z' hz w price).elim
+    fun b₀ hb => (Pairs.toAt B E' p₀ hp₀ Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd E₁ z' hP w price).elim
+      fun hdv hx => hx.elim fun pair hp => ⟨b₀, hb.1, hdv, pair, fun x =>
+        PairsAt.levels B E' p₀ hp₀ Y n v χ ξ Wc π₀ hπ hE eJ eL t err Δ hd E₁ z' (w x) b₀ hb.1 hdv
+          pair x (hb.2 x) (hp x)⟩
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation
