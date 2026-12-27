@@ -25,6 +25,7 @@ variable {m : FI}
 
 local notation "J" => Ix.E (columns m)
 
+set_option maxHeartbeats 400000 in
 /-- The adjusted basis carries the root weights to the displayed weights.
 The comparisons in both directions and the markers use the very same
 unimodular matrix and the same ordering of the columns. -/
@@ -57,11 +58,15 @@ theorem adjusted_display_gauges {S Q V L : Type} [AddCommGroup S] [AddCommGroup 
   intro C g
   choose wt hwt using hw
   have eq : (W.comap C).map (g.val.map (Int.castRingHom ℚ)) = std (-wt) := by
-    apply JointPlan.Centres.ClearedLattice.display_weight _ a b R W wt
+    apply JointPlan.Centres.ClearedLattice.display_weight
+      (i.comp (model p f d n).subtype) a b R W wt
     intro t
     simp only [← hwt]
     exact adapt t
-  exact ⟨displayColumns_bijective _ (hi.comp (model p f d n).subtype_injective)
-      (model_full i full p f hd hn) a, wt, hwt, eq, display_gauges (m := m) _ wt g eq⟩
+  have inj : Function.Injective (i.comp (model p f d n).subtype) :=
+    fun _ _ h => Subtype.ext (hi h)
+  exact ⟨displayColumns_bijective (i.comp (model p f d n).subtype) inj
+      (model_full i full p f hd hn) a, wt, hwt, eq,
+    display_gauges (m := m) (W.comap C) wt g eq⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
