@@ -278,6 +278,29 @@ private theorem vertex_reads (ev : Evaluation realizes T X F D) [Giant S.k]
       (rx b d K wide c w ph node lw x leaves)
     exact rs.congr fun j => by rw [top, same c w (ph j)]
 
+/-- The threshold is fixed before specifying the page data or the preimage band.
+For each occurrence use the actual node of the evaluation, even when two
+occurrences have the same system. -/
+theorem reads_at_nodes (ev : Evaluation realizes T X F D) [Giant S.k]
+    (sector : ∀ {β : ★ℝ} (u : S.Phase β), Holds (Poly S.k) u.sector)
+    (pk : Ctr → S.Pick) (Φ : T.VertexFrames S Ctr) (laws : ev.VertexLaws pk Φ) :
+    ∃ P : ℕ, ∀ m, P ≤ m → FramedCosts pk (Φ T.top) X F D m ∧
+      ∀ {a : ★ Arena} {t : Temp} {β : ★ℝ} {v : ℕ} {N : ℕ → ℕ}
+        (b : RegisterModel (sLog S.k) a t) (d : Measure S.k β v N b.toValuedLattice) (K : Band),
+      Wide S.k (N m) K → ∀ (c : Ctr) (w : β ∈ Set.Icc S.b₀ S.b₁) {L : Type}
+        (ph : L → S.Phase β) (lw : FuelNode S T.Code → Wire)
+        (x : ∀ ν, L → (lw ν).Register a),
+      (∀ i, let ν := ev.node i
+        FramedReads pk (Φ (T.leafVertex i)) b d K c w ph (x ν) ν.Y ν.G ν.E) →
+      FramedReads pk (Φ T.top) b d K c w ph
+        (fun j => (T.recipe.map ev.node).src a t K lw (fun ν => x ν j)) X F D := by
+  obtain ⟨Q, hQ⟩ := ev.vertex_reads sector pk Φ laws
+  refine ⟨Q, fun m hm => ⟨(hQ m hm).1, ?_⟩⟩
+  intro a t β v N b d K wide c w L ph lw x leaves
+  have hr := (hQ m hm).2 b d K wide c w ph ev.node lw x leaves
+  rw [← T.recipe_map] at hr
+  exact hr
+
 end Evaluation
 
 variable {B₀ : Type} {Ib : B₀ → Type} {Rb : B₀ → ℕ → Type} {P : Type w} [Core.Fits.{w}]
@@ -329,15 +352,14 @@ theorem vertexCircleReads_of_sector [Tangent.Current] {B₀ : Type} {Ib : B₀ �
     T.VertexTransfer band p ev.node pk (Φ T.top) (fun i => Φ (T.leafVertex i)) X F D := by
   eventually M =>
   intro _ _ S _ sector Ctr pk Φ realizes I _ _ _ X F D ev laws
-  obtain ⟨Q, hQ⟩ := ev.vertex_reads sector pk Φ laws
+  obtain ⟨Q, hQ⟩ := ev.reads_at_nodes sector pk Φ laws
   refine ⟨Q, fun m hm => ?_⟩
   obtain ⟨cost, read⟩ := hQ m hm
   refine ⟨cost, ?_⟩
   intro a t β v N b d π K lo hK wide c w L ph song lw ls emits leaves
   have src := ‡(T.recipe.src_emits band p) lo rfl hK ev.node lw ls emits
-  have hr := read b d K wide c w ph ev.node lw (fun ν j => ls ν (song j))
+  have hr := read b d K wide c w ph lw (fun ν j => ls ν (song j))
     ((T.recipe_all_iff _).mp leaves)
-  rw [← T.recipe_map] at hr
   exact src.reads (song := song) hr
 
 /-- At good scales the sector bound is automatic. -/
