@@ -78,12 +78,14 @@ variable {X : Γ → ℝ} {ξ : ℝ}
     (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
     (hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀)
     (hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁)
-    (pick : R) (href : ∀ j, Displays (A j).ref ((u pick).map (k * ·)))
-    {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (pick : R) {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (inputs : ∀ j, PanelDigits (v.pairAt i j) ha inner cal hb (φ j) (D j)
+      (hm j) (hm' j) (fun l => (u l).map (k * ·)) pick
+      (transportModes a.c orders r extra) (A j))
 
 local notation "hk₀" => zero_lt_one.trans (one_lt_two.trans_le a.c.large)
 local notation "panels" => arrayPanels v ha inner i cal hb φ D order A
-  (scaled_pair_fits p.fit hk₀) p.q p.hc p.K p.hz d₀ hs z hξ hm hm' pick href orders extra
+  (scaled_pair_fits p.fit hk₀) p.q p.hc p.K p.hz d₀ hs z hξ hm hm' pick orders extra inputs
   (fun j => And.left (jobs j b.n)) (fun j => And.right (jobs j b.n)) (p.rate k hk₀) p.gates
 
 open WindowErrors Volume OperandTests

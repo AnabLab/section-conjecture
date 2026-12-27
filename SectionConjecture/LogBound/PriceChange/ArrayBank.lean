@@ -81,8 +81,9 @@ variable {X : Γ → ℝ} {ξ : ℝ}
     (z : UnitAddTorus (Fin n)) (hξ : 0 < ξ)
     (hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀)
     (hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁)
-    (pick : R) (href : ∀ j, Displays (A j).ref (u pick))
-    {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (pick : R) {L : ℕ} (orders : SharedOrders k L) (extra : ℕ)
+    (inputs : ∀ j, PanelDigits (v.pairAt i j) ha inner cal hb (φ j) (D j)
+      (hm j) (hm' j) u pick (transportModes a.c orders r extra) (A j))
     {E E' : ℕ} (hE : ∀ j, (job (v.pairAt i j).moving.ℓ (v.pairAt i j).move.gates
       (v.pairAt i j).moving.prep (v.pairAt i j).moving.q J (v.pairAt i j).moving.t b.n).Form k b.n E)
     (hE' : ∀ j, (job (v.pairAt i j).scalar.ℓ (v.pairAt i j).scalar.gates
@@ -90,7 +91,7 @@ variable {X : Γ → ℝ} {ξ : ℝ}
     (hC : rateConstant k t (E + E') = C) (hK : gateAllowance m₀ + gateAllowance m₁ ≤ K)
 
 local notation "panels" => arrayPanels v ha inner i cal hb φ D order A fit q hc K hz d₀ hs
-  z hξ hm hm' pick href orders extra hE hE' hC hK
+  z hξ hm hm' pick orders extra inputs hE hE' hC hK
 
 open CostedLists PriceRows MarkedCatalogue
 
