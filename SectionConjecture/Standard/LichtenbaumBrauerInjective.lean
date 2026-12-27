@@ -4,6 +4,10 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.SimpleRing.Defs
 import Mathlib.RingTheory.TensorProduct.Basic
+import SectionConjecture.Standard.IndexDvdFinrank
+import SectionConjecture.Standard.LichtenbaumConstantClass
+import SectionConjecture.Standard.RoquetteLichtenbaum
+import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import SectionConjecture.Curves.Places
 
@@ -55,10 +59,10 @@ in `H¹(G, Pic(X̄))`. So `α` comes from `Br(k)`. Its value at `x` is `[κ(x) :
 by the index of `X`, and by the theorem of Roquette and Lichtenbaum (loc. cit., Theorem 3) the
 classes of `Br(k)` killed by the index are those that vanish in `Br(K)`.
 
-Searched Mathlib, openai/math, TauCeti, Stacks, ClassFieldTheory and this project for Lichtenbaum's
-duality, for Brauer groups of curves and for Azumaya algebras: Mathlib defines Azumaya algebras and
-the Brauer group of a field, but none has the Brauer group of a curve. This needs further
-decomposition. -/
+Here the duality is `exists_constant_of_hasTrivialCocycleAt`, for classes that are given by cocycles
+trivial at every closed point; by `hasTrivialCocycleAt_of_isAzumaya` the class of `A` is such a
+class. The value of a constant class at a closed point is computed in `index_dvd_degree`, and the
+theorem of Roquette and Lichtenbaum is `isSplittingField_of_forall_index_dvd_degree`. -/
 theorem exists_matrix_algEquiv_of_forall_isAzumaya (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (K : Type) [Field K] [Algebra k K]
     (hK : IsCurveFunctionField k K) (A : Type) [Ring A] [Algebra K A] [FiniteDimensional K A]
@@ -69,6 +73,23 @@ theorem exists_matrix_algEquiv_of_forall_isAzumaya (p : ℕ) [Fact p.Prime] (k :
         Nonempty (ResidueField O ⊗[O] B ≃ₐ[ResidueField O]
           Matrix (Fin n) (Fin n) (ResidueField O))) :
     ∃ n : ℕ, Nonempty (A ≃ₐ[K] Matrix (Fin n) (Fin n) K) := by
-  sorry
+  classical
+  have hF : TauCeti.IsFunctionField k K := by
+    have : Algebra.EssFiniteType k K := IntermediateField.fg_top_iff.mp hK.fg
+    exact TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hK.trdeg_eq_one
+  -- the class of `A` is constant
+  obtain ⟨C, _, _, _, _, _, hC⟩ := exists_constant_of_hasTrivialCocycleAt p k K hK A
+    fun E _ _ _ _ hE O hkO hO ↦ by
+      have : IsDiscreteValuationRing O :=
+        TauCeti.isDiscreteValuationRing_of_isFunctionField hF hkO hO
+      obtain ⟨B, _, _, n, _, ⟨e⟩, ⟨e'⟩⟩ := h O hkO hO
+      exact hasTrivialCocycleAt_of_isAzumaya O E A e e' hE
+  -- its index divides the degree of every closed point, so it vanishes
+  have h1 := isSplittingField_of_forall_index_dvd_degree p k K hK C
+    fun P ↦ index_dvd_degree C A hC P h
+  rw [← TauCeti.Algebra.isSplittingField_baseChange_self_iff,
+    ← TauCeti.BrauerGroup.mk_eq_one_iff_isSplittingField, hC,
+    TauCeti.BrauerGroup.mk_eq_one_iff_isSplittingField] at h1
+  exact (TauCeti.Algebra.isSplittingField_self_iff K A).mp h1
 
 end SectionConjecture.Standard
