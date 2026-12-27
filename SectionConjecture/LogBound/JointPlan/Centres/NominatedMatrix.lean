@@ -66,7 +66,10 @@ theorem view_of_matrices {U : Type} (E : Coeff h d R ≃ U × S.Pin)
       view (S := S) (Y := Y) (y := y) E (b.ingress K I X O (m.frame m 1 0)) ⟨AddEquiv.refl _, m, a⟩
         ⟨bandMatrix K (a.ratio c ^ S.D) M, n, c⟩ := by
   let χ := a.ratio c ^ S.D
-  refine b.view_of_graph K t (S := S) (Y := Y) (y := y) E _ _ (bandMatrix K χ T) (bandMatrix K χ T).surjective ?_ ?_ ?_
+  let r : Chart (systems W h d R I X O) K h S Y y := ⟨AddEquiv.refl _, m, a⟩
+  let s : Chart (systems W h d R I X O) K h S Y y := ⟨bandMatrix K χ M, n, c⟩
+  refine b.view_of_graph K t (I := I) (X := X) (O := O) (S := S) (Y := Y) (y := y)
+    E r s (bandMatrix K χ T) (bandMatrix K χ T).surjective ?_ ?_ ?_
   · intro x z
     change t.readsAt K (bandMatrix K χ M x) (bandMatrix K χ T z) ↔ _
     rw [bandMatrix_apply, bandMatrix_apply, twist_read]
