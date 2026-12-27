@@ -114,7 +114,7 @@ grid and marked probe. The bound on the inner radius is independent of
 the coefficient of the cusp depth. -/
 theorem Input.exists_issued_pitch (Q : Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
     (B : Scales.Band) {E : Set ℝ} (hE : E.Countable) :
-    ∃ (W : ∀ i, LocalScale (Q.engine i).arena) (s : ℝ), s ∈ Active.interval B ∧ s ∉ E ∧
+    ∃ (W : ∀ i, LocalScale (Q.engine i).arena) (s : ℝ), s ∈ Active.interval B ∧ s ∉ E ∧ Q.Represents W ∧
       ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s) →
       ∀ {N P : ℕ} {vr : Grid.Rates} (G : Layer Q N vr), P + 1 ≤ N →
       ∀ c : ℕ, 1 ≤ c → ∀ (U : Ultrafilter (Stage u v c))
@@ -142,8 +142,8 @@ theorem Input.exists_issued_pitch (Q : Input sch) (hu : ∀ i, u i = sch.scale i
             m.W = Q.sheetAt W i ∧ m.Generic β ∧
             ∀ j, Grid.In P j →
               m.Sound (I := Unit) (cellAt (Q.sheetAt G.sheet i) j) (m.node j) := by
-  obtain ⟨W, s, hs, hsE, grid⟩ := Q.exists_issued_grid (v := v) hu B hE
-  refine ⟨W, s, hs, hsE, ?_⟩
+  obtain ⟨W, s, hs, hsE, rep, grid⟩ := Q.exists_issued_grid (v := v) hu B hE
+  refine ⟨W, s, hs, hsE, rep, ?_⟩
   intro σ hσ N P vr G hP c hc U hU hl hz ℓ C C' D retained hr hℓ
   have htest : {j | σ j ∈ Active.interval B ∧
       (ℓ j).S = Transport.GridEstimates.pitch (u j) (C j) (σ j) ∧
