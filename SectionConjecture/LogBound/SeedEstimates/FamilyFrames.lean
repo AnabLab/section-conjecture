@@ -392,23 +392,17 @@ theorem deriv_matrix_entry {n : Type} [Fintype n] {g : ℂ → Matrix n n ℂ} {
 
 variable [Tangent.Current]
 
-/-- The germ at a marked centre, with the direction specified by the same parameter.
-For example `x` can carry both a lift of a displaced centre and the direction obtained
-by evaluating the arc data there ([M] 4870–4919). -/
-theorem AnalyticFrame.of_legFrame_family {n : Type} [Fintype n] [DecidableEq n]
+/-- Uniform bounds in ordinary coordinates before passage to the internal germ. -/
+theorem legFrame_family_bounds {n : Type} [Fintype n] [DecidableEq n]
     {X : HodgeEstimate n} {d : ℕ} (h : X.Good d) {α : Type} {W : Set α} {u : ℝ}
     (centre : α → X.B.D.Mark) (dir : α → X.ι → ℂ)
     (hr : ∀ x ∈ W, X.Ready (centre x) u) (ha : ∀ x ∈ W, ‖dir x‖ ≤ Real.exp u)
     {m : ℕ} (e : n ≃ Fin m) :
-    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
-      ∀ x : ★α, ☆(x ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
-        ∀ z, InSmallDisc p z → stroll A.f z =
-          stroll (famGerm (fun x s =>
-            (legFrame X (centre x) (dir x) s).submatrix e.symm e.symm) x) z := by
+    ∃ r C : ℝ, 0 < r ∧ 0 ≤ C ∧ FrameFamilyBounds W (X.e ∘ e.symm)
+      (fun x s => (legFrame X (centre x) (dir x) s).submatrix e.symm e.symm) r C := by
   obtain ⟨r, hr0, C, hC⟩ := legFrame_uniform_ball h u
   set C' : ℝ := max (max C 0) (Fintype.card n * (C * C)) with hC'
-  refine AnalyticFrame.of_family W (X.e ∘ e.symm) _ hr0
-    (le_max_of_le_left (le_max_right _ _) : 0 ≤ C') ?_
+  refine ⟨r, C', hr0, le_max_of_le_left (le_max_right _ _), ?_⟩
   intro x hx s hs
   let y := centre x
   let a := dir x
@@ -449,6 +443,22 @@ theorem AnalyticFrame.of_legFrame_family {n : Type} [Fintype n] [DecidableEq n]
     exact (Matrix.norm_entry_le_entrywise_sup_norm
       (legFrame X y a s - legFrame X y a 0)).trans
       (hlip.trans (mul_le_mul_of_nonneg_right hCC (norm_nonneg _)))
+
+/-- The germ at a marked centre, with the direction specified by the same parameter.
+For example `x` can carry both a lift of a displaced centre and the direction obtained
+by evaluating the arc data there ([M] 4870–4919). -/
+theorem AnalyticFrame.of_legFrame_family {n : Type} [Fintype n] [DecidableEq n]
+    {X : HodgeEstimate n} {d : ℕ} (h : X.Good d) {α : Type} {W : Set α} {u : ℝ}
+    (centre : α → X.B.D.Mark) (dir : α → X.ι → ℂ)
+    (hr : ∀ x ∈ W, X.Ready (centre x) u) (ha : ∀ x ∈ W, ‖dir x‖ ≤ Real.exp u)
+    {m : ℕ} (e : n ≃ Fin m) :
+    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
+      ∀ x : ★α, ☆(x ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
+        ∀ z, InSmallDisc p z → stroll A.f z =
+          stroll (famGerm (fun x s =>
+            (legFrame X (centre x) (dir x) s).submatrix e.symm e.symm) x) z := by
+  obtain ⟨r, C, hr0, hC, hb⟩ := legFrame_family_bounds h centre dir hr ha e
+  exact AnalyticFrame.of_family W (X.e ∘ e.symm) _ hr0 hC hb
 
 /-- The analytic frame of the limiting Hodge flag along the walks in a bounded direction from the
 centres of a ready family, for a `HodgeEstimate` with `Good` (addendum, D2, `prop:disks` and
