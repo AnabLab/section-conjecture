@@ -10,15 +10,17 @@ Addendum, the moving system (D2, M3–M4), Proposition `prop:disks` and Remark `
 `AnalyticFrame` (#2721, T7) replaces `SmallDisc`. Here we produce analytic frames from standard
 data (T7b): a family of matrix functions with uniform bounds on a fixed disc gives, at every
 internal parameter, an analytic frame on the small disc of any cost class above the limited
-numbers. Applied to `legFrame_uniform`, this gives the analytic frame of the limiting Hodge flag
+numbers. With `legFrame_uniform_ball` we obtain the analytic frame of the limiting Hodge flag
 along the walks of a `HodgeEstimate` with `Good` and `Ready`.
 
 * `FrameFamilyBounds`: the uniform bounds (entrywise holomorphic, invertible, frame, inverse and
   logarithmic derivative bounded, lowering by at most one, Lipschitz at the centre).
 * `famGerm`: the internal germ of the family at an internal parameter.
 * `AnalyticFrame.of_family`: uniform bounds give an analytic frame reading `famGerm`.
-* `AnalyticFrame.of_legFrame`: the analytic frame of the adapted Hodge frame along a leg, after
-  numbering the frame index by `Fin m`.
+* `AnalyticFrame.of_legFrame_family` and `AnalyticFrame.of_legFrame_flag_family` allow both
+  the centre and the direction to depend on the same internal parameter. For independent
+  choices one can take the parameter set to be the product of the window and a closed ball.
+* `AnalyticFrame.of_legFrame` gives the frame for a fixed direction, indexed by `Fin m`.
 * `AnalyticFrame.flag_eq`, `AnalyticFrame.of_legFrame_flag`: the moving flag as the
   externalization of an internal flag (the form of the central case, `CentralDisplay.active`).
 
@@ -390,22 +392,27 @@ theorem deriv_matrix_entry {n : Type} [Fintype n] {g : ℂ → Matrix n n ℂ} {
 
 variable [Tangent.Current]
 
-/-- The analytic frame of the limiting Hodge flag along the walks in a bounded direction from the
-centres of a ready family, for a `HodgeEstimate` with `Good` (addendum, D2, `prop:disks` and
-`rem:beyond`; #2721, T7b). The frame index is numbered by `e`. -/
-theorem AnalyticFrame.of_legFrame {n : Type} [Fintype n] [DecidableEq n] {X : HodgeEstimate n}
-    {d : ℕ} (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀ y ∈ W, X.Ready y u)
-    {a : X.ι → ℂ} (ha : ‖a‖ ≤ Real.exp u) {m : ℕ} (e : n ≃ Fin m) :
+/-- The germ at a marked centre, with the direction specified by the same parameter.
+For example `x` can carry both a lift of a displaced centre and the direction obtained
+by evaluating the arc data there ([M] 4870–4919). -/
+theorem AnalyticFrame.of_legFrame_family {n : Type} [Fintype n] [DecidableEq n]
+    {X : HodgeEstimate n} {d : ℕ} (h : X.Good d) {α : Type} {W : Set α} {u : ℝ}
+    (centre : α → X.B.D.Mark) (dir : α → X.ι → ℂ)
+    (hr : ∀ x ∈ W, X.Ready (centre x) u) (ha : ∀ x ∈ W, ‖dir x‖ ≤ Real.exp u)
+    {m : ℕ} (e : n ≃ Fin m) :
     ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
-      ∀ y : ★X.B.D.Mark, ☆(y ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
+      ∀ x : ★α, ☆(x ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
         ∀ z, InSmallDisc p z → stroll A.f z =
-          stroll (famGerm (fun y s => (legFrame X y a s).submatrix e.symm e.symm) y) z := by
-  obtain ⟨r, hr0, C, hC⟩ := legFrame_uniform h hr ha
+          stroll (famGerm (fun x s =>
+            (legFrame X (centre x) (dir x) s).submatrix e.symm e.symm) x) z := by
+  obtain ⟨r, hr0, C, hC⟩ := legFrame_uniform_ball h u
   set C' : ℝ := max (max C 0) (Fintype.card n * (C * C)) with hC'
   refine AnalyticFrame.of_family W (X.e ∘ e.symm) _ hr0
     (le_max_of_le_left (le_max_right _ _) : 0 ≤ C') ?_
-  intro y hy s hs
-  obtain ⟨hd, hu, hb, hbi, hdb, hlow, hlip⟩ := hC y hy s hs
+  intro x hx s hs
+  let y := centre x
+  let a := dir x
+  obtain ⟨hd, hu, hb, hbi, hdb, hlow, hlip⟩ := hC y (hr x hx) a (ha x hx) s hs
   have hC0 : 0 ≤ C := (norm_nonneg _).trans hb
   have hCC : C ≤ C' := le_max_of_le_left (le_max_left _ _)
   have hD : entryDeriv (fun s => (legFrame X y a s).submatrix e.symm e.symm) s =
@@ -443,6 +450,38 @@ theorem AnalyticFrame.of_legFrame {n : Type} [Fintype n] [DecidableEq n] {X : Ho
       (legFrame X y a s - legFrame X y a 0)).trans
       (hlip.trans (mul_le_mul_of_nonneg_right hCC (norm_nonneg _)))
 
+/-- The analytic frame of the limiting Hodge flag along the walks in a bounded direction from the
+centres of a ready family, for a `HodgeEstimate` with `Good` (addendum, D2, `prop:disks` and
+`rem:beyond`; #2721, T7b). The frame index is numbered by `e`. -/
+theorem AnalyticFrame.of_legFrame {n : Type} [Fintype n] [DecidableEq n] {X : HodgeEstimate n}
+    {d : ℕ} (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀ y ∈ W, X.Ready y u)
+    {a : X.ι → ℂ} (ha : ‖a‖ ≤ Real.exp u) {m : ℕ} (e : n ≃ Fin m) :
+    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
+      ∀ y : ★X.B.D.Mark, ☆(y ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
+        ∀ z, InSmallDisc p z → stroll A.f z =
+          stroll (famGerm (fun y s => (legFrame X y a s).submatrix e.symm e.symm) y) z := by
+  exact AnalyticFrame.of_legFrame_family h id (fun _ => a) hr (fun _ _ => ha) e
+
+/-- The flag of the prescribed arc at every point of one small disc. The direction
+can vary with the mark in a bounded family. It is fixed before choosing the disc parameter
+and taking the circle samples (trwindow 25–59). -/
+theorem AnalyticFrame.of_legFrame_flag_family {n : Type} [Fintype n] [DecidableEq n]
+    {X : HodgeEstimate n} {d : ℕ} (h : X.Good d) {α : Type} {W : Set α} {u : ℝ}
+    (centre : α → X.B.D.Mark) (dir : α → X.ι → ℂ)
+    (hr : ∀ x ∈ W, X.Ready (centre x) u) (ha : ∀ x ∈ W, ‖dir x‖ ≤ Real.exp u)
+    {m : ℕ} (e : n ≃ Fin m) :
+    ∀ᵂ M, ∀ [IndexWorld M] {p : ★ℝ → Prop} [Alcove p], BoundLE Limited p →
+      ∀ x : ★α, ☆(x ∈ W) → ∃ A : AnalyticFrame p (Fin m), A.d = X.e ∘ e.symm ∧
+        ∀ z, InSmallDisc p z → A.F z = asFlt ℂ (Fin m)
+          ✧(FlagInterpolation.push
+            (⬡(famGerm (fun x s =>
+              (legFrame X (centre x) (dir x) s).submatrix e.symm e.symm) x) z)
+            (FlagInterpolation.std fun i => natDegrees (X.e ∘ e.symm) (Fin.val i))) := by
+  eventually M =>
+  intro _ p _ low x hx
+  obtain ⟨A, hd, hs⟩ := ‡(AnalyticFrame.of_legFrame_family h centre dir hr ha e) low x hx
+  exact ⟨A, hd, fun z hz => ‡(AnalyticFrame.flag_eq (X.e ∘ e.symm)) A hd _ z hz (hs z hz)⟩
+
 /-- `AnalyticFrame.of_legFrame` with the moving flag as an internal flag: on the small disc it is
 the externalization of the flag of the germ of the adapted Hodge frame, with the degrees
 `X.e ∘ e.symm` (addendum, D2 and `prop:disks`). At `z = 0` this is the limiting Hodge flag at
@@ -456,10 +495,7 @@ theorem AnalyticFrame.of_legFrame_flag {n : Type} [Fintype n] [DecidableEq n]
           ✧(FlagInterpolation.push
             (⬡(famGerm (fun y s => (legFrame X y a s).submatrix e.symm e.symm) y) z)
             (FlagInterpolation.std fun i => natDegrees (X.e ∘ e.symm) (Fin.val i))) := by
-  eventually M =>
-  intro _ p _ low y hy
-  obtain ⟨A, hd, hs⟩ := ‡(AnalyticFrame.of_legFrame h hr ha e) low y hy
-  exact ⟨A, hd, fun z hz => ‡(AnalyticFrame.flag_eq (X.e ∘ e.symm)) A hd _ z hz (hs z hz)⟩
+  exact AnalyticFrame.of_legFrame_flag_family h id (fun _ => a) hr (fun _ _ => ha) e
 
 end Hodge
 
