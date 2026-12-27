@@ -18,13 +18,11 @@ namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordi
 variable {W I J : Type} [Fintype W] [Finite I] [Finite J]
 
 /-- Include every integral coordinate in the rational space. -/
-def includeZ (I : Type) : (I → ℤ) →ₗ[ℤ] (I → ℚ) :=
-  LinearMap.pi fun i => (algebraMap ℤ ℚ).toIntLinearMap.comp (LinearMap.proj i)
+abbrev includeZ (I : Type) : (I → ℤ) →ₗ[ℤ] (I → ℚ) :=
+  (Int.castAddHom ℚ).toIntLinearMap.compLeft I
 
-theorem injective (I : Type) : Function.Injective (includeZ I) := by
-  intro x y h
-  funext i
-  exact Int.cast_injective (α := ℚ) (congrFun h i)
+theorem injective (I : Type) : Function.Injective (includeZ I) :=
+  (Int.cast_injective (α := ℚ)).comp_left
 
 private theorem clear (f : (J → ℤ) →ₗ[ℤ] (I → ℚ)) :
     ∃ d : ℤ, d ≠ 0 ∧ ∃ g : (J → ℤ) →ₗ[ℤ] (I → ℤ),
