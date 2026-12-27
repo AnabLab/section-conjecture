@@ -26,9 +26,9 @@ trivial lists would satisfy `Nonempty SuccessWitness`.
   `LeafTemplate.arc`, `LeafTemplate.common`: its point leaves at an arc or a common family.
 * `LocalSplitting.HLeaves`: the tie of a common internal and an arc lead block of marked rows to a
   witness.
-* `WindowPrograms.ActualH`: one witness tying the H programs of every strike, order and label at a
-  success; `WindowPrograms.actualLists`, the receiver lists of `successListsOf` for a producer of
-  `ActualH` at the live successes.
+* `WindowPrograms.ActualH`: one witness tying the H programs of every strike and order at the
+  observed label of a success; `WindowPrograms.actualLists`, the receiver lists of
+  `successListsOf` for a producer of `ActualH` at the live successes.
 -/
 
 set_option autoImplicit false
@@ -239,8 +239,10 @@ and one renaming of the axes and the cusp variable. The common row at `i` is the
 point gates of the common leaves at the sheets of `wit.oa i`; the arc row at `k` is that of the arc
 leaves at the sheets of `wit.ob k`, with the template of the paired common lift. Both use the
 preparations of the shape at the window. Both are stored for the point budgets of their blocks.
-Then `LevelWitness.walk_frozen` gives the hypothesis `hV` of `FullRows.compiled_minus_eq_marked`
-at `physicalOrder`, through `SuccessWitness.forward_eq`. -/
+This identifies the point gates only. With the shared axes of the two expansions (#3787), the image
+of the common root of unity, the convergence and the identification of the actual lists and tuple,
+`LevelWitness.walk_frozen` gives the hypothesis `hV` of `FullRows.compiled_minus_eq_marked` at
+`physicalOrder`, through `SuccessWitness.forward_eq`. -/
 structure HLeaves {m : ℕ} (wit : SuccessWitness p m) (C A : RowFamily m) (n d : ℕ) [NeZero n]
     [NeZero d] where
   /-- The shape at each window. -/
@@ -465,16 +467,17 @@ attribute [local instance] MarkedRows.fintype MarkedRows.field MarkedRows.number
 
 /-- **The H programs at a success read the sheets of one witness** (trmean 190–268, trmark
 193–220, Proof-BranchPrograms §5). One witness `wit` of the success, with `ns` samples and `ds`
-cusp branches, such that at every strike, order and label the common internal rows and the arc
-lead rows of the H entry are the rows with explicit point gates of the moving gates at the sheets
-of their positions (`LocalSplitting.HLeaves`). The levels of `wit` are the actual H factors used
-by the labels, each once, so labels using one factor share it and the prescribed count is kept.
+cusp branches, such that at every strike and order, at the observed label `z.1.1.2.1` of the
+success, the common internal rows and the arc lead rows of the H entry are the rows with explicit
+point gates of the moving gates at the sheets of their positions (`LocalSplitting.HLeaves`). The
+levels of `wit` are the actual H factors used by the labels, each once, so labels using one factor
+share it and the prescribed count is kept.
 Without this tie the statement is nearly empty: a `SuccessWitness` never mentions the sample, and
 trivial lists would satisfy it. Only the point gates are identified here; the test, scores, sites
 and evaluation of the compiled readings are matched separately. -/
 structure ActualH (j n : ℕ) (hn : a.start j ≤ n) (ν : Request (2 * f.π.a) d) (y : a.alts j) {z}
     (_ : Success cloud (a.rows.series pool) j (n := n) z) where
-  /-- The witness of the success, fixed before the strike, the order and the label. -/
+  /-- The witness of the success, fixed before the strike and the order. -/
   wit : LocalSplitting.SuccessWitness p (a.len n j ν y)
   /-- The number of samples. -/
   ns : ℕ
@@ -482,21 +485,23 @@ structure ActualH (j n : ℕ) (hn : a.start j ≤ n) (ν : Request (2 * f.π.a) 
   ds : ℕ
   [nz : NeZero ns]
   [dz : NeZero ds]
-  /-- The rows of every strike, order and label read the sheets of `wit`. -/
-  leaves : ∀ (x : (g.mesh P j).mesh.Q) (dir : Bool) (ℓ : P.Label),
+  /-- The rows of every strike and order at the observed label read the sheets of `wit`. -/
+  leaves : ∀ (x : (g.mesh P j).mesh.Q) (dir : Bool),
     LocalSplitting.HLeaves wit
-      (LocalSplitting.RowFamily.ofMarked ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).internal ℓ))
-      (LocalSplitting.RowFamily.ofMarked ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).lead ℓ)) ns ds
+      (LocalSplitting.RowFamily.ofMarked
+        ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).internal z.1.1.2.1))
+      (LocalSplitting.RowFamily.ofMarked
+        ((a.five n j hn ⟨ν, .H, y, x, dir⟩ rfl).lead z.1.1.2.1)) ns ds
 
 variable (Live : ∀ j n, a.start j ≤ n → ∀ (_ : Request (2 * f.π.a) d) (_ : a.alts j) z,
     Success cloud (a.rows.series pool) j (n := n) z → Prop)
   (act : ∀ j n hn ν y z hz, Live j n hn ν y z hz → ActualH (a := a) j n hn ν y hz)
 
 /-- **The receiver lists of the actual H programs**: at each live success, those of the witness
-that the producer `act` gives there, for both orders, every strike and every label. The producer
-fixes the relation of the witness to the draw (its roots, pairing of the lifts and positions), so
-that the same witness serves `physicalOrder`, the actual base and the receiver `hV`; no witness
-is chosen here. -/
+that the producer `act` gives there, for both orders and every strike at the observed label. The
+producer fixes the relation of the witness to the draw (its roots, pairing of the lifts and
+positions), so that the same witness serves `physicalOrder` and the actual base; no witness is
+chosen here. The programs themselves are fixed for every label before the draw. -/
 def actualLists : a.SuccessLists pool cloud :=
   successListsOf Live fun j n hn ν y z hz h => (act j n hn ν y z hz h).wit
 
