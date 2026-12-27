@@ -56,7 +56,26 @@ variable {s : Input E.1.A (EmbeddingReturn E.1)} {q : Requests.{z,v} B E s}
     {a : q.Emission} (u : Assembly q a) (x : q.Arcs)
 
 /-- The bound on the plan precedes the branch. No new comparison
-matrix or choice of affine functions is needed at the landing. -/
+matrix or choice of affine functions is needed at the landing. The
+readiness region can be enlarged to contain the final compact window. -/
+theorem Assembly.diagonal_of_home {N₀ : ℕ} (bound : u.fee ≤ N₀)
+    (v : GradePresentation.Equations (E := E) (u.atArcs x)
+      (fun ℓ p => u.atArcs (q.arcsAt ℓ p)))
+    (ℓ : PrescribedBranch ℂ) (w : EmbeddingReturn E.1)
+    (ready : (u.atArcs (q.arcsAt ℓ w)).Home ℓ
+      (a.direct ℓ (atLanding w)) (a.direct ℓ (atLanding w))) :
+    let y := a.direct ℓ (atLanding w)
+    (∀ z, y z = placed 1 (y z)) ∧ (∀ z, (y z).B.L < N₀ + 1) ∧
+      ∀ b θ, ∃ s τ, Source.AtAngles ℓ b θ s τ ∧
+        (onArcs (u.atArcs x).V (v.arcs ℓ w)).Hit (RingHom.id ℂ)
+          s τ (y (DiagramBounds.pair b θ)) := by
+  have small := Nat.lt_succ_of_le ((u.bright_at (q.arcsAt ℓ w)).1.width.trans bound)
+  obtain ⟨home, width, hit⟩ := ready.diagonal_angles small
+  refine ⟨home, width, fun b θ => ?_⟩
+  obtain ⟨s, τ, angles, hv⟩ := hit b θ
+  exact ⟨s, τ, angles, (v.reads ℓ w).1.hit hv⟩
+
+/-- Specialization when the original request regions already suffice. -/
 theorem Assembly.diagonal {N₀ : ℕ} (bound : u.fee ≤ N₀)
     (v : GradePresentation.Equations (E := E) (u.atArcs x)
       (fun ℓ p => u.atArcs (q.arcsAt ℓ p)))
@@ -66,12 +85,8 @@ theorem Assembly.diagonal {N₀ : ℕ} (bound : u.fee ≤ N₀)
     (∀ z, y z = placed 1 (y z)) ∧ (∀ z, (y z).B.L < N₀ + 1) ∧
       ∀ b θ, ∃ s τ, Source.AtAngles ℓ b θ s τ ∧
         (onArcs (u.atArcs x).V (v.arcs ℓ w)).Hit (RingHom.id ℂ)
-          s τ (y (DiagramBounds.pair b θ)) := by
-  have small := Nat.lt_succ_of_le ((u.bright_at (q.arcsAt ℓ w)).1.width.trans bound)
-  obtain ⟨home, width, hit⟩ := (u.on_diagonal ℓ w fits).diagonal_angles small
-  refine ⟨home, width, fun b θ => ?_⟩
-  obtain ⟨s, τ, angles, hv⟩ := hit b θ
-  exact ⟨s, τ, angles, (v.reads ℓ w).1.hit hv⟩
+          s τ (y (DiagramBounds.pair b θ)) :=
+  u.diagonal_of_home x bound v ℓ w (u.on_diagonal ℓ w fits)
 
 end Requests
 
