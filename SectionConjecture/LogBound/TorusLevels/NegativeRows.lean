@@ -1,5 +1,7 @@
 import SectionConjecture.LogBound.TorusLevels.AlignedRows
 import SectionConjecture.LogBound.ReceiverRows.Frost
+import SectionConjecture.LogBound.FullRows.ReceiverReading
+import SectionConjecture.LogBound.MarkedCatalogue.Prescribed
 
 /-!
 # The negative clause of the aligned H rows
@@ -15,11 +17,115 @@ at the lowered unit is the actual arc value at the physical order.
   best value of `FrostTest.row` of the false internal suite (`FrostTest.values_eq`); the scale of
   the prescribed reading cancels.
 
-The arc side is `FullRows.compiled_minus_eq_marked` at the same row; the list side is supplied by
-the producer of the lists.
+* `FullRows.ReceiverReading.minus_eq_row`: the arc side. The negative price of an H receiver
+  reading at a sample is the receiver limit of its lead row with the point gates replaced, if
+  the leaf gates are the frozen units of the new point gates (`compiled_minus_eq_marked`);
+* `FullRows.ReceiverReading.minus_eq_frostRow`: the same when that row is the row `i` of a block
+  of marked rows with the sign `false`: the limit is that of `FrostTest.row`, the row of the
+  common side.
+
+The list side is supplied by the producer of the lists.
 -/
 
 set_option autoImplicit false
+
+
+namespace SectionConjecture.LogBound.FullRows
+
+noncomputable section
+
+open Matrix OAI.NumberTheory.Transcendence VolumeComparison PeriodBounds Puiseux
+open PadicSchanuel.LocalWeights Schanuel Schanuel.Presentation Schanuel.Window
+open Schanuel.Pairing Pivot Filter Topology
+open scoped Classical Kronecker
+
+variable [HasFullValueGroup] {p : ℕ} [Fact p.Prime] {J K : Type} [Field K] [NumberField K]
+  [Fintype J] {I R : Type} {u v : Term (Atom I R)} [Nonempty (Rows u v)] {N' : ℕ}
+  {W : ValuedEnvironment ℕ} {P : ℕ} [NeZero P] {m : ℕ → ℕ} [∀ i, NeZero (m i)] {X : Reg ℕ}
+
+namespace ReceiverReading
+
+variable [ValuedLatticeLaws] {pp : Fin P} (A : ReceiverReading W P m X pp u v J K)
+
+/-- **The negative price of the receiver at a sample, read on another row** (doubt 4b in #3672;
+Proof-InternalSpecialization §8; Lemma 22.1, (23.3)). Let `D` be the lead row of the receiver at
+the sample `l` with its point gates replaced by `point`: the same bank, instruction, preparations,
+last gates, present and future ports, sites and floors. If the leaf gates of the reading at `l`
+are the frozen units of the atom gates of `point` (`hV`), then `minus q l` is the hub limit at
+`z` of the receiver row of the negative mark of `D`. This is `compiled_minus_eq_marked` on the
+compiled pair, with the identity transfer and the plain port equivalence `plain_bank`. -/
+theorem minus_eq_row (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPriceExtension p)
+    (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ) (slot : J → Fin N')
+    (z : UnitGrid.Torus p N') {θ : ℝ} (Pr : NonarchimedeanPrice ℂ_[p] θ)
+    (point : I → (Block (A.code.bank l).W.gen.portLayout J K)ˣ) (D : RowData J K)
+    (hD : D = ⟨(A.code.bank l).W.gen.portLayout, I, R, u, v, point, (A.rows l).perm,
+      (A.rows l).first, (A.rows l).second, (A.leg l).symm ⁻¹' presentSet pp m X l,
+      (A.leg l).symm ⁻¹' futureSet pp m X l, (A.code.bank l).sites, (A.rows l).hY, A.r false,
+      A.r true⟩)
+    (hG : ∀ b, AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j)
+      (atomGate point (fun j => glPerm (Puiseux J K) ((A.rows l).perm j)) b).val)
+    (hG' : ∀ b, AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j)
+      (atomGate point (fun j => glPerm (Puiseux J K) ((A.rows l).perm j)) b).inv)
+    (hV : ∀ b, (A.V b).matrix l = frozenUnit E σ
+      (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) (A.leg l)
+      (atomGate point (fun j => glPerm (Puiseux J K) ((A.rows l).perm j)) b) (hG b) (hG' b))
+    (y : D.Y) (w : Cols D.u D.v ⊕ Fills → ℂ_[p]) (hw : ∀ c, w c ≠ 0) (charge : W.t l = θ)
+    (bell : W.bell l = ⟨W.t l, E.up (RowLaws.Parameters.atCharge Pr charge.symm), .east⟩)
+    (scored : (D.mark false q).test.Scored (.frost box) (W.t l) 0 (E.ι ∘ w)) :
+    A.reading.minus q l =
+      (ReceiverRows.row (D.mark false q).test y σ w x wind slot hw Pr).limit z := by
+  subst hD charge
+  exact compiled_minus_eq_marked A.code pp A.T (ValuedAction.Gate.identity W _) q (A.r false)
+    (A.r true) l (W.t_pos l).ne' rfl rfl (A.rows l).hY σ x wind slot z point (A.rows l).perm
+    (A.rows l).first (A.rows l).second hG hG' E (A.leg l) (A.plain_bank l) hV y w hw Pr bell
+    scored
+
+open RowLaws JointPlan PriceRows VolumeComparison.PriceSelection
+
+attribute [local instance] SignedSamples.MarkedRows.fintype SignedSamples.MarkedRows.field
+  SignedSamples.MarkedRows.number Suite.field Suite.number Suite.finite Suite.rows Suite.cols
+  Suite.inhabited
+
+/-- **The negative price of the receiver as the limit of a common receiver row** (doubt 4b in
+#3672; Proof-InternalSpecialization §§1, 8; trchoice.tex (23.3)). Let `C` be a block of marked
+rows and `g` a scored receiver test on its suite with the sign `false`. Suppose the row `i` of `C`
+is the lead row of the receiver at the sample `l` with the point gates `point` (`hD`), and the
+leaf gates of the reading at `l` are the frozen units of the atom gates of `point` at the tuple
+of `g` read at the hub sample `zf` (`hV`). Then `minus q l` is the hub limit at `z` of
+`FrostTest.row` of `g` at `i`: the same row whose best values are the receiver values of `g`
+(`FrostTest.values_eq`). -/
+theorem minus_eq_frostRow {κ : ℝ} {hk : 2 ≤ κ} {b j h : ℕ} {q : ℝ} {o : ℕ}
+    (C : SignedSamples.MarkedRows hk b j h q o) {c : Parameters} {pool : Fountain p} {a : c.Λ}
+    (g : FrostTest c (C.suite false) pool a) (i : Fin h) [Nonempty ((C.suite false).Q i)]
+    (slot : C.L → Fin N') {I' : Type} (zf : Frost c b I' p)
+    (A : ReceiverReading W P m X pp u v C.L C.K) (l : ℕ) (box : DenseValueField)
+    (E : LocalPriceExtension p) (z : UnitGrid.Torus p N')
+    (point : I → (Block (A.code.bank l).W.gen.portLayout C.L C.K)ˣ)
+    (hD : C.rows i = ⟨(A.code.bank l).W.gen.portLayout, I, R, u, v, point, (A.rows l).perm,
+      (A.rows l).first, (A.rows l).second, (A.leg l).symm ⁻¹' presentSet pp m X l,
+      (A.leg l).symm ⁻¹' futureSet pp m X l, (A.code.bank l).sites, (A.rows l).hY, A.r false,
+      A.r true⟩)
+    (hG : ∀ t, AbsoluteM ((price c b a zf).1.comp C.ι)
+      (fun j => g.x j * ReceiverRows.restrict slot z j ^ (g.wind j : ℕ))
+      (atomGate point (fun j => glPerm (Puiseux C.L C.K) ((A.rows l).perm j)) t).val)
+    (hG' : ∀ t, AbsoluteM ((price c b a zf).1.comp C.ι)
+      (fun j => g.x j * ReceiverRows.restrict slot z j ^ (g.wind j : ℕ))
+      (atomGate point (fun j => glPerm (Puiseux C.L C.K) ((A.rows l).perm j)) t).inv)
+    (hV : ∀ t, (A.V t).matrix l = frozenUnit E ((price c b a zf).1.comp C.ι)
+      (fun j => g.x j * ReceiverRows.restrict slot z j ^ (g.wind j : ℕ)) (A.leg l)
+      (atomGate point (fun j => glPerm (Puiseux C.L C.K) ((A.rows l).perm j)) t) (hG t) (hG' t))
+    (charge : W.t l = c.charge b a)
+    (bell : W.bell l = ⟨W.t l, E.up (Parameters.atCharge (price c b a zf).2 charge.symm), .east⟩)
+    (scored : ((C.rows i).mark false q).test.Scored (.frost box) (W.t l) 0 (E.ι ∘ g.w i)) :
+    A.reading.minus q l = (g.row i slot zf).limit z :=
+  A.minus_eq_row q l box E _ g.x _ slot z (price c b a zf).2 point (C.rows i) hD hG hG' hV _
+    (g.w i) (g.scalar_ne_zero i) charge bell scored
+
+end ReceiverReading
+
+end
+
+end SectionConjecture.LogBound.FullRows
 
 
 namespace SectionConjecture.LogBound.TorusLevels
