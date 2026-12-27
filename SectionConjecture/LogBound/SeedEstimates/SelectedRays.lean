@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedCategory.DetectorFace
 import SectionConjecture.LogBound.SeedCategory.DetectorSharp
 import SectionConjecture.LogBound.SeedEstimates.AdmissibleInputs
 import SectionConjecture.LogBound.SeedEstimates.SpeedRich
@@ -40,6 +41,7 @@ structure AxisTest {D : Desk K} {X : SystemData} (f : Pass D X.X.H) (m cost k : 
   nz : X.X.H.eval (f.lift D.zero) (Detector.denominator w) ≠ 0
   sharp : ∃ b, Y.Sharp b
   packets : PacketsOn w m cost
+  windows : EveryWindow Y
 
 /-- The growth term and precision parameter apply to every order. -/
 structure DetectorTests {D : Desk K} {X : SystemData} (f : Pass D X.X.H) where
@@ -51,15 +53,19 @@ structure DetectorTests {D : Desk K} {X : SystemData} (f : Pass D X.X.H) where
 theorem detectorTests [HodgeMetric.Rules] {D : Desk K} (X : SystemData)
     (f : Pass D X.X.H) (hx : X.X.Good) [Nonempty X.X.n] (gw : DetectorFamily X.X.V) :
     Nonempty (DetectorTests (D := D) (X := X) f) := by
-  obtain ⟨t, k, h⟩ := Detector.paired_sharp X hx gw
+  obtain ⟨t, k, h⟩ := fixed_template_windows X hx gw
   have tests : ∀ m, Nonempty (AxisTest (D := D) (X := X) f m (t.eval m) k) := by
     intro m
-    obtain ⟨n, Y, w, _, marks⟩ := h m
-    obtain ⟨g, e, bounded, _, _, nz, _, sharp⟩ := marks (f.lift D.zero)
-    refine ⟨⟨n, regauge Y g e, regaugeData w g e, bounded, nz, sharp, ?_⟩⟩
+    obtain ⟨n, Y, w, windows, marks⟩ := h m
+    obtain ⟨g, e, bounded⟩ := marks (f.lift D.zero)
+    refine ⟨⟨n, regauge Y g e, regaugeData w g e, bounded, ?_, Detector.sharp_bound hx bounded,
+      ?_, windows⟩⟩
+    · let c : GenericArcs.FaceChoice Y w.j (f.lift D.zero) :=
+        ⟨g, e, bounded.boundedGauge.adapts, bounded.boundedGauge.unit⟩
+      exact c.regular_pivot.ne_zero
     apply fixed_packet _ (k := k)
     intro s
-    obtain ⟨g', e', h', _⟩ := marks s
+    obtain ⟨g', e', h'⟩ := marks s
     exact ⟨g', e', h'⟩
   exact ⟨⟨hx, t, k, fun m => Classical.choice (tests m)⟩⟩
 
