@@ -43,7 +43,8 @@ private theorem tensor_side {B S : Type} [CommRing B] [CommRing S]
     i.toRingHom, RingHom.ext fun b => ?_, fun x => ⟨Sol.tensorEquiv, fun _ => rfl⟩⟩
   exact (i.commutes b).trans (IsScalarTower.algebraMap_apply B S K b)
 
-private theorem read_injective
+/-- At a faithful level, the issued reading determines the full frame. -/
+theorem read_injective
     {B D G H : Type} [CommRing B] [CommRing D] [Group G] [Group H]
     (F : Torsor D G) (T : Torsor B H) (read : F →+* T) (deck : H →* G)
     (faithful : Function.Injective deck)
