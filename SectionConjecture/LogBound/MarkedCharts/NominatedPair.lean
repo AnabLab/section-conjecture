@@ -15,7 +15,8 @@ namespace SectionConjecture.LogBound.MarkedCharts.LevelFactors
 
 open AlgebraicGeometry Matrix OAI.NumberTheory.Transcendence
 open PeriodBounds MarkedSystems TorusCharts.LevelMarkings PadicSchanuel.Radicals
-open EtalePathAction (Line) TorusActions
+open EtalePathAction (Line)
+open TorusActions
 
 variable {K : Type} [Field K] [IsAlgClosed K]
     {R N I : Type} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
