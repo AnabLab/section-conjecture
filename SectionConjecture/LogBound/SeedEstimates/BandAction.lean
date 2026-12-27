@@ -79,17 +79,24 @@ theorem wordAction_matrix (K : Region)
     funext fun j => φ.map_mulVec g.val t j
   rw [eq, hx]
 
-/-- Compute the matrix either before or after identifying a free module
-with its marked coordinates. -/
-theorem frameGL_conjugate {X Y : Type}
-    [AddCommGroup X] [AddCommGroup Y] [Module ℤ_[2] X] [Module ℤ_[2] Y]
-    (b : Basis I ℤ_[2] X) (k : X ≃ₗ[ℤ_[2]] Y) (e : Y ≃ₗ[ℤ_[2]] Y) :
-    frameGL b b ((k.trans e).trans k.symm) = frameGL (b.map k) (b.map k) e := by
+/-- Complete an integral basis inside the base change of its ambient submodule. -/
+def markedBasis {M : Type} [AddCommGroup M] {N : Submodule ℤ M} (b : Basis I ℤ N) :
+    Basis I ℤ_[2] (N.baseChange ℤ_[2]) :=
+  (standardFrame I).map ((b.equivFun.symm.baseChange ℤ ℤ_[2] _ _).trans
+    (Submodule.toBaseChange.toLinearEquiv ℤ_[2] N))
+
+/-- Computing in the integral marking gives the matrix of the adjusted
+route in the corresponding completed basis. -/
+theorem frameGL_marked {M Q V : Type} [AddCommGroup M] [AddCommGroup Q] [AddCommGroup V]
+    {p : M →ₗ[ℤ] Q} {c : M →ₗ[ℤ] V} {m n : ℕ}
+    (r : CompletedRoute ℤ_[2] p c p c)
+    (b : Basis I ℤ (JointPlan.Centres.ClearedLattice.model p (c.comp p.ker.subtype) m n)) :
+    frameGL (standardFrame I) (standardFrame I) (r.marked b.equivFun.symm) =
+      frameGL (markedBasis b) (markedBasis b) (r.adjust m n) := by
   apply Units.ext
   ext i j
-  change LinearMap.toMatrix b b ((k.trans e).trans k.symm).toLinearMap i j =
-    LinearMap.toMatrix (b.map k) (b.map k) e.toLinearMap i j
-  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, Basis.map_apply, Basis.map_repr]
+  simp only [frameGL, LinearMap.toMatrix_apply, markedBasis, Basis.map_apply,
+    Basis.map_repr, LinearEquiv.coe_coe, CompletedRoute.marked, LinearEquiv.trans_apply]
   rfl
 
 end RationalRead
@@ -127,14 +134,10 @@ theorem markedMatrix_level (b : Module.Basis J ℤ (a.adjusted m n)) (hm : 0 < m
         (a.input v w t)) :
     GeneralLinearGroup.map (PadicInt.toZModPow l) (a.markedMatrix b v w r) =
       GeneralLinearGroup.map (PadicInt.toZModPow l) (a.markedMatrix b v w t) := by
-  let k := (b.equivFun.symm.baseChange ℤ ℤ_[2] _ _).trans
-    (Submodule.toBaseChange.toLinearEquiv ℤ_[2] (a.adjusted m n))
-  have eq (u : D.1.Route (D.1.loc v) (D.1.loc w)) :
-      a.markedMatrix b v w u = frameGL ((standardFrame J).map k)
-        ((standardFrame J).map k) ((a.act v w u).adjust m n) :=
-    frameGL_conjugate (standardFrame J) k ((a.act v w u).adjust m n)
-  rw [eq, eq]
-  exact a.change_level v w r t hm hn ((standardFrame J).map k) l e
+  unfold markedMatrix
+  rw [frameGL_marked (m := m) (n := n) (a.act v w r) b,
+    frameGL_marked (m := m) (n := n) (a.act v w t) b]
+  exact a.change_level v w r t hm hn (markedBasis b) l e
 
 end CentralPlan.ArithmeticMarking
 
