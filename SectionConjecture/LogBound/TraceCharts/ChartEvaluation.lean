@@ -24,7 +24,8 @@ Here `ℂ` is a `k`-algebra extending the ground embedding of `F`.
 * `evaluation`: the `Evaluation` of #2853 from the two remaining
   inputs on the open `S`: the point stays on the chart and `C.P.d`
   does not vanish there. Periodicity comes from that of the absolute
-  point.
+  point. The cover `C` may be translated along any embedding `σ`;
+  the evaluation is over `algebraMap k ℂ` (`evaluation_emb`).
 -/
 
 set_option autoImplicit false
@@ -157,12 +158,14 @@ variable {F k : Type} [Field F] [Field k] [Algebra F ℂ] [Algebra k ℂ]
   {K L : Type} [Field K] [Field L] [Algebra (MvPolynomial (Fin n) U.C.R) K] [Algebra K L]
   {B : TorusCharts.Centre U N K L} {J I H : Type} {D : B.Paths J I H}
   {O : OriginChart G} {s : V.family.Normalized O} {ι : Type} {z : ι → O.R}
-  (C : D.OnCover s z (algebraMap k ℂ)) {Λ : Trace.Basis g} {S : Set (Space g)}
+  {σ : k →+* ℂ} (C : D.OnCover s z σ) {Λ : Trace.Basis g} {S : Set (Space g)}
 
 /-- **The evaluation (I2)** of the translated open at the transported
 absolute point. Inputs: the absolute point is periodic, `S` is open,
 the point stays on the chart over `S`, and `C.P.d` does not vanish at
-it there. -/
+it there. Its embedding is `algebraMap k ℂ`, any extension of the
+ground embedding; the cover `C` may have been translated along
+another embedding `σ`. -/
 def evaluation
     (hper : ∀ m x, (model A).exp (Vertical.base F ℂ) (ℓ (x + period Λ m)) =
       (model A).exp (Vertical.base F ℂ) (ℓ x))
@@ -171,6 +174,7 @@ def evaluation
     (hd : ∀ x ∈ S, chartValue O (pointAt hincl a ℓ x) C.P.d ≠ 0) :
     Evaluation C Λ S where
   u x := chartValue O (pointAt hincl a ℓ x)
+  emb := algebraMap k ℂ
   scalars x := chartValue_comp O _
   periodic m x := by rw [pointAt, pointAt, hper]
   unit := hd
@@ -181,6 +185,11 @@ theorem evaluation_u (hper) (hS : IsOpen S) (hin) (hd) (x : Space g) :
     (evaluation hincl a ℓ C (Λ := Λ) hper hS hin hd).u x =
       chartValue O (pointAt hincl a ℓ x) := rfl
 
+/-- The evaluation is over the complex embedding of `k` of the point,
+whatever the embedding along which `C` was translated. -/
+theorem evaluation_emb (hper) (hS : IsOpen S) (hin) (hd) :
+    (evaluation hincl a ℓ C (Λ := Λ) hper hS hin hd).emb = algebraMap k ℂ := rfl
+
 /-- On `S`, the evaluation is a point of the chart at the transported
 absolute point (`Chart.exists_point_iff`). -/
 theorem evaluation_point (hper) (hS : IsOpen S) (hin) (hd) {x : Space g} (hx : x ∈ S) :
@@ -188,6 +197,15 @@ theorem evaluation_point (hper) (hS : IsOpen S) (hin) (hd) {x : Space g} (hx : x
       (evaluation hincl a ℓ C (Λ := Λ) hper hS hin hd).u x = f.toRingHom := by
   obtain ⟨f, hf⟩ := (O.exists_point_iff _).mpr (hin x hx)
   exact ⟨f, hf, by rw [evaluation_u, ← hf, chartValue_point]⟩
+
+variable {hincl a ℓ C} in
+/-- An evaluation that is the chart value at the transported absolute
+point on `S` is over the complex embedding `algebraMap k ℂ` of `k`,
+as soon as `S` has a point. -/
+theorem Evaluation.emb_of_chartValue (ev : Evaluation C Λ S) {x₀ : Space g} (hx : x₀ ∈ S)
+    (hE : ∀ v ∈ S, ev.u v = chartValue O (pointAt hincl a ℓ v)) :
+    ev.emb = algebraMap k ℂ := by
+  rw [← ev.scalars x₀, hE x₀ hx, chartValue_comp]
 
 end Evaluation
 
