@@ -85,17 +85,25 @@ private lemma rat_abs {d : ℕ} {q : ℚ} (h : HeightBound.withinBound .two d q)
         simpa using Int.ofNat_le.mpr (show q.num.natAbs ≤ d from h.1)
       exact_mod_cast e
 
+/-- A single ordinary detector can be estimated on any later window.
+The chosen window may change the bound. The gauge height and variation stay fixed. -/
+def EveryWindow {n : Type} [Fintype n] [DecidableEq n] (Y : HodgeEstimate n) : Prop :=
+  ∀ S : Set Y.B.D.Mark, Window S → ∃ k, CuspEstimate S Y.c Y.q k
+
 /-- **Doubt 2, the fixed template.** OAI's `bounded_detectors` with the order of choices made
 explicit: for each detection order `m`, one Hodge estimate `Y` and one detector datum `w` (base
 pass `w.j`, central quotient `w.π`, slopes) are chosen before the mark `s`; at each mark only the
 gauge `(g, e)` is chosen, and the regauged detector satisfies the bounds there. The proof is
 OAI's (DetectorBounds.lean), with the choice of `(g, e)` moved after `s`. -/
-theorem fixed_template [HodgeMetric.Rules] (X : SystemData) (hx : X.X.Good) [Nonempty X.X.n]
+theorem fixed_template_windows [HodgeMetric.Rules] (X : SystemData) (hx : X.X.Good) [Nonempty X.X.n]
     (gw : DetectorFamily X.X.V) :
     ∃ (t : GrowthTerm) (k : ℕ), ∀ m, ∃ (n : FI) (Y : HodgeEstimate n.α) (w : DetectorData X Y),
-      ∀ s, ∃ (g : Matrix n.α n.α Y.B.A) (e : n.α → ℤ),
+      EveryWindow Y ∧ ∀ s, ∃ (g : Matrix n.α n.α Y.B.A) (e : n.α → ℤ),
         (regaugeData w g e).SatisfiesBounds m (t.eval m) k s := by
   obtain ⟨E,fd,ι,dec,fin,B,G,b,j,u,t,n,W,c,p,cp,one,hf,econ,pb,hp⟩ := gw
+  have periods : UniformPeriod G c :=
+    ⟨fun m => (hf m).good, fun m => (hf m).gen, econ.shift, econ.prices, econ.upper,
+      audit p (fun m => (hf m).epi) econ.prices hp⟩
   obtain ⟨bill,boundedDetector⟩ := archive X.X hx j G u t p cp one hf econ hp
   let pins := ({0} ∪ (B.poly.support : Set _).image B.poly.coeff) ∪ Set.range G.center
   have : Finite pins := Set.finite_coe_iff.mpr
@@ -112,7 +120,10 @@ theorem fixed_template [HodgeMetric.Rules] (X : SystemData) (hx : X.X.Good) [Non
   obtain ⟨K,kd,q,_,ex,lam⟩ := f.cuspEstimate
   let Y : HodgeEstimate (n m).α := ⟨E,ι,B,G,b,W m,c m,0,0,K,q,region X.X j⟩
   let w : DetectorData X Y := ⟨j,p m,u,t⟩
-  refine ⟨n m,Y,w,fun s => ?_⟩
+  refine ⟨n m,Y,w,?_,fun s => ?_⟩
+  · intro S hS
+    obtain ⟨bound, h⟩ := periods.cuspEstimate hS (.const q)
+    exact ⟨bound.eval m, h m⟩
   obtain ⟨g,e,h⟩ := lam (j.lift s)
   refine ⟨g,e,f,h,⟨f.finds.good,ex,h.adapts,h.allowance,kd,f.weight,f.ell⟩,rfl,
     (le_max_left ..).trans (le_max_right ..),
@@ -133,6 +144,17 @@ theorem fixed_template [HodgeMetric.Rules] (X : SystemData) (hx : X.X.Good) [Non
     exact ⟨_,mono_stage (le_max_left ..) (hl ⟨x,hx⟩),
       (X.X.H.loc s).commutes _⟩
 
+
+/-- The same fixed template when only the reference sector is needed. -/
+theorem fixed_template [HodgeMetric.Rules] (X : SystemData) (hx : X.X.Good) [Nonempty X.X.n]
+    (gw : DetectorFamily X.X.V) :
+    ∃ (t : GrowthTerm) (k : ℕ), ∀ m, ∃ (n : FI) (Y : HodgeEstimate n.α) (w : DetectorData X Y),
+      ∀ s, ∃ (g : Matrix n.α n.α Y.B.A) (e : n.α → ℤ),
+        (regaugeData w g e).SatisfiesBounds m (t.eval m) k s := by
+  obtain ⟨t, k, h⟩ := fixed_template_windows X hx gw
+  refine ⟨t, k, fun m => ?_⟩
+  obtain ⟨n, Y, w, _, marks⟩ := h m
+  exact ⟨n, Y, w, marks⟩
 
 /-- An internal gauge matrix for the fixed estimate `Y`. -/
 abbrev Gauge [M : World] {n : FI} (Y : HodgeEstimate n.α) := ★(Matrix n.α n.α Y.B.A)
