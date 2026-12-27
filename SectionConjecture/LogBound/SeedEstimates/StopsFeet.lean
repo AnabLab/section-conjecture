@@ -72,18 +72,12 @@ theorem TowerStops.feet
     ext r
     exact congrArg (π w).toRingHom (a.fixed r)
   simp_rw [eq]
-  obtain ⟨cont, line⟩ := chart_lines D σ z hσ place
-  refine u.tour.at_lifts (S := D.bottom C 0 (F.levels n₀)) ρ u.X.centre
-    (fun _ : J => fun w => (π w).toRingHom) V₁ p₁ y₀ x t N₁ read u.size
-    (u.ordinary.trans (zero_add _).symm) u.endpt F.cusp
-    (fun _ => (place.block (chosen F.full) F.block F.cusp F.large).punctured)
-    ?_ (fun _ => cont) mem (fun _ => Eventually.of_forall line) hp hov cover near ht hread
-  intro j i
-  dsimp only
-  rw [u.read]
-  have h : D.toSpread (u.X.centre i) = u.tour.R.w i :=
-    (congrArg (fun r : D.R →+* H.ring => r (u.X.centre i)) u.spread.symm).trans
-      (u.X.centre_eq i)
-  exact congrArg (σ.comp (ρ j).toRingHom) h
+  rw [show u.X.centre = fun i => D.ψ (Polynomial.C (u.lift i)) from
+    funext fun i => (u.sections i).2]
+  exact (u.tour.placed_feet ρ D (RingHom.id _) u.lift (fun j => σ.comp (ρ j).toRingHom)
+    (l := π) place (F.levels n₀) V₁ p₁ y₀ x t N₁ read u.size (fun i => (u.sections i).1)
+    rfl rfl rfl (fun _ => rfl) F.cusp aux
+    (place.block (chosen F.full) F.block F.cusp F.large).punctured
+    (fun j => u.read (ρ j)) mem hp hov cover near ht hread).2.2.2
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.ReferenceFeet

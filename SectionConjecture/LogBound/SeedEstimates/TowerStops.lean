@@ -78,7 +78,7 @@ theorem tower_stops (present : Nonempty H.Fibre)
     exact fibre_point_spreadChart x i
   obtain ⟨y, left, right, read⟩ := ordered_marks D σ z hσ place id
     (fun x : H.Fibre => σ.comp x.toRingHom) aux onto coeff
-      (by intro x y h; obtain rfl := Function.injective_id h; rfl)
+      (Function.injective_id.factorsThrough _)
   obtain ⟨a, u, X, lift, names, hd, hb, hs, h₀, ho, ht, result⟩ :=
     ordered_cover (H := H) σ r₀ z₀ D C aux F.cusp (F.levels n₀) F.block F.name
       present F.design extra hz y left right
