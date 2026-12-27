@@ -15,6 +15,7 @@ vertex or system, the joint markings are the solutions of
 * `Evaluation`: the evaluation of the origin chart in period
   coordinates. It is periodic, holomorphic on the open `S`, and
   `C.P.d` does not vanish on `S`. This is the input (I2) of #2120.
+  Its complex embedding of `k` is its own, not the `σ` of `C`.
 * `Evaluation.ρ`: the evaluation of `R` obtained from it, periodic and
   holomorphic on `S` (`ρ_periodic`, `ρ_holo`).
 * `graphData`: the `GraphData` of #2835 for `D = ⨂[E] j, A j` with `P`
@@ -44,11 +45,16 @@ variable {k : Type} [Field k] {G : AbVar k} {n N : ℕ} {V : Universal G n}
   {g : ℕ} (Λ : Trace.Basis g) (S : Set (Space g))
 
 /-- **(I2) of #2120.** The evaluation of the origin chart in period
-coordinates: periodic, over the complex embedding, holomorphic on `S`,
-and with `C.P.d` nonzero on `S`. -/
+coordinates: periodic, over a complex embedding `emb` of `k`,
+holomorphic on `S`, and with `C.P.d` nonzero on `S`. The embedding
+`emb` need not be the embedding `σ` along which `C` was translated:
+only the algebraic data of `C` enter, so the same translated cover
+carries an evaluation at every extension of the ground embedding
+(doubt 4a of #3672). -/
 structure Evaluation where
   u : Space g → (O.R →+* ℂ)
-  scalars : ∀ x, (u x).comp (algebraMap k O.R) = σ
+  emb : k →+* ℂ
+  scalars : ∀ x, (u x).comp (algebraMap k O.R) = emb
   periodic : ∀ m x, u (x + period Λ m) = u x
   unit : ∀ x ∈ S, u x C.P.d ≠ 0
   holo : ∀ r, ∀ x ∈ S, AnalyticAt ℂ (fun y => u y r) x

@@ -47,7 +47,7 @@ private theorem pit_sup_le_sum (hS : 0 ≤ S) (t : Finset I) :
 
 /-- When all poles are at one coordinate, the pole part of the supremum
 is attained by a single budget, or is zero for the empty family. -/
-private theorem pit_sup_one_axis (x : J) (h : ∀ i y, y ≠ x → (s i).m y = 0)
+theorem pit_sup_one_axis (x : J) (h : ∀ i y, y ≠ x → (s i).m y = 0)
     {a C : ℝ} (hC : 0 ≤ C) (hp : ∀ i, a * (s i).pit S ≤ C) (t : Finset I) :
     a * (t.sup s).pit S ≤ C := by
   suffices (∀ y, y ≠ x → (t.sup s).m y = 0) ∧ a * (t.sup s).pit S ≤ C from this.2
