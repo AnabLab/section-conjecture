@@ -2,8 +2,9 @@ import SectionConjecture.LogBound.SeedEstimates.ScalarDesk
 import SectionConjecture.LogBound.TorusCharts.ScalarAnchors
 import SectionConjecture.LogBound.PeriodFlags.JetDescent
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CountableResidueFields
-import OAI.NumberTheory.Transcendence.Fields.CountableImages
-import Mathlib.Algebra.AlgebraicCard
+import OAI.Probability.CriticalPercolation.LinearGroups.CountableFieldEmbedding
+import OAI.NumberTheory.ShaFiniteness.Twist.Fixer
+import StacksFrontier.RingTheory.AffineBlowup.ChartEquiv
 
 /-!
 # The ordinary scalar diagram and its jet coefficients on the occupied open
@@ -47,12 +48,9 @@ local notation "B₀" => Localization.Away U.h
 omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero E]
     [Algebra k E] [IsScalarTower k R₀ E] in
 theorem toField_injective (hh : U.h ≠ 0) :
-    Injective (U.toField hh (IsFractionRing.injective R₀ E)) := by
-  rw [IsLocalization.injective_iff_map_algebraMap_eq (Submonoid.powers U.h)]
-  intro x y
-  refine ⟨fun e => congrArg _ e, fun e => ?_⟩
-  rw [toField_algebraMap, toField_algebraMap] at e
-  rw [IsFractionRing.injective R₀ E e]
+    Injective (U.toField hh (IsFractionRing.injective R₀ E)) :=
+  Stacks.AffineBlowup.awayToFractionField_injective (K := E) U.h
+    ((map_ne_zero_iff _ (IsFractionRing.injective R₀ E)).mpr hh)
 
 /-- One chart, a generic marking and an embedding into the original
 function field. The Kummer anchor at the algebraic centre and the
@@ -123,25 +121,22 @@ theorem jet_desk {T : V.family.B k} (o : U.At T) (σ₀ : k →+* ℂ) (τ : E �
     anchors, F, D, σ, u, t, bij, frac, val, agree, fun i => congrFun ht i, overJet⟩
 
 open OAI.AlgebraicGeometry.AbelianScheme.TateComparison
-open OAI.NumberTheory.Transcendence.Fields
+open OAI.CriticalPercolation.Arithmetic
 
 include U in
-omit [IsAlgClosed k] [IsScalarTower k R₀ E] in
+omit [CharZero E] [IsAlgClosed k] [IsScalarTower k R₀ E] in
 /-- There is a generic embedding above the specified embedding of the
 algebraic constants. No choice of mark, jet order or test list enters it. -/
 theorem extend_scalars (σ₀ : k →+* ℂ) :
     ∃ τ : E →+* ℂ, ∀ c, τ (algebraMap k E c) = σ₀ c := by
-  have : Countable k := by
-    apply Set.countable_univ_iff.mp
-    exact (Algebraic.countable ℚ k).mono fun a _ => Algebra.IsAlgebraic.isAlgebraic a
+  have := OAI.NumberTheory.ShaFiniteness.countable_alg k
   have : Algebra.FiniteType k R₀ :=
     Algebra.FiniteType.trans (S := U.C.R) inferInstance inferInstance
   have := CountableResidueFields.countable_finiteType k R₀
   have := CountableResidueFields.countable_localization R₀ E (nonZeroDivisors R₀)
-  obtain ⟨f⟩ := CountableComplexEmbedding.countable_field_has_complex_embedding E
-  obtain ⟨α, hα⟩ := conjugate_of_countable (f.comp (algebraMap k E)) σ₀
-    (Set.countable_range _) (fun c => by simp)
-  exact ⟨α.toRingHom.comp f, hα⟩
+  have := uncountable_complete_normed_field ℂ
+  obtain ⟨τ, hτ⟩ := exists_extension_of_countable (K := E) σ₀
+  exact ⟨τ, fun c => DFunLike.congr_fun hτ c⟩
 
 end SectionConjecture.LogBound.TorusCharts.ScalarOpen
 
