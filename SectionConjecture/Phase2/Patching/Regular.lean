@@ -150,7 +150,9 @@ theorem bddAbove_regularRing {s : Set M} (x : regularRing C s) :
     exact le_add_of_nonneg_left zero_le_one
   exact h1.trans (le_self_pow₀ (by linarith) (by omega))
 
-/-- The affinoid algebra of a domain on which the coordinates are bounded by one exists. -/
+/-- A completion of the ring of regular functions for the supremum over a set of Berkovich points
+at which the coordinates are bounded by one exists. For the set of all such points it is the
+affinoid algebra of the domain where the coordinates are bounded by one. -/
 theorem exists_isSupCompletion_regularRing {s : Set M} (Φ : Set (MulRingSeminorm (regularRing C s)))
     (hΦ : ∀ φ ∈ Φ, IsBerkovichPoint C φ ∧ ∀ (y : M) (hy : y ∈ s), φ (regularRing.of hy) ≤ 1) :
     ∃ (A : Type) (_ : NormedCommRing A) (_ : CompleteSpace A) (f : regularRing C s →+* A),

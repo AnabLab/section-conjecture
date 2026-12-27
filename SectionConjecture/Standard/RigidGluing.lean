@@ -16,11 +16,13 @@ glued along the intersection, come from a finite étale cover of the curve `Y`.
 
 **The affinoid algebras.** The ring `R` of functions regular on the affine curve `h ≠ ∞` is the
 integral closure of `C[h]` in `M` (`regularRing C {h}`). The algebra of `{|h| ≤ 1}` is
-`C⟨h⟩ ⊗_{C[h]} R`. It is reduced, so it is complete for its supremum norm, and `R` is dense in it.
-Its points in the sense of Berkovich are the multiplicative seminorms on `R` that extend the
-absolute value of `C` and have `|h| ≤ 1`. So this algebra is the completion of `R` for the
-supremum over these seminorms. This determines it as a Banach algebra; `IsSupCompletion` is this
-characterization. The same holds for `{|h| ≥ 1}` with `h⁻¹` and `{|h| = 1}` with `h, h⁻¹`.
+`C⟨h⟩ ⊗_{C[h]} R`. It is a reduced affinoid algebra, so its supremum norm is a complete norm,
+equivalent to its Banach norms (S. Bosch, U. Güntzer, R. Remmert, *Non-Archimedean Analysis*,
+Springer 1984, 6.2.4, Thm. 1), and `R` is dense in it. Its points in the sense of Berkovich are
+the multiplicative seminorms on `R` that extend the absolute value of `C` and have `|h| ≤ 1`. So
+this algebra, with its supremum norm, is the completion of `R` for the supremum over these
+seminorms. This determines it as a Banach algebra; `IsSupCompletion` is this characterization.
+The same holds for `{|h| ≥ 1}` with `h⁻¹` and `{|h| = 1}` with `h, h⁻¹`.
 -/
 
 namespace SectionConjecture.Standard
@@ -39,23 +41,28 @@ def regularRing.of {K : Type} {M : Type} [Field K] [Field M] [Algebra K M] {s : 
     (hx : x ∈ s) : regularRing K s :=
   ⟨x, isIntegral_algebraMap (R := Algebra.adjoin K s) (x := ⟨x, Algebra.subset_adjoin hx⟩)⟩
 
-/-- A point of the Berkovich analytification of `Spec R` over the valued field `C`: a
-non-archimedean multiplicative seminorm on `R` that extends the absolute value of `C`. -/
+/-- A point of the Berkovich analytification of `Spec R` over the valued field `C`, for `C`
+complete and `R` of finite type over `C`: a non-archimedean multiplicative seminorm on `R` that
+extends the absolute value of `C`. Its kernel may be nonzero, as at the points of `Spec R` over
+`C`. -/
 def IsBerkovichPoint (C : Type) {R : Type} [NormedField C] [CommRing R] [Algebra C R]
     (φ : MulRingSeminorm R) : Prop :=
   IsNonarchimedean φ ∧ ∀ c : C, φ (algebraMap C R c) = ‖c‖
 
-/-- The normed ring `A` is, through `f`, the completion of `R` for the supremum of the seminorms
-in `Φ`. The value `0` is included in the supremum so that the empty set gives the zero ring.
-Completeness of `A` is a separate assumption. -/
+/-- The normed ring `A` is, through `f`, the separated completion of `R` for the supremum of the
+seminorms in `Φ`: the image of `f` is dense, and the norm of `A` on it is exactly this supremum,
+not only a norm equivalent to it. The value `0` is included in the supremum so that the empty set
+gives the zero ring. Completeness of `A` is a separate assumption. -/
 structure IsSupCompletion {R A : Type} [CommRing R] (Φ : Set (MulRingSeminorm R))
     [NormedCommRing A] (f : R →+* A) : Prop where
   denseRange : DenseRange f
   isLUB_norm : ∀ x, IsLUB (insert 0 ((fun φ : MulRingSeminorm R ↦ φ x) '' Φ)) ‖f x‖
 
-/-- **Standard result.** Gluing of finite étale covers in rigid geometry, with GAGA. Let `C` be an
-algebraically closed complete non-archimedean field of characteristic zero, `Y` the smooth proper
-connected curve with function field `M/C`, and `h ∈ M` not constant. Let `A₀`, `A₁` and `A₀₁` be
+/-- **Standard result.** Gluing of finite étale covers in rigid geometry, with GAGA: a corollary
+of the theorems cited below, for the covering of a curve by two affinoid domains. Let `C` be an
+algebraically closed complete non-archimedean field of characteristic zero, with a nontrivial
+absolute value, `Y` the smooth proper connected curve with function field `M/C`, and `h ∈ M`
+not constant. Let `A₀`, `A₁` and `A₀₁` be
 the affinoid algebras of `{|h| ≤ 1}`, `{|h| ≥ 1}` and `{|h| = 1}` in `Y^an`, with the restriction
 maps `A₀ → A₀₁ ← A₁` (see the head of this file). Let `B₀/A₀` and `B₁/A₁` be finite étale algebras
 and `e : A₀₁ ⊗ B₀ ≃ A₀₁ ⊗ B₁` an isomorphism over `A₀₁`. Then there is a finite étale cover of
@@ -66,10 +73,10 @@ The pieces are an admissible covering of `Y^an`, so the finite algebras `B₀` a
 `e` to a coherent sheaf of algebras on `Y^an` (R. Kiehl; S. Bosch, U. Güntzer, R. Remmert,
 *Non-Archimedean Analysis*, Springer 1984, 9.4.3, Thm. 3). By GAGA for the proper curve `Y`
 (U. Köpf, *Über eigentliche Familien algebraischer Varietäten über affinoiden Räumen*, Schriftenr.
-Math. Inst. Univ. Münster (2) 7 (1974); J. Fresnel, M. van der Put, *Rigid Analytic Geometry and
-Its Applications*, Birkhäuser 2004, §4.10; J. Poineau, *Raccord sur les espaces de
-Berkovich*, Algebra Number Theory 4 (2010), Appendix A, Thm. A.1) it is the analytification of a
-finite `𝒪_Y`-algebra, which is étale since this can be tested after analytification. The spectrum
+Math. Inst. Univ. Münster (2) 7 (1974); J. Poineau, *Raccord sur les espaces de Berkovich*,
+Algebra Number Theory 4 (2010), Appendix A, Thm. A.1 (ii)) it is the analytification of a finite
+`𝒪_Y`-algebra, which is étale since this can be tested after analytification (M. Temkin,
+*Introduction to Berkovich analytic spaces*, lecture notes, 2010, Fact 5.1.5). The spectrum
 of that algebra is normal, so over the affine curve `h ≠ ∞` its ring of functions is the integral
 closure of `regularRing C {h}` in `N`; the restriction to `{|h| ≤ 1}` is the base change of this
 ring to `A₀`. The same holds for the other two pieces.
