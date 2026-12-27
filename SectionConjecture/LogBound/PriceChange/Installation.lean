@@ -88,11 +88,14 @@ structure Installation (v : MarkedArray a ι w η J α e G M entry)
   hm : ∀ j, (v.pairAt i j).moving.prep.meal.menu = m₀
   hm' : ∀ j, (v.pairAt i j).scalar.prep.meal.menu = m₁
   pick : R
-  href : ∀ j, Displays (A j).ref ((u pick).map (k * ·))
   L : ℕ
   orders : SharedOrders k L
   /-- Additional fresh mode registers after the first independent step. -/
   extra : ℕ
+  /-- Preassigned digits and their evaluation on the two inputs. -/
+  inputs : ∀ j, PanelDigits (v.pairAt i j) ha inner cal hb (φ j) (D j)
+      (hm j) (hm' j) (fun l => (u l).map (k * ·)) pick
+      (transportModes a.c orders r extra) (A j)
   gate :
     let H := transportModes a.c orders r extra
     ∀ j, H.post ◇ ((v.arrayGroup ha inner i cal hb φ D order).v j).Y.post ⇝
@@ -121,7 +124,7 @@ def panel (j : Fin (count Γ m i)) :
       (s.endpoint j) :=
   v.arrayPanels s.ha s.inner i s.cal s.hb s.φ s.D s.order s.A
     (scaled_pair_fits s.p.fit s.positive) s.p.q s.p.hc s.p.K s.p.hz s.d₀ s.hs s.z s.hξ
-    s.hm s.hm' s.pick s.href s.orders s.extra (fun j => (s.jobs j s.b.n).1)
+    s.hm s.hm' s.pick s.orders s.extra s.inputs (fun j => (s.jobs j s.b.n).1)
     (fun j => (s.jobs j s.b.n).2) (s.p.rate k s.positive) s.p.gates s.gate j
 
 variable {N' : ℕ} (perm : Fin N' ≃ Fin N) (hn : 0 < N')
@@ -141,7 +144,7 @@ def source (he : Flags.rms s.endpoint ≤ 7 * ξ / 128 * PeriodBounds.signal k r
         let B := s.p.design s.pick
         ⟨B.α, B.pair.term (PeriodBounds.signal k r) false, B.pair.term (PeriodBounds.signal k r) true⟩} :=
   v.arraySource s.ha s.inner i s.cal s.hb s.φ s.D s.order s.A s.p s.jobs s.d₀ s.hs s.z s.hξ
-    s.hm s.hm' s.pick s.href s.orders s.extra perm hn s.gate he
+    s.hm s.hm' s.pick s.orders s.extra s.inputs perm hn s.gate he
 
 
 open CostedLists PriceRows MarkedCatalogue
@@ -169,7 +172,7 @@ theorem bank_bounds {B₀ : Envelope}
       P.j.SizedAt day (τ l) r s.dimension := by
   have h := v.array_bank_bounds s.ha s.inner i s.cal s.hb s.φ s.D s.order s.A
     (scaled_pair_fits s.p.fit s.positive) s.p.q s.p.hc s.p.K s.p.hz s.d₀ s.hs s.z s.hξ
-    s.hm s.hm' s.pick s.href s.orders s.extra (fun j => (s.jobs j s.b.n).1)
+    s.hm s.hm' s.pick s.orders s.extra s.inputs (fun j => (s.jobs j s.b.n).1)
     (fun j => (s.jobs j s.b.n).2) (s.p.rate k s.positive) s.p.gates
     (B₀ := B₀) (by rw [s.p.scaled s.positive s.pick]; exact hl) (mul_le_mul_of_nonneg_left ht s.positive.le)
     s.gate
