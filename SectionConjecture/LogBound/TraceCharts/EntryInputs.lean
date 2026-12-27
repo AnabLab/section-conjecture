@@ -173,11 +173,10 @@ theorem seed_field {ι' : Type} [Finite ι'] (h₀ : 1 ≤ b₀)
         ∀ a i y j, (((t a).seed.γ i).1 y).coeff j ∈ Set.range φ := by
   let M (a) := R.marked (frames (t a).atom.i) h₀ (t a).atom.hi (t a).atom.v
   let W (a) := R.M.D.coords R.M.line R.M.cusp ((frames (t a).atom.i).level b₀)
-  choose V hV h using fun a => exists_field_route (M := M a) (U := W a) (t a).seed.r
-  have : ∀ a, FiniteDimensional ℚ (V a) := hV
-  refine ⟨⨆ a, V a, IntermediateField.finiteDimensional_iSup_of_finite,
-    fun {F} _ φ hc a i y j => hc ?_⟩
-  exact (le_iSup V a) (h a (t a).seed.γ i y j)
+  obtain ⟨V, hV, h, -, -⟩ := FullRows.exists_field_points (T := ι') M W
+    (fun a => (t a).seed.r) (fun a => TateSeeds.fibre (W a))
+    (fun _ => ⟨⊥, inferInstance, fun _ _ _ => by simp [TateSeeds.fibre]⟩) 1
+  exact ⟨V, hV, fun {F} _ φ hc a i y j => hc (h a (t a).seed.γ i y j)⟩
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts
