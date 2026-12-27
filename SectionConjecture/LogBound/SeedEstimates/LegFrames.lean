@@ -17,9 +17,9 @@ transversality in that frame. Griffiths transversality at boundary points comes 
 * `leg_adapted_hasDerivAt`: the derivative of the adapted frame `c.P z · g(z)`.
 * `leg_lowers`: in the adapted frame the connection in the direction `a` lowers the Hodge degree by
   at most one.
-* `legFrame_uniform`: for centres of a common depth `u` (as given by `uniform_ready`), one radius
-  and one constant bound the adapted frame `legFrame`, its inverse and its derivative (Cauchy
-  estimate), and its displacement from the centre; and the lowering holds on that disc.
+* `legFrame_uniform_ball` gives one radius and one bound at depth `u` for all ready centres and
+  directions of norm at most `exp u`. The bound controls the frame, inverse, derivative and
+  displacement from the centre. `legFrame_uniform` specializes this to a fixed direction.
 -/
 
 set_option autoImplicit false
@@ -125,11 +125,11 @@ noncomputable def legFrame (X : HodgeEstimate n) (y : X.B.D.Mark) (a : X.ι → 
 
 variable {X : HodgeEstimate n} {d : ℕ}
 
-/-- Uniform analytic bounds for the adapted frame along the walks from a family of centres with a
-common depth. -/
-theorem legFrame_uniform (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀ y ∈ W, X.Ready y u)
-    {a : X.ι → ℂ} (ha : ‖a‖ ≤ Real.exp u) :
-    ∃ r > 0, ∃ C : ℝ, ∀ y ∈ W, ∀ s, ‖s‖ < r →
+/-- A single radius and bound work for every direction in the ball and every centre
+ready at depth `u`. In particular the direction may be evaluated at the chosen centre, as
+in the spread of the arc data ([M] 4870–4886, trwindow 25–59). -/
+theorem legFrame_uniform_ball (h : X.Good d) (u : ℝ) :
+    ∃ r > 0, ∃ C : ℝ, ∀ y, X.Ready y u → ∀ a : X.ι → ℂ, ‖a‖ ≤ Real.exp u → ∀ s, ‖s‖ < r →
       DifferentiableAt ℂ (legFrame X y a) s ∧ IsUnit (legFrame X y a s) ∧
       ‖legFrame X y a s‖ ≤ C ∧ ‖(legFrame X y a s)⁻¹‖ ≤ C ∧
       ‖deriv (legFrame X y a) s‖ ≤ C ∧
@@ -137,8 +137,8 @@ theorem legFrame_uniform (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀
       ‖legFrame X y a s - legFrame X y a 0‖ ≤ C * ‖s‖ := by
   obtain ⟨R, hR, eR⟩ : ∃ R : ℝ, 0 < R ∧ R = Real.exp (-(X.K * u)) := ⟨_, Real.exp_pos _, rfl⟩
   set C₀ : ℝ := Fintype.card n * (Real.exp (X.K * u) * Real.exp (X.K * u)) with hC₀
-  refine ⟨R / 2, by positivity, max C₀ (C₀ / (R / 4)), fun y hy => ?_⟩
-  have nb := h.neighborhood (hr y hy) ha
+  refine ⟨R / 2, by positivity, max C₀ (C₀ / (R / 4)), fun y hy a ha => ?_⟩
+  have nb := h.neighborhood hy ha
   -- facts on the whole disc of radius `R`
   have near (s : ℂ) (hs : ‖s‖ < R) := nb s (eR ▸ hs)
   have der (s : ℂ) (hs : ‖s‖ < R) := by
@@ -211,6 +211,19 @@ theorem legFrame_uniform (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀
       Matrix.nonsing_inv_mul _ hP, Matrix.one_mul]
   refine (congrArg (fun M : Matrix n n ℂ => M i j) key).trans ?_
   exact leg_lowers h.periodVariation h.adapts _ fu a hij
+
+/-- Uniform analytic bounds for the adapted frame along the walks from a family of centres with a
+common depth. -/
+theorem legFrame_uniform (h : X.Good d) {W : Set X.B.D.Mark} {u : ℝ} (hr : ∀ y ∈ W, X.Ready y u)
+    {a : X.ι → ℂ} (ha : ‖a‖ ≤ Real.exp u) :
+    ∃ r > 0, ∃ C : ℝ, ∀ y ∈ W, ∀ s, ‖s‖ < r →
+      DifferentiableAt ℂ (legFrame X y a) s ∧ IsUnit (legFrame X y a s) ∧
+      ‖legFrame X y a s‖ ≤ C ∧ ‖(legFrame X y a s)⁻¹‖ ≤ C ∧
+      ‖deriv (legFrame X y a) s‖ ≤ C ∧
+      (∀ i j, X.e i < X.e j - 1 → ((legFrame X y a s)⁻¹ * deriv (legFrame X y a) s) i j = 0) ∧
+      ‖legFrame X y a s - legFrame X y a 0‖ ≤ C * ‖s‖ := by
+  obtain ⟨r, hr0, C, hC⟩ := legFrame_uniform_ball h u
+  exact ⟨r, hr0, C, fun y hy => hC y (hr y hy) a ha⟩
 
 end Uniform
 
