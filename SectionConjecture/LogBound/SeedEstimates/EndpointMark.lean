@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.MarkedCharts.ReturnLift
 import SectionConjecture.LogBound.SeedEstimates.RootedSweep
 
 /-!
@@ -29,14 +30,9 @@ private theorem fixed {A : Type} [CommRing A] {E : IntermediateField ℚ ℂ}
     [FiniteDimensional ℚ E] [Algebra E A]
     {g : I → A →+* ℂ} (hg : Continuous g) (u : I) (a : E) :
     g u (algebraMap E A a) = g 0 (algebraMap E A a) := by
-  let v (i : I) := g i (algebraMap E A a)
-  have small : (Set.range v).Finite := by
-    apply (Set.finite_range (fun e : E →ₐ[ℚ] ℂ => e a)).subset
-    rintro _ ⟨i, rfl⟩
-    exact ⟨((g i).comp (algebraMap E A)).toRatAlgHom, rfl⟩
-  by_contra h
-  exact (isPreconnected_range (continuous_points.mp hg (algebraMap E A a))).infinite_of_nontrivial
-    ⟨_, Set.mem_range_self u, _, Set.mem_range_self 0, h⟩ small
+  have h := MarkedCharts.constant_field (fun t => (g t).comp (algebraMap E A))
+    (fun b => continuous_points.mp hg (algebraMap E A b)) u 0
+  exact RingHom.congr_fun h a
 
 /-- On a connected ray, the face data and the coordinate functions
 determine the whole ring map, including its field of constants. -/

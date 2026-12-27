@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.CuspPhase
 import SectionConjecture.LogBound.SeedEstimates.RoomCap
 import SectionConjecture.LogBound.SeedEstimates.CapTransport
 import SectionConjecture.LogBound.MarkedCharts.RootTransport
@@ -31,28 +32,14 @@ variable {R W : Type} [CommRing R] [CommRing W] {E : Edge R W}
 open RoomCap
 open scoped Real
 
-private theorem exp_angle (a : ℝ) (d : ℕ+) (t : Circle) :
-    Puiseux.q ((HodgeMetric.logRay a +
-      ((((d : ℕ) * Complex.arg (t : ℂ)) / (2 * π) : ℝ) : ℂ)) / ((d : ℕ) : ℂ)) =
-    (Real.exp (-(a / (d : ℕ))) : ℂ) * (t : ℂ) := by
-  have hd : ((d : ℕ) : ℂ) ≠ 0 := by exact_mod_cast d.pos.ne'
-  have hp : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  rw [Puiseux.q, HodgeMetric.logRay_def, Complex.ofReal_exp]
-  push_cast
-  have he : Complex.exp ((Complex.arg (t : ℂ) : ℂ) * Complex.I) = t := by
-    simpa using Complex.norm_mul_exp_arg_mul_I (t : ℂ)
-  refine Eq.trans ?_ (congrArg (fun y => Complex.exp (-((a : ℂ) / ((d : ℕ) : ℂ))) * y) he)
-  rw [← Complex.exp_add]
-  congr 1
-  field_simp
-  linear_combination (a : ℂ) * (Complex.I_sq)
-
 /-- The angular term is multiplied by the full order before dividing the logarithm. -/
 theorem Source.AtAngles.root {x θ : Circle} {s τ : ℂ}
     (angles : Source.AtAngles ℓ x θ s τ) (w : ArchSlice.Wire L ℓ σ) :
     Puiseux.q (τ / ((ℓ.d : ℕ) : ℂ)) = subPt w.s σ (w.palette (pair x θ)) none := by
-  rw [angles.2, exp_angle, subPt, ite_eq_right w.fits.kept, ← w.cusp, w.active]
-  rfl
+  rw [angles.2, subPt, ite_eq_right w.fits.kept, ← w.cusp, w.active]
+  have h := M5.phase_root ℓ (pair x θ)
+  rw [M5.phase_turn] at h
+  exact h
 
 /-- Root and passive coordinates at the issued point on the ordered chart. -/
 theorem endpoint_displacement {x θ : Circle} {s τ : ℂ}

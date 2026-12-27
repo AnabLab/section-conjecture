@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.MarkedCharts.ReturnLift
 import SectionConjecture.LogBound.SeedEstimates.HallColumns
 
 /-!
@@ -44,13 +45,9 @@ theorem ray_to_foot {b : TensorBand} {w : Wire b ℓ σ}
     rfl
   have fixed (z : unitInterval) (a : H.E) :
       p z (algebraMap H.E H.A a) = algebraMap H.E ℂ a := by
-    refine Eq.trans (b := p 1 (algebraMap H.E H.A a)) ?_
-      ((RingHom.congr_fun last _).trans ((π t).commutes a))
-    exact isPreconnected_univ.constant_of_mapsTo
-      (Set.finite_range (fun g : H.E →ₐ[ℚ] ℂ => g a)).isDiscrete
-      (cont (algebraMap H.E H.A a)).continuousOn
-      (fun z _ => ⟨((p z).comp (algebraMap H.E H.A)).toRatAlgHom, rfl⟩)
-      (Set.mem_univ z) (Set.mem_univ 1)
+    have h := constant_field (fun i => (p i).comp (algebraMap H.E H.A))
+      (fun b => cont (algebraMap H.E H.A b)) z 1
+    exact (RingHom.congr_fun h a).trans ((RingHom.congr_fun last _).trans ((π t).commutes a))
   let r (z : unitInterval) : H.Pt := ⟨p z, fixed z⟩
   have hr : Continuous r := (Sol.continuous_iff _).mpr cont
   have he : r (unitInterval.symm 0) = π t := by
