@@ -1,4 +1,5 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Combinatorics.Matroid.Rank.Cardinal
 import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
@@ -49,19 +50,16 @@ theorem exists_isBasis_inter (M : Matroid ι) (hE : M.E = Set.univ) {S : ℕ →
 /-- An independent subset is no larger than a basis. -/
 theorem card_le_of_isBasis [Finite ι] {M : Matroid ι} {I J : Finset ι} {S : Set ι}
     (hI : M.IsBasis I S) (hJ : M.Indep J) (hJS : (J : Set ι) ⊆ S) : J.card ≤ I.card := by
-  have h1 := hJ.encard_le_eRk_of_subset hJS
-  rw [← hI.encard_eq_eRk, Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard] at h1
-  exact_mod_cast h1
+  simpa using hJ.cardinalMk_le_isBasis hI hJS
 
 /-- An independent subset of the size of a basis is a basis. -/
 theorem isBasis_of_card_le [Finite ι] {M : Matroid ι} (hE : M.E = Set.univ) {I J : Finset ι}
     {S : Set ι} (hI : M.IsBasis I S) (hJ : M.Indep J) (hJS : (J : Set ι) ⊆ S)
     (h : I.card ≤ J.card) : M.IsBasis J S := by
-  obtain ⟨K, hK, hJK⟩ := hJ.subset_isBasis_of_subset hJS (hE ▸ Set.subset_univ _)
-  lift K to Finset ι using Set.toFinite K
-  have h1 := card_le_of_isBasis hI hK.indep hK.subset
-  have h2 : J = K := Finset.eq_of_subset_of_card_le (by exact_mod_cast hJK) (h1.trans h)
-  rwa [h2]
+  apply hJ.isBasis_of_eRk_ge J.finite_toSet hJS ?_ (hE ▸ Set.subset_univ _)
+  rw [← hI.encard_eq_eRk, hJ.eRk_eq_encard, Set.encard_coe_eq_coe_finsetCard,
+    Set.encard_coe_eq_coe_finsetCard]
+  exact_mod_cast h
 
 /-- Abel summation: if the levels `L` drop by at least `a` from each block to the next, and `B`
 has at least as many elements as `B'` in each initial union of blocks, and more in one of them,

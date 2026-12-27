@@ -54,22 +54,25 @@ noncomputable def translate {K : Type} [CommRing K] [Algebra k K] (x : ι → K)
 theorem pderiv_translate {K : Type} [CommRing K] [Algebra k K] (x : ι → K) (i : ι)
     (f : MvPolynomial ι k) : pderiv i (translate x f) = translate x (pderiv i f) := by
   classical
-  induction f using MvPolynomial.induction_on with
-  | C c => simp [translate, algebraMap_eq, IsScalarTower.algebraMap_apply k K (MvPolynomial ι K)]
-  | add f g hf hg => simp only [map_add, hf, hg]
-  | mul_X f j hf =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, smul_eq_mul, smul_eq_mul,
-      smul_eq_mul, smul_eq_mul, map_mul, map_mul, hf]
-    congr 2
-    by_cases h : j = i
-    · subst h
-      simp [translate]
-    · simp [translate, pderiv_X_of_ne h]
+  have hd {R : Type} [CommRing R] (g : MvPolynomial ι R) :
+      pderiv i g = hasse (Finsupp.single i 1) g := by
+    ext a
+    simpa [MvPolynomial.coeff, coeff_pderiv, Finsupp.choose_single, mul_comm] using
+      (coeff_hasse (Finsupp.single i 1) a g).symm
+  have ht : translate x =
+      ((MvPolynomial.translate x).restrictScalars k).comp (mapAlgHom (Algebra.ofId k K)) := by
+    ext j
+    simp [translate, add_comm]
+  rw [ht]
+  change pderiv i (MvPolynomial.translate x (map (algebraMap k K) f)) =
+    MvPolynomial.translate x (map (algebraMap k K) (pderiv i f))
+  rw [hd, hasse_translate, ← hd, pderiv_map]
 
 /-- The Taylor coefficients of a derivative are, up to factors in `ℕ`, those of `P`. -/
 theorem IsDeriv.exists_coeff_eq {P : MvPolynomial ι k} {a : ι →₀ ℕ} {g : MvPolynomial ι k}
     (h : IsDeriv P a g) (b : ι →₀ ℕ) : ∃ c : ℕ, c ≠ 0 ∧ ∀ (K : Type) [CommRing K] [Algebra k K]
       (x : ι → K), (translate x g).coeff b = c * (translate x P).coeff (b + a) := by
+  dsimp only [MvPolynomial.coeff]
   induction h generalizing b with
   | refl => exact ⟨1, one_ne_zero, fun K _ _ x => by simp⟩
   | step i h ih =>
@@ -99,10 +102,11 @@ def IndexGE (P : MvPolynomial ι k) (x : ι → k) (η : ℝ) : Prop :=
 omit [Fintype ι] in
 theorem coeff_zero_translate (g : MvPolynomial ι k) (x : ι → k) :
     (translate x g).coeff 0 = aeval x g := by
-  have ht : constantCoeff.comp (translate x).toRingHom =
-      (aeval x : MvPolynomial ι k →ₐ[k] k).toRingHom := by
-    ext <;> simp [translate]
-  exact RingHom.congr_fun ht g
+  have ht : translate x = MvPolynomial.translate x := by
+    ext i
+    simp [translate, add_comm]
+  change constantCoeff (translate x g) = eval x g
+  rw [ht, MvPolynomial.constantCoeff_translate]
 
 /-- The index is at least `η` where all derivatives of weighted order less than `η` vanish. -/
 theorem indexGE_iff [CharZero k] (P : MvPolynomial ι k) (x : ι → k) (η : ℝ) :

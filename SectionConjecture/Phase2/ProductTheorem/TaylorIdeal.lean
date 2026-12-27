@@ -1,4 +1,5 @@
 import Mathlib.RingTheory.Algebraic.Basic
+import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Hasse
 import SectionConjecture.Phase2.ProductTheorem.HilbertFunction
 
 /-!
@@ -61,19 +62,27 @@ theorem mem_taylorIdeal {f : MvPolynomial ι k} :
 omit [Fintype ι] in
 theorem constantCoeff_genericTaylor (f : MvPolynomial ι k) :
     constantCoeff (genericTaylor p f) = Ideal.Quotient.mk p f := by
-  have : (constantCoeff.comp (genericTaylor p).toRingHom) = Ideal.Quotient.mk p := by
+  have ht : genericTaylor p =
+      ((MvPolynomial.translate (fun i ↦ Ideal.Quotient.mk p (X i))).restrictScalars k).comp
+        (mapAlgHom (Algebra.ofId k (MvPolynomial ι k ⧸ p))) := by
     ext i
-    · simp [genericTaylor, algebraMap_eq, IsScalarTower.algebraMap_apply k
-        (MvPolynomial ι k ⧸ p) (MvPolynomial ι (MvPolynomial ι k ⧸ p))]
-      rfl
-    · simp [genericTaylor]
-  exact RingHom.congr_fun this f
+    simp [genericTaylor, add_comm]
+  rw [ht]
+  change constantCoeff (MvPolynomial.translate (fun i ↦ Ideal.Quotient.mk p (X i))
+    (map (algebraMap k (MvPolynomial ι k ⧸ p)) f)) = _
+  rw [MvPolynomial.constantCoeff_translate, eval_map]
+  change eval₂Hom (algebraMap k (MvPolynomial ι k ⧸ p))
+    (fun i ↦ Ideal.Quotient.mk p (X i)) f = _
+  congr 1
+  ext <;> simp
+  rfl
 
 /-- `taylorIdeal w ε p` is saturated with respect to the complement of `p`. -/
 theorem mem_taylorIdeal_of_mul_mem [p.IsPrime] {s f : MvPolynomial ι k} (hs : s ∉ p)
     (h : s * f ∈ taylorIdeal w ε p) : f ∈ taylorIdeal w ε p := by
   classical
   rw [mem_taylorIdeal] at h ⊢
+  dsimp only [MvPolynomial.coeff] at h ⊢
   intro b
   induction b using WellFoundedLT.induction with
   | ind b ih =>
@@ -103,6 +112,7 @@ omit [Fintype ι] in
 theorem coeff_partialTaylor (f : MvPolynomial ι k) {b : ι →₀ ℕ} (hb : ∀ i ∈ B, b i = 0) :
     (partialTaylor p B f).coeff b = (genericTaylor p f).coeff b := by
   classical
+  dsimp only [MvPolynomial.coeff]
   let σ : MvPolynomial ι (MvPolynomial ι k ⧸ p) →ₐ[MvPolynomial ι k ⧸ p]
       MvPolynomial ι (MvPolynomial ι k ⧸ p) := aeval fun i => if i ∈ B then 0 else X i
   have hσ : partialTaylor p B f = σ (genericTaylor p f) := by
@@ -245,8 +255,9 @@ theorem eq_zero_of_sum_mem [p.IsPrime] {h W : ι → _}
   | ind b ih =>
     intro hb
     have h1 := (mem_taylorIdeal w ε p).mp hsum b (hE b hb).2
-    rw [← coeff_partialTaylor p B _ (hE b hb).1, map_sum, coeff_sum,
-      Finset.sum_eq_single_of_mem b hb] at h1
+    rw [← coeff_partialTaylor p B _ (hE b hb).1, map_sum] at h1
+    dsimp only [MvPolynomial.coeff] at h1
+    rw [coeff_sum, Finset.sum_eq_single_of_mem b hb] at h1
     · rw [map_mul, hprod b hb, mul_left_comm, coeff_monomial_mul', ite_eq_left le_rfl, tsub_self,
         one_mul] at h1
       change constantCoeff _ = 0 at h1

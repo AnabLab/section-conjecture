@@ -1,3 +1,4 @@
+import Mathlib.Data.Finset.Finsupp
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import SectionConjecture.Phase2.ProductTheorem.TaylorIdeal
 
@@ -22,26 +23,6 @@ open MvPolynomial
 namespace SectionConjecture.Phase2.ProductTheorem
 
 variable {k ι : Type*} [Field k] [Fintype ι] [DecidableEq ι]
-
-/-- The exponents supported in `S` with `a i < n i` for `i ∈ S`. -/
-noncomputable def expBox (S : Finset ι) (n : ι → ℕ) : Finset (ι →₀ ℕ) :=
-  (Fintype.piFinset fun i => if i ∈ S then Finset.range (n i) else {0}).map
-    Finsupp.equivFunOnFinite.symm.toEmbedding
-
-/-- Membership in `expBox`. -/
-theorem mem_expBox {S : Finset ι} {n : ι → ℕ} {a : ι →₀ ℕ} :
-    a ∈ expBox S n ↔ (∀ i ∈ S, a i < n i) ∧ ∀ i ∉ S, a i = 0 := by
-  rw [expBox, Finset.mem_map_equiv, Fintype.mem_piFinset, ← forall_and]
-  refine forall_congr' fun i => ?_
-  by_cases hi : i ∈ S <;> simp [hi]
-
-/-- The box of exponents has `∏ i ∈ S, n i` elements. -/
-theorem card_expBox (S : Finset ι) (n : ι → ℕ) : (expBox S n).card = ∏ i ∈ S, n i := by
-  rw [expBox, Finset.card_map, Fintype.card_piFinset]
-  have (i : ι) : (if i ∈ S then Finset.range (n i) else {0}).card = if i ∈ S then n i else 1 := by
-    split_ifs <;> simp
-  simp_rw [this]
-  rw [Finset.prod_ite_mem, Finset.univ_inter]
 
 /-- The constant of the comparison of two transcendence bases. -/
 noncomputable def compareConst (N : ℕ) (ε : ℝ) : ℝ := 2 ^ (N * (N + 2)) * ((N : ℝ) / ε) ^ N
@@ -79,7 +60,7 @@ theorem exists_le_hilb [CharZero k] (hw : ∀ i, 0 < w i) {B B' : Finset ι}
     (hB : AlgebraicIndependent k fun i : B => Ideal.Quotient.mk p (X (i : ι)))
     (hB' : ∀ v, IsAlgebraic (Algebra.adjoin k ((fun i => Ideal.Quotient.mk p (X i)) '' B'))
       (Ideal.Quotient.mk p (X v)))
-    (q : ι → ℕ) (hq : ∀ b ∈ expBox B'ᶜ q, weight w b < ε) :
+    (q : ι → ℕ) (hq : ∀ b ∈ (B'ᶜ.finsupp fun i ↦ Finset.range (q i)), weight w b < ε) :
     ∃ M : ℕ, 0 < M ∧ ∀ J ≤ taylorIdeal w ε p,
       (∏ i ∈ B, (M * w i + 1)) * ∏ i ∈ B'ᶜ, q i ≤ hilb w J (2 * M) := by
   have hpar (v : ι) : ∃ h W, v ∉ B' → h ∈ p ∧ partialTaylor p (B' : Set ι) h = X v * W ∧
@@ -102,26 +83,26 @@ theorem exists_le_hilb [CharZero k] (hw : ∀ i, 0 < w i) {B B' : Finset ι}
       _ ≤ e * w j := Nat.le_mul_of_pos_right _ (hw j)
   let M : ℕ := (∑ i, q i) * e + 1
   let U : Submodule k (MvPolynomial ι k) :=
-    restrictSupport k (expBox B fun i => M * w i + 1 : Set (ι →₀ ℕ))
-  let E := expBox B'ᶜ q
+    restrictSupport k ((B.finsupp fun i ↦ Finset.range (M * w i + 1)) : Set (ι →₀ ℕ))
+  let E := (B'ᶜ.finsupp fun i ↦ Finset.range (q i))
   have hU {f : MvPolynomial ι k} (hf : f ∈ U) : f ∈ box k w M := by
     refine (mem_restrictSupport_iff k).mpr fun a ha i => ?_
-    have := mem_expBox.mp ((mem_restrictSupport_iff k).mp hf ha)
+    have := Finset.mem_finsupp_iff.mp ((mem_restrictSupport_iff k).mp hf ha)
     by_cases hi : i ∈ B
-    · exact Nat.lt_succ_iff.mp (this.1 i hi)
-    · rw [this.2 i hi]
+    · exact Nat.lt_succ_iff.mp (Finset.mem_range.mp (this.2 i hi))
+    · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hi (this.1 h))]
       exact Nat.zero_le _
   have hUfin : Module.Finite k U :=
     Module.Finite.of_basis (basisRestrictSupport k
-      (expBox B fun i => M * w i + 1 : Set (ι →₀ ℕ)))
+      ((B.finsupp fun i ↦ Finset.range (M * w i + 1)) : Set (ι →₀ ℕ)))
   have hprod (b : ι →₀ ℕ) (hb : b ∈ E) : ∏ i, h i ^ b i ∈ box k w M := by
     refine box_mono w ?_ (prod_mem_box w Finset.univ _ (fun i => b i * e)
       fun i _ => pow_mem_box w (he i) (b i))
     rw [← Finset.sum_mul]
     refine (Nat.mul_le_mul_right e (Finset.sum_le_sum fun i _ => ?_)).trans (Nat.le_succ _)
     by_cases hi : i ∈ B'ᶜ
-    · exact ((mem_expBox.mp hb).1 i hi).le
-    · rw [(mem_expBox.mp hb).2 i hi]
+    · exact (Finset.mem_range.mp ((Finset.mem_finsupp_iff.mp hb).2 i hi)).le
+    · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hi ((Finset.mem_finsupp_iff.mp hb).1 h))]
       exact Nat.zero_le _
   refine ⟨M, Nat.succ_pos _, fun J hJ => ?_⟩
   let Λ₀ : (E → U) →ₗ[k] MvPolynomial ι k :=
@@ -146,13 +127,15 @@ theorem exists_le_hilb [CharZero k] (hw : ∀ i, 0 < w i) {B B' : Finset ι}
       exact hJ h0
     have h2 := eq_zero_of_sum_mem w ε p (B' : Set ι) (h := h) (W := W)
       (fun v hv => (hhW v (by simpa using hv)).2) E
-      (fun b hb => ⟨fun i hi => (mem_expBox.mp hb).2 i (by simpa using hi), hq b hb⟩) F'
+      (fun b hb => ⟨fun i hi ↦ Finsupp.notMem_support_iff.mp
+        (fun h ↦ Finset.mem_compl.mp ((Finset.mem_finsupp_iff.mp hb).1 h) hi), hq b hb⟩) F'
       (fun b hb hbp => by
         refine eq_zero_of_mem_of_algebraicIndependent hB (fun a ha i hi => ?_) hbp
         have hFb : F' b ∈ U := by
           rw [hF' ⟨b, hb⟩]
           exact (F ⟨b, hb⟩).2
-        exact (mem_expBox.mp ((mem_restrictSupport_iff k).mp hFb ha)).2 i hi) h1
+        exact Finsupp.notMem_support_iff.mp
+          (fun h ↦ hi ((Finset.mem_finsupp_iff.mp ((mem_restrictSupport_iff k).mp hFb ha)).1 h))) h1
     funext b
     apply Subtype.ext
     rw [← hF' b]
@@ -160,10 +143,11 @@ theorem exists_le_hilb [CharZero k] (hw : ∀ i, 0 < w i) {B B' : Finset ι}
   have hle := LinearMap.finrank_le_finrank_of_injective hinj
   have hUcard : Module.finrank k U = ∏ i ∈ B, (M * w i + 1) := by
     rw [Module.finrank_eq_card_basis (basisRestrictSupport k
-      (expBox B fun i => M * w i + 1 : Set (ι →₀ ℕ)))]
-    simp [card_expBox]
+      ((B.finsupp fun i ↦ Finset.range (M * w i + 1)) : Set (ι →₀ ℕ)))]
+    simp
   rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
-    card_expBox, hUcard, smul_eq_mul, mul_comm] at hle
+    Finset.card_finsupp, hUcard, smul_eq_mul, mul_comm] at hle
+  simp only [Finset.card_range] at hle
   exact hle
 
 end Lower
@@ -197,15 +181,15 @@ theorem prod_weights_le [CharZero k] [Nonempty ι] (w : ι → ℕ) (hw : ∀ i,
     omega
   set c := N - B.card with hcdef
   let q : ι → ℕ := fun i => ⌈ε * w i / N⌉₊
-  have hq (b : ι →₀ ℕ) (hb : b ∈ expBox B'ᶜ q) : weight w b < ε := by
+  have hq (b : ι →₀ ℕ) (hb : b ∈ (B'ᶜ.finsupp fun i ↦ Finset.range (q i))) : weight w b < ε := by
     have hi (i : ι) : (b i : ℝ) / w i < ε / N := by
       have hwi : (0 : ℝ) < w i := Nat.cast_pos.mpr (hw i)
       by_cases hiB : i ∈ B'ᶜ
-      · have := Nat.lt_ceil.mp ((mem_expBox.mp hb).1 i hiB)
+      · have := Nat.lt_ceil.mp (Finset.mem_range.mp ((Finset.mem_finsupp_iff.mp hb).2 i hiB))
         rw [div_lt_iff₀ hwi]
         calc (b i : ℝ) < ε * w i / N := this
           _ = ε / N * w i := by ring
-      · rw [(mem_expBox.mp hb).2 i hiB]
+      · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hiB ((Finset.mem_finsupp_iff.mp hb).1 h))]
         simpa using div_pos hε hNr
     calc weight w b < ∑ _i : ι, ε / N :=
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ => hi i

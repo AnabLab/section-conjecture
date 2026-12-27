@@ -1,3 +1,4 @@
+import Mathlib.Data.Finsupp.Interval
 import SectionConjecture.Phase2.ProductTheorem.RegularSequence
 
 /-!
@@ -29,10 +30,8 @@ noncomputable def box (T : ℕ) : Submodule k (MvPolynomial ι k) := restrictSup
 
 /-- The set of exponents of a box is finite. -/
 theorem finite_boxSet (T : ℕ) : (boxSet w T).Finite := by
-  let f : boxSet w T → ∀ i, Fin (T * w i + 1) := fun a i => ⟨a.1 i, Nat.lt_succ_of_le (a.2 i)⟩
-  refine Set.finite_coe_iff.mp (Finite.of_injective f fun a b hab => ?_)
-  ext i
-  exact Fin.val_eq_of_eq (congrFun hab i)
+  classical
+  exact Set.finite_Iic (Finsupp.equivFunOnFinite.symm (fun i ↦ T * w i))
 
 instance (T : ℕ) : Module.Finite k (box k w T) :=
   have := (finite_boxSet w T).to_subtype
@@ -44,12 +43,11 @@ theorem finrank_box_le [Fintype ι] (T : ℕ) :
   classical
   have := (finite_boxSet w T).fintype
   rw [box, Module.finrank_eq_card_basis (basisRestrictSupport k (boxSet w T))]
-  let f : boxSet w T → ∀ i, Fin (T * w i + 1) := fun a i => ⟨a.1 i, Nat.lt_succ_of_le (a.2 i)⟩
-  have hf : Function.Injective f := by
-    intro a b hab
-    ext i
-    exact Fin.val_eq_of_eq (congrFun hab i)
-  simpa using Fintype.card_le_of_injective f hf
+  let b := Finsupp.equivFunOnFinite.symm (fun i ↦ T * w i)
+  rw [← Nat.card_eq_fintype_card]
+  change Nat.card (Set.Iic b) ≤ _
+  rw [← Finset.coe_Iic, Nat.card_coe_set_eq, Set.ncard_coe_finset, Finsupp.card_Iic]
+  exact le_of_eq (by simpa [Finsupp.prod, b] using b.prod_fintype (fun _ n ↦ n + 1) (by simp))
 
 omit [Finite ι] in
 theorem box_mono {S T : ℕ} (h : S ≤ T) : box k w S ≤ box k w T :=
