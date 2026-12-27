@@ -18,24 +18,6 @@ namespace SectionConjecture.Phase2.MinimalProducts
 
 variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
-/-- The height of the coefficients of a form is the height of its vector of coefficients. -/
-theorem affineHeight_coeff_formOf_le {σ : Type} [Fintype σ] [DecidableEq σ] (e : ℕ)
-    (w : expo (σ := σ) e → k) : affineHeight (formOf e w).coeff ≤ affineHeight w := by
-  refine affineHeight_le_allow_zero (Set.finite_range _) fun m => ?_
-  rw [formOf_apply]
-  simp only [MvPolynomial.coeff_sum, coeff_monomial]
-  by_cases hm : m ∈ expo (σ := σ) e
-  · refine Set.mem_insert_of_mem _ ⟨⟨m, hm⟩, ?_⟩
-    rw [Finset.sum_eq_single ⟨m, hm⟩]
-    · simp
-    · intro a _ ha
-      exact ite_eq_right fun h => ha (Subtype.ext h)
-    · exact fun h => absurd (Finset.mem_univ _) h
-  · refine Set.mem_insert_iff.mpr (.inl (Finset.sum_eq_zero fun a _ => ?_))
-    split_ifs with h
-    · exact absurd (h ▸ a.2) hm
-    · rfl
-
 variable [IsAlgClosed k]
 
 /-- **Small spanning families in one degree** (`lemma:height-kernel` for a dense set of small
@@ -84,19 +66,13 @@ theorem exists_small_forms_degree (σ : Type) [Fintype σ] [DecidableEq σ] (e :
       refine hw4 (τ : k →+* k) (fun c hc => ?_) b a
       rw [hsol] at hc
       refine (hsol _).mpr ?_
-      have h2 : map (τ : k →+* k) (formOf e c) = formOf e fun a => (τ : k →+* k) (c a) := by
-        simp only [formOf_apply, map_sum, map_monomial]
-      exact h2 ▸ hst τ _ hc
+      exact map_formOf (τ : k →+* k) e c ▸ hst τ _ hc
     obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h1
     exact hx ▸ x.2
-  refine ⟨fun b => formOf e (w b), fun b => ⟨∑ a, monomial a.1 ⟨w b a, hwK b a⟩, ?_⟩,
+  refine ⟨fun b => formOf e (w b),
+    fun b => ⟨formOf e (fun a => ⟨w b a, hwK b a⟩), map_formOf K.val.toRingHom e _⟩,
     fun b => formOf_isHomogeneous e _, fun b => (hsol _).mp (hw1 b), fun b => ?_,
     fun P hP hPe => ?_⟩
-  · refine Eq.trans ?_ (formOf_apply e (w b)).symm
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [map_monomial]
-    rfl
   · refine (projectiveHeight_le_affineHeight _).trans
       ((affineHeight_coeff_formOf_le e _).trans ((hw3 b).trans ?_))
     rw [add_mul, mul_assoc (I : ℝ)]

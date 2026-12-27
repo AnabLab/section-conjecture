@@ -1,4 +1,5 @@
-import Mathlib.LinearAlgebra.Matrix.Rank
+import SectionConjecture.Standard.AlgebraicPointDensity
+import OAI.NumberTheory.Transcendence.Shared.Rank
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import SectionConjecture.Phase2.FiniteProjection.Factor
 import SectionConjecture.Phase2.MinimalProducts.Admissible
@@ -32,14 +33,16 @@ variable {k σ : Type} [Field k] [Fintype σ]
 
 /-- The derivative of polynomials in the direction `w`. -/
 noncomputable def dirDeriv (w : σ → k) : Derivation k (MvPolynomial σ k) (MvPolynomial σ k) :=
-  ∑ j, (C (w j) : MvPolynomial σ k) • pderiv j
+  mkDerivation k fun j => C (w j)
 
 /-- The directional derivative is the sum of the partial derivatives multiplied by the
 corresponding coordinates of the direction. -/
 theorem dirDeriv_apply (w : σ → k) (P : MvPolynomial σ k) :
     dirDeriv w P = ∑ j, C (w j) * pderiv j P := by
-  rw [dirDeriv, ← Derivation.coeFnAddMonoidHom_apply, map_sum, Finset.sum_apply]
-  rfl
+  classical
+  simpa [dirDeriv, smul_eq_mul, mul_comm] using
+    (SectionConjecture.Standard.derivation_eval₂ (dirDeriv w) C
+      (fun c => Derivation.map_algebraMap _ c) X P)
 
 /-- The value of a directional derivative is the scalar product of the direction with the
 evaluated gradient. -/
@@ -62,12 +65,10 @@ variable {r : ℕ}
 /-- Polynomials in the linear forms `t` are constant in the directions on which `t` vanishes. -/
 theorem dirDeriv_aeval_lin {t : Fin r → σ → k} {w : σ → k} (hw : ∀ i, ∑ j, t i j * w j = 0)
     (Q : MvPolynomial (Fin r) k) : dirDeriv w (aeval (fun i => lin (t i)) Q) = 0 := by
-  induction Q using MvPolynomial.induction_on with
-  | C a => rw [aeval_C]; exact Derivation.map_algebraMap _ a
-  | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
-  | mul_X a i ha =>
-    rw [map_mul, Derivation.leibniz, ha, aeval_X, dirDeriv_lin, hw, map_zero, smul_zero, smul_zero,
-      add_zero]
+  change dirDeriv w (eval₂ C (fun i => lin (t i)) Q) = 0
+  rw [SectionConjecture.Standard.derivation_eval₂ (dirDeriv w) C
+    (fun c => Derivation.map_algebraMap _ c)]
+  simp [dirDeriv_lin, hw]
 
 /-- The value at the linear form `s` of a polynomial over the polynomials in the forms `t`. -/
 noncomputable def relEval (t : Fin r → σ → k) (s : σ → k) :
@@ -154,16 +155,13 @@ theorem exists_transversal_form {D : ℕ} {p : Ideal (MvPolynomial σ k)} [hp : 
       simp only [h, Polynomial.coeff_C_mul, Polynomial.coeff_derivative, map_mul, map_add,
         map_natCast, map_one]
       ring
-    have hd1 : h.natDegree ≤ N - 1 := (Polynomial.natDegree_C_mul_le _ _).trans
-      ((Polynomial.natDegree_derivative_le g).trans_eq (by rw [hgN]))
-    have hc1 : h.coeff (N - 1) = 1 := by
-      have h1 : N - 1 + 1 = N := by omega
-      have h2 : ((N - 1 : ℕ) : k) + 1 = N := by exact_mod_cast congrArg (Nat.cast (R := k)) h1
-      have h3 : g.coeff N = 1 := by rw [← hgN]; exact hgm.coeff_natDegree
-      rw [hco, h1, h2, inv_mul_cancel₀ hNk, h3, map_one, one_mul]
-    have hhm : h.Monic := Polynomial.monic_of_natDegree_le_of_coeff_eq_one _ hd1 hc1
-    have hhd : h.natDegree = N - 1 := le_antisymm hd1
-      (Polynomial.le_natDegree_of_ne_zero (by rw [hc1]; exact one_ne_zero))
+    have hhm : h.Monic := by
+      apply Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one
+      rw [Polynomial.leadingCoeff_derivative, hgm.leadingCoeff, one_mul, hgN,
+        ← map_natCast C N, ← C_mul, inv_mul_cancel₀ hNk, map_one]
+    have hhd : h.natDegree = N - 1 := by
+      rw [Polynomial.natDegree_C_mul (by simpa using inv_ne_zero hNk),
+        Polynomial.natDegree_derivative, hgN]
     refine hmin (N - 1) (by omega) ⟨h, hhm, hhd, fun i hi => ?_, ?_⟩
     · rw [hhd] at hi ⊢
       rw [hco]
@@ -228,21 +226,18 @@ theorem exists_independent_gradients {D c : ℕ} {p : Ideal (MvPolynomial σ k)}
     exact h
   rw [map_prod] at hv0
   refine ⟨_, hcm, G, fun a => ⟨hGp a, e a, he a, hGe a⟩, v, hv, ?_⟩
-  rw [Fintype.linearIndependent_iff]
-  intro l hl a
-  have h1 := congrArg (fun x : σ → k => ∑ j, (b a : σ → k) j * x j) hl
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mul_zero,
-    Finset.sum_const_zero, Finset.mul_sum] at h1
-  rw [Finset.sum_comm] at h1
-  have h2 (a') : ∑ j, (b a : σ → k) j * (l a' * eval v (pderiv j (G a'))) =
-      l a' * eval v (dirDeriv (b a : σ → k) (G a')) := by
-    rw [eval_dirDeriv, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => mul_left_comm _ _ _
-  rw [Finset.sum_congr rfl fun a' _ => h2 a', Finset.sum_eq_single a] at h1
-  · exact (mul_eq_zero.mp h1).resolve_right (Finset.prod_ne_zero_iff.mp hv0 a (Finset.mem_univ a))
-  · intro a' _ hne
-    rw [(hG a' _ (hbT a)).2 (by rw [hsb, ite_eq_right hne.symm]), map_zero, mul_zero]
-  · exact fun h => absurd (Finset.mem_univ a) h
+  refine LinearIndependent.of_pairwise_dual_eq_zero_one _
+    (fun a => (eval v (dirDeriv (b a : σ → k) (G a)))⁻¹ •
+      dotProductBilin k k (b a : σ → k)) ?_ ?_
+  · intro a a' hne
+    change (eval v (dirDeriv (b a : σ → k) (G a)))⁻¹ *
+      (∑ j, (b a : σ → k) j * eval v (pderiv j (G a'))) = 0
+    rw [← eval_dirDeriv, (hG a' _ (hbT a)).2 (by rw [hsb, ite_eq_right hne]),
+      map_zero, mul_zero]
+  · intro a
+    change (eval v (dirDeriv (b a : σ → k) (G a)))⁻¹ *
+      (∑ j, (b a : σ → k) j * eval v (pderiv j (G a))) = 1
+    rw [← eval_dirDeriv, inv_mul_cancel₀ (Finset.prod_ne_zero_iff.mp hv0 a (Finset.mem_univ a))]
 
 omit [Fintype σ] [IsAlgClosed k] [CharZero k] in
 /-- A family whose span has dimension at least `c` has `c` independent members. -/
@@ -263,29 +258,23 @@ theorem exists_minor_ne_zero {ι : Type} {v : ι → σ → k} {c : ℕ}
     (h : c ≤ Module.finrank k (Submodule.span k (Set.range v))) :
     ∃ (a : Fin c → ι) (b : Fin c → σ), (Matrix.of fun i j => v (a i) (b j)).det ≠ 0 := by
   obtain ⟨a, ha⟩ := exists_linearIndependent_comp h
-  let M : Matrix (Fin c) σ k := Matrix.of (v ∘ a)
-  have h1 : M.rank = c := by
-    have := LinearIndependent.rank_matrix (M := M) ha
-    simpa using this
-  rw [Matrix.rank_eq_finrank_span_cols] at h1
-  obtain ⟨b, hb⟩ := exists_linearIndependent_comp h1.ge
-  exact ⟨a, b, ((Matrix.isUnit_iff_isUnit_det _).mp
-    (Matrix.linearIndependent_cols_iff_isUnit.mp hb)).ne_zero⟩
+  obtain ⟨f, b, hfb⟩ := (Matrix.le_rank_iff_minor (Matrix.of (v ∘ a)) c).mp (by
+    rw [Matrix.rank_eq_finrank_span_row]
+    change c ≤ Module.finrank k (Submodule.span k (Set.range (v ∘ a)))
+    rw [finrank_span_eq_card ha, Fintype.card_fin])
+  exact ⟨a ∘ f, b, hfb⟩
 
 omit [IsAlgClosed k] [CharZero k] in
 /-- A nonvanishing minor bounds the dimension of the span from below. -/
 theorem le_finrank_of_minor_ne_zero {ι : Type} {v : ι → σ → k} {c : ℕ} (a : Fin c → ι)
     (b : Fin c → σ) (h : (Matrix.of fun i j => v (a i) (b j)).det ≠ 0) :
     c ≤ Module.finrank k (Submodule.span k (Set.range v)) := by
-  have h1 : LinearIndependent k fun i j => v (a i) (b j) :=
-    Matrix.linearIndependent_rows_iff_isUnit.mpr
-      ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr h))
-  have h2 : LinearIndependent k (v ∘ a) :=
-    LinearIndependent.of_comp (LinearMap.funLeft k k b) h1
-  have h3 := finrank_span_eq_card h2
-  rw [Fintype.card_fin] at h3
-  rw [← h3]
-  exact Submodule.finrank_mono (Submodule.span_mono (Set.range_comp_subset_range a v))
+  have hli : LinearIndependent k (v ∘ a) := LinearIndependent.of_comp
+    (LinearMap.funLeft k k b) (Matrix.linearIndependent_rows_of_det_ne_zero h)
+  have hc : c ≤ Module.finrank k (Submodule.span k (Set.range (v ∘ a))) := by
+    simpa [Set.finrank] using linearIndependent_iff_card_le_finrank_span.mp hli
+  exact hc.trans (Submodule.finrank_mono
+    (Submodule.span_mono (Set.range_comp_subset_range a v)))
 
 omit [Fintype σ] [IsAlgClosed k] [CharZero k] in
 /-- The gradient of a linear combination is the linear combination of the gradients. -/

@@ -66,6 +66,13 @@ theorem formOf_apply [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) :
   simp [formOf]
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- Mapping the coefficients of a form maps its vector of degree-`e` coefficients. -/
+theorem map_formOf [DecidableEq σ] {L : Type} [Field L] (φ : k →+* L) (e : ℕ)
+    (c : expo (σ := σ) e → k) :
+    map φ (formOf e c) = formOf e (fun a => φ (c a)) := by
+  simp only [formOf_apply, map_sum, map_monomial]
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 /-- The form associated to a coefficient vector indexed by `expo e` is homogeneous of degree `e`. -/
 theorem formOf_isHomogeneous [DecidableEq σ] (e : ℕ) (c : expo (σ := σ) e → k) :
     (formOf e c).IsHomogeneous e := by
@@ -94,6 +101,24 @@ theorem formOf_coeff [DecidableEq σ] {e : ℕ} {P : MvPolynomial σ k} (hP : P.
   exact (Finset.sum_subset (support_subset_expo hP) fun a _ ha => by
     simp [notMem_support_iff.mp ha]).symm
 
+/-- The height of the coefficients of a form is at most the height of its coefficient vector. -/
+theorem affineHeight_coeff_formOf_le {σ : Type} [Fintype σ] [DecidableEq σ] (e : ℕ)
+    (w : expo (σ := σ) e → k) : affineHeight (formOf e w).coeff ≤ affineHeight w := by
+  refine affineHeight_le_allow_zero (Set.finite_range _) fun m => ?_
+  rw [formOf_apply]
+  simp only [MvPolynomial.coeff_sum, coeff_monomial]
+  by_cases hm : m ∈ expo (σ := σ) e
+  · refine Set.mem_insert_of_mem _ ⟨⟨m, hm⟩, ?_⟩
+    rw [Finset.sum_eq_single ⟨m, hm⟩]
+    · simp
+    · intro a _ ha
+      exact ite_eq_right fun h => ha (Subtype.ext h)
+    · exact fun h => absurd (Finset.mem_univ _) h
+  · refine Set.mem_insert_iff.mpr (.inl (Finset.sum_eq_zero fun a _ => ?_))
+    split_ifs with h
+    · exact absurd (h ▸ a.2) hm
+    · rfl
+
 variable [IsAlgClosed k]
 
 /-- **A small hypersurface through a marked point** (`lemma:height-kernel`, `05-minimal.tex`,
@@ -111,7 +136,7 @@ theorem exists_small_cut (σ : Type) [Fintype σ] (e : ℕ) (Cy : ℝ) : ∃ C :
   set I := Fintype.card ι
   set CV : ℝ := ((I * e : ℕ) : ℝ)
   have hI : 0 ≤ Real.log (I.factorial) := Real.log_natCast_nonneg _
-  refine ⟨I * (Real.log I.factorial + I * (CV * max Cy 0)), by positivity, ?_⟩
+  refine ⟨Real.log I.factorial + I * (CV * max Cy 0), by positivity, ?_⟩
   intro K L y H hH hy p P hP ⟨Q, hQ⟩ hPy hPp
   have : Algebra.IsAlgebraic K k := Algebra.IsAlgebraic.tower_top (K := ℚ) _
   have : IsAlgClosure K k := ⟨inferInstance, inferInstance⟩
@@ -175,54 +200,19 @@ theorem exists_small_cut (σ : Type) [Fintype σ] (e : ℕ) (Cy : ℝ) : ∃ C :
     refine Finset.prod_congr rfl fun j _ => ?_
     congr 1
     rw [AlgEquiv.mul_apply, ← AlgEquiv.mul_apply τ, mul_inv_cancel, AlgEquiv.one_apply]
-  refine ⟨formOf e (w b), formOf_isHomogeneous e _, ⟨∑ a, monomial a.1 ⟨w b a, hwL a⟩, ?_⟩,
-    ?_, hb, ?_⟩
-  · rw [map_sum, formOf_apply]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [map_monomial]
-    rfl
+  refine ⟨formOf e (w b), formOf_isHomogeneous e _,
+    ⟨formOf e (fun a => ⟨w b a, hwL a⟩), map_formOf L.val.toRingHom e _⟩, ?_, hb, ?_⟩
   · rw [eval_formOf]
     have := hw1 b _ ⟨1, L.fixingSubgroup.one_mem, rfl⟩
     simpa using this
   · -- the height of the coefficients
-    let z : Option ι → k := fun o => o.elim 0 (w b)
-    have h1 : affineHeight (formOf e (w b)).coeff ≤ affineHeight z := by
-      refine (affineHeight_le_sum_of_cover (y := fun _ : Unit => z) (s := {()})
-        (fun _ _ => Set.finite_range _) fun m => ⟨(), Finset.mem_singleton_self _, ?_⟩).trans
-        (by simp)
-      rw [formOf_apply]
-      simp only [MvPolynomial.coeff_sum, coeff_monomial]
-      by_cases hm : m ∈ expo (σ := σ) e
-      · refine ⟨some ⟨m, hm⟩, ?_⟩
-        rw [Finset.sum_eq_single ⟨m, hm⟩]
-        · simp [z]
-        · intro a _ ha
-          exact ite_eq_right fun h => ha (Subtype.ext h)
-        · exact fun h => absurd (Finset.mem_univ _) h
-      · refine ⟨none, ?_⟩
-        refine (Finset.sum_eq_zero fun a _ => ?_).symm
-        split_ifs with h
-        · exact absurd (h ▸ a.2) hm
-        · rfl
-    have h2 : affineHeight z ≤ I * (Real.log I.factorial + I * T) := by
-      refine (affineHeight_le_sum z).trans ?_
-      rw [Fintype.sum_option]
-      simp only [z, Option.elim_none, Option.elim_some, height_zero, zero_add]
-      refine (Finset.sum_le_card_nsmul _ _ _ fun a _ =>
-        (height_le_affineHeight (Set.finite_range _) a).trans (hw3 b)).trans_eq ?_
-      simp [I, ι]
-      ring
-    refine h1.trans (h2.trans ?_)
+    refine (affineHeight_coeff_formOf_le e _).trans ((hw3 b).trans ?_)
     have h3 : T ≤ CV * max Cy 0 * H := by
-      simp only [T]
-      have : Cy * H ≤ max Cy 0 * H := mul_le_mul_of_nonneg_right (le_max_left _ _) (by linarith)
-      have : 0 ≤ CV := Nat.cast_nonneg _
-      nlinarith
-    have h4 : Real.log I.factorial ≤ Real.log I.factorial * H := le_mul_of_one_le_right hI hH
-    have h5 : (0 : ℝ) ≤ I := Nat.cast_nonneg _
-    calc (I : ℝ) * (Real.log I.factorial + I * T)
-        ≤ I * (Real.log I.factorial * H + I * (CV * max Cy 0 * H)) :=
-          mul_le_mul_of_nonneg_left (add_le_add h4 (mul_le_mul_of_nonneg_left h3 h5)) h5
-      _ = I * (Real.log I.factorial + I * (CV * max Cy 0)) * H := by ring
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by linarith)) (Nat.cast_nonneg _)
+    rw [add_mul, mul_assoc (I : ℝ)]
+    exact add_le_add (le_mul_of_one_le_right hI hH)
+      (mul_le_mul_of_nonneg_left h3 (Nat.cast_nonneg _))
 
 end SectionConjecture.Phase2.MinimalProducts
