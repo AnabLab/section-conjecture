@@ -18,8 +18,8 @@ at the lowered unit is the actual arc value at the physical order.
   the prescribed reading cancels.
 
 * `FullRows.ReceiverReading.minus_eq_row`: the arc side. The negative price of an H receiver
-  reading at a sample is the receiver limit of its lead row with the point gates replaced, if
-  the leaf gates are the frozen units of the new point gates (`compiled_minus_eq_marked`);
+  reading at a sample is the receiver limit of the common row with identity last gates, given
+  the frozen leaf identities of `compiled_minus_eq_marked`;
 * `FullRows.ReceiverReading.minus_eq_frostRow`: the same when that row is the row `i` of a block
   of marked rows with the sign `false`: the limit is that of `FrostTest.row`, the row of the
   common side.
@@ -45,21 +45,23 @@ variable [HasFullValueGroup] {p : ℕ} [Fact p.Prime] {J K : Type} [Field K] [Nu
 
 namespace ReceiverReading
 
-variable [ValuedLatticeLaws] {pp : Fin P} (A : ReceiverReading W P m X pp u v J K)
+variable [ValuedLatticeLaws] {pp : Fin P} {Jₐ Kₐ : Type} [Fintype Jₐ] [Field Kₐ] [NumberField Kₐ]
+  (A : ReceiverReading W P m X pp u v Jₐ Kₐ)
 
 /-- **The negative price of the receiver at a sample, read on another row** (doubt 4b in #3672;
-Proof-InternalSpecialization §8; Lemma 22.1, (23.3)). Let `D` be the lead row of the receiver at
-the sample `l` with its point gates replaced by `point`: the same bank, instruction, preparations,
-last gates, present and future ports, sites and floors. If the leaf gates of the reading at `l`
-are the frozen units of the atom gates of `point` (`hV`), then `minus q l` is the hub limit at
-`z` of the receiver row of the negative mark of `D`. This is `compiled_minus_eq_marked` on the
+Proof-InternalSpecialization §8, Lemma 22.1, (23.3)). Let `D` be a common row on the bank of
+the receiver at sample `l`, with the same instruction, preparations, ports, sites and floors.
+It uses its own variables, coefficient field and point gates. Both last gates are identities.
+If the leaf gates of the reading at `l` are the frozen units of the atom gates of `point`
+(`hV`), then `minus q l` is the hub limit at `z` of the receiver row of the negative mark of `D`.
+This is `compiled_minus_eq_marked` on the
 compiled pair, with the identity transfer and the plain port equivalence `plain_bank`. -/
 theorem minus_eq_row (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPriceExtension p)
     (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ) (slot : J → Fin N')
     (z : UnitGrid.Torus p N') {θ : ℝ} (Pr : NonarchimedeanPrice ℂ_[p] θ)
     (point : I → (Block (A.code.bank l).W.gen.portLayout J K)ˣ) (D : RowData J K)
     (hD : D = ⟨(A.code.bank l).W.gen.portLayout, I, R, u, v, point, (A.rows l).perm,
-      (A.rows l).first, (A.rows l).second, (A.leg l).symm ⁻¹' presentSet pp m X l,
+      1, 1, (A.leg l).symm ⁻¹' presentSet pp m X l,
       (A.leg l).symm ⁻¹' futureSet pp m X l, (A.code.bank l).sites, (A.rows l).hY, A.r false,
       A.r true⟩)
     (hG : ∀ b, AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j)
@@ -77,7 +79,7 @@ theorem minus_eq_row (q : ℝ) (l : ℕ) (box : DenseValueField) (E : LocalPrice
   subst hD charge
   exact compiled_minus_eq_marked A.code pp A.T (ValuedAction.Gate.identity W _) q (A.r false)
     (A.r true) l (W.t_pos l).ne' rfl rfl (A.rows l).hY σ x wind slot z point (A.rows l).perm
-    (A.rows l).first (A.rows l).second hG hG' E (A.leg l) (A.plain_bank l) hV y w hw Pr bell
+    1 1 hG hG' E (A.leg l) (A.plain_bank l) hV y w hw Pr bell
     scored
 
 open RowLaws JointPlan PriceRows VolumeComparison.PriceSelection
@@ -89,7 +91,8 @@ attribute [local instance] SignedSamples.MarkedRows.fintype SignedSamples.Marked
 /-- **The negative price of the receiver as the limit of a common receiver row** (doubt 4b in
 #3672; Proof-InternalSpecialization §§1, 8; trchoice.tex (23.3)). Let `C` be a block of marked
 rows and `g` a scored receiver test on its suite with the sign `false`. Suppose the row `i` of `C`
-is the lead row of the receiver at the sample `l` with the point gates `point` (`hD`), and the
+has the same bank, instruction, preparations, ports, sites and floors as the receiver at the
+sample `l`, with common point gates `point` and identity last gates (`hD`), and the
 leaf gates of the reading at `l` are the frozen units of the atom gates of `point` at the tuple
 of `g` read at the hub sample `zf` (`hV`). Then `minus q l` is the hub limit at `z` of
 `FrostTest.row` of `g` at `i`: the same row whose best values are the receiver values of `g`
@@ -98,11 +101,11 @@ theorem minus_eq_frostRow {κ : ℝ} {hk : 2 ≤ κ} {b j h : ℕ} {q : ℝ} {o 
     (C : SignedSamples.MarkedRows hk b j h q o) {c : Parameters} {pool : Fountain p} {a : c.Λ}
     (g : FrostTest c (C.suite false) pool a) (i : Fin h) [Nonempty ((C.suite false).Q i)]
     (slot : C.L → Fin N') {I' : Type} (zf : Frost c b I' p)
-    (A : ReceiverReading W P m X pp u v C.L C.K) (l : ℕ) (box : DenseValueField)
+    (A : ReceiverReading W P m X pp u v Jₐ Kₐ) (l : ℕ) (box : DenseValueField)
     (E : LocalPriceExtension p) (z : UnitGrid.Torus p N')
     (point : I → (Block (A.code.bank l).W.gen.portLayout C.L C.K)ˣ)
     (hD : C.rows i = ⟨(A.code.bank l).W.gen.portLayout, I, R, u, v, point, (A.rows l).perm,
-      (A.rows l).first, (A.rows l).second, (A.leg l).symm ⁻¹' presentSet pp m X l,
+      1, 1, (A.leg l).symm ⁻¹' presentSet pp m X l,
       (A.leg l).symm ⁻¹' futureSet pp m X l, (A.code.bank l).sites, (A.rows l).hY, A.r false,
       A.r true⟩)
     (hG : ∀ t, AbsoluteM ((price c b a zf).1.comp C.ι)
