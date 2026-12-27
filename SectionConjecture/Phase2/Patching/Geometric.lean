@@ -90,7 +90,8 @@ theorem eq_one_of_not_ramifiesOver [CharZero k] (hF : IsCurveFunctionField k F)
     PartI.exists_inertia_lift_of_valuation τ σ hτσ V hσV hσr
   have hWV (x : E) : algebraMap E (Ω F) x ∈ W ↔ x ∈ V := by rw [← hW]; rfl
   rcases PartI.forall_mem_or_exists_liesOver hF W fun a ↦
-    (hWV (algebraMap K₀ E (algebraMap _ K₀ (algebraMap k (Kbar k F) a)))).mpr (hV _) with h | ⟨P, hP⟩
+    (hWV (algebraMap K₀ E (algebraMap _ K₀ (algebraMap k (Kbar k F) a)))).mpr (hV _) with
+    h | ⟨P, hP⟩
   · exact absurd (top_unique fun x _ ↦ (hWV x).mp (h _)) hne
   have hnot := hram W P hP hW
   let g' : decompositionSubgroup F W := ⟨g.val.restrictScalars F, by

@@ -196,8 +196,8 @@ theorem exists_patched_cover (hD : IsCurveFunctionField K D)
   · obtain ⟨f, hf⟩ := exists_exterior_evaluation hD e hdense hϖ0 hϖ j hj hjh hA₀ hKA e₀
     exact ⟨regularRing K {h}, integralClosure (regularRing K {h}) E, inferInstance, inferInstance,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      IsIntegralClosure.isFractionRing_of_finite_extension (regularRing K {h}) X E _, inferInstance, inferInstance,
-      inferInstance, inferInstance, f, hf⟩
+      IsIntegralClosure.isFractionRing_of_finite_extension (regularRing K {h}) X E _, inferInstance,
+      inferInstance, inferInstance, inferInstance, f, hf⟩
 
 end Main
 

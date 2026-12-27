@@ -201,7 +201,8 @@ theorem exists_collarRing_bot_equiv {t : K₀} (hF : IsCurveFunctionField k F) (
 
 /-- **From a collar to a circle.** A cover that splits over the part of a closed collar in the disk
 `|u| ≤ |p|` splits over each circle in this collar. -/
-theorem splitsOnCircle_of_collar {t : K₀} (hF : IsCurveFunctionField k F) (ht : t ≠ 0) {C : Type} [NormedField C] [Algebra (Kbar k F) C] {p : ℕ}
+theorem splitsOnCircle_of_collar {t : K₀} (hF : IsCurveFunctionField k F) (ht : t ≠ 0)
+    {C : Type} [NormedField C] [Algebra (Kbar k F) C] {p : ℕ}
     {W : ValuationSubring (Ω F)} (hp : ‖algebraMap (Kbar k F) C p‖ = 1 / (p : ℝ))
     (hW : ∀ (c : Kbar k F) (n : ℤ), ‖algebraMap (Kbar k F) C c‖ ≤ (p : ℝ) ^ n ↔
       W.valuation (c : Ω F) ≤ W.valuation (p : Ω F) ^ (-n))

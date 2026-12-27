@@ -19,7 +19,8 @@ open _root_.ValuationSubring
 
 /-- The disk functions of `exists_disk_functions` form a disk system. -/
 theorem exists_isDiskSystem {K C X : Type} [Field K] [NontriviallyNormedField C] [Algebra K C]
-    [Field X] [Algebra K X] [IsAlgClosed K] [CharZero K] [WeilCurves.FunctionField.IsFunctionField K X]
+    [Field X] [Algebra K X] [IsAlgClosed K] [CharZero K]
+    [WeilCurves.FunctionField.IsFunctionField K X]
     {β : Type} [Finite β] (P : β → WeilCurves.FunctionField.Place K X) (hP : Function.Injective P)
     (τ υ : β → X) (hτ0 : ∀ Q, τ Q ≠ 0) (hτ : ∀ Q, τ Q ∈ (P Q).1.nonunits)
     (hυ : ∀ Q, υ Q ∈ (P Q).1.nonunits) {ϖ : K} (hϖ0 : ϖ ≠ 0) (hϖ : ‖algebraMap K C ϖ‖ < 1) :
