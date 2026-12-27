@@ -113,6 +113,7 @@ theorem exists_adjusted_restriction {M Q X Y I : Type}
     exact ⟨t, top_unique fun _ _ c hc => (not_lt_of_ge (ht (Set.mem_range_self c)) hc).elim⟩
   obtain ⟨pureC, pureD, m, n, hm, hn, left, right⟩ := model_bounds p f j hj k hk W hW C hC
   let D := fun t => rationalCut j ((W t).map p)
+  have : IsAddTorsionFree Y := .of_module_rat Y
   have : Module.IsTorsionFree ℤ Q := hj.moduleIsTorsionFree j (map_smul j)
   obtain ⟨-, -, sat, pure_cut, read, onto, scale, exact_cut⟩ :=
     model_spec p hp f W C D pureC pureD topC m n hm hn left right
