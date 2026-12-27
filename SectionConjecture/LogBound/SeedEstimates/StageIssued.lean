@@ -46,24 +46,6 @@ local notation "shape₀" => r.shape sh
 local notation "I₀" => fun b => n b × n b
 local notation "page₀" => fun j => r.page (b.preimage (w j)) (pages j)
 
-omit [Tangent.Current] in
-private theorem width_cap : ∀ᵂ M, diskCap.width = ☆(GridInputs.cap.width) := by
-  eventually M =>
-  transfer
-  simp [diskTherm, Therm.width, GridInputs.cap, ScaleCap]
-
-omit [Tangent.Current] in
-private theorem positive_eps (x : ℝ) (hx : 0 < x) : ∀ᵂ M, 0 < st (☆x : ★ℝ) := by
-  obtain ⟨n, hn, h⟩ := Real.exists_nat_pos_inv_lt hx
-  eventually M =>
-  have hp : 0 < st (((☆n : ★ℕ) : ★ℝ)⁻¹) := by
-    rw [‡(st_inv_fixed n)]
-    exact inv_pos.mpr (by exact_mod_cast hn)
-  have le : ((☆n : ★ℕ) : ★ℝ)⁻¹ ≤ ☆x := by
-    transfer
-    exact h.le
-  exact hp.trans_le ((limited_of_st_ne_zero hp.ne').st_mono (‡(limited_fixed x)) le)
-
 /-- Evaluate a song with the arena held fixed across the entire circle. -/
 def atSong [M : World] {a : ★Arena} {Ib : B → Type} [∀ b, Finite (Ib b)]
     (x : ★(ℂ → ℝ → BlockStates Ib R a)) (z : ★ℂ) (α : ★ℝ) :
@@ -122,12 +104,19 @@ theorem stage_issued (P : ℕ) (hε : 0 < ε) (hκ : 0 < κ) :
     b₀ j B₀ k S X a α₀ x emits hr sound hF hG hw display cost valid bound active dormant twist
     markers gauge good reads covers warm hc wide low scale large le hp deep target
   let o : OrientationData k β ☆(A i) c := ⟨m, hβ⟩
-  obtain ⟨K, v, e, page, inputs⟩ := emits
-  simp only [inputs] at reads
+  obtain ⟨K, v, e, page, reads⟩ := emits.reads reads
   have hpow : k = ☆((j ^ 2 : ℕ) : ℝ) := by
     unfold k j
     transfer +merge
     rfl
+  have cap : diskCap.width = ☆(GridInputs.cap.width) := by
+    rw [‡diskCap_width_eq]
+    transfer
+    exact GridInputs.width.symm
+  have positive : 0 < st (☆(ε / 32) : ★ℝ) := by
+    apply (‡(SafeBill.fixed (ε / 32) (by positivity))).st_pos
+    transfer
+    positivity
   obtain ⟨costs, near, f, y, hy, hm⟩ :=
     ‡(shift_issued (Ib := I₀) (Rb := R) (W := (shape₀).W) b) o width v e j F G H
       (dyGL T) μ E Y F₀ G₀ ω Q z
@@ -136,7 +125,7 @@ theorem stage_issued (P : ℕ) (hε : 0 < ε) (hκ : 0 < κ) :
       ☆(Set.range (rootAngle (ℓ i))) hpow valid display cost bound active dormant twist markers
       gauge good reads (fun s hs ν α hα => covers s hs ν α (by transfer +merge [hα]; exact hα))
       warm hc wide low scale (dy_both T) large le hp deep
-      (‡width_cap) (‡(positive_eps (ε / 32) (by positivity)))
+      cap positive
   refine ‡(test_issued r pages b w D W g ℓ C' ε κ Pt) i v e f y page hy ?_
   have hrep := ‡(issued_centre P) m hβ sheet F₀ G₀ ω B₀ T a hr sound
     (by transfer +merge [hF]; exact hF) (by transfer +merge [hG]; exact hG) hw display
