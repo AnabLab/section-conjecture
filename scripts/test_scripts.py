@@ -464,8 +464,16 @@ class MainState(unittest.TestCase):
         script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
         script("curl", """while [ "$1" != -o ]; do shift; done
 echo "${3##*/}" >> calls
+if [ -s statuses ]; then
+    read -r code < statuses
+    sed -i '1d' statuses
+    echo "$code"
+    echo partial > "$2"
+    exit 22
+fi
 cp "public/${3##*/}" "$2"
 """)
+        script("sleep", 'echo "sleep $1" >> calls\n')
         script("gh", """echo "$*" >> calls
 case "$1 $2" in
   'release view') cd api; ls ;;
@@ -504,6 +512,33 @@ esac
         self.assertEqual(self.fetch("merge_group"), self.parent)
         with open(os.path.join(self.tmp, "calls")) as f:
             self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_replacing_floating_archive(self):
+        # The floating asset is briefly absent while gh release upload --clobber replaces it.
+        self.archive("check.tar.gz", self.parent)
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("404\n404\n")
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        self.assertEqual((path / "calls").read_text().splitlines(),
+                         ["check.tar.gz", "sleep 2", "check.tar.gz", "sleep 4", "check.tar.gz"])
+
+    def test_missing_floating_archive_stops(self):
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("404\n" * 5)
+        self.fetch("merge_group", ok=False)
+        calls = (path / "calls").read_text().splitlines()
+        self.assertEqual(calls[:-1], ["check.tar.gz", "sleep 2", "check.tar.gz", "sleep 4",
+                                      "check.tar.gz", "sleep 8", "check.tar.gz"])
+        self.assertTrue(calls[-1].startswith("release download "))
+
+    def test_other_errors_and_versioned_assets_skip_wait(self):
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("403\n404\n")
+        self.archive("check.tar.gz", self.parent, "api")
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertNotIn("sleep", (path / "calls").read_text())
 
     def test_exact_asset_listed(self):
         self.archive(f"check-{self.base}.tar.gz", self.base, "api")
