@@ -94,6 +94,28 @@ theorem valuation_coeff_lt (hR : R ≤ V.toSubring)
     · rw [← eraseLead_coeff_of_ne i hi]
       exact this i
 
+/-- If a monic polynomial `p` takes a value in the maximal ideal of `V` at `e`, then `p` has a root
+with the same residue as `e`. -/
+theorem exists_root_sub_lt [IsAlgClosed Ω] {A : Type*} [CommRing A] [Algebra A Ω] {p : A[X]}
+    (hp : p.Monic) {e : Ω} (h : V.valuation (aeval e p) < 1) :
+    ∃ b, aeval b p = 0 ∧ V.valuation (e - b) < 1 := by
+  set P := p.map (algebraMap A Ω) with hP
+  have hPm : P.Monic := hp.map _
+  have h1 : aeval e p = (P.roots.map fun b => e - b).prod := by
+    rw [aeval_def, ← eval_map, ← hP]
+    conv_lhs => rw [(IsAlgClosed.splits P).eq_prod_roots_of_monic hPm]
+    simp [eval_multiset_prod, Multiset.map_map]
+  by_contra! hno
+  have h2 : 1 ≤ V.valuation (P.roots.map fun b => e - b).prod := by
+    rw [map_multiset_prod, Multiset.map_map]
+    refine Multiset.prod_induction (1 ≤ ·) _ (fun _ _ => one_le_mul) le_rfl ?_
+    intro x hx
+    obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp hx
+    refine hno b ?_
+    have := (mem_roots hPm.ne_zero).mp hb
+    rwa [IsRoot.def, hP, eval_map, ← aeval_def] at this
+  exact absurd (h1 ▸ h) (not_lt.mpr h2)
+
 /-- **Unramified extensions with large residue field.** Let `Ω` be algebraically closed, `V` a
 valuation ring of `Ω`, and `R₀ ⊆ E ⊆ V` subrings, with `E` integrally closed in `Ω` and closed under
 inverses of units of `V`, such that every residue of `E` is integral over `R₀`. If the elements of
@@ -167,23 +189,8 @@ theorem exists_subring [IsAlgClosed Ω] (R₀ E : Subring Ω) (hE : E ≤ V.toSu
   have hd : ∀ h : R[X], h.Monic → V.valuation (aeval e h) < 1 → p.natDegree ≤ h.natDegree :=
     fun h hh hhe => hpd ▸ Nat.find_min' hex ⟨h, hh, hhe, rfl⟩
   -- a root with the residue of `e`
-  obtain ⟨b, hb, heb⟩ : ∃ b, aeval b p = 0 ∧ V.valuation (e - b) < 1 := by
-    set P := p.map (algebraMap R Ω) with hP
-    have hPm : P.Monic := hp.map _
-    have h1 : aeval e p = (P.roots.map fun b => e - b).prod := by
-      rw [aeval_def, ← eval_map, ← hP]
-      conv_lhs => rw [(IsAlgClosed.splits P).eq_prod_roots_of_monic hPm]
-      simp [eval_multiset_prod, Multiset.map_map]
-    by_contra! hno
-    have h2 : 1 ≤ V.valuation (P.roots.map fun b => e - b).prod := by
-      rw [map_multiset_prod, Multiset.map_map]
-      refine Multiset.prod_induction (1 ≤ ·) _ (fun _ _ => one_le_mul) le_rfl ?_
-      intro x hx
-      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp hx
-      refine hno b ?_
-      have := (mem_roots hPm.ne_zero).mp hb
-      rwa [IsRoot.def, hP, eval_map, ← aeval_def] at this
-    exact absurd (h1 ▸ hpe) (not_lt.mpr h2)
+  obtain ⟨b, hb, heb⟩ : ∃ b, aeval b p = 0 ∧ V.valuation (e - b) < 1 :=
+    exists_root_sub_lt hp hpe
   have hbint : IsIntegral R b := ⟨p, hp, by rwa [← aeval_def]⟩
   have hbE : b ∈ E := by
     refine hint b ⟨p.map (Subring.inclusion hRE), hp.map _, ?_⟩
