@@ -82,8 +82,7 @@ theorem common_wire {c t : ℝ} (hc₀ : 0 ≤ c) (hc : c ≤ 1) (ht : t ≤ σ)
   have hk₁ : 1 ≤ k := one_le_two.trans hk
   have hk₀ : 0 ≤ k := zero_le_one.trans hk₁
   have hs := Real.rpow_nonneg hk₀ t
-  have htk : k ^ t ≤ k := by
-    simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hk₁ ht'
+  have htk : k ^ t ≤ k := Real.rpow_le_self_of_one_le hk₁ ht'
   refine ⟨funext fun x => C.order (wire x), ?_, ?_⟩
   · intro b
     cases b <;> exact C.moving _
@@ -125,8 +124,7 @@ theorem arc_wire {c t : ℝ} (hc₀ : 0 ≤ c) (hc : c ≤ 1) (ht : t ≤ σ) (h
     · rw [extra]
       exact mul_le_mul htime (Real.rpow_le_rpow_of_exponent_le hk₁ ha) hs dep.time.property.le
     · rw [extra]
-      have htk : k ^ t ≤ k := by
-        simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hk₁ ht'
+      have htk : k ^ t ≤ k := Real.rpow_le_self_of_one_le hk₁ ht'
       exact mul_le_mul herr htk hs dep.error.property.le
     · rw [same]
       exact main.2.2 x
