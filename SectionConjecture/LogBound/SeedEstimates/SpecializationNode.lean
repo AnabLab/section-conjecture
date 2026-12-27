@@ -26,11 +26,17 @@ is reached only through its own disk. This file carries the circle readings thro
   dyadic move reset at the pick (`across p n p 0`), on the sources with a cold input added.
 * `sectorCase_into`, `Reads.comap_node`: the same for the comap step along a good injection
   (`Case.Into`, `Reads.into`, with a hot input). The plus step is `Reads.sum`.
-* `frameCase`, `frameCase_onto`, `frameCase_into`, `Reads.frame_map_node`,
-  `Reads.frame_comap_node`, `Reads.frame_still_node`: the same steps for an arbitrary moving base
-  flag (an analytic frame at a displaced centre), given the filtered splittings only at the points
-  of the sampling circle, without strictness at the centre. `sectorCase_onto`/`into` are the case
-  of the small disc view (`sectorCase_eq`, `view_splitEpi`/`view_splitMono`).
+* `BettiNode`, `BettiEdge`: the data at one pick used in Betti coordinates (bounds of the
+  quiescent matrix, spins and reset moves; a rational matrix intertwining them), without period
+  matrices; from a solid family and a good map of the fixed diagram (`bettiNode_of_solid`,
+  `bettiEdge_of_goodMap`).
+* `bettiCase`, `bettiCase_onto`, `bettiCase_into`, `Reads.betti_map_node`,
+  `Reads.betti_comap_node`, `Reads.betti_still_node`: the same steps for an arbitrary moving Betti
+  flag (an analytic frame at a displaced centre, in Betti coordinates), given the filtered
+  splittings by the rational Betti matrix of the edge only at the points of the sampling circle,
+  without strictness at the centre and without a de Rham map: no displaced coordinates enter
+  `S.K`. `frameCase` (de Rham flag pushed by `X.P p`, `frameCase_eq`) and `sectorCase` (the small
+  disc view, `sectorCase_eq`, `view_splitEpi`/`view_splitMono`) are specializations.
 * `Reads.reset`: the leaf form (absolute move `X.move p u.turn`, bounded at a leaf by
   `sailMove_regular`) passes to the reset form by one fixed pull.
 * `Reads.still_node`: at a still node the reset move is trivial and the readings are those of
@@ -69,6 +75,16 @@ variable [M : World] [Arith M] [BandRules M] [AutWorld M]
     {F : ModuleFlag S.K⸨X⸩ I} {D : S.Pick → GL I (★ℝ)} {E : S.Pick → GL J (★ℝ)}
     {f : Matrix J I S.K}
 
+/-- The measured case at a visitor with a prescribed moving **Betti** flag `A'`: the active flag
+is `A'` pushed by the sector spin of the pick, the dormant flag the quiescent flag of the node
+pushed by the same spin, the gauge `D`. No de Rham coordinates enter: at a displaced centre `A'`
+is the flag of the analytic frame in Betti coordinates, and the node steps (`bettiCase_onto`,
+`bettiCase_into`) use only the rational Betti matrix of the edge. -/
+def bettiCase (X : ComparisonFamily S.diagram I) (A' : ModuleFlag (★ℂ) I)
+    (D : S.Pick → GL I (★ℝ)) (q : S.Visitor) : Case I :=
+  ⟨push (X.spin q.p q.phase.sector).val A',
+    push (X.spin q.p q.phase.sector).val (quiescent (X.H q.p)), D q.p⟩
+
 /-- The measured case at a visitor with a prescribed moving base flag `A`: the active flag is
 `A` pushed by the period matrix and the sector spin of the pick, the dormant flag the quiescent
 flag of the node pushed by the same spin, the gauge `D`. With `A` the small disc view this is
@@ -77,6 +93,97 @@ def frameCase (X : ComparisonFamily S.diagram I) (A : ModuleFlag (★ℂ) I)
     (D : S.Pick → GL I (★ℝ)) (q : S.Visitor) : Case I :=
   ⟨push (X.spin q.p q.phase.sector).val (push (X.P q.p).val A),
     push (X.spin q.p q.phase.sector).val (quiescent (X.H q.p)), D q.p⟩
+
+/-- `frameCase` is the Betti case of the de Rham flag pushed by the period matrix. -/
+theorem frameCase_eq (A : ModuleFlag (★ℂ) I) (q : S.Visitor) :
+    frameCase X A D q = bettiCase X (push (X.P q.p).val A) D q := rfl
+
+/-- The bounds at one pick used by the node steps in Betti coordinates: the `Sound` bounds of a
+comparison family at `p` except the period matrix (`X.P p` does not enter). -/
+structure BettiNode (X : ComparisonFamily S.diagram I) (p : S.Pick) : Prop where
+  casts : ∃ m, Casts (X.H p) m
+  H : Both (Poly S.k) (X.H p)
+  spin (τ : ★ℂ) : Holds (Poly S.k) τ → Both (Poly S.k) (X.spin p τ)
+  across (n k : S.diagram.Turn) : Both Limited (X.across p n p k)
+
+/-- A solid family gives the bounds at each pick. -/
+theorem bettiNode_of_solid (a : S.Solid X D) (p : S.Pick) : BettiNode X p :=
+  ⟨let ⟨m, c⟩ := a.sound.casts; ⟨m, c p⟩, a.sound.H p, a.sound.spin p,
+    fun n k => a.sound.across p n p k⟩
+
+/-- An edge in Betti coordinates at one pick: a rational matrix `g` intertwining the quiescent
+matrices, the spins and the dyadic moves (reset at `p`) of the two families at `p`. No de Rham
+map and no period matrix enter: at a displaced centre `g` is the rational Betti map of the edge. -/
+structure BettiEdge (X : ComparisonFamily S.diagram I) (Y : ComparisonFamily S.diagram J)
+    (p : S.Pick) (g : Matrix J I ℚ) : Prop where
+  H : g.map (Rat.castHom S.diagram.C) * (X.H p).val =
+    (Y.H p).val * g.map (Rat.castHom S.diagram.C)
+  spin (τ : ★ℂ) : g.map (Rat.castHom S.diagram.C) * (X.spin p τ).val =
+    (Y.spin p τ).val * g.map (Rat.castHom S.diagram.C)
+  across (n k : S.diagram.Turn) : g.map (Rat.castHom S.diagram.D) * (X.across p n p k).val =
+    (Y.across p n p k).val * g.map (Rat.castHom S.diagram.D)
+
+/-- A good map of the fixed diagram gives, at each pick, an edge in Betti coordinates with its
+rational Betti matrix. -/
+theorem bettiEdge_of_goodMap (hf : X.GoodMap Y f) (p : S.Pick) : BettiEdge X Y p (X.rat Y f p) := by
+  obtain ⟨_, e⟩ := hf.realizes
+  exact ⟨e.H p, e.spin p, fun n k => hf.across p n p k⟩
+
+/-- **The node step on the circle in Betti coordinates, quotients.** For an edge in Betti
+coordinates with surjective rational matrix `g`, the Betti cases with moving Betti flags `A'` and
+`B'` at one visitor are related by `Case.Onto`, given only the filtered splitting of `A'` onto
+`B'` by `g` at that circle point (no strictness at the centre, no de Rham map, no period
+matrix). The dormant flags are carried exactly by `BettiEdge.H`. -/
+theorem bettiCase_onto (h : S.Good) {q : S.Visitor} (nX : BettiNode X q.p) (nY : BettiNode Y q.p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y q.p g) (hs : Surjective g.mulVec)
+    (dg : Descend S.dust (D q.p) (E q.p) (g.map (Rat.castHom (★ℝ)))) (normal : q.phase.Normal)
+    {A' : ModuleFlag (★ℂ) I} {B' : ModuleFlag (★ℂ) J}
+    (split : SplitEpi (Poly (S.puff q.β)) A' B' (g.map (Rat.castHom (★ℂ)))) :
+    (bettiCase X A' D q).Onto S.k q.β (bettiCase Y B' E q) (g.map (Rat.castHom (★ℝ))) := by
+  have gp := h.puff_gap q.window
+  have g' := h.dust_gap.trans gp
+  have : Giant (S.puff q.β) := ⟨gp.upper⟩
+  have := h.giant
+  have spinX := nX.spin q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := nY.spin q.phase.sector (normal.cost.relax .costPoly)
+  refine ⟨max_rat _, ?_, ?_, dg⟩
+  · rw [cx]
+    exact split.act (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin _)
+  · rw [cx]
+    obtain ⟨_, i⟩ := nX.casts
+    obtain ⟨_, j⟩ := nY.casts
+    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+    exact (i.splitEpi j nX.H nY.H e.H (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin _)
+
+/-- **The node step on the circle in Betti coordinates, subobjects.** As `bettiCase_onto`, for an
+injective rational matrix `g`, given the filtered splitting of `A'` into `B'` by `g` at the
+circle point (`Case.Into`). -/
+theorem bettiCase_into (h : S.Good) {q : S.Visitor} (nX : BettiNode X q.p) (nY : BettiNode Y q.p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y q.p g) (hi : Injective g.mulVec)
+    (dg : Inherit S.dust (D q.p) (E q.p) (g.map (Rat.castHom (★ℝ)))) (normal : q.phase.Normal)
+    {A' : ModuleFlag (★ℂ) I} {B' : ModuleFlag (★ℂ) J}
+    (split : SplitMono (Poly (S.puff q.β)) A' B' (g.map (Rat.castHom (★ℂ)))) :
+    (bettiCase X A' D q).Into S.k q.β (bettiCase Y B' E q) (g.map (Rat.castHom (★ℝ))) := by
+  have gp := h.puff_gap q.window
+  have g' := h.dust_gap.trans gp
+  have : Giant (S.puff q.β) := ⟨gp.upper⟩
+  have := h.giant
+  have spinX := nX.spin q.phase.sector (normal.cost.relax .costPoly)
+  have spinY := nY.spin q.phase.sector (normal.cost.relax .costPoly)
+  refine ⟨max_rat _, ?_, ?_, dg⟩
+  · rw [cx]
+    exact split.act (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin _)
+  · rw [cx]
+    obtain ⟨_, i⟩ := nX.casts
+    obtain ⟨_, j⟩ := nY.casts
+    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp hi
+    exact (i.splitMono j nX.H nY.H e.H (by
+      rw [← Matrix.map_mul, hr]
+      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
+        spinX spinY (e.spin _)
 
 /-- `sectorCase` is the case of the small disc view. -/
 theorem sectorCase_eq (h : S.Good) (q : S.Visitor) (l : S.Pool q.p) :
@@ -93,25 +200,13 @@ theorem frameCase_onto (h : S.Good) (a : S.Solid X D) (b : S.Solid Y E) (hf : X.
     (split : SplitEpi (Poly (S.puff q.β)) A B (f.map (S.twist q.p))) :
     (frameCase X A D q).Onto S.k q.β (frameCase Y B E q)
       ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
-  have g := h.puff_gap q.window
-  have g' := h.dust_gap.trans g
-  have : Giant (S.puff q.β) := ⟨g.upper⟩
-  have := h.giant
+  have gp := h.puff_gap q.window
+  have : Giant (S.puff q.β) := ⟨gp.upper⟩
   obtain ⟨_, e⟩ := hf.realizes
-  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
-  · rw [cx]
-    exact (split.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
-      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
-  · rw [cx]
-    obtain ⟨_, i⟩ := a.sound.casts
-    obtain ⟨_, j⟩ := b.sound.casts
-    obtain ⟨r, hr⟩ := mulVec_surjective_iff_exists_right_inverse.mp ((hf.msurj _).mpr hs)
-    exact ((i q.p).splitEpi (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
-      rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin ..)
+  exact bettiCase_onto h (bettiNode_of_solid a q.p) (bettiNode_of_solid b q.p)
+    (bettiEdge_of_goodMap hf q.p)
+    ((hf.msurj _).mpr hs) (dg q.p) normal
+    (split.act ((a.sound.P _).relax gp.poly) ((b.sound.P _).relax gp.poly) (e.P _))
 
 /-- **The node step on the circle, subobjects.** As `frameCase_onto`, along a good injection,
 given the filtered splitting of `A` into `B` at the circle point (`Case.Into`). -/
@@ -122,25 +217,13 @@ theorem frameCase_into (h : S.Good) (a : S.Solid X D) (b : S.Solid Y E) (hf : X.
     (split : SplitMono (Poly (S.puff q.β)) A B (f.map (S.twist q.p))) :
     (frameCase X A D q).Into S.k q.β (frameCase Y B E q)
       ((X.rat Y f q.p).map (Rat.castHom (★ℝ))) := by
-  have g := h.puff_gap q.window
-  have g' := h.dust_gap.trans g
-  have : Giant (S.puff q.β) := ⟨g.upper⟩
-  have := h.giant
+  have gp := h.puff_gap q.window
+  have : Giant (S.puff q.β) := ⟨gp.upper⟩
   obtain ⟨_, e⟩ := hf.realizes
-  have spinX := a.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  have spinY := b.sound.spin q.p q.phase.sector (normal.cost.relax .costPoly)
-  refine ⟨max_rat _, ?_, ?_, dg q.p⟩
-  · rw [cx]
-    exact (split.act ((a.sound.P _).relax g.poly) ((b.sound.P _).relax g.poly) (e.P _)).act
-      (spinX.relax g'.poly) (spinY.relax g'.poly) (e.spin ..)
-  · rw [cx]
-    obtain ⟨_, i⟩ := a.sound.casts
-    obtain ⟨_, j⟩ := b.sound.casts
-    obtain ⟨r, hr⟩ := minj_iff_leftInverse.mp ((hf.minj _).mpr hi)
-    exact ((i q.p).splitMono (j q.p) (a.sound.H _) (b.sound.H _) (e.H _) (by
-      rw [← Matrix.map_mul, hr]
-      exact Matrix.map_one _ (map_zero _) (map_one _)) (max_rat r)).act
-        spinX spinY (e.spin ..)
+  exact bettiCase_into h (bettiNode_of_solid a q.p) (bettiNode_of_solid b q.p)
+    (bettiEdge_of_goodMap hf q.p)
+    ((hf.minj _).mpr hi) (dg q.p) normal
+    (split.act ((a.sound.P _).relax gp.poly) ((b.sound.P _).relax gp.poly) (e.P _))
 
 /-- Along a good surjection the measured cases of a node and of its image, at the same visitor
 and the same disk parameter, satisfy the subquotient test, with the rational Betti matrix at
@@ -251,74 +334,79 @@ theorem Reads.comap_node (h : S.Good) {G : ModuleFlag S.K⸨X⸩ J} (bY : S.Hori
     (fun _ => bY.sound.across ..) (max_rat _) (fun _ => hf.across ..)
     (fun u => sectorCase_into h (bY.comap h hf hi dg) bY hf hi dg ⟨p, β, w, u⟩ l (normal u)) r
 
-/-- **The circle input through one quotient, frame form.** `Reads.map_node` for moving base
-flags `A`, `B` (analytic frames at a displaced centre), given the filtered splittings only at the
-points `u.s` of the sampling circle. -/
-theorem Reads.frame_map_node (h : S.Good) (sX : S.Solid X D) (sY : S.Solid Y E)
-    (hf : X.GoodMap Y f) (hs : Surjective f.mulVec)
-    (dg : ∀ p, Descend S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
-    {p : S.Pick} (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
-    {A : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
-    (split : ∀ u : S.Phase β, SplitEpi (Poly (S.puff β)) (A u.s) (B' u.s) (f.map (S.twist p)))
+/-- **The circle input through one quotient, Betti form.** `Reads.map_node` for moving Betti
+flags `A'`, `B'` (analytic frames at a displaced centre, in Betti coordinates), given the filtered
+splittings by the rational Betti matrix of the edge only at the points `u.s` of the sampling
+circle. -/
+theorem Reads.betti_map_node (h : S.Good) {p : S.Pick} (nX : BettiNode X p) (nY : BettiNode Y p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y p g) (hs : Surjective g.mulVec)
+    (dg : Descend S.dust (D p) (E p) (g.map (Rat.castHom (★ℝ))))
+    (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
+    {A' : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
+    (split : ∀ u : S.Phase β, SplitEpi (Poly (S.puff β)) (A' u.s) (B' u.s)
+      (g.map (Rat.castHom (★ℂ))))
     (wide : Wide S.k (N m) K)
-    (costX : ∀ u : S.Phase β, (frameCase X (A u.s) D ⟨p, β, w, u⟩).Costs S.k m)
-    (costY : ∀ u : S.Phase β, (frameCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
+    (costX : ∀ u : S.Phase β, (bettiCase X (A' u.s) D ⟨p, β, w, u⟩).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (bettiCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
     {x : S.Phase β → B.Register a'}
     (r : Reads b x (fun u => untwist (X.across p u.turn p 0)
-      (d.run K (frameCase X (A u.s) D ⟨p, β, w, u⟩)))) :
+      (d.run K (bettiCase X (A' u.s) D ⟨p, β, w, u⟩)))) :
     Reads b (fun u => (x u).pack (cold a' t (K.line J)))
       (fun u => untwist (Y.across p u.turn p 0)
-        (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩))) :=
-  Reads.onto (f := fun _ => X.rat Y f p) (r := (X.rat Y f p).map (Rat.castHom _))
-    (U := fun u => frameCase X (A u.s) D ⟨p, β, w, u⟩)
-    (V := fun u => frameCase Y (B' u.s) E ⟨p, β, w, u⟩)
+        (d.run K (bettiCase Y (B' u.s) E ⟨p, β, w, u⟩))) :=
+  Reads.onto (f := fun _ => g) (r := g.map (Rat.castHom _))
+    (U := fun u => bettiCase X (A' u.s) D ⟨p, β, w, u⟩)
+    (V := fun u => bettiCase Y (B' u.s) E ⟨p, β, w, u⟩)
     (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
-    wide costX costY (fun _ => sX.sound.across ..) (fun _ => sY.sound.across ..)
-    (max_rat _) (fun _ => hf.across ..)
-    (fun u => frameCase_onto h sX sY hf hs dg ⟨p, β, w, u⟩ (normal u) (split u)) r
+    wide costX costY (fun u => nX.across u.turn 0) (fun u => nY.across u.turn 0)
+    (max_rat _) (fun u => e.across u.turn 0)
+    (fun u => bettiCase_onto (q := ⟨p, β, w, u⟩) h nX nY e hs dg (normal u) (split u)) r
 
-/-- **The circle input through one pullback, frame form.** `Reads.comap_node` for moving base
-flags, given the filtered splittings only at the points of the sampling circle. -/
-theorem Reads.frame_comap_node (h : S.Good) (sX : S.Solid X D) (sY : S.Solid Y E)
-    (hf : X.GoodMap Y f) (hi : Injective f.mulVec)
-    (dg : ∀ p, Inherit S.dust (D p) (E p) ((X.rat Y f p).map (Rat.castHom (★ℝ))))
-    {p : S.Pick} (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
-    {A : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
-    (split : ∀ u : S.Phase β, SplitMono (Poly (S.puff β)) (A u.s) (B' u.s) (f.map (S.twist p)))
+/-- **The circle input through one pullback, Betti form.** `Reads.comap_node` for moving Betti
+flags, given the filtered splittings by the rational Betti matrix only at the points of the
+sampling circle. -/
+theorem Reads.betti_comap_node (h : S.Good) {p : S.Pick} (nX : BettiNode X p) (nY : BettiNode Y p)
+    {g : Matrix J I ℚ} (e : BettiEdge X Y p g) (hi : Injective g.mulVec)
+    (dg : Inherit S.dust (D p) (E p) (g.map (Rat.castHom (★ℝ))))
+    (w : β ∈ Set.Icc S.b₀ S.b₁) (normal : ∀ u : S.Phase β, u.Normal)
+    {A' : ★ℂ → ModuleFlag (★ℂ) I} {B' : ★ℂ → ModuleFlag (★ℂ) J}
+    (split : ∀ u : S.Phase β, SplitMono (Poly (S.puff β)) (A' u.s) (B' u.s)
+      (g.map (Rat.castHom (★ℂ))))
     (wide : Wide S.k (N m) K)
-    (costX : ∀ u : S.Phase β, (frameCase X (A u.s) D ⟨p, β, w, u⟩).Costs S.k m)
-    (costY : ∀ u : S.Phase β, (frameCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
+    (costX : ∀ u : S.Phase β, (bettiCase X (A' u.s) D ⟨p, β, w, u⟩).Costs S.k m)
+    (costY : ∀ u : S.Phase β, (bettiCase Y (B' u.s) E ⟨p, β, w, u⟩).Costs S.k m)
     {y : S.Phase β → B.Register a'}
     (r : Reads b y (fun u => untwist (Y.across p u.turn p 0)
-      (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩)))) :
+      (d.run K (bettiCase Y (B' u.s) E ⟨p, β, w, u⟩)))) :
     Reads b (fun u => (hot a' t (K.line I)).pack (y u))
       (fun u => untwist (X.across p u.turn p 0)
-        (d.run K (frameCase X (A u.s) D ⟨p, β, w, u⟩))) := by
-  have sub (u : S.Phase β) := frameCase_into h sX sY hf hi dg ⟨p, β, w, u⟩ (normal u) (split u)
-  exact Reads.into (b := b) (d := d) (K := K) (y := y) (f := fun _ => X.rat Y f p)
-    (r := (X.rat Y f p).map (Rat.castHom _))
-    (U := fun u => frameCase X (A u.s) D ⟨p, β, w, u⟩)
-    (V := fun u => frameCase Y (B' u.s) E ⟨p, β, w, u⟩)
+        (d.run K (bettiCase X (A' u.s) D ⟨p, β, w, u⟩))) := by
+  have sub (u : S.Phase β) :=
+    bettiCase_into (q := ⟨p, β, w, u⟩) h nX nY e hi dg (normal u) (split u)
+  exact Reads.into (b := b) (d := d) (K := K) (y := y) (f := fun _ => g)
+    (r := g.map (Rat.castHom _))
+    (U := fun u => bettiCase X (A' u.s) D ⟨p, β, w, u⟩)
+    (V := fun u => bettiCase Y (B' u.s) E ⟨p, β, w, u⟩)
     (G := fun u => X.across p u.turn p 0) (H := fun u => Y.across p u.turn p 0)
-    wide costX costY (fun u => sX.sound.across p u.turn p 0)
-    (fun u => sY.sound.across p u.turn p 0) (max_rat _) (fun u => hf.across p u.turn p 0) sub r
+    wide costX costY (fun u => nX.across u.turn 0)
+    (fun u => nY.across u.turn 0) (max_rat _) (fun u => e.across u.turn 0) sub r
 
-/-- **The still node, frame form.** At a still node the readings of the frame cases are those of
-the cases with active flag `push (Y.P p) (B' u.s)`, dormant `quiescent (Y.H p)` and gauge `E p`:
-the circle hypothesis of `AnalyticMovingInput` with `g = 1` for the frame `z ↦ push (Y.P p) (B' z)`
-and any central case with this dormant flag and gauge (the central flag `B' 0` is the saturated
-limit, which this step does not use). -/
-theorem Reads.frame_still_node {B' : ★ℂ → ModuleFlag (★ℂ) J} {p : S.Pick}
+/-- **The still node, Betti form.** At a still node the readings of the Betti cases are those of
+the cases with active flag `B' u.s`, dormant `quiescent (Y.H p)` and gauge `E p`: the circle
+hypothesis of `AnalyticMovingInput` with `g = 1` for the frame `B'` in Betti coordinates and any
+central case with this dormant flag and gauge (the central flag `B' 0` is the saturated limit,
+which this step does not use). -/
+theorem Reads.betti_still_node {B' : ★ℂ → ModuleFlag (★ℂ) J} {p : S.Pick}
     (w : β ∈ Set.Icc S.b₀ S.b₁) {x : S.Phase β → B.Register a'}
     (r : Reads b x (fun u => untwist (Y.across p u.turn p 0)
-      (d.run K (frameCase Y (B' u.s) E ⟨p, β, w, u⟩))))
+      (d.run K (bettiCase Y (B' u.s) E ⟨p, β, w, u⟩))))
     (fixed : Y.Still) :
-    Reads b x (fun u => d.run K ⟨push (Y.P p).val (B' u.s), quiescent (Y.H p), E p⟩) := by
+    Reads b x (fun u => d.run K ⟨B' u.s, quiescent (Y.H p), E p⟩) := by
   refine r.congr fun u => ?_
   have one : Y.across p u.turn p 0 = 1 := by
     rw [ComparisonFamily.across, fixed.move p u.turn 0, mul_inv_cancel]
   rw [one, untwist_one]
-  simp only [frameCase, fixed.spin, Units.val_one, push_one]
+  simp only [bettiCase, fixed.spin, Units.val_one, push_one]
 
 /-- **The still node.** At a node without cusp monodromy the reset dyadic move is trivial and
 the measured cases at the phases are the cases of OAI's `scene` of the specialized flag with the
