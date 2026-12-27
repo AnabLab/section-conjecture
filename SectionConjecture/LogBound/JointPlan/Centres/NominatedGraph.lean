@@ -85,6 +85,30 @@ private theorem plain_poly (I X O : FI) (m : PathCoordinates.Mark h (2 ^ K.len) 
       fromMonomial (Word K) h d (fun j => b.jointRead K x (.inl j)) :=
   m.unchanged 0 _
 
+private theorem read_back (f e : AddAut (Columns W.α K))
+    (g : Columns (Request h d ⊕ Coeff h d R) K → Columns (Request h d ⊕ Coeff h d R) K)
+    (hg : Function.Surjective g) (back : ∀ x, e (f x) = x)
+    (graph : ∀ x z, t.readsAt K (e x) (g z) ↔ b.readsAt K x z) :
+    ∃ raw : Carries f (t.allowed K) (b.allowed K),
+      ∀ x, t.jointRead K x = g (b.jointRead K (raw.restrict x)) := by
+  have raw : Carries f (t.allowed K) (b.allowed K) := by
+    intro x
+    have eq (z) := graph (f x) z
+    simp only [back] at eq
+    constructor
+    · intro hx
+      exact ((eq _).mpr ⟨hx, rfl⟩).choose
+    · intro hx
+      obtain ⟨z, hz⟩ := hg (t.jointRead K ⟨x, hx⟩)
+      exact ((eq z).mp ⟨hx, hz.symm⟩).choose
+  have read (x : t.allowed K) :
+      t.jointRead K x = g (b.jointRead K (raw.restrict x)) := by
+    have eq := graph (f x.val) (b.jointRead K (raw.restrict x))
+    rw [back] at eq
+    exact (eq.mpr ⟨(raw.restrict x).property, rfl⟩).choose_spec
+  exact ⟨raw, read⟩
+
+set_option maxHeartbeats 400000 in
 /-- A comparison of graphs, together with the actions on their two
 projections, gives equality of the entire nominated presentation.
 The two integral splittings can be chosen independently. -/
@@ -102,21 +126,7 @@ theorem view_of_graph (E : Coeff h d R ≃ J × S.Pin)
   have back (x : Columns W.α K) : r.raw a (a.raw r x) = x := by
     simp only [Chart.raw, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
       AddEquiv.apply_symm_apply]
-  have raw : Carries (a.raw r) (t.allowed K) (b.allowed K) := by
-    intro x
-    have eq (z) := graph (a.raw r x) z
-    simp only [back] at eq
-    constructor
-    · intro hx
-      exact ((eq _).mpr ⟨hx, rfl⟩).choose
-    · intro hx
-      obtain ⟨z, hz⟩ := hg (t.jointRead K ⟨x, hx⟩)
-      exact ((eq z).mp ⟨hx, hz.symm⟩).choose
-  have read (x : t.allowed K) :
-      t.jointRead K x = g (b.jointRead K (raw.restrict x)) := by
-    have eq := graph (a.raw r x.val) (b.jointRead K (raw.restrict x))
-    rw [back] at eq
-    exact (eq.mpr ⟨(raw.restrict x).property, rfl⟩).choose_spec
+  obtain ⟨raw, read⟩ := b.read_back K t (a.raw r) (r.raw a) g hg back graph
   refine view_of_actions E _ _ r a raw ?_ ?_
   · intro x
     change ↥(t.allowed K) at x
