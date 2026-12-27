@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.GeometricArrows
+import SectionConjecture.LogBound.SeedEstimates.CoordinateGoals
 
 /-!
 # Stage evaluation of the ordinary geometric plan
@@ -29,27 +30,6 @@ variable {R P : Type} [CommRing R] {φ : P → R →+* ℂ}
   {n : FI} {B : P → PointComparison n}
   {Y : ∀ (K : Type) [Field K], (R →+* K) → ModuleFlag K⸨X⸩ n}
 
-variable
-  (coordinates_plus : ∀ {K i j I J : Type} [Field K]
-    [Fintype i] [DecidableEq i] [Fintype j] [DecidableEq j]
-    [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
-    (e : i ≃ I) (q : j ≃ J) (F : ModuleFlag K i) (G : ModuleFlag K j),
-    (F.map (basisMap K e)).plus (G.map (basisMap K q)) =
-      (F.plus G).map (basisMap K (e.sumCongr q)))
-  (coordinates_map : ∀ {K i j I J : Type} [Field K]
-    [Fintype i] [DecidableEq i] [Fintype j] [DecidableEq j]
-    [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
-    (e : i ≃ I) (q : j ≃ J) (F : ModuleFlag K i) (g : Matrix J I K),
-    (F.map (basisMap K e)).map g =
-      (F.map (g.submatrix q e)).map (basisMap K q))
-  (coordinates_comap : ∀ {K i j I J : Type} [Field K]
-    [Fintype i] [DecidableEq i] [Fintype j] [DecidableEq j]
-    [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
-    (e : i ≃ I) (q : j ≃ J) (G : ModuleFlag K j) (g : Matrix J I K),
-    (G.map (basisMap K q)).comap g =
-      (G.comap (g.submatrix q e)).map (basisMap K e))
-
-include coordinates_plus in
 /-- Both comparisons and Laurent flags in the ordered sum framing. -/
 theorem Stage.matches_sum {m : FI} (A : P → PointComparison m) (B : P → PointComparison n)
     (V : ∀ (K : Type) [Field K], (R →+* K) → ModuleFlag K⸨X⸩ m)
@@ -84,8 +64,6 @@ frame and the entire function of gauges are retained. -/
 def eraseTag [M : World] [Arith M] [BandRules M] [AutWorld M] {S : Transport.Scale}
     {Tag : Type} (ν : FuelNode S Tag) : FuelNode S Unit :=
   { ν with tag := () }
-
-include coordinates_plus coordinates_map coordinates_comap
 
 /-- Induction with the original comparison and Laurent flag identified at
 *each* output, including all intermediate outputs. Vanishing of the logarithm
@@ -122,7 +100,7 @@ theorem Plan.build (d : Plan φ n B Y) :
       ‡hb good pick u (fun f hf => hu f (List.mem_append_right _ hf))
         (fun c => ν (.inr c)) (fun c => h (.inr c))
     refine ⟨_, _, _, _, _, _, _, ev.plus ew, ?_, List.rel_append he hf,
-      ‡(Stage.matches_sum coordinates_plus A B V W) u hx hz⟩
+      ‡(Stage.matches_sum A B V W) u hx hz⟩
     rintro (c | c)
     · exact hn c
     · exact hm c
@@ -173,7 +151,7 @@ theorem Plan.produces (d : Plan φ n B Y) : d.Produces := by
   eventually M =>
   intro _ _ S good pick u hu ν x h
   obtain ⟨I, _, _, _, X, F, D, ev, hn, he, hx⟩ :=
-    ‡(Plan.build coordinates_plus coordinates_map coordinates_comap d)
+    ‡(Plan.build d)
       good pick u hu (fun c => eraseTag (ν c))
         (fun c => ⟨(h c).2.1, x c, (h c).2.2⟩)
   refine ⟨I, _, _, _, X, F, D, ev, ?_, he, hx, ?_, ‡(Stage.matches_still Y hB) u hx⟩
