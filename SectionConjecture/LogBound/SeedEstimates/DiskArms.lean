@@ -57,9 +57,9 @@ structure DiskArms (K : Set (Idx → ℂ)) (r δ : ℝ) (d : ℕ+) where
 
 variable [Algebra.Etale R[X] J.A] {κ : Type} [Fintype κ]
 
-/-- No order, root or angle enters the choice of the compact family,
-the horizontal disk radius or the admissible vertical price radius. -/
-theorem disk_arms (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
+/-- The radii are fixed on the template before choosing either of the
+two actual marked rays or the order of the root. -/
+theorem disk_arms_all (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
     (x : (κ → ℂ) → R →+* ℂ) (Z : Set (κ → ℂ))
     (compact : IsCompact Z) (hx : ∀ z ∈ Z, ∀ᶠ w in 𝓝 z, ∀ r, AnalyticAt ℂ (fun z => x z r) w)
     (good : ∀ z ∈ Z, ∀ j, (fun i => x z (ev (b (side a₁ a₂ j (some i))))) ∈
@@ -69,16 +69,17 @@ theorem disk_arms (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
     (sl : ∀ i, v (.inl (some i)) = 0) (sr : ∀ i, v (.inr (some i)) = 0) :
     ∃ (K : Set (Idx → ℂ)) (δ r : ℝ), IsCompact K ∧ 0 < δ ∧ 0 < r ∧
       (∀ z ∈ Z, Nonempty (DiskLift ev C b (x z) K δ)) ∧
-      ∀ d, Nonempty (DiskArms a₁ a₂ D hc ev K r δ d) := by
+      ∀ l₁ l₂ : Arc F.B, ∀ d, Nonempty (DiskArms l₁ l₂ D hc ev K r δ d) := by
   obtain ⟨K, hk, sub, δ, pos, lifts⟩ :=
     CuspLine.window_for_arms ev hev x Z compact hx C hc b (O) (side a₁ a₂) good
-  obtain ⟨r, hr, run⟩ := marked_caps a₁ a₂ Q K hk
+  obtain ⟨r, hr, run⟩ := marked_caps_all a₁ a₂ Q K hk
     (fun t ht => sub t ht (.inl ())) (fun t ht => sub t ht (.inr ())) vl vr sl sr
-  refine ⟨K, δ, r, hk, pos, hr, lifts, fun d => ?_⟩
-  obtain ⟨A, l, g, read⟩ := run D hc d bl br
+  refine ⟨K, δ, r, hk, pos, hr, lifts, fun l₁ l₂ d => ?_⟩
+  obtain ⟨A, l, g, read⟩ := run l₁ l₂ D hc d bl br
   refine ⟨A, l, g, ?_⟩
   intro χ B φ s τ f hs hτ small fixed base slope hb hbase hslope
-  have line := B.path_line (O) (side a₁ a₂) hc d hs hτ φ base slope hb hbase hslope
+  have line := B.path_line (VariationTuple.join (F.limb l₁) (F.limb l₂))
+    (side l₁ l₂) hc d hs hτ φ base slope hb hbase hslope
   have coord (t : I) (z : J.A) := (CuspLine.cap_base C hc d (B.along_continuous hs)
     (B.clear hs hτ) t z).symm
   refine read f (B.along s) (B.along_continuous hs) (B.clear hs hτ) small ?_ ?_ ?_ ?_
@@ -95,5 +96,22 @@ theorem disk_arms (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
     exact (coord t _).trans (line (.inl ()) t i)
   · intro t i
     exact (coord t _).trans (line (.inr ()) t i)
+
+/-- No order, root or angle enters the choice of the compact family,
+the horizontal disk radius or the admissible vertical price radius. -/
+theorem disk_arms (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
+    (x : (κ → ℂ) → R →+* ℂ) (Z : Set (κ → ℂ))
+    (compact : IsCompact Z) (hx : ∀ z ∈ Z, ∀ᶠ w in 𝓝 z, ∀ r, AnalyticAt ℂ (fun z => x z r) w)
+    (good : ∀ z ∈ Z, ∀ j, (fun i => x z (ev (b (side a₁ a₂ j (some i))))) ∈
+      ((O).B j).face.good)
+    (bl : b (.inl none) = 0) (br : b (.inr none) = 0)
+    (vl : v (.inl none) = 1) (vr : v (.inr none) = 1)
+    (sl : ∀ i, v (.inl (some i)) = 0) (sr : ∀ i, v (.inr (some i)) = 0) :
+    ∃ (K : Set (Idx → ℂ)) (δ r : ℝ), IsCompact K ∧ 0 < δ ∧ 0 < r ∧
+      (∀ z ∈ Z, Nonempty (DiskLift ev C b (x z) K δ)) ∧
+      ∀ d, Nonempty (DiskArms a₁ a₂ D hc ev K r δ d) := by
+  obtain ⟨K, δ, r, hk, hδ, hr, lifts, all⟩ :=
+    disk_arms_all a₁ a₂ D hc ev hev x Z compact hx good bl br vl vr sl sr
+  exact ⟨K, δ, r, hk, hδ, hr, lifts, all a₁ a₂⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep

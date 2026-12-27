@@ -68,6 +68,44 @@ variable {n : Type} [Fintype n] [DecidableEq n] {F : SeedFamily n} (a₁ a₂ : 
 local notation "O" => VariationTuple.join (F.limb a₁) (F.limb a₂)
 local notation "Idx" => Option F.ι ⊕ Option F.ι
 
+include a₁ a₂ in
+/-- The radii are fixed on the template before choosing either of the
+two actual marked rays or the order of the root. -/
+theorem anchor_disks_all (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
+    (x₀ : R →+* ℂ) (anchor : x₀.comp ev = J.a.toRingHom)
+    (chart : MvPolynomial κ ℚ →+* R) (ht : chart.Etale)
+    (bl : b (.inl none) = 0) (br : b (.inr none) = 0)
+    (vl : v (.inl none) = 1) (vr : v (.inr none) = 1)
+    (sl : ∀ i, v (.inl (some i)) = 0) (sr : ∀ i, v (.inr (some i)) = 0) :
+    ∃ (K : Set (Idx → ℂ)) (x : (κ → ℂ) → R →+* ℂ) (ε δ r : ℝ),
+      0 < ε ∧ 0 < δ ∧ 0 < r ∧ x 0 = x₀ ∧
+      (∀ a, ContinuousOn (fun z => x z a) (closedBall 0 ε)) ∧
+      (∀ z ∈ closedBall 0 ε,
+        (∀ i, x z (chart (MvPolynomial.X i)) = x₀ (chart (MvPolynomial.X i)) + z i) ∧
+        ((x z).comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ ∧
+        Nonempty (CuspLine.DiskLift ev C b (x z) K δ)) ∧
+      ∀ l₁ l₂ : Arc F.B, ∀ d, Nonempty (DiskArms l₁ l₂ D hc ev K r δ d) := by
+  obtain ⟨x, ε, pos, zero, read⟩ := centred_disk ev x₀ anchor chart ht
+  have good (z) (hz : z ∈ closedBall 0 ε) (j) :
+      (fun i => x z (ev (b (side a₁ a₂ j (some i))))) ∈ ((O).B j).face.good := by
+    let u : J.Pt := ⟨(x z).comp ev, RingHom.congr_fun (read z hz).2.2⟩
+    have hg (l : MarkedSystems.Hom J F.B.D) (f : F.ι → J.A)
+        (hf : ∀ i, l.ψ (F.B.face.X i) = f i) :
+        (fun i => x z (ev (f i))) ∈ F.B.face.good := by
+      have co : F.B.face.coord (l.pt u) = fun i => x z (ev (f i)) :=
+        funext fun i => congrArg u (hf i)
+      exact co ▸ F.B.face.good_coord (l.pt u)
+    rcases j with (⟨⟩|⟨⟩)
+    · exact hg D.baseLeft _ D.baseLeft_eq
+    · exact hg D.baseRight _ D.baseRight_eq
+  obtain ⟨K, δ, r, _, hδ, hr, lifts, arms⟩ := disk_arms_all a₁ a₂ D hc ev hev x
+    (closedBall 0 ε) (isCompact_closedBall _ _) (fun z hz => (read z hz).2.1)
+    good bl br vl vr sl sr
+  exact ⟨K, x, ε, δ, r, pos, hδ, hr, zero,
+    fun a z hz => ((read z hz).2.1.self_of_nhds a).continuousAt.continuousWithinAt,
+    fun z hz =>
+    ⟨(read z hz).1, (read z hz).2.2, lifts z hz⟩, arms⟩
+
 /-- The ball and both radii precede the prescribed order, frame level
 and angles. The stationary centre and every small passive displacement
 use this one ball. -/
@@ -85,25 +123,8 @@ theorem anchor_disks (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
         ((x z).comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ ∧
         Nonempty (CuspLine.DiskLift ev C b (x z) K δ)) ∧
       ∀ d, Nonempty (DiskArms a₁ a₂ D hc ev K r δ d) := by
-  obtain ⟨x, ε, pos, zero, read⟩ := centred_disk ev x₀ anchor chart ht
-  have good (z) (hz : z ∈ closedBall 0 ε) (j) :
-      (fun i => x z (ev (b (side a₁ a₂ j (some i))))) ∈ ((O).B j).face.good := by
-    let u : J.Pt := ⟨(x z).comp ev, RingHom.congr_fun (read z hz).2.2⟩
-    have hg (l : MarkedSystems.Hom J F.B.D) (f : F.ι → J.A)
-        (hf : ∀ i, l.ψ (F.B.face.X i) = f i) :
-        (fun i => x z (ev (f i))) ∈ F.B.face.good := by
-      have co : F.B.face.coord (l.pt u) = fun i => x z (ev (f i)) :=
-        funext fun i => congrArg u (hf i)
-      exact co ▸ F.B.face.good_coord (l.pt u)
-    rcases j with (⟨⟩|⟨⟩)
-    · exact hg D.baseLeft _ D.baseLeft_eq
-    · exact hg D.baseRight _ D.baseRight_eq
-  obtain ⟨K, δ, r, _, hδ, hr, lifts, arms⟩ := disk_arms a₁ a₂ D hc ev hev x
-    (closedBall 0 ε) (isCompact_closedBall _ _) (fun z hz => (read z hz).2.1)
-    good bl br vl vr sl sr
-  exact ⟨K, x, ε, δ, r, pos, hδ, hr, zero,
-    fun a z hz => ((read z hz).2.1.self_of_nhds a).continuousAt.continuousWithinAt,
-    fun z hz =>
-    ⟨(read z hz).1, (read z hz).2.2, lifts z hz⟩, arms⟩
+  obtain ⟨K, x, ε, δ, r, pos, hδ, hr, ref, cont, lifts, all⟩ :=
+    anchor_disks_all a₁ a₂ D hc ev hev x₀ anchor chart ht bl br vl vr sl sr
+  exact ⟨K, x, ε, δ, r, pos, hδ, hr, ref, cont, lifts, all a₁ a₂⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
