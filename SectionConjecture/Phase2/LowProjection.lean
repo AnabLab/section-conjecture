@@ -1,6 +1,7 @@
 import SectionConjecture.Phase2.PrefixSequence
 import SectionConjecture.Phase2.PoincareIdempotent
 import SectionConjecture.Phase2.LowProjection.Evaluation
+import SectionConjecture.Phase2.HighProjection.CopiesMatrix
 import SectionConjecture.Phase2.Northcott
 import SectionConjecture.AbelianVarieties.PointField
 import SectionConjecture.AbelianVarieties.Subvariety.Component
@@ -432,6 +433,9 @@ theorem tendsto_normalizedHighImage_comp {G : AbVar k} {s m : ℕ}
     using hC Finset.univ (fun q : Fin m × Fin s => w q.1 * (R i q.2)⁻¹)
       (fun q => F q.1 l q.2 (y i q.2))
 
+-- The statement keeps the section's `[Algebra.IsAlgebraic ℚ k]`, although the proof does not
+-- use it.
+set_option linter.unusedSectionVars false in
 /-- **The real matrix of the copies**, §5 of *The Abelian Zilber–Pink Conjecture* (24 September
 2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 286–306), with §2,
 `lemma:real-calculus` (`02-sequences.tex`, lines 32–81). Let `Φ = ∑ a, w a • F a` act on `t + 1`
@@ -443,7 +447,9 @@ every `(v_0, v_j)` in the kernel of `Φ`. The projector `Φ_* = ∑ a, w' a • 
 orthogonal for a polarization, satisfies `Φ_* π₊ = Φ_* π₊ T^† T`, with `T^†` the generalized
 inverse of `lemma:real-calculus`. The real matrix `∑ b, μ b • M b = Φ_* π₊ T^†` then gives the
 identity of normalized images below, for points whose low coordinate and low scale agree in all
-copies. This needs further decomposition. -/
+copies. The proof is in `HighProjection.exists_copies_matrix`, where the projector and the
+generalized inverse come from semisimplicity of the real endomorphism algebra instead of
+polarization adjoints. -/
 theorem exists_copies_projector [Algebra k ℂ] {G : AbVar k} {t m : ℕ}
     (F : Fin m → Fin (t + 1) → Fin (t + 1) → (G.Point k →+ G.Point k))
     (hF : ∀ a l j, Represented (F a l j)) (w : Fin m → ℝ) (c : ℕ) :
@@ -464,7 +470,30 @@ theorem exists_copies_projector [Algebra k ℂ] {G : AbVar k} {t m : ℕ}
               (fun q => x (finProdFinEquiv.symm q).1 (finProdFinEquiv.symm q).2.succ)
               (fun q => ρ (finProdFinEquiv.symm q).1 (finProdFinEquiv.symm q).2.succ) q =
             ∑ b, ∑ j, ∑ l, μ b • normalizedHighImage (h.comp (M b q j l)) F w (x j) (ρ j) l := by
-  sorry
+  have : Module.Finite ℤ (HighProjection.endRing G) := Standard.finite_endomorphisms G k
+  have hreg : HighProjection.RegularEnd G := fun _ hf => Standard.exists_regular hf
+  obtain ⟨D, hD⟩ := exists_lieRep_highLie hreg
+  obtain ⟨m', F', w', r, M, μ, hker, hfactor⟩ := HighProjection.exists_copies_matrix
+    (A := HighProjection.endRing G) (fun x => by
+      obtain ⟨y, hy, N, hN, h⟩ := hreg x.1 x.2
+      exact ⟨⟨y, hy⟩, N, hN, Subtype.ext (AddMonoidHom.ext h)⟩)
+    (fun a l j => ⟨F a l j, hF a l j⟩) w c
+  refine ⟨m', fun a q q' => HighProjection.hom (F' a q q'), fun _ _ _ => HighProjection.rep _,
+    w', r, fun b q j l => HighProjection.hom (M b q j l), fun _ _ _ _ => HighProjection.rep _, μ,
+    fun v => ?_, fun {T} _ _ h x ρ hx hρ q => ?_⟩
+  · simp only [hD]
+    exact hker D.D v
+  · let g (j : Fin c) (l : Fin (t + 1)) : HighProjection.endRing G →+ T :=
+      { toFun := fun f => (ρ j l)⁻¹ • h (HighProjection.hom f (x j l))
+        map_zero' := (congrArg _ (map_zero h)).trans (smul_zero _)
+        map_add' := fun _ _ => (congrArg _ (map_add h _ _)).trans (smul_add _ _ _) }
+    refine (hfactor g (fun j j' => ?_) q).trans ?_
+    · ext f
+      change (ρ j 0)⁻¹ • h (HighProjection.hom f (x j 0)) =
+        (ρ j' 0)⁻¹ • h (HighProjection.hom f (x j' 0))
+      rw [hx j j', hρ j j']
+    · simp only [normalizedHighImage, Finset.smul_sum, smul_smul (μ _) (w _)]
+      rfl
 
 /-- **Projection exclusion for the copies**, §5 of *The Abelian Zilber–Pink Conjecture* (24
 September 2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines 258–310), with §3,
