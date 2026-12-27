@@ -126,7 +126,11 @@ theorem BandCharts.at_paid_root
     w B₀ v ρ m₀ ω X eM eA y₀ hm ha hy hd
   have order := BandCharts.order_of_reset (q := q) (width := width) (P := P) (i := i)
     w B₀ v ρ m₀ ω X eM eA y₀ hm ha hy hd
-  refine ⟨chart, order.1, order.2, v.post_gates _, rfl, ?_⟩
+  refine ⟨chart, ?_, ?_, ?_, ?_, ?_⟩
+  · exact order.1
+  · exact order.2
+  · rfl
+  · rfl
   intro D T x near
   exact ⟨post.linkAt he inner T hm ha chart.property.2.2 near, rfl, rfl⟩
 
