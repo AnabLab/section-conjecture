@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Geo.Betti.Path
 import OAI.NumberTheory.ShaAV.Analytic.Basic
 import SectionConjecture.LogBound.MarkedCharts.ReturnWindow
 
@@ -79,8 +80,7 @@ theorem through_centre {J : Type} [Finite J] [Nonempty J]
   intro j E _ f centre p q cp cq start mid atCentre hp hq
   have : LocallyPathConnectedSpace unitInterval :=
     (convex_Icc (𝕜 := ℝ) 0 1).locallyPathConnectedSpace
-  have : ContractibleSpace unitInterval :=
-    (convex_Icc (𝕜 := ℝ) 0 1).contractibleSpace ⟨0, unitInterval.zero_mem⟩
+  have : ContractibleSpace unitInterval := Betti.contractible_interval
   obtain ⟨g, ⟨g₀, pg⟩, ug⟩ := return_lift H (RingHom.id _) p cp 0 (y j) (by
     rw [RingHom.comp_id]; exact start.symm)
   have proj (t) : H.eval (g t) = p t := (pg t).trans (RingHom.comp_id _)
