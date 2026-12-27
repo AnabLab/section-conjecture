@@ -186,18 +186,11 @@ theorem false_of_high_projection_excluded [Algebra k ℂ] {G : AbVar k}
   exact (not_lt_of_ge hle) hlt
 
 omit [Algebra.IsAlgebraic ℚ k] in
-/-- Every abelian subvariety is the image of a represented endomorphism: take an endomorphism
-with values in `A` which is multiplication by `N > 0` on `A`, and use that the points of `A` are
-divisible. -/
+/-- Every abelian subvariety is the image of a represented endomorphism. This is
+`AllHigh.exists_endomorphism_range`, under the name used in this file. -/
 theorem exists_represented_points_iff {G : AbVar k} (A : Subvariety G) :
-    ∃ f : G.Point k →+ G.Point k, Represented f ∧ ∀ q, q ∈ A.points ↔ ∃ t, f t = q := by
-  obtain ⟨f, N, hf, hN, hfA, hfN⟩ := exists_subvariety_idempotent A
-  refine ⟨f, hf, fun q => ⟨fun hq => ?_, fun ⟨t, ht⟩ => ht ▸ hfA t⟩⟩
-  obtain ⟨z, rfl⟩ := (A.range_embed q).mpr hq
-  obtain ⟨u, hu⟩ := PowAPI.surj A.variety k hN z
-  change N • u = z at hu
-  refine ⟨A.embed u, ?_⟩
-  rw [hfN _ ((A.range_embed _).mp ⟨u, rfl⟩), ← map_nsmul, hu]
+    ∃ f : G.Point k →+ G.Point k, Represented f ∧ ∀ q, q ∈ A.points ↔ ∃ t, f t = q :=
+  AllHigh.exists_endomorphism_range A
 
 omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- A point lies in the translate of an abelian subvariety by itself. -/
