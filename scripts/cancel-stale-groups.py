@@ -47,8 +47,13 @@ def main(argv):
     # The runs come first: then a group in this list that still exists has its branch below.
     runs = [r for s in ("in_progress", "queued")
             for r in api(f"actions/runs?event=merge_group&status={s}&per_page=100")["workflow_runs"]]
+    if not runs:
+        return 0
     refs = api("git/matching-refs/heads/gh-readonly-queue/")
     branches = {r["ref"].removeprefix("refs/heads/") for r in refs}
+    # Only a missing branch needs the history check. It may have just landed.
+    if all(r["head_branch"] in branches for r in runs):
+        return 0
     landed = set(mainline())
     for r in stale(runs, branches, landed):
         print(f"{r['name']} {r['id']} for {r['head_branch']}: its merge group no longer exists")

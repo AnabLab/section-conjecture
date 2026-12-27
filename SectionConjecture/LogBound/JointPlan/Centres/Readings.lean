@@ -49,6 +49,12 @@ def Input.pointAt [M : World] (Q : Input sch) {A : ℕ → Type} [∀ j, AddComm
 
 end GridInputs
 
+/-- A speed bound for every reference ray of the two registers. It depends only on
+the format, the margin and the reading time (Proof-ProbeGrids §§5–6). -/
+def raySpeed (S : MarkedWires.Shape) (width ε : ℝ) (t : ℕ) : ℝ :=
+  let F : Bands := ⟨S.format width, S.format width⟩
+  (F.common.levels ε + 4 : ℕ) * ((t : ℝ) * ScaleCap.width) * √(F.exponent : ℝ)
+
 namespace JointPlan
 
 open Centres
@@ -767,6 +773,35 @@ theorem exists_products (f : Frame S h d) (Q : GridInputs.Input sch)
     .of_forall fun i a _ => ⟨ProbeProducts.caps_capped _ _ Q pc i a,
       ProbeProducts.caps_capped _ _ Q pa i a⟩⟩
 
+/-- The ordinary point comes from a restriction chart at the prescribed
+depth and time, before passing to an ultrafilter. -/
+def AtDepth {A : Arena} {X : Type} [Alphabet X] [AddCommGroup X] (n t : ℕ) (x : A X) : Prop :=
+  ∃ q : FlagMetric.RayCharts X, q.depth = n ∧
+    q.ray A ScaleCap.l (t * ScaleCap.width) = x
+
+/-- The expression for this particular reference has the same form
+for every choice of the successive quotient charts at this depth. -/
+theorem AtDepth.realize {A : Arena} {X : Type} [Alphabet X] [AddCommGroup X] {n : ℕ} {x : A X}
+    (hx : AtDepth n t x) (G : Glow A) {J : ℝ} (hJ : 0 ≤ ScaleCap.l + J) :
+    ∃ b : SeedExpr X,
+      b.form = FlagMetric.RayCharts.form (ScaleCap.l + J) (t * ScaleCap.width) n ∧
+      b.eval G = HodgeBounds.thaw G J x ∧ ∃ u, Arena.Caps ScaleCap.l u x := by
+  obtain ⟨q, rfl, rfl⟩ := hx
+  have hs : 0 ≤ (t : ℝ) * ScaleCap.width := by rw [rig_width]; positivity
+  exact ⟨_, q.expr_form _ _, q.eval_thaw G hJ hs, q.caps_ray G _ hs⟩
+
+/-- Retain the actual ordinary rays for the distance comparison of
+the finite complex sources, including all the requests `V ν`. -/
+def OrdinaryRays (f : Frame S h d) (Q : GridInputs.Input sch) (width ε : ℝ) (t : ℕ)
+    (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
+    (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i) :
+    Prop :=
+  let D := f.commonDiagram sch.scale width ε
+  let K := f.wires sch.scale width ε
+  ∀ i, AtDepth (Steps.F D).n t (rayF i) ∧ AtDepth (Steps.E D.r).n t (rayE i) ∧
+    AtDepth (Steps.graph D.r).n t (rayGraph i) ∧
+    (∀ ν, AtDepth (Steps.V D ν).n t (rayV i ν)) ∧ AtDepth (Steps.H K.a).n t (rayH i)
+
 /-- `Proof-ProbeGrids` §5, item 5 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, with
 the reference rays of `pometric.tex` 176–218. Assume the order bounds of `Frame.Samples` for both
 registers. Then there are ordinary references for `F`, `E`, the graph, every `V ν` and `H`, the rays
@@ -786,6 +821,78 @@ caps for `t > 1`, so this bound does not follow from `dist_cold_le_of_caps`.
 The proof (`ProbeRays.lean`) takes ordinary kernel charts at every index (`frame_rays`) and bounds
 the distance step by step instead of through the speed: every step moves the ray by at most
 `t * ScaleCap.width` times the square root of a width (`dist_attach_shift_le`, `width_both_le`). -/
+theorem exists_rays_at_speed (f : Frame S h d) (Q : GridInputs.Input sch) :
+    let F : Bands := ⟨S.format width, S.format width⟩
+    let K := f.wires sch.scale width ε
+    MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
+    MeasuredFlags.Orders (fun k => (K.a k).A) (fun k => (K.a k).B) sch.scale Q.Z.U
+      F.exponent →
+    ∃ (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
+      (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i),
+      OrdinaryRays f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      RaysAt f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      let C := raySpeed S width ε t
+      ∀ᶠ i in (Q.Z.U : Filter ℕ),
+        dist (rayF i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayE i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayGraph i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        (∀ ν, dist (rayV i ν) (commonCold f Q width ε i) ≤
+          C * √(Real.log (Q.Z.K.height i))) ∧
+        dist (rayH i) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
+  intro F K hOm hOa
+  let D := f.commonDiagram sch.scale width ε
+  have hr (e : Steps D.r) := frame_rays_with_charts _ (both_antitone e sch.scale) e.pos Q.engine t
+  obtain ⟨rF, hF, cF, hF'⟩ := hr (Steps.F D)
+  obtain ⟨rE, hE, cE, hE'⟩ := hr (Steps.E D.r)
+  obtain ⟨rG, hG, cG, hG'⟩ := hr (Steps.graph D.r)
+  choose rV hV cV hV' using fun ν : Request h d => hr (Steps.V D ν)
+  obtain ⟨rH, hH, cH, hH'⟩ := frame_rays_with_charts _ (both_antitone (Steps.H K.a) sch.scale)
+    (Steps.H K.a).pos Q.engine t
+  refine ⟨rF, rE, rG, fun i ν => rV ν i, rH, ?_, ?_, ?_⟩
+  · exact fun i => ⟨cF i, cE i, cG i, fun ν => cV ν i, cH i⟩
+  · intro u v hu c U hU hl _
+    filter_upwards [hF' hU, hE' hU, hG' hU, Filter.eventually_all.2 fun ν => hV' ν hU, hH' hU]
+      with q h₁ h₂ h₃ h₄ h₅
+    exact ⟨h₁, h₂, h₃, h₄, h₅⟩
+  · have hσ : 0 ≤ (t : ℝ) * ScaleCap.width :=
+      mul_nonneg (Nat.cast_nonneg t) (by rw [rig_width]; norm_num)
+    dsimp only [raySpeed]
+    filter_upwards [width_both_le hOm, width_both_le hOa] with i hm ha
+    have hh : (Q.Z.fuel i).k = ((sch.scale i ^ 2 : ℕ) : ℝ) := Q.height i
+    rw [hh]
+    have hM : (0 : ℝ) ≤ F.exponent := Nat.cast_nonneg _
+    have hle (n : ℕ) (hn : n ≤ D.s + 4) : (n : ℝ) ≤ (D.s + 4 : ℕ) := by exact_mod_cast hn
+    refine ⟨dist_le_of_width (hF i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.F])) hσ hm hM,
+      dist_le_of_width (hE i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.E, Steps.one])) hσ hm hM,
+      dist_le_of_width (hG i) (Nat.cast_nonneg _)
+        (hle _ (by simp [Steps.graph, Steps.one])) hσ hm hM,
+      fun ν => dist_le_of_width (hV ν i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.V])) hσ hm hM,
+      dist_le_of_width (hH i) (Nat.cast_nonneg _)
+        (hle _ (by simp [Steps.H, Steps.one])) hσ ha hM⟩
+
+/-- The ordinary rays with their charts, transfer and a common size bound. -/
+theorem exists_rays_with_charts (f : Frame S h d) (Q : GridInputs.Input sch) :
+    let F : Bands := ⟨S.format width, S.format width⟩
+    let K := f.wires sch.scale width ε
+    MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U F.exponent →
+    MeasuredFlags.Orders (fun k => (K.a k).A) (fun k => (K.a k).B) sch.scale Q.Z.U
+      F.exponent →
+    ∃ (rayF rayE rayGraph : ∀ i, f.CommonAt Q width ε i)
+      (rayV : ∀ i, Request h d → f.CommonAt Q width ε i) (rayH : ∀ i, f.ArcAt Q width ε i),
+      OrdinaryRays f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      RaysAt f Q width ε t rayF rayE rayGraph rayV rayH ∧
+      ∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ),
+        dist (rayF i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayE i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        dist (rayGraph i) (commonCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) ∧
+        (∀ ν, dist (rayV i ν) (commonCold f Q width ε i) ≤
+          C * √(Real.log (Q.Z.K.height i))) ∧
+        dist (rayH i) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
+  intro F K hOm hOa
+  obtain ⟨rF, rE, rG, rV, rH, ho, hr, hb⟩ := exists_rays_at_speed (t := t) f Q hOm hOa
+  exact ⟨rF, rE, rG, rV, rH, ho, hr, raySpeed S width ε t, hb⟩
+
+/-- The ordinary choices with their transferred rays and size bounds. -/
 theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
     let F : Bands := ⟨S.format width, S.format width⟩
     let K := f.wires sch.scale width ε
@@ -803,34 +910,8 @@ theorem exists_rays (f : Frame S h d) (Q : GridInputs.Input sch) :
           C * √(Real.log (Q.Z.K.height i))) ∧
         dist (rayH i) (arcCold f Q width ε i) ≤ C * √(Real.log (Q.Z.K.height i)) := by
   intro F K hOm hOa
-  let D := f.commonDiagram sch.scale width ε
-  have hr (e : Steps D.r) := frame_rays _ (both_antitone e sch.scale) e.pos Q.engine t
-  obtain ⟨rF, hF, hF'⟩ := hr (Steps.F D)
-  obtain ⟨rE, hE, hE'⟩ := hr (Steps.E D.r)
-  obtain ⟨rG, hG, hG'⟩ := hr (Steps.graph D.r)
-  choose rV hV hV' using fun ν : Request h d => hr (Steps.V D ν)
-  obtain ⟨rH, hH, hH'⟩ := frame_rays _ (both_antitone (Steps.H K.a) sch.scale)
-    (Steps.H K.a).pos Q.engine t
-  refine ⟨rF, rE, rG, fun i ν => rV ν i, rH, ?_, ?_⟩
-  · intro u v hu c U hU hl _
-    filter_upwards [hF' hU, hE' hU, hG' hU, Filter.eventually_all.2 fun ν => hV' ν hU, hH' hU]
-      with q h₁ h₂ h₃ h₄ h₅
-    exact ⟨h₁, h₂, h₃, h₄, h₅⟩
-  · have hσ : 0 ≤ (t : ℝ) * ScaleCap.width :=
-      mul_nonneg (Nat.cast_nonneg t) (by rw [rig_width]; norm_num)
-    refine ⟨(D.s + 4 : ℕ) * ((t : ℝ) * ScaleCap.width) * √(F.exponent : ℝ), ?_⟩
-    filter_upwards [width_both_le hOm, width_both_le hOa] with i hm ha
-    have hh : (Q.Z.fuel i).k = ((sch.scale i ^ 2 : ℕ) : ℝ) := Q.height i
-    rw [hh]
-    have hM : (0 : ℝ) ≤ F.exponent := Nat.cast_nonneg _
-    have hle (n : ℕ) (hn : n ≤ D.s + 4) : (n : ℝ) ≤ (D.s + 4 : ℕ) := by exact_mod_cast hn
-    refine ⟨dist_le_of_width (hF i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.F])) hσ hm hM,
-      dist_le_of_width (hE i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.E, Steps.one])) hσ hm hM,
-      dist_le_of_width (hG i) (Nat.cast_nonneg _)
-        (hle _ (by simp [Steps.graph, Steps.one])) hσ hm hM,
-      fun ν => dist_le_of_width (hV ν i) (Nat.cast_nonneg _) (hle _ (by simp [Steps.V])) hσ hm hM,
-      dist_le_of_width (hH i) (Nat.cast_nonneg _)
-        (hle _ (by simp [Steps.H, Steps.one])) hσ ha hM⟩
+  obtain ⟨rF, rE, rG, rV, rH, _, hR, hC⟩ := exists_rays_with_charts (t := t) f Q hOm hOa
+  exact ⟨rF, rE, rG, rV, rH, hR, hC⟩
 
 /-- At a good lift, a distance of the layer is the distance of the ordinary products to the
 reference, in units of the cap width times `√(log u)`. -/

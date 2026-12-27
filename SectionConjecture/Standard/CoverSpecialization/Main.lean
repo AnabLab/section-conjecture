@@ -13,6 +13,9 @@ open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 
 namespace SectionConjecture.Standard.CoverSpecialization
 
+-- Keep the original instance for `⟶` after the Stacks imports in HenselianProperCovers.
+attribute [local instance high] CategoryTheory.CategoryStruct.toQuiver
+
 open OAI.NumberTheory.Transcendence
 
 /-- Torsors and isomorphisms of the base. -/

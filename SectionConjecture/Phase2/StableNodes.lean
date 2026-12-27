@@ -1,5 +1,10 @@
+import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.DeepLevels
+import SectionConjecture.Phase2.InertiaIndex
+import SectionConjecture.Phase2.TypeTwoPoints
+import SectionConjecture.Standard.ResolutionNonsingularities
 import SectionConjecture.Phase2.RootOfSplit
 
 /-!
@@ -192,6 +197,981 @@ def HasAnnularApproximants (p ℓ : ℕ) (W : ValuationSubring (Ω F))
 
 end AnnularApproximants
 
+section CollarLevel
+
+open Filter
+
+/-- The level `v(t) = x` of §4, `lem:etale-collars`, with `v(p) = 1` in additive notation.
+For positive irrational `x`, comparison with rational levels specifies the valuation on
+`Kbar(t)`. We impose no rank condition, so these inequalities pass to ultrafilter limits. -/
+def AtCollarLevel (p : ℕ) (W : ValuationSubring (Ω F)) (t : K₀) (x : ℝ)
+    (V : ValuationSubring (Ω F)) : Prop :=
+  (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) ∧
+    ∀ i n : ℕ, 0 < n →
+      ((i : ℝ) / n < x → V.valuation (t : Ω F) ^ n ≤ V.valuation (p : Ω F) ^ i) ∧
+      (x < (i : ℝ) / n → V.valuation (p : Ω F) ^ i ≤ V.valuation (t : Ω F) ^ n)
+
+/-- A limit of valuation rings for the topology of pointwise membership. As in
+`Standard.exists_valuationSubring_of_finite_membership_constraints`, a comparison holds
+in the limit precisely when it holds on a member of the ultrafilter. -/
+private theorem exists_valuation_limit {M : Type} [Field M] (U : Ultrafilter ℕ)
+    (Z : ℕ → ValuationSubring M) :
+    ∃ V : ValuationSubring M, ∀ a b : M, V.valuation a ≤ V.valuation b ↔
+      ∀ᶠ n in (U : Filter ℕ), (Z n).valuation a ≤ (Z n).valuation b := by
+  let V : ValuationSubring M :=
+    { carrier := {a | ∀ᶠ n in (U : Filter ℕ), a ∈ Z n}
+      zero_mem' := Eventually.of_forall fun n ↦ (Z n).zero_mem
+      one_mem' := Eventually.of_forall fun n ↦ (Z n).one_mem
+      add_mem' := fun ha hb ↦ (Eventually.and ha hb).mono fun _ h ↦ add_mem h.1 h.2
+      mul_mem' := fun ha hb ↦ (Eventually.and ha hb).mono fun _ h ↦ mul_mem h.1 h.2
+      neg_mem' := fun ha ↦ Eventually.mono ha fun _ h ↦ neg_mem h
+      mem_or_inv_mem' := fun a ↦ Ultrafilter.eventually_or.mp
+        (Eventually.of_forall fun n ↦ (Z n).mem_or_inv_mem a) }
+  refine ⟨V, fun a b ↦ ?_⟩
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [nonpos_iff_eq_zero]
+  have he (R : ValuationSubring M) : R.valuation a ≤ R.valuation b ↔ a / b ∈ R := by
+    rw [← R.valuation_le_one_iff, map_div₀, div_le_one₀ (R.valuation.pos_iff.mpr hb)]
+  simp only [he]
+  rfl
+
+/-- Compactness step of §4, `lem:etale-collars`, in valuation language. If at each point
+over a level some power of `z` is bounded by `p`, one power works uniformly on a whole
+interval about that level. -/
+theorem exists_collar_pow_bound {p : ℕ} {W : ValuationSubring (Ω F)} {t : K₀}
+    {x : ℝ} {z : Ω F}
+    (h : ∀ V, AtCollarLevel p W t x V → ∃ q : ℕ, 0 < q ∧
+      V.valuation z ^ q ≤ V.valuation (p : Ω F)) :
+    ∃ (u v : ℝ) (q : ℕ), u < x ∧ x < v ∧ 0 < q ∧
+      ∀ r a b : ℕ, 0 < r → a < b →
+        Set.Icc ((a : ℝ) / r) ((b : ℝ) / r) ⊆ Set.Ioo u v →
+        ∀ V ∈ collarValuations p W (t ^ r) a b, V.valuation z ^ q ≤ V.valuation (p : Ω F) := by
+  by_contra! hbad
+  let d (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hd (n) : 0 < d n := by unfold d; positivity
+  choose r a b hr hab hsub Z hZ hz using fun n ↦
+    hbad (x - d n) (x + d n) (n + 1) (sub_lt_self _ (hd n)) (lt_add_of_pos_right _ (hd n))
+      n.succ_pos
+  have hZ' (n : ℕ) := mem_collarValuations_pow.mp (hZ n)
+  have hp (V : ValuationSubring (Ω F)) : V.valuation (p : Ω F) ≤ 1 :=
+    (V.valuation_le_one_iff _).mpr (natCast_mem V.toSubring p)
+  have hr' (n) : (0 : ℝ) < r n := by exact_mod_cast hr n
+  have hI (n) : x - d n < (a n : ℝ) / r n ∧ (b n : ℝ) / r n < x + d n := by
+    have hab' : (a n : ℝ) / r n ≤ (b n : ℝ) / r n :=
+      div_le_div_of_nonneg_right (by exact_mod_cast (hab n).le) (hr' n).le
+    exact ⟨(hsub n (Set.left_mem_Icc.mpr hab')).1, (hsub n (Set.right_mem_Icc.mpr hab')).2⟩
+  let U := Ultrafilter.of (atTop : Filter ℕ)
+  have hU : (U : Filter ℕ) ≤ atTop := Ultrafilter.of_le _
+  have hsmall {ε : ℝ} (hε : 0 < ε) : ∀ᶠ n in (U : Filter ℕ), d n < ε :=
+    hU (tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε))
+  obtain ⟨V, hV⟩ := exists_valuation_limit U Z
+  have hx : AtCollarLevel p W t x V := by
+    constructor
+    · intro c
+      rw [← V.valuation_le_one_iff, ← V.valuation.map_one, hV]
+      simp only [map_one, ValuationSubring.valuation_le_one_iff, (hZ' _).2.1, eventually_const]
+    intro i m hm
+    have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+    constructor
+    · intro hi
+      rw [← map_pow, ← map_pow, hV]
+      filter_upwards [hsmall (sub_pos.mpr hi)] with n hn
+      have hle : i * r n ≤ a n * m := by
+        have hi' : (i : ℝ) / m ≤ (a n : ℝ) / r n :=
+          (lt_sub_comm.mp hn).le.trans (hI n).1.le
+        exact_mod_cast (div_le_div_iff₀ hm' (hr' n)).mp hi'
+      rw [map_pow, map_pow]
+      apply le_of_pow_le_pow_left₀ (hr n).ne' zero_le
+      rw [← pow_mul, Nat.mul_comm m, pow_mul, ← pow_mul _ i]
+      exact (pow_le_pow_left₀ zero_le (hZ' n).2.2.2 m).trans
+        (by rw [← pow_mul]; exact pow_le_pow_of_le_one zero_le (hp _) hle)
+    · intro hi
+      rw [← map_pow, ← map_pow, hV]
+      filter_upwards [hsmall (sub_pos.mpr hi)] with n hn
+      have hle : b n * m ≤ i * r n := by
+        have hi' : (b n : ℝ) / r n ≤ (i : ℝ) / m :=
+          (hI n).2.le.trans ((add_comm _ _).trans_lt (lt_sub_iff_add_lt.mp hn)).le
+        exact_mod_cast (div_le_div_iff₀ (hr' n) hm').mp hi'
+      rw [map_pow, map_pow]
+      apply le_of_pow_le_pow_left₀ (hr n).ne' zero_le
+      rw [← pow_mul, ← pow_mul, Nat.mul_comm m, pow_mul _ (r n)]
+      exact (le_trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one zero_le (hp _) hle)
+        (pow_le_pow_left₀ zero_le (hZ' n).2.2.1 m))
+  obtain ⟨q, hq, hpow⟩ := h V hx
+  have hle : V.valuation z ≤ 1 := by
+    apply le_of_pow_le_pow_left₀ hq.ne' zero_le
+    rw [one_pow]
+    exact hpow.trans (hp V)
+  rw [← map_pow, hV] at hpow
+  rw [← V.valuation.map_one, hV] at hle
+  obtain ⟨n, hn, hn', hnq⟩ := (hpow.and (hle.and (show ∀ᶠ n in (U : Filter ℕ), q ≤ n from
+    hU (eventually_ge_atTop q)))).exists
+  rw [map_one] at hn'
+  rw [map_pow] at hn
+  exact (hz n).not_ge ((pow_le_pow_of_le_one zero_le hn' (hnq.trans n.le_succ)).trans hn)
+
+end CollarLevel
+
+section IrrationalLevel
+
+/-- Weak approximation for the open condition `|b * y ^ ℓ - 1| < 1` on a finite
+set of restrictions to a field. We distinguish the points by their valuation rings,
+allowing many prolongations of each point to `M`. -/
+private theorem exists_simultaneous_pow_approx {L M : Type} [Field L] [Field M]
+    (f : L →+* M) (S : Set (ValuationSubring M))
+    (hS : ((fun V : ValuationSubring M ↦ V.comap f) '' S).Finite)
+    (hr : ∀ V ∈ S, IsCoatom V) (hn : ∀ V ∈ S, ∃ a, f a ∉ V)
+    (b : L) (ℓ : ℕ)
+    (h : ∀ V ∈ S, ∃ y : L, V.valuation (f (b * y ^ ℓ - 1)) < 1) :
+    ∃ y : L, ∀ V ∈ S, V.valuation (f (b * y ^ ℓ - 1)) < 1 := by
+  let I := (fun V : ValuationSubring M ↦ V.comap f) '' S
+  have : Finite I := hS
+  have hex (i : I) : ∃ V ∈ S, V.comap f = i.val := i.property
+  choose Z hZ hZi using hex
+  have hav (i : I) : ∃ v : AbsoluteValue L ℝ, v.IsNontrivial ∧
+      (∀ a, v a ≤ 1 ↔ a ∈ i.val) ∧ (∀ a, v a < 1 ↔ (Z i).valuation (f a) < 1) := by
+    let := Valued.mk' (Z i).valuation
+    obtain ⟨hrank⟩ := rankOne_of_isCoatom _ (hr _ (hZ i))
+    let := Valued.toNormedField M (Z i).ValueGroup
+    let v := (NormedField.toAbsoluteValue M).comp f.injective
+    have hv (a) : v a ≤ 1 ↔ a ∈ i.val := by
+      rw [← hZi]
+      exact Valued.toNormedField.norm_le_one_iff.trans ((Z i).valuation_le_one_iff (f a))
+    refine ⟨v, ?_, hv, fun a ↦ Valued.toNormedField.norm_lt_one_iff⟩
+    obtain ⟨a, ha⟩ := hn _ (hZ i)
+    have ha' : 1 < v a := not_le.mp fun hle ↦ ha
+      (show a ∈ (Z i).comap f from (hZi i).symm ▸ (hv a).mp hle)
+    exact ⟨a, v.pos_iff.mp (zero_lt_one.trans ha'), ha'.ne'⟩
+  choose v hnon hle hlt using hav
+  have hsep : Pairwise fun i j ↦ ¬(v i).IsEquiv (v j) := by
+    intro i j hij he
+    apply hij
+    apply Subtype.ext
+    ext a
+    exact (hle i a).symm.trans (he.le_one_iff.trans (hle j a))
+  let B (i : I) := {z : WithAbs (v i) | ‖WithAbs.toAbs (v i) b * z ^ ℓ - 1‖ < 1}
+  have hopen : IsOpen (Set.univ.pi B) :=
+    isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_lt (by fun_prop) continuous_const
+  choose y hy using fun i ↦ h _ (hZ i)
+  have hB : (Set.univ.pi B).Nonempty :=
+    ⟨fun i ↦ WithAbs.toAbs (v i) (y i), fun i _ ↦ (hlt i _).mpr (hy i)⟩
+  obtain ⟨z, hz⟩ := (AbsoluteValue.denseRange_algebraMap_pi hnon hsep).exists_mem_open hopen hB
+  refine ⟨z, fun V hV ↦ ?_⟩
+  let i : I := ⟨V.comap f, V, hV, rfl⟩
+  have hh : (Z i).valuation (f (b * z ^ ℓ - 1)) < 1 := (hlt i _).mp (hz i (Set.mem_univ _))
+  have he : (Z i).comap f = V.comap f := hZi i
+  have hmem (a : L) : f a ∈ Z i ↔ f a ∈ V := by
+    change a ∈ (Z i).comap f ↔ a ∈ V.comap f
+    rw [he]
+  generalize b * z ^ ℓ - 1 = a at hh ⊢
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have hpos (W : ValuationSubring M) : 0 < W.valuation (f a) :=
+    W.valuation.pos_iff.mpr ((map_ne_zero f).mpr ha)
+  have hiff := hmem a⁻¹
+  rw [map_inv₀, ← (Z i).valuation_le_one_iff, ← V.valuation_le_one_iff,
+    map_inv₀, map_inv₀, inv_le_one₀ (hpos _), inv_le_one₀ (hpos _)] at hiff
+  exact not_le.mp fun hge ↦ hh.not_ge (hiff.mpr hge)
+
+/-- An element of `Ω` outside `k̄` is a transcendence basis of `Ω` over `k̄`. -/
+private theorem isTranscendenceBasis_of_notMem (hF : IsCurveFunctionField k F) {t : Ω F}
+    (ht : t ∉ Kbar k F) : IsTranscendenceBasis (Kbar k F) (fun _ : Unit ↦ t) := by
+  have htr : Transcendental (Kbar k F) t :=
+    fun h ↦ ht (mem_algebraicClosure_iff.mpr (h.restrictScalars k))
+  have hd : Algebra.trdeg (Kbar k F) (Ω F) = 1 := by
+    have h1 := trdeg_add_eq (A := Ω F) k (Kbar k F)
+    have h2 := trdeg_add_eq (A := Ω F) k F
+    rw [trdeg_eq_zero (R := k) (A := Kbar k F), zero_add] at h1
+    rw [trdeg_eq_zero (R := F) (A := Ω F), add_zero, hF.trdeg_eq_one] at h2
+    rw [h1, ← h2]
+  exact (algebraicIndependent_unique_type_iff.mpr htr
+    ).isTranscendenceBasis_of_lift_trdeg_le_of_finite (by rw [hd]; simp)
+
+/-- A polynomial denominator clears all horizontal poles away from zero and infinity. -/
+private theorem exists_collar_denominator (hF : IsCurveFunctionField k F)
+    (Y : IntermediateField K₀ (Ω F)) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (y : Ω F) (hy : y ∈ Y) :
+    ∃ d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}, d ≠ 0 ∧ d * y ∈ collarRing Y t := by
+  let R := Algebra.adjoin (Kbar k F) {(t : Ω F)}
+  have : Algebra.IsAlgebraic R (Ω F) := by
+    have ha := (isTranscendenceBasis_of_notMem hF ht).isAlgebraic
+    rwa [Set.range_const] at ha
+  obtain ⟨d, hd0, hint⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := R) y).exists_integral_multiple
+  have ht0 : t ≠ 0 := fun he ↦ ht (he ▸ (Kbar k F).zero_mem)
+  have hR (d : R) : (d : Ω F) ∈ collarRing Y t :=
+    laurent_mem_collarRing Y ht0 (Algebra.adjoin_mono (by simp) d.property)
+  refine ⟨d, d.property, fun he ↦ hd0 (Subtype.ext he), Y.mul_mem (hR d).1 hy, ?_⟩
+  intro P V hV hunit
+  let j := (algebraMap R (Ω F)).codRestrict V.toSubring (fun a ↦ (hR a).2 P V hV hunit)
+  exact LocalSubring.mem_of_isMax_of_isIntegral V.isMax_toLocalSubring
+    (IsIntegral.map_of_comp_eq j (RingHom.id _) (RingHom.ext fun _ ↦ rfl) hint)
+
+/-- Match the leading residue of `t` by rescaling an element of the prescribed value. -/
+private theorem exists_rescaled_pow [CharZero k] {V : ValuationSubring (Ω F)}
+    (hres : ∀ z : Ω F, V.valuation z = 1 → ∃ c : Kbar k F, V.valuation ((c : Ω F) - z) < 1)
+    {Y : IntermediateField K₀ (Ω F)} {t : K₀} (ht : (t : Ω F) ≠ 0) {ℓ : ℕ} (hℓ : 0 < ℓ)
+    (hdiv : ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (t : Ω F)) :
+    ∃ z : Y, V.valuation ((t : Ω F)⁻¹ * (z : Ω F) ^ ℓ - 1) < 1 := by
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  obtain ⟨y, hy, hval⟩ := hdiv
+  let w := (t : Ω F)⁻¹ * y ^ ℓ
+  have hw : V.valuation w = 1 := by
+    rw [show w = _ from rfl, map_mul, map_pow, map_inv₀, hval,
+      inv_mul_cancel₀ (V.valuation.ne_zero_iff.mpr ht)]
+  obtain ⟨c, hc⟩ := hres w⁻¹ (by rw [map_inv₀, hw, inv_one])
+  obtain ⟨γ, hγ⟩ := IsAlgClosed.exists_pow_nat_eq c hℓ
+  have hγY : (γ : Ω F) ∈ Y :=
+    Y.algebraMap_mem ⟨γ, IntermediateField.subset_adjoin F _ γ.2⟩
+  refine ⟨⟨y * γ, Y.mul_mem hy hγY⟩, ?_⟩
+  change V.valuation ((t : Ω F)⁻¹ * (y * (γ : Ω F)) ^ ℓ - 1) < 1
+  have hw0 : w ≠ 0 := fun e ↦ by simp [e] at hw
+  rw [mul_pow, ← mul_assoc, show (γ : Ω F) ^ ℓ = c by rw [← hγ]; rfl]
+  change V.valuation (w * (c : Ω F) - 1) < 1
+  rw [show w * (c : Ω F) - 1 = w * (c - w⁻¹) by rw [mul_sub, mul_inv_cancel₀ hw0],
+    map_mul, hw, one_mul]
+  exact hc
+
+end IrrationalLevel
+
+section IrrationalFibre
+
+open Polynomial
+
+section LevelOrder
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- A natural power of an integer power. -/
+private theorem zpow_pow {G : Type*} [DivisionMonoid G] (y : G) (m : ℤ) (c : ℕ) :
+    (y ^ m) ^ c = y ^ (m * c) := by
+  rw [← zpow_natCast, ← zpow_mul]
+
+/-- **Order at an irrational level.** If `u ^ n = π ^ a * τ ^ b` and `w ^ n' = π ^ a' * τ ^ b'`,
+then `(a + b x) / n < (a' + b' x) / n'` gives `w < u`. -/
+private theorem lt_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) (hτ0 : τ ≠ 0)
+    {x : ℝ} (hx : 0 < x)
+    (hlev : ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → τ ^ n ≤ π ^ i) ∧
+      (x < (i : ℝ) / n → π ^ i ≤ τ ^ n))
+    {n n' : ℕ} (hn : 0 < n) (hn' : 0 < n') {a b a' b' : ℤ} (hu : u ^ n = π ^ a * τ ^ b)
+    (hw : w ^ n' = π ^ a' * τ ^ b') (h : (a + b * x) / n < (a' + b' * x) / n') : w < u := by
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnr' : (0 : ℝ) < n' := by exact_mod_cast hn'
+  have hA : 0 < ((a' * n - a * n' : ℤ) : ℝ) + ((b' * n - b * n' : ℤ) : ℝ) * x := by
+    rw [div_lt_div_iff₀ hnr hnr'] at h
+    push_cast
+    linarith
+  have hcore := DeepLevels.IsLevel.zpow_mul_zpow_lt_one hlev (zero_lt_iff.mpr hπ0) hπ1 hx hA
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hn.ne'] at hu
+    exact mul_ne_zero (zpow_ne_zero _ hπ0) (zpow_ne_zero _ hτ0) hu.symm
+  have hun : u ^ (n * n') = π ^ (a * n') * τ ^ (b * n') := by
+    rw [pow_mul, hu, mul_pow, zpow_pow, zpow_pow]
+  have hwn : w ^ (n * n') =
+      π ^ (a' * n - a * n') * τ ^ (b' * n - b * n') * u ^ (n * n') := by
+    rw [hun, mul_comm n n', pow_mul, hw, mul_pow, zpow_pow, zpow_pow, mul_mul_mul_comm,
+      ← zpow_add₀ hπ0, ← zpow_add₀ hτ0, sub_add_cancel, sub_add_cancel]
+  refine lt_of_pow_lt_pow_left₀ (n * n') zero_le ?_
+  rw [hwn]
+  exact mul_lt_of_lt_one_left (pow_pos (zero_lt_iff.mpr hu0) _) hcore
+
+/-- At an irrational level, equal values have equal exponents: if `u ^ n = π ^ a * τ ^ b` and
+`u ^ n' = π ^ a' * τ ^ b'`, then `a n' = a' n` and `b n' = b' n`. -/
+private theorem eq_of_level {π τ u : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) (hτ0 : τ ≠ 0)
+    {x : ℝ} (hx : 0 < x) (hxi : Irrational x)
+    (hlev : ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → τ ^ n ≤ π ^ i) ∧
+      (x < (i : ℝ) / n → π ^ i ≤ τ ^ n))
+    {n n' : ℕ} (hn : 0 < n) (hn' : 0 < n') {a b a' b' : ℤ} (hu : u ^ n = π ^ a * τ ^ b)
+    (hu' : u ^ n' = π ^ a' * τ ^ b') : a * n' = a' * n ∧ b * n' = b' * n := by
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnr' : (0 : ℝ) < n' := by exact_mod_cast hn'
+  have heq : (a + b * x) / n = (a' + b' * x) / n' := by
+    rcases lt_trichotomy ((a + b * x) / n) ((a' + b' * x) / n') with h | h | h
+    · exact absurd (lt_of_level hπ0 hπ1 hτ0 hx hlev hn hn' hu hu' h) (lt_irrefl u)
+    · exact h
+    · exact absurd (lt_of_level hπ0 hπ1 hτ0 hx hlev hn' hn hu' hu h) (lt_irrefl u)
+  rw [div_eq_div_iff hnr.ne' hnr'.ne'] at heq
+  have h0 := DeepLevels.eq_zero_of_irrational hxi (A := a * n' - a' * n) (B := b * n' - b' * n)
+    (by push_cast; linarith)
+  omega
+
+/-- At an irrational level, values compare as their exponents: if `u ^ n = π ^ a * τ ^ b` and
+`w ^ n' = π ^ a' * τ ^ b'`, then `u ≤ w` if and only if `(a' + b' x) / n' ≤ (a + b x) / n`. -/
+private theorem le_iff_of_level {π τ u w : Γ₀} (hπ0 : π ≠ 0) (hπ1 : π < 1) (hτ0 : τ ≠ 0)
+    {x : ℝ} (hx : 0 < x) (hxi : Irrational x)
+    (hlev : ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → τ ^ n ≤ π ^ i) ∧
+      (x < (i : ℝ) / n → π ^ i ≤ τ ^ n))
+    {n n' : ℕ} (hn : 0 < n) (hn' : 0 < n') {a b a' b' : ℤ} (hu : u ^ n = π ^ a * τ ^ b)
+    (hw : w ^ n' = π ^ a' * τ ^ b') : u ≤ w ↔ (a' + b' * x) / n' ≤ (a + b * x) / n := by
+  refine ⟨fun h ↦ not_lt.mp fun hlt ↦ (lt_of_level hπ0 hπ1 hτ0 hx hlev hn hn' hu hw hlt).not_ge h,
+    fun h ↦ ?_⟩
+  rcases h.lt_or_eq with hlt | heq
+  · exact (lt_of_level hπ0 hπ1 hτ0 hx hlev hn' hn hw hu hlt).le
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnr' : (0 : ℝ) < n' := by exact_mod_cast hn'
+  rw [div_eq_div_iff hnr'.ne' hnr.ne'] at heq
+  obtain ⟨h1, h2⟩ := DeepLevels.eq_zero_of_irrational hxi (A := a' * n - a * n')
+    (B := b' * n - b * n')
+    (by push_cast; linarith)
+  refine le_of_pow_le_pow_left₀ (Nat.mul_pos hn hn').ne' zero_le (le_of_eq ?_)
+  rw [pow_mul, hu, mul_comm n n', pow_mul, hw, mul_pow, mul_pow, zpow_pow, zpow_pow, zpow_pow,
+    zpow_pow, show a * n' = a' * n by omega, show b * n' = b' * n by omega]
+
+end LevelOrder
+
+/-- **Values of algebraic elements are torsion.** If a positive power of each nonzero value
+`v (f a)` is a product of integer powers of `π` and `τ`, then so is a positive power of the
+value of each nonzero root of a polynomial over `A` with nonzero image under `f`: the largest
+term of the sum is attained twice. -/
+private theorem exists_pow_eq_zpow_mul_zpow {L A Γ₀ : Type*} [Field L] [CommRing A]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀) (f : A →+* L) {π τ : Γ₀}
+    (hπ : π ≠ 0) (hτ : τ ≠ 0) {q : A[X]} (hq : q.map f ≠ 0) {y : L} (hy : y ≠ 0)
+    (hqy : (q.map f).eval y = 0)
+    (h : ∀ a, f a ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ m₁ m₂ : ℤ, v (f a) ^ n = π ^ m₁ * τ ^ m₂) :
+    ∃ n : ℕ, 0 < n ∧ ∃ m₁ m₂ : ℤ, v y ^ n = π ^ m₁ * τ ^ m₂ := by
+  obtain ⟨i, j, hij, hi, hj, hv⟩ := exists_valuation_coeff_eq_mul_pow v hq hy hqy
+  simp only [coeff_map] at hi hj hv
+  obtain ⟨ni, hni, ai, bi, hai⟩ := h _ hi
+  obtain ⟨nj, hnj, aj, bj, haj⟩ := h _ hj
+  have hvj : v (f (q.coeff j)) ≠ 0 := (Valuation.ne_zero_iff v).mpr hj
+  refine ⟨(j - i) * (ni * nj), Nat.mul_pos (Nat.sub_pos_of_lt hij) (Nat.mul_pos hni hnj),
+    ai * nj - aj * ni, bi * nj - bj * ni, ?_⟩
+  have hyv : v y ^ (j - i) = v (f (q.coeff i)) / v (f (q.coeff j)) := by
+    rw [hv, mul_div_cancel_left₀ _ hvj]
+  rw [pow_mul, hyv, div_pow, pow_mul, hai, mul_comm ni nj, pow_mul, haj, mul_pow, mul_pow,
+    zpow_pow, zpow_pow, zpow_pow, zpow_pow, zpow_sub₀ hπ, zpow_sub₀ hτ, mul_comm (aj : ℤ),
+    mul_comm (bj : ℤ), div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
+
+/-- **Residues over an algebraically closed subfield.** Let `K` be algebraically closed,
+`φ : K → L` and `v z ≤ 1`. If a polynomial `g` over `K` has `v (g(z)) < v (φ (g_j))` for some
+coefficient `g_j`, then `v (z - φ c) < 1` for some `c ∈ K`. Split off a linear factor
+`X - α` of `g`: unless `v (z - φ α) < 1`, the value of `z - φ α` bounds the growth of the
+coefficients under multiplication by `X - α`, and the cofactor satisfies the same
+hypothesis. -/
+private theorem exists_valuation_sub_lt_one {K L Γ₀ : Type*} [Field K] [IsAlgClosed K]
+    [Field L] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀) (φ : K →+* L) {z : L}
+    (hz : v z ≤ 1) (g : K[X]) (j : ℕ) (hg : v ((g.map φ).eval z) < v (φ (g.coeff j))) :
+    ∃ c : K, v (z - φ c) < 1 := by
+  classical
+  obtain ⟨n, hn⟩ : ∃ n, g.natDegree = n := ⟨_, rfl⟩
+  induction n using Nat.strong_induction_on generalizing g j with
+  | _ n ih =>
+  have hdeg : 0 < g.natDegree := by
+    by_contra h0
+    rw [eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_not_pos h0), Polynomial.map_C, eval_C,
+      coeff_C] at hg
+    split_ifs at hg
+    · exact lt_irrefl _ hg
+    · simp only [map_zero] at hg
+      exact not_lt_zero hg
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root g (natDegree_pos_iff_degree_pos.mp hdeg).ne'
+  set h := g /ₘ (X - C α) with hh
+  have hgh : (X - C α) * h = g := mul_divByMonic_eq_iff_isRoot.mpr hα
+  by_cases hzα : v (z - φ α) < 1
+  · exact ⟨α, hzα⟩
+  push Not at hzα
+  set D := v (z - φ α)
+  have hαD : v (φ α) ≤ D := by
+    rcases le_or_gt (v (φ α)) 1 with h1 | h1
+    · exact h1.trans hzα
+    · exact (Valuation.map_sub_eq_of_lt_right _ (hz.trans_lt h1)).ge
+  have hh0 : h ≠ 0 := by
+    rintro h0
+    rw [h0, mul_zero] at hgh
+    rw [← hgh] at hdeg
+    simp at hdeg
+  obtain ⟨j', -, hj'⟩ := h.support.exists_max_image (fun i ↦ v (φ (h.coeff i)))
+    (nonempty_support_iff.mpr hh0)
+  set M := v (φ (h.coeff j'))
+  have hM (i : ℕ) : v (φ (h.coeff i)) ≤ M := by
+    by_cases hi : i ∈ h.support
+    · exact hj' i hi
+    · rw [notMem_support_iff.mp hi, map_zero, map_zero]
+      exact zero_le
+  have hcoef (i : ℕ) : v (φ (g.coeff i)) ≤ D * M := by
+    rw [← hgh, mul_comm]
+    cases i with
+    | zero =>
+      rw [mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero, zero_sub, mul_neg, map_neg,
+        Valuation.map_neg, map_mul, Valuation.map_mul, mul_comm D]
+      exact mul_le_mul' (hM 0) hαD
+    | succ i =>
+      rw [coeff_mul_X_sub_C, map_sub, map_mul]
+      refine (Valuation.map_sub _ _ _).trans (max_le ?_ ?_)
+      · calc v (φ (h.coeff i)) ≤ 1 * M := by rw [one_mul]; exact hM i
+          _ ≤ D * M := mul_le_mul_left hzα M
+      · rw [Valuation.map_mul, mul_comm D]
+        exact mul_le_mul' (hM _) hαD
+  have heval : (g.map φ).eval z = (z - φ α) * (h.map φ).eval z := by
+    rw [← hgh, Polynomial.map_mul, eval_mul, Polynomial.map_sub, map_X, Polynomial.map_C,
+      eval_sub, eval_X, eval_C]
+  have hlt : v ((h.map φ).eval z) < M := by
+    have h1 := hg.trans_le (hcoef j)
+    rw [heval, Valuation.map_mul] at h1
+    by_contra hge
+    exact h1.not_ge (mul_le_mul_right (not_lt.mp hge) D)
+  have hdeg' : h.natDegree < n := by
+    rw [← hn, hh, natDegree_divByMonic _ (monic_X_sub_C α), natDegree_X_sub_C]
+    omega
+  exact ih _ hdeg' h j' hlt rfl
+
+/-- **A valuation subring has finitely many extensions to a finite extension.** By the
+fundamental inequality, `r` distinct extensions to `L` give `r ≤ [L : K]`. -/
+private theorem finite_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] (O : ValuationSubring K) :
+    {w : ValuationSubring L | w.comap (algebraMap K L) = O}.Finite := by
+  classical
+  by_contra hinf
+  obtain ⟨s, hs, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf (Module.finrank K L + 1)
+  have hw (i : s) : (i : ValuationSubring L).comap (algebraMap K L) = O := hs i.2
+  have h := FundamentalInequality.sum_le_finrank (V := O)
+    (w := fun i : s ↦ (i : ValuationSubring L)) hw Subtype.val_injective (m := fun _ ↦ 1)
+    (fun _ _ ↦ 1) fun i ↦ by
+      let := FundamentalInequality.residueAlgebra (hw i)
+      exact LinearIndependent.of_subsingleton (0 : Fin 1) one_ne_zero
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul, mul_one,
+    hcard] at h
+  omega
+
+/-- **Rank one at an irrational level.** Let `π` be topologically nilpotent for `V`, let `τ`
+sit at an irrational level `x > 0` relative to `π`, and let every value be torsion over the
+values of `π` and `τ`. Then `V` is maximal: `π ^ a τ ^ b ↦ a + b x` orders the values in `ℝ`,
+so some power of any value above one exceeds any given value. -/
+private theorem isCoatom_of_level {M : Type*} [Field M] (V : ValuationSubring M) {π τ : M}
+    (hπ0 : π ≠ 0) (hπ1 : V.valuation π < 1) (hτ0 : τ ≠ 0) {x : ℝ} (hx : 0 < x)
+    (hxi : Irrational x)
+    (hlev : ∀ i n : ℕ, 0 < n → ((i : ℝ) / n < x → V.valuation τ ^ n ≤ V.valuation π ^ i) ∧
+      (x < (i : ℝ) / n → V.valuation π ^ i ≤ V.valuation τ ^ n))
+    (htor : ∀ y : M, y ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ a b : ℤ,
+      V.valuation y ^ n = V.valuation π ^ a * V.valuation τ ^ b) :
+    IsCoatom V := by
+  have hπ0' : V.valuation π ≠ 0 := (Valuation.ne_zero_iff _).mpr hπ0
+  have hτ0' : V.valuation τ ≠ 0 := (Valuation.ne_zero_iff _).mpr hτ0
+  refine ⟨fun htop ↦ ?_, fun Z hZ ↦ ?_⟩
+  · have hi : π⁻¹ ∈ V := htop ▸ ValuationSubring.mem_top _
+    rw [← V.valuation_le_one_iff, map_inv₀] at hi
+    exact ((one_lt_inv₀ (zero_lt_iff.mpr hπ0')).mpr hπ1).not_ge hi
+  obtain ⟨z, hzZ, hzV⟩ := Set.exists_of_ssubset hZ
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    exact hzV V.zero_mem
+  have hz1 : 1 < V.valuation z := by
+    rw [← not_le, V.valuation_le_one_iff]
+    exact hzV
+  obtain ⟨n, hn, a, b, hab⟩ := htor z hz0
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have h1 : (1 : V.ValueGroup) ^ 1 = V.valuation π ^ (0 : ℤ) * V.valuation τ ^ (0 : ℤ) := by
+    simp
+  have hE : (a + b * x) / n < 0 := by
+    rcases lt_trichotomy ((a + b * x) / n) 0 with h | h | h
+    · exact h
+    · obtain ⟨rfl, rfl⟩ := DeepLevels.eq_zero_of_irrational hxi (A := a) (B := b)
+        ((div_eq_zero_iff.mp h).resolve_right hnr.ne')
+      rw [zpow_zero, zpow_zero, mul_one] at hab
+      exact absurd hab (one_lt_pow₀ hz1 hn.ne').ne'
+    · have := lt_of_level hπ0' hπ1 hτ0' hx hlev one_pos hn h1 hab (by simpa using h)
+      exact absurd hz1 this.not_gt
+  refine eq_top_iff.mpr fun y _ ↦ ?_
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact Z.zero_mem
+  obtain ⟨n', hn', a', b', hab'⟩ := htor y hy0
+  obtain ⟨N, hN⟩ := exists_nat_gt (((a' + b' * x) / n') / ((a + b * x) / n))
+  have hzN : V.valuation (z ^ N) ^ n = V.valuation π ^ (a * N) * V.valuation τ ^ (b * N) := by
+    rw [map_pow, ← pow_mul, mul_comm, pow_mul, hab, mul_pow, zpow_pow, zpow_pow]
+  have hlt : V.valuation y < V.valuation (z ^ N) := by
+    refine lt_of_level hπ0' hπ1 hτ0' hx hlev hn hn' hzN hab' ?_
+    have h2 : (((a * N : ℤ) : ℝ) + ((b * N : ℤ) : ℝ) * x) / n = N * ((a + b * x) / n) := by
+      push_cast
+      ring
+    rw [h2]
+    exact (div_lt_iff_of_neg hE).mp hN
+  have hzN0 : z ^ N ≠ 0 := pow_ne_zero N hz0
+  have hyz : y / z ^ N ∈ V := by
+    rw [← V.valuation_le_one_iff, map_div₀]
+    exact (div_le_one₀ (zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hzN0))).mpr hlt.le
+  rw [show y = y / z ^ N * z ^ N by rw [div_mul_cancel₀ _ hzN0]]
+  exact mul_mem (hZ.le hyz) (pow_mem hzZ N)
+
+/-- Two valuation subrings agreeing on `k̄` give the same elements of `k̄` the value one. -/
+private theorem valuation_eq_one_iff_of_agree {V W : ValuationSubring (Ω F)}
+    (hVW : ∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) {y : Ω F} (hy : y ∈ Kbar k F) :
+    V.valuation y = 1 ↔ W.valuation y = 1 := by
+  rcases eq_or_ne y 0 with rfl | hy0
+  · simp
+  have key (U : ValuationSubring (Ω F)) : U.valuation y = 1 ↔ y ∈ U ∧ y⁻¹ ∈ U := by
+    rw [← U.valuation_le_one_iff, ← U.valuation_le_one_iff, map_inv₀,
+      inv_le_one₀ ((Valuation.pos_iff _).mpr hy0), le_antisymm_iff]
+  rw [key, key, hVW ⟨y, hy⟩, hVW ⟨y⁻¹, inv_mem hy⟩]
+
+section Constants
+
+variable {p : ℕ} [Fact p.Prime] [Algebra ℚ_[p] k]
+
+/-- The value of a nonzero `p`-adic number at a valuation subring containing the image of
+`ℤ_p` is the power of the value of `p` given by its `p`-adic valuation. -/
+private theorem valuation_padic {V : ValuationSubring (Ω F)}
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ V)
+    {a : ℚ_[p]} (ha : a ≠ 0) :
+    V.valuation (algebraMap k (Ω F) (algebraMap ℚ_[p] k a)) =
+      V.valuation (p : Ω F) ^ a.valuation := by
+  let ι : ℚ_[p] →+* Ω F := (algebraMap k (Ω F)).comp (algebraMap ℚ_[p] k)
+  have hp0 : (p : ℚ_[p]) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  have hpr : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  set u : ℚ_[p] := a * (p : ℚ_[p]) ^ (-a.valuation) with hu_def
+  have hu : ‖u‖ = 1 := by
+    rw [hu_def, norm_mul, Padic.norm_p_zpow, Padic.norm_eq_zpow_neg_valuation ha, neg_neg,
+      ← zpow_add₀ hpr.ne', neg_add_cancel, zpow_zero]
+  have hu0 : u ≠ 0 := norm_ne_zero_iff.mp (by rw [hu]; exact one_ne_zero)
+  have hV1 : V.valuation (ι u) = 1 := by
+    have h1 := (V.valuation_le_one_iff _).mpr (hW u hu.le)
+    have h2 := (V.valuation_le_one_iff _).mpr (hW u⁻¹ (by rw [norm_inv, hu, inv_one]))
+    change V.valuation (ι u⁻¹) ≤ 1 at h2
+    rw [map_inv₀, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).mpr
+      ((map_ne_zero ι).mpr hu0))] at h2
+    exact le_antisymm h1 h2
+  have ha' : a = u * (p : ℚ_[p]) ^ a.valuation := by
+    rw [hu_def, mul_assoc, ← zpow_add₀ hp0, neg_add_cancel, zpow_zero, mul_one]
+  have hιa : ι a = ι u * (p : Ω F) ^ a.valuation := by
+    conv_lhs => rw [ha']
+    rw [map_mul, map_zpow₀, map_natCast]
+  change V.valuation (ι a) = _
+  rw [hιa, map_mul, map_zpow₀, hV1, one_mul]
+
+variable [FiniteDimensional ℚ_[p] k]
+
+/-- **Values of constants are rational powers of the value of `p`.** For a valuation subring
+`W` of `Ω` containing the image of `ℤ_p`, every nonzero `c ∈ k̄` has `|c| ^ n = |p| ^ m` for
+some `n > 0`, and so for every valuation subring agreeing with `W` on `k̄`. Elements of `k`
+are algebraic over `ℚ_p`, and those of `k̄` over `k`: the largest term of an algebraic
+relation is attained twice. -/
+private theorem exists_pow_eq_zpow_of_Kbar {W : ValuationSubring (Ω F)}
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (c : Kbar k F) (hc : c ≠ 0) :
+    ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m := by
+  let ι : ℚ_[p] →+* Ω F := (algebraMap k (Ω F)).comp (algebraMap ℚ_[p] k)
+  have hp0 : (p : Ω F) ≠ 0 := by
+    rw [← map_natCast ι p]
+    exact (map_ne_zero ι).mpr (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  have hπ : W.valuation (p : Ω F) ≠ 0 := (Valuation.ne_zero_iff _).mpr hp0
+  -- Elements of `k`.
+  have hk (b : k) (hb : algebraMap k (Ω F) b ≠ 0) : ∃ n : ℕ, 0 < n ∧ ∃ m₁ m₂ : ℤ,
+      W.valuation (algebraMap k (Ω F) b) ^ n = W.valuation (p : Ω F) ^ m₁ * 1 ^ m₂ := by
+    obtain ⟨q, hq, hqb⟩ := Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) b
+    refine exists_pow_eq_zpow_mul_zpow W.valuation ι hπ one_ne_zero
+      ((Polynomial.map_ne_zero_iff ι.injective).mpr hq) hb ?_ fun a ha ↦
+        ⟨1, one_pos, a.valuation, 0, ?_⟩
+    · rw [eval_map, ← hom_eval₂, ← aeval_def, hqb, map_zero]
+    · have ha0 : a ≠ 0 := fun h ↦ ha (by rw [h, map_zero])
+      rw [pow_one, zpow_zero, mul_one]
+      exact valuation_padic hW ha0
+  -- Elements of `k̄`.
+  have hc0 : (c : Ω F) ≠ 0 := fun h ↦ hc (Subtype.ext h)
+  obtain ⟨q, hq, hqc⟩ := mem_algebraicClosure_iff.mp c.2
+  obtain ⟨n, hn, m, m₂, hm⟩ := exists_pow_eq_zpow_mul_zpow W.valuation (algebraMap k (Ω F)) hπ
+    one_ne_zero ((Polynomial.map_ne_zero_iff (algebraMap k (Ω F)).injective).mpr hq) hc0
+    (by rwa [eval_map_algebraMap]) hk
+  rw [one_zpow, mul_one] at hm
+  refine ⟨n, hn, m, fun V hVW ↦ ?_⟩
+  -- Transfer from `W` to `V`.
+  have hmem : (c : Ω F) ^ n * ((p : Ω F) ^ m)⁻¹ ∈ Kbar k F :=
+    mul_mem (pow_mem c.2 n) (inv_mem (zpow_mem (natCast_mem _ p) m))
+  have hW1 : W.valuation ((c : Ω F) ^ n * ((p : Ω F) ^ m)⁻¹) = 1 := by
+    rw [map_mul, map_pow, map_inv₀, map_zpow₀, hm, mul_inv_cancel₀ (zpow_ne_zero _ hπ)]
+  have hV1 := (valuation_eq_one_iff_of_agree hVW hmem).mpr hW1
+  rw [map_mul, map_pow, map_inv₀, map_zpow₀, mul_inv_eq_one₀
+    (zpow_ne_zero _ ((Valuation.ne_zero_iff _).mpr hp0))] at hV1
+  exact hV1
+
+end Constants
+
+/-- At a point of the level, `p` is topologically nilpotent. -/
+private theorem valuation_natCast_lt_one {p : ℕ} {W : ValuationSubring (Ω F)} {t : K₀} {x : ℝ}
+    {V : ValuationSubring (Ω F)} (hV : AtCollarLevel p W t x V) (hp : (p : Ω F)⁻¹ ∉ W) :
+    V.valuation (p : Ω F) < 1 := by
+  by_contra! hle
+  apply hp
+  have hi : (p : Ω F)⁻¹ ∈ V := by
+    rw [← V.valuation_le_one_iff, map_inv₀]
+    exact inv_le_one_of_one_le₀ hle
+  simpa using (hV.1 ((p : Kbar k F)⁻¹)).mp (by simpa using hi)
+
+/-- The value of a monomial `c tᵐ` at a point agreeing with `W` on `k̄`, from a uniform
+expression of the value of `c` as a rational power of the value of `p`. -/
+private theorem valuation_monomial_pow {p : ℕ} {W V : ValuationSubring (Ω F)}
+    (hVW : ∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) {c : Kbar k F} {n : ℕ} {a : ℤ}
+    (hc : ∀ V : ValuationSubring (Ω F), (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+      V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ a) (t : Ω F) (m : ℕ) :
+    V.valuation ((c : Ω F) * t ^ m) ^ n =
+      V.valuation (p : Ω F) ^ a * V.valuation t ^ ((m * n : ℕ) : ℤ) := by
+  rw [map_mul, mul_pow, hc V hVW, map_pow, ← pow_mul, zpow_natCast]
+
+/-- **The dominant term at an irrational level.** If the values of nonzero constants are
+rational powers of the value of `p`, the terms `cᵢ tⁱ` of a nonzero polynomial in `t` have
+pairwise distinct exponents `v(cᵢ) + i x` (with `v(p) = 1`), independent of the point of the
+level. The term of least exponent dominates at every point of the level. -/
+private theorem exists_dominant_term {p : ℕ} {W : ValuationSubring (Ω F)}
+    (hp : (p : Ω F)⁻¹ ∉ W) {t : K₀} (ht0 : (t : Ω F) ≠ 0) {x : ℝ} (hx : 0 < x)
+    (hxi : Irrational x)
+    (hconst : ∀ c : Kbar k F, c ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m)
+    (d : Ω F) (hd : d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}) (hd0 : d ≠ 0) :
+    ∃ (c : Kbar k F) (m : ℕ), ∀ V, AtCollarLevel p W t x V →
+      V.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+        V.valuation ((c : Ω F) * (t : Ω F) ^ m) := by
+  classical
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  rw [Algebra.adjoin_singleton_eq_range_aeval] at hd
+  obtain ⟨P, rfl⟩ := hd
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hd0 (map_zero _)
+  have hc' (c : Kbar k F) : ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, c ≠ 0 → ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m := by
+    by_cases hc : c = 0
+    · exact ⟨1, one_pos, 0, fun h ↦ (h hc).elim⟩
+    · obtain ⟨n, hn, m, hm⟩ := hconst c hc
+      exact ⟨n, hn, m, fun _ ↦ hm⟩
+  choose nc hnc mc hmc using hc'
+  let E : ℕ → ℝ := fun i ↦ (mc (P.coeff i) : ℝ) / nc (P.coeff i) + i * x
+  obtain ⟨i₀, hi₀, hmin⟩ := P.support.exists_min_image E (nonempty_support_iff.mpr hP)
+  refine ⟨P.coeff i₀, i₀, fun V hV ↦ ?_⟩
+  have hπ1 := valuation_natCast_lt_one hV hp
+  have hπ0 : V.valuation (p : Ω F) ≠ 0 := (Valuation.ne_zero_iff _).mpr hp0
+  have hτ0 : V.valuation (t : Ω F) ≠ 0 := (Valuation.ne_zero_iff _).mpr ht0
+  have hrep (i : ℕ) (hi : i ∈ P.support) :=
+    valuation_monomial_pow hV.1 (hmc _ (mem_support_iff.mp hi)) (t : Ω F) i
+  have hE (i : ℕ) : ((mc (P.coeff i) : ℝ) +
+      ((i * nc (P.coeff i) : ℕ) : ℤ) * x) / nc (P.coeff i) = E i := by
+    have : (nc (P.coeff i) : ℝ) ≠ 0 := by exact_mod_cast (hnc _).ne'
+    simp only [E]
+    push_cast
+    field_simp
+  have hlt (i : ℕ) (hi : i ∈ P.support) (hne : i ≠ i₀) :
+      V.valuation ((P.coeff i : Ω F) * (t : Ω F) ^ i) <
+        V.valuation ((P.coeff i₀ : Ω F) * (t : Ω F) ^ i₀) := by
+    have hEne : E i₀ ≠ E i := by
+      intro heq
+      have hne' : ((i₀ : ℤ) - i) ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hne.symm)
+      apply (hxi.intCast_mul hne').ne_rat
+        ((mc (P.coeff i) : ℚ) / nc (P.coeff i) - (mc (P.coeff i₀) : ℚ) / nc (P.coeff i₀))
+      simp only [E] at heq
+      push_cast
+      linarith
+    refine lt_of_level hπ0 hπ1 hτ0 hx hV.2 (hnc _) (hnc _) (hrep i₀ hi₀) (hrep i hi) ?_
+    rw [hE i₀, hE i]
+    exact lt_of_le_of_ne (hmin i hi) hEne
+  have hsum : aeval (t : Ω F) P - (P.coeff i₀ : Ω F) * (t : Ω F) ^ i₀ =
+      ∑ i ∈ P.support.erase i₀, (P.coeff i : Ω F) * (t : Ω F) ^ i := by
+    rw [aeval_def, eval₂_eq_sum, Polynomial.sum_def, ← Finset.add_sum_erase _ _ hi₀]
+    simp only [IntermediateField.algebraMap_apply]
+    ring
+  rw [show (aeval (t : Ω F)).toRingHom P = aeval (t : Ω F) P from rfl, hsum]
+  have hne0 : V.valuation ((P.coeff i₀ : Ω F) * (t : Ω F) ^ i₀) ≠ 0 :=
+    (Valuation.ne_zero_iff _).mpr (mul_ne_zero
+      (fun h ↦ mem_support_iff.mp hi₀ (Subtype.ext h)) (pow_ne_zero _ ht0))
+  exact Valuation.map_sum_lt _ hne0 fun i hi ↦
+    hlt i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)
+
+/-- **Values at the level are torsion over those of `p` and `t`.** Polynomials in `t` take
+the value of their dominant term, and `Ω` is algebraic over `k̄[t]`. -/
+private theorem exists_pow_eq_of_atCollarLevel {p : ℕ} {W : ValuationSubring (Ω F)}
+    {t : K₀} {x : ℝ}
+    (hconst : ∀ c : Kbar k F, c ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m)
+    (hdom : ∀ d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}, d ≠ 0 →
+      ∃ (c : Kbar k F) (m : ℕ), ∀ V, AtCollarLevel p W t x V →
+        V.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+          V.valuation ((c : Ω F) * (t : Ω F) ^ m))
+    (halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {(t : Ω F)}) (Ω F))
+    (hp0 : (p : Ω F) ≠ 0) (ht0 : (t : Ω F) ≠ 0)
+    {V : ValuationSubring (Ω F)} (hV : AtCollarLevel p W t x V) (y : Ω F) (hy : y ≠ 0) :
+    ∃ n : ℕ, 0 < n ∧ ∃ a b : ℤ,
+      V.valuation y ^ n = V.valuation (p : Ω F) ^ a * V.valuation (t : Ω F) ^ b := by
+  set R := Algebra.adjoin (Kbar k F) {(t : Ω F)}
+  have hR : Function.Injective (algebraMap R (Ω F)) := Subtype.val_injective
+  obtain ⟨q, hq, hqy⟩ := halg.isAlgebraic y
+  refine exists_pow_eq_zpow_mul_zpow V.valuation (algebraMap R (Ω F))
+    ((Valuation.ne_zero_iff _).mpr hp0) ((Valuation.ne_zero_iff _).mpr ht0)
+    ((Polynomial.map_ne_zero_iff hR).mpr hq) hy (by rwa [eval_map_algebraMap]) fun z hz ↦ ?_
+  obtain ⟨c, m, hcm⟩ := hdom z z.2 hz
+  have h1 := hcm V hV
+  have hzv : V.valuation (z : Ω F) = V.valuation ((c : Ω F) * (t : Ω F) ^ m) :=
+    Valuation.map_eq_of_sub_lt _ h1
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    simp at h1
+  obtain ⟨n, hn, a, ha⟩ := hconst c hc0
+  refine ⟨n, hn, a, ((m * n : ℕ) : ℤ), ?_⟩
+  change V.valuation (z : Ω F) ^ n = _
+  rw [hzv]
+  exact valuation_monomial_pow hV.1 ha _ _
+
+/-- **Points of the level agree on `k̄(t)`.** A quotient of polynomials in `t` lies in the
+valuation ring when the dominant term of the numerator is at most that of the denominator; at
+an irrational level this compares exponents independent of the point. -/
+private theorem mem_of_mem_of_atCollarLevel {p : ℕ} {W : ValuationSubring (Ω F)}
+    (hp : (p : Ω F)⁻¹ ∉ W) {t : K₀} (ht0 : (t : Ω F) ≠ 0) {x : ℝ} (hx : 0 < x)
+    (hxi : Irrational x)
+    (hconst : ∀ c : Kbar k F, c ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m)
+    (hdom : ∀ d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}, d ≠ 0 →
+      ∃ (c : Kbar k F) (m : ℕ), ∀ V, AtCollarLevel p W t x V →
+        V.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+          V.valuation ((c : Ω F) * (t : Ω F) ^ m))
+    {V₁ V₂ : ValuationSubring (Ω F)} (h₁ : AtCollarLevel p W t x V₁)
+    (h₂ : AtCollarLevel p W t x V₂) {u : Ω F}
+    (hu : u ∈ IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) (h : u ∈ V₁) : u ∈ V₂ := by
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  obtain ⟨r, s, rfl⟩ := (IntermediateField.mem_adjoin_simple_iff _ _).mp hu
+  by_cases hr : aeval (t : Ω F) r = 0
+  · rw [hr, zero_div]
+    exact V₂.zero_mem
+  by_cases hs : aeval (t : Ω F) s = 0
+  · rw [hs, div_zero]
+    exact V₂.zero_mem
+  obtain ⟨cr, mr, hcr⟩ := hdom _ (aeval_mem_adjoin_singleton _ _) hr
+  obtain ⟨cs, ms, hcs⟩ := hdom _ (aeval_mem_adjoin_singleton _ _) hs
+  have hc0 {c : Kbar k F} {m : ℕ} {d : Ω F}
+      (hcm : V₁.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+        V₁.valuation ((c : Ω F) * (t : Ω F) ^ m)) : c ≠ 0 := by
+    rintro rfl
+    simp at hcm
+  obtain ⟨nr, hnr, ar, har⟩ := hconst cr (hc0 (hcr V₁ h₁))
+  obtain ⟨ns, hns, as, has⟩ := hconst cs (hc0 (hcs V₁ h₁))
+  have key {V : ValuationSubring (Ω F)} (hV : AtCollarLevel p W t x V) :
+      aeval (t : Ω F) r / aeval (t : Ω F) s ∈ V ↔ (as + ((ms * ns : ℕ) : ℤ) * x) / ns ≤
+        (ar + ((mr * nr : ℕ) : ℤ) * x) / nr := by
+    rw [← V.valuation_le_one_iff, map_div₀,
+      div_le_one₀ ((Valuation.pos_iff _).mpr hs), Valuation.map_eq_of_sub_lt _ (hcr V hV),
+      Valuation.map_eq_of_sub_lt _ (hcs V hV)]
+    exact le_iff_of_level ((Valuation.ne_zero_iff _).mpr hp0) (valuation_natCast_lt_one hV hp)
+      ((Valuation.ne_zero_iff _).mpr ht0) hx hxi hV.2 hnr hns
+      (valuation_monomial_pow hV.1 har _ _) (valuation_monomial_pow hV.1 has _ _)
+  exact (key h₂).mpr ((key h₁).mp h)
+
+/-- **The residue field at the level is that of the constants.** A unit `z` is a root of a
+nonzero polynomial over `k̄[t]`. By irrationality of the level, the dominant terms of its
+coefficients of largest value share the same power of `t`, and their constants give a
+polynomial over `k̄` whose value at `z` falls below that of its largest coefficient. Since
+`k̄` is algebraically closed, `z` is congruent to a constant. -/
+private theorem exists_sub_lt_one_of_atCollarLevel {p : ℕ} {W : ValuationSubring (Ω F)}
+    (hp : (p : Ω F)⁻¹ ∉ W) {t : K₀} (ht0 : (t : Ω F) ≠ 0) {x : ℝ} (hx : 0 < x)
+    (hxi : Irrational x)
+    (hconst : ∀ c : Kbar k F, c ≠ 0 → ∃ n : ℕ, 0 < n ∧ ∃ m : ℤ, ∀ V : ValuationSubring (Ω F),
+      (∀ c' : Kbar k F, (c' : Ω F) ∈ V ↔ (c' : Ω F) ∈ W) →
+        V.valuation (c : Ω F) ^ n = V.valuation (p : Ω F) ^ m)
+    (hdom : ∀ d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}, d ≠ 0 →
+      ∃ (c : Kbar k F) (m : ℕ), ∀ V, AtCollarLevel p W t x V →
+        V.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+          V.valuation ((c : Ω F) * (t : Ω F) ^ m))
+    (halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {(t : Ω F)}) (Ω F))
+    {V : ValuationSubring (Ω F)} (hV : AtCollarLevel p W t x V) (z : Ω F)
+    (hz : V.valuation z = 1) : ∃ c : Kbar k F, V.valuation ((c : Ω F) - z) < 1 := by
+  classical
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  have hπ1 := valuation_natCast_lt_one hV hp
+  have hπ0 : V.valuation (p : Ω F) ≠ 0 := (Valuation.ne_zero_iff _).mpr hp0
+  have hτ0 : V.valuation (t : Ω F) ≠ 0 := (Valuation.ne_zero_iff _).mpr ht0
+  obtain ⟨q, hq, hqz⟩ := halg.isAlgebraic z
+  -- The dominant monomials of the coefficients.
+  have hd' (i : ℕ) : ∃ (c : Kbar k F) (m : ℕ), (q.coeff i : Ω F) ≠ 0 →
+      V.valuation ((q.coeff i : Ω F) - (c : Ω F) * (t : Ω F) ^ m) <
+        V.valuation ((c : Ω F) * (t : Ω F) ^ m) := by
+    by_cases h : (q.coeff i : Ω F) = 0
+    · exact ⟨0, 0, fun h' ↦ (h' h).elim⟩
+    · obtain ⟨c, m, hcm⟩ := hdom _ (q.coeff i).2 h
+      exact ⟨c, m, fun _ ↦ hcm V hV⟩
+  choose c m hcm using hd'
+  have hQ (i : ℕ) (hi : i ∈ q.support) : (q.coeff i : Ω F) ≠ 0 := fun h ↦
+    mem_support_iff.mp hi (Subtype.ext h)
+  have hc0 (i : ℕ) (hi : i ∈ q.support) : c i ≠ 0 := by
+    intro h0
+    have := hcm i (hQ i hi)
+    rw [h0] at this
+    simp at this
+  obtain ⟨i₀, hi₀, hmax⟩ := q.support.exists_max_image
+    (fun i ↦ V.valuation ((c i : Ω F) * (t : Ω F) ^ m i)) (nonempty_support_iff.mpr hq)
+  set μ := V.valuation ((c i₀ : Ω F) * (t : Ω F) ^ m i₀) with hμ
+  have hμ0 : μ ≠ 0 := (Valuation.ne_zero_iff _).mpr
+    (mul_ne_zero (fun h ↦ hc0 i₀ hi₀ (Subtype.ext h)) (pow_ne_zero _ ht0))
+  set I := q.support.filter fun i ↦ V.valuation ((c i : Ω F) * (t : Ω F) ^ m i) = μ
+  -- The coefficients of largest value share the power of `t`.
+  have hmI (i : ℕ) (hi : i ∈ I) : m i = m i₀ := by
+    obtain ⟨his, hiμ⟩ := Finset.mem_filter.mp hi
+    obtain ⟨n, hn, a, ha⟩ := hconst (c i) (hc0 i his)
+    obtain ⟨n₀, hn₀, a₀, ha₀⟩ := hconst (c i₀) (hc0 i₀ hi₀)
+    have h2 := valuation_monomial_pow hV.1 ha₀ (t : Ω F) (m i₀)
+    rw [← hμ, ← hiμ] at h2
+    have h3 := (eq_of_level hπ0 hπ1 hτ0 hx hxi hV.2 hn hn₀
+      (valuation_monomial_pow hV.1 ha (t : Ω F) (m i)) h2).2
+    have h4 : m i * (n * n₀) = m i₀ * (n * n₀) := by
+      have : ((m i * n * n₀ : ℕ) : ℤ) = ((m i₀ * n₀ * n : ℕ) : ℤ) := by push_cast at h3 ⊢; exact h3
+      have := Int.ofNat.inj this
+      rw [← mul_assoc, this]
+      ring
+    exact Nat.eq_of_mul_eq_mul_right (Nat.mul_pos hn hn₀) h4
+  -- The polynomial over `k̄` from the constants of those dominant terms.
+  let g : (Kbar k F)[X] := ∑ i ∈ I, C (c i) * X ^ i
+  have hi₀I : i₀ ∈ I := Finset.mem_filter.mpr ⟨hi₀, rfl⟩
+  have hgc : g.coeff i₀ = c i₀ := by
+    simp [g, finsetSum_coeff, hi₀I]
+  have hgz : (g.map (algebraMap (Kbar k F) (Ω F))).eval z = ∑ i ∈ I, (c i : Ω F) * z ^ i := by
+    simp [g, Polynomial.map_sum, eval_finsetSum]
+  have hkey : V.valuation ((t : Ω F) ^ m i₀ * ∑ i ∈ I, (c i : Ω F) * z ^ i) < μ := by
+    have haev : ∑ i ∈ q.support, (q.coeff i : Ω F) * z ^ i = 0 := by
+      rw [← hqz, aeval_def, eval₂_eq_sum, Polynomial.sum_def]
+      rfl
+    rw [← Finset.sum_filter_add_sum_filter_not q.support
+      (fun i ↦ V.valuation ((c i : Ω F) * (t : Ω F) ^ m i) = μ)] at haev
+    have h1 : (t : Ω F) ^ m i₀ * ∑ i ∈ I, (c i : Ω F) * z ^ i =
+        ∑ i ∈ I, (c i : Ω F) * (t : Ω F) ^ m i * z ^ i := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [hmI i hi]
+      ring
+    have h2 : ∑ i ∈ I, ((q.coeff i : Ω F) - (c i : Ω F) * (t : Ω F) ^ m i) * z ^ i =
+        ∑ i ∈ I, (q.coeff i : Ω F) * z ^ i - ∑ i ∈ I, (c i : Ω F) * (t : Ω F) ^ m i * z ^ i := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    have h3 : (t : Ω F) ^ m i₀ * ∑ i ∈ I, (c i : Ω F) * z ^ i =
+        -(∑ i ∈ I, ((q.coeff i : Ω F) - (c i : Ω F) * (t : Ω F) ^ m i) * z ^ i +
+          ∑ i ∈ q.support.filter (fun i ↦ ¬ V.valuation ((c i : Ω F) * (t : Ω F) ^ m i) = μ),
+            (q.coeff i : Ω F) * z ^ i) := by
+      rw [h1, h2]
+      linear_combination haev
+    rw [h3, Valuation.map_neg]
+    refine Valuation.map_add_lt _ (Valuation.map_sum_lt _ hμ0 fun i hi ↦ ?_)
+      (Valuation.map_sum_lt _ hμ0 fun i hi ↦ ?_)
+    · obtain ⟨his, hiμ⟩ := Finset.mem_filter.mp hi
+      rw [map_mul, map_pow, hz, one_pow, mul_one, ← hiμ]
+      exact hcm i (hQ i his)
+    · obtain ⟨his, hiμ⟩ := Finset.mem_filter.mp hi
+      rw [map_mul, map_pow, hz, one_pow, mul_one, Valuation.map_eq_of_sub_lt _ (hcm i (hQ i his))]
+      exact lt_of_le_of_ne (hmax i his) hiμ
+  have hlt : V.valuation ((g.map (algebraMap (Kbar k F) (Ω F))).eval z) <
+      V.valuation (algebraMap (Kbar k F) (Ω F) (g.coeff i₀)) := by
+    rw [hgz, hgc]
+    rw [map_mul, hμ, map_mul, mul_comm (V.valuation (c i₀ : Ω F))] at hkey
+    by_contra hge
+    exact hkey.not_ge (mul_le_mul_right (not_lt.mp hge) _)
+  obtain ⟨c', hc'⟩ := exists_valuation_sub_lt_one V.valuation (algebraMap (Kbar k F) (Ω F))
+    hz.le g i₀ hlt
+  exact ⟨c', by rw [Valuation.map_sub_swap]; exact hc'⟩
+
+/-- **Finitely many restrictions.** Valuation subrings of `Ω` that agree on `k̄(t)` have
+finitely many restrictions to a finite extension `Y` of `K₀`. Indeed `Y` lies in a finite
+extension of `k̄(t)`, generated by generators of `F` over `k` and a basis of `Y` over `K₀`, and
+a valuation subring of `k̄(t)` has finitely many extensions to it. -/
+private theorem finite_comap_of_agree (hF : IsCurveFunctionField k F) {t : K₀}
+    (ht : (t : Ω F) ∉ Kbar k F) (Y : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ Y]
+    (S : Set (ValuationSubring (Ω F)))
+    (hS : ∀ V₁ ∈ S, ∀ V₂ ∈ S, ∀ u ∈ IntermediateField.adjoin (Kbar k F) {(t : Ω F)},
+      u ∈ V₁ → u ∈ V₂) :
+    ((fun V : ValuationSubring (Ω F) ↦ V.comap (algebraMap Y (Ω F))) '' S).Finite := by
+  classical
+  rcases S.eq_empty_or_nonempty with rfl | ⟨V₀, hV₀⟩
+  · simp
+  set E := IntermediateField.adjoin (Kbar k F) {(t : Ω F)}
+  have halg : Algebra.IsAlgebraic E (Ω F) := by
+    have := (isTranscendenceBasis_of_notMem hF ht).isAlgebraic_field
+    rwa [Set.range_const] at this
+  obtain ⟨s, hs⟩ := hF.fg
+  let b := Module.finBasis K₀ Y
+  let T : Set (Ω F) := algebraMap F (Ω F) '' (s : Set F) ∪ Set.range fun i ↦ (b i : Ω F)
+  have : Finite T := ((s.finite_toSet.image _).union (Set.finite_range _)).to_subtype
+  let Y' := IntermediateField.adjoin E T
+  have : FiniteDimensional E Y' := IntermediateField.finiteDimensional_adjoin fun y _ ↦
+    (Algebra.IsAlgebraic.isAlgebraic y).isIntegral
+  have hTY (u : Ω F) (hu : u ∈ T) : u ∈ Y' := IntermediateField.subset_adjoin E T hu
+  have hKY (c : Kbar k F) : (c : Ω F) ∈ Y' :=
+    Y'.algebraMap_mem ⟨(c : Ω F), E.algebraMap_mem c⟩
+  have hFY (f : F) : algebraMap F (Ω F) f ∈ Y' := by
+    let Fk : IntermediateField k F :=
+      (Y'.toSubfield.comap (algebraMap F (Ω F))).toIntermediateField fun c ↦ by
+        change algebraMap F (Ω F) (algebraMap k F c) ∈ Y'
+        rw [← IsScalarTower.algebraMap_apply]
+        exact hKY (algebraMap k (Kbar k F) c)
+    have hle : IntermediateField.adjoin k (s : Set F) ≤ Fk :=
+      IntermediateField.adjoin_le_iff.mpr fun f hf ↦ hTY _ (Or.inl ⟨f, hf, rfl⟩)
+    rw [hs] at hle
+    exact hle IntermediateField.mem_top
+  have hK₀Y (y : Ω F) (hy : y ∈ K₀) : y ∈ Y' := by
+    let YF : IntermediateField F (Ω F) := Y'.toSubfield.toIntermediateField hFY
+    have hle : K₀ ≤ YF := IntermediateField.adjoin_le_iff.mpr fun c hc ↦ hKY ⟨c, hc⟩
+    exact hle hy
+  have hYY (y : Ω F) (hy : y ∈ Y) : y ∈ Y' := by
+    have h := congrArg (fun w : Y ↦ (w : Ω F)) (b.sum_repr ⟨y, hy⟩)
+    simp only at h
+    rw [← h, IntermediateField.coe_sum]
+    refine Y'.sum_mem fun i _ ↦ ?_
+    rw [IntermediateField.coe_smul, Algebra.smul_def, IntermediateField.algebraMap_apply]
+    exact Y'.mul_mem (hK₀Y _ (b.repr ⟨y, hy⟩ i).2) (hTY _ (Or.inr ⟨i, rfl⟩))
+  let ι : Y →+* Y' :=
+    { toFun := fun y ↦ ⟨y, hYY y y.2⟩
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  have hcomp : (algebraMap Y' (Ω F)).comp ι = algebraMap Y (Ω F) := RingHom.ext fun _ ↦ rfl
+  refine ((finite_comap_eq (V₀.comap (algebraMap E (Ω F)))).image
+    fun B : ValuationSubring Y' ↦ B.comap ι).subset ?_
+  rintro _ ⟨V, hV, rfl⟩
+  refine ⟨V.comap (algebraMap Y' (Ω F)), ?_, ?_⟩
+  · ext u
+    change (u : Ω F) ∈ V ↔ (u : Ω F) ∈ V₀
+    exact ⟨hS V hV V₀ hV₀ _ u.2, hS V₀ hV₀ V hV _ u.2⟩
+  · change (V.comap (algebraMap Y' (Ω F))).comap ι = V.comap (algebraMap Y (Ω F))
+    rw [ValuationSubring.comap_comap, hcomp]
+
+end IrrationalFibre
+
+section AnnularApproximants
+
+/-- A regular approximate root on the whole collar suffices in §4, `lem:annular-unit`.
+The truncated geometric series in `1 - T ^ ℓ / t` gives the required approximate inverse. -/
+theorem HasAnnularApproximants.of_pow_bound {p ℓ : ℕ} {W : ValuationSubring (Ω F)}
+    {Y : IntermediateField K₀ (Ω F)} {t : K₀} {r a b q : ℕ}
+    (hp : (p : Ω F)⁻¹ ∉ W) (hℓ : 0 < ℓ) (ht : t ≠ 0) (hq : 0 < q)
+    (T : collarRing Y t)
+    (h : ∀ V ∈ collarValuations p W (t ^ r) a b,
+      V.valuation ((t : Ω F)⁻¹ * (T : Ω F) ^ ℓ - 1) ^ q ≤ V.valuation (p : Ω F)) :
+    HasAnnularApproximants p ℓ W Y t r a b := by
+  let s : collarRing Y t := ((collarUnit Y t ht)⁻¹ : (collarRing Y t)ˣ)
+  let z := 1 - s * T ^ ℓ
+  let T' := s * T ^ (ℓ - 1) * ∑ i ∈ Finset.range q, z ^ i
+  have heq : T * T' - 1 = -(z ^ q) := by
+    calc T * T' - 1 = (∑ i ∈ Finset.range q, z ^ i) * (1 - z) - 1 := by
+          rw [show 1 - z = s * T ^ ℓ by simp [z],
+            show T ^ ℓ = T ^ (ℓ - 1) * T by rw [← pow_succ, Nat.sub_add_cancel hℓ]]
+          unfold T'
+          ring
+      _ = -(z ^ q) := by rw [geom_sum_mul_neg]; ring
+  refine ⟨Unit, inferInstance, fun _ ↦ 1, fun _ ↦ T, fun _ ↦ T', fun _ ↦ 1, fun _ ↦ 1, q, hq,
+    fun V _ ↦ ⟨(), by simp, fun j hj ↦ (hj (Subsingleton.elim _ _)).elim⟩, ?_⟩
+  intro _ V hV _
+  have hπ : V.valuation (p : Ω F) < 1 := by
+    by_contra! hle
+    apply hp
+    have hi : (p : Ω F)⁻¹ ∈ V := by
+      rw [← V.valuation_le_one_iff, map_inv₀]
+      exact inv_le_one_of_one_le₀ hle
+    simpa using (hV.2.1 ((p : Kbar k F)⁻¹)).mp (by simpa using hi)
+  constructor
+  · have he := congrArg (fun x : collarRing Y t ↦ (x : Ω F)) heq
+    change (T : Ω F) * T' - 1 = -((1 - (t : Ω F)⁻¹ * (T : Ω F) ^ ℓ) ^ q) at he
+    rw [he, V.valuation.map_neg, map_pow, V.valuation.map_sub_swap]
+    exact h V hV
+  · simpa [mul_comm] using principal_inv V.valuation hπ (h V hV)
+
+end AnnularApproximants
+
 end SectionConjecture.Phase2
 
 namespace SectionConjecture.Phase2
@@ -203,20 +1183,479 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- **Roots on stable node annuli**, *The p-adic section conjecture* (6 October 2026), §4,
+`lem:stable-edge-root`, with `lem:annular-unit`, for the annulus around an irrational level.
+Let `u` be a function on the curve `X` whose level `v(u) = x` is a single point `ξ` of the
+analytic curve (as for a deep level of a function with one zero). Let `V₁` and `V₂` be points
+on the levels `x₁ < x < x₂`, and suppose that finite étale covers `Y₁` and `Y₂` of `X_k̄` have
+residue curves of genus at least two there. Then on a finite étale cover the value at `ξ` of
+every function on `X` is divisible by `ℓ`.
+
+The preprint gets the stable node annuli from blowups and model domination. Here they come
+from the genus on both sides, by the following argument on the analytic curve of `X` over
+the completion of `k̄`.
+
+*The two sides of `ξ`.* A point of irrational level is of type three, and it is determined by
+its restriction to `K₀`, since the functions over `k̄` are dense. So by `huniq` the level is
+one point `ξ`. Every connected component of the complement of `ξ` has `ξ` in its closure, and
+a point of type three has two branches, so there are at most two components. On each of them
+`v(u) - x` has constant sign, and both signs occur, at the zeros and the poles of `u`. Hence
+the sets `v(u) < x` and `v(u) > x` are the two components: they are connected.
+
+*From the hypotheses to a stable node annulus.* Let `Y` be the Galois closure of `Y₁ Y₂`, a
+finite étale cover of `X_k̄`. Its residue curve at the restriction of `V₁` dominates that of
+`Y₁`, so it has positive genus, and by conjugation so has the residue curve at every point
+of `Y` above the point of `X` given by `V₁`; likewise for `V₂`. Let `ξ'` be a point of `Y`
+above `ξ`. Its two branches map to the two branches of `ξ`. Let `D` be the connected
+component of the inverse image of `v(u) < x` containing the branch on that side. A finite map
+of curves is open and closed, so `D` maps onto the connected set `v(u) < x`, and `D` contains
+a point of positive genus. The same holds on the other side. A point of type three outside
+the stable skeleton lies in an open disk attached to the skeleton, and one of its two sides
+is an open disk, which has no point of positive genus. Hence `ξ'` lies on the stable skeleton
+of `Y`, and on an open edge, as the vertices are of type two: it belongs to a stable node
+annulus. There are finitely many such `ξ'`.
+
+*The cover.* By `lem:stable-edge-root` a further finite étale cover `Y'` extracts an `ℓ`-th
+root of the coordinates `S` of these annuli on their whole inverse images, and it descends to
+`k̄` (SGA 1, Exposé X, Corollary 1.8). Let `a` be a nonzero function on `X`. On a smaller
+annulus around `ξ'` without zeros and poles of `a`, `lem:annular-unit` gives
+`a = c S ^ d (1 + h)` with `|h| < 1`, and the values of constants are divisible. So the value
+of `a` at a point `ξ''` of `Y'` above `ξ'` is the `ℓ`-th power of the value of an analytic
+function near `ξ''`. The function field of `Y'` is dense in the completed residue field of
+`ξ''`, so this is the value of a function on `Y'`. This needs further decomposition. -/
+theorem exists_etale_root_of_genus_on_both_sides [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)))
+    (x₁ x₂ : ℝ) (hx₁ : 0 < x₁) (hx₁x : x₁ < x) (hxx₂ : x < x₂)
+    (V₁ V₂ : ValuationSubring (Ω F)) (hV₁ : AtCollarLevel p W u x₁ V₁) (hr₁ : IsCoatom V₁)
+    (hV₂ : AtCollarLevel p W u x₂ V₂) (hr₂ : IsCoatom V₂)
+    (Y₁ Y₂ : IntermediateField K₀ (Ω F)) (hY₁ : FiniteDimensional K₀ Y₁)
+    (hY₂ : FiniteDimensional K₀ Y₂)
+    (het₁ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₁, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (het₂ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₂, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom Y₁) (V₁.comap (algebraMap Y₁ (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom Y₂) (V₂.comap (algebraMap Y₂ (Ω F)))) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∀ V, AtCollarLevel p W u x V → IsCoatom V →
+        ∀ a : K₀, ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (a : Ω F) := by
+  sorry
+
+variable {p k F} in
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- The points of type two on a positive rational level of a nonconstant function, as in §4,
+`lem:etale-collars`: the residue of a suitable `z` is transcendental over the constants. -/
+theorem exists_typeTwo_point [CharZero k] (hF : IsCurveFunctionField k F)
+    {W : ValuationSubring (Ω F)} (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    {u : K₀} (hu : (u : Ω F) ∉ Kbar k F) (i : ℕ) {n : ℕ} (hn : 0 < n) :
+    ∃ V, AtCollarLevel p W u ((i : ℝ) / n) V ∧ IsCoatom V ∧
+      ∃ z ∈ V, ∀ c : Kbar k F, z - c ∉ V.nonunits := by
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap k (Ω F)).injective
+  have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq ((p : Kbar k F) ^ i) hn
+  have hc' : (c : Ω F) ^ n = (p : Ω F) ^ i := by
+    have := congrArg (fun a : Kbar k F ↦ (a : Ω F)) hc
+    simpa using this
+  have hc0 : (c : Ω F) ≠ 0 := by
+    intro h
+    rw [h, zero_pow hn.ne'] at hc'
+    exact pow_ne_zero i hp0 hc'.symm
+  let z : Ω F := (u : Ω F) * (c : Ω F)⁻¹
+  have hzK : z ∉ Kbar k F := fun h ↦ hu (by
+    have := mul_mem h c.2
+    rwa [show z * (c : Ω F) = u from inv_mul_cancel_right₀ hc0 _] at this)
+  have hz : Transcendental (Kbar k F) z :=
+    fun h ↦ hzK (mem_algebraicClosure_iff.mpr (h.restrictScalars k))
+  obtain ⟨V, hV, hzV, hzc⟩ := exists_gauss_prolongation (W.comap (algebraMap (Kbar k F) (Ω F))) hz
+  have hVW (a : Kbar k F) : (a : Ω F) ∈ V ↔ (a : Ω F) ∈ W := hV a
+  have halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {z}) (Ω F) := by
+    have hd : Algebra.trdeg (Kbar k F) (Ω F) = 1 := by
+      have h1 := trdeg_add_eq (A := Ω F) k (Kbar k F)
+      have h2 := trdeg_add_eq (A := Ω F) k F
+      rw [trdeg_eq_zero (R := k) (A := Kbar k F), zero_add] at h1
+      rw [trdeg_eq_zero (R := F) (A := Ω F), add_zero, hF.trdeg_eq_one] at h2
+      rw [h1, ← h2]
+    have hb : IsTranscendenceBasis (Kbar k F) (fun _ : Unit ↦ z) :=
+      (algebraicIndependent_unique_type_iff.mpr hz
+        ).isTranscendenceBasis_of_lift_trdeg_le_of_finite (by rw [hd]; simp)
+    have := hb.isAlgebraic
+    rwa [Set.range_const] at this
+  have hVc : IsCoatom V := isCoatom_of_gauss hr (π := (p : Kbar k F)) (by simpa using hp) hVW
+    hzV hzc halg
+  refine ⟨V, ⟨hVW, fun j m hm ↦ ?_⟩, hVc, z, hzV, hzc⟩
+  have hz1 : V.valuation z = 1 := by
+    refine le_antisymm ((V.valuation_le_one_iff _).mpr hzV) (not_lt.mp ?_)
+    have := hzc 0
+    rwa [map_zero, sub_zero] at this
+  have hun : V.valuation (u : Ω F) ^ n = V.valuation (p : Ω F) ^ i := by
+    rw [show (u : Ω F) = z * c from (inv_mul_cancel_right₀ hc0 _).symm, map_mul, hz1, one_mul,
+      ← map_pow, hc', map_pow]
+  have hp1 : V.valuation (p : Ω F) ≤ 1 := (V.valuation_le_one_iff _).mpr (natCast_mem V p)
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  constructor
+  · intro h
+    have h' : j * n ≤ i * m := by exact_mod_cast ((div_lt_div_iff₀ hm' hn').mp h).le
+    refine le_of_pow_le_pow_left₀ hn.ne' zero_le ?_
+    rw [← pow_mul, mul_comm m n, pow_mul, hun, ← pow_mul, ← pow_mul]
+    exact pow_le_pow_of_le_one zero_le hp1 h'
+  · intro h
+    have h' : i * m ≤ j * n := by exact_mod_cast ((div_lt_div_iff₀ hn' hm').mp h).le
+    refine le_of_pow_le_pow_left₀ hn.ne' zero_le ?_
+    rw [← pow_mul, ← pow_mul, mul_comm m n, pow_mul _ n, hun, ← pow_mul]
+    exact pow_le_pow_of_le_one zero_le hp1 h'
+
+/-- **Roots at a single point of irrational level**, *The p-adic section conjecture* (6 October
+2026), §4, `lem:etale-collars`. Choose points of type two on rational levels on both sides.
+Resolution of nonsingularities makes them components of positive genus on étale covers. So the
+points above the level lie in stable node annuli, and the values become divisible by `ℓ` on a
+further étale cover. -/
+theorem exists_etale_root_at_single_point [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hx : 0 < x) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F))) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∀ V, AtCollarLevel p W u x V → IsCoatom V →
+        ∀ a : K₀, ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (a : Ω F) := by
+  obtain ⟨i₁, n₁, hn₁, h1, h1x⟩ := DeepLevels.exists_nat_div_btwn le_rfl hx
+  obtain ⟨i₂, n₂, hn₂, hx2, -⟩ := DeepLevels.exists_nat_div_btwn hx.le (lt_add_one x)
+  have hcover (i n : ℕ) (hn : 0 < n) : ∃ V, AtCollarLevel p W u ((i : ℝ) / n) V ∧ IsCoatom V ∧
+      ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+        (∀ (P : Place k F) (U : ValuationSubring (Ω F)), LiesOver k F U P →
+          ∀ y ∈ Y, ∃ a : K₀, U.valuation y = U.valuation (a : Ω F)) ∧
+        2 ≤ residueGenus (constantsHom Y) (V.comap (algebraMap Y (Ω F))) := by
+    obtain ⟨V, hV, hVc, z, hz, hzc⟩ := exists_typeTwo_point hF hp hr hu i hn
+    refine ⟨V, hV, hVc, Standard.exists_etale_two_le_residueGenus p k F hF hg V (fun a ha ↦ ?_)
+      (fun h ↦ hp ?_) hVc z hz hzc⟩
+    · exact (hV.1 (algebraMap k (Kbar k F) (algebraMap ℚ_[p] k a))).mpr (hW a ha)
+    · simpa using (hV.1 (p : Kbar k F)⁻¹).mp (by simpa using h)
+  obtain ⟨V₁, hV₁, hr₁, Y₁, hY₁, het₁, hg₁⟩ := hcover i₁ n₁ hn₁
+  obtain ⟨V₂, hV₂, hr₂, Y₂, hY₂, het₂, hg₂⟩ := hcover i₂ n₂ hn₂
+  exact exists_etale_root_of_genus_on_both_sides p k F hF hg W hW hp hr ℓ hℓ ho hne u hu x hxi
+    huniq _ _ h1 h1x hx2 V₁ V₂ hV₁ hr₁ hV₂ hr₂ Y₁ Y₂ hY₁ hY₂ het₁ het₂ hg₁ hg₂
+
+variable {k F} in
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- A finite compositum of étale covers is étale, in terms of the values at the places. -/
+theorem finite_compositum_unramified [CharZero k] (hF : IsCurveFunctionField k F)
+    {ι : Type*} [Finite ι] (Y : ι → IntermediateField K₀ (Ω F))
+    (hY : ∀ i, FiniteDimensional K₀ (Y i))
+    (het : ∀ i, ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y i, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) :
+    FiniteDimensional K₀ (⨆ i, Y i : IntermediateField K₀ (Ω F)) ∧
+      ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ (⨆ i, Y i), ∃ a : K₀, V.valuation y = V.valuation (a : Ω F) := by
+  obtain ⟨hfin, hfix⟩ := finite_compositum_fixed_by_inertia_powers Y 1 hY fun i ↦
+    have := hY i
+    inertia_pow_fixes_of_index hF fun P V hV y hy ↦ by simpa using het i P V hV y hy
+  exact ⟨hfin, fun P V hV y hy ↦ by
+    simpa using horizontal_index_of_inertia_pow_fixes hF hfix P V hV y hy⟩
+
+variable {p k F} in
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- If the values of `t ^ n` and `u ^ e` agree, the level `x` of `t` becomes the level
+`n x / e` of `u`: the change of local parameter in §4, `lem:etale-collars`. -/
+theorem AtCollarLevel.of_pow_eq {W V : ValuationSubring (Ω F)} {t u : K₀} {x : ℝ}
+    (h : AtCollarLevel p W t x V) {n e : ℕ} (hn : 0 < n) (he : 0 < e)
+    (heq : V.valuation (t : Ω F) ^ n = V.valuation (u : Ω F) ^ e) :
+    AtCollarLevel p W u (n * x / e) V := by
+  refine ⟨h.1, fun j m hm ↦ ?_⟩
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have he' : (0 : ℝ) < e := by exact_mod_cast he
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hpow : (V.valuation (u : Ω F) ^ m) ^ e = V.valuation (t : Ω F) ^ (m * n) := by
+    rw [← pow_mul, mul_comm m e, pow_mul, ← heq, ← pow_mul, mul_comm n m]
+  have hl := h.2 (j * e) (m * n) (Nat.mul_pos hm hn)
+  constructor
+  · intro hj
+    refine le_of_pow_le_pow_left₀ he.ne' zero_le ?_
+    rw [hpow, ← pow_mul]
+    refine hl.1 ?_
+    rw [div_lt_div_iff₀ hm' he'] at hj
+    push_cast
+    rw [div_lt_iff₀ (mul_pos hm' hn')]
+    linarith
+  · intro hj
+    refine le_of_pow_le_pow_left₀ he.ne' zero_le ?_
+    rw [hpow, ← pow_mul]
+    refine hl.2 ?_
+    rw [div_lt_div_iff₀ he' hm'] at hj
+    push_cast
+    rw [lt_div_iff₀ (mul_pos hm' hn')]
+    linarith
+
+/-- **Translation of deep levels into local parameters**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:etale-collars`. There are finitely many functions `u i`, one for
+each zero of `t`, such that a point on a deep irrational level `x` of `t` lies on the level
+`n i * x / e i` of one of them, by the orders of `t` and `u i` at the zero. Each of these
+levels is a single point of the analytic curve. -/
+theorem exists_local_levels [CharZero k] (hF : IsCurveFunctionField k F)
+    (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) :
+    ∃ (ι : Type) (_ : Finite ι) (u : ι → K₀) (n e : ι → ℕ) (M : ℕ),
+      (∀ i, (u i : Ω F) ∉ Kbar k F ∧ 0 < n i ∧ 0 < e i) ∧
+      (∀ (x : ℝ) V, M < x → AtCollarLevel p W t x V →
+        ∃ i, AtCollarLevel p W (u i) (n i * x / e i) V) ∧
+      ∀ i, ∀ x : ℝ, M < x → Irrational x → ∀ V V', AtCollarLevel p W (u i) x V →
+        AtCollarLevel p W (u i) x V' →
+          V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)) := by
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have : CharZero (Kbar k F) :=
+    charZero_of_injective_algebraMap (algebraMap k (Kbar k F)).injective
+  let B : IntermediateField (Kbar k F) (Ω F) :=
+    (K₀).toSubfield.toIntermediateField
+      fun c ↦ IntermediateField.subset_adjoin F _ c.property
+  have hB : B.toSubfield = (algebraMap F (Ω F)).fieldRange ⊔ (Kbar k F).toSubfield := by
+    have h : B.toSubfield = (K₀).toSubfield := Subfield.ext fun _ ↦ Iff.rfl
+    rw [h, IntermediateField.adjoin_toSubfield]
+    apply le_antisymm
+    · refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+      · rintro _ ⟨x, rfl⟩
+        exact le_sup_left (a := (algebraMap F (Ω F)).fieldRange)
+          (b := (Kbar k F).toSubfield) ⟨x, rfl⟩
+      · exact fun _ hx ↦ le_sup_right (a := (algebraMap F (Ω F)).fieldRange)
+          (b := (Kbar k F).toSubfield) hx
+    · refine sup_le ?_ fun x hx ↦ Subfield.subset_closure (.inr hx)
+      rintro _ ⟨x, rfl⟩
+      exact Subfield.subset_closure (.inl ⟨x, rfl⟩)
+  let : WeilCurves.FunctionField.IsFunctionField (Kbar k F) B :=
+    (isCurve_geometric_compositum hF B hB).isFunctionField
+  let O := W.comap (algebraMap (Kbar k F) (Ω F))
+  have hpO : (p : Kbar k F)⁻¹ ∉ O := fun h ↦ hp (by
+    have h' : algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∈ W := h
+    simpa using h')
+  have hO : IsCoatom O := by
+    refine ⟨fun h ↦ hpO (h ▸ ValuationSubring.mem_top _), fun Z hZ ↦ ?_⟩
+    obtain ⟨a, haZ, haO⟩ := Set.exists_of_ssubset hZ
+    have ha0 : a ≠ 0 := by rintro rfl; exact haO O.zero_mem
+    refine eq_top_iff.mpr fun c _ ↦ ?_
+    obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isCoatom hr (p := ((a⁻¹ : Kbar k F) : Ω F))
+      (fun h ↦ haO (show (a : Ω F) ∈ W by simpa using h)) (c : Ω F)
+    have hm' : a⁻¹ ^ m * c ∈ O := by
+      change algebraMap (Kbar k F) (Ω F) (a⁻¹ ^ m * c) ∈ W
+      rw [map_mul, map_pow]
+      exact hm
+    have : c = a ^ m * (a⁻¹ ^ m * c) := by
+      rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ ha0, one_pow, one_mul]
+    rw [this]
+    exact Z.mul_mem _ _ (pow_mem haZ m) (hZ.le hm')
+  have hT : DeepLevels.HasTorsionValues O (p : Kbar k F) := by
+    let : Algebra ℚ_[p] (Kbar k F) :=
+      ((algebraMap k (Kbar k F)).comp (algebraMap ℚ_[p] k)).toAlgebra
+    have : IsScalarTower ℚ_[p] k (Kbar k F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have : Algebra.IsAlgebraic ℚ_[p] (Kbar k F) := Algebra.IsAlgebraic.trans ℚ_[p] k _
+    exact fun c hc ↦ exists_valuation_pow_eq_padic O (fun a ha ↦ hW a ha) hc
+  have htr (a : B) (ha : (a : Ω F) ∉ Kbar k F) : Transcendental (Kbar k F) a := by
+    intro h
+    have h' : IsAlgebraic (Kbar k F) (a : Ω F) := h.algHom B.val
+    exact ha (mem_algebraicClosure_iff.mpr (h'.restrictScalars k))
+  obtain ⟨ι, hι, u, n, e, M, h1, h2, h3⟩ :=
+    DeepLevels.exists_local_functions hO hpO hT (htr ⟨t, t.2⟩ ht)
+  let v (V : ValuationSubring (Ω F)) := V.valuation.comap (algebraMap B (Ω F))
+  have hp' (V : ValuationSubring (Ω F)) :
+      v V (algebraMap (Kbar k F) B (p : Kbar k F)) = V.valuation (p : Ω F) := by
+    simp [v]
+  have hv (V : ValuationSubring (Ω F)) (hV : ∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W)
+      (c : Kbar k F) : v V (algebraMap (Kbar k F) B c) ≤ 1 ↔ c ∈ O :=
+    (V.valuation_le_one_iff _).trans (hV c)
+  refine ⟨ι, hι, fun i ↦ ⟨u i, (u i).2⟩, n, e, M, fun i ↦ ⟨fun h ↦ (h1 i).1 ?_, (h1 i).2⟩,
+    fun x V hx hV ↦ ?_, fun i x hx hxi V V' hV hV' ↦ ?_⟩
+  · exact ⟨Polynomial.X - Polynomial.C ⟨u i, h⟩, Polynomial.X_sub_C_ne_zero _, by
+      rw [map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sub_eq_zero]
+      exact Subtype.ext rfl⟩
+  · obtain ⟨i, hi⟩ := h2 (v V) (hv V hV.1) (by
+      rw [hp']
+      exact DeepLevels.isLevel_le hV.2 hx)
+    exact ⟨i, hV.of_pow_eq (h1 i).2.1 (h1 i).2.2 hi⟩
+  · ext a
+    have hl (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W ⟨u i, (u i).2⟩ x U) :
+        DeepLevels.AtLevel O (p : Kbar k F) (u i) x (v U) :=
+      ⟨hv U hU.1, by rw [hp']; exact hU.2⟩
+    have := h3 i x hx hxi (v V) (v V') (hl V hV) (hl V' hV') ⟨a, a.2⟩
+    exact (V.valuation_le_one_iff _).symm.trans (this.trans (V'.valuation_le_one_iff _))
+
+/-- **Divisibility on a single irrational level**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:etale-collars` and `lem:stable-edge-root`. Near each zero,
+translate a common deep irrational level of `t` into the local parameter by its order
+and the valuation of its leading coefficient. Choose blowups and use model domination.
+Vertices and smooth disk tubes give rational levels, so all points at this level are
+in stable node annuli. Make their expansion factors divisible by `ℓ` on a common étale
+cover and descend the cover. The annular unit formula gives divisibility of the value
+of `t` there, since the constant value group is divisible. Completion does not change
+the value group of a rank-one valued field.
+
+The proof here takes the zeros one at a time, by functions `u i` with a single zero
+(`exists_local_levels`): a deep irrational level of `u i` is a single point. Instead of
+blowups and model domination, it uses points of positive genus on both sides of that point,
+given by resolution of nonsingularities (`exists_etale_root_at_single_point`). The cover is
+the compositum of the étale covers so obtained. -/
+theorem exists_etale_divisible_level [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ x : ℝ, (N : ℝ) < x ∧ Irrational x ∧
+      ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+        (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+          ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+        ∀ V, AtCollarLevel p W t x V → IsCoatom V →
+          ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (t : Ω F) := by
+  obtain ⟨ι, hι, u, n, e, M, hu, hloc, huniq⟩ := exists_local_levels p k F hF W hW hp hr t ht
+  have : Fintype ι := Fintype.ofFinite ι
+  let x : ℝ := ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) + √2
+  have hxi : Irrational x := irrational_sqrt_two.natCast_add _
+  have h2 : 0 < √2 := Real.sqrt_pos.mpr two_pos
+  have hxN : (N : ℝ) < x := by
+    have : (N : ℝ) ≤ ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_right _ _
+    linarith
+  have hxM (m : ℕ) (hm : m ≤ 1 + ∑ i, e i) : (M : ℝ) * m < x := by
+    have : (M : ℝ) * m ≤ ((N + M * (1 + ∑ i, e i) : ℕ) : ℝ) := by
+      exact_mod_cast (Nat.mul_le_mul_left M hm).trans (Nat.le_add_left _ _)
+    linarith
+  have hx0 : 0 < x := (Nat.cast_nonneg N).trans_lt hxN
+  have hlev (i : ι) : (M : ℝ) < n i * x / e i ∧ Irrational (n i * x / e i) := by
+    have he : (0 : ℝ) < e i := by exact_mod_cast (hu i).2.2
+    have hn : (1 : ℝ) ≤ n i := by exact_mod_cast (hu i).2.1
+    refine ⟨?_, (hxi.natCast_mul (hu i).2.1.ne').div_natCast (hu i).2.2.ne'⟩
+    rw [lt_div_iff₀ he]
+    have h1 := hxM (e i) ((Finset.single_le_sum (f := e) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)).trans (Nat.le_add_left _ _))
+    nlinarith
+  choose Y hY het hroot using fun i ↦ exists_etale_root_at_single_point p k F hF hg W hW hp hr
+    ℓ hℓ ho hne (u i) (hu i).1 (n i * x / e i) ((Nat.cast_nonneg M).trans_lt (hlev i).1)
+    (hlev i).2 fun V V' hV _ hV' _ ↦ huniq i _ (hlev i).1 (hlev i).2 V V' hV hV'
+  obtain ⟨hfin, hunr⟩ := finite_compositum_unramified hF Y hY het
+  refine ⟨x, hxN, hxi, ⨆ i, Y i, hfin, hunr, fun V hV hVc ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hloc x V (by simpa using hxM 1 (Nat.le_add_right _ _)) hV
+  obtain ⟨y, hy, h⟩ := hroot i V hi hVc t
+  exact ⟨y, le_iSup Y i hy, h⟩
+
+/-- **The fibre at an irrational radius**, *The p-adic section conjecture* (6 October 2026),
+§4, `lem:annular-unit` and the irrational-level step of `lem:etale-collars`. The values
+of nonzero constants are rational powers of the value of `p`. Thus every nonzero
+polynomial in `t` has a unique dominant term, common to all points on the level.
+This specifies a single Gauss valuation on `Kbar(t)` of rank one with residue field
+that of the constants. Prolongations to `Ω F` still have rank one and the same residue
+field by algebraicity and algebraic closedness of the constant residue field. There are
+only finitely many restrictions to the finite extension `Y / Kbar(t)`. -/
+theorem irrational_level_fibre [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (x : ℝ) (hx : 0 < x) (hxi : Irrational x)
+    (Y : IntermediateField K₀ (Ω F)) (hY : FiniteDimensional K₀ Y) :
+    (∀ d ∈ Algebra.adjoin (Kbar k F) {(t : Ω F)}, d ≠ 0 →
+      ∃ (c : Kbar k F) (m : ℕ), ∀ V, AtCollarLevel p W t x V →
+        V.valuation (d - (c : Ω F) * (t : Ω F) ^ m) <
+          V.valuation ((c : Ω F) * (t : Ω F) ^ m)) ∧
+    (∀ V, AtCollarLevel p W t x V → IsCoatom V ∧
+      ∀ z : Ω F, V.valuation z = 1 → ∃ c : Kbar k F, V.valuation ((c : Ω F) - z) < 1) ∧
+    ((fun V : ValuationSubring (Ω F) ↦ V.comap (algebraMap Y (Ω F))) ''
+      {V | AtCollarLevel p W t x V}).Finite := by
+  have _ := hr
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  have ht0 : (t : Ω F) ≠ 0 := fun h ↦ ht (by rw [h]; exact (Kbar k F).zero_mem)
+  have hconst := exists_pow_eq_zpow_of_Kbar (F := F) hW
+  have hdom := exists_dominant_term hp ht0 hx hxi hconst
+  have halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {(t : Ω F)}) (Ω F) := by
+    have := (isTranscendenceBasis_of_notMem hF ht).isAlgebraic
+    rwa [Set.range_const] at this
+  refine ⟨hdom, fun V hV ↦ ⟨?_,
+    exists_sub_lt_one_of_atCollarLevel hp ht0 hx hxi hconst hdom halg hV⟩, ?_⟩
+  · exact isCoatom_of_level V hp0 (valuation_natCast_lt_one hV hp) ht0 hx hxi hV.2
+      (exists_pow_eq_of_atCollarLevel hconst hdom halg hp0 ht0 hV)
+  · exact finite_comap_of_agree hF ht Y _ fun V₁ h₁ V₂ h₂ u hu h ↦
+      mem_of_mem_of_atCollarLevel hp ht0 hx hxi hconst hdom h₁ h₂ hu h
+
+/-- **Regular approximation on one irrational level**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:annular-unit` and `lem:etale-collars`. At each restriction to
+`Y` multiply an element of the prescribed value by a constant to match the leading
+residue, then use weak approximation. Clear denominators and invert the polynomial
+denominator to leading order by its dominant monomial. -/
+theorem exists_regular_root_at_irrational_level [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : 0 < ℓ)
+    (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (x : ℝ) (hx : 0 < x) (hxi : Irrational x)
+    (Y : IntermediateField K₀ (Ω F)) (hY : FiniteDimensional K₀ Y)
+    (hdiv : ∀ V, AtCollarLevel p W t x V → IsCoatom V →
+      ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (t : Ω F)) :
+    ∃ T : collarRing Y t, ∀ V, AtCollarLevel p W t x V →
+      ∃ q : ℕ, 0 < q ∧ V.valuation ((t : Ω F)⁻¹ * (T : Ω F) ^ ℓ - 1) ^ q ≤
+        V.valuation (p : Ω F) := by
+  obtain ⟨hdom, hfib, hfin⟩ := irrational_level_fibre p k F hF W hW hp hr t ht x hx hxi Y hY
+  have ht0 : (t : Ω F) ≠ 0 := fun he ↦ ht (he ▸ (Kbar k F).zero_mem)
+  let S := {V | AtCollarLevel p W t x V}
+  let f := algebraMap Y (Ω F)
+  have hnon (V) (hV : V ∈ S) : ∃ a, f a ∉ V := by
+    refine ⟨((p : Y)⁻¹), ?_⟩
+    rw [map_inv₀, map_natCast]
+    exact fun he ↦ hp ((hV.1 ((p : Kbar k F)⁻¹)).mp he)
+  let b : Y := (algebraMap K₀ Y t)⁻¹
+  have hb (z : Y) : f (b * z ^ ℓ - 1) = (t : Ω F)⁻¹ * (z : Ω F) ^ ℓ - 1 := by
+    rw [map_sub, map_mul, map_pow, map_one, show b = (algebraMap K₀ Y t)⁻¹ from rfl, map_inv₀]
+    rfl
+  have hloc (V) (hV : V ∈ S) : ∃ z : Y, V.valuation (f (b * z ^ ℓ - 1)) < 1 := by
+    simp only [hb]
+    exact exists_rescaled_pow (hfib V hV).2 ht0 hℓ (hdiv V hV (hfib V hV).1)
+  obtain ⟨y, hy⟩ := exists_simultaneous_pow_approx f S hfin (fun V hV ↦ (hfib V hV).1)
+    hnon b ℓ hloc
+  obtain ⟨d, hd, hd0, hdY⟩ := exists_collar_denominator hF Y t ht y y.property
+  obtain ⟨c, m, hm⟩ := hdom d hd hd0
+  let u := (c : Ω F) * (t : Ω F) ^ m
+  have hu : u⁻¹ ∈ collarRing Y t := by
+    rw [show u = (c : Ω F) * (t : Ω F) ^ m from rfl, mul_inv, ← inv_pow]
+    exact (collarRing Y t).mul_mem
+      (laurent_mem_collarRing Y (fun e ↦ ht0 (congrArg Subtype.val e))
+        (Subalgebra.algebraMap_mem _ c⁻¹)) ((collarRing Y t).pow_mem
+          ((collarUnit Y t (fun e ↦ ht0 (congrArg Subtype.val e)))⁻¹ : (collarRing Y t)ˣ).val.2 m)
+  let T : collarRing Y t := ⟨u⁻¹ * (d * y), (collarRing Y t).mul_mem hu hdY⟩
+  refine ⟨T, fun V hV ↦ ?_⟩
+  have h1 := hy V hV
+  rw [hb] at h1
+  have h2 : V.valuation (u⁻¹ * d - 1) < 1 := by
+    have hmu : V.valuation (d - u) < V.valuation u := hm V hV
+    have huv : 0 < V.valuation u := zero_le.trans_lt hmu
+    have hu0 := V.valuation.pos_iff.mp huv
+    rw [show u⁻¹ * d - 1 = (d - u) / u by rw [sub_div, div_self hu0, div_eq_inv_mul],
+      map_div₀, div_lt_one₀ huv]
+    exact hmu
+  let π := max (V.valuation ((t : Ω F)⁻¹ * (y : Ω F) ^ ℓ - 1)) (V.valuation (u⁻¹ * d - 1))
+  have hπ : π < 1 := max_lt h1 h2
+  have hmul : V.valuation ((t : Ω F)⁻¹ * (T : Ω F) ^ ℓ - 1) < 1 := by
+    rw [show (T : Ω F) = (y : Ω F) * (u⁻¹ * d) by change u⁻¹ * (d * y) = _; ring,
+      mul_pow, ← mul_assoc]
+    have h := principal_mul V.valuation hπ (q := 1)
+      (x := (t : Ω F)⁻¹ * (y : Ω F) ^ ℓ) (by rw [pow_one]; exact le_max_left _ _)
+      (principal_pow V.valuation hπ one_ne_zero (x := u⁻¹ * d)
+        (by rw [pow_one]; exact le_max_right _ _) ℓ)
+    rw [pow_one] at h
+    exact h.trans_lt hπ
+  have hp0 : (p : Ω F) ≠ 0 := fun e ↦ hp (by rw [e, inv_zero]; exact W.zero_mem)
+  obtain ⟨q, hq⟩ := exists_pow_lt_valuation_of_isCoatom (hfib V hV).1 hmul hp0
+  exact ⟨q + 1, Nat.succ_pos _, (pow_le_pow_of_le_one zero_le hmul.le q.le_succ).trans hq.le⟩
+
 /-- **Stable node collars carry annular approximants**, *The p-adic section conjecture*
 (6 October 2026), §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
-Near each zero of `t`, use its order and the valuation of the leading unit to translate a
-common deep interval to the local parameter. Choose node annuli by blowups and apply model
-domination. The part outside the source node annuli over a closed interval is compact. Its
-levels are rational, by the vertex and smooth tube cases of `lem:etale-collars`; they form `S`.
-
-Over a closed collar avoiding these levels, its inverse image is a finite disjoint union of
-closed annuli inside the source node annuli. A common étale cover extracts `ℓ`-th roots of
-their stable edge coordinates, and by `lem:annular-unit` on each closed annulus `t` is a
-constant times an `ℓ * m`-th power of an analytic unit times a principal unit. The regular
-functions are finite over the Laurent polynomials in `t`, which are dense in the annulus
-algebra; so they approximate the idempotents of the pieces, the units and their inverses
-uniformly, and `Kbar` approximates the constants. This needs further decomposition. -/
+First obtain a regular approximate root at one irrational level of `t`. Compactness
+gives a uniform error bound on an interval around that level. Shrinking to this interval
+allows an empty exceptional set, and the same cover works for every closed subcollar. -/
 theorem exists_stable_annular_approximants [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -230,7 +1669,17 @@ theorem exists_stable_annular_approximants [CharZero k]
             (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
               ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
             HasAnnularApproximants p ℓ W Y t r a b := by
-  sorry
+  obtain ⟨x, hN, hxi, Y, hY, hunram, hdiv⟩ :=
+    exists_etale_divisible_level p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  obtain ⟨T, hT⟩ := exists_regular_root_at_irrational_level p k F hF W hW hp hr ℓ hℓ.pos
+    t ht x ((Nat.cast_nonneg N).trans_lt hN) hxi Y hY hdiv
+  obtain ⟨u, v, q, hu, hv, hq, hbound⟩ := exists_collar_pow_bound hT
+  have ht0 : t ≠ 0 := fun he ↦ ht (he ▸ (Kbar k F).zero_mem)
+  refine ⟨max u N, v, ∅, le_max_right _ _, (max_lt hu hN).trans hv, isCompact_empty,
+    by simp, fun r a b hr' hab hsub ↦ ⟨Y, hY, hunram, ?_⟩⟩
+  apply HasAnnularApproximants.of_pow_bound hp hℓ.pos ht0 hq T
+  exact hbound r a b hr' hab fun y hy ↦
+    ⟨(le_max_left _ _).trans_lt (hsub hy).1.1, (hsub hy).1.2⟩
 
 /-- Annular factors with a single piece: a ring isomorphism onto a complete ultrametric
 normed ring with `‖1‖ = 1` in which the image of `x` factors as required. -/

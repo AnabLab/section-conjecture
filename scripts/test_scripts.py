@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -30,6 +31,102 @@ gate = enqueue.gate
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+first = load("first-file")
+
+
+def import_header(*names):
+    # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
+    items = [{"module": m} for m in ("Init", "Init", *names)]
+    return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
+
+
+class FirstFile(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.file = pathlib.Path(tmp.name, "one file.lean").resolve()
+        self.file.write_text("import Mathlib.Foo\n")
+        self.calls = []
+        self.output = import_header("Mathlib.Foo")
+        self.fail = None
+        launcher = mock.patch.object(first.subprocess, "run", self.command)
+        launcher.start()
+        self.addCleanup(launcher.stop)
+
+    def command(self, args, **kwargs):
+        self.assertEqual(kwargs["cwd"], first.ROOT)
+        self.assertTrue(kwargs["check"])
+        self.assertEqual(kwargs["env"]["MATHLIB_NO_CACHE_ON_UPDATE"], "1")
+        self.calls.append(args)
+        if self.fail and args[:len(self.fail)] == self.fail:
+            raise subprocess.CalledProcessError(3, args)
+        return subprocess.CompletedProcess(args, 0, self.output)
+
+    def test_exact_roots(self):
+        self.output = import_header("Mathlib.Foo", "Std", "Lean.Data", "Mathlib.Bar.Baz", "Mathlib.Foo")
+        first.main(self.file)
+        f = str(self.file)
+        self.assertEqual(self.calls, [
+            ("scripts/check-sources.sh", f),
+            ("lean", "--deps-json", f),
+            ("scripts/fetch-stacks.sh",),
+            ("lake", "exe", "cache", "get", "Mathlib.Foo", "Mathlib.Bar.Baz"),
+            ("scripts/patch-oai-deps.sh",),
+            ("scripts/patch-compat.sh", "TauCeti", "Stacks"),
+            ("lake", "env", "lean", *first.OPTIONS, f),
+        ])
+
+    def test_no_mathlib(self):
+        for self.output in (import_header(), import_header("Lean", "Std.Data")):
+            self.calls.clear()
+            first.main(self.file)
+            self.assertEqual(self.calls[-1], ("lean", *first.OPTIONS, str(self.file)))
+            self.assertEqual(len(self.calls), 3)
+
+    def test_no_fallback(self):
+        for name in ("Mathlib", "Mathlib.*", "Mathlib.lean", "Mathlib.Hidden.+",
+                     "Mathlib.«two words»", "OAI.Group", "SectionConjecture.Other",
+                     "Mathlib/Y.lean", "-h", "Mathlib..Bar"):
+            with self.subTest(name=name):
+                self.output = import_header("Mathlib.Foo", name)
+                self.calls.clear()
+                with self.assertRaises(SystemExit):
+                    first.main(self.file)
+                self.assertEqual(len(self.calls), 2)
+
+    def test_parse_errors(self):
+        for self.output in ("not JSON", "{}", '{"imports":[]}', import_header(None),
+                            '{"imports":[{"errors":["bad header"]}]}'):
+            self.calls.clear()
+            with self.assertRaises(SystemExit):
+                first.main(self.file)
+            self.assertEqual(len(self.calls), 2)
+
+    def test_changed_while_checking(self):
+        with mock.patch.object(pathlib.Path, "read_bytes", side_effect=[b"one", b"two"]), \
+                self.assertRaisesRegex(SystemExit, "changed during the check"):
+            first.main(self.file)
+
+    def test_every_command_must_succeed(self):
+        for self.fail in [("scripts/check-sources.sh",), ("lean", "--deps-json"),
+                          ("scripts/fetch-stacks.sh",), ("lake", "exe"),
+                          ("scripts/patch-oai-deps.sh",), ("scripts/patch-compat.sh",),
+                          ("lake", "env")]:
+            self.calls.clear()
+            with self.assertRaises(subprocess.CalledProcessError):
+                first.main(self.file)
+            self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
+
+
+class CacheGet(unittest.TestCase):
+    def test_bad_arguments_do_not_fetch_everything(self):
+        # Keep the full-cache scripts out of reach even if argument checking regresses.
+        with tempfile.TemporaryDirectory() as tmp:
+            script = shutil.copy(os.path.join(HERE, "cache-get.sh"), tmp)
+            for args in (["--file"], ["--file", "one", "two"], ["--files"]):
+                r = subprocess.run([script, *args], capture_output=True)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(b"Usage:", r.stderr)
 
 
 class FakeIssues:
@@ -350,6 +447,134 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainState(unittest.TestCase):
+    base, parent = "a" * 40, "b" * 40
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+        def script(name, body):
+            path = os.path.join(self.tmp, name)
+            with open(path, "w") as f:
+                f.write("#!/usr/bin/env bash\nset -eu\n" + body)
+            os.chmod(path, 0o755)
+
+        script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
+        script("curl", """while [ "$1" != -o ]; do shift; done
+echo "${3##*/}" >> calls
+cp "public/${3##*/}" "$2"
+""")
+        script("gh", """echo "$*" >> calls
+case "$1 $2" in
+  'release view') cd api; ls ;;
+  'release download') cat "api/$7" ;;
+  *) exit 1 ;;
+esac
+""")
+
+    def archive(self, name, sha, location="public", omit=None):
+        os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
+        data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        data.pop(omit, None)
+        for f, text in data.items():
+            with open(os.path.join(self.tmp, f), "w") as out:
+                out.write(text)
+        subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
+
+    def fetch(self, event="pull_request", ok=True):
+        env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+        r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
+                           env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr)
+        if not ok:
+            self.assertIn("::error::", r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "main")))
+            return
+        with open(os.path.join(self.tmp, "main", "main.sha")) as f:
+            return f.read().strip()
+
+    def test_public_urls_need_no_api(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.archive("check.tar.gz", self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_exact_asset_listed(self):
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.assertEqual(self.fetch(), self.base)
+        self.assertEqual(self.fetch("merge_group"), "c" * 40)
+
+    def test_first_published_parent(self):
+        # A shallow merge checkout like CI's. The state of a side branch and one beyond the
+        # search limit must both be ignored, even if the merge lets Git see the older commit.
+        os.remove(os.path.join(self.tmp, "git"))  # use real Git
+
+        def git(*args, data=None):
+            return subprocess.run(["git", *args], cwd=self.tmp, input=data, check=True,
+                                  stdout=subprocess.PIPE, text=True).stdout.strip()
+
+        def commit(branch, mark, parents=""):
+            return (f"commit refs/heads/{branch}\nmark :{mark}\ncommitter Test <test@example.org> "
+                    f"{mark} +0000\ndata 1\nx\n{parents}\n")
+
+        git("init", "-q", "--bare", "-b", "main", "origin")
+        git("-C", "origin", "config", "uploadpack.allowFilter", "true")
+        history = "".join(commit("main", i) for i in range(1, 211))
+        history += commit("side", 211, "from :200\n") + commit("main", 212, "from :210\nmerge :211\n")
+        history += commit("topic", 213, "from :205\n") + commit("pull", 214, "from :212\nmerge :213\n")
+        git("-C", "origin", "fast-import", "--quiet", data=history)
+        git("init", "-q", "-b", "main")
+        git("remote", "add", "origin", "file://" + self.tmp + "/origin")
+        git("fetch", "-q", "--depth=2", "origin", "pull")
+        git("checkout", "-q", "--detach", "FETCH_HEAD")
+        refs = git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")
+
+        def publish(rev, omit=None):
+            sha = git("-C", "origin", "rev-parse", rev)
+            for location in ("public", "api"):
+                self.archive(f"check-{sha}.tar.gz", sha, location, omit)
+            return sha
+
+        publish("side")
+        publish("main~205")
+        self.fetch(ok=False)
+        publish("main~190")
+        nearest = publish("main~170")
+        self.assertEqual(self.fetch(), nearest)
+        publish("main~170", omit="tasks.lock")
+        self.fetch(ok=False)
+        with open(os.path.join(self.tmp, "calls")) as f:
+            self.assertEqual([line.split()[1] for line in f if line.startswith("release ")], ["view"] * 3)
+        self.assertEqual(git("rev-list", "--first-parent", "--count", "HEAD"), "2")
+        self.assertEqual((git("show-ref", "--head"), git("rev-parse", "FETCH_HEAD")), refs)
+
+    def test_unavailable(self):
+        self.fetch(ok=False)
+        self.fetch("merge_group", ok=False)
+        # An unrelated new main is no substitute for the parent of a pull request.
+        self.archive("check.tar.gz", "c" * 40, "api")
+        self.fetch(ok=False)
+
+    def test_bad_archive_never_leaves_a_partial_state(self):
+        name = f"check-{self.base}.tar.gz"
+        self.archive(name, self.base)
+        self.fetch()
+        for omit in ("decls.lock", "tasks.lock", "main.sha"):
+            self.archive(name, self.base, omit=omit)
+            self.fetch(ok=False)
+        self.archive(name, self.parent)
+        self.fetch(ok=False)
+        self.archive("check.tar.gz", "bad")
+        self.fetch("merge_group", ok=False)
+
+
 class QueueCompare(unittest.TestCase):
     def test_changes(self):
         """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
@@ -441,7 +666,7 @@ class QueueCompare(unittest.TestCase):
                 mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
             os.mkdir(main_dir)
-            found = queue_compare.before("c", main_dir, folder, wait)
+            found = queue_compare.before("c", main_dir, folder, queue_compare.time.monotonic() + wait * 60)
             if found == main_dir:
                 return "main"
             with open(os.path.join(found, "decls.lock")) as f:
@@ -490,6 +715,38 @@ class QueueCompare(unittest.TestCase):
         self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
         self.assertEqual(ask(maintenance, b, b), (0, ""))
         self.assertEqual(ask(maintenance, error="no results"), (0, ""))
+
+    def test_retry_whole_comparison(self):
+        # If the token runs out reading comments, the old review may no longer count.
+        rate = RuntimeError("gh: API rate limit exceeded for installation")
+        quota = json.dumps({"remaining": 0, "reset": 1100})
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", side_effect=[queue_compare.MAINTENANCE, rate]) as review,
+              mock.patch.object(queue_compare.gate, "asked_for_review", side_effect=rate),
+              mock.patch.object(queue_compare.gate, "gh", return_value=quota) as api,
+              mock.patch.object(queue_compare.classify, "git", return_value=""),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            self.assertEqual(review.call_count, 2)
+            api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+
+    def test_quota_wait_counts_towards_deadline(self):
+        rate = queue_compare.Unknown("gh: API rate limit exceeded for installation")
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", return_value="approved by bob"),
+              mock.patch.object(queue_compare.gate, "asked_for_review", return_value=("1", "")),
+              mock.patch.object(queue_compare.classify, "git", return_value="c"),
+              mock.patch.object(queue_compare.gate, "gh", return_value='{"remaining": 0, "reset": 1100}'),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "monotonic", side_effect=[0, 60 * queue_compare.WAIT + 1]),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              mock.patch.object(queue_compare, "api", side_effect=[rate, {"workflow_runs": []}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
+            sleep.assert_called_once_with(112)
 
     def test_patient(self):
         answers = [RuntimeError("x"), RuntimeError("x"), 5]
@@ -792,6 +1049,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
+class CancelStaleGroups(unittest.TestCase):
+    cancel = load("cancel-stale-groups")
+
+    def run_group(self, runs, refs, *, landed=(), dry=False):
+        replies = [{"workflow_runs": runs}, {"workflow_runs": []}, refs, None]
+        with mock.patch.object(self.cancel, "api", side_effect=replies) as api, \
+                mock.patch.object(self.cancel, "mainline", return_value=landed) as history, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.cancel.main(["--dry-run"] if dry else []), 0)
+        return api, history
+
+    def test_no_history_for_empty_or_live_queue(self):
+        api, history = self.run_group([], [])
+        self.assertEqual(api.call_count, 2)
+        history.assert_not_called()
+        branch = "gh-readonly-queue/main/pr-1"
+        api, history = self.run_group([{"head_branch": branch}], [{"ref": "refs/heads/" + branch}])
+        self.assertEqual(api.call_count, 3)
+        history.assert_not_called()
+
+    def test_keep_landed_and_cancel_only_missing(self):
+        runs = [{"name": "CI", "id": n, "head_sha": str(n),
+                 "head_branch": f"gh-readonly-queue/main/pr-{n}"} for n in (1, 2, 3)]
+        refs = [{"ref": "refs/heads/" + runs[0]["head_branch"]}]
+        api, history = self.run_group(runs, refs, landed=["2"])
+        history.assert_called_once_with()
+        self.assertEqual(api.call_count, 4)
+        api.assert_called_with("actions/runs/3/cancel", "-X", "POST")
+        api, _ = self.run_group(runs, refs, landed=["2"], dry=True)
+        self.assertEqual(api.call_count, 3)
+
+
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
 
@@ -816,7 +1105,18 @@ class Stale(unittest.TestCase):
         t = {1: {"holders": [], "labels": set()}, 2: {"holders": ["bob"], "labels": set()},
              3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
         prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
-        self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve"), [(1, "ann")])
+        self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve", self.now), [(1, "ann")])
+
+    def test_no_reclaim_after_release(self):
+        tasks = {12: {"holders": [], "labels": set()}}
+        for draft, hours in ((True, 48), (False, 168)):
+            with self.subTest(draft=draft):
+                old = self.pr(hours + 1, "Closes #12", draft=draft)
+                self.assertTrue(self.lapsed([old]))
+                self.assertEqual(stale.unclaimed([old], tasks, bool, self.now), [])
+                fresh = dict(self.pr(hours, "Closes #12", draft=draft, login="bob"), number=2)
+                self.assertIsNone(stale.stale(12, "bob", lambda: None, [fresh], self.now))
+                self.assertEqual(stale.unclaimed([old, fresh], tasks, bool, self.now), [(12, "bob")])
 
 
 class Sync(unittest.TestCase):
@@ -858,12 +1158,13 @@ class Sync(unittest.TestCase):
 
 
 class Enqueue(unittest.TestCase):
-    def pr(self, **kw):
+    def pr(self, build="2026-01-01T12:00:00Z", **kw):
+        kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
-                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
+                "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
                     {}, {"name": "build", "conclusion": "SUCCESS",
-                         "completedAt": "2026-01-01T12:00:00Z"}]}}}}]}, **kw}
+                         "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
         with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
@@ -875,12 +1176,91 @@ class Enqueue(unittest.TestCase):
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
             refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
             failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
-            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+            for events, skipped in (([refused], False), ([refused] * 3, False), ([failed, refused], True),
+                                    ([refused, failed, refused], True), ([failed, refused, refused], True)):
                 self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
+            later = self.pr(build="2026-01-01T14:00:00Z", timelineItems={"nodes": [failed, refused]})
+            self.assertFalse(enqueue.removals(later))
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_older_removals(self):
+        def page(reason, before=None, at="12:30", count=1):
+            return {"nodes": [{"createdAt": f"2026-01-01T{at}:00Z", "reason": reason}] * count,
+                    "pageInfo": {"hasPreviousPage": bool(before), "startCursor": before}}
+
+        def response(items, head="current"):
+            return json.dumps({"data": {"node": {"headRefOid": head, "timelineItems": items}}})
+
+        def pr():
+            return self.pr(id="ID", headRefOid="current", timelineItems=page("invalid_merge_commit", "c", "13:00", 3))
+
+        for reason in ("manual", "failed_checks", "invalid_merge_commit"):
+            p = pr()
+            with mock.patch.object(gate, "gh", return_value=response(page(reason))) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), reason != "invalid_merge_commit")
+                self.assertEqual(gh.call_count, 1)
+                self.assertIn("cursor=c", gh.call_args.args)
+        for reason, at, blocked in (("failed_checks", "12:10", True), ("manual", "11:50", False)):
+            p = pr()
+            with mock.patch.object(gate, "gh", side_effect=[response(page("invalid_merge_commit", "b")),
+                                                           response(page(reason, "a", at))]) as gh:
+                enqueue.complete_history(p)
+                self.assertEqual(enqueue.was_removed(p), blocked)
+                self.assertEqual(gh.call_count, 2)  # stop at the blocker or the build cutoff
+        for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
+                    response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
+            with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
+                enqueue.main([])
+            replay.assert_not_called()
+
+    def test_refusal_cooldown(self):
+        events = [{"reason": "invalid_merge_commit", "createdAt": f"2026-01-01T12:{m:02}:00Z"} for m in range(1, 8)]
+        last = dt.datetime(2026, 1, 1, 12, 7, tzinfo=dt.timezone.utc)
+        for count in (2, 3, 7):
+            p = self.pr(timelineItems={"nodes": events[-count:]})
+            self.assertEqual(enqueue.cooldown(p, last + dt.timedelta(seconds=3599)), count >= 3)
+            self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
+        later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
+        self.assertFalse(enqueue.cooldown(later, last))
+
+    def test_refused_stack_waits_then_retries(self):
+        # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
+        # and stop the whole stack after 1 lands.
+        def run(numbers, reasons, cooling=False):
+            prs = []
+            for n in numbers:
+                if n == 1:
+                    prs.extend(self.queue("AWAITING_CHECKS"))
+                    continue
+                events = [{"createdAt": "2026-01-01T13:00:00Z", "reason": r} for r in reasons] if n == 2 else []
+                prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                                   closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
+            with (mock.patch.object(enqueue, "pulls", return_value=prs),
+                  mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
+                  mock.patch.object(gate, "trusted", return_value=True),
+                  mock.patch.object(enqueue, "squashes", return_value=False),
+                  mock.patch.object(enqueue, "Replay") as replay,
+                  mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
+                replay.return_value.contains.side_effect = lambda outer, inner: outer > inner
+                replay.return_value.landed.return_value = False
+                replay.return_value.bases.return_value = 1
+                replay.return_value.shares_unmerged.return_value = False
+                self.assertEqual(enqueue.main([]), 0)
+                return [call.args[-1] for call in gh.call_args_list]
+
+        refused = ["invalid_merge_commit"] * 3
+        self.assertEqual(run([1, 2], refused), [])
+        self.assertEqual(run([2], refused), ["head=head2"])
+        self.assertEqual(run([1, 2, 3], refused), [])
+        self.assertEqual(run([2, 3], refused), ["head=head3"])
+        self.assertEqual(run([2], refused, cooling=True), [])
+        self.assertEqual(run([2, 3], refused, cooling=True), ["head=head3"])
+        self.assertEqual(run([2, 3], ["failed_checks", *refused[:2]]), [])
 
     def test_change_request(self):
         def pr(state, at, queued=False, removed=()):
@@ -956,6 +1336,27 @@ class Enqueue(unittest.TestCase):
         order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
 
+    def test_logbound_priority(self):
+        labels = {5: {"priority"}, 6: {"priority", "area:logbound"}, 7: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+
+        def pr(number, title, build):
+            return self.pr(number=number, title=title, body=None, closingIssuesReferences={"nodes": []},
+                           build=f"2026-01-01T{build}Z")
+
+        prs = [pr(1, "Phase 1 (#5)", "14:00:00"), pr(2, "Both #5 and #6", "16:00:00"),
+               pr(3, "CI", "15:00:00"), pr(4, "Older (#5)", "13:59:59"),
+               pr(5, "Phase 2 (#7)", "12:00:00"), pr(6, "Log bound (#6)", "16:00:00")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [4, 3, 2, 6, 1, 5])
+
+        # With one slot left, the top of the log bound stack goes before the older phase 1 change.
+        replay = mock.Mock()
+        replay.contains.side_effect = lambda outer, inner: (outer, inner) == (6, 2)
+        replay.bases.return_value = 1
+        ready = [p for p in order if p["number"] in (1, 2, 6)]
+        self.assertEqual([p["number"] for p, why in enqueue.plan(ready, [], replay, 1) if not why], [6])
+
     def test_plan(self):
         def plan(ready, queued, room=9, inside=(), conflicts=(), several=(), broken=()):
             merged = []
@@ -975,6 +1376,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
         self.assertEqual(plan([1, 2], [9], inside={(8, 1)}, broken=[8]), ([2], [1]))  # 8 failed in the queue
         self.assertEqual(plan([8, 2], [9], broken=[8]), ([8, 2], []))
+        self.assertEqual(plan([1, 2], [], inside={(1, 2), (8, 2)}, broken=[8]), ([1], [2]))
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""
@@ -1008,19 +1410,36 @@ class Enqueue(unittest.TestCase):
             commit(1, "main", "a", "one\n")
             commit(2, "refs/pull/1/head", "b", "two\n")
             commit(3, "main", "a", "three\n")
+            commit(4, "refs/pull/1/head", "d", "four\n")
             real = subprocess.run
 
             def local(args, **kw):
                 return real([repo if str(a).startswith("https://") else a for a in args], **kw)
             with mock.patch.object(enqueue.subprocess, "run", local):
-                replay = enqueue.Replay(scratch, [1, 2, 3])
+                replay = enqueue.Replay(scratch, [1, 2, 3, 4])
                 self.assertTrue(replay.contains(2, 1))
                 self.assertFalse(replay.contains(1, 2))
                 self.assertFalse(replay.contains(3, 1))
+                # Like #2953 and #3032, 2 and 4 diverge after an unmerged commit.
+                self.assertFalse(replay.contains(2, 4) or replay.contains(4, 2))
+                self.assertTrue(replay.shares_unmerged(4, [3, 2]))
+                self.assertFalse(replay.shares_unmerged(4, [3]))
+                self.assertFalse(replay.shares_unmerged(4, []))
+                ready = [{"number": 4}]
+                start = replay.main
+                why = list(enqueue.plan(ready, [2], replay, 1, refused={4}))[0][1]
+                self.assertIn("shares unmerged commits", why)
+                replay.main = start
+                planned = list(enqueue.plan([{"number": 2}, *ready], [], replay, 2, refused={4}))
+                self.assertIsNone(planned[0][1])
+                self.assertIn("shares unmerged commits", planned[1][1])
+                replay.main = start
                 self.assertEqual([replay.add(n) for n in (1, 2, 3)], [True, True, False])
                 self.assertFalse(replay.landed(1))
                 replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
                 self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
+                self.assertFalse(replay.shares_unmerged(4, [2]))
+                self.assertIsNone(list(enqueue.plan(ready, [], replay, 1, refused={4}))[0][1])
 
     def test_stack(self):
         """After #1, #2 changes the same line again. That conflicts only if #1 was squashed."""
@@ -1217,6 +1636,84 @@ class ExtraCache(unittest.TestCase):
 
 
 class CiDeps(unittest.TestCase):
+    def test_current_patch_even_when_no_oleans_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "TauCeti")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            with open(os.path.join(scripts, "TauCeti-compat.patch"), "w") as patch:
+                patch.write("--- a/A.lean\n+++ b/A.lean\n@@ -1 +1 @@\n-old\n+new\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["A.lean"]))
+                with open(os.path.join(package, "A.lean"), "w") as f:
+                    f.write("old\n")
+
+            with mock.patch.object(ci_deps, "HERE", scripts), \
+                    mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                    mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                    mock.patch.object(ci_deps.extra, "source_dirs", return_value=[]), \
+                    mock.patch.object(ci_deps.extra, "project", return_value={}), \
+                    mock.patch.object(ci_deps, "restore", side_effect=restore) as fetch:
+                restore(package, ["A.lean"])  # Ordinary packages cache.
+                for packed in (False, True):
+                    if packed:  # The packed cache left out a newly patched file.
+                        os.remove(os.path.join(package, "A.lean"))
+                        with open(left, "w") as f:
+                            f.write("TauCeti\tA.lean\n")
+                    for _ in range(2):
+                        self.assertEqual(ci_deps.sources(), 0)
+                        with open(os.path.join(package, "A.lean")) as f:
+                            self.assertEqual(f.read(), "new\n")
+                    self.assertEqual(fetch.call_count, int(packed))
+                    # A conflicting cache hit only warns in patch-compat.sh. CI must fail.
+                    with open(os.path.join(package, "A.lean"), "w") as f:
+                        f.write("conflict\n")
+                    run = ci_deps.run
+                    with mock.patch.object(ci_deps, "run", lambda *args: run(*args, stderr=subprocess.PIPE)):
+                        with self.assertRaises(subprocess.CalledProcessError) as error:
+                            ci_deps.sources()
+                        self.assertIn("--reverse", error.exception.cmd)
+
+    def test_new_import_behind_two_cached_oleans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            src = os.path.join(package, "src")
+            build = os.path.join(package, ".lake/build/lib/lean")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            os.makedirs(src)
+            os.makedirs(build)
+            for file, text in (("Parent", "import A\n"), ("A", "import X\n")):
+                with open(os.path.join(src, file + ".lean"), "w") as f:
+                    f.write(text)
+                open(os.path.join(build, file + ".olean"), "w").close()
+            with open(os.path.join(scripts, "Stacks-compat.patch"), "w") as patch:
+                patch.write("--- a/src/A.lean\n+++ b/src/A.lean\n@@ -1 +1,2 @@\n import X\n+import B\n")
+            with open(left, "w") as f:
+                f.write("Stacks\tsrc/B.lean\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["src/B.lean"]))
+                open(os.path.join(src, "B.lean"), "w").close()
+
+            with (mock.patch.object(ci_deps, "HERE", scripts),
+                  mock.patch.object(ci_deps, "LEFT_OUT", left),
+                  mock.patch.object(ci_deps.extra, "PACKAGES", packages),
+                  mock.patch.object(ci_deps.extra, "source_dirs", return_value=[(package, src)]),
+                  mock.patch.object(ci_deps.extra, "project", return_value={"S": ["Parent"]}),
+                  mock.patch.object(ci_deps, "restore", side_effect=restore)):
+                self.assertEqual(ci_deps.sources(), 1)
+                self.assertEqual(ci_deps.sources(), 0)
+
     def test_left_out_and_fetched_again(self):
         """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
         P.E is left out until the project imports the patched file, which is there but not compiled."""
@@ -1355,6 +1852,17 @@ class ProjectCache(unittest.TestCase):
 class QueueCache(unittest.TestCase):
     IMPORTS = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"]}
 
+    def test_order_output(self):
+        # Every line becomes a build target, including an empty line.
+        want = {"P.A": "a", "P.B": "b"}
+        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+            with mock.patch.object(queue_cache, "wanted", return_value=want), \
+                    mock.patch.object(queue_cache, "load", return_value={"have": have}), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                queue_cache.order()
+            self.assertEqual(out.getvalue(), expected)
+
     def test_hashes(self):
         old = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get)
         new = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "x", "P.C": "c", "P.D": "d"}.get)
@@ -1371,6 +1879,27 @@ class QueueCache(unittest.TestCase):
              a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
             {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
         self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_artifact_pages(self):
+        def artifact(run, time):
+            return {"name": f"queue-modules-{run}", "workflow_run": {"id": run},
+                    "created_at": time, "expired": False}
+
+        def find(pages):
+            with mock.patch.object(queue_cache, "api", side_effect=[{"artifacts": p} for p in pages]) as api, \
+                    mock.patch.object(queue_cache, "RUN", 1), mock.patch.object(queue_cache, "MOST", 2):
+                found = queue_cache.recent_candidates({1, 2, 3, 4})
+                self.assertEqual([c.args[0].split("&page=")[-1] for c in api.call_args_list],
+                                 [str(i + 1) for i in range(len(pages))])
+                return found
+
+        a, b, c = artifact(2, "10:00"), artifact(3, "10:02"), artifact(4, "10:01")
+        self.assertEqual(find([[a, b, c] + [a] * 97]), [b, c])
+        self.assertEqual(find([[a]]), [a])
+        # Duplicates, our own run, untrusted runs and expired entries do not fill the quota.
+        page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
+        newer = artifact(2, "10:03")
+        self.assertEqual(find([page, [c, newer, b]]), [newer, b])
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
@@ -1483,6 +2012,42 @@ class WorkItems(unittest.TestCase):
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
 
+    def test_reserved(self):
+        done, changes = work.plan([
+            self.item(1, "reserved", prs=[(20, True)]),
+            self.item(2, "reserved", "blocked", waits=[(1, "OPEN")]),
+            self.item(3, "reserved", "available", waits=[(2, "OPEN")]),
+            self.item(4, "reserved", "available"),
+            self.item(5, "reserved"),
+            self.item(6, "reserved", "claimed", "by:ann", waits=[(2, "OPEN")])])
+        self.assertEqual(done, {1: 20})
+        self.assertEqual(changes, [(2, None, "blocked", []), (3, "blocked", "available", [2]),
+                                   (4, None, "available", [])])
+        # Maintenance makes item 5 available once the maintainer removes its reservation.
+        self.assertEqual(work.plan([self.item(5)]), ({}, [(5, "available", "blocked", [])]))
+
+    def test_reserved_removes_stale_labels_only(self):
+        item = self.item(1, "reserved", "available", "blocked")
+        with mock.patch.object(work, "gh", side_effect=[json.dumps(item), ""]) as gh, \
+                contextlib.redirect_stdout(io.StringIO()):
+            work.main()
+        self.assertEqual(gh.call_args, mock.call("issue", "edit", "1", "--repo", work.REPO,
+                                                "--remove-label", "available,blocked"))
+
+    def test_reserved_dashboard(self):
+        dashboard = load("dashboard/build")
+        now = "2026-12-26T00:00:00Z"
+        item = {"state": "OPEN", "title": "Item", "createdAt": now, "holders": [],
+                "waits": [], "labels": ["work-item", "reserved", "available"]}
+        page = dashboard.render({"generated": now, "work_items": [
+            dict(item, number=1), dict(item, number=2, waits=[1]),
+            dict(item, number=3, holders=["ann"]), dict(item, number=4, labels=["work-item"])]})
+        self.assertIn('aria-label="1 claimed, 1 available, 1 blocked, 1 reserved"', page)
+        self.assertIn("</span>reserved</td>", page)
+        self.assertIn("waits for ", page)
+        fallback = dashboard.render({"generated": now, "tasks": [dict(item, number=1)]})
+        self.assertIn('aria-label="0 claimed, 0 available, 0 blocked, 1 reserved"', fallback)
+
 
 
 class OmittedVariables(unittest.TestCase):
@@ -1520,6 +2085,110 @@ end A
         self.assertIn("A.lost omits the section variables", old)
         self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
         self.assertNotIn("A.kept", out)
+
+
+class QueueBuild(unittest.TestCase):
+    def run_round(self, part, codes, modules="P.B P.A", prefix=True):
+        """Run a round with stand-ins. 'defer' and 'both' call the actual compiler wrapper."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for file in ["queue-build.sh", "queue-lean.sh"]:
+                shutil.copy(os.path.join(HERE, file), tmp)
+            log, env = os.path.join(tmp, "log"), os.path.join(tmp, "env")
+            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+                f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n"
+                        f"if sys.argv[1] == 'order': print({modules!r}.replace(' ', '\\n'), end='')\n")
+            with open(os.path.join(tmp, "codes"), "w") as f:
+                f.write("".join(f"{c}\n" for c in codes))
+
+            def script(name, body):
+                path = os.path.join(tmp, name)
+                with open(path, "w") as f:
+                    f.write("#!/usr/bin/env bash\n" + body)
+                os.chmod(path, 0o755)
+            os.mkdir(os.path.join(tmp, "bin"))
+            script("lean", '''[ -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] || exit 63
+[ "$1" = --print-prefix ] && [ "$PREFIX" = yes ] && echo "$TMPDIR"
+''')
+            script("bin/lean", '''[ -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] || exit 63
+[ "$1" != bad ]
+''')
+            # Never let a test remove the workflow's upload directory.
+            script("rm", '''[ "$1" = -rf ] && [ "$2" = /tmp/queue-modules ] && echo clear >> "$TMPDIR/log"
+exit 0
+''')
+            script("timeout", '''if [ "$1" != -k ]; then shift; exec "$@"; fi
+[ -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] || exit 63
+echo "$(($3 > 5 ? ($3 + 5) / 10 * 10 : $3)) ${*:4}" >> "$TMPDIR/log"
+c=$(head -n 1 "$TMPDIR/codes"); sed -i 1d "$TMPDIR/codes"
+if [[ $c == defer || $c == both ]]; then
+  tool="$LEAN_SYSROOT/bin/lean"
+  [ "$LAKE_OVERRIDE_LEAN" = true ] && [ "$QUEUE_STOP" -gt "$EPOCHSECONDS" ] || exit 64
+  "$tool" good -o a || exit 65
+  QUEUE_STOP=0 "$tool" late -o b
+  [ $? = 75 ] || exit 66
+  if [[ $c == both ]]; then "$tool" bad -o c && exit 67; fi
+  exit 1
+fi
+exit "$c"
+''')
+            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh")], capture_output=True, text=True,
+                               env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "TMPDIR": tmp,
+                                    "GH_TOKEN": "t", "GITHUB_TOKEN": "g", "PREFIX": "yes" if prefix else "no",
+                                    "GITHUB_ENV": env, "PART": str(part)})
+            def read(path):
+                with open(path) as f:
+                    return f.read().splitlines()
+            return read(log), r.returncode, read(env)
+
+    def test_rounds(self):
+        lake = lambda n, *m: " ".join([str(n), "lake build", *m])
+        some = ("P.B", "P.A")
+        for code in [124, "defer"]:
+            self.assertEqual(self.run_round(0, [code]),
+                             (["get", "order", lake(660, *some), "clear", "put"], 0, ["PART=1"]))
+        self.assertEqual(self.run_round(2, [0, 0]),
+                         (["get", "order", lake(1020, *some), lake(1020), "record", "clear", "put"],
+                          0, ["PART=3", "BUILT=true"]))
+        self.assertEqual(self.run_round(1, [0], "")[0], ["get", "order", lake(720), "record", "clear", "put"])
+        # A real failure wins over a concurrent deferral. Untargeted builds can fail too.
+        for code in [1, "both"]:
+            self.assertEqual(self.run_round(1, [code]), (["get", "order", lake(720, *some)], 1, ["PART=2"]))
+        self.assertEqual(self.run_round(1, [0, 1])[1:], (1, ["PART=2"]))
+        self.assertEqual(self.run_round(1, [0, "defer"])[1:], (0, ["PART=2"]))
+        # No wrapper available. Use the original timeout.
+        self.assertEqual(self.run_round(0, [124], prefix=False)[0],
+                         ["get", "order", lake(240, *some), "clear", "put"])
+        self.assertEqual(self.run_round(10, [0]), (["get", lake(0), "record", "clear", "put"],
+                                                   0, ["PART=11", "BUILT=true"]))
+        for rc in [124, 137]:
+            self.assertEqual(self.run_round(10, [rc])[1:], (rc, ["PART=11"]))
+
+    def test_depth_first(self):
+        imports = {"A": ["B", "C"], "B": ["D", "E"], "C": ["D"], "D": [], "E": []}
+        # Force the top target to the front, then follow imports in source order.
+        with mock.patch.object(queue_cache.random.Random, "random", side_effect=[.99, 0, 0, 0, 0]):
+            self.assertEqual(queue_cache.ordered(imports, set(imports), 1), ["D", "E", "B", "C", "A"])
+        for seed in range(8):
+            order = queue_cache.ordered(imports, set(imports), seed)
+            for m, deps in imports.items():
+                for d in deps:
+                    self.assertLess(order.index(d), order.index(m))
+
+    def test_the_workflow_has_all_rounds(self):
+        with open(os.path.join(HERE, "queue-build.sh")) as f:
+            timed = len(re.search(r"rounds=\(([\d ]+)\)", f.read())[1].split())
+        with open(os.path.join(HERE, "..", ".github", "workflows", "ci.yml")) as f:
+            self.assertEqual(len(re.findall(r"- [*&]queue-round\n", f.read())), timed + 1)
+
+    def test_order(self):
+        imports = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], **{f"P.X{i}": ["P.A"] for i in range(20)}}
+        orders = [queue_cache.ordered(imports, set(imports) - {"P.B"}, seed) for seed in range(8)]
+        for o in orders:
+            self.assertEqual(sorted(o), sorted(set(imports) - {"P.B"}))
+        self.assertGreater(len({tuple(o) for o in orders}), 6)
+        self.assertEqual(orders[3], queue_cache.ordered(dict(reversed(imports.items())), set(imports) - {"P.B"}, 3))
+        chain = {f"P.M{i}": [f"P.M{i - 1}"] for i in range(5000)}  # deeper than Python may recurse
+        self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
 if __name__ == "__main__":

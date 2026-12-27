@@ -22,7 +22,7 @@ image of `H` (proof of (i)), and residue automorphisms lift to inertia.
 
 namespace SectionConjecture.Standard
 
-open ValuationSubring
+open _root_.ValuationSubring
 
 /-- **Standard result.** F. Pop and J. Stix, *Arithmetic in the fundamental
 group of a p-adic curve: On the p-adic section conjecture for curves*,

@@ -1,7 +1,7 @@
 import SectionConjecture.Standard.ClosedFibreCurve
 import SectionConjecture.Standard.GoodReductionDescent.Ample
-import SectionConjecture.Standard.RelativeJacobian
 import SectionConjecture.Standard.RelativePicGluing
+import SectionConjecture.Standard.RelativePicZero
 import OAI.AlgebraicGeometry.FunctionFieldBSD.FinitelyGeneratedFields.Cartier
 import OAI.AlgebraicGeometry.FunctionFieldBSD.KummerCohomology.CurveGeometry
 import OAI.NumberTheory.Transcendence.Geo.Ideal.Line
@@ -17,9 +17,8 @@ Let `O` be a henselian discrete valuation ring with algebraically closed residue
 relative `Pic⁰` of `𝒳` is built from its special fibre by
 `RelPic.exists_representsZero_of_h1_eq`: the special fibre is the smooth curve
 `𝒳.closedCurve`, which is its own normalization. This gives the relative Jacobian of `𝒳`
-(`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`) without
-`RelPic.exists_representsZero`. `hasGoodReduction_of_isAlbanese` only needs it over such a
-base: the valuation ring of the inertia field.
+(`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`). The good reduction argument
+applies this over the valuation ring of the inertia field.
 
 `𝒳` is projective over `O` (`SmoothProjCurve.GoodModel.isProjective`), which
 `RelPic.exists_representsZero_of_h1_eq` assumes.
@@ -186,10 +185,15 @@ theorem SmoothProjCurve.GoodModel.exists_representsZero_of_henselian [IsDiscrete
   exact ⟨𝒥, P, r, r.isProper hd', r.smooth (RelPic.topologicalKrullDim_fiber_le_one 𝒳S hd'),
     r.geometricallyConnected⟩
 
-/-- **The relative Jacobian over a strictly henselian base.** `exists_relativeJacobian` for a
-henselian discrete valuation ring `O` with algebraically closed residue field, with the relative
-`Pic⁰` from `exists_representsZero_of_henselian` in place of `RelPic.exists_representsZero`.
-Proof: as `exists_relativeJacobian`, from `JacobianExistence.exists_picZero_abelianScheme_of`. -/
+/-- **The relative Jacobian over a henselian DVR with algebraically closed residue field.**
+Extend the rational point `x` to a section. The abelian scheme representing `Pic⁰` rigidified
+along this section (`exists_representsZero_of_henselian`) carries an Abel map
+(`JacobianExistence.exists_picZero_abelianScheme_of`). On the generic and special fibres,
+translating the map to send any rational point `x₀` to zero gives an Albanese map based at
+`x₀` (`JacobianExistence.exists_isAlbanese_fibre`).
+
+See Milne, *Jacobian Varieties*, §§6 and 8, and Bosch, Lütkebohmert and Raynaud,
+*Néron Models*, §9.4, Proposition 4. -/
 theorem SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian [IsDiscreteValuationRing O]
     [HenselianLocalRing O] [IsAlgClosed (IsLocalRing.ResidueField O)]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) :

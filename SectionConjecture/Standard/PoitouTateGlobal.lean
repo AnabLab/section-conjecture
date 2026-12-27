@@ -17,9 +17,9 @@ sequence of `0 → E_S → J_S → C_S → 0`, using the class formation `(G_S, 
 `H²(K_v, μ_{#M})` (`Standard/PoitouTateLocal.lean`).
 
 It also proves, by the same `Ext` sequence, that `H²(G_{K,S}, M)` is finite
-(`finite_continuousCohomology_two_galS`), and states that `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`
-(`subsingleton_continuousCohomology_galS_of_three_le`, an open goal, with the planned proof in its
-docstring). From these and Hermite's theorem, `Hⁿ(G_{K,S}, M)` is finite for all `n`
+(`finite_continuousCohomology_two_galS`) and that `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`
+(`subsingleton_continuousCohomology_galS_of_three_le`). From these and Hermite's theorem,
+`Hⁿ(G_{K,S}, M)` is finite for all `n`
 (`finite_continuousCohomology_galS`), and vanishes for `n ≥ 3` and odd-order coefficients
 (`subsingleton_continuousCohomology_galS`).
 
@@ -146,6 +146,81 @@ theorem Ext.mk₀_nsmul' {X Y : C} (f : X ⟶ Y) (k : ℕ) : Ext.mk₀ (k • f)
   | succ k ih => rw [succ_nsmul, Ext.mk₀_add, ih, succ_nsmul]
 
 end ExtNsmul
+
+section DegreeZero
+
+variable {G H : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H]
+  [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- Restriction `H⁰(G, X) → H⁰(H, X)` along a continuous homomorphism is injective. -/
+theorem injective_continuousCohomology_map_zero (φ : H →ₜ* G) (X : TopRep ℤ G) :
+    Function.Injective
+      (_root_.ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) 0).hom := by
+  intro a b h
+  have key : ∀ x, (_root_.ContinuousCohomology.zeroIso _).hom
+      (_root_.ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) 0 x) =
+      TopRep.invariantsResMap (φ : H →* G) (𝟙 _) ((_root_.ContinuousCohomology.zeroIso X).hom x) :=
+    fun x ↦ by rw [← ConcreteCategory.comp_apply, map_comp_zeroIso_hom, ConcreteCategory.comp_apply]
+  apply (ConcreteCategory.bijective_of_isIso (_root_.ContinuousCohomology.zeroIso X).hom).injective
+  have h' := (key a).symm.trans
+    ((congrArg (fun y ↦ (_root_.ContinuousCohomology.zeroIso _).hom y) h).trans (key b))
+  have h'' := congrArg Subtype.val h'
+  exact Subtype.ext h''
+
+/-- `H⁰(G, X)` is killed by `n` if `X` is. -/
+theorem nsmul_continuousCohomology_zero_eq_zero (X : TopRep ℤ G) (n : ℕ)
+    (hX : ∀ x : X.V, n • x = 0) (a : continuousCohomology 0 X) : n • a = 0 := by
+  apply (ConcreteCategory.bijective_of_isIso (_root_.ContinuousCohomology.zeroIso X).hom).injective
+  rw [map_nsmul, _root_.map_zero]
+  exact Subtype.ext (hX _)
+
+end DegreeZero
+
+section Pairing
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {X Y Z : TopRep.{0} ℤ G}
+
+/-- A surjective cup pairing represents any additive functional on a subgroup of the
+right factor, when the target includes into the appropriate torsion of `ℚ/ℤ`. This is
+the extension step in Milne, *Arithmetic Duality Theorems*, I.4.10(c). -/
+theorem exists_forall_topPairing_cup_eq (P : TopPairing X Y Z) (r s n : ℕ) (hn : 0 < n)
+    {A : Type} [AddCommGroup A] (l : A →+ continuousCohomology s Y)
+    (hl : Function.Injective l) (hkill : ∀ a : continuousCohomology s Y, n • a = 0)
+    (hcup : Function.Surjective (P.cup r s))
+    (hcard : Nat.card (continuousCohomology (r + s) Z) = n)
+    (lam : continuousCohomology (r + s) Z →+ AddCircle (1 : ℚ))
+    (hlam : Function.Injective lam) (f : A →+ AddCircle (1 : ℚ)) :
+    ∃ y : continuousCohomology r X, ∀ z, lam (P.cup r s y (l z)) = f z := by
+  obtain ⟨g, hg⟩ := (Module.Baer.of_divisible (AddCircle (1 : ℚ))).extension_property_addMonoidHom
+    l hl f
+  let T := AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ)
+  have hgT (b : continuousCohomology s Y) : g b ∈ T := by
+    apply AddSubgroup.torsionBy.nsmul_iff.mpr
+    rw [← map_nsmul, hkill, _root_.map_zero]
+  have hlamT (c : continuousCohomology (r + s) Z) : lam c ∈ T := by
+    apply AddSubgroup.torsionBy.nsmul_iff.mpr
+    rw [← hcard]
+    exact card_nsmul_map_eq_zero lam c
+  obtain ⟨e⟩ := nonempty_zmod_addEquiv_torsionBy_addCircle hn
+  have : NeZero n := ⟨hn.ne'⟩
+  have : Finite T := Finite.of_equiv _ e.toEquiv
+  let j := lam.codRestrict T hlamT
+  have hj : Function.Bijective j :=
+    Function.Injective.bijective_of_nat_card_le (fun a b h ↦ hlam (congrArg Subtype.val h))
+      (by rw [hcard, ← Nat.card_congr e.toEquiv, Nat.card_zmod])
+  let e' := AddEquiv.ofBijective j hj
+  let F := e'.symm.toAddMonoidHom.comp (g.codRestrict T hgT)
+  let F' : continuousCohomology s Y →ₗ[ℤ] continuousCohomology (r + s) Z :=
+    { toFun := F
+      map_add' := F.map_add
+      map_smul' := fun k b ↦ by simpa using map_intCast_smul F ℤ ℤ k b }
+  obtain ⟨y, hy⟩ := hcup F'
+  refine ⟨y, fun z ↦ ?_⟩
+  rw [LinearMap.congr_fun hy]
+  exact (congrArg Subtype.val (e'.apply_symm_apply _)).trans (DFunLike.congr_fun hg z)
+
+end Pairing
 
 section Chase
 
@@ -447,6 +522,115 @@ theorem finite_continuousCohomology_two_galS (S : Finset ℕ)
       hJ hCS
   exact Finite.of_equiv _ (η 2).toEquiv
 
+set_option maxHeartbeats 400000 in
+/-- Local duality at one place `v` over `S`: for any injective `λ : H²(K_v, μ_{#M}) → ℚ/ℤ`, every
+homomorphism `f : H⁰(G_{K,S}, M^D) → ℚ/ℤ` is `z ↦ λ(y ⌣ loc_v z)` for some `y ∈ H²(K_v, M)`.
+The restriction `loc_v` is injective in degree zero, so `f` extends to `H⁰(K_v, M^D)` (`ℚ/ℤ` is
+divisible); the extension takes values in the `#M`-torsion, which `λ` identifies with
+`H²(K_v, μ_{#M})`, and it is a cup product by local duality
+(`bijective_cup_two_zero_and_card_h2_rootsOfUnity`). -/
+theorem exists_forall_cup_eq (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i))
+    (p : S.filter Nat.Prime) (i : I p) (lam : HMu[p, i] →+ AddCircle (1 : ℚ))
+    (hlam : Function.Injective lam) (f : HG[0, MD] →+ AddCircle (1 : ℚ)) :
+    ∃ y : HL[2, p, i], ∀ z : HG[0, MD], lam (PL[p, i].cup 2 0 y (LOC[0, MD, p, i] z)) = f z := by
+  let G := Field.absoluteGaloisGroup (Lw p i)
+  let d : G →ₜ* GalS K Kb S := decompHomS (ι p i) (S : Set ℕ)
+  let Y := ofDiscreteModule ℤ (GalS K Kb S) MD
+  let L : HG[0, MD] →+ continuousCohomology 0 (TopRep.res (d : G →* GalS K Kb S) Y) :=
+    AddMonoidHomClass.toAddMonoidHom (LOC[0, MD, p, i])
+  have hLinj : Function.Injective L := injective_continuousCohomology_map_zero d Y
+  have hkill (a : continuousCohomology 0 (TopRep.res (d : G →* GalS K Kb S) Y)) :
+      Nat.card M • a = 0 :=
+    nsmul_continuousCohomology_zero_eq_zero _ _ (nsmul_card_cartierDual_eq_zero K Kb S M) a
+  obtain ⟨hbij, hcard, -⟩ :=
+    bijective_cup_two_zero_and_card_h2_rootsOfUnity K Kb S M hS p (Lw p i) (ι p i)
+  exact exists_forall_topPairing_cup_eq PL[p, i] 2 0 (Nat.card M) Nat.card_pos
+    L hLinj hkill hbij.2 hcard lam hlam f
+
+set_option maxHeartbeats 400000 in
+/-- The map `Ext²(M^D, J_S) → Ext²(M^D, C_S)`, that is `P² → H⁰(G_S, M^D)^*`, is onto. Here `inv`
+and `invL` are invariant maps as in `exists_isPClassFormation_ideleClassesS`, and `ε` describes
+`Ext²(M^D, J_S)` as in `exists_ext_dual_ideles_equiv`. A class of `Ext²(M^D, C_S)` is given by a
+functional on `H⁰(G_S, M^D)` (Tate–Nakayama,
+`DiscreteMod.bijective_alphaMap_two_and_subsingleton_ext`). It extends, as `ℚ/ℤ` is divisible,
+along the injective restriction to one place `v₀` over a prime dividing `#M`; the extension is
+the cup product with a class of `H²(K_{v₀}, M)` (local duality,
+`bijective_cup_two_zero_and_card_h2_rootsOfUnity`), and that class, at `v₀` and zero elsewhere,
+maps to the given one by the sum formula for the invariants and the cup product formula. -/
+theorem exists_comp_cokernel_π_eq_of_ext_two (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i))
+    (hI : ∀ p, Nonempty (I p)) (c : ExtComparison (GalS K Kb S))
+    (inv : ∀ U : Subgroup (GalS K Kb S),
+      DiscreteMod.cohSub U (ideleClassesS K Kb S) 2 →+ AddCircle (1 : ℚ))
+    (hinv : ∀ p ∈ S, p.Prime → DiscreteMod.IsPClassFormation p (ideleClassesS K Kb S) inv)
+    (invL : ∀ p i, Br (Lw p i) →+ AddCircle (1 : ℚ)) (hinvL : ∀ p i, Function.Injective (invL p i))
+    (hB : ∀ t : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (idelesS K Kb S) 2,
+      (∃ m : ℕ, Odd m ∧ m • t = 0) →
+      DiscreteMod.invTop inv (t.comp (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S)))
+        (add_zero 2)) =
+        ∑ p, ∑ i, invL p i (resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS t)))
+    (ε : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 2 →+ ∀ p i, HL[2, p, i])
+    (hε : Function.Surjective ε)
+    (hcup : ∀ (z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) 0)
+      (w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 2) p i,
+      resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS (z.comp w rfl)) =
+        kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+          (PL[p, i].cup 2 0 (ε w p i) (LOC[0, MD, p, i] (c.iso 0 MD z))))
+    (hκ : ∀ p i, Function.Injective (kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)))
+    (t : Ext (DiscreteMod.of (GalS K Kb S) MD) (ideleClassesS K Kb S) 2) :
+    ∃ w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 2,
+      w.comp (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S))) (add_zero 2) = t := by
+  have hdvd := mem_of_prime_dvd_card_cartierDual K Kb S M hS
+  have hA := DiscreteMod.bijective_alphaMap_two_and_subsingleton_ext (ideleClassesS K Kb S) inv MD
+    (fun p hp hpd ↦ hinv p (hdvd p hp hpd) hp)
+  by_cases h1 : Nat.card M = 1
+  · refine ⟨0, hA.1.1 (AddMonoidHom.ext fun (z : Ext (DiscreteMod.trivialZ (GalS K Kb S))
+      (DiscreteMod.of (GalS K Kb S) MD) 0) ↦ ?_)⟩
+    have hz : z = 0 := by simpa [h1] using nsmul_card_ext_cartierDual K Kb S M z
+    rw [hz, _root_.map_zero, _root_.map_zero]
+  -- a place `v₀` over a prime dividing `#M`, and a class `y₀ ∈ H²(K_{v₀}, M)` realizing `α²(t)`
+  have hq := Nat.minFac_prime h1
+  obtain ⟨p₀⟩ : Nonempty (S.filter Nat.Prime) := ⟨⟨(Nat.card M).minFac,
+    Finset.mem_filter.mpr ⟨hS _ hq (Nat.minFac_dvd _), hq⟩⟩⟩
+  obtain ⟨i₀⟩ := hI p₀
+  obtain ⟨y₀, hy₀⟩ := exists_forall_cup_eq K Kb S M hS I Lw ι p₀ i₀
+    ((invL p₀ i₀).comp (kummerPlace K Kb S (Lw p₀ i₀) (Nat.card M) (ι p₀ i₀)))
+    ((hinvL p₀ i₀).comp (hκ p₀ i₀))
+    ((DiscreteMod.alphaMap (DiscreteMod.invTop inv) (DiscreteMod.of (GalS K Kb S) MD) 2 le_rfl
+      t).comp (c.iso 0 MD).symm.toAddMonoidHom)
+  -- the class of `P²` that is `y₀` at `v₀` and zero elsewhere
+  classical
+  obtain ⟨w, hw⟩ := hε (Pi.single p₀ (Pi.single i₀ y₀))
+  refine ⟨w, hA.1.1 (AddMonoidHom.ext fun (z : Ext (DiscreteMod.trivialZ
+    (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) 0) ↦ ?_)⟩
+  change DiscreteMod.invTop inv (z.comp (w.comp
+    (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S))) (add_zero 2)) rfl) = _
+  rw [← Ext.comp_assoc z w _ rfl (add_zero 2) rfl, hB (z.comp w rfl) ⟨Nat.card M, hodd, by
+    rw [← Ext.nsmul_comp', nsmul_card_ext_cartierDual, Ext.zero_comp]⟩]
+  simp_rw [hcup z, hw]
+  rw [Finset.sum_eq_single p₀ (fun p _ hp ↦ Finset.sum_eq_zero fun i _ ↦ by
+      simp [Pi.single_eq_of_ne hp]) (by simp),
+    Finset.sum_eq_single i₀ (fun i _ hi ↦ by simp [Pi.single_eq_of_ne hi]) (by simp)]
+  simp only [Pi.single_eq_same]
+  exact (hy₀ _).trans (congrArg (DiscreteMod.alphaMap (DiscreteMod.invTop inv)
+    (DiscreteMod.of (GalS K Kb S) MD) 2 le_rfl t) ((c.iso 0 MD).symm_apply_apply z))
+
+set_option maxHeartbeats 400000 in
 /-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
 finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
 `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`: `cd_p G_{K,S} ≤ 2` for the odd primes `p ∈ S`.
@@ -456,7 +640,7 @@ Theorem 4.10 (c), p. 57: for `n ≥ 3`, restriction maps `Hⁿ(G_S, M)` bijectiv
 of the `Hⁿ(K_v, M)` over the real places `v`. Each of these is the cohomology of a group of
 order two in positive degree, so it is killed by `2` and by the odd order of `M`.
 
-Planned proof (from pieces A, B, C and D(0,2), whose statements are in
+Proof (from pieces A, B, C and D(0,2), whose statements are in
 `Standard/ClassFormation.lean`, `Standard/IdeleClassFormation.lean` and
 `Standard/PoitouTateLocal.lean`): in the `Ext_{G_S}(M^D, -)` sequence, `Ext³(M^D, E_S) = H³(G_S, M)`
 lies between `Ext²(M^D, J_S) → Ext²(M^D, C_S)`, that is, `P² → H⁰(G_S, M^D)^*`, and `Ext³(M^D, J_S)
@@ -475,7 +659,37 @@ theorem subsingleton_continuousCohomology_galS_of_three_le (S : Finset ℕ)
     (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) (n : ℕ)
     (hn : 3 ≤ n) :
     Subsingleton HG[n, M] := by
-  sorry
+  obtain ⟨I, _, Lw, _, _, _, _, _, hL, hI, ⟨ι⟩⟩ := exists_completionSystem K Kb S
+  obtain ⟨c⟩ := nonempty_extComparison (GalS K Kb S)
+  obtain ⟨inv, hinv, invL, hinvL, hB⟩ :=
+    exists_isPClassFormation_ideleClassesS K Kb S I Lw hL ι c
+  choose η ε hC' using exists_ext_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι c
+  obtain ⟨-, ⟨-, hε⟩, hvan, -, -, hcup, hκ⟩ := hC'
+  have hdvd := mem_of_prime_dvd_card_cartierDual K Kb S M hS
+  have hA := DiscreteMod.bijective_alphaMap_two_and_subsingleton_ext (ideleClassesS K Kb S) inv MD
+    (fun p hp hpd ↦ hinv p (hdvd p hp hpd) hp)
+  -- `Ext²(M^D, J_S) → Ext²(M^D, C_S)` is onto
+  have hsurj := exists_comp_cokernel_π_eq_of_ext_two K Kb S M hS hodd I Lw ι hI c inv hinv invL
+    hinvL hB (ε 2) hε hcup hκ
+  -- every class of `Extⁿ(M^D, E_S)` comes from `Ext^{n-1}(M^D, C_S)`, as `Extⁿ(M^D, J_S) = 0`
+  suffices h : ∀ x : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) n, x = 0 from
+    ⟨fun a b ↦ (η n).symm.injective ((h _).trans (h _).symm)⟩
+  intro x
+  have hx : x.comp (Ext.mk₀ (unitsToIdelesS K Kb S)) (add_zero n) = 0 :=
+    (hvan n hn).elim _ _
+  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨t, rfl⟩ := Ext.covariant_sequence_exact₁ _ (shortExact_ideleClassesS K Kb S) x hx rfl
+  rcases (show 3 ≤ n' ∨ n' = 2 by omega) with h3 | rfl
+  · rw [(hA.2 n' h3).elim t 0]
+    exact Ext.zero_comp (β := (shortExact_ideleClassesS K Kb S).extClass) ..
+  · obtain ⟨w, rfl⟩ := hsurj t
+    have h0 : (Ext.mk₀ (ideleShortComplexS K Kb S).g).comp
+        (shortExact_ideleClassesS K Kb S).extClass (zero_add 1) = 0 :=
+      (shortExact_ideleClassesS K Kb S).comp_extClass
+    calc _ = w.comp ((Ext.mk₀ (ideleShortComplexS K Kb S).g).comp
+          (shortExact_ideleClassesS K Kb S).extClass (zero_add 1)) rfl :=
+          Ext.comp_assoc _ _ _ (add_zero 2) (zero_add 1) rfl
+      _ = 0 := by rw [h0]; exact Ext.comp_zero _ _ _ _ _
 
 end Chase
 

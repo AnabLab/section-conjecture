@@ -48,6 +48,8 @@ structure ScalarRun (b : RegisterMatch.Layout Z S I d₀) (K : Region)
 
 namespace ScalarRun
 
+attribute [local instance] TorusCovariance.Run.fin
+
 variable (r : ScalarRun b K C i)
 
 /-- Append steps in chronological order, arranging stationary roots at both markings. -/
@@ -85,6 +87,23 @@ private theorem at_junction (J : FI) {z : Vertex b.shape (2 ^ K.len)} (h : r.x r
   subst z
   exact ⟨r.live_stepsTo J r.n le_rfl, r.total_stepsTo r.n le_rfl⟩
 
+/-- The labels after `j` steps: one block of each step cutoff on the ambient register. -/
+theorem card_stepsTo (J : FI) (j : ℕ) (hj : j ≤ r.n) :
+    Fintype.card ((r.stepsTo j hj).products (act b J.α K)).labels =
+      (∏ k ∈ Finset.range j, (r.D k : ℕ)) * Fintype.card (Ambient b J.α K) := by
+  induction j with
+  | zero => simp only [Finset.range_zero, Finset.prod_empty, one_mul]; rfl
+  | succ j ih =>
+    rw [Finset.prod_range_succ, mul_comm _ ((r.D j : ℕ)), mul_assoc, ← ih (Nat.le_of_succ_le hj)]
+    exact (Fintype.card_prod _ _).trans (by rw [Fintype.card_fin])
+
+private theorem card_junction (J : FI) {z : Vertex b.shape (2 ^ K.len)} (h : r.x r.n = z) :
+    Fintype.card ((h ▸ r.stepsTo r.n le_rfl : Ordered ν (r.x 0) z).products
+      (act b J.α K)).labels =
+      (∏ k ∈ Finset.range r.n, (r.D k : ℕ)) * Fintype.card (Ambient b J.α K) := by
+  subst z
+  exact r.card_stepsTo J r.n le_rfl
+
 /-- The shared calculation with any prescribed set of positions. -/
 def shared (J : FI) : Shared b K C i where
   positions := J
@@ -103,6 +122,12 @@ open Schanuel Schanuel.Presentation Filter
 open PadicSchanuel.LatticeGeometry
 open OAI.Analysis
 open scoped ValuedScan
+
+/-- The labels of the shared calculation: the step cutoffs on the ambient register. -/
+theorem card_shared (J : FI) :
+    Fintype.card (r.shared J).run.labels =
+      (∏ k ∈ Finset.range r.n, (r.D k : ℕ)) * Fintype.card (Ambient b J.α K) :=
+  r.card_junction J r.junction
 
 variable (a : ℕ → ScalarRun b K C i) (τ : ℕ → ℕ) (l : ℕ) (first second : ℕ → ℕ+)
 

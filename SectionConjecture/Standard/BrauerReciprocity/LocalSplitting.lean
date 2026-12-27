@@ -4,6 +4,8 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.InvariantSum
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BaseChangeKernel
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BaseChangeTower
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Global.Brauer.SumFormula
 import SectionConjecture.Standard.BrauerReciprocity.CyclotomicLocalDegree
 
 /-!
@@ -58,9 +60,12 @@ which vanishes since `m · inv_v (x) = 0`; at a real place `w` of `L`, `L_w = K_
 `Br ℂ = 0`. So `x_L` is locally trivial everywhere, and vanishes by the Hasse principle,
 Chapter VII, Theorem 7.1 (p. 219). TauCeti proves this upstream as
 `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`
-(`TauCeti/NumberTheory/ClassFieldTheory/Global/Brauer/Splitting.lean`), from the Hasse principle
-`TauCeti.ClassFieldTheory.brLocalization_injective`, not in the pinned version. This needs
-further decomposition. -/
+(`TauCeti/NumberTheory/ClassFieldTheory/Global/Brauer/Splitting.lean`), not in the pinned
+version. The proof here uses the ports of the Hasse principle
+`TauCeti.ClassFieldTheory.brLocalization_injective`
+(`Ported/TauCeti/ClassFieldTheory/Global/Brauer/SumFormula.lean`) and of
+`brBaseChange_brBaseChange` and `brBaseChange_eq_zero_of_dvd_finrank`
+(`Ported/TauCeti/ClassFieldTheory/Brauer/BaseChangeTower.lean`). -/
 theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K] [NumberField K]
     [Field L] [NumberField L] [Algebra K L] {m : ℕ} {x : Br K} (hx : m • x = 0)
     (hfin : ∀ (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L))
@@ -69,7 +74,43 @@ theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K
     (hreal : ∀ σ : L →+* ℝ, letI : Algebra K ℝ := (σ.comp (algebraMap K L)).toAlgebra
       brBaseChange K ℝ x = 0) :
     brBaseChange K L x = 0 := by
-  sorry
+  refine brLocalization_injective L ?_
+  rw [map_zero]
+  refine Prod.ext (DFinsupp.ext fun w ↦ ?_) (funext fun w ↦ ?_)
+  · -- `x_L` at `w ∣ v` is the base change of `x_v`, which is zero or dies in `L_w / K_v`.
+    rw [brLocalization_fst_apply]
+    let v := w.under (𝓞 K)
+    have : w.asIdeal.LiesOver v.asIdeal := ⟨rfl⟩
+    have : IsScalarTower K (v.adicCompletion K) (w.adicCompletion L) :=
+      .of_algebraMap_eq fun r ↦ (IsScalarTower.algebraMap_apply K L (w.adicCompletion L) r).trans
+        (HeightOneSpectrum.adicCompletionExtension_coe K L v w r).symm
+    rw [brBaseChange_brBaseChange K L (w.adicCompletion L),
+      ← brBaseChange_brBaseChange K (v.adicCompletion K) (w.adicCompletion L)]
+    by_cases hv : brBaseChange K (v.adicCompletion K) x = 0
+    · rw [hv, map_zero]
+      rfl
+    · exact brBaseChange_eq_zero_of_dvd_finrank _ _ (hfin v w hv) _
+        (by rw [← map_nsmul, hx, map_zero])
+  · rw [brLocalization_snd_apply]
+    rcases w.isReal_or_isComplex with hw | hw
+    · -- `L_w ≃ ℝ` over `L`, so `x_L` at `w` is the base change of `x_ℝ`.
+      let e := InfinitePlace.Completion.ringEquivRealOfIsReal hw
+      let σ : L →+* ℝ := (e : w.Completion →+* ℝ).comp (algebraMap L w.Completion)
+      let : Algebra K ℝ := (σ.comp (algebraMap K L)).toAlgebra
+      let : Algebra ℝ w.Completion := (e.symm : ℝ →+* w.Completion).toAlgebra
+      let : Algebra K w.Completion := ((algebraMap L w.Completion).comp (algebraMap K L)).toAlgebra
+      have : IsScalarTower K L w.Completion := .of_algebraMap_eq fun _ ↦ rfl
+      have : IsScalarTower K ℝ w.Completion :=
+        .of_algebraMap_eq fun r ↦ (e.symm_apply_apply _).symm
+      rw [brBaseChange_brBaseChange K L w.Completion,
+        ← brBaseChange_brBaseChange K ℝ w.Completion, hreal σ, map_zero]
+      rfl
+    · -- `L_w ≃ ℂ` is separably closed, so its Brauer group is trivial.
+      let e := InfinitePlace.Completion.ringEquivComplexOfIsComplex hw
+      have : IsSepClosed w.Completion := by
+        have := IsAlgClosed.of_ringEquiv ℂ w.Completion e.symm
+        infer_instance
+      exact Subsingleton.elim _ _
 
 /-- **Standard result.** Given a number field `K`, a finite set `S` of finite places of `K` and an
 integer `m > 0`, there is a totally complex cyclic cyclotomic extension `L` of `K` such that `m`
