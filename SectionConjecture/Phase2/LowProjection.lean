@@ -1,5 +1,8 @@
 import SectionConjecture.Phase2.PrefixSequence
 import SectionConjecture.Phase2.PoincareIdempotent
+import SectionConjecture.Phase2.LowProjection.Evaluation
+import SectionConjecture.Phase2.Northcott
+import SectionConjecture.AbelianVarieties.PointField
 import SectionConjecture.AbelianVarieties.Subvariety.Component
 import OAI.NumberTheory.ShaAV.Pow.Points
 
@@ -204,6 +207,33 @@ theorem image_mem_shift_preimage {G : AbVar k} (A : Subvariety G) (p : G.Point k
   rw [shift_image, sub_self]
   exact A.zero
 
+omit [Algebra.IsAlgebraic ℚ k] in
+/-- An endomorphism taking a point of `A` outside the smaller torsion cosets to torsion vanishes
+on `A`, so its composite with every endomorphism with values in `A` is zero.
+This is the evaluation argument in §5, proof of `lemma:fixed-low-point` (`05-minimal.tex`,
+lines 251–253), of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
+theorem comp_eq_zero_of_nsmul_apply_eq_zero {G : AbVar k} (A : Subvariety G) {p : G.Point k}
+    (hpA : p ∈ A.points) (havoid : ∀ C : TorsionCoset G, C.B.dim < A.dim → p ∉ C.points)
+    {φ : G.Point k →+ G.Point k} (hφ : Represented φ) {n : ℕ} (hn : 0 < n) (h0 : n • φ p = 0)
+    {B : G.Point k →+ G.Point k} (hBA : ∀ t, B t ∈ A.points) : φ.comp B = 0 := by
+  have hbot (x : G.Point k) : x ∈ (Subvariety.bot G).points ↔ x = 0 :=
+    ⟨fun hx => image_injective hx, fun hx => hx ▸ (Subvariety.bot G).points.zero_mem⟩
+  by_contra hne
+  obtain ⟨t, ht⟩ : ∃ t, φ (B t) ≠ 0 := by
+    by_contra! h
+    exact hne (AddMonoidHom.ext h)
+  obtain ⟨u, rfl⟩ := PowAPI.surj G k hn t
+  let C : TorsionCoset G := ⟨Subvariety.bot G, 0, 1, one_pos, smul_zero 1⟩
+  obtain ⟨i, hi⟩ := (eventually_notMem_torsionCoset_map A (y := fun _ => p) (fun _ => hpA)
+    (fun C hC => Filter.Eventually.of_forall fun _ => havoid C hC) (hφ.nsmul n) C
+    ⟨B u, hBA u, fun hu => ht (by
+      rw [map_nsmul, map_nsmul]
+      exact (hbot _).mp hu)⟩).exists
+  apply hi
+  change n • φ p - 0 ∈ (Subvariety.bot G).points
+  rw [h0, sub_zero]
+  exact (hbot 0).mpr rfl
+
 /-- **Evaluation at a point outside the smaller torsion cosets**, §5 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026), proof of `lemma:fixed-low-point` (`05-minimal.tex`, lines
 245–254), with §2, `lemma:real-calculus`. Let `p` be a point of an abelian subvariety `A` which
@@ -219,7 +249,11 @@ finitely many points: a nonzero real vector in its kernel would give infinitely 
 one finitely generated group, near the line it spans, with bounded height norm, against
 Northcott's theorem. Hence `∑ a, w a • F a l j` vanishes on `A` in `Hom(A, G) ⊗ ℝ`, so
 `∑ a, w a • (F a l j ∘ B) = 0` in `End(G) ⊗ ℝ`, and the differential is additive.
-This needs further decomposition. -/
+
+The formal proof applies `sum_smul_eq_zero_of_finite_norm_le` to `φ ↦ h (φ p)` and
+`φ ↦ d(φ ∘ B)` on represented endomorphisms: Northcott makes the finitely generated height image
+a lattice, and the second map extends real linearly from this lattice because it kills the
+kernel of the first map by the torsion evaluation argument. -/
 theorem sum_highDifferential_apply_eq_zero [Algebra k ℂ] {G : AbVar k}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (h : G.Point k →+ V) (hh : IsHeightNorm h) {s m : ℕ}
@@ -230,7 +264,30 @@ theorem sum_highDifferential_apply_eq_zero [Algebra k ℂ] {G : AbVar k}
     {B : G.Point k →+ G.Point k} (hB : Represented B) (hBA : ∀ t, B t ∈ A.points)
     (v : HighLie G) :
     ∑ a, (w a : ℂ) • highDifferential ((hF a l j).comp hB) v = 0 := by
-  sorry
+  obtain ⟨D, hD⟩ := exists_lieRep_highLie (G := G) fun f hf => Standard.exists_regular hf
+  let f (a : Fin m) : HighProjection.endRing G := ⟨F a l j, hF a l j⟩
+  let ev : HighProjection.endRing G →+ G.Point k :=
+    (AddMonoidHom.eval p).comp (HighProjection.endRing G).subtype.toAddMonoidHom
+  let d : HighProjection.endRing G →+ Module.End ℂ (HighLie G) :=
+    D.D.toAddMonoidHom.comp (AddMonoidHom.mulRight ⟨B, hB⟩)
+  have key : ∑ a, (w a : ℂ) • d (f a) = 0 := by
+    refine sum_smul_eq_zero_of_finite_norm_le (h.comp ev) d (fun x hx => ?_) f (fun R => ?_) w
+      hzero
+    · obtain ⟨n, hn, h0⟩ := hh.exists_nsmul_eq_zero hx
+      have hxB : x * ⟨B, hB⟩ = 0 :=
+        Subtype.ext (comp_eq_zero_of_nsmul_apply_eq_zero A hpA havoid x.2 hn h0 hBA)
+      change D.D (x * ⟨B, hB⟩) = 0
+      rw [hxB, map_zero]
+    · refine ((hh.finite_norm_le (Set.finite_range fun a => ev (f a)) R).image h).subset ?_
+      rintro _ ⟨x, ⟨hx, hR⟩, rfl⟩
+      refine ⟨ev x, ⟨?_, hR⟩, rfl⟩
+      have := AddSubgroup.mem_map_of_mem ev hx
+      rwa [AddMonoidHom.map_closure, ← Set.range_comp] at this
+  have hv := congrArg (fun T : Module.End ℂ (HighLie G) => T v) key
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.zero_apply] at hv
+  refine Eq.trans (Finset.sum_congr rfl fun a _ => ?_) hv
+  rw [hD]
+  rfl
 
 omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- The differential of a represented endomorphism does not depend on the proof that it is
