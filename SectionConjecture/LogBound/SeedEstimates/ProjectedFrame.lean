@@ -20,7 +20,7 @@ open DiagramBounds FourierGates VolumeComparison Puiseux ArchSlice
 open TorusCharts.LevelMarkings MarkedCharts.LevelFactors Arith
 open scoped Alphabet
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance projectedFrameDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {R W : Type} [CommRing R] [CommRing W] {E : Edge R W}
     [ConnectedSpace (PrimeSpectrum E.A)]

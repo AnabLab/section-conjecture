@@ -21,9 +21,9 @@ open DiagramBounds FourierGates VolumeComparison Puiseux Arith ArchSlice
 open MarkedCharts TraceCharts EndpointBase LevelFactors EtalePathAction PointEndpoint
 open scoped Alphabet Classical
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance placedCuspDigit : Digit := ⟨2, Nat.prime_two⟩
 
-local instance {S : Bottom} {c : S.A} [ConnectedSpace (PrimeSpectrum S.C.B)] :
+local instance placedCuspConnected {S : Bottom} {c : S.A} [ConnectedSpace (PrimeSpectrum S.C.B)] :
     ConnectedSpace (PrimeSpectrum (S.withVertex c).C.B) :=
   inferInstanceAs (ConnectedSpace (PrimeSpectrum S.C.B))
 
