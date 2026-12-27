@@ -67,10 +67,19 @@ private theorem Plan.install_plus {a : Plan φ m B F} {b : Plan φ n C G}
   intro _ _ _ _ S _ s I _ _ _ X A D ev Ctr y big hy arrows
   cases ev with
   | @plus _ _ i _ _ _ j _ _ _ X Y F G D E v₀ v₁ =>
-    have ord := split_order (r := s.sameArrow) (a := a.arrows) (b := b.arrows)
-      (c := evaluatedArrows v₀) (d := evaluatedArrows v₁) arrows (a.arrow_count v₀)
-    obtain ⟨L, hl, pl, fl⟩ := ‡ha v₀ y big hy ord.1
-    obtain ⟨R, hr, pr, fr⟩ := ‡hb v₁ y big hy ord.2
+    change List.Forall₂ s.sameArrow (a.arrows ++ b.arrows)
+      (evaluatedArrows v₀ ++ evaluatedArrows v₁) at arrows
+    have len : a.arrows.length = (evaluatedArrows v₀).length := a.arrow_count v₀
+    have first : List.Forall₂ s.sameArrow a.arrows (evaluatedArrows v₀) := by
+      have step := List.forall₂_take_append _ _ _ arrows
+      rw [← len, List.take_left] at step
+      exact step
+    have second : List.Forall₂ s.sameArrow b.arrows (evaluatedArrows v₁) := by
+      have step := List.forall₂_drop_append _ _ _ arrows
+      rw [← len, List.drop_left] at step
+      exact step
+    obtain ⟨L, hl, pl, fl⟩ := ‡ha v₀ y big hy first
+    obtain ⟨R, hr, pr, fr⟩ := ‡hb v₁ y big hy second
     let Z : Ctr → ★ℂ → ModuleFlag (★ℂ) (i ⊕ j) := fun c z =>
       (L a.tree.top c X F D z).plus (R b.tree.top c Y G E z)
     let Φ : (a.plus b).tree.VertexFrames S Ctr :=

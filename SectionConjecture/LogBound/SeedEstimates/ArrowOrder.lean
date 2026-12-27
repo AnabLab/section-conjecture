@@ -17,20 +17,15 @@ open OAI.NumberTheory.Transcendence Groups Matrix PeriodBounds MarkedSystems For
 open Nonstandard Grid Transport OrdinaryTree
 open scoped LaurentSeries
 
-/-- Restrict an order-preserving comparison to both summands. -/
-theorem split_order {α β : Type*} {r : α → β → Prop} {a b : List α} {c d : List β}
-    (h : List.Forall₂ r (a ++ b) (c ++ d)) (he : a.length = c.length) :
-    List.Forall₂ r a c ∧ List.Forall₂ r b d := by
-  constructor
-  · simpa only [← he, List.take_left] using List.forall₂_take_append _ _ _ h
-  · simpa only [← he, List.drop_left] using List.forall₂_drop_append _ _ _ h
-
 /-- Separate the last arrow from the comparisons in the child tree. -/
 theorem last_order {α β : Type*} {r : α → β → Prop} {a : List α} {c : List β}
     {x : α} {y : β} (h : List.Forall₂ r (a ++ [x]) (c ++ [y])) :
     List.Forall₂ r a c ∧ r x y := by
   have he : a.length = c.length := by simpa using h.length_eq
-  obtain ⟨hac, hxy⟩ := split_order h he
+  have hac : List.Forall₂ r a c := by
+    simpa only [← he, List.take_left] using List.forall₂_take_append _ _ _ h
+  have hxy : List.Forall₂ r [x] [y] := by
+    simpa only [← he, List.drop_left] using List.forall₂_drop_append _ _ _ h
   exact ⟨hac, by cases hxy with | cons h _ => exact h⟩
 
 private def arrowCount {T : Type*} : OrdinaryTree T → ℕ
