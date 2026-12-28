@@ -44,7 +44,7 @@ variable {h d R : ℕ} {B : Desk K} {r : ℕ} {e : b.J ⊕ Fin n ≃ Fin r}
     (hlie : ∀ i, lie i = Sum.map b.index id (e.symm i)) (hD : CompatibleFrame s e D)
     (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin h) k)
     (hF : ∀ i, F ((U.atCentre a).y (finCongr dim i)).val =
-      C ((U.atCentre a).centre ((U.atCentre a).y (finCongr dim i)).val) + X i)
+      C ((U.atCentre a).centre ((U.atCentre a).y (finCongr dim i)).val) + MvPowerSeries.X i)
     {p : Fin r → MvPowerSeries (Fin h) k}
     (hp : Presents s e p (W.family.map F
       ((U.atCentre a).fullPoint - W.family.map (Algebra.ofId k _) T)))
@@ -58,7 +58,7 @@ set_option maxHeartbeats 400000 in
 theorem arc_entries :
     let ρ := (MvPowerSeries.map ψ).comp F.toRingHom
     (∀ i, ∃ z : Localization.Away U.h, ι (c.entry (.inl i)) =
-        algebraMap (Localization.Away U.h) A z ∧ ∃ v, ρ z = C v + X i) ∧
+        algebraMap (Localization.Away U.h) A z ∧ ∃ v, ρ z = C v + MvPowerSeries.X i) ∧
     ∀ j i, ∃ z : Localization.Away U.h, ι (c.logEntry i j) =
         algebraMap (Localization.Away U.h) A z ∧
       pderiv i (MvPowerSeries.map ψ (P.chartLog u p (lie (E.symm j)))) = ρ z := by

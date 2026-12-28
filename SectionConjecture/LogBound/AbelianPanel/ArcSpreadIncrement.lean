@@ -76,7 +76,7 @@ theorem Standard.arc_increment_of_spread
     (F : MvPowerSeries (Fin h) ℂ) (hf : (World.inf (RingEquiv.refl ℂ)).Converges radius F)
     (hz : constantCoeff F = 0)
     (ι : D.A →+* R)
-    (coords : ∀ i, ∃ d : B, ι (x i) = algebraMap B R d ∧ ∃ c, U d = C c + X i)
+    (coords : ∀ i, ∃ d : B, ι (x i) = algebraMap B R d ∧ ∃ c, U d = C c + MvPowerSeries.X i)
     (deriv : ∀ i, ∃ d : B, ι (b i) = algebraMap B R d ∧ pderiv i F = U d)
     (u : C(S, D.Mark)) (y : S → Fin h → ℂ) (cy : Continuous y)
     (hy : ∀ t, y t ∈ (World.inf (RingEquiv.refl ℂ)).disc radius)
