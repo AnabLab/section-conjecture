@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.LocalSplitting.Substitution
 import SectionConjecture.LogBound.LocalSplitting.ReceiverLift
 import SectionConjecture.LogBound.TraceCharts.SeedRoute
 import SectionConjecture.LogBound.TraceCharts.SeedChoice
@@ -125,6 +126,19 @@ local notation "visit₁" sh' => a.sampledRoute F levels e₀ he₀ v i h₀ hi 
 
 include hv hπ in
 set_option maxHeartbeats 400000 in
+/-- Compare the substitutions and the original vertex maps separately.
+The latter are the series in the convergence tests before substitution. -/
+theorem sampledWire_values (page : ℕ → ℕ) (r : ℕ) :
+    (shot₀).s = new₁ ∧
+      ∀ j : Fin (l + 1), ((shot₀).γ j).1 = ((visit₁ (sh page r)) j).1 := by
+  refine ⟨?_, fun j => ?_⟩
+  · exact congrArg (fun d : (a.line i).M.D.R →+* A₁ => u₁.plug (L₁.increments U₀ d)) hπ
+  · refine Eq.trans ?_ (a.sampledRoute_eq F levels e₀ he₀ hv i h₀ hi pr g (sh page r) j)
+    exact ((X₀).sampled_order (M := M₀) (qbar.subtype.comp (xb u)) qbar.subtype rfl
+      (fun j => ((choices₀) j).sample)).choose_spec g pr (fun _ => Equiv.refl Unit) fit₀ j
+
+include hv hπ in
+set_option maxHeartbeats 400000 in
 /-- Specialization at the prescribed page and degree. The new readings need
 only agree on the base and the named rooms. The output retains the full gate
 on the wire, including its inverse and the original intermediate shears. -/
@@ -134,20 +148,53 @@ theorem sampledWire_full (page : ℕ → ℕ) (r D : ℕ)
     (shot₀).full page r D =
       gate (R := Puiseux J₁ qbar) (M := M₁) HahnSeries.C (act page r) D (jets * D)
         (sh page r) γ := by
-  have hname (j : Fin (l + 1)) :
-      ((shot₀).γ j).1 = ((visit₁ (sh page r)) j).1 := by
-    refine Eq.trans ?_ (a.sampledRoute_eq F levels e₀ he₀ hv i h₀ hi pr g (sh page r) j)
-    exact ((X₀).sampled_order (M := M₀) (qbar.subtype.comp (xb u)) qbar.subtype rfl
-      (fun j => ((choices₀) j).sample)).choose_spec g pr (fun _ => Equiv.refl Unit) fit₀ j
+  obtain ⟨hs, hname⟩ := a.sampledWire_values F levels e₀ he₀ u i h₀ hi pr g L₁ π u₁
+    ink hlit e₁ C₁ B₁ n₁ T₁ hsub σ₁ hd depth hs₁ hc₁ phase jets act sh v hv π' hπ page r
   have hm : (shot₀).marks = γ := by
     funext j
     refine RingHom.ext fun f => ?_
-    let read (d : (a.line i).M.D.R →+* A₁) (χ : (levelAt i).A →+* Puiseux (U₀).Var qbar) :=
-      (u₁.plug (L₁.increments U₀ d)).run (χ f)
-    exact (congrArg₂ read hπ (hname j)).trans (hγ j f).symm
+    let read (s : Subst (U₀).Var J₁ qbar) (χ : (levelAt i).A →+* Puiseux (U₀).Var qbar) :=
+      s.run (χ f)
+    exact (congrArg₂ read hs (hname j)).trans (hγ j f).symm
   change gate (R := Puiseux J₁ qbar) (M := M₀) HahnSeries.C (act page r) D (jets * D)
     (sh page r) (shot₀).marks = _
   rw [hm, hv.1 i]
+
+include hv hπ in
+set_option maxHeartbeats 400000 in
+/-- The gate and both possible sources of convergence at a receiver walk.
+The centre of the witness can be arbitrary, since the jet frame depends
+only on the original finite torsor. -/
+theorem sampledWire_walk (page : ℕ → ℕ) (r D : ℕ)
+    (q₀ : (a.line i).M.D.R →+* qbar)
+    (s₀ : Subst (U₀).Var J₁ qbar) (hs : s₀ = new₁)
+    (walk : Fin (l + 1) → (levelAt i).A →+* Puiseux (U₀).Var qbar)
+    (hr : ∀ j f, walk j f ∈ s₀.Rooted)
+    (hw : ∀ j, ((visit₁ (sh page r)) j).1 = walk j)
+    {W : Type} [NormedField W] (ω : qbar →+* W) (z₁ : J₁ → W) :
+    (shot₀).full page r D =
+      gate (R := Puiseux J₁ qbar) (M := (a.line i).seedMarked (he₀ i) h₀ hi q₀)
+        HahnSeries.C (act page r) D (jets * D) (sh page r)
+        (fun j => substMarking s₀ (walk j) (hr j)) ∧
+    ∀ j f,
+      (RunConv s₀ ω z₁ (walk j f) ↔ RunConv (shot₀).s ω z₁ (((shot₀).γ j).1 f)) ∧
+      (RunConv s₀ ω z₁ (walk j f) ↔
+        RunConv (new₁) ω z₁ (((visit₁ (sh page r)) j).1 f)) := by
+  have vals := a.sampledWire_values F levels e₀ he₀ u i h₀ hi pr g L₁ π u₁
+    ink hlit e₁ C₁ B₁ n₁ T₁ hsub σ₁ hd depth hs₁ hc₁ phase jets act sh v hv π' hπ page r
+  constructor
+  · have eq (j : Fin (l + 1)) (f : (levelAt i).A) :
+        substMarking s₀ (walk j) (hr j) f = (new₁).run (((visit₁ (sh page r)) j).1 f) :=
+      congrArg₂ (fun t : Subst (U₀).Var J₁ qbar => fun γ : (levelAt i).A →+*
+        Puiseux (U₀).Var qbar => t.run (γ f)) hs (hw j).symm
+    exact a.sampledWire_full F levels e₀ he₀ u i h₀ hi pr g L₁ π u₁
+      ink hlit e₁ C₁ B₁ n₁ T₁ hsub σ₁ hd depth hs₁ hc₁ phase jets act sh v hv π' hπ
+      page r D (fun j => substMarking s₀ (walk j) (hr j)) eq
+  · intro j f
+    let test := fun (t : Subst (U₀).Var J₁ qbar) (γ : (levelAt i).A →+* Puiseux (U₀).Var qbar) =>
+      RunConv t ω z₁ (γ f)
+    exact ⟨(congrArg₂ test (hs.trans vals.1.symm) ((vals.2 j).trans (hw j)).symm).to_iff,
+      (congrArg₂ test hs (hw j).symm).to_iff⟩
 
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts
