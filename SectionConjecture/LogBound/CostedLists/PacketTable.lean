@@ -3,7 +3,7 @@ import SectionConjecture.LogBound.CostedLists.PacketRates
 /-!
 # Finite rates at one working open
 
-Trchoice 34–104 and trcal 473–475. Reserve one scalar charge per
+Trchoice 34–104, trcal 473–475 and pojunction 155–164. Reserve one scalar charge per
 origin pool, one regular charge per terminal format, and two distinct
 entries for the local offsets of the H program. The other normalized
 charges include the moving majorants, the ramp and the axis bounds.
@@ -17,8 +17,8 @@ namespace SectionConjecture.LogBound.CostedLists
 noncomputable section
 
 /-- The input arrays are indexed by fixed presentations at the open.
-The numbers of coordinate steps exclude the ramp and both Taylor
-steps. The latter two count toward the extra registers. -/
+Use the independent coordinates of the original scalar shape.
+Passing to the joint register layout preserves this type. -/
 structure PacketTable (I J L : Type) where
   cusp : ℝ
   delta : ℝ
@@ -29,7 +29,8 @@ structure PacketTable (I J L : Type) where
   time : ℕ
   bands : ℝ
   pools : I → ℕ
-  coordinates : J → ℕ
+  coordinates : J → Type
+  [finiteCoordinates : ∀ j, Fintype (coordinates j)]
   regular : J → ℝ
   regDegree : J → ℕ
   lead : Bool → ℝ
@@ -43,9 +44,10 @@ variable {I J L : Type} [Fintype I] [Fintype J] [Fintype L]
   (t : PacketTable I J L)
 
 omit [Fintype I] [Fintype J] [Fintype L] in
-/-- One ramp and two Taylor steps follow the coordinate path. The
-initial port is present even with no extra registers. -/
-def extra (j : J) := t.coordinates j + 2
+/-- For a pure step on each coordinate, the schedule of J has this
+many regular gates and one ramp. The final two Taylor steps belong to
+D. An auxiliary point uses the same modes on both subintervals. -/
+def extra (j : J) := @Fintype.card (t.coordinates j) (t.finiteCoordinates j)
 
 def rates : PacketRates where
   floor := min 1 (min t.cusp (min t.delta t.deep))
