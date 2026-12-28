@@ -35,7 +35,7 @@ local notation "axis" => Fin.cons (α := fun _ => s.Q) a order
 local notation "codes" => Fin.cons (α := fun _ => s.Code) c (fun _ => 0)
 local notation "limPt" => walkLog order u v
 
-set_option maxHeartbeats 450000 in
+set_option maxHeartbeats 400000 in
 /-- Every edge uses one shared sequence of vertices and markings.
 Only the ramp needs a code bound and admissibility tests on letters. -/
 theorem walk_transport
