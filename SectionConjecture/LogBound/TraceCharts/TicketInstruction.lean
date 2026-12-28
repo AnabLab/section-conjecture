@@ -4,6 +4,10 @@ import SectionConjecture.LogBound.PadicMatch.Base
 import SectionConjecture.LogBound.SeedEstimates.CompleteFace
 import SectionConjecture.LogBound.LocalSplitting.TwoCentres
 import SectionConjecture.LogBound.MarkedCharts.FullRange
+import SectionConjecture.LogBound.TraceCharts.RightZero
+import SectionConjecture.LogBound.TraceCharts.SeedVertices
+import SectionConjecture.LogBound.TraceCharts.SeedRoute
+import SectionConjecture.LogBound.LocalSplitting.FixedRoots
 
 /-!
 # Frame changes read from finitely many idempotents
@@ -588,6 +592,258 @@ theorem run_coeff_of_root {b : B} (hroot : s.ι j₀ = .inr b) {P Q : Puiseux J 
 
 end Root
 
+section Face
+
+open LocalSplitting
+
+variable {S : Bottom} {U : Coords S} {M : MarkedChart S} (L : M.RoomLift U)
+  {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
+  (s : Subst U.Var (A ⊕ B) qbar) (keep : none ∉ s.moved)
+
+include keep in
+/-- **The face of a room lift.** Let the substitution keep the root on a right
+variable. The run of the lift, cut to right degree zero, is a ring map on the
+room. It is regular, keeps the terms of right degree zero and kills the root. -/
+theorem exists_face {b : B} (hroot : s.ι none = .inr b) :
+    ∃ Φ : L.r.E →+* Puiseux (A ⊕ B) qbar, (∀ x, ∀ i ∈ (Φ x).support, 0 ≤ i) ∧
+      (∀ x (m : A → ℤ), (Φ x).coeff (Sum.elim m 0) =
+        (s.run (sew U.Var qbar (L.δ x))).coeff (Sum.elim m 0)) ∧
+      Φ (L.r.rail Polynomial.X) = 0 := by
+  let f' := (L.runPass s keep).comp (algebraMap L.r.E L.r.M)
+  have hf'eq (y : L.r.E) : f' y = s.run (sew U.Var qbar (L.δ y)) :=
+    (show f' y = s.run (L.pass (algebraMap L.r.E L.r.M y)) from rfl).trans
+      (congrArg s.run (L.pass_algebraMap y))
+  have hf' (y : L.r.E) : ∀ i ∈ (f' y).support, 0 ≤ i := by
+    rw [hf'eq]
+    refine run_support_nonneg s fun i hi => ?_
+    by_contra e
+    exact hi (coeff_sew_of_not_nonneg _ e)
+  obtain ⟨f₀, hf₀⟩ := exists_sew_comp f' hf'
+  let Φ : L.r.E →+* Puiseux (A ⊕ B) qbar :=
+    (sew (A ⊕ B) qbar).comp ((rescale (keepLeft (A := A) (B := B) (W := qbar))).comp f₀)
+  have hc (y : L.r.E) (i : A ⊕ B → ℤ) : (Φ y).coeff i =
+      if ∀ j : B, i (.inr j) = 0 then (f' y).coeff i else 0 := by
+    rw [← RingHom.congr_fun hf₀ y]
+    exact coeff_sew_rescale (f₀ y) i
+  refine ⟨Φ, fun y i hi => ?_, fun y m => ?_, ?_⟩
+  · by_contra e
+    exact hi (coeff_sew_of_not_nonneg _ e)
+  · rw [hc, if_pos fun _ => rfl, hf'eq]
+  · refine HahnSeries.ext (funext fun i => ?_)
+    rw [hc, HahnSeries.coeff_zero]
+    split_ifs with hi
+    · rw [hf'eq]
+      change (s.run ((((sew U.Var qbar).comp L.δ).comp L.r.rail) Polynomial.X)).coeff i = 0
+      rw [L.sew_comp_lift, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, Coords.zRoot,
+        s.run_single_kept
+          (fun i hi => Pi.single_eq_of_ne (fun (h : i = none) => keep (h ▸ hi)) _),
+        HahnSeries.coeff_single_of_ne]
+      intro e
+      have h := hi b
+      rw [e, ← hroot, s.rename_ι keep, Pi.single_eq_same] at h
+      exact one_ne_zero h
+    · rfl
+
+include keep in
+/-- The sampled vertex is rooted for a substitution keeping the root. -/
+theorem vertex_rooted (f : M.F.A) : EndpointBase.vertexMarking L f ∈ s.Rooted := by
+  intro i hi j hj
+  have hi' : (EndpointBase.vertexMarking L f).coeff i ≠ 0 := hi
+  rw [EndpointBase.coeff_vertexMarking] at hi'
+  split_ifs at hi' with h
+  · exact L.rooted_of_kept s keep (L.r.take f) i hi' j hj
+  · exact absurd rfl hi'
+
+include keep in
+/-- **The frame on the face.** Let the substitution keep the root on a right
+variable, and let `x` represent the frame function `f` on the room. Then the
+runs of the sampled vertex and of the lift at `x` agree in right degree zero. -/
+theorem vertex_face {b : B} (hroot : s.ι none = .inr b) (f : M.F.A) (x : L.r.E)
+    (hx : L.r.take f = algebraMap L.r.E L.r.M x) (m : A → ℤ) :
+    (s.run (sew U.Var qbar (L.δ x))).coeff (Sum.elim m 0) =
+      (s.run (EndpointBase.vertexMarking L f)).coeff (Sum.elim m 0) := by
+  have hm : L.marking f = sew U.Var qbar (L.δ x) :=
+    (congrArg L.pass hx).trans (L.pass_algebraMap x)
+  have hP : ∀ i ∈ (sew U.Var qbar (L.δ x)).support, 0 ≤ i := fun i hi => by
+    by_contra e
+    exact hi (coeff_sew_of_not_nonneg _ e)
+  refine run_coeff_of_root s keep hroot hP (fun i hi => ?_) (fun i hi => ?_) m
+  · have hi' : (EndpointBase.vertexMarking L f).coeff i ≠ 0 := hi
+    rw [EndpointBase.coeff_vertexMarking] at hi'
+    split_ifs at hi' with h
+    · rw [hm] at hi'
+      exact hP i hi'
+    · exact absurd rfl hi'
+  · rw [EndpointBase.coeff_vertexMarking, if_pos (Or.inr hi), hm]
+
+/-- The constant term of the sampled vertex at a frame function represented by
+`x` on the room is the constant term of the lift at `x`. -/
+theorem vertex_coeff_zero (f : M.F.A) (x : L.r.E)
+    (hx : L.r.take f = algebraMap L.r.E L.r.M x) :
+    (EndpointBase.vertexMarking L f).coeff 0 = MvPowerSeries.constantCoeff (L.δ x) := by
+  have hm : L.marking f = sew U.Var qbar (L.δ x) :=
+    (congrArg L.pass hx).trans (L.pass_algebraMap x)
+  rw [EndpointBase.coeff_vertexMarking, if_pos (Or.inr rfl), hm, coeff_zero_sew]
+
+end Face
+
 end RightFace
+
+/-! ### Reading room functions at an ordinary vertex and at the base -/
+
+section Reads
+
+variable {J I H : Type} {D : B.Paths J I H} {C : D.OnCover s z σ}
+  {T : Type} [CommRing T] {p : B.ring[X] →+* T} {q : T →+* B.ring}
+  {P : PuncturedLineData B.ring} {Q : PuncturedLineData T}
+
+namespace SeedLine
+
+variable [IsDomain T] {c₀ : T} (R : SeedLine C p q P Q c₀)
+  {F : SeedFrames R.cage.W} {b : ℕ} {e : ℕ+} (he : Nat.card (GL F.I (ZMod (2 ^ b))) ∣ e.val)
+  (j : J) {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ b) (χ χ' : C.P.Cover B.ring →+* qbar)
+  (x : Sol χ (R.seedSheet he j)) (y : Sol χ' (R.seedSheet he j))
+  {A₁ B₁ : Type} [Fintype A₁] [Fintype B₁] [DecidableEq A₁] [DecidableEq B₁]
+  {v : Option Nat.Primes} (ω : qbar →+* completedAt v)
+  (a : A₁ → completedAt v) {b₁ : B₁ → completedAt v}
+  (s₁ : Subst (SeedLine.seedCoords R F b₀).Var (A₁ ⊕ B₁) qbar)
+  (s₂ : Subst (SeedLine.seedCoords R F b₀).Var B₁ qbar)
+
+local notation "r" => R.seedRoom he j
+local notation "U₀" => SeedLine.seedCoords R F b₀
+local notation "left₁" => R.seedRoomLift he j h₀ hb χ x
+local notation "right₁" => R.seedRoomLift he j h₀ hb χ' y
+local notation "γa" => R.seedSampledVertex he j h₀ hb χ x
+local notation "γb" => R.seedSampledVertex he j h₀ hb χ' y
+
+open Arith Specialize PadicMatch LocalSplitting
+
+set_option maxHeartbeats 400000 in
+/-- **An ordinary vertex in right degree zero.** Off the holes the sampled
+vertex keeps only the terms free of the root, and the arc substitution keeps
+the root on a right variable. The run of the arc lift, cut to right degree
+zero, then converges with the right variables zero, to the common value of the
+room function (`FullRoom.subring_of_ordinary`). -/
+theorem ordinary_read (hc : R.M.centre j ∉ R.M.line.holes)
+    (hι : ∀ i : (U₀).Var, i ∉ s₁.moved → s₁.ι i = .inr (s₂.ι i)) (hn : none ∉ s₁.moved)
+    (conv : ∀ f, RunConv s₁ ω (Sum.elim a b₁) ((γa).1 f))
+    (match₁ : ∀ f, spec ω a (s₁.run ((γa).1 f)) = up ω (s₂.run ((γb).1 f))) :
+    ∃ Φ : (r).E →+* Puiseux (A₁ ⊕ B₁) qbar, ∀ ζ,
+      (∀ m : A₁ → ℤ, (Φ ζ).coeff (Sum.elim m 0) =
+        (s₁.run (sew (U₀).Var qbar ((left₁).δ ζ))).coeff (Sum.elim m 0)) ∧
+      Absolute ω (Sum.elim a (0 : B₁ → completedAt v)) (Φ ζ) ∧
+      (spec ω a (Φ ζ)).coeff 0 = ω (y (R.seedRes he j ζ)) := by
+  have hroot : s₁.ι none = .inr (s₂.ι none) := hι none hn
+  obtain ⟨Φ, hreg, hagree, hX⟩ := RightFace.exists_face (left₁) s₁ hn hroot
+  let Y : (r).E →+* completedAt v := ω.comp (y.toRingHom.comp (R.seedRes he j))
+  let δE := Φ.prod Y
+  let T' : Subring (Puiseux (A₁ ⊕ B₁) qbar × completedAt v) :=
+    ((RightZero (B := B₁) ω a).subtype.prod (rightZero ω a)).range
+  have mem {P : Puiseux (A₁ ⊕ B₁) qbar} {w : completedAt v}
+      (h : P ∈ RightZero (B := B₁) ω a) (hw : rightZero ω a ⟨P, h⟩ = w) : (P, w) ∈ T' := by
+    subst hw
+    exact RingHom.mem_range.mpr ⟨⟨P, h⟩, rfl⟩
+  have hpeg : (r).peg = 1 := by simp [Room.peg, notch, hc]
+  haveI := (r).away
+  have hu : IsUnit (δE (r).peg) := by
+    rw [hpeg, map_one]
+    exact isUnit_one
+  let δM : (r).M →+* Puiseux (A₁ ⊕ B₁) qbar × completedAt v :=
+    IsLocalization.Away.lift (r).peg hu
+  have hδ (ζ : (r).E) : δM (algebraMap (r).E (r).M ζ) = δE ζ :=
+    IsLocalization.Away.lift_eq _ hu ζ
+  have hres : R.seedRes he j ((r).rail Polynomial.X) = 0 :=
+    (SheetAlgebras.res_rail _ _ Polynomial.X).trans (by rw [Polynomial.eval₂_X, map_zero])
+  have root : δM (algebraMap (r).E (r).M ((r).rail Polynomial.X)) ∈ T' := by
+    rw [hδ]
+    have h0 : δE ((r).rail Polynomial.X) = 0 := by
+      refine Prod.ext hX ?_
+      show ω (y (R.seedRes he j ((r).rail Polynomial.X))) = 0
+      rw [hres, map_zero, map_zero]
+    rw [h0]
+    exact T'.zero_mem
+  have frame (f) : δM ((r).take f) ∈ T' := by
+    obtain ⟨x₀, k, hk⟩ := (r).clear ((r).take f)
+    rw [hpeg, map_one, one_pow, mul_one] at hk
+    rw [hk, hδ]
+    show (Φ x₀, Y x₀) ∈ T'
+    have ha : (γa).1 f ∈ s₁.Rooted := RightFace.vertex_rooted (left₁) s₁ hn f
+    obtain ⟨h, -, h₂⟩ := read_right_zero ω a (hreg x₀)
+      (fun m => (hagree x₀ m).trans (RightFace.vertex_face (left₁) s₁ hn hroot f x₀ hk m))
+      ((conv f).value ha).1
+    refine mem h (h₂.trans ?_)
+    show (spec ω a (s₁.run ((γa).1 f))).coeff 0 = ω (y (R.seedRes he j x₀))
+    rw [match₁ f, coeff_up, coeff_run_zero]
+    show ω ((EndpointBase.vertexMarking (right₁) f).coeff 0) = ω (y (R.seedRes he j x₀))
+    rw [RightFace.vertex_coeff_zero (right₁) f x₀ hk,
+      R.seedRoomLift_constant he j h₀ hb χ' y x₀]
+  have all := FullRoom.subring_of_ordinary (R.seedRoom_full he j) hc T' δM root frame
+  refine ⟨Φ, fun ζ => ⟨hagree ζ, ?_⟩⟩
+  have hz := all (algebraMap (r).E (r).M ζ)
+  rw [hδ] at hz
+  obtain ⟨⟨P, hP⟩, hPe⟩ := RingHom.mem_range.mp hz
+  have e₁ : P = Φ ζ := congrArg Prod.fst hPe
+  have e₂ : rightZero ω a ⟨P, hP⟩ = Y ζ := congrArg Prod.snd hPe
+  subst e₁
+  have habs : Absolute ω (Sum.elim a (0 : B₁ → completedAt v)) (Φ ζ) :=
+    (Subring.mem_inf.mp hP).1
+  obtain ⟨-, -, h₃⟩ := read_right_zero ω a (hreg ζ) (fun _ => rfl) habs
+  exact ⟨habs, h₃.symm.trans e₂⟩
+
+set_option maxHeartbeats 400000 in
+/-- **Both ends at an ordinary vertex.** Read on the same regular deformation,
+compared with the arc lift only on terms of right degree zero: the origin
+value is the arc value and the corrected value is the common value of the room
+function. This is the ordinary case of `cusp_read_at`. -/
+theorem ordinary_read_at (hc : R.M.centre j ∉ R.M.line.holes)
+    (hι : ∀ i : (U₀).Var, i ∉ s₁.moved → s₁.ι i = .inr (s₂.ι i)) (hn : none ∉ s₁.moved)
+    (conv : ∀ f, RunConv s₁ ω (Sum.elim a b₁) ((γa).1 f))
+    (match₁ : ∀ f, spec ω a (s₁.run ((γa).1 f)) = up ω (s₂.run ((γb).1 f)))
+    (ζ : (r).E) (g : Puiseux (A₁ ⊕ B₁) qbar) (hg : ∀ i ∈ g.support, 0 ≤ i)
+    (heq : ∀ m : A₁ → ℤ, g.coeff (Sum.elim m 0) =
+      (s₁.run (sew (U₀).Var qbar ((left₁).δ ζ))).coeff (Sum.elim m 0)) :
+    ∃ h : g ∈ RightZero ω a,
+      atOrigin ω a ⟨g, h⟩ = ω (x (R.seedRes he j ζ)) ∧
+      rightZero ω a ⟨g, h⟩ = ω (y (R.seedRes he j ζ)) := by
+  obtain ⟨Φ, hΦ⟩ := R.ordinary_read he j h₀ hb χ χ' x y ω a s₁ s₂ hc hι hn conv match₁
+  obtain ⟨hz, ha, hv⟩ := hΦ ζ
+  obtain ⟨hg', h₁, h₂⟩ := read_right_zero ω a hg (fun m => (heq m).trans (hz m).symm) ha
+  refine ⟨hg', h₁.trans (congrArg ω ?_), h₂.trans hv⟩
+  have h := heq 0
+  rw [show Sum.elim (0 : A₁ → ℤ) (0 : B₁ → ℤ) = 0 from funext (by rintro (_ | _) <;> rfl),
+    coeff_run_zero] at h
+  exact h.trans ((coeff_zero_sew ((left₁).δ ζ)).trans
+    (R.seedRoomLift_constant he j h₀ hb χ x ζ))
+
+end SeedLine
+
+end Reads
+
+section Base
+
+open LocalSplitting Specialize
+
+variable {p : ℕ} [Fact p.Prime] {R : LocalSplitting.RootData p}
+
+/-- **The base generators of the receiver.** A regular deformation with the
+terms of right degree zero of the arc run of a base generator `t` has origin
+value `qa t` and corrected value `qb t` (`LevelWitness.hlift`). -/
+theorem receiver_base_read (w : LocalSplitting.LevelWitness R) (v : w.V) (x : w.La v)
+    (t : w.S.A) {g : Puiseux (R.A ⊕ R.B) qbar} (hg : ∀ i ∈ g.support, 0 ≤ i)
+    (he : ∀ m : R.A → ℤ, g.coeff (Sum.elim m 0) =
+      (w.s.run (w.U.baseSeries w.qa t)).coeff (Sum.elim m 0)) :
+    ∃ h : g ∈ RightZero R.σ R.a, atOrigin R.σ R.a ⟨g, h⟩ = R.σ (w.qa t) ∧
+      rightZero R.σ R.a ⟨g, h⟩ = R.σ (w.qb t) := by
+  have habs := ((w.hconv₀ v x 0 (algebraMap w.S.C.B w.M.F.A
+    (algebraMap w.S.A w.S.C.B t))).value (w.hγ v x 0 _)).1
+  rw [(w.Fa v).base x 0 t] at habs
+  obtain ⟨h, h₁, h₂⟩ := read_right_zero R.σ R.a hg he habs
+  refine ⟨h, h₁.trans (congrArg R.σ ?_), h₂.trans (w.hlift t)⟩
+  have e := he 0
+  rw [show Sum.elim (0 : R.A → ℤ) (0 : R.B → ℤ) = 0 from funext (by rintro (_ | _) <;> rfl),
+    coeff_run_zero, baseSeries_coeff_zero] at e
+  exact e
+
+end Base
 
 end SectionConjecture.LogBound.TraceCharts
