@@ -65,6 +65,8 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     (∀ o μ, ReadsJet (V := V₀) j.val R K₀ (q.a * b.a) y η (U.physical.w o μ)
       (copyGerm p j y Y (.inr 2) (.inr 5) o μ)) := by
   have zero : incl₀ 0 = 0 := map_zero ((A₀).includeJetL j)
+  have sub (u v : Ambient.Joint (V₀).α j.val) :
+      incl₀ (u - v) = incl₀ u - incl₀ v := (A₀).includeJet_sub j u v
   have diff (u : J₀) : JetBound η (u - u) := by
     refine (jetBound_iff _).mpr fun i => ?_
     simp [hη]
@@ -78,12 +80,13 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     refine ⟨ramp₀ * (D - if side then f else 0), raw.trans ?_, ?_⟩
     · exact congrArg (fun t : J₀ => (q.a * b.a : ℕ) * (ramp₀ * (t - if side then f else 0)))
         (onSlots_equation A j T W ι y l)
-    · erw [Location.displacedEquation, HodgeData.includeJet_sub]
+    · erw [Location.displacedEquation, sub]
       by_cases hside : side = true
       · have cancel (u v w : J₀) : u - v - (u - w) = w - v := by abel
         simp only [ite_eq_left hside, D, ← mul_sub, cancel]
         exact eqn hside l
-      · simp only [ite_eq_right hside, zero]
+      · simp only [ite_eq_right hside]
+        erw [zero]
         exact diff _
   · apply ReadsJet.exact_read hη
     exact (U.slot_shared base last.le A.jets.embedding hz (.inr (.inr none))).trans
@@ -99,7 +102,8 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     by_cases hside : side = true
     · rw [ite_eq_left hside]
       exact neg hside l
-    · simp only [Location.negative, ite_eq_right hside, zero]
+    · simp only [Location.negative, ite_eq_right hside]
+      erw [zero, mul_zero, mul_zero]
       exact diff _
   · intro μ
     apply ReadsJet.exact_read hη

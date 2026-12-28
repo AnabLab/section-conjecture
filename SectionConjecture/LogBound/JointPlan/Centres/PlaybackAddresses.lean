@@ -70,7 +70,7 @@ private theorem sideInputs_equation (b : Bool) (i : I.α) :
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> cases b <;>
     simp [scalarVector, LongScalar, twinInputs,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (split_ifs <;> grind)
+    rfl
 
 set_option maxHeartbeats 400000 in
 private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
@@ -86,7 +86,7 @@ private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
     cases b <;> cases b' <;>
     simp [scalarVector, LongScalar, twinInputs, sharedAddress,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (split_ifs <;> grind)
+    rfl
 
 end Single
 
