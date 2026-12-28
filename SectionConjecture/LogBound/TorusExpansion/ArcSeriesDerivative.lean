@@ -41,6 +41,7 @@ private theorem axis_sum (i : Fin h) (t a : ℂ)
     unfold term World.monomialValue Finsupp.prod
     apply mul_eq_zero_of_right
     apply Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hj)
+    change (Pi.single i t : Fin h → ℂ) j ^ d j = 0
     rw [Pi.single_eq_of_ne hji, zero_pow hj]
   have eq : term ∘ Finsupp.single i =
       fun n : ℕ => t ^ n * coeff (Finsupp.single i n) F := by
@@ -60,7 +61,7 @@ theorem axis_derivative (hf : (World.inf (RingEquiv.refl ℂ)).HasSeriesAt f x F
     obtain ⟨r, hr, sum⟩ := hf
     rw [hasFPowerSeriesAt_iff]
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hr] with z hz
-    have norm := Metric.mem_ball_zero_iff.mp hz
+    have norm : ‖z‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using hz
     have inside : Pi.single i z ∈ (World.inf (RingEquiv.refl ℂ)).disc
         (fun _ : Fin h => r) := by
       intro j

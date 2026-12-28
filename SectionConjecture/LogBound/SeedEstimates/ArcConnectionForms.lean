@@ -41,7 +41,7 @@ private theorem generic_etale (U : Desk K) :
 
 set_option maxHeartbeats 400000 in
 theorem desk_forms_eq (U : Desk K) (α β : Ω[U.A⁄ℚ])
-    (test : ∀ δ : Derivation ℚ K K, impulse U.val δ α = impulse U.val δ β) :
+    (test : ∀ δ : _root_.Derivation ℚ K K, impulse U.val δ α = impulse U.val δ β) :
     α = β := by
   haveI : Algebra.FormallyEtale ℚ U.E := .of_isSeparable ..
   haveI : Algebra.FormallySmooth ℚ U.A := .comp ℚ U.E U.A
@@ -50,7 +50,7 @@ theorem desk_forms_eq (U : Desk K) (α β : Ω[U.A⁄ℚ])
   apply sub_eq_zero.mp
   apply (Module.forall_dual_apply_eq_zero_iff U.A _).mp
   intro l
-  let d : Derivation ℚ U.A U.A := l.compDer (D ℚ U.A)
+  let d : _root_.Derivation ℚ U.A U.A := l.compDer (D ℚ U.A)
   let δ := ChartField.prolong (B := K) d
   have ext : (U.val.toSemilinearMap.comp l : Ω[U.A⁄ℚ] →ₛₗ[U.val] K) =
       impulse U.val δ := by

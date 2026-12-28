@@ -28,7 +28,7 @@ set_option maxHeartbeats 400000 in
 private theorem through_mark (b : (Fin h → ℂ) → A →+* ℂ)
     (ι : D.A →+* A) (u : C(S, D.Mark)) (y : S → Fin h → ℂ) (cy : Continuous y) (s : S)
     (hb : ∀ᶠ w in 𝓝 (y s), ∀ a, AnalyticAt ℂ (fun w => b w a) w)
-    (over : ∀ᶠ t in 𝓝 s, D.eval (u t) = (b (y t)).comp ι) :
+    (lift_agrees : ∀ᶠ t in 𝓝 s, D.eval (u t) = (b (y t)).comp ι) :
     ∃ g : (Fin h → ℂ) → D.Mark, (∀ᶠ t in 𝓝 s, g (y t) = u t) ∧
       ∀ᶠ w in 𝓝 (y s), Glass g w ∧ D.eval (g w) = (b w).comp ι := by
   classical
@@ -41,9 +41,9 @@ private theorem through_mark (b : (Fin h → ℂ) → A →+* ℂ)
     continuous_iff_continuousAt.mpr fun w =>
       (sub w.property a).continuousAt.comp continuous_subtype_val.continuousAt
   obtain ⟨f, ⟨start, proj⟩, -⟩ := MarkedCharts.return_lift D ι (fun w : V => b w.val)
-    cont ⟨_, center⟩ (u s) over.self_of_nhds
+    cont ⟨_, center⟩ (u s) lift_agrees.self_of_nhds
   let g (w) := if hw : w ∈ V then f ⟨w, hw⟩ else u s
-  have ge (w : V) : g w.val = f w := dif_pos w.property
+  have ge (w : V) : g w.val = f w := dite_eq_left w.property
   have gc : ContinuousOn g V := by
     rw [continuousOn_iff_continuous_domRestrict]
     rw [show V.domRestrict g = f from funext ge]
@@ -57,7 +57,7 @@ private theorem through_mark (b : (Fin h → ℂ) → A →+* ℂ)
     have good : (g ∘ y) s ∈ T := by
       rw [Function.comp_apply, show g (y s) = u s from (ge ⟨_, center⟩).trans start]
       exact he
-    filter_upwards [over, cg.eventually_mem (op.mem_nhds good),
+    filter_upwards [lift_agrees, cg.eventually_mem (op.mem_nhds good),
       u.continuous.continuousAt.eventually_mem (op.mem_nhds he),
       cy.continuousAt.eventually_mem (isOpen_ball.mem_nhds center)] with t ev hg hu hv
     apply inj hg hu
@@ -90,7 +90,7 @@ theorem through_scalar (U : E →+* MvPowerSeries (Fin h) ℂ) {radius : Fin h �
     else (q s).comp (algebraMap E A)
   have eval (w) (hw : w ∈ W.disc radius) (a : E) : p w a = W.sum (U a) w := by
     unfold p
-    rw [dif_pos hw]
+    rw [dite_eq_left hw]
     exact ((conv a).analytic.analyticAt hw).constantCoeff_seriesAt
   have op : IsOpen (W.disc radius : Set (Fin h → ℂ)) := by
     change IsOpen {w : Fin h → ℂ | ∀ i, ‖w i‖ < radius i}
