@@ -42,7 +42,7 @@ theorem PeriodFlags.FlagData.tape_desk_row
   · intro δ
     have zero : (1 : Matrix (Unit ⊕ Fin h) (Unit ⊕ Fin h) F).map δ = 0 := by
       ext i j
-      by_cases e : i = j <;> simp [Matrix.one_apply, e]
+      by_cases e : i = j <;> simp [e]
     have eq := u.commutes hX hY (D'.val.comp r'.ψ) δ
     rw [hd, Matrix.map_one _ (map_zero _) (map_one _), zero, Matrix.mul_one,
       add_zero, Matrix.one_mul] at eq
@@ -80,9 +80,10 @@ theorem tape_chart (D₀ : Desk F₀) (p₀ : Pass D₀ H)
     apply IsLocalization.ringHom_ext (Submonoid.powers U.h)
     apply RingHom.ext
     intro t
-    simp only [RingHom.comp_apply]
-    rw [IsLocalization.Away.awayToAwayRight_eq, ScalarOpen.toField_algebraMap,
-      ScalarOpen.toField_algebraMap]
+    have he := IsLocalization.Away.awayToAwayRight_eq (S := Localization.Away U.h)
+      (P := Localization.Away (U.h * b)) U.h b t
+    exact (congrArg ((U.restrict b).toField hh' hinj) he).trans
+      (((U.restrict b).toField_algebraMap hh' hinj t).trans (U.toField_algebraMap hh hinj t).symm)
   intro a
   change algebraMap K ℂ ((((U.restrict b).toField hh' hinj).comp
     (IsLocalization.Away.awayToAwayRight (P := Localization.Away (U.h * b)) U.h b)) (f a)) =
@@ -110,13 +111,10 @@ theorem tape_level (dim : h = n + (Vertical.model G).dim) (E : Fin r ≃ Fin h)
     (lev_log : ∀ j l, (IntermediateField.inclusion i).toRingHom (t.dlog (t.δ j) l) =
       S.dlog (S.δ j) l)
     (hσ : ∀ x, algebraMap K ℂ (σ x) = x.val) :
-    letI : Algebra (MvPolynomial (Fin n) (U.restrict b).C.R) K :=
-      inferInstanceAs (Algebra (MvPolynomial (Fin n) U.C.R) K)
-    letI : IsScalarTower k (MvPolynomial (Fin n) (U.restrict b).C.R) K :=
-      inferInstanceAs (IsScalarTower k (MvPolynomial (Fin n) U.C.R) K)
-    letI : Algebra.IsAlgebraic (MvPolynomial (Fin n) (U.restrict b).C.R) K :=
-      inferInstanceAs (Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K)
-    let T := ((U.restrict b).flagData hh' hinj
+    let T := (@ScalarOpen.flagData k _ G n V (U.restrict b) K _ _
+      (inferInstanceAs (Algebra (MvPolynomial (Fin n) U.C.R) K))
+      (inferInstanceAs (IsScalarTower k (MvPolynomial (Fin n) U.C.R) K))
+      _ _ _ hh' hinj (inferInstanceAs (Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K))
       (D₀.reindex (E.trans (finCongr dim)))).inArity dim
     (∀ j, ((S.inArity dim).y j).val = algebraMap K ℂ (T.y j)) ∧
     (∀ j l, ((S.inArity dim).dlog ((S.inArity dim).δ j) l).val =
