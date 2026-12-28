@@ -154,13 +154,17 @@ private theorem JointSampledAt.hold_installed_pair {q : Coding.OutputJets.Pair V
       (torusAt (A := D) left tatePeriodUnit yb (D.chosenOutputLog yb zb) (.inr 2) (.inr 5))
       (torusAt (A := D) right tatePeriodUnit ya (D.chosenOutputLog ya za) (.inr 2) (.inr 5)) := by
   intro D zb za yb ya eb ea
+  have base : yb = terminalValues (V := A.jets.pointVariables) false
+      (sampledValues (A := D) B P m k left lb.units value (u ^ N)) :=
+    (terminalValues_false (V := A.jets.pointVariables)
+      (sampledValues (A := D) B P m k left lb.units value (u ^ N))).symm
   refine HeldTable.pair A fixed ι U left right _ _ lb la ?_ ?_
   · refine joint.hold (A := A) (ι := ι) (value := value) adm mb fixed U left _
       τ agree basis lb size (radius := radius) gb ?_ ?_
-    · rw [terminalValues_false]
-      <;> rfl
-    · rw [terminalValues_false]
-      exact eb
+    · exact congrArg (fun y : D.outputVariables.α → ℂˣ =>
+        torusAt (A := D) left tatePeriodUnit y (D.chosenOutputLog y zb) (.inr 2) (.inr 5)) base
+    · exact fun i => (eb i).trans (congrArg
+        (fun y : D.outputVariables.α → ℂˣ => (y (D.endpointSlot i)).val) base)
   · exact joint.hold (A := A) (ι := ι) (value := value) adm ma fixed U right _
       τ agree basis la size (radius := radius) ga rfl ea
 
