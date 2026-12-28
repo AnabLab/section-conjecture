@@ -1,3 +1,4 @@
+import Mathlib.Algebra.MvPolynomial.Derivation
 import StacksFrontier.RingTheory.Derivation.Localization
 import SectionConjecture.LogBound.SeedEstimates.LevelMark
 
@@ -43,13 +44,11 @@ private theorem level_rigid (φ : MvPolynomial (Fin h) ℚ →+* B.A) (hφ : φ.
     (d : Derivation ℚ L L) (hd : ∀ j, d (B.val (φ (X j))) = 0) : d = 0 := by
   have hz (a : B.A) : d (B.val a) = 0 := by
     refine deriv_eq_zero_of_etale hφ B.val d (fun x => ?_) a
-    induction x using MvPolynomial.induction_on with
-    | C r =>
-      change d (((B.val.comp φ).comp C) r) = 0
-      rw [RingHom.ext_rat ((B.val.comp φ).comp C) (algebraMap ℚ L), d.map_algebraMap]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, add_zero]
-    | mul_X x i hx =>
-      rw [map_mul, map_mul, d.leibniz, hx, hd, smul_zero, smul_zero, add_zero]
+    let := (B.val.comp φ).toAlgebra
+    have : IsScalarTower ℚ (MvPolynomial (Fin h) ℚ) L :=
+      .of_algebraMap_eq' (RingHom.ext_rat _ _)
+    exact MvPolynomial.derivation_eq_zero_of_forall_mem_vars
+      (D := d.compAlgebraMap (MvPolynomial (Fin h) ℚ)) (f := x) fun j _ => hd j
   let := B.val.toAlgebra
   have : IsFractionRing B.A L := frac
   exact Derivation.eq_zero_of_isLocalization (nonZeroDivisors B.A) L d hz
