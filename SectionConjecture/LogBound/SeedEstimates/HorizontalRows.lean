@@ -23,14 +23,12 @@ variable {K : IntermediateField ℚ ℂ} {h d R : ℕ} {S : FlagData K h}
     {t : FrameData S d R} {D : Desk K} (c : JetChart t D)
     {B : Type} [CommRing B] [Algebra ℚ B]
 
-local notation "Series" => MvPowerSeries (Fin h) ℂ
-
-variable (σ : K →+* B) (ι : Series →+* B) (Δ : Fin h → Derivation ℚ B B)
+variable (σ : K →+* B) (ι : MvPowerSeries (Fin h) ℂ →+* B) (Δ : Fin h → Derivation ℚ B B)
     (hσ : ∀ j x, Δ j (σ x) = σ (S.δ j x))
     (hι : ∀ j x, Δ j (ι x) = ι (jetPartial j x))
 
 include hι in
-private theorem word_map (w : List (Fin h)) (a : Series) :
+private theorem word_map (w : List (Fin h)) (a : MvPowerSeries (Fin h) ℂ) :
     word (fun j => (Δ j).toLinearMap) w (ι a) =
       ι (word (fun j => (jetPartial j).toLinearMap) w a) := by
   induction w with
@@ -39,8 +37,8 @@ private theorem word_map (w : List (Fin h)) (a : Series) :
     rw [word_cons, LinearMap.comp_apply, ih, word_cons, LinearMap.comp_apply]
     exact hι j _
 
-variable (inj : Function.Injective ι) (ρ : D.A →+* Series)
-    (reg : ∀ a, ι (ρ a) = σ (D.val a)) (f : PeriodFlags.Ix h d R → Series)
+variable (inj : Function.Injective ι) (ρ : D.A →+* MvPowerSeries (Fin h) ℂ)
+    (reg : ∀ a, ι (ρ a) = σ (D.val a)) (f : PeriodFlags.Ix h d R → MvPowerSeries (Fin h) ℂ)
     (flat : ∀ j, Δ j ∘ (ι ∘ f) + (conn S d R (S.δ j)).map σ *ᵥ (ι ∘ f) = 0)
 
 include hσ hι inj reg flat
