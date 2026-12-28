@@ -167,6 +167,60 @@ theorem midpoint_offset (e : L → ℕ+) (n D : ℕ) [NeZero n] (t : L) (θ ρ :
   have hm := pureMidBudget_offset_le e n D t θ ρ hk hn hρ
   linarith only [hm, mul_le_mul_of_nonneg_left hb hD, mul_le_mul_of_nonneg_left hk hD, hk, hD]
 
+/-- The additive fare from a constant centre to a variable centre, including both
+endpoint diagonals (trchoice 61–107 and Proof-OrdinaryRun §3). -/
+def variableFare (e : L → ℕ+) (n D : ℕ) (a : Kˣ) (t : L) (k : ℕ) :
+    GrowthBudget K e :=
+  price D n (pureVarBudget K e n D a t k (Int.natCast_nonneg k))
+    (scalarBudget e {(a : K)}) (rootPrice K e t k)
+
+/-- The diagonal changes and the permutations leave the original slopes intact. -/
+theorem variableFare_h (e : L → ℕ+) (n D : ℕ) (a : Kˣ) (t : L) (k : ℕ) :
+    (variableFare e n D a t k).h = (pureVarBudget K e n D a t k (Int.natCast_nonneg k)).h := by
+  let s := pureVarBudget K e n D a t k (Int.natCast_nonneg k)
+  change 0 ⊔ (s.h ⊔ 0) = s.h
+  have hz : 0 ≤ s.h := s.h_nonneg
+  rw [sup_eq_left.mpr hz, sup_eq_right.mpr hz]
+
+/-- The extra diagonal contributes exactly one Taylor order at the variable
+endpoint. In original time units the full pole is therefore `1 + 3 * D`. -/
+theorem variableFare_m (e : L → ℕ+) {n : ℕ} (D : ℕ) (a : Kˣ) (t : L) {k : ℕ}
+    (hk : n * k = (e t : ℕ)) :
+    (variableFare e n D a t k).m = Pi.single t ((1 + 3 * (D : ℤ)) * (e t : ℤ)) := by
+  have h : (n : ℤ) * k = (e t : ℤ) := by exact_mod_cast hk
+  ext i
+  by_cases hi : i = t
+  · subst i
+    simp [variableFare, price, modePrice, rootPrice, scalarBudget, pureVarBudget]
+    linear_combination (D + 1 : ℤ) * h
+  · simp [variableFare, price, modePrice, rootPrice, scalarBudget, pureVarBudget,
+      Pi.single_eq_of_ne hi]
+
+/-- Use the same offset bound as for the other pure steps. The time depth
+controls the root order, and the original time exponent is exactly one. -/
+theorem variableFare_offset (e : L → ℕ+) {n : ℕ} (D : ℕ) (a : Kˣ) (t : L)
+    {k : ℕ} (hk : n * k = (e t : ℕ)) {H : ℝ} (hH : 2 ≤ H)
+    (he : Real.log (e t : ℕ) ≤ H) (ha : height ((a : K) ^ n) ≤ H) :
+    (variableFare e n D a t k).offset ≤ 70 * ((1 + (D : ℝ)) * H) := by
+  have hn : Real.log n ≤ H := by
+    have le := Nat.le_of_dvd (e t).pos (show n ∣ (e t : ℕ) from ⟨k, hk.symm⟩)
+    have pos : 0 < n := Nat.pos_of_ne_zero fun eq =>
+      (e t).ne_zero (by rw [← hk, eq, zero_mul])
+    exact (Real.log_le_log (by positivity) (by exact_mod_cast le)).trans he
+  have hexp : |(n : ℝ) * ((k : ℤ) : ℝ)| / (e t : ℕ) ≤ H := by
+    rw [Int.cast_natCast, ← Nat.cast_mul, hk, Nat.abs_cast, div_self (by positivity)]
+    exact one_le_two.trans hH
+  rw [height_pow] at ha
+  have hb : (n : ℝ) * (scalarBudget e {(a : K)}).offset ≤ 2 * H := by
+    refine (mul_le_mul_of_nonneg_left (constant_offset e (a : K)) (Nat.cast_nonneg _)).trans ?_
+    rw [mul_left_comm]
+    exact mul_le_mul_of_nonneg_left ha zero_le_two
+  have hz : (rootPrice K e t k).offset = 0 := by simp [rootPrice, GrowthBudget.offset]
+  rw [variableFare, price_offset, hz, add_zero]
+  have hD : 0 ≤ (D : ℝ) := Nat.cast_nonneg _
+  have hv := pureVarBudget_offset_le e n D a t k (Int.natCast_nonneg k) hH hn he ha hexp
+  linarith only [hv, mul_le_mul_of_nonneg_left hb hD, mul_le_mul_of_nonneg_left hH hD, hH, hD]
+
 /-- The fixed frame charge after normalising each root exponent.
 It is independent of the width and of the coefficient field. -/
 def frameBound (n : ℕ) [NeZero n] (A : Type) [Fintype A] : ℝ :=

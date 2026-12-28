@@ -454,6 +454,52 @@ class LightBuild(unittest.TestCase):
         graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
         self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
 
+    def test_new_imports(self):
+        a, b, c, d, e = ("SectionConjecture." + n for n in "ABCDE")
+        graph = {a: ["Mathlib", "OAI.New"], b: [a], c: [b, d], d: [], e: [d]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value="import Mathlib\n") as git:
+            # C imports A through B. C also loads D, but D's other consumer E is unaffected.
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+            git.assert_called_once_with("show", "HEAD^1:SectionConjecture/A.lean")
+            with mock.patch.object(light, "MAX_IMPORTERS", 2):
+                self.assertEqual(light.scope([self.A])[0], [a, b, c])
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                with self.assertRaisesRegex(ValueError, "2 extra targets"):
+                    light.scope([self.A])
+            # New files have no previous header. Removing or reordering imports
+            # and editing a proof all retain the original light scope.
+            git.reset_mock()
+            self.assertEqual(light.scope([("A", self.A[1])]), ([a], {a}))
+            git.assert_not_called()
+            git.return_value = "import OAI.New\nimport Mathlib\ntheorem test : True := by trivial\n"
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib"]
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib", d]
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+
+    def test_importer_plan(self):
+        a, b, c = ("SectionConjecture." + n for n in "ABC")
+        graph = {a: ["OAI.New"], b: [a], c: [b]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value=""), \
+                mock.patch.object(light, "changed", return_value=[self.A]), \
+                mock.patch.object(light.classify, "owned_patterns", return_value=[]), \
+                mock.patch.object(light, "history", return_value=None), \
+                mock.patch.dict(os.environ, GITHUB_REF="refs/pull/1/merge"), \
+                mock.patch.object(light, "restrict") as restrict, \
+                mock.patch.object(light, "output") as output, mock.patch("builtins.print"):
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                light.plan("main", "part")
+                output.assert_not_called()
+                restrict.assert_not_called()
+            light.plan("main", "part")
+            output.assert_called_once_with("modules", " ".join([a, b, c]))
+            restrict.assert_called_once_with("main", "part", {a, b, c})
+
     def test_restrict(self):
         with tempfile.TemporaryDirectory() as tmp:
             main, part = os.path.join(tmp, "main"), os.path.join(tmp, "part")
@@ -1360,14 +1406,18 @@ class Enqueue(unittest.TestCase):
         prs = []
         for n, state in enumerate(states, 1):
             result = {"UNMERGEABLE": "FAILURE", "MERGEABLE": "SUCCESS"}.get(state, "PENDING")
-            prs.append(self.pr(number=n, id=f"ID{n}", mergeQueueEntry={
+            prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"p{n}", mergeQueueEntry={
                 "position": n, "state": state, "baseCommit": {"oid": (base or {}).get(n, f"c{n - 1}")},
                 "headCommit": {"oid": f"c{n}", "statusCheckRollup": {"state": result}}}))
         return prs
 
     def test_culprit(self):
         def found(*states, **kw):
-            return (enqueue.culprit(self.queue(*states, **kw)[::-1]) or {"number": None})["number"]
+            prs = self.queue(*states, **kw)[::-1]
+            with mock.patch.object(enqueue, "failed_file", return_value="Module.lean"), \
+                    mock.patch.object(enqueue, "pulls", return_value=prs), mock.patch.object(subprocess, "run"), \
+                    mock.patch.object(enqueue, "attributable", return_value=False):
+                return (enqueue.culprit(prs) or {"number": None})["number"]
         ok, wait, bad = "MERGEABLE", "AWAITING_CHECKS", "UNMERGEABLE"
         self.assertEqual(found(wait, ok, bad, bad, wait), 3)
         self.assertIsNone(found(wait, ok, wait))
@@ -1380,6 +1430,92 @@ class Enqueue(unittest.TestCase):
         self.assertIsNone(enqueue.culprit(conflict))
         self.assertIsNone(enqueue.culprit([self.pr()]))
 
+    def test_queue_compiler_error(self):
+        path = "SectionConjecture/Phase2/PAdicSection.lean"
+        start = "##[group]Run scripts/queue-build.sh"
+        error = f"error: {path}:471:30: failed to synthesize instance"
+        def logged(*lines, code=1):
+            lines += (f"##[error]Process completed with exit code {code}.",)
+            return enqueue.compile_error("".join("2026-12-28T06:19:31Z " + s + "\n" for s in lines))
+        self.assertIsNone(logged(start, error, ">> compilation failed", code=124))
+        self.assertEqual(logged(start, error, ">> compilation failed"), path)
+        self.assertEqual(logged(start, error, "error: build failed"), path)
+        self.assertIsNone(logged(start, error, ">> not everything is built yet"))
+        self.assertIsNone(logged(start, error, start, ">> compilation failed"))
+        self.assertIsNone(logged(start, error.replace("failed to synthesize instance", "timeout"),
+                                 ">> compilation failed"))
+        self.assertIsNone(logged(start, "error: Lean exited with code 75", "error: build failed"))
+        with mock.patch.object(gate, "gh", return_value=json.dumps({
+                "workflow_runs": [{"head_sha": "c2", "conclusion": "cancelled"}]})):
+            self.assertIsNone(enqueue.failed_file("c2"))
+
+        run = json.dumps({"workflow_runs": [{"id": 1, "head_sha": "c2", "conclusion": "failure"}]})
+        for name in ("Checks", "Build, one round"):
+            job = json.dumps({"jobs": [{"id": 2, "head_sha": "c2", "name": "build", "conclusion": "failure",
+                                        "steps": [{"name": name, "conclusion": "failure"}]}]})
+            log = start + "\nZ " + error + "\nZ >> compilation failed\nZ ##[error]Process completed with exit code 1."
+            with mock.patch.object(gate, "gh", side_effect=[run, job, log]):
+                self.assertEqual(enqueue.failed_file("c2"), path if name == "Build, one round" else None)
+
+    def test_queue_attribution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                return subprocess.check_output(["git", "-C", folder, "-c", "user.name=test",
+                    "-c", "user.email=test@example.org", *args], text=True).strip()
+            def commit(path, body):
+                pathlib.Path(folder, path).write_text(body)
+                git("add", path)
+                git("commit", "-qm", "step")
+                return git("rev-parse", "HEAD")
+            git("init", "-q")
+            project = pathlib.Path(folder, "SectionConjecture")
+            project.mkdir()
+            (project / "A.lean").write_text("def a := 1\n")
+            (project / "B.lean").write_text("import SectionConjecture.A\n")
+            git("add", ".")
+            file = "SectionConjecture/C.lean"
+            start = commit(file, "import SectionConjecture.B\n")
+            base = commit("SectionConjecture/D.lean", "def d := 2\n")
+            git("checkout", "-q", "--detach", start)
+            tip = commit("SectionConjecture/A.lean", "import Mathlib\n")
+            git("checkout", "-q", "--detach", base)
+            git("merge", "--no-ff", "-qm", "queue", tip)
+            head = git("rev-parse", "HEAD")
+            self.assertTrue(enqueue.attributable(folder, start, base, head, tip, file))
+            self.assertFalse(enqueue.attributable(folder, start, base, head, tip, "SectionConjecture/D.lean"))
+            self.assertFalse(enqueue.attributable(folder, start, base, head, start, file))
+            # The opposite order inherits A's failure. A PR that touches another
+            # import of C must not be blamed while A's build is still pending.
+            git("checkout", "-q", "--detach", tip)
+            other = commit("SectionConjecture/B.lean", "import SectionConjecture.A\n-- proof\n")
+            git("checkout", "-q", "--detach", tip)
+            git("merge", "--no-ff", "-qm", "queue", other)
+            self.assertFalse(enqueue.attributable(folder, start, tip, git("rev-parse", "HEAD"), other, file))
+
+            # The failed head can import a pending change through an edge
+            # that did not exist in its base, even if the file itself is new.
+            for path in ("SectionConjecture/New.lean", file):
+                git("checkout", "-q", "--detach", start)
+                added = commit(path, "import SectionConjecture.D\n")
+                git("checkout", "-q", "--detach", base)
+                git("merge", "--no-ff", "-qm", "queue", added)
+                merged = git("rev-parse", "HEAD")
+                self.assertFalse(enqueue.attributable(folder, start, base, merged, added, path))
+
+    def test_attribution_recheck(self):
+        prs = self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")
+        with mock.patch.object(enqueue, "failed_file", return_value="SectionConjecture/C.lean"), \
+                mock.patch.object(enqueue, "attributable", return_value=True), \
+                mock.patch.object(subprocess, "run"), mock.patch.object(enqueue, "pulls", return_value=prs):
+            self.assertEqual(enqueue.culprit(prs)["number"], 2)
+            moved = self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")
+            moved[1]["headRefOid"] = "updated"
+            with mock.patch.object(enqueue, "pulls", return_value=moved):
+                self.assertIsNone(enqueue.culprit(prs))
+            with mock.patch.object(enqueue, "attributable", return_value=False):
+                self.assertIsNone(enqueue.culprit(prs))
+
+    @mock.patch.object(enqueue, "failed_file", lambda _: "Module.lean")
     def test_take_out_culprit(self):
         for argv, calls in (([], 3), (["--dry-run"], 0)):
             with mock.patch.object(enqueue, "pulls", lambda: self.queue("MERGEABLE", "UNMERGEABLE", "UNMERGEABLE")), \
