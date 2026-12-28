@@ -38,7 +38,7 @@ theorem marking_terminal_slots (arc : Bool) (M : ShutterRoots.Marking N D g β �
   rw [h]
   by_cases ha : arc = true
   · simp [ha]
-  · simp only [if_neg ha]
+  · simp only [ite_eq_right ha]
     exact M.shutter (V := V) hb σ X u t
 
 end Slots
