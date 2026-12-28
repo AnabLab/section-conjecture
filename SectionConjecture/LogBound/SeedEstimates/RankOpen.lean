@@ -122,7 +122,9 @@ theorem CentralPlan.evaluate_rank_open (p : CentralPlan ok D X F s)
   obtain ⟨e, he, rank⟩ := steps.rank_open cols D.1.val D.1.inj
   refine ⟨e, he, fun {L} _ φ hφ j => ?_⟩
   have eq := rank φ hφ j
-  simp only [CentralPlan.family, ModuleFlag.vecScale, finrank_vecSpan, p.generic] at eq
-  exact eq
+  have left := finrank_vecSpan (algebraMap L L⸨X⸩) (p.evaluate φ j)
+  have right := finrank_vecSpan (algebraMap (↥K) (↥K)⸨X⸩) (p.evaluate D.1.val j)
+  exact left.symm.trans (eq.trans (right.trans
+    (congrArg (fun V : ModuleFlag K I => Module.finrank K (V j)) p.generic)))
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

@@ -115,8 +115,9 @@ theorem rank_open (h : DormantColumns φ X) {K : Type} [Field K] (π : R →+* K
   obtain ⟨e, he, rank⟩ := u.rank_open cu π hπ
   refine ⟨e, he, fun v w hv hw r => ?_⟩
   rw [← a v, ← a w, finrank_push (X v).P.isUnit, finrank_push (X w).P.isUnit]
-  simpa only [dormantSeries, ModuleFlag.vecScale, finrank_vecSpan] using
-    (rank (φ v) hv r).trans (rank (φ w) hw r).symm
+  have left := finrank_vecSpan (algebraMap ℂ ℂ⸨X⸩) (U ℂ (φ v) r)
+  have right := finrank_vecSpan (algebraMap ℂ ℂ⸨X⸩) (U ℂ (φ w) r)
+  exact left.symm.trans (((rank (φ v) hv r).trans (rank (φ w) hw r).symm).trans right)
 
 end DormantColumns
 
