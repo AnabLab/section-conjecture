@@ -190,14 +190,41 @@ theorem AxisPaid.charges (h : AxisPaid x y₀ y g V W D) (hy : ∀ j, (x j).axes
 
 variable (φ x)
 variable {κ : ℝ} {m₀ b₀ j₀ : ℕ} (c : Cutoffs κ (Flags.Amplitude.dyadic m₀) b₀ j₀)
-    {F' H g C₀ Cr : ℝ} {ι₀ : Type} [Fintype ι₀] (T : ι₀ → EntryPrograms k J α)
+    {F' H g C₀ C₁ C₂ Cr : ℝ}
 
 set_option maxHeartbeats 400000 in
-/-- **The ordinary test on an issued reset bank at offsets fixed at issue.** The programs
-of the entries occur in a finite table `T`; the offsets are the sums over the table, the
-fixed frame of the monomial ramp is added to the seed offset, and every axis is paid by
+/-- **The ordinary test on an issued reset bank at offsets fixed at issue.** The two
+offsets `C₁`, `C₂` are inputs fixed before any sample (uniform over the days of the key);
+the fixed frame of the monomial ramp is added to the seed offset, and every axis is paid by
 majorants fixed at issue. -/
 theorem banks_paid_common [DecidableEq Y] (hy : ∀ j, (x j).axes false = y₀)
+    (hp : (point₀).offset ≤ C₁) (hs : (seed₀).offset ≤ C₂)
+    (extra : ℕ) (y₁ y₂ : Y) (j R₀ : ℕ) [NeZero R₀]
+    (A₀ : Type) [Fintype A₀] (w₀ regular : GrowthBudget L depth) {s' g₀ : ℝ}
+    (hκ : 2 ≤ κ) (hm : (2 : ℝ) ^ m₀ ≤ κ) (hcount : (Fintype.card Y : ℝ) ≤ F')
+    (h₁ : R₀ * j = (depth y₁ : ℕ)) (h₂ : R₀ * j = (depth y₂ : ℕ))
+    (hw : ∀ v σ, w₀.b v σ =
+      ScalarGates.unitCost v R₀ A₀ (2 ^ c.taylor) (depth y₁) (depth y₂) j j)
+    (hg₀ : 0 ≤ g₀) (hg : g₀ + 4 ≤ g) (hH : 1 ≤ H)
+    (hmesh : 2 * (1 + Real.log (depth y₁ : ℕ)) + 2 * (1 + Real.log (depth y₂ : ℕ)) +
+      Real.log 2 + 7 ≤ g₀ * H)
+    (hframe : frameBound R₀ A₀ ≤ C₀)
+    (hreg : regular.offset ≤ Cr * ((1 + 2 ^ c.taylor) * κ)) (hprice : (extra : ℝ) * Cr ≤ g)
+    (pay : ∀ y, AxisPaid x y₀ y g H (κ ^ s') (S y) ∧
+      AxisCharge g H (κ ^ s') (w₀.slope y) (S y) ∧
+      AxisCharge g H (κ ^ s') (regular.slope y) (S y)) :
+    Common (ResetEntry.banks P d fit F q hc K hz φ S
+      (sharedFare extra (rampPrice (2 ^ c.taylor) y₁ y₂ j R₀ w₀) regular)
+      slot wind shift order x) F' H s' g C₁ (C₂ + C₀) c :=
+  banks_ramp_common P d fit F q hc K hz φ S slot wind shift order x c extra y₁ y₂ j R₀ A₀ w₀
+    regular hκ hm hcount hp hs h₁ h₂ hw hg₀ hg hH hmesh hframe hreg hprice fun y =>
+      ⟨((pay y).1.charges hy).1, ((pay y).1.charges hy).2, (pay y).2.1, (pay y).2.2⟩
+
+set_option maxHeartbeats 400000 in
+/-- The same with the offsets of a finite table of programs fixed at issue, when the
+programs of every entry occur in the table. -/
+theorem banks_table_common [DecidableEq Y] {ι₀ : Type} [Fintype ι₀]
+    (T : ι₀ → EntryPrograms k J α) (hy : ∀ j, (x j).axes false = y₀)
     (hx : ∀ j, ∃ t, (x j).data = T t) (extra : ℕ) (y₁ y₂ : Y) (j R₀ : ℕ) [NeZero R₀]
     (A₀ : Type) [Fintype A₀] (w₀ regular : GrowthBudget L depth) {s' g₀ : ℝ}
     (hκ : 2 ≤ κ) (hm : (2 : ℝ) ^ m₀ ≤ κ) (hcount : (Fintype.card Y : ℝ) ≤ F')
@@ -216,10 +243,9 @@ theorem banks_paid_common [DecidableEq Y] (hy : ∀ j, (x j).axes false = y₀)
       (sharedFare extra (rampPrice (2 ^ c.taylor) y₁ y₂ j R₀ w₀) regular)
       slot wind shift order x) F' H s' g (∑ t, (T t).pointOffset)
       (∑ t, (T t).seedOffset + C₀) c :=
-  banks_ramp_common P d fit F q hc K hz φ S slot wind shift order x c extra y₁ y₂ j R₀ A₀ w₀
-    regular hκ hm hcount (pointCharge_offset_le φ x T hx) (seedCharge_offset_le φ x T hx)
-    h₁ h₂ hw hg₀ hg hH hmesh hframe hreg hprice fun y =>
-      ⟨((pay y).1.charges hy).1, ((pay y).1.charges hy).2, (pay y).2.1, (pay y).2.2⟩
+  banks_paid_common P d fit F q hc K hz φ S slot wind shift order x c hy
+    (pointCharge_offset_le φ x T hx) (seedCharge_offset_le φ x T hx) extra y₁ y₂ j R₀ A₀ w₀
+    regular hκ hm hcount h₁ h₂ hw hg₀ hg hH hmesh hframe hreg hprice pay
 
 end ResetEntry
 
