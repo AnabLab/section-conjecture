@@ -34,10 +34,10 @@ private theorem Plan.root_grading (a : Plan φ n B Y) (r : a.Orders) :
     change Grading (FI.of (i.α ⊕ j.α)) × a.Orders × b.Orders at r
     exact ⟨r.1, fun _ _ _ h => h.1⟩
   | @map i j _ _ _ a _ _ _ =>
-    change Grading j × MinorData i j × a.Orders at r
+    change Grading n × MinorData i n × a.Orders at r
     exact ⟨r.1, fun _ _ _ h => h.1⟩
   | @comap i j _ _ _ a _ _ _ =>
-    change Grading i × MinorData j i × a.Orders at r
+    change Grading n × MinorData j n × a.Orders at r
     exact ⟨r.1, fun _ _ _ h => h.1⟩
 
 private theorem Plan.image_of_horizontal (a : Plan φ n B Y) (f : Arrow R n m)
