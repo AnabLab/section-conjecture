@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.ChartRepresentative
+import OAI.AlgebraicGeometry.ZilberPink.Tangent.Diagram
 
 /-!
 # Choose the first finite chart value before passing to the pointed component
