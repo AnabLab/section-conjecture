@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.PairedRays
 import SectionConjecture.LogBound.SeedEstimates.TuplePaid
 import SectionConjecture.LogBound.SeedEstimates.StationaryDisk
 import SectionConjecture.LogBound.SeedEstimates.PassiveDisk
@@ -61,7 +62,7 @@ def Nomination (hc : D.cusp) (α : letters.Program)
     src.shift = shift ∧ src.nom.1 = M.marking ∧
     w.M.F.push shift (w.γ 0).1 = M.marking ∧
     TraceCharts.FullRoom M.r ∧ RoomCap.Reads M.r ∧
-    src.OnCap hc full h₀ M face φ base
+    src.OnCap hc full h₀ M face φ base ∧ src.PairedRays full face φ base
 
 set_option maxHeartbeats 400000 in
 /-- No formal series, convergence, lifted root or marked endpoint is
@@ -137,7 +138,19 @@ theorem TupleDisk.issued (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < �
     rw [ho, hy]
     exact src
   refine ⟨d.shift, ⟨_, _, _, h.runs, C, M, d, moved', startMark, hm, he, hd,
-    rfl, nom, shift, whole, reads, run⟩, ?_⟩
+    rfl, nom, shift, whole, reads, run, ?_⟩, ?_⟩
+  · have steady (t a) : h.ray.point t (CuspLine.passive D hc ℓ.d a) = h.x a := by
+      refine (CuspLine.cap_base D hc ℓ.d (U₀.along_continuous hs₀) (U₀.clear hs₀ ht₀) t a).trans ?_
+      have eq : U₀.along 0 t = h.x := by
+        rw [show h.x = χ₀.comp ev from U₀.path_start hc ℓ.d hs₀ ht₀]
+        simp [CuspLine.DiskLift.along, U₀.zero]
+      exact RingHom.congr_fun eq a
+    exact d.paired_rays full A h.runs p₀ clear₀ hz₀ cap₀ face steady
+      (CuspLine.cap_log D hc ℓ.d (U₀.along_continuous hs₀) (U₀.clear hs₀ ht₀))
+      ho hm hl U fixed base slope hb
+      (fun j i => (RingHom.congr_fun moved.symm _).trans (congrArg φ (hbase j i)))
+      (fun j i => (RingHom.congr_fun moved.symm _).trans (congrArg φ (hslope j i)))
+      axis p u pass mark hs ht
   intro x θ s τ angles f T inst P B loc t chart foot G pair flag
   have small_s := angles.radii.1.trans_le hs
   obtain ⟨small_τ, hz⟩ := le_min_iff.mp (angles.radii.2.trans_le ht)
