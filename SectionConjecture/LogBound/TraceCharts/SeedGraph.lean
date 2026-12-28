@@ -44,6 +44,12 @@ theorem clear (v : Σ t, J t) : SheetAlgebras.ClearOver (a.line v.1).M.line
     ((a.line v.1).M.centre v.2) (a.coverBase v.1) :=
   ((a.line v.1).spread ((F v.1).level (levels v.1))).clearOver _
 
+/-- The common order chosen before the levels covers every seed at every
+allowed level. This is the divisibility input to the graph and the issue. -/
+theorem dvd_orderUpTo {top : ℕ} (h : ∀ i, levels i ≤ top) (i : S) :
+    Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ ((a.family F).orderUpTo top).val :=
+  (a.family F).dvd_orderUpTo i (h i)
+
 namespace AtOrder
 
 variable (e : ℕ+) (he : ∀ i, Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ e.val)
@@ -131,12 +137,15 @@ end AtOrder
 local notation "ord" => SeedFamily.order (a.family F) levels
 local notation "dvdAt" => SeedFamily.dvd_order (a.family F) levels
 
+/-- The room on the original line at the order of the selected levels. -/
 abbrev room (v : Σ t, J t) := AtOrder.room a F levels ord dvdAt v
 
+/-- The central sheet of a named vertex over the common translated cover. -/
 abbrev sheet (v : Σ t, J t) := AtOrder.sheet a F levels ord dvdAt v
 
 local notation "N₁" => C.P.Cover B.ring
 
+/-- The full fibre has cardinality equal to the degree of its room. -/
 theorem sheet_card (v : Σ t, J t) {Ω : Type} [Field Ω] [IsAlgClosed Ω] (χ : N₁ →+* Ω) :
     Nat.card (Sol χ (sheet a F levels v)) =
       Module.finrank (room a F levels v).D (room a F levels v).E :=
@@ -144,17 +153,21 @@ theorem sheet_card (v : Σ t, J t) {Ω : Type} [Field Ω] [IsAlgClosed Ω] (χ :
 
 variable [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)]
 
+/-- Tensor all vertex sheets over the translated cover. -/
 abbrev joint := AtOrder.joint a F levels ord dvdAt
 
+/-- A joint marking amounts to one sheet per vertex over a common lift. -/
 def fibre {Ω : Type} [CommRing Ω] (χ : N₁ →+* Ω) :
     Sol χ (joint a F levels) ≃ ∀ v, Sol χ (sheet a F levels v) :=
   AtOrder.fibre a F levels ord dvdAt χ
 
 variable {Ω Ω' : Type} [CommRing Ω] [CommRing Ω']
 
+/-- The underlying lift of a joint marking. -/
 abbrev base (u : joint a F levels →+* Ω) : N₁ →+* Ω :=
   AtOrder.base a F levels ord dvdAt u
 
+/-- Read the sheet at one named vertex of the joint marking. -/
 def point (u : joint a F levels →+* Ω) (v : Σ t, J t) :
     Sol (base a F levels u) (sheet a F levels v) :=
   AtOrder.point a F levels ord dvdAt u v
@@ -171,8 +184,10 @@ open Trace TraceRows
 variable [FiniteDimensional K L] {g : ℕ} {Λ : Trace.Basis g} {Z : Set (Space g)}
   (ev : Evaluation C Λ Z) {x₀ : Space g} (hx : x₀ ∈ Z) (windows : ℕ)
 
+/-- Count every lift, every marked sheet and every window. -/
 abbrev sheetCount (windows : ℕ) := AtOrder.sheetCount a F levels ord dvdAt windows
 
+/-- The trace graph at the order of the selected levels. -/
 def graph : GraphData g Λ Z (sheetCount a F levels windows) :=
   AtOrder.graph a F levels ord dvdAt ev hx windows
 
@@ -183,6 +198,7 @@ theorem graph_adjoin :
       (Set.range (graph a F levels ev hx windows).coord) = ⊤ :=
   AtOrder.graph_adjoin a F levels ord dvdAt ev hx windows
 
+/-- The joint fibre gives the same row count, also for an empty family. -/
 theorem sheetCount_eq (χ : Localization.Away C.P.d →+* ℂ) :
     Nat.card (Sol χ (joint a F levels)) * windows = sheetCount a F levels windows :=
   AtOrder.sheetCount_eq a F levels ord dvdAt windows χ
