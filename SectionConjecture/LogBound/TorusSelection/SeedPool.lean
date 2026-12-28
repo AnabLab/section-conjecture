@@ -84,7 +84,7 @@ local notation "p₀" => Fractions.lift r.P.d l.T.origin (isUnit_iff_ne_zero.mpr
 local notation "X₀" t => seedSpread Ls F t
 local notation "W₀" t => SeedLine.seedCoords (Ls.line t) (F.frames t) 1
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 /-- For a given height bound on the order, fix the cost and local slope before
 the stage. The marks of all its routes use the very same ink on each
 lift. The order includes the systems of all the other seeds, including
@@ -133,7 +133,7 @@ theorem SeedSite.pool_rates_at
     price t χ T hT e₀ he w (fun x => (both x).1) (fun x => (both x).2.2.1) j hj d hd
   exact ⟨tax, localBound, fun H hH ho => cost H hH (logHeight κ hκ H ho)⟩
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 /-- The cost, branch bound and local slope for a seed are fixed before
 the stage. The marks of all its routes use the very same ink on each
 lift. The order includes the systems of all the other seeds, including
