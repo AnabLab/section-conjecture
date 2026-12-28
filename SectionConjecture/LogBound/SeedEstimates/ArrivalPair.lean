@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.ArrivalReceipt
 import SectionConjecture.LogBound.SeedEstimates.GeometricLeaves
+import SectionConjecture.LogBound.SeedEstimates.PhaseSample
 
 /-!
 # The paired note at one selected return
@@ -27,16 +28,6 @@ variable {R P : Type} [CommRing R]
   {n : FI} {H : HodgeEstimate n} {j : P → EmbeddingReturn H.B.D}
   {W V : ∀ (K : Type) [Field K], (R →+* K) → FormalTransport K n}
   {Ctr : Type z} {L : Ctr → Type v}
-
-omit [Tangent.Current] in
-private theorem regular_pair : ∀ᵂ M, ∀ [IndexWorld M]
-    {I : Type} [Fintype I] [DecidableEq I] [FrameIx I] {x y : Sm (ixOf I)},
-    ☆x.Regular → ☆y.Regular → Displaced.SeedRegular (Displaced.pairSeed x y) := by
-  eventually M =>
-  intro _ I _ _ _ x y x₀ y₀
-  unfold Displaced.SeedRegular Displaced.pairSeed Displaced.tensSeed Displaced.dualSeed
-  transfer [x₀, y₀]
-  exact x₀.tensor y₀.dual
 
 set_option maxHeartbeats 400000 in
 theorem PairChart.active :
@@ -66,14 +57,7 @@ theorem PairChart.active :
     push_cast
     linarith
   have ht : Huge (S.C * S.k) := fun n => (hk n).trans_le (le_mul_of_one_le_left hk.nonneg hC)
-  have wet : InSmallDisc (Poly S.k) h.s := by
-    have cost : Holds (vague S.k β 1) h.s := by
-      have c0 : Cost (swell S.k β) (-1) (S.rs β) := by
-        rw [Scale.rs, RealAPI.exp_neg]
-        exact Transport.Scale.Good.inv_price o.meter.gap.upper
-      exact c0.of_le h.radius.le
-    exact ((BoundLE.drop o.meter.gap.upper (by norm_num : (-1 : ℝ) < 0)).trans
-      o.jump.lift.mist) (ComplexAPI.cnorm_nonneg _) cost
+  have wet := ‡Ordinary.wet_at_phase h o
   obtain ⟨a, rega⟩ := ‡arrival_receipt r.cert (t.step c l) (t.a c l) h hs ht t.limited
     (t.ready c l) (t.first_size c l) (t.first_hit c l)
   obtain ⟨b, regb⟩ := ‡arrival_receipt r.cert (t.step c l) (t.b c l) h hs ht t.limited
