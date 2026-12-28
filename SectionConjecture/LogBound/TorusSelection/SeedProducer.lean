@@ -17,7 +17,8 @@ period variation `r.Y.V` (not a new system, and not `r.X.X.V`). Its system is
 `r.n.α × r.n.α`. The finite algebraic tests, the localization, the centre `B` with its separated
 coordinate and full fibre, and the seed data `S : SeedSpread B σ` are chosen together, after
 the requests and before any reading. Each seed carries one system; repeated occurrences of a
-seed carry the same one.
+seed carry the same one. The seed data include the original cages, their frames and the base
+maps `ψ` with `const` (`SeedSpread.systems`, as in `SeedSystems`), which are chosen here.
 
 `ordinary_seed_source` states this: the centre, the seeds with the conditional input
 `SeedSpread.Actual` (the auxiliary paths with (R4)), the identification of the occurrences
@@ -65,17 +66,17 @@ variable (S : SeedSpread B σ)
 
 /-- The integral system of a seed, with its index type and instances. -/
 def systemOf (t : S.Seed) :
-    Σ I : Type, Σ' (_ : Fintype I) (_ : DecidableEq I), ArithmeticSystem 2 (S.H t) I :=
+    Σ I : Type, Σ' (_ : Fintype I) (_ : DecidableEq I), ArithmeticSystem 2 (S.C₀ t).W I :=
   ⟨(S.frames t).I, inferInstance, inferInstance, (S.frames t).system⟩
 
 variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The seed carries the paired system of a request**: two passes from its original hall
-into the boundary chart of the request, and the system of the seed is
+/-- **The seed carries the paired system of a request**: two passes from the total space of
+its original cage into the boundary chart of the request, and the system of the seed is
 `GeneratingLine.Diagonal.system r.Y.V f g`, indexed by `r.n.α × r.n.α`. -/
 def Carries (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) : Prop :=
-  ∃ f g : Pass (S.H t) r.Y.B.U,
+  ∃ f g : Pass (S.C₀ t).W r.Y.B.U,
     S.systemOf t = ⟨r.n.α × r.n.α, inferInstance, inferInstance,
       SeedEstimates.GeneratingLine.Diagonal.system r.Y.V f g⟩
 
