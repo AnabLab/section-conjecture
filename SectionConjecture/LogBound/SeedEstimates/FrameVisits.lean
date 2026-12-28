@@ -148,10 +148,10 @@ structure Crossing (a : TablePoint F.G w) (wet : w.Wet) (W : GridW fuel temp)
 variable {a : TablePoint F.G w} {wet : w.Wet} {W : GridW fuel temp}
 
 set_option maxHeartbeats 400000 in
-/-- Pay with the letters of the actual table. The horizontal
+/-- Retain the origin of the change of marking while paying the table. The horizontal
 radius uses the issued sampling exponent. The cusp uses the
 quarter-rate bound and every tag uses the given chart. -/
-theorem Crossing.pay [IsDomain w.S.A] (x : Crossing a wet W D direct)
+theorem Crossing.pay_source [IsDomain w.S.A] (x : Crossing a wet W D direct)
     (room : w.Room) (issued : w.Issued k H H₀ u₀ t₀ C₁ m n₀ C₀)
     (scale : 1 ≤ k) (small : Real.exp (-k / 4) ≤ 1/8)
     (sample : Real.exp (-(k ^ t₀)) ≤ x.atEnd.δ) (cut : 4 * Real.exp (-(u₀ * k)) ≤ x.r₀)
@@ -160,6 +160,7 @@ theorem Crossing.pay [IsDomain w.S.A] (x : Crossing a wet W D direct)
     (entry : ∀ j y, F.P.base y ∈ F.V j → ∀ v : Smooth I,
       v.B = F.G.chart.B y → v.F = F.G.chart.F y → initial v (F.P.U (F.P.base y)) (F.P.z y)) :
     ∃ (d : GL I ℤ_[2]) (v : Spin → Smooth I),
+      a.AtSource x.atEnd.α (x.atEnd.χ.comp x.atEnd.ev) d ∧
       (∀ z, (v z).Regular ∧ (v z).B.L < N) ∧
       (∀ z, dist (recenter (direct z) W K) (recenter (v z) W K) ≤ 4 * Real.exp (-k/4)) ∧
       ∀ ω, let y := placed d ∘ v
@@ -182,6 +183,28 @@ theorem Crossing.pay [IsDomain w.S.A] (x : Crossing a wet W D direct)
   intro j y hy mem i
   rw [← x.vis.same j]
   exact x.columns j y hy mem i
+
+set_option maxHeartbeats 400000 in
+/-- Pay with the letters of the actual table. The horizontal
+radius uses the issued sampling exponent. The cusp uses the
+quarter-rate bound and every tag uses the given chart. -/
+theorem Crossing.pay [IsDomain w.S.A] (x : Crossing a wet W D direct)
+    (room : w.Room) (issued : w.Issued k H H₀ u₀ t₀ C₁ m n₀ C₀)
+    (scale : 1 ≤ k) (small : Real.exp (-k / 4) ≤ 1/8)
+    (sample : Real.exp (-(k ^ t₀)) ≤ x.atEnd.δ) (cut : 4 * Real.exp (-(u₀ * k)) ≤ x.r₀)
+    (charge : C₁ ≤ D) (jets : 1 ≤ w.C) (size : (C₀ : ℝ) ≤ D) (len : 2 * n₀ + 1 ≤ L)
+    (initial : Smooth I → TopologicalSpace.Opens ℂ → ℂ → Prop)
+    (entry : ∀ j y, F.P.base y ∈ F.V j → ∀ v : Smooth I,
+      v.B = F.G.chart.B y → v.F = F.G.chart.F y → initial v (F.P.U (F.P.base y)) (F.P.z y)) :
+    ∃ (d : GL I ℤ_[2]) (v : Spin → Smooth I),
+      (∀ z, (v z).Regular ∧ (v z).B.L < N) ∧
+      (∀ z, dist (recenter (direct z) W K) (recenter (v z) W K) ≤ 4 * Real.exp (-k/4)) ∧
+      ∀ ω, let y := placed d ∘ v
+        (LetterTable.letters w a.rows).TourAt ω k temp.width D L bound N y
+          (fun θ => (labels (y θ) K).toEquiv) (fun θ => initial (y θ)) := by
+  obtain ⟨d, v, _, ok, close, walk⟩ :=
+    x.pay_source room issued scale small sample cut charge jets size len initial entry
+  exact ⟨d, v, ok, close, walk⟩
 
 end FrameCover
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
