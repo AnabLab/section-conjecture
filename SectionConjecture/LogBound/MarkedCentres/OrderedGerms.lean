@@ -152,13 +152,11 @@ local notation "ringC" => Receiver.Pullback.Cover patch.plus.toRingHom N₁
 local notation "π" => fromCover patch.plus.toRingHom N₁
 local notation "inc" => algebraMap patch.A ringC
 
-include hT in
 set_option maxHeartbeats 400000 in
-/-- At a single recovered observation the two orderings give both moving
-estimates, the path to the central set and all the projected common paths.
-The observation is fixed before either list is read. -/
-theorem ordered_germs
-    (sources : ∀ t, R.BeltSource paths frames levels b₀ (SeedEstimates.band ι₁ v.p t))
+/-- At the recovered observation, the two ordered price lists yield the moving
+bounds and the central and common path comparisons for the same germ. -/
+def OrderedGerms : Prop :=
+  ∀ (sources : ∀ t, R.BeltSource paths frames levels b₀ (SeedEstimates.band ι₁ v.p t))
     (hdisc : ∀ χ, overPeriod geom.q cuts hg (periodProjection target₀ Cᵣ) L₀ χ →
       R.coverDisc H₀ L₀ disc χ)
     (axes : CommonAxes (gates.internal price) f.π.a K₁)
@@ -222,7 +220,7 @@ theorem ordered_germs
       ≤ scale₀)
     (hI : Fintype.card (ν.J ⊕ ν.J) ≤ N₂) (hn : (n₂ : ℝ) ≤ scale₀ ^ 2)
     (order : ∀ t, (eB ax.cusp).val = Nat.card (GL (Ix × Ix) (ZMod (2 ^ levels (sources t).i))))
-    (hσ : eB ax.sigma = 1) (hℓA : eB ax.cusp = ℓA.d) (hℓB : eB ax.cusp = ℓB.d) :
+    (hσ : eB ax.sigma = 1) (hℓA : eB ax.cusp = ℓA.d) (hℓB : eB ax.cusp = ℓB.d),
     let := coordinates (k := k) patch.plus.toRingHom N₁ rightData.args
     let χ := (C a₁).ext.toQ
     let τ := x₁.1.1
@@ -282,7 +280,23 @@ theorem ordered_germs
           w.c.values P.point.Z.points P.point.C.sample.s P.readings.shift φ a₁ →
           let path := fun u => y + geom.q.κ (axes.ray x₁ t' a₁ u)
           ∀ ρ > 1, DifferentiableOn ℂ path (ball 0 ρ) →
-            Set.MapsTo path (ball 0 ρ) domain₀ → (common a₁).Germ G₀ Z obs path := by
+            Set.MapsTo path (ball 0 ρ) domain₀ → (common a₁).Germ G₀ Z obs path
+
+include hT in
+set_option maxHeartbeats 400000 in
+/-- At a single recovered observation the two orderings give both moving
+estimates, the path to the central set and all the projected common paths.
+The observation is fixed before either list is read. -/
+theorem ordered_germs :
+    OrderedGerms w C R paths frames levels geom cuts hg hε dir gates price h₀ disc
+      v η s₀ M d hm hm' fit F q hc₂ K₂ hz D₀ hw arc common
+      (L₀ := L₀) (H₀ := H₀) (K₁ := K₁) (ν := ν) (patch := patch) (rightData := rightData)
+      (e₀ := e₀) (p' := p') (c₂ := c₂) (N₂ := N₂) (P₂ := P₂) (B₂ := B₂) (t₂ := t₂) := by
+  intro sources hdisc axes x₁ a₀ a₁ t' φ he ev hev x₀ hx reads hopen F₀ V₁ D₂ A₂ J₂ _ _ _ _ φ₀
+    v₀ b₃ U₂ a₂ H₂ L₂ weight P₁ y₂ ax E₂ hE eA eB tA err n₂ slot δ hd hL hN hD both second ψA
+    ψB hψA hψB hδ hSA hSB ΓA ΓB _ _ _ _ bB hz₀ rA rB labelsA labelsB twist pair qb hl hr hb ℓA
+    ℓB haxA haxB σA σB θA θB hsA hcA hsB hcB k₀ _ _ σ₁ compact D₁ L₁ c₃ frame hcut hL₁ hP₂ hD₀
+    hB₂ ht₂ hκ hI hn order hσ hℓA hℓB
   intro alg χ τ obs A' B' uA uB origin lead comm acceptedB ma mb la lb PA issuedA PB issuedB
     G₀ Z localTags tagsA tagsB change
   obtain ⟨d', j, e', hj₀, hj, he', hρ, he₀⟩ := change

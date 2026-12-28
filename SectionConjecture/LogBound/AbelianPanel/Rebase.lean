@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.AbelianPanel.SectionSpread
-import OAI.NumberTheory.Transcendence.MixedTate.AV.Cart
+import OAI.NumberTheory.Transcendence.MixedTate.AV.Lift
 
 /-!
 # Comparison after enlarging the constant field
@@ -22,26 +22,25 @@ variable {S T U : Scheme} {u : S ⟶ T} {v : T ⟶ U}
 
 /-- The identification with the chosen base change over T. -/
 def viaBase (a : Cart (u ≫ v) A G) : Cart u A (G.baseChange v) :=
-  let b := (G.baseChange v).cart u
-  let i := a.iso (b.comp (G.cart v))
-  ((Cart.ofIso i).comp b).cast (Category.id_comp _)
+  (a.exists_factor (G.cart v) (u := u) rfl).choose
+
+private theorem viaBase_comp (a : Cart (u ≫ v) A G) :
+    (viaBase a).comp (G.cart v) = a := by
+  exact Cart.ext (SFT.Cart.ext (congrArg (fun b => b.alg.hom)
+    (a.exists_factor (G.cart v) (u := u) rfl).choose_spec))
 
 theorem viaBase_pt (a : Cart (u ≫ v) A G)
     {R : Type} [CommRing R] {s : S.pt R} {t : T.pt R} {r : U.pt R}
     (e : u.pt s = t) (f : v.pt t = r) (x : A.pt s) :
     (G.cart v).pt f ((viaBase a).pt e x) =
       a.pt (by rw [Scheme.pt.pt_comp, e, f]) x := by
-  unfold viaBase
-  rw [Cart.cast_pt, Cart.comp_pt _ _ (Scheme.pt.pt_id s) e, Cart.ofIso_pt,
-    ← Cart.comp_pt _ _ e f, Cart.pt_iso]
+  rw [← Cart.comp_pt _ _ e f, viaBase_comp]
 
 theorem viaBase_comm {a : Cart (u ≫ v) A G} {b : Cart (u ≫ v) B H}
     {f : A ⟶ B} {g : G ⟶ H} (q : a.Comm b f g) :
     (viaBase a).Comm (viaBase b) f (g.baseChange v) := by
-  apply Cart.comm_of_pt
-  intro R _ s x
-  apply ((H.cart v).pt (rfl : v.pt (u.pt s) = _)).injective
-  rw [viaBase_pt, pt_baseChange, viaBase_pt, q.pt]
+  rw [← Cart.comm_comp_iff _ _ (comm_baseChange g v), viaBase_comp, viaBase_comp]
+  exact q
 
 /-- Before choosing the larger field and the chart model over it, retain
 a finite list of chart functions. This suffices for the section even if

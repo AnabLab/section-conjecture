@@ -93,14 +93,14 @@ def TowerStops.issue (present : Nonempty H.Fibre) (size : K₁.len ≤ level) :
 open Specialize Metric
 
 set_option maxHeartbeats 400000 in
-/-- The horizontal motion on this very wire. Only the identity at the
-algebraic point, the radius and the displacement in the horizontal
-coordinates must be checked for the given analytic section. -/
-def TowerStops.motion (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
+/-- The coordinates of the local inverse are measured from the point
+of the chosen lift. This can differ from the anchor of the ordered hall. -/
+def TowerStops.motion_from (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
     (θ : Spin) (χ : (Fin (g + (model G).dim) → ℂ) → A.R →+* ℂ)
     {η : ℝ} (hc' : ∀ r, ContinuousOn (fun x => χ x r) (closedBall 0 η))
+    (pt : H.ring →+* ℂ)
     (coords : ∀ x ∈ closedBall 0 η, ∀ i,
-      χ x (A.chart (MvPolynomial.X i)) = z (f (MvPolynomial.X i)) + x i)
+      χ x (A.chart (MvPolynomial.X i)) = pt (f (MvPolynomial.X i)) + x i)
     {x₀ x₁ : Fin (g + (model G).dim) → ℂ}
     (h₀ : x₀ ∈ closedBall 0 η) (h₁ : x₁ ∈ closedBall 0 η)
     (base : (χ x₀).comp D.ev = τ.comp β)
@@ -117,7 +117,7 @@ def TowerStops.motion (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
     h := fun i => A.chart (MvPolynomial.X i)
     pass := a.horiz
     q := χ
-    b₀ := fun i => z (f (MvPolynomial.X i))
+    b₀ := fun i => pt (f (MvPolynomial.X i))
     η := η
     cont := hc'
     coords := coords
@@ -131,5 +131,25 @@ def TowerStops.motion (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
       exact congrArg τ.comp a.origin
     move := move
     end_eq := rfl }
+
+set_option maxHeartbeats 400000 in
+/-- Horizontal motion based at the anchor of the ordered hall. -/
+def TowerStops.motion (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
+    (θ : Spin) (χ : (Fin (g + (model G).dim) → ℂ) → A.R →+* ℂ)
+    {η : ℝ} (hc' : ∀ r, ContinuousOn (fun x => χ x r) (closedBall 0 η))
+    (coords : ∀ x ∈ closedBall 0 η, ∀ i,
+      χ x (A.chart (MvPolynomial.X i)) = z (f (MvPolynomial.X i)) + x i)
+    {x₀ x₁ : Fin (g + (model G).dim) → ℂ}
+    (h₀ : x₀ ∈ closedBall 0 η) (h₁ : x₁ ∈ closedBall 0 η)
+    (base : (χ x₀).comp D.ev = τ.comp β)
+    (move : ∀ i, x₁ i = x₀ i +
+      subPt (v.plug f') τ ((issuedWire (L := ⟨FI.of I, K₁⟩) u.X (word u.tour.order) hr g₀
+        (issuedLaws a.M) w lit v f' e c B l Z hf τ hd depth hs hc phase jets
+        (fun _ _ => 1) (fun _ _ _ => 1)).palette θ) (some i.succ)) :
+    letI : Algebra A.R[X] (D.orderedHall σ z hσ).A := D.param
+    (u.issue a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets
+      present size).Motion D.ev (χ x₁) :=
+  u.motion_from a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets
+    present size θ χ hc' z coords h₀ h₁ base move
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.ReferenceFeet
