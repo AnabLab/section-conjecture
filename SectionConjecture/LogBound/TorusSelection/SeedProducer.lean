@@ -209,6 +209,22 @@ def DeskMarked (req : S.Λ → Ordinary.PairRequest Bt Ed)
     S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseLeft ∧
     S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseRight
 
+/-- **The desk marks from the central comparison** (needs proof). On the same seed data,
+carriers and central desk evaluation `δ`, over a desk evaluation `δ₀` that the embedding `e`
+sends to the anchor of the final desk, with `e` extending `σ` on the constants: there are desk
+marks `m` with `SeedSpread.DeskMarked`. The marks lie over `σ ∘ u ∘ δ`, a point of the desk since
+the constants of the desk are algebraic and `k` is algebraically closed; the face identities
+follow from `Central` by constant coefficients (`Detector.Ray.init`). -/
+theorem exists_deskMarked [IsAlgClosed k] (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) (δ : Ed.1.A →+* B.ring)
+    (δ₀ : Ed.1.A →+* K) (e : K →+* ℂ)
+    (he : e.comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hδ : B.M.e.comp δ = (algebraMap K L').comp δ₀) (hc : S.Central req carr δ) :
+    ∃ m : B.Fibre → (Ed.1 : Hall).Mark, S.DeskMarked req carr δ m := by
+  sorry
+
 end SeedSpread
 
 variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
@@ -216,7 +232,44 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
   [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The joint geometric source of the seed data** (needs further decomposition).
+/-- **The seed data without the desk marks** (needs further decomposition): everything in
+`ordinary_seed_source` except the desk marks `m` and `SeedSpread.DeskMarked`, which follow from
+`SeedSpread.Central` (`SeedSpread.exists_deskMarked`).
+Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
+live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
+over it with nonempty and full fibre and the separated coordinate `i`, and seed data
+`S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
+those of the requests, each seed carrying the paired system of every request that reads it
+(`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
+the same data, the marking
+(`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
+(`SeedSpread.Central`) and the desk marks (`SeedSpread.DeskMarked`). -/
+theorem ordinary_seed_core (a : U.At 0)
+    (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
+    (δ₀ : Ed.1.A →+* K) (e : K →+* ℂ)
+    (he : e.comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (ts : Finset Ed.1.A) (hts : ∀ h ∈ ts, δ₀ h ≠ 0) :
+    let q := Ordinary.requests.{0, 0} s.plan s.allowed
+    ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (B : Centre U (2 * p) K L),
+      Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
+      IsUnit ((B.chart.y i).val - 1) ∧
+      ∃ S : SeedSpread B σ, letI : TopologicalSpace B.Fibre := ⊥;
+        ∃ (A : S.Actual) (occ : S.Λ ≃ Σ c, (q c).Slot),
+          let req := fun x => (q (occ x).1).ask (occ x).2
+          ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x)) (δ : Ed.1.A →+* B.ring)
+            (mk : ∀ x j, LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
+            (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk x j) (req x).Y.V
+              (carr x).left (carr x).right),
+            B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
+            S.Marked A req carr mk diag ∧ S.Central req carr δ := by
+  sorry
+
+/-- **The joint geometric source of the seed data**, from `ordinary_seed_core` and
+`SeedSpread.exists_deskMarked`.
 Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
 live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
@@ -249,7 +302,11 @@ theorem ordinary_seed_source (a : U.At 0)
             (m : B.Fibre → (Ed.1 : Hall).Mark),
             B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
             S.Marked A req carr mk diag ∧ S.Central req carr δ ∧ S.DeskMarked req carr δ m := by
-  sorry
+  intro q
+  obtain ⟨L, _, _, B, hB, hcard, hi, S, A, occ, carr, δ, mk, diag, hδ, hts', hM, hC⟩ :=
+    ordinary_seed_core a one i s δ₀ e he hδ₀ ts hts
+  obtain ⟨m, hm⟩ := S.exists_deskMarked _ carr δ δ₀ e he hδ₀ hδ hC
+  exact ⟨L, _, _, B, hB, hcard, hi, S, A, occ, carr, δ, mk, diag, m, hδ, hts', hM, hC, hm⟩
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
