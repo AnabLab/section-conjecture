@@ -31,7 +31,7 @@ set_option maxHeartbeats 400000 in
 theorem velocity_add (ℓ : Module.Dual k W.E.total.ratLie) (Y Z : W.family.B B) (j : T) :
     velocity ℓ (Y + Z) j = velocity ℓ Y j + velocity ℓ Z j := by
   let L := (pderiv j : Derivation k B B).liftKaehlerDifferential
-  have h := AGp.invariant_add (G := W.E.total) (A := B) ℓ Y Z
+  have h := AGp.invariant_add (G := W.E.total) («A» := B) ℓ Y Z
   exact (congrArg L h).trans (L.map_add (AGp.invariant ℓ Y) (AGp.invariant ℓ Z))
 
 private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
