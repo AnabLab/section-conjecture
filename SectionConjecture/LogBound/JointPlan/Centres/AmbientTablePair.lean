@@ -67,7 +67,7 @@ local notation "S₀" => scalarShape A₀ hR anchor
 local notation "F₀" => PolynomialCopies.model S₀ hR anchor (Request h d)
 local notation "c₀" => playbackScale R (q.a * b.a)
 local notation "M₀" => modelTape S₀ hR anchor (I := Request h d) Y
-  (c₀ • taylorLifts p j tatePeriodUnit y Y (.inr 2) (.inr 5) hR anchor)
+  (c₀ • taylorLifts p j tatePeriodUnit y Y (Sum.inr 2) (Sum.inr 5) hR anchor)
 local notation "sys₀" => FactorialColumns.systems V₀ T W h d R
 
 set_option maxHeartbeats 400000 in
