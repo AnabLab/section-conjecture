@@ -5,6 +5,9 @@
 set -euo pipefail
 rounds=(240 300 600 600 720 720 900 900 1200 1200) # seconds; then no limit
 part="${PART:-0}" seconds="${rounds[${PART:-0}]:-0}" here="$(dirname "$0")"
+# Allow one long retry per job. A productive retry returns to the schedule.
+# Never shorten the final unlimited round.
+if (( seconds )) && [[ ${QUEUE_RETRY_PART:-} == "$part" ]]; then seconds=3600; fi
 if [[ ${QUEUE_UNTIMED:-} == true ]]; then seconds=0; fi
 echo "PART=$((part + 1))" >> "${GITHUB_ENV:-/dev/null}"
 share() {
@@ -74,18 +77,25 @@ case $rc in
   124 | 137)
     [ "$seconds" != 0 ] || exit "$rc"
     echo ">> not everything is built yet" ;;
-  *) exit "$rc" ;;
+  *) if (( seconds )); then echo ">> added modules: unknown (build failed)"; fi
+     exit "$rc" ;;
 esac
 rm -rf /tmp/queue-modules
-share put /tmp/queue-modules || exit 0
+added=unknown
+if share put /tmp/queue-modules && [[ -n $before ]] && after=$(shared_count) && [[ -n $after ]]; then
+  if (( after >= before )); then added=$((after - before)); fi
+fi
+if (( seconds )); then echo ">> added modules: $added (round budget ${seconds}s)"; fi
 
-# A single slow compiler can outlive every timed round and start from
-# scratch each time. Keep PART unique for uploads. Only change the next
-# deadline, and only when both snapshots are available.
-if (( rc == 124 )) && [[ -n $before ]] && after=$(shared_count) && [[ -n $after ]]; then
-  added=$((after - before))
-  if (( 0 <= added && added <= 3 )); then
-    echo ">> timed out after adding $added modules, next round has no time limit"
+# Two busy compilers can easily add very little in the short opening rounds.
+# Keep PART unique for uploads. Only skip the remaining deadlines if the
+# hour-long retry itself stalls, with both snapshots available each time.
+if (( rc == 124 && seconds >= 600 && part + 1 < ${#rounds[@]} )) && [[ $added == [01] ]]; then
+  if [[ -z ${QUEUE_RETRY_PART:-} ]]; then
+    echo ">> little progress, allowing one hour next round"
+    echo "QUEUE_RETRY_PART=$((part + 1))" >> "${GITHUB_ENV:-/dev/null}"
+  elif [[ $QUEUE_RETRY_PART == "$part" ]]; then
+    echo ">> retry stalled, next round has no time limit"
     echo "QUEUE_UNTIMED=true" >> "${GITHUB_ENV:-/dev/null}"
   fi
 fi

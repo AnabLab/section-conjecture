@@ -2160,7 +2160,7 @@ end A
 
 
 class QueueBuild(unittest.TestCase):
-    def run_round(self, part, codes, modules="P.B P.A", prefix=True, *, counts=None, fail="", untimed=False):
+    def run_round(self, part, codes, modules="P.B P.A", prefix=True, *, counts=None, fail="", retry=None, untimed=False):
         """Run a round with stand-ins. 'defer' and 'both' call the actual compiler wrapper."""
         with tempfile.TemporaryDirectory() as tmp:
             scripts = os.path.join(tmp, "scripts")
@@ -2219,10 +2219,12 @@ exit "$c"
                                env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "TMPDIR": tmp,
                                     "GH_TOKEN": "t", "GITHUB_TOKEN": "g", "PREFIX": "yes" if prefix else "no",
                                     "GITHUB_ENV": env, "PART": str(part),
+                                    "QUEUE_RETRY_PART": "" if retry is None else str(retry),
                                     "QUEUE_UNTIMED": "true" if untimed else ""})
             def read(path):
                 with open(path) as f:
                     return f.read().splitlines()
+            self.round_output = r.stdout
             return read(log), r.returncode, read(env)
 
     def test_rounds(self):
@@ -2249,25 +2251,42 @@ exit "$c"
             self.assertEqual(self.run_round(10, [rc])[1:], (rc, ["PART=11"]))
 
     def test_slow_module(self):
-        # Even a large cumulative upload can contain very little new work.
-        for code, added in [(124, 0), ("defer", 1), (124, 3)]:
-            log, rc, env = self.run_round(3, [code], counts=(92, 92 + added))
+        for part in (0, 1):
+            self.assertEqual(self.run_round(part, [124], counts=(92, 92))[2], [f"PART={part + 1}"])
+            self.assertIn("added modules: 0 ", self.round_output)
+        # The first ten-minute round qualifies, even with a large cumulative upload.
+        for code, added in [(124, 0), ("defer", 1)]:
+            log, rc, env = self.run_round(2, [code], counts=(92, 92 + added))
             self.assertEqual(log[-2:], ["clear", "put"])
-            self.assertEqual((rc, env), (0, ["PART=4", "QUEUE_UNTIMED=true"]))
-        # The next round still imports other entries and must pass a full build.
+            self.assertIn(f"added modules: {added} ", self.round_output)
+            self.assertEqual((rc, env), (0, ["PART=3", "QUEUE_RETRY_PART=3"]))
+        # The retry still imports and shares, with seven minutes to drain.
+        self.assertEqual(self.run_round(3, [124], counts=(100, 101), retry=3),
+                         (["get", "order", "4020 lake build P.B P.A", "clear", "put"], 0,
+                          ["PART=4", "QUEUE_UNTIMED=true"]))
         self.assertEqual(self.run_round(4, [0], untimed=True),
                          (["get", "0 lake build", "record", "clear", "put"], 0,
                           ["PART=5", "BUILT=true"]))
         for rc in (1, 124, 137):
             self.assertEqual(self.run_round(4, [rc], untimed=True)[1:], (rc, ["PART=5"]))
-        for code, counts, fail in [(124, (92, 96), ""), (124, (92, 0), ""),
-                                   (137, (92, 92), ""), (124, (92, 92), "get"),
-                                   (124, (92, 92), "put")]:
-            self.assertEqual(self.run_round(3, [code], counts=counts, fail=fail)[1:],
-                             (0, ["PART=4"]))
         self.assertEqual(self.run_round(3, [0, 124], counts=(0, 1))[2],
-                         ["PART=4", "QUEUE_UNTIMED=true"])
+                         ["PART=4", "QUEUE_RETRY_PART=4"])
         self.assertEqual(self.run_round(3, ["both"], counts=(0, 0))[1:], (1, ["PART=4"]))
+
+    def test_round_progress(self):
+        for code, counts, fail, added in [(124, (92, 94), "", "2"), (124, (92, 0), "", "unknown"),
+                                          (137, (92, 92), "", "0"), (124, (92, 92), "get", "unknown"),
+                                          (124, (92, 92), "put", "unknown")]:
+            self.assertEqual(self.run_round(3, [code], counts=counts, fail=fail)[1:], (0, ["PART=4"]))
+            self.assertIn(f"added modules: {added} ", self.round_output)
+        self.assertEqual(self.run_round(3, [0, 0], counts=(92, 105))[2], ["PART=4", "BUILT=true"])
+        self.assertIn("added modules: 13 ", self.round_output)
+        # Productive retry, later stall and the final round with a stale retry marker.
+        self.assertEqual(self.run_round(3, [124], counts=(0, 2), retry=3)[2], ["PART=4"])
+        self.assertEqual(self.run_round(4, [124], counts=(0, 0), retry=3),
+                         (["get", "order", "1140 lake build P.B P.A", "clear", "put"], 0, ["PART=5"]))
+        self.assertEqual(self.run_round(9, [124], counts=(0, 0))[2], ["PART=10"])
+        self.assertEqual(self.run_round(10, [0], retry=10)[0][1], "0 lake build")
 
     def test_depth_first(self):
         imports = {"A": ["B", "C"], "B": ["D", "E"], "C": ["D"], "D": [], "E": []}
