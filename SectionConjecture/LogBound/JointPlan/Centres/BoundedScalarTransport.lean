@@ -21,20 +21,20 @@ open scoped Alphabet
 variable {W I X O : FI} {h d R : ℕ}
 
 local notation "Z₀" => systems W h d R I X O
-local notation "Params" => Param (Z₀).shape h d R
+local notation "Params" => Param (Systems.shape Z₀) h d R
 
 /-- Inserting the zero moving polynomial just renumbers a scalar column. -/
 theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
     ∃ l : Params, scalarIn (Pi.single a t) = Pi.single l t := by
-  let e : LongScalar Z₀ ≃ (Coeff h d R ⊕ I.α ⊕ (Z₀).shape.shared.α) :=
+  let e : LongScalar Z₀ ≃ (Coeff h d R ⊕ I.α ⊕ (Systems.shape Z₀).shared.α) :=
     Equiv.sumAssoc _ _ _
   have ev (i : LongScalar Z₀) :
-      scalarIn (Pi.single a t) (.inr (e i)) = Pi.single a t i := by
+      scalarIn (Pi.single a t) (.inr (e i)) = (Pi.single a t : LongScalar Z₀ → ℂ) i := by
     rcases i with ((i | i) | ⟨⟩ | i | i | i) <;> rfl
   refine ⟨.inr (e a), ?_⟩
   funext i
   rcases i with i | i
-  · change (0 : ℂ) = Pi.single (Sum.inr (e a) : Params) t (.inl i)
+  · change (0 : ℂ) = (Pi.single (Sum.inr (e a) : Params) t : Params → ℂ) (.inl i)
     simp [Pi.single_apply]
   · obtain ⟨i, rfl⟩ := e.surjective i
     rw [ev]
@@ -46,10 +46,10 @@ private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
   have hz : ‖(0 : ℂ)‖ ≤ C := by rwa [norm_zero]
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> first | exact hz | exact ho _
 
-variable {H : Ranks.Hodge h d R} {A : HodgeData (Z₀).shape H}
+variable {H : Ranks.Hodge h d R} {A : HodgeData (Systems.shape Z₀) H}
   {b : Location A false} {E : Extension b} {B : ℝ} {Bd : Scales.Band} {k : ℝ}
 
-local notation "price" => polynomialCorrectionPrice (Z₀).shape d R B
+local notation "price" => polynomialCorrectionPrice (Systems.shape Z₀) d R B
   (Real.exp (k ^ (Bd.α + 10 * Bd.upper)))
 
 set_option maxHeartbeats 400000 in

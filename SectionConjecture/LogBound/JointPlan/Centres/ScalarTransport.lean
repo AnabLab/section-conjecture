@@ -10,6 +10,7 @@ vectors. Subtracting it lifts the dormant columns to the active list.
 -/
 
 set_option autoImplicit false
+set_option Elab.async false
 noncomputable section
 
 namespace SectionConjecture.LogBound.JointPlan.Centres.WireSide
@@ -116,8 +117,9 @@ theorem BlockBases.Readings.scalarTransport_iff (q : Q.Readings a E) (j : Fin R)
     (k : ℤ) (v : LongScalar Z → ℂ) :
     v ∈ Q.scalar.tape k ↔ scalarTransport E j v ∈ Q.dormantScalar.tape k := by
   obtain ⟨D, i, t, x, n, o, rfl⟩ := exists_scalarVector v
-  rw [full, scalarTransport_vector, q.dormantScalar, polynomialShear,
-    Param.outputShear_mk, mem_dormantBox]
+  refine (full k D i t x n o).trans ?_
+  rw [scalarTransport_vector E j, q.dormantScalar, polynomialShear, Param.outputShear_mk]
+  refine (mem_dormantBox E k _).trans ?_
   exact ⟨fun h => h.2, fun h => ⟨Submodule.zero_mem _, h⟩⟩
 
 end SectionConjecture.LogBound.JointPlan.Centres.WireSide

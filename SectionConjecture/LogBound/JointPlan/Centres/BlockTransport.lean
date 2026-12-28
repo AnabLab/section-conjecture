@@ -55,9 +55,9 @@ end
 variable {W I X O : FI} {h d R : ℕ}
 
 local notation "Z" => systems W h d R I X O
-local notation "L" => ListIndex (Z).shape
+local notation "L" => ListIndex (Systems.shape Z)
 
-variable {H : Ranks.Hodge h d R} {A : HodgeData (Z).shape H} {arc : Bool}
+variable {H : Ranks.Hodge h d R} {A : HodgeData (Systems.shape Z) H} {arc : Bool}
   {p : Location A arc} (E : Extension p) (j : Fin R)
 
 /-- The shear on the full display, in its original order. -/

@@ -10,6 +10,7 @@ vanishes on pure outputs. All bounds refer to the full scalar list.
 -/
 
 set_option autoImplicit false
+set_option Elab.async false
 noncomputable section
 
 namespace SectionConjecture.LogBound.JointPlan.Centres
