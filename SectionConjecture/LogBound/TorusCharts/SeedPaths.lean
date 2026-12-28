@@ -30,7 +30,7 @@ variable {S : Type} {J I H : S → Type}
 
 /-- The diagrams of all seeds side by side. Every edge and every puncture
 test stays inside one seed. -/
-def sigma (D : ∀ t, B.Paths (J t) (I t) (H t)) :
+def jointPaths (D : ∀ t, B.Paths (J t) (I t) (H t)) :
     B.Paths (Σ t, J t) (Σ t, I t) (Σ t, H t) where
   move := {j | j.2 ∈ (D j.1).move}
   fixed x j := (D j.1).fixed x j.2
@@ -48,7 +48,7 @@ variable {D : ∀ t, B.Paths (J t) (I t) (H t)}
 
 /-- One seed of a joint interpolation. The pullback, its cover and the
 map from the spread are the same for all seeds. -/
-def OnCover.restrict (r : (sigma D).OnCover s z σ) (t : S) : (D t).OnCover s z σ where
+def OnCover.atSeed (r : (jointPaths D).OnCover s z σ) (t : S) : (D t).OnCover s z σ where
   w j := r.w ⟨t, j⟩
   P := r.P
   presentation := r.presentation
@@ -58,13 +58,19 @@ def OnCover.restrict (r : (sigma D).OnCover s z σ) (t : S) : (D t).OnCover s z 
   puncture h := r.puncture ⟨t, h⟩
 
 /-- Every seed reads its vertices on the same pullback. -/
-theorem OnCover.restrict_P (r : (sigma D).OnCover s z σ) (t : S) : (r.restrict t).P = r.P :=
+theorem OnCover.atSeed_P (r : (jointPaths D).OnCover s z σ) (t : S) : (r.atSeed t).P = r.P :=
   rfl
 
 /-- The vertices of a seed are those of the joint interpolation. -/
-theorem OnCover.restrict_w (r : (sigma D).OnCover s z σ) (t : S) (j : J t) :
-    (r.restrict t).w j = r.w ⟨t, j⟩ :=
+theorem OnCover.atSeed_w (r : (jointPaths D).OnCover s z σ) (t : S) (j : J t) :
+    (r.atSeed t).w j = r.w ⟨t, j⟩ :=
   rfl
+
+/-- The extra exclusions on a vertex concern only the holes of its own line. -/
+abbrev seedTests (D : ∀ t, B.Paths (J t) (I t) (H t)) (P : S → PuncturedLineData B.ring)
+    (c : S → B.ring) (w₀ : ∀ t, J t → B.ring) (hc : ∀ t, (D t).FixedClear (P t) (c t) (w₀ t))
+    (t : S) :=
+  (D t).withLine (P t) (c t) (w₀ t) (hc t)
 
 /-- With the punctures of a line installed, a cover whose fixed endpoints
 are the prescribed sections lists every hole at every vertex, except a
@@ -79,25 +85,34 @@ theorem OnCover.listed_withLine {J I H : Type} {D₀ : B.Paths J I H}
   · exact .inl ⟨h.1, (hfix j h.2.1).trans h.2.2⟩
   · exact .inr ⟨.inr ⟨(j, ⟨y, hy⟩), h⟩, rfl⟩
 
+variable (D) in
 /-- **One translate for all seeds.** Each seed installs the punctures of
 its own line; the joint diagram is interpolated once with the literal fixed
-functions, and each seed lists exactly the holes of its own line. -/
+functions and one shared denominator `b`. Each seed lists exactly the holes
+of its own line. -/
 theorem translate_seeds [IsAlgClosed k] [CharZero k] [Finite S] [∀ t, Finite (J t)]
     [∀ t, Finite (I t)] [∀ t, Finite (H t)] (P : S → PuncturedLineData B.ring)
     (c : S → B.ring) (w₀ : ∀ t, J t → B.ring) (hc : ∀ t, (D t).FixedClear (P t) (c t) (w₀ t))
+    (σ : k →+* ℂ) (s : V.family.Normalized O) (z : ι → O.R)
     (hz : Algebra.adjoin k (Set.range z) = ⊤)
     (h₀ : ∀ t, ∀ x : B.Fibre, ∀ j ∉ (D t).move, x (w₀ t j) = (D t).fixed x j) :
-    ∃ C : (sigma fun t => (D t).withLine (P t) (c t) (w₀ t) (hc t)).OnCover s z σ,
-      ∀ t, (∀ j ∉ (D t).move, (C.restrict t).w j = w₀ t j) ∧
-        (C.restrict t).Listed (P t) (c t) := by
+    ∃ (C : (jointPaths (seedTests D P c w₀ hc)).OnCover s z σ)
+      (b : Localization.Away B.chart.h),
+      B.chart.centre b ≠ 0 ∧ IsUnit (C.P.ψ b) ∧ ∀ t,
+        let T := seedTests D P c w₀ hc t
+        let R := C.atSeed t
+        (∀ j ∉ (D t).move, R.w j = w₀ t j) ∧ R.Listed (P t) (c t) ∧
+        (∀ i, R.w (T.edge i).1 - R.w (T.edge i).2 ∣ algebraMap _ B.ring b) ∧
+        ∀ h, R.w (T.puncture h).1 - (T.puncture h).2 ∣ algebraMap _ B.ring b := by
   classical
   let := Fintype.ofFinite (Σ t, I t)
   let := Fintype.ofFinite (Σ t, H t ⊕ (D t).Extra (P t) (c t) (w₀ t))
-  obtain ⟨C, _, hfix, _⟩ :=
-    (sigma fun t => (D t).withLine (P t) (c t) (w₀ t) (hc t)).translate_fixed
+  obtain ⟨C, b, hfix, hb, hu, he, hp⟩ :=
+    (jointPaths (seedTests D P c w₀ hc)).translate_fixed
       σ s z hz (fun j => w₀ j.1 j.2) (fun x j hj => h₀ j.1 x j.2 hj)
-  exact ⟨C, fun t => ⟨fun j hj => hfix ⟨t, j⟩ hj,
-    OnCover.listed_withLine _ fun j hj => hfix ⟨t, j⟩ hj⟩⟩
+  exact ⟨C, b, hb, hu, fun t => ⟨fun j hj => hfix ⟨t, j⟩ hj,
+    OnCover.listed_withLine _ (fun j hj => hfix ⟨t, j⟩ hj),
+    fun i => he ⟨t, i⟩, fun h => hp ⟨t, h⟩⟩⟩
 
 end Paths
 end
