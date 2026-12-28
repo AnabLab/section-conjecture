@@ -24,12 +24,12 @@ open scoped Alphabet
 open Matrix Transport JointPlan.Centres JointPlan.Centres.Restriction
 open AlgebraicGeometry PeriodFlags PeriodLemmas.Kummer GeometricFamilies AGp Geo
 open MarkedCharts MarkedCharts.LevelFactors MarkedCharts.LevelTorsors TorusCharts.LevelMarkings
-open AbelianPanel
+open AbelianPanel TorusActions
 
 attribute [local instance] Clarity.holds etaleAnFacts PeriodSystems.TateCharacter.Theory.holds
 
 private lemma unit_two (J : Hall) : IsUnit (2 : J.A) := by
-  simpa using (isUnit_iff_ne_zero.mpr (by norm_num : (2 : ℚ) ≠ 0)).map (algebraMap ℚ J.A)
+  simpa only [map_ofNat] using (isUnit_iff_ne_zero.mpr (by norm_num : (2 : ℚ) ≠ 0)).map (algebraMap ℚ J.A)
 
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D} {h d R : ℕ}
@@ -88,7 +88,7 @@ theorem PreparedJet.on_route (S : PadicSchanuel.Polylogarithm.Shape) (a : Prepar
           t.ingress M I X O (right.path.frame right.path 1 0) =
             NominatedFrames.view (pinCopiesAt S e (Request h d) hd)
               (l.ingress M I X O (left.path.frame left.path 1 0)) left right := by
-  intro Φ et x y k
+  intro Φ x y k
   obtain ⟨g, pts, move⟩ := Standard.DivisionComparison.bands
     E Z hg m hm L hL A hA compare r v w q (c + 1)
   refine ⟨g, move, ?_⟩
