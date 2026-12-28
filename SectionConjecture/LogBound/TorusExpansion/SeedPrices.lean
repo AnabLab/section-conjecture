@@ -10,8 +10,9 @@ and weights”, for seed systems of any rank. `seed_inks` reads the ink of each 
 of the seed and the common root order `e`: one ink per arc lift, priced at the receiver place and
 lit on every route of the seed in the route chart `withOrder e`. The seeds may have their own
 price radii; all of them hold at a common radius `R₀` above them (`pairPriced_mono`). This is the
-hypothesis `hink` of `seed_levels`, so `seed_levels … (seed_inks …)` gives `hL`, `haux` and
-`hlit` of `seedSuccessAt` for all seeds with one outer pairing.
+hypothesis `hink` of `seed_levels`. By `seed_prices`, one radius `R₁` chosen before any level,
+event or embedding bounds the radii of all seeds. So `seed_levels … (seed_inks …)` gives `hL`,
+`haux` and `hlit` of `seedSuccessAt` for all seeds with one outer pairing.
 -/
 
 set_option autoImplicit false
@@ -119,6 +120,29 @@ theorem seed_inks (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale) {R�
   obtain ⟨w, hw, ha⟩ := hP χ ((F t').level (levels t')) ((F t').reduces (h₀ t') (hb t')) e
     (he t') hd
   exact ⟨w, pairPriced_mono hR (hw ξ), fun a => (ha a).2.1⟩
+
+omit [Module.Finite (Localization.Away C.P.d) (C.P.Cover Bᵣ.ring)] [∀ t, Fintype (Jᵣ t)]
+  [∀ t, DecidableEq (Jᵣ t)] in
+/-- **One price radius for all seeds, before the event.** For each seed, `pair_priced_at_of_dvd`
+(#4410) prices the spread of the seed at its bottom level at the radius `η = min δ ε` and a radius
+of its own. There are finitely many seeds, so one radius `R₁` bounds them all, before any level,
+event or embedding: at every `R₀ ≥ R₁` the hypothesis of `seed_inks` holds. -/
+theorem seed_prices [Finite Sd] [Algebra.IsAlgebraic ℚ k]
+    (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale) (hp : p ≠ 2) {ρ : ℝ}
+    (hρ : ρ < 1) (hgen : Algebra.adjoin k (Set.range u) = ⊤) {δ : ℝ} (hδ : 0 < δ) (C₀ : ℕ)
+    (hC : 0 < C₀) {d : Sd → ℕ} (js : ∀ t', Fin (d t' + 1) → Jᵣ t')
+    (hjs : ∀ t', Function.Surjective (js t')) :
+    ∃ R₁ : ℝ, ∀ R₀ ≥ R₁, ∀ t', ∃ (d : ℕ) (js : Fin (d + 1) → Jᵣ t') (K₀ : ℝ)
+      (Fs : Finset ((lines.line t').M.D.bottom (lines.line t').M.line (lines.line t').M.cusp
+        ((F t').level (b₀ t'))).A) (D₀ R R' : ℝ) (tt : ℕ), R' ≤ R₀ ∧
+      OrderedPairPrices (Xseed t') B right het js (lines.line t').cusp_mem
+        (min δ (ν.uniform_eq hgen ℂ_[p]).choose) K₀ Fs D₀ R R' tt C₀ := by
+  have h (t' : Sd) := pair_priced_at_of_dvd (Xseed t') B right het (js t') (hjs t')
+    (lines.line t').cusp_mem hp hρ hgen hδ C₀ hC
+  choose _ _ K₀ Fs D₀ R R' t₀ _ _ _ _ hO using h
+  obtain ⟨R₁, hR₁⟩ := Finite.exists_le R'
+  exact ⟨R₁, fun R₀ hR₀ t' => ⟨d t', js t', K₀ t', Fs t', D₀ t', R t', R' t', t₀ t',
+    (hR₁ t').trans hR₀, (hO t' (t₀ t') le_rfl).2⟩⟩
 
 end Prices
 
