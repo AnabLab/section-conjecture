@@ -24,7 +24,7 @@ local notation "w∞" => World.inf (RingEquiv.refl ℂ)
 /-- The six analytic premises of the paid table comparison, with the
 translation radius fixed to the square of the shrink factor. -/
 def Table.Germs {F K : Type} [Field F] [NumberField F] [Field K] {V : FI}
-    {θ : F} {p : Nat.Primes} {R h : ℕ} {ι : F →+* K} {q : Pair V p θ R}
+    {θ : F} {p : Nat.Primes} {R h : ℕ} {ι : F →+* K} {q : Coding.OutputJets.Pair V p θ R}
     {b : Polynomials V q.β R} {T W : FI} {d : ℕ} {hR : 1 < R}
     {sel vert : Fin h → V.α} {anchor : Fin h} {a : ℕ} {B : Band} {m : ℕ} {c k : ℝ}
     {E : (FixedColumns.equations V T R).α → MvPolynomial V.α K}

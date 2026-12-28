@@ -29,7 +29,7 @@ variable {F : Type} [Field F] [NumberField F] {V : FI}
 
 /-- The numerical consequences of the terminal slot estimates at one scale.
 The selector, the arc and the table are all quantified inside the bound. -/
-structure PlaybackAt (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
+structure PlaybackAt (q : Coding.OutputJets.Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
     (B : Band) (c C : ℝ) (N : ℕ) (ε : ℝ) (k : ℕ) : Prop where
   two : 2 ≤ (k : ℝ)
   column : columnError B k ≤ 1
@@ -52,7 +52,7 @@ structure PlaybackAt (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
 set_option maxHeartbeats 400000 in
 /-- At a fixed matrix exponent, intersect the two estimates before
 specializing to any sampled tuple. -/
-theorem eventually_playback_at (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
+theorem eventually_playback_at (q : Coding.OutputJets.Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
     (B : Band) (c : ℝ) {C : ℝ} (hC : 1 ≤ C) (N : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
     (small : ε < B.lower / 5) :
     ∀ᶠ k : ℕ in atTop, PlaybackAt q b hR B c C N ε k := by
@@ -73,7 +73,7 @@ theorem eventually_playback_at (q : Pair V P θ R) (b : Polynomials V q.β R) (h
 /-- One exponent for the comparison and one for the inverse suffice
 before the selector, anchor and scale are known. -/
 theorem uniform_playback (V T W : FI) (h d : ℕ)
-    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
+    (q : Coding.OutputJets.Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
     (B : Band) (c : ℝ) {C : ℝ} (hC : 1 ≤ C) {ε : ℝ} (hε : 0 ≤ ε)
     (small : ε < B.lower / 5) :
     ∃ N n : ℕ,

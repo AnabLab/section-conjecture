@@ -25,7 +25,7 @@ open scoped Alphabet
 variable {h d R : ℕ} {H : Ranks.Hodge h d R} {S : MarkedWires.Shape} {T W : FI}
   {A : HodgeData S H} {ι : A.jets.equationGenerators.α ↪ T.α}
   {F : Type} [Field F] [NumberField F] {θ : F} {P : Nat.Primes}
-  {α : F →+* A.jets.field} {q : Pair A.jets.pointVariables P θ R}
+  {α : F →+* A.jets.field} {q : Coding.OutputJets.Pair A.jets.pointVariables P θ R}
   {b : Polynomials A.jets.pointVariables q.β R} {hR : 1 < R} {anchor : Fin h}
   {a : ℕ} {B : Band} {m : ℕ} {c : ℝ} {k : ℕ} {x : A.jets.pointVariables.α → PowerSeries F}
   (U : SmallColumns.Table α q b T W d hR (fun i => A.jets.torusAndLie (.inl i))

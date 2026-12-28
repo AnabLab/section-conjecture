@@ -23,8 +23,8 @@ variable {F : Type} [Field F] [NumberField F] {P : Nat.Primes} {θ : F} {R : ℕ
 
 /-- Transport both parts of the fixed coding data at once, since the
 polynomials depend on the primitive element of the switch pair. -/
-def tableCodingAt {V V' : FI} (fixed : V' = V) (q : Pair V P θ R)
-    (b : Polynomials V q.β R) : Σ q' : Pair V' P θ R, Polynomials V' q'.β R := by
+def tableCodingAt {V V' : FI} (fixed : V' = V) (q : Coding.OutputJets.Pair V P θ R)
+    (b : Polynomials V q.β R) : Σ q' : Coding.OutputJets.Pair V' P θ R, Polynomials V' q'.β R := by
   subst V'
   exact ⟨q, b⟩
 
@@ -32,7 +32,7 @@ set_option maxHeartbeats 400000 in
 /-- All marked tables at one scale, with the exponent fixed before the
 location, sampling depth and Hodge datum are selected. -/
 def SampledPairAt (B : Band) (V T W : FI) (h d m : ℕ)
-    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
+    (q : Coding.OutputJets.Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
     (c T₀ ε : ℝ) {G H : Hall} (r : Pass G H) (logs : Fin h → C(H.Mark, ℂ))
     (window : Set G.Mark) (n k : ℕ) : Prop :=
   ∀ e s, B.admits e s → ∀ v ∈ window,
@@ -75,7 +75,7 @@ set_option maxHeartbeats 400000 in
 /-- Both readings of the actual table at any admissible depth, together
 with the error in the nearby logarithm at the chosen sampling depth. -/
 theorem eventually_sampled_paid_pair (B : Band) (V T W : FI) (h d m : ℕ)
-    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R) (hβ : q.β ≠ 0)
+    (q : Coding.OutputJets.Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R) (hβ : q.β ≠ 0)
     (c T₀ : ℝ) {ε : ℝ} (hε : 0 ≤ ε) (small : ε < B.lower / 5)
     {G H : Hall} (r : Pass G H) (logs : Fin h → C(H.Mark, ℂ))
     {window : Set G.Mark} (comp : IsCompact window) :
