@@ -275,18 +275,14 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
   [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The algebraic core** (needs proof): the centre, the path-free seed data with one seed per
-occurrence, the carriers, the central desk evaluation with `SeedBase.Central`, and the interface
-`SeedBase.Geo` for the paths (`SeedBase.exists_marked`).
-Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
-live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
-over it with nonempty and full fibre and the separated coordinate `i`, and seed data
-`S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
-those of the requests, each seed carrying the paired system of every request that reads it
-(`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
-the same data, the marking
-(`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
-(`SeedBase.Central`) and the desk marks (`SeedBase.DeskMarked`). -/
+/-- **The algebraic core** (needs proof). Trmark 153–209, [M] 4880–4888 and 6262–6275,
+#3672 comments 8135672668 and 8137661457. For a fixed admissible live plan with its actual
+requests `q`: a finite extension `L` of `K`, a centre `B` over it with nonempty and full fibre
+and the separated coordinate `i`, path-free seed data `S : SeedBase B σ` with one seed per
+occurrence and the occurrences identified with those of the requests (`occ`), the carriers
+`carr` (projections of the ordered line, literal equality of systems, normalizations), a central
+desk evaluation `δ` over `δ₀` keeping the tests `ts` units, `SeedBase.Central`, and the
+interface `SeedBase.Geo` for the paths (`SeedBase.exists_marked`). -/
 theorem ordinary_seed_algebraic (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
@@ -308,19 +304,11 @@ theorem ordinary_seed_algebraic (a : U.At 0)
           S.Central req carr δ ∧ S.Geo req carr := by
   sorry
 
-/-- **The seed data without the desk marks** : everything in
-`ordinary_seed_source` except the desk marks `m` and `SeedBase.DeskMarked`, which follow from
-`SeedBase.Central` (`SeedBase.exists_deskMarked`); from `ordinary_seed_algebraic` and
-`SeedBase.exists_marked`.
-Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
-live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
-over it with nonempty and full fibre and the separated coordinate `i`, and seed data
-`S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
-those of the requests, each seed carrying the paired system of every request that reads it
-(`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
-the same data, the marking
-(`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
-(`SeedBase.Central`) and the desk marks (`SeedBase.DeskMarked`). -/
+/-- **The seed data without the desk marks**: everything in `ordinary_seed_source` except the
+desk marks `m` and `SeedBase.DeskMarked` (which follow from `SeedBase.Central`,
+`SeedBase.exists_deskMarked`): the centre, the seed data `S` with the auxiliary paths `A`, the
+occurrences, the carriers, `δ`, the markings with `SeedSpread.Marked`, and `SeedBase.Central`.
+From `ordinary_seed_algebraic` and `SeedBase.exists_marked`. -/
 theorem ordinary_seed_core (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
