@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.TorusSelection.LocalSite
 import SectionConjecture.LogBound.TorusSelection.GateOpens
-import SectionConjecture.LogBound.TraceCharts.GraphField
+import SectionConjecture.LogBound.TraceCharts.SeedField
 
 /-!
 # The model certificate of the seed site
@@ -12,9 +12,10 @@ The model on a working box keeps the local site of `local_seeds`, so its `Q`,
 `A`, `S.Matches A`, `Y`, the order and the prices of every seed. The field and
 cut data that GateOpens takes as given come from that site:
 
-* the field: the arc field `Q.ground.F` and, for every seed, the graph field of
-  its block model over it (`BlockModel.graph_field`, with its projection tests
-  and automorphism lifts);
+* the field: the arc field `Q.ground.F` and one field for the lines of all seeds
+  over it (`SeedLines.joint_field`): with its projection tests, every automorphism
+  fixing it lifts to one pair of automorphisms of the common localization and cover
+  that fixes the moving charts and central bases of all seeds at once;
 * the cuts: the target cut and the reading cut of `reads_both`, for the
   perturbation chart, the mixed patch, its right data and the reindexing of the
   site, on the translated cover `r.P.Cover` of the common pullback;
@@ -81,27 +82,25 @@ variable {nᵣ Nᵣ : ℕ} {Vᵣ : Universal (Projection.Geometry.target f.π.to
   [Algebra Kᵣ Lᵣ] {Bᵣ : TorusCharts.Centre Uᵣ Nᵣ Kᵣ Lᵣ}
   {ϑ : Type} {Jᵣ Iᵣ Hᵣ : ϑ → Type} {Dᵣ : ∀ t, Bᵣ.Paths (Jᵣ t) (Iᵣ t) (Hᵣ t)}
   {σᵣ : k →+* ℂ} {sᵣ : Vᵣ.family.Normalized l.T} {ιᵣ : Type} {zᵣ : ιᵣ → l.T.R}
-  [∀ t, DecidableEq (Jᵣ t)] [∀ t, Finite (Jᵣ t)]
+  {Λ : Type}
   {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} {C : ArcChart l (fun g : e.Y => g.val)}
-  {M : ∀ t, SeedMixed r t} {C₀ : ℕ}
+  {Ls : SeedLines r} {F : Ls.Frames Λ} {Menus : SeedMenus (e := e) r} {C₀ : ℕ}
   {z : LocalAt u}
 
 namespace SeedSite
 
-variable [Finite ϑ] (s : SeedSite r C M C₀ z)
+variable [Finite ϑ] (s : SeedSite r C Ls F Menus C₀ z)
 
-/-- The field imposed on every model: the arc field and, for each seed, the
-graph field of its block model over the arc field. -/
+/-- The field imposed on every model: the arc field and the one field of the lines of all
+seeds over it. -/
 def field : IntermediateField ℚ k :=
   letI := s.Q.ground.finite
-  s.Q.ground.F ⊔ ⨆ t, ((M t).model.graph_field f.π.toProjector s.Q.ground.F).choose
+  s.Q.ground.F ⊔ (Ls.joint_field f.π.toProjector s.Q.ground.F).choose
 
 omit [NumberField f.π.F] [Algebra f.π.F ℂ] in
 theorem field_finite : FiniteDimensional ℚ s.field := by
   let := s.Q.ground.finite
-  have h : ∀ t, FiniteDimensional ℚ
-      ((M t).model.graph_field f.π.toProjector s.Q.ground.F).choose := fun t =>
-    ((M t).model.graph_field f.π.toProjector s.Q.ground.F).choose_spec.2.1
+  have := (Ls.joint_field f.π.toProjector s.Q.ground.F).choose_spec.2.1
   exact IntermediateField.finiteDimensional_sup _ _
 
 /-- The field and cut data of GateOpens, supplied by the site. No neighbourhood
@@ -121,12 +120,12 @@ def requirements : Requirements z where
 
 end SeedSite
 
-variable (r C M C₀) in
+variable (r C Ls F Menus C₀) in
 /-- **The model certificate.** The site of `local_seeds` at `z`, and the target
 and reading cuts of its patch, which every working box of `q` avoids. Each box
 reads both charts on the translated cover of the common pullback. -/
 structure ModelCert [Finite ϑ] (q : WorkingAt z) where
-  site : SeedSite r C M C₀ z
+  site : SeedSite r C Ls F Menus C₀ z
   U : Cut f.π.A
   V : Cut f.π.A
   target : (targetCart f.π.toProjector).hom ⁻¹ᵁ V.locus ≤ (principalEmb l.T r.P.d).opensRange
@@ -140,9 +139,9 @@ structure ModelCert [Finite ϑ] (q : WorkingAt z) where
 models contain the model certificates, then the opens are supplied. -/
 theorem opens_seeds [Finite ϑ] (K : Certificates e)
     (hsite : ∀ {a : StageAt e} {u : RegisterAt a} (z : LocalAt u), K.site z →
-      Nonempty (SeedSite r C M C₀ z))
+      Nonempty (SeedSite r C Ls F Menus C₀ z))
     (hmodel : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
-      Nonempty (ModelCert r C M C₀ q) → K.model q) :
+      Nonempty (ModelCert r C Ls F Menus C₀ q) → K.model q) :
     K.opensTask := by
   intro a u z hz
   obtain ⟨s⟩ := hsite z hz
@@ -152,7 +151,7 @@ theorem opens_seeds [Finite ϑ] (K : Certificates e)
 
 namespace ModelCert
 
-variable [Finite ϑ] {q : WorkingAt z} (h : ModelCert r C M C₀ q)
+variable [Finite ϑ] {q : WorkingAt z} (h : ModelCert r C Ls F Menus C₀ q)
 
 omit [NumberField f.π.F] in
 /-- Every model contains the arc field of its site. -/
@@ -160,15 +159,11 @@ theorem contains_arc : Contains q.E h.site.Q.ground.F :=
   fun a ha => h.holds.2.1 a (le_sup_left (a := h.site.Q.ground.F) ha)
 
 omit [NumberField f.π.F] in
-/-- Every model contains the graph field of each seed's block model. -/
-theorem contains_graph (t : ϑ) :
+/-- Every model contains the one field of the lines of all seeds. -/
+theorem contains_seeds :
     letI := h.site.Q.ground.finite
-    Contains q.E ((M t).model.graph_field f.π.toProjector h.site.Q.ground.F).choose := by
-  intro a ha
-  refine h.holds.2.1 a ?_
-  exact le_sup_right (a := h.site.Q.ground.F) (le_iSup (fun t =>
-    letI := h.site.Q.ground.finite
-    ((M t).model.graph_field f.π.toProjector h.site.Q.ground.F).choose) t ha)
+    Contains q.E (Ls.joint_field f.π.toProjector h.site.Q.ground.F).choose :=
+  fun a ha => h.holds.2.1 a (le_sup_right (a := h.site.Q.ground.F) ha)
 
 include h in
 omit [NumberField f.π.F] in
