@@ -34,7 +34,10 @@ theorem period_independent (u : Trace.Space g ≃ₗ[ℂ] (model A).Lie (base F 
       simp only [Function.comp_apply]
       rw [← (c.periods v).choose_spec ((c.periods v).choose y),
         ← (c.periods u).choose_spec ((c.periods u).choose y)]
-      simp only [project, ContinuousLinearEquiv.symm_apply_apply]
+      apply congrArg c.point
+      funext j
+      unfold TraceRows.project
+      rw [(c.periods v).choose.symm_apply_apply, (c.periods u).choose.symm_apply_apply]
     · simp
   exact congrFun eq x
 
