@@ -46,7 +46,8 @@ theorem DormantFrame.columns (h : DormantFrame φ X) : DormantColumns φ X := by
       framed (spec ψ (A.val.map (PowerSeries.C : R →+* R⟦X⟧))) d
     rw [ModuleFlag.scale_frame]
     apply congrArg (fun M => framed M d)
-    ext i j
+    apply Matrix.ext
+    intro i j
     simp only [spec, Matrix.map_apply, PowerSeries.map_C]
     exact IsScalarTower.algebraMap_apply L L⟦X⟧ L⸨X⸩ _
   refine ⟨U, fuel.steps, fun p => ?_⟩
@@ -60,7 +61,7 @@ theorem plus (l : DormantColumns φ X) (r : DormantColumns φ Y) :
   obtain ⟨V, ⟨v, cv⟩, b⟩ := r
   let W : DormantFamily R (I ⊕ J) := fun L _ ψ => (U L ψ).plus (V L ψ)
   refine ⟨W, ?_, fun p => ?_⟩
-  · have eq : dormantSeries W = fun L _ ψ =>
+  · have eq : dormantSeries W = fun (L : Type) [Field L] (ψ : R →+* L) =>
         (dormantSeries U L ψ).plus (dormantSeries V L ψ) := by
       funext L _ ψ
       exact ModuleFlag.scale_plus (algebraMap L L⸨X⸩) (U L ψ) (V L ψ)
@@ -76,7 +77,7 @@ theorem map (h : DormantColumns φ B) (f : Arrow R i j) (agree : f.agrees φ B C
   obtain ⟨U, ⟨u, cu⟩, a⟩ := h
   let W : DormantFamily R j := fun L _ ψ => (U L ψ).map (f.dr.map ψ)
   refine ⟨W, ?_, fun p => ?_⟩
-  · have eq : dormantSeries W = fun L _ ψ =>
+  · have eq : dormantSeries W = fun (L : Type) [Field L] (ψ : R →+* L) =>
         (dormantSeries U L ψ).map (castL (f.dr.map ψ)) := by
       funext L _ ψ
       exact ModuleFlag.scale_map (algebraMap L L⸨X⸩) (U L ψ) (f.dr.map ψ)
@@ -94,7 +95,7 @@ theorem comap [IsNoetherianRing R] (h : DormantColumns φ C) (f : Arrow R i j)
   obtain ⟨U, ⟨u, cu⟩, a⟩ := h
   let W : DormantFamily R i := fun L _ ψ => (U L ψ).comap (f.dr.map ψ)
   refine ⟨W, ?_, fun p => ?_⟩
-  · have eq : dormantSeries W = fun L _ ψ =>
+  · have eq : dormantSeries W = fun (L : Type) [Field L] (ψ : R →+* L) =>
         (dormantSeries U L ψ).comap (castL (f.dr.map ψ)) := by
       funext L _ ψ
       exact ModuleFlag.scale_comap (algebraMap L L⸨X⸩) (U L ψ) (f.dr.map ψ)

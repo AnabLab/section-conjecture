@@ -70,10 +70,14 @@ theorem dormant_null (p : CentralPlan ok D X F s) (h : p.source.Sound) :
   induction p with
   | sp =>
     refine ⟨h, fun _ _ _ => ?_⟩
-    simp only [read, RationalRead.null_start]
+    simp only [read]
+    apply congrArg (fun V : Submodule ℂ (_ → ℂ) => finrank ℂ V)
+    exact (RationalRead.null_start _ _).trans (RationalRead.null_start _ _).symm
   | @plus _ _ _ _ _ _ _ _ _ _ s t l q hl hq =>
-    obtain ⟨a, ha⟩ := hl (Panel.Sound.epi (Panel.Map.fst l.source q.source) (by simp) h)
-    obtain ⟨b, hb⟩ := hq (Panel.Sound.epi (Panel.Map.snd l.source q.source) (by simp) h)
+    obtain ⟨a, ha⟩ := hl (Panel.Sound.epi (Panel.Map.fst l.source q.source)
+      msurj_matFst h)
+    obtain ⟨b, hb⟩ := hq (Panel.Sound.epi (Panel.Map.snd l.source q.source)
+      msurj_matSnd h)
     refine ⟨a.sum b, fun v w r => ?_⟩
     exact (l.read.null_join q.read (s.root.shot v).M.F (t.root.shot v).M.F r).trans
       ((congrArg₂ (· + ·) (ha v w r) (hb v w r)).trans
@@ -100,7 +104,9 @@ theorem active_null_open (p : CentralPlan ok D X F s)
   induction p with
   | sp =>
     refine ⟨1, by simp, fun _ _ _ _ _ => ?_⟩
-    simp only [read, RationalRead.null_start]
+    simp only [read]
+    apply congrArg (fun V : Submodule ℂ (_ → ℂ) => finrank ℂ V)
+    exact (RationalRead.null_start _ _).trans (RationalRead.null_start _ _).symm
   | @plus _ _ _ _ _ _ _ _ _ _ s t l q hl hq =>
     change ∀ u ∈ s.plan.inputs ++ t.plan.inputs, u.seed.OnChart at h
     obtain ⟨x, hx, a⟩ := hl (fun u hu => h u (List.mem_append_left _ hu))
