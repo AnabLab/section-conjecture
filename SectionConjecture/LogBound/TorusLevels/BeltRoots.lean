@@ -55,7 +55,7 @@ theorem sample_roots (v w : UnitAddTorus (Fin n)) :
     let j := q.ord.step r
     meshRoot q.ord.common (q.dep.common k s) η ramp j = root (shared ramp) j ∧
     meshRoot q.ord.arc (q.dep.arc k s) ξ (shared ramp) j = root (shared ramp) j ∧
-    meshRoot q.ord.arc (q.dep.arc k s) ξ time j = root time j :=
+    meshRoot q.ord.arc (q.dep.arc k s) ξ RoleSlots.time j = root RoleSlots.time j :=
   ⟨q.common_ramp k s x v _, q.arc_ordinary k s x w (.inr (.inr (.inl true))) _,
     q.arc_ordinary k s x w (.inl none) _⟩
 
