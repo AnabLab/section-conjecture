@@ -26,7 +26,8 @@ def jetLetters : Option V.α → Ambient.Space ℂ (output V) n :=
 
 theorem onSlots_map (P : MvPolynomial (Option V.α) K) :
     onSlots σ z n P = aeval (jetLetters (V := V) z n) (MvPolynomial.map σ P) := by
-  rw [onSlots, eval_map, aeval_def, eval₂_map] <;> rfl
+  rw [onSlots, eval_map, aeval_def, eval₂_map]
+  rfl
 
 theorem onSlots_integral (P : MvPolynomial (Option V.α) ℤ) :
     onSlots σ z n (MvPolynomial.map (algebraMap ℤ K) P) =
@@ -59,9 +60,12 @@ theorem HodgeData.includeJet_timeSeries (g : PowerSeries ℂ) :
   rw [Fin.sum_univ_eq_sum_range
       (fun i => PowerSeries.coeff (i + 1) g • t ^ (i + 1))]
   simp only [pow_zero]
-  refine congrArg₂ (· + ·) (Algebra.smul_def _ _) ?_
+  have act (c : ℂ) (v : Ambient.Space ℂ a.outputVariables.α (j.val + 1)) :
+      c • v = algebraMap ℂ (Ambient.Space ℂ a.outputVariables.α (j.val + 1)) c * v :=
+    Algebra.smul_def c v
+  refine congrArg₂ (· + ·) (act (PowerSeries.coeff 0 g) 1) ?_
   refine Finset.sum_congr rfl fun i _ => ?_
-  exact Algebra.smul_def _ _
+  exact act (PowerSeries.coeff (i + 1) g) (t ^ (i + 1))
 
 theorem HodgeData.includeJet_timePower (θ : ℂ) (k : ℕ) (hk : k < j.val + 1) :
     a.includeJet j (JetArc.timePower a.jets.pointVariables.α j.val θ k) =
@@ -89,7 +93,8 @@ theorem includeJet_pointPolynomial (P : MvPolynomial a.jets.pointVariables.α �
       aeval ((jetLetters (V := a.jets.pointVariables) z₀ (j.val + 1)) ∘ some) P := by
   simp only [JetArc.polynomialColumn, JetArc.pointColumn, HodgeData.includeJet,
     Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero]
-  erw [pointMap_taylor A₀ j y P, Ambient.taylor, aeval_rename] <;> rfl
+  erw [pointMap_taylor A₀ j y P, Ambient.taylor, aeval_rename]
+  rfl
 
 theorem onSlots_point (P : MvPolynomial a.jets.pointVariables.α K) :
     onSlots σ z₀ (j.val + 1) (rename some P) =
