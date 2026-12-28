@@ -60,6 +60,7 @@ def of_table (x : F.Entry k J α)
     (d : ∀ b g h, Wire.ReservedPick (LetterTable.write (t.wire b g h) (t.point b g h).rows))
     (fixed : t.FixedPattern d) :
     Fixed frames levels x :=
+  let _ := Tangent.Edge.current
   ⟨{ decEq := dec
      fintype := fin
      N := N
@@ -72,8 +73,7 @@ def of_table (x : F.Entry k J α)
      onChart := chart
      centre := x.data.moving.m
      input := (x.data.moving.source_trivial t.representative fun b g h =>
-       by rw [t.reduce_representative, TicketTable.matrix, Wire.Ticket.matrix,
-         fixed.start b g h, map_one]).symm },
+       (t.reduce_representative b g h).trans (fixed.matrix_eq_one b g h)).symm },
     d, fixed⟩
 
 variable {d : r.Tips}
@@ -84,11 +84,11 @@ In particular both the source feed and the pattern of the central page are fixed
 theorem centre_eq (fixed : r.Normalized d) : r.centre = x.data.moving.m := by
   let _ := r.decEq
   let _ := r.fintype
+  let _ := Tangent.Edge.current
   have hd : r.table.FixedPattern d := fixed
   let v : Moving x.data.ι k J α := { x.data.moving with m := r.centre }
-  have keep := v.source_trivial r.table.representative fun b g h => by
-    rw [r.table.reduce_representative, TicketTable.matrix, Wire.Ticket.matrix,
-      hd.start b g h, map_one]
+  have keep := v.source_trivial r.table.representative fun b g h =>
+    (r.table.reduce_representative b g h).trans (hd.matrix_eq_one b g h)
   exact keep.symm.trans r.input.symm
 
 variable {ℓ' : PrescribedBranch ℂ} {S : F.Y → ℝ} (ρ : ReadAt x ℓ' S) (σ' : qbar →+* ℂ)
