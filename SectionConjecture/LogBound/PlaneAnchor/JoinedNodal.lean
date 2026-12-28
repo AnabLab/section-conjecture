@@ -1,4 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.JoinedModel
+import SectionConjecture.LogBound.PlaneAnchor.NodeSplit
+import SectionConjecture.LogBound.PlaneAnchor.NodeVertical
+import SectionConjecture.LogBound.PlaneAnchor.OrdinaryChart
 import SectionConjecture.LogBound.PlaneAnchor.NodalForm
 
 /-!
@@ -120,7 +123,18 @@ theorem joinedForm_ordinary [Smooth V.π] [IsProjective V.π] [IrreducibleSpace 
     (l : Nodes.Label (J.baseChange_plane_generates c d b hP)) {w : Fin 3 → ℂ}
     (hw : PSpace.Rep (PSpace.relPt (Nodes.node (J.baseChange_plane_generates c d b hP) l)) w) :
     ordinaryAt (form (σ ∘ joinedForm H (m + 1))) w := by
-  sorry
+  let g := J.baseChange_plane_generates c d b hP
+  let p := (Nodes.coords g l 0, Nodes.coords g l 1)
+  have hv := Nodes.joined_vertical_double hX hP b hd hn T Vt hc.1 hk l
+  have split := Nodes.joinedChart_splitAt hX hP b hd T Vt hk l hv
+  obtain ⟨u, rfl⟩ := (Nodes.coords_rep g T Vt l).exists_unit_smul hw
+  refine ordinaryAt_of_splitAt _ p u ?_
+  have eq : (fun z : ℂ × ℂ =>
+      MvPolynomial.eval ![z.2, 1, z.1] (form (σ ∘ joinedForm H (m + 1)))) =
+      fun z => (X * H).eval₂ (eval₂RingHom σ z.1) z.2 :=
+    funext fun _ => joinedForm_eval_chart hc _ _
+  rw [eq]
+  exact split
 
 /-- **No other singular points in the chart `z = 1`.** A zero of the joined form in the chart
 `z = 1` where both affine partial derivatives vanish is a labelled node.
