@@ -82,12 +82,13 @@ variable {nᵣ Nᵣ : ℕ} {Vᵣ : Universal (Projection.Geometry.target f.π.to
   {ϑ : Type} {Jᵣ Iᵣ Hᵣ : ϑ → Type} {Dᵣ : ∀ t, Bᵣ.Paths (Jᵣ t) (Iᵣ t) (Hᵣ t)}
   {σᵣ : k →+* ℂ} {sᵣ : Vᵣ.family.Normalized l.T} {ιᵣ : Type} {zᵣ : ιᵣ → l.T.R}
   [∀ t, DecidableEq (Jᵣ t)] [∀ t, Finite (Jᵣ t)]
-  {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} {M : ∀ t, SeedMixed r t} {C₀ : ℕ}
+  {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} {C : ArcChart l (fun g : e.Y => g.val)}
+  {M : ∀ t, SeedMixed r t} {C₀ : ℕ}
   {z : LocalAt u}
 
 namespace SeedSite
 
-variable [Finite ϑ] (s : SeedSite r M C₀ z)
+variable [Finite ϑ] (s : SeedSite r C M C₀ z)
 
 /-- The field imposed on every model: the arc field and, for each seed, the
 graph field of its block model over the arc field. -/
@@ -120,12 +121,12 @@ def requirements : Requirements z where
 
 end SeedSite
 
-variable (r M C₀) in
+variable (r C M C₀) in
 /-- **The model certificate.** The site of `local_seeds` at `z`, and the target
 and reading cuts of its patch, which every working box of `q` avoids. Each box
 reads both charts on the translated cover of the common pullback. -/
 structure ModelCert [Finite ϑ] (q : WorkingAt z) where
-  site : SeedSite r M C₀ z
+  site : SeedSite r C M C₀ z
   U : Cut f.π.A
   V : Cut f.π.A
   target : (targetCart f.π.toProjector).hom ⁻¹ᵁ V.locus ≤ (principalEmb l.T r.P.d).opensRange
@@ -139,9 +140,9 @@ structure ModelCert [Finite ϑ] (q : WorkingAt z) where
 models contain the model certificates, then the opens are supplied. -/
 theorem opens_seeds [Finite ϑ] (K : Certificates e)
     (hsite : ∀ {a : StageAt e} {u : RegisterAt a} (z : LocalAt u), K.site z →
-      Nonempty (SeedSite r M C₀ z))
+      Nonempty (SeedSite r C M C₀ z))
     (hmodel : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
-      Nonempty (ModelCert r M C₀ q) → K.model q) :
+      Nonempty (ModelCert r C M C₀ q) → K.model q) :
     K.opensTask := by
   intro a u z hz
   obtain ⟨s⟩ := hsite z hz
@@ -151,7 +152,7 @@ theorem opens_seeds [Finite ϑ] (K : Certificates e)
 
 namespace ModelCert
 
-variable [Finite ϑ] {q : WorkingAt z} (h : ModelCert r M C₀ q)
+variable [Finite ϑ] {q : WorkingAt z} (h : ModelCert r C M C₀ q)
 
 omit [NumberField f.π.F] in
 /-- Every model contains the arc field of its site. -/
@@ -184,8 +185,8 @@ theorem priced (j : ℕ) :
     ∀ᶠ i in atTop, h.site.Y.Priced (a.r.level i) (a.r.round.k i) ∧
       ∀ {t n : ℕ} (P : MarkedDraws.Packet a.r q.E q.D z.B
           (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W t i n)
-        (C : ∀ b : P.Label, MarkedCentres.Centre P b q.Hl),
-        h.site.Y.CorrectsRecords (P := P) (H := q.Hl) h.site.R₀' h.site.δ' C :=
+        (Z : ∀ b : P.Label, MarkedCentres.Centre P b q.Hl),
+        h.site.Y.CorrectsRecords (P := P) (H := q.Hl) h.site.R₀' h.site.δ' Z :=
   h.site.priced q.Xp q.included (fun _ hy => (h.guard j hy).1) h.contains_arc
 
 end ModelCert
