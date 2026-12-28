@@ -15,6 +15,7 @@ import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.BranchPlaces
 import SectionConjecture.Phase2.BranchDisks
 import SectionConjecture.Phase2.BranchShrinking
+import SectionConjecture.Phase2.PointedCollar
 import SectionConjecture.Phase2.Patching.SupCompletion
 import SectionConjecture.Phase2.ExteriorSheets
 import SectionConjecture.Phase2.RationalCollar
@@ -564,16 +565,12 @@ variable {k F} in
 (6 October 2026), §3, `lem:local-normal-form`. On the punctured chart, use coefficients
 regular at the chosen point. The residue conditions specify the simple root zero of
 `G` and an open neighbourhood `D ≠ 0` of that root. After adjoining the root and
-inverting `D`, the cover should be a product of the indicated power maps.
+inverting `D`, the cover is a product of the indicated power maps.
 
-Over the henselization of the geometric local ring, the parameter is a uniformizer.
-The residue field is algebraically closed of characteristic zero, so the unit in
-each local power equation has an `e`-th root. Galois conjugacy gives the same
-index at all the points over the branch. Descend this isomorphism after inverting
-the parameter to a pointed étale neighbourhood by finite presentation. Clear
-denominators away from the point, translate the residue root to zero and normalize
-the derivative and the denominator to have residue one. This needs further
-decomposition. -/
+The preprint works over the henselization of the geometric local ring. Here a finite
+extension of the function field of the chart replaces it, and `D` is constant in the
+new variable. `exists_pointed_collar_presentation` states the residue conditions with
+the valuation of `V`. -/
 theorem exists_pointed_power_presentation [CharZero k] (hF : IsCurveFunctionField k F)
     (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
     (P : Place k F) (t : F) (ht : P.ord t = 1)
@@ -592,7 +589,18 @@ theorem exists_pointed_power_presentation [CharZero k] (hF : IsCurveFunctionFiel
       let j := (algebraMap (AdjoinRoot H) (Localization.Away d)).comp (AdjoinRoot.of H)
       ∀ hT : T ≠ 0, IsCollarPullback E T j (Fin s →
         AdjoinRoot ((X : (Localization.Away d)[X]) ^ e - C (j (collarUnit B₀ T hT : R)))) := by
-  sorry
+  intro T R S i g
+  obtain ⟨s, G, d, h0, h1, hd, h⟩ :=
+    exists_pointed_collar_presentation hF E ht hV he hindex (collarBaseMap E T) fun _ ↦ rfl
+  have hg0 (x : S) : g x = 0 ↔ V.valuation ((x : R) : Ω F) < 1 :=
+    (IsLocalRing.residue_eq_zero_iff (i x)).trans (V.valuation_lt_one_iff (i x))
+  have hg1 (x : S) : g x = 1 ↔ V.valuation (((x : R) : Ω F) - 1) < 1 := by
+    rw [← sub_eq_zero, ← map_one g, ← map_sub, hg0]
+    rfl
+  refine ⟨s, G, C d, (hg0 _).mpr h0, (hg1 _).mpr h1, by rwa [coeff_C_zero, hg1], ?_⟩
+  intro H D j hT
+  let : Algebra R (Localization.Away D) := j.toAlgebra
+  exact @h hT H D rfl (by simp [D]) (Localization.Away D) _ _ _ _ (.of_algebraMap_eq fun _ ↦ rfl)
 
 open Polynomial in
 /-- **Power equations on a single branch disk**, *The p-adic section conjecture*
