@@ -111,7 +111,7 @@ variable [Nonempty I] (a : StopsTable D F level β n₀)
 
 open HodgeBounds.DiagramBounds
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Use the point on the disk at the centre of the landing. The
 remaining identity is the conclusion of the disk foot comparison
 for the horizontal motion of this very issued wire. -/

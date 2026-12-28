@@ -100,7 +100,7 @@ variable (a : StopsTable D F level β n₀)
 open HodgeBounds.DiagramBounds Specialize Transport.PeriodCalibration Wire.Letters HodgeState
 open scoped Grid Alphabet
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 /-- Start strictly inside the common margin. The terminal point stays
 in the chart and in the visit neighbourhood. The foot comparison is
 applied to the actual motion of this table. -/
