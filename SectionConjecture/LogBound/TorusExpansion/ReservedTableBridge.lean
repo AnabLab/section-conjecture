@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.JointPlan.Centres.SampledLocations
 import SectionConjecture.LogBound.Register.Labels
 import SectionConjecture.LogBound.PhysicalRatios.Witness
 import SectionConjecture.LogBound.JointPlan.Centres.ReservedPolynomialSize
+import SectionConjecture.LogBound.TorusExpansion.BranchSamples
 import SectionConjecture.LogBound.TorusSamples.ReservedGeometry
 
 /-!
