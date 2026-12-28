@@ -20,14 +20,19 @@ open Coding.OutputJets MarkedWindows PolynomialCopies
 open FactorialColumns (onColumns torusAt)
 open scoped MvPolynomialNorm Alphabet
 
+/-- Extract the entries using the monoid structure of the given unit. -/
+abbrev wireMatrix {ι : Type} {inst : Monoid (Matrix ι ι ℂ)}
+    (u : @Units (Matrix ι ι ℂ) inst) : Matrix ι ι ℂ :=
+  @Units.val _ inst u
+
 /-- The packed matrix estimate at a specified exponent, for arbitrary
 scalar and polynomial columns on a fixed register. -/
 def ColumnLimit (z : RegisterMatch.Parameters) (I : Type) [Fintype I] [DecidableEq I]
     (N : ℕ) : Prop :=
   let f := (z.layout I).shape
   ∀ (H : ℝ), 2 ≤ H → ∀ {δ : ℝ}, 0 ≤ δ → ∀ {v : f.Q → ℂ}, ‖v‖ ≤ H →
-    ∀ {F G : f.Lifts ℂ}, (∀ o i m, dist ((F o i).coeff m) ((G o i).coeff m) ≤ δ) →
-    ∀ i j, dist ((f.model v F).val i j) ((f.model v G).val i j) ≤ H ^ N * δ
+    ∀ {F G : f.Lifts ℂ}, (∀ o i m, dist (coeff m (F o i)) (coeff m (G o i)) ≤ δ) →
+    ∀ i j, dist (wireMatrix (f.model v F) i j) (wireMatrix (f.model v G) i j) ≤ H ^ N * δ
 
 /-- Choose the exponent from the factorial layout alone, before a Hodge
 structure, an embedding of its equations or any sampled values are given. -/
@@ -69,9 +74,9 @@ abbrev TableTaylorBound (N : ℕ) : Prop :=
       (∀ b i m, dist (((F₀).lifts (U.step step) Y b i).coeff m)
         (((playbackScale R L • taylorLifts p j tatePeriodUnit y Y (.inr 2) (.inr 5) hR a)
           b i).coeff m) ≤ δ) ∧
-      ∀ l i, dist (((F₀).flag (U.step step) Y).val l i)
-        (((F₀).model Y (playbackScale R L •
-          taylorLifts p j tatePeriodUnit y Y (.inr 2) (.inr 5) hR a)).val l i) ≤ M ^ N * δ
+      ∀ l i, dist (wireMatrix ((F₀).flag (U.step step) Y) l i)
+        (wireMatrix ((F₀).model Y (playbackScale R L •
+          taylorLifts p j tatePeriodUnit y Y (.inr 2) (.inr 5) hR a)) l i) ≤ M ^ N * δ
 
 set_option maxHeartbeats 400000 in
 /-- Use the previously fixed exponent on every table with this point selector. -/
