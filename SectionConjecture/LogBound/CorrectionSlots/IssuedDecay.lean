@@ -38,7 +38,7 @@ theorem eventually_table_decay (q : Pair V p θ R) (hR : 1 < R)
         Base D (code B true R R k).H y →
         y (.inr 4) = (if side then 1 else 2) →
         ‖y (.inr 0)‖ ≤ Real.exp C → ‖y (.inl (.inr ()))‖ ≤ Real.exp C →
-        (∀ i, ‖y (.inl (.inl i))‖ ≤ Real.exp (k ^ (B.α + 10 * B.upper))) →
+        (∀ i, ‖y (.inl (.inl i))‖ ≤ Real.exp (C * k ^ (B.α + 10 * B.upper))) →
         ‖y (.inr 2)‖ ≤ Real.exp (-(k ^ s)) →
         let f := (parameters V T W hR sel anchor).layout (Request h d)
         (∀ u ∈ f.shape.support (A.physical.step side),

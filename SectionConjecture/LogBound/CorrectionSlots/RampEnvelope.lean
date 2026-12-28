@@ -24,7 +24,7 @@ open scoped Classical
 /-- Logarithmic bounds on point, basis, time, binary, ramp, denominator,
 shutter and factorial slots in their physical order. -/
 def slotBudget (V : FI) (B : Band) (k C : ℝ) (fixed : Bool) : output V → ℝ :=
-  Sum.elim (Sum.elim (fun _ => if fixed then k ^ (B.α + 10 * B.upper) else 0) (fun _ => C))
+  Sum.elim (Sum.elim (fun _ => if fixed then C * k ^ (B.α + 10 * B.upper) else 0) (fun _ => C))
     ![C, C, 0, 0, C, k ^ (5 * B.upper)]
 
 /-- Every logarithmic allowance is nonnegative on the retained range. -/
@@ -33,7 +33,7 @@ theorem slotBudget_nonneg (V : FI) (B : Band) {k C : ℝ} (hk : 1 ≤ k) (hC : 1
   have hk' := zero_le_one.trans hk
   have hc := zero_le_one.trans hC
   rintro ((i | u) | i)
-  · change 0 ≤ if fixed then k ^ (B.α + 10 * B.upper) else 0
+  · change 0 ≤ if fixed then C * k ^ (B.α + 10 * B.upper) else 0
     split <;> positivity
   · exact hc
   · fin_cases i
@@ -82,13 +82,13 @@ private theorem point_charge (hk : 1 ≤ k) (hC : 1 ≤ C) (hG : 1 ≤ G)
   have zero : 0 ≤ G * ramp B k * C := by positivity
   have ord (j) := mul_le_mul_of_nonneg_right (rates j) (zero_le_one.trans hC)
   rintro ((i | u) | j)
-  · change f (.inl (.inl i)) * (if fixed then k ^ (B.α + 10 * B.upper) else 0) ≤ _
+  · change f (.inl (.inl i)) * (if fixed then C * k ^ (B.α + 10 * B.upper) else 0) ≤ _
     split
     · rename_i h
       refine (mul_le_mul_of_nonneg_right (point h i) (by positivity)).trans ?_
-      rw [← rpow_add hk', add_comm B.τ₁]
-      exact (below_ramp B hk).1.trans
-        ((le_mul_of_one_le_left (by positivity) hG).trans pay)
+      rw [mul_left_comm, ← rpow_add hk', add_comm B.τ₁, mul_comm C]
+      exact mul_le_mul_of_nonneg_right
+        ((below_ramp B hk).1.trans (le_mul_of_one_le_left pos.le hG)) posC.le
     · rw [mul_zero]
       exact zero
   · exact ord _

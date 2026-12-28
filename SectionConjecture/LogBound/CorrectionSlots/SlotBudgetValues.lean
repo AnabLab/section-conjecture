@@ -38,7 +38,7 @@ The second estimate is restricted to the slots used by the added columns. -/
 theorem slotBudget_values (base : Base D J y) (hC : 1 ≤ C)
     (hw : y (.inr 4) = if side then 1 else 2)
     (ht : ‖y (.inr 0)‖ ≤ Real.exp C) (hb : ‖y (.inl (.inr ()))‖ ≤ Real.exp C)
-    (hp : ∀ i, ‖y (.inl (.inl i))‖ ≤ Real.exp (k ^ (B.α + 10 * B.upper)))
+    (hp : ∀ i, ‖y (.inl (.inl i))‖ ≤ Real.exp (C * k ^ (B.α + 10 * B.upper)))
     (hJ : (J : ℝ) ≤ Real.exp (k ^ (5 * B.upper))) :
     (∀ j : output V, j ≠ .inr 2 → ‖y j‖ ≤ Real.exp (slotBudget V B k C true j)) ∧
     (∀ j : output V, j ≠ .inr 2 → (∀ i, j ≠ .inl (.inl i)) →
