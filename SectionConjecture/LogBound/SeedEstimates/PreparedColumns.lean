@@ -22,7 +22,7 @@ attribute [local instance] Clarity.holds
 variable {h d R : ℕ}
 
 private lemma moving_lift {W : FI} {u : Restriction W h d R}
-    (b : u.Basis) (y : Source u.forgotten h d R → ℤ) :
+    (b : u.Basis) (y : JointPlan.Centres.Source u.forgotten h d R → ℤ) :
     b.moving *ᵥ y = (b.lift y).val :=
   LinearMap.toMatrix'_mulVec (u.U.subtype.comp b.lift.toLinearMap) y
 
@@ -54,7 +54,7 @@ set_option maxHeartbeats 400000 in
 /-- The integral kernel consists exactly of the moving columns in this splitting. -/
 theorem test_columns (b : d₀.u.Basis) (x : d₀.W.α → ℤ) :
     (p.read.test * d₀.a.rationalColumns d₀.b) *ᵥ (fun i => (x i : ℚ)) = 0 ↔
-      ∃ y : Source d₀.u.forgotten h d R → ℤ, b.moving *ᵥ y = x := by
+      ∃ y : JointPlan.Centres.Source d₀.u.forgotten h d R → ℤ, b.moving *ᵥ y = x := by
   have test : (p.read.test * d₀.a.rationalColumns d₀.b) *ᵥ (fun i => (x i : ℚ)) = 0 ↔
       x ∈ d₀.u.U := by
     rw [← Matrix.mulVec_mulVec, d₀.columns_apply, d₀.allowed_iff]
@@ -82,7 +82,7 @@ private lemma columns_read (x : d₀.u.U) :
 set_option maxHeartbeats 400000 in
 /-- The same ratio of the lattice adjustment to the clearing denominator
 multiplies every retained coordinate, including the duplicate coefficients. -/
-theorem out_columns (b : d₀.u.Basis) (y : Source d₀.u.forgotten h d R → ℤ) :
+theorem out_columns (b : d₀.u.Basis) (y : JointPlan.Centres.Source d₀.u.forgotten h d R → ℤ) :
     (p.read.out * d₀.a.rationalColumns d₀.b) *ᵥ
         (fun i => ((b.moving *ᵥ y) i : ℚ)) =
       fun i => ((d₀.a.clear.d : ℚ)⁻¹ * (d₀.m : ℚ)) * (y (.inr i) : ℚ) := by

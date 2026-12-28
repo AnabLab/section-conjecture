@@ -47,7 +47,8 @@ theorem moving_read {A : Tape ℂ a.W.α} {T : Tape ℂ (PeriodFlags.Ix h d R)}
     exact_mod_cast (show μ ≠ 0 from mul_ne_zero (inv_ne_zero hd) hm)
   exact p.read.moving_step (a.a.rationalColumns a.b) (b.moving.map (Int.cast : ℤ → ℂ))
     μ hμ (integral_exact (p.read.test * a.a.rationalColumns a.b) b.moving (a.test_columns b) ℂ)
-    (moving_output (p.read.out * a.a.rationalColumns a.b) b.moving μ (a.out_columns b)) carry t (Sum.elim P' D')
+    (moving_output (p.read.out * a.a.rationalColumns a.b) b.moving μ (a.out_columns b))
+    carry t (Sum.elim P' D')
 
 set_option maxHeartbeats 400000 in
 /-- On an actual window these are the central flags of the original
