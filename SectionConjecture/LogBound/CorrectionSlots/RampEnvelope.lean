@@ -18,7 +18,7 @@ noncomputable section
 namespace SectionConjecture.LogBound.MarkedWindows.PhysicalTape
 
 open Filter Real Scales PriceBounds Coding Coding.OutputJets PhysicalRatios
-open OAI.NumberTheory.Transcendence Arith
+open OAI.NumberTheory.Transcendence Groups Arith
 open scoped Classical
 
 /-- Logarithmic bounds on point, basis, time, binary, ramp, denominator,
