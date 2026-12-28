@@ -106,6 +106,9 @@ theorem tuple_matched
       pos f₀ det D₀ r₀ (point x) (Wire.foot wet x)) :
     let table₀ := tupleTable B name w a size pos flat (sheetNotes n)
     ∃ (shift : GL I ℤ_[2]) (v : Spin → Smooth I),
+      (∃ g, Nomination tower cusp (program w table₀) a.base.toRingHom
+        a.read.toRingHom a.deck.toMonoidHom (RingHom.id ℂ) (χ.comp ev) g ∧
+        reduceP K (d₀ * shift) = table₀.down g) ∧
       (∀ z, (v z).Regular ∧ (v z).B.L < N₀) ∧
       (∀ z, dist (recenter (direct z) W₀ K) (recenter (v z) W₀ K) ≤ 4 * Real.exp (-k/4)) ∧
       (letters w table₀).OnReserved wet (B := fun _ : Tag => B) (c := c₀)
