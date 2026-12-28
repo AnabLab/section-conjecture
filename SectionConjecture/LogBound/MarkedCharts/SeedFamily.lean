@@ -1,25 +1,21 @@
 import SectionConjecture.LogBound.MarkedCharts.SeedFrames
 
 /-!
-# The finite family of moving seeds on the common line
+# The finite family of moving seeds, each on its own line
 
-Trmark 186–219, M 3589–3614, M 4880–4888, M 6262–6275 and M 7139–7181. Each moving seed is an
-integral dyadic system of its own rank, on its own relative punctured line with its own cusp
-(M 6264–6271). The étale neighbourhoods of the seeds are joined by a fibre product over a common
-base (M 4880–4886). Here the seeds are brought onto one common line:
+Trmark 153–219, M 3589–3614, M 4880–4888, M 6262–6275 and M 7139–7181. Each moving seed is an
+integral dyadic system of its own rank, on its own relative punctured line, with its own cusp,
+punctures and path vertices (M 6264–6271). The text joins only the bases of the seeds, by an
+étale fibre product in the sampling parameter (M 4880–4886). So each seed `s` has its own line
+over the common spread (`TraceCharts.SeedLine`), whose hall is `W s`. The path data of all the
+seeds are imposed together, with only the edges and puncture pairs within each seed, on one
+translated cover. Each seed keeps the restriction of that cover, with the same `P`, `P.Cover`
+and `fromSpread`, so the sheets of all the seeds are tensored over one ring.
 
-* there is one hall `W`, the total space of the common punctured line;
-* each seed reaches `W` by a pass `W → H` into its own hall;
-* the frames of a seed are taken on `W` for the pulled-back system (`SeedFrames.pull`). The
-  text takes the frame covers over the common spread `U′` (trmark 190–192).
-
-The common line carries the punctures of all the seeds. `LegendreBlock.Holes` allows such a
-larger list, and `TorusCharts.OnCover.Listed` separates every path vertex from every hole. Both
-assume that the sections of different seeds are disjoint on the common line, which the text
-does not state. On #3672 this is the statement (CL): it is obtained by first pulling each seed
-back along a generic rescaling of its coordinate about its cusp. The alternative (PL) keeps
-one line per seed. `TraceCharts/SeedRooms.lean` is generic in the line model, so it serves
-both. Producing the passes for the actual seeds of an expansion point is not done here.
+* The system of a seed is pulled back from its own hall to its line along a pass, and its
+  frames are taken there (`SeedFrames.pull`, `SeedFamily.ofPasses`). The text takes the frame
+  covers over the common spread `U′` (trmark 190–192).
+* Producing the lines and passes for the actual seeds of an expansion point is not done here.
 
 An occurrence `i : Λ` of a seed reads the frames of its seed `kind i`. Two occurrences of one
 system therefore use the very same torsors at every level (`SeedFamily.occ_eq`). The text
@@ -79,33 +75,31 @@ theorem pull_system (f : Pass W H) (F : SeedFrames H) :
 
 end SeedFrames
 
-/-- The moving seeds at one expansion point, with their frames on the common hall `W`, and
-the seed read at each occurrence `i : Λ`. -/
-structure SeedFamily (W : Hall) (Λ : Type) where
-  Seed : Type
-  frames : Seed → SeedFrames W
+/-- The moving seeds at one expansion point, each with its frames on its own line, and the
+seed read at each occurrence `i : Λ`. The hall `W s` is that of the line of the seed `s`. -/
+structure SeedFamily {Seed : Type} (W : Seed → Hall) (Λ : Type) where
+  frames : ∀ s, SeedFrames (W s)
   kind : Λ → Seed
 
 namespace SeedFamily
 
-variable {W : Hall} {Λ : Type} (S : SeedFamily W Λ)
+variable {Seed : Type} {W : Seed → Hall} {Λ : Type} (S : SeedFamily W Λ)
 
 /-- The frames read at an occurrence: those of its seed. -/
-abbrev occ (i : Λ) : SeedFrames W := S.frames (S.kind i)
+abbrev occ (i : Λ) : SeedFrames (W (S.kind i)) := S.frames (S.kind i)
 
 /-- Two occurrences of one seed read the same system with the same torsors at every level. -/
-theorem occ_eq {i i' : Λ} (h : S.kind i = S.kind i') : S.occ i = S.occ i' :=
-  congrArg S.frames h
+theorem occ_eq {i i' : Λ} (h : S.kind i = S.kind i') : S.occ i ≍ S.occ i' :=
+  congr_arg_heq S.frames h
 
-/-- Seeds on their own halls, pulled back to the common hall along given passes. -/
-def ofPasses {Seed : Type} {H : Seed → Hall} (base : ∀ s, SeedFrames (H s))
-    (pass : ∀ s, Pass W (H s)) (kind : Λ → Seed) : SeedFamily W Λ where
-  Seed := Seed
+/-- Seeds on their own halls, pulled back to their lines along given passes. -/
+def ofPasses {H : Seed → Hall} (base : ∀ s, SeedFrames (H s))
+    (pass : ∀ s, Pass (W s) (H s)) (kind : Λ → Seed) : SeedFamily W Λ where
   frames s := (base s).pull (pass s)
   kind := kind
 
-theorem ofPasses_system {Seed : Type} {H : Seed → Hall} (base : ∀ s, SeedFrames (H s))
-    (pass : ∀ s, Pass W (H s)) (kind : Λ → Seed) (i : Λ) :
+theorem ofPasses_system {H : Seed → Hall} (base : ∀ s, SeedFrames (H s))
+    (pass : ∀ s, Pass (W s) (H s)) (kind : Λ → Seed) (i : Λ) :
     ((ofPasses base pass kind).occ i).system = (base (kind i)).system.pull (pass (kind i)) :=
   rfl
 
@@ -113,11 +107,11 @@ variable [Fintype Λ] (levels : Λ → ℕ)
 
 /-- One root order for all the occurrences at their levels. -/
 def order : ℕ+ :=
-  SeedFrames.commonOrder (line := fun _ => W) S.occ levels
+  SeedFrames.commonOrder (line := fun i => W (S.kind i)) S.occ levels
 
 theorem dvd_order (i : Λ) :
     Nat.card (GL (S.occ i).I (ZMod (2 ^ levels i))) ∣ (S.order levels).val :=
-  SeedFrames.dvd_commonOrder (line := fun _ => W) S.occ levels i
+  SeedFrames.dvd_commonOrder (line := fun i => W (S.kind i)) S.occ levels i
 
 end SeedFamily
 end MarkedCharts
@@ -131,8 +125,7 @@ variable {H : Hall} {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
 
 /-- The Legendre blocks of one pair, one pass per occurrence, with their chosen frames. Each
 occurrence is its own seed. -/
-def ofBlocks (F : ∀ i, BlockFrames P a (f i)) : SeedFamily P.W Λ where
-  Seed := Λ
+def ofBlocks (F : ∀ i, BlockFrames P a (f i)) : SeedFamily (fun _ : Λ => P.W) Λ where
   frames i := (F i).toSeedFrames
   kind := id
 

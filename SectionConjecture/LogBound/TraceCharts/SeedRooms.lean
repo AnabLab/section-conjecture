@@ -1,30 +1,30 @@
 import SectionConjecture.LogBound.MarkedCharts.SeedFamily
 import SectionConjecture.LogBound.TraceCharts.BlockRooms
+import SectionConjecture.LogBound.TraceCharts.SeedLine
 
 /-!
-# Rooms and marked charts of any moving seed on the translated line
+# Rooms and marked charts of any moving seed on its own line
 
 Trmark 189–216. `TraceCharts/BlockRooms.lean` and `TraceCharts/BlockLevel.lean` build the
-rooms, sheets and marked charts of the descended line for the Legendre frames. They compute
-the root order at the cusp from the one frame group in use. Here the same objects are built
-for the frames `F : SeedFrames R.cage.W` of an arbitrary seed, of any rank. The root order `e`
-is an argument, together with the divisibility `card (GL F.I (ZMod (2 ^ b))) ∣ e`. For a
-family of seeds, `e` is the common order `SeedFamily.order`. Every occurrence then uses one
-order at the cusp (trmark 202–203, 214–215).
+rooms, sheets and marked charts of the common line of the Legendre blocks. They compute the
+root order at the cusp from the one frame group in use. Here the same objects are built on the
+line `R : SeedLine C p q P Q c₀` of one seed (`TraceCharts/SeedLine.lean`), for its frames
+`F : SeedFrames R.cage.W`, of any rank. The root order `e` is an argument, together with the
+divisibility `card (GL F.I (ZMod (2 ^ b))) ∣ e`. For a family of seeds, `e` is the common order
+`SeedFamily.order`. Every occurrence then uses one order at the cusp (trmark 202–203, 214–215).
 
 * `seedOrder e j` is `e` at a vertex at the cusp and `1` elsewhere. `seedPitch` is the pitch
   condition from the divisibility.
 * `seedRoom` is one room per seed, level and named vertex, chosen before any point.
-  `seedSheet` is its sheet over the translated cover.
+  `seedSheet` is its sheet over the translated cover, which is shared by all seeds.
 * `seedMarked` is the marked chart of the seed at level `b` over its bottom level `b₀`, with
   root order `e`. Its group is `GL F.I (ZMod (2 ^ b))` and its level is `F.level b`
   (`seedMarked_G`, `seedMarked_F`). At a lift of the origin it is the route chart `levelAt`
   with the order `e` (`seedMarked_atLift`).
-* `familyRoom` and `familyMarked` are the same objects at an occurrence of a `SeedFamily`,
-  at the common order.
 
-For the Legendre frames with the order of their own group, all of these are the existing
-objects by definition (`order_eq_seedOrder`, `room_eq_seedRoom`, `sheet_eq_seedSheet`,
+For the common line of the Legendre blocks (`BlockModel.toSeedLine`), with the Legendre frames
+at the order of their own group, all of these are the existing objects by definition
+(`BlockModel.order_eq_seedOrder`, `room_eq_seedRoom`, `sheet_eq_seedSheet`,
 `marked_eq_seedMarked`). The consumers can therefore move to these without changing any
 statement in the Legendre case.
 -/
@@ -48,17 +48,16 @@ variable {k : Type} [Field k] [CharZero k] {G : AbVar k} {n N : ℕ} {V : Univer
 
 open OAI.AlgebraicGeometry.ZilberPink Coefficients LegendreFamily Transport
 
-namespace BlockModel
+namespace SeedLine
 
-variable [IsAlgClosed k] [IsDomain T]
-  {A : Type} {Y : A → T} (R : BlockModel C p q P Q Y)
+variable {c₀ : T} (R : SeedLine C p q P Q c₀)
 
 open Classical in
 /-- The root order at a named vertex: the given order `e` at the cusp, `1` elsewhere. -/
 def seedOrder (e : ℕ+) (j : J) : ℕ+ :=
   if R.M.centre j = R.M.cusp then e else 1
 
-variable (F : SeedFrames R.cage.W)
+variable [IsAlgClosed k] [IsDomain T] (F : SeedFrames R.cage.W)
 
 /-- The level of the seed, regarded as a torsor over the descended line. -/
 abbrev seedLevel (b : ℕ) : Torsor R.M.line.B (GL F.I (ZMod (2 ^ b))) := F.level b
@@ -129,51 +128,34 @@ theorem seedMarked_atLift (χ : k →+* qbar) (x : Sol C.P.zeroPoint (C.P.Cover 
       ((R.spread (R.seedLevel F b₀)).levelAt χ x R.cusp_mem (F.level b)
         (F.reduces h₀ hb)).withOrder e he := rfl
 
-section Legendre
+end SeedLine
 
-variable {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
+namespace BlockModel
+
+variable {A : Type} {Y : A → T} (R : BlockModel C p q P Q Y)
+
+theorem toSeedLine_coverBase : R.toSeedLine.coverBase = R.coverBase := rfl
+
+theorem order_eq_seedOrder (b : ℕ) (j : J) :
+    R.order b j =
+      R.toSeedLine.seedOrder ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩ j := rfl
+
+variable [IsAlgClosed k] [IsDomain T]
+  {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
   {c : E} {a : LegendreBlock.Pair c} {f : Pass R.cage.W (chart c).U}
   (Fl : BlockFrames R.cage a f)
 
-omit [IsAlgClosed k] [IsDomain T] in
-theorem order_eq_seedOrder (b : ℕ) (j : J) :
-    R.order b j = R.seedOrder ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩ j := rfl
-
 theorem room_eq_seedRoom (b : ℕ) (j : J) :
-    R.room Fl b j = R.seedRoom (F := Fl.toSeedFrames) (b := b)
+    R.room Fl b j = R.toSeedLine.seedRoom (F := Fl.toSeedFrames) (b := b)
       (e := ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩) dvd_rfl j := rfl
 
 theorem sheet_eq_seedSheet (b : ℕ) (j : J) :
-    R.sheet Fl b j = R.seedSheet (F := Fl.toSeedFrames) (b := b)
+    R.sheet Fl b j = R.toSeedLine.seedSheet (F := Fl.toSeedFrames) (b := b)
       (e := ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩) dvd_rfl j := rfl
 
 theorem marked_eq_seedMarked {b₀ b : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ b) (u : R.M.D.R →+* qbar) :
-    R.marked Fl h₀ hb u = R.seedMarked (F := Fl.toSeedFrames)
+    R.marked Fl h₀ hb u = R.toSeedLine.seedMarked (F := Fl.toSeedFrames)
       (e := ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩) dvd_rfl h₀ hb u := rfl
-
-end Legendre
-
-section Family
-
-variable {Λ : Type} [Fintype Λ] (Sd : SeedFamily R.cage.W Λ) (levels : Λ → ℕ)
-
-/-- The room of an occurrence at its level and a named vertex, at the common order. -/
-def familyRoom (i : Λ) (j : J) :
-    Room (C := R.M.line) (R.M.centre j) (R.seedLevel (Sd.occ i) (levels i))
-      (R.seedOrder (Sd.order levels) j) :=
-  R.seedRoom (Sd.dvd_order levels i) j
-
-/-- The marked chart of an occurrence at its level, at the common order. -/
-def familyMarked {b₀ : ℕ} (h₀ : 1 ≤ b₀) (i : Λ) (hb : b₀ ≤ levels i)
-    (u : R.M.D.R →+* qbar) :
-    MarkedChart (R.M.D.bottom R.M.line R.M.cusp (R.seedLevel (Sd.occ i) b₀)) :=
-  R.seedMarked (Sd.dvd_order levels i) h₀ hb u
-
-theorem familyMarked_e {b₀ : ℕ} (h₀ : 1 ≤ b₀) (i : Λ) (hb : b₀ ≤ levels i)
-    (u : R.M.D.R →+* qbar) :
-    (R.familyMarked Sd levels h₀ i hb u).e = Sd.order levels := rfl
-
-end Family
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts
