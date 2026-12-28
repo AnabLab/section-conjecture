@@ -217,11 +217,25 @@ theorem transport (hp : d.Projects p y h base j finish) :
   rw [Site.FPath.refl_trans]
   rfl
 
-/-- Returning in the issued frame uses the reduction at the full
-level. Projection to the requested band comes only afterwards. -/
-theorem returns : d.Returns (φ := φ) (wet := wet) := by
-  intro x θ s τ _ f H p b u a h base y j finish m hp he T _ P B t F D z
-    location frame pair flag
+omit [ConnectedSpace (PrimeSpectrum E.A)] in
+/-- The full section on the original adjusted frame torsor, evaluated
+by the endpoint of the very lift used for the period calculation. -/
+def continued (j : u.comp d.map = (Z.loc y).toRingHom)
+    (m : Sol u C.K) : Sol (Z.loc y).toRingHom (tower.T n) :=
+  ⟨m.toRingHom.comp d.lift, fun z => by
+    rw [RingHom.comp_apply, show d.lift (algebraMap _ _ z) = _ from RingHom.congr_fun d.map_lift z]
+    exact (m.commutes _).trans (RingHom.congr_fun j z)⟩
+
+/-- The full transport and the issued reading share the same section.
+The prefix acts before the endpoint transport. No injectivity of the
+restriction to the issued chart is needed. -/
+theorem full_frame (hp : d.Projects p y h base j finish)
+    {x θ : Circle} {m : Sol u C.K} (he : d.Evaluates h x θ m φ) :
+    let g := d.continued y j m
+    (tower.T n).pushSol (ArithmeticSystem.toDigitRing n (V.tr p.route)) g =
+      tower.frame n y ∧
+    w.M.F.push d.shift (Wire.lift wet x θ 0) = g.toRingHom.comp d.read := by
+  intro sectionAt
   let := E.conn
   let r := E.up h₀ h (via φ base)
   have moved : EtalePathAction.sol r d.m₀ = m := C.arrive h₀ h base he.1
@@ -244,12 +258,23 @@ theorem returns : d.Returns (φ := φ) (wet := wet) := by
     have val := he.2 b
     rw [← d.initial_shift] at val
     exact val
-  refine ⟨z, d.deck (ArithmeticSystem.toDigitRing n (V.tr p.route)), V.tr p.route, location,
-    ?_, rfl, d.reduce _, pair, flag⟩
+  refine ⟨?_, start⟩
   have eq := congrArg Sol.toRingHom (tower.tr_frame n d.y₀ y r')
   rw [Torsor.pushSol_toRingHom, carried, ← Torsor.push_mul] at eq
-  rw [start, d.push, d.transport h base p y j finish hp, map_mul, frame]
-  exact congrArg (fun A : tower.T n →+* ℂ => A.comp d.read) eq
+  rw [d.transport h base p y j finish hp, map_mul]
+  ext z
+  exact DFunLike.congr_fun eq z
+
+/-- Returning in the issued frame uses the reduction at the full
+level. Projection to the requested band comes only afterwards. -/
+theorem returns : d.Returns (φ := φ) (wet := wet) := by
+  intro x θ s τ _ f H p b u a h base y j finish m hp he T _ P B t F D z
+    location frame pair flag
+  obtain ⟨full, start⟩ := d.full_frame h base p y j finish (wet := wet) hp he
+  refine ⟨z, d.deck (ArithmeticSystem.toDigitRing n (V.tr p.route)), V.tr p.route, location,
+    ?_, rfl, d.reduce _, pair, flag⟩
+  rw [start, d.push, frame]
+  exact congrArg (fun z => Sol.toRingHom z |>.comp d.read) full
 
 end Source
 
