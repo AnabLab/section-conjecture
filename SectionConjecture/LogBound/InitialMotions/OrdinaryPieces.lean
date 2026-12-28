@@ -71,7 +71,7 @@ def chooseSide {s : Shape} {n : ℕ} {y : s.Q → ℂˣ} (side : Bool)
     (a b : TorusActions.Endpoint n y) : Vertex s n :=
   ⟨y, if side then b else a, if side then a else b⟩
 
-set_option maxHeartbeats 450000 in
+set_option maxHeartbeats 400000 in
 /-- Obtain all physical steps in register order. The ramp uses the
 same time slot as the pure prefix on the arc. The other marking at
 each end can be specified independently. -/
