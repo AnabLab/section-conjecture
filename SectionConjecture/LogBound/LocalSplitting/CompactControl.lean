@@ -31,7 +31,6 @@ private def observedSlope (D : Airy qbar) (ι : qbar →+* ℂ) {M : ℝ} (hM : 
     · intro v
       split
       · subst v
-        change M ≤ D (Emb.ofCompleted none ι) + (Emb.ofCompleted none ι).arch M
         rw [Emb.arch, ite_eq_left (by rfl)]
         exact le_add_of_nonneg_left (D.nonneg _)
       · exact le_add_of_nonneg_right (v.arch_nonneg hM)
@@ -63,6 +62,7 @@ private theorem compact_coefficients :
       simpa [F, base, coord] using RingHom.congr_fun a.2.1.through.1 (MvPolynomial.X i)) hb
   exact ⟨M, hM, fun q f ι ht => h ⟨q, f, ι, ht⟩⟩
 
+omit [Fintype Z] in
 private theorem centred_bound {J : Type} (u : J → R) {M : ℝ} (hM : 0 ≤ M)
     (v : Emb qbar) (f : R →+* MvPowerSeries Z qbar)
     (bound : ∀ j (d : Z →₀ ℕ), d ≠ 0 → v.abv (coeff d (f (u j))) ≤ exp (M * d.degree))
