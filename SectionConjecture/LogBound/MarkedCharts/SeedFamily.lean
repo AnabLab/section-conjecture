@@ -22,8 +22,10 @@ system therefore use the very same torsors at every level (`SeedFamily.occ_eq`).
 writes everything in frames fixed once per system: "taking products of full frames
 suffices" (trmark 208). One root order serves all occurrences at their levels
 (`SeedFamily.order`). It is divisible by every frame group order that occurs
-(`SeedFamily.dvd_order`). The Legendre blocks with their chosen frames form an instance
-(`LegendreBlock.ofBlocks`), with the same torsors.
+(`SeedFamily.dvd_order`). `SeedFamily.orderUpTo top` is one order for all seeds at every level
+up to `top`, fixed before the levels are chosen (`SeedFamily.dvd_orderUpTo`). The Legendre
+blocks with their chosen frames form an instance (`LegendreBlock.ofBlocks`), with the same
+torsors.
 
 ## Not yet in the bundle
 
@@ -103,12 +105,37 @@ theorem ofPasses_system {H : Seed → Hall} (base : ∀ s, SeedFrames (H s))
     ((ofPasses base pass kind).occ i).system = (base (kind i)).system.pull (pass (kind i)) :=
   rfl
 
+/-- The frame group orders of all the seeds at all levels up to `top`. -/
+def groupOrders (top : ℕ) (x : Seed × Fin (top + 1)) : ℕ :=
+  Nat.card (GL (S.frames x.1).I (ZMod (2 ^ (x.2 : ℕ))))
+
+theorem groupOrders_ne_zero (top : ℕ) (x : Seed × Fin (top + 1)) : S.groupOrders top x ≠ 0 :=
+  Nat.card_pos.ne'
+
+variable [Fintype Seed]
+
+/-- One root order for all the seeds at every level up to `top`. It is fixed before any
+level is chosen, and serves every occurrence whose level is at most `top`. -/
+def orderUpTo (top : ℕ) : ℕ+ :=
+  ⟨Finset.univ.lcm (S.groupOrders top),
+    Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun x _ => S.groupOrders_ne_zero top x)⟩
+
+theorem dvd_orderUpTo {top : ℕ} (i : Λ) {b : ℕ} (hb : b ≤ top) :
+    Nat.card (GL (S.occ i).I (ZMod (2 ^ b))) ∣ (S.orderUpTo top).val := by
+  have h : S.groupOrders top (S.kind i, ⟨b, Nat.lt_succ_of_le hb⟩) ∣
+      Finset.univ.lcm (S.groupOrders top) :=
+    Finset.dvd_lcm (Finset.mem_univ _)
+  simp only [groupOrders] at h
+  show Nat.card (GL (S.frames (S.kind i)).I (ZMod (2 ^ b))) ∣ Finset.univ.lcm (S.groupOrders top)
+  exact h
+
 variable [Fintype Λ] (levels : Λ → ℕ)
 
 /-- One root order for all the occurrences at their levels. -/
 def order : ℕ+ :=
   SeedFrames.commonOrder (line := fun i => W (S.kind i)) S.occ levels
 
+omit [Fintype Seed] in
 theorem dvd_order (i : Λ) :
     Nat.card (GL (S.occ i).I (ZMod (2 ^ levels i))) ∣ (S.order levels).val :=
   SeedFrames.dvd_commonOrder (line := fun i => W (S.kind i)) S.occ levels i
