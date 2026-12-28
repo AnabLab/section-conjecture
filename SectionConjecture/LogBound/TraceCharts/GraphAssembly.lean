@@ -42,18 +42,28 @@ variable [IsAlgClosed k] [IsDomain T]
   {F : SeedFrames R.cage.W} {b : ℕ} {e : ℕ+} (he : Nat.card (GL F.I (ZMod (2 ^ b))) ∣ e.val)
   (j : J) {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ b) (χ : C.P.Cover B.ring →+* qbar)
 
+omit [IsAlgClosed k] [IsDomain T] in
+/-- A rebased lift need only agree on the rational chart. The zero section
+then gives the same evaluation on the moving hall. -/
+theorem on_chart (x : C.P.Cover B.ring →+* ℂ) (u : B.Fibre)
+    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
+      (σ.comp u.toRingHom).comp R.M.A.incl) :
+    x.comp R.coverBase = R.M.D.point (σ.comp u.toRingHom) :=
+  RingHom.ext fun z => RingHom.congr_fun hx (R.M.D.ev z)
+
 /-- Descend the evaluation of a graph point to the original desk using
 the factorization of the base map in the realization. -/
 theorem desk_eval {D₀ : Hall} (b : Hom R.hall D₀) (ψ : D₀.A →+* T)
     (hb : R.M.D.incl.comp b.ψ = ψ) (x : C.P.Cover B.ring →+* ℂ)
     (m : D₀.Mark) (u : B.Fibre)
-    (hx : x.comp (C.P.fromSpread B.ring) = σ.comp u.toRingHom)
+    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
+      (σ.comp u.toRingHom).comp R.M.A.incl)
     (hm : D₀.eval m = σ.comp (u.toRingHom.comp (q.comp ψ))) :
     D₀.eval m = (x.comp R.coverBase).comp b.ψ := by
   refine hm.trans (RingHom.ext fun z => ?_)
   have he : R.M.D.toSpread (b.ψ z) = q (ψ z) :=
     (RingHom.congr_fun R.M.D.toSpread_eq _).trans (congrArg q (RingHom.congr_fun hb z))
-  exact (congrArg (σ.comp u.toRingHom) he.symm).trans (RingHom.congr_fun hx _).symm
+  exact (congrArg (σ.comp u.toRingHom) he.symm).trans (RingHom.congr_fun (R.on_chart x u hx) (b.ψ z)).symm
 
 omit [IsAlgClosed k] [IsDomain T] in
 /-- Only transport of the rational chart is needed, since the moving
@@ -103,11 +113,11 @@ omit [IsAlgClosed k] [IsDomain T] in
 /-- The central point of a graph above a fibre lift has the correct constants
 for the moving hall, even though the lift is taken on the translated cover. -/
 theorem cover_constants (x : C.P.Cover B.ring →+* ℂ) (u : B.Fibre)
-    (hx : x.comp (C.P.fromSpread B.ring) = σ.comp u.toRingHom) (c : R.M.A.F) :
+    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
+      (σ.comp u.toRingHom).comp R.M.A.incl) (c : R.M.A.F) :
     x (R.coverBase (R.M.D.fieldMap c)) = σ c := by
-  change R.M.D.point (x.comp (C.P.fromSpread B.ring)) (R.M.D.fieldMap c) = _
-  rw [hx]
-  exact R.M.D.point_fieldMap (fibre_point_spreadChart u) c
+  exact (RingHom.congr_fun (R.on_chart x u hx) (R.M.D.fieldMap c)).trans
+    (R.M.D.point_fieldMap (fibre_point_spreadChart u) c)
 
 /-- Start with the embedding on the cover. Use the very same embedding
 on the prescribed desk marks and the ordinary vertex, retaining the
@@ -117,8 +127,10 @@ theorem graph_return {D₀ : Hall} (b : Hom R.hall D₀) (ψ : D₀.A →+* T)
     (h : R.M.centre j ∉ R.M.line.holes)
     (clear : SheetAlgebras.ClearOver R.M.line (R.M.centre j) R.coverBase)
     (x y : C.P.Cover B.ring →+* ℂ) (u v : B.Fibre)
-    (hx : x.comp (C.P.fromSpread B.ring) = σ.comp u.toRingHom)
-    (hy : y.comp (C.P.fromSpread B.ring) = σ.comp v.toRingHom)
+    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
+      (σ.comp u.toRingHom).comp R.M.A.incl)
+    (hy : y.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
+      (σ.comp v.toRingHom).comp R.M.A.incl)
     (φ : ℂ →+* ℂ) (hφ : φ.comp (x.comp R.coverBase) = y.comp R.coverBase)
     (m n : D₀.Mark)
     (hm : D₀.eval m = σ.comp (u.toRingHom.comp (q.comp ψ)))

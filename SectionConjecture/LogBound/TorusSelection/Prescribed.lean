@@ -129,8 +129,10 @@ theorem from_graph {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.to
     (hr : (S.addHorizontal H).Translated H.emb i r)
     (j : Routes.Vertex Unit Empty 0)
     (x y : r.P.Cover B.ring →+* ℂ) (u v : B.Fibre)
-    (hx : x.comp (r.P.fromSpread B.ring) = H.emb.comp u.toRingHom)
-    (hy : y.comp (r.P.fromSpread B.ring) = H.emb.comp v.toRingHom)
+    (hx : x.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl) =
+      (H.emb.comp u.toRingHom).comp (R.line extra).M.A.incl)
+    (hy : y.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl) =
+      (H.emb.comp v.toRingHom).comp (R.line extra).M.A.incl)
     (φ : ℂ →+* ℂ)
     (hφ : φ.comp (x.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl)) =
       y.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl))
