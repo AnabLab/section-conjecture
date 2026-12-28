@@ -151,6 +151,56 @@ theorem TicketInstruction.raw_eq (δ : a.TicketInstruction F levels e₀ he₀)
   ext k
   simp only [TicketInstruction.code, Set.mem_setOf_eq, h _ (δ.mem k) (δ.idem k)]
 
+set_option maxHeartbeats 400000 in
+/-- **Idempotents through a bridge.** Let `Φ` deform a ring into a ring with a
+subring `R₀` whose only idempotents are `0` and `1`, and let two
+specializations of `R₀` give the maps `uA` and `uC` on a set of generators.
+Then `uA` and `uC` agree on every idempotent of the subring generated. -/
+theorem closure_eq_of_idem {A 𝒮 Ω : Type} [CommRing A] [CommRing 𝒮] [CommRing Ω]
+    (Φ : A →+* 𝒮) (R₀ : Subring 𝒮) (sA sC : R₀ →+* Ω) (uA uC : A →+* Ω) {s : Set A}
+    (gen : ∀ r ∈ s, ∃ h : Φ r ∈ R₀, sA ⟨_, h⟩ = uA r ∧ sC ⟨_, h⟩ = uC r)
+    (idem : ∀ x ∈ R₀, IsIdempotentElem x → x = 0 ∨ x = 1) {r : A}
+    (hr : r ∈ Subring.closure s) (hi : IsIdempotentElem r) : uA r = uC r := by
+  have key : ∀ r ∈ Subring.closure s,
+      ∃ h : Φ r ∈ R₀, sA ⟨_, h⟩ = uA r ∧ sC ⟨_, h⟩ = uC r := by
+    intro r hr
+    refine Subring.closure_induction
+      (p := fun r _ => ∃ h : Φ r ∈ R₀, sA ⟨_, h⟩ = uA r ∧ sC ⟨_, h⟩ = uC r)
+      ?_ ?_ ?_ ?_ ?_ ?_ hr
+    · exact fun x hx => gen x hx
+    · have h : Φ 0 ∈ R₀ := by rw [map_zero]; exact R₀.zero_mem
+      have e : (⟨_, h⟩ : R₀) = 0 := Subtype.ext (map_zero Φ)
+      exact ⟨h, by rw [e, map_zero, map_zero], by rw [e, map_zero, map_zero]⟩
+    · have h : Φ 1 ∈ R₀ := by rw [map_one]; exact R₀.one_mem
+      have e : (⟨_, h⟩ : R₀) = 1 := Subtype.ext (map_one Φ)
+      exact ⟨h, by rw [e, map_one, map_one], by rw [e, map_one, map_one]⟩
+    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
+      have h : Φ (x + y) ∈ R₀ := by rw [map_add]; exact add_mem hx hy
+      have e : (⟨_, h⟩ : R₀) = ⟨_, hx⟩ + ⟨_, hy⟩ := Subtype.ext (map_add Φ x y)
+      exact ⟨h, by rw [e, map_add, ax, ay, map_add], by rw [e, map_add, cx, cy, map_add]⟩
+    · rintro x - ⟨hx, ax, cx⟩
+      have h : Φ (-x) ∈ R₀ := by rw [map_neg]; exact neg_mem hx
+      have e : (⟨_, h⟩ : R₀) = -⟨_, hx⟩ := Subtype.ext (map_neg Φ x)
+      exact ⟨h, by rw [e, map_neg, ax, map_neg], by rw [e, map_neg, cx, map_neg]⟩
+    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
+      have h : Φ (x * y) ∈ R₀ := by rw [map_mul]; exact mul_mem hx hy
+      have e : (⟨_, h⟩ : R₀) = ⟨_, hx⟩ * ⟨_, hy⟩ := Subtype.ext (map_mul Φ x y)
+      exact ⟨h, by rw [e, map_mul, ax, ay, map_mul], by rw [e, map_mul, cx, cy, map_mul]⟩
+  have zero : ∀ r ∈ Subring.closure s, Φ r = 0 → uA r = uC r := by
+    intro r hr h0
+    obtain ⟨h, hA, hC⟩ := key r hr
+    have e : (⟨_, h⟩ : R₀) = 0 := Subtype.ext h0
+    rw [← hA, ← hC, e, map_zero, map_zero]
+  have hx : IsIdempotentElem (Φ r) := by
+    unfold IsIdempotentElem
+    rw [← map_mul, hi.eq]
+  rcases idem _ (key r hr).1 hx with h0 | h1
+  · exact zero r hr h0
+  · have hr' : 1 - r ∈ Subring.closure s := sub_mem (one_mem _) hr
+    have h' := zero (1 - r) hr' (by rw [map_sub, map_one, h1, sub_self])
+    rw [map_sub, map_sub, map_one, map_one] at h'
+    exact sub_right_injective h'
+
 variable (a F levels e₀ he₀) in
 /-- A deformation of the joint algebra with two specializations, defined on a
 subring that contains the images of the seed bases and named rooms. On these
@@ -180,46 +230,8 @@ attribute [instance] IdempotentBridge.ring
 /-- Two tickets joined by a bridge agree on every readable idempotent. -/
 theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers →+* Ω}
     (β : a.IdempotentBridge F levels e₀ he₀ uA uC) {r : Towers}
-    (hr : r ∈ a.readable F levels e₀ he₀) (hi : IsIdempotentElem r) : uA r = uC r := by
-  have key : ∀ r ∈ a.readable F levels e₀ he₀,
-      ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r := by
-    intro r hr
-    refine Subring.closure_induction
-      (p := fun r _ => ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r)
-      ?_ ?_ ?_ ?_ ?_ ?_ hr
-    · exact fun x hx => β.gen x hx
-    · have h : β.Φ 0 ∈ β.R₀ := by rw [map_zero]; exact β.R₀.zero_mem
-      have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext (map_zero β.Φ)
-      exact ⟨h, by rw [e, map_zero, map_zero], by rw [e, map_zero, map_zero]⟩
-    · have h : β.Φ 1 ∈ β.R₀ := by rw [map_one]; exact β.R₀.one_mem
-      have e : (⟨_, h⟩ : β.R₀) = 1 := Subtype.ext (map_one β.Φ)
-      exact ⟨h, by rw [e, map_one, map_one], by rw [e, map_one, map_one]⟩
-    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
-      have h : β.Φ (x + y) ∈ β.R₀ := by rw [map_add]; exact add_mem hx hy
-      have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ + ⟨_, hy⟩ := Subtype.ext (map_add β.Φ x y)
-      exact ⟨h, by rw [e, map_add, ax, ay, map_add], by rw [e, map_add, cx, cy, map_add]⟩
-    · rintro x - ⟨hx, ax, cx⟩
-      have h : β.Φ (-x) ∈ β.R₀ := by rw [map_neg]; exact neg_mem hx
-      have e : (⟨_, h⟩ : β.R₀) = -⟨_, hx⟩ := Subtype.ext (map_neg β.Φ x)
-      exact ⟨h, by rw [e, map_neg, ax, map_neg], by rw [e, map_neg, cx, map_neg]⟩
-    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
-      have h : β.Φ (x * y) ∈ β.R₀ := by rw [map_mul]; exact mul_mem hx hy
-      have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ * ⟨_, hy⟩ := Subtype.ext (map_mul β.Φ x y)
-      exact ⟨h, by rw [e, map_mul, ax, ay, map_mul], by rw [e, map_mul, cx, cy, map_mul]⟩
-  have zero : ∀ r ∈ a.readable F levels e₀ he₀, β.Φ r = 0 → uA r = uC r := by
-    intro r hr h0
-    obtain ⟨h, hA, hC⟩ := key r hr
-    have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext h0
-    rw [← hA, ← hC, e, map_zero, map_zero]
-  have hx : IsIdempotentElem (β.Φ r) := by
-    unfold IsIdempotentElem
-    rw [← map_mul, hi.eq]
-  rcases β.idem _ (key r hr).1 hx with h0 | h1
-  · exact zero r hr h0
-  · have hr' : 1 - r ∈ a.readable F levels e₀ he₀ := sub_mem (one_mem _) hr
-    have h' := zero (1 - r) hr' (by rw [map_sub, map_one, h1, sub_self])
-    rw [map_sub, map_sub, map_one, map_one] at h'
-    exact sub_right_injective h'
+    (hr : r ∈ a.readable F levels e₀ he₀) (hi : IsIdempotentElem r) : uA r = uC r :=
+  closure_eq_of_idem β.Φ β.R₀ β.sA β.sC uA uC β.gen β.idem hr hi
 
 /-- A bridge between two tickets gives them the same changes of frame. -/
 theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
