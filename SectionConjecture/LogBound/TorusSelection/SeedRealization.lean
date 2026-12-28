@@ -92,9 +92,9 @@ def lines : SeedLines r := ⟨S.T, S.lift, S.spec, S.line, S.Q, S.c₀, R.line�
 with frames chosen anew for the same pullback (`SeedFrames.pull`). -/
 def frames (t : S.Seed) : SeedFrames (R.lines.line t).cage.W := (Y.frames t).pull (R.pass t)
 
+omit [Algebra.IsAlgebraic ℚ k] in
 /-- The frame comparison: the system on the line is the pullback of the original system along
 the pass, and its frames are frame torsors of this pullback. -/
-omit [Algebra.IsAlgebraic ℚ k] in
 theorem frames_system (t : S.Seed) :
     (R.frames t).system = (Y.frames t).system.pull (R.pass t) := rfl
 
