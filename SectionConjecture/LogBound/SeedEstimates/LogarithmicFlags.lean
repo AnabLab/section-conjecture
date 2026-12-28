@@ -38,7 +38,7 @@ theorem JetChart.logarithmic_flags (c : JetChart t D) (r : Pass D H) (v : Embedd
     (a : PolynomialPower X d V) (p : PolynomialPower Y (R - 1) W) (e : CommonBoundary hz Y)
     (b : Location A arc) (y : A.outputVariables.α → ℂˣ) (L : A.outputVariables.α → ℂ)
     (u : ∀ i : Fin R, (Ambient.Space ℂ A.outputVariables.α (i.val + 1))ˣ)
-    (σ : K →+* B) (ι : MvPowerSeries (Fin h) ℂ →+* B) (Δ : Fin h → Derivation ℚ B B)
+    (σ : K →+* B) (ι : MvPowerSeries (Fin h) ℂ →+* B) (Δ : Fin h → _root_.Derivation ℚ B B)
     (hι : ∀ j x, Δ j (ι x) = ι (jetPartial j x)) (inj : Function.Injective ι)
     (ρ : D.A →+* MvPowerSeries (Fin h) ℂ) (reg : ∀ x, ι (ρ x) = σ (D.val x))
     (atZero : constantCoeff.comp ρ = D.eval v.y)

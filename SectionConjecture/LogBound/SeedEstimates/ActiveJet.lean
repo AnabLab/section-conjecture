@@ -27,7 +27,7 @@ variable {K : IntermediateField ℚ ℂ} {h d R : ℕ} {S : FlagData K h}
     {L : Ranks.Hodge h d R} {A : HodgeData W L} {arc : Bool} {b : Location A arc}
     (E : Extension b)
 
-variable (σ : K →+* B) (ι : MvPowerSeries (Fin h) ℂ →+* B) (Δ : Fin h → Derivation ℚ B B)
+variable (σ : K →+* B) (ι : MvPowerSeries (Fin h) ℂ →+* B) (Δ : Fin h → _root_.Derivation ℚ B B)
     (hι : ∀ j x, Δ j (ι x) = ι (jetPartial j x)) (inj : Function.Injective ι)
     (ρ : D.A →+* MvPowerSeries (Fin h) ℂ) (reg : ∀ a, ι (ρ a) = σ (D.val a))
     (y : Fin h → ℂ) (hy : ∀ j, ρ (c.entry (.inl j)) = C (y j) + X j)

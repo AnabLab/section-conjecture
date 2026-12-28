@@ -47,8 +47,7 @@ private theorem translated_coeff_partial (M : Matrix (Fin h) (Fin h) ℂ)
   let ρ := algebraMap ℂ (CoefficientRing h)
   have hM (i l : Fin h) : jetPartial j (M.map ρ i l) = 0 := jetPartial_scalar j _
   have hc (m : Fin h →₀ ℕ) : jetPartial j ((MvPolynomial.map ρ p).coeff m) = 0 := by
-    rw [coeff_map]
-    exact jetPartial_scalar j _
+    exact (congrArg (jetPartial j) (MvPolynomial.coeff_map ρ p m)).trans (jetPartial_scalar j _)
   have hd : (MvPolynomial.map ρ p).totalDegree ≤ p.totalDegree := by
     unfold MvPolynomial.totalDegree
     exact Finset.sup_mono (support_map_subset ρ p)
