@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.PreparedJet
+import SectionConjecture.LogBound.SeedEstimates.PreparedJetSystem
 
 /-!
 # The rational equations and output of the marked columns
