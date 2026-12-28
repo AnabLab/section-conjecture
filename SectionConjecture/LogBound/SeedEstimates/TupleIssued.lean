@@ -44,6 +44,25 @@ variable [Current] {I : Type} [Fintype I] [DecidableEq I]
 
 local notation "L₀" => TensorBand.mk (FI.of I) K
 
+/-- The arithmetic source at the initial wire ticket. The rail, chart
+readout, deck action and moved base are those used in the comparison.
+The one push equation holds on the formal sheet, before either angle. -/
+def Nomination (hc : D.cusp) (α : letters.Program)
+    (face : w.S.A →+* J.A) (read : w.M.F.A →+* levels n)
+    (deck : GL I (ZMod (2 ^ n)) →* w.M.G) (φ : Move)
+    (base : J.A →+* ℂ) (shift : w.M.G) : Prop :=
+  ∃ (b₀ : J.A →+* ℂ) (u₀ : (CuspLine.edge D hc).Deck ℓ.d →+* ℂ)
+    (a₀ : Ray (CuspLine.rooted D hc ℓ.d).A)
+    (h₀ : (CuspLine.rooted D hc ℓ.d).Runs a₀ b₀ u₀)
+    (C : Extension (CuspLine.rooted D hc ℓ.d))
+    (M : w.M.RoomLift w.U) (src : Source C h₀ A₀ (chosen full) n α),
+    φ.comp b₀ = base ∧ src.o.mark = projected O ports src.y₀ ∧
+    src.map = CuspLine.projection D hc ℓ.d ∧ src.read = read ∧ src.deck = deck ∧
+    src.shift = shift ∧ src.nom.1 = M.marking ∧
+    w.M.F.push shift (w.γ 0).1 = M.marking ∧
+    TraceCharts.FullRoom M.r ∧ RoomCap.Reads M.r ∧
+    src.OnCap hc full h₀ M face φ base
+
 set_option maxHeartbeats 400000 in
 /-- No formal series, convergence, lifted root or marked endpoint is
 an input. The conclusion works in every chart admitting the same foot
@@ -88,7 +107,7 @@ theorem TupleDisk.issued (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < �
     (hc₁ : 1 ≤ cost) (rate : speed ≤ cost) (hr : Real.exp (-k / 4) ≤ r)
     (time : ℓ.S false = cost * k)
     (hs : Real.exp (-ℓ.S true) ≤ δ) (ht : Real.exp (-ℓ.S false) ≤ min δ r) :
-    ∃ shift : w.M.G,
+    ∃ shift : w.M.G, Nomination full hc α face read deck φ (χ.comp ev) shift ∧
       ∀ {x θ : Circle} {s τ : ℂ}, Source.AtAngles ℓ x θ s τ →
       ∀ (f : O.RayLift φ s τ)
         {T : Type} [TopologicalSpace T] {P : MarkedLines T}
@@ -109,7 +128,7 @@ theorem TupleDisk.issued (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < �
   obtain ⟨origin, mark, π, continuous, begin_eq, last, inside⟩ :=
     passive_disk w room u face hev axis p pass q b₀ cont coords zero one start move
   rw [end_eq] at last mark
-  obtain ⟨C, M, d, ho, hy, hm, hl, he, _, _, shift, whole, reads, run⟩ :=
+  obtain ⟨C, M, d, ho, hy, hm, hl, he, hd, nom, shift, whole, reads, run⟩ :=
     Source.rooted_return hc full h.runs face moved' A₀ n α centre arc cusp line line_base
       coord at_cusp read hread deck faithful push size down p₀ y₀ point (fun j => (A.A j).sq)
       cap₀ π continuous begin_eq last
@@ -117,7 +136,8 @@ theorem TupleDisk.issued (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < �
   have startMark : d.o.mark = projected O ports d.y₀ := by
     rw [ho, hy]
     exact src
-  refine ⟨d.shift, ?_⟩
+  refine ⟨d.shift, ⟨_, _, _, h.runs, C, M, d, moved', startMark, hm, he, hd,
+    rfl, nom, shift, whole, reads, run⟩, ?_⟩
   intro x θ s τ angles f T inst P B loc t chart foot G pair flag
   have small_s := angles.radii.1.trans_le hs
   obtain ⟨small_τ, hz⟩ := le_min_iff.mp (angles.radii.2.trans_le ht)
