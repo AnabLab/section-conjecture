@@ -87,7 +87,7 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
         (j : S.C ⟶ Y.baseChange (Sp.map (algebraMap E₀ E)))
         (d : ℕ) (a₀ : Terms d → E) (m₀ : S.Z ≅ (model a₀).sft)
         (ν₀ : ((S.o ⊕ S.a) ⊕ Unit) ⊕ Unit → Fin 3 → E),
-        cM.Comm cX j M.f ∧
+        cM.Comm cX j M.f ∧ cX.hom ≫ bX.hom = (Y.cart (Sp.map (algebraMap E₀ E))).hom ∧
         (SFT.Cart.base _).Comm cM S.P (M.C.sectionEquiv M.P) ∧
         (SFT.Cart.base _).Comm cM S.Q (M.C.sectionEquiv M.Q) ∧
         (∀ e w, PSpace.Rep ((model a₀).incl ((m₀.hom.an (Sp.pt E.val.toRingHom))
@@ -492,7 +492,11 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
     have := JoiningSection.two_le_chartDegree hX hP b M.dim hn M.ne T Vt hc hc' hk hk'
     omega
   refine ⟨M, E, fin, S, cE, cX, cE.liftMap cX M.f, m' + 1, a₀, Iso.refl _, ν₀,
-    cE.comm_liftMap cX M.f, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e)), hdeg, hnodal⟩
+    cE.comm_liftMap cX M.f, ?_, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e)), hdeg,
+    hnodal⟩
+  · change ((yE.iso ((xE.comp bX).cast eu)).hom.hom ≫ xE.hom) ≫ bX.hom = yE.hom
+    rw [Category.assoc]
+    exact SFT.Cart.iso_hom yE ((xE.comp bX).cast eu)
   · change (SFT.Cart.base _).Comm cE (secC (cpt xP)) _
     rw [hcpt_mark xP M.P hxP]
     exact hcomm M.P
