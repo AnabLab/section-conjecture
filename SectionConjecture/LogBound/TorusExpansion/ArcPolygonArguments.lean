@@ -84,7 +84,7 @@ theorem eventual_arc_polygon_arguments (A : OnTower Q.ground hv hw z ν a) (c : 
   refine ⟨inside.lower deep.le, (Real.exp_pos _).le, Real.exp_le_exp.mpr (neg_le_neg le),
     Real.exp_lt_exp.mpr (neg_lt_neg deep), within_norm ι inside, ?_⟩
   have power (j) (hj : j ∈ (b.right J).free) :
-      ‖w j ^ (Sum.elim eJ e j : ℕ)‖ = exp (-(weight j)) := by
+      ‖w j ^ ((Sum.elim eJ e j : ℕ+) : ℕ)‖ = exp (-(weight j)) := by
     rw [show w j = sample j from holdSample_free _ _ _ _ _ hj]
     exact norm_tint_time (Sum.elim eJ e) weight θ j
   have small : ‖w (.inl t) ^ (eJ t : ℕ)‖ ≤ exp (-1) * complexRadius Q A c := by
