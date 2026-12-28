@@ -104,7 +104,9 @@ theorem project_physicalCut (K : ℕ) (w : MonomialWeights (output V)) (q : outp
   exact Finset.sum_congr rfl fun m _ => by
     rw [map_mul, hc, map_intCast, project_series, mul_smul_comm]
 
-private theorem jetExp_nil {n : ℕ} {x : Ambient.Space ℂ Q (n + 1)} (hx : x ^ (n + 1) = 0) :
+-- As in LogSeries.jetExp_eq_exp_sub_one, with the rational algebra of the jet space.
+private theorem jetExp_nil {A : Type} [CommRing A] [Algebra ℂ A] [Algebra ℚ A]
+    {n : ℕ} {x : A} (hx : x ^ (n + 1) = 0) :
     jetExp n x = IsNilpotent.exp x - 1 := by
   rw [jetExp, PowerSeries.trunc_sub, PowerSeries.trunc_one, map_sub, map_one,
     Polynomial.aeval_def, PowerSeries.eval₂_trunc_eq_sum_range, IsNilpotent.exp_eq_sum hx]

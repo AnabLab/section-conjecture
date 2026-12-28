@@ -19,7 +19,6 @@ open OAI.NumberTheory.Transcendence Groups PadicSchanuel Polylogarithm PolyActio
 open RegisterMatch MvPolynomial Coding.OutputJets Scales
 open scoped Classical
 
-/-- A separate logarithmic upper bound for each slot away from the ramp. -/
 /-- The charge of the other slots per unit of ramp degree. -/
 def rampCharge {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q) (r e : Q → ℝ) : ℝ :=
   ∑ j ∈ Finset.univ.erase u, r j * e j

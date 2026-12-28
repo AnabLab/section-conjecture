@@ -29,12 +29,12 @@ def slotRead (w : MonomialWeights (output V)) :=
 private theorem finiteValue_support {w : MonomialWeights (output V)}
     {S : Finset (output V →₀ ℕ)} (h : w.support ⊆ S) :
     finiteValue (V := V) (Ambient.coord n z) R K w =
-      ∑ m ∈ S, (coeff m w : Ambient.Space ℂ (output V) n) *
+      ∑ m ∈ S, (↑(coeff m w) : Ambient.Space ℂ (output V) n) *
         ∑ i ∈ Finset.Icc 1 (K / m (.inr 2)),
           ((i : ℚ) ^ R)⁻¹ • monoEval m (Ambient.coord n z) ^ i :=
   Finset.sum_subset h fun m _ hm => by
-    rw [mem_support_iff, not_not] at hm
-    simp [hm]
+    change (↑(coeff m w) : Ambient.Space ℂ (output V) n) * _ = 0
+    rw [MvPolynomial.notMem_support_iff.mp hm, Int.cast_zero, zero_mul]
 
 /-- Adding weights adds the responses, including when their supports overlap. -/
 theorem slotRead_add (w u : MonomialWeights (output V)) :
@@ -47,7 +47,10 @@ theorem slotRead_add (w u : MonomialWeights (output V)) :
     finiteValue_support n z R K (Finset.subset_union_right (s₁ := w.support))]
   have hadd (m : output V →₀ ℕ) : coeff m (w + u) = coeff m w + coeff m u :=
     (MvPolynomial.lcoeff ℤ m).map_add w u
-  simp only [hadd, Int.cast_add, add_mul, Finset.sum_add_distrib, mul_add]
+  rw [← mul_add, ← Finset.sum_add_distrib]
+  apply congrArg (((R - 1).factorial : Ambient.Space ℂ (output V) n) * ·)
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [hadd, Int.cast_add, add_mul]
 
 end SectionConjecture.LogBound.Coding.OutputJets
 
@@ -90,7 +93,7 @@ theorem slot_copy (o : Bool) (μ : Request h d) :
         (if o then 0 else onSlots σ z n (P₀ (.inr (.inl μ))))) := by
   cases o
   · exact A.slot_shared base hn σ hz _
-  · simp [PhysicalTape.w]
+  · exact (slotRead_zero (V := V) n z R (code B true R R k).K).trans (by simp)
 
 include hn he hw in
 /-- The first correction vanishes at shutter two and reads the arc term at shutter one. -/
@@ -111,12 +114,18 @@ theorem slot_equation (i) :
         (onSlots σ z n (P₀ (.inl i)) - if s then
           (letter n z .t - algebraMap ℂ (Ambient.Space ℂ (output V) n) (e θ)) ^ (2 * R - 1) *
             value e z n (bracket V.α (A.quotient i) ⌊ramp B k⌋₊) else 0)) := by
-  rw [PhysicalTape.equation, slotRead_add, A.slot_shared base hn σ hz]
+  rw [PhysicalTape.equation]
+  have shared := A.slot_shared base hn σ hz (.inl i)
   cases s
-  · simp
-  · have h := (A.read_second e he base hn i).2 hw
-    change read₀ (A.physical.weight (A.physical.second i)) = _ at h
-    simp only [if_pos rfl, h]
+  · refine (slotRead_add (V := V) n z R (code B true R R k).K
+      (A.physical.weight (A.physical.shared (.inl i))) 0).trans ?_
+    exact (congrArg₂ (· + ·) shared
+      (slotRead_zero (V := V) n z R (code B true R R k).K)).trans (by simp)
+  · refine (slotRead_add (V := V) n z R (code B true R R k).K
+      (A.physical.weight (A.physical.shared (.inl i)))
+      (A.physical.weight (A.physical.second i))).trans ?_
+    refine (congrArg₂ (· + ·) shared ((A.read_second e he base hn i).2 hw)).trans ?_
+    simp only [if_pos rfl]
     ring
 
 end SectionConjecture.LogBound.Coding.SmallColumns.Table
