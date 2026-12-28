@@ -62,7 +62,7 @@ theorem Setup.desk_spread (e : Setup l) (a : U.At 0)
   intro x checks L i₀
   have small : checks.Finite := (ht.image _).union (Set.finite_range _)
   obtain ⟨B, v, ne, unit, hf, card, _⟩ :=
-    e.separated_spread x checks a one (fun _ => Algebra.IsAlgebraic.isAlgebraic _) small i₀
+    e.separated_spread (K := K) x checks a one (fun i => Algebra.IsAlgebraic.isAlgebraic (x i)) small i₀
   let q : ℚ →+* B.ring := (baseMap x B).comp
     ((algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)).comp (algebraMap ℚ k))
   obtain ⟨ι, eq, units⟩ := use q v (fun z hz =>
