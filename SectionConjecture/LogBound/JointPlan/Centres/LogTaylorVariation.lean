@@ -131,7 +131,7 @@ theorem norm_logTaylor_sub_monomial_le (hK : 1 ≤ K) (ht : unitBound K τ)
       (norm_jetCoeff_taylor_sub_monomial_le (n := n + 1) hβ hy hz hδ hd _ m rfl)) ⟨0, by simp⟩
     rw [map_sub, Pi.sub_apply, constant_taylor_aeval, constant_taylor_aeval] at h
     exact h
-  rw [logTaylor_monomial, logTaylor_monomial, ← sub_smul, map_smul, norm_smul]
+  rw [logTaylor_monomial n τ y, logTaylor_monomial n τ z, ← sub_smul, map_smul, norm_smul]
   refine (mul_le_mul eval (norm_logTaylor_one_le hK ht hT price m)
     (norm_nonneg _) (by positivity)).trans ?_
   have hr : 1 ≤ logTaylorRadius σ n β :=
