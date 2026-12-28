@@ -45,6 +45,15 @@ tower, independently of the displaced analytic arcs and both angles. -/
 def TablePoint.rows : LetterTable ⟨FI.of I, K⟩ w.M.G w.r.n :=
   tupleTable G.block G.name w a.table a.size a.pos a.flat ((G.notes a.β).choose a.n)
 
+/-- The actual cap of this table and these arcs supplies the shift.
+Its reduction refers to the same written rows, also at depth zero. -/
+def TablePoint.AtSource (α : ∀ j, Arc (O.B j)) (base : J.A →+* ℂ)
+    (d : GL I ℤ_[2]) : Prop :=
+  ∃ shift, Nomination (O := withArcs O α) (A₀ := onArcs A α) (w := LetterTable.write w a.rows)
+    (G.on_arcs α).full G.cusp (LetterTable.program w a.rows) a.table.base.toRingHom
+    a.table.read.toRingHom a.table.deck.toMonoidHom (RingHom.id ℂ) base shift ∧
+    reduceP K d = a.rows.down shift
+
 include μ in
 set_option maxHeartbeats 400000 in
 /-- Keep the prescribed letters on the wire, including their
@@ -89,18 +98,20 @@ theorem TablePoint.paid_rows
     (hits : ∀ x θ, ∃ s τ, Source.AtAngles ℓ x θ s τ ∧
       (onArcs A α).Hit (RingHom.id ℂ) s τ (direct (DiagramBounds.pair x θ))) :
     ∃ (d : GL I ℤ_[2]) (v : Spin → Smooth I),
+      a.AtSource α (χ.comp ev) d ∧
       (∀ z, (v z).Regular ∧ (v z).B.L < N) ∧
       (∀ z, dist (recenter (direct z) W K) (recenter (v z) W K) ≤ 4 * Real.exp (-k/4)) ∧
       ∀ ω, let x := placed d ∘ v
         (LetterTable.letters w a.rows).TourAt ω k temp.width D L bound N x
           (fun θ => (labels (x θ) K).toEquiv) (fun θ => initial (x θ)) := by
   have matched : ∃ (d : GL I ℤ_[2]) (v : Spin → Smooth I),
+      a.AtSource α (χ.comp ev) d ∧
       (∀ z, (v z).Regular ∧ (v z).B.L < N) ∧
       (∀ z, dist (recenter (direct z) W K) (recenter (v z) W K) ≤ 4 * Real.exp (-k/4)) ∧
       (LetterTable.letters w a.rows).OnReserved wet (B := fun _ : Tag => G.block) (c := c)
         (fun _ => G.chart) (placed d ∘ v) (fun z => (labels (placed d (v z)) K).toEquiv)
         V bound D₀ r₀ := by
-    exact tuple_matched (O := withArcs O α) (A := onArcs A α) (w := w) (wet := wet)
+    obtain ⟨d, v, ⟨g, src, reduced⟩, reg, close, acts⟩ := tuple_matched (O := withArcs O α) (A := onArcs A α) (w := w) (wet := wet)
       p (G.on_arcs α).full G.cusp G.large G.block G.name cov a.β (G.on_arcs α).change
       a.table a.size a.pos a.flat
       (G.notes a.β).choose (G.notes a.β).choose_spec disk hδ hev U fixed arms room μ.u
@@ -108,8 +119,10 @@ theorem TablePoint.paid_rows
       μ.q μ.b₀ μ.cont μ.coords μ.zero μ.one μ.start μ.move μ.end_eq
       a.centre a.arc a.hole a.at_cusp grid cut.1 small hc₁ rate hr time hs ht
       c same o V t U₁ f₀ bound D₀ r₀ point 1 direct direct home rank hits a.middle feet
-  obtain ⟨d, v, reg, close, visit⟩ := matched
-  refine ⟨d, v, reg, close, fun _ => ?_⟩
+    rw [one_mul] at reduced
+    exact ⟨d, v, ⟨g, src, reduced⟩, reg, close, acts⟩
+  obtain ⟨d, v, src, reg, close, visit⟩ := matched
+  refine ⟨d, v, src, reg, close, fun _ => ?_⟩
   refine tour_of_reserved (LetterTable.letters w a.rows) wet (B := fun _ : Tag => G.block)
     (c := c) (fun _ => G.chart) (placed d ∘ v) (fun θ => (labels (placed d (v θ)) K).toEquiv)
     (fun θ => initial (placed d (v θ))) (LetterTable.issued w a.rows issued) cut
@@ -166,7 +179,7 @@ theorem TablePoint.paid
     (hits : ∀ x θ, ∃ s τ, Source.AtAngles ℓ x θ s τ ∧
       (onArcs A α).Hit (RingHom.id ℂ) s τ (direct (DiagramBounds.pair x θ))) :
     PaidGrade W ℓ σ H H₀ u₀ t₀ C₁ D m n₀ C₀ h depth L bound N K direct initial := by
-  obtain ⟨d, v, reg, price, tours⟩ := a.paid_rows μ cov α disk hδ hev U fixed arms room wet
+  obtain ⟨d, v, _, reg, price, tours⟩ := a.paid_rows μ cov α disk hδ hev U fixed arms room wet
     grid small hc₁ rate hr time hs ht c same o V t U₁ f₀ point feet issued cut charge large jets
     size len budget columns initial entry direct home rank hits
   exact ⟨LetterTable.write w a.rows, LetterTable.letters w a.rows,
