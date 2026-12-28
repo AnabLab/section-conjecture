@@ -58,7 +58,7 @@ open RowLaws PadicSchanuel.LocalWeights VolumeComparison.PriceSelection
 attribute [local instance] Observation.space JointPlan.Source.finite
 open RowAssembly PriceBounds CostedLists MarkedSelection
 open RowExtension ThermalSamples MarkedCatalogue CatalogueLevels
-local instance directCommonLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance ordinaryOriginLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
 
 variable {d : ℕ} {Y : Roof qbar Set.univ}
 
@@ -71,8 +71,8 @@ variable {place : Reverse.Place p} {pair : Pair p Y}
 open Construction ProductDisks PassiveWindows
 open OAI.AlgebraicGeometry.ZilberPink.Nonstandard
 
-local instance directCommonDigit : Digit := ⟨2, Nat.prime_two⟩
-local instance directCommonArena : Arena.Facts := Arena.Facts.holds
+local instance ordinaryOriginDigit : Digit := ⟨2, Nat.prime_two⟩
+local instance ordinaryOriginArena : Arena.Facts := Arena.Facts.holds
 
 variable {O : ℕ → Opens D} {w : ∀ j, Working (O j)}
 
