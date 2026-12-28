@@ -22,17 +22,14 @@ open scoped Alphabet
 
 variable {W I X O : FI} {h d R : ℕ}
 
-local notation "Z" => systems W h d R I X O
-local notation "L" => ListIndex (Systems.shape Z)
-
-variable {H : Ranks.Hodge h d R} {A : HodgeData (Systems.shape Z) H} {arc : Bool}
+variable {H : Ranks.Hodge h d R} {A : HodgeData (systems W h d R I X O).shape H} {arc : Bool}
   {p : Location A arc} (E : Extension p) (j : Fin R)
 
 /-- The original moving coordinates are unchanged on every display vector. -/
-theorem inv_blockTransport_mulVec (v : W.α ⊕ LongScalar Z → ℂ) :
-    (blockTransport E j)⁻¹ *ᵥ (v ∘ (listOrder Z).symm) =
-      Sum.elim (v ∘ Sum.inl) ((scalarTransport E j).symm (v ∘ Sum.inr)) ∘ (listOrder Z).symm := by
-  have hv : (v ∘ (listOrder Z).symm) ∘ (listOrder Z) = v := by
+theorem inv_blockTransport_mulVec (v : W.α ⊕ LongScalar (systems W h d R I X O) → ℂ) :
+    (blockTransport E j)⁻¹ *ᵥ (v ∘ (listOrder (systems W h d R I X O)).symm) =
+      Sum.elim (v ∘ Sum.inl) ((scalarTransport E j).symm (v ∘ Sum.inr)) ∘ (listOrder (systems W h d R I X O)).symm := by
+  have hv : (v ∘ (listOrder (systems W h d R I X O)).symm) ∘ (listOrder (systems W h d R I X O)) = v := by
     funext i
     simp
   rw [blockTransport_inv, reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, hv,
@@ -52,21 +49,23 @@ theorem inv_blockTransport_vector (a : WireSide W h d R b) (w : ℕ)
         (o - polynomialCorrection E j (Param.mk 0 D i t x n o)) := by
   rw [a.vector_eq, a.vector_eq, inv_blockTransport_mulVec]
   change Sum.elim (a.basis.movingVector z P D)
-    ((scalarTransport E j).symm (scalarVector (W := W) D i t x n o)) ∘ (listOrder Z).symm = _
+    ((scalarTransport E j).symm (scalarVector (W := W) D i t x n o)) ∘ (listOrder (systems W h d R I X O)).symm = _
   rw [scalarTransport_symm_vector]
 
-variable {E j} {a : WireSide W h d R b} {Q : BlockBases Z}
+variable {E j} {a : WireSide W h d R b} {Q : BlockBases (systems W h d R I X O)}
 
 set_option maxHeartbeats 400000 in
 theorem BlockBases.Readings.active_simultaneous (q : Q.Readings a E) (j : Fin R)
-    (full : ∀ k D i t x n o, scalarVector (W := W) D i t x n o ∈ Q.scalar.tape k ↔
+    (full : ∀ (k : ℤ) (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : ℂ)
+      (x n : X.α → ℂ) (o : O.α → ℂ), scalarVector (W := W) (h := h) (d := d) (R := R)
+        (I := I) (X := X) (O := O) D i t x n o ∈ Q.scalar.tape k ↔
       polynomialShear E j (Param.mk 0 D i t x n o) ∈ dormantBox E k)
     (w : ℕ) {B C : ℝ} (hC : 1 ≤ C)
     (bounds : ∀ l u, ‖scalarTransport E j (Pi.single u 1) l‖ ≤ C ∧
       ‖(scalarTransport E j).symm (Pi.single u 1) l‖ ≤ C)
     (split : Simultaneous (a.presentation I X O w) arc
-      (blockMatrix Z Q.moving Q.dormantScalar).tape B) :
-    Simultaneous (a.presentation I X O w) arc Q.first.tape (Fintype.card L * (C * B)) := by
+      (blockMatrix (systems W h d R I X O) Q.moving Q.dormantScalar).tape B) :
+    Simultaneous (a.presentation I X O w) arc Q.first.tape (Fintype.card (ListIndex (systems W h d R I X O).shape) * (C * B)) := by
   have hu := (blockTransport E j).isUnit_iff_isUnit_det.mp (blockTransport_unit E j)
   refine split.transport (blockTransport E j) (blockTransport_unit E j)
     (blockTransport_entry_le E j hC bounds) (q.blockTransport_iff j full) ?_ ?_

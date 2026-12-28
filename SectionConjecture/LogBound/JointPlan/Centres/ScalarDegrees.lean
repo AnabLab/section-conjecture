@@ -50,14 +50,14 @@ namespace WireSide
 variable {W I X O : FI} {A : HodgeData (systems W h d R I X O).shape H}
     {b : Location A arc} {E : Extension b}
 
-local notation "Z₀" => systems W h d R I X O
-
 set_option maxHeartbeats 400000 in
 /-- The dormant scalar tape is bounded on the full list. The transport
 of that same list is an equivalence, so both extremes transfer. -/
 theorem BlockBases.scalar_degrees {band : CentralBand} {c : WireSide W h d R band}
-    {Q : BlockBases Z₀} (read : Q.Readings c E) {j : Fin R}
-    (full : ∀ k D i t x n o, scalarVector (W := W) D i t x n o ∈ Q.scalar.tape k ↔
+    {Q : BlockBases (systems W h d R I X O)} (read : Q.Readings c E) {j : Fin R}
+    (full : ∀ (k : ℤ) (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : ℂ)
+      (x n : X.α → ℂ) (o : O.α → ℂ), scalarVector (W := W) (h := h) (d := d) (R := R)
+        (I := I) (X := X) (O := O) D i t x n o ∈ Q.scalar.tape k ↔
       polynomialShear E j (Param.mk 0 D i t x n o) ∈ dormantBox E k) :
     InScale (2 * R - 1) Q.scalar.degree ∧ InScale (2 * R - 1) Q.dormantScalar.degree := by
   have hd : Fits (2 * R - 1) Q.dormantScalar.tape := by

@@ -38,7 +38,11 @@ theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
     simp [Pi.single_apply]
   · obtain ⟨i, rfl⟩ := e.surjective i
     rw [ev]
-    simp [Pi.single_apply, e.injective.eq_iff]
+    by_cases hi : i = a
+    · subst i
+      simp
+    · have he : (Sum.inr (e i) : Params) ≠ Sum.inr (e a) := fun h => hi (e.injective (Sum.inr.inj h))
+      rw [Pi.single_eq_of_ne hi, Pi.single_eq_of_ne he]
 
 private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
     (ho : ∀ i, ‖o i‖ ≤ C) (l : LongScalar Z₀) :
