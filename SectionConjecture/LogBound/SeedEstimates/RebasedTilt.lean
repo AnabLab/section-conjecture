@@ -60,6 +60,27 @@ set_option maxHeartbeats 400000 in
 /-- Apply with the map from `Standard.odd_reference`, its integral
 system and the new standard panel's `weight` field. No second choice of
 the original live inputs or of a principal desk open is involved. -/
+theorem LivePlan.prepare_rebased_sized (s : LivePlan ok D) (c : JetChart t D.1) (x : D.1.A)
+    (ranks : s.RebaseRanks c x ((tilt (jetSum (R := R) U W) R).pull r))
+    (raw : PolynomialPower B d U) (torus : PolynomialPower Q (R - 1) W)
+    (boundary : CommonBoundary hz Q) (u : A.Map B) (dr : u.dR = 1)
+    (fixed : ∀ v j, (A.P v).val j (.inl ()) = if j = .inl () then 1 else 0)
+    (integral : A.toArithmeticSystem.Integral)
+    (weight : ∀ v k, (A.fiber v).W k = FlagInterpolation.std (-AbelianPanel.relativeWeight) (-k)) :
+    ∃ V, PolynomialPower A d V ∧
+      ∃ (q : CentralPlan ok D ((tilt (jetSum (R := R) V W) R).pull r) (shiftedFlag T d R) s)
+        (a : PreparedTilt q),
+        (∀ {L : Type} [Field L] (φ : D.1.A →+* L), φ x ≠ 0 →
+          q.evaluate φ = (c.target φ).shift (R : ℤ)) ∧ a.cols.RankedAt x ∧
+        a.cols.W = FI.of (Fin (Fintype.card s.root.n.α)) := by
+  obtain ⟨V, pow⟩ := signed_powers A d
+  obtain ⟨f, hf⟩ := pow.tilted_rebase_map (R := R) raw u dr W r
+  obtain ⟨q, ev, ker⟩ := ranks f hf
+  obtain ⟨a, size⟩ := q.prepare_tilt_sized (integral.pull r) weight boundary pow torus
+  exact ⟨V, pow, q, a, ev, ker (tilt_period_jetCut (R := R) (W := W) pow r fixed) a.cols, size⟩
+
+set_option maxHeartbeats 400000 in
+/-- Forget the chosen register size. -/
 theorem LivePlan.prepare_rebased (s : LivePlan ok D) (c : JetChart t D.1) (x : D.1.A)
     (ranks : s.RebaseRanks c x ((tilt (jetSum (R := R) U W) R).pull r))
     (raw : PolynomialPower B d U) (torus : PolynomialPower Q (R - 1) W)
@@ -72,10 +93,8 @@ theorem LivePlan.prepare_rebased (s : LivePlan ok D) (c : JetChart t D.1) (x : D
         (a : PreparedTilt q),
         (∀ {L : Type} [Field L] (φ : D.1.A →+* L), φ x ≠ 0 →
           q.evaluate φ = (c.target φ).shift (R : ℤ)) ∧ a.cols.RankedAt x := by
-  obtain ⟨V, pow⟩ := signed_powers A d
-  obtain ⟨f, hf⟩ := pow.tilted_rebase_map (R := R) raw u dr W r
-  obtain ⟨q, ev, ker⟩ := ranks f hf
-  obtain ⟨a⟩ := q.prepare_tilt (integral.pull r) weight boundary pow torus
-  exact ⟨V, pow, q, a, ev, ker (tilt_period_jetCut (R := R) (W := W) pow r fixed) a.cols⟩
+  obtain ⟨V, pow, q, a, ev, rank, _⟩ := s.prepare_rebased_sized (r := r) c x ranks
+    raw torus boundary u dr fixed integral weight
+  exact ⟨V, pow, q, a, ev, rank⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
