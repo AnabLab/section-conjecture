@@ -41,6 +41,13 @@ structure Requests (B : Tests N) (E : Subtype P) (s : Input E.1.A (EmbeddingRetu
     {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
     {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
     (a : ∀ i, (ask i).Data u measured pk L) : Supplies u measured pk L s.seed (run a)
+  /-- At a good arithmetic scale the certificates already give the costs
+  for every pick, before any displaced centres are specified. -/
+  allBound [HodgeMetric.Rules] :
+    ∀ᵂ M, ∀ [AutWorld M] [BandRules M] [IndexWorld M]
+      {S : Transport.Scale} {u : Stage E.1.A (EmbeddingReturn E.1) S}
+      {measured : Set S.Pick} {Ctr : Type z} {pk : Ctr → S.Pick} {L : Ctr → Type v}
+      (a : ∀ i, (ask i).Data u measured pk L), S.Good → (run a).ReferenceCosts exponent
   bound [HodgeMetric.Rules] :
     ∀ᵂ M, ∀ [AutWorld M] [BandRules M] [IndexWorld M]
       {S : Transport.Scale} [Giant S.k] {u : Stage E.1.A (EmbeddingReturn E.1) S}
@@ -60,6 +67,11 @@ def pair (q : PairRequest B E) : Requests B E q.input where
   exponent := q.selected.cost + q.selected.cost
   run a := (a ()).leaf
   supplies a := (a ()).supplies
+  allBound := by
+    intro _
+    eventually M =>
+    intro _ _ _ S u measured Ctr pk L a good
+    exact ‡(PairRequest.reference q) (a ()) good
   bound := by
     intro _
     eventually M =>
@@ -74,6 +86,12 @@ def unit (B : Tests N) (E : Subtype P) : Requests B E (unitInput E) where
   exponent := 0
   run _ := .unit _ _
   supplies _ := .unit
+  allBound := by
+    intro _
+    eventually M =>
+    intro _ _ _ S u measured Ctr pk L a good
+    have := good.giant
+    exact LeafData.unit_costs
   bound := by
     intro _
     eventually M =>
@@ -86,6 +104,11 @@ def dual (p : Requests B E s) : Requests B E s.dual where
   exponent := p.exponent
   run a := (p.run a).dual
   supplies a := .dual (p.supplies a)
+  allBound := by
+    intro _
+    eventually M =>
+    intro _ _ _ S u measured Ctr pk L a good
+    exact (‡p.allBound a good).dual
   bound := by
     intro _
     eventually M =>
@@ -98,6 +121,12 @@ def tensor (p : Requests B E s) (q : Requests B E t) : Requests B E (s.tensor t)
   exponent := p.exponent + q.exponent
   run a := (p.run (fun i => a (.inl i))).tensor (q.run (fun i => a (.inr i)))
   supplies a := .tensor (p.supplies (fun i => a (.inl i))) (q.supplies (fun i => a (.inr i)))
+  allBound := by
+    intro _
+    eventually M =>
+    intro _ _ _ S u measured Ctr pk L a good
+    have := good.giant
+    exact (‡p.allBound (fun i => a (.inl i)) good).tensor (‡q.allBound (fun i => a (.inr i)) good)
   bound := by
     intro _
     eventually M =>

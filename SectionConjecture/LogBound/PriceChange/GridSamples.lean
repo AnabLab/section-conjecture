@@ -196,7 +196,8 @@ private theorem both (a : ∀ j, Terms u v (p j)) (e : Fin n ≃ Fin q.n)
 
 end SignedCloud
 
-private theorem day_tendsto (j : Fin s.group.m) :
+/-- Each installed marking uses the retained days of the original thermal sample. -/
+theorem day_tendsto (j : Fin s.group.m) :
     Tendsto (fun l => s.day l j) U (s.group.v j).F.W.U := by
   change Tendsto τ U a.c.pod.b.U
   rw [a.filter]

@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.SeedEstimates.MovingDiagram
 import SectionConjecture.LogBound.SeedCategory.CoefficientLift
 import SectionConjecture.LogBound.SeedCategory.Stage
+import OAI.NumberTheory.Transcendence.GeometricPeriods.Core.Bases
 import OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.GeometricDetection.DerivationTest
 import OAI.AlgebraicGeometry.ZilberPink.Period.FieldVelocity
 
@@ -119,6 +120,69 @@ theorem Bare.packetReference (D : Bare R P ι)
   obtain ⟨y, hy, landing⟩ := ev.1 r (Or.inl hr) mark st hj
   rw [(S.twist p).injective ((read p r hr).trans (landing p).symm)]
   exact hy
+
+omit [Tangent.Current] in
+/-- Read one function on a principal refinement from the *base*
+packet, even though the coordinate ring map goes from the base to
+the refinement. The numerator and denominator use the same return. -/
+theorem principal_value (X : SystemData) (hX : X.X.Good)
+    {H : Hall} (f : Pass H X.X.H) (hf : f.Principal) (r : H.A) :
+    ∀ᵂ M, ∀ [AutWorld M] {S : Transport.Scale} {s : Head ☆X} {v : S.Pick → Jump ☆X}
+      (mark : S.Pick → ★(EmbeddingReturn H)), Availability.Stage S ☆X s v →
+      (∀ p, ☆((⬡(mark p)).pass f = ⬡(v p))) →
+      ∃ y : S.K, ∀ p, S.twist p y = ☆(H.eval (⬡(mark p)).y r) := by
+  obtain ⟨d, inlet⟩ := hf
+  let := f.ψ.toAlgebra
+  have := inlet.away
+  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj d r
+  let b := d ^ n
+  have hb : IsUnit (f.ψ b) := by
+    rw [show b = d ^ n from rfl, map_pow]
+    exact inlet.unit.pow _
+  have eq : r * f.ψ b = f.ψ a := by
+    rw [show b = d ^ n from rfl, map_pow]
+    exact ha
+  have land := reference_value X hX (RingHom.id X.X.H.A)
+    (fun u : EmbeddingReturn H => u.pass f)
+    (fun u => H.eval u.y |>.comp f.ψ) (fun u => (f.eval_lift u.y).symm)
+  eventually M =>
+  intro _ S s v mark st hj
+  obtain ⟨x, -, hx⟩ := ‡(land a) mark st hj
+  obtain ⟨z, -, hz⟩ := ‡(land b) mark st hj
+  refine ⟨x / z, fun p => ?_⟩
+  rw [map_div₀, hx p, hz p]
+  transfer
+  simp only [RingHom.comp_apply]
+  rw [div_eq_iff (hb.map (H.eval _)).ne_zero, ← map_mul, eq]
+
+/-- The actual coefficient lift over a principal open. All finite tests
+and every arrow are read at the prescribed marks by one homomorphism. -/
+theorem Bare.principal_values {H : Hall} (D : Bare H.A (EmbeddingReturn H) ι)
+    (hφ : ∀ p, D.φ p = H.eval p.y)
+    (X : SystemData) (hX : X.X.Good) (f : Pass H X.X.H) (hf : f.Principal)
+    (T : Set H.A) (fin : T.Finite) :
+    ∀ᵂ M, ∀ [BandRules M] [AutWorld M] {S : Transport.Scale}, Nonempty S.Pick →
+      ∀ {s : Head ☆X} {v : S.Pick → Jump ☆X} (mark : S.Pick → ★(EmbeddingReturn H)),
+      Availability.Stage S ☆X s v → (∀ p, ☆((⬡(mark p)).pass f = ⬡(v p))) →
+      ∃ ψ : H.A →+* S.K, (∀ p, ∀ r ∈ T, S.twist p (ψ r) = ☆(H.eval (⬡(mark p)).y r)) ∧
+        ∀ d : Plan D.φ D.root.n D.root.shot D.root.flag, D.Exhibits d →
+          (Stage.mk ψ mark).entries d := by
+  have gen := Filter.eventually_all.mpr fun i =>
+    principal_value X hX f hf (D.π (MvPolynomial.X i))
+  have same (r : H.A) : ∀ᵂ M, ∀ u : ★(EmbeddingReturn H), ☆(D.φ ⬡u r) = ☆(H.eval (⬡u).y r) := by
+    eventually M =>
+    intro u
+    transfer
+    rw [hφ]
+  have sameG := Filter.eventually_all.mpr fun i => same (D.π (MvPolynomial.X i))
+  have sameT := (Filter.eventually_all_finite fin).mpr fun r _ => same r
+  have lifts := D.lifts T fin
+  eventually M =>
+  intro _ _ S hp s v mark st hj
+  choose x hx using fun i => ‡gen i mark st hj
+  obtain ⟨ψ, -, read, arrows⟩ :=
+    ‡lifts hp mark x fun p i => (hx i p).trans (‡sameG i (mark p)).symm
+  exact ⟨ψ, fun p r hr => (read p r hr).trans (‡sameT r hr (mark p)), arrows⟩
 
 end
 

@@ -13,6 +13,8 @@ import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.BranchPlaces
+import SectionConjecture.Phase2.BranchDisks
+import SectionConjecture.Phase2.Patching.SupCompletion
 import SectionConjecture.Phase2.ExteriorSheets
 import SectionConjecture.Phase2.RationalCollar
 import SectionConjecture.Phase2.SpectralCollar
@@ -24,6 +26,7 @@ import SectionConjecture.Phase2.InertiaIndex
 import SectionConjecture.Phase2.HorizontalValues
 import SectionConjecture.Phase2.RootOfSplit
 import SectionConjecture.Phase2.ArbitraryRoots
+import Mathlib.RingTheory.TensorProduct.Pi
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -353,6 +356,79 @@ theorem IsBranchCollarBounded.restrict {W : ValuationSubring (Ω F)}
       neg' := fun y ↦ φ.neg' (i y) }
   exact hx ψ ⟨fun y z ↦ hφ.1 (i y) (i z), fun z ↦ hφ.2.1 (i z), hφ.2.2⟩ hu
 
+/-- The selected branch collar in §3 (`prop:patching`) of *The p-adic section
+conjecture* admits a supremum completion. The full collar already bounds every
+regular function, including at the seminorms with a kernel. -/
+theorem exists_branch_supCompletion {p : ℕ} [Fact p.Prime] [CharZero k]
+    (hF : IsCurveFunctionField k F)
+    {W : ValuationSubring (Ω F)} (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    {t : K₀} (ht : t ≠ 0) (htK : (t : Ω F) ∉ Kbar k F)
+    (u : collarRing B₀ t) (r a b : ℕ) (hr0 : 0 < r) :
+    ∃ (A : Type) (_ : NormedCommRing A) (_ : CompleteSpace A) (f : collarRing B₀ t →+* A),
+      Standard.IsSupCompletion
+        {φ | IsCollarPoint p W B₀ t ht r a b φ ∧ φ (collarBaseMap B₀ t u) ≤ 1 / (p : ℝ)} f := by
+  apply exists_isSupCompletion
+  intro x
+  obtain ⟨n, hn⟩ := exists_uniform_pow_mul_mem_of_constants_bounded hF
+    (a := a) (b := b) hr0 W hp (fun c => exists_mul_pow_mem_of_isCoatom hr hp c) x
+  refine ⟨(p : ℝ) ^ n, ?_⟩
+  rintro _ ⟨φ, ⟨hφ, -⟩, rfl⟩
+  let z : collarRing B₀ t := (p : collarRing B₀ t) ^ n * x
+  have hz : φ z ≤ 1 := by
+    simpa only [pow_zero] using
+      collarPoint_le_of_valuation_bounds hF hp hr ht htK hr0 z 0
+        (fun V hV hc hl hu => by
+          change V.valuation ((p : Ω F) ^ n * (x : Ω F)) ≤ _
+          simpa only [pow_zero] using (V.valuation_le_one_iff _).mpr (hn V hV hc hl hu)) φ hφ
+  let c : Kbar k F := (p : Kbar k F)⁻¹
+  let q : collarRing B₀ t := ⟨(c : Ω F),
+    laurent_mem_collarRing B₀ ht (Subalgebra.algebraMap_mem _ c)⟩
+  have hq : φ q ≤ (p : ℝ) := by
+    have hc : W.valuation (c : Ω F) ≤ W.valuation (p : Ω F) ^ (-(1 : ℤ)) := by
+      change W.valuation ((p : Ω F)⁻¹) ≤ W.valuation (p : Ω F) ^ (-(1 : ℤ))
+      rw [map_inv₀, zpow_neg, zpow_one]
+    simpa only [zpow_one] using (hφ.2.1 q c rfl 1).mpr hc
+  have hp0 : (p : Ω F) ≠ 0 := by
+    intro h
+    apply hp
+    rw [h, inv_zero]
+    exact W.zero_mem
+  have hqp : q * (p : collarRing B₀ t) = 1 := by
+    apply Subtype.ext
+    exact inv_mul_cancel₀ hp0
+  have hqz : q ^ n * z = x := by
+    rw [show z = (p : collarRing B₀ t) ^ n * x from rfl, ← mul_assoc, ← mul_pow,
+      hqp, one_pow, one_mul]
+  calc
+    φ x = φ q ^ n * φ z := by rw [← hqz, map_mul, map_pow]
+    _ ≤ φ q ^ n * 1 := mul_le_mul_of_nonneg_left hz (pow_nonneg (apply_nonneg φ q) n)
+    _ ≤ (p : ℝ) ^ n := by
+      rw [mul_one]
+      exact pow_le_pow_left₀ (apply_nonneg φ q) hq n
+
+/-- A map bounded on the part of the collar selected by `u` factors through its
+supremum completion (§3, `lem:local-normal-form`). Bounds at the integer powers
+of `1 / p` suffice for continuity at zero. -/
+theorem IsBranchCollarBounded.factor {p : ℕ} [Fact p.Prime] {W : ValuationSubring (Ω F)}
+    {t : K₀} {ht : t ≠ 0} {u : collarRing B₀ t} {r a b : ℕ}
+    {A B : Type} [NormedCommRing A] [NormedCommRing B] [CompleteSpace B]
+    {f : collarRing B₀ t →+* A} {g : collarRing B₀ t →+* B}
+    (hg : IsBranchCollarBounded p W B₀ t ht u r a b g)
+    (hf : Standard.IsSupCompletion {φ | IsCollarPoint p W B₀ t ht r a b φ ∧
+        φ (collarBaseMap B₀ t u) ≤ 1 / (p : ℝ)} f) :
+    ∃ G : A →+* B, G.comp f = g := by
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hpos : 0 < 1 / (p : ℝ) := by positivity
+  obtain ⟨G, -, hG⟩ := exists_extend_of_denseRange hf.denseRange g fun s hs ↦ by
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hs
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (show 1 / (p : ℝ) < 1 by
+      rw [one_div]; exact inv_lt_one_of_one_lt₀ hp)
+    refine ⟨(1 / (p : ℝ)) ^ n, pow_pos hpos _, fun x hx ↦ hball ?_⟩
+    rw [Metric.mem_ball, dist_zero_right]
+    exact lt_of_le_of_lt (hg x n fun φ hφ hu ↦
+      (hf.le_norm (φ := φ) ⟨hφ, hu⟩ x).trans hx.le) hn
+  exact ⟨G, RingHom.ext hG⟩
+
 /-- The pullback of the cover of `E` to an algebra `A` over the punctured base
 has model `T`. This is the finite algebra to be trivialized in §3, `prop:patching`. -/
 def IsCollarPullback (E : IntermediateField K₀ (Ω F)) (t : K₀)
@@ -361,6 +437,47 @@ def IsCollarPullback (E : IntermediateField K₀ (Ω F)) (t : K₀)
   letI := f.toAlgebra
   letI := (collarBaseMap E t).toAlgebra
   Nonempty ((A ⊗[collarRing B₀ t] (collarRing E t)) ≃ₐ[A] T)
+
+private noncomputable def adjoinRootBaseChange {A B : Type} [CommRing A] [CommRing B]
+    [Algebra A B] (p : A[X]) :
+    B ⊗[A] AdjoinRoot p ≃ₐ[B] AdjoinRoot (p.map (algebraMap A B)) := by
+  let q : (B ⊗[A] A)[X] := p.map Algebra.TensorProduct.includeRight.toRingHom
+  refine (AdjoinRoot.tensorAlgEquiv p q rfl).trans
+    (AdjoinRoot.mapAlgEquiv (Algebra.TensorProduct.rid A B B) q
+      (p.map (algebraMap A B)) ?_)
+  apply Associated.of_eq
+  dsimp [q]
+  rw [Polynomial.map_map]
+  congr 1
+  ext a
+  simp [Algebra.smul_def]
+
+/-- The power equations for a finite product of collar factors persist under
+extension of scalars. This is the base-change step for the local normal form
+in §3, `lem:local-normal-form` of *The p-adic section conjecture*. -/
+theorem IsCollarPullback.map_pow {E : IntermediateField K₀ (Ω F)} {t : K₀}
+    {A B : Type} [CommRing A] [CommRing B]
+    (f : collarRing B₀ t →+* A) (g : A →+* B) (x : collarRing B₀ t)
+    {s : ℕ} (e : Fin s → ℕ)
+    (h : IsCollarPullback E t f (∀ j, AdjoinRoot ((X : A[X]) ^ e j - C (f x)))) :
+    IsCollarPullback E t (g.comp f) (∀ j, AdjoinRoot ((X : B[X]) ^ e j - C (g.comp f x))) := by
+  let R := collarRing B₀ t
+  let S := collarRing E t
+  let : Algebra R A := f.toAlgebra
+  let : Algebra R B := (g.comp f).toAlgebra
+  let : Algebra R S := (collarBaseMap E t).toAlgebra
+  let : Algebra A B := g.toAlgebra
+  let : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
+  let P (j : Fin s) : A[X] := X ^ e j - C (f x)
+  obtain ⟨d⟩ := h
+  refine ⟨(Algebra.TensorProduct.cancelBaseChange R A B B S).symm.trans
+    ((Algebra.TensorProduct.congr (AlgEquiv.refl : B ≃ₐ[B] B) d).trans
+    ((Algebra.TensorProduct.piRight A B B (fun j ↦ AdjoinRoot (P j))).trans
+      (AlgEquiv.piCongrRight fun j ↦ ?_)))⟩
+  have hp : (P j).map (algebraMap A B) = (X : B[X]) ^ e j - C (g.comp f x) := by
+    change (P j).map g = _
+    simp [P]
+  exact (adjoinRootBaseChange (P j)).trans (AdjoinRoot.algEquivOfEq B _ _ hp)
 
 /-- On each sufficiently deep closed collar in the indicated branch disk
 the full pullback has the local equations of §3, `lem:local-normal-form`.
@@ -440,6 +557,43 @@ theorem exists_same_value_of_relative_decomposition_fixed [CharZero k]
   obtain ⟨_, hy, y, rfl⟩ := mem_closure_iff_nhds.mp hcl _ hopen
   exact ⟨y, y.property, Eq.symm hy⟩
 
+open Polynomial in
+/-- **Power equations on a single branch disk**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`. Here `u` already separates the chosen
+geometric zero from all other zeros of `t`, and `e` is the index of the value groups
+at this prolongation. Only the supremum completion of the selected collar is needed.
+
+After constant extension `t` is a local parameter. The points over the chosen geometric
+zero are conjugate since the cover is Galois, so their ramification indices all equal
+`e`. In a parameter at each such point, extract the `e`-th root of the unit by shrinking
+the disk, also when `p` divides `e`. Restrict this disjoint union of power maps to each
+closed collar sufficiently far inside the disk. Identify the analytic algebra on that
+annulus with the supremum completion of the punctured chart using the inequalities
+on the parameter and on `u`. This needs further decomposition. -/
+theorem exists_power_equations_on_branch_disk
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (P : Place k F) (t : F) (ht : P.ord t = 1)
+    (V : ValuationSubring (Ω F)) (hV : LiesOver k F V P)
+    (u : collarRing B₀ (algebraMap F K₀ t)) (hu : V.valuation (u : Ω F) < 1)
+    (hsep : ∀ (P' : Place k F) (V' : ValuationSubring (Ω F)), LiesOver k F V' P' →
+      V'.valuation ((algebraMap F K₀ t : K₀) : Ω F) < 1 →
+      V'.comap (algebraMap K₀ (Ω F)) ≠ V.comap (algebraMap K₀ (Ω F)) →
+      V'.valuation ((u : Ω F) - 1) < 1)
+    (e : ℕ) (he : 0 < e)
+    (hindex : ∀ n : ℕ, (∀ x ∈ E, ∃ a : K₀,
+      V.valuation x ^ n = V.valuation (a : Ω F)) ↔ e ∣ n) :
+    let T := algebraMap F K₀ t
+    ∃ M s : ℕ, ∀ (hT : T ≠ 0) (r a b : ℕ), 0 < r → r * M ≤ a → a < b →
+        ∀ (A : Type) [NormedCommRing A] [CompleteSpace A] (f : collarRing B₀ T →+* A),
+          Standard.IsSupCompletion {φ | IsCollarPoint p W B₀ T hT r a b φ ∧
+            φ (collarBaseMap B₀ T u) ≤ 1 / (p : ℝ)} f →
+          IsCollarPullback E T f (Fin s → AdjoinRoot ((X : A[X]) ^ e -
+            C (f (collarUnit B₀ T hT : collarRing B₀ T)))) := by
+  sorry
+
 /-- **Local equations on branch collars**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`. For each geometric point
 above `P`, use a function `u` regular away from the poles of `t`, zero at
@@ -451,7 +605,8 @@ Constant extension preserves the parameter. After extracting the unit
 roots in the disk coordinates, the local equations are `Z ^ e = t`.
 The indices are the orders of the cyclic quotients of horizontal value
 groups. On each closed collar the equations persist after scalar extension
-along any map continuous for its supremum norm. This needs further decomposition. -/
+along any map continuous for its supremum norm. The single-disk calculation is
+`exists_power_equations_on_branch_disk`. -/
 theorem exists_branch_normal_form
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -462,7 +617,28 @@ theorem exists_branch_normal_form
       ∃ u : collarRing B₀ (algebraMap F K₀ t), V.valuation (u : Ω F) < 1 ∧
         ∃ (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E P (e j)) ∧
           HasBranchNormalForm p W E (algebraMap F K₀ t) u M e := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let T := algebraMap F K₀ t
+  let R (u : collarRing B₀ T) (M : ℕ) :=
+    ∃ (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E P (e j)) ∧
+      HasBranchNormalForm p W E T u M e
+  have hm (u : collarRing B₀ T) : Monotone (R u) := by
+    rintro M N hMN ⟨s, e, he, h⟩
+    exact ⟨s, e, he, fun hT r a b hr0 ha hab ↦
+      h hT r a b hr0 ((Nat.mul_le_mul_left r hMN).trans ha) hab⟩
+  apply exists_uniform_branch_depth P (fun u : collarRing B₀ T ↦ (u : Ω F)) R hm
+  intro V hV
+  obtain ⟨u, hu, hsep⟩ := exists_branch_selector hF ht hV
+  obtain ⟨e, he, hindex⟩ := exists_horizontal_index_at hF E hV
+  obtain ⟨M, s, hpow⟩ :=
+    exists_power_equations_on_branch_disk p k F hF W hW hp hr E P t ht V hV u hu hsep e he hindex
+  refine ⟨u, M, hu, s, fun _ ↦ e, fun _ ↦ ⟨he, V, hV, hindex⟩, ?_⟩
+  intro hT r a b hr0 ha hab B _ _ g hg
+  have htK : (T : Ω F) ∉ Kbar k F := algebraMap_notMem_Kbar_of_ord_eq_one hF ht
+  obtain ⟨A, _, _, f, hf⟩ := exists_branch_supCompletion hF hp hr hT htK u r a b hr0
+  obtain ⟨G, rfl⟩ := hg.factor hf
+  exact IsCollarPullback.map_pow f G (collarUnit B₀ T hT) (fun _ : Fin s ↦ e)
+    (hpow hT r a b hr0 ha hab A f hf)
 
 open scoped Pointwise in
 /-- **Glue over trivialized overlaps and descend the upper cover**, *The p-adic

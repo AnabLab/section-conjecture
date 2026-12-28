@@ -101,7 +101,8 @@ variable {widths : ℕ → Request (2 * f.π.a) d → ℕ}
   (actual : Bool → (s₀.mesh ν .H).mesh.Q → ℕ → Volume.Terms (L₀ ν (s₀.alt ν .H)))
 
 omit [HasFullValueGroup] in
-private theorem castForward_apply {m n : ℕ} (h : m = n) (π : Equiv.Perm (Fin m)) (i : Fin n) :
+/-- Read the forward permutation after identifying the two list lengths. -/
+theorem castForward_apply {m n : ℕ} (h : m = n) (π : Equiv.Perm (Fin m)) (i : Fin n) :
     (h ▸ π : Equiv.Perm (Fin n)) i = Fin.cast h (π (Fin.cast h.symm i)) := by
   subst n
   rfl

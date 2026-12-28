@@ -119,6 +119,43 @@ class FirstFile(unittest.TestCase):
 
 
 class CacheGet(unittest.TestCase):
+    def test_unpack_legacy_dependency_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            shutil.copy(os.path.join(HERE, "cache-get.sh"), scripts)
+            (scripts / "extra-cache.py").write_text("")  # nothing missing
+            for name, body in {
+                "cache-key.sh": "echo test",
+                "fetch-stacks.sh": "exit 0",
+                "patch-compat.sh": "exit 0",
+                "curl": """case "$*" in
+                    *-fsSIL*) echo 'etag: test' ;;
+                    *part00*)
+                        while [ "$#" -gt 0 ] && [ "$1" != -o ]; do shift; done
+                        cp "$PWD/archive" "$2" ;;
+                    *) exit 1 ;;
+                esac""",
+            }.items():
+                path = scripts / name
+                path.write_text("#!/bin/sh\n" + body + "\n")
+                path.chmod(0o755)
+            tree = root / "old"
+            ir = pathlib.Path(".lake/packages/P/.lake/build/ir/P")
+            (tree / ir).mkdir(parents=True)
+            for suffix in (".setup.json", ".setup.json.hash", ".c", ".c.hash"):
+                (tree / ir / ("M" + suffix)).write_text(suffix)
+            subprocess.run(["tar", "--zstd", "-cf", root / "archive", "-C", tree, ".lake"], check=True)
+            (root / ".lake").mkdir()
+            env = dict(os.environ, PATH=f"{scripts}:{os.environ['PATH']}", GITHUB_ACTIONS="true",
+                       CACHE_RETRY_SECONDS="0")
+            env.pop("TAR_OPTIONS", None)
+            subprocess.run([scripts / "cache-get.sh"], cwd=root, env=env, check=True, capture_output=True)
+            self.assertFalse((root / ir / "M.setup.json").exists())
+            for suffix in (".setup.json.hash", ".c", ".c.hash"):
+                self.assertEqual((root / ir / ("M" + suffix)).read_text(), suffix)
+
     def test_bad_arguments_do_not_fetch_everything(self):
         # Keep the full-cache scripts out of reach even if argument checking regresses.
         with tempfile.TemporaryDirectory() as tmp:
