@@ -46,7 +46,7 @@ theorem card_low_le_output (i : Fin R) :
     fun m => ⟨m.val, by have := m.prop; omega⟩
   have he : Function.Injective e := by
     intro m n hmn
-    exact Subtype.ext (congrArg Subtype.val hmn)
+    exact Subtype.ext (congrArg (fun z : Low A.outputVariables.α (2 * R - 1) => z.val) hmn)
   exact Fintype.card_le_of_injective _ (A.outputColumns.symm.injective.comp he)
 
 set_option maxHeartbeats 400000 in
