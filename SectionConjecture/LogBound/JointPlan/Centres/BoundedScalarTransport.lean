@@ -21,7 +21,7 @@ open scoped Alphabet
 variable {W I X O : FI} {h d R : ℕ}
 
 local notation "Z₀" => systems W h d R I X O
-local notation "Params" => Param (systems W h d R I X O).shape h d R
+local notation "Params" => Param (Systems.shape Z₀) h d R
 
 /-- Inserting the zero moving polynomial just renumbers a scalar column. -/
 theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
@@ -55,7 +55,7 @@ private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
 variable {H : Ranks.Hodge h d R} {A : HodgeData (systems W h d R I X O).shape H}
   {b : Location A false} {E : Extension b} {B : ℝ} {Bd : Scales.Band} {k : ℝ}
 
-local notation "price" => polynomialCorrectionPrice (systems W h d R I X O).shape d R B
+local notation "price" => polynomialCorrectionPrice (Systems.shape Z₀) d R B
   (Real.exp (k ^ (Bd.α + 10 * Bd.upper)))
 
 set_option maxHeartbeats 400000 in
@@ -76,8 +76,8 @@ theorem scalarTransport_entry_le
     obtain ⟨u, hu⟩ := scalarIn_single a 1
     rw [hu]
     exact polynomialCorrection_entry_le hA hconv j u (by rw [← hu]; rfl)
-  have h1 : ‖Pi.single a (1 : ℂ) l‖ ≤ 1 := by
-    simpa only [Pi.norm_single, norm_one] using norm_le_pi_norm (Pi.single a (1 : ℂ)) l
+  have h1 : ‖(Pi.single a 1 : LongScalar Z₀ → ℂ) l‖ ≤ 1 := by
+    simpa only [Pi.norm_single, norm_one] using norm_le_pi_norm (Pi.single a 1 : LongScalar Z₀ → ℂ) l
   rw [scalarTransport_apply, scalarTransport_symm_apply, Pi.add_apply, Pi.sub_apply]
   exact ⟨(norm_add_le _ _).trans (add_le_add h1 hδ),
     (norm_sub_le _ _).trans (add_le_add h1 hδ)⟩
