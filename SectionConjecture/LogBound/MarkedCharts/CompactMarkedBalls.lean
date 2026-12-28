@@ -97,7 +97,10 @@ theorem eq_of_slotsAt {m n : T → H.Mark} (cm : Continuous m) (cn : Continuous 
       cn.continuousAt.tendsto.eventually right] with u hu hv
     exact hu.symm.trans ((congrArg g (eq u)).trans hv)
   have cl : IsClopen {t | m t = n t} := ⟨isClosed_eq cm cn, op⟩
-  exact funext fun t => (cl.eq_univ ⟨a, start⟩).symm ▸ Set.mem_univ t
+  funext t
+  change t ∈ {u | m u = n u}
+  rw [cl.eq_univ ⟨a, start⟩]
+  exact Set.mem_univ t
 
 /-- The local section through the starting mark reads the entire path,
 including the displaced endpoint on the original sheet. -/
@@ -111,7 +114,7 @@ theorem MarkedBall.follow {m : T → H.Mark} (cm : Continuous m) (a : T)
   have inside (t) := hg (slotsAt x (m t)) (mem_ball.mpr (by rw [dist_eq_norm]; exact small t))
   have c : Continuous (fun t => g (slotsAt x (m t))) :=
     continuous_iff_continuousAt.mpr fun t =>
-      (inside t).2.2.1.comp ((continuous_slotsAt x).comp cm).continuousAt
+      (inside t).2.2.1.comp (f := slotsAt x ∘ m) ((continuous_slotsAt x).comp cm).continuousAt
   have eq := eq_of_slotsAt cm c inv (fun t => (inside t).2.1.symm) a start.symm
   exact ⟨g, fun t => congrFun eq.symm t, fun z hz => ⟨(hg z hz).1, (hg z hz).2.2⟩⟩
 
