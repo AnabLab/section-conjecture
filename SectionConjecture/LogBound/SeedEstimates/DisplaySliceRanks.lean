@@ -35,7 +35,7 @@ variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
 namespace DisplayColumns
 
 set_option maxHeartbeats 400000 in
-private theorem target_lands (w : (a.cold.live.table π onto).Window a.cold.live.plan)
+theorem target_lands (w : (a.cold.live.table π onto).Window a.cold.live.plan)
     (v : EmbeddingReturn D.1)
     (L M : BlockFrame a.W.α) (hb : w.b = 1) (land : w.Lands v L.tape M.tape) :
     (∀ r P' D', (∃ z, b.movingVector z P' D' ∈ L.tape r) ↔
