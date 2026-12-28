@@ -34,7 +34,7 @@ theorem primitive_locations
     ∃ s : D.A, s ≠ 0 ∧ ∀ φ : Bool → D.A →+* ℂ, (∀ u, φ u s ≠ 0) →
       ∃ ρ : Bool → D.A →+* Series,
         (∀ u, constantCoeff.comp (ρ u) = φ u) ∧
-        (∀ u j, ρ u (c.entry (.inl j)) = C (φ u (c.entry (.inl j))) + X j) ∧
+        (∀ u j, ρ u (c.entry (.inl j)) = C (φ u (c.entry (.inl j))) + (X j : Series)) ∧
         ∀ (A : HodgeData sh J) {a : ℕ}, 0 < a → ∀ {θ t₀ : ℂ}, θ ≠ 0 → t₀ ≠ 0 →
         ∀ (x : A.jets.pointVariables.α → ℂ) (inv : Bool → Matrix (Fin h) (Fin h) ℂ)
           (z : Bool → Fin h → ℂ), (∀ l, z true l = x (A.jets.torusAndLie (.inr l)) - 1) →

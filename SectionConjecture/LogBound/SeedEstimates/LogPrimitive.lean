@@ -33,7 +33,7 @@ theorem logEntry_value (j l : Fin h) :
     D.val (c.logEntry j l) = S.dlog (S.δ j) l := c.value _
 
 variable (y : Fin h → ℂ) (ρ : D.A →+* Series)
-    (hy : ∀ j, ρ (c.entry (.inl j)) = C (y j) + X j)
+    (hy : ∀ j, ρ (c.entry (.inl j)) = (C (y j) : Series) + (X j : Series))
 
 include hy in
 set_option maxHeartbeats 400000 in
@@ -43,10 +43,12 @@ have been included among the entries of the regular ring. -/
 theorem mixed_comparison (i j : Fin h) (a b : D.A)
     (eq : S.δ i (D.val a) = S.δ j (D.val b)) :
     pderiv i (ρ a) = pderiv j (ρ b) := by
+  letI : IsDomain Series := NoZeroDivisors.to_isDomain _
+  letI : CharZero Series := charZero_of_injective_ringHom (algebraMap ℚ Series).injective
   let ι := ChartField.includeRing Series
   obtain ⟨σ, reg⟩ := ChartField.embed D.val D.inj D.algebraic ρ (c.expansion_injective y ρ hy)
   choose Δ hd using fun j : Fin h => ChartField.extend_derivation Series (jetPartial j)
-  have e (l : Fin h) : σ (S.y l) = ι (C (y l) + X l) := by
+  have e (l : Fin h) : σ (S.y l) = ι (C (y l) + (X l : Series)) := by
     rw [← hy]
     exact ((reg _).trans (congrArg σ (c.value (.inl l)))).symm
   have read (l : Fin h) (x : D.A) : ι (pderiv l (ρ x)) = σ (S.δ l (D.val x)) := by
@@ -78,7 +80,7 @@ theorem logs_on_open
     (closed : ∀ i j l, S.δ i (S.dlog (S.δ j) l) = S.δ j (S.dlog (S.δ i) l)) :
     ∃ s : D.A, s ≠ 0 ∧ ∀ φ : D.A →+* ℂ, φ s ≠ 0 →
       ∃ ρ : D.A →+* Series, Function.Injective ρ ∧ constantCoeff.comp ρ = φ ∧
-        (∀ j, ρ (c.entry (.inl j)) = C (φ (c.entry (.inl j))) + X j) ∧
+        (∀ j, ρ (c.entry (.inl j)) = C (φ (c.entry (.inl j))) + (X j : Series)) ∧
         ∀ z : Fin h → ℂ, ∃! Z : Fin h → Series, (∀ l, constantCoeff (Z l) = z l) ∧
           ∀ i l, jetPartial i (Z l) = ρ (c.logEntry i l) := by
   obtain ⟨s, hs, all⟩ := c.expansions
