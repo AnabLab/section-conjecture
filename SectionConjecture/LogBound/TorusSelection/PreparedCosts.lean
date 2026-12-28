@@ -97,6 +97,53 @@ omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- Prepare all plans after the invoice lists are fixed. The lower
 bounds and caller's conditions hold at every stage admitted by the
 plan, before the packet and both operand thresholds. -/
+theorem prepare_charges_at_format
+    (terminal : ∀ j e₀, PacketRates.Terminal e₀ (rates j).ceiling)
+    {D : Type*} (model : D) (r₀ : ℕ) (limits : WireLimits) (ε bound : ℝ) (Emax : ℕ → ℝ → ℝ)
+    (hε : 0 < ε) (ok : ℕ → ℕ → Prop) (late : ∀ j, ∀ᶠ i in atTop, ok j i)
+    (R : ℕ → TraceRows.Region f.π.a) {C c₀ : ℝ} (hC : 0 < C) (hc : 0 < c₀) :
+    ∃ (env : ℕ → Envelope) (G₁ : ℕ → ℕ → ℝ)
+      (b₀ : ∀ j, PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
+      Tendsto (fun j => (b₀ j).plan.depth) atTop atTop ∧
+      ∀ j, let w' := (w j).withEnvelope (env j)
+           let t := w'.lists (books j)
+           let n := Prescription.limit t.sizes
+           let g := t.plan.base t.Λ v.regime (max j t.floor) n
+           (w j).base.env.F ≤ (env j).F ∧
+           (b₀ j).trace = MarkedCatalogue.TraceBounds.ofControl (R j) hC hc (Emax j (b₀ j).plan.env.F) ∧
+           (∃ I C', (b₀ j).plan = (g.register t.Λ v.regime n).delayFor I C') ∧
+           t.plan.Fits t.Λ v.regime (max j t.floor) n (b₀ j).plan ∧
+           w'.OnPacket (books j) (G₁ j) (b₀ j) ∧
+           ∃ A > (0 : ℝ), ∀ i, (b₀ j).plan.threshold ≤ i →
+             let k : ℝ := a.r.round.k i
+             ok j i ∧ (rates j).Paid k (G₁ j i) ∧ bound ≤ k ^ ε ∧
+             (R j).Uniform a.r.window.toBand k C c₀ A ∧
+             ∀ α σ, a.r.window.admits α σ → (R j).ContainsBoth (C * k) (c₀ * k ^ σ) := by
+  choose env G₁ large one exact₀ sums issue using fun j =>
+    (w j).common (books j) (rates j).coefficient (rates j).power
+  let w' := fun j => (w j).withEnvelope (env j)
+  let F := fun j =>
+    let T := (w' j).lists (books j)
+    (T.plan.base T.Λ v.regime (max j T.floor) (Prescription.limit T.sizes)).env.F
+  let data₀ := bookedPrices model books w' r₀ limits ε bound (fun j => Emax j (F j))
+  have hk : Tendsto (fun i => (a.r.round.k i : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp a.r.round.increasing.tendsto_atTop
+  have ready (j) : ∀ᶠ i in atTop, ok j i ∧ (rates j).Paid (a.r.round.k i) (G₁ j i) := by
+    filter_upwards [late j, hk.eventually_ge_atTop 1,
+      hk.eventually ((rates j).paid (env j) (terminal j _))] with i hi h₁ paid
+    refine ⟨hi, paid _ (one j i) ?_ (sums j i h₁)⟩
+    rw [exact₀ j i h₁]
+    exact le_of_eq (by ring)
+  obtain ⟨b₀, grows, use₀⟩ := data₀.prepare hε _ ready R hC hc
+  refine ⟨env, G₁, b₀, grows, fun j => ?_⟩
+  obtain ⟨trace, eq, fit, A, ha, rest⟩ := use₀ j
+  refine ⟨large j, ?_, eq, fit, issue j (b₀ j) eq, A, ha, fun i hi => ?_⟩
+  · rw [fit.fixed]
+    exact trace
+  exact ⟨(rest i hi).1.1, (rest i hi).1.2, (rest i hi).2⟩
+
+omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
+/-- Constant trace bounds are a specialization of the format-dependent choice. -/
 theorem prepare_charges
     (terminal : ∀ j e₀, PacketRates.Terminal e₀ (rates j).ceiling)
     {D : Type*} (model : D) (r₀ : ℕ) (limits : WireLimits) (ε bound : ℝ) (Emax : ℕ → ℝ)
@@ -118,24 +165,9 @@ theorem prepare_charges
              let k : ℝ := a.r.round.k i
              ok j i ∧ (rates j).Paid k (G₁ j i) ∧ bound ≤ k ^ ε ∧
              (R j).Uniform a.r.window.toBand k C c₀ A ∧
-             ∀ α σ, a.r.window.admits α σ → (R j).ContainsBoth (C * k) (c₀ * k ^ σ) := by
-  choose env G₁ large one exact₀ sums issue using fun j =>
-    (w j).common (books j) (rates j).coefficient (rates j).power
-  let w' := fun j => (w j).withEnvelope (env j)
-  let data₀ := bookedPrices model books w' r₀ limits ε bound Emax
-  have hk : Tendsto (fun i => (a.r.round.k i : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp a.r.round.increasing.tendsto_atTop
-  have ready (j) : ∀ᶠ i in atTop, ok j i ∧ (rates j).Paid (a.r.round.k i) (G₁ j i) := by
-    filter_upwards [late j, hk.eventually_ge_atTop 1,
-      hk.eventually ((rates j).paid (env j) (terminal j _))] with i hi h₁ paid
-    refine ⟨hi, paid _ (one j i) ?_ (sums j i h₁)⟩
-    rw [exact₀ j i h₁]
-    exact le_of_eq (by ring)
-  obtain ⟨b₀, grows, use₀⟩ := data₀.prepare hε _ ready R hC hc
-  refine ⟨env, G₁, b₀, grows, fun j => ?_⟩
-  obtain ⟨trace, eq, fit, A, ha, rest⟩ := use₀ j
-  refine ⟨large j, trace, eq, fit, issue j (b₀ j) eq, A, ha, fun i hi => ?_⟩
-  exact ⟨(rest i hi).1.1, (rest i hi).1.2, (rest i hi).2⟩
+             ∀ α σ, a.r.window.admits α σ → (R j).ContainsBoth (C * k) (c₀ * k ^ σ) :=
+  prepare_charges_at_format books w rates terminal model r₀ limits ε bound
+    (fun j _ => Emax j) hε ok late R hC hc
 
 end Coverage
 end
