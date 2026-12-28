@@ -109,7 +109,7 @@ theorem leaf_home_choices [Fintype B] {k J ε : ℝ} (v : Moving (cols I) k J ε
     apply le_of_eq
     refine Finset.prod_congr rfl fun j _ => ?_
     have size : Nat.card (Word (band i)) = 2 ^ (band i).len := Nat.card_zmod _
-    rw [Nat.card_fun, Nat.card_fun, size, ← pow_mul, ← pow_mul]
+    rw [Nat.card_fun, Nat.card_fun, size, ← pow_mul, ← pow_mul, ← Nat.mul_assoc]
   intro x
   let z : Set.range code := ⟨code x, x, rfl⟩
   let y := Set.rangeSplitting code z
@@ -121,7 +121,7 @@ theorem leaf_home_choices [Fintype B] {k J ε : ℝ} (v : Moving (cols I) k J ε
         reduceP (band i) (v.binShift (d x) j (band i) (pick j)) := by
       apply Units.ext
       exact Matrix.ext fun a b => congrFun (congrFun (congrFun same j) a) b
-    simpa only [Moving.binShift, dif_pos h] using eq
+    simpa only [Moving.binShift, dite_eq_left h] using eq
   exact ⟨y, Finset.mem_image.mpr ⟨z, Finset.mem_univ _, rfl⟩, agree,
     v.sample_on_feeds home (d y) (d x) agree⟩
 
