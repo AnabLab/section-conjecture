@@ -30,6 +30,26 @@ private theorem push_injective {R G : Type} [CommRing R] [Group G]
   apply (T.bijective_pushSol s).injective
   exact Sol.ext fun a => RingHom.congr_fun eq a
 
+/-- Choose the functions before choosing a point of the torsor.
+The two pushes already agree on the base, so module generators suffice. -/
+private theorem finite_push_test {R G : Type} [CommRing R] [Group G] (T : Torsor R G) :
+    ∃ S : Finset T, ∀ (y : T →+* ℂ) (g h : G),
+      (∀ f ∈ S, T.push g y f = T.push h y f) ↔ g = h := by
+  obtain ⟨S, span⟩ := Module.Finite.fg_top (R := R) (M := T.A)
+  refine ⟨S, fun y g h => ⟨fun agree => push_injective T y ?_, ?_⟩⟩
+  · refine RingHom.ext fun f => ?_
+    have hf : f ∈ Submodule.span R (S : Set T.A) := span ▸ Submodule.mem_top
+    induction hf using Submodule.span_induction with
+    | mem a ha => exact agree a ha
+    | zero => rw [map_zero, map_zero]
+    | add a b _ _ ha hb => rw [map_add, map_add, ha, hb]
+    | smul c a _ ha =>
+      have base : T.push g y (algebraMap R T.A c) = T.push h y (algebraMap R T.A c) := by
+        rw [Torsor.push_apply, Torsor.push_apply, AlgEquiv.commutes, AlgEquiv.commutes]
+      rw [Algebra.smul_def, map_mul, map_mul, base, ha]
+  · rintro rfl f _
+    rfl
+
 variable {I : Type} [Fintype I] [DecidableEq I] {N bound : ℕ} {F : FrameCover I N bound}
     {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {K : Region}
     {w : Wire ⟨FI.of I, K⟩ ℓ σ} (a : TablePoint F.G w)
@@ -56,11 +76,38 @@ private theorem read_push (g : w.M.G) (z : w.M.F.A →+* ℂ) :
   exact congrArg ((T₁).push (a.table.deck.symm g) (z.comp a.table.read.symm.toRingHom))
     (a.table.read.apply_symm_apply u)
 
-variable (i : Wire.Ticket (wire₀)) (fixed : GL I ℤ_[2])
+set_option maxHeartbeats 400000 in
+/-- A finite set of functions of the visible level works for every ticket,
+prescribed home, shift, and pair of angles. Test on one complex fibre. -/
+theorem TablePoint.finite_home_test :
+    ∃ S : Finset (T₀), ∀ (j : Wire.Ticket (wire₀)) (u₀ : GL I ℤ_[2])
+      (_wet : w.Wet) (shift : w.M.G) (x θ : Circle),
+      let π := a.visibleLevel (F := F)
+      let u := ArithmeticSystem.toDigitRing a.n u₀
+      (∀ f ∈ S,
+        eval σ (w.palette (DiagramBounds.pair x θ))
+          (w.s.run (j.central.1 (a.table.read.symm ((T₁).act u⁻¹ (π.ψ f))))) =
+        eval σ (w.palette (DiagramBounds.pair x θ))
+          (w.s.run ((w.M.F.push shift (w.γ 0).1) (a.table.read.symm (π.ψ f))))) ↔
+        reduceP K u₀ * j.matrix (prog₀) = a.rows.down shift := by
+  obtain ⟨S, test⟩ := finite_push_test (T₀)
+  refine ⟨S, ?_⟩
+  intro j u₀ wet shift x θ π u
+  let z := Wire.lift wet x θ 0
+  rw [← j.carries]
+  change (∀ f ∈ S,
+    (((T₁).push u ((w.M.F.push j.step z).comp a.table.read.symm.toRingHom)).comp π.ψ) f =
+    (((w.M.F.push shift z).comp a.table.read.symm.toRingHom).comp π.ψ) f) ↔ _
+  rw [read_push (F := F) a, read_push (F := F) a, ← Torsor.push_mul,
+    π.push_comp, π.push_comp, test, map_mul]
+  have low : LevelTorsors.reduce a.size u = reduceP K u₀ :=
+    ArithmeticSystem.toSpool_low a.size u₀
+  rw [low] <;> rfl
 
 /-- Evaluate both formal sections on the same restricted functions.
 The prescribed home is expressed in the full frame of the ledger. -/
-def TablePoint.HomeOnLevel (χ : w.M.F.A →+* Puiseux w.U.Var qbar) : Prop :=
+def TablePoint.HomeOnLevel (i : Wire.Ticket (wire₀)) (fixed : GL I ℤ_[2])
+    (χ : w.M.F.A →+* Puiseux w.U.Var qbar) : Prop :=
   let π := a.visibleLevel (F := F)
   let u := ArithmeticSystem.toDigitRing a.n fixed
   ∀ f : (T₀), i.central.1 (a.table.read.symm ((T₁).act u⁻¹ (π.ψ f))) =
@@ -69,27 +116,17 @@ def TablePoint.HomeOnLevel (χ : w.M.F.A →+* Puiseux w.U.Var qbar) : Prop :=
 set_option maxHeartbeats 400000 in
 /-- Evaluate at one pair of angles. The readout is equivariant over
 the complex numbers, so no equivariance on Puiseux points is required. -/
-theorem TablePoint.home_product (wet : w.Wet) (shift : w.M.G)
+theorem TablePoint.home_product (i : Wire.Ticket (wire₀)) (fixed : GL I ℤ_[2])
+    (wet : w.Wet) (shift : w.M.G)
     {χ : w.M.F.A →+* Puiseux w.U.Var qbar} (src : w.M.F.push shift (w.γ 0).1 = χ)
     (home : a.HomeOnLevel (F := F) i fixed χ) :
     reduceP K fixed * i.matrix (prog₀) = a.rows.down shift := by
-  let π := a.visibleLevel (F := F)
-  let u := ArithmeticSystem.toDigitRing a.n fixed
-  let z := Wire.lift wet 1 1 0
-  have eq :
-      ((T₁).push u ((w.M.F.push i.step z).comp a.table.read.symm.toRingHom)).comp π.ψ =
-        ((w.M.F.push shift z).comp a.table.read.symm.toRingHom).comp π.ψ := by
-    refine RingHom.ext fun f => ?_
-    have hf := home f
-    rw [← i.carries, ← src] at hf
-    exact congrArg (fun q => eval σ (w.palette (DiagramBounds.pair 1 1)) (w.s.run q)) hf
-  rw [read_push (F := F) a, read_push (F := F) a, ← Torsor.push_mul,
-    π.push_comp, π.push_comp] at eq
-  have low : LevelTorsors.reduce a.size u = reduceP K fixed :=
-    ArithmeticSystem.toSpool_low a.size fixed
-  have same := push_injective (T₀) ((z.comp a.table.read.symm.toRingHom).comp π.ψ) eq
-  rw [map_mul, low] at same
-  exact same
+  obtain ⟨S, test⟩ := a.finite_home_test (F := F)
+  apply (test i fixed wet shift 1 1).mp
+  intro f _
+  have hf := home f
+  rw [← src] at hf
+  exact congrArg (fun q => eval σ (w.palette (DiagramBounds.pair 1 1)) (w.s.run q)) hf
 
 variable [Tangent.Current] {a} {wet : w.Wet} {k : ℝ} {fuel : ThermalData k}
     {temp : Therm} {W : GridW fuel temp} {D : ℝ} {diag : Spin → Smooth I}
