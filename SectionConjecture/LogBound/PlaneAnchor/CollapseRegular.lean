@@ -70,6 +70,7 @@ private theorem image_dim (B : (c → ℂ) →ₗ[ℂ] (n → ℂ)) (inj : Funct
   conv_lhs => rw [← V.range_subtype, ← LinearMap.range_comp]
   exact LinearMap.finrank_range_of_inj (inj.comp V.subtype_injective)
 
+omit [DecidableEq n] in
 /-- Counting in this direction avoids choosing an inverse to a
 residue matrix or lifting individual holomorphic central classes. -/
 theorem regular_cover (X : MHS c)
