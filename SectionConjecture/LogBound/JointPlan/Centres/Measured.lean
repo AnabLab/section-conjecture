@@ -1,5 +1,4 @@
-import SectionConjecture.LogBound.JointPlan.Centres.GenericExponent
-import SectionConjecture.LogBound.JointPlan.Centres.LayerAgreement
+import SectionConjecture.LogBound.JointPlan.Centres.OnGrid
 import SectionConjecture.LogBound.JointPlan.Centres.Readings
 
 /-!
@@ -8,7 +7,7 @@ import SectionConjecture.LogBound.JointPlan.Centres.Readings
 Lemma 17.1 (`lem:table`), `trrank.tex` 262–360, with the geometric choices of §23.8, `trsync.tex`
 112–131: points, profiles and probes for the measured sample at the centres (#2118), without
 `Frame.Readable` and without `Frame.Probed`. The grids come from a supplied marked layer
-(`GridInputs.Layer.sound`) at every rate (`GridInputs.Input.exists_sound_grids`), the exponent from
+(`GridInputs.Layer.sound`) at every rate (`GridInputs.Input.exists_representing_grids`), the exponent from
 `GridInputs.Input.exists_generic`, and the distances and probes from `Frame.probes_of_measured`.
 
 * `Frame.Displayed`, `Frame.ActiveCosts`: the algebraic displays and their costs at the actual
@@ -18,7 +17,7 @@ Lemma 17.1 (`lem:table`), `trrank.tex` 262–360, with the geometric choices of 
   exponent, measured on a given sheet;
 * `Frame.Displayed.readyAt`: the bounds of `ReadyAt` at almost every stage;
 * `Centres.profiles_of_picks_with`: `profiles_of_picks`, keeping a property of the selected picks;
-* `Frame.sampled_of_layer`: the assembly.
+* `Frame.sampled_with_grid`, `Frame.sampled_of_layer`: the assembly.
 
 The remaining inputs are hypotheses:
 * the algebraic displays: `Frame.Displayed`, the two `MarkedWires.Family.Room` and
@@ -476,7 +475,7 @@ theorem Frame.Displayed.readyAt {f : Frame S h d} {P : ℕ} {σ : ℕ → ℝ}
 
 /-- **The measured sample at the centres** (#2118): Lemma 17.1, `trrank.tex` 262–360, with the
 geometric choices of §23.8, `trsync.tex` 112–131 (thermal data, Hodge grids, generic exponents,
-geometric tests), in terms of `GridInputs.Input.exists_sound_grids` (every rate),
+geometric tests), in terms of `GridInputs.Input.exists_representing_grids` (every rate),
 `GridInputs.Layer.sound` (the supplied layer), `GridInputs.Input.exists_generic` (genericity) and
 `Frame.probes_of_measured` (the readings). Let `G` be a marked layer of radius `N` on the thermal
 input, with the active size the height. Outside any countable set, the interval of the band
@@ -491,9 +490,80 @@ sampled at the centres with `H`, by profiles that read the displays and whose po
 on the layer at `σ^*` up to radius `N - 1` (`MeasuredPoints`), so that the products of the
 distances represent them (`Frame.LayerDistances.common_rep`, `Frame.LayerDistances.arc_rep`).
 
-Proof: from `GridInputs.Input.exists_certified`, `GridInputs.Input.exists_sound_grids`,
+Proof: from `GridInputs.Input.exists_certified`, `GridInputs.Input.exists_representing_grids`,
 `GridInputs.Input.exists_generic`, `Frame.probes_of_measured`, `GridInputs.Layer.sound`,
 `Frame.Displayed.readyAt`, `Centres.ReadyAt.picks` and `Centres.profiles_of_picks_with`. -/
+theorem Frame.sampled_with_grid (Q : GridInputs.Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
+    {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) {E : Set ℝ} (hE : E.Countable) :
+    ∃ W : ∀ i, LocalScale (Q.engine i).arena, Q.Represents W ∧
+      ∃ s ∈ Active.interval B, s ∉ E ∧ ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s) →
+      G.OnGrid u v B σ W ∧
+      ∀ (f : Frame S h d) {P : ℕ}, P + 1 ≤ N → f.Displayed sch.scale u P Q.Z.U →
+        f.common.Room sch.scale u P Q.Z.U → f.arc.Room sch.scale u P Q.Z.U →
+        f.ArcOrders sch.scale width ε Q.Z.U → f.ActiveCosts u σ Q.Z.U →
+        let F : Bands := ⟨S.format width, S.format width⟩
+        let K := f.wires sch.scale width ε
+        MeasuredFlags.Orders (F.diagram ε K.P).A (F.diagram ε K.P).B sch.scale Q.Z.U
+          F.exponent →
+        MeasuredFlags.Orders (fun k => (K.a k).A) (fun k => (K.a k).B) sch.scale Q.Z.U
+          F.exponent →
+        ∃ L : f.LayerDistances Q G width ε σ t,
+          (∃ C : ℝ, ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ a j, L.distance i a j ≤ C) ∧
+          ∀ c : ℕ, 1 ≤ c → ∀ (U : Ultrafilter (Active.Stage u v c))
+            (hU : Tendsto Active.Stage.world U.toFilter World.good),
+            indices hU = Q.Z.U → PreservesZero U Q.Z.U →
+            ∀ z : ((f.withDistances L.distance).lifts sch.scale width ε t).Sample,
+              ((f.withDistances L.distance).lifts sch.scale width ε t).Good z Q.Z.U →
+              ∀ H : Ranks.Hodge h d R,
+                ∃ p : (f.withDistances L.distance).Sampled sch.scale width ε B U R t z,
+                  p.H = H ∧ OnProfile f.mainFlags z p.main ∧ OnProfile f.arcFlags z p.arc ∧
+                  MeasuredPoints K.b Q f.mainFlags z G.sheet (N - 1) σ U p.X ∧
+                  MeasuredPoints K.e Q f.arcFlags z G.sheet (N - 1) σ U p.Y := by
+  classical
+  obtain ⟨W, s, hs, hsE, rep, grids⟩ := Q.exists_on_grid (v := v) hu B hE
+  refine ⟨W, rep, s, hs, hsE, fun σ hσ =>
+    ⟨grids σ hσ G, fun f P hP hD hc ha hH hA => ?_⟩⟩
+  intro F K hOm hOa
+  obtain ⟨L, hLC, hLp⟩ :=
+    f.probes_of_measured (t := t) (v := v) Q hu G hP hD.toRanged hc ha hH σ hOm hOa
+  refine ⟨L, hLC, fun c hc₁ U hU hl hz z hgood H => ?_⟩
+  have hN : N - 1 + 1 ≤ N := by omega
+  have grid := grids σ hσ G hN c hc₁ U hU hl hz
+  have hD' : f.Displayed sch.scale u P (indices hU) := by rw [hl]; exact hD
+  have hc' : f.common.Room sch.scale u P (indices hU) := by rw [hl]; exact hc
+  have ha' : f.arc.Room sch.scale u P (indices hU) := by rw [hl]; exact ha
+  have hA' : f.ActiveCosts u σ (indices hU) := by rw [hl]; exact hA
+  have hz' : ∀ᶠ i in indices hU, ∀ j, (z i).index j ∈ f.good i := by rw [hl]; exact hgood
+  obtain ⟨Ng, Nb, hR⟩ := hD'.readyAt (width := width) (ε := ε) hU hc' ha' hA' hz'
+  let good (q : Active.Stage u v c) (Lp : Picks (M := q.world) K.b K.e u c
+      (fun j i => f.mainFlags i ((z i).index j)) (fun j i => f.arcFlags i ((z i).index j)) B
+      (Ng * (1 + Nb)) q.i) : Prop :=
+    let : World := q.world
+    let _ := Lp.fi
+    let _ := Lp.fj
+    ∀ j : Fin (Fintype.card (MeasuredFlags.Coordinates h d) + 1),
+      (Lp.main j).OnSheet (Q.sheetAt G.sheet q.i) (N - 1) (Active.Stage.sample σ q.i) ∧
+        (Lp.arc j).OnSheet (Q.sheetAt G.sheet q.i) (N - 1) (Active.Stage.sample σ q.i)
+  have hL : ∀ᶠ q in U.toFilter, ∃ Lp, good q Lp := by
+    filter_upwards [hR, grid] with q hRq hq
+    let : World := q.world
+    obtain ⟨hB, m, -, hg, sound⟩ := hq
+    exact hRq.picks q.scale m hg hB sound
+  obtain ⟨X, Y, y, main, arc, hy, hm, ha, hXY⟩ :=
+    profiles_of_picks_with (r := (F.diagram ε K.P).r) (r' := K.a) good hL
+  have hX : MeasuredPoints K.b Q f.mainFlags z G.sheet (N - 1) σ U X := by
+    filter_upwards [hXY] with q ⟨Lp, hg, he⟩
+    let : World := q.world
+    exact ⟨Lp.fi, Lp.fj, fun j => ⟨Lp.main j, Lp.data j, Lp.onMain j, (hg j).1, (he j).1⟩⟩
+  have hY : MeasuredPoints K.e Q f.arcFlags z G.sheet (N - 1) σ U Y := by
+    filter_upwards [hXY] with q ⟨Lp, hg, he⟩
+    let : World := q.world
+    exact ⟨Lp.fi, Lp.fj, fun j => ⟨Lp.arc j, Lp.data j, Lp.onArc j, (hg j).2, (he j).2⟩⟩
+  exact ⟨⟨X, Y, H, y, ⟨_, hy⟩, main, arc, (hLp U hU hl hz z hgood X Y hX hY).some⟩, rfl, hm, ha,
+    hX, hY⟩
+
+/-- The original measured sample of Lemma 17.1, forgetting the
+raw representatives and the simultaneous grid certificate. -/
 theorem Frame.sampled_of_layer (Q : GridInputs.Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
     {N : ℕ} {vr : Grid.Rates} (G : GridInputs.Layer Q N vr) {E : Set ℝ} (hE : E.Countable) :
     ∃ s ∈ Active.interval B, s ∉ E ∧ ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s) →
@@ -518,60 +588,9 @@ theorem Frame.sampled_of_layer (Q : GridInputs.Input sch) (hu : ∀ i, u i = sch
                   p.H = H ∧ OnProfile f.mainFlags z p.main ∧ OnProfile f.arcFlags z p.arc ∧
                   MeasuredPoints K.b Q f.mainFlags z G.sheet (N - 1) σ U p.X ∧
                   MeasuredPoints K.e Q f.arcFlags z G.sheet (N - 1) σ U p.Y := by
-  classical
-  obtain ⟨n, x, hn, hx⟩ := Q.exists_certified
-  obtain ⟨W', hW'⟩ := Q.exists_sound_grids (u := u) (v := v) hu hn hx
-  have hδ : 0 < B.δ := div_pos B.positive (by norm_num)
-  have hδ₁ : B.δ ≤ 1 := by
-    have h₁ := B.small
-    have h₂ := B.gamma.2
-    unfold Scales.Band.δ
-    linarith
-  obtain ⟨s, hs, hsE, hgen⟩ := Q.exists_generic (u := u) (v := v)
-    (fun i => Tuning.wave (x i)) (a := 1 - B.δ) (b := 1 - B.δ / 2) (by linarith) (by linarith)
-    (by linarith) hE
-  refine ⟨s, hs, hsE, fun σ hσ f P hP hD hc ha hH hA => ?_⟩
-  intro F K hOm hOa
-  obtain ⟨L, hLC, hLp⟩ :=
-    f.probes_of_measured (t := t) (v := v) Q hu G hP hD.toRanged hc ha hH σ hOm hOa
-  refine ⟨L, hLC, fun c hc₁ U hU hl hz z hgood H => ?_⟩
-  have hN : N - 1 + 1 ≤ N := by omega
-  have hA₁ := hW' c hc₁ U hU hl hz
-  have hB₁ := G.sound hu hn hx hN hU hl hz
-  have hC₁ := hgen σ hσ U hU hl hz
-  have hD' : f.Displayed sch.scale u P (indices hU) := by rw [hl]; exact hD
-  have hc' : f.common.Room sch.scale u P (indices hU) := by rw [hl]; exact hc
-  have ha' : f.arc.Room sch.scale u P (indices hU) := by rw [hl]; exact ha
-  have hA' : f.ActiveCosts u σ (indices hU) := by rw [hl]; exact hA
-  have hz' : ∀ᶠ i in indices hU, ∀ j, (z i).index j ∈ f.good i := by rw [hl]; exact hgood
-  obtain ⟨Ng, Nb, hR⟩ := hD'.readyAt (width := width) (ε := ε) hU hc' ha' hA' hz'
-  let good (q : Active.Stage u v c) (Lp : Picks (M := q.world) K.b K.e u c
-      (fun j i => f.mainFlags i ((z i).index j)) (fun j i => f.arcFlags i ((z i).index j)) B
-      (Ng * (1 + Nb)) q.i) : Prop :=
-    let : World := q.world
-    let _ := Lp.fi
-    let _ := Lp.fj
-    ∀ j : Fin (Fintype.card (MeasuredFlags.Coordinates h d) + 1),
-      (Lp.main j).OnSheet (Q.sheetAt G.sheet q.i) (N - 1) (Active.Stage.sample σ q.i) ∧
-        (Lp.arc j).OnSheet (Q.sheetAt G.sheet q.i) (N - 1) (Active.Stage.sample σ q.i)
-  have hL : ∀ᶠ q in U.toFilter, ∃ Lp, good q Lp := by
-    filter_upwards [hR, hA₁, hB₁, hC₁] with q hRq hAq hBq hCq
-    let : World := q.world
-    obtain ⟨m, -, hm⟩ := hAq
-    exact hRq.picks q.scale m (hCq.2 m fun P => ⟨hm (north P), hm (south P)⟩) hCq.1
-      (hBq m fun j _ => hm j)
-  obtain ⟨X, Y, y, main, arc, hy, hm, ha, hXY⟩ :=
-    profiles_of_picks_with (r := (F.diagram ε K.P).r) (r' := K.a) good hL
-  have hX : MeasuredPoints K.b Q f.mainFlags z G.sheet (N - 1) σ U X := by
-    filter_upwards [hXY] with q ⟨Lp, hg, he⟩
-    let : World := q.world
-    exact ⟨Lp.fi, Lp.fj, fun j => ⟨Lp.main j, Lp.data j, Lp.onMain j, (hg j).1, (he j).1⟩⟩
-  have hY : MeasuredPoints K.e Q f.arcFlags z G.sheet (N - 1) σ U Y := by
-    filter_upwards [hXY] with q ⟨Lp, hg, he⟩
-    let : World := q.world
-    exact ⟨Lp.fi, Lp.fj, fun j => ⟨Lp.arc j, Lp.data j, Lp.onArc j, (hg j).2, (he j).2⟩⟩
-  exact ⟨⟨X, Y, H, y, ⟨_, hy⟩, main, arc, (hLp U hU hl hz z hgood X Y hX hY).some⟩, rfl, hm, ha,
-    hX, hY⟩
+  obtain ⟨_, _, s, hs, hsE, h⟩ := Frame.sampled_with_grid (B := B) (v := v)
+    (S := S) (h := h) (d := d) (R := R) (t := t) (width := width) (ε := ε) Q hu G hE
+  exact ⟨s, hs, hsE, fun σ hσ => (h σ hσ).2⟩
 
 end JointPlan
 

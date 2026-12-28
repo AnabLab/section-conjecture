@@ -1,7 +1,4 @@
-import SectionConjecture.LogBound.Active.Floor
-import SectionConjecture.LogBound.JointPlan.Centres.GenericExponent
-import SectionConjecture.LogBound.JointPlan.Centres.LayerAgreement
-
+import SectionConjecture.LogBound.JointPlan.Centres.OnGrid
 /-!
 # A common grid for issued pages and marked probes
 
@@ -28,7 +25,7 @@ variable {V : Flags.Survey} {sch : V.Schedule} {u v : ℕ → ℕ}
 marked probe at every site of the requested square. -/
 theorem Input.exists_issued_grid (Q : Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
     (B : Scales.Band) {E : Set ℝ} (hE : E.Countable) :
-    ∃ (W : ∀ i, LocalScale (Q.engine i).arena) (s : ℝ), s ∈ Active.interval B ∧ s ∉ E ∧
+    ∃ (W : ∀ i, LocalScale (Q.engine i).arena) (s : ℝ), s ∈ Active.interval B ∧ s ∉ E ∧ Q.Represents W ∧
       ∀ σ : ℕ → ℝ, Tendsto σ Q.Z.U (𝓝 s) →
       ∀ {N P : ℕ} {vr : Grid.Rates} (G : Layer Q N vr), P + 1 ≤ N →
       ∀ c : ℕ, 1 ≤ c → ∀ (U : Ultrafilter (Stage u v c))
@@ -40,22 +37,8 @@ theorem Input.exists_issued_grid (Q : Input sch) (hu : ∀ i, u i = sch.scale i 
             m.W = Q.sheetAt W q.i ∧ m.Generic (sample σ q.i) ∧
             ∀ j, Grid.In P j →
               m.Sound (I := Unit) (cellAt (Q.sheetAt G.sheet q.i) j) (m.node j) := by
-  obtain ⟨n, x, hn, hx⟩ := Q.exists_certified
-  obtain ⟨W, hW⟩ := Q.exists_sound_grids (u := u) (v := v) hu hn hx
-  have hδ : 0 < B.δ := div_pos B.positive (by norm_num)
-  have hδ₁ : B.δ ≤ 1 := by
-    unfold Scales.Band.δ
-    linarith only [B.small, B.gamma.2]
-  obtain ⟨s, hs, hsE, hgen⟩ := Q.exists_generic (u := u) (v := v)
-    (fun i => Tuning.wave (x i)) (a := 1 - B.δ) (b := 1 - B.δ / 2)
-    (by linarith) (by linarith) (by linarith) hE
-  refine ⟨W, s, hs, hsE, ?_⟩
-  intro σ hσ N P vr G hP c hc U hU hl hz
-  filter_upwards [hW c hc U hU hl hz, G.sound hu hn hx hP hU hl hz, hgen σ hσ U hU hl hz]
-    with q hw hp hg
-  let : World := q.world
-  obtain ⟨m, eq, hm⟩ := hw
-  exact ⟨hg.1, m, eq, hg.2 m fun r => ⟨hm (north r), hm (south r)⟩, hp m fun j _ => hm j⟩
+  obtain ⟨W, s, hs, avoid, rep, grids⟩ := Q.exists_on_grid (v := v) hu B hE
+  exact ⟨W, s, hs, avoid, rep, fun σ hσ _ _ _ G hP => grids σ hσ G hP⟩
 
 end GridInputs
 end SectionConjecture.LogBound
