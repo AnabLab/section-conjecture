@@ -22,16 +22,18 @@ variable {k S E : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAl
 local notation "Pt" => Sol (algebraMap ℤ ℂ)
 
 set_option maxHeartbeats 400000 in
-theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E] [IsScalarTower ℤ S E]
+theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E]
     (χ : S →+* k) (F : Finset E) {δ : ℝ} (pos : 0 < δ) :
     ∃ (T : Finset S) (ε : ℝ), 0 < ε ∧ ∀ ψ : k →+* ℂ,
       ∃ V : Set (Pt S), IsOpen V ∧
       (∀ z : Pt S, (∀ a ∈ T, dist (z a) (ψ (χ a)) < ε) → z ∈ V) ∧
       ∀ (x : Pt E) (f g : C(unitInterval, V)),
-        (f 0).val.toRingHom = ψ.comp χ → (f 1).val = x.restrict S → (g 0).val = x.restrict S →
+        (f 0).val.toRingHom = ψ.comp χ → (∀ a, (f 1).val a = x (algebraMap S E a)) →
+        (∀ a, (g 0).val a = x (algebraMap S E a)) →
         ∃ (y : Sol χ E) (p q : C(unitInterval, Pt E)),
           p 1 = x ∧ q 0 = x ∧ (∀ a, p 0 a = ψ (y a)) ∧
-          ∀ t, (p t).restrict S = (f t).val ∧ (q t).restrict S = (g t).val ∧
+          ∀ t, (∀ a, p t (algebraMap S E a) = (f t).val a) ∧
+            (∀ a, q t (algebraMap S E a) = (g t).val a) ∧
             ∀ b ∈ F, dist (p t b) (ψ (y b)) < δ ∧ dist (q t b) (ψ (y b)) < δ := by
   obtain rfl : Ring.toIntAlgebra S = iS := Subsingleton.elim _ _
   obtain rfl : Ring.toIntAlgebra E = iE := Subsingleton.elim _ _
@@ -48,6 +50,8 @@ theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E] [IsScalarTo
   refine ⟨T, ε, hε, fun ψ => ?_⟩
   obtain ⟨j, ok⟩ := good ψ
   refine ⟨V j, op j, ok, fun x f g hf hx hg => ?_⟩
+  have hx : (f 1).val = x.restrict S := Sol.ext hx
+  have hg : (g 0).val = x.restrict S := Sol.ext hg
   obtain ⟨s, through, prop⟩ := lift j x (hx ▸ (f 1).property)
   have origin : (s (f 0)).toRingHom.comp (algebraMap S E) = ψ.comp χ :=
     (congrArg Sol.toRingHom (prop (f 0)).1).trans hf
@@ -59,7 +63,8 @@ theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E] [IsScalarTo
     exact (dist_triangle_right _ _ _).trans_lt
       ((add_lt_add ((prop z).2 b hb) ((prop (f 0)).2 b hb)).trans_eq (add_halves _))
   exact ⟨y, s.comp f, s.comp g, pass _ hx, pass _ hg, fun a => (hy a).symm,
-    fun t => ⟨(prop (f t)).1, (prop (g t)).1,
+    fun t => ⟨fun a => DFunLike.congr_fun (prop (f t)).1 a,
+      fun a => DFunLike.congr_fun (prop (g t)).1 a,
       fun b hb => ⟨close _ b hb, close _ b hb⟩⟩⟩
 
 end SectionConjecture.LogBound.MarkedCharts
@@ -100,9 +105,10 @@ theorem uniform_short_leg_tests (ι : B →+* A) (test : Finset B) {δ : ℝ} (p
   refine ⟨F, ε, pos', fun ψ => ?_⟩
   obtain ⟨V, op, near, lift⟩ := all ψ
   refine ⟨V, op, near, fun x f g hf hx hg => ?_⟩
-  obtain ⟨y, p, q, hp, hq, start, small⟩ := lift x f g hf hx hg
+  obtain ⟨y, p, q, hp, hq, start, small⟩ := lift x f g hf
+    (fun a => DFunLike.congr_fun hx a) (fun a => DFunLike.congr_fun hg a)
   exact ⟨P.fibreEquiv A y, p, q, hp, hq, fun a => start (P.fromSpread A a),
-    fun t => ⟨(small t).1, (small t).2.1,
+    fun t => ⟨Sol.ext (small t).1, Sol.ext (small t).2.1,
       fun b hb => (small t).2.2 _ (Finset.mem_image_of_mem e hb)⟩⟩
 
 end SectionConjecture.LogBound.TorusCharts.ScalarChart.Pullback
