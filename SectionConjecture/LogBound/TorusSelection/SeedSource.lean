@@ -23,8 +23,10 @@ diagram (for a live plan: the occurrences `Σ c, (q c).Slot` of the requests
 The link from the diagram to these data on `B` is kept explicit (`SeedSpread`): there is
 no map from an abstract plan to a centre, since it needs the actual étale bases and
 retractions, the boundary coordinates and the joint shrink. The line `P` alone does not
-determine `Q` or a pass, so the lifts are part of the link. Repeated occurrences of one
-system read the same seed (`kind`), as in `SeedFamily` (#4383).
+determine `Q` or a pass, so the lifts are part of the link. Each occurrence reads a seed
+through `kind`, as in `SeedFamily` (#4383), and several occurrences may read one seed. Nothing
+identifies the seeds of occurrences whose requests or systems merely agree: different passes,
+slopes or charts can occur, and the occurrences keep their own addresses.
 
 From the link, everything else in `SeedInput B ε` is derived here, for every `ε > 0`:
 the routes are those of the given paths (`LineData.Paths.routes`, with (R1)–(R3)), the
