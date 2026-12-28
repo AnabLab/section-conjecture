@@ -79,9 +79,10 @@ theorem window_movingBounds :
     land read ranks
   refine ⟨C, hC, ?_⟩
   intro v I X O Q hQ
-  have h := land v hQ.inside
-  simpa only [MovingSimultaneous, h.active, h.dormant, hQ.active, hQ.dormant] using
-    bound v hQ.inside
+  have atReturn := land v hQ.inside
+  obtain ⟨⟨P₁, hp, ap, bp⟩, ⟨P₂, hq, aq, bq⟩⟩ := bound v hQ.inside
+  exact ⟨⟨P₁, hp.trans (atReturn.active.trans hQ.active.symm), ap, bp⟩,
+    ⟨P₂, hq.trans (atReturn.dormant.trans hQ.dormant.symm), aq, bq⟩⟩
 
 end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
