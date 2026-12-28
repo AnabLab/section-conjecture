@@ -26,12 +26,15 @@ theorem sample_occupied {B : Type} [Finite B] {I : B → Type} [∀ b, Finite (I
   obtain ⟨e, h⟩ := ready.reset
   apply congrArg m.pat.eval
   rw [h, h]
-  apply congrArg (run e.toEquiv)
-  apply congrArg (fun s : ∀ j : (p.src I).J, A ((p.src I).X j) => packPi s)
-  funext j
-  change Seats B N at j
-  rcases j with z | z
-  · exact congrArg (run (Equiv.refl (p.M I z))) (same z.1 (p.bin z) ⟨z.2, rfl⟩)
-  · rfl
+  have feeds : (fun j => ((p.src I).feed j).emit T x) =
+      (fun j => ((p.src I).feed j).emit T y) := by
+    funext j
+    change Seats B N at j
+    rcases j with z | z
+    · exact congrArg (run (Equiv.refl (p.M I z))) (same z.1 (p.bin z) ⟨z.2, rfl⟩)
+    · rfl
+  have emit : (p.src I).emit T x = (p.src I).emit T y :=
+    congrArg (fun s : ∀ j : (p.src I).J, A ((p.src I).X j) => packPi s) feeds
+  exact congrArg (run e.toEquiv) emit
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice
