@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.TorusSelection.SeedPacketMenus
 import SectionConjecture.LogBound.TorusSelection.PrefixCharts
 import SectionConjecture.LogBound.TorusSelection.RegisteredDesign
 import SectionConjecture.LogBound.TorusSelection.MakeDesign
+import SectionConjecture.LogBound.TorusSelection.JointDesks
 
 /-!
 # The one family of certificates for `gate_lists`
@@ -190,18 +191,64 @@ set_option quotPrecheck false in
 local notation "Mn" => seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val
 
 set_option maxHeartbeats 400000 in
-/-- **`gate_lists` from the seed rules.** With `ok := seedOk Ru` and
-`price := seedPrice Ru` for one choice of rules `Ru`, `make` is `seed_make`. So `Target l`
-follows from the remaining inputs, each named:
+/-- **The remaining inputs of `gate_lists`** on the seed data, for the rules `Ru`
+(`price := seedPrice Ru`, `ok := seedOk Ru`), each with its owner:
 * `pay`: the budget task, admitted price inputs at every model (worker-3);
-* `hextra`: the extra stage condition of the rules, eventually true;
+* `extra`: the extra stage condition of the rules, eventually true for admitted inputs;
+* `coefficients`, `lift`: one coefficient embedding `χ₀` and one lift `u₀` of the origin, for
+  the auxiliary chart centres of the receipts;
 * `ordinary`: the ordinary banks with their origin (`OrdinaryBanks`, section-worker-2 and
   logbound-helper-2);
 * `hbanks`: both H banks with their slices (`HBanks`, worker-1 and section-worker-3);
 * `pair`: the lift pairing of every packet;
-* `run`: the trials on the registered designs satisfying `seedOk Ru` (worker-2);
-together with the instances of the translated cover, nonempty seeds and endpoints, and one lift
-`u₀` of the origin under one coefficient embedding `χ₀`. -/
+* `run`: the trials on the registered designs satisfying `seedOk Ru` (worker-2). -/
+structure SeedGateInputs [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
+    [IsDomain B.ring] [Module.Finite (Localization.Away r.P.d) (r.P.Cover B.ring)]
+    [Module.Free (Localization.Away r.P.d) (r.P.Cover B.ring)] [Nontrivial (r.P.Cover B.ring)]
+    [Algebra.Etale (Localization.Away r.P.d) (r.P.Cover B.ring)]
+    (Ru : SeedRules r C R.lines R.family Mn) : Prop where
+  pay : (seedCertificates S σ i Y r C R base P energy bound extra (seedPrice Ru)
+    (seedOk Ru)).budgetTask
+  extra : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+    (ins : PriceInputs q cert), Ru.inputs m ins → ∀ j, ∀ᶠ i in atTop, Ru.extra m ins j i
+  coefficients : Nonempty (k →+* qbar)
+  lift : Nonempty (Sol r.P.zeroPoint (r.P.Cover B.ring))
+  ordinary : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+    (ins : PriceInputs q cert), Ru.inputs m ins →
+    OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
+      (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins)
+  hbanks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+    (ins : PriceInputs q cert), Ru.inputs m ins →
+    HBanks m.site ins.books ins.Prepared ins.pick ins.top
+      (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+      Ru.ξc Ru.lifts ins.r₀ Ru.V₀ (Ru.extra m ins) (Ru.hOk m ins)
+  pair : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) j i
+    (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+      q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+    (hdv : ∀ l, IsUnit ((Ce l).g.q (a.r.level i) r.P.d)),
+    Nonempty (PacketPairing P Ce hdv)
+  run : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+    {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v),
+    seedOk Ru d → ∀ (φ : Rule d.issue.1) (x : d.issue.1.EventChoices),
+      x.Pinned → d.issue.2.tests.Holds x →
+      (∀ n i hi ha P C,
+        let _ := e.g.place.valuation
+        (x.lists q.L z.hv e.g.place e.pair le_rfl n i hi ha P C).Realizes
+          (φ n i hi ha P C)) →
+      Trials d.issue.1 φ
+
+set_option maxHeartbeats 400000 in
+/-- **`gate_lists` from the seed rules.** With `ok := seedOk Ru` and `price := seedPrice Ru`
+for one choice of rules `Ru`, `make` is `seed_make`. So `Target l` follows from the remaining
+inputs `SeedGateInputs`, given nonempty seeds and endpoints and the instances of the translated
+cover. -/
 theorem gate_lists_of_seed_rules [∀ t, Nonempty (S.E t)] [Nonempty S.Seed]
     [IsDomain B.ring] [Module.Finite (Localization.Away r.P.d) (r.P.Cover B.ring)]
     [Module.Free (Localization.Away r.P.d) (r.P.Cover B.ring)] [Nontrivial (r.P.Cover B.ring)]
@@ -209,53 +256,82 @@ theorem gate_lists_of_seed_rules [∀ t, Nonempty (S.E t)] [Nonempty S.Seed]
     (hr : S.Translated σ i r) :
     letI := e.g.number
     letI := e.g.arch
-    ∀ (Ru : SeedRules r C R.lines R.family Mn),
-      let K := seedCertificates S σ i Y r C R base P energy bound extra (seedPrice Ru)
-        (seedOk Ru)
-      ∀ (_pay : K.budgetTask)
-        (_hextra : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
-          {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
-          {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-          (ins : PriceInputs q cert), Ru.inputs m ins → ∀ j, ∀ᶠ i in atTop, Ru.extra m ins j i)
-        (_χ₀ : k →+* qbar) (_u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring))
-        (_ordinary : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
-          {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
-          {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-          (ins : PriceInputs q cert), Ru.inputs m ins →
-          OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
-            (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-            Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins))
-        (_hbanks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
-          {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
-          {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-          (ins : PriceInputs q cert), Ru.inputs m ins →
-          HBanks m.site ins.books ins.Prepared ins.pick ins.top
-            (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-            Ru.ξc Ru.lifts ins.r₀ Ru.V₀ (Ru.extra m ins) (Ru.hOk m ins))
-        (_pair : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) j i
-          (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-            q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
-          (hdv : ∀ l, IsUnit ((Ce l).g.q (a.r.level i) r.P.d)),
-          Nonempty (PacketPairing P Ce hdv))
-        (_run : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
-          {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v),
-          seedOk Ru d → ∀ (φ : Rule d.issue.1) (x : d.issue.1.EventChoices),
-            x.Pinned → d.issue.2.tests.Holds x →
-            (∀ n i hi ha P C,
-              let _ := e.g.place.valuation
-              (x.lists q.L z.hv e.g.place e.pair le_rfl n i hi ha P C).Realizes
-                (φ n i hi ha P C)) →
-            Trials d.issue.1 φ),
-      Target l := by
+    ∀ Ru : SeedRules r C R.lines R.family Mn,
+      SeedGateInputs S σ i Y r C R base P energy bound extra Ru → Target l := by
   let := e.g.number
   let := e.g.arch
-  intro Ru K pay hextra χ₀ u₀ ordinary hbanks pair run
+  intro Ru h
+  obtain ⟨χ₀⟩ := h.coefficients
+  obtain ⟨u₀⟩ := h.lift
   exact gate_lists_of_seeds S σ i Y r C R base P energy bound extra hr (seedPrice Ru)
-    (seedOk Ru) pay
-    (fun q v ⟨m, hm⟩ => seed_make Ru (seedPrice Ru) (fun _ _ _ h => h) hextra χ₀ u₀ ordinary
-      hbanks pair q m v hm) run
+    (seedOk Ru) h.pay
+    (fun q v ⟨m, hm⟩ => seed_make Ru (seedPrice Ru) (fun _ _ _ h => h) h.extra χ₀ u₀ h.ordinary
+      h.hbanks h.pair q m v hm) h.run
 
 end SeedRules
+
+section OnSpread
+
+open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
+open FormalFlags Transport Matrix AlgebraicGeometry EtalePathAction
+open SeedEstimates.CircleSeed.GeometricTree.Ordinary
+
+attribute [local instance] Clarity.holds
+
+variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {Pd : MarkedSystems.Desk K₀ → Prop}
+  {ok : Inputs Pd} {D : Subtype Pd} {ι : Type} [Finite ι]
+
+set_option maxHeartbeats 400000 in
+/-- **`gate_lists` on the realization of `Horizontal.Sources.on_spread`.** The seed spread
+`seeds` with the desk marks of `SeedBase.DeskMarked` gives one translated cover `r`, one
+realization `R` of all systems and one arc chart `C` (`on_spread`). On exactly these, with
+their reading property, `Target l` follows from `SeedGateInputs` for some rules, given nonempty
+seeds and endpoints and one lift `u₀` of the origin (which makes the cover nontrivial). The
+other instances of the cover are those of the translation (`Pullback.finite`,
+`Pullback.etale`, `free_cover`) and of the centre (`B.M.domain`). -/
+theorem gate_lists_on_spread (A : Horizontal.Sources ok D ι)
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (seeds : SeedSpread B σ) (hi : IsUnit ((B.chart.y n).val - 1)) (hB : Nonempty B.Fibre)
+    (hε : 0 < ε) (δ : D.1.A →+* B.ring) (marks : B.Fibre → D.1.Mark)
+    (hm : ∀ u, D.1.eval (marks u) = σ.comp (u.toRingHom.comp δ)) :
+    let line := Horizontal.atDesk σ D.1 δ
+    let place := Horizontal.placement (J := D.1) δ hB.some (D.1.loc (marks hB.some)) (hm _)
+    ∃ (depth : seeds.Seed → ℕ)
+      (boxes : ∀ t, PathBoxes (seeds.routes t).path (seeds.routes t).patches ε (depth t + 2)),
+      let input := (seeds.input depth boxes).withDesks line ι
+      let baseSystems := seeds.systems depth boxes
+      let allSystems := A.systems place baseSystems
+      ∃ r : input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
+        input.Translated σ n r ∧
+        ∃ (R : allSystems.Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
+          (∀ g : k ≃+* k, A.Fixed place baseSystems R g →
+            ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp σ = σ.comp g.toRingHom ∧
+              A.Reads place baseSystems R g marks φ) ∧
+          ∀ [∀ t, Nonempty (input.E t)] [Nonempty input.Seed]
+            (u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring)),
+            letI := e.g.number
+            letI := e.g.arch
+            letI : IsDomain B.ring := B.M.domain
+            letI := r.P.finite B.ring
+            letI := r.P.etale B.ring
+            letI := TraceCharts.free_cover r
+            letI : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
+            ∀ Ru : SeedRules r C R.lines R.family
+                (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val),
+              SeedGateInputs input σ n allSystems r C R base P energy bound extra Ru →
+                Target l := by
+  intro line place
+  obtain ⟨depth, boxes, r, hr, R, C, -, hreads⟩ := A.on_spread seeds hi hB hε δ marks hm
+  refine ⟨depth, boxes, r, hr, R, C, hreads, ?_⟩
+  intro _ _ u₀ Ru h
+  let : IsDomain B.ring := B.M.domain
+  let := r.P.finite B.ring
+  let := r.P.etale B.ring
+  let := TraceCharts.free_cover r
+  let : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
+  exact gate_lists_of_seed_rules _ σ n _ r C R base P energy bound extra hr Ru h
+
+end OnSpread
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
