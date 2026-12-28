@@ -47,11 +47,12 @@ theorem mark_separation_near (onto : Function.Surjective π) (o : H.Mark) :
       (inside : ∀ z, H.loc (g z) ∈ e.target) (z : T) : e.symm (H.loc (g z)) = g z := by
     have cs : Continuous (fun v => e.symm (H.loc (g v))) :=
       e.symm.continuousOn.comp_continuous (H.loc.continuous.comp g.continuous) inside
-    have back (v : T) : H.loc (e.symm (H.loc (g v))) = H.loc (g v) := by
+    have back (p : H.Pt) (hp : p ∈ e.target) : H.loc (e.symm p) = p := by
       rw [he]
-      exact e.right_inv (inside v)
+      exact e.right_inv hp
     have base : e.symm (H.loc (g u)) = g u := by rw [start, he]; exact e.left_inv ho
-    exact congrFun (H.covering.eq_of_comp_eq cs g.continuous (funext back) u base) z
+    exact congrFun (H.covering.eq_of_comp_eq cs g.continuous
+      (funext fun v => back _ (inside v)) u base) z
   have eq : H.loc (m s) = H.loc (n t) :=
     Sol.ext fun r => DFunLike.congr_fun (eval_eq_of_observations (H := H) onto obs) r
   exact (lift m a hm im s).symm.trans ((congrArg e.symm eq).trans (lift n b hn inn t))
