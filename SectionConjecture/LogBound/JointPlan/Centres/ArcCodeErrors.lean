@@ -65,8 +65,8 @@ theorem input_code_le (N b : ℕ) (l : ScalarInputs (V₀).α R)
     (i : ℕ) (hi : i < j.val + 1) (cost : B * a ^ (N + 1) * 2 ≤ ε * ρ ^ i) :
     ‖(translatedBracket e p.theta N (SmallColumns.arc b x l)).coeff i -
        (p.inputTaylor j l).coeff i‖ ≤ ε := by
-  have idl : (A₀).jets.inputColumns l = l := rfl
-  rw [Location.inputTaylor, hs, HodgeData.scales, idl]
+  unfold Location.inputTaylor
+  rw [hs]
   rcases l with m | v
   · let P := MvPolynomial.monomial m.val (1 : ℂ)
     let c := (b : ℂ) ^ R
