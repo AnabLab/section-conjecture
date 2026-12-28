@@ -5,7 +5,7 @@ import SectionConjecture.LogBound.InverseChart.UniformGerm
 import SectionConjecture.LogBound.TorusExpansion.PricedRecords
 import SectionConjecture.LogBound.TraceCharts.Perturbation
 import SectionConjecture.LogBound.TorusExpansion.PairPrice
-import SectionConjecture.LogBound.MarkedCentres.PacketMenus
+import SectionConjecture.LogBound.TraceCharts.SeedLines
 import SectionConjecture.LogBound.TorusCharts.SeedPaths
 
 /-!
@@ -27,17 +27,19 @@ and `H`, then every admissible multiple, data and level condition.
   radius of `S.b`, `V.limit` and the patch radius. The bound of
   `actual_disks` then holds on every admissible disk (`den_bound`).
 * After `J`: `Q`, `A` with `S.Matches A` and `A.Centered`, then one order
-  above the thresholds of every seed: `pair_priced_at` (price radius `z.δ`,
-  root norm of `Q.rule.t`) and `packet_menus` (`b₀ = 1`), and of
+  above the thresholds of every seed: `pair_priced_at_of_dvd` (price radius `z.δ`,
+  root norm of `Q.rule.t`) and the packet menus of the seed, and of
   `priced_records` and `corrected` (`L = 0`), with `ε = γ / 16` and
   `δ′ = γ / 32`. One real price depth `R₀'` dominates the depths of all seeds
   (`orderedPairPrices_mono`) and is distinct from the natural `R₀`. The prices
   hold at every common root order `e` with `card G ∣ e ∣ C₀ * 2 ^ a`.
 
 `η`, the tail of `J`, `N` and `H` are common to the finite family of seeds.
-Each seed brings its block model, passes, frames and bottom spread on its
-restriction `r.atSeed t` of one joint cover (`SeedMixed`); the Prefix
-certificate supplies them.
+Each seed brings its line on its restriction `r.atSeed t` of one joint cover and
+its frames, of any rank (`SeedLines`, `SeedLines.Frames`; the Prefix realization
+supplies them). The pair prices use the line's spread at the bottom frame level
+with its named cusp (`seedSpread`). The packet menus of seeds of any rank are a
+named input `Menus` with their thresholds, until they are proved.
 -/
 set_option autoImplicit false
 
@@ -198,43 +200,25 @@ variable {nᵣ Nᵣ : ℕ} {Vᵣ : Universal (Projection.Geometry.target f.π.to
   {ϑ : Type} {Jᵣ Iᵣ Hᵣ : ϑ → Type} {Dᵣ : ∀ t, Bᵣ.Paths (Jᵣ t) (Iᵣ t) (Hᵣ t)}
   {σᵣ : k →+* ℂ} {sᵣ : Vᵣ.family.Normalized l.T} {ιᵣ : Type} {zᵣ : ιᵣ → l.T.R}
 
-/-- **The realization of one seed on the joint cover.** Its block model on the
-seed's cover `r.atSeed t`, the passes and frames of its block, and the bottom
-spread with a hole for the pair prices. All seeds share the pullback `r.P`. -/
-structure SeedMixed (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (t : ϑ) where
-  T : Type
-  [ring : CommRing T]
-  [domain : IsDomain T]
-  lift : Bᵣ.ring[X] →+* T
-  spec : T →+* Bᵣ.ring
-  line : PuncturedLineData Bᵣ.ring
-  Q : PuncturedLineData T
-  A : Type
-  Y : A → T
-  model : BlockModel (r.atSeed t) lift spec line Q Y
-  E : IntermediateField ℚ ℂ
-  [fin : FiniteDimensional ℚ E]
-  c : E
-  pair : LegendreBlock.Pair c
-  Λ : Type
-  [dec : DecidableEq Λ]
-  [finite : Finite Λ]
-  paths : Λ → Pass model.cage.W (chart c).U
-  frames : ∀ i, BlockFrames model.cage pair (paths i)
-  S : Bottom
-  Wc : Coords S
-  X : OverSpread S Wc (r.atSeed t)
-  d : ℕ
-  j : Fin (d + 1) → Jᵣ t
-  hj : Function.Surjective j
-  hc : S.c ∈ S.C.holes
+variable {Λ : Type}
 
-attribute [instance] SeedMixed.ring SeedMixed.domain SeedMixed.fin SeedMixed.dec
-  SeedMixed.finite
+/-- **The bottom spread of one seed.** Its line over the seed's cover `r.atSeed t` at the
+bottom frame level, with the named cusp of the line as the hole of the pair prices. All
+seeds share the pullback `r.P`. -/
+abbrev seedSpread {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} (Ls : SeedLines r)
+    (F : Ls.Frames Λ) (t : ϑ) :=
+  (Ls.line t).spread ((F.frames t).level 1)
 
-variable [∀ t, DecidableEq (Jᵣ t)] [∀ t, Finite (Jᵣ t)] [∀ t, Nonempty (Jᵣ t)]
+/-- The packet menus of the seeds at an order, for one mixed chart: a named input of the
+site until the menus of seeds of any rank exist. -/
+abbrev SeedMenus (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) :=
+  ϑ → ∀ (ν : InverseChart.Parameters l.T.origin (fun g : e.Y => g.val))
+    (patch : PairPatch l.T r.P.d ((fun g : e.Y => g.val) ∘ ν.index) ν.coord),
+    patch.RightData → ℕ → Prop
 
-omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [∀ t, DecidableEq (Jᵣ t)]
+variable [∀ t, Finite (Jᵣ t)] [∀ t, Nonempty (Jᵣ t)]
+
+omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
   [∀ t, Finite (Jᵣ t)] [∀ t, Nonempty (Jᵣ t)] in
 set_option maxHeartbeats 400000 in
 /-- The pair prices only bound depths by `R₀`, so they persist for a larger depth. -/
@@ -263,12 +247,16 @@ theorem orderedPairPrices_mono {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ 
 with one order, one depth `R₀'` and one interpolation, and for every seed the
 pair prices and both packet menus at that order. -/
 structure SeedSite (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ)
-    (C : ArcChart l (fun g : e.Y => g.val)) (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (z : LocalAt u)
+    (C : ArcChart l (fun g : e.Y => g.val)) (Ls : SeedLines r) (F : Ls.Frames Λ)
+    (Menus : SeedMenus (e := e) r) (C₀ : ℕ) (z : LocalAt u)
     extends SiteCert r.P.d z where
   /-- The arc source has the inverse, order and primitive of the prescribed chart. -/
   chart : ArcChart.ofSource S = C
+  d : ϑ → ℕ
+  j : ∀ t, Fin (d t + 1) → Jᵣ t
+  hj : ∀ t, Function.Surjective (j t)
   pK : ϑ → ℝ
-  pF : ∀ t, Finset (M t).S.A
+  pF : ∀ t, Finset (Ls.line t).M.D.R
   pD : ϑ → ℝ
   pR : ϑ → ℝ
   hpK : ∀ t, 1 ≤ pK t
@@ -277,19 +265,20 @@ structure SeedSite (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ)
   hR₀ : 0 ≤ R₀'
   root : Real.exp (-(ord * Real.log p)) *
       (1 - ‖algebraMap k ℂ_[p] Q.rule.t.val‖)⁻¹ ≤ Real.exp (-R₀') / 2
-  prices : ∀ t, Interpolation.OrderedPairPrices (M t).X patch (right.r ∘ right.coord)
-    right.etale (M t).j (M t).hc (min z.δ (S.b.uniform_eq e.gen ℂ_[p]).choose) (pK t) (pF t)
-    (pD t) (pR t) R₀' ord C₀
-  menus : ∀ t, PacketMenus (M t).model (M t).paths (M t).frames S.b patch right
-    (OverSpread.pair_zero (C := r.atSeed t) patch) (Q₀ := Q) (A₁ := A) (le_refl 1) ord
+  prices : ∀ t, Interpolation.OrderedPairPrices (seedSpread Ls F t) patch
+    (right.r ∘ right.coord) right.etale (j t) (Ls.line t).cusp_mem
+    (min z.δ (S.b.uniform_eq e.gen ℂ_[p]).choose) (pK t) (pF t) (pD t) (pR t) R₀' ord C₀
+  menus : ∀ t, Menus t S.b patch right ord
 
 set_option maxHeartbeats 400000 in
 /-- **Local, for all seeds at once.** One `η`, one tail of `J`, one `N` and one `H`
 for the finite family of seeds; the order is above the thresholds of every seed. -/
 theorem local_seeds [Finite ϑ] (u : RegisterAt a)
     (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (C : ArcChart l (fun g : e.Y => g.val))
-    (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (hC₀ : 0 < C₀) :
-    Local u (fun z => Nonempty (SeedSite r C M C₀ z)) := by
+    (Ls : SeedLines r) (F : Ls.Frames Λ) (Menus : SeedMenus (e := e) r)
+    (hMenus : ∀ t ν patch right, ∃ c₃ : ℕ, ∀ c ≥ c₃, Menus t ν patch right c)
+    (C₀ : ℕ) (hC₀ : 0 < C₀) :
+    Local u (fun z => Nonempty (SeedSite r C Ls F Menus C₀ z)) := by
   have := e.A.finite
   have := Fintype.ofFinite ϑ
   have hp2 : p ≠ 2 := by
@@ -337,24 +326,27 @@ theorem local_seeds [Finite ϑ] (u : RegisterAt a)
     change ‖((algebraMap k ℂ_[p]).comp Q.ground.F.val.toRingHom) Q.rule.t‖ < 1
     rw [← hψ, RingHom.comp_apply, Emb.norm_cHom]
     exact Q.rule.lt
-  have hpp : ∀ t, ∃ (K₁ : ℝ) (F₁ : Finset (M t).S.A) (D₁ R₁ R₂ : ℝ) (c₁ : ℕ),
+  have hjs : ∀ t, ∃ (d : ℕ) (j : Fin (d + 1) → Jᵣ t), Function.Surjective j := fun t => by
+    obtain ⟨n, ⟨g⟩⟩ := Finite.exists_equiv_fin (Jᵣ t)
+    obtain ⟨x⟩ := (inferInstance : Nonempty (Jᵣ t))
+    refine ⟨n, fun i => if h : (i : ℕ) < n then g.symm ⟨i, h⟩ else x, fun y => ⟨(g y).castSucc, ?_⟩⟩
+    simp
+  choose dj jj hjj using hjs
+  have hpp : ∀ t, ∃ (K₁ : ℝ) (F₁ : Finset (Ls.line t).M.D.R) (D₁ R₁ R₂ : ℝ) (c₁ : ℕ),
       1 ≤ K₁ ∧ 0 ≤ D₁ ∧ 0 ≤ R₁ ∧ 0 ≤ R₂ ∧ ∀ o ≥ c₁,
         Real.exp (-(o * Real.log p)) * (1 - ‖algebraMap k ℂ_[p] Q.rule.t.val‖)⁻¹ ≤
           Real.exp (-R₂) / 2 ∧
-        Interpolation.OrderedPairPrices (M t).X patch (right.r ∘ right.coord) right.etale
-          (M t).j (M t).hc (min δ (S.b.uniform_eq e.gen ℂ_[p]).choose) K₁ F₁ D₁ R₁ R₂ o C₀ :=
+        Interpolation.OrderedPairPrices (seedSpread Ls F t) patch (right.r ∘ right.coord)
+          right.etale (jj t) (Ls.line t).cusp_mem (min δ (S.b.uniform_eq e.gen ℂ_[p]).choose)
+          K₁ F₁ D₁ R₁ R₂ o C₀ :=
       fun t => by
-    have h := Interpolation.pair_priced_at_of_dvd (M t).X patch (right.r ∘ right.coord)
-      right.etale (M t).j (M t).hj (M t).hc hp2 hθ e.gen hδ C₀ hC₀
+    have h := Interpolation.pair_priced_at_of_dvd (seedSpread Ls F t) patch
+      (right.r ∘ right.coord) right.etale (jj t) (hjj t) (Ls.line t).cusp_mem hp2 hθ e.gen hδ
+      C₀ hC₀
     dsimp only at h
     exact h.2.2
   choose pK pF pD pR R₂ c₀ hpK hpD hpR hR₂ hc₀ using hpp
-  have hm : ∀ t, ∃ c₃ : ℕ, ∀ c₂ ≥ c₃, PacketMenus (M t).model (M t).paths (M t).frames S.b
-      patch right (OverSpread.pair_zero (C := r.atSeed t) patch) (Q₀ := Q) (A₁ := A)
-      (le_refl 1) c₂ := fun t =>
-    packet_menus (M t).model (M t).paths (M t).frames S.b patch right
-      (OverSpread.pair_zero (C := r.atSeed t) patch) (Q₀ := Q) (A₁ := A) (le_refl 1) hp2
-  choose c₃ hc₃ using hm
+  choose c₃ hc₃ using fun t => hMenus t S.b patch right
   set R₀' := ∑ t, R₂ t with hR₀'
   have hR₀ : 0 ≤ R₀' := Finset.sum_nonneg fun t _ => hR₂ t
   have hle : ∀ t, R₂ t ≤ R₀' := fun t =>
@@ -397,6 +389,7 @@ theorem local_seeds [Finite ϑ] (u : RegisterAt a)
     tail := (hc₂ _ h2).2.mono fun t ht n => ht Y n
     priced := fun X hi hg hF =>
       (hc₁ _ h1).2 Y a.r (by linarith) (fun i => hBY (S.b.index i)) X hi hg hF
+    d := dj, j := jj, hj := hjj
     pK := pK, pF := pF, pD := pD, pR := pR, hpK := hpK, hpD := hpD, hpR := hpR, hR₀ := hR₀
     root := hc₄ o h4
     prices := fun t => orderedPairPrices_mono ((hc₀ t o (h0 t)).2) (hle t)
