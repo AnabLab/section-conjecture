@@ -31,6 +31,12 @@ namespace WireSide
 open OAI.NumberTheory.RankCircuits.EC
 open FactorialColumns (onColumns PhysicalJetBounds)
 
+/-- Take the wire instances from the shape before expanding the concrete
+register, as in the definition of `PlaybackAllowance`. -/
+abbrev PaidWireColumns (shape : PadicSchanuel.Polylogarithm.Shape)
+    (n : ℕ) (k x : ℝ) (F G : FlagInterpolation.Tape ℂ shape.Wire) : Prop :=
+  PaidColumns n k x F G
+
 variable {h d R : ℕ} {H : Ranks.Hodge h d R} {S : MarkedWires.Shape} {T W : FI}
   {A : HodgeData S H} {ι : A.jets.equationGenerators.α ↪ T.α}
   {F : Type} [Field F] [NumberField F] {θ : F} {P : Nat.Primes}
@@ -72,7 +78,7 @@ theorem paid_table (last : j.val + 1 = R)
     (hw : (y (.inr 4)).val = if side then 1 else 2)
     (ht : (y (.inr 0)).val = p.theta) (hs : p.inputScale = (A₀).scales a)
     (germs : U.Germs e side p.theta p.point A.jets.displacement r) :
-    PaidColumns n k ((k : ℝ) ^ (1 + ε))
+    PaidWireColumns F₀ n k ((k : ℝ) ^ (1 + ε))
       (modelTape (scalarShape A₀ hR anchor) hR anchor (I := Request h d) Y
         (playbackScale R (q.a * b.a) •
           taylorLifts p j tatePeriodUnit y Y (.inr 2) (.inr 5) hR anchor))
