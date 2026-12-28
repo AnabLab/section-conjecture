@@ -46,7 +46,8 @@ private theorem coeff_reflection {T : Type} [CommRing T] (q : MvPolynomial (Fin 
   split
   · rfl
   · rename_i hm
-    rw [notMem_support_iff.mp hm, mul_zero]
+    have hz : q.coeff m = 0 := notMem_support_iff.mp hm
+    exact (mul_eq_zero_of_right _ hz).symm
 
 /-- Ordinary coefficients of the two substitutions on a horizontal column.
 Both logarithms include their chosen constant terms. U is unnormalized. -/
@@ -59,6 +60,41 @@ def relativeColumn (M : Matrix (Fin h) (Fin h) ℂ) (τ : ℂˣ)
     (fun p => (aeval (fun j => τ⁻¹.val • (C (U j) + X j)) (Extension.row D p.1)).coeff
       (Finsupp.equivFunOnFinite.symm p.2.exp))
 
+set_option maxHeartbeats 400000 in
+/-- Truncate the coefficients and reflect the Lie variables. This
+calculation does not depend on the presentation of the jet algebra. -/
+private theorem map_reflected {T : Type} [CommRing T] [Algebra ℂ T]
+    (J : MvPowerSeries (Fin h) ℂ →ₐ[ℂ] T)
+    (M : Matrix (Fin h) (Fin h) ℂ) (Z : Fin h → MvPowerSeries (Fin h) ℂ)
+    (z : Fin h → T) (hZ : ∀ l, J (Z l) = z l) (p : MvPolynomial (Fin h) ℂ)
+    (m : Fin h →₀ ℕ) :
+    J ((-1) ^ m.degree *
+      (aeval (fun j => ∑ l, M j l • (C (Z l) + X l)) p).coeff m) =
+      (aeval (fun j => ∑ l, M j l • (C (z l) - X l)) p).coeff m := by
+  let F : MvPolynomial (Fin h) (MvPowerSeries (Fin h) ℂ) →ₐ[ℂ] MvPolynomial (Fin h) T :=
+    ((aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))).restrictScalars ℂ).comp
+      (mapAlgHom J)
+  have hC (l : Fin h) : F (C (Z l)) = C (z l) := by
+    change aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
+      (MvPolynomial.map J.toRingHom (C (Z l))) = _
+    rw [map_C, aeval_C, algebraMap_eq]
+    exact congrArg C (hZ l)
+  have hX (l : Fin h) : F (X l) = -X l := by
+    change aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
+      (MvPolynomial.map J.toRingHom (X l)) = _
+    rw [map_X, aeval_X]
+  let q := aeval (fun j => ∑ l, M j l • (C (Z l) + X l)) p
+  have he : F q = aeval (fun j => ∑ l, M j l • (C (z l) - X l)) p := by
+    unfold q
+    rw [comp_aeval_apply]
+    simp only [map_sum, map_smul, map_add, hC, hX, sub_eq_add_neg]
+  rw [← he]
+  change J ((-1) ^ m.degree * q.coeff m) =
+    (aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
+      (MvPolynomial.map J.toRingHom q)).coeff m
+  rw [map_mul, map_pow, map_neg, map_one, coeff_reflection, coeff_map]
+  rfl
+
 variable {S : MarkedWires.Shape} {H : Ranks.Hodge h d R}
   {A : HodgeData S H} {arc : Bool} {b : Location A arc}
   (E : Extension b) (i : Fin R) (τ : ℂˣ) (Z U : Fin h → MvPowerSeries (Fin h) ℂ)
@@ -68,32 +104,10 @@ set_option maxHeartbeats 400000 in
 private theorem lie_entry (hZ : ∀ j, logJet i (Z j) = b.log i j) (μ : Request h d) :
     logJet i ((-1) ^ μ.degree * relativeColumn b.inversePeriods τ Z U P D (.inl μ)) =
       ((b.relative i).rows (polynomial P)).coeff (Finsupp.equivFunOnFinite.symm μ.exp) := by
-  let T := Ambient.Space ℂ (Fin h) (i.val + 1)
-  let J := logJetHom (h := h) i
-  let F : MvPolynomial (Fin h) (MvPowerSeries (Fin h) ℂ) →ₐ[ℂ] MvPolynomial (Fin h) T :=
-    ((aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))).restrictScalars ℂ).comp
-      (mapAlgHom J)
-  have hC (l : Fin h) : F (C (Z l)) = C (b.log i l) := by
-    change aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
-      (MvPolynomial.map J.toRingHom (C (Z l))) = _
-    rw [map_C, aeval_C, algebraMap_eq]
-    exact congrArg C (hZ l)
-  have hX (l : Fin h) : F (X l) = -X l := by
-    change aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
-      (MvPolynomial.map J.toRingHom (X l)) = _
-    rw [map_X, aeval_X]
-  let q := aeval (fun j => ∑ l, b.inversePeriods j l • (C (Z l) + X l)) (polynomial P)
-  have he : F q = (b.relative i).rows (polynomial P) := by
-    unfold q
-    rw [comp_aeval_apply, RelativeLog.rows]
-    simp only [map_sum, map_smul, map_add, hC, hX, add_neg_eq_sub] <;> rfl
   let m := Finsupp.equivFunOnFinite.symm μ.exp
   have hd : m.degree = μ.degree := by simp [m, Finsupp.degree_eq_sum, Request.degree]
-  rw [← he]
-  change J ((-1) ^ μ.degree * q.coeff m) =
-    (aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
-      (MvPolynomial.map J.toRingHom q)).coeff m
-  rw [map_mul, map_pow, map_neg, map_one, coeff_reflection, hd, coeff_map] <;> rfl
+  rw [← hd]
+  exact map_reflected (logJetHom i) b.inversePeriods Z (b.log i) hZ (polynomial P) m
 
 set_option maxHeartbeats 400000 in
 private theorem torus_entry
@@ -184,6 +198,7 @@ theorem logJet_ofTorus (b : Location A arc) (y : A.outputVariables.α → ℂˣ)
       logChange i.val τ (fun k => some (y (A.endpointSlot k)))
         (Ambient.coord (i.val + 1) (L ∘ A.endpointSlot) j)
   rw [map_smul, map_add, hs, hj, map_smul, J.commutes, smul_add, smul_smul,
-    Units.inv_mul, one_smul, Ambient.coord, map_add, logChange_delta, AlgEquiv.commutes] <;> rfl
+    Units.inv_mul, one_smul, Ambient.coord, map_add, logChange_delta, AlgEquiv.commutes]
+  rfl
 
 end SectionConjecture.LogBound.PeriodFlags

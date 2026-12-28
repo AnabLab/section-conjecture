@@ -48,7 +48,7 @@ theorem jetPartial_rawTorusLog (τ y : ℂˣ) (L : ℂ) (j l : Fin h) :
     den, mul_smul_comm, pderiv_log_subst _ hx, Derivation.map_smul, smul_smul,
     Units.mul_inv, one_smul]
   by_cases e : j = l
-  · rw [e, pderiv_X_self, if_pos rfl]
-  · rw [pderiv_X_of_ne (Ne.symm e), if_neg e]
+  · rw [e, pderiv_X_self, ite_eq_left rfl]
+  · rw [pderiv_X_of_ne (Ne.symm e), ite_eq_right e]
 
 end SectionConjecture.LogBound.PeriodFlags
