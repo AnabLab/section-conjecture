@@ -68,8 +68,9 @@ theorem at_spread_return {A : Type} [CommRing A] [Algebra (Localization.Away U.h
       (∀ i, η (c.entry (.inl i)) = C (φ (c.entry (.inl i))) + X i) ∧
       ∀ x y, U.toField hh hinj x = B.val y → ρ x = η y := by
   intro χ φ
-  let z := fun i => ((U.atCentre a).y i).val
-  obtain ⟨ρ, η, res, res', base, hz, h⟩ := spread_expansions z (U.atCentre_etale a) ι q
+  let z : Fin (n + (Vertical.model G).dim) → Localization.Away U.h :=
+    fun i => ((U.atCentre a).y i).val
+  obtain ⟨ρ, η, res, res', base, hz, h⟩ := spread_expansions (E := Localization.Away U.h) (k := k) z (U.atCentre_etale a) ι q
   have agree (x y) (e : U.toField hh hinj x = B.val y) := h x y (overlap x y e)
   have coord (i : (Fin (n + (Vertical.model G).dim))) : U.toField hh hinj (z i) = B.val (c.entry (.inl i)) := by
     dsimp only [z]
