@@ -73,7 +73,7 @@ theorem ColdCoordinates.moving_frames {x : D.1.A} (raw : s.MovingFramesAt x) :
     fun v w => congrArg (fun f => f ∘ c.numbering.symm) (dL v w),
     fun v w => congrArg (fun f => f ∘ c.numbering.symm) (dM v w), cont L cL, cont M cM, ?_⟩
   intro z hz
-  let f := push (c.q.β.map (algebraMap ℚ ℂ))
+  let f := FlagInterpolation.push (c.q.β.map (algebraMap ℚ ℂ))
   exact ⟨(c.legFrame_tape (L z)).trans ((congrArg f (eq z hz).1).trans (c.active z).symm),
     (c.legFrame_tape (M z)).trans ((congrArg f (eq z hz).2).trans (c.dormant z).symm)⟩
 
