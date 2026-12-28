@@ -72,12 +72,12 @@ theorem Standard.integral_generators (A : Standard E Z m.betti L) (e : Even h)
     (lower : Bool → Fin h → ℂ) (n : ℕ) (hn : n ≠ 0)
     (torsion : n • G.exp (base H) y = 0) :
     let p := integralPaths m hm π (E.p.d (base H) (L v)) y lower n hn torsion
-    (∀ j : Fin h, j.val < h / 2 → (p.marking e false).coord (X j) =
+    (∀ j : Fin h, j.val < h / 2 → (p.marking e false).coord (MvPolynomial.X j) =
       ShortTranslations.affine A.Ω.valᵀ (-((extendBasis (base H) A.b).equivFun (L v))) j) ∧
     ∀ (w : H.Mark) (M : Matrix (Fin h) (Fin h) ℂ), A.Ω.valᵀ * M = 1 →
       ∀ j : Fin h, j.val < h / 2 →
         let ℓ := (extendBasis (base H) A.b).equivFun (L w)
-        aeval (fun i => X i - C ((M *ᵥ ℓ) i)) ((p.marking e true).coord (X j)) =
+        aeval (fun i => MvPolynomial.X i - MvPolynomial.C ((M *ᵥ ℓ) i)) ((p.marking e true).coord (MvPolynomial.X j)) =
           ShortTranslations.affine A.Ω.valᵀ (-ℓ) j := by
   intro p
   have cycles (arc : Bool) (i : Fin h) :

@@ -56,7 +56,7 @@ theorem path_generator (hg : G.AbVar) (hm : m.Integral) (p : Paths h)
     (cycles : ∀ i, π (m.int hm (Pi.single i 1)).val = p.basis arc (Pi.single i 1))
     (cal : ∀ j, π (E.p.d (base H) (L v)) j = if arc then 0 else p.log false j)
     (j : Fin h) (hj : j.val < h / 2) :
-    (p.marking e arc).coord (X j) =
+    (p.marking e arc).coord (MvPolynomial.X j) =
       ShortTranslations.affine A.Ω.valᵀ (-((extendBasis (base H) A.b).equivFun (L v))) j := by
   rw [signed_affine]
   exact p.signed_generator e arc A.Ω.val _ (A.holomorphic_column e π adapt hg hm _ cycles)
@@ -72,7 +72,7 @@ theorem sampled_arc_generator (hg : G.AbVar) (hm : m.Integral) (p : Paths h) (v 
     (M : Matrix (Fin h) (Fin h) ℂ) (inv : A.Ω.valᵀ * M = 1)
     (j : Fin h) (hj : j.val < h / 2) :
     let ℓ := (extendBasis (base H) A.b).equivFun (L v)
-    aeval (fun i => X i - C ((M *ᵥ ℓ) i)) ((p.marking e true).coord (X j)) =
+    aeval (fun i => MvPolynomial.X i - MvPolynomial.C ((M *ᵥ ℓ) i)) ((p.marking e true).coord (MvPolynomial.X j)) =
       ShortTranslations.affine A.Ω.valᵀ (-ℓ) j := by
   intro ℓ
   have eq := p.signed_generator e true A.Ω.val 0

@@ -60,7 +60,7 @@ theorem integral_flags
       A.Ω.val M (ℓ v) (A.row v) inv left
   · intro w arc
     have letters (j : Fin h) (hj : j.val < h / 2) :
-        arc.coord (X j) = ShortTranslations.affine A.Ω.valᵀ (-(ℓ w)) j :=
+        arc.coord (MvPolynomial.X j) = ShortTranslations.affine A.Ω.valᵀ (-(ℓ w)) j :=
       right w M inv j hj
     exact ⟨pow.marked_hodge_flag w arc (A.half_drape support w)
       A.Ω.val M (ℓ w) (A.row w) inv letters, TorusSamples.Reserved.atOrigin_iff arc A.Ω.val (ℓ w) letters⟩
