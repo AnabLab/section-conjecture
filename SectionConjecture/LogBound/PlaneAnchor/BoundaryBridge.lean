@@ -50,7 +50,7 @@ theorem Continued.constant_rows {H : Hall} {U : H.Pt → Matrix n n ℂ}
       (f := fun x => ((C.g x).val * B x) i j) (cont.matrix_elem i j) _ _
   simpa only [C.base, Units.val_one, Matrix.one_mul] using e
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 omit [Current] in
 /-- Undo the local rational change on a germ to recover the strip
 in the original arithmetic marking. -/

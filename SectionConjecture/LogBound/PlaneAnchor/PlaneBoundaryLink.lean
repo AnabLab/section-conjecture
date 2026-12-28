@@ -33,7 +33,7 @@ variable (h : P.Boundary V N U) (hu : ∀ x, IsUnit (U x))
     (sound : Continuous V.P) (good : X.Good) (per : X.P = V.P)
     (arith : X.toArithmeticSystem = V.toArithmeticSystem)
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 include h hu sound good per arith in
 /-- The de Rham comparison at every mark is an input only in adapted rows.
 Its continued right hand side is necessarily a single rational matrix. -/
