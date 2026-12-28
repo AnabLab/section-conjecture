@@ -94,8 +94,9 @@ theorem lift_value (price : A.Prices (Emb.ofCompleted none τ) e g)
     (sample price hz).value t = eval τ z (l.read u (slot t)) := by
   have eq := value (z := z) price hz t
   unfold Chart.read at eq
-  rw [hf, Emb.cHom_ofCompleted] at eq
-  exact eq
+  rw [hf] at eq
+  refine eq.trans ?_
+  rw [Emb.cHom_ofCompleted] <;> rfl
 
 include hf in
 /-- The continued chart point provides the actual endpoint. Only the
