@@ -109,4 +109,51 @@ theorem model_on_desk (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap R�
   exact ⟨_, Y, B, a, b, e, Z, hY, hB, comm,
     openSection_atMark U b e f _ Z hz hh hinj s hs⟩
 
+set_option maxHeartbeats 400000 in
+/-- Choose the field and the chart functions so the prescribed Lie basis
+descends through the very same Cartesian map as the section. -/
+theorem model_on_desk_basis {ι : Type} [Fintype ι] (D₀ : Module.Basis ι k V.E.total.ratLie)
+    (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) E))
+    (hi : Function.Injective (U.toField hh hinj)) :
+    ∃ F₀ : IntermediateField ℚ k, FiniteDimensional ℚ F₀ ∧ ∃ l : Finset (Localization.Away U.h),
+      ∀ {H : Hall}, F₀.map (algebraMap k ℂ).toRatAlgHom ≤ H.E →
+      ∀ (f : H.A →+* (Localization.Away U.h)), Function.Injective f → (∀ x ∈ l, x ∈ Set.range f) →
+      ∀ {F : IntermediateField ℚ ℂ} (D : Desk F) (τ : F →+* E) (p : Pass D H),
+      (∀ a, τ (D.val (p.ψ a)) = U.toField hh hinj (f a)) →
+      (∀ t, algebraMap E ℂ (τ t) = t.val) →
+      ∃ (u : Sp k ⟶ Sp H.E) (Y : AGp (Sp H.E)) (B : Y.VecExt)
+        (a : Cart u (model G) Y) (b : Cart u V.E.total B.total)
+        (e : u.pt (Vertical.base k ℂ) = base H)
+        (Z : B.total.pt (Sp.pt (algebraMap H.E H.A))) (d : Module.Basis ι H.E B.total.ratLie),
+        Y.AbVar ∧ B.Universal ∧ b.Comm a V.E.p B.p ∧ b.liftBasis d = D₀ ∧
+        atMark B.total Z (p.lift D.zero) = b.pt e (V.E.total.map (algebraMap E ℂ)
+          (by simp [Vertical.base, IsScalarTower.algebraMap_eq k E ℂ]) (U.generic E)) := by
+  obtain ⟨K, hK, l, hl⟩ := U.open_model_basis D₀
+  obtain ⟨F₀, hF, hf⟩ := retain_constants (algebraMap k ℂ) K
+  refine ⟨F₀, hF, l, ?_⟩
+  intro H hH f inj hit F D τ p val agree
+  let s := p.lift D.zero
+  have hs : H.eval s = ((algebraMap E ℂ).comp (U.toField hh hinj)).comp f := by
+    unfold s
+    rw [p.eval_lift, ← D.embed_comp]
+    ext a
+    simp only [RingHom.comp_apply]
+    rw [← val, agree]
+    rfl
+  have : NumberField H.E := {}
+  obtain ⟨j, hj⟩ := constants_into (algebraMap k ℂ) H.E
+  have hc : ((algebraMap E ℂ).comp (U.toField hh hinj)).comp (algebraMap k (Localization.Away U.h)) =
+      algebraMap k ℂ := by
+    ext x
+    simp only [RingHom.comp_apply]
+    rw [IsScalarTower.algebraMap_apply k (MvPolynomial (Fin n) U.C.R) (Localization.Away U.h), U.toField_algebraMap,
+      ← IsScalarTower.algebraMap_apply k (MvPolynomial (Fin n) U.C.R) E, ← IsScalarTower.algebraMap_apply k E ℂ]
+  have sq := chart_square U j.toRingHom hj f ((algebraMap E ℂ).injective.comp hi) hc s hs
+  obtain ⟨Y, B, a, b, Z, d, hY, hB, comm, hd, hz⟩ :=
+    hl H.E (hf.trans hH) j.toRingHom hj f inj hit sq
+  have e : (Sp.map j.toRingHom).pt (Vertical.base k ℂ) = base H := by
+    rw [Sp.map_pt, Vertical.base, Sp.toRingHom_pt, hj]
+  exact ⟨_, Y, B, a, b, e, Z, d, hY, hB, comm, hd,
+    openSection_atMark U b e f _ Z hz hh hinj s hs⟩
+
 end SectionConjecture.LogBound.AbelianPanel
