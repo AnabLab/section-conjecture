@@ -37,7 +37,9 @@ theorem displacedEquation_point (i : Fin R) (j : S.equations.α) :
   rw [displacedEquation_sub, sub_self] <;> rfl
 
 theorem displacedInput_point (i : Fin R) (j : S.inputs.α) :
-    b.displacedInput i j b.point = b.input i j := rfl
+    b.displacedInput i j b.point = b.input i j := by
+  unfold displacedInput input
+  cases A.jets.inputColumns j <;> rfl
 
 end Location
 
@@ -73,9 +75,10 @@ theorem physicalJoint_vector (pt : A.jets.pointVariables.α → ℂ)
   rw [physicalJoint, Fintype.linearCombination_apply, constantColumn_eq t]
   change (∑ a : (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α,
     scalarVector (W := W) D g t x n o a • physicalColumn b i pt a) = _
-  simp only [Fintype.sum_sum_type, Fintype.sum_unique, scalarVector, Sum.elim_inl, Sum.elim_inr,
+  simp only [Fintype.sum_sum_type, Fintype.sum_unique, scalarVector,
     physicalColumn, smul_zero, Finset.sum_const_zero, zero_add, add_zero,
     Finset.sum_add_distrib, add_assoc]
+  rfl
 
 theorem physicalJoint_recentred (pt : A.jets.pointVariables.α → ℂ) (z : Fin h → ℂ)
     (y : A.outputVariables.α → ℂ) (v : L → ℂ) :
@@ -99,8 +102,8 @@ theorem physicalJoint_point (v : L → ℂ) :
   rw [scalarIn_vector, physicalJoint_vector]
   change b.effect i 0 g t x n = _
   have hz : JetArc.pointColumn (n := i.val)
-      (aeval (b.relative i).argument (polynomial (0 : Request h d → ℂ))) = 0 := by
-    simp only [polynomial, Pi.zero_apply, map_zero, Finset.sum_const_zero] <;> rfl
+      (aeval (b.relative i).argument (Centres.polynomial (0 : Request h d → ℂ))) = 0 := by
+    simp [Centres.polynomial, JetArc.pointColumn]
   simp only [Location.effect, hz, zero_add, Location.displacedEquation_point,
     Location.displacedInput_point]
 
@@ -146,7 +149,7 @@ theorem displacedScalarCorrection_pure (o : O.α → ℂ) :
     displacedScalarCorrection b i τ y Y u f (scalarPure o) = 0 := by
   have hz (μ : Request h d) : endpointPolynomial A μ (Param.pure o) = 0 := by
     change rename A.endpointSlot (Extension.row (0 : Coeff h d R → ℂ) μ) = 0
-    simp [Extension.row, polynomial]
+    simp [Extension.row, Centres.polynomial]
   simp only [displacedScalarCorrection, LinearMap.add_apply, LinearMap.sum_apply,
     LinearMap.comp_apply, physicalJoint_pure, scalarIn_pure, hz, map_zero,
     Finset.sum_const_zero, add_zero]
