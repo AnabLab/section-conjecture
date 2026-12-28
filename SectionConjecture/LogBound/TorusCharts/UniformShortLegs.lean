@@ -22,7 +22,7 @@ variable {k S E : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAl
 local notation "Pt" => Sol (algebraMap ℤ ℂ)
 
 set_option maxHeartbeats 400000 in
-theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E]
+theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E] [IsScalarTower ℤ S E]
     (χ : S →+* k) (F : Finset E) {δ : ℝ} (pos : 0 < δ) :
     ∃ (T : Finset S) (ε : ℝ), 0 < ε ∧ ∀ ψ : k →+* ℂ,
       ∃ V : Set (Pt S), IsOpen V ∧
