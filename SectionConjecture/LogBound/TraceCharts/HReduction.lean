@@ -142,6 +142,44 @@ theorem ofCentralArrow_read {v₁ v₂ : Σ t, J t} (A : a.CentralArrow F levels
 
 end SpreadIncidence
 
+section TipCusp
+
+variable {v₁ v₂ : Σ t, J t}
+  (hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes)
+  {u : (a.actualDesk F levels e₀ he₀ v₁ v₂).R₀ →+* ℂ} {s₁ : (a.line v₁.1).cage.W.Mark}
+  (hs₁ : u.comp ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc) =
+    ((a.line v₁.1).cage.W.loc s₁).toRingHom)
+  (e : Sol (u.comp (a.actualDesk F levels e₀ he₀ v₁ v₂).σ₂) (AtOrder.room a F levels e₀ he₀ v₂).E)
+
+/-- **The comparisons of an ordinary vertex and a cusp vertex** on their actual desk, at the
+complex point `u` of the desk base: the tip comparison at the ordinary source `v₁` over the mark
+`s₁`, and the comparison against the fixed room point `e` at the target `v₂`, a cusp included
+(`cuspComparison₂`). This is the pair of the hot-to-seed arrow: the hot system at `v₁`, the
+limiting seed frame at `v₂`. -/
+def PairComparison.ofTipCusp :
+    a.PairComparison F levels e₀ he₀ v₁ v₂ (EtalePathAction.seat u) where
+  cmp₁ := ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipComparison hc hs₁).cmp
+  cmp₂ := ((a.actualDesk F levels e₀ he₀ v₁ v₂).cuspComparison₂ e).cmp
+  ρ₁ := (a.actualDesk F levels e₀ he₀ v₁ v₂).tipMonodromy hc hs₁
+  ρ₂ := (a.actualDesk F levels e₀ he₀ v₁ v₂).cuspMonodromy₂ e
+  equivariant₁ := (a.actualDesk F levels e₀ he₀ v₁ v₂).tipComparison_deck hc hs₁
+  equivariant₂ := (a.actualDesk F levels e₀ he₀ v₁ v₂).cuspComparison₂_deck e
+  transport₁ := ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipComparison hc hs₁).transport
+  transport₂ := ((a.actualDesk F levels e₀ he₀ v₁ v₂).cuspComparison₂ e).transport
+
+/-- **The central arrow from an ordinary vertex to a cusp vertex.** A matrix `M₀` intertwining
+the tip monodromy at `v₁` with the monodromy of the room point `e` at `v₂` on every loop of the
+desk (for the hot-to-seed arrow: `desk_hot_transport`, #5313), read at the precision `K`. -/
+def PairComparison.arrowOfTipCusp {K : ℕ} (le₁ : K ≤ levels v₁.1) (le₂ : K ≤ levels v₂.1)
+    (M₀ : Matrix (F v₂.1).I (F v₁.1).I (ZMod (2 ^ K)))
+    (hM₀ : ∀ γ, M₀ * (reduce le₁
+        ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipMonodromy hc hs₁ γ)).val =
+      (reduce le₂ ((a.actualDesk F levels e₀ he₀ v₁ v₂).cuspMonodromy₂ e γ)).val * M₀) :
+    a.CentralArrow F levels e₀ he₀ v₁ v₂ :=
+  (PairComparison.ofTipCusp hc hs₁ e).arrow le₁ le₂ M₀ hM₀
+
+end TipCusp
+
 variable (a F levels e₀ he₀) in
 /-- **The actual H diagram, by kind** (trmark 189–220; #3672 8151502652, "Finite lemma"):
 
