@@ -85,7 +85,12 @@ theorem PreparedTilt.RegisteredAt.window
   · have base := read 1 (by
       rw [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), ModuleFlag.map_one_mat]
       exact a.weight)
-    simpa only [_root_.map_one, one_mul] using base
+    have one : (GeneralLinearGroup.map (Int.castRingHom ℂ) (1 : GL l.root.n.α ℤ) :
+        GL (l.table π onto).root.n.α ℂ) * win.b = win.b :=
+      (congrArg (fun g : GL (l.table π onto).root.n.α ℂ => g * win.b)
+        (_root_.map_one (GeneralLinearGroup.map (Int.castRingHom ℂ)))).trans (one_mul _)
+    erw [one] at base
+    exact base
   · intro b band forgotten poly v w hv hw
     exact rank.2.2 b forgotten poly π onto win win v w hb hb
       (reg _ (inside v hv)).1 (reg _ (inside w hw)).1 (band := band)
