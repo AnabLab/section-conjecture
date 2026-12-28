@@ -72,7 +72,9 @@ theorem arc_entries :
       rw [U.atCentre_unit, U.toField_algebraMap, c.value] <;> rfl
     refine ⟨z, (overlap _ _ coord).symm, ψ ((U.atCentre a).centre z), ?_⟩
     change MvPowerSeries.map ψ (F (((U.atCentre a).y i).val)) = _
-    simpa only [map_add, map_C, map_X] using congrArg (MvPowerSeries.map ψ) (hF i)
+    have hi := congrArg (MvPowerSeries.map ψ) (hF i)
+    rw [map_add, map_C, map_X] at hi
+    exact hi
   · intro j i
     have hz : (algebraMap k (Localization.Away U.h)).FormalChart
         (fun l => ((U.atCentre a).y l).val) := (U.atCentre_etale a).toAlgebra.formallyEtale
@@ -96,7 +98,7 @@ variable (δ : V → PowerSeries ℂ)
 
 attribute [local instance] atCentreAlgebra
 
-include hc hu
+include c hc hu
 
 set_option maxHeartbeats 400000 in
 theorem marked_arc_increment (M : (U.atCentre a).Pullback s)
@@ -141,7 +143,7 @@ theorem marked_arc_increment (M : (U.atCentre a).Pullback s)
   have read (t : unitInterval) (i : Fin h) :
       q t (M.fromSpread A (algebraMap (Localization.Away U.h) A (z i))) =
         β t ((M.values.reindex (finCongr dim)).coord i).val := by
-    rw [M.fromSpread_apply]
+    refine (congrArg (q t) (M.fromSpread_apply A (z i))).trans ?_
     exact RingHom.congr_fun (above t) _
   have hy : ∀ t, y t ∈ (World.inf (RingEquiv.refl ℂ)).disc rad := by
     intro t
