@@ -42,7 +42,7 @@ variable {H : Hall} {G : AGp (Sp H.E)} {E : G.VecExt}
 
 open Filter
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Apply the tape comparison once, before selecting a Hodge reference.
 The predicate paid retains the two displacement estimates and any
 additional restrictions on the initial and final marks. -/
@@ -112,7 +112,7 @@ theorem JetChart.tape_rows
     basis period pow W r c e coords
   refine ⟨offsets, finite, ?_⟩
   intro Q ν ultra good hok origin fixed sh row sample common g flag reg flags paid paths
-  haveI : Nonempty C(unitInterval, D.Mark) := ⟨ContinuousMap.const _ D.zero⟩
+  have : Nonempty C(unitInterval, D.Mark) := ⟨ContinuousMap.const _ D.zero⟩
   obtain ⟨S₀, large, get⟩ := eventually_iff_exists_mem.mp paths
   choose! v leg witness using fun i (mem : i ∈ S₀) (hi : good i) (x : Q.Γ i) => get i mem hi x
   refine ⟨v, leg, ?_⟩
