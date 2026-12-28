@@ -79,7 +79,7 @@ theorem signed_generator (arc : Bool) (Ω : Matrix (Fin h) (Fin h) ℂ) (ℓ : F
   cases arc with
   | false => exact pair_common e p.numerator (n := p.multiple) p.basis p.log p.lower x i
   | true =>
-    simpa only [ite_true, sub_zero] using
+    simpa only [TorusSamples.Reserved.Paths.marking, ite_true, sub_zero] using
       pair_arc e p.numerator p.basis p.log p.lower p.nonzero p.period x i
 
 /-- An untranslated arc marking only accepts zero holomorphic constants. -/
