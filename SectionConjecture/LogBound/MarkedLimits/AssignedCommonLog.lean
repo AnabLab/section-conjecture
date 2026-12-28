@@ -93,6 +93,11 @@ variable (C : Centre e.pkt (e.basePoint sel y₀).2.1 H)
 open AlgebraicGeometry SharedBox
 attribute [local instance] AGp.ExpTheory.assembled
 
+private theorem same_multiple {G H I : Type} [AddCommGroup G] [AddCommGroup H]
+    [AddCommGroup I] (f : G →+ H) (g : H →+ I) {x y : G} (h : g (f x) = g (f y))
+    (n : ℕ) : g (f (n • x)) = g (f (n • y)) := by
+  rw [map_nsmul, map_nsmul, map_nsmul, map_nsmul, h]
+
 set_option maxHeartbeats 400000 in
 /-- Any chosen logarithm of the given long root is compatible with
 all readings. This can be applied after obtaining the projection of the
@@ -114,8 +119,9 @@ theorem assigned_common_log (logs : OutcomeLogs sel y₀ C T₀ M a v)
     dsimp only [z]
     rw [v.apply_symm_apply, ← AGp.Cart.pt_exp, ← AGp.pt_exp, hw, over_project]
   have he (n : ℕ) : (model f.π.A).exp (Vertical.base f.π.F ℂ) (v (n • z)) =
-      (model f.π.A).exp (Vertical.base f.π.F ℂ) (v (n • logs.rootLog)) := by
-    rw [map_nsmul, map_nsmul, map_nsmul, map_nsmul, hz, logs.values.1]
+      (model f.π.A).exp (Vertical.base f.π.F ℂ) (v (n • logs.rootLog)) :=
+    same_multiple v.toLinearMap.toAddMonoidHom (model f.π.A |>.exp (Vertical.base f.π.F ℂ))
+      (hz.trans logs.values.1.symm) n
   refine ⟨logs.withCommon z ⟨hz, (he _).trans logs.values.2.1,
     (he _).trans logs.values.2.2.1, logs.values.2.2.2⟩, ?_, rfl, fun _ _ => rfl⟩
   exact (v.apply_symm_apply _).symm

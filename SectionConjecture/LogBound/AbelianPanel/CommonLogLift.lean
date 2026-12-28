@@ -81,7 +81,7 @@ theorem common_division_root (l : ℕ) (x : W.E.total.Lie s)
     (divisionMark E m hm Z L hL hg l t).root = r.pt e (W.E.p.pt s (W.E.total.exp s x)) := by
   change Y.exp (base H) (((2 ^ l : ℕ) : ℂ)⁻¹ • E.p.d (base H) (L t)) = _
   rw [ht, map_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul ℂ,
-    inv_smul_smul₀ (by positivity), AGp.pt_exp, AGp.Cart.pt_exp, comm.d e]
+    inv_smul_smul₀ (Nat.cast_ne_zero.mpr (pow_ne_zero l (by decide : (2 : ℕ) ≠ 0))), AGp.pt_exp, AGp.Cart.pt_exp, comm.d e]
 
 include comm in
 set_option maxHeartbeats 400000 in
@@ -103,8 +103,8 @@ theorem common_lift_iff (l : ℕ) (R : W.E.total.pt s)
     refine ⟨x, hx, E.lift_unique ?_ ?_⟩
     · rw [← comm.d e, map_nsmul, map_nsmul, dx, LinearEquiv.apply_symm_apply,
         ← Nat.cast_smul_eq_nsmul ℂ]
-      exact (smul_inv_smul₀ (by positivity : ((2 ^ l : ℕ) : ℂ) ≠ 0) _).symm
-    · rw [hL, hZ, ← AGp.Cart.pt_exp, map_nsmul, hx]
+      exact (smul_inv_smul₀ (Nat.cast_ne_zero.mpr (pow_ne_zero l (by decide : (2 : ℕ) ≠ 0)) : ((2 ^ l : ℕ) : ℂ) ≠ 0) _).symm
+    · rw [hL, hZ, ← AGp.Cart.pt_exp, map_nsmul (W.E.total.exp s), hx]
   · rintro ⟨x, rfl, ht⟩
     exact common_division_root E Z hg t W b e r comm m hm L hL l x ht
 

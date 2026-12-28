@@ -39,7 +39,11 @@ def commonEval : Localization.Away U.h →ₐ[k] k :=
 
 theorem commonEval_openSection :
     W.family.map (U.commonEval P x hx) U.openSection = T + W.family.map x S.val := by
-  rw [commonEval, ← W.family.comp, U.pull_openSection P, W.family.comp,
+  have ho : U.openSection = (U.atCentre a).fullPoint := by
+    rw [ScalarChart.fullPoint, map_add, W.family.comp, W.family.vector] <;> rfl
+  rw [ho]
+  change W.family.map ((Fractions.lift P.d x hx).comp P.ψ) (U.atCentre a).fullPoint = _
+  rw [← W.family.comp, (U.atCentre a).fullPoint_pullback P, W.family.comp,
     Fractions.lift_comp, translate_at]
   exact congrArg (· + W.family.map x S.val) (W.family.identity T)
 
@@ -106,12 +110,13 @@ theorem commonEval_mark {A : Type} [CommRing A] [Algebra (Localization.Away U.h)
 
 /-- Specialize the same identity to a lift on the entire translated
 cover, before selecting a connected component. -/
-theorem commonEval_cover {A : Type} [CommRing A] [Algebra (Localization.Away U.h) A]
+theorem commonEval_cover {A : Type} [CommRing A] [iA : Algebra (Localization.Away (U.atCentre a).h) A]
     (q : Sol (Fractions.lift P.d x hx).toRingHom (P.Cover A)) (φ : k →+* ℂ)
     (t : H.Mark)
     (ht : H.eval t = φ.comp (q.toRingHom.comp ((P.fromSpread A).comp
-      ((algebraMap (Localization.Away U.h) A).comp f)))) :
-    H.eval t = (φ.comp (U.commonEval P x hx).toRingHom).comp f :=
-  U.commonEval_mark P x hx f (P.fibreAt A (Fractions.lift P.d x hx).toRingHom q) φ t ht
+      ((algebraMap (Localization.Away (U.atCentre a).h) A).comp f)))) :
+    H.eval t = (φ.comp (U.commonEval P x hx).toRingHom).comp f := by
+  letI : Algebra (Localization.Away U.h) A := iA
+  exact U.commonEval_mark P x hx f (P.fibreAt A (Fractions.lift P.d x hx).toRingHom q) φ t ht
 
 end SectionConjecture.LogBound.TorusCharts.ScalarOpen
