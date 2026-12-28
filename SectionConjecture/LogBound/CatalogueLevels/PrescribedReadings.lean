@@ -94,7 +94,7 @@ theorem Readings.prescribed (hr : G.Readings u B S h d R t width ε σ)
     (hH : f.ArcOrders sch.scale width ε Q.Z.U) (hA : f.ActiveCosts u.k σ Q.Z.U)
     (hf : (f.wires sch.scale width ε).Fits u.k Q.Z.U)
     (hp : D.ProbesAt u.k u.depth) : D.OnPhysical u.k u.depth B R := by
-  obtain ⟨L, _, hl⟩ := hr f hM hd hc ha hH hA hf
+  obtain ⟨L, _, hl⟩ := hr.2 f hM hd hc ha hH hA hf
   exact D.replace_probes (L := L) hl hp
 
 end GridInputs.Layer
