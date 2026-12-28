@@ -89,10 +89,14 @@ theorem table_time_reads (last : j.val + 1 = R)
   have hη : 0 ≤ η := (mul_nonneg (Nat.cast_nonneg _) (mul_nonneg hC hε)).trans cost
   refine table_jet_reads U p j y Y e last hη base hz he hw ht hs ?_ ?_
   · intro hside l
-    rw [← mul_sub, value_translatedBracket, ht, p.negative_polynomial j hside]
+    rw [← mul_sub, value_translatedBracket, ht]
+    unfold tableInclusion
+    rw [p.negative_polynomial j hside l]
     exact (A₀).ramp_time_dist j hC hε hr cost _ _ (neg hside l)
   · intro hside l
-    rw [value_translatedQuotient, ht, p.timeCorrection_polynomial]
+    rw [value_translatedQuotient, ht]
+    unfold tableInclusion
+    rw [p.timeCorrection_polynomial j]
     refine (A₀).ramp_time_dist j hC hε hr cost _ _ ?_
     intro i hi
     rw [Location.timeTaylor, PowerSeries.coeff_trunc, ite_eq_left hi]
