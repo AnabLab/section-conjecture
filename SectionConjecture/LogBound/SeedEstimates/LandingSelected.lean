@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.SeedEstimates.LandingPrice
 import SectionConjecture.LogBound.SeedEstimates.SelectedAt
 import SectionConjecture.LogBound.SeedEstimates.LandingActive
 import SectionConjecture.LogBound.SeedEstimates.DisplacedCasts
+import SectionConjecture.LogBound.SeedEstimates.PhaseSample
 
 /-!
 # Both flags on the displaced diagonal
@@ -50,13 +51,7 @@ theorem LandingChart.quiet :
   have := o.giant'
   have sub : BoundLE (Poly S.k) (Subpower (swell S.k β)) := o.jump.lift
   have : MulTo (vague S.k β 1) (Poly S.k) (vague S.k β 1) := sub.mul_right
-  have cost : Holds (vague S.k β 1) h.s := by
-    have c0 : Cost (swell S.k β) (-1) (S.rs β) := by
-      rw [Scale.rs, RealAPI.exp_neg]
-      exact Transport.Scale.Good.inv_price o.meter.gap.upper
-    exact c0.of_le h.radius.le
-  have wet := ((BoundLE.drop o.meter.gap.upper (by norm_num : (-1 : ℝ) < 0)).trans
-    sub.mist) (ComplexAPI.cnorm_nonneg _) cost
+  obtain ⟨cost, wet⟩ := ‡bounds_at_phase h o
   have variation : NearFlags (K := ★ℂ) (vague S.k β 1) (data.flag () h.s) (data.flag () 0) :=
     ((t.first).view_near wet cost).tens ((t.second).view_near wet cost).dual
       (BoundLE.nonpos (by norm_num))

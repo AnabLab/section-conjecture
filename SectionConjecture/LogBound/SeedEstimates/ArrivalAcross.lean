@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.ArrivalReceipt
+import SectionConjecture.LogBound.SeedEstimates.LandingReturn
 
 /-!
 # The displaced surface in the frame at turn zero
@@ -46,9 +47,8 @@ variable [Tangent.Current]
 private theorem shot_reset {I : Type} [DecidableEq I] [Fintype I] (X : HodgeEstimate I)
     (p q : EmbeddingReturn X.B.D) (n : ℤ) (t : (X.shot p).tr = 1) :
     (X.shot q).move n * ((X.shot q).move 0)⁻¹ = (X.shot p).move n := by
-  have z : (X.shot q).move 0 = (X.shot q).tr := by
-    simp [PointComparison.move, PointComparison.flow]
-  rw [z, PointComparison.move, mul_inv_cancel_right, PointComparison.move, t, _root_.mul_one]
+  rw [← (Ordinary.atLanding_move X p q n).2, PointComparison.move,
+    Ordinary.atLanding_tr, PointComparison.move, t]
   rfl
 
 /-- Keep the gauge at the displaced point and reset the move at the reference pick. -/
