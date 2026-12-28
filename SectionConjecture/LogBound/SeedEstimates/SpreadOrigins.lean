@@ -51,9 +51,10 @@ private theorem spread_overlap (B : Centre U M K₀ K₁)
   · apply IsLocalization.ringHom_ext (Submonoid.powers U.h)
     apply RingHom.ext
     intro t
-    simp only [RingHom.comp_apply]
-    rw [IsLocalization.Away.awayToAwayRight_eq, ScalarOpen.toField_algebraMap]
-    exact poly t
+    have he := IsLocalization.Away.awayToAwayRight_eq (S := Localization.Away U.h)
+      (P := Localization.Away (U.h * B.M.b)) U.h B.M.b t
+    exact (congrArg g he).trans
+      ((poly t).trans (congrArg τ (U.toField_algebraMap hh hinj t)).symm)
   · intro x y eq
     exact B.M.injective (j.injective (eq.trans (desk y).symm))
 

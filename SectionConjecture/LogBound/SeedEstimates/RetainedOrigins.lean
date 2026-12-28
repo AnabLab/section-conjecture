@@ -150,8 +150,9 @@ theorem centre_reference_origins
     apply IsLocalization.ringHom_ext (Submonoid.powers U.h)
     apply RingHom.ext
     intro w
-    simp only [RingHom.comp_apply, j]
-    rw [IsLocalization.Away.awayToAwayRight_eq]
+    have he := IsLocalization.Away.awayToAwayRight_eq (S := Localization.Away U.h)
+      (P := Localization.Away (U.h * B.M.b)) U.h B.M.b w
+    refine (congrArg B.chart.centre.toRingHom he).trans ?_
     exact (Division.Fractions.lift_apply (U.h * B.M.b) q (isUnit_iff_ne_zero.mpr hu) w).trans
       (Division.Fractions.lift_apply U.h q (isUnit_iff_ne_zero.mpr old) w).symm
   obtain ⟨P₀⟩ := (U.atCentre a₀).pullback S₀
@@ -162,7 +163,8 @@ theorem centre_reference_origins
   apply RingHom.ext
   intro z
   change ψ (x (ι (r.ψ z))) = ψ ((U.atCentre a₀).centre (f z))
-  rw [← overlap _ _ (compat z), x.commutes]
-  exact congrArg ψ (RingHom.congr_fun ce (f z))
+  apply congrArg ψ
+  exact (congrArg x (overlap _ _ (compat z)).symm).trans
+    ((x.commutes (j (f z))).trans (RingHom.congr_fun ce (f z)))
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.JetChart
