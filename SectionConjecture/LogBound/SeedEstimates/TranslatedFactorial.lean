@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.InstalledLift
+import SectionConjecture.LogBound.SeedEstimates.InstalledAt
 import SectionConjecture.LogBound.SeedEstimates.ArcSheet
 import SectionConjecture.LogBound.MarkedPivots.PaddedRead
 
@@ -75,9 +75,9 @@ variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {m : G.Mark (base H) (Fin h)}
 
 set_option maxHeartbeats 400000 in
-/-- Read the prescribed coefficient embedding on the fixed regular locus.
-For any admissible phased power the second reading uses the full arc tuple. -/
-theorem CentralPlan.prescribed_factorial_readings
+/-- Install the two locations without forgetting the input Hodge datum
+or the given injection of its equation generators. -/
+theorem CentralPlan.prescribed_factorial_at
     (p : CentralPlan ok D ((tilt (jetSum (R := R) V W) R).pull r) (shiftedFlag S d R) s)
     (c : JetChart t D.1) (closed : ∀ i j l, S.δ i (S.dlog (S.δ j) l) = S.δ j (S.dlog (S.δ i) l))
     (A : AbelianPanel.Standard E Z m.betti L)
@@ -108,7 +108,7 @@ theorem CentralPlan.prescribed_factorial_readings
     (∀ j, η (c.entry (.inl j)) = C (b.point (slots (.inl j))) + MvPowerSeries.X j) →
     (∀ j l, jetPartial j (b.restored l) = η (c.logEntry j l)) →
     ∀ {K₀ : Type} [Field K₀] [NumberField K₀] {F : Type} [Field F] [CharZero F]
-      [Algebra.IsAlgebraic ℚ F] (T : FI) (_ : A₀.jets.equationGenerators.α ↪ T.α)
+      [Algebra.IsAlgebraic ℚ F] (T : FI) (ι : A₀.jets.equationGenerators.α ↪ T.α)
       (B : Scales.Band) (q : Nat.Primes) (m₀ : ℕ) (β θ : K₀) (hβ : β ≠ 0),
     θ ≠ 0 → ∀ (c₀ : ℕ), 0 < c₀ → ∀ (ν : ℕ → F →+* ℂ)
       (i k : ℕ) (σ : ℝ), A₀.jets.atPlace (LiftPairing.place ν i) →
@@ -118,7 +118,7 @@ theorem CentralPlan.prescribed_factorial_readings
     ∀ u : ℂˣ, ‖u.val‖ = Real.exp (-((k : ℝ) ^ σ)) →
       (‖b.time‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖b.time⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
       (∀ j, x j ≠ 0 ∧ ‖x j‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖(x j)⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
-      a.InstalledLift A₀.jets.pointVariables T J B q m₀ r z β θ hβ c₀ ν i k σ
+      a.InstalledAt (G := T) A₀ ι B q m₀ r z β θ hβ c₀ ν i k σ
         (v false) (v true) z₀ τ u b.time x
         (fun j => D.1.eval (v false).y (c.entry (.inl j))) (fun j => b.point (slots (.inl j))) := by
   have pair := p.translated_torus_pair_at c closed left right boundary
@@ -172,11 +172,67 @@ theorem CentralPlan.prescribed_factorial_readings
       rw [arcPoint]
       exact (points _).symm
     have read := get out out' (.inr 2) (.inr 5) eb ea
-    refine ⟨sh, A₀, ι, rfl, place, factorial_ordinary T a.W A₀ ι ordinary, main, arc, hx, ha,
+    refine ⟨place, factorial_ordinary T a.W A₀ ι ordinary, main, arc, hx, ha,
       scales, scale, time, timeArc, mainPoint, heq_of_eq arcPoint, norm,
       read.1, read.2, eb, ea, htime, ?_⟩
     rw [arcPoint]
     exact fun j => (bounds j).2
+
+set_option maxHeartbeats 400000 in
+/-- Read the prescribed coefficient embedding on the fixed regular locus.
+For any admissible phased power the second reading uses the full arc tuple. -/
+theorem CentralPlan.prescribed_factorial_readings
+    (p : CentralPlan ok D ((tilt (jetSum (R := R) V W) R).pull r) (shiftedFlag S d R) s)
+    (c : JetChart t D.1) (closed : ∀ i j l, S.δ i (S.dlog (S.δ j) l) = S.δ j (S.dlog (S.δ i) l))
+    (A : AbelianPanel.Standard E Z m.betti L)
+    (left : PolynomialPower A.F.P d V) (right : PolynomialPower Y (R - 1) W)
+    (boundary : CommonBoundary hz Y) :
+    ∀ (a : DisplayColumns p) (v : Bool → EmbeddingReturn D.1),
+    D.1.eval (v false).y (c.logGate closed) ≠ 0 →
+    (∀ u, p.evaluate (D.1.eval (v u).y) = (c.target (D.1.eval (v u).y)).shift (R : ℤ)) →
+    ∀ {U : Type} {slots : (Fin h ⊕ Fin h) ↪ U} (b : Reserved.Sample slots) (z₀ : Fin h → ℤ),
+    ArcSheet R A V W r (v true) z₀ (fun j => b.point (slots (.inr j)) - 1) →
+    ∀ (e : Even h) (π : G.Lie (base H) ≃ₗ[ℂ] (Fin (h / 2) → ℂ)),
+    (∀ w j, (extendBasis (base H) A.b).repr w (holomorphic e j) = π (E.p.d (base H) w) j) →
+    G.AbVar → ∀ (hm : m.Integral), A.support = {i : Fin h | i.val < h / 2} →
+    ∀ (y : G.Lie (base H)) (lower : Bool → Fin h → ℂ) (n : ℕ) (hn : n ≠ 0)
+      (torsion : n • G.exp (base H) y = 0),
+    let mark := fun u => r.lift (v u).y
+    let ℓ := fun j => b.point (slots (.inr j)) - 1
+    let paths := AbelianPanel.integralPaths m hm π (E.p.d (base H) (L (mark false))) y lower n hn torsion
+    let sampled := (paths.marking e true).translate ((A.Ω⁻¹).valᵀ *ᵥ ℓ)
+    ∀ {sh : MarkedWires.Shape} {J : Ranks.Hodge h d R} (A₀ : HodgeData sh J),
+    (∀ u, A₀.coefficient u = ((if u then sampled else paths.marking e false).coefficients d).mhs) →
+    ∀ (x : A₀.jets.pointVariables.α → ℂ),
+    (∀ i, x (A₀.jets.torusAndLie i) = b.point (slots i)) →
+    (∀ i, A₀.jets.displacement (A₀.jets.torusAndLie i) = b.delta (slots i)) →
+    (∀ j, D.1.eval (v false).y (c.entry (.inl j)) = A₀.jets.common (A₀.jets.torusAndLie (.inl j))) →
+    (∀ i, A₀.jets.ordinary i ≠ 0) → (∀ j, b.point (slots (.inl j)) ≠ 0) →
+    ∀ (η : D.1.A →+* MvPowerSeries (Fin h) ℂ), constantCoeff.comp η = D.1.eval (v true).y →
+    (∀ j, η (c.entry (.inl j)) = C (b.point (slots (.inl j))) + MvPowerSeries.X j) →
+    (∀ j l, jetPartial j (b.restored l) = η (c.logEntry j l)) →
+    ∀ {K₀ : Type} [Field K₀] [NumberField K₀] {F : Type} [Field F] [CharZero F]
+      [Algebra.IsAlgebraic ℚ F] (T : FI) (_ : A₀.jets.equationGenerators.α ↪ T.α)
+      (B : Scales.Band) (q : Nat.Primes) (m₀ : ℕ) (β θ : K₀) (hβ : β ≠ 0),
+    θ ≠ 0 → ∀ (c₀ : ℕ), 0 < c₀ → ∀ (ν : ℕ → F →+* ℂ)
+      (i k : ℕ) (σ : ℝ), A₀.jets.atPlace (LiftPairing.place ν i) →
+    OrdinaryAt B k R A₀.jets.ordinary A₀.jets.ordinaryEquationColumn A₀.jets.embedding →
+    ∀ τ : K₀ →ₐ[ℚ] ℂ,
+    a.TranslatedLift A₀.jets.pointVariables T J B q m₀ r z β θ hβ c₀ ν i k σ (v false) (v true) z₀ ∧
+    ∀ u : ℂˣ, ‖u.val‖ = Real.exp (-((k : ℝ) ^ σ)) →
+      (‖b.time‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖b.time⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
+      (∀ j, x j ≠ 0 ∧ ‖x j‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖(x j)⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
+      a.InstalledLift A₀.jets.pointVariables T J B q m₀ r z β θ hβ c₀ ν i k σ
+        (v false) (v true) z₀ τ u b.time x
+        (fun j => D.1.eval (v false).y (c.entry (.inl j))) (fun j => b.point (slots (.inl j))) := by
+  intro a v reg eq U slots b z₀ sheet e π adapt av hm support y lower n hn torsion mark ℓ paths sampled
+    sh J A₀ coeff x points delta common nz endpoints η zero coord deriv
+    K₀ _ _ F _ _ _ T ι B q m₀ β θ hβ hθ c₀ hc₀ ν i k σ place ordinary τ
+  obtain ⟨translated, installed⟩ := p.prescribed_factorial_at c closed A left right boundary
+    a v reg eq b z₀ sheet e π adapt av hm support y lower n hn torsion A₀ coeff x points delta
+    common nz endpoints η zero coord deriv T ι B q m₀ β θ hβ hθ c₀ hc₀ ν i k σ place ordinary τ
+  exact ⟨translated, fun u norm htime bounds =>
+    ⟨sh, A₀, ι, rfl, installed u norm htime bounds⟩⟩
 
 set_option maxHeartbeats 400000 in
 /-- The chart and the two powers determine the open. The marked return,
