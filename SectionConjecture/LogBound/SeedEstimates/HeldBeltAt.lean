@@ -50,7 +50,7 @@ local notation "Pt" => Sol (algebraMap ℤ ℂ)
 variable [Module.Finite (Localization.Away M.d) (M.Cover A)] [Algebra.Etale (Localization.Away M.d) (M.Cover A)]
     {σ ρ : Type} [Finite σ] [Finite ρ] {u : σ → l.T.R} {T : Tower l.sectionAtZero u}
     {W : Patch T (PadicAlgCl p)} {z : ρ → l.T.R} {I : Finset (PadicAlgCl p)}
-    {B : Disk l.T ℂ_[p]} {K : IntermediateField ℚ k} {N : ℕ}
+    {B : SmallDivision.Disk l.T ℂ_[p]} {K : IntermediateField ℚ k} {N : ℕ}
     {Q : ArcInput (Reserved.points (Slots σ ρ P.a) (Fin h)) K I N}
     {V₀ : Values l.T (Fin h)} {hv : V₀.Fits B} {hw : Nested W B} {S : ArcSource l u}
     {tower : OnTower Q.ground hv hw z S.b (S.a ^ 2)}
@@ -123,8 +123,11 @@ theorem eventually_held_belt_at (hA : S.Matches tower) (values : V₀ = V₁)
     (some : S.b.J ⊕ S.b.J → Option (S.b.J ⊕ S.b.J))
   obtain ⟨_, budget⟩ := Interpolation.eventually_belt_polygon_arguments tower c₀ B₀
     band hc hcap htol hr pos
-  obtain ⟨r, positive, _, read⟩ := ArcSource.Matches.receiver_endpoint
+  letI : Algebra (Localization.Away (V₁).den) (M.Cover A) :=
+    inferInstanceAs (Algebra (Localization.Away M.d) (M.Cover A))
+  have endpoint := ArcSource.Matches.receiver_endpoint
     (S := S) (V := V₁) (A := tower) Dp patch π H pe (M.Cover A) hA gen atOrigin hπ args c₀ B₀
+  obtain ⟨r, positive, _, read⟩ := endpoint
   filter_upwards [budget, eventually_tint_time band hc positive] with κ bounds timeSmall
   intro v d₁ Y ψ n a₁ s₁ adm Δ _ o₁ n₁ r₁ belt ξ ceiling hδ he e weight sample θ α
     h₀ slots b₀ point idx σ₀ κ₀ τ χ agree L hL j₀ slot inputs w q₀ f origin b o₀ base sheet V W₀ near
