@@ -33,6 +33,8 @@ theorem marked_pencil (H : Plain E τ) (a : τ → A)
         (∀ j, IsUnit ((D j).eval₂ f.toRingHom (fun i => algebraMap E S.A (b i)))) ∧
         ∃ (F : MvPolynomial (Option τ) S.A) (P : PlaneChart S z F)
           (c : Hom P.star.U.H H.H) (g : Pass P.star.U.H (line E).H),
+          IsUnit (aeval (R := S.A) (OAI.AlgebraicGeometry.ZilberPink.Transport.splice
+            (X (σ := τ) (R := S.A)) 0) F) ∧
           (∀ i, c.ψ (H.X i) = P.star.loc.ψ
             (P.p (C (f (a i)) + X none * C (algebraMap E S.A (b i)) +
               X none ^ 2 * X (some i)))) ∧
@@ -75,6 +77,6 @@ theorem marked_pencil (H : Plain E τ) (a : τ → A)
   obtain ⟨P⟩ := exists_planeChart S z F hz hf
   obtain ⟨c, g, hc, hg⟩ := pencil_maps P H (f ∘ a) (fun i => algebraMap E S.A (b i))
     (dvd_mul_right _ _) (v none) Q (dvd_mul_left _ _) h
-  exact ⟨F, P, c, g, hc, hg⟩
+  exact ⟨F, P, c, g, hf, hc, hg⟩
 
 end SectionConjecture.LogBound.PlaneAnchor
