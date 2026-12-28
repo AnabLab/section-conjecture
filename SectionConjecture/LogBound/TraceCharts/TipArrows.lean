@@ -27,6 +27,8 @@ transports of the two systems along the routes of every desk loop then gives a c
   the integral transports of `X₁` and `X₂` along every route of that hall gives a central arrow:
   the desk loops of both vertices are sent to the same desk loop of the hall, read at the two
   lifted marks, and the dock between these marks enters the matrix.
+* `SeedLines.PairComparison.arrowOfHall_matrix_registered`: read against the frames at one
+  common mark of the hall (the registered frames), the arrow is the integral intertwiner itself.
 -/
 
 set_option autoImplicit false
@@ -173,6 +175,43 @@ def PairComparison.arrowOfHall {D₀ : Hall} {X₁ : ArithmeticSystem 2 D₀ (F 
           deskRoute_congr common.symm _ _ d₂ d₂, deskRoute_dock _ d₁ d₂]
       rw [r₁, r₂]
       exact intertwines_dock h₁ h₂ C hC _ _)
+
+open SeedEstimates.RootedSweep in
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- **The arrow at the registered frames.** Read both vertices against the frames of their
+systems at one mark `m₀` of the Hall: at a point whose two comparisons are the dock transports from
+`m₀` to the lifted marks, the central arrow of two systems on one hall reads exactly the integral
+intertwiner `C`, reduced modulo `2 ^ K`. -/
+theorem PairComparison.arrowOfHall_matrix_registered {D₀ : Hall}
+    {X₁ : ArithmeticSystem 2 D₀ (F v₁.1).I} {X₂ : ArithmeticSystem 2 D₀ (F v₂.1).I}
+    (h₁ : X₁.Integral) (h₂ : X₂.Integral)
+    (f₁ : Pass (a.line v₁.1).cage.W D₀) (f₂ : Pass (a.line v₂.1).cage.W D₀)
+    (hX₁ : (F v₁.1).system = X₁.pull f₁) (hX₂ : (F v₂.1).system = X₂.pull f₂)
+    (common : ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ =
+      ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp f₂.ψ)
+    {K : ℕ} (le₁ : K ≤ levels v₁.1) (le₂ : K ≤ levels v₂.1)
+    (C : Matrix (F v₂.1).I (F v₁.1).I ℤ_[2])
+    (hC : ∀ s t r, C * (h₁.trZ s t r).val = (h₂.trZ s t r).val * C)
+    {m₀ : D₀.Mark} (e₁ : D₀.loc m₀ = D₀.loc (f₁.lift s₁))
+    (e₂ : D₀.loc m₀ = D₀.loc (f₂.lift s₂))
+    (x : Sol (EtalePathAction.seat u).rv (a.actualDesk F levels e₀ he₀ v₁ v₂).Alg)
+    (hx₁ : reduce le₁ ((PairComparison.ofTips hc hc₂ hs₁ hs₂).cmp₁ x) =
+      Matrix.GeneralLinearGroup.map (PadicInt.toZModPow K) (h₁.trZ m₀ (f₁.lift s₁) (D₀.dock e₁)))
+    (hx₂ : reduce le₂ ((PairComparison.ofTips hc hc₂ hs₁ hs₂).cmp₂ x) =
+      Matrix.GeneralLinearGroup.map (PadicInt.toZModPow K)
+        (h₂.trZ m₀ (f₂.lift s₂) (D₀.dock e₂))) :
+    (PairComparison.arrowOfHall hc hc₂ hs₁ hs₂ h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC).matrix
+      x = C.map (PadicInt.toZModPow K) := by
+  have key := congrArg (fun M => M.map (PadicInt.toZModPow K))
+    (dock_normalize h₁ h₂ C hC e₁ e₂ (common_loc hc hc₂ hs₁ hs₂ f₁ f₂ common))
+  simp only [Matrix.map_mul] at key
+  show (reduce le₂ ((PairComparison.ofTips hc hc₂ hs₁ hs₂).cmp₂ x)⁻¹).val *
+      ((h₂.trZ (f₁.lift s₁) (f₂.lift s₂)
+        (D₀.dock (common_loc hc hc₂ hs₁ hs₂ f₁ f₂ common))).val * C).map
+          (PadicInt.toZModPow K) *
+      (reduce le₁ ((PairComparison.ofTips hc hc₂ hs₁ hs₂).cmp₁ x)).val = _
+  rw [map_inv, hx₁, hx₂, ← map_inv, Matrix.map_mul]
+  exact key
 
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts

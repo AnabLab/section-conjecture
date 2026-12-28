@@ -17,6 +17,7 @@ Part of #2120 (the H certificate, (P1): the endpoint readings of a central arrow
 * `intertwines_dock`: a matrix intertwining the integral transports of two systems along every
   route, composed with the dock transport of the target, intertwines the transport of a loop at
   the first mark with the transport of the conjugated loop at the second mark.
+* `dock_normalize`: read in the frames at one common mark, this matrix is the intertwiner itself.
 -/
 
 set_option autoImplicit false
@@ -123,5 +124,30 @@ theorem intertwines_dock {X₁ : ArithmeticSystem 2 H I₁} {X₂ : ArithmeticSy
         ((h₂.trZ s t (H.dock e)).val * C) := by
   rw [Matrix.mul_assoc, hC, ← Matrix.mul_assoc, ← Units.val_mul, ← trZ_dock_conj h₂ e r,
     Units.val_mul, Matrix.mul_assoc]
+
+/-- **Docks from a common mark.** Read both systems in their frames at one mark `m₀` over the
+location of `m₁` and `m₂`. The intertwiner `trZ₂ (dock) * C` between the marks `m₁` and `m₂` then
+becomes `C` itself. -/
+theorem dock_normalize {X₁ : ArithmeticSystem 2 H I₁} {X₂ : ArithmeticSystem 2 H I₂}
+    (h₁ : X₁.Integral) (h₂ : X₂.Integral) (C : Matrix I₂ I₁ ℤ_[2])
+    (hC : ∀ s t r, C * (h₁.trZ s t r).val = (h₂.trZ s t r).val * C)
+    {m₀ m₁ m₂ : H.Mark} (e₁ : H.loc m₀ = H.loc m₁) (e₂ : H.loc m₀ = H.loc m₂)
+    (e : H.loc m₁ = H.loc m₂) :
+    (h₂.trZ m₀ m₂ (H.dock e₂))⁻¹.val * ((h₂.trZ m₁ m₂ (H.dock e)).val * C) *
+      (h₁.trZ m₀ m₁ (H.dock e₁)).val = C := by
+  have hd : h₂.trZ m₁ m₂ (H.dock e) * h₂.trZ m₀ m₁ (H.dock e₁) = h₂.trZ m₀ m₂ (H.dock e₂) := by
+    apply ArithmeticSystem.Integral.up_injective
+    simp only [map_mul, ArithmeticSystem.Integral.up_trZ]
+    rw [← X₂.tr_trans, ← Hall.dock_trans]
+  calc (h₂.trZ m₀ m₂ (H.dock e₂))⁻¹.val * ((h₂.trZ m₁ m₂ (H.dock e)).val * C) *
+        (h₁.trZ m₀ m₁ (H.dock e₁)).val
+      = (h₂.trZ m₀ m₂ (H.dock e₂))⁻¹.val * ((h₂.trZ m₁ m₂ (H.dock e)).val *
+          (C * (h₁.trZ m₀ m₁ (H.dock e₁)).val)) := by simp only [Matrix.mul_assoc]
+    _ = (h₂.trZ m₀ m₂ (H.dock e₂))⁻¹.val * ((h₂.trZ m₁ m₂ (H.dock e)).val *
+          ((h₂.trZ m₀ m₁ (H.dock e₁)).val * C)) := by rw [hC]
+    _ = ((h₂.trZ m₀ m₂ (H.dock e₂))⁻¹ *
+          (h₂.trZ m₁ m₂ (H.dock e) * h₂.trZ m₀ m₁ (H.dock e₁))).val * C := by
+        simp only [Units.val_mul, Matrix.mul_assoc]
+    _ = C := by rw [hd, inv_mul_cancel, Units.val_one, Matrix.one_mul]
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
