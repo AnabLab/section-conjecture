@@ -3,7 +3,9 @@ import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.DeepLevels
 import SectionConjecture.Phase2.InertiaIndex
+import SectionConjecture.Phase2.TameLocalDegree
 import SectionConjecture.Phase2.TypeTwoPoints
+import SectionConjecture.Standard.CyclicNorm
 import SectionConjecture.Standard.ResolutionNonsingularities
 import SectionConjecture.Phase2.RootOfSplit
 
@@ -1183,6 +1185,95 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- At one point of an irrational level, divisibility of the order of the
+decomposition group by a tame prime supplies all the required roots of values.
+This uses the constant residues and rational rank one over the constants in
+§4 of *The p-adic section conjecture* (6 October 2026), `lem:annular-unit`. -/
+theorem exists_value_root_of_decomposition_order [CharZero k]
+    (hF : IsCurveFunctionField k F) {W : ValuationSubring (Ω F)}
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) {ℓ : ℕ} (hℓ : ℓ.Prime) (hne : ℓ ≠ p)
+    {t : K₀} (ht : (t : Ω F) ∉ Kbar k F) {x : ℝ} (hx : 0 < x) (hxi : Irrational x)
+    {U : ValuationSubring (Ω F)} (hU : AtCollarLevel p W t x U)
+    (Y : IntermediateField K₀ (Ω F)) (hY : FiniteDimensional K₀ Y)
+    (hd : ℓ ∣ Nat.card ((U.comap (algebraMap Y (Ω F))).decompositionSubgroup K₀)) :
+    ∀ a : K₀, ∃ y ∈ Y, U.valuation y ^ ℓ = U.valuation (a : Ω F) := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let := hY
+  let ι := (algebraMap (Kbar k F) (Ω F)).codRestrict K₀
+    (fun c ↦ IntermediateField.subset_adjoin F _ c.2)
+  let v := U.valuation.comap (algebraMap Y (Ω F))
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  have ht0 : (t : Ω F) ≠ 0 := fun h ↦ ht (by rw [h]; exact (Kbar k F).zero_mem)
+  have hconst := exists_pow_eq_zpow_of_Kbar (F := F) hW
+  have hdom := exists_dominant_term hp ht0 hx hxi hconst
+  have halg : Algebra.IsAlgebraic (Algebra.adjoin (Kbar k F) {(t : Ω F)}) (Ω F) := by
+    have := (isTranscendenceBasis_of_notMem hF ht).isAlgebraic
+    rwa [Set.range_const] at this
+  have hunit : v (ℓ : Y) = 1 := by
+    change U.valuation (algebraMap Y (Ω F) ℓ) = 1
+    rw [map_natCast]
+    exact Standard.CyclicNorm.valuation_natCast_eq_one U (p := p)
+      (U.mem_nonunits_iff.mpr (valuation_natCast_lt_one hU hp))
+      fun h ↦ hne ((Nat.prime_dvd_prime_iff_eq Fact.out hℓ).mp h).symm
+  have hc (a : Y) (ha : v a = 1) : ∃ c : K₀, v (algebraMap K₀ Y c - a) < 1 := by
+    obtain ⟨c, h⟩ := exists_sub_lt_one_of_atCollarLevel hp ht0 hx hxi hconst hdom halg hU a ha
+    exact ⟨ι c, h⟩
+  have hgen (a : Y) (ha : a ≠ 0) : ∃ n : ℕ, 0 < n ∧ ∃ (j : ℤ) (c : Kbar k F),
+      v a ^ n = U.valuation (t : Ω F) ^ j * v (algebraMap K₀ Y (ι c)) := by
+    obtain ⟨n, hn, i, j, he⟩ := exists_pow_eq_of_atCollarLevel hconst hdom halg hp0 ht0 hU a
+      (fun h ↦ ha (Subtype.ext h))
+    refine ⟨n, hn, j, (p : Kbar k F) ^ i, ?_⟩
+    change U.valuation (a : Ω F) ^ n =
+      U.valuation (t : Ω F) ^ j * U.valuation ((p : Ω F) ^ i)
+    rw [map_zpow₀, he, mul_comm]
+  obtain ⟨σ, hσ, hσne, hv⟩ := exists_order_prime_of_local_degree U hℓ hd
+  intro a
+  obtain ⟨y, hy⟩ := exists_value_root_of_local_action ι v σ hℓ hσ hσne hunit hv hc _ hgen a
+  exact ⟨y, y.property, hy⟩
+
+/-- **Local degree on a stable edge**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:stable-edge-root` (lines 69–190 of
+`04-tame-roots.tex`), at the irrational level of `lem:etale-collars`.
+
+Fix one prolongation `U`. The geometric input needed here is a finite étale
+cover on which the stabilizer of the restriction of `U` has order divisible
+by `ℓ`. First pass to the Galois closure of the two given covers. The
+positive-genus points on the two sides put the point over the irrational
+level on a stable edge, as explained below. The tame covering of the
+metrized complex in `lem:stable-edge-root` has expansion factor `ℓ` there
+(for a bridge, first make its lifts nonseparating). On passing to a Galois
+closure, the expansion factor divides the local degree, the order of the
+decomposition group. One such factor at the chosen point suffices.
+
+This needs further decomposition. -/
+theorem exists_local_degree_of_genus_on_both_sides [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)))
+    (x₁ x₂ : ℝ) (hx₁ : 0 < x₁) (hx₁x : x₁ < x) (hxx₂ : x < x₂)
+    (V₁ V₂ : ValuationSubring (Ω F)) (hV₁ : AtCollarLevel p W u x₁ V₁) (hr₁ : IsCoatom V₁)
+    (hV₂ : AtCollarLevel p W u x₂ V₂) (hr₂ : IsCoatom V₂)
+    (Y₁ Y₂ : IntermediateField K₀ (Ω F)) (hY₁ : FiniteDimensional K₀ Y₁)
+    (hY₂ : FiniteDimensional K₀ Y₂)
+    (het₁ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₁, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (het₂ : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₂, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom Y₁) (V₁.comap (algebraMap Y₁ (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom Y₂) (V₂.comap (algebraMap Y₂ (Ω F))))
+    (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W u x U) (hrU : IsCoatom U) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ℓ ∣ Nat.card ((U.comap (algebraMap Y (Ω F))).decompositionSubgroup K₀) := by
+  sorry
+
 /-- **Roots on stable node annuli**, *The p-adic section conjecture* (6 October 2026), §4,
 `lem:stable-edge-root`, with `lem:annular-unit`, for the annulus around an irrational level.
 Let `u` be a function on the curve `X` whose level `v(u) = x` is a single point `ξ` of the
@@ -1222,7 +1313,10 @@ annulus around `ξ'` without zeros and poles of `a`, `lem:annular-unit` gives
 `a = c S ^ d (1 + h)` with `|h| < 1`, and the values of constants are divisible. So the value
 of `a` at a point `ξ''` of `Y'` above `ξ'` is the `ℓ`-th power of the value of an analytic
 function near `ξ''`. The function field of `Y'` is dense in the completed residue field of
-`ξ''`, so this is the value of a function on `Y'`. This needs further decomposition. -/
+`ξ''`, so this is the value of a function on `Y'`.
+
+The proof below uses only the local degree at one prolongation of `ξ`. It obtains the roots
+of values by the cyclic action and passes to a Galois closure for the other prolongations. -/
 theorem exists_etale_root_of_genus_on_both_sides [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -1247,7 +1341,16 @@ theorem exists_etale_root_of_genus_on_both_sides [CharZero k]
         ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
       ∀ V, AtCollarLevel p W u x V → IsCoatom V →
         ∀ a : K₀, ∃ y ∈ Y, V.valuation y ^ ℓ = V.valuation (a : Ω F) := by
-  sorry
+  by_cases h : ∃ U, AtCollarLevel p W u x U ∧ IsCoatom U
+  · obtain ⟨U, hU, hrU⟩ := h
+    obtain ⟨Y, hY, het, hd⟩ := exists_local_degree_of_genus_on_both_sides p k F hF hg W hW
+      hp hr ℓ hℓ ho hne u hu x hxi huniq x₁ x₂ hx₁ hx₁x hxx₂ V₁ V₂ hV₁ hr₁ hV₂ hr₂
+      Y₁ Y₂ hY₁ hY₂ het₁ het₂ hg₁ hg₂ U hU hrU
+    have hroot := exists_value_root_of_decomposition_order p k F hF hW hp hℓ hne hu
+      (hx₁.trans hx₁x) hxi hU Y hY hd
+    obtain ⟨Z, hZ, hetZ, hz⟩ := exists_galois_root_over_point hF Y hY het hroot
+    exact ⟨Z, hZ, hetZ, fun V hV hrV ↦ hz V (huniq U V hU hrU hV hrV)⟩
+  · exact ⟨Y₁, hY₁, het₁, fun V hV hrV ↦ (h ⟨V, hV, hrV⟩).elim⟩
 
 variable {p k F} in
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in

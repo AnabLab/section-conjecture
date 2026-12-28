@@ -47,7 +47,8 @@ theorem equation_code_le (N : ℕ) (θ : F) (f : PowerSeries F)
   have eq : MvPolynomial.aeval (fun l => PowerSeries.map e.toRingHom (x l)) Q =
       PowerSeries.map e.toRingHom ((PowerSeries.X - PowerSeries.C θ) ^ (2 * R - 1) * f) := by
     rw [← divides, MvPolynomial.eval₂_comp_left, hm, ← image,
-      MvPolynomial.aeval_def, MvPolynomial.eval₂_map, PowerSeries.algebraMap_eq] <;> rfl
+      MvPolynomial.aeval_def, MvPolynomial.eval₂_map, PowerSeries.algebraMap_eq]
+    rfl
   rw [eq] at hq
   exact translatedQuotient_le e N R θ f bound ha ha' hq
     (w∞.hasSeriesAt_aeval Q loc) hρ ht i cost
@@ -65,8 +66,8 @@ theorem input_code_le (N b : ℕ) (l : ScalarInputs (V₀).α R)
     (i : ℕ) (hi : i < j.val + 1) (cost : B * a ^ (N + 1) * 2 ≤ ε * ρ ^ i) :
     ‖(translatedBracket e p.theta N (SmallColumns.arc b x l)).coeff i -
        (p.inputTaylor j l).coeff i‖ ≤ ε := by
-  have idl : (A₀).jets.inputColumns l = l := rfl
-  rw [Location.inputTaylor, hs, HodgeData.scales, idl]
+  unfold Location.inputTaylor
+  rw [hs]
   rcases l with m | v
   · let P := MvPolynomial.monomial m.val (1 : ℂ)
     let c := (b : ℂ) ^ R
@@ -87,8 +88,10 @@ theorem input_code_le (N b : ℕ) (l : ScalarInputs (V₀).α R)
     change ‖_ - PowerSeries.coeff i (PowerSeries.C c * p.timeTrace P)‖ ≤ ε at h
     rw [PowerSeries.coeff_C_mul] at h
     change ‖_ - (Polynomial.C (((b ^ R : ℕ) : ℂ)) * p.timeTaylor j P).coeff i‖ ≤ ε
-    rw [Polynomial.coeff_C_mul, Nat.cast_pow, Location.timeTaylor,
-      PowerSeries.coeff_trunc, ite_eq_left hi]
+    have coeff : (p.timeTaylor j P).coeff i = PowerSeries.coeff i (p.timeTrace P) := by
+      unfold Location.timeTaylor
+      rw [PowerSeries.coeff_trunc, ite_eq_left hi]
+    rw [Polynomial.coeff_C_mul, Nat.cast_pow, coeff]
     exact h
   · have hg : w∞.HasSeries (fun _ : Unit => s₀) (fun z => z () ^ (v.val + 1))
         (PowerSeries.map e.toRingHom (SmallColumns.arc (R := R) b x (.inr v))) := by
@@ -101,9 +104,12 @@ theorem input_code_le (N b : ℕ) (l : ScalarInputs (V₀).α R)
       ((PowerSeries.C p.theta + PowerSeries.X) ^ (v.val + 1))‖ ≤ ε at h
     change ‖_ - (Polynomial.C ((1 : ℕ) : ℂ) *
       (Polynomial.X + Polynomial.C p.theta) ^ (v.val + 1)).coeff i‖ ≤ ε
-    rw [Nat.cast_one, map_one, one_mul, ← Polynomial.coeff_coe,
-      Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C,
-      add_comm (PowerSeries.X : PowerSeries ℂ) (PowerSeries.C p.theta)]
+    have coeff : ((Polynomial.X + Polynomial.C p.theta) ^ (v.val + 1)).coeff i =
+        PowerSeries.coeff i ((PowerSeries.C p.theta + PowerSeries.X) ^ (v.val + 1)) := by
+      rw [← Polynomial.coeff_coe, Polynomial.coe_pow, Polynomial.coe_add,
+        Polynomial.coe_X, Polynomial.coe_C,
+        add_comm (PowerSeries.X : PowerSeries ℂ) (PowerSeries.C p.theta)]
+    rw [Nat.cast_one, map_one, one_mul, coeff]
     exact h
 
 end SectionConjecture.LogBound.JointPlan.Centres.FactorialColumns
