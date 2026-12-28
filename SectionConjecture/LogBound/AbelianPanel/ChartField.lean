@@ -65,9 +65,17 @@ private theorem chart_square {H : Hall} (j : H.E →+* k)
     (((RingHom.congr_fun hc (j x)).trans (RingHom.congr_fun hj x)).symm)
 
 /-- The abelian data for the same mark and chart map as the torus data.
-The field and finite list here can be passed directly to the chart builder. -/
+The field and finite list here can be passed directly to the chart builder.
+
+One model `Y₂` over a number field `K₂` is fixed first, before the field and the list
+(trperiod 1145–1155, trmark 95–107): the model on every chart is its base change, so its cart
+from the model of `G` factors through a cart to `Y₂`, and likewise for the vector extension. -/
 theorem model_on_desk (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap R₀ E))
     (hi : Function.Injective (U.toField hh hinj)) :
+    ∃ (K₂ : IntermediateField ℚ ℂ) (_ : NumberField K₂) (u₂ : Sp k ⟶ Sp K₂)
+      (Y₂ : AGp (Sp K₂)) (E₂ : Y₂.VecExt) (a₂ : Cart u₂ (model G) Y₂)
+      (b₂ : Cart u₂ V.E.total E₂.total),
+      u₂.pt (Vertical.base k ℂ) = Vertical.base K₂ ℂ ∧ Y₂.AbVar ∧
     ∃ F₀ : IntermediateField ℚ k, FiniteDimensional ℚ F₀ ∧ ∃ l : Finset B₀,
       ∀ {H : Hall}, F₀.map (algebraMap k ℂ).toRatAlgHom ≤ H.E →
       ∀ (f : H.A →+* B₀), Function.Injective f → (∀ x ∈ l, x ∈ Set.range f) →
@@ -80,10 +88,13 @@ theorem model_on_desk (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap R�
         (Z : B.total.pt (Sp.pt (algebraMap H.E H.A))),
         Y.AbVar ∧ B.Universal ∧ b.Comm a V.E.p B.p ∧
         atMark B.total Z (p.lift D.zero) = b.pt e (V.E.total.map (algebraMap E ℂ)
-          (by simp [Vertical.base, IsScalarTower.algebraMap_eq k E ℂ]) (U.generic E)) := by
-  obtain ⟨K, hK, l, hl⟩ := U.open_model
+          (by simp [Vertical.base, IsScalarTower.algebraMap_eq k E ℂ]) (U.generic E)) ∧
+        ∃ (h : K₂ ≤ H.E) (c : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) Y Y₂)
+          (cE : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) B.total E₂.total),
+          a.alg.hom ≫ c.alg.hom = a₂.alg.hom ∧ b.alg.hom ≫ cE.alg.hom = b₂.alg.hom := by
+  obtain ⟨K, hK, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, l, hl⟩ := U.open_model
   obtain ⟨F₀, hF, hf⟩ := retain_constants (algebraMap k ℂ) K
-  refine ⟨F₀, hF, l, ?_⟩
+  refine ⟨K, hK, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, F₀, hF, l, ?_⟩
   intro H hH f inj hit F D τ p val agree
   let s := p.lift D.zero
   have hs : H.eval s = ((algebraMap E ℂ).comp (U.toField hh hinj)).comp f := by
@@ -102,12 +113,12 @@ theorem model_on_desk (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap R�
     rw [IsScalarTower.algebraMap_apply k R₀ B₀, U.toField_algebraMap,
       ← IsScalarTower.algebraMap_apply k R₀ E, ← IsScalarTower.algebraMap_apply k E ℂ]
   have sq := chart_square U j.toRingHom hj f ((algebraMap E ℂ).injective.comp hi) hc s hs
-  obtain ⟨Y, B, a, b, Z, hY, hB, comm, hz⟩ :=
+  obtain ⟨Y, B, a, b, Z, hY, hB, comm, hz, c, cE, hc, hcE⟩ :=
     hl H.E (hf.trans hH) j.toRingHom hj f inj hit sq
   have e : (Sp.map j.toRingHom).pt (Vertical.base k ℂ) = base H := by
     rw [Sp.map_pt, Vertical.base, Sp.toRingHom_pt, hj]
   exact ⟨_, Y, B, a, b, e, Z, hY, hB, comm,
-    openSection_atMark U b e f _ Z hz hh hinj s hs⟩
+    openSection_atMark U b e f _ Z hz hh hinj s hs, hf.trans hH, c, cE, hc, hcE⟩
 
 set_option maxHeartbeats 400000 in
 /-- Choose the field and the chart functions so the prescribed Lie basis
