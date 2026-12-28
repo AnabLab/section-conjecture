@@ -33,8 +33,10 @@ variable {V : Flags.Survey} {sch : V.Schedule} {Q : Input sch} {N : ℕ} {vr : G
 
 /-- The distances determined before taking any sample. The very products
 that realize the probes on the two sheets remain available for the native
-comparison. Only the wire fits are needed for the two order estimates. -/
+comparison. One raw sheet works at every later radius and rate, by
+Proof-GridProfiles §5. Only the wire fits are needed for the two order estimates. -/
 def Readings (σ : ℕ → ℝ) : Prop :=
+  (∃ W, Q.Represents W ∧ G.OnGrid u.k u.depth B σ W) ∧
   ∀ (f : Frame S h d) {M : ℕ}, M + 1 ≤ N →
     f.Displayed sch.scale u.k M Q.Z.U →
     f.common.Room sch.scale u.k M Q.Z.U → f.arc.Room sch.scale u.k M Q.Z.U →
@@ -64,7 +66,7 @@ theorem retained (hu : ∀ i, u.k i = sch.scale i ^ 2) (he : 0 < ε)
     ∃ s ∈ Active.interval B, s ∉ E ∧ ∃ a ∈ Set.Ioo B.lower B.upper, a ∉ A s ∧
       ∃ p : u.RetainedPair B Q.Z.U ready a s,
         G.Readings u B S h d R t width ε (fun i => (p.σ i : ℝ)) := by
-  obtain ⟨s, hs, hse, hgen⟩ := Frame.sampled_of_layer (B := B) (v := u.depth)
+  obtain ⟨W, rep, s, hs, hse, hgen⟩ := Frame.sampled_with_grid (B := B) (v := u.depth)
     (S := S) (h := h) (d := d) (R := R) (t := t) (width := width) (ε := ε) Q hu G hE
   have hlt : B.lower < B.upper := by
     unfold Scales.Band.lower Scales.Band.upper
@@ -72,11 +74,12 @@ theorem retained (hu : ∀ i, u.k i = sch.scale i ^ 2) (he : 0 < ε)
   obtain ⟨a, ha, hae⟩ := ((hA s).dense_compl ℝ).inter_open_nonempty
     _ isOpen_Ioo (Set.nonempty_Ioo.mpr hlt)
   obtain ⟨p⟩ := u.retained_pair Q.free ha hs hr
-  refine ⟨s, hs, hse, a, ha, hae, p, ?_⟩
+  obtain ⟨grid, measured⟩ := hgen _ p.active
+  refine ⟨s, hs, hse, a, ha, hae, p, ⟨W, rep, grid⟩, ?_⟩
   intro f M hM hd hc ha hH hact hf
   have hw := sch.strictMono.tendsto_atTop.mono_left Q.free
   obtain ⟨_, _, om, oa, _⟩ := (f.wires sch.scale width ε).bounds he hf hu hw
-  exact hgen _ p.active f hM hd hc ha hH hact om oa
+  exact measured f hM hd hc ha hH hact om oa
 
 end GridInputs.Layer
 
