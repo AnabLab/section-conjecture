@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TorusSelection.SeedPrefix
 import SectionConjecture.LogBound.TorusCharts.AuxiliaryRoutes
+import SectionConjecture.LogBound.TorusCharts.AuxiliaryGeneration
 import SectionConjecture.LogBound.MarkedCharts.SeedFrames
 
 /-!
@@ -29,6 +30,14 @@ the routes are those of the given paths (`LineData.Paths.routes`, with (R1)–(R
 boxes are a subdivision at `ε` (`PathBoxes.exists_boxes`), the fixed sections are the
 cusp and the auxiliary sections, and `FixedClear` holds by `fixedClear_of_units`. Only
 the boxes depend on `ε`.
+
+The bare record `SeedSpread` is a container: it allows empty path sets, frames unrelated
+to the lines and an arbitrary `kind`. The compatibility with the actual diagram is the
+separate named structure `SeedSpread.Actual` on the same `S` (oai-miner's check of
+b7a247ead): two holes, one small working parameter `0 < c < c' < 1` with a smooth punctured
+disc at every lift ([M] 7145–7148), the local system on the cover of the punctured lines
+with spanning sections, and (R4) on the given paths with a full-rank ordered selection at
+every lift (the literal basis slots; [M] 7148–7151).
 -/
 
 set_option autoImplicit false
@@ -57,7 +66,7 @@ end SectionConjecture.LogBound.TorusCharts.Centre.LineData
 namespace SectionConjecture.LogBound.TorusSelection.Coverage
 
 open SAV AV Vertical TorusCharts TorusCharts.Centre MarkedCharts
-open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds
 open Counterexample Counterexample.Coordinates Counterexample.Coordinates.Prepared
 open scoped Polynomial
 
@@ -206,13 +215,95 @@ def input {ε : ℝ} (depth : S.Seed → ℕ)
   central := S.central
   cusp_eq := S.cusp_eq
 
-/-- **Source of the seed data.** For every `ε > 0` the link gives a seed input on `B`
-with the same seeds, lines, cusps, lifts and routes, together with the occurrences and
-the frames on the original halls. -/
+/-- **The projection to a seed input.** For every `ε > 0` there is a seed input on `B`
+with the seeds, lines and lift rings of `S`. Only these three are exposed here; the
+other choices (cusps, lifts, routes, fixed sections) are those of `S.input depth boxes`,
+which consumers should use with `S` in scope. -/
 theorem exists_input {ε : ℝ} (hε : 0 < ε) :
     ∃ I : SeedInput B ε, I.Seed = S.Seed ∧ I.line ≍ S.line ∧ I.T ≍ S.T := by
   obtain ⟨depth, ⟨boxes⟩⟩ := S.exists_boxes hε
   exact ⟨S.input depth boxes, rfl, HEq.rfl, HEq.rfl⟩
+
+section Actual
+
+variable [TopologicalSpace B.Fibre]
+
+/-- **The compatibility of the link with the actual diagram** (trmark 163–186,
+[M] 7143–7151). The working parameter and the radius of the smooth punctured disc about
+the cusp are common to all seeds and lifts. For each auxiliary section the local system of
+the seed lives on a cover of the punctured lines, marked over the moving base point in the
+cusp chart, with integral sections indexed by the rank of the seed's integral system that
+span the rational fibre. Along the given paths (finitely many names per seed, the same at
+every lift) a full-rank ordered selection at every lift generates a subgroup of finite
+index: (R4) with the literal basis slots. That the sections are those of the integral
+system of `S.frames t` read through the line chart is the comparison left with oai-miner
+(#475057). -/
+structure Actual where
+  /-- (R3) Every line has at least two holes. -/
+  two : ∀ t, ∃ q q' : (S.line t).holes, q ≠ q'
+  /-- The working parameter `c` and the radius `c'` of the smooth punctured disc. -/
+  work : ℝ
+  radius : ℝ
+  work_pos : 0 < work
+  work_lt : work < radius
+  radius_lt : radius < 1
+  param_eq : ∀ t, S.param t = work
+  /-- Adding `w` to the cusp gives a point of the punctured line for `0 < |w| ≤ c'`. -/
+  smooth : ∀ t (x : B.Fibre) (w : ℂ), w ≠ 0 → ‖w‖ ≤ radius →
+    σ (x (S.cusp t)) + w ∈ (S.lineData t).line σ x
+  /-- The cover of the punctured lines for each auxiliary section, with its sections. -/
+  P : ∀ t, S.J t → MarkedLines B.Fibre
+  gen : ∀ t j, Bell (P t j) (S.frames t).I
+  lines : ∀ t j x, ((P t j).U x : Set ℂ) = (S.lineData t).line σ x
+  aux_eq : ∀ t j x, (P t j).aux x = σ (x (S.aux t j))
+  spans : ∀ t j, (gen t j).Spans
+  /-- The marked points over the moving base point, in the cusp chart. -/
+  y₀ : ∀ t j, B.Fibre → (P t j).Y
+  marked : ∀ t j x, (P t j).co (y₀ t j x) = (x, (S.lineData t).basePoint σ (S.param t) x)
+  /-- The name of the section read along each path. -/
+  name : ∀ t (a : S.A t), (gen t (S.target t a)).Name
+  /-- The ordered selection of `card I` paths at each lift. -/
+  slot : ∀ t, B.Fibre → Fin (Fintype.card (S.frames t).I) → S.A t
+  /-- (R4) on the selected paths. -/
+  generates : ∀ t x, (AddSubgroup.closure (Set.range fun k =>
+    (gen t (S.target t (slot t x k))).note (name t (slot t x k))
+      (liftEnd (P t (S.target t (slot t x k))) (y₀ t (S.target t (slot t x k)) x)
+        ((S.paths t).γ x (slot t x k))))).FiniteIndex
+
+variable {S}
+
+/-- The transport of the sections along a path of a seed, from the marked point. -/
+def Actual.transport (h : S.Actual) (t : S.Seed) (x : B.Fibre) (a : S.A t)
+    (γ : unitInterval → ℂ) : (S.frames t).I → ℤ :=
+  (h.gen t (S.target t a)).note (h.name t a)
+    (liftEnd (h.P t (S.target t a)) (h.y₀ t (S.target t a) x) γ)
+
+/-- (R4) for all the paths of a seed. -/
+theorem Actual.generates_routes (h : S.Actual) (t : S.Seed) :
+    LineData.Generates (h.transport t) (S.routes t).path := by
+  intro x
+  have : (AddSubgroup.closure (Set.range fun k =>
+      h.transport t x (h.slot t x k) ((S.paths t).γ x (h.slot t x k)))).FiniteIndex :=
+    h.generates t x
+  exact AddSubgroup.finiteIndex_of_le (H := AddSubgroup.closure (Set.range fun k =>
+      h.transport t x (h.slot t x k) ((S.paths t).γ x (h.slot t x k))))
+    (AddSubgroup.closure_mono (Set.range_subset_iff.2 fun k => ⟨h.slot t x k, rfl⟩))
+
+/-- (R1)–(R3) for the routes of a seed. -/
+def Actual.auxiliary (h : S.Actual) (t : S.Seed) : (S.routes t).Auxiliary σ :=
+  S.auxiliary t (h.two t)
+
+/-- The moving base point lies on the punctured line at every lift. -/
+theorem Actual.base_mem (h : S.Actual) (t : S.Seed) (x : B.Fibre) :
+    (S.lineData t).basePoint σ (S.param t) x ∈ (S.lineData t).line σ x := by
+  have hw : (h.work : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr h.work_pos.ne'
+  have hn : ‖(h.work : ℂ)‖ ≤ h.radius := by
+    rw [Complex.norm_real, Real.norm_of_nonneg h.work_pos.le]
+    exact h.work_lt.le
+  rw [h.param_eq t]
+  exact h.smooth t x _ hw hn
+
+end Actual
 
 end SeedSpread
 
