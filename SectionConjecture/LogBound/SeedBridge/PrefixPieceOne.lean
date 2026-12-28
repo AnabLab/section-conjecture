@@ -6,7 +6,10 @@ import SectionConjecture.LogBound.PlaneAnchor.CentralInputs
 import SectionConjecture.LogBound.PlaneAnchor.MarkInjective
 import SectionConjecture.LogBound.PlaneAnchor.CentralCone
 import SectionConjecture.LogBound.PeriodFlags.GenericOffOrigin
+import SectionConjecture.LogBound.PlaneAnchor.IncidenceFramesPass
 import OAI.NumberTheory.Transcendence.Geo.Point.LocalYoneda
+import OAI.NumberTheory.Transcendence.MixedTate.AV.XPath
+import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageDimension
 
 /-!
 # The assembly of piece I of the prefix input
@@ -46,51 +49,6 @@ open AlgebraicGeometry Cell Module PlaneAnchor PlaneAnchor.Relative
 open FlagGeneration FlagRealization Jacobi.PeriodGeneration KummerPanel
 open CategoryTheory AGp SAV GeometricFamilies
 open PeriodFlags TorusCharts Vertical AbelianPanel
-
-/-- The three cells of the labelled incidence spread `I` have Betti and de Rham bases of the
-same rank at the base mark: the incidence source in degree zero, the reduced cone and the pointed
-cone in degree one. These are the bases `b₀, D₀`, `b, D` and `z, B` of `reduced_span`. -/
-def _root_.SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread.HasFrames {J : Hall}
-    (I : IncidenceSpread J) : Prop :=
-  ∃ n₀ n₁ n₂ : ℕ,
-    Nonempty (Basis (Fin n₀) ℚ ((((single I.O).plus (single I.A)).plus
-      (single (SFT.base (Sp J.A)))).HB (J.seat (J.loc J.zero)) ℚ 0)) ∧
-    Nonempty (Basis (Fin n₀) J.A ((((single I.O).plus (single I.A)).plus
-      (single (SFT.base (Sp J.A)))).HN 0)) ∧
-    Nonempty (Basis (Fin n₁) ℚ ((cone I.cone).HB (J.seat (J.loc J.zero)) ℚ 1)) ∧
-    Nonempty (Basis (Fin n₁) J.A ((cone I.cone).HN 1)) ∧
-    Nonempty (Basis (Fin n₂) ℚ ((pointsCell I.P I.Q).HB (J.seat (J.loc J.zero)) ℚ 1)) ∧
-    Nonempty (Basis (Fin n₂) J.A ((pointsCell I.P I.Q).HN 1))
-
-/-- The conclusions of `PlaneSpread.incidence_pass` for a labelled incidence spread `I` over `J`
-and a plane configuration `S` over `H`, along a pass `p : J → H`: the curve, the line and the
-plane image of `I` are cartesian over those of `S`, compatibly with the sections, the two maps to
-the plane and the labelled branches; the self-nodes and the other attachments are one copy of the
-base for each label of `S`. -/
-def _root_.SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.IncidenceLinks
-    {H J : Hall} {x : H.A →+* ℂ} (S : PlaneSpread H.A x) (p : Pass J H) (I : IncidenceSpread J)
-    (c : SFT.Cart (Sp.map p.ψ) I.C S.C) (l : SFT.Cart (Sp.map p.ψ) I.J S.L)
-    (z : SFT.Cart (Sp.map p.ψ) I.Z S.Z) (eo : S.o → (SFT.base (Sp J.A) ⟶ I.O))
-    (ea : S.a → (SFT.base (Sp J.A) ⟶ I.A)) : Prop :=
-  (SFT.Cart.base (Sp.map p.ψ)).Comm c I.P S.P ∧
-  (SFT.Cart.base (Sp.map p.ψ)).Comm c I.Q S.Q ∧
-  (SFT.Cart.base (Sp.map p.ψ)).Comm l I.jP S.jP ∧
-  (SFT.Cart.base (Sp.map p.ψ)).Comm l I.jQ S.jQ ∧
-  c.Comm z (I.c ≫ I.π) S.φ ∧ l.Comm z (I.l ≫ I.π) S.ℓ ∧
-  (∀ x : (Sp J.A).pt ℂ, Function.Bijective
-    (fun q : Σ _ : S.o, (SFT.base (Sp J.A)).pt x => (eo q.1).an x q.2)) ∧
-  (∀ x : (Sp J.A).pt ℂ, Function.Bijective
-    (fun q : Σ _ : S.a, (SFT.base (Sp J.A)).pt x => (ea q.1).an x q.2)) ∧
-  (∀ b e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (eo e ≫ I.r b) (S.r b e)) ∧
-  (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (ea e ≫ I.b) (S.b e)) ∧
-  (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm l (ea e ≫ I.k) (S.k e))
-
-/-- `PlaneSpread.incidence_pass` in terms of `IncidenceLinks`. -/
-theorem _root_.SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.incidence_links
-    {H : Hall} {s : H.Mark} (S : PlaneSpread H.A (H.loc s).toRingHom) :
-    ∃ r : H.A, H.loc s r ≠ 0 ∧ ∀ (J : Hall) (p : Pass J H), p.lift J.zero = s →
-      IsUnit (p.ψ r) → ∃ I c l z eo ea, S.IncidenceLinks p I c l z eo ea :=
-  S.incidence_pass
 
 /-- The nodal form does not depend on the order of the nodes. -/
 theorem _root_.SectionConjecture.LogBound.PlaneAnchor.PlaneEquation.NodalForm.comp
@@ -182,21 +140,13 @@ These are the inputs of `reduced_span` on `J`, apart from the abelian frame. The
 invert further functions (such as the denominator of `nodal_restriction`) by taking `p` to
 invert their product with `r`.
 
-The open inputs are the hypotheses:
-* `conn`: an abelian variety over a number field has path connected complex points;
-* `rdim`, `hdim`: the abelian variety of piece IV has relative dimension `AGp.dim` at every point,
-  and this dimension is positive;
-* `frames`: `PlaneSpread.incidence_pass` together with the frames of the three cells of the
-  incidence spread (`incidence_frames` applied on the cartesian pullback of the spread). -/
+The abelian variety must have positive dimension (`hdim`); otherwise the two marks of the
+pointed curve, the origin and the generic point, coincide. The frames of the three cells are
+`PlaneSpread.incidence_frames_pass`. -/
 theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o : U.At T)
     (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
     (hp : 0 < h₀)
-    (conn : ∀ (F : IntermediateField ℚ ℂ) (Y : AGp (Sp F)), Y.AbVar →
-      PathConnectedSpace (Y.alg.pt (Sp.pt F.val.toRingHom)))
-    (rdim : ∀ x, (model Gav).alg.π.rdim x = AGp.dim (model Gav)) (hdim : 0 < AGp.dim (model Gav))
-    (frames : ∀ {H : Hall} {s : H.Mark} (S : PlaneSpread H.A (H.loc s).toRingHom),
-      ∃ r : H.A, H.loc s r ≠ 0 ∧ ∀ (J : Hall) (p : Pass J H), p.lift J.zero = s →
-        IsUnit (p.ψ r) → ∃ I c l z eo ea, S.IncidenceLinks p I c l z eo ea ∧ I.HasFrames) :
+    (hdim : 0 < AGp.dim (model Gav)) :
     ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
       (G : AGp (Sp S.H.E)) (Ev : G.VecExt) (ι₀ : Sp k ⟶ Sp S.H.E)
       (cartG : Cart ι₀ (model Gav) G) (cart : Cart ι₀ V.E.total Ev.total)
@@ -236,6 +186,11 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     rw [show algebraMap F₂ K = (algebraMap k K).comp j₂ from rfl, Sp.map_comp, Sp.map_pre]
   let bX : SFT.Cart (Sp.map (algebraMap F₂ K)) X Y₂.alg := (cXk.comp a₂.alg).cast hu
   have hAb := model_abVar Gav
+  have rdim : ∀ x, (model Gav).alg.π.rdim x = AGp.dim (model Gav) := fun x => by
+    have := hAb.smooth
+    have := hAb.geo
+    have := GeometricallyConnected.connectedSpace_of_subsingleton (model Gav).alg.π
+    exact_mod_cast ((model Gav).alg.π.rdim_eq_dim x).trans hAb.toGood.topologicalKrullDim
   have : Smooth (model Gav).alg.π := hAb.smooth
   have : IsProjective (model Gav).alg.π := hAb.projective
   have : Smooth X.π := cXk.smooth_π
@@ -254,7 +209,10 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     rw [show algebraMap F₂ K = (algebraMap k K).comp j₂ from rfl, ← RingHom.comp_assoc,
       ← IsScalarTower.algebraMap_eq, hj₂]
     rfl
-  have := conn F₂ Y₂ hY₂
+  have := AGp.ExpTheory.assembled
+  have := hY₂.toGood.pathConnected (Sp.pt F₂.val.toRingHom)
+  have : PathConnectedSpace (Y₂.alg.pt (Sp.pt F₂.val.toRingHom)) :=
+    (Y₂.rawHomeo _).pathConnectedSpace
   have : PathConnectedSpace (X.pt (Sp.pt (algebraMap K ℂ))) :=
     (bX.ptHomeo hseat).symm.pathConnectedSpace
   -- the two marks: the origin and the generic point
@@ -489,7 +447,7 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     simp only [Category.assoc]
     rw [← P₂.comm.alg.eq_assoc]
   -- 9. The incidence spread with its frames over every `J` (C2.16, I.3, I.5).
-  obtain ⟨r, hr, hfr⟩ := frames (H := W.U.H) (s := s₂) S₂
+  obtain ⟨r, hr, hfr⟩ := PlaneSpread.incidence_frames_pass (H := W.U.H) (s := s₂) S₂
   refine ⟨E₀, finE₀, W.U, G, Ev, ι₀, cartG, cart, P₂, hI, S₂, d, a₂', m₂', ν, hd, hNW, hrepν,
     r, hr, ?_⟩
   intro J p hps hpu
