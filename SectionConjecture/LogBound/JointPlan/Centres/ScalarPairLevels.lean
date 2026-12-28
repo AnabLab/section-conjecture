@@ -88,7 +88,7 @@ theorem scalarPairAt_mem (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) (kill : �
       · exact bo
   · rintro ⟨copy, inputs, out⟩
     exact ⟨⟨copy, fun hk => ⟨(inputs hk).1, (inputs hk).2 false⟩, out false⟩,
-      ⟨E.copyStep_zero k, fun hk => ⟨rfl, (inputs hk).2 true⟩, out true⟩⟩
+      ⟨E.copyStep_zero k, fun hk => ⟨True.intro, (inputs hk).2 true⟩, out true⟩⟩
 
 /-- All output coordinates except the single padded degree. -/
 def pairSlot (A : HodgeData (systems W h d R I X O).shape H) (b : Bool) (l : O.α) :
