@@ -152,18 +152,29 @@ function `r`:
 
 The tests at `s` hold over a neighbourhood of the generic point (`shrink_branches` with
 `avoid_generic`), and so does the disjointness of the node sections; `r` is a function with
-nonempty principal open inside it. The curve, the line and the sections `P`, `Q`, `jP`, `jQ` of
-the result are the base changes of those of `S`. Trperiod 1098–1102 and 1145–1155 (the torus chart
+nonempty principal open inside it. The curve, the line, the plane image with its two maps, the
+sections `P`, `Q`, `jP`, `jQ`, and the labelled branch sections of the result are the base changes of
+those of `S`; the self-nodes and other attachments of the result are one copy of the base for each
+label of `S`. Trperiod 1098–1102 and 1145–1155 (the torus chart
 first, then the generic configuration and a shrink), trmark 95–107; C2.16 of #2721. -/
 theorem incidence (S : PlaneSpread H.A (H.loc s).toRingHom) :
     ∃ r : H.A, H.loc s r ≠ 0 ∧ ∀ (J : Hall) (p : Pass J H), p.lift J.zero = s →
       IsUnit (p.ψ r) →
       ∃ (I : IncidenceSpread J) (c : SFT.Cart (Sp.map p.ψ) I.C S.C)
-        (l : SFT.Cart (Sp.map p.ψ) I.J S.L),
+        (l : SFT.Cart (Sp.map p.ψ) I.J S.L) (z : SFT.Cart (Sp.map p.ψ) I.Z S.Z)
+        (eo : S.o → (SFT.base (Sp J.A) ⟶ I.O)) (ea : S.a → (SFT.base (Sp J.A) ⟶ I.A)),
         (SFT.Cart.base (Sp.map p.ψ)).Comm c I.P S.P ∧
         (SFT.Cart.base (Sp.map p.ψ)).Comm c I.Q S.Q ∧
         (SFT.Cart.base (Sp.map p.ψ)).Comm l I.jP S.jP ∧
-        (SFT.Cart.base (Sp.map p.ψ)).Comm l I.jQ S.jQ := by
+        (SFT.Cart.base (Sp.map p.ψ)).Comm l I.jQ S.jQ ∧
+        c.Comm z (I.c ≫ I.π) S.φ ∧ l.Comm z (I.l ≫ I.π) S.ℓ ∧
+        (∀ x : (Sp J.A).pt ℂ, Function.Bijective
+          (fun q : Σ _ : S.o, (SFT.base (Sp J.A)).pt x => (eo q.1).an x q.2)) ∧
+        (∀ x : (Sp J.A).pt ℂ, Function.Bijective
+          (fun q : Σ _ : S.a, (SFT.base (Sp J.A)).pt x => (ea q.1).an x q.2)) ∧
+        (∀ b e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (eo e ≫ I.r b) (S.r b e)) ∧
+        (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (ea e ≫ I.b) (S.b e)) ∧
+        (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm l (ea e ≫ I.k) (S.k e)) := by
   sorry
 
 end PlaneSpread
