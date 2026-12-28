@@ -54,10 +54,11 @@ theorem copyInputs_poly (D : Coeff h d R → ℂ) (i : Request h d) :
   refine Fintype.sum_equiv (FactorialColumns.requests h (R - 1)) _ _ fun p => ?_
   rw [copyInputs, Equiv.symm_apply_apply] <;> rfl
 
-theorem shift_eq_translate {σ : Type} (z : σ → ℂ) : Extension.shift z = translate z := by
+theorem shift_eq_translate {σ : Type} (z : σ → ℂ) :
+    Extension.shift z = MvPolynomial.translate z := by
   apply MvPolynomial.algHom_ext
   intro i
-  rw [Extension.shift, aeval_X, translate_X, add_comm]
+  rw [Extension.shift, aeval_X, MvPolynomial.translate_X, add_comm]
 
 local notation "S₀" => scalarShape A hR a
 
@@ -96,13 +97,16 @@ variable {A} {arc : Bool} {b : Location A arc} (E : Extension b)
 
 theorem recenter_copyInputs (D : Coeff h d R → ℂ) :
     recenter S₀ (copyInputs D) (-E.output) = copyInputs (centredCoeff E.endpoint D) := by
-  have he : (-E.output) ∘ (S₀).sel = -E.endpoint := funext fun i => congrArg Neg.neg (E.same i).symm
+  let v : Fin h → ℂ := (-E.output) ∘ A.endpointSlot
+  have he : -v = E.endpoint := by
+    funext j
+    exact (neg_neg (E.output (A.endpointSlot j))).trans (E.same j).symm
   funext i
-  have eq : fromCoeffs (recenter S₀ (copyInputs D) (-E.output) i) =
-      fromCoeffs (copyInputs (centredCoeff E.endpoint D) i) := by
-    rw [recenter, he, fromCoeffs_center, neg_neg, copyInputs_poly, copyInputs_poly,
-      row_centredCoeff, shift_eq_translate]
-  simpa only [coeffVec_fromCoeffs] using congrArg (coeffVec (R - 1)) eq
+  have eq := fromCoeffs_center v (copyInputs D i)
+  rw [he, copyInputs_poly, ← shift_eq_translate, ← row_centredCoeff, ← copyInputs_poly] at eq
+  exact (coeffVec_fromCoeffs (PadicSchanuel.Polylogarithm.center (R - 1) v *ᵥ
+    copyInputs D i)).symm.trans ((congrArg (coeffVec (R - 1)) eq).trans
+      (coeffVec_fromCoeffs (copyInputs (centredCoeff E.endpoint D) i)))
 
 theorem copyInputs_levels (D : Coeff h d R → ℂ) (k : ℤ) :
     (∀ i (p : Mon (Fin h) (R - 1)), ((R + p.val.degree : ℕ) : ℤ) < k →
@@ -110,7 +114,8 @@ theorem copyInputs_levels (D : Coeff h d R → ℂ) (k : ℤ) :
   have deg (p : Request h (R - 1)) :
       ((R + (FactorialColumns.requests h (R - 1) p).val.degree : ℕ) : ℤ) =
         (R : ℤ) + p.degree := by
-    rw [Nat.cast_add, Finsupp.degree_eq_sum] <;> rfl
+    rw [Nat.cast_add, Finsupp.degree_eq_sum]
+    rfl
   constructor
   · intro hD i p hp
     have e := hD i (FactorialColumns.requests h (R - 1) p) ((deg p).trans_lt hp)

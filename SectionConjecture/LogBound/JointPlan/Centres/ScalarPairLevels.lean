@@ -48,6 +48,12 @@ def pairCorrection (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) (D : Coeff h d R
 variable (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : Bool → ℂ)
     (x n : Bool → X.α → ℂ) (o : Bool → O.α → ℂ)
 
+private theorem mem_short_pull {U V : Type} [Fintype V] [DecidableEq V]
+    (F : Tape ℂ (U ⊕ V)) (k : ℤ) (v : V → ℂ) :
+    v ∈ pull (Groups.matInr U V ℂ) F k ↔ Sum.elim (0 : U → ℂ) v ∈ F k := by
+  change Groups.matInr U V ℂ *ᵥ v ∈ F k ↔ _
+  rw [Groups.matInr_mulVec]
+
 set_option maxHeartbeats 400000 in
 theorem scalarPairAt_mem (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) (kill : ∀ u, C (scalarPure u) = 0)
     (k : ℤ) :
@@ -57,7 +63,7 @@ theorem scalarPairAt_mem (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) (kill : �
         centredOut A E.output (o b) l +
           pairCorrection E C (centredCoeff E.endpoint D) i t x n b l = 0 := by
   unfold scalarPairAt
-  rw [pull, Submodule.mem_comap, Matrix.mulVecLin_apply, Groups.matInr_mulVec]
+  rw [mem_short_pull]
   have eq : Sum.elim (0 : (Z₀).duplicate.α ⊕ I.α → ℂ)
       (shortVector (t true) (x true) (n true) (o true)) =
       scalarVector (W := W) 0 0 (t true) (x true) (n true) (o true) := by
