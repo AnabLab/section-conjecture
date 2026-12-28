@@ -89,6 +89,85 @@ local notation "allFrames" => (fun t : Λ₀ × J => frames (Prod.fst t))
 local notation "allLevels" => (fun t : Λ₀ × J => levels (Prod.fst t))
 local notation "xb" => R.coverReading allPaths allFrames allLevels Prod.snd
 
+section
+variable {A₀ : Type} [CommRing A₀] [Algebra (Cᵣ.P.Cover Bᵣ.ring) A₀]
+  (fixed : (Cᵣ.P.Cover Bᵣ.ring ≃+* Cᵣ.P.Cover Bᵣ.ring) → Prop)
+  (same : (A₀ →+* qbar) → (A₀ →+* qbar) → Prop)
+
+local notation "baseAt" => fun (u : A₀ →+* qbar) => RingHom.comp u (algebraMap N₁ A₀)
+
+variable (lift : ∀ j, fixed j → ∃ e : A₀ ≃+* A₀,
+    (∀ b, e (algebraMap (Cᵣ.P.Cover Bᵣ.ring) A₀ b) =
+      algebraMap (Cᵣ.P.Cover Bᵣ.ring) A₀ (j b)) ∧
+    ∀ u : A₀ →+* qbar, (u.comp (algebraMap (Cᵣ.P.Cover Bᵣ.ring) A₀)).comp j.toRingHom =
+      (u.comp e.toRingHom).comp (algebraMap (Cᵣ.P.Cover Bᵣ.ring) A₀) ∧
+      same u (u.comp e.toRingHom))
+
+open PeriodBoxes
+
+variable [Algebra f.π.F ℂ] {g : ℕ} (o₀ : Origin f.π.A g)
+    {ι₀ : Type} [Fintype ι₀] (cuts : ι₀ → Cut f.π.A) (hg : 0 < g) (j₀ : ι₀)
+    (c₀ : PeriodBoxes.Coordinates f.π.A (2 * g)) (L₀ : ℝ)
+    (hT : (targetCart f.π.toProjector).hom ⁻¹ᵁ (cuts j₀).locus ≤
+      (principalEmb l.T Cᵣ.P.d).opensRange)
+
+local notation "zone" => SectionChart.region (Divisors.sections (Cut.divisors o₀ cuts hg) c₀)
+local notation "S" => Region.domain zone L₀
+
+open MeasureTheory VolumeComparison
+open scoped EmbeddingLaw
+
+omit [DecidableEq J] [Fintype J] in
+include lift hK hT in
+set_option maxHeartbeats 400000 in
+/-- Simultaneous comparison for a joint algebra over the original outer law.
+All labels use the same family of base maps. -/
+theorem outer_graphs_of_transport {v : RowLaws.Parameters} (slots : Slots v g)
+    (Y₀ : Roof qbar Set.univ) (b₁ : ℕ) {s₀ : Finset l.T.R}
+    (ht : ∀ (u v : l.T.R →+* ℂ),
+      (u.comp (algebraMap k l.T.R)).comp f.π.incl =
+        (v.comp (algebraMap k l.T.R)).comp f.π.incl →
+      (∀ z ∈ s₀, u z = v z) →
+      Spec.map (CommRingCat.ofHom u) ≫ l.T.emb ≫ π₀ =
+        Spec.map (CommRingCat.ofHom v) ≫ l.T.emb ≫ π₀)
+    {t₀ : Finset k} (hfix : ∀ γ : k ≃+* k, (∀ a ∈ t₀, γ a = a) →
+      ∃ (d : R₁ ≃+* R₁) (j : N₁ ≃+* N₁),
+        (∀ c, d (algebraMap k R₁ c) = algebraMap k R₁ (γ.symm c)) ∧
+        (∀ a ∈ s₀, d (algebraMap l.T.R R₁ a) = algebraMap l.T.R R₁ a) ∧
+        fixed j ∧
+        ∀ a, j (algebraMap R₁ N₁ a) = algebraMap R₁ N₁ (d a))
+    (hk : ∀ x ∈ t₀, x ∈ K₀) :
+    ∀ᵐ x ∂slots.outerLaw Y₀ b₁, ∀ φ : P.point.C.sample.s.L →ₐ[f.π.F] ℂ,
+      ∀ he : φ.toRingHom = x.1.1.comp (subq P.point.C.sample.s.L),
+    let τ : qbar →+* ℂ := x.1.1
+    ∃ ev : P.Label → Evaluation Cᵣ (zone).B S,
+      (∀ a : P.Label,
+        letI : Algebra k ℂ := (τ.comp (C a).ext.toQ).toAlgebra
+        have hi : (algebraMap k ℂ).comp f.π.incl = algebraMap f.π.F ℂ := (C a).arch_incl τ φ he
+        (ev a).emb = τ.comp (C a).ext.toQ ∧
+        ∀ v ∈ S, (ev a).u v =
+          chartValue l.T (pointAt hi (targetCart f.π.toProjector) o₀.lie v)) ∧
+      ∀ a₁ a₀ : P.Label, ∀ {x₀ : Space g} (hx : x₀ ∈ S),
+        ∃ (d : R₁ ≃+* R₁) (j : N₁ ≃+* N₁) (e : A₀ ≃+* A₀),
+          fixed j ∧
+          (∀ a, j (algebraMap R₁ N₁ a) = algebraMap R₁ N₁ (d a)) ∧
+          (∀ a, e (algebraMap N₁ A₀ a) = algebraMap N₁ A₀ (j a)) ∧
+          (∀ v ∈ S, ((ev a₁).ρ hx v).comp d.toRingHom = (ev a₀).ρ hx v) ∧
+          ∀ u : A₀ →+* qbar, (baseAt u).comp j.toRingHom = baseAt (u.comp e.toRingHom) ∧
+            same u (u.comp e.toRingHom) := by
+  refine Filter.Eventually.of_forall fun x φ he => ?_
+  let τ : qbar →+* ℂ := x.1.1
+  refine (label_domain C o₀ cuts hg j₀ c₀ L₀ hT τ φ he (Cᵣ := Cᵣ)).elim fun ev h => ?_
+  refine ⟨ev, (fun a => ⟨(h a).1, fun v hv => ((h a).2 v hv).2⟩), ?_⟩
+  intro a₁ a₀ x₀ hx
+  let : Algebra k ℂ := (τ.comp (C a₀).ext.toQ).toAlgebra
+  have hi : (algebraMap k ℂ).comp f.π.incl = algebraMap f.π.F ℂ :=
+    (C a₀).arch_incl τ φ he
+  exact label_graph_of_transport C hK fixed same lift o₀.lie (ev a₁) (ev a₀) hx
+    a₁ a₀ ht hfix hk τ φ he rfl hi (h a₁).2 (fun v hv => ((h a₀).2 v hv).2)
+
+end
+
 open PeriodBoxes
 
 variable [Algebra f.π.F ℂ] {g : ℕ} (o₀ : Origin f.π.A g)
@@ -142,15 +221,12 @@ theorem outer_graphs {v : RowLaws.Parameters} (slots : Slots v g)
           (∀ v ∈ S, ((ev a₁).ρ hx v).comp d.toRingHom = (ev a₀).ρ hx v) ∧
           ∀ u : Towers →+* qbar, (xb u).comp j.toRingHom = xb (u.comp e.toRingHom) ∧
             R.SameReadings paths frames levels u (u.comp e.toRingHom) := by
-  refine Filter.Eventually.of_forall fun x φ he => ?_
-  let τ : qbar →+* ℂ := x.1.1
-  refine (label_domain C o₀ cuts hg j₀ c₀ L₀ hT τ φ he (Cᵣ := Cᵣ)).elim fun ev h => ?_
-  refine ⟨ev, (fun a => ⟨(h a).1, fun v hv => ((h a).2 v hv).2⟩), ?_⟩
-  intro a₁ a₀ x₀ hx
-  let : Algebra k ℂ := (τ.comp (C a₀).ext.toQ).toAlgebra
-  have hi : (algebraMap k ℂ).comp f.π.incl = algebraMap f.π.F ℂ :=
-    (C a₀).arch_incl τ φ he
-  exact label_graph C hK R paths frames levels o₀.lie (ev a₁) (ev a₀) hx a₁ a₀ ht hfix hk
-    τ φ he rfl hi (h a₁).2 (fun v hv => ((h a₀).2 v hv).2)
+  refine outer_graphs_of_transport (A₀ := Towers) C hK
+    (fun j => j.toRingHom.comp R.coverBase = R.coverBase)
+    (R.SameReadings paths frames levels) (R.transport_levels paths frames levels)
+    o₀ cuts hg j₀ c₀ L₀ hT slots Y₀ b₁ ht ?_ hk
+  intro γ hγ
+  obtain ⟨d, j, hd, hs, _, hb, he⟩ := hfix γ hγ
+  exact ⟨d, j, hd, hs, hb, he⟩
 
 end SectionConjecture.LogBound.MarkedCentres
