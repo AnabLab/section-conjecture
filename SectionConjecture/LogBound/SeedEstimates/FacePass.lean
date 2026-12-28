@@ -50,17 +50,7 @@ theorem through_face [ConnectedSpace (PrimeSpectrum R)] [Algebra.Etale R A] [Mod
       exact (p.U.isTaylor_taylor p.M.q).1 (φ x)⟩
   have centre (r : A) := a.initial.eval_horizontal _ (L.faceSeries_horizontal (ι r))
   have hz (r : A) : Absolute v.cHom z (F₀ r) := (absolute_rename ..).mpr (centre r).1
-  have hr (x) : L.faceSeries x ∈ p.s.Rooted :=
-    fun i hi b _ => (L.faceSeries_horizontal x i hi).1 b
-  let f := (rename j).comp (p.s.hom.comp ((L.faceSeries.codRestrict _ hr).comp ι))
-  let B := absoluteRing v.cHom z ⊓ absoluteRing v.cHom w
-  let t' := f.codRestrict B (fun r => ⟨hz r, hw r⟩)
-  have comm (x : R) : t' (algebraMap R A x) = (a.chart φ u paid).ρ x := by
-    refine Subtype.ext ?_
-    change rename j (p.s.run (L.faceSeries (ι (algebraMap R A x)))) = _
-    rw [square, L.faceSeries_base]
-    exact (a.chart_read φ u paid x 0).1.symm
-  let s : Sol (a.chart φ u paid).ρ A := ⟨t', comm⟩
+  let s := a.onFace φ u paid L ι square hz hw
   have first (r : A) : v.cHom (t r) = eval v.cHom z (s r).val := by
     change v.cHom (MvPowerSeries.constantCoeff (L.faceTaylor (ι r))) = eval v.cHom z (F₀ r)
     rw [eval_rename, (centre r).2]
