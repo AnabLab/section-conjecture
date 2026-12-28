@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.TorusSelection.GatePrefix
 import SectionConjecture.LogBound.TorusExpansion.PresentedLog
 import SectionConjecture.LogBound.TorusExpansion.RegularComplexRadius
+import SectionConjecture.LogBound.TorusExpansion.RegularChartRadius
 
 /-!
 # A single scalar expansion for the actual tape and the returned branch
@@ -74,7 +75,7 @@ theorem actual_presented_log (r : D.OnCover l.sectionAtZero z σ) (S : ArcSource
   obtain ⟨F, w, hp, hχ, hF, ε, hε, hl, hc⟩ := S.presented_convergent_log radius
     r.P r.presentation z (finCongr dim).toEmbedding lie het
   haveI : Algebra.FiniteType k (Localization.Away B.chart.h) := finite_at_coordinates het
-  obtain ⟨η, hη, hu⟩ := radius.chart het hχ hF
+  obtain ⟨η, hη, hu⟩ := TorusCharts.RegularRadius.chart radius het hχ hF
   refine ⟨F, w, hp, hχ, hF, hl.reindex, min ε η, lt_min hε hη, fun ψ => ?_⟩
   exact ⟨fun j => (hc ψ j).restrict (fun _ => min_le_left ..),
     fun a => (hu ψ a).restrict (fun _ => min_le_right ..)⟩
