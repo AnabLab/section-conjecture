@@ -209,17 +209,21 @@ theorem paired_ticket_at :
     PositionPair lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
       baseA baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error
       g φ hφ ω hω het hopen program gap page rep aa bb yA yC aRead cRead qa qc tag := by
-  intro hs idx apos hp sd r jets pr da act sh gateA gateC
-  have ha := ordered_arc lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
+  have arcProof := ordered_arc lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
       baseA baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error
       g φ hφ ω hω het hopen program gap page rep aa bb yA aRead qa tag
-      hs apos sd jets pr da act sh gateA
-  have hc := ordered_common lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
+  have commonProof := ordered_common lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
       baseA baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error
       g φ hφ ω hω het hopen program gap page rep bb yC cRead qc tag
-      hs idx sd jets pr da act sh gateC
-  exact visits_ticket_at program gap page rep yA yC aRead cRead qa qc tag
-    (received) aa bb idx apos hp sd (r := r) jets (fun _ => pr) (fun _ => da) (fun _ => act) sh ha hc
+  unfold OrderedArc at arcProof
+  unfold OrderedCommon at commonProof
+  unfold PositionPair
+  intro hs idx apos hp sd r jets pr da act sh gateA gateC
+  with_reducible
+    have ha := arcProof hs apos sd (r := r) jets pr da act sh gateA
+    have hc := commonProof hs idx sd (r := r) jets pr da act sh gateC
+    exact visits_ticket_at program gap page rep yA yC aRead cRead qa qc tag
+      (received) _ _ idx apos hp _ (r := r) jets _ _ _ sh ha hc
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation
