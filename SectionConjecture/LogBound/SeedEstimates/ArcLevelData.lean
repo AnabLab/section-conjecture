@@ -85,8 +85,8 @@ theorem TorusCharts.Centre.level_overlap (B : Centre U N K L)
     apply IsLocalization.ringHom_ext (Submonoid.powers (U.restrict B.M.b).h)
     apply RingHom.ext
     intro x
-    rw [RingHom.comp_apply, ScalarOpen.toField_algebraMap, ScalarOpen.toField_algebraMap]
-    rfl
+    exact ((U.restrict B.M.b).toField_algebraMap hh hi x).trans
+      (congrArg (algebraMap K ℂ) ((U.restrict B.M.b).toField_algebraMap hh hinj x)).symm
   intro x y he
   exact B.generic_overlap hh hi j (RingHom.id ℂ) base ((algebraMap F ℂ).comp D.val) ι
     desk x y ((RingHom.congr_fun eq x).trans he)
