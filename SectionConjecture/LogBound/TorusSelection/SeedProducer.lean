@@ -180,7 +180,59 @@ def DeskMarked (req : S.Λ → Ordinary.PairRequest Bt Ed)
     S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseLeft ∧
     S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseRight
 
-/-- **The desk marks from the central comparison** (needs proof). On the same seed data,
+omit [Tangent.Current] in
+/-- Restricting along a refinement chain commutes with a map applied afterwards. -/
+private theorem restrict_comp {D₁ E₁ : Subtype Pd} (l : Ordinary.RefinementChain D₁ E₁)
+    {A A' : Type} [CommRing A] [CommRing A'] (g : A →+* A') (ψ : E₁.1.A →+* A) :
+    l.restrict (g.comp ψ) = g.comp (l.restrict ψ) := by
+  induction l with
+  | nil => rfl
+  | @step D E F i r ih =>
+    exact congrArg (fun χ => χ.comp (Desk.arrow (show D.1 ≤ E.1 from i)).ψ) (ih ψ)
+
+omit [Tangent.Current] in
+/-- The first mark of a return pulled back along a refinement chain lies over the restricted
+evaluation (cf. `RefinementChain.back_apply` for the second mark). -/
+private theorem eval_back_x {D₁ E₁ : Subtype Pd} (l : Ordinary.RefinementChain D₁ E₁)
+    (p : EmbeddingReturn E₁.1) :
+    (D₁.1 : Hall).eval (l.back p).x = l.restrict ((E₁.1 : Hall).eval p.x) := by
+  induction l with
+  | nil => rfl
+  | @step D E F i r ih =>
+    exact (Pass.eval_lift _ (r.back p).x).trans
+      (congrArg (fun χ => χ.comp (Desk.arrow (show D.1 ≤ E.1 from i)).ψ) (ih p))
+
+omit [Tangent.Current] in
+/-- The second mark of a return pulled back along a refinement chain. -/
+private theorem eval_back_y {D₁ E₁ : Subtype Pd} (l : Ordinary.RefinementChain D₁ E₁)
+    (p : EmbeddingReturn E₁.1) :
+    (D₁.1 : Hall).eval (l.back p).y = l.restrict ((E₁.1 : Hall).eval p.y) := by
+  induction l with
+  | nil => rfl
+  | @step D E F i r ih =>
+    exact (Pass.eval_lift _ (r.back p).y).trans
+      (congrArg (fun χ => χ.comp (Desk.arrow (show D.1 ≤ E.1 from i)).ψ) (ih p))
+
+omit [Tangent.Current] in
+/-- An element of `K` that is the image of a constant of a hall is the image of a scalar, since
+the constants are algebraic and `k` is algebraically closed. -/
+private theorem exists_scalar [IsAlgClosed k] [CharZero k] {K₁ : Type} [Field K₁] (ι : k →+* K₁)
+    (H : Hall) (φ : H.A →+* K₁) (c : H.E) : ∃ a : k, ι a = φ (algebraMap H.E H.A c) := by
+  let := ι.toAlgebra
+  have : CharZero K₁ := charZero_of_injective_algebraMap (algebraMap k K₁).injective
+  obtain ⟨q, hq, hq0⟩ := IsIntegral.of_finite ℚ c
+  have hx : IsIntegral k (φ (algebraMap H.E H.A c)) := by
+    refine ⟨q.map (algebraMap ℚ k), hq.map _, ?_⟩
+    have h : (q.map (algebraMap ℚ k)).eval₂ (algebraMap k K₁) (φ (algebraMap H.E H.A c)) =
+        (φ.comp (algebraMap H.E H.A)) (q.eval₂ (algebraMap ℚ H.E) c) := by
+      rw [Polynomial.eval₂_map, Polynomial.hom_eval₂]
+      exact congrArg₂ (fun g x => q.eval₂ g x) (RingHom.ext_rat _ _) rfl
+    rw [h, hq0, map_zero]
+  obtain ⟨a, ha⟩ := minpoly.mem_range_of_degree_eq_one k _
+    (IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible hx))
+  exact ⟨a, ha⟩
+
+/-- **The desk marks from the central comparison.** On the same seed data,
 carriers and central desk evaluation `δ`, over a desk evaluation `δ₀` that the embedding `e`
 sends to the anchor of the final desk, with `e` extending `σ` on the constants: there are desk
 marks `m` with `SeedBase.DeskMarked`. The marks lie over `σ ∘ u ∘ δ`, a point of the desk since
@@ -194,7 +246,87 @@ theorem exists_deskMarked [IsAlgClosed k] (req : S.Λ → Ordinary.PairRequest B
     (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
     (hδ : B.M.e.comp δ = (algebraMap K L').comp δ₀) (hc : S.Central req carr δ) :
     ∃ m : B.Fibre → (Ed.1 : Hall).Mark, S.DeskMarked req carr δ m := by
-  sorry
+  have : CharZero k := (algebraMap k (PadicAlgCl p)).charZero
+  -- The points: `σ ∘ u ∘ δ` is the identity on the constants of the desk.
+  have hpt (u : B.Fibre) : ∃ P : (Ed.1 : Hall).Pt, P.toRingHom = σ.comp (u.toRingHom.comp δ) := by
+    refine ⟨⟨σ.comp (u.toRingHom.comp δ), fun c => ?_⟩, rfl⟩
+    obtain ⟨a, ha⟩ := exists_scalar ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) (Ed.1 : Hall) δ₀ c
+    have h₁ : δ (algebraMap (Ed.1 : Hall).E (Ed.1 : Hall).A c) =
+        algebraMap (Localization.Away (U.h * B.M.b)) B.ring (algebraMap k _ a) := by
+      apply B.M.injective
+      refine (RingHom.congr_fun hδ _).trans ?_
+      rw [RingHom.comp_apply, ← ha, IsScalarTower.algebraMap_apply k
+        (MvPolynomial (Fin f.π.a) U.C.R) (Localization.Away (U.h * B.M.b))]
+      exact (B.M.base _).symm
+    have h₃ : u.toRingHom (algebraMap (Localization.Away (U.h * B.M.b)) B.ring
+        (algebraMap k _ a)) = a :=
+      (u.commutes' (algebraMap k (Localization.Away B.chart.h) a)).trans
+        (B.chart.centre.commutes a)
+    change σ (u.toRingHom (δ (algebraMap _ _ c))) = algebraMap (Ed.1 : Hall).E ℂ c
+    rw [h₁, h₃, ← RingHom.congr_fun he a, RingHom.comp_apply, ha, ← RingHom.comp_apply e δ₀, hδ₀]
+    exact (Ed.1 : Hall).a.commutes' c
+  choose P hP using hpt
+  choose m hm using fun u => (Ed.1 : Hall).surjective (P u)
+  have heval (u : B.Fibre) : (Ed.1 : Hall).eval (m u) = σ.comp (u.toRingHom.comp δ) := by
+    rw [← hP u, ← hm u]
+    rfl
+  -- The face identities: constant coefficients of the central comparison.
+  obtain ⟨ι, hι, -, hcx⟩ := hc
+  have hconst (x : S.Λ) (h : Hom (S.J₀ (S.kind x)) (req x).Y.B.D) (s : PowerSeries B.ring)
+      (a : (req x).Y.B.D.A) (hs : ι (S.kind x) (S.ψ (S.kind x) (h.ψ a)) = s)
+      (h0 : PowerSeries.constantCoeff s =
+        (req x).chain.restrict δ ((req x).f.ψ ((req x).w.j.ψ a))) :
+      S.spec (S.kind x) (S.ψ (S.kind x) (h.ψ a)) =
+        (req x).chain.restrict δ ((req x).f.ψ ((req x).w.j.ψ a)) := by
+    rw [← h0, ← hs]
+    exact (RingHom.congr_fun (hι (S.kind x)) _).symm
+  have hface (x : S.Λ) (w : B.Fibre) (s : (Ed.1 : Hall).Mark)
+      (hs : (Ed.1 : Hall).eval s = σ.comp (w.toRingHom.comp δ))
+      (h : Hom (S.J₀ (S.kind x)) (req x).Y.B.D)
+      (hh : ∀ a, S.spec (S.kind x) (S.ψ (S.kind x) (h.ψ a)) =
+        (req x).chain.restrict δ ((req x).f.ψ ((req x).w.j.ψ a)))
+      (s' : (req x).Y.B.D.Mark)
+      (hs' : (req x).Y.B.D.eval s' =
+        ((req x).chain.restrict ((Ed.1 : Hall).eval s)).comp ((req x).f.ψ.comp (req x).w.j.ψ)) :
+      S.FaceAt (S.kind x) (req x) w s' h := by
+    change (req x).Y.B.D.eval s' = _
+    rw [hs', hs, restrict_comp, restrict_comp]
+    ext a
+    simp only [RingHom.comp_apply, hh]
+  have hleft (x : S.Λ) (a : (req x).Y.B.D.A) :
+      S.spec (S.kind x) (S.ψ (S.kind x) ((carr x).proj.baseLeft.ψ a)) =
+        (req x).chain.restrict δ ((req x).f.ψ ((req x).w.j.ψ a)) := by
+    refine hconst x _ _ a (RingHom.congr_fun (hcx x).1 a) ?_
+    rw [RingHom.comp_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, ← RingHom.comp_apply _ (req x).ray.line,
+      (req x).ray.init]
+    rfl
+  have hright (x : S.Λ) (a : (req x).Y.B.D.A) :
+      S.spec (S.kind x) (S.ψ (S.kind x) ((carr x).proj.baseRight.ψ a)) =
+        (req x).chain.restrict δ ((req x).f.ψ ((req x).w.j.ψ a)) := by
+    refine hconst x _ _ a (RingHom.congr_fun (hcx x).2 a) ?_
+    rw [RingHom.comp_apply, PowerSeries.constantCoeff_C]
+    rfl
+  refine ⟨m, heval, fun u v φ hφ x => ?_⟩
+  have hx : (req x).Y.B.D.eval ((req x).mark ⟨m u, m v, φ, hφ⟩).x =
+      ((req x).chain.restrict ((Ed.1 : Hall).eval (m u))).comp
+        ((req x).f.ψ.comp (req x).w.j.ψ) := by
+    refine (Pass.eval_lift (req x).w.j _).trans ?_
+    refine (congrArg (fun χ => χ.comp (req x).w.j.ψ)
+      (Pass.eval_lift (req x).f ((req x).chain.back ⟨m u, m v, φ, hφ⟩).x)).trans ?_
+    rw [eval_back_x]
+    rfl
+  have hy : (req x).Y.B.D.eval ((req x).mark ⟨m u, m v, φ, hφ⟩).y =
+      ((req x).chain.restrict ((Ed.1 : Hall).eval (m v))).comp
+        ((req x).f.ψ.comp (req x).w.j.ψ) := by
+    refine (Pass.eval_lift (req x).w.j _).trans ?_
+    refine (congrArg (fun χ => χ.comp (req x).w.j.ψ)
+      (Pass.eval_lift (req x).f ((req x).chain.back ⟨m u, m v, φ, hφ⟩).y)).trans ?_
+    rw [eval_back_y]
+    rfl
+  exact ⟨hface x u _ (heval u) _ (hleft x) _ hx, hface x u _ (heval u) _ (hright x) _ hx,
+    hface x v _ (heval v) _ (hleft x) _ hy, hface x v _ (heval v) _ (hright x) _ hy⟩
 
 /-- **The interface between the algebraic core and the paths** (oai-miner, #4501): on the same
 passes, the generating model holds everywhere (`GeneratingLine.Projections.Everywhere` of the
