@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Phase2.NodeAnnulusSlope
 
 /-!
 # A torsion function of slope one on a node annulus
@@ -15,6 +16,38 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
   [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
+
+/-- **Detection of prime-power torsion on a node annulus**, *The p-adic section
+conjecture* (6 October 2026), §5, proof of `prop:arbitrary-roots` (lines 118–158
+and 185–198) and `lem:division-roots`.
+
+For each prime power `q ^ r`, find a function with divisor divisible by `q ^ r`
+and a single point of the chosen annulus where its value has no `q`-th root
+among the values of the function field of the cyclic cover. The function can
+have arbitrary zeros and poles on the annulus subject to the divisor condition.
+
+In the descent described below, one can test the Kummer class at a point of
+the skeleton whose radius is independent of the constant values. There the
+value group of the function field modulo constants is generated freely by the
+value of `t` (the annulus projects isomorphically to the base annulus). The
+slope-one character gives a generator modulo `q`. This test also applies for
+`q = p`. This needs further decomposition. -/
+theorem exists_torsion_class_detected_on_branch [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (q r : ℕ) (hq : q.Prime) (hr₀ : 0 < r)
+    (α : Kbar k F) (hα : α ≠ 0) (hα1 : W.valuation (α : Ω F) < 1)
+    (z : Ω F) (hz : z ^ ℓ = (t : Ω F) * ((t : Ω F) - 1) / ((t : Ω F) - α))
+    (η : Kbar k F) (hη : η ^ ℓ = -1) :
+    let K := IntermediateField.adjoin (Kbar k F) {(t : Ω F)}
+    ∃ g ∈ IntermediateField.adjoin K {z},
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∃ b ∈ IntermediateField.adjoin K {z}, V.valuation g = V.valuation b ^ (q ^ r)) ∧
+      ∃ U ∈ NodeAnnulus.annulus W (t : Ω F) z α η,
+        ∀ b ∈ IntermediateField.adjoin K {z}, U.valuation g ≠ U.valuation b ^ q := by
+  sorry
 
 /-- **A torsion function of slope one on a node annulus**, *The p-adic section conjecture*
 (6 October 2026), §5, proof of `prop:arbitrary-roots` (`05-arbitrary-roots.tex`, lines 75–158 and
@@ -73,7 +106,8 @@ proposition, from `g` to the root of the coordinate, are proved in `NodeAnnulus`
 (approximation by Laurent polynomials and patching) and in `ArbitraryRoots`
 (`exists_cyclic_cover_root`).
 
-This needs further decomposition. -/
+The formal proof below uses the detection test
+`exists_torsion_class_detected_on_branch` separately for each prime power. -/
 theorem exists_torsion_function_on_node_annulus [CharZero k]
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -98,6 +132,31 @@ theorem exists_torsion_function_on_node_annulus [CharZero k]
         V.valuation (α : Ω F) < V.valuation (t : Ω F) → V.valuation (t : Ω F) < 1 →
         V.valuation (z - η) < 1 →
           V.valuation g = V.valuation (c : Ω F) * V.valuation (t : Ω F) := by
-  sorry
+  have hℓ1 : W.valuation (ℓ : Ω F) = 1 :=
+    Standard.CyclicNorm.valuation_natCast_eq_one W (p := p) (W.mem_nonunits_iff_or.mpr (.inr hp))
+      fun h ↦ hne ((Nat.prime_dvd_prime_iff_eq Fact.out hℓ).mp h).symm
+  have D : NodeAnnulus.IsCyclicCover W (t : Ω F) z α η ℓ :=
+    ⟨hr, trdeg_Kbar_eq_one hF, transcendental_of_notMem_Kbar ht, hℓ, ho, hℓ1, hα, hα1, hz, hη⟩
+  let K := IntermediateField.adjoin (Kbar k F) {(t : Ω F)}
+  let Z := (IntermediateField.adjoin K {z}).restrictScalars (Kbar k F)
+  have htZ : (t : Ω F) ∈ Z := IntermediateField.algebraMap_mem (IntermediateField.adjoin K {z})
+    (⟨t, IntermediateField.mem_adjoin_simple_self _ _⟩ : K)
+  let H : Set (ValuationSubring (Ω F)) := {V | ∃ P : Place k F, LiesOver k F V P}
+  let B : Set (ValuationSubring (Ω F)) :=
+    {V | ∃ β ζ, NodeAnnulus.OnBranch W (t : Ω F) z α η β ζ V}
+  have htB : ∀ V ∈ B, V.valuation (t : Ω F) = 1 := by
+    rintro V ⟨β, ζ, h⟩
+    exact h.t_unit
+  have hprime (q r : ℕ) (hq : q.Prime) (hr₀ : 0 < r) :
+      NodeAnnulus.HasSlopeOne Z (t : Ω F) H B (NodeAnnulus.annulus W (t : Ω F) z α η) (q ^ r) := by
+    obtain ⟨g, hg, hd, U, hU, hnp⟩ := exists_torsion_class_detected_on_branch p k F
+      hF W hW hp hr ℓ hℓ ho hne t ht q r hq hr₀ α hα hα1 z hz η hη
+    exact hasSlopeOne_of_detected_value hF ht D hq hr₀ hg hd hU hnp
+  obtain ⟨g, hg, c, hc, hdiv, hunit, hval⟩ :=
+    NodeAnnulus.hasSlopeOne_of_prime_powers htZ D.transcendental.ne_zero htB hprime hm
+  refine ⟨g, hg, c, hc, fun P V hV ↦ hdiv V ⟨P, hV⟩, ?_, ?_⟩
+  · intro P V hV β ζ hb hz hi ho hn
+    exact hunit V ⟨β, ζ, isCoatom_of_liesOver hF hV, coe_mem_of_liesOver hV, hb, hz, hi, ho, hn⟩
+  · exact fun V hr hV hi ho hn ↦ hval V ⟨hr, hV, hi, ho, hn⟩
 
 end SectionConjecture.Phase2

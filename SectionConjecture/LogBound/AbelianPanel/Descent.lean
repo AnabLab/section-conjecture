@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Shared.QbarEmbedding
 import SectionConjecture.LogBound.Extension.Algebraic
 import OAI.NumberTheory.Transcendence.MixedTate.AV.BasePeriod
 import OAI.NumberTheory.Transcendence.MixedTate.AV.NFProof
@@ -25,9 +26,7 @@ variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClo
 
 private theorem fixed_embedding :
     ∃ e : k ≃ₐ[ℚ] qbar, ∀ x, (e x : ℂ) = algebraMap k ℂ x := by
-  let f := IsScalarTower.toAlgHom ℚ k ℂ
-  let g : k →ₐ[ℚ] qbar := f.codRestrict qbar.toSubalgebra fun x =>
-    mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom f)
+  let g := (qbarEmbeddingEquiv k (algebraMap k ℂ)).toRatAlgHom
   have hg := Algebra.IsAlgebraic.algHom_bijective₂ g (IsAlgClosed.lift : qbar →ₐ[ℚ] k)
   exact ⟨AlgEquiv.ofBijective g hg.1, fun _ => rfl⟩
 
@@ -37,11 +36,9 @@ private theorem reverse_base (e : k ≃ₐ[ℚ] qbar) (A : AGp (Sp k)) :
   let f := Sp.map e.toRingHom
   let g := Sp.map e.symm.toRingHom
   have h : g ≫ f = 𝟙 (Sp k) := by
-    change Sp.map _ ≫ Sp.map _ = _
-    rw [← Sp.map_comp, show e.symm.toRingHom.comp e.toRingHom = .id k by ext; simp, Sp.map_id]
-  let a := (A.baseChange f).cart g
-  let i := (Cart.id A).iso ((a.comp (A.cart f)).cast h)
-  exact ⟨((Cart.ofIso i).comp a).cast (Category.id_comp _)⟩
+    change Sp.map (e : k ≃+* qbar).symm.toRingHom ≫ Sp.map e.toRingHom = _
+    rw [← Sp.map_comp, RingEquiv.symm_toRingHom_comp_toRingHom (e : k ≃+* qbar), Sp.map_id]
+  exact ⟨((Cart.id A).exists_factor (A.cart f) h).choose⟩
 
 /-- The Cartesian arrows on the group and the universal extension form
 one square with the two projections. -/
