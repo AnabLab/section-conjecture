@@ -73,7 +73,7 @@ theorem scalar_frames
         (E).scalarDormant k D i t x n o) := by
   obtain ⟨T, hT⟩ := exists_scalarShear E (by
     intro i j hij q hq eq
-    have cut := Extension.ofTorus_cut_scalar b τ y L u (Nat.le_of_lt hij) (hu i j _) q hq
+    have cut := Extension.ofTorus_cut_scalar b τ y L u (Nat.le_of_lt hij) (hu i j (Nat.le_of_lt hij)) q hq
     rw [eq, map_zero] at cut
     exact cut.symm)
   obtain ⟨A, ha⟩ := scalar_frame_of_equiv E T
