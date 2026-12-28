@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.SeedEstimates.PreparedJet
+import SectionConjecture.LogBound.SeedEstimates.PreparedJetSystem
 import SectionConjecture.LogBound.SeedEstimates.FramedJet
 import SectionConjecture.LogBound.AbelianPanel.DivisionBands
 
