@@ -14,6 +14,7 @@ import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.BranchPlaces
 import SectionConjecture.Phase2.BranchDisks
+import SectionConjecture.Phase2.BranchShrinking
 import SectionConjecture.Phase2.Patching.SupCompletion
 import SectionConjecture.Phase2.ExteriorSheets
 import SectionConjecture.Phase2.RationalCollar
@@ -558,18 +559,50 @@ theorem exists_same_value_of_relative_decomposition_fixed [CharZero k]
   exact ⟨y, y.property, Eq.symm hy⟩
 
 open Polynomial in
+variable {k F} in
+/-- **Pointed algebraic neighbourhood of a branch**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`. On the punctured chart, use coefficients
+regular at the chosen point. The residue conditions specify the simple root zero of
+`G` and an open neighbourhood `D ≠ 0` of that root. After adjoining the root and
+inverting `D`, the cover should be a product of the indicated power maps.
+
+Over the henselization of the geometric local ring, the parameter is a uniformizer.
+The residue field is algebraically closed of characteristic zero, so the unit in
+each local power equation has an `e`-th root. Galois conjugacy gives the same
+index at all the points over the branch. Descend this isomorphism after inverting
+the parameter to a pointed étale neighbourhood by finite presentation. Clear
+denominators away from the point, translate the residue root to zero and normalize
+the derivative and the denominator to have residue one. This needs further
+decomposition. -/
+theorem exists_pointed_power_presentation [CharZero k] (hF : IsCurveFunctionField k F)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (P : Place k F) (t : F) (ht : P.ord t = 1)
+    (V : ValuationSubring (Ω F)) (hV : LiesOver k F V P)
+    (e : ℕ) (he : 0 < e)
+    (hindex : ∀ n : ℕ, (∀ x ∈ E, ∃ a : K₀,
+      V.valuation x ^ n = V.valuation (a : Ω F)) ↔ e ∣ n) :
+    let T := algebraMap F K₀ t
+    let R := collarRing B₀ T
+    let S := V.toSubring.comap R.subtype
+    let i : S →+* V := (R.subtype.comp S.subtype).codRestrict V.toSubring fun x ↦ x.property
+    let g := (IsLocalRing.residue V).comp i
+    ∃ (s : ℕ) (G D : S[X]), g (G.coeff 0) = 0 ∧ g (G.coeff 1) = 1 ∧ g (D.coeff 0) = 1 ∧
+      let H := G.map S.subtype
+      let d := AdjoinRoot.mk H (D.map S.subtype)
+      let j := (algebraMap (AdjoinRoot H) (Localization.Away d)).comp (AdjoinRoot.of H)
+      ∀ hT : T ≠ 0, IsCollarPullback E T j (Fin s →
+        AdjoinRoot ((X : (Localization.Away d)[X]) ^ e - C (j (collarUnit B₀ T hT : R)))) := by
+  sorry
+
+open Polynomial in
 /-- **Power equations on a single branch disk**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`. Here `u` already separates the chosen
 geometric zero from all other zeros of `t`, and `e` is the index of the value groups
 at this prolongation. Only the supremum completion of the selected collar is needed.
 
-After constant extension `t` is a local parameter. The points over the chosen geometric
-zero are conjugate since the cover is Galois, so their ramification indices all equal
-`e`. In a parameter at each such point, extract the `e`-th root of the unit by shrinking
-the disk, also when `p` divides `e`. Restrict this disjoint union of power maps to each
-closed collar sufficiently far inside the disk. Identify the analytic algebra on that
-annulus with the supremum completion of the punctured chart using the inequalities
-on the parameter and on `u`. This needs further decomposition. -/
+Lift the simple residue root in `exists_pointed_power_presentation` to the supremum
+completion on every sufficiently deep collar. The resulting map from the localized
+algebra specializes the power equations by base change. -/
 theorem exists_power_equations_on_branch_disk
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -592,7 +625,40 @@ theorem exists_power_equations_on_branch_disk
             φ (collarBaseMap B₀ T u) ≤ 1 / (p : ℝ)} f →
           IsCollarPullback E T f (Fin s → AdjoinRoot ((X : A[X]) ^ e -
             C (f (collarUnit B₀ T hT : collarRing B₀ T)))) := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let T := algebraMap F K₀ t
+  let R := collarRing B₀ T
+  let S := V.toSubring.comap R.subtype
+  let i : S →+* V := (R.subtype.comp S.subtype).codRestrict V.toSubring fun x ↦ x.property
+  let g := (IsLocalRing.residue V).comp i
+  have hg (x : S) (hx : g x = 0) : V.valuation (S.subtype x : Ω F) < 1 :=
+    (V.valuation_lt_one_iff (i x)).mp ((IsLocalRing.residue_eq_zero_iff _).mp hx)
+  obtain ⟨s, G, D, h₀, h₁, hD, hsplit⟩ :=
+    exists_pointed_power_presentation hF E P t ht V hV e he hindex
+  obtain ⟨M, hM⟩ := exists_simple_root_on_branch hF hp hr ht u hu hsep
+    S.subtype g hg G D h₀ h₁ hD
+  refine ⟨M, s, fun hT r a b hr0 ha _ A _ _ f hf ↦ ?_⟩
+  obtain ⟨w, hw, hDw⟩ := hM hT r a b hr0 ha A f hf
+  let H := G.map S.subtype
+  let d := AdjoinRoot.mk H (D.map S.subtype)
+  let j := (algebraMap (AdjoinRoot H) (Localization.Away d)).comp (AdjoinRoot.of H)
+  have heval : H.eval₂ f w = 0 := by
+    unfold H
+    rw [eval₂_map]
+    exact hw
+  let q := AdjoinRoot.lift f w heval
+  have hd : IsUnit (q d) := by
+    unfold q d
+    rw [AdjoinRoot.lift_mk, eval₂_map]
+    exact hDw
+  let l : Localization.Away d →+* A := IsLocalization.Away.lift d hd
+  have hl : l.comp j = f := by
+    unfold l j
+    rw [← RingHom.comp_assoc, IsLocalization.Away.lift_comp,
+      AdjoinRoot.lift_comp_of]
+  have h := IsCollarPullback.map_pow j l (collarUnit B₀ T hT) (fun _ : Fin s ↦ e) (hsplit hT)
+  rw [hl] at h
+  exact h
 
 /-- **Local equations on branch collars**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`. For each geometric point
