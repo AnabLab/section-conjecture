@@ -12,7 +12,7 @@ realization, so `g` fixes them as soon as it fixes the one field of the lines of
 all seeds (`SeedLines.joint_field`). Every model certificate of these lines
 contains that field (`ModelCert.contains_seeds`), and any two labels of a packet
 agree on it (`MarkedCentres.common_image`). Hence every change of constants
-between two labels satisfies `Fixed`, and the reading holds for it.
+between two labels satisfies `Fixed`, and `Horizontal.Sources.read` applies to it.
 -/
 
 set_option autoImplicit false
@@ -85,30 +85,6 @@ theorem fixed_of_change (M : ModelCert r C R.lines F Menus C₀ q)
     (Ce ℓ₀).ext.toQ.injective ?_
   exact (DFunLike.congr_fun eq x).trans
     (MarkedCentres.common_image Ce ℓ ℓ₀ ⟨x, hx⟩ M.contains_seeds)
-
-variable {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-
-set_option maxHeartbeats 400000 in
-/-- **Two labels read all horizontal copies.** On a model certificate of the
-lines of the joint realization, one change of constants relates the embeddings of
-the two labels, and one extension of it to `ℂ` reads every horizontal copy with
-the given desk marks. -/
-theorem reads_change (hr : (S.withDesks H ι).Translated H.emb n r)
-    (δ : D.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ) (marks : B.Fibre → D.1.Mark)
-    (hm : ∀ x, D.1.eval (marks x) = H.emb.comp (x.toRingHom.comp δ))
-    (M : ModelCert r C R.lines F Menus C₀ q)
-    (Ce : ∀ ℓ : Pk.Label, MarkedCentres.Centre Pk ℓ q.Hl) (ℓ ℓ₀ : Pk.Label) :
-    ∃ (g : k ≃+* k) (φ : ℂ ≃+* ℂ),
-      (Ce ℓ₀).ext.toQ.comp g.toRingHom = (Ce ℓ).ext.toQ ∧
-      φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧ A.Reads E Y R g marks φ := by
-  let : FiniteDimensional ℚ M.site.Q.ground.F := M.site.Q.ground.finite
-  have hK : TorusCharts.Contains (f := f) q.E
-      (R.lines.joint_field f.π.toProjector M.site.Q.ground.F).choose :=
-    M.contains_seeds
-  obtain ⟨g, fix, eq⟩ := MarkedCentres.change_constants Ce hK ℓ ℓ₀
-  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
-  exact ⟨g, φ, eq, hφ, A.read E Y R hr g δ hd marks hm
-    (A.fixed_of_joint_field E Y R M.site.Q.ground.F g fix) φ hφ⟩
 
 end Models
 
