@@ -61,6 +61,16 @@ structure PaidTablePair (n : ℕ) (depth : ℝ) : Prop where
     (z ∈ translationTape F₀ Y l ↔
       scalarPairAt (splitScalarFrame E).tape l D i t r s o)
 
+/-- Resolve the wire instances at the abstract shape before specializing
+to the polynomial copies of the sampled scalar frame. -/
+private theorem PaidWireColumns.at_depth (shape : PadicSchanuel.Polylogarithm.Shape)
+    {n : ℕ} {k ε C : ℝ} {F G : FlagInterpolation.Tape ℂ shape.Wire} (hk : 1 ≤ k)
+    (active : PaidWireColumns shape n k (k ^ (1 + ε)) F G) (hc : C ≤ k ^ ε)
+    (dormant : FlagInterpolation.Tape ℂ shape.Wire) :
+    PaidWireColumns shape n k (C * k) F G ∧
+    PaidWireColumns shape n k (C * k) dormant dormant :=
+  PaidColumns.at_depth hk active hc dormant
+
 set_option maxHeartbeats 400000 in
 /-- Specialize the comparison from `paid_table` to the retained depth.
 The two positive clearing integers supply the nonzero scalar. -/
@@ -69,7 +79,8 @@ theorem paid_table_pair {n : ℕ} {ε C : ℝ} (hk : 1 ≤ (k : ℝ))
     (push (wireMatrix ((F₀).flag (U.physical.step side) Y)) (std fun l => ((F₀).idx l : ℤ))))
     (hc : C ≤ (k : ℝ) ^ ε) :
     PaidTablePair U p j y Y n (C * k) := by
-  obtain ⟨price, same⟩ := PaidColumns.at_depth hk active hc (translationTape F₀ Y)
+  obtain ⟨price, same⟩ :=
+    PaidWireColumns.at_depth F₀ hk active hc (translationTape F₀ Y)
   refine ⟨price, same, ?_⟩
   intro D i t r s o l
   exact paired_taylor_scaled (A := A₀) hR anchor c₀ D i t r s o p j y Y (.inr 2) (.inr 5)
