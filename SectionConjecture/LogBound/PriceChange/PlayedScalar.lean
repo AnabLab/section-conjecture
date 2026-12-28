@@ -81,6 +81,84 @@ local instance order_ne (orders : SharedOrders k P) (m j : ℕ) :
     NeZero (Calendar.width orders m j) :=
   ⟨(Calendar.positive orders).ne'⟩
 
+/-- The gate at this replica uses the paired Taylor order for every
+admissible price and every endpoint marking. Both estimates are charged
+in the source signal units of trcal 449–495. -/
+def ScalarPayment (ε : ℝ) (w : s.Code) (i : s.Q)
+    (pc : GL s.Wire (ZMod N) →* Equiv.Perm X) (v : Bool → ℕ → s.Q → ℂ)
+    (orders : SharedOrders k P) (μ : AbsoluteValue ℂ ℝ) (n : ℕ)
+    (y : Bool → Dome g.fuel.C g.fuel.Bin (g.fuel.page n X)) : Prop :=
+  ∀ m, n = m + 3 →
+    ∀ {price : ∀ j, ThermalPrice.Thermal (g.pod.W.t j)},
+    (∀ᶠ j in g.pod.W.U, g.pod.W.price j = price j) →
+    GHZ.System (modify g.pod.W price) →
+    ∀ r : ∀ b j, Endpoint N (point (v b j)),
+    let act := pageAction g.fuel n pc
+    let d := Calendar.width orders m
+    ∃ e : JetRegister (g.fuel.page n X).post d ⇝ JetRegister (g.fuel.page n X).post d,
+      (∀ᶠ j in g.pod.W.thermalScale.U, EqOutside i (v false j) (v true j) ∧
+        Small μ w i (point (v false j)) ∧ Small μ w i (point (v true j)) ∧
+        ∀ a : Route N i (point (v false j)) (point (v true j)),
+          evalGL j e = Route.port (act j) μ w (d j) a (r false j) (r true j)) ∧
+      dist (run e (basePt (mode g.pod.W.thermalScale d) ⊠
+          run (R := ThermalReg g.pod.W.thermalScale) (turn act (v false) (r false))
+            (y false).val.cell))
+        (basePt (mode g.pod.W.thermalScale d) ⊠
+          run (R := ThermalReg g.pod.W.thermalScale) (turn act (v true) (r true))
+            (y true).val.cell) ≤ ε * signal k m ∧
+      ArchDecay.Within (W := g.pod.W) e (ε * signal k m)
+
+omit [Fact (FlagTests.FlagTemplateLaws g.fuel.C)] [AddCommGroup X] in
+/-- One step of the scalar junction (pojunction 187–201) once the menus,
+the two strips and their boundary loops have been supplied at this replica. -/
+theorem scalar_payment_of_menu {B ζ : ℝ} (n : ℕ)
+    (supply : DiskEstimates s C K τ H) (hH : 100 ≤ H) (hscale : H = 2 * ρ * k ^ 9)
+    (cost_bound : ∀ m : ℕ, 3 * 10 ^ 6 * (signal k (m + 3) * ρ) ≤ ε * signal k m)
+    (budget : ErrorBudget ρ (stripDepth (40 * M * √D) ρ) (stripDepth (40 * M * √D) ζ)
+      (B * 2) ζ τ τ)
+    (order : H ^ K ≤ (N : ℝ))
+    (code : s.CodeBounds w (H ^ C))
+    {u : Bool → s.Q → ℂ} {v : Bool → ℕ → s.Q → ℂ}
+    (ends : ∀ a, s.AdmissibleEndpoint w H (u a))
+    (off : ∀ a b, EqOutside i (u a) (u b))
+    (drift : ∀ a, Tendsto (v a) g.pod.W.thermalScale.U (𝓝 (u a)))
+    (fixed : ∀ a b, ∀ᶠ j in g.pod.W.thermalScale.U, EqOutside i (v a j) (v b j))
+    (y : Bool → Dome g.fuel.C g.fuel.Bin (g.fuel.page n X))
+    (orders : SharedOrders k P)
+    (μ : AbsoluteValue ℂ ℝ) (hμ : ∀ z, μ z = ‖z‖)
+    (menu : Bool → Bool → Finset (s.Label w i N))
+    (tests : ∀ a b, ∀ l ∈ menu a b, HasHorizontalDisk τ H K (u a) (u b) l)
+    (fetch : ∀ a b, ∃ B', ∀ᶠ j in g.pod.W.thermalScale.U,
+      HasLogDisks H B' (menu a b) (v a j) (v b j))
+    (strips : StripApprox n y (stripDepth (40 * M * √D) ρ) ρ ∧
+      StripApprox n y (stripDepth (40 * M * √D) ζ) ζ ∧
+      ∀ a b, ∀ l ∈ menu a b,
+        ∃ f : C(Circle, Dome g.fuel.C g.fuel.Bin (g.fuel.page n X)),
+          dist (wCenter f) (y b) ≤ signal k n * τ / 2 ∧
+          (∀ z, dist (f z) (y a) ≤ signal k n * B) ∧ ∀ z ∈ l.good,
+            dist (f z).val.cell
+              (run (MatrixIso.perm fun j => pageAction g.fuel n pc j (l.jump z))
+                (y a).val.cell) ≤ signal k n * τ / 2) :
+    ScalarPayment g ε w i pc v orders μ n y := by
+  let : PeriodBounds.Mask.Full (show PeriodBounds.Mask (Safe g.pod.b.arch) from g.fuel.Bin) :=
+    inferInstanceAs (PeriodBounds.Mask.Full g.fuel.Bin)
+  have hk := g.large
+  have hρ := budget.eta_pos
+  intro m hm price h U r
+  obtain ⟨⟨z₁, strip₁, short⟩, ⟨z₂, strip₂, deep⟩, loops⟩ := strips
+  have tuned : Tuned g.pod.W.thermalScale (Calendar.width orders m) (signal k n * ρ) H := by
+    rw [hm, hscale]
+    exact Calendar.tuned (w := g.pod.W.thermalScale) orders hk hρ m id
+      (tendsto_id.mono_left g.free) (.of_forall (congrFun g.tick))
+  obtain ⟨e, route, dist, cost⟩ := scaled_marked_transport_of_menu (F := g.pod) (S := g.fuel.Bin)
+    (A := g.fuel.page n X) h U (pageAction g.fuel n pc) r μ hμ supply order code ends off
+    drift fixed hH y hk (congrArg (signal k) hm) tuned budget z₁ z₂ strip₁ strip₂
+    short deep menu tests fetch loops
+  have fee : 3 * 10 ^ 6 * (signal k n * ρ) ≤ ε * signal k m := by
+    rw [hm]
+    exact cost_bound m
+  exact ⟨e, route, dist.trans fee, within_mono cost fee⟩
+
 /-- The selected scalar step in trcal 449–495, before restriction of the inputs.
 Use the same plays for the initial comparison and every horizontal disk in the menu
 (pojunction 187–201). The route, displacement and both operator bounds use one gate
@@ -125,8 +203,6 @@ theorem played_scalar_step (q : FlagReading pc read H K L δ β)
             run (R := ThermalReg g.pod.W.thermalScale) (turn act (v true) (r true))
               (y true c).val.cell) ≤ ε * signal k m ∧
         ArchDecay.Within (W := g.pod.W) e (ε * signal k m) := by
-  let : PeriodBounds.Mask.Full (show PeriodBounds.Mask (Safe g.pod.b.arch) from g.fuel.Bin) :=
-    inferInstanceAs (PeriodBounds.Mask.Full g.fuel.Bin)
   have hk := g.large
   obtain ⟨B, ζ, hr, budget⟩ := bounds.strips
   have room : 2 * L * √D < √2 * B := by
@@ -142,20 +218,9 @@ theorem played_scalar_step (q : FlagReading pc read H K L δ β)
     q.played_menu (scale := g.pod.W.thermalScale) p
       (show 1 < k by linarith) hd hM hw hJ hL room hb small hρ hζ
       supply order code ends off drift fixed add x cap near y hy
-  filter_upwards [event] with c hc m hm price h U r
-  obtain ⟨⟨z₁, strip₁, short⟩, ⟨z₂, strip₂, deep⟩, loops⟩ := hc
-  have tuned : Tuned g.pod.W.thermalScale (Calendar.width orders m) (signal k c.n * ρ) H := by
-    rw [hm, hscale]
-    exact Calendar.tuned (w := g.pod.W.thermalScale) orders hk hρ m id
-      (tendsto_id.mono_left g.free) (.of_forall (congrFun g.tick))
-  obtain ⟨e, route, dist, cost⟩ := scaled_marked_transport_of_menu (F := g.pod) (S := g.fuel.Bin)
-    (A := g.fuel.page c.n X) h U (pageAction g.fuel c.n pc) r μ hμ supply order code ends off
-    drift fixed hH (fun a => y a c) hk (congrArg (signal k) hm) tuned budget z₁ z₂ strip₁ strip₂
-    short deep menu tests fetch loops
-  have fee : 3 * 10 ^ 6 * (signal k c.n * ρ) ≤ ε * signal k m := by
-    rw [hm]
-    exact bounds.fee m
-  exact ⟨e, route, dist.trans fee, within_mono cost fee⟩
+  filter_upwards [event] with c hc
+  exact scalar_payment_of_menu g c.n supply hH hscale bounds.fee budget order code ends off
+    drift fixed (fun a => y a c) orders μ hμ menu tests fetch hc
 
 end
 
