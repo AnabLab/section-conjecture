@@ -87,16 +87,22 @@ theorem generic_overlap (hh : (U.restrict B.M.b).h ≠ 0)
     (base : ∀ a : (MvPolynomial (Fin n) U.C.R), j (algebraMap K L (algebraMap (MvPolynomial (Fin n) U.C.R) K a)) = σ (algebraMap (MvPolynomial (Fin n) U.C.R) F a))
     (d : R →+* F) (ι : R →+* B.ring)
     (desk : ∀ y, j (B.M.e (ι y)) = σ (d y)) :
+    letI : Algebra (MvPolynomial (Fin n) (U.restrict B.M.b).C.R) F :=
+      inferInstanceAs (Algebra (MvPolynomial (Fin n) U.C.R) F)
     ∀ x y, (U.restrict B.M.b).toField hh hinj x = d y →
       algebraMap (Localization.Away B.chart.h) B.ring x = ι y := by
+  letI : Algebra (MvPolynomial (Fin n) (U.restrict B.M.b).C.R) F :=
+    inferInstanceAs (Algebra (MvPolynomial (Fin n) U.C.R) F)
   let f := (U.restrict B.M.b).toField hh hinj
+  have fbase (a : MvPolynomial (Fin n) U.C.R) :
+      f (algebraMap (MvPolynomial (Fin n) U.C.R) (Localization.Away (U.h * B.M.b)) a) =
+        algebraMap (MvPolynomial (Fin n) U.C.R) F a :=
+    (U.restrict B.M.b).toField_algebraMap hh hinj a
   have eq : (j.comp B.M.e).comp (algebraMap (Localization.Away B.chart.h) B.ring) = σ.comp f := by
     apply IsLocalization.ringHom_ext (Submonoid.powers B.chart.h)
     apply RingHom.ext
     intro a
-    change j (B.M.e (algebraMap (Localization.Away B.chart.h) B.ring (algebraMap (MvPolynomial (Fin n) U.C.R) (Localization.Away B.chart.h) a))) =
-      σ ((U.restrict B.M.b).toField hh hinj (algebraMap (MvPolynomial (Fin n) U.C.R) (Localization.Away B.chart.h) a))
-    rw [B.M.base, ScalarOpen.toField_algebraMap, base]
+    exact (congrArg j (B.M.base a)).trans ((base a).trans (congrArg σ (fbase a).symm))
   intro x y h
   apply B.M.injective
   apply j.injective

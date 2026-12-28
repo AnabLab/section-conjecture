@@ -27,22 +27,22 @@ variable {k σ : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
     [Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K]
     {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
 
-variable {e : b.J ⊕ Fin n ≃ (Fin (n + (model G).dim))} {D : Module.Basis (Fin (n + (model G).dim)) k W.E.total.ratLie}
-    {lie : (Fin (n + (model G).dim)) ↪ σ ⊕ Fin n} {d R : ℕ} {t : FrameData (U.flagData hh hinj D) d R}
+variable {e : b.J ⊕ Fin n ≃ (Fin (n + (Vertical.model G).dim))} {D : Module.Basis (Fin (n + (Vertical.model G).dim)) k W.E.total.ratLie}
+    {lie : (Fin (n + (Vertical.model G).dim)) ↪ σ ⊕ Fin n} {d R : ℕ} {t : FrameData (U.flagData hh hinj D) d R}
     {B : Desk K} (c : JetChart t B)
 
 set_option maxHeartbeats 400000 in
 theorem logEntry_fraction (P : Primitive s e)
     (hlie : ∀ i, lie i = Sum.map b.index id (e.symm i)) (hD : CompatibleFrame s e D)
-    (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin (n + (model G).dim)) k)
+    (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin (n + (Vertical.model G).dim)) k)
     (hF : ∀ i, F ((U.atCentre a).y i).val =
       C ((U.atCentre a).centre ((U.atCentre a).y i).val) + X i)
-    {p : (Fin (n + (model G).dim)) → MvPowerSeries (Fin (n + (model G).dim)) k}
+    {p : (Fin (n + (Vertical.model G).dim)) → MvPowerSeries (Fin (n + (Vertical.model G).dim)) k}
     (hp : Presents s e p (W.family.map F
       ((U.atCentre a).fullPoint - W.family.map (Algebra.ofId k _) T)))
-    (ρ : (Localization.Away U.h) →+* MvPowerSeries (Fin (n + (model G).dim)) ℂ) (ρB : B.A →+* MvPowerSeries (Fin (n + (model G).dim)) ℂ)
+    (ρ : (Localization.Away U.h) →+* MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ) (ρB : B.A →+* MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ)
     (agree : ∀ x y, U.toField hh hinj x = B.val y → ρ x = ρB y)
-    (j l : (Fin (n + (model G).dim))) :
+    (j l : (Fin (n + (Vertical.model G).dim))) :
     ∃ q : InverseChart.Regular (U.atCentre a).centre,
       F q.den * pderiv j (P.chartLog u p (lie l)) = F q.num ∧
       ρ q.den * ρB (c.logEntry j l) = ρ q.num := by
@@ -65,18 +65,18 @@ set_option maxHeartbeats 400000 in
 Reindex its Lie basis, leaving the scalar coordinates in their native order. -/
 theorem logEntry_fraction_reindex {r : ℕ} {e' : b.J ⊕ Fin n ≃ Fin r}
     {D' : Module.Basis (Fin r) k W.E.total.ratLie} {lie' : Fin r ↪ σ ⊕ Fin n}
-    (E : Fin r ≃ (Fin (n + (model G).dim))) {t' : FrameData (U.flagData hh hinj (D'.reindex E)) d R}
+    (E : Fin r ≃ (Fin (n + (Vertical.model G).dim))) {t' : FrameData (U.flagData hh hinj (D'.reindex E)) d R}
     (c' : JetChart t' B) (P : Primitive s e')
     (hlie : ∀ i, lie' i = Sum.map b.index id (e'.symm i)) (hD : CompatibleFrame s e' D')
-    (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin (n + (model G).dim)) k)
+    (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin (n + (Vertical.model G).dim)) k)
     (hF : ∀ i, F ((U.atCentre a).y i).val =
       C ((U.atCentre a).centre ((U.atCentre a).y i).val) + X i)
-    {p : Fin r → MvPowerSeries (Fin (n + (model G).dim)) k}
+    {p : Fin r → MvPowerSeries (Fin (n + (Vertical.model G).dim)) k}
     (hp : Presents s e' p (W.family.map F
       ((U.atCentre a).fullPoint - W.family.map (Algebra.ofId k _) T)))
-    (ρ : (Localization.Away U.h) →+* MvPowerSeries (Fin (n + (model G).dim)) ℂ) (ρB : B.A →+* MvPowerSeries (Fin (n + (model G).dim)) ℂ)
+    (ρ : (Localization.Away U.h) →+* MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ) (ρB : B.A →+* MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ)
     (agree : ∀ x y, U.toField hh hinj x = B.val y → ρ x = ρB y)
-    (j l : (Fin (n + (model G).dim))) :
+    (j l : (Fin (n + (Vertical.model G).dim))) :
     ∃ q : InverseChart.Regular (U.atCentre a).centre,
       F q.den * pderiv j (P.chartLog u p (lie' (E.symm l))) = F q.num ∧
       ρ q.den * ρB (c'.logEntry j l) = ρ q.num := by

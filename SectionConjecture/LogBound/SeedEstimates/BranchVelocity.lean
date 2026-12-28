@@ -39,7 +39,7 @@ variable {h d R : ℕ} {r : ℕ} {e : b.J ⊕ Fin n ≃ Fin r}
     {D : Module.Basis (Fin r) k W.E.total.ratLie} {lie : Fin r ↪ σ ⊕ Fin n}
     {A : Type} [CommRing A] [Algebra (Localization.Away U.h) A] [Algebra.Etale (Localization.Away U.h) A]
     {V : Type} {slots : (Fin h ⊕ Fin h) ↪ V}
-    (dim : h = n + (model G).dim) (E : Fin r ≃ Fin h)
+    (dim : h = n + (Vertical.model G).dim) (E : Fin r ≃ Fin h)
     {t : FrameData ((U.flagData hh hinj (D.reindex (E.trans (finCongr dim)))).inArity dim) d R}
     (c : JetChart t Dd.1) (P : Primitive s e)
     (hlie : ∀ i, lie i = Sum.map b.index id (e.symm i)) (hD : CompatibleFrame s e D)

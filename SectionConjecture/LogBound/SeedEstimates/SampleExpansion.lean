@@ -51,7 +51,7 @@ variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
     [Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K]
     {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
 
-variable {D : Module.Basis (Fin (n + (model G).dim)) k W.E.total.ratLie}
+variable {D : Module.Basis (Fin (n + (Vertical.model G).dim)) k W.E.total.ratLie}
     {d R : ℕ} {t : FrameData (U.flagData hh hinj D) d R}
     {B : Desk K} (c : JetChart t B)
 
@@ -61,7 +61,7 @@ theorem at_spread_return {A : Type} [CommRing A] [Algebra (Localization.Away U.h
     (overlap : ∀ x y, U.toField hh hinj x = B.val y → algebraMap (Localization.Away U.h) A x = ι y) :
     let χ := q.comp (algebraMap (Localization.Away U.h) A)
     let φ := q.comp ι
-    ∃ (ρ : (Localization.Away U.h) →+* (MvPowerSeries (Fin (n + (model G).dim)) ℂ)) (η : B.A →+* (MvPowerSeries (Fin (n + (model G).dim)) ℂ)),
+    ∃ (ρ : (Localization.Away U.h) →+* (MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ)) (η : B.A →+* (MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ)),
       Function.Injective ρ ∧ constantCoeff.comp ρ = χ ∧ constantCoeff.comp η = φ ∧
       (∀ b, ρ (algebraMap k (Localization.Away U.h) b) = C (χ (algebraMap k (Localization.Away U.h) b))) ∧
       (∀ i, ρ ((U.atCentre a).y i).val = C (χ ((U.atCentre a).y i).val) + X i) ∧
@@ -71,7 +71,7 @@ theorem at_spread_return {A : Type} [CommRing A] [Algebra (Localization.Away U.h
   let z := fun i => ((U.atCentre a).y i).val
   obtain ⟨ρ, η, res, res', base, hz, h⟩ := spread_expansions z (U.atCentre_etale a) ι q
   have agree (x y) (e : U.toField hh hinj x = B.val y) := h x y (overlap x y e)
-  have coord (i : (Fin (n + (model G).dim))) : U.toField hh hinj (z i) = B.val (c.entry (.inl i)) := by
+  have coord (i : (Fin (n + (Vertical.model G).dim))) : U.toField hh hinj (z i) = B.val (c.entry (.inl i)) := by
     dsimp only [z]
     rw [U.atCentre_unit, U.toField_algebraMap, c.value] <;> rfl
   refine ⟨ρ, η, ?_, res, res', base, hz, ?_, agree⟩
