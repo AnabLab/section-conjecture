@@ -57,7 +57,8 @@ theorem eval_series_along [Algebra.Etale (MvPolynomial I k) R] {K : ℝ}
     (fun j => (small y hy j).le)
   let b : Z → ℂ := fun _ => (Real.exp (-(K + 1)) : ℂ)
   have hb (j) : ‖b j‖ = Real.exp (-(K + 1)) := by
-    simp [b, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    unfold b
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
   have outer := Control.series_absolute l D τ hK (z := b) (fun j => (hb j).le)
   let p (y : Y) : R →+* ℂ := if h : y ∈ S then
     (evalRingHom τ (z y)).comp (l.series.codRestrict (absoluteRing τ (z y)) (ha y h))

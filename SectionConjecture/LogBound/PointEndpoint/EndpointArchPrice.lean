@@ -108,7 +108,7 @@ private theorem corrected_price (χ : qbar →+* qbar) {g : J → ℝ} (t r : J)
     (.inr ⟨C, by simpa using ht, fun m hm _ => hc m hm⟩)
   rw [rename_refl] at h
   rw [Axes.corrected, up_sew]
-  simp only [map_add, map_sum, map_mul, map_pow, MvPowerSeries.map_X, MvPowerSeries.map_C]
+  simp only [map_add, map_sum, map_mul, map_pow, MvPowerSeries.map_X, MvPowerSeries.map_C] at h ⊢
   exact h
 
 open MovingGates.Radial MovingGates.Radial.Ground
@@ -135,12 +135,16 @@ theorem transported_arc_arch_prices (l' : Receiver.Lift k q η')
   let u := Axes.arc U w c P y E eA e t r n slot δ hE hd
   refine lift_prices (A := B) l' (u.transport χ) entry hf D' _ ?_
   rintro x (j | j) <;> rw [Emb.cHom_ofCompleted]
-  · exact corrected_price τ χ (.inl t) (.inl (r j)) n (U.increment w c P y (slot j))
+  · change Bill (Sum.elim eA e) none τ g 0 (-(liftSlope l' entry D' τ N x))
+      (up χ (Axes.corrected (Sum.elim eA e) (.inl t) (.inl (r j)) n
+        (U.increment w c P y (slot j))))
+    exact corrected_price (e := Sum.elim eA e) (g := g) (B := liftSlope l' entry D' τ N x)
+      (C := archRate p c (U.rate D₀ L)) τ χ (.inl t) (.inl (r j)) n (U.increment w c P y (slot j))
       (liftSlope_nonneg l' entry D' τ N x) (U.increment_zero w c P y (slot j))
       (increment_arch U w c P y hL (τ.comp χ) (slot j)) (hr x j) (ht x)
   · change Bill (Sum.elim eA e) none τ g 0 _
       (up χ (Axes.power (Sum.elim eA e) (.inr (δ j))))
     rw [Axes.power, up_sew, map_pow, MvPowerSeries.map_X]
-    exact power_price τ (.inr (δ j)) (hδ x j)
+    exact power_price (e := Sum.elim eA e) τ (.inr (δ j)) (hδ x j)
 
 end SectionConjecture.LogBound.PointEndpoint.Chart
