@@ -1,4 +1,8 @@
-import SectionConjecture.LogBound.TorusSelection.SeedSource
+import SectionConjecture.LogBound.TorusSelection.SeedPaths
+import SectionConjecture.LogBound.TorusSelection.SeedRadius
+import SectionConjecture.LogBound.MarkedCharts.DiscretePlacement
+import SectionConjecture.LogBound.SeedEstimates.PairedPlacement
+import SectionConjecture.LogBound.SeedEstimates.RequestAntipodal
 import SectionConjecture.LogBound.SeedEstimates.RequestedLeaves
 import SectionConjecture.LogBound.SeedEstimates.LivePlan
 import SectionConjecture.LogBound.SeedEstimates.PairedBells
@@ -400,10 +404,18 @@ namespace SeedBase
 variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The paths, the auxiliary sections and the markings** (needs proof; the analytic part).
+/-- **The paths, the auxiliary sections and the markings** (the analytic part).
 On path-free seed data with one seed per occurrence and the interface `SeedBase.Geo`, there are
 paths (with the working parameters, the full slots and (R4) on them), the auxiliary paths `A`,
-markings and diagonals with `SeedSpread.Marked`, on the same carriers. -/
+markings and diagonals with `SeedSpread.Marked`, on the same carriers.
+
+For each seed the cover of its punctured lines is that of one placement of its original cage
+over the discrete fibre (`HallFrames.Placement.exists_of_discrete`), the same in both
+directions, with one marked point over the moving base point at each lift. The markings are
+`GeneratingLine.placed`, the diagonals `GeneratingLine.diagonal_of_section`, and the sections
+their bells, which span by `Projections.Everywhere`. The working radius is common to all seeds
+(`SeedBase.exists_radius`), and `Centre.exists_spanning_paths` gives the paths with (R4) for
+each direction, indexed by `Bool × Fin (card I)`. -/
 theorem exists_marked (S : SeedBase B σ) (req : S.Λ → Ordinary.PairRequest Bt Ed)
     (carr : ∀ x, S.Carrying (S.kind x) (req x)) (hgeo : S.Geo req carr)
     (hB : Nonempty B.Fibre) (hbij : Function.Bijective S.kind) :
@@ -413,7 +425,130 @@ theorem exists_marked (S : SeedBase B σ) (req : S.Λ → Ordinary.PairRequest B
         (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j) (req x).Y.V
           (carr x).left (carr x).right),
         (S.complete P).Marked A req carr mk diag := by
-  sorry
+  let _ : TopologicalSpace B.Fibre := ⊥
+  have : DiscreteTopology B.Fibre := ⟨rfl⟩
+  obtain ⟨hev, hlarge, hpt⟩ := hgeo
+  choose π hπ using hpt
+  choose L hL using fun t => HallFrames.Placement.exists_of_discrete (S.C₀ t) (π t)
+  obtain ⟨pl⟩ : Nonempty (∀ t, HallFrames.Placement (S.C₀ t) (L t)
+      fun u => (π t u).toRingHom) := ⟨fun t => (hL t).some⟩
+  obtain ⟨r, hr0, hr1, hr⟩ := S.exists_radius
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c = ((r / 2 : ℝ) : ℂ) := ⟨_, rfl⟩
+  have hc0 : c ≠ 0 := by
+    rw [hc]
+    exact Complex.ofReal_ne_zero.mpr (by positivity)
+  have hcn : ‖c‖ ≤ r := by
+    rw [hc, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    linarith
+  -- the cover of the punctured lines
+  have hU : ∀ t u (z : ℂ), z ∈ (L t).U u ↔ ∀ q ∈ (S.line t).holes, z ≠ σ (u q) :=
+    fun t u z => ((pl t).mem u z).trans (S.forall_holes_iff t u (hπ t u) z)
+  have haux : ∀ t u, (L t).aux u = σ (u (S.spec t (S.Q t).aux)) :=
+    fun t u => ((pl t).aux u).symm.trans (S.aux_pt t u (hπ t u))
+  have hconn : ∀ t u, IsPathConnected ((L t).U u : Set ℂ) := by
+    intro t u
+    have he : ((L t).U u : Set ℂ) = ((fun q => σ (u q)) '' ((S.line t).holes : Set B.ring))ᶜ := by
+      ext z
+      rw [SetLike.mem_coe, hU, Set.mem_compl_iff, Set.mem_image, not_exists]
+      exact forall_congr' fun q => ⟨fun h ⟨hq, e⟩ => h hq e.symm, fun h hq e => h ⟨hq, e.symm⟩⟩
+    rw [he]
+    exact (((S.line t).holes.finite_toSet.image _).countable).isPathConnected_compl_of_one_lt_rank
+      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat)
+  -- one marked point over the moving base point
+  have hbase : ∀ t u, σ (u (S.cusp t)) + c ∈ (L t).U u :=
+    fun t u => (hU t u _).mpr (hr t u c hc0 hcn)
+  choose y₀ hy₀ using fun t u => (L t).exists_over ((L t).mem_U.mp (hbase t u))
+  -- the diagonals and their bells
+  let diag : ∀ x (_ : Bool), SeedEstimates.GeneratingLine.Diagonal
+      (SeedEstimates.GeneratingLine.placed (pl (S.kind x))) (req x).Y.V
+      (carr x).left (carr x).right :=
+    fun x _ => SeedEstimates.GeneratingLine.diagonal_of_section (pl (S.kind x))
+      (req x).selected.period_good (carr x).proj.agree
+  have hbell : ∀ x (j : Bool), ∃ bl : Bell (L (S.kind x)) (S.frames (S.kind x)).I,
+      bl ≍ (diag x j).bell j ∧ bl.Spans ∧ Subsingleton bl.Name := by
+    intro x j
+    refine exists_bell_of_eq (carr x).sys ((diag x j).bell j) ?_
+      (show Subsingleton Unit from inferInstance)
+    by_cases hn : Nonempty (req x).n.α
+    · have hs := (diag x j).spans (hev x (pl (S.kind x))).2.2
+      cases j
+      · exact hs.1
+      · exact hs.2
+    · have : IsEmpty (req x).n.α := not_nonempty_iff.mp hn
+      intro _ _
+      exact Submodule.eq_top_iff'.mpr fun v => (Subsingleton.elim v 0) ▸ Submodule.zero_mem _
+  choose bx hbx using hbell
+  obtain ⟨gen, hgen⟩ := exists_family_of_bijective
+    (Fm := fun t => ∀ j : Bool, Bell (L t) (S.frames t).I) hbij bx
+  have hgs : ∀ t j, (gen t j).Spans ∧ Subsingleton (gen t j).Name := by
+    intro t j
+    obtain ⟨x, rfl⟩ := hbij.2 t
+    rw [hgen x]
+    exact (hbx x j).2
+  -- the paths with (R4), for each direction
+  choose γ name hcont hsrc hfin hmem hfi using fun t (j : Bool) =>
+    exists_spanning_paths (L t) (gen t j) (hgs t j).1 (fun u => σ (u (S.cusp t)) + c)
+      (hconn t) (y₀ t) (hy₀ t)
+  have aux_clear : ∀ t (_ : Bool), ∀ y ∈ (S.line t).holes,
+      IsUnit (S.spec t (S.Q t).aux - y) := fun t _ y hy => by
+    rw [S.aux_eq t]
+    exact (S.line t).clear y hy
+  let P : S.Paths :=
+    { J := fun _ => Bool
+      aux := fun t _ => S.spec t (S.Q t).aux
+      aux_clear := aux_clear
+      A := fun t => Bool × Fin (Fintype.card (S.frames t).I)
+      target := fun _ a => a.1
+      param := fun _ => c
+      paths := fun t =>
+        { γ := fun u a => γ t a.1 u a.2
+          cont := fun u a => hcont t a.1 u a.2
+          source := fun u a => hsrc t a.1 u a.2
+          finish := fun u a => (hfin t a.1 u a.2).trans (haux t u)
+          mem := fun u a s => by
+            rw [LineData.line, Set.mem_ofPred_eq]
+            exact fun q => (hU t u _).mp (hmem t a.1 u a.2 s) q.1 q.2 } }
+  let A : (S.complete P).Actual :=
+    { two := fun t => S.two_holes t hB.some (hlarge t)
+      work := r / 2
+      radius := r
+      work_pos := by positivity
+      work_lt := by linarith
+      radius_lt := hr1
+      param_eq := fun _ => hc
+      smooth := fun t u w hw hwr => by
+        rw [LineData.line, Set.mem_ofPred_eq]
+        exact fun q => hr t u w hw hwr q.1 q.2
+      P := fun t _ => L t
+      gen := gen
+      lines := fun t _ u => by
+        ext z
+        rw [SetLike.mem_coe]
+        refine (hU t u z).trans ?_
+        rw [LineData.line, Set.mem_ofPred_eq]
+        exact ⟨fun h q => h q.1 q.2, fun h q hq => h ⟨q, hq⟩⟩
+      aux_eq := fun t _ u => haux t u
+      spans := fun t j => (hgs t j).1
+      y₀ := fun t _ => y₀ t
+      marked := fun t _ u => hy₀ t u
+      name := fun t a => name t a.1 hB.some a.2
+      slot := fun _ j _ k => (j, k)
+      slot_target := fun _ _ _ _ => rfl
+      generates := fun t j u => by
+        have := (hgs t j).2
+        have hn : name t j hB.some = name t j u := funext fun _ => Subsingleton.elim _ _
+        have hf := hfi t j u
+        rw [← hn] at hf
+        exact hf }
+  refine ⟨P, A, fun t _ => SeedEstimates.GeneratingLine.placed (pl t), diag,
+    fun _ => id, fun _ => Function.surjective_id, fun _ _ => rfl, fun t _ q => ⟨?_, ?_⟩,
+    fun _ _ _ _ => rfl, fun x j => ?_⟩
+  · exact (congrArg Sol.toRingHom ((S.C₀ t).ptBase (π t q.1.1) q.1.2
+      (fun i hi => ((pl t).mem _ _).mp q.2 ⟨i, hi⟩))).trans (hπ t q.1.1)
+  · exact (S.C₀ t).ptW (π t q.1.1) q.1.2 (fun i hi => ((pl t).mem _ _).mp q.2 ⟨i, hi⟩)
+  · change gen (S.kind x) j ≍ (diag x j).bell j
+    rw [hgen x]
+    exact (hbx x j).1
 
 end SeedBase
 
