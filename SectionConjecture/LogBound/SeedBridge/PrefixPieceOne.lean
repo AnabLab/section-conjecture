@@ -221,7 +221,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
   have hpq : p₀ ≠ q₀ := fun h => U.generic_ne_zero hh hinj hdim
     (((model Gav).rawEquiv _).injective (cXk.ratEquiv.symm.injective h)).symm
   have hm : ∀ x, X.π.rdim x = AGp.dim (model Gav) := fun x => (cXk.rdim_π x).trans (rdim _)
-  obtain ⟨M, E, finE, S₀, cM, cX, j₀, d, a₀, m₀, ν₀, hcomm, hXc, hPM, hQM, hν, hν1, hd, hN⟩ :=
+  obtain ⟨M, E, finE, S₀, cM, cX, j₀, d, a₀, m₀, ν₀, hcomm, hXc, hPM, hQM, hν, hν1, hd, hN,
+      hline₀, eL₀, hL₀⟩ :=
     PlaneSpread.of_field (E₀ := F₂) Y₂.alg X bX (AGp.dim (model Gav)) hm hdim hpq (n := 7) le_rfl
   let _ : Algebra F₂ E := ((algebraMap K E).comp (algebraMap F₂ K)).toAlgebra
   obtain ⟨Fs, hdesc⟩ := PlaneSpread.descend S₀ Y₂.alg j₀ a₀ m₀ ν₀ hν
