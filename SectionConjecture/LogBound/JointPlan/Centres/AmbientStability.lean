@@ -158,10 +158,14 @@ theorem HodgeData.pointMap_jetBound (A : HodgeData S H) (i : Fin R)
   change ‖coeff m (rename f p)‖ ≤ B
   by_cases e : ∃ u : A.jets.pointVariables.α →₀ ℕ, u.mapDomain f = m
   · obtain ⟨u, rfl⟩ := e
-    rw [coeff_rename_mapDomain _ inj]
+    have hr : coeff (u.mapDomain f) (rename f p) = coeff u p :=
+      coeff_rename_mapDomain f inj p u
+    rw [hr]
     rw [Finsupp.degree_mapDomain] at hm
     exact hp u hm
-  · rw [coeff_rename_eq_zero _ _ _ (fun u hu => (e ⟨u, hu⟩).elim), norm_zero]
+  · have hr : coeff m (rename f p) = 0 :=
+      coeff_rename_eq_zero f p m fun u hu => (e ⟨u, hu⟩).elim
+    rw [hr, norm_zero]
     exact hB
 
 namespace Location
@@ -185,7 +189,7 @@ theorem displacedEquation_sub (i : Fin R) (j : S.equations.α) (x : A.jets.point
     by_cases h : arc = true
     · simp only [equation, displacedEquation, h, if_true, JetArc.graphColumn, LinearMap.sub_apply,
         LinearMap.id_apply]
-    · simp only [equation, displacedEquation, h, if_false, sub_zero]
+    · simp [equation, displacedEquation, h]
   rw [eq, displacedEquation, displacedEquation, sub_sub_sub_cancel_right]
   exact Prod.ext rfl (sub_zero _)
 
