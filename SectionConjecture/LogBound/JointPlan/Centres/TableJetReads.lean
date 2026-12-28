@@ -82,9 +82,14 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
         (onSlots_equation A j T W ι y l)
     · erw [Location.displacedEquation, sub]
       by_cases hside : side = true
-      · have cancel (u v w : J₀) : u - v - (u - w) = w - v := by abel
-        simp only [ite_eq_left hside, D, ← mul_sub, cancel]
-        exact eqn hside l
+      · have cancel (r u v w : J₀) (hb : JetBound η (r * (w - v))) :
+            JetBound η (r * (u - v) - r * (u - w)) := by
+          rw [← mul_sub, show u - v - (u - w) = w - v by abel]
+          exact hb
+        simp only [ite_eq_left hside]
+        exact cancel ramp₀ D f
+          (incl₀ (((A₀).jets.arc j).timeCorrection
+            (JetArc.polynomialColumn p.point ((A₀).jets.equationColumn l)))) (eqn hside l)
       · simp only [ite_eq_right hside]
         erw [zero]
         exact diff _
@@ -103,7 +108,7 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     · rw [ite_eq_left hside]
       exact neg hside l
     · simp only [Location.negative, ite_eq_right hside]
-      erw [zero, mul_zero, mul_zero]
+      erw [zero, mul_zero]
       exact diff _
   · intro μ
     apply ReadsJet.exact_read hη
