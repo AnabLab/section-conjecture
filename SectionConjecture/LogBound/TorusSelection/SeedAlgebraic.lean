@@ -204,7 +204,7 @@ def OrderedSeed.ofPair {E : Type} [CommRing E] {g : ℕ} {f₀ : MvPolynomial (F
 
 omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
   [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] in
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Build the seed and its carrier together while the halls and cages are parameters.
 In particular both sides of the system comparison are over the same abstract cage. -/
 theorem SeedBase.of_ordered_lines {Λ : Type} [Finite Λ] (req : Λ → Ordinary.PairRequest Bt Ed)
