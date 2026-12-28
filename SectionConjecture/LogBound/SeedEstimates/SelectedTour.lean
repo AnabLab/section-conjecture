@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TorusCharts.ApproximateVertices
 import SectionConjecture.LogBound.SeedEstimates.TourDiagram
 
 /-!
@@ -47,24 +48,22 @@ structure SelectedTour where
 
 /-- All positions use the same table, including repeated visits and
 columns with the same landing point. No common lift is omitted. -/
-theorem select_tour [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
-    (hz : Algebra.adjoin k (Set.range z₀) = ⊤)
+theorem select_using [Nonempty I] (eligible : H.ring → Prop)
+    (pick : ∀ (m : ℕ) (v : H.Fibre → Places I m → ℂ) {δ : ℝ} (hδ : 0 < δ),
+      ∃ R : (diagram b hole q₀ sep v hδ).OnCover r₀ z₀ σ,
+        (∀ e, R.w (.inl e) = b e) ∧ ∀ p, eligible (R.w (.inr p)))
     (start : ∀ j : H.Fibre, (P j).z (y j) = σ (j (b (some false))))
     (aux : ∀ j : H.Fibre, (P j).aux ((P j).base (y j)) = σ (j (b (some true)))) :
-    Nonempty (SelectedTour b hole q₀ sep σ r₀ z₀ (B := B) a) := by
+    ∃ u : SelectedTour b hole q₀ sep σ r₀ z₀ (B := B) a, ∀ p, eligible (u.R.w (.inr p)) := by
   classical
-  let := Fintype.ofFinite Q
   let : Finite H.Fibre := CentreFibre.finite H.chart.centre H.ring
   let := Fintype.ofFinite H.Fibre
   obtain ⟨m, t, first, last, mono, good⟩ := simultaneous a
   obtain ⟨δ, hδ, close⟩ := Metric.mem_nhds_iff.mp good
   let v := fun j => sample (a j) t
-  let D := diagram b hole q₀ sep v hδ
-  obtain ⟨R, _, hf, _⟩ := D.translate_fixed σ r₀ z₀ hz (fixedVertex b) (fun _ _ _ => rfl)
-  have fixed (e) : R.w (.inl e) = b e :=
-    hf (.inl e) (by change Sum.inl e ∉ Set.range Sum.inr; simp)
+  obtain ⟨R, fixed, allowed⟩ := pick m v hδ
   obtain ⟨o⟩ := ExcursionOrder.exists_order (fun _ : I => m + 2) (fun _ => by omega)
-  refine ⟨⟨m, t, first, last, mono, δ, hδ, R, start, fixed, ?_, _, o⟩⟩
+  refine ⟨⟨m, t, first, last, mono, δ, hδ, R, start, fixed, ?_, _, o⟩, allowed⟩
   let f (j : H.Fibre) (e) := σ (j (R.w e))
   let g := fun j : H.Fibre => f j ∘ Sum.inr
   have near : g ∈ ball v δ :=
@@ -80,6 +79,22 @@ theorem select_tour [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
   rw [← read_label, ← read_label]
   exact edge_ne b hole q₀ sep v hδ R j i h
 
+theorem select_tour [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
+    (hz : Algebra.adjoin k (Set.range z₀) = ⊤)
+    (start : ∀ j : H.Fibre, (P j).z (y j) = σ (j (b (some false))))
+    (aux : ∀ j : H.Fibre, (P j).aux ((P j).base (y j)) = σ (j (b (some true)))) :
+    Nonempty (SelectedTour b hole q₀ sep σ r₀ z₀ (B := B) a) := by
+  classical
+  let := Fintype.ofFinite Q
+  obtain ⟨u, _⟩ := select_using b hole q₀ sep σ r₀ z₀ (B := B) a (fun _ => True)
+    (by
+      intro m v δ hδ
+      let D := diagram b hole q₀ sep v hδ
+      obtain ⟨R, _, hf, _⟩ := D.translate_fixed σ r₀ z₀ hz (fixedVertex b) (fun _ _ _ => rfl)
+      exact ⟨R, fun e => hf _ (by change Sum.inl e ∉ Set.range Sum.inr; simp), fun _ => trivial⟩)
+    start aux
+  exact ⟨u⟩
+
 /-- When the marked blocks themselves are given, their spanning
 property supplies the full-rank designs on all the prescribed lifts. -/
 theorem select_spanning [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
@@ -92,6 +107,35 @@ theorem select_spanning [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
   let paths := fun j =>
     (ShearRoutes.exists_design ((blocks j).spans.every (punctured j) (y j))).some
   exact ⟨paths, select_tour b hole q₀ sep σ r₀ z₀ (B := blocks) paths hz start aux⟩
+
+
+/-- After choosing the rational model, the path vertices can still
+be required to come from it. Keep the precise original functions at
+the fixed vertices and use density only for the other positions. -/
+theorem select_inside [Finite Q] [Nonempty I] [CharZero k] [IsAlgClosed k]
+    (hz : Algebra.adjoin k (Set.range z₀) = ⊤)
+    (start : ∀ j : H.Fibre, (P j).z (y j) = σ (j (b (some false))))
+    (aux : ∀ j : H.Fibre, (P j).aux ((P j).base (y j)) = σ (j (b (some true))))
+    (C : Subring H.ring)
+    (dense : DenseRange (fun w : C => fun x : H.Fibre => σ (x w.val)))
+    (fixed : ∀ e, b e ∈ C) :
+    ∃ u : SelectedTour b hole q₀ sep σ r₀ z₀ (B := B) a, ∀ j, u.R.w j ∈ C := by
+  classical
+  let := Fintype.ofFinite Q
+  have pick (m : ℕ) (v : H.Fibre → Places I m → ℂ) {δ : ℝ} (hδ : 0 < δ) :
+      ∃ R : (diagram b hole q₀ sep v hδ).OnCover r₀ z₀ σ,
+        (∀ e, R.w (.inl e) = b e) ∧ ∀ p, R.w (.inr p) ∈ C := by
+    let D := diagram b hole q₀ sep v hδ
+    obtain ⟨R, hf, hi⟩ := D.translate_available σ (fixedVertex b) (fun _ _ _ => rfl) C dense
+      r₀ z₀ hz
+    exact ⟨R, fun e => hf _ (by change Sum.inl e ∉ Set.range Sum.inr; simp),
+      fun p => hi _ ⟨p, rfl⟩⟩
+  obtain ⟨u, hu⟩ := select_using b hole q₀ sep σ r₀ z₀ (B := B) a (· ∈ C) pick start aux
+  refine ⟨u, ?_⟩
+  rintro (e | p)
+  · rw [u.fixed]
+    exact fixed e
+  · exact hu p
 
 open OAI.AlgebraicGeometry.ZilberPink Transport MarkedCharts TraceCharts Filter Topology
 open scoped UpperHalfPlane
