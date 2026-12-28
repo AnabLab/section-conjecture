@@ -84,7 +84,8 @@ theorem substitute_requests (P : Request h d → ℂ)
       simp [ht, q, e]
     _ = ∑ m ∈ q.support, a.endpoint (q.coeff m) * ∏ j, a.lie j ^ m j := by
       refine (Finset.sum_subset hs fun m _ hm => ?_).symm
-      rw [notMem_support_iff.mp hm, map_zero, zero_mul]
+      have hz : q.coeff m = 0 := notMem_support_iff.mp hm
+      exact mul_eq_zero_of_left ((congrArg a.endpoint hz).trans (map_zero _)) _
     _ = _ := a.substitute_sum (polynomial P)
 
 end RelativeLog

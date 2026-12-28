@@ -15,7 +15,7 @@ noncomputable section
 
 namespace SectionConjecture.LogBound.JointPlan.Centres
 
-open OAI.NumberTheory.Transcendence PeriodBounds DigitWindows
+open OAI.NumberTheory.Transcendence PeriodBounds Groups DigitWindows
 open OAI.NumberTheory.PadicHodge
 open OAI.AlgebraicGeometry.ZilberPink Nonstandard Grid ValuedLattice
 open FlagInterpolation MarkedWires Restriction MeasuredFlags
