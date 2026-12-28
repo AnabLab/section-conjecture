@@ -77,7 +77,8 @@ theorem LivePlan.regular_dormant (s : LivePlan (admissible d B.selection) E) :
     exact DFunLike.congr_fun hψ (A i j)
   rw [val]
   refine ⟨(read z hz).1, ?_⟩
-  rw [PointComparison.H, quiescent_mu]
-  exact (read z hz).2.symm
+  have idle : quiescent (s.root.shot z).H = (s.root.shot z).M.F := by
+    rw [PointComparison.H, quiescent_mu]
+  exact (read z hz).2.symm.trans idle.symm
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
