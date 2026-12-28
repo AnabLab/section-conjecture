@@ -7,8 +7,9 @@ import SectionConjecture.LogBound.TorusSelection.JointDesks
 boxes, extended by the horizontal copies, with one translated cover. The
 certificates of `gate_lists` read this input at an endpoint of every seed, at
 one seed, at one lift of the origin and under one embedding of the coefficients
-into the algebraic numbers. All four exist by construction, for any depths,
-boxes and translated cover:
+into the algebraic numbers. These exist for any depths, boxes and translated
+cover, the seed as soon as there is one horizontal copy or one seed of the
+spread:
 
 * a spread seed has its base point (`none`) as an endpoint, and a horizontal
   copy its ordinary vertex;
@@ -54,10 +55,16 @@ theorem SeedSpread.nonempty_ends {σ : k →+* ℂ} (seeds : SeedSpread B σ)
   · exact ⟨none⟩
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
-/-- One horizontal copy or one original seed is a seed of the joint input. -/
-theorem SeedInput.nonempty_withDesks (S : SeedInput B ε) (H : Horizontal B) (ι : Type)
-    [Finite ι] [Nonempty (ι ⊕ S.Seed)] : Nonempty (S.withDesks H ι).Seed :=
-  ‹Nonempty (ι ⊕ S.Seed)›
+/-- One horizontal copy is a seed of the joint input. -/
+theorem SeedInput.nonempty_withDesks_of_copy (S : SeedInput B ε) (H : Horizontal B) (ι : Type)
+    [Finite ι] [Nonempty ι] : Nonempty (S.withDesks H ι).Seed :=
+  inferInstanceAs (Nonempty (ι ⊕ S.Seed))
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- One original seed is a seed of the joint input. -/
+theorem SeedInput.nonempty_withDesks_of_seed (S : SeedInput B ε) (H : Horizontal B) (ι : Type)
+    [Finite ι] [Nonempty S.Seed] : Nonempty (S.withDesks H ι).Seed :=
+  inferInstanceAs (Nonempty (ι ⊕ S.Seed))
 
 omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- The origin lifts to the translated cover as soon as the centre has a point
