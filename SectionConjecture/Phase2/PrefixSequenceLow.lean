@@ -9,6 +9,9 @@ import SectionConjecture.Phase2.MinimalProducts.Factor
 import SectionConjecture.Phase2.FiniteProjection.Homogenize
 import SectionConjecture.Phase2.FiniteProjection.Norm
 import SectionConjecture.Phase2.LowProjection
+import SectionConjecture.Phase2.IndexScales
+import SectionConjecture.Phase2.MinimalProducts.NormCut
+import SectionConjecture.Phase2.FiniteProjection.PaddedForm
 
 /-!
 # The sequence theorem with a low factor for prefix data
@@ -191,6 +194,80 @@ theorem exists_common_component {η : ℝ} (hη : 0 < η) (d : Fin r → ℕ) :
 `eq:weighted-index`. The weights here are the reciprocals of `w l = n * b l ^ 2`. -/
 def HasLocalIndex (w : Fin r → ℕ) (s : MvPowerSeries (Variables d) k) (η : ℝ) : Prop :=
   ∀ a, MvPowerSeries.coeff a s ≠ 0 → η ≤ ∑ l, (orderIn a l : ℝ) / w l
+
+/-- A polynomial vanishing at the center of formal block `l` contributes at least
+one to the local index after taking its `w l`-th power. This uses the block weights of
+§7, `eq:weighted-index`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
+theorem hasLocalIndex_of_pow_dvd {σ : Type} (w : Fin r → ℕ) (l : Fin r) (hw : 0 < w l)
+    (ψ : σ → MvPowerSeries (Variables d) k)
+    (hblock : ∀ j α, MvPowerSeries.coeff α (ψ j) ≠ 0 → ∀ v ∈ α.support, v.1 = l)
+    (P : MvPolynomial σ k) (hP : eval (fun j => MvPowerSeries.constantCoeff (ψ j)) P = 0)
+    {g : MvPowerSeries (Variables d) k} (hdvd : (aeval ψ P) ^ w l ∣ g) :
+    HasLocalIndex w g 1 := by
+  classical
+  have hsupport (Q : MvPolynomial σ k) (a : Variables d →₀ ℕ)
+      (ha : MvPowerSeries.coeff a (aeval ψ Q) ≠ 0) : ∀ v ∈ a.support, v.1 = l := by
+    induction Q using MvPolynomial.induction_on generalizing a with
+    | C c =>
+      intro v hv
+      have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hv
+      exact False.elim (ha (by rw [aeval_C, ← MvPowerSeries.c_eq_algebraMap,
+        MvPowerSeries.coeff_C_of_ne_zero ha0]))
+    | add f g hf hg =>
+      rw [map_add, map_add] at ha
+      by_cases h : MvPowerSeries.coeff a (aeval ψ f) = 0
+      · apply hg a
+        rwa [h, zero_add] at ha
+      · exact hf a h
+    | mul_X f j hf =>
+      rw [map_mul, aeval_X, MvPowerSeries.coeff_mul] at ha
+      obtain ⟨p, hp, hp₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
+      intro v hv
+      rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hp] at hv
+      rcases Finset.mem_union.mp (Finsupp.support_add hv) with hv | hv
+      · exact hf p.1 (left_ne_zero_of_mul hp₀) v hv
+      · exact hblock j p.2 (right_ne_zero_of_mul hp₀) v hv
+  have hcomp : MvPowerSeries.constantCoeff.comp (aeval ψ).toRingHom =
+      eval (fun j => MvPowerSeries.constantCoeff (ψ j)) := by
+    apply MvPolynomial.ringHom_ext <;> intro i <;> simp [MvPowerSeries.algebraMap_apply]
+  have hconst : MvPowerSeries.constantCoeff (aeval ψ P) = 0 := by
+    exact (DFunLike.congr_fun hcomp P).trans hP
+  let weight := FiniteProjection.blockWeight d l
+  have hweight (a : Variables d →₀ ℕ) : Finsupp.weight weight a = orderIn a l :=
+    FiniteProjection.weight_blockWeight l a
+  have ho : (1 : ℕ∞) ≤ MvPowerSeries.weightedOrder weight (aeval ψ P) := by
+    apply MvPowerSeries.nat_le_weightedOrder
+    intro a ha
+    by_contra hne
+    have ha₀ : a ≠ 0 := by
+      rintro rfl
+      exact hne (by rwa [MvPowerSeries.coeff_zero_eq_constantCoeff_apply])
+    obtain ⟨⟨j, i⟩, hi⟩ := Finsupp.support_nonempty_iff.mpr ha₀
+    have hj : j = l := hsupport P a hne ⟨j, i⟩ hi
+    subst j
+    have hle : a ⟨l, i⟩ ≤ orderIn a l :=
+      Finset.single_le_sum (fun j _ ↦ Nat.zero_le (a ⟨l, j⟩)) (Finset.mem_univ i)
+    have hpos := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
+    exact (not_lt_of_ge (hpos.trans hle)) (by simpa only [hweight] using ha)
+  have hp : (w l : ℕ∞) ≤ MvPowerSeries.weightedOrder weight ((aeval ψ P) ^ w l) := by
+    calc
+      (w l : ℕ∞) = (w l) • (1 : ℕ∞) := by simp
+      _ ≤ (w l) • MvPowerSeries.weightedOrder weight (aeval ψ P) := nsmul_le_nsmul_right ho _
+      _ ≤ _ := MvPowerSeries.le_weightedOrder_pow weight _
+  obtain ⟨q, rfl⟩ := hdvd
+  intro a ha
+  have hm := MvPowerSeries.le_weightedOrder_mul weight
+    (f := (aeval ψ P) ^ w l) (g := q)
+  have hle : (w l : ℕ∞) ≤ Finsupp.weight weight a :=
+    hp.trans (le_self_add.trans (hm.trans (MvPowerSeries.weightedOrder_le weight ha)))
+  rw [hweight] at hle
+  have hord : w l ≤ orderIn a l := ENat.natCast_le_natCast.mp hle
+  calc
+    (1 : ℝ) ≤ (orderIn a l : ℝ) / w l :=
+      (le_div_iff₀ (Nat.cast_pos.mpr hw)).mpr (by simpa only [one_mul] using Nat.cast_le.mpr hord)
+    _ ≤ ∑ j, (orderIn a j : ℝ) / w j :=
+      Finset.single_le_sum (f := fun j : Fin r ↦ (orderIn a j : ℝ) / w j)
+        (fun j _ ↦ div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (Finset.mem_univ l)
 
 /-- Transfer the index from a local divisor of the norm to the norm itself, allowing the
 bounded multiplier of all weights' denominators in §8, `eq:cut-polynomial-index`. -/
@@ -766,6 +843,137 @@ def HasPositiveIndex : Prop :=
     ∃ η : ℝ, 0 < η ∧ ∀ i,
       Q.HasSectionOfIndex i (fun l => t₀ * (n i * b i l ^ 2)) (fun l => n i * b i l ^ 2) η
 
+open FiniteProjection
+
+/-- The factor equations in §5, `prop:minimal-products` (2), make the ideal of the
+cone stable under the automorphisms fixing the given field of definition. -/
+theorem isStable_cone (Q : AuxiliaryProducts ξ Y y H K₀) (i : ℕ) (l : Fin t) :
+    MinimalProducts.IsStable (Q.K i) (vanishingIdeal k (cone ξ (Q.Z i l))) := by
+  intro τ P hP
+  rw [mem_vanishingIdeal_iff] at hP ⊢
+  intro v hv
+  have act (ρ : k ≃ₐ[Q.K i] k) (v : σ → k) (F : MvPolynomial σ k) :
+      eval (fun j => ρ (v j)) (MvPolynomial.map (ρ : k →+* k) F) = ρ (eval v F) := by
+    rw [eval_map]
+    change _ = (ρ : k →+* k) (eval₂ (RingHom.id k) v F)
+    rw [eval₂_comp_left, RingHom.comp_id]
+    rfl
+  have hmem : (fun j => τ.symm (v j)) ∈ cone ξ (Q.Z i l) := by
+    by_cases hz : v = 0
+    · exact ⟨_, Q.mem i l, 0, by simp [hz, Pi.zero_def]⟩
+    have hu : (fun j => τ.symm (v j)) ≠ 0 := by
+      intro h
+      exact hz (funext fun j => τ.symm.injective ((congrFun h j).trans (map_zero τ.symm).symm))
+    obtain ⟨p, hp, c, hc⟩ := hv
+    have hc0 : c ≠ 0 := fun h => hz (by rw [hc, h, zero_smul])
+    have hvf := (Q.locus i l v hz).mpr ⟨p, hp, c, hc0, hc⟩
+    obtain ⟨p', hp', c', -, hc'⟩ := (Q.locus i l _ hu).mp (by
+      intro a
+      obtain ⟨F, hF⟩ := Q.definedOver i l a
+      have hmap : MvPolynomial.map (τ.symm : k →+* k) (Q.f i l a) = Q.f i l a := by
+        have hfix : (τ.symm : k →+* k).comp (Q.K i).val.toRingHom = (Q.K i).val.toRingHom :=
+          RingHom.ext fun x => τ.symm.commutes x
+        rw [← hF, map_map, hfix]
+      rw [← hmap, act, hvf, map_zero])
+    exact ⟨p', hp', c', hc'⟩
+  have hz : eval (fun j => τ.symm (v j)) P = 0 := hP _ hmem
+  have h := act τ (fun j => τ.symm (v j)) P
+  rw [hz, map_zero] at h
+  simp only [AlgEquiv.apply_symm_apply] at h
+  exact h
+
+/-- A nonzero multihomogeneous polynomial over the base field gives a section on
+the normalization with denominator one. This is the polynomial case of the
+integrality description of §8, `08-cut.tex`, lines 30–49. -/
+theorem hasSectionOfIndex_of_form {Q : AuxiliaryProducts ξ Y y H K₀}
+    {i : ℕ} {M w : Fin t → ℕ} {η : ℝ} {A : MvPolynomial (Fin t × σ) k}
+    (hA : IsMultihomogeneous M A) (hdef : DefinedOver (Q.K i) A)
+    (p : Fin t → G.Point k) (hp : ∀ l, image (p l) ∈ Q.Z i l)
+    (hne : eval (tupleCoords ξ p) A ≠ 0)
+    (hind : ∀ ψ, Q.IsParametrization i ψ →
+      HasLocalIndex w (aeval (fun q : Fin t × σ => ψ q.1 q.2) A) η) :
+    Q.HasSectionOfIndex i M w η := by
+  classical
+  refine ⟨A, 1, 0, by rwa [zero_add], ?_, hdef, ⟨1, map_one _⟩,
+    ⟨p, hp, hne⟩, ⟨p, hp, by simp⟩, ⟨1, fun _ => -A, ?_, ?_⟩, ?_⟩
+  · intro a ha l
+    simp at ha
+    subst a
+    simp
+  · intro j
+    fin_cases j
+    simpa [IsMultihomogeneous] using hA
+  · intro p _
+    simp
+  · intro ψ hψ g hg
+    rw [map_one, mul_one] at hg
+    rw [← hg]
+    exact hind ψ hψ
+
+variable [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+
+/-- A cut of degree `e` over `E` through the marked point produces an index-one
+section with any weights, provided the multidegree in that block pays for the
+product of the `[E : K i]` conjugates (§5, `prop:minimal-products` (1), and
+§7, `eq:weighted-index`). The conjugates all stay outside the prime ideal of
+the cone. This is why the resulting section is nonzero on the product. -/
+theorem hasSectionOfIndex_of_cut [Fintype σ] {L : G.sch.left.Line} (hξ : L.Generates ξ)
+    (Q : AuxiliaryProducts ξ Y y H K₀) {i : ℕ} (l : Fin t)
+    {E : IntermediateField (Q.K i) k} (hE : FiniteDimensional (Q.K i) E)
+    {e : ℕ} {P : MvPolynomial σ k} (hP : P.IsHomogeneous e) (hdef : DefinedOver E P)
+    (hy : eval (projCoords ξ (y i l)) P = 0)
+    (hne : ¬ ∀ p : G.Point k, image p ∈ Q.Z i l → eval (projCoords ξ p) P = 0)
+    (M w : Fin t → ℕ) (hw : 0 < w l) (hM : Module.finrank (Q.K i) E * e * w l ≤ M l) :
+    Q.HasSectionOfIndex i M w 1 := by
+  classical
+  have hp := isPrime_vanishingIdeal_cone hξ (Q.closed i l) (Q.irreducible i l)
+  obtain ⟨T, hT, hdvd, hTne⟩ := MinimalProducts.exists_norm_cut hp (Q.isStable_cone i l)
+    hP hdef (mt (mem_vanishingIdeal_cone_of_isHomogeneous hP).mp hne)
+  rw [mem_vanishingIdeal_cone_of_isHomogeneous hT] at hTne
+  push Not at hTne
+  obtain ⟨p, hpZ, hpT⟩ := hTne
+  let z := Function.update (y i) l p
+  have hz : ∀ j, image (z j) ∈ Q.Z i j := by
+    intro j
+    by_cases hj : j = l
+    · simpa [z, hj] using hpZ
+    · simpa [z, hj] using Q.mem i j
+  obtain ⟨A, hA, hAne, hAdvd⟩ := exists_padded_form (Q.K i).val.toRingHom
+    (fun j => projCoords ξ (z j)) (fun j => projCoords_ne_zero hξ _) l T hT
+    (by simpa [z] using hpT) M (w l) hM
+  refine hasSectionOfIndex_of_form ?_ ⟨A, rfl⟩ z hz hAne ?_
+  · simpa only [IsMultihomogeneous, IsMultiform, finsum_eq_sum_of_fintype] using hA
+  intro ψ hψ
+  refine hasLocalIndex_of_pow_dvd w l hw (ψ l) (hψ.block l) P
+    (by simpa only [hψ.center] using hy) ?_
+  have hdiv := (pow_dvd_pow_of_dvd (map_dvd (rename (Prod.mk l)) hdvd) (w l)).trans hAdvd
+  have h := map_dvd (aeval (fun q : Fin t × σ => ψ q.1 q.2)) hdiv
+  rw [map_pow, aeval_rename] at h
+  exact h
+
+/-- If the cut exclusion of §5 fails, pass to indices with a cut of bounded
+degree over an extension of bounded degree. One multiplier works for all the
+norm forms, with no restriction on the growth of the given weights. -/
+theorem exists_sections_of_not_avoidsCuts [Fintype σ] {L : G.sch.left.Line}
+    (hξ : L.Generates ξ) (Q : AuxiliaryProducts ξ Y y H K₀) (hcut : ¬ Q.AvoidsCuts)
+    (b : ℕ → Fin t → ℕ) (hb : ∀ i l, 0 < b i l)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => (b i l : ℝ) / b i j) atTop (𝓝 0)) :
+    ∃ v : ℕ → ℕ, StrictMono v ∧ (Q.comp v).HasPositiveIndex := by
+  classical
+  unfold AvoidsCuts at hcut
+  simp only [not_forall, Filter.not_eventually] at hcut
+  obtain ⟨D, B, hfr⟩ := hcut
+  obtain ⟨v, hv, h⟩ := Filter.extraction_of_frequently_atTop hfr
+  refine ⟨v, hv, B * D + 1, fun _ => 1, b, Nat.succ_pos _, fun _ => one_pos, hb,
+    hsep, 1, one_pos, ?_⟩
+  intro i
+  obtain ⟨l, E, hE, hB, e, hD, P, hP, hdef, hy, p, hp, hn⟩ := h i
+  exact (Q.comp v).hasSectionOfIndex_of_cut hξ (i := i) l (E := E) hE hP hdef hy
+    (fun H => hn (H p hp))
+    (fun j => (B * D + 1) * (1 * b i j ^ 2)) (fun j => 1 * b i j ^ 2)
+    (mul_pos one_pos (pow_pos (hb i l) _)) (Nat.mul_le_mul_right _
+      (Nat.le_succ_of_le (Nat.mul_le_mul hB hD)))
+
 end AuxiliaryProducts
 
 variable [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
@@ -906,6 +1114,62 @@ theorem exists_auxiliaryProducts [Finite σ] {L : G.sch.left.Line} {ξ : σ → 
     rw [h2, h2]
     exact congrArg (fun S => MinimalProducts.zeroSet ξ (vanishingIdeal k S)) h1
 
+/-- **Small sections for the scaled maps, in the case of cut exclusion.**
+In §6 of *The Abelian Zilber–Pink Conjecture* (24 September 2026), take the integral
+maps with entries `∑ a, c i a j • F a l j`. The hypotheses give the scales,
+`eq:scaled-homomorphisms` and the height-norm version of `eq:small-marked-height`
+(`06-arithmetic.tex`, lines 41–72). The projection exclusion must still give
+the two tangent positivity statements for the subproducts. After fixing the
+ambient field and extracting constant high cycle classes, use
+`prop:arithmetic-positive` and `lemma:small-sections` for the nef pullbacks,
+then `prop:index` of §7. The ample difference and descent to the normalization
+in §8 (`08-cut.tex`, lines 20–49) give the asserted multidegrees with these
+same column scales.
+
+Choose `K₀` before the subsequence and products, containing a square root of
+`-1` and fields of definition for the fixed ambient data, maps and symmetric
+polarizations. The original embedding bundle need not be symmetric. Use height
+comparison for the auxiliary polarizations and the original bundle in the ample
+difference. The pullbacks need only be nef with positive top intersections on
+the relevant products. At the smooth point, a change of factorwise parameters
+and a unit change of frame preserve the weighted index (`07-index.tex`, lines
+19–27). This is needed for all the parametrizations in `HasSectionOfIndex`.
+
+Here we may assume cut exclusion because a violated cut supplies sections
+directly. This needs further decomposition. -/
+theorem exists_sections_for_scaled_products [Finite σ] [Algebra k ℂ] {L : G.sch.left.Line}
+    {ξ : σ → G.sch.left.Raw} (hξ : L.Generates ξ)
+    (hi : AlgebraicGeometry.IsImmersion (CategoryTheory.Limits.prod.lift G.sch.hom hξ.hom))
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    (Y : Fin t → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (y : ℕ → Fin t → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (R : ℕ → Fin t → ℝ) (hR : ∀ i l, 1 ≤ R i l)
+    (hbound : ∀ l, ∃ C : ℝ, ∀ᶠ i in atTop, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (l₀ : Fin t) (hfirst : ∀ l, l₀ ≤ l) (hR₀ : ∀ i, R i l₀ = 1)
+    {m : ℕ} (F : Fin m → Fin t → Fin t → (G.Point k →+ G.Point k))
+    (hF : ∀ a l j, Represented (F a l j)) (w : Fin m → ℝ)
+    (hexcl : HighProjectionExcluded Y y F hF w)
+    (M : ℕ → ℕ) (b : ℕ → Fin t → ℕ) (hM : ∀ i, 0 < M i) (hMlim : Tendsto M atTop atTop)
+    (hb : ∀ i l, 0 < b i l) (hb₀ : ∀ i, b i l₀ = M i)
+    (hg : ∀ l, Tendsto (fun i => b i l) atTop atTop)
+    (ha : ∀ l, Tendsto (fun i => (b i l : ℝ) / (M i / R i l)) atTop (𝓝 1))
+    (c : ℕ → Fin m → Fin t → ℤ)
+    (hc : ∀ a j, Tendsto (fun i => (c i a j : ℝ) / b i j) atTop (𝓝 (w a)))
+    (hsmall : ∀ l, Tendsto (fun i => (M i : ℝ)⁻¹ • h (∑ a, ∑ j, c i a j • F a l j (y i j)))
+      atTop (𝓝 0)) :
+    ∃ K₀ : IntermediateField ℚ k, FiniteDimensional ℚ K₀ ∧
+      ∀ u : ℕ → ℕ, StrictMono u →
+        ∀ Q : AuxiliaryProducts ξ Y (y ∘ u) ((fun i l => R i l ^ 2) ∘ u) K₀,
+          Q.AvoidsCuts → (∀ i, Q.Z i l₀ = Q.Z 0 l₀) → 0 < Q.d l₀ →
+            ∃ v : ℕ → ℕ, StrictMono v ∧ ∃ (t₀ : ℕ) (n : ℕ → ℕ) (η : ℝ),
+              0 < t₀ ∧ (∀ i, 0 < n i) ∧ 0 < η ∧ ∀ i,
+                (Q.comp v).HasSectionOfIndex i
+                  (fun l => t₀ * (n i * b (u (v i)) l ^ 2))
+                  (fun l => n i * b (u (v i)) l ^ 2) η := by
+  sorry
+
 /-- **Sections of positive index**, §6, §7 and the beginning of §8 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026): `prop:arithmetic-positive` and `lemma:small-sections`
 (`06-arithmetic.tex`), `prop:index` (`07-index.tex`), and the ample difference
@@ -957,7 +1221,20 @@ theorem exists_sections_of_positive_index [Finite σ] [Algebra k ℂ] {L : G.sch
         ∀ Q : AuxiliaryProducts ξ Y (y ∘ u) ((fun i l => R i l ^ 2) ∘ u) K₀,
           (∀ i, Q.Z i l₀ = Q.Z 0 l₀) → 0 < Q.d l₀ →
             ∃ v : ℕ → ℕ, StrictMono v ∧ (Q.comp v).HasPositiveIndex := by
-  sorry
+  classical
+  obtain ⟨M, b, hM, hMlim, hb, hb₀, hg, ha, hbs⟩ := exists_index_scales R hR hsep l₀ hR₀
+  obtain ⟨c, hc, hsmall'⟩ := exists_small_integral_approximation h hh y R hR hbound F hF w
+    hsmall M b hM hb hg ha
+  obtain ⟨K₀, hK₀, sections⟩ := exists_sections_for_scaled_products hξ hi h hh Y hYc hYi y hy
+    R hR hbound hsep l₀ hfirst hR₀ F hF w hexcl M b hM hMlim hb hb₀ hg ha c hc hsmall'
+  refine ⟨K₀, hK₀, ?_⟩
+  intro u hu Q hfixed hd
+  by_cases hcut : Q.AvoidsCuts
+  · obtain ⟨v, hv, t₀, n, η, ht, hn, hη, hs⟩ := sections u hu Q hcut hfixed hd
+    exact ⟨v, hv, t₀, n, b ∘ u ∘ v, ht, hn, fun i => hb (u (v i)),
+      fun j l hjl => (hbs j l hjl).comp (hu.comp hv).tendsto_atTop, η, hη, hs⟩
+  · let := Fintype.ofFinite σ
+    exact Q.exists_sections_of_not_avoidsCuts hξ hcut b hb hbs
 
 namespace AuxiliaryProducts
 
