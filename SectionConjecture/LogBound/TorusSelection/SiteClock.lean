@@ -87,7 +87,7 @@ local notation "orig" => OverSpread.pair_zero (C := r) s.patch
 local notation "argsR" => s.right.r ∘ s.right.coord
 local notation "args" => Sum.elim (s.patch.left ∘ (fun y : e.Y => y.val) ∘ s.S.b.index) (argsR)
 
-set_option maxHeartbeats 450000 in
+set_option maxHeartbeats 400000 in
 /-- One algebraic inverse majorant at the chosen origin. It covers
 every lift of every seed before the level or the marking is given. -/
 theorem SeedSite.clock_inverse :
