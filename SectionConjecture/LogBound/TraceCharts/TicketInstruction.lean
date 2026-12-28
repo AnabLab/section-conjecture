@@ -231,6 +231,22 @@ theorem existsUnique_deformation {Z : Type} [Fintype Z] [LinearOrder Z] {K : Typ
       MvPowerSeries.constantCoeff.comp Φ = u :=
   TorusCharts.Expansion.existsUnique ΦN u h
 
+variable {l b₀ : ℕ} {Y₀ : Type}
+
+/-- **The finite pattern at a raw seat** (#3672 8151502652, point 1). After the
+changes `δ.raw u`, the zero vertex of the route on seed `i` is the central frame
+`central u` of the marked chart at the base of `u`. The step of
+`SeedEstimates.ArchSlice.Wire.Ticket` for this central frame is then `1`, so each
+bin of the wire has the prescribed matrix. The central frame is the one of the
+H design. It may depend on the seat, for instance through the central seed. -/
+def CuspPattern (δ : a.TicketShift F levels e₀ he₀) (u : Towers →+* qbar) (i : S)
+    (h₀ : 1 ≤ b₀) (hi : b₀ ≤ levels i) (pr : Fin (l + 1) → J i)
+    (shear : Fin (l + 1) → Equiv.Perm Y₀)
+    (central : ((a.line i).seedMarked (he₀ i) h₀ hi
+      ((AtOrder.base a F levels e₀ he₀ u).comp (a.coverBase i))).F.A →+*
+        Puiseux ((a.line i).seedCoords (F i) b₀).Var qbar) : Prop :=
+  (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (δ.raw u i) shear 0).1 = central
+
 end SeedLines
 
 end SectionConjecture.LogBound.TraceCharts
