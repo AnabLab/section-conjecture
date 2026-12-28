@@ -72,10 +72,17 @@ private theorem factor_model {K L : IntermediateField ℚ ℂ} (h : K ≤ L)
 
 /-- A field bound and a list of chart functions chosen together before
 the ordinary model is fixed. On every model retaining these data the
-section has the prescribed lift to the original vector extension. -/
+section has the prescribed lift to the original vector extension.
+
+The model over a larger field `L` is the base change of one model `Y₂` over the field bound,
+fixed before the list (trperiod 1145–1155, trmark 95–107): its cart from the model of `G`
+factors through the base change cart to `Y₂`, and likewise for the vector extension. -/
 theorem open_model :
-    ∃ K : IntermediateField ℚ ℂ, NumberField K ∧ ∃ l : Finset B₀,
-      ∀ (L : IntermediateField ℚ ℂ), K ≤ L →
+    ∃ K : IntermediateField ℚ ℂ, NumberField K ∧
+    ∃ (u₂ : Sp k ⟶ Sp K) (Y₂ : AGp (Sp K)) (E₂ : Y₂.VecExt) (a₂ : Cart u₂ (model G) Y₂)
+      (b₂ : Cart u₂ V.E.total E₂.total),
+      u₂.pt (Vertical.base k ℂ) = Vertical.base K ℂ ∧ Y₂.AbVar ∧ ∃ l : Finset B₀,
+      ∀ (L : IntermediateField ℚ ℂ) (h : K ≤ L),
       ∀ {A : Type} [CommRing A] [Algebra L A] (j : L →+* k)
         (_hj : (algebraMap k ℂ).comp j = algebraMap L ℂ) (f : A →+* B₀),
         Function.Injective f → (∀ r ∈ l, r ∈ Set.range f) →
@@ -86,13 +93,16 @@ theorem open_model :
           Y.AbVar ∧ E.Universal ∧ b.Comm a V.E.p E.p ∧
           E.total.map f (by rw [Vertical.base, Sp.pt_map, hf, Sp.map_pt,
             Vertical.base, Sp.toRingHom_pt]) z =
-            b.pt rfl U.openSection := by
+            b.pt rfl U.openSection ∧
+          ∃ (c : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) Y Y₂)
+            (cE : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) E.total E₂.total),
+            a.alg.hom ≫ c.alg.hom = a₂.alg.hom ∧ b.alg.hom ≫ cE.alg.hom = b₂.alg.hom := by
   let := ExpTheory.assembled
   let := UVETheory.assembled
   obtain ⟨K, hK, modelK⟩ := extension_model V
   obtain ⟨u, Y, E, a, b, hu, hY, hE, comm⟩ := modelK K le_rfl
   obtain ⟨l, hl⟩ := rebase_retained b (s := Vertical.base k B₀) U.openSection
-  refine ⟨K, hK, l, ?_⟩
+  refine ⟨K, hK, u, Y, E, a, b, hu, hY, l, ?_⟩
   intro L h A _ _ j hj f inj hit hf
   let i := Sp.map (IntermediateField.inclusion h).toRingHom
   have eq : u = Sp.map j ≫ i := factor_model h u hu j hj
@@ -100,7 +110,9 @@ theorem open_model :
     rw [Vertical.base, Sp.pt_map, hf, Sp.map_pt, Vertical.base, Sp.toRingHom_pt]
   obtain ⟨z, hz⟩ := hl eq _ f inj ht hit
   refine ⟨Y.baseChange i, E.baseChange i, viaBase (a.cast eq), viaBase (b.cast eq), z,
-    hY.baseChange i, hE.baseChange hY.semi i (Vertical.base L ℂ), ?_, hz⟩
+    hY.baseChange i, hE.baseChange hY.semi i (Vertical.base L ℂ), ?_, hz, Y.cart i,
+    E.total.cart i, congrArg (fun q => q.alg.hom) (viaBase_comp (a.cast eq)),
+    congrArg (fun q => q.alg.hom) (viaBase_comp (b.cast eq))⟩
   apply viaBase_comm
   subst u
   exact comm
