@@ -85,4 +85,50 @@ theorem matrix_of_ring [Smooth V.π] (hd : ∀ x, V.π.rdim x = 1)
         (c.hom.appTop.hom (A l)) t :=
   value_of_ring hd (GeometricLoop.fibre L s) c hv x y p q A cop w hx hy i l
 
+open Opposite
+
+attribute [local implicit_reducible] SFT.baseChangeFunctor
+attribute [local instance] Cx.ScalarF.comp'
+
+/-- Base change of the normalized generator and its affine cohomology
+classes. This works before choosing the number or the indexing of the loops. -/
+theorem adjoint_pull {H : Hall} {V : SchFT H.A} [Smooth V.π]
+    (hd : ∀ x, V.π.rdim x = 1) {Y : SchFT ℂ} {s : H.Mark}
+    (c : SFT.Cart (Sp.map (H.eval s)) Y V)
+    (x y p q : Γ(V.X, ⊤)) (w : (rd (Sp.adj V.π)).cdga.Piece 1)
+    (hx : (rd (Sp.adj V.π)).dx₁ x = p • w)
+    (hy : (rd (Sp.adj V.π)).dx₁ y = q • w) :
+    ∃ u : (rd (Sp.adj Y.π)).cdga.Piece 1,
+      (rd (Sp.adj Y.π)).dx₁ (c.hom.appTop.hom x) = c.hom.appTop.hom p • u ∧
+      (rd (Sp.adj Y.π)).dx₁ (c.hom.appTop.hom y) = c.hom.appTop.hom q • u ∧
+      ∀ a : Γ(V.X, ⊤), (Cell.single Y).fromN 1
+        ((Cell.Along.singleCart c).pullN 1 (Column.ringClass V (a • w))) =
+        Y.formsD 1 (((NΓ ℂ).obj (op Y)).cl
+          ((toNΓ Y).f 1 (c.hom.appTop.hom a • u))) := by
+  refine ⟨specializePiece c w, ?_, ?_, ?_⟩
+  · rw [← specializePiece_dx, hx, specializePiece_smul]
+  · rw [← specializePiece_dx, hy, specializePiece_smul]
+  · intro a
+    let r := Column.ofRing V hd (fun _ : Unit => a • w) ()
+    have sq := (Cell.Along.singleCart c).pull_square (NΓbase (H.eval s)) (Nbase (H.eval s))
+      (Ninto H.A) (Ninto ℂ) (fun W => congrArg (fun b => Cx.NatX.app b (op W))
+        (Ninto_base (H.eval s)).symm)
+    have hr : ((Cell.single V).cohNat (Ninto H.A)).H 1
+        (((Cell.single V).coh (NΓ H.A)).cl r.form) = Column.ringClass V (a • w) := r.represents
+    rw [Cell.Along.pullN_apply, ← hr, Cx.square_H_apply sq.symm,
+      ← Cell.fromForms_eq, SFT.fromForms_eq_formsD, Cx.Hom.H_cl _ r.closed,
+      Cx.Hom.H_cl _ (r.closed.map _)]
+    apply congrArg (Y.formsD 1)
+    apply congrArg (((NΓ ℂ).obj (op Y)).cl)
+    change (Cell.cohSingleIso (NΓ ℂ) Y).hom.f 1
+      (((Cell.Along.singleCart c).pull (NΓbase (H.eval s))).f 1
+        ((Cell.cohSingleIso (NΓ H.A) V).inv.f 1 ((toNΓ V).f 1 (a • w)))) = _
+    rw [Cx.square_f_apply (Cell.Along.pull_singleCart (NΓbase (H.eval s)) c),
+      Cx.iso_inv_hom_apply, ← specializePiece_smul]
+    change ((NΓ ℂ).map (c.iso (V.cart (Sp.map (H.eval s)))).hom.op).f 1
+      (((NΓbase (H.eval s)).app (op V)).f 1 ((toNΓ V).f 1 (a • w))) = _
+    rw [NΓbase_toNΓ]
+    exact map_toNΓ (c.iso (V.cart (Sp.map (H.eval s)))).hom 1
+      ((((naiveCart (H.eval s)).app V).globalAllows.pieceMap 1) (a • w))
+
 end SectionConjecture.LogBound.PlaneTest
