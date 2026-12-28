@@ -38,7 +38,7 @@ def DisplayColumns.clockedRowTest (V G W : FI) (h d R : ℕ)
 
 /-- The ordinary test, including both endpoint logarithms, is available
 without choosing the generating row again. -/
-theorem DisplayColumns.clockedRowTest.forget {V G W : FI} {h d R : ℕ}
+theorem DisplayColumns.clockedRowTest.forget [Tangent.Current] {V G W : FI} {h d R : ℕ}
     {B : Scales.Band} {q : Nat.Primes} {m k : ℕ} {σ : ℝ} {value u : ℂˣ}
     {c : ℕ} {commonTime arcTime : ℂ} {good : Prop} {U : good → Type}
     {keep : good → ∀ {S : MarkedWires.Shape} {J : Ranks.Hodge h d R} (A₀ : HodgeData S J),
