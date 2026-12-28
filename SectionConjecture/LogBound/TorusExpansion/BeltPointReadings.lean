@@ -43,12 +43,12 @@ set_option maxHeartbeats 400000 in
 /-- The same threshold works for every interpolation level, every price
 witness and both held settings. The error index can be any injection. -/
 theorem Interpolation.eventually_joined_belt_arc (A : OnTower Q.ground hv hw z b a) (c : ℕ)
-    (B₁ : Scales.Band) (M : ℝ) {charge : ℝ} (hc : 0 < charge) :
+    (B₁ : Scales.Band) (grid : ℕ) (M : ℝ) {charge : ℝ} (hc : 0 < charge) :
     ∀ᶠ κ : ℝ in atTop, ∀ {s : l.Multiple} {d : LocalData W z I s} (Y : Interpolation A c d)
       (α : Q.ground.F →+* ℂ) (n : ℕ) {a₁ s₁ : ℝ}, B₁.admits a₁ s₁ →
     ∀ {Δ : Type} [Fintype Δ] {o₁ n₁ r : ℕ} (q : BeltAxes Δ o₁ n₁ r a₁ charge)
       (idx : Slots σ ρ P.a ↪ Δ) (ξ : Arc Δ → Circle) (σ₀ κ₀ : ℂ),
-      (∃ b ∈ Set.Icc (2 * ((c + 3 : ℕ) : ℝ)) M, q.dep.Sm.val = b * κ) →
+      (∃ b ∈ Set.Icc (2 * ((grid + 3 : ℕ) : ℝ)) M, q.dep.Sm.val = b * κ) →
       M + 4 ≤ q.dep.delta.val → M + 4 ≤ q.dep.error.val →
     let e := q.ord.arc (Δ := Δ)
     let Z := q.dep.arc (Δ := Δ) κ s₁
@@ -64,7 +64,7 @@ theorem Interpolation.eventually_joined_belt_arc (A : OnTower Q.ground hv hw z b
     let addr := fun i => some (idx i)
     let cut := ⌊κ ^ 2⌋₊
     ∀ (roots : Slots σ ρ P.a → L) (hr : ∀ i, roots i ≠ 0)
-      (h₀ : ∀ i, roots i ^ N = coeff i 0) (hn : ∀ i, coeff i 0 ≠ 0)
+      (_h₀ : ∀ i, roots i ^ N = coeff i 0) (hn : ∀ i, coeff i 0 ≠ 0)
       {g : Arc Δ → ℝ} (hz : ∀ i, ‖w i‖ < rad e g i)
       (hp : ∀ i, PointArc.Priced (coeff i) Function.Embedding.inl none (addr i) cut none ι N g)
       (endpt : PointRoots.Sample (v := none) τ N ι w e g),
@@ -73,7 +73,7 @@ theorem Interpolation.eventually_joined_belt_arc (A : OnTower Q.ground hv hw z b
     ∀ i, ‖(PointArc.join ordinary endpt).value i - sample.point i‖ ≤
       Real.exp (-(q.dep.Sm.val / κ * κ + κ)) := by
   have pos := mul_pos (Real.exp_pos (-1)) (complexRadius_pos Q A c)
-  filter_upwards [eventually_belt_sample_depth B₁ c M hc pos,
+  filter_upwards [eventually_belt_sample_depth B₁ grid M hc pos,
     Interpolation.eventual_graph_tail A c (M + 2)] with κ depth tail
   intro s d Y α n a₁ s₁ adm Δ _ o₁ n₁ r q idx ξ σ₀ κ₀ cost hδ herr e Z y₀ θ w h slots
     sample point L _ _ N _ φ ι agree coeff addr cut roots hr h₀ hn g hz hp endpt endpoint ordinary i

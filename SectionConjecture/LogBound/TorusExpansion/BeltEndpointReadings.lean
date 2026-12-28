@@ -127,7 +127,7 @@ theorem ArcSource.Matches.eventually_belt_endpoint (hA : S.Matches A)
     (fun i => perturb_free (j₀ i)) ι χ agree depth ξ σ₀ κ₀ adm.1.1 ht
     (fun _ => mul_le_mul_of_nonneg_right herr hk) (fun _ => mul_le_mul_of_nonneg_right hδ hk)
     chart hf j
-  rw [PointEndpoint.Chart.lift_value f F entry hf ι price hz, ← endpoint]
-  exact near
+  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  exact (congrArg₂ (fun a b : ℂ => ‖a - b‖) val endpoint.symm).trans_le near
 
 end SectionConjecture.LogBound.TorusExpansion

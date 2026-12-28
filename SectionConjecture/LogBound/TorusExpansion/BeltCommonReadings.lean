@@ -81,7 +81,8 @@ theorem eventually_belt_common [Finite τ] {bound : ℝ} (hb : 0 ≤ bound) (q :
     e depth F K₀ _ φ N chart hf z g price hz j
   have centre : ι (q (entry j)) = ψ (V.atPoint v hv j) :=
     paired_common_entry (V := V) ν patch E q ι χ ψ v hv x paired agree j
-  rw [PointEndpoint.Chart.lift_value f F entry hf ι price hz, ← centre]
+  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  refine (congrArg₂ (fun a b : ℂ => ‖a - b‖) val centre.symm).trans_le ?_
   exact estimate ι (d := axes) (E := E₀) (e := e) (δ := fun i => perturb (j₀ i))
     (hd := fun i => perturb_free (j₀ i)) chart hf depth (ξ ∘ shared) σ₀ κ₀
     (fun _ => mul_le_mul_of_nonneg_right hδ hk) j
@@ -116,20 +117,17 @@ theorem belt_common_at {bound κ : ℝ} (hb : 0 ≤ bound) (hk : 0 ≤ κ) (q : 
     e depth F K₀ _ φ N chart hf z g price hz paid j
   obtain ⟨w, room, free, _⟩ :=
     PointEndpoint.held_depths axes e g depth (ξ ∘ shared) σ₀ κ₀ hz
-  have centre : ((Emb.ofCompleted none ι).cHom.comp φ) (chart.P j ^ N) =
-      ψ (V.atPoint v hv j) := by
-    rw [RingHom.comp_apply, Emb.cHom_ofCompleted,
-      PointEndpoint.Chart.lift_power (A := chart) f F entry hf]
-    exact paired_common_entry (V := V) ν patch E q ι χ ψ v hv x paired agree j
+  have centre : ι (q (entry j)) = ψ (V.atPoint v hv j) :=
+    paired_common_entry (V := V) ν patch E q ι χ ψ v hv x paired agree j
   have gain (i : ν.J) : bound * κ + κ + g (perturb (j₀ i)) ≤ w (perturb (j₀ i)) := by
     rw [free _ (perturb_free _)]
     change _ ≤ belt.dep.delta.val * κ
     linarith only [paid i, mul_le_mul_of_nonneg_right hδ hk]
-  have norm : ‖((Emb.ofCompleted none ι).cHom.comp φ) (chart.P j ^ N)‖ ≤ Real.exp κ := by
-    rw [centre]
-    exact size j
-  rw [← centre]
-  exact (PointEndpoint.Chart.sample price hz).value_sub_centre_le j norm room
+  have norm : ‖ι (q (entry j))‖ ≤ Real.exp κ := by rw [centre]; exact size j
+  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  refine (congrArg₂ (fun a b : ℂ => ‖a - b‖) val centre.symm).trans_le ?_
+  exact PointEndpoint.Chart.read_sub_centre_le (C := bound * κ) (M := κ) (D := chart)
+    f F entry hf ι price hz room j norm
     (PointEndpoint.Chart.common_gain (g := g) (h := w) (C := bound * κ + κ)
       (d := axes) (E := E₀) (e := e) (δ := fun i => perturb (j₀ i))
       (hd := fun i => perturb_free (j₀ i)) chart (by positivity) gain j)
