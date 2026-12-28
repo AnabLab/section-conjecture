@@ -39,7 +39,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k] [IsAlgClosed
   {σ : k →+* ℂ} {ε : ℝ}
 
 open FlagRealization FormalFlags Transport Matrix AlgebraicGeometry EtalePathAction
-open SeedEstimates.CircleSeed.GeometricTree.Ordinary
 
 attribute [local instance] Clarity.holds
 
