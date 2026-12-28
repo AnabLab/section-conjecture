@@ -71,15 +71,17 @@ theorem total_chart {B : Type} [TopologicalSpace B] (U : Set B) (ho : IsOpen U)
     (eq _ _).mpr ⟨hz, z.2⟩
   -- The two maps, with default values from `ne` off the source and the target.
   obtain ⟨b₀, hb₀, z₀, hz₀⟩ := ne
-  obtain ⟨f, hf⟩ : ∃ f : ↥D → {z : B × ℂ × ℂ // F z = 0}, ∀ x (hx : InChart x.val.2 i),
+  obtain ⟨f, hf⟩ : ∃ f : ↥D → {z : B × ℂ × ℂ // F z = 0},
+      ∀ (x : ↥D) (hx : InChart x.val.2 i),
       f x = ⟨(x.val.1, normVec i x.val.2 j, normVec i x.val.2 0), (fwd x hx).2⟩ :=
     ⟨fun x => if hx : InChart x.val.2 i then
       ⟨(x.val.1, normVec i x.val.2 j, normVec i x.val.2 0), (fwd x hx).2⟩ else ⟨(b₀, z₀), hz₀⟩,
-      fun _ hx => dif_pos hx⟩
-  obtain ⟨g, hg⟩ : ∃ g : {z : B × ℂ × ℂ // F z = 0} → ↥D, ∀ z (hz : z.val.1 ∈ U),
+      fun _ hx => dite_eq_left hx⟩
+  obtain ⟨g, hg⟩ : ∃ g : {z : B × ℂ × ℂ // F z = 0} → ↥D,
+      ∀ (z : {z : B × ℂ × ℂ // F z = 0}) (hz : z.val.1 ∈ U),
       g z = ⟨(z.val.1, CP.proj (a z.val.2)), bwd z hz⟩ :=
     ⟨fun z => if hz : z.val.1 ∈ U then ⟨(z.val.1, CP.proj (a z.val.2)), bwd z hz⟩
-      else ⟨(b₀, CP.proj (a z₀)), (eq _ _).mpr ⟨hb₀, hz₀⟩⟩, fun _ hz => dif_pos hz⟩
+      else ⟨(b₀, CP.proj (a z₀)), (eq _ _).mpr ⟨hb₀, hz₀⟩⟩, fun _ hz => dite_eq_left hz⟩
   -- Continuity of the two formulas.
   have src : Continuous fun x : ↥D => x.val.2 := continuous_snd.comp continuous_subtype_val
   have a_cont : Continuous a := by
