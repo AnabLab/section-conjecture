@@ -48,8 +48,8 @@ abbrev LivePlan.RebaseRanks (s : LivePlan ok D) (c : JetChart t D.1) (x : D.1.A)
     ∃ q : CentralPlan ok D X (shiftedFlag T d R) s,
       (∀ {L : Type} [Field L] (φ : D.1.A →+* L), φ x ≠ 0 →
         q.evaluate φ = (c.target φ).shift (R : ℤ)) ∧
-      (∀ m z, ∀ w ∈ jetCut h d R m, (X.P z).val *ᵥ w ∈ jetCut h d R m) →
-      ∀ a : DisplayColumns q, a.RankedAt x
+      ((∀ m z, ∀ w ∈ jetCut h d R m, (X.P z).val *ᵥ w ∈ jetCut h d R m) →
+        ∀ a : DisplayColumns q, a.RankedAt x)
 
 variable {H : Hall} {r : Pass D.1 H} {A B Q : Panel 2 H (Unit ⊕ Fin h)}
     {U : Panel 2 H (Request h d)} {W : Panel 2 H (Request h (R - 1))}
