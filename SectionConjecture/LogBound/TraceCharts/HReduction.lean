@@ -127,6 +127,12 @@ theorem ofCentralArrow_equivariant {v₁ v₂ : Σ t, J t}
     (ofCentralArrow a F levels e₀ he₀ A).Equivariant (AtSpread.decks a F levels e₀ he₀) :=
   ofActualPair_equivariant v₁ v₂ .systemMap A.base A.matrix A.horizontal _ A.equivariant
 
+/-- The incidence of a central arrow is that of `ReadIncidence.ofCentralArrow`, read through the
+actual spread. -/
+theorem ofCentralArrow_inc {v₁ v₂ : Σ t, J t} (A : a.CentralArrow F levels e₀ he₀ v₁ v₂) :
+    (ofCentralArrow a F levels e₀ he₀ A).inc = ReadIncidence.ofCentralArrow a F levels e₀ he₀ A :=
+  rfl
+
 /-- The coordinate of a central arrow on a raw joint ticket is the matrix of the arrow at a
 point of the desk over its base point. -/
 theorem ofCentralArrow_read {v₁ v₂ : Σ t, J t} (A : a.CentralArrow F levels e₀ he₀ v₁ v₂)
