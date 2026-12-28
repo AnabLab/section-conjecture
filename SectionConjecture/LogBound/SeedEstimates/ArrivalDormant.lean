@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.IssuedSector
 import SectionConjecture.LogBound.SeedEstimates.GeometricLeaves
+import SectionConjecture.LogBound.SeedEstimates.PhaseSample
 
 /-!
 # The dormant comparison at one selected return
@@ -79,13 +80,7 @@ theorem PairChart.quiet :
   have := o.giant'
   have sub : BoundLE (Poly S.k) (Subpower (swell S.k β)) := o.jump.lift
   have : MulTo (vague S.k β 1) (Poly S.k) (vague S.k β 1) := sub.mul_right
-  have cost : Holds (vague S.k β 1) h.s := by
-    have c0 : Cost (swell S.k β) (-1) (S.rs β) := by
-      rw [Scale.rs, RealAPI.exp_neg]
-      exact Transport.Scale.Good.inv_price o.meter.gap.upper
-    exact c0.of_le h.radius.le
-  have wet := ((BoundLE.drop o.meter.gap.upper (by norm_num : (-1 : ℝ) < 0)).trans
-    sub.mist) (ComplexAPI.cnorm_nonneg _) cost
+  obtain ⟨cost, wet⟩ := ‡bounds_at_phase h o
   have variation : NearFlags (K := ★ℂ) (vague S.k β 1) (data.flag c h.s) (data.flag c 0) :=
     ((t.first c).view_near wet cost).tens ((t.second c).view_near wet cost).dual
       (BoundLE.nonpos (by norm_num))

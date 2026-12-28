@@ -6,7 +6,8 @@
 
 Most of the compiling for a pull request used to be for files that only import what it changes,
 and the merge queue compiles them again. If a pull request only adds proofs or open goals, they
-hardly ever break. So CI compiles the changed files and what they import, and leaves the others to
+hardly ever break. CI also builds the importers of an existing file that gains imports, since
+new names or instances can break an unchanged consumer. It leaves other consumers to
 the merge queue, which always compiles and checks the whole project before anything lands. There,
 scripts/queue-compare.py also finds out whether another file says something else now.
 
@@ -87,6 +88,33 @@ def closure(graph, modules):
     return seen
 
 
+# Bound extra targets on the two-compiler runner. Never truncate a dependency chain.
+MAX_IMPORTERS = 64
+
+
+def scope(changes):
+    """Return the targets for Lake and the corresponding scope for both lock checks."""
+    cache = load("project-cache")
+    graph = cache.extra.project()
+    changed_modules, expanded = set(), set()
+    for status, path in changes:
+        if not path.endswith(".lean"):
+            continue
+        module = classify.module(path)
+        changed_modules.add(module)
+        if status == "M":
+            old = cache.extra.imports(cache.git("show", f"HEAD^1:{path}"))
+            if set(graph[module]).difference(old):
+                expanded.add(module)
+    extra = cache.affected(graph, expanded) - changed_modules if expanded else set()
+    if len(extra) > MAX_IMPORTERS:
+        raise ValueError(f"new imports require {len(extra)} extra targets (limit {MAX_IMPORTERS})")
+    if any(not re.fullmatch(r"SectionConjecture(?:\.\w+)*", m) for m in extra):
+        raise ValueError("unexpected importer name")
+    targets = sorted(changed_modules | extra)
+    return targets, closure(graph, targets)
+
+
 def restrict(main_dir, part_dir, loaded):
     """Copy what main published, without the declarations and goals of other modules."""
     os.makedirs(part_dir, exist_ok=True)
@@ -124,16 +152,21 @@ def plan(main_dir, part_dir):
     if why:
         print(f"A full build, because {why}.")
         return
-    modules = sorted(classify.module(f) for _, f in changes if f.endswith(".lean"))
-    restrict(main_dir, part_dir, closure(load("extra-cache").project(), modules))
-    print("Compiling only the files that this pull request changes, and what they import:")
+    try:
+        modules, loaded = scope(changes)
+    except ValueError as e:
+        print(f"A full build, because {e}.")
+        return
+    restrict(main_dir, part_dir, loaded)
+    print("Compiling changed files, consumers of new imports and their dependencies:")
     print("\n".join(f"  {m}" for m in modules))
     output("modules", " ".join(modules))
 
 
 def verify(main_dir, part_dir, check_dir):
-    modules = [classify.module(f) for _, f in changed() if f.endswith(".lean")]
-    loaded = closure(load("extra-cache").project(), modules)
+    changes = changed()
+    modules = [classify.module(f) for _, f in changes if f.endswith(".lean")]
+    _, loaded = scope(changes)
     why, moved = classify.compare(part_dir, check_dir)
     why = objections(why, classify.read_decls(os.path.join(main_dir, "decls.lock")),
                      classify.read_decls(os.path.join(check_dir, "decls.lock")), set(modules), loaded,
