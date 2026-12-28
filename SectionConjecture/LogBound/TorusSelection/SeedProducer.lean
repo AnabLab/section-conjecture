@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.SeedEstimates.RequestedLeaves
 import SectionConjecture.LogBound.SeedEstimates.LivePlan
 import SectionConjecture.LogBound.SeedEstimates.PairedBells
 import SectionConjecture.LogBound.GeneratingLine.Projections
+import SectionConjecture.LogBound.GeneratingLine.GeneratingModel
 
 /-!
 # The joint geometric source of the seed data
@@ -26,16 +27,16 @@ line, the lifts, the frames, the paths or the occurrences: the centre; the seeds
 conditional input `A : SeedSpread.Actual` (the auxiliary paths with (R4)); the identification
 `occ` of the occurrences; at each occurrence the projections of its ordered line on the seed
 it reads, with left and right passes, the literal equality of systems and the normalizations
-used by `OrderedArms` (`SeedSpread.Carrying`, data); a central desk evaluation `δ` over the
+used by `OrderedArms` (`SeedBase.Carrying`, data); a central desk evaluation `δ` over the
 given one `δ₀`; markings `mk` with diagonals `diag` and desk marks `m` (data); and, on these
 same data:
 * `SeedSpread.Marked`: both directions of the one auxiliary section `S.spec (S.Q t).aux`, the
   markings over the actual base evaluation with the line coordinate and one chosen start, and
   the named sections of `A` equal to `GeneratingLine.Diagonal.bell`;
-* `SeedSpread.Central`: in the formal horizontal variable, the left base of each occurrence is
+* `SeedBase.Central`: in the formal horizontal variable, the left base of each occurrence is
   the ray of its request and the right base its constant arm, after `δ` (so `r.active` and
   `r.idle` are the face transports at every specialization of `δ`);
-* `SeedSpread.DeskMarked`: the marks `m u` lie over the desk evaluations, and on every return
+* `SeedBase.DeskMarked`: the marks `m u` lie over the desk evaluations, and on every return
   `(m u, m v, φ)` the face points of `r.mark` at both ends are those of the left and right
   bases (these follow from `Central` by constant coefficients; they do not identify integral
   frames).
@@ -83,9 +84,9 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)
   [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K L']
   {B : Centre U N K L'} {σ : k →+* ℂ}
 
-namespace SeedSpread
+namespace SeedBase
 
-variable (S : SeedSpread B σ)
+variable (S : SeedBase B σ)
 
 /-- The integral system of a seed, with its index type and instances. -/
 def systemOf (t : S.Seed) :
@@ -142,36 +143,6 @@ abbrev Carrying.right {t : S.Seed} {r : Ordinary.PairRequest Bt Ed} (C : S.Carry
     Pass (S.C₀ t).W r.Y.B.U :=
   C.proj.right
 
-section Marked
-
-variable [TopologicalSpace B.Fibre]
-
-/-- **The marking of the occurrences**, on given markings `mk` and diagonals `diag` (kept as
-data, for the separate comparison of the marks). Both directions occur at every seed read by an
-occurrence (`dir` onto), and the auxiliary sections of the seed are its one auxiliary section
-`S.spec (S.Q t).aux`, in the two directions. The markings lie over the actual base evaluation
-`σ ∘ x ∘ S.spec ∘ S.ψ`, with the line coordinate, and have one chosen start: the marks of the
-points `A.y₀` over the moving base point agree for all directions. The named sections of `A`
-are `GeneratingLine.Diagonal.bell` of the diagonal, in the direction of the section. Two
-occurrences reading the same seed need not have the same markings; downstream uses compare
-both with one nominated frame (or use one seed per occurrence). -/
-def Marked (A : S.Actual) (req : S.Λ → Ordinary.PairRequest Bt Ed)
-    (carr : ∀ x, S.Carrying (S.kind x) (req x))
-    (mk : ∀ x j, LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
-    (diag : ∀ x j,
-      SeedEstimates.GeneratingLine.Diagonal (mk x j) (req x).Y.V (carr x).left (carr x).right) :
-    Prop :=
-  ∃ dir : ∀ t, S.J t → Bool, (∀ x, Function.Surjective (dir (S.kind x))) ∧
-    (∀ x j, S.aux (S.kind x) j = S.spec (S.kind x) (S.Q (S.kind x)).aux) ∧
-    (∀ x j (q : (A.P (S.kind x) j).dom),
-      ((mk x j).base q).toRingHom.comp (S.C₀ (S.kind x)).baseHom.ψ =
-        σ.comp (q.1.1.toRingHom.comp ((S.spec (S.kind x)).comp (S.ψ (S.kind x)))) ∧
-      (mk x j).base q (S.C₀ (S.kind x)).w = q.1.2) ∧
-    (∀ x j j' u, (mk x j).mark (A.y₀ (S.kind x) j u) = (mk x j').mark (A.y₀ (S.kind x) j' u)) ∧
-    ∀ x j, A.gen (S.kind x) j ≍ (diag x j).bell (dir (S.kind x) j)
-
-end Marked
-
 /-- **The central comparison with the requests** in the formal horizontal variable, for the
 central desk evaluation `δ`. The lift rings are expanded along `S.lift` at `S.spec` (`ι`), and
 on the face the left base of each occurrence is the ray of its request, the right base its
@@ -212,7 +183,7 @@ def DeskMarked (req : S.Λ → Ordinary.PairRequest Bt Ed)
 /-- **The desk marks from the central comparison** (needs proof). On the same seed data,
 carriers and central desk evaluation `δ`, over a desk evaluation `δ₀` that the embedding `e`
 sends to the anchor of the final desk, with `e` extending `σ` on the constants: there are desk
-marks `m` with `SeedSpread.DeskMarked`. The marks lie over `σ ∘ u ∘ δ`, a point of the desk since
+marks `m` with `SeedBase.DeskMarked`. The marks lie over `σ ∘ u ∘ δ`, a point of the desk since
 the constants of the desk are algebraic and `k` is algebraically closed; the face identities
 follow from `Central` by constant coefficients (`Detector.Ray.init`). -/
 theorem exists_deskMarked [IsAlgClosed k] (req : S.Λ → Ordinary.PairRequest Bt Ed)
@@ -225,16 +196,88 @@ theorem exists_deskMarked [IsAlgClosed k] (req : S.Λ → Ordinary.PairRequest B
     ∃ m : B.Fibre → (Ed.1 : Hall).Mark, S.DeskMarked req carr δ m := by
   sorry
 
+/-- **The interface between the algebraic core and the paths** (oai-miner, #4501): on the same
+passes, the generating model holds everywhere (`GeneratingLine.Projections.Everywhere` of the
+period variation of the request, as returned by `GeneratingLine.detector_model` and kept
+through the joint shrink); the original cages have at least two holes; and every fibre point
+gives a point of the original hall through `σ ∘ u ∘ S.spec ∘ S.ψ`. -/
+def Geo (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) : Prop :=
+  (∀ x, (carr x).proj.Everywhere (req x).Y.V.toArithmeticSystem) ∧
+  (∀ t, (S.C₀ t).large) ∧
+  ∀ t (u : B.Fibre), ∃ P : (S.J₀ t).Pt,
+    P.toRingHom = σ.comp (u.toRingHom.comp ((S.spec t).comp (S.ψ t)))
+
+end SeedBase
+
+namespace SeedSpread
+
+variable (S : SeedSpread B σ)
+variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
+  {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
+
+section Marked
+
+variable [TopologicalSpace B.Fibre]
+
+/-- **The marking of the occurrences**, on given markings `mk` and diagonals `diag` (kept as
+data, for the separate comparison of the marks). Both directions occur at every seed read by an
+occurrence (`dir` onto), and the auxiliary sections of the seed are its one auxiliary section
+`S.spec (S.Q t).aux`, in the two directions. The markings lie over the actual base evaluation
+`σ ∘ x ∘ S.spec ∘ S.ψ`, with the line coordinate, and have one chosen start: the marks of the
+points `A.y₀` over the moving base point agree for all directions. The named sections of `A`
+are `GeneratingLine.Diagonal.bell` of the diagonal, in the direction of the section. Two
+occurrences reading the same seed need not have the same markings; downstream uses compare
+both with one nominated frame (or use one seed per occurrence). -/
+def Marked (A : S.Actual) (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x))
+    (mk : ∀ x j, LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
+    (diag : ∀ x j,
+      SeedEstimates.GeneratingLine.Diagonal (mk x j) (req x).Y.V (carr x).left (carr x).right) :
+    Prop :=
+  ∃ dir : ∀ t, S.J t → Bool, (∀ x, Function.Surjective (dir (S.kind x))) ∧
+    (∀ x j, S.aux (S.kind x) j = S.spec (S.kind x) (S.Q (S.kind x)).aux) ∧
+    (∀ x j (q : (A.P (S.kind x) j).dom),
+      ((mk x j).base q).toRingHom.comp (S.C₀ (S.kind x)).baseHom.ψ =
+        σ.comp (q.1.1.toRingHom.comp ((S.spec (S.kind x)).comp (S.ψ (S.kind x)))) ∧
+      (mk x j).base q (S.C₀ (S.kind x)).w = q.1.2) ∧
+    (∀ x j j' u, (mk x j).mark (A.y₀ (S.kind x) j u) = (mk x j').mark (A.y₀ (S.kind x) j' u)) ∧
+    ∀ x j, A.gen (S.kind x) j ≍ (diag x j).bell (dir (S.kind x) j)
+
+end Marked
+
 end SeedSpread
+
+namespace SeedBase
+
+variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
+  {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
+
+/-- **The paths, the auxiliary sections and the markings** (needs proof; the analytic part).
+On path-free seed data with one seed per occurrence and the interface `SeedBase.Geo`, there are
+paths (with the working parameters, the full slots and (R4) on them), the auxiliary paths `A`,
+markings and diagonals with `SeedSpread.Marked`, on the same carriers. -/
+theorem exists_marked (S : SeedBase B σ) (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) (hgeo : S.Geo req carr)
+    (hB : Nonempty B.Fibre) (hbij : Function.Bijective S.kind) :
+    ∃ P : S.Paths, letI : TopologicalSpace B.Fibre := ⊥;
+      ∃ (A : (S.complete P).Actual)
+        (mk : ∀ x j, LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
+        (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk x j) (req x).Y.V
+          (carr x).left (carr x).right),
+        (S.complete P).Marked A req carr mk diag := by
+  sorry
+
+end SeedBase
 
 variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
   [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K]
   [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The seed data without the desk marks** (needs further decomposition): everything in
-`ordinary_seed_source` except the desk marks `m` and `SeedSpread.DeskMarked`, which follow from
-`SeedSpread.Central` (`SeedSpread.exists_deskMarked`).
+/-- **The algebraic core** (needs proof): the centre, the path-free seed data with one seed per
+occurrence, the carriers, the central desk evaluation with `SeedBase.Central`, and the interface
+`SeedBase.Geo` for the paths (`SeedBase.exists_marked`).
 Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
 live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
@@ -243,7 +286,41 @@ those of the requests, each seed carrying the paired system of every request tha
 (`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
 the same data, the marking
 (`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
-(`SeedSpread.Central`) and the desk marks (`SeedSpread.DeskMarked`). -/
+(`SeedBase.Central`) and the desk marks (`SeedBase.DeskMarked`). -/
+theorem ordinary_seed_algebraic (a : U.At 0)
+    (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
+    (δ₀ : Ed.1.A →+* K) (e : K →+* ℂ)
+    (he : e.comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (ts : Finset Ed.1.A) (hts : ∀ h ∈ ts, δ₀ h ≠ 0) :
+    let q := Ordinary.requests.{0, 0} s.plan s.allowed
+    ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (B : Centre U (2 * p) K L),
+      Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
+      IsUnit ((B.chart.y i).val - 1) ∧
+      ∃ (S : SeedBase B σ) (occ : S.Λ ≃ Σ c, (q c).Slot),
+        let req := fun x => (q (occ x).1).ask (occ x).2
+        ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x)) (δ : Ed.1.A →+* B.ring),
+          Function.Bijective S.kind ∧
+          B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
+          S.Central req carr δ ∧ S.Geo req carr := by
+  sorry
+
+/-- **The seed data without the desk marks** : everything in
+`ordinary_seed_source` except the desk marks `m` and `SeedBase.DeskMarked`, which follow from
+`SeedBase.Central` (`SeedBase.exists_deskMarked`); from `ordinary_seed_algebraic` and
+`SeedBase.exists_marked`.
+Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
+live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
+over it with nonempty and full fibre and the separated coordinate `i`, and seed data
+`S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
+those of the requests, each seed carrying the paired system of every request that reads it
+(`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
+the same data, the marking
+(`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
+(`SeedBase.Central`) and the desk marks (`SeedBase.DeskMarked`). -/
 theorem ordinary_seed_core (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
@@ -266,10 +343,14 @@ theorem ordinary_seed_core (a : U.At 0)
               (carr x).left (carr x).right),
             B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
             S.Marked A req carr mk diag ∧ S.Central req carr δ := by
-  sorry
+  intro q
+  obtain ⟨L, _, _, B, hB, hcard, hi, S, occ, carr, δ, hbij, hδ, hts', hC, hG⟩ :=
+    ordinary_seed_algebraic a one i s δ₀ e he hδ₀ ts hts
+  obtain ⟨P, A, mk, diag, hM⟩ := S.exists_marked _ carr hG hB hbij
+  exact ⟨L, _, _, B, hB, hcard, hi, S.complete P, A, occ, carr, δ, mk, diag, hδ, hts', hM, hC⟩
 
 /-- **The joint geometric source of the seed data**, from `ordinary_seed_core` and
-`SeedSpread.exists_deskMarked`.
+`SeedBase.exists_deskMarked`.
 Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
 live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
@@ -278,7 +359,7 @@ those of the requests, each seed carrying the paired system of every request tha
 (`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
 the same data, the marking
 (`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
-(`SeedSpread.Central`) and the desk marks (`SeedSpread.DeskMarked`). -/
+(`SeedBase.Central`) and the desk marks (`SeedBase.DeskMarked`). -/
 theorem ordinary_seed_source (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))

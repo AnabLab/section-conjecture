@@ -99,12 +99,12 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k]
   {N : ℕ} {K L' : Type} [Field K] [Field L']
   [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K L']
 
-/-- **The ordinary seeds spread to the centre `B`** (the explicit link). For each seed
-(an underlying system of the diagram): its punctured line on `B.ring` with its cusp
-(D2), its auxiliary sections and actual paths at the working parameter (D4), the actual
-lifts of its line over its line chart (D1), and its original cage with frames (D3).
-The occurrences `Λ` (for a live plan, `Σ c, (q c).Slot`) read their seed by `kind`. -/
-structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
+/-- **The path-free data of the ordinary seeds spread to the centre `B`**: for each seed (an
+underlying system of the diagram) its punctured line on `B.ring` with its cusp (D2), the actual
+lifts of its line over its line chart (D1), and its original cage with frames (D3); the
+occurrences `Λ` (for a live plan, `Σ c, (q c).Slot`) read their seed by `kind`. The auxiliary
+sections and paths (D4) are added in `SeedSpread`. -/
+structure SeedBase (B : Centre U N K L') (σ : k →+* ℂ) where
   /-- The underlying systems of the diagram. -/
   Seed : Type
   [finite : Finite Seed]
@@ -112,19 +112,6 @@ structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
   line : Seed → PuncturedLineData B.ring
   cusp : Seed → B.ring
   cusp_mem : ∀ t, cusp t ∈ (line t).holes
-  /-- (D4) The auxiliary sections, clear of the holes. -/
-  J : Seed → Type
-  [finJ : ∀ t, Finite (J t)]
-  aux : ∀ t, J t → B.ring
-  aux_clear : ∀ t j, ∀ y ∈ (line t).holes, IsUnit (aux t j - y)
-  /-- (D4) The actual paths at the working parameter, from the moving base point
-  `cusp + param` to the auxiliary section `target a`, at every lift. -/
-  A : Seed → Type
-  [finA : ∀ t, Finite (A t)]
-  target : ∀ t, A t → J t
-  param : Seed → ℂ
-  paths : ∀ t, (LineData.ofLine (line t) (cusp t) (cusp_mem t) (aux t)
-    (aux_clear t)).Paths σ (param t) (target t)
   /-- (D1) The actual lifts of the line over its line chart. -/
   T : Seed → Type
   [ring : ∀ t, CommRing (T t)]
@@ -158,8 +145,59 @@ structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
   [finΛ : Finite Λ]
   kind : Λ → Seed
 
-attribute [instance] SeedSpread.finite SeedSpread.finJ SeedSpread.finA SeedSpread.ring
-  SeedSpread.domain SeedSpread.finΛ
+/-- **The ordinary seeds spread to the centre `B`** (the explicit link): the path-free data
+(`SeedBase`) with, for each seed, its auxiliary sections and actual paths at the working
+parameter (D4). -/
+structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) extends SeedBase B σ where
+  /-- (D4) The auxiliary sections, clear of the holes. -/
+  J : Seed → Type
+  [finJ : ∀ t, Finite (J t)]
+  aux : ∀ t, J t → B.ring
+  aux_clear : ∀ t j, ∀ y ∈ (line t).holes, IsUnit (aux t j - y)
+  /-- (D4) The actual paths at the working parameter, from the moving base point
+  `cusp + param` to the auxiliary section `target a`, at every lift. -/
+  A : Seed → Type
+  [finA : ∀ t, Finite (A t)]
+  target : ∀ t, A t → J t
+  param : Seed → ℂ
+  paths : ∀ t, (LineData.ofLine (line t) (cusp t) (cusp_mem t) (aux t)
+    (aux_clear t)).Paths σ (param t) (target t)
+
+attribute [instance] SeedBase.finite SeedBase.ring SeedBase.domain SeedBase.finΛ
+  SeedSpread.finJ SeedSpread.finA
+
+namespace SeedBase
+
+variable {B : Centre U N K L'} {σ : k →+* ℂ}
+
+/-- **The path data on given path-free seed data** (D4): auxiliary sections and actual paths
+at the working parameter, as in `SeedSpread`. -/
+structure Paths (Sb : SeedBase B σ) where
+  J : Sb.Seed → Type
+  [finJ : ∀ t, Finite (J t)]
+  aux : ∀ t, J t → B.ring
+  aux_clear : ∀ t j, ∀ y ∈ (Sb.line t).holes, IsUnit (aux t j - y)
+  A : Sb.Seed → Type
+  [finA : ∀ t, Finite (A t)]
+  target : ∀ t, A t → J t
+  param : Sb.Seed → ℂ
+  paths : ∀ t, (LineData.ofLine (Sb.line t) (Sb.cusp t) (Sb.cusp_mem t) (aux t)
+    (aux_clear t)).Paths σ (param t) (target t)
+
+/-- The seed data with the given paths; its path-free data are `Sb` by definition. -/
+def complete (Sb : SeedBase B σ) (P : Sb.Paths) : SeedSpread B σ where
+  toSeedBase := Sb
+  J := P.J
+  finJ := P.finJ
+  aux := P.aux
+  aux_clear := P.aux_clear
+  A := P.A
+  finA := P.finA
+  target := P.target
+  param := P.param
+  paths := P.paths
+
+end SeedBase
 
 namespace SeedSpread
 
