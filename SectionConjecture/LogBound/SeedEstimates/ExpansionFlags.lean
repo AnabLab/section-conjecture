@@ -83,6 +83,7 @@ theorem JetChart.expansion_flags (c : JetChart t D) (r : Pass D H) (v : Embeddin
         E.movingActive k P Q) ∧
       (Sum.elim P Q ∈ quiescent (v.shot U).H (k - R) ↔ E.movingDormant k P Q) := by
   let B := MvPowerSeries (Fin h) ℂ
+  letI : IsDomain (MvPowerSeries (Fin h) ℂ) := NoZeroDivisors.to_isDomain _
   have inj := c.expansion_injective (fun j => (y (A.endpointSlot j)).val) ρ hy
   obtain ⟨σ, reg⟩ := ChartField.embed D.val D.inj D.algebraic ρ inj
   choose Δ hd using fun j : Fin h => ChartField.extend_derivation B (jetPartial j)
