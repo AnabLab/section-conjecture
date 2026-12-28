@@ -70,7 +70,9 @@ theorem dormant_null_open (p : CentralPlan ok D X F s) (h : s.ReturnCharts) :
   induction p with
   | sp =>
     refine ⟨1, by simp, fun _ _ _ _ _ => ?_⟩
-    simp only [read, RationalRead.null_start]
+    simp only [read]
+    apply congrArg (fun V : Submodule ℂ (_ → ℂ) => finrank ℂ V)
+    exact (RationalRead.null_start _ _).trans (RationalRead.null_start _ _).symm
   | @plus _ _ _ _ _ _ _ _ _ _ s t l q hl hq =>
     obtain ⟨x, hx, a⟩ := hl (fun u hu => h u (List.mem_append_left t.plan.inputs hu))
     obtain ⟨y, hy, b⟩ := hq (fun u hu => h u (List.mem_append_right s.plan.inputs hu))
@@ -123,12 +125,14 @@ theorem kernelRanks_of_charts (charts : s.ReturnCharts) :
       a.kernelRank_cold b forgotten poly, a.kernelRank_cold b forgotten poly]
     exact active v w hv.1 hw.1 r
   · intro r
-    change (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot v).H) r =
-      (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot w).H) r
-    rw [a.cold.dormant v, a.cold.dormant w, a.kernelRank_cold b forgotten poly,
-      a.kernelRank_cold b forgotten poly, PointComparison.H, PointComparison.H,
-      quiescent_mu, quiescent_mu]
-    exact dormant v w hv.2 hw.2 r
+    have one (u : EmbeddingReturn D.1) :
+        (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot u).H) r =
+          Module.finrank ℂ (p.read.nullStep (s.root.shot u).M.F r) := by
+      have eq := congrArg (fun U : ModuleFlag ℂ a.cold.live.root.n =>
+        (a.side b forgotten poly).kernelRank U r) (a.cold.dormant u)
+      refine eq.trans ((a.kernelRank_cold b forgotten poly _ r).trans ?_)
+      rw [PointComparison.H, quiescent_mu]
+    exact (one v).trans ((dormant v w hv.2 hw.2 r).trans (one w).symm)
 
 end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

@@ -10,6 +10,7 @@ on the original moving tapes, independently of all scalar bases.
 -/
 
 set_option autoImplicit false
+set_option Elab.async false
 noncomputable section
 
 namespace SectionConjecture.LogBound
@@ -56,8 +57,6 @@ variable {T P ι : Type} [CommRing T] [Tangent.Current] [Finite ι]
     {band : CentralBand} (c : WireSide D.root.n h t R band)
     (f : ∀ w, ShortTranslations.Frame h (band.band w).len)
 
-local notation "Z₀" => systems D.root.n h t R I X O
-
 /-- The two rank checks at the given Betti marks. -/
 structure KernelRanks (wb wa : D.Window d) (pb pa : P) : Prop where
   active : ∀ r, c.kernelRank (push (wb.b.val * (D.root.shot pb).P.val) (D.atZero pb)) r =
@@ -76,17 +75,16 @@ theorem KernelRanks.of_identity (hb : wb.b = 1) (ha : wa.b = 1)
   · simpa only [hb, ha, Units.val_one, one_mul] using active
   · simpa only [hb, ha, Units.val_one, FlagInterpolation.push_one] using dormant
 
-variable {K : Type} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
-    (B : Scales.Band) (energy : ℝ) (v : ℕ → K →+* ℂ)
-    (w u : ℕ → ℕ) (σ : ℕ → ℝ) (C : ℝ) (n i : ℕ)
-    {H : Ranks.Hodge h t R} {A : HodgeData (Z₀).shape H}
-    {main : Location A false} {arc : Location A true}
-    {F : Extension main} {G : Extension arc} {Q Q' : BlockBases Z₀}
-
 set_option maxHeartbeats 400000 in
 /-- Preserve both actual marks and both marker equalities for the dependent
 test of `PhysicalLayer.centres_of_cuts`. Only the common side needs conversion. -/
-theorem paired_block (μ : D.root.n.α → ℝ) (cuts : c.basis.MovingCuts μ c.forgotten)
+theorem paired_block {K : Type} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
+    (B : Scales.Band) (energy : ℝ) (v : ℕ → K →+* ℂ)
+    (w u : ℕ → ℕ) (σ : ℕ → ℝ) (C : ℝ) (n i : ℕ)
+    {H : Ranks.Hodge h t R} {A : HodgeData (systems D.root.n h t R I X O).shape H}
+    {main : Location A false} {arc : Location A true}
+    {F : Extension main} {G : Extension arc} {Q Q' : BlockBases (systems D.root.n h t R I X O)}
+    (μ : D.root.n.α → ℝ) (cuts : c.basis.MovingCuts μ c.forgotten)
     (place : A.jets.atPlace (LiftPairing.place v i))
     (ordinary : OrdinaryAt B (u i) R A.jets.ordinary A.jets.ordinaryEquationColumn A.jets.embedding)
     (scales : main.inputScale = arc.inputScale)
