@@ -58,7 +58,7 @@ theorem ColdCoordinates.lifted_legs {π : MvPolynomial ι ℚ →+* D.1.A}
     exact ⟨congrArg (fun d => d ∘ cold.numbering.symm) (deg v).1,
       congrArg (fun d => d ∘ cold.numbering.symm) (deg v).2⟩
   · intro v hv
-    let f := push (cold.q.β.map (algebraMap ℚ ℂ))
+    let f := FlagInterpolation.push (cold.q.β.map (algebraMap ℚ ℂ))
     exact ⟨(cold.legFrame_tape (M v)).trans
       ((congrArg f (tapes v hv).1).trans (cold.active v).symm),
       (cold.legFrame_tape (M' v)).trans
