@@ -60,7 +60,8 @@ open scoped Alphabet
 
 attribute [local instance] Clarity.holds
 
-open GeometricDetection Period OrdinaryTree SeedCategory Vertical TorusCharts
+open GeometricDetection Period SeedEstimates.CircleSeed.OrdinaryTree
+open SeedCategory Vertical TorusCharts
 
 universe z₁ v₁ v₂
 
