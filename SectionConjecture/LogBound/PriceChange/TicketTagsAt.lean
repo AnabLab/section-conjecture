@@ -114,11 +114,19 @@ theorem ticket_tags_at_forward {N : ℕ} [NeZero N] {ω : ℂ_[p]} (hω : IsPrim
   · rw [hA, hC, ← wit.forward_position idx]
   intro t
   obtain ⟨l, r, jets, pr, g, ρ, shear, hta, htc, ha₀, hc₀⟩ := shots t
-  rw [← wit.forward_position idx] at htc hc₀
-  rw [hta, htc, ax, cx]
+  let D := TensorBand.tone k η n i
+  let G (u : wit.Common) :=
+    let w := wit.level u.1 l
+    renameGate (bb.toEmbedding.trans RoleSlots.wire)
+      (MovingGates.gate HahnSeries.C (ρ u.1) D (jets * D) shear fun j =>
+        substMarking w.s' (w.commonWalk (pr u.1) (g u.1) (u.2 l) j)
+          (w.commonWalk_rooted (pr u.1) (g u.1) (u.2 l) j))
+  have gateC : (common rowC).moving.chartTags η (qc rowC).wire n i t =
+      G (wit.oa idx).1 := htc
+  rw [← wit.forward_position idx] at gateC hc₀
+  rw [hta, gateC, ax, cx]
   let u := (wit.ob (wit.lists.forward idx)).1
   let o := wit.pair u.1
-  let D := TensorBand.tone k η n i
   exact ((wit.level o l).phase_walk_roles (pr o) (g o) (ρ o) D (jets * D) shear
     (u.2 l) aa bb y z hω ha hb ha₀ hc₀).2
 

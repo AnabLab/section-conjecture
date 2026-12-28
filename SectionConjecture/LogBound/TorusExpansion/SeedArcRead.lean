@@ -20,6 +20,14 @@ open Real (exp log)
 open scoped Classical
 attribute [local instance] Counterexample.Coordinates.completedAlgebra FixedField.number
 
+/-- Transport the test before selecting an individual dependent marking. -/
+private theorem read_at_chart {S : Bottom} {Y : Type} (r : Route S Y) (U : Coords S)
+    (P : Puiseux U.Var qbar → Prop) {M N : MarkedChart S} (h : M = N)
+    (conv : ∀ γ : r.Markings N U, ∀ j y, P ((γ j).1 y)) :
+    ∀ γ : r.Markings M U, ∀ j y, P ((γ j).1 y) := by
+  subst N
+  exact conv
+
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k]
   [Algebra k (PadicAlgCl p)]
   {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
@@ -87,16 +95,14 @@ theorem arc_read
   let act := input.plug ((arcLift (B := B) het φ a).increments (U₀)
     (bottomMap B cover (lines.coverBase s)))
   refine fun {q Y} pr deck sh => ?_
-  -- Compare the bases before choosing a marking dependent on the base.
-  have conv : ∀ γ : ((X₀).route pr sh).Markings
-      ((lines.line s).seedMarked (he s) h₀ hb
-        ((SeedLines.AtOrder.base lines F levels e he x₀).comp (lines.coverBase s))) (U₀),
-      ∀ j y, RunConv act ω (Sum.elim a₀ z₁) ((γ j).1 y) := by
-    rw [hx]
-    exact OrderedPairPrices.arc_marks (X₀) B right h φ ξ₀
-      ((F s).level (levels s)) ((F s).reduces h₀ hb) e (he s) hd a
-      (arcLift (B := B) het φ a) hσ hκ hz hs ht hw pr sh
-  exact conv (lines.sampledRoute F levels e he x₀ s h₀ hb pr deck sh)
+  have charts := (congrArg ((lines.line s).seedMarked (he s) h₀ hb) hx).trans
+    ((lines.line s).seedMarked_atLift (he s) h₀ hb φ a)
+  refine read_at_chart ((X₀).route pr sh) (U₀)
+    (fun v => RunConv act ω (Sum.elim a₀ z₁) v) charts ?_
+    (lines.sampledRoute F levels e he x₀ s h₀ hb pr deck sh)
+  exact OrderedPairPrices.arc_marks (X₀) B right h φ ξ₀
+    ((F s).level (levels s)) ((F s).reduces h₀ hb) e (he s) hd a
+    (arcLift (B := B) het φ a) hσ hκ hz hs ht hw pr sh
 
 end
 end SectionConjecture.LogBound.TorusExpansion.Interpolation

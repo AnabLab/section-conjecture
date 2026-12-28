@@ -50,7 +50,9 @@ theorem common_read (E : IntermediateField ℚ qbar) (δ : I → p.A)
     have price : zeroOn (p.zeroSlots v)
         (p.v.s.press φ (Arith.Emb.ofCompleted v (ω.comp φ))) j < r j / 2 := paid j
     rw [hv] at price
-    exact price
+    by_cases hj : j ∈ p.zeroSlots v
+    · simpa only [zeroOn, if_pos hj] using price
+    · simpa only [zeroOn, if_neg hj] using price
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire
 end
