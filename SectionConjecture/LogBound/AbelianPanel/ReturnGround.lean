@@ -63,6 +63,7 @@ theorem return_ground (p : EmbeddingReturn H) (u : Sp k ⟶ Sp H.E)
   obtain ⟨σ, via⟩ := lift_algebraic_embedding p.φ τ
   refine ⟨σ, via, ?_, ?_⟩
   · apply injective_field_points p.φ
+    dsimp only
     rw [← Scheme.pt.pt_map, Sp.pt_map, via, ht, base_return]
   · intro f hf
     apply RingHom.ext
