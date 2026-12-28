@@ -120,6 +120,15 @@ private theorem eval_joined_chart {A : Type} [CommRing A] (f : K →+* A) {N : �
   rw [one_pow, mul_one]
   ring
 
+/-- In the finite chart the joined equation is the product of the ordinate
+with the original curve equation after applying the chosen embedding. -/
+theorem joinedForm_eval_chart {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]}
+    (hc : ChartDegrees m H G) (s r : ℂ) :
+    MvPolynomial.eval ![s, 1, r] (form (σ ∘ joinedForm H (m + 1))) =
+      (X * H).eval₂ (eval₂RingHom σ r) s := by
+  rw [← map_form, ← MvPolynomial.eval₂_eq_eval_map]
+  exact eval_joined_chart σ hc.attach s r
+
 private theorem eval_joined_infinity {A : Type} [CommRing A] (f : K →+* A) {N : ℕ}
     {H G : K[X][X]} (hc : ChartDegrees N (X * H) (X * G)) (s : A) :
     MvPolynomial.eval₂ f ![s, 0, 1] (form (joinedForm H N)) =
