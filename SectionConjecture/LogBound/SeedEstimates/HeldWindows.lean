@@ -83,14 +83,15 @@ theorem LivePlan.GateAt.held_windows
   constructor
   · refine run win 1 a.wt same spec ?_ ?_ base
     · rw [iden, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Units.val_one]
+      rfl
     · rw [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), ModuleFlag.map_one_mat]
       exact a.weight
   intro z₀
-  let g := b.pathGL (translateGL d z₀)
+  let g : GL (a.cols.cold.live.table π onto).root.n.α ℂ := b.pathGL (translateGL d z₀)
   refine run (win.rebase g) (b.pathChange (translateGL d z₀)) a.wt same
     (win.rebase_source g spec).1 ?_ (PreparedTilt.path_weight (c := a) b forgotten down back z₀)
     (shifts z₀)
-  change g.val = (g * win.b).val
-  rw [iden, _root_.mul_one]
+  change _ = (g * win.b).val
+  rw [iden, _root_.mul_one] <;> rfl
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
