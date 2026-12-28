@@ -80,7 +80,7 @@ theorem scalarRecentre_entry_le {z : Fin h → ℂ} {y : A.outputVariables.α �
   · exact hδ (.inr (.inr (.inl l)))
   · exact hδ (.inr (.inr (.inr (.inl l))))
   · exact slice_entry_le (fun j => (outputSlot j : L)) (by
-      intro i j hij; simpa [outputSlot] using hij) (centredOut A y) (zero_le_one.trans hC)
+      intro i j hij; exact Sum.inr.inj (Sum.inr.inj (Sum.inr.inj (Sum.inr.inj hij)))) (centredOut A y) (zero_le_one.trans hC)
       (centredOut_entry_le A (le_max_right _ _) le_rfl hB hy) l a
 
 variable {A} {arc : Bool} {p : Location A arc} (E : Extension p)

@@ -23,9 +23,9 @@ theorem register_card_le_list (S : Shape) :
   refine ⟨Fintype.card_le_of_injective (fun i => (.inl (.inr i) : ListIndex S)) ?_,
     Fintype.card_le_of_injective (fun i => (.inr (.inr (.inl i)) : ListIndex S)) ?_,
     Fintype.card_le_of_injective (fun i => (.inr (.inr (.inr (.inr i))) : ListIndex S)) ?_⟩
-  all_goals
-    intro i j e
-    simpa using e
+  · exact fun _ _ e => Sum.inr.inj (Sum.inl.inj e)
+  · exact fun _ _ e => Sum.inl.inj (Sum.inr.inj (Sum.inr.inj e))
+  · exact fun _ _ e => Sum.inr.inj (Sum.inr.inj (Sum.inr.inj (Sum.inr.inj e)))
 
 namespace CorrectionAllowance
 
