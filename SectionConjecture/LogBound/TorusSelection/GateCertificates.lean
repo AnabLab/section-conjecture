@@ -1,25 +1,32 @@
 import SectionConjecture.LogBound.TorusSelection.SeedPacketMenus
 import SectionConjecture.LogBound.TorusSelection.PrefixCharts
-import SectionConjecture.LogBound.TorusSelection.SeedMatch
+import SectionConjecture.LogBound.TorusSelection.RegisteredDesign
 
 /-!
 # The one family of certificates for `gate_lists`
 
 `Coverage.assemble` proves `Target l` from seven inputs over one `K : Certificates e`. Here is
-that `K` for the seeds, and the inputs proved from main.
+that `K` for the seeds, and the inputs that are proved already.
 
 The seed data are fixed before the stages (`PrefixChart`): the seed input `S`, its systems `Y`,
-one translated cover `r` with a realization `R` of `Y` on it, and one arc chart `C`.
+one translated cover `r` with a realization `R` of `Y` on it, and one arc chart `C`. The level
+of the site and of the menus is `(SeedFrames.bottomProduct R.family.frames 1).val`, the one at
+which `SeedSite.receivers` applies.
 * `chart` is `PrefixChart` on `r` and `C`.
 * `site` is the seed site on `R.lines` and `R.family` with the packet menus of all seeds
   (`seedMenus`).
 * `model` is the model certificate of that site.
-* `prices`, `blocks` and the registration test `keep` are the predicates of their owners, taken
-  here as parameters.
-* `accepted` is `onEvents (seedTests keep)`.
+* `prices q v` says that some model certificate `m` of `q` has price `v` in the sense of the
+  owner of the prices: `∃ m, price q m v`, with `price` a parameter here. So `make` sees the
+  site `m.site`.
+* `blocks` and `accepted` are those of the registered designs for a condition `ok`
+  (`Certificates.withDesigns`).
 
-Prefix (`prefix_chart`), Local (`local_task_seed_menus`) and Opens (`opens_seeds`) are proved for
-this `K`. The remaining four inputs are hypotheses of `gate_lists_of_seeds`.
+Prefix (`prefix_chart`), Local (`local_task_seed_menus`), Opens (`opens_seeds`), the packets
+(`registered_packets`) and the matching (`registered_match`) are proved for this `K`, the packets
+from `make`: every price gives a registered design satisfying `ok`. The experiment
+(`registered_experiment`) follows from `run`: the trials for the order read on the design and
+registration it was issued from. So `gate_lists_of_seeds` needs the budget, `make` and `run`.
 -/
 
 set_option autoImplicit false
@@ -50,46 +57,95 @@ variable (S : SeedInput B ε) (σ : k →+* ℂ)
   (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
   (Y : SeedSystems S σ) (r : S.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ)
   (C : ArcChart l (fun g : e.Y => g.val)) (R : Y.Realization r)
-  (base : StageAt e → FI) (P : StageAt e → ℕ) (energy bound extra : StageAt e → ℝ) (C₀ : ℕ)
+  (base : StageAt e → FI) (P : StageAt e → ℕ) (energy bound extra : StageAt e → ℝ)
+
+namespace Certificates
+
+/-- **The experiment from the registered designs.** To run the trials of `K.withDesigns ok` it
+suffices to run them for the accepted physical order read on the very design and registration
+from which it was issued (`registered_receiver`). From worker-1's register draft. -/
+theorem registered_experiment [NumberField f.π.F] [Algebra f.π.F ℂ] (K : Certificates e)
+    (ok : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+      {q : WorkingAt z} {v : BudgetAt z}, RegisteredDesign q v → Prop)
+    (run : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+      {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v),
+      ok d → ∀ (φ : Rule d.issue.1) (x : d.issue.1.EventChoices),
+        x.Pinned → d.issue.2.tests.Holds x →
+        (∀ n i hi ha P C,
+          let _ := e.g.place.valuation
+          (x.lists q.L z.hv e.g.place e.pair le_rfl n i hi ha P C).Realizes
+            (φ n i hi ha P C)) →
+        Trials d.issue.1 φ) : (K.withDesigns ok).experimentTask := by
+  intro a u z q v b φ h
+  obtain ⟨d, r, x, hd, eq, pin, tests, realized⟩ := K.registered_receiver ok h
+  have eb : d.issue.1 = b := congrArg Sigma.fst eq
+  subst b
+  have er : d.issue.2 = r := eq_of_heq (Sigma.mk.inj eq).2
+  subst r
+  exact run d hd φ x pin tests realized
+
+end Certificates
 
 /-- **The certificates of the seeds.** The chart is `PrefixChart` on `r` and `C`, the site the
-seed site of the realization `R` with the menus of all seeds, the model its model certificate.
-The prices, blocks and registration test are those of their owners. The accepted lists are the
-event lists of registrations that pass `keep`. -/
+seed site of the realization `R` at the level `bottomProduct R.family.frames 1` with the menus of
+all seeds, the model its model certificate. A price of `q` is one of some model certificate `m`
+of `q`, in the sense of `price`. The blocks and accepted lists are those of the registered
+designs satisfying `ok` (`Certificates.withDesigns`). -/
 def seedCertificates [NumberField f.π.F] [Algebra f.π.F ℂ]
-    (prices : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u},
-      WorkingAt z → BudgetAt z → Prop)
-    (blocks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
-      {q : WorkingAt z} {v : BudgetAt z}, SequenceAt q v → Prop)
-    (keep : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
-      {q : WorkingAt z} {v : BudgetAt z} (b : SequenceAt q v), Registration b → Prop) :
-    Certificates e where
-  chart := PrefixChart S σ i Y r C base P energy bound extra
-  site z := Nonempty (SeedSite r C R.lines R.family (seedMenus R.lines R.family C₀) C₀ z)
-  model q := Nonempty (ModelCert r C R.lines R.family (seedMenus R.lines R.family C₀) C₀ q)
-  prices := prices
-  blocks := blocks
-  accepted := onEvents (seedTests keep)
+    (price : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
+      ModelCert r C R.lines R.family
+        (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+        (SeedFrames.bottomProduct R.family.frames 1).val q → BudgetAt z → Prop)
+    (ok : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+      {q : WorkingAt z} {v : BudgetAt z}, RegisteredDesign q v → Prop) :
+    Certificates e :=
+  Certificates.withDesigns
+    { chart := PrefixChart S σ i Y r C base P energy bound extra
+      site := fun z => Nonempty (SeedSite r C R.lines R.family
+        (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+        (SeedFrames.bottomProduct R.family.frames 1).val z)
+      model := fun q => Nonempty (ModelCert r C R.lines R.family
+        (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+        (SeedFrames.bottomProduct R.family.frames 1).val q)
+      prices := fun q v => ∃ m, price q m v
+      blocks := RegisteredDesign.issued ok
+      accepted := onEvents (seedTests (RegisteredDesign.keep ok)) } ok
 
-/-- **`gate_lists` from the four remaining inputs.** On the seed data with a translated cover
-`r`, Prefix, Local and Opens hold for `seedCertificates`. So `Target l` follows from the budget,
-packets, match and experiment tasks of the same `K`. -/
-theorem gate_lists_of_seeds (hr : S.Translated σ i r) (hC₀ : 0 < C₀) :
+/-- **`gate_lists` from the three remaining inputs.** On the seed data with a translated cover
+`r`, Prefix, Local, Opens, the packets, the matching and the experiment hold for
+`seedCertificates`: the packets and the matching from `make`, the experiment from `run` on the
+registered designs. So `Target l` follows from the budget task, `make` and `run`. -/
+theorem gate_lists_of_seeds (hr : S.Translated σ i r) :
     letI := e.g.number
     letI := e.g.arch
-    ∀ (prices : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u},
-        WorkingAt z → BudgetAt z → Prop)
-      (blocks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
-        {q : WorkingAt z} {v : BudgetAt z}, SequenceAt q v → Prop)
-      (keep : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
-        {q : WorkingAt z} {v : BudgetAt z} (b : SequenceAt q v), Registration b → Prop),
-      let K := seedCertificates S σ i Y r C R base P energy bound extra C₀ prices blocks keep
-      K.budgetTask → K.packetsTask → K.matchTask → K.experimentTask → Target l := by
+    ∀ (price : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
+        ModelCert r C R.lines R.family
+          (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+          (SeedFrames.bottomProduct R.family.frames 1).val q → BudgetAt z → Prop)
+      (ok : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+        {q : WorkingAt z} {v : BudgetAt z}, RegisteredDesign q v → Prop),
+      let K := seedCertificates S σ i Y r C R base P energy bound extra price ok
+      K.budgetTask →
+      (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) (v : BudgetAt z),
+        K.prices q v → ∃ d : RegisteredDesign q v, ok d) →
+      (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+        {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v),
+        ok d → ∀ (φ : Rule d.issue.1) (x : d.issue.1.EventChoices),
+          x.Pinned → d.issue.2.tests.Holds x →
+          (∀ n i hi ha P C,
+            let _ := e.g.place.valuation
+            (x.lists q.L z.hv e.g.place e.pair le_rfl n i hi ha P C).Realizes
+              (φ n i hi ha P C)) →
+          Trials d.issue.1 φ) →
+      Target l := by
   letI := e.g.number
   letI := e.g.arch
-  intro prices blocks keep K pay packets order trials
+  intro price ok K pay make run
   exact assemble e K (prefix_chart S σ i Y r C hr ⟨R⟩ base P energy bound extra)
-    (local_task_seed_menus K hC₀ id) (opens_seeds K id id) pay packets order trials
+    (local_task_seed_menus K (SeedFrames.bottomProduct R.family.frames 1).pos fun _ h => h)
+    (opens_seeds K (fun _ h => h) (fun _ h => h)) pay
+    (Certificates.registered_packets _ ok make) (Certificates.registered_match _ ok)
+    (Certificates.registered_experiment _ ok run)
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
