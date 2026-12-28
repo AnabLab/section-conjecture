@@ -149,8 +149,10 @@ def SeedLedger.receipt :
   ξc := w.ξc
   delay := c₁.delay
   hk := one_lt_two.trans_le (P.two w₁.w)
-  terms := congrArg (fun spread => (PreparedPlan.FramesAt.table
-    (SpreadFrames.generic spread) lifts).terms c₁.delay (one_lt_two.trans_le (P.two w₁.w))) w.spread
+  terms := by
+    haveI := TraceCharts.SpreadSheets.domain (C.P.fromSpread Bᵣ.ring)
+    exact congrArg (fun spread => (PreparedPlan.FramesAt.table (SpreadFrames.generic spread)
+      lifts).terms c₁.delay (one_lt_two.trans_le (P.two w₁.w))) w.spread
   ord n j hn rq y := (h.axes n j hn rq y).ord
   E₀ := w.E₀
   hE := w.hE
