@@ -171,6 +171,21 @@ theorem from_graph {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.to
 local notation "N₁" => r.P.Cover B.ring
 
 set_option maxHeartbeats 400000 in
+/-- The reading for all lifts and rebases at the specified change of place. -/
+def ReadsOrigin (g : k ≃+* k) (φ : ℂ ≃+* ℂ) : Prop :=
+  let chart := (r.P.fromSpread B.ring).comp (R.line extra).M.A.incl
+  let base₀ := (R.line extra).coverBase
+  ∀ (u v : Sol r.P.zeroPoint N₁)
+    (_ : g.toRingHom.comp (u.toRingHom.comp base₀) = v.toRingHom.comp base₀)
+    (s₁ s₂ : N₁ →+* N₁), s₁.comp chart = chart → s₂.comp chart = chart →
+    ∀ (j : Routes.Vertex Unit Empty 0) (m n : D.1.Mark) (δ : D.1.A →+* B.ring),
+      H.spec.comp E.ψ = δ →
+      D.1.eval m = H.emb.comp ((r.P.fibreEquiv B.ring u).toRingHom.comp δ) →
+      D.1.eval n = H.emb.comp ((r.P.fibreEquiv B.ring v).toRingHom.comp δ) →
+      E.ReadsGraph a Y R (H.emb.comp (u.toRingHom.comp s₁))
+        ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) j φ.toRingHom m n
+
+set_option maxHeartbeats 400000 in
 /-- At the origin choose the embedding once, before the lifts and rebases.
 The two readings are of the same algebraic point at the two places.
 The target desk lift need only give the conjugate values on the moving
@@ -178,19 +193,10 @@ base. In particular it can be the source lift when these values are fixed. -/
 theorem from_origin {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
     (hr : (S.addHorizontal H).Translated H.emb i r) (g : k ≃+* k) :
     ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
-      let chart := (r.P.fromSpread B.ring).comp (R.line extra).M.A.incl
-      let base₀ := (R.line extra).coverBase
-      ∀ (u v : Sol r.P.zeroPoint N₁)
-        (_ : g.toRingHom.comp (u.toRingHom.comp base₀) = v.toRingHom.comp base₀)
-        (s₁ s₂ : N₁ →+* N₁), s₁.comp chart = chart → s₂.comp chart = chart →
-        ∀ (j : Routes.Vertex Unit Empty 0) (m n : D.1.Mark) (δ : D.1.A →+* B.ring),
-          H.spec.comp E.ψ = δ →
-          D.1.eval m = H.emb.comp ((r.P.fibreEquiv B.ring u).toRingHom.comp δ) →
-          D.1.eval n = H.emb.comp ((r.P.fibreEquiv B.ring v).toRingHom.comp δ) →
-          E.ReadsGraph a Y R (H.emb.comp (u.toRingHom.comp s₁))
-            ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) j φ.toRingHom m n := by
+      E.ReadsOrigin a Y R g φ := by
   obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
   refine ⟨φ, hφ, ?_⟩
+  unfold ReadsOrigin
   intro chart base₀ u v h s₁ s₂ h₁ h₂ j m n δ hd hm hn
   have fixed (s : N₁ →+* N₁) (hs : s.comp chart = chart) : s.comp base₀ = base₀ :=
     RingHom.ext fun z => RingHom.congr_fun hs ((R.line extra).M.D.ev z)
