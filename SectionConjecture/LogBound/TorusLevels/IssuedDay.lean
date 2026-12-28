@@ -10,10 +10,11 @@ import SectionConjecture.LogBound.PriceChange.ScheduledBranch
 Trchoice 348–425 and trsync 100–131 (#3672, comment 8144291432). The sample's array at a
 retained index `i` is built once, before the replica label `m`. Everything that is fixed at `i`
 before any slot pair is collected in `IssuedDay i`: the alternative and its layout at
-`I = q.lists.index (u₀.index (i+2)) (u₀.depth (i+2))`, the original receipt, one embedding
-`σ'`, one common order per request and test, the depths of the schedule, and the issued
-occurrence of every slot. The branch of a reading order is `issuedBranch`: the moving branch
-of its order at the marked root, read at `σ'` (oai-miner #491650). It is the same for every
+`I = q.lists.index (u₀.index (i+2)) (u₀.depth (i+2))`, one common order per request and
+test, the depths of the schedule, and the issued occurrence of every slot. The embedding is
+the full `z.2.2.1` of the base point `z` at `i`, and the receipt is `book i`. The branch of a
+reading order is `issuedBranch`: the moving branch of its order at the marked root, read at
+that embedding (oai-miner #491650, review 8150441822). It is the same for every
 lift and mark; sheet, passive data and phase stay in the indexed readings.
 
 * `Paired.ReadsEntry`: one pair reads a bundled issued occurrence. Only the bundles are
@@ -108,6 +109,13 @@ def ReadAt.programs {F : OccurrenceFormat} {k J α : ℝ} {x : F.Entry k J α}
     EntryPrograms k J α :=
   entryPrograms (x.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).moving
     ((x.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).scalar x.data.scalar)
+
+/-- **The re-read chart of an occurrence**, with the same reading data `ρ` as its
+programs (`Chart.reread`): the chart `q l` of the issued `ChartRoute`. -/
+def ReadAt.chart {F : OccurrenceFormat} {k J α : ℝ} {x : F.Entry k J α}
+    {ℓ' : PrescribedBranch ℂ} {S : F.Y → ℝ} (ρ : ReadAt x ℓ' S) (σ' : qbar →+* ℂ) :
+    (x.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).moving.Chart F.Y :=
+  x.chart.reread S ρ.ψ ρ.hS ρ.hψ
 
 /-- **The joint chart route of one reading order**, without the array: one number field
 with its embedding covering all programs, one order and one depth function on `Y`, both
@@ -328,21 +336,20 @@ variable {vT : SeedEstimates.TourFormats} {sF : SeedEstimates.ScalarFormats}
   (pB : SeedEstimates.TourFormats.ScalarBills Rv sF)
 
 /-- **What is fixed at a retained index `i` before any slot pair** (trsync 102–115).
-The alternative and its layout at the actual list index, the original receipt, one
-embedding `σ'`, one common order per request and test with the schedule's depths (their
-branch is `issuedBranch`, at the marked root), and the issued occurrence of every marked
-slot. None of these depends on the replica label or on the lift.
+The alternative and its layout at the actual list index, one common order per request and
+test with the schedule's depths (their branch is `issuedBranch`, at the marked root read at
+the full embedding `z.2.2.1` of the base point), and the issued occurrence of every marked
+slot. The receipt is `book i`. None of these depends on the replica label or on the lift.
 
-The data of the day are hypotheses for `OrdinaryPick`. Two fields are still missing: the
-restriction of `σ'` to the data field and the equality of the occurrences with the issued
-bank (which also ties the occurrence at a slot to the `Link` point at its lift). Until they
-are in, `OrdinaryPick` is **false** as stated, not just harder: a day can carry arbitrary
-formats and occurrences, and the sample's `MovingEntry` cannot read them. -/
+The data of the day are hypotheses for `OrdinaryPick`. Still missing is the witness that the
+day is the actual issue (`Admissible`, oai-miner's review 8150441822, points 3–5): the
+common design, its issue, `priced` and `registers`, the bank equality with
+`ResetEntry.banks`, and the measured point of each lift. Until it is in, `OrdinaryPick` is
+**false** as stated, not just harder: a day can carry arbitrary formats and occurrences, and
+the sample's `MovingEntry` cannot read them. -/
 structure IssuedDay (i : ℕ) where
   alt : RQ → (g.plans (u₀.depth (i + 2))).Active
   layout : rows i alt
-  receipt : g.Receipt (ha := ha) (sel := sel) (z₀ := z₀) q u₀ i (M i)
-  σ' : qbar →+* ℂ
   /-- The common order of each reading order, issued before the lifts. -/
   orders : RQ → Test → PriceChange.RoleSlots.Orders
   /-- The depths of the schedule: one `Sm` for the whole day. -/
@@ -361,7 +368,8 @@ structure IssuedDay (i : ℕ) where
   route : ∀ ν j, SeedEstimates.ArchSlice.DayRoute (form ν j) (occ ν j)
   /-- The reading data of each occurrence, with the depths of its route. -/
   read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l)
-    (SeedEstimates.ArchSlice.issuedBranch σ' (orders ν j) depths
+    (SeedEstimates.ArchSlice.issuedBranch
+      ((retained u₀ i).basePoint (thin u₀ i) (result u₀ i)).2.2.1 (orders ν j) depths
       ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) (v.σ i)) (route ν j).S
   /-- One bill pair for each reading order (V2), shared by all of its occurrences. -/
   bills : ∀ ν j, SeedEstimates.ArchSlice.DayBills (occ ν j) pB
@@ -372,7 +380,7 @@ local notation "Day" => IssuedDay g tables q u₀ M y book mode refineAtIndex ra
 open SeedEstimates.ArchSlice in
 /-- **The pair at a slot reads the issued occurrence of that slot** at the day's
 embedding, at the branch of its request and test, and with the day's reading data of that
-occurrence (`ReadsEntry.of_readAt` with the day's `root`). -/
+occurrence (`ReadsEntry.of_readAt` with `issuedBranch_zeta`). -/
 def IssuedRead {i : ℕ} (s : Day i)
     (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test) (x : fr.Γ i)
     (b : Fin (n i ν (decide (j = .H)))) (t : MovingEntry ι J H₁ η size entry h i hs ν j x b) :
@@ -380,7 +388,8 @@ def IssuedRead {i : ℕ} (s : Day i)
   letI := (y.V i).c.fuel.regular
   letI := (y.V i).laws
   let l := (address s.layout.choose ν j 0).symm (x, b)
-  entryPrograms t.1.moving t.1.scalar = (s.read ν j l).programs s.σ'
+  entryPrograms t.1.moving t.1.scalar =
+    (s.read ν j l).programs ((retained u₀ i).basePoint (thin u₀ i) (result u₀ i)).2.2.1
 
 local notation "Reads" => IssuedRead g tables q u₀ M y book mode refineAtIndex raw v h
   (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc) (ι := ι) (H₁ := H₁) (η := η)
