@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusSelection.JointDesks
+import SectionConjecture.LogBound.TorusSelection.JointTickets
 
 /-!
 # Horizontal factors with any given frames
@@ -120,6 +120,92 @@ theorem middle_level (q : μ) (j : ℕ) :
         ((E.withFrames (Fm q)).toDesk Y (A.atMiddle E Fm Y R q))).onAnchorZ j
       ((R.frames (.inl (.inr q))).level j) :=
   (E.withFrames (Fm q)).atLevel Y (A.atMiddle E Fm Y R q) j
+
+local notation "N₁" => r.P.Cover B.ring
+
+/-- Keep the change of algebraic place fixed on the original base values of every
+original horizontal copy (`Sources.Fixed`, on the original summand). -/
+def FixedWith (g : k ≃+* k) : Prop :=
+  ∀ (t : ι) (u : Sol r.P.zeroPoint N₁),
+    g.toRingHom.comp (u.toRingHom.comp (R.lines.coverBase (.inl (.inl t)))) =
+      u.toRingHom.comp (R.lines.coverBase (.inl (.inl t)))
+
+/-- Both prescribed docks and all ticket readings on each original horizontal factor of
+the joint graph with the middle systems (`Sources.Reads`). -/
+def ReadsWith (g : k ≃+* k) (marks : B.Fibre → D.1.Mark) (φ : ℂ ≃+* ℂ) : Prop :=
+  ∀ t : ι, E.ReadsFixed (A.a t) Y (A.atSourceWith E Fm Y R t) g marks φ
+
+variable {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+
+omit [Algebra.IsAlgebraic ℚ k] in
+/-- `Sources.read` on the joint graph with the middle systems. -/
+theorem readWith (hr : (S.withDesks H (ι ⊕ μ)).Translated H.emb n r) (g : k ≃+* k)
+    (δ : D.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ) (marks : B.Fibre → D.1.Mark)
+    (hm : ∀ u, D.1.eval (marks u) = H.emb.comp (u.toRingHom.comp δ))
+    (fix : A.FixedWith E Fm Y R g) (φ : ℂ ≃+* ℂ)
+    (hφ : φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom) :
+    A.ReadsWith E Fm Y R g marks φ :=
+  fun t => E.from_fixed (A.a t) Y (A.atSourceWith E Fm Y R t)
+    (SeedInput.focus_translated (.inl t) hr) g δ hd marks hm (fix t) φ hφ
+
+/-- **The joint graph with the middle systems** (`Sources.exists_joint`). Choose it before the
+change of place, and use one extension of that change on every original factor. -/
+theorem exists_jointWith (hi : IsUnit ((B.chart.y n).val - 1)) (hB : Nonempty B.Fibre)
+    (δ : D.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ) (marks : B.Fibre → D.1.Mark)
+    (hm : ∀ u, D.1.eval (marks u) = H.emb.comp (u.toRingHom.comp δ)) :
+    ∃ r : (S.withDesks H (ι ⊕ μ)).joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) H.emb,
+      (S.withDesks H (ι ⊕ μ)).Translated H.emb n r ∧
+      ∃ (R : (A.systemsWith E Fm Y).Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
+        (∀ (base : StageAt e → FI) (budget : StageAt e → ℕ)
+            (energy bound extra : StageAt e → ℝ),
+          Prefix (PrefixChart (S.withDesks H (ι ⊕ μ)) H.emb n (A.systemsWith E Fm Y)
+            r C base budget energy bound extra)) ∧
+        ∀ g : k ≃+* k, A.FixedWith E Fm Y R g →
+        ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
+          A.ReadsWith E Fm Y R g marks φ := by
+  obtain ⟨r, hr, ⟨R⟩⟩ := (A.systemsWith E Fm Y).exists_translated_realized n hi hB
+  obtain ⟨C⟩ := ArcChart.exists_at_origin (l := l) e.gen
+  refine ⟨r, hr, R, C, ?_, fun g fix => ?_⟩
+  · exact prefix_chart (S.withDesks H (ι ⊕ μ)) H.emb n (A.systemsWith E Fm Y) r C hr ⟨R⟩
+  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
+  exact ⟨φ, hφ, A.readWith E Fm Y R hr g δ hd marks hm fix φ hφ⟩
+
+private abbrev slotWith (S : SeedInput B ε) (H : Horizontal B) (t : ι) :
+    (S.withDesks H (ι ⊕ μ)).Seed := Sum.inl (Sum.inl t)
+
+private abbrev verticesWith (I : SeedInput B ε) (i : I.Seed) :=
+  Routes.Vertex (I.E i) (I.A i) (I.depth i)
+
+omit [Algebra.IsAlgebraic ℚ k] in
+set_option maxHeartbeats 400000 in
+/-- `Sources.reading` on the joint graph with the middle systems: the tickets of an
+original factor come from the same two joint markings as its registered readings. -/
+theorem readingWith [Fintype (S.withDesks H (ι ⊕ μ)).Seed]
+    [DecidableEq (S.withDesks H (ι ⊕ μ)).Seed]
+    [∀ i, Fintype (verticesWith (S.withDesks H (ι ⊕ μ)) i)]
+    [∀ i, DecidableEq (verticesWith (S.withDesks H (ι ⊕ μ)) i)]
+    (hr : (S.withDesks H (ι ⊕ μ)).Translated H.emb n r) {g : k ≃+* k}
+    {marks : B.Fibre → D.1.Mark} {φ : ℂ ≃+* ℂ} (h : A.ReadsWith E Fm Y R g marks φ) (t : ι)
+    (u : Sol r.P.zeroPoint N₁) (s₁ s₂ : N₁ →+* N₁)
+    (levels : (S.withDesks H (ι ⊕ μ)).Seed → ℕ) (order : ℕ+)
+    (he : ∀ i, Nat.card (GL (R.frames i).I (ZMod (2 ^ levels i))) ∣ order.val) :
+    let chart := (r.P.fromSpread B.ring).comp (R.lines.line (slotWith (μ := μ) S H t)).M.A.incl
+    s₁.comp chart = chart → s₂.comp chart = chart →
+    let m₀ := marks (r.P.fibreEquiv B.ring u)
+    ∃ (via : φ.toRingHom.comp (D.1.eval m₀) = D.1.eval m₀)
+      (p₀ : EmbeddingReturn (R.lines.line (slotWith (μ := μ) S H t)).cage.W),
+      p₀.φ = φ.toRingHom ∧
+      E.ReadsReturn (A.a t) Y (A.atSourceWith E Fm Y R t) p₀ ⟨m₀, m₀, φ.toRingHom, via⟩ ∧
+      SeedLines.AtOrder.Available R.lines R.frames levels order he
+        ⟨slotWith (μ := μ) S H t, Sum.inl ()⟩
+        (H.emb.comp (u.toRingHom.comp s₁))
+        ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) p₀ := by
+  intro chart h₁ h₂ m₀
+  obtain ⟨via, p₀, hp, read, hx, hwx, hy, hwy⟩ := h t u s₁ s₂ h₁ h₂
+  have ho := (E.marked (A.a t)).ordinary Y (A.atSourceWith E Fm Y R t)
+    (SeedInput.focus_translated (.inl t) hr) (Sum.inl ())
+  exact ⟨via, p₀, hp, read, SeedLines.AtOrder.available R.lines R.frames levels order he
+    ⟨slotWith (μ := μ) S H t, Sum.inl ()⟩ _ _ p₀ ho hx hwx hy hwy⟩
 
 end Horizontal.Sources
 end
