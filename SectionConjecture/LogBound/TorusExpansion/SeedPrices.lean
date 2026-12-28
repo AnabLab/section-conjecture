@@ -12,7 +12,10 @@ lit on every route of the seed in the route chart `withOrder e`. The seeds may h
 price radii; all of them hold at a common radius `R₀` above them (`pairPriced_mono`). This is the
 hypothesis `hink` of `seed_levels`. By `seed_prices`, one radius `R₁` chosen before any level,
 event or embedding bounds the radii of all seeds. So `seed_levels … (seed_inks …)` gives `hL`,
-`haux` and `hlit` of `seedSuccessAt` for all seeds with one outer pairing.
+`haux` and `hlit` of `seedSuccessAt` for all seeds with one outer pairing. For the common order
+`e := (lines.family F).orderUpTo top`, the divisibility `e ∣ C₀ * 2 ^ a` with
+`C₀ := SeedFrames.bottomProduct F 1` is `SeedFamily.orderUpTo_dvd_two_pow`; `vertex_enum`
+enumerates the vertices of a seed.
 -/
 
 set_option autoImplicit false
@@ -143,6 +146,16 @@ theorem seed_prices [Finite Sd] [Algebra.IsAlgebraic ℚ k]
   obtain ⟨R₁, hR₁⟩ := Finite.exists_le R'
   exact ⟨R₁, fun R₀ hR₀ t' => ⟨d t', js t', K₀ t', Fs t', D₀ t', R t', R' t', t₀ t',
     (hR₁ t').trans hR₀, (hO t' (t₀ t') le_rfl).2⟩⟩
+
+omit [CharZero k] [Finite σ] [IsAlgClosed k]
+  [Module.Finite (Localization.Away C.P.d) (C.P.Cover Bᵣ.ring)]
+  [∀ t, Fintype (Jᵣ t)] [∀ t, DecidableEq (Jᵣ t)] in
+/-- The vertices of a seed with at least one vertex have a surjective enumeration, as
+`pair_priced_at_of_dvd` (and hence `seed_prices`) uses it. -/
+theorem vertex_enum (J' : Type) [Fintype J'] [Nonempty J'] :
+    ∃ (d : ℕ) (js : Fin (d + 1) → J'), Function.Surjective js :=
+  ⟨Fintype.card J' - 1, (finCongr (Nat.sub_add_cancel Fintype.card_pos)).trans
+    (Fintype.equivFin J').symm, Equiv.surjective _⟩
 
 end Prices
 
