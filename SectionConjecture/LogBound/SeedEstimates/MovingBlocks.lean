@@ -53,7 +53,10 @@ theorem moving_blocks {ι : Type} [Finite ι]
   intro t P' D'
   have read := a.window_readings b π onto w src z _ hs
     (BlockBases.raw (Q.presents_matrices a.marker cost)) t P' D'
-  simp only [hb, inv_one, Units.val_one, push_one] at read
+  have clearChange (F : Tape ℂ a.W.α) : push (w.b⁻¹).val F = F := by
+    rw [hb, inv_one, Units.val_one]
+    exact FlagInterpolation.push_one F
+  rw [clearChange, clearChange] at read
   exact read
 
 end PreparedJet
