@@ -15,6 +15,7 @@ set_option autoImplicit false
 noncomputable section
 
 open AlgebraicGeometry OAI.NumberTheory.Transcendence
+open OAI.AlgebraicGeometry.ZilberPink
 open PeriodBounds MarkedSystems GeometricFamilies FlagInterpolation
 open AGp Cell Module Matrix Groups
 
