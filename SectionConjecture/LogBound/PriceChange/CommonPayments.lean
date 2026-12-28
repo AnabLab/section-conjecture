@@ -106,6 +106,45 @@ theorem common_le (hk : 1 ≤ k) (hs : s ≤ 1) (hC : 1 ≤ C)
   · exact hself
   · exact haux
 
+/-- The floor constant of the pitch schedule: the cusp, scalar and auxiliary depths are all
+`C₀ * k` (`commonCuspsOfPitch`, with `auxiliary := Ss` from `cuspDepth`). -/
+def pitchFloor (C₀ : ℝ) : ℝ := min 1 (min C₀ (min D.delta.val D.deep.val))
+
+/-- The ceiling constant of the pitch schedule. -/
+def pitchCeiling (C₀ : ℝ) : ℝ := max 1 (max C₀ (max D.delta.val D.deep.val))
+
+theorem pitchFloor_pos {C₀ : ℝ} (hC₀ : 0 < C₀) : 0 < D.pitchFloor C₀ :=
+  lt_min one_pos (lt_min hC₀ (lt_min D.delta.property D.deep.property))
+
+/-- **Payments on the pitch schedule.** If the cusp, scalar and auxiliary depths are all
+`C₀ * k`, every original slope `v` with `v + 1 ≤ g * H` is paid on every axis of the common
+chart once `1 ≤ g * pitchFloor C₀`. -/
+theorem pitch_axisCharge {C₀ : ℝ} (hC₀ : 0 < C₀) (hk : 1 ≤ k) (hs : s ≤ 1)
+    (hSs : D.Ss.val = C₀ * k) (hSm : D.Sm.val = C₀ * k) (haux : D.auxiliary.val = C₀ * k)
+    (hg : 1 ≤ g * D.pitchFloor C₀) (hv : v + 1 ≤ g * H) (y : Common Δ) :
+    AxisCharge g H (k ^ s) v (D.common k s y) := by
+  have hk₀ : 0 ≤ k := zero_le_one.trans hk
+  have hc : D.pitchFloor C₀ * k ≤ C₀ * k :=
+    mul_le_mul_of_nonneg_right ((min_le_right _ _).trans (min_le_left _ _)) hk₀
+  have hdelta : D.pitchFloor C₀ ≤ D.delta.val :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hdeep : D.pitchFloor C₀ ≤ D.deep.val :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  exact D.common_axisCharge hk hs (D.pitchFloor_pos hC₀) (min_le_left _ _)
+    (hSs ▸ hc) (hSm ▸ hc) (haux ▸ hc) hdelta hdeep hg hv y
+
+/-- **The depth ceiling on the pitch schedule**: every axis of the common chart has depth at
+most `pitchCeiling C₀ * k`. -/
+theorem pitch_common_le {C₀ : ℝ} (hk : 1 ≤ k) (hs : s ≤ 1)
+    (hSs : D.Ss.val = C₀ * k) (hSm : D.Sm.val = C₀ * k) (haux : D.auxiliary.val = C₀ * k)
+    (y : Common Δ) : D.common k s y ≤ D.pitchCeiling C₀ * k := by
+  have hk₀ : 0 ≤ k := zero_le_one.trans hk
+  have hc : C₀ * k ≤ D.pitchCeiling C₀ * k :=
+    mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_right _ _)) hk₀
+  exact D.common_le hk hs (le_max_left _ _) (hSs ▸ hc) (hSm ▸ hc) (haux ▸ hc)
+    ((le_max_left _ _).trans ((le_max_right _ _).trans (le_max_right _ _)))
+    ((le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _))) y
+
 end PriceChange.RoleSlots.Depths
 
 namespace PriceChange
