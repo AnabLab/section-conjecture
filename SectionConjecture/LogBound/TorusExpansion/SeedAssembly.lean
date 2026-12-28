@@ -15,7 +15,8 @@ that come from the actual pairing:
 * `CommonPointsAt`: the common point `pt` with `hl`, `hr`, `hi`, from the reference of the label
   (`pt o := qb (ref.symm o)`); `ref` is not identified with the event pairing;
 * the corrected tuple `z'` with `pow_time` and `pow_error` (time `none`, `θ` the receiver time);
-* one unit `hdv` and one outer pairing `pair` for all seeds and all requests;
+* for each event and fixed axis data, one unit `hdv` and one outer pairing `pair` across all
+  seeds and all allowed levels and orders;
 * `SeedInputsAt`: for all levels and common root orders given after the pairing, the inks `w`,
   the auxiliary tuples `aux` with `haux`, `hL` and `hlit`, at that order.
 
