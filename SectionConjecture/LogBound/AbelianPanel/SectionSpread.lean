@@ -69,14 +69,12 @@ theorem section_retained (x : G.pt (Sp.pt (algebraMap K R))) :
   let r : B →ₐ[K] A := j.symm.toAlgHom.comp (Subalgebra.inclusion hj)
   have h : (Sp.pt (algebraMap K B)).map r.toRingHom = Sp.pt ρ := by
     rw [Sp.pt_map]
-    exact congrArg Sp.pt (RingHom.ext r.commutes)
+    exact congrArg Sp.pt r.comp_algebraMap
   have eq : f.comp r.toRingHom = B.val.toRingHom := by
     ext a
     exact congrArg Subtype.val (j.apply_symm_apply (Subalgebra.inclusion hj a))
   refine ⟨G.map r.toRingHom h y, ?_⟩
   rw [AGp.map_map, ← hy]
-  apply Subtype.ext
-  change y.val.map (f.comp r.toRingHom) = y.val.map _
-  rw [eq]
+  exact DFunLike.congr_fun (AGp.map_congr (G := G) eq) y
 
 end SectionConjecture.LogBound.AbelianPanel
