@@ -127,6 +127,23 @@ theorem pairMap_mem (h₁ : κ.comp (algebraMap D₁ R₀) = ρ₁.comp (algebra
     exact Q.mul_mem (pullMap_mem κ h₁ Q hκ hρ₁ x) (pullMap_mem κ h₂ Q hκ hρ₂ y)
   | add x y hx hy => rw [map_add]; exact Q.add_mem hx hy
 
+/-- A change of frame of one room, pulled back to the desk. -/
+def pullDeck {D E : Type} [CommRing D] [CommRing E] [Algebra D E] [Algebra D R₀]
+    (τ : E →ₐ[D] E) : R₀ ⊗[D] E →ₐ[R₀] R₀ ⊗[D] E :=
+  Algebra.TensorProduct.map (AlgHom.id R₀ R₀) τ
+
+theorem pullDeck_tmul {D E : Type} [CommRing D] [CommRing E] [Algebra D E] [Algebra D R₀]
+    (τ : E →ₐ[D] E) (r : R₀) (x : E) : pullDeck τ (r ⊗ₜ x) = r ⊗ₜ τ x := rfl
+
+/-- **Changes of frame of both rooms**, on the product over the desk. -/
+def pairDeck (τ₁ : E₁ →ₐ[D₁] E₁) (τ₂ : E₂ →ₐ[D₂] E₂) :
+    Pair R₀ D₁ E₁ D₂ E₂ →ₐ[R₀] Pair R₀ D₁ E₁ D₂ E₂ :=
+  Algebra.TensorProduct.map (pullDeck τ₁) (pullDeck τ₂)
+
+theorem pairDeck_tmul (τ₁ : E₁ →ₐ[D₁] E₁) (τ₂ : E₂ →ₐ[D₂] E₂)
+    (x : R₀ ⊗[D₁] E₁) (y : R₀ ⊗[D₂] E₂) :
+    pairDeck (R₀ := R₀) τ₁ τ₂ (x ⊗ₜ y) = pullDeck τ₁ x ⊗ₜ pullDeck τ₂ y := rfl
+
 end DeskPairs
 
 /-! ### Incidences on two vertex frames -/
@@ -189,6 +206,33 @@ instance PairDesk.instEtale {v₁ v₂ : Σ t, J t} (W : a.PairDesk F levels e�
 instance PairDesk.instFinite {v₁ v₂ : Σ t, J t} (W : a.PairDesk F levels e₀ he₀ v₁ v₂) :
     Module.Finite W.R₀ W.Alg :=
   DeskPairs.pair_finite W.R₀ _ _ _ _ (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+
+variable (a F levels e₀ he₀) in
+/-- **The change of frame `g` at a vertex**, as an automorphism of its room over its base
+(`FullRoom.deck`). -/
+def roomDeck (v : Σ t, J t) (g : GL (F v.1).I (ZMod (2 ^ levels v.1))) :
+    (AtOrder.room a F levels e₀ he₀ v).E →ₐ[(AtOrder.room a F levels e₀ he₀ v).D]
+      (AtOrder.room a F levels e₀ he₀ v).E :=
+  (((a.line v.1).seedRoom_full (he₀ v.1) v.2).deck g).choose
+
+omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
+/-- The change of frame extends to the punctured room and changes the frame by `g⁻¹` there. -/
+theorem roomDeck_spec (v : Σ t, J t) (g : GL (F v.1).I (ZMod (2 ^ levels v.1))) :
+    ∃ η : (AtOrder.room a F levels e₀ he₀ v).M →+* (AtOrder.room a F levels e₀ he₀ v).M,
+      (∀ x, η (algebraMap _ _ x) = algebraMap _ _ (a.roomDeck F levels e₀ he₀ v g x)) ∧
+      ∀ y, η ((AtOrder.room a F levels e₀ he₀ v).take y) =
+        (AtOrder.room a F levels e₀ he₀ v).take (((F v.1).level (levels v.1)).act g⁻¹ y) :=
+  (((a.line v.1).seedRoom_full (he₀ v.1) v.2).deck g).choose_spec
+
+/-- **Changes of frame at both endpoints**, on the product of their torsors over the desk. -/
+def PairDesk.deck {v₁ v₂ : Σ t, J t} (W : a.PairDesk F levels e₀ he₀ v₁ v₂)
+    (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))) (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) :
+    W.Alg →ₐ[W.R₀] W.Alg :=
+  DeskPairs.pairDeck (R₀ := W.R₀) (D₁ := (AtOrder.room a F levels e₀ he₀ v₁).D)
+    (E₁ := (AtOrder.room a F levels e₀ he₀ v₁).E) (D₂ := (AtOrder.room a F levels e₀ he₀ v₂).D)
+    (E₂ := (AtOrder.room a F levels e₀ he₀ v₂).E)
+    (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+    (a.roomDeck F levels e₀ he₀ v₁ g₁) (a.roomDeck F levels e₀ he₀ v₂ g₂)
 
 /-- The map of the product of the two torsors into the joint algebra. -/
 def PairDesk.map {v₁ v₂ : Σ t, J t} (W : a.PairDesk F levels e₀ he₀ v₁ v₂) :

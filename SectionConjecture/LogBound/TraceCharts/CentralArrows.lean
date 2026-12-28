@@ -10,8 +10,9 @@ The consumers read them only as the cleared plan matrix modulo `2 ^ K` in the tw
 frames (worker-1 #521166: `PlanGraph.graph`, `copZ K` on both copies, `copZ_eq` after `dropZ K`).
 
 * `CentralArrow v₁ v₂`: the input. A matrix of the arrow in the frames at `v₁` and `v₂`, read
-  on the actual desk (`SeedLines.actualDesk`) and constant along its étale loops, because the
-  arrow is horizontal over the desk.
+  on the actual desk (`SeedLines.actualDesk`), constant along its étale loops (the arrow is
+  horizontal over the desk), and changed by the changes of frame at the two endpoints
+  (`PairDesk.deck`) as `act` prescribes. The last property is what `FibreOrbit` needs.
 * `ReadIncidence.ofCentralArrow`: the incidence of kind `systemMap`. A change of frames `g`
   acts by `A ↦ (g v₂)⁻¹ * A * g v₁`, reduced to `2 ^ K`. By `JointDiagram.ofIncidences_readable`
   it is readable.
@@ -62,6 +63,12 @@ structure CentralArrow (v₁ v₂ : Σ t, J t) where
     Matrix (F v₂.1).I (F v₁.1).I (ZMod (2 ^ K))
   /-- The arrow is horizontal over the desk. -/
   horizontal : ∀ (g : EtPath base base) x, matrix (g.trSol x) = matrix x
+  /-- Changing the frames at the two endpoints changes the matrix accordingly. This gives
+  `FibreOrbit` (section-worker-3, #5031) for the incidence. -/
+  equivariant : ∀ (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) x,
+    matrix (x.comp ((a.actualDesk F levels e₀ he₀ v₁ v₂).deck g₁ g₂)) =
+      (reduce le₂ g₂⁻¹).val * matrix x * (reduce le₁ g₁).val
 
 variable {a F levels e₀ he₀}
 
