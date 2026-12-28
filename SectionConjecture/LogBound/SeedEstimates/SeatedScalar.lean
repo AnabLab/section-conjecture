@@ -49,36 +49,42 @@ open GridEstimates
 local notation "eps₀" => Book.accuracy
   (PassiveWindows.allowance (δ / 100) Bc / 4 / 2) (5 * Request.count h d)
 
-variable (len : s.Z → ℕ) (depth : s.Z → ℝ) (M : s.Z → ℕ)
-    (z : s.Z) [∀ j, DecidableEq (s.ι z j)] [∀ j, Fintype (s.ι z j)]
-    {k η C β : ℝ} {a : ThermalData k} {N : ℕ} {r : ℝ}
+variable (z : s.Z) [∀ j, DecidableEq (s.ι z j)] [∀ j, Fintype (s.ι z j)]
+    {k : ℝ}
 
-/-- Use the very block and grade types of the issued program. The
-page count is taken before selecting the pattern, its scalar marks and
-the measured place. The new place changes neither the plan nor the mesh. -/
+/-- Place the blocks before fixing the pattern, the grid or the measured
+embedding. The invoice and the estimates after changing the embedding
+refer to this same plan. -/
 theorem seated_scalar (hk : 1 ≤ k)
     {K : (s.page z).J → Region} (lengths : ∀ i, ((K i).len : ℝ) ≤ L * Real.log k)
     {G : s.B z → ℕ → Type} (empty : ∀ x, Nonempty (G x 0))
-    (blocks : ∀ i, SamplePages.Block (s.ι z) G ((s.page z).W i) (K i))
-    (shift : a.c.fuel.SynchronizedShift a.c.fuel.A)
-    (W : GridW a (s.temp z)) (grades : AllGrades (s.ι z) W N (p.bill z).η)
-    (banked : ∀ plan : Plan G R.count, ∀ j,
-      bank (band (s.ι z) plan j) W R.J ≤ (p.cost len depth M z).e / 5 * √(Real.log k))
-    (hr : 0 ≤ r)
-    (small : let H := wireBound (s.ι z) R.count R.J
-      (s.temp z).width * (2 * H + (s.temp z).width) * (2 * √H * r) ≤
-        ((p.cost len depth M z).e / 2) ^ 2)
-    {δ₀ : ℝ} (paid : (p.cost len depth M z).Paid a.c.fuel η δ₀)
-    {ε₀ : ℝ} (room : √(Nat.card (s.page z).J : ℝ) * ε₀ ≤ eps₀ / 16 * √(Real.log k)) :
+    (blocks : ∀ i, SamplePages.Block (s.ι z) G ((s.page z).W i) (K i)) :
     ∃ plan : Plan G R.count,
       ∀ {Y : Type} [AddCommGroup Y] [PeriodBounds.Alphabet Y]
-        (pattern : Pattern (∀ i, panel ((s.page z).W i) (K i)) Y) (q : Probe Y) (t : ℝ)
+        (pattern : Pattern (∀ i, panel ((s.page z).W i) (K i)) Y),
+      let m := SamplePages.sample blocks pattern
+      Ready k m plan ∧
+      (∀ {H A α : ℝ} (d : Budget (s.ι z) R.count ScaleCap.width H A α),
+        (d.invoice.order k m plan).recipe = d.invoice.recipe ∧
+          width (Y × (d.invoice.order k m plan).W) ≤ d.invoice.budget * Real.log k) ∧
+      ∀ (len : s.Z → ℕ) (depth : s.Z → ℝ) (M : s.Z → ℕ)
+        {η C β : ℝ} {a : ThermalData k} {N : ℕ} {r : ℝ}
+        (shift : a.c.fuel.SynchronizedShift a.c.fuel.A)
+        (W : GridW a (s.temp z)) (_grades : AllGrades (s.ι z) W N (p.bill z).η)
+        (_banked : ∀ j,
+          bank (band (s.ι z) plan j) W R.J ≤ (p.cost len depth M z).e / 5 * √(Real.log k))
+        (_hr : 0 ≤ r)
+        (_small : let H := wireBound (s.ι z) R.count R.J
+          (s.temp z).width * (2 * H + (s.temp z).width) * (2 * √H * r) ≤
+            ((p.cost len depth M z).e / 2) ^ 2)
+        {δ₀ : ℝ} (_paid : (p.cost len depth M z).Paid a.c.fuel η δ₀)
+        {ε₀ : ℝ} (_room : √(Nat.card (s.page z).J : ℝ) * ε₀ ≤ eps₀ / 16 * √(Real.log k))
+        (q : Probe Y) (t : ℝ)
         {E : Type} [Field E] [NumberField E] (φ : E →+* qbar) (σ σ' : qbar →+* ℂ)
         (P : Pool) (o : Extras) (d₀ : ℕ) (br : BranchData P o φ)
         (paths : ∀ j, CuspPath.Family P o d₀ (band (s.ι z) plan j))
         (marks : Marks (s.ι z) G),
         let S := pitch k C β
-        let m := SamplePages.sample blocks pattern
         let u := Program.ofPaths k η plan m q t (s.temp z) _
           (p.bill z) (br.branch S) φ σ P o d₀ (fun j => CuspPath.paths (paths j))
         let v : Program k η R.J eps₀ := { u with σ := σ' }
@@ -106,14 +112,18 @@ theorem seated_scalar (hk : 1 ≤ k)
           Nonempty (v.Calibration a shift (fun θ => HodgeState.states (ι := s.ι z) (R := G) W (marks θ))) := by
   obtain ⟨plan, all⟩ := p.seats z k hk lengths empty blocks
   refine ⟨plan, ?_⟩
-  intro Y _ _ pattern q t E _ _ φ σ σ' P o d₀ br paths marks S m u v
+  intro Y _ _ pattern m
+  obtain ⟨ready, invoice⟩ := all pattern
+  refine ⟨ready, invoice, ?_⟩
+  intro len depth M η C β a N r shift W grades banked hr small δ₀ paid ε₀ room
+    q t E _ _ φ σ σ' P o d₀ br paths marks S u v
     reg test wet walk route ρ g labels rim
   refine ⟨rfl, room, Real.rpow_nonneg (zero_le_one.trans hk) β, grades marks reg, ⟨?_⟩⟩
   letI : ∀ b, Fintype (v.ι b) := inferInstanceAs (∀ j, Fintype (s.ι z j))
   letI : ∀ b, DecidableEq (v.ι b) := inferInstanceAs (∀ j, DecidableEq (s.ι z j))
   exact v.calibrated_shifts (L := len z) (M := M z) (D := depth z) (δ := δ₀)
-    le_rfl R.nonneg (all pattern).1 paid test paths rfl wet W marks
-    (banked plan) hr small walk route ρ g labels (C := C) le_rfl rim
+    le_rfl R.nonneg ready paid test paths rfl wet W marks
+    banked hr small walk route ρ g labels (C := C) le_rfl rim
 
 end TourFormats.ScalarBills
 end
