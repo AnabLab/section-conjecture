@@ -70,8 +70,8 @@ theorem bettiOffset_period (h : G.AbVar) {Ω : GL ι ℂ} (ho : FitsPeriod (base
   have read (i : ι) :
       (G.bettiRule (base H)).Q ((single G.alg).castB (base H) 1 ℚ ℂ (a i))
         (E.p.dQ (base H) ⟨L₀, h₀⟩) = (bettiOffset E h a L₀ h₀ i : ℂ) := by
-    rw [castB_apply, AGp.BettiRule.Q_post]
-    simp only [bettiOffset, eq_ratCast]
+    rw [castB_apply, AGp.BettiRule.Q_post] <;>
+      exact eq_ratCast (algebraMap ℚ ℂ) (bettiOffset E h a L₀ h₀ i)
   have period := (FitsPeriod.expresses (s := algebraMap H.E ℂ) ho).eq j
   simp only [Function.comp_apply] at period
   have paired := E.Q_period_deRham (algebraMap H.E ℂ) h.toGood (ℓ j)
@@ -108,7 +108,7 @@ theorem Framed.shifted_logarithm (F : Framed (E.p.pt _ Z) a d) (h : G.AbVar)
     A (.inl ()) (.inr j)) sq
   simp only [bettiTranslation, Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique,
     Matrix.map_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
-    Matrix.fromBlocks_apply₂₂, Matrix.of_apply, Matrix.one_apply_eq, map_one, one_mul,
+    Matrix.fromBlocks_apply₂₂, Matrix.of_apply, Matrix.one_apply_eq, Rat.cast_one, one_mul,
     eq_ratCast] at row
   apply eq_sub_iff_add_eq.mpr
   rw [← bettiOffset_period E h ho ℓ hd L₀ h₀ j]

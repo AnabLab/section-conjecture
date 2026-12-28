@@ -66,8 +66,8 @@ private theorem subtract_row (z : Fin h → ℤ) (n : ℕ) (hn : n ≠ 0)
     (Ω : Matrix (Fin h) (Fin h) ℂ) (a b : Fin h → ℂ)
     (period : Ωᵀ *ᵥ (fun i => (z i : ℂ)) = n • a) :
     (torsionRows z n).map (algebraMap ℚ ℂ) *
-        Matrix.fromBlocks 1 (Matrix.of fun (_ : Unit) j => b j) 0 Ω =
-      Matrix.fromBlocks 1 (Matrix.of fun (_ : Unit) j => b j - a j) 0 Ω := by
+        Matrix.fromBlocks (1 : Matrix Unit Unit ℂ) (Matrix.of fun (_ : Unit) j => b j) 0 Ω =
+      Matrix.fromBlocks (1 : Matrix Unit Unit ℂ) (Matrix.of fun (_ : Unit) j => b j - a j) 0 Ω := by
   let K : Matrix Unit (Fin h) ℚ := Matrix.of fun _ i => -((z i : ℚ) / n)
   have hk : (torsionRows z n).map (algebraMap ℚ ℂ) =
       Matrix.fromBlocks 1 (K.map (algebraMap ℚ ℂ)) 0 1 := by
