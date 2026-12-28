@@ -28,6 +28,7 @@ variable {K F : Type} [Field K] [Field F] [NumberField F] {V : FI}
   {E : (FixedColumns.equations V T R).α → MvPolynomial V.α K}
   {x : V.α → PowerSeries F}
 
+omit [NumberField F] in
 /-- Fix a single bound for the inverse at every place. -/
 theorem inverse_height (τ : F →+* qbar) (hθ : θ ≠ 0) :
     ∃ H : ℝ, 0 ≤ H ∧ ∀ o : Emb qbar, o.abv (τ θ)⁻¹ ≤ exp H := by

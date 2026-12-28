@@ -34,12 +34,12 @@ theorem gauss (N : ℕ) (hF : w∞.CoeffBound (fun _ : Unit => r) F B)
       (a * r) ^ i ≤ _
     rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc]
     by_cases hi : i < N + 1
-    · rw [if_pos hi, sub_self, norm_zero, zero_mul]
+    · rw [ite_eq_left hi, sub_self, norm_zero, zero_mul]
       exact mul_nonneg hF.nonneg (pow_nonneg ha.le _)
     · have hc := hF (Finsupp.single () i)
       rw [World.monomialValue_const, Finsupp.degree_single] at hc
       change ‖PowerSeries.coeff i F‖ * r ^ i ≤ B at hc
-      rw [if_neg hi, sub_zero, mul_pow, mul_comm (a ^ i), ← mul_assoc]
+      rw [ite_eq_right hi, sub_zero, mul_pow, mul_comm (a ^ i), ← mul_assoc]
       exact mul_le_mul hc (pow_le_pow_of_le_one ha.le ha'.le (le_of_not_gt hi))
         (pow_nonneg ha.le _) hF.nonneg
   have bound := h.gauss_shrink (a := (1 / 2 : ℝ)) (by norm_num) (by norm_num)

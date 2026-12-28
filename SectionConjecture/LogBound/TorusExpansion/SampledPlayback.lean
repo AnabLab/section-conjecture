@@ -82,6 +82,7 @@ theorem eventually_sampled_playback (A : OnTower Q.ground hv hw z b a)
   have ht : ‖t‖ < radius := (lt_add_of_pos_right _ pos').trans_le fit
   refine ⟨⟨pos, lt, pos', fit⟩, chart_playback ψ (Y.arc n) ht ?_ hp hd, ?_⟩
   · exact fun i => (Y.arc_coeffBound ψ n i).converges.restrict (fun _ => inside.le)
-  · exact fun _ _ nonneg bounded factor => err nonneg bounded factor
+  · intro M θ nonneg bounded factor
+    exact err nonneg bounded factor
 
 end SectionConjecture.LogBound.TorusExpansion
