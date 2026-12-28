@@ -56,14 +56,18 @@ variable [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)]
 local notation "Towers" => AtOrder.joint a F levels e₀ he₀
 local notation "N₁" => C.P.Cover B.ring
 
-/-- The elements of the joint algebra that `SameReadings` retains: the seed
-bases and the named rooms, each at its own seed and vertex. -/
-def readable : Subring Towers :=
-  Subring.closure ((⋃ i, Set.range ((algebraMap N₁ Towers).comp (a.coverBase i))) ∪
+/-- The generators that `SameReadings` retains: the seed bases and the named
+rooms, each at its own seed and vertex. -/
+abbrev gens : Set Towers :=
+  (⋃ i, Set.range ((algebraMap N₁ Towers).comp (a.coverBase i))) ∪
     ⋃ v : Σ t, J t, Set.range
       ((PiTensorProduct.singleAlgHom (R := N₁)
         (A := AtOrder.sheet a F levels e₀ he₀) v).toRingHom.comp
-          ((a.line v.1).seedRes (he₀ v.1) v.2)))
+          ((a.line v.1).seedRes (he₀ v.1) v.2))
+
+/-- The elements of the joint algebra that `SameReadings` retains. -/
+def readable : Subring Towers :=
+  Subring.closure (a.gens F levels e₀ he₀)
 
 variable {a F levels e₀ he₀}
 
@@ -128,7 +132,6 @@ def TicketInstruction.shift (δ : a.TicketInstruction F levels e₀ he₀) :
     have hk (k : δ.E) : ∀ᶠ w in 𝓝 x, u w (δ.e k) = u x (δ.e k) := by
       filter_upwards [(hu (δ.e k)).eventually
         (Metric.ball_mem_nhds (u x (δ.e k)) one_half_pos)] with w hw
-      rw [Metric.mem_ball] at hw
       rcases IsIdempotentElem.iff_eq_zero_or_one.mp (idem w k) with h | h <;>
         rcases IsIdempotentElem.iff_eq_zero_or_one.mp (idem x k) with h' | h' <;>
         rw [h, h'] at hw ⊢ <;> norm_num [Complex.dist_eq] at hw
@@ -168,15 +171,9 @@ structure IdempotentBridge {Ω : Type} [CommRing Ω] (uA uC : Towers →+* Ω) w
   sA : R₀ →+* Ω
   /-- The specialization giving the second ticket. -/
   sC : R₀ →+* Ω
-  memBase : ∀ i t, Φ (algebraMap N₁ Towers (a.coverBase i t)) ∈ R₀
-  memRoom : ∀ (v : Σ t, J t) f, Φ (PiTensorProduct.singleAlgHom (R := N₁)
-    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f)) ∈ R₀
-  baseA : ∀ i t, sA ⟨_, memBase i t⟩ = uA (algebraMap N₁ Towers (a.coverBase i t))
-  baseC : ∀ i t, sC ⟨_, memBase i t⟩ = uC (algebraMap N₁ Towers (a.coverBase i t))
-  roomA : ∀ v f, sA ⟨_, memRoom v f⟩ = uA (PiTensorProduct.singleAlgHom (R := N₁)
-    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f))
-  roomC : ∀ v f, sC ⟨_, memRoom v f⟩ = uC (PiTensorProduct.singleAlgHom (R := N₁)
-    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f))
+  /-- On the seed bases and the named rooms, the deformation lies in `R₀` and
+  the two specializations give the two tickets. -/
+  gen : ∀ r ∈ a.gens F levels e₀ he₀, ∃ h : Φ r ∈ R₀, sA ⟨_, h⟩ = uA r ∧ sC ⟨_, h⟩ = uC r
 
 attribute [instance] IdempotentBridge.ring
 
@@ -188,11 +185,7 @@ theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers �
     refine Subring.closure_induction
       (p := fun r _ => ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r)
       ?_ ?_ ?_ ?_ ?_ ?_ hr
-    · rintro x (hb | hv)
-      · obtain ⟨i, t, rfl⟩ := Set.mem_iUnion.mp hb
-        exact ⟨β.memBase i t, β.baseA i t, β.baseC i t⟩
-      · obtain ⟨v, f, rfl⟩ := Set.mem_iUnion.mp hv
-        exact ⟨β.memRoom v f, β.roomA v f, β.roomC v f⟩
+    · exact fun x hx => β.gen x hx
     · have h : β.Φ 0 ∈ β.R₀ := by rw [map_zero]; exact β.R₀.zero_mem
       have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext (map_zero β.Φ)
       exact ⟨h, by rw [e, map_zero, map_zero], by rw [e, map_zero, map_zero]⟩
@@ -236,8 +229,9 @@ theorem existsUnique_deformation {Z : Type} [Fintype Z] [LinearOrder Z] {K : Typ
     [CommRing K] (ΦN : N₁ →+* MvPowerSeries Z K) (u : Towers →+* K)
     (h : u.comp (algebraMap N₁ Towers) = MvPowerSeries.constantCoeff.comp ΦN) :
     ∃! Φ : Towers →+* MvPowerSeries Z K, Φ.comp (algebraMap N₁ Towers) = ΦN ∧
-      MvPowerSeries.constantCoeff.comp Φ = u :=
-  TorusCharts.Expansion.existsUnique ΦN u h
+      MvPowerSeries.constantCoeff.comp Φ = u := by
+  have e := TorusCharts.Expansion.existsUnique (S := N₁) (E := Towers) ΦN u h
+  exact e
 
 variable {l b₀ : ℕ} {Y₀ : Type}
 
@@ -382,7 +376,7 @@ theorem rescale_eq_iff (g g' : MvPowerSeries (A ⊕ B) W) :
   constructor
   · intro h m
     have e := congrArg (fun p : Puiseux (A ⊕ B) W => p.coeff (Sum.elim m 0)) h
-    simp only [coeff_sew_rescale, if_pos (hz m)] at e
+    simp only [coeff_sew_rescale, ite_eq_left (hz m)] at e
     exact e
   · intro h
     refine HahnSeries.ext (funext fun i => ?_)
@@ -419,7 +413,7 @@ theorem coeff_eq_of_formallyUnramified {R₀ A' : Type*} [CommRing R₀] [CommRi
     have hz : ∀ j : B, (0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
     change (sew (A ⊕ B) W (rescale keepLeft (f₀ y))).coeff 0 =
       (sew (A ⊕ B) W (rescale keepLeft (f₀' y))).coeff 0
-    rw [coeff_sew_rescale, coeff_sew_rescale, if_pos hz, if_pos hz]
+    rw [coeff_sew_rescale, coeff_sew_rescale, ite_eq_left hz, ite_eq_left hz]
     exact hc y
   exact (rescale_eq_iff _ _).mp (RingHom.congr_fun he x) m
 
@@ -505,6 +499,8 @@ end Room
 
 section Root
 
+open LocalSplitting
+
 variable {J A B : Type} [Fintype J] [DecidableEq J] [Fintype A] [Fintype B] [DecidableEq A]
   [DecidableEq B] (s : Subst J (A ⊕ B) qbar) {j₀ : J} (keep : j₀ ∉ s.moved)
 
@@ -576,7 +572,7 @@ theorem run_coeff_of_root {b : B} (hroot : s.ι j₀ = .inr b) {P Q : Puiseux J 
     rw [sub_add_cancel, one_mul] at e
     rw [e]
     by_contra hne
-    have h5 : (0 : ℤ) ≤ (Sum.elim m 0 - s.rename e₀) (.inr b) :=
+    have h5 : (0 : ℤ) ≤ (Sum.elim m 0 - s.rename e₀ : A ⊕ B → ℤ) (.inr b) :=
       run_support_nonneg s hRn _ ((HahnSeries.mem_support _ _).mpr hne) (.inr b)
     have h6 : (Sum.elim m 0 - s.rename e₀ : A ⊕ B → ℤ) (.inr b) = -1 := by
       simp [h6a]
@@ -628,7 +624,7 @@ theorem exists_face {b : B} (hroot : s.ι none = .inr b) :
   refine ⟨Φ, fun y i hi => ?_, fun y m => ?_, ?_⟩
   · by_contra e
     exact hi (coeff_sew_of_not_nonneg _ e)
-  · rw [hc, if_pos fun _ => rfl, hf'eq]
+  · rw [hc, ite_eq_left (fun j => (rfl : (Sum.elim m 0 : A ⊕ B → ℤ) (.inr j) = 0)), hf'eq]
   · refine HahnSeries.ext (funext fun i => ?_)
     rw [hc, HahnSeries.coeff_zero]
     split_ifs with hi
@@ -644,6 +640,7 @@ theorem exists_face {b : B} (hroot : s.ι none = .inr b) :
       exact one_ne_zero h
     · rfl
 
+omit [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B] in
 include keep in
 /-- The sampled vertex is rooted for a substitution keeping the root. -/
 theorem vertex_rooted (f : M.F.A) : EndpointBase.vertexMarking L f ∈ s.Rooted := by
@@ -674,7 +671,7 @@ theorem vertex_face {b : B} (hroot : s.ι none = .inr b) (f : M.F.A) (x : L.r.E)
     · rw [hm] at hi'
       exact hP i hi'
     · exact absurd rfl hi'
-  · rw [EndpointBase.coeff_vertexMarking, if_pos (Or.inr hi), hm]
+  · rw [EndpointBase.coeff_vertexMarking, ite_eq_left (Or.inr hi), hm]
 
 /-- The constant term of the sampled vertex at a frame function represented by
 `x` on the room is the constant term of the lift at `x`. -/
@@ -683,7 +680,8 @@ theorem vertex_coeff_zero (f : M.F.A) (x : L.r.E)
     (EndpointBase.vertexMarking L f).coeff 0 = MvPowerSeries.constantCoeff (L.δ x) := by
   have hm : L.marking f = sew U.Var qbar (L.δ x) :=
     (congrArg L.pass hx).trans (L.pass_algebraMap x)
-  rw [EndpointBase.coeff_vertexMarking, if_pos (Or.inr rfl), hm, coeff_zero_sew]
+  rw [EndpointBase.coeff_vertexMarking,
+    ite_eq_left (Or.inr (rfl : (0 : U.Var → ℤ) none = 0)), hm, coeff_zero_sew]
 
 end Face
 
@@ -692,6 +690,8 @@ end RightFace
 /-! ### Reading room functions at an ordinary vertex and at the base -/
 
 section Reads
+
+open Arith Specialize PadicMatch LocalSplitting
 
 variable {J I H : Type} {D : B.Paths J I H} {C : D.OnCover s z σ}
   {T : Type} [CommRing T] {p : B.ring[X] →+* T} {q : T →+* B.ring}
@@ -716,8 +716,6 @@ local notation "right₁" => R.seedRoomLift he j h₀ hb χ' y
 local notation "γa" => R.seedSampledVertex he j h₀ hb χ x
 local notation "γb" => R.seedSampledVertex he j h₀ hb χ' y
 
-open Arith Specialize PadicMatch LocalSplitting
-
 set_option maxHeartbeats 400000 in
 /-- **An ordinary vertex in right degree zero.** Off the holes the sampled
 vertex keeps only the terms free of the root, and the arc substitution keeps
@@ -736,7 +734,7 @@ theorem ordinary_read (hc : R.M.centre j ∉ R.M.line.holes)
   have hroot : s₁.ι none = .inr (s₂.ι none) := hι none hn
   obtain ⟨Φ, hreg, hagree, hX⟩ := RightFace.exists_face (left₁) s₁ hn hroot
   let Y : (r).E →+* completedAt v := ω.comp (y.toRingHom.comp (R.seedRes he j))
-  let δE := Φ.prod Y
+  let δE : (r).E →+* Puiseux (A₁ ⊕ B₁) qbar × completedAt v := Φ.prod Y
   let T' : Subring (Puiseux (A₁ ⊕ B₁) qbar × completedAt v) :=
     ((RightZero (B := B₁) ω a).subtype.prod (rightZero ω a)).range
   have mem {P : Puiseux (A₁ ⊕ B₁) qbar} {w : completedAt v}
@@ -744,10 +742,10 @@ theorem ordinary_read (hc : R.M.centre j ∉ R.M.line.holes)
     subst hw
     exact RingHom.mem_range.mpr ⟨⟨P, h⟩, rfl⟩
   have hpeg : (r).peg = 1 := by simp [Room.peg, notch, hc]
-  haveI := (r).away
+  have := (r).away
   have hu : IsUnit (δE (r).peg) := by
-    rw [hpeg, map_one]
-    exact isUnit_one
+    rw [hpeg]
+    exact isUnit_one.map δE
   let δM : (r).M →+* Puiseux (A₁ ⊕ B₁) qbar × completedAt v :=
     IsLocalization.Away.lift (r).peg hu
   have hδ (ζ : (r).E) : δM (algebraMap (r).E (r).M ζ) = δE ζ :=
@@ -787,7 +785,7 @@ theorem ordinary_read (hc : R.M.centre j ∉ R.M.line.holes)
   subst e₁
   have habs : Absolute ω (Sum.elim a (0 : B₁ → completedAt v)) (Φ ζ) :=
     (Subring.mem_inf.mp hP).1
-  obtain ⟨-, -, h₃⟩ := read_right_zero ω a (hreg ζ) (fun _ => rfl) habs
+  obtain ⟨h₄, -, h₃⟩ := read_right_zero ω a (hreg ζ) (fun _ => rfl) habs
   exact ⟨habs, h₃.symm.trans e₂⟩
 
 set_option maxHeartbeats 400000 in
