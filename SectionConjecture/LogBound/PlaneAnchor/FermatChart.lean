@@ -48,19 +48,29 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
     {P : PlaneChart S z F} {Y : Panel 2 S.H n}
 
 omit [NeZero d] in
-/-- **The affine chart of the Fermat fibre.** -/
-theorem exists_chart {B : PlaneSection P Y} {A : Plain E (Terms d)} (M : PlaneSmoothing B A) :
-    ∃ j : C(Curve d, (universal A).pt (A.H.seat M.fermat)),
+/-- **The affine chart of a Fermat fibre**, at any point `p` of the parameter space where the form
+is the Fermat form. -/
+theorem exists_chart_at (A : Plain E (Terms d)) (p : A.H.Pt)
+    (he : form (A.coord p) = (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ^ d +
+      MvPolynomial.X 0 ^ d - MvPolynomial.X 1 ^ d) :
+    ∃ j : C(Curve d, (universal A).pt (A.H.seat p)),
       ∀ q, PSpace.Rep ((model A.X).j.pt (j q).val) (chartVec q.val) := by
   obtain ⟨g, hb, hj, -⟩ := plane_point_lift (model A.X)
-    (ContinuousMap.const (Curve d) (A.H.seat M.fermat)) (chartPoint (d := d)) fun q => by
-      change CP.proj (chartVec q.val) ∈ (model A.X).image (A.H.seat M.fermat)
-      rw [mem_fibre A M.fermat (CP.rep_proj (chartVec_ne_zero q.val)), M.equation]
+    (ContinuousMap.const (Curve d) (A.H.seat p)) (chartPoint (d := d)) fun q => by
+      change CP.proj (chartVec q.val) ∈ (model A.X).image (A.H.seat p)
+      rw [mem_fibre A p (CP.rep_proj (chartVec_ne_zero q.val)), he]
       have hq : q.val.1 ^ d + q.val.2 ^ d = 1 := q.property
       simp [chartVec, hq]
   exact ⟨⟨fun q => ⟨g q, hb q⟩, (map_continuous g).subtype_mk _⟩, fun q => by
     change PSpace.Rep ((model A.X).j.pt (g q)) _
     rw [hj q]
     exact CP.rep_proj (chartVec_ne_zero q.val)⟩
+
+omit [NeZero d] in
+/-- **The affine chart of the Fermat fibre** of a smoothing. -/
+theorem exists_chart {B : PlaneSection P Y} {A : Plain E (Terms d)} (M : PlaneSmoothing B A) :
+    ∃ j : C(Curve d, (universal A).pt (A.H.seat M.fermat)),
+      ∀ q, PSpace.Rep ((model A.X).j.pt (j q).val) (chartVec q.val) :=
+  exists_chart_at A M.fermat M.equation
 
 end SectionConjecture.LogBound.PlaneAnchor.FermatChart
