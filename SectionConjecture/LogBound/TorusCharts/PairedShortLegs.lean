@@ -79,9 +79,9 @@ theorem paired_short_legs (ι : B →+* A) (test : Finset B) {δ : ℝ} (pos : 0
   · intro e
     exact RingHom.ext fun b => start e (ι b)
   · intro e
-    rw [hp, hq]
-  · rw [hq]; rfl
-  · rw [hq]; rfl
+    dsimp only; rw [hp, hq]
+  · dsimp only; rw [hq]; rfl
+  · dsimp only; rw [hq]; rfl
   · intro e t
     exact congrArg Sol.toRingHom (small e t).2.1
 
