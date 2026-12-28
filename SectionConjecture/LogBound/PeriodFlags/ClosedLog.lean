@@ -84,8 +84,8 @@ theorem invariant_deriv_commute {G : AGp (Sp k)} (ℓ : Module.Dual k G.ratLie)
   obtain ⟨w, hw, pw⟩ := vector_exists F rel
   have hbr : T.BracketZero v w := by
     refine .of_dx (fun _ => isUnit_one) (fun x => ?_)
-    simp only [hv, hw]
-    exact comm x
+    exact (hv _).trans ((congrArg D (hw x)).trans
+      ((comm x).trans ((congrArg F (hv x)).symm.trans (hw _).symm)))
   have closed : T.cdga.d (T.ι (rel.kaehler (AGp.invariant ℓ p))) = 0 :=
     AGp.Invariant.Relative.closed (isUnit_iff_ne_zero.mpr two_ne_zero) rel ℓ p
   have e := closed_pairing T v w hbr _ closed
