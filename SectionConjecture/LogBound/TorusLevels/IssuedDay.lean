@@ -80,6 +80,27 @@ structure IssuedOccurrence (k J α : ℝ) where
 
 attribute [instance] IssuedOccurrence.fin IssuedOccurrence.field IssuedOccurrence.number
 
+/-- **The reading data of one occurrence** at the branch `ℓ'`: the new depth and phase
+of every wire and the matching depth and phase of its chart (`Moving.reread`,
+`Chart.reread`). The bills, the chart route and the bank of the day refer to this same
+re-read wire. -/
+structure ReadAt {k J α : ℝ} (x : IssuedOccurrence k J α) (ℓ' : PrescribedBranch ℂ) where
+  hd : ℓ'.d = x.entry.data.moving.ℓ.d
+  W : ∀ j, (x.entry.data.moving.r j).A → ℝ
+  hW : ∀ j b, W j ((x.entry.data.moving.r j).axis b) = ℓ'.S b
+  phase : ∀ j, (x.entry.data.moving.r j).A → Circle
+  T : x.Y → ℝ
+  ψ : x.Y → Circle
+  hT : ∀ j, T ∘ x.entry.chart.wire j = W j
+  hψ : ∀ j z, z ∉ Set.range (x.entry.data.moving.r j).axis →
+    ψ (x.entry.chart.wire j z) = phase j z
+
+/-- The re-read programs of the occurrence, as a bundle. -/
+def ReadAt.programs {k J α : ℝ} {x : IssuedOccurrence k J α} {ℓ' : PrescribedBranch ℂ}
+    (ρ : ReadAt x ℓ') (σ' : qbar →+* ℂ) : EntryPrograms k J α :=
+  entryPrograms (x.entry.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).moving
+    ((x.entry.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).scalar x.entry.data.scalar)
+
 /-- **The pair reads a bundled issued occurrence** `o` at the branch `ℓ'` and the
 embedding `σ'`. The bundle of the pair is the bundle of the reread occurrence: the same
 ticket, wires and resets read at `ℓ'` and `σ'`, and the issued scalar program with the
@@ -103,6 +124,13 @@ theorem Paired.ReadsEntry.readsIssued {v : Paired a ι I w η J ε e G M}
   unfold entryPrograms at he
   injection he with _ _ _ hp hη hs
   exact ⟨hp, hη, hs⟩
+
+/-- With the reading data of the day, the bundle equality gives `ReadsEntry`. -/
+theorem Paired.ReadsEntry.of_readAt {v : Paired a ι I w η J ε e G M}
+    {x : IssuedOccurrence k J ε} {ζ₀ : qbar} {ℓ' : PrescribedBranch ℂ} {σ' : qbar →+* ℂ}
+    (ρ : ReadAt x ℓ') (hζ : ℓ'.ζ = σ' ζ₀) (h : entryPrograms v.moving v.scalar = ρ.programs σ') :
+    v.ReadsEntry x.entry.data ζ₀ ℓ' σ' :=
+  ⟨hζ, ρ.hd, ρ.W, ρ.hW, ρ.phase, h⟩
 
 end SeedEstimates.ArchSlice
 
@@ -246,13 +274,16 @@ structure IssuedDay (i : ℕ) where
   occ : ∀ ν, Test → Fin ((keys i).marks 0 ν (alt ν)) →
     SeedEstimates.ArchSlice.IssuedOccurrence
       ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) J acc
+  /-- The reading data of each occurrence at the branch of its request and test. -/
+  read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l) (ℓ' ν j)
 
 local notation "Day" => IssuedDay g tables q u₀ M y book mode refineAtIndex raw v (n := n)
   (entry := entry) (J := J) (δ := δ) (Bc := Bc)
 
 open SeedEstimates.ArchSlice in
 /-- **The pair at a slot reads the issued occurrence of that slot** at the day's
-embedding and at the branch of its request and test. -/
+embedding, at the branch of its request and test, and with the day's reading data of that
+occurrence (`ReadsEntry.of_readAt` with the day's `root`). -/
 def IssuedRead {i : ℕ} (s : Day i)
     (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test) (x : fr.Γ i)
     (b : Fin (n i ν (decide (j = .H)))) (t : MovingEntry ι J H₁ η size entry h i hs ν j x b) :
@@ -260,7 +291,7 @@ def IssuedRead {i : ℕ} (s : Day i)
   letI := (y.V i).c.fuel.regular
   letI := (y.V i).laws
   let l := (address s.layout.choose ν j 0).symm (x, b)
-  t.1.ReadsEntry (s.occ ν j l).entry.data (s.ζ₀ ν j) (s.ℓ' ν j) s.σ'
+  entryPrograms t.1.moving t.1.scalar = (s.read ν j l).programs s.σ'
 
 local notation "Reads" => IssuedRead g tables q u₀ M y book mode refineAtIndex raw v h
   (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc) (ι := ι) (H₁ := H₁) (η := η)
