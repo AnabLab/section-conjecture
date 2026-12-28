@@ -33,6 +33,21 @@ theorem descend {J : Type} (F : IntermediateField ℚ k) (f : MvPowerSeries J k)
 variable {σ τ : Type} [Fintype σ] [Finite τ] {G : AbVar k} {O : OriginChart G}
   {u : σ → O.R} {V : Values O τ} (P : V.Presentation u)
 
+/-- For an inverse fixed in advance, fix a coefficient budget before the
+number field is enlarged to accommodate the prescribed local tuple. -/
+theorem group_series_at [Algebra.IsAlgebraic ℚ k] (hu : Algebra.adjoin k (Set.range u) = ⊤)
+    (b : Parameters O.origin u) (f : O.R →ₐ[k] b.Series) (hf : b.IsInverse f) :
+    ∃ D : ArithmeticChart b (groupFunctions P),
+      ∀ (F : IntermediateField ℚ k), D.ground.field ≤ F →
+      ∀ m : ℕ, 0 < m → D.ground.den ∣ m →
+      ∃ g : σ ⊕ τ → MvPowerSeries b.J F, ∀ i,
+        MvPowerSeries.map F.val.toRingHom (g i) =
+          groupValues u V ((scale b.J (m ^ 2 : k)).comp f) (regular_scale hf V _) i ∧
+        ∀ d, d ≠ 0 → IsIntegral ℤ (coeff d (g i)) := by
+  obtain ⟨D⟩ := ArithmeticChart.exists_for b (groupFunctions P) hu
+  refine ⟨D, fun F hF m hm hd => ?_⟩
+  exact Classical.axiomOfChoice fun i => descend F _ (group_coefficients P hf D hF hm hd i)
+
 /-- Fix a single inverse and coefficient budget before the number field
 is enlarged to accommodate the prescribed local tuple. -/
 theorem group_series [Algebra.IsAlgebraic ℚ k] (hu : Algebra.adjoin k (Set.range u) = ⊤) :
@@ -45,9 +60,8 @@ theorem group_series [Algebra.IsAlgebraic ℚ k] (hu : Algebra.adjoin k (Set.ran
           groupValues u V ((scale b.J (m ^ 2 : k)).comp f) (regular_scale hf V _) i ∧
         ∀ d, d ≠ 0 → IsIntegral ℤ (coeff d (g i)) := by
   obtain ⟨b, f, hf, _⟩ := at_origin O u hu
-  obtain ⟨D⟩ := ArithmeticChart.exists_for b (groupFunctions P) hu
-  refine ⟨b, f, hf, D, fun F hF m hm hd => ?_⟩
-  exact Classical.axiomOfChoice fun i => descend F _ (group_coefficients P hf D hF hm hd i)
+  obtain ⟨D, hD⟩ := group_series_at P hu b f hf
+  exact ⟨b, f, hf, D, hD⟩
 
 end
 end SectionConjecture.LogBound.InverseChart
