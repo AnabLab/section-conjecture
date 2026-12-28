@@ -1,17 +1,18 @@
-import SectionConjecture.Phase2.BranchDisks
 import SectionConjecture.Phase2.Patching.Collar
+import SectionConjecture.Phase2.Patching.System
 import SectionConjecture.Phase2.PointedSplitting
 import SectionConjecture.Standard.InertiaRamification
 
 /-!
-# A cover of the punctured line near a geometric point
+# Collar rings near a geometric point
 
-In §3, `lem:local-normal-form`, of *The p-adic section conjecture* (6 October 2026), a cover is
-described near a geometric zero of the parameter `t`, which is given by a horizontal valuation `V`.
-Here we check the hypotheses of `PointedSplitting.lean`. The valuation `V` is a geometric point of
+`lem:local-normal-form` in §3 of *The p-adic section conjecture* (6 October 2026) describes a cover
+near a geometric point with local parameter `t`. Here a horizontal valuation `V` gives the point.
+We check the hypotheses of `PointedSplitting.lean` for the functions on the punctured chart of `t`,
+the part of the curve where `t` is finite and nonzero. The valuation `V` is a geometric point of
 the affine curve where `t` is finite, and `t` is a uniformizer there. The ramification index
 determines the values on the cover. The functions on the cover that are regular over the punctured
-line are a finite module over those on the line.
+chart are a finite module over the functions on the punctured chart.
 -/
 
 namespace SectionConjecture.Phase2
@@ -27,28 +28,9 @@ local notation "B₀" => (⊥ : IntermediateField K₀ (Ω F))
 
 attribute [local instance] constantsAlgebra isScalarTower_constants
 
-omit [CharZero k] in
-/-- Nonzero constants are units at a horizontal valuation. -/
-private theorem valuation_constant {P : Place k F} {V : ValuationSubring (Ω F)}
-    (hV : LiesOver k F V P) {c : Kbar k F} (hc : c ≠ 0) : V.valuation (c : Ω F) = 1 := by
-  have hc' : (c : Ω F) ≠ 0 := fun h ↦ hc (Subtype.ext h)
-  have h := (V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV c⁻¹)
-  rw [IntermediateField.coe_inv, map_inv₀, inv_le_one₀ (V.valuation.pos_iff.mpr hc')] at h
-  exact le_antisymm ((V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV c)) h
-
-/-- Modulo the maximal ideal, every integral element is a constant. -/
-private theorem exists_constant_sub_lt (hF : IsCurveFunctionField k F) {P : Place k F}
-    {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) {x : Ω F} (hx : V.valuation x ≤ 1) :
-    ∃ c : Kbar k F, V.valuation (x - c) < 1 := by
-  let y : V := ⟨x, (V.valuation_le_one_iff _).mp hx⟩
-  obtain ⟨c, hc, h⟩ := exists_residue_eq_of_liesOver_curve hF hV y
-  refine ⟨c, (V.valuation_lt_one_iff (y - ⟨c, hc⟩)).mp ?_⟩
-  rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
-  exact h
-
 /-- A horizontal valuation where `T` is integral is a geometric point of the affine curve on which
-`T` is finite, as in §3, `lem:local-normal-form`, of *The p-adic section conjecture* (6 October
-2026). -/
+`T` is finite. It is the point `b` in §3, `lem:local-normal-form`, of *The p-adic section
+conjecture* (6 October 2026). -/
 theorem isGeometricPoint_chartRing (hF : IsCurveFunctionField k F) {P : Place k F}
     {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) {T : K₀}
     (hT : V.valuation (T : Ω F) ≤ 1) :
@@ -57,13 +39,14 @@ theorem isGeometricPoint_chartRing (hF : IsCurveFunctionField k F) {P : Place k 
     (WeilCurves.FunctionField.mem_of_mem_chartRing (V.comap (algebraMap K₀ (Ω F)))
       (fun c ↦ coe_mem_of_liesOver hV c) ((V.valuation_le_one_iff _).mp hT) a.2)
   exists_sub_lt x hx := by
-    obtain ⟨c, hc⟩ := exists_constant_sub_lt hF hV hx
+    obtain ⟨c, hc⟩ := exists_sub_mem_nonunits_of_liesOver hF hV ((V.valuation_le_one_iff _).mp hx)
     exact ⟨⟨algebraMap (Kbar k F) K₀ c,
-      WeilCurves.FunctionField.algebraMap_mem_chartRing T c⟩, hc⟩
+      WeilCurves.FunctionField.algebraMap_mem_chartRing T c⟩, V.mem_nonunits_iff.mp hc⟩
   natCast n hn := by
     have : CharZero (Kbar k F) := charZero_of_injective_algebraMap (algebraMap k _).injective
-    exact valuation_constant hV (c := n) (Nat.cast_ne_zero.mpr hn)
-  exists_pow_lt _ _ hx hy := exists_pow_lt_valuation_of_isCoatom (isCoatom_of_liesOver hF hV) hx hy
+    have : V.valuation.IsTrivialOn (Kbar k F) := .of_le_one _ fun c ↦
+      (V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV c)
+    exact Valuation.IsTrivialOn.eq_one (n : Kbar k F) (Nat.cast_ne_zero.mpr hn)
 
 /-- The values of a field with a normalized order are the powers of the value of a uniformizer. -/
 private theorem valuation_eq_zpow_of_order {D M Γ₀ : Type*} [Field D] [Field M] [Algebra D M]
@@ -83,21 +66,9 @@ private theorem valuation_eq_zpow_of_order {D M Γ₀ : Type*} [Field D] [Field 
   rw [← map_zpow₀, ← map_zpow₀]
   exact le_antisymm ((hole _ _ hx h0).mpr hf.le) ((hole _ _ h0 hx).mpr hf.ge)
 
-/-- A normalized order is positive exactly on the maximal ideal. -/
-private theorem valuation_lt_one_iff_of_order {D M Γ₀ : Type*} [Field D] [Field M] [Algebra D M]
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation M Γ₀) {o : D → ℤ}
-    (hole : ∀ a b : D, a ≠ 0 → b ≠ 0 →
-      (v (algebraMap D M a) ≤ v (algebraMap D M b) ↔ o b ≤ o a))
-    (homul : ∀ a b : D, a ≠ 0 → b ≠ 0 → o (a * b) = o a + o b) {x : D} (hx : x ≠ 0) :
-    v (algebraMap D M x) < 1 ↔ 0 < o x := by
-  have h1 : o 1 = 0 := by
-    have h := homul 1 1 one_ne_zero one_ne_zero
-    rw [mul_one] at h
-    omega
-  rw [← not_le, ← h1, ← not_le, ← hole 1 x one_ne_zero hx, map_one, map_one]
-
-/-- A function of order one at a place stays a uniformizer after extending the constants. See §3,
-`lem:local-normal-form`, of *The p-adic section conjecture* (6 October 2026). -/
+/-- A function of order one at a place stays a uniformizer after extending the constants. It is the
+local parameter `t_b` in §3, `lem:local-normal-form`, of *The p-adic section conjecture* (6 October
+2026). -/
 theorem exists_valuation_eq_zpow (hF : IsCurveFunctionField k F) {P : Place k F} {t : F}
     (ht : P.ord t = 1) {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) {a : K₀}
     (ha : a ≠ 0) : ∃ n : ℤ, V.valuation (a : Ω F) = V.valuation (algebraMap F (Ω F) t) ^ n := by
@@ -105,43 +76,23 @@ theorem exists_valuation_eq_zpow (hF : IsCurveFunctionField k F) {P : Place k F}
     rintro rfl
     rw [P.ord_zero] at ht
     exact zero_ne_one ht
-  obtain ⟨o, hole, homul, π, hπ, hoπ⟩ := exists_order_geometricBase hF hV
-  have hzpow {x : K₀} (hx : x ≠ 0) := valuation_eq_zpow_of_order V.valuation hole homul hπ hoπ hx
-  have hlt {x : K₀} (hx : x ≠ 0) := valuation_lt_one_iff_of_order V.valuation hole homul hx
-  have hle (x : F) (hx : x ≠ 0) :
-      V.valuation (algebraMap F (Ω F) x) ≤ 1 ↔ 0 ≤ P.ord x := by
-    rw [V.valuation_le_one_iff, hV, or_iff_right hx]
-  have hpos (x : F) (hx : x ≠ 0) : 0 < V.valuation (algebraMap F (Ω F) x) :=
-    V.valuation.pos_iff.mpr ((_root_.map_ne_zero _).mpr hx)
-  -- `t` has the value of `π`: compare with a function on the original curve.
-  let T := algebraMap F K₀ t
-  have hT0 : T ≠ 0 := (_root_.map_ne_zero _).mpr ht0
-  have hoT : o T = 1 := by
-    have h1 := (hlt hT0).mp (valuation_lt_one_of_mem_maxSubmodule hV
-      (.inr (by rw [ht]; exact Int.zero_lt_one)))
-    obtain ⟨f, hf⟩ := exists_valuation_eq_of_mem_geometricBase hF hV π.2
-    have hf0 : f ≠ 0 := by
-      rintro rfl
-      rw [map_zero, map_zero, Valuation.zero_iff] at hf
-      exact hπ (Subtype.ext hf)
-    have hford : 1 ≤ P.ord f := by
-      by_contra! hn
-      have h := (hle f⁻¹ (inv_ne_zero hf0)).mpr (by rw [P.ord_inv hf0]; omega)
-      rw [map_inv₀, map_inv₀, inv_le_one₀ (hpos f hf0), ← hf] at h
-      exact h.not_gt ((hlt hπ).mpr (by omega))
-    have h := (hle (f * t⁻¹) (mul_ne_zero hf0 (inv_ne_zero ht0))).mpr
-      (by rw [P.ord_mul hf0 (inv_ne_zero ht0), P.ord_inv ht0, ht]; omega)
-    rw [map_mul, map_inv₀, map_mul, map_inv₀, ← hf, ← div_eq_mul_inv,
-      div_le_one₀ (hpos t ht0)] at h
-    have := (hole π T hπ hT0).mp h
-    omega
-  have h := hzpow hT0
-  rw [hoT, zpow_one] at h
-  exact ⟨o a, (hzpow ha).trans (congrArg (· ^ o a) h.symm)⟩
+  have hle (x y : F) (hx : x ≠ 0) (hy : y ≠ 0) :
+      V.valuation (algebraMap F (Ω F) x) ≤ V.valuation (algebraMap F (Ω F) y) ↔
+        P.ord y ≤ P.ord x := by
+    rw [← div_le_one₀ (V.valuation.pos_iff.mpr ((_root_.map_ne_zero _).mpr hy)), ← map_div₀,
+      ← map_div₀, V.valuation_le_one_iff, hV, or_iff_right (div_ne_zero hx hy), div_eq_mul_inv,
+      P.ord_mul hx (inv_ne_zero hy), P.ord_inv hy, ← sub_eq_add_neg, sub_nonneg]
+  obtain ⟨f, hf⟩ := exists_valuation_eq_of_mem_geometricBase hF hV a.2
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    rw [map_zero, map_zero, Valuation.zero_iff] at hf
+    exact ha (Subtype.ext hf)
+  exact ⟨P.ord f, hf.trans (valuation_eq_zpow_of_order V.valuation hle
+    (fun _ _ ↦ P.ord_mul) ht0 ht hf0)⟩
 
 /-- If `e` is the index of the value groups of a finite cover at `V`, then the value of an `e`-th
-root of the parameter generates the values of the cover. See §3, `lem:local-normal-form`, of *The
-p-adic section conjecture* (6 October 2026). -/
+root of the parameter generates the values of the cover. Here `e` is the ramification index `e_c` in
+§3, `lem:local-normal-form`, of *The p-adic section conjecture* (6 October 2026). -/
 theorem exists_valuation_eq_root (hF : IsCurveFunctionField k F)
     (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] {P : Place k F} {t : F}
     (ht : P.ord t = 1) {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) {e : ℕ} (he : 0 < e)
@@ -165,8 +116,11 @@ theorem exists_valuation_eq_root (hF : IsCurveFunctionField k F)
     valuation_lt_one_of_mem_maxSubmodule hV (.inr (by rw [ht]; exact Int.zero_lt_one))
   have hρ0 : 0 < V.valuation (ρ : Ω F) :=
     V.valuation.pos_iff.mpr fun h ↦ hρ (Subtype.ext h)
-  have hρ1 : V.valuation (ρ : Ω F) < 1 :=
-    (valuation_lt_one_iff_of_order V.valuation hdle hdmul hρ).mpr (by omega)
+  have hρ1 : V.valuation (ρ : Ω F) < 1 := not_le.mp fun h ↦ by
+    have h0 := hdmul 1 1 one_ne_zero one_ne_zero
+    rw [mul_one] at h0
+    have := (hdle 1 ρ one_ne_zero hρ).mp (by simpa using h)
+    omega
   have hd0 : 0 < d (algebraMap K₀ E T) := by
     by_contra! hn
     exact (hT ▸ hT1).not_ge (one_le_zpow_of_nonpos₀ hρ0 hρ1.le hn)
@@ -192,50 +146,38 @@ theorem exists_valuation_eq_root (hF : IsCurveFunctionField k F)
     rw [← map_pow, hτ, hT, Nat.dvd_antisymm h2 h1, zpow_natCast]
   exact ⟨⟨ρ, hτρ.symm⟩, fun x hx ↦ ⟨d x, by rw [hτρ, hval hx]⟩⟩
 
-/-- Every nonzero function on the punctured line of the parameter divides one that is `1` at `V`,
-because the parameter is a unit there. This clears denominators away from the chosen point in §3,
-`lem:local-normal-form`, of *The p-adic section conjecture* (6 October 2026). -/
+/-- Every nonzero function on the punctured chart of the parameter divides one that is `1` at `V`,
+because the parameter is a unit on this chart. So the denominator in `exists_pointed_presentation`
+can be chosen to be `1` at `V`. This is used for §3, `lem:local-normal-form`, of *The p-adic
+section conjecture* (6 October 2026). -/
 theorem exists_dvd_valuation_sub_one_lt (hF : IsCurveFunctionField k F) {P : Place k F} {t : F}
     (ht : P.ord t = 1) {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P)
     {r : collarRing B₀ (algebraMap F K₀ t)} (hr : r ≠ 0) :
     ∃ d : collarRing B₀ (algebraMap F K₀ t), r ∣ d ∧ V.valuation ((d : Ω F) - 1) < 1 := by
   let T := algebraMap F K₀ t
-  have hT0 : T ≠ 0 := (_root_.map_ne_zero _).mpr <| by
-    rintro rfl
-    rw [P.ord_zero] at ht
-    exact zero_ne_one ht
   obtain ⟨a, ha⟩ := IntermediateField.mem_bot.mp r.2.1
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact hr (Subtype.ext (ha.symm.trans (map_zero _)))
   obtain ⟨n, hn⟩ := exists_valuation_eq_zpow hF ht hV ha0
-  let u := collarUnit B₀ T hT0 ^ (-n)
-  have hu : ((u : collarRing B₀ T) : Ω F) = algebraMap F (Ω F) t ^ (-n) := by
-    have h := congrArg Units.val (map_zpow
-      (Units.map (collarRing B₀ T).subtype.toMonoidHom) (collarUnit B₀ T hT0) (-n))
-    rw [Units.val_zpow_eq_zpow_val] at h
-    exact h
-  have hr0 : V.valuation (r : Ω F) ≠ 0 :=
-    (_root_.map_ne_zero _).mpr fun h ↦ hr (Subtype.ext h)
-  have hn' : V.valuation (algebraMap F (Ω F) t) ^ n = V.valuation (r : Ω F) :=
-    hn.symm.trans (congrArg V.valuation ha)
-  have hy : V.valuation ((r * u : collarRing B₀ T) : Ω F) = 1 := by
-    rw [Subring.coe_mul, hu, map_mul, map_zpow₀, zpow_neg, hn', mul_inv_cancel₀ hr0]
-  obtain ⟨c, hc⟩ := exists_constant_sub_lt hF hV hy.le
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [ZeroMemClass.coe_zero, sub_zero, hy] at hc
-    exact hc.false
-  let c' : collarRing B₀ T := ⟨((c⁻¹ : Kbar k F) : Ω F),
-    IntermediateField.algebraMap_mem B₀ ⟨_, IntermediateField.subset_adjoin F _ (c⁻¹).2⟩,
-    fun _ _ hW _ ↦ coe_mem_of_liesOver hW _⟩
-  refine ⟨r * u * c', by rw [mul_assoc]; exact dvd_mul_right _ _, ?_⟩
-  have hc0' : (c : Ω F) ≠ 0 := fun h ↦ hc0 (Subtype.ext h)
-  have : ((r * u * c' : collarRing B₀ T) : Ω F) - 1 =
-      (((r * u : collarRing B₀ T) : Ω F) - c) * (c : Ω F)⁻¹ := by
-    rw [sub_mul, mul_inv_cancel₀ hc0']
+  have hy : V.valuation ((r : Ω F) * (T : Ω F) ^ (-n)) = 1 := by
+    rw [map_mul, map_zpow₀, zpow_neg, ← ha]
+    exact hn ▸ mul_inv_cancel₀ ((_root_.map_ne_zero _).mpr fun h ↦ ha0 (Subtype.ext h))
+  obtain ⟨c, hc⟩ := exists_sub_mem_nonunits_of_liesOver hF hV ((V.valuation_le_one_iff _).mp hy.le)
+  rw [V.mem_nonunits_iff] at hc
+  have hc1 : V.valuation (c : Ω F) = 1 :=
+    (V.valuation.map_eq_of_sub_lt (by rwa [Valuation.map_sub_swap, hy])).trans hy
+  let w : collarRing B₀ T := ⟨(T : Ω F) ^ (-n) * ((c⁻¹ : Kbar k F) : Ω F),
+    mul_mem (zpow_mem (IntermediateField.algebraMap_mem _ T) _)
+      (IntermediateField.algebraMap_mem B₀ ⟨_, IntermediateField.subset_adjoin F _ (c⁻¹).2⟩),
+    fun _ W hW h ↦ mul_mem ((W.valuation_le_one_iff _).mp (by rw [map_zpow₀, h, one_zpow]))
+      (coe_mem_of_liesOver hW _)⟩
+  refine ⟨r * w, dvd_mul_right r w, ?_⟩
+  have hw : ((r * w : collarRing B₀ T) : Ω F) - 1 =
+      ((r : Ω F) * (T : Ω F) ^ (-n) - c) * (c : Ω F)⁻¹ := by
+    rw [sub_mul, mul_inv_cancel₀ (V.valuation.ne_zero_iff.mp (hc1 ▸ one_ne_zero)), mul_assoc]
     rfl
-  rwa [this, map_mul, map_inv₀, valuation_constant hV hc0, inv_one, mul_one]
+  rwa [hw, map_mul, map_inv₀, hc1, inv_one, mul_one]
 
 /-- Regularity where both `T` and `T⁻¹` are finite is regularity where `T + T⁻¹` is finite. -/
 private theorem regularRing_pair {K L : Type} [Field K] [Field L] [Algebra K L] (T : L) :
@@ -255,43 +197,35 @@ first. -/
 private theorem finite_of_ringEquiv_regularRing {K X E R O : Type} [Field K] [CharZero K] [Field X]
     [Algebra K X] [WeilCurves.FunctionField.IsFunctionField K X] [Field E] [Algebra X E]
     [FiniteDimensional X E] {T : X} (hT : Transcendental K (T + T⁻¹)) [CommRing R] [CommRing O]
-    [Algebra R X] [Algebra R O] (g : R ≃+* regularRing K {T, T⁻¹})
+    [Algebra R X] [Algebra R O] [Algebra O E] (g : R ≃+* regularRing K {T, T⁻¹})
     (hg : ∀ x, algebraMap R X x = g x) (f : O ≃+* integralClosure (regularRing K {T, T⁻¹}) E)
-    (hf : ∀ x, ((f (algebraMap R O x) : integralClosure (regularRing K {T, T⁻¹}) E) : E) =
-      algebraMap X E (g x)) :
-    IsFractionRing R X ∧ Module.Finite R O ∧ ∀ x : E, ∃ r : R, r ≠ 0 ∧ ∃ y : O,
-      ((f y : integralClosure (regularRing K {T, T⁻¹}) E) : E) =
-        algebraMap X E (algebraMap R X r) * x := by
+    (hf : ∀ x, algebraMap O E x = f x)
+    (hfg : ∀ x, algebraMap O E (algebraMap R O x) = algebraMap X E (g x)) :
+    IsFractionRing R X ∧ IsFractionRing O E ∧ Module.Finite R O := by
   have : CharZero X := charZero_of_injective_algebraMap (algebraMap K X).injective
   have : Fact (Transcendental K (T + T⁻¹)) := ⟨hT⟩
   revert g f
   rw [regularRing_pair]
-  intro g hg f hf
+  intro g hg f hf hfg
   have : IsDedekindDomain (regularRing K {T + T⁻¹}) :=
     inferInstanceAs (IsDedekindDomain (chartRing K (T + T⁻¹)))
   have : IsFractionRing (regularRing K {T + T⁻¹}) X :=
     inferInstanceAs (IsFractionRing (chartRing K (T + T⁻¹)) X)
   have : Module.Finite (regularRing K {T + T⁻¹}) (integralClosure (regularRing K {T + T⁻¹}) E) :=
     IsIntegralClosure.finite _ X E _
-  refine ⟨.of_ringEquiv_left g hg, .of_equiv_equiv g.symm f.symm (RingHom.ext fun x ↦ ?_),
-    fun x ↦ ?_⟩
-  · refine f.injective (Subtype.ext ?_)
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, hf, RingEquiv.apply_symm_apply]
-    rfl
-  · have : Algebra.IsAlgebraic (regularRing K {T + T⁻¹}) E :=
-      (IsFractionRing.comap_isAlgebraic_iff (K := X)).mpr inferInstance
-    obtain ⟨r, hr, hrx⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := regularRing K {T + T⁻¹})
-      x).exists_integral_multiple
-    refine ⟨g.symm r, by simpa using hr, f.symm ⟨r • x, hrx⟩, ?_⟩
-    rw [f.apply_symm_apply, hg, g.apply_symm_apply]
-    exact Algebra.smul_def r x
+  have := integralClosure.isFractionRing_of_finite_extension (A := regularRing K {T + T⁻¹}) X E
+  refine ⟨.of_ringEquiv_left g hg, .of_ringEquiv_left f hf,
+    .of_equiv_equiv g.symm f.symm (RingHom.ext fun x ↦ f.injective (Subtype.ext ?_))⟩
+  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, ← hf, hfg, RingEquiv.apply_symm_apply]
+  rfl
 
 /-- **Pointed algebraic neighbourhood of a branch.** Let `V` be a prolongation of a simple zero of
-`t`, and `E` a finite Galois cover of index `e` at `V`. On the punctured line of `t` there are a
-polynomial `G` with coefficients regular at `V` and a simple root `0` there, and a function `d₀`
-with value `1` at `V`, such that the cover is a product of copies of `X ^ e = t` after adjoining a
-root of `G` and inverting `d₀`. See §3, `lem:local-normal-form`, of *The p-adic section conjecture*
-(6 October 2026). -/
+`t`, and `E` a finite Galois cover of index `e` at `V`. Over the punctured chart of `t`, let `j` be
+the inclusion of the functions on the curve into those on the cover. There are a polynomial `G` with
+coefficients regular at `V` and a simple root `0` there, and a function `d₀` that is `1` at `V`,
+such that the cover is a product of copies of `X ^ e = t` after adjoining a root of `G` and
+inverting `d₀`. This is an algebraic form of §3, `lem:local-normal-form`, of *The p-adic section
+conjecture* (6 October 2026). -/
 theorem exists_pointed_collar_presentation (hF : IsCurveFunctionField k F)
     (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E] {P : Place k F}
     {t : F} (ht : P.ord t = 1) {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) {e : ℕ}
@@ -333,12 +267,11 @@ theorem exists_pointed_collar_presentation (hF : IsCurveFunctionField k F)
     have h2 := V.valuation.map_sub_le h1 hT1.le
     rw [add_sub_cancel_left, map_inv₀, inv_le_one₀ (V.valuation.pos_iff.mpr hT0')] at h2
     exact h2.not_gt hT1
-  -- The curve where `T` is finite contains the punctured line and the point `V`.
+  -- The curve where `T` is finite contains the punctured chart and the point `V`.
   let A := chartRing (Kbar k F) T
   have hA {P' : Place k F} {W : ValuationSubring (Ω F)} (hW : LiesOver k F W P')
       (h : W.valuation (T : Ω F) ≤ 1) (a : A) : ((a : K₀) : Ω F) ∈ W :=
-    WeilCurves.FunctionField.mem_of_mem_chartRing (W.comap (algebraMap K₀ (Ω F)))
-      (fun c ↦ coe_mem_of_liesOver hW c) ((W.valuation_le_one_iff _).mp h) a.2
+    (W.valuation_le_one_iff _).mp ((isGeometricPoint_chartRing hF hW h).le_one a)
   let f₀ : A →+* R := ((algebraMap K₀ (Ω F)).comp (algebraMap A K₀)).codRestrict R fun a ↦
     ⟨IntermediateField.algebraMap_mem B₀ (a : K₀), fun _ _ hW h ↦ hA hW h.le a⟩
   let f : A →+* S := f₀.codRestrict S fun a ↦ hA hV hT1.le a
@@ -355,9 +288,9 @@ theorem exists_pointed_collar_presentation (hF : IsCurveFunctionField k F)
   have : IsScalarTower R O E := .of_algebraMap_eq fun x ↦ Subtype.ext (hj x).symm
   obtain ⟨g₀, hg₀⟩ := exists_collarRing_bot_equiv hF hT0
   obtain ⟨g₁, hg₁⟩ := exists_collarRing_equiv hF hT0 E
-  obtain ⟨_, _, hfrac⟩ := finite_of_ringEquiv_regularRing hTinv g₀
-    (fun x ↦ Subtype.ext (hg₀ x).symm) g₁
-    (fun x ↦ Subtype.ext ((hg₁ _).trans ((hj x).trans (hg₀ x).symm)))
+  obtain ⟨_, _, _⟩ := finite_of_ringEquiv_regularRing hTinv g₀
+    (fun x ↦ Subtype.ext (hg₀ x).symm) g₁ (fun x ↦ Subtype.ext (hg₁ x).symm)
+    (fun x ↦ Subtype.ext ((hj x).trans (hg₀ x).symm))
   obtain ⟨τ, hτ⟩ := IsAlgClosed.exists_pow_nat_eq (T : Ω F) he
   have hτ0 : τ ≠ 0 := by
     rintro rfl
@@ -368,10 +301,6 @@ theorem exists_pointed_collar_presentation (hF : IsCurveFunctionField k F)
   have : Algebra.IsAlgebraic K₀ (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) K₀
   obtain ⟨s, G, r, h0, h1, hr, h⟩ := exists_pointed_presentation (A := A) (R := R) (K := K₀)
     (O := O) (E := E) (L := Ω F) (ϖ := collarUnit B₀ T hT0)
-    (fun x y h ↦ Subtype.ext (congrArg (algebraMap E (Ω F)) h))
-    (fun x ↦ by
-      obtain ⟨r, hr, y, hy⟩ := hfrac x
-      exact ⟨r, hr, y, (Subtype.ext (hg₁ y).symm).trans hy⟩)
     (isGeometricPoint_chartRing hF hV hT1.le) he hτ hτ0 hτ1
     (fun a ha ↦ exists_valuation_eq_zpow hF ht hV ha) hE hE'
   obtain ⟨d, hrd, hd⟩ := exists_dvd_valuation_sub_one_lt hF ht hV hr
