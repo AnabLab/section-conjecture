@@ -25,7 +25,8 @@ on every arrow (`Plan.Readings`). This file turns them into the ticket frames of
   arrows, the block injections and the block projections (`Plan.integralReadings`), then the
   raw reference is `Plan.integralWords` (clause (S2)).
 * `Plan.Node`, `Plan.Edge`: the vertices and arrows of the H diagram as finite types, with
-  their endpoints. `Plan.changesOf` and `Plan.readingsOf` read a change at every node and a
+  their endpoints. Each vertex carries its subplan (`Plan.nodeSub`), and with it its index,
+  its comparisons and, given the inputs, its integral vertex. `Plan.changesOf` and `Plan.readingsOf` read a change at every node and a
   matrix on every arrow into the recursive form. `Plan.normal_of`: the arrowwise condition
   gives `Plan.Normal`.
 -/
@@ -72,6 +73,48 @@ theorem inFrames_fromRows (g : GL A (Word L)) (h : GL B (Word L)) (M : Matrix A 
     fromRows_mul]
 
 end InFrames
+
+section Blocks
+
+variable (L : Region) (I J : Type)
+
+/-- The block injection of the first summand. -/
+def blockInl [DecidableEq I] : Matrix (I ⊕ J) I ℤ :=
+  fromRows 1 0
+
+/-- The block injection of the second summand. -/
+def blockInr [DecidableEq J] : Matrix (I ⊕ J) J ℤ :=
+  fromRows 0 1
+
+/-- The block projection onto the first summand. -/
+def blockFst [DecidableEq I] : Matrix I (I ⊕ J) ℤ :=
+  fromCols 1 0
+
+/-- The block projection onto the second summand. -/
+def blockSnd [DecidableEq J] : Matrix J (I ⊕ J) ℤ :=
+  fromCols 0 1
+
+/-- The block injection of the first summand, reduced to a word. -/
+theorem dropZ_blockInl [DecidableEq I] : dropZ L (blockInl I J) = fromRows 1 0 := by
+  rw [dropZ, blockInl, fromRows_map, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_zero _ (map_zero _)]
+
+/-- The block injection of the second summand, reduced to a word. -/
+theorem dropZ_blockInr [DecidableEq J] : dropZ L (blockInr I J) = fromRows 0 1 := by
+  rw [dropZ, blockInr, fromRows_map, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_zero _ (map_zero _)]
+
+/-- The block projection onto the first summand, reduced to a word. -/
+theorem dropZ_blockFst [DecidableEq I] : dropZ L (blockFst I J) = fromCols 1 0 := by
+  rw [dropZ, blockFst, fromCols_map, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_zero _ (map_zero _)]
+
+/-- The block projection onto the second summand, reduced to a word. -/
+theorem dropZ_blockSnd [DecidableEq J] : dropZ L (blockSnd I J) = fromCols 0 1 := by
+  rw [dropZ, blockSnd, fromCols_map, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_zero _ (map_zero _)]
+
+end Blocks
 
 variable {R P : Type} [CommRing R] [Tangent.Current] {φ : P → R →+* ℂ} {i : FI}
     {X : P → PointComparison i}
@@ -281,5 +324,251 @@ theorem Plan.readEdges_integral (p : Plan φ i X F) (L : Region) (c : p.Changes 
         ((a.comap f hf rank).basis (fun _ => 1)) (a.basis (fun _ => 1))).cleared.val =
       dropZ L (f.framed ((a.comap f hf rank).basis (fun _ => 1)) (a.basis (fun _ => 1))).cleared.val
     rw [a.rowBlk_integral L, Matrix.one_mul]
+
+/-! ### The vertices and arrows of the H diagram as finite types -/
+
+/-- The nodes strictly below the top of a plan: for a sum, the nodes of both summands; for an
+image or an inverse image, those of the child. -/
+def Plan.Below (p : Plan φ i X F) : Type := by
+  induction p with
+  | fuel _ => exact Empty
+  | plus _ _ left right => exact (Unit ⊕ left) ⊕ (Unit ⊕ right)
+  | map _ _ _ _ child | comap _ _ _ _ child => exact Unit ⊕ child
+
+/-- The vertices of the H diagram of a plan: its top (`Sum.inl ()`) and the nodes below it,
+sums included. -/
+abbrev Plan.Node (p : Plan φ i X F) : Type := Unit ⊕ p.Below
+
+instance Plan.instFintypeBelow (p : Plan φ i X F) : Fintype p.Below := by
+  induction p with
+  | fuel _ => exact inferInstanceAs (Fintype Empty)
+  | plus a b left right =>
+    letI := left
+    letI := right
+    exact inferInstanceAs (Fintype ((Unit ⊕ a.Below) ⊕ (Unit ⊕ b.Below)))
+  | map a _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (Fintype (Unit ⊕ a.Below))
+  | comap b _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (Fintype (Unit ⊕ b.Below))
+
+instance Plan.instDecidableEqBelow (p : Plan φ i X F) : DecidableEq p.Below := by
+  induction p with
+  | fuel _ => exact inferInstanceAs (DecidableEq Empty)
+  | plus a b left right =>
+    letI := left
+    letI := right
+    exact inferInstanceAs (DecidableEq ((Unit ⊕ a.Below) ⊕ (Unit ⊕ b.Below)))
+  | map a _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (DecidableEq (Unit ⊕ a.Below))
+  | comap b _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (DecidableEq (Unit ⊕ b.Below))
+
+variable (φ) in
+/-- A plan at some index, such as the subplan at a node of a plan. -/
+structure SubPlan : Type 1 where
+  /-- The index. -/
+  n : FI
+  /-- The comparisons. -/
+  X : P → PointComparison n
+  /-- The flags. -/
+  F : ∀ (K : Type) [Field K], (R →+* K) → ModuleFlag K⸨X⸩ n
+  /-- The plan. -/
+  plan : Plan φ n X F
+
+/-- The subplan at each node strictly below the top. -/
+def Plan.belowSub (p : Plan φ i X F) : p.Below → SubPlan φ := by
+  induction p with
+  | fuel _ => exact fun e => Empty.elim e
+  | plus a b left right =>
+    exact Sum.elim (Sum.elim (fun _ => ⟨_, _, _, a⟩) left) (Sum.elim (fun _ => ⟨_, _, _, b⟩) right)
+  | map a _ _ _ child => exact Sum.elim (fun _ => ⟨_, _, _, a⟩) child
+  | comap b _ _ _ child => exact Sum.elim (fun _ => ⟨_, _, _, b⟩) child
+
+/-- The subplan at each vertex of the H diagram: the plan itself at the top. -/
+def Plan.nodeSub (p : Plan φ i X F) : p.Node → SubPlan φ :=
+  Sum.elim (fun _ => ⟨i, X, F, p⟩) p.belowSub
+
+/-- The index of each vertex of the H diagram. -/
+abbrev Plan.nodeIx (p : Plan φ i X F) (n : p.Node) : FI := (p.nodeSub n).n
+
+/-- The inputs of the subplan at a vertex are inputs of the plan. -/
+theorem Plan.nodeSub_inputs (p : Plan φ i X F) (n : p.Node) {s : Input R P}
+    (hs : s ∈ (p.nodeSub n).plan.inputs) : s ∈ p.inputs := by
+  induction p with
+  | fuel _ =>
+    rcases n with _ | e
+    · exact hs
+    · exact Empty.elim e
+  | plus a b left right =>
+    rcases n with _ | (m | m)
+    · exact hs
+    · exact List.mem_append_left _ (left m hs)
+    · exact List.mem_append_right _ (right m hs)
+  | map a _ _ _ child | comap a _ _ _ child =>
+    rcases n with _ | m
+    · exact hs
+    · exact child m hs
+
+/-- The arrows of the H diagram. At a sum: the two block injections and the two block
+projections, `((inl, inr), (fst, snd))`, then the arrows of both summands. At an image or an
+inverse image: its own incidence, then the arrows of the child. -/
+def Plan.Edge (p : Plan φ i X F) : Type := by
+  induction p with
+  | fuel _ => exact Empty
+  | plus _ _ left right => exact ((Unit ⊕ Unit) ⊕ (Unit ⊕ Unit)) ⊕ (left ⊕ right)
+  | map _ _ _ _ child | comap _ _ _ _ child => exact Unit ⊕ child
+
+instance Plan.instFintypeEdge (p : Plan φ i X F) : Fintype p.Edge := by
+  induction p with
+  | fuel _ => exact inferInstanceAs (Fintype Empty)
+  | plus a b left right =>
+    letI := left
+    letI := right
+    exact inferInstanceAs (Fintype (((Unit ⊕ Unit) ⊕ (Unit ⊕ Unit)) ⊕ (a.Edge ⊕ b.Edge)))
+  | map a _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (Fintype (Unit ⊕ a.Edge))
+  | comap b _ _ _ child =>
+    letI := child
+    exact inferInstanceAs (Fintype (Unit ⊕ b.Edge))
+
+/-- The source of each arrow: the summand for an injection, the sum for a projection, the child
+for an image and the new vertex for an inverse image. -/
+def Plan.edgeSrc (p : Plan φ i X F) : p.Edge → p.Node := by
+  induction p with
+  | fuel _ => exact fun e => Empty.elim e
+  | plus _ _ left right =>
+    exact Sum.elim
+      (Sum.elim (Sum.elim (fun _ => Sum.inr (Sum.inl (Sum.inl ())))
+          (fun _ => Sum.inr (Sum.inr (Sum.inl ()))))
+        (fun _ => Sum.inl ()))
+      (Sum.elim (fun e => Sum.inr (Sum.inl (left e))) (fun e => Sum.inr (Sum.inr (right e))))
+  | map _ _ _ _ child =>
+    exact Sum.elim (fun _ => Sum.inr (Sum.inl ())) (fun e => Sum.inr (child e))
+  | comap _ _ _ _ child => exact Sum.elim (fun _ => Sum.inl ()) (fun e => Sum.inr (child e))
+
+/-- The target of each arrow. -/
+def Plan.edgeTgt (p : Plan φ i X F) : p.Edge → p.Node := by
+  induction p with
+  | fuel _ => exact fun e => Empty.elim e
+  | plus _ _ left right =>
+    exact Sum.elim
+      (Sum.elim (fun _ => Sum.inl ())
+        (Sum.elim (fun _ => Sum.inr (Sum.inl (Sum.inl ())))
+          (fun _ => Sum.inr (Sum.inr (Sum.inl ())))))
+      (Sum.elim (fun e => Sum.inr (Sum.inl (left e))) (fun e => Sum.inr (Sum.inr (right e))))
+  | map _ _ _ _ child => exact Sum.elim (fun _ => Sum.inl ()) (fun e => Sum.inr (child e))
+  | comap _ _ _ _ child =>
+    exact Sum.elim (fun _ => Sum.inr (Sum.inl ())) (fun e => Sum.inr (child e))
+
+/-- A change of frame at every vertex. -/
+abbrev Plan.NodeChanges (p : Plan φ i X F) (L : Region) : Type :=
+  ∀ n : p.Node, GL (p.nodeIx n).α (Word L)
+
+/-- A matrix on every arrow, from its source to its target. -/
+abbrev Plan.EdgeMatrices (p : Plan φ i X F) (L : Region) : Type :=
+  ∀ e : p.Edge, Matrix (p.nodeIx (p.edgeTgt e)).α (p.nodeIx (p.edgeSrc e)).α (Word L)
+
+/-- The changes at the vertices in the order of the plan. At a fuel occurrence the hot change is
+the change at its vertex; the seed change and the hot-to-seed arrow are read from `o`. -/
+def Plan.changesOf (p : Plan φ i X F) (L : Region) :
+    p.NodeChanges L → (∀ n : p.Node, OpeningFrames L (p.nodeIx n)) → p.Changes L := by
+  induction p with
+  | fuel _ => exact fun g o => ⟨g (Sum.inl ()), (o (Sum.inl ())).seed, (o (Sum.inl ())).arrow⟩
+  | plus _ _ left right =>
+    exact fun g o => (g (Sum.inl ()),
+      left (fun n => g (Sum.inr (Sum.inl n))) (fun n => o (Sum.inr (Sum.inl n))),
+      right (fun n => g (Sum.inr (Sum.inr n))) (fun n => o (Sum.inr (Sum.inr n))))
+  | map _ _ _ _ child | comap _ _ _ _ child =>
+    exact fun g o => (g (Sum.inl ()), child (fun n => g (Sum.inr n)) (fun n => o (Sum.inr n)))
+
+/-- The matrices on the arrows in the order of the plan. -/
+def Plan.readingsOf (p : Plan φ i X F) (L : Region) : p.EdgeMatrices L → p.Readings L := by
+  induction p with
+  | fuel _ => exact fun _ => ()
+  | plus _ _ left right =>
+    exact fun M => ((M (Sum.inl (Sum.inl (Sum.inl ()))), M (Sum.inl (Sum.inl (Sum.inr ()))),
+        M (Sum.inl (Sum.inr (Sum.inl ()))), M (Sum.inl (Sum.inr (Sum.inr ())))),
+      left (fun e => M (Sum.inr (Sum.inl e))), right (fun e => M (Sum.inr (Sum.inr e))))
+  | map _ _ _ _ child | comap _ _ _ _ child =>
+    exact fun M => (M (Sum.inl ()), child (fun e => M (Sum.inr e)))
+
+/-- The change at the top is the change at the top vertex. -/
+theorem Plan.own_changesOf (p : Plan φ i X F) (L : Region) (g : p.NodeChanges L)
+    (o : ∀ n : p.Node, OpeningFrames L (p.nodeIx n)) :
+    p.own L (p.changesOf L g o) = g (Sum.inl ()) := by
+  induction p with
+  | fuel _ | plus | map | comap => rfl
+
+/-- **Arrowwise normalization.** If every arrow, read in the changes at its two ends, has its
+value at the reference, the readings are normalized. -/
+theorem Plan.normal_of (p : Plan φ i X F) (L : Region) (g : p.NodeChanges L)
+    (o : ∀ n : p.Node, OpeningFrames L (p.nodeIx n)) (M M₀ : p.EdgeMatrices L)
+    (h : ∀ e, inFrames (g (p.edgeTgt e)) (M e) (g (p.edgeSrc e)) = M₀ e) :
+    p.Normal L (p.changesOf L g o) (p.readingsOf L M) (p.readingsOf L M₀) := by
+  induction p with
+  | fuel _ => trivial
+  | plus a b left right =>
+    have ea := a.own_changesOf L (fun n => g (Sum.inr (Sum.inl n)))
+      (fun n => o (Sum.inr (Sum.inl n)))
+    have eb := b.own_changesOf L (fun n => g (Sum.inr (Sum.inr n)))
+      (fun n => o (Sum.inr (Sum.inr n)))
+    refine ⟨?_, ?_, ?_, ?_, left _ _ _ _ (fun e => h (Sum.inr (Sum.inl e))),
+      right _ _ _ _ (fun e => h (Sum.inr (Sum.inr e)))⟩
+    · exact (congrArg (inFrames _ _) ea).trans (h (Sum.inl (Sum.inl (Sum.inl ()))))
+    · exact (congrArg (inFrames _ _) eb).trans (h (Sum.inl (Sum.inl (Sum.inr ()))))
+    · exact (congrArg (fun t => inFrames t _ _) ea).trans (h (Sum.inl (Sum.inr (Sum.inl ()))))
+    · exact (congrArg (fun t => inFrames t _ _) eb).trans (h (Sum.inl (Sum.inr (Sum.inr ()))))
+  | map a _ _ _ child =>
+    have ea := a.own_changesOf L (fun n => g (Sum.inr n)) (fun n => o (Sum.inr n))
+    exact ⟨(congrArg (inFrames _ _) ea).trans (h (Sum.inl ())),
+      child _ _ _ _ (fun e => h (Sum.inr e))⟩
+  | comap b _ _ _ child =>
+    have eb := b.own_changesOf L (fun n => g (Sum.inr n)) (fun n => o (Sum.inr n))
+    exact ⟨(congrArg (fun t => inFrames t _ _) eb).trans (h (Sum.inl ())),
+      child _ _ _ _ (fun e => h (Sum.inr e))⟩
+
+/-! ### The integer matrices of the arrows -/
+
+
+/-- The integer matrix of each arrow at the integral bases: the block injections and projections
+at a sum, the cleared arrow of each image and inverse image. -/
+def Plan.edgeInt (p : Plan φ i X F) :
+    ∀ e : p.Edge, Matrix (p.nodeIx (p.edgeTgt e)).α (p.nodeIx (p.edgeSrc e)).α ℤ := by
+  induction p with
+  | fuel _ => exact fun e => Empty.elim e
+  | plus _ _ left right =>
+    intro e
+    rcases e with ((_ | _) | (_ | _)) | (e | e)
+    · exact blockInl _ _
+    · exact blockInr _ _
+    · exact blockFst _ _
+    · exact blockSnd _ _
+    · exact left e
+    · exact right e
+  | map a f hf rank child =>
+    intro e
+    rcases e with _ | e
+    · exact (f.framed (a.basis (fun _ => 1)) ((a.map f hf rank).basis (fun _ => 1))).cleared.val
+    · exact child e
+  | comap a f hf rank child =>
+    intro e
+    rcases e with _ | e
+    · exact (f.framed ((a.comap f hf rank).basis (fun _ => 1)) (a.basis (fun _ => 1))).cleared.val
+    · exact child e
+
+/-- The integral words are the reductions of the integer matrices of the arrows. -/
+theorem Plan.readingsOf_edgeInt (p : Plan φ i X F) (L : Region) :
+    p.readingsOf L (fun e => dropZ L (p.edgeInt e)) = p.integralReadings L := by
+  induction p with
+  | fuel _ => rfl
+  | plus a b left right =>
+    exact Prod.ext (Prod.ext (dropZ_blockInl L _ _) (Prod.ext (dropZ_blockInr L _ _)
+      (Prod.ext (dropZ_blockFst L _ _) (dropZ_blockSnd L _ _)))) (Prod.ext left right)
+  | map _ _ _ _ child | comap _ _ _ _ child => exact Prod.ext rfl child
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
