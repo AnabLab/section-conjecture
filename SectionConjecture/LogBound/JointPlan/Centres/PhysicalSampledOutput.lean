@@ -65,7 +65,7 @@ theorem physical_sampled_output (T W : FI) (a : HodgeData S H)
     let y := terminalValues (V := a.jets.pointVariables) arc
       (U.values (V := a.jets.pointVariables) hβ σ (X.roots (RingHom.id ℂ)) u t)
     let z := terminalValues (V := a.jets.pointVariables) arc
-      (sampledValues B q m k p hp (Units.mk0 (σ β) ((map_ne_zero σ).mpr hβ)) (u ^ N))
+      (sampledValues (A := onColumns T W a ι) B q m k p hp (Units.mk0 (σ β) ((map_ne_zero σ).mpr hβ)) (u ^ N))
     let Y := nearbyOutputLog z y Z
     y (.inr 2) = z (.inr 2) ∧ y (.inr 5) = z (.inr 5) ∧
     y (A.outputCoordinates (.inr ())) = z (A.outputCoordinates (.inr ())) ∧
@@ -76,7 +76,7 @@ theorem physical_sampled_output (T W : FI) (a : HodgeData S H)
     ((∀ j, Complex.exp (tatePeriod * Z j) = (z j).val) →
       ∀ j, Complex.exp (tatePeriod * Y j) = (y j).val) := by
   intro A y z Y
-  obtain ⟨hb, raw⟩ := sampledValues_stationary B q m k p hp U hβ σ (X.roots (RingHom.id ℂ)) u t ht
+  obtain ⟨hb, raw⟩ := sampledValues_stationary (A := onColumns T W a ι) B q m k p hp U hβ σ (X.roots (RingHom.id ℂ)) u t ht
   have fixed (j : Fin 6) : y (.inr j) = z (.inr j) := by
     exact congrArg (fun a : ℂˣ => if j = 4 then (if arc then 1 else a) else a) (raw j)
   have point : pointValues A y = X.value := funext fun j => X.power (RingHom.id ℂ) j

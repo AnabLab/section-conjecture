@@ -48,7 +48,7 @@ theorem eventually_sampled_columns (B : Band) (V T W : FI) (h d R : ℕ)
         let y := terminalValues (V := a.jets.pointVariables) arc
           (U.values (V := a.jets.pointVariables) hβ σ (X.roots (RingHom.id ℂ)) u t)
         let z := terminalValues (V := a.jets.pointVariables) arc
-          (sampledValues B q m k p hp (Units.mk0 (σ β) ((map_ne_zero σ).mpr hβ)) (u ^ N))
+          (sampledValues (A := onColumns T W a ι) B q m k p hp (Units.mk0 (σ β) ((map_ne_zero σ).mpr hβ)) (u ^ N))
         let Y := nearbyOutputLog z y Z
         let E := torusAt p tatePeriodUnit z Z (.inr 2) (.inr 5)
         let E' := torusAt p tatePeriodUnit y Y (.inr 2) (.inr 5)

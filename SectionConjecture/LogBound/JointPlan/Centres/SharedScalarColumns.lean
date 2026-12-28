@@ -34,11 +34,16 @@ theorem KeepsShared.mul (a : KeepsShared A) (b : KeepsShared B) :
   rw [← mulVec_mulVec, a _, b _]
 
 theorem KeepsShared.act (a : KeepsShared A) (v : J → ℂ) :
-    A *ᵥ Sum.elim (0 : I → ℂ) v = Sum.elim 0 (A.toBlocks₂₂ *ᵥ v) := by
+    A *ᵥ Sum.elim (0 : I → ℂ) v = Sum.elim (0 : I → ℂ) (A.toBlocks₂₂ *ᵥ v) := by
   funext j
   rcases j with j | j
-  · exact congrFun ((a (Sum.elim 0 v)).mpr rfl) j
-  · simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.toBlocks₂₂]
+  · exact congrFun ((a (Sum.elim (0 : I → ℂ) v)).mpr rfl) j
+  · change (∑ l, A (.inr j) l * Sum.elim (0 : I → ℂ) v l) =
+      ∑ l, A (.inr j) (.inr l) * v l
+    rw [Fintype.sum_sum_type]
+    change (∑ l : I, A (.inr j) (.inl l) * (0 : ℂ)) +
+      (∑ l, A (.inr j) (.inr l) * v l) = _
+    simp only [mul_zero, Finset.sum_const_zero, zero_add]
 
 variable [DecidableEq J]
 
@@ -48,8 +53,9 @@ theorem KeepsShared.pull_push (a : KeepsShared A) (F : Tape ℂ (I ⊕ J)) :
   funext k
   apply Submodule.ext
   intro v
-  simp only [pull, push, Submodule.mem_comap, Submodule.mem_map, mulVecLin_apply,
-    Groups.matInr_mulVec]
+  change (∃ w : I ⊕ J → ℂ, w ∈ F k ∧ A *ᵥ w = Groups.matInr I J ℂ *ᵥ v) ↔
+    ∃ w : J → ℂ, Groups.matInr I J ℂ *ᵥ w ∈ F k ∧ A.toBlocks₂₂ *ᵥ w = v
+  simp only [Groups.matInr_mulVec]
   constructor
   · rintro ⟨w, hw, eq⟩
     have z : w ∘ Sum.inl = 0 := (a w).mp (by rw [eq]; rfl)
@@ -131,8 +137,9 @@ theorem keepsShared_lift (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) : KeepsSha
   have eq : (liftScalarMatrix C *ᵥ v) ∘ Sum.inl = v ∘ Sum.inl := by
     rw [liftScalarMatrix, LinearMap.toMatrix'_mulVec]
     funext l
-    change v (.inl l) - 0 = v (.inl l)
-    exact sub_zero _
+    rcases l with l | l
+    · exact sub_zero (v (.inl (.inl l)))
+    · exact sub_zero (v (.inl (.inr l)))
   rw [eq]
 
 theorem keepsShared_aligned (j : Fin R) (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) :
