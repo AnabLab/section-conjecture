@@ -135,7 +135,7 @@ def ReadsGraph (x y : r.P.Cover B.ring →+* ℂ) (j : Routes.Vertex Unit Empty 
       L.cage.W.loc p₀.y L.M.line.w = y (L.coverBase (L.M.centre j))
 
 omit [Algebra.IsAlgebraic ℚ k] in
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- Start with the horizontal component of the common translated cover.
 The chart return uses only the common base of this component. Both
 endpoint equations for evaluating the ordinary tickets hold at the
@@ -170,7 +170,7 @@ theorem from_graph {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.to
 
 local notation "N₁" => r.P.Cover B.ring
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 /-- At the origin choose the embedding once, before the lifts and rebases.
 The two readings are of the same algebraic point at the two places.
 The target desk lift need only give the conjugate values on the moving
