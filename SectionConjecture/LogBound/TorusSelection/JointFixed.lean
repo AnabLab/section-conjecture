@@ -88,6 +88,7 @@ theorem fixed_of_change (M : ModelCert r C R.lines F Menus C₀ q)
 
 variable {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
 
+set_option maxHeartbeats 400000 in
 /-- **Two labels read all horizontal copies.** On a model certificate of the
 lines of the joint realization, one change of constants relates the embeddings of
 the two labels, and one extension of it to `ℂ` reads every horizontal copy with
@@ -100,10 +101,14 @@ theorem reads_change (hr : (S.withDesks H ι).Translated H.emb n r)
     ∃ (g : k ≃+* k) (φ : ℂ ≃+* ℂ),
       (Ce ℓ₀).ext.toQ.comp g.toRingHom = (Ce ℓ).ext.toQ ∧
       φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧ A.Reads E Y R g marks φ := by
-  obtain ⟨g, _, eq⟩ := MarkedCentres.change_constants Ce M.contains_seeds ℓ ℓ₀
+  let : FiniteDimensional ℚ M.site.Q.ground.F := M.site.Q.ground.finite
+  have hK : TorusCharts.Contains (f := f) q.E
+      (R.lines.joint_field f.π.toProjector M.site.Q.ground.F).choose :=
+    M.contains_seeds
+  obtain ⟨g, fix, eq⟩ := MarkedCentres.change_constants Ce hK ℓ ℓ₀
   obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
-  exact ⟨g, φ, eq, hφ,
-    A.read E Y R hr g δ hd marks hm (A.fixed_of_change E Y R M Ce ℓ ℓ₀ g eq) φ hφ⟩
+  exact ⟨g, φ, eq, hφ, A.read E Y R hr g δ hd marks hm
+    (A.fixed_of_joint_field E Y R M.site.Q.ground.F g fix) φ hφ⟩
 
 end Models
 

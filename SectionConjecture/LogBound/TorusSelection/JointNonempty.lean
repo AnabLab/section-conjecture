@@ -41,7 +41,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k] [IsAlgClosed
   [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K L']
   {B : Centre U N K L'} {ε : ℝ}
 
-omit [Algebra.IsAlgebraic ℚ k] in
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 /-- Every seed of the joint input has an endpoint: the base point of a spread
 seed, or the ordinary vertex of a horizontal copy. -/
 theorem SeedSpread.nonempty_ends {σ : k →+* ℂ} (seeds : SeedSpread B σ)
@@ -53,13 +53,13 @@ theorem SeedSpread.nonempty_ends {σ : k →+* ℂ} (seeds : SeedSpread B σ)
   · exact ⟨()⟩
   · exact ⟨none⟩
 
-omit [Algebra.IsAlgebraic ℚ k] in
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 /-- One horizontal copy or one original seed is a seed of the joint input. -/
 theorem SeedInput.nonempty_withDesks (S : SeedInput B ε) (H : Horizontal B) (ι : Type)
     [Finite ι] [Nonempty (ι ⊕ S.Seed)] : Nonempty (S.withDesks H ι).Seed :=
   ‹Nonempty (ι ⊕ S.Seed)›
 
-omit [Algebra.IsAlgebraic ℚ k] in
+omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- The origin lifts to the translated cover as soon as the centre has a point
 in its fibre. -/
 theorem SeedInput.nonempty_lift (S : SeedInput B ε) {σ : k →+* ℂ}
