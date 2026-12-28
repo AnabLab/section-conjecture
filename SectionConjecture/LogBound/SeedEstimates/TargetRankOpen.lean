@@ -30,8 +30,9 @@ private theorem ordinary_ranks (U : DormantFamily R I)
       finrank ℂ (U ℂ v r) = finrank ℂ (U ℂ w r) := by
   obtain ⟨e, he, rank⟩ := h.1.rank_open h.2 π hπ
   refine ⟨e, he, fun v w hv hw r => ?_⟩
-  simpa only [dormantSeries, ModuleFlag.vecScale, finrank_vecSpan] using
-    (rank v hv r).trans (rank w hw r).symm
+  have left := finrank_vecSpan (algebraMap ℂ ℂ⸨X⸩) (U ℂ v r)
+  have right := finrank_vecSpan (algebraMap ℂ ℂ⸨X⸩) (U ℂ w r)
+  exact left.symm.trans (((rank v hv r).trans (rank w hw r).symm).trans right)
 
 omit [DecidableEq I] in
 private theorem kernel_ranks (U : DormantFamily R I)
