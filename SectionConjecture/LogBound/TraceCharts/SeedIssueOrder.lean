@@ -117,9 +117,12 @@ variable (lifts : ℕ+) (hlifts : (lifts : ℕ) = Module.finrank (Localization.A
 local notation "issued" => TorusLevels.PreparedPlan.FramesAt.table
   (SpreadFrames.generic (SpreadSheets.Family.spread (SeedFactors.family tbl) ξ)) lifts
 
+/-- Agreement of the two row counts, including the last window. -/
+def IssuedSize : Prop := (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt
+
 include Z i hlifts in
 /-- The issued count is exactly the number of rows of the trace graph. -/
-theorem issueSize : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt := by
+theorem issueSize : IssuedSize a F levels e he five ξ ν y delay hk w lifts m := by
   have hsize := (tbl).issued_length ξ ν y exts Z delay hk i lifts hlifts m w
     (fun v => Module.finrank (room a (F ν y) (levels ν y) (e ν y) (he ν y) v).D
       (room a (F ν y) (levels ν y) (e ν y) (he ν y) v).E)
@@ -143,24 +146,33 @@ by the receiver. This does not depend on the replica. -/
 def issueWindows : Fin cnt ≃ Fin (ord).marks × Fin w :=
   let l : ℕ+ := ⟨Module.finrank (Localization.Away C.P.d) N₁,
     LiftPairing.degree_pos (E := N₁) (Z.common i)⟩
-  (finCongr (issueSize a F levels e he five ξ ν y Z delay hk i w l rfl 0).symm).trans
+  (finCongr (Eq.symm (issueSize a F levels e he five ξ ν y Z delay hk i w l rfl 0))).trans
     ((tbl).graphWindows ξ ν y exts Z delay hk i base split l rfl 0 w)
 
 /-- The last coordinate is the same on the two sides of the program. -/
-theorem issueWindows_mod (j : Fin cnt) :
-    (issueWindows a F levels e he five ξ ν y Z delay hk i w base j).2.val = j.val % w := rfl
+def WindowResidues : Prop :=
+  ∀ j : Fin cnt, (issueWindows a F levels e he five ξ ν y Z delay hk i w base j).2.val = j.val % w
+
+/-- Read the window from the original ordinal. -/
+theorem issueWindows_mod : WindowResidues a F levels e he five ξ ν y Z delay hk i w base :=
+  fun _ => rfl
 
 local notation "pos" => SeedFactors.positions tbl ξ ν y exts Z delay hk i base lifts hlifts m w
 
 /-- The original position recovers the lift, window and all sheets on the actual
 joint marking, including after scalar extension to the arithmetic sample. -/
-theorem issueSheet (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
-    (a₀ : Fin ((((issued).terms delay hk).marks m ν y : ℕ) * w)) (χ : k →+* qbar) :
+def IssuedSheets : Prop :=
+  ∀ (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
+    (a₀ : Fin ((((issued).terms delay hk).marks m ν y : ℕ) * w)) (χ : k →+* qbar),
     let z₀ := issueWindows a F levels e he five ξ ν y Z delay hk i w base (finCongr hs a₀)
     let f := (pos) a₀
     f.1.1 = (ord).lift z₀.1 ∧ f.2 = z₀.2 ∧ ∀ t j,
       (point a (F ν y) (levels ν y) (e ν y) (he ν y) (orderedSheet z' χ ord z₀.1) ⟨t, j⟩).toRingHom =
-        χ.comp (f.1.2 t j).toRingHom := by
+        χ.comp (f.1.2 t j).toRingHom
+
+/-- Identify all sheets of each issued position on the joint graph. -/
+theorem issueSheet : IssuedSheets a F levels e he five ξ ν y Z delay hk i w lifts hlifts m base := by
+  intro hs a₀ χ
   have h := (tbl).physical ξ ν y exts Z delay hk i base split lifts hlifts m w a₀
   exact ⟨h.1, h.2.1, fun t j => congrArg χ.comp (h.2.2 t j)⟩
 
@@ -170,14 +182,14 @@ attribute [local instance] SpreadSheets.Family.baseAlgebra
 
 local notation "frm" => SpreadSheets.Family.spread (SeedFactors.family tbl) ξ
 
-set_option maxHeartbeats 400000 in
 /-- The room functions used by an ordered ticket are exactly the issued
 ones after both changes of scalars. The premise on the index is the
 conclusion of `TraceCharts.mark_entry` on the planted list. -/
-theorem issue_at_entry (ix : Fin (ord).marks) (x : Z.Γ i)
+def IssuedEntries : Prop :=
+  ∀ (ix : Fin (ord).marks) (x : Z.Γ i)
     (copy : Fin ((frm).count Z delay hk i ν y))
-    (hix : (ord).index ix = (x, copy)) (χ : k →+* qbar) (arch : qbar →+* ℂ)
-    (t : S) (j : J t) (g : (room a (F ν y) (levels ν y) (e ν y) (he ν y) ⟨t, j⟩).E) :
+    (_hix : (ord).index ix = (x, copy)) (χ : k →+* qbar) (arch : qbar →+* ℂ)
+    (t : S) (j : J t) (g : (room a (F ν y) (levels ν y) (e ν y) (he ν y) ⟨t, j⟩).E),
     let u := (base x).toRingHom
     let v := arch.comp χ
     let ticket := orderedSheet (D := towers) (N := N₁) z' χ ord ix
@@ -185,7 +197,12 @@ theorem issue_at_entry (ix : Fin (ord).marks) (x : Z.Γ i)
     arch ((point a (F ν y) (levels ν y) (e ν y) (he ν y) ticket ⟨t, j⟩) (res s₀.room s₀.sep g)) =
       pullback ((frm).F ν y) (v.comp u)
         ((frm).send Z delay hk i ν y u v copy) ((), ⟨t, j⟩)
-        (res s₀.room (SpreadSheets.clear s₀.sep) g) := by
+        (res s₀.room (SpreadSheets.clear s₀.sep) g)
+
+set_option maxHeartbeats 400000 in
+/-- Identify the actual room entry after both extensions of scalars. -/
+theorem issue_at_entry : IssuedEntries a F levels e he five ξ ν y Z delay hk i base := by
+  intro ix x copy hix χ arch t j g
   exact (tbl).graph_entry ξ ν y exts Z delay hk i base (M := fun x => Sol x towers)
     split (arch.comp χ) ix x copy hix t j g
 
@@ -204,19 +221,23 @@ private theorem read_of_sheet {A₀ E₀ V₀ : Type} [CommRing E₀] [CommRing 
 on the receiver sheet. Its base may include a round trip through the
 event pairing. The hypothesis on δ is exactly `reindexSeeds_read`.
 The right side is the zeroth reading of `SeedLine.seedIssuedList`. -/
-theorem issueVertex (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
+def IssuedVertices : Prop :=
+  ∀ (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
     (a₀ : Fin ((((issued).terms delay hk).marks m ν y : ℕ) * w)) (χ : k →+* qbar)
     (t : S) (j : J t) {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ levels ν y t)
     {β : N₁ →+* k}
     (δ : Sol β (sheet a (F ν y) (levels ν y) (e ν y) (he ν y) ⟨t, j⟩))
-    (hδ : δ.toRingHom = (((pos) a₀).1.2 t j).toRingHom) :
+    (_hδ : δ.toRingHom = (((pos) a₀).1.2 t j).toRingHom),
     let z₀ := issueWindows a F levels e he five ξ ν y Z delay hk i w base (finCongr hs a₀)
     let ticket := orderedSheet z' χ ord z₀.1
     ((a.line t).seedSampledVertex (he ν y t) j h₀ hb
       (AtOrder.base a (F ν y) (levels ν y) (e ν y) (he ν y) ticket)
       (point a (F ν y) (levels ν y) (e ν y) (he ν y) ticket ⟨t, j⟩)).1 =
-    ((a.line t).seedSampledVertex (he ν y t) j h₀ hb (χ.comp β) (δ.map χ)).1 := by
-  intro z₀ ticket
+    ((a.line t).seedSampledVertex (he ν y t) j h₀ hb (χ.comp β) (δ.map χ)).1
+
+/-- Recover the formal marking at every receiver vertex. -/
+theorem issueVertex : IssuedVertices a F levels e he five ξ ν y Z delay hk i w lifts hlifts m base := by
+  intro hs a₀ χ t j b₀ h₀ hb β δ hδ z₀ ticket
   have hp := (issueSheet a F levels e he five ξ ν y Z delay hk i w lifts hlifts m base
     hs a₀ χ).2.2 t j
   let V₀ := ((F ν y t).level (levels ν y t)).A →+*
