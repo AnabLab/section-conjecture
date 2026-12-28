@@ -95,7 +95,7 @@ theorem table_time_reads (last : j.val + 1 = R)
     rw [value_translatedQuotient, ht, p.timeCorrection_polynomial]
     refine (A₀).ramp_time_dist j hC hε hr cost _ _ ?_
     intro i hi
-    rw [Location.timeTaylor, PowerSeries.coeff_trunc, if_pos hi]
+    rw [Location.timeTaylor, PowerSeries.coeff_trunc, ite_eq_left hi]
     exact eqn hside l i hi
 
 end WireSide

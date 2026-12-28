@@ -99,9 +99,9 @@ theorem playback_addresses (U : PhysicalTape V₀ z₀ (Request h d)) (step : Bo
   · rintro b (l | ⟨b', r⟩)
     · rw [scalarGerm, sideInputs_equation]
       cases b
-      · rw [if_neg (by decide : false ≠ true), physicalJoint_single]
+      · rw [ite_eq_right (by decide : false ≠ true), physicalJoint_single]
         exact eqn l
-      · rw [if_pos rfl, map_zero, hz, mul_zero]
+      · rw [ite_eq_left rfl, map_zero, hz, mul_zero]
         have no : U.step step true (.inl (.inl l)) = 0 := by
           change U.base step true (.inl l) + 0 = 0
           cases step <;> simp [PhysicalTape.base, PhysicalTape.q, PhysicalTape.address,
@@ -110,12 +110,12 @@ theorem playback_addresses (U : PhysicalTape V₀ z₀ (Request h d)) (step : Bo
         exact ReadsJet.zero hη
     · rw [U.row, scalarGerm, sideInputs_shared]
       by_cases same : b' = b
-      · rw [if_pos same, if_pos same, physicalJoint_single]
+      · rw [ite_eq_left same, ite_eq_left same, physicalJoint_single]
         rcases r with ⟨⟩ | l | l
         · exact constant
         · exact pos l
         · exact neg l
-      · rw [if_neg same, if_neg same, map_zero, hz, mul_zero]
+      · rw [ite_eq_right same, ite_eq_right same, map_zero, hz, mul_zero]
         exact ReadsJet.zero hη
   · intro b μ
     cases b

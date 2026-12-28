@@ -80,9 +80,9 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     · rw [Location.displacedEquation, HodgeData.includeJet_sub]
       by_cases hside : side = true
       · have cancel (u v w : J₀) : u - v - (u - w) = w - v := by abel
-        simp only [if_pos hside, D, ← mul_sub, cancel]
+        simp only [ite_eq_left hside, D, ← mul_sub, cancel]
         exact eqn hside l
-      · simp only [if_neg hside, zero]
+      · simp only [ite_eq_right hside, zero]
         exact diff _
   · apply ReadsJet.exact_read hη
     exact (U.slot_shared base last.le A.jets.embedding hz (.inr (.inr none))).trans
@@ -96,9 +96,9 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
   · intro l
     refine ⟨_, U.slot_negative base last.le e he side hw l, ?_⟩
     by_cases hside : side = true
-    · rw [if_pos hside]
+    · rw [ite_eq_left hside]
       exact neg hside l
-    · simp only [Location.negative, if_neg hside, zero]
+    · simp only [Location.negative, ite_eq_right hside, zero]
       exact diff _
   · intro μ
     apply ReadsJet.exact_read hη

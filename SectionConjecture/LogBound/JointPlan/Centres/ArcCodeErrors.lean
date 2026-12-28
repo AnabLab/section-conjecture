@@ -88,7 +88,7 @@ theorem input_code_le (N b : ℕ) (l : ScalarInputs (V₀).α R)
     rw [PowerSeries.coeff_C_mul] at h
     change ‖_ - (Polynomial.C (((b ^ R : ℕ) : ℂ)) * p.timeTaylor j P).coeff i‖ ≤ ε
     rw [Polynomial.coeff_C_mul, Nat.cast_pow, Location.timeTaylor,
-      PowerSeries.coeff_trunc, if_pos hi]
+      PowerSeries.coeff_trunc, ite_eq_left hi]
     exact h
   · have hg : w∞.HasSeries (fun _ : Unit => s₀) (fun z => z () ^ (v.val + 1))
         (PowerSeries.map e.toRingHom (SmallColumns.arc (R := R) b x (.inr v))) := by
