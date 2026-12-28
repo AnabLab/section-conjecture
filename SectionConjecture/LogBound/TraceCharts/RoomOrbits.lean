@@ -13,6 +13,10 @@ A change of frame `roomDeck v γ` commutes with étale transport (`trSol_comp` o
 it carries loop orbits to loop orbits (`RoomPoints.orbit_comp`). The incidence of the loop orbit
 at a vertex (`SpreadIncidence.ofRoomOrbit`) is therefore equivariant
 (`SpreadIncidence.ofRoomOrbit_equivariant`), and `JointSpread.fibreOrbit_of_decks` applies to it.
+
+The same holds on the actual desk of two vertices (`SpreadIncidence.ofActualPairOrbit`). With
+both vertices equal it reads one frame on its central sheet over the desk. Its loops are those of
+the desk, fewer than those of the room base, so its orbit is the finer coordinate.
 -/
 
 set_option autoImplicit false
@@ -117,6 +121,24 @@ theorem ofRoomOrbit_equivariant (v : Σ t, J t) (kind : DiagramKind)
     (ofRoomOrbit a F levels e₀ he₀ v kind base).Equivariant
       (AtSpread.decks a F levels e₀ he₀) :=
   ofRoom_equivariant v kind base _ _ _ fun _ s => RoomPoints.orbit_comp base _ s
+
+variable (a F levels e₀ he₀) in
+/-- **The loop orbit on the actual desk of two vertices.** Its coordinate is the loop orbit of
+the point of the product of the two sheets over the desk, and a change of frames moves it by
+`PairDesk.deck`. For `v₁ = v₂ = v` this is the single frame of `v` on its central sheet over the
+desk: the loops are those of the desk, not of the room base. -/
+def ofActualPairOrbit (v₁ v₂ : Σ t, J t) (kind : DiagramKind)
+    (base : (EtSite (Sp (a.actualDesk F levels e₀ he₀ v₁ v₂).R₀)).pt) :
+    SpreadIncidence (AtSpread.jointSpread a F levels e₀ he₀) :=
+  ofActualPair v₁ v₂ kind base (RoomPoints.orbit base) (RoomPoints.orbit_trSol base)
+    (fun γ₁ γ₂ X => (fun s => s.comp ((a.actualDesk F levels e₀ he₀ v₁ v₂).deck γ₁ γ₂)) '' X)
+
+/-- **The loop orbit on the actual desk is equivariant.** -/
+theorem ofActualPairOrbit_equivariant (v₁ v₂ : Σ t, J t) (kind : DiagramKind)
+    (base : (EtSite (Sp (a.actualDesk F levels e₀ he₀ v₁ v₂).R₀)).pt) :
+    (ofActualPairOrbit a F levels e₀ he₀ v₁ v₂ kind base).Equivariant
+      (AtSpread.decks a F levels e₀ he₀) :=
+  ofActualPair_equivariant v₁ v₂ kind base _ _ _ fun _ _ s => RoomPoints.orbit_comp base _ s
 
 end SpreadIncidence
 
