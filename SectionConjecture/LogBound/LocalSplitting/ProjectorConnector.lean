@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.LocalSplitting.ChartConnector
 import SectionConjecture.LogBound.Division.Fractions
 import OAI.NumberTheory.Transcendence.Geo.An.Smooth
+import Mathlib.AlgebraicGeometry.Group.Smooth
 
 /-!
 # The common leg in the principal open of the geometric projector
@@ -23,7 +24,7 @@ variable {k : Type} [Field k] {p : ℕ} [Fact p.Prime] [Algebra k (PadicAlgCl p)
   {A : Type} [CommRing A] [Algebra k A]
 
 /-- Paths in a chart of the target with a prescribed complex embedding. -/
-theorem projector_connector (j : Sp A ⟶ (target P).sch.left) [IsOpenImmersion j]
+theorem projector_connector [Algebra ℤ A] (j : Sp A ⟶ (target P).sch.left) [IsOpenImmersion j]
     (hj : j ≫ (target P).sch.hom = Sp.map (algebraMap k A))
     (a : A →ₐ[k] k) (ha : Sp.map a.toRingHom ≫ j = (Additive.toMul (0 : (target P).Point k)).left)
     (S : Finset A) {ε : ℝ} (pos : 0 < ε) :
@@ -50,7 +51,9 @@ theorem projector_connector (j : Sp A ⟶ (target P).sch.left) [IsOpenImmersion 
       (P.A.map (Algebra.ofId P.F ℂ)).map_zero.symm
   have h : IsPullback (pullback.fst P.A.sch.hom (Projection.Geometry.ground P)) (target P).sch.hom
       P.A.sch.hom (Sp.map (algebraMap P.F k)) := IsPullback.of_hasPullback ..
-  letI : LocallyPathConnectedSpace (P.A.sch.hom.An (Sp.pt (algebraMap P.F ℂ))) := CManifold.lpc _
+  have : GrpObj (Over.mk P.A.sch.hom) := inferInstanceAs (GrpObj P.A.sch)
+  have : Smooth P.A.sch.hom := smooth_of_grpObj P.A.sch.hom
+  let : LocallyPathConnectedSpace (P.A.sch.hom.An (Sp.pt (algebraMap P.F ℂ))) := CManifold.lpc _
   have close := chart_connector (algebraMap P.F ℂ) h j hj a c (by
     rw [← Category.assoc, ha]
     exact projected_zero P) y hy S pos
@@ -61,8 +64,8 @@ theorem projector_connector (j : Sp A ⟶ (target P).sch.left) [IsOpenImmersion 
     exact RingHom.congr_fun ground r⟩
   obtain ⟨q, start, finish, inside⟩ := path b proj
   let f (t : unitInterval) : Sol (algebraMap ℤ ℂ) A := ⟨(q t).toRingHom, fun _ => by simp⟩
-  have cont : Continuous f := Sol.isEmbedding.continuous_iff.mpr
-    (continuous_pi fun r => (Sol.continuous_apply r).comp q.continuous)
+  have cont : Continuous f := (Sol.continuous_iff f).mpr fun r =>
+    (Sol.continuous_iff (fun t => q t)).mp q.continuous r
   refine ⟨⟨f, cont⟩, ?_, congrArg Sol.toRingHom finish, fun t r hr => ?_⟩
   · change (q 0).toRingHom = _
     rw [start]
