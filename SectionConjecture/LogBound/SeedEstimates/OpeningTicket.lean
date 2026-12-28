@@ -118,6 +118,24 @@ theorem opening_from_disk (d : SectionPorts H F.O) (a : TablePoint F.G w)
 
 variable {B G : GL I ℤ_[2]}
 
+/-- Reread the very same original sheet and the translated ticket.
+In particular the full deck comparison at issue still applies to
+the measured wire, with no new choice of a raw marking. -/
+theorem OpeningOn.reread {r : Room w.S.c w.M.F w.M.e}
+    {δ : r.E →+* qbar} {hδ : r.Over w.M.q δ}
+    {raw issued : ArchSlice.Wire.Ticket (LetterTable.write w a.rows)}
+    (t : d.OpeningOn (F := F) a p σ₀ r δ hδ raw issued B G)
+    (ℓ' : PrescribedBranch ℂ) (σ' : qbar →+* ℂ) (hd : ℓ'.d = ℓ.d)
+    (W : w.A → ℝ) (hW : ∀ j, W (w.axis j) = ℓ'.S j) (phase : w.A → Circle) :
+    d.OpeningOn (F := F) (a.reread (F := F) ℓ' σ' hd W hW phase) p σ₀ r δ hδ
+      ⟨raw.central, raw.step, raw.carries⟩ ⟨issued.central, issued.step, issued.carries⟩ B G := by
+  obtain ⟨conn, whole, reads, atZero, start, push, change⟩ := t
+  refine ⟨conn, whole, reads, atZero, ?_, push, change⟩
+  have keep : d.AtOpening (F := F) a p σ₀ r δ ℓ'.d B := by
+    rw [hd]
+    exact start
+  exact keep
+
 /-- The observation changes the fields that determine the displacements.
 It preserves the section and its action on the original frame. -/
 theorem OpeningTicket.reread {issued : ArchSlice.Wire.Ticket (LetterTable.write w a.rows)}
@@ -126,12 +144,7 @@ theorem OpeningTicket.reread {issued : ArchSlice.Wire.Ticket (LetterTable.write 
     (W : w.A → ℝ) (hW : ∀ j, W (w.axis j) = ℓ'.S j) (phase : w.A → Circle) :
     d.OpeningTicket (F := F) (a.reread (F := F) ℓ' σ' hd W hW phase) p σ₀
       ⟨issued.central, issued.step, issued.carries⟩ B G := by
-  obtain ⟨r, δ, hδ, raw, conn, whole, reads, atZero, start, push, change⟩ := t
-  refine ⟨r, δ, hδ, ⟨raw.central, raw.step, raw.carries⟩, conn, whole, reads,
-    atZero, ?_, push, change⟩
-  have keep : d.AtOpening (F := F) a p σ₀ r δ ℓ'.d B := by
-    rw [hd]
-    exact start
-  exact keep
+  obtain ⟨r, δ, hδ, raw, o⟩ := t
+  exact (o.reread ℓ' σ' hd W hW phase).ticket
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.SectionPorts
