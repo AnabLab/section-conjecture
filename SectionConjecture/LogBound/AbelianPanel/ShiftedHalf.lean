@@ -58,11 +58,11 @@ theorem shifted_standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap 
       (Matrix.of fun _ j => (extendBasis (base H) b).repr (subtractOrigin E L L₀ v) j)
       0 Ω.val := by
     simpa only [subtractOrigin_apply, extend_coord, Basis.coord_apply] using ht Ω ho v
-  have reg := shifted_moderate E Z L hg hL L₀ (extendBasis (base H) b) Ω T.P.P row
+  have reg : Coefficients.Moderate T.P.P := shifted_moderate E Z L hg hL L₀ (extendBasis (base H) b) Ω T.P.P row
   have full (v) : (F.P.P v).val = Matrix.fromBlocks 1
       (Matrix.of fun _ j => (extendBasis (base H) b).repr (L v) j) 0 Ω.val := by
     simpa only [extend_coord, Basis.coord_apply] using hp Ω ho v
-  have reg₀ := moderate E Z hg L hL (extendBasis (base H) b) Ω F.P.P full
+  have reg₀ : Coefficients.Moderate F.P.P := moderate E Z hg L hL (extendBasis (base H) b) Ω F.P.P full
   let I : Set (Fin h) := {i | i.val < h / 2}
   have shapes (C : Framed (E.p.pt _ Z) m.betti d)
       (hc' : ∀ j, pullN 1 (extensionMap E Z) (C.c (.inr j)) = relativeInvariant (b.coord j) Z)

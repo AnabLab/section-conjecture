@@ -87,7 +87,8 @@ private theorem subtract_row (z : Fin h → ℤ) (n : ℕ) (hn : n ≠ 0)
       rw [Finset.sum_div, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
       simp only [K, Matrix.map_apply, Matrix.of_apply, map_neg, map_div₀,
-        map_intCast, map_natCast, neg_mul, div_mul_eq_mul_div, mul_comm]
+        map_intCast, map_natCast]
+      rw [neg_mul, div_mul_eq_mul_div, mul_comm (z i : ℂ)]
     _ = _ := by rw [col, mul_div_cancel_left₀ _ hne]
 
 include hg in
