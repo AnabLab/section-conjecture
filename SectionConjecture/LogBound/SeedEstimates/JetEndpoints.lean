@@ -28,13 +28,14 @@ private theorem frame_right_inverse :
     ext i j
     simp [frameInvAt, c.value, FrameData.val]
   apply Matrix.map_injective (f := D.val) D.inj
+  dsimp only
   rw [Matrix.map_mul, hM, hN, Units.mul_inv, Matrix.map_one _ D.val.map_zero D.val.map_one]
 
 /-- All coordinates survive through step `-R`, including at special points. -/
 theorem top {L : Type} [Field L] (φ : D.A →+* L) (k : ℤ) (hk : k ≤ -(R : ℤ)) :
     c.target φ k = ⊤ := by
   have full : t.M.val *ᵥ (fun _ => (1 : K)) ∈ framed t.M.val t.e k := by
-    rw [← t.adapted, flag, if_pos hk]
+    rw [← t.adapted, flag, ite_eq_left hk]
     exact Submodule.mem_top
   have deg := (mem_framed_mulVec t.M).mp full
   rw [target]
@@ -57,7 +58,7 @@ theorem bot {L : Type} [Field L] (φ : D.A →+* L) (k : ℤ) (hk : 0 < k) :
       have hji : j ≠ i := by rintro rfl; exact hi hj
       simp [hji]
     have hlow : ¬ k ≤ -(R : ℤ) := by omega
-    rw [← t.adapted, flag, if_neg hlow, if_pos hk, Submodule.mem_bot] at hv
+    rw [← t.adapted, flag, ite_eq_right hlow, ite_eq_left hk, Submodule.mem_bot] at hv
     have zero := congrArg (fun v => (t.M⁻¹).val *ᵥ v) hv
     simp only [mulVec_mulVec, Units.inv_mul, one_mulVec, mulVec_zero] at zero
     have hi0 : (1 : K) = 0 := by simpa using congrFun zero i

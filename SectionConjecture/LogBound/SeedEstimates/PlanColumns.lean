@@ -63,7 +63,7 @@ theorem columns (p : CentralPlan ok D X F s)
     change ∀ u ∈ s.plan.inputs ++ t.plan.inputs, u.seed.OnChart at h
     obtain ⟨a, ca⟩ := hl (fun u hu => h u (List.mem_append_left _ hu))
     obtain ⟨b, cb⟩ := hr (fun u hu => h u (List.mem_append_right _ hu))
-    have e : (l.plus r).family = fun L _ φ => (l.family L φ).plus (r.family L φ) := by
+    have e : (l.plus r).family = fun (L : Type) (hL : Field L) (φ : D.1.A →+* L) => (l.family L φ).plus (r.family L φ) := by
       funext L _ φ
       exact ModuleFlag.scale_plus (algebraMap L L⸨X⸩) (l.evaluate φ) (r.evaluate φ)
     rw [e]
@@ -71,7 +71,7 @@ theorem columns (p : CentralPlan ok D X F s)
   | map f epi l ih =>
     obtain ⟨steps, cols⟩ := ih h
     have e : (CentralPlan.map f epi l).family =
-        fun L _ φ => (l.family L φ).map (castL (f.dR.map φ)) := by
+        fun (L : Type) (hL : Field L) (φ : D.1.A →+* L) => (l.family L φ).map (castL (f.dR.map φ)) := by
       funext L _ φ
       exact ModuleFlag.scale_map (algebraMap L L⸨X⸩) (l.evaluate φ) (f.dR.map φ)
     rw [e]
@@ -79,7 +79,7 @@ theorem columns (p : CentralPlan ok D X F s)
   | comap f mono l ih =>
     obtain ⟨steps, cols⟩ := ih h
     have e : (CentralPlan.comap f mono l).family =
-        fun L _ φ => (l.family L φ).comap (castL (f.dR.map φ)) := by
+        fun (L : Type) (hL : Field L) (φ : D.1.A →+* L) => (l.family L φ).comap (castL (f.dR.map φ)) := by
       funext L _ φ
       exact ModuleFlag.scale_comap (algebraMap L L⸨X⸩) (l.evaluate φ) (f.dR.map φ)
     rw [e]
