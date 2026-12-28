@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.SeedDiscs
 import SectionConjecture.LogBound.TraceCharts.VertexSlice
 import SectionConjecture.LogBound.TraceCharts.GateHolo
 
@@ -81,26 +82,11 @@ theorem exists_graphDiscs [Finite J] (i : Λ₀)
         ∀ u : Joint →+* ℂ, P₀ L₀ (xb u) →
           R.discAt paths frames levels vertices H₀ L₀ (b ∘ xb) u ∧
           ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) → Q₀ L₀ (b (xb u) s) := by
-  have := R.M.D.etale
-  let incl := (C.P.fromSpread B.ring).comp R.M.A.incl
-  have clear (j) (t) (ht : t ∈ R.M.line.holes) (hne : t ≠ R.M.centre j) :
-      IsUnit (incl (R.M.D.ev (R.M.centre j - t))) := by
-    change IsUnit (R.coverBase (R.M.centre j - t))
-    rw [map_sub]
-    exact R.clear_vertex (frames i) (levels i) j t ht hne
-  obtain ⟨H, hH, Q, hQ, h⟩ := EtaleLift.moving_vertices R.M.D.ev R.M.D.zero
-    incl hP R.M.centre R.M.line.holes clear
-  refine ⟨H, hH, Q, hQ, ?_⟩
-  intro L hL
-  let b (x : N₁ →+* ℂ) := if hx : P₀ L x then (h L hL x hx).choose
-    else fun _ : ℂ => x.comp R.coverBase
-  refine ⟨b, fun u hu => ?_⟩
-  have he : b (xb u) = (h L hL (xb u) hu).choose := dite_eq_left hu
-  obtain ⟨h₀, hs⟩ := (h L hL (xb u) hu).choose_spec
-  unfold discAt
-  simp only [Function.comp_apply, he]
-  exact ⟨⟨h₀, fun s h => ⟨(hs s h).1, (hs s h).2.1, (hs s h).2.2.2⟩⟩,
-    fun s h => (hs s h).2.2.1⟩
+  obtain ⟨H, hH, Q, hQ, h⟩ :=
+    R.toSeedLine.exists_seedDiscs (frames i).toSeedFrames (levels i) hP
+  refine ⟨H, hH, Q, hQ, fun L hL => ?_⟩
+  obtain ⟨b, hb⟩ := h L hL
+  exact ⟨b, fun u hu => hb (xb u) hu⟩
 
 omit [DecidableEq Λ₀] in
 /-- Restrict the projection condition of a holomorphic lift to the

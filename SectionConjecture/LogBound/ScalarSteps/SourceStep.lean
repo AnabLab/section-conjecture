@@ -64,6 +64,46 @@ theorem scaled_lift (p : Action s N V) {l : s.Label c i N}
 
 variable [∀ j, NeZero (D j)] (p : Action s N V) (r : ∀ b j, Endpoint N (point (x b j)))
 
+/-- Realize a marked source step using the supplied four menus and their return loops
+(Addendum Proposition B.1(a) and pojunction 85–143). -/
+theorem source_leg_of_menu [E.Kit] {m : ℕ} (hk : 2 ≤ k) (v : AbsoluteValue ℂ ℝ)
+    (hv : ∀ z, v z = ‖z‖)
+    (ends : ∀ a, s.AdmissibleEndpoint c H (u a))
+    (drift : ∀ a, Tendsto (x a) w.U (𝓝 (u a)))
+    (menu : Bool → Bool → Finset (s.Label c i N))
+    (tests : ∀ a b, ∀ l ∈ menu a b, HasHorizontalDisk τ H K (u a) (u b) l)
+    (fetch : ∀ a b, ∃ B', ∀ᶠ j in w.U, HasLogDisks H B' (menu a b) (x a j) (x b j))
+    (hH : 100 ≤ H) (hR : R = signal k (m + 3)) (tune : Tuned w D (R * ρ) H)
+    (X : Bool → StateLimit E V) (q : ErrorBudget ρ t T (B * 2) ζ τ τ)
+    (short : ∀ a, tailNorm (StateLimit.cold E V) (X a) (R * t) ≤ R * ρ / 2)
+    (deep : ∀ a, tailNorm (StateLimit.cold E V) (X a) (R * T) ≤ R * ζ / 2)
+    (loops : ∀ a b, ∀ l ∈ menu a b,
+      ∃ f : C(Circle, StateLimit E V), dist (wCenter f) (X b) ≤ R * τ / 2 ∧
+        (∀ z, dist (f z) (X a) ≤ R * B) ∧ ∀ z ∈ l.good,
+          dist (f z) (run (MatrixIso.perm fun j => p j (l.jump z)) (X a)) ≤ R * τ / 2)
+    (fee : 3 * 10^6 * (R * ρ) ≤ ε * signal k m) :
+    ∃ d : JetRegister V D ⇝ JetRegister V D,
+      (∀ᶠ j in w.U, EqOutside i (x false j) (x true j) ∧
+        ∀ A : Route N i (point (x false j)) (point (x true j)),
+          evalGL j d = Route.port (p j) v c (D j) A (r false j) (r true j)) ∧
+      dist (run d (StateLimit.cold E (mode w D) ⊠ run (turn p (x false) (r false)) (X false)))
+        (StateLimit.cold E (mode w D) ⊠ run (turn p (x true) (r true)) (X true))
+        ≤ ε * signal k m := by
+  let := CauchyBound.holds
+  obtain ⟨d, data, mat⟩ := exists_bidirectional_transport CauchyTransportEstimates.holds
+    c i V p D x menu _ _ hH tune (spin_size hH ends drift i) fetch
+  refine ⟨change p r d, ?_, (change_dist p r d X).trans_le (le_trans ?_ fee)⟩
+  · obtain ⟨_, h⟩ := fetch false true
+    filter_upwards [h] with j hj
+    exact ⟨hj.along, eval_change p r j (mat j) hv (small_of_tube hv hj.tube_left)
+      (small_of_tube hv hj.tube_right) hj.along⟩
+  · have pos : 0 < R := hR.symm ▸ signal_pos (by linarith) _
+    apply scaled_displacement pos q tune short deep data
+    intro a b l hl
+    obtain ⟨L, hL, rfl⟩ := (mem_masks ..).mp hl
+    obtain ⟨f, hc, hb, he⟩ := loops a b L hL
+    exact scaled_lift p (tests a b L hL) f hc hb he
+
 /-- Apply the two budgets from `schedule` to the original marked
 source, with the paired physical signal and the unpaired final fee.
 Use `Calendar.tuned_of_cutoffs` for the order and `exists_fraction`
@@ -91,21 +131,9 @@ theorem source_leg [E.Kit] {m : ℕ} (hk : 2 ≤ k) (v : AbsoluteValue ℂ ℝ)
       dist (run d (StateLimit.cold E (mode w D) ⊠ run (turn p (x false) (r false)) (X false)))
         (StateLimit.cold E (mode w D) ⊠ run (turn p (x true) (r true)) (X true))
         ≤ ε * signal k m := by
-  let := CauchyBound.holds
   obtain ⟨menu, tests, fetch⟩ := menus supply order code ends off drift fixed
-  obtain ⟨d, data, mat⟩ := exists_bidirectional_transport CauchyTransportEstimates.holds
-    c i V p D x menu _ _ hH tune (spin_size hH ends drift i) fetch
-  refine ⟨change p r d, ?_, (change_dist p r d X).trans_le (le_trans ?_ fee)⟩
-  · obtain ⟨_, h⟩ := fetch false true
-    filter_upwards [h] with j hj
-    exact ⟨hj.along, eval_change p r j (mat j) hv (small_of_tube hv hj.tube_left)
-      (small_of_tube hv hj.tube_right) hj.along⟩
-  · have pos : 0 < R := hR.symm ▸ signal_pos (by linarith) _
-    apply scaled_displacement pos q tune short deep data
-    intro a b l hl
-    obtain ⟨L, hL, rfl⟩ := (mem_masks ..).mp hl
-    obtain ⟨f, hc, hb, he⟩ := loops a b L (tests a b L hL)
-    exact scaled_lift p (tests a b L hL) f hc hb he
+  exact source_leg_of_menu p r hk v hv ends drift menu tests fetch hH hR tune X q short deep
+    (fun a b l hl => loops a b l (tests a b l hl)) fee
 
 end
 
