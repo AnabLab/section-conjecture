@@ -309,9 +309,11 @@ The alternative and its layout at the actual list index, the original receipt, o
 embedding `σ'`, one branch per request and test with the issued algebraic root, and the
 issued occurrence of every marked slot. None of these depends on the replica label.
 
-The data of the day are hypotheses for `OrdinaryPick`. Still to add: the restriction of
-`σ'` to the data field and the equality of the occurrences with the issued bank; adding
-them only weakens that goal. -/
+The data of the day are hypotheses for `OrdinaryPick`. Two fields are still missing: the
+restriction of `σ'` to the data field and the equality of the occurrences with the issued
+bank (which also ties the occurrence at a slot to the `Link` point at its lift). Until they
+are in, `OrdinaryPick` is **false** as stated, not just harder: a day can carry arbitrary
+formats and occurrences, and the sample's `MovingEntry` cannot read them. -/
 structure IssuedDay (i : ℕ) where
   alt : RQ → (g.plans (u₀.depth (i + 2))).Active
   layout : rows i alt
@@ -320,8 +322,16 @@ structure IssuedDay (i : ℕ) where
   ℓ' : RQ → Test → HodgeBounds.FourierGates.PrescribedBranch ℂ
   ζ₀ : RQ → Test → qbar
   root : ∀ ν j, (ℓ' ν j).ζ = σ' (ζ₀ ν j)
+  /-- The depth of the branch is the scale to the pair exponent `v.σ i`: the `power` field
+  of `Paired` and of `M5.paired_on_line`. The bound `v.σ i ≤ βmax` is `moving_calendar`. -/
+  power : ∀ ν j, (ℓ' ν j).S true =
+    ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) ^ (v.σ i : ℝ)
   /-- The format shared by the occurrences of each reading order. -/
   form : RQ → Test → SeedEstimates.ArchSlice.OccurrenceFormat
+  /-- The pages of the occurrences use the calibration parameter `η i` of the pairs, as the
+  bank pages `moving.page η (m + 3)` of `PacketEntries` do. The page level and the digit mode
+  are not the pair's size `size zz`; the bank equality fixes them. -/
+  page : ∀ ν j, (form ν j).η = η i
   /-- The issued occurrence at each marked slot, in the issued numbering. The format tag
   of the slot is a projection of it. -/
   occ : ∀ ν j, Fin ((keys i).marks 0 ν (alt ν)) →
@@ -334,7 +344,7 @@ structure IssuedDay (i : ℕ) where
   bills : ∀ ν j, SeedEstimates.ArchSlice.DayBills (occ ν j) pB
 
 local notation "Day" => IssuedDay g tables q u₀ M y book mode refineAtIndex raw v (n := n)
-  (entry := entry) (J := J) (δ := δ) (Bc := Bc) (pB := pB)
+  (entry := entry) (J := J) (δ := δ) (Bc := Bc) (η := η) (pB := pB)
 
 open SeedEstimates.ArchSlice in
 /-- **The pair at a slot reads the issued occurrence of that slot** at the day's
@@ -360,7 +370,8 @@ def DayExists : Prop :=
 /-- **Goal: the ordinary slot pairs read the issued programs.** On every issued day, every
 slot of the four ordinary tests has a pair of the sample that reads its issued occurrence
 (`M5.paired_on_line` or `Paired.of_grades` for the moving half, `Paired.assemble` for `cap`
-and `circle`). The day is the same for all slots. -/
+and `circle`). The day is the same for all slots. False as stated until `IssuedDay` has
+its two missing fields (see there); don't build on it before. -/
 def OrdinaryPick : Prop :=
   ∀ᶠ i in y.L.toFilter, ∀ (s : Day i)
     (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test), j ≠ .H →
@@ -378,7 +389,7 @@ occurrence. `JointReading.moving` with `good` given by `IssuedRead` at the chose
 `Nonempty` is a proposition, so every slot sees the same day. -/
 theorem JointReading.of_issued (hz : 1 - r.window.δ / 2 ≤ z₀.βmax)
     (days : DayExists g tables q u₀ M y book mode refineAtIndex raw v (n := n) (entry := entry)
-      (J := J) (δ := δ) (Bc := Bc) (pB := pB))
+      (J := J) (δ := δ) (Bc := Bc) (η := η) (pB := pB))
     (ordinary : OrdinaryPick g tables q u₀ M y book mode refineAtIndex raw v h (ι := ι)
       (J := J) (H₁ := H₁) (η := η) (size := size) (entry := entry) (pB := pB))
     (atH : HPick g tables q u₀ M y book mode refineAtIndex raw v h (ι := ι)
