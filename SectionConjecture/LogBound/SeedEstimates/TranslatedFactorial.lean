@@ -119,7 +119,8 @@ theorem CentralPlan.prescribed_factorial_readings
       (‖b.time‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖b.time⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
       (∀ j, x j ≠ 0 ∧ ‖x j‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖(x j)⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) →
       a.InstalledLift A₀.jets.pointVariables T J B q m₀ r z β θ hβ c₀ ν i k σ
-        (v false) (v true) z₀ τ u b.time := by
+        (v false) (v true) z₀ τ u b.time x
+        (fun j => D.1.eval (v false).y (c.entry (.inl j))) (fun j => b.point (slots (.inl j))) := by
   have pair := p.translated_torus_pair_at c closed left right boundary
   intro a v reg eq U slots b z₀ sheet e π adapt av hm support y lower n hn torsion mark ℓ paths sampled
     sh J A₀ coeff x points delta common nz endpoints η zero coord deriv
@@ -137,7 +138,7 @@ theorem CentralPlan.prescribed_factorial_readings
   have flag' : (V'.fiber (mark true)).F = (A₀.coefficient true).F := by
     rw [coeff true]
     exact arcF
-  obtain ⟨main, arc, scales, scale, time, timeArc, _, arcPoint, _, _, _, get⟩ :=
+  obtain ⟨main, arc, scales, scale, time, timeArc, mainPoint, arcPoint, _, _, _, get⟩ :=
     pair v reg eq z₀ left' compare A₁ b x (fun j => points (.inr j)) delta hc₀ ((map_ne_zero τ).mpr hθ)
       η zero coord deriv ((extendBasis (base H) A.b).equivFun (L (mark false)))
       (fun _ => A.Ω.val) (fun _ => M)
@@ -172,7 +173,8 @@ theorem CentralPlan.prescribed_factorial_readings
       exact (points _).symm
     have read := get out out' (.inr 2) (.inr 5) eb ea
     refine ⟨sh, A₀, ι, rfl, place, factorial_ordinary T a.W A₀ ι ordinary, main, arc, hx, ha,
-      scales, scale, time, timeArc, norm, read.1, read.2, htime, ?_⟩
+      scales, scale, time, timeArc, mainPoint, heq_of_eq arcPoint, norm,
+      read.1, read.2, eb, ea, htime, ?_⟩
     rw [arcPoint]
     exact fun j => (bounds j).2
 

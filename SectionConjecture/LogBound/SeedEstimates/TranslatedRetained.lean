@@ -90,7 +90,9 @@ theorem CentralPlan.prescribed_retained_readings
           (∀ j, (b i hi).point j ≠ 0 ∧ ‖(b i hi).point j‖ ≤ Real.exp ((k i : ℝ) ^ σ i) ∧
             ‖((b i hi).point j)⁻¹‖ ≤ Real.exp ((k i : ℝ) ^ σ i)) →
           a.InstalledLift V₀ T J B q m₀ r z β θ hβ c₀ ν i (k i) (σ i)
-            (v i x false) (v i x true) (z₀ i x) (τ i) u (b i hi).time := by
+            (v i x false) (v i x true) (z₀ i x) (τ i) u (b i hi).time (b i hi).point
+            (fun j => D.1.eval (v i x false).y (c.entry (.inl j)))
+            (fun j => (b i hi).point ((row i hi).chart.torusAndLie (.inl j))) := by
   have read := p.prescribed_factorial_readings c closed A left right boundary
   intro a K₀ _ _ F _ _ _ V₀ T B q m₀ β θ hβ hθ c₀ hc₀ ν k σ ultra free good hok
     sh row b fixed embed delta ordinary nz C₀ _ χ finish last τ Γ full v z₀ n y hn torsion Wb Wa offsets inside geom
