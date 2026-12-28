@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusCharts.MarkedVertices
+import SectionConjecture.LogBound.TorusCharts.ListedHoles
 
 /-!
 # Several seeds on one translated cover
@@ -18,7 +18,7 @@ namespace SectionConjecture.LogBound.TorusCharts.Centre
 
 noncomputable section
 
-open Vertical AV
+open Vertical AV PeriodBounds.MarkedSystems
 
 variable {k : Type} [Field k] {G : AbVar k} {n N : ℕ} {V : Universal G n}
   {U : ScalarOpen V.family} {K L : Type} [Field K] [Field L]
@@ -65,6 +65,39 @@ theorem OnCover.restrict_P (r : (sigma D).OnCover s z σ) (t : S) : (r.restrict 
 theorem OnCover.restrict_w (r : (sigma D).OnCover s z σ) (t : S) (j : J t) :
     (r.restrict t).w j = r.w ⟨t, j⟩ :=
   rfl
+
+/-- With the punctures of a line installed, a cover whose fixed endpoints
+are the prescribed sections lists every hole at every vertex, except a
+fixed vertex at the cusp. -/
+theorem OnCover.listed_withLine {J I H : Type} {D₀ : B.Paths J I H}
+    {P : PuncturedLineData B.ring} {c : B.ring} {w₀ : J → B.ring} {hc : D₀.FixedClear P c w₀}
+    (C : (D₀.withLine P c w₀ hc).OnCover s z σ) (hfix : ∀ j ∉ D₀.move, C.w j = w₀ j) :
+    C.Listed P c := by
+  classical
+  intro j y hy
+  by_cases h : y = c ∧ j ∉ D₀.move ∧ w₀ j = c
+  · exact .inl ⟨h.1, (hfix j h.2.1).trans h.2.2⟩
+  · exact .inr ⟨.inr ⟨(j, ⟨y, hy⟩), h⟩, rfl⟩
+
+/-- **One translate for all seeds.** Each seed installs the punctures of
+its own line; the joint diagram is interpolated once with the literal fixed
+functions, and each seed lists exactly the holes of its own line. -/
+theorem translate_seeds [IsAlgClosed k] [CharZero k] [Finite S] [∀ t, Finite (J t)]
+    [∀ t, Finite (I t)] [∀ t, Finite (H t)] (P : S → PuncturedLineData B.ring)
+    (c : S → B.ring) (w₀ : ∀ t, J t → B.ring) (hc : ∀ t, (D t).FixedClear (P t) (c t) (w₀ t))
+    (hz : Algebra.adjoin k (Set.range z) = ⊤)
+    (h₀ : ∀ t, ∀ x : B.Fibre, ∀ j ∉ (D t).move, x (w₀ t j) = (D t).fixed x j) :
+    ∃ C : (sigma fun t => (D t).withLine (P t) (c t) (w₀ t) (hc t)).OnCover s z σ,
+      ∀ t, (∀ j ∉ (D t).move, (C.restrict t).w j = w₀ t j) ∧
+        (C.restrict t).Listed (P t) (c t) := by
+  classical
+  let := Fintype.ofFinite (Σ t, I t)
+  let := Fintype.ofFinite (Σ t, H t ⊕ (D t).Extra (P t) (c t) (w₀ t))
+  obtain ⟨C, _, hfix, _⟩ :=
+    (sigma fun t => (D t).withLine (P t) (c t) (w₀ t) (hc t)).translate_fixed
+      σ s z hz (fun j => w₀ j.1 j.2) (fun x j hj => h₀ j.1 x j.2 hj)
+  exact ⟨C, fun t => ⟨fun j hj => hfix ⟨t, j⟩ hj,
+    OnCover.listed_withLine _ fun j hj => hfix ⟨t, j⟩ hj⟩⟩
 
 end Paths
 end
