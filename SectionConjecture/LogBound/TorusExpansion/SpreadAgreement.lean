@@ -61,7 +61,7 @@ variable {G : AbVar k} {n : ℕ} {W : Vertical.Universal G n}
     (U : ScalarOpen W.family) {F : Type} [Field F] [Algebra (MvPolynomial (Fin n) U.C.R) F]
     (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) F))
 
-theorem toField_injective : Function.Injective (U.toField hh hinj) := by
+theorem toField_injective_of_injective : Function.Injective (U.toField hh hinj) := by
   rw [IsLocalization.injective_iff_map_algebraMap_eq (Submonoid.powers U.h)]
   intro a b
   constructor
