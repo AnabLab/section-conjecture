@@ -78,6 +78,42 @@ theorem pay_calendar {D H k ε ρ M τ ζ B : ℝ} {C E : ℕ} {w : s.Code} {i :
 
 end
 
+/-- Keep the common scale and the two graded flag bounds with the gate.
+They allow the endpoint of one code to be compared with the start of
+another code before the representatives are chosen. -/
+theorem calendar_gate_bounds (s : Shape) (C : ℕ) {ε : ℝ} (he : 0 < ε) :
+    ∃ (ρ : ℝ) (E : ℕ), 0 < ρ ∧ ∀ [Schanuel.StateSpace.Facts] {ι : Type} {B : ScaledFamily ι}
+      {K S : LogScale B.U} {N R : ℕ} {η M L : ℝ} (F : Measurement B K S N R η),
+      MatrixModels.Fits B K N R → 10 * E + 10 * s.R ≤ N → 0 ≤ M →
+      ∀ (c : ι → s.Code) (j : ι → s.Q) (u : ι → Bool → s.Q → ℂ),
+      (∀ᶠ i in B.U, s.CodeBounds (c i) (K.height i ^ C)) →
+      (∀ᶠ i in B.U, ∀ t q, ‖u i t q‖ ≤ L * K.height i ^ 4) →
+      (∀ᶠ i in B.U, ∀ t, ∀ d ∈ s.support (c i), ‖spin (dot d (u i t))‖ ≤ 1 / 2) →
+      (∀ᶠ i in B.U, ∀ a b, EqOutside (j i) (u i a) (u i b)) →
+      ∀ᶠ i in B.U, PaidCalendarStep (K.height i) ε M (c i) (j i) (u i)
+        (fun a => calendarFlag F E c (fun i => u i a) i) ∧
+        ∀ a, s.GradedGLBounds (2 * ρ * K.height i ^ 9) E (s.flag (c i) (u i a)) := by
+  obtain ⟨ρ, E, hr, fee, first⟩ := strip_schedule s C he
+  refine ⟨ρ, E, hr, ?_⟩
+  intro _ ι B K S N R η M L F fit room hm c j u code size letters off
+  obtain ⟨D, P, hd, hp, radius, width⟩ := calendar_parameters s R
+  obtain ⟨ζ, _, later⟩ := first D M hd hm
+  obtain ⟨τ, budget, last⟩ := later P hp
+  have supply : ∀ᶠ i in B.U, DiskEstimates s C E τ (2 * ρ * K.height i ^ 9) :=
+    (K.grows.eventually last).mono fun _ h => h.2.2.1
+  have offers := calendar_offers F fit room hr budget.tau_pos hd radius width
+    supply code j size letters off
+  have wide : 5 * E ≤ R := by
+    have := fit.big
+    omega
+  filter_upwards [offers, K.grows.eventually last, K.grows.eventually (height_range hr L),
+    calendar_order (K := K) wide, code, size, letters, off] with i hi h range order hc hs hl ho
+  obtain ⟨menu, ends, labels, plays⟩ := hi
+  have inputs := height_inputs (zero_le_two.trans h.1) range hc (hs false) (hl false) order
+  refine ⟨?_, fun a => h.2.2.1.port inputs.1 (ends a)⟩
+  intro _ g
+  exact pay_calendar h.2.2.1 h.2.1 rfl (fee _ h.1) budget inputs.2.2 inputs.1 ends ho
+    menu labels plays g
 /-- The measured scalar gate at height `2 * ρ * k ^ 9` (trcal 449–495,
 pojunction 146–201). Only the disk exponent is needed before choosing
 the measurement. The code, angle and endpoints may all move with the
@@ -94,26 +130,10 @@ theorem calendar_gate (s : Shape) (C : ℕ) {ε : ℝ} (he : 0 < ε) :
       (∀ᶠ i in B.U, ∀ a b, EqOutside (j i) (u i a) (u i b)) →
       ∀ᶠ i in B.U, PaidCalendarStep (K.height i) ε M (c i) (j i) (u i)
         (fun a => calendarFlag F E c (fun i => u i a) i) := by
-  obtain ⟨ρ, E, hr, fee, first⟩ := strip_schedule s C he
+  obtain ⟨_, E, _, step⟩ := calendar_gate_bounds s C he
   refine ⟨E, ?_⟩
   intro _ ι B K S N R η M L F fit room hm c j u code size letters off
-  obtain ⟨D, P, hd, hp, radius, width⟩ := calendar_parameters s R
-  obtain ⟨ζ, _, later⟩ := first D M hd hm
-  obtain ⟨τ, budget, last⟩ := later P hp
-  have supply : ∀ᶠ i in B.U, DiskEstimates s C E τ (2 * ρ * K.height i ^ 9) :=
-    (K.grows.eventually last).mono fun _ h => h.2.2.1
-  have offers := calendar_offers F fit room hr budget.tau_pos hd radius width
-    supply code j size letters off
-  have wide : 5 * E ≤ R := by
-    have := fit.big
-    omega
-  filter_upwards [offers, K.grows.eventually last, K.grows.eventually (height_range hr L),
-    calendar_order (K := K) wide, code, size, letters, off] with i hi h range order hc hs hl ho
-  obtain ⟨menu, ends, labels, plays⟩ := hi
-  have inputs := height_inputs (zero_le_two.trans h.1) range hc (hs false) (hl false) order
-  intro _ g
-  exact pay_calendar h.2.2.1 h.2.1 rfl (fee _ h.1) budget inputs.2.2 inputs.1 ends ho
-    menu labels plays g
+  exact (step F fit room hm c j u code size letters off).mono fun _ h => h.1
 
 end
 

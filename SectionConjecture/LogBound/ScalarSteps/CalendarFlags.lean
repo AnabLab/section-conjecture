@@ -229,16 +229,17 @@ private theorem quasi_dual (M : ι → GL s.Wire ℤ) :
       map_add' := (ComplexDigits.iAct _ (M i)⁻¹.valᵀ).map_add }
   exact .addEquiv e
 
-/-- An integral change of the full flag acts on the measured register by
-the dual permutation, even with an exponentially small error after the
-change. The identity change thus handles the two endpoint tests as well. -/
-theorem calendar_relabel (hρ : 0 < ρ) (hk : ∀ i, 0 < K.height i)
+/-- Use a separate error exponent at a change of frame. Its ratio to
+the base height must tend to infinity. In particular the junctions of
+pojunction 172–191 need not have the height of the Taylor disks. -/
+theorem calendar_relabel_of_rate (hρ : 0 < ρ) (hk : ∀ i, 0 < K.height i)
     (room : 10 * D + 10 * s.R ≤ N)
     {x y : ι → GL s.Wire ℂ}
     (hx : ∀ᶠ i in B.U, s.GradedGLBounds (2 * ρ * K.height i ^ 9) D (x i))
     (hy : ∀ᶠ i in B.U, s.GradedGLBounds (2 * ρ * K.height i ^ 9) D (y i))
-    (M : ι → GL s.Wire ℤ)
-    (close : ∀ᶠ i in B.U, s.Close (2 * ρ * K.height i ^ 9)
+    (M : ι → GL s.Wire ℤ) {H : ι → ℝ}
+    (grow : Tendsto (fun i => H i / K.height i) B.U atTop)
+    (close : ∀ᶠ i in B.U, s.Close (H i)
       (GeneralLinearGroup.map (Int.castRingHom ℂ) (M i) * x i) (y i)) :
     F.x (s.series (10 * D) B.U y) =
       LimitState.relabel (fun i => ComplexDigits.iDual (screen K R i) (M i))
@@ -255,13 +256,11 @@ theorem calendar_relabel (hρ : 0 < ρ) (hk : ∀ i, 0 < K.height i)
     apply (K.tiny_seqGerm (fun i =>
       ((GeneralLinearGroup.map (Int.castRingHom ℂ) (M i) * x i).val a b - (y i).val a b))).mpr
     intro c _
-    have grow := ((tendsto_pow_atTop (by decide : (8 : ℕ) ≠ 0)).comp K.grows).const_mul_atTop
-      (show 0 < 2 * ρ by positivity)
     filter_upwards [close, grow.eventually (eventually_ge_atTop c)] with i hi hc
     rw [← dist_eq_norm_sub]
     refine (hi a b).trans (Real.exp_le_exp.mpr ?_)
-    rw [neg_mul, neg_le_neg_iff, pow_succ, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right hc (hk i).le
+    rw [neg_mul, neg_le_neg_iff]
+    exact (le_div_iff₀ (hk i)).mp hc
   have arrow := coincidentProfile_arrow (k := s.grade) (M := matrixGerm B.U m)
     (g := linearGerm B.U x) (h := linearGerm B.U y)
     F.midscale tx.dorm ty.dorm err
@@ -273,6 +272,27 @@ theorem calendar_relabel (hρ : 0 < ρ) (hk : ∀ i, 0 < K.height i)
   have eq := LimitState.relabel_eq_of_length hp.symm
     (F.arrowDial (M := m) tx ty arrow) len.le
   exact (LimitState.relabel_symm_cancel' hp _).symm.trans (congrArg _ eq)
+
+/-- An integral change of the full flag acts on the measured register by
+the dual permutation, even with an exponentially small error after the
+change. The identity change thus handles the two endpoint tests as well. -/
+theorem calendar_relabel (hρ : 0 < ρ) (hk : ∀ i, 0 < K.height i)
+    (room : 10 * D + 10 * s.R ≤ N)
+    {x y : ι → GL s.Wire ℂ}
+    (hx : ∀ᶠ i in B.U, s.GradedGLBounds (2 * ρ * K.height i ^ 9) D (x i))
+    (hy : ∀ᶠ i in B.U, s.GradedGLBounds (2 * ρ * K.height i ^ 9) D (y i))
+    (M : ι → GL s.Wire ℤ)
+    (close : ∀ᶠ i in B.U, s.Close (2 * ρ * K.height i ^ 9)
+      (GeneralLinearGroup.map (Int.castRingHom ℂ) (M i) * x i) (y i)) :
+    F.x (s.series (10 * D) B.U y) =
+      LimitState.relabel (fun i => ComplexDigits.iDual (screen K R i) (M i))
+        (F.x (s.series (10 * D) B.U x)) := by
+  refine calendar_relabel_of_rate F hρ hk room hx hy M ?_ close
+  have grow := ((tendsto_pow_atTop (by decide : (8 : ℕ) ≠ 0)).comp K.grows).const_mul_atTop
+    (show 0 < 2 * ρ by positivity)
+  refine grow.congr' (.of_forall fun i => ?_)
+  rw [eq_div_iff (hk i).ne', pow_succ, ← mul_assoc]
+  rfl
 
 open Circuit CAT
 
