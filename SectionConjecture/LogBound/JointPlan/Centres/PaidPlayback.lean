@@ -94,6 +94,7 @@ theorem uniform_playback_allowance (V T W : FI) (h d : ℕ) {R : ℕ} (hR : 1 < 
   choose n bound using fun z : (Fin h → V.α) × Fin h =>
     playback_allowance ((FactorialColumns.parameters V T W hR z.1 z.2).layout (Request h d)).shape
   obtain ⟨N, le⟩ := (Set.finite_range n).bddAbove
-  exact ⟨N, fun sel a => (bound (sel, a)).mono (le (Set.mem_range_self (sel, a)))⟩
+  exact ⟨N, fun sel a => PlaybackAllowance.mono (bound (sel, a))
+    (le (Set.mem_range_self (sel, a)))⟩
 
 end SectionConjecture.LogBound.JointPlan.Centres.WireSide
