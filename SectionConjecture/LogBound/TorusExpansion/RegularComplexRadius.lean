@@ -46,32 +46,32 @@ private theorem germ_growth (z : Fin h → E) (χ : E →ₐ[k] k)
   let := m.toAlgebra
   have : Algebra.Etale P E := RingHom.etale_algebraMap.mp het
   let A := Localization.Away r.den
-  let π := algebraMap E A
+  let ι := algebraMap E A
   have unit : IsUnit (F r.den) := by
     rw [isUnit_iff_constantCoeff, hz]
     exact isUnit_iff_ne_zero.mpr r.nz
   let f : A →+* MvPowerSeries (Fin h) k :=
     IsLocalization.Away.lift r.den (g := F.toRingHom) unit
-  have hf (a : E) : f (π a) = F a := IsLocalization.Away.lift_eq r.den _ a
-  let a : A := IsLocalization.Away.invSelf r.den * π r.num
+  have hf (a : E) : f (ι a) = F a := IsLocalization.Away.lift_eq r.den _ a
+  let a : A := IsLocalization.Away.invSelf r.den * ι r.num
   have ha : f a = g := by
     apply unit.mul_left_cancel
     rw [hr, ← hf, ← hf, ← map_mul]
-    unfold a π
+    unfold a ι
     rw [← mul_assoc, IsLocalization.Away.mul_invSelf, one_mul]
   let v (ψ : k →+* ℂ) := (NormedField.toAbsoluteValue ℂ).comp ψ.injective
   have hc (ψ : k →+* ℂ) (x : k) :
       ∃ b : k, f (algebraMap P A (MvPolynomial.C x)) = C b := by
     refine ⟨x, ?_⟩
     rw [IsScalarTower.algebraMap_apply P E A]
-    change f (π (m (MvPolynomial.C x))) = C x
+    change f (ι (m (MvPolynomial.C x))) = C x
     rw [hf, show m (MvPolynomial.C x) = algebraMap k E x from
       MvPolynomial.eval₂Hom_C _ _ _, F.commutes, ← c_eq_algebraMap]
   have hx (ψ : k →+* ℂ) (i : Fin h) :
       ∃ b : k, f (algebraMap P A (MvPolynomial.X i)) = C b + X i := by
     refine ⟨χ (z i), ?_⟩
     rw [IsScalarTower.algebraMap_apply P E A]
-    change f (π (m (MvPolynomial.X i))) = _
+    change f (ι (m (MvPolynomial.X i))) = _
     rw [hf, show m (MvPolynomial.X i) = z i from MvPolynomial.eval₂Hom_X' _ _ _, hF]
   obtain ⟨D, hD, bound⟩ := uniform_chart (k := k) (R := A) (fun _ : k →+* ℂ => f)
     v (some : Fin h → Option (Fin h)) (fun _ : Unit => a) hc hx
@@ -88,6 +88,7 @@ private theorem germ_growth (z : Fin h → E) (χ : E →ₐ[k] k)
   exact hb.trans (exp_le_exp.mpr (mul_le_mul (le_max_left ..)
     (le_add_of_nonneg_right zero_le_one) (Nat.cast_nonneg _) pos))
 
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 private theorem primitive_growth (g : MvPowerSeries (Fin h) k)
     (D : Fin h → ℝ)
     (bound : ∀ i (ψ : k →+* ℂ) (d : Fin h →₀ ℕ),
