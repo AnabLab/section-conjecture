@@ -39,6 +39,9 @@ variable {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
   (F : ∀ t, SeedFrames (a.line t).cage.W)
   [Fintype S] (levels : S → ℕ)
 
+namespace AtOrder
+
+variable (e : ℕ+) (he : ∀ i, Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ e.val)
 
 /-- Issue exactly one factor for the named vertex on its seed's line. -/
 def spreadSheet (v : Σ t, J t) : SpreadSheet (C.P.fromSpread B.ring) where
@@ -47,10 +50,24 @@ def spreadSheet (v : Σ t, J t) : SpreadSheet (C.P.fromSpread B.ring) where
   c := (a.line v.1).M.centre v.2
   G := GL (F v.1).I (ZMod (2 ^ levels v.1))
   F := (a.line v.1).seedLevel (F v.1) (levels v.1)
-  e := (a.line v.1).seedOrder ((a.family F).order levels) v.2
-  room := a.room F levels v
+  e := (a.line v.1).seedOrder e v.2
+  room := room a F levels e he v
   b := (a.line v.1).M.D.toSpread
   sep := a.clear F levels v
+
+omit [Fintype S] in
+theorem spreadSheet_actual (v : Σ t, J t) :
+    (spreadSheet a F levels e he v).actual = sheet a F levels e he v := rfl
+
+omit [Fintype S] in
+theorem spreadSheet_room (v : Σ t, J t) :
+    (spreadSheet a F levels e he v).room = room a F levels e he v := rfl
+
+end AtOrder
+
+/-- The issued factor at the order of the selected levels. -/
+def spreadSheet (v : Σ t, J t) : SpreadSheet (C.P.fromSpread B.ring) :=
+  AtOrder.spreadSheet a F levels ((a.family F).order levels) ((a.family F).dvd_order levels) v
 
 theorem spreadSheet_actual (v : Σ t, J t) :
     (a.spreadSheet F levels v).actual = a.sheet F levels v := rfl
