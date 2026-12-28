@@ -23,7 +23,6 @@ section Restriction
 variable {I J : Type} [Fintype I] [Fintype J]
 
 /-- The common zero set of the extra inputs is preserved in both directions. -/
-/-- The endomorphism preserves the subspace of shared coordinates in both directions. -/
 def KeepsShared (M : Matrix (I ⊕ J) (I ⊕ J) ℂ) : Prop :=
   ∀ v, (M *ᵥ v) ∘ Sum.inl = 0 ↔ v ∘ Sum.inl = 0
 
