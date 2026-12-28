@@ -76,7 +76,7 @@ def SectionPorts.equations {n : FI} {A : GradePresentation n}
     GradePresentation.Equations (E := E) A X where
   base j i := (t.face j).ψ ((A.O.B j).face.X i)
   slope := t.slope
-  eval ℓ p := ⟨t.arcs p.y, read ℓ p, t.base_eval p.y, fun _ _ => rfl⟩
+  chosen ℓ p := ⟨t.arcs p.y, read ℓ p, t.base_eval p.y, fun _ _ => rfl⟩
 
 namespace Requests
 

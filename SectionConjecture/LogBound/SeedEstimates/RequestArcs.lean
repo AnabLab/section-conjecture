@@ -31,13 +31,13 @@ variable {A : GradePresentation n} {X : PrescribedBranch ℂ → EmbeddingReturn
     GradePresentation n} (v : Equations (E := E) A X)
 
 def arcs (ℓ : PrescribedBranch ℂ) (p : EmbeddingReturn E.1) : ∀ j, Arc (A.O.B j) :=
-  (v.eval ℓ p).choose
+  (v.chosen ℓ p).val
 
 theorem reads (ℓ : PrescribedBranch ℂ) (p : EmbeddingReturn E.1) :
     ReadsOn A.V (v.arcs ℓ p) (X ℓ p).V ∧
     (∀ j i, E.1.eval p.y (v.base j i) = (v.arcs ℓ p j).b i) ∧
     (∀ j i, E.1.eval p.y (v.slope j i) = (v.arcs ℓ p j).slope i) :=
-  (v.eval ℓ p).choose_spec
+  (v.chosen ℓ p).property
 
 theorem good (y : E.1.Mark) :
     ∀ j, E.1.eval y ∘ v.base j ∈ (A.O.B j).face.good := by
