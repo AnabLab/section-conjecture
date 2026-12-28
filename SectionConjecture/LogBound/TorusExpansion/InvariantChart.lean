@@ -55,7 +55,7 @@ theorem invariant_sub_const (ℓ : Module.Dual k G.ratLie) (Y : G.pt (base k A))
   let Z := G.map (Algebra.ofId k A).toRingHom (base_map (Algebra.ofId k A)) T
   have hi : AGp.invariant ℓ Z = KaehlerDifferential.map k k k A (AGp.invariant ℓ T) :=
     (AGp.map_invariant _ _).symm
-  have : Subsingleton Ω[k⁄k] := KaehlerDifferential.subsingleton_of_surjective
+  have : Subsingleton Ω[k⁄k] := KaehlerDifferential.subsingleton_of_surjective k k
     (fun x => ⟨x, rfl⟩)
   have h0 : AGp.invariant ℓ Z = 0 := by
     rw [hi, show AGp.invariant ℓ T = 0 from Subsingleton.elim _ _, map_zero]

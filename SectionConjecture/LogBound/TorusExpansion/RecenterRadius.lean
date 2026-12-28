@@ -40,9 +40,9 @@ private theorem weight_bound {s t : ι → ℝ} (hs : ∀ j, 0 < s j) (hst : ∀
   classical
   letI := Fintype.ofFinite ι
   rw [World.monomialValue, World.monomialValue, Finsupp.prod_pow, Finsupp.prod_pow,
-    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase Finset.univ (fun j => t j ^ (d + Finsupp.single i 1) j)
-      (Finset.mem_univ i), Finsupp.add_apply, Finsupp.single_eq_same, ← mul_assoc, mul_right_comm]
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  conv_rhs => rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  rw [Finsupp.add_apply, Finsupp.single_eq_same, ← mul_assoc, mul_right_comm]
   have h := (pow_gap (hs i) (hst i) (d i)).trans
     (sub_le_self _ (pow_nonneg (hs i).le _))
   refine mul_le_mul h ?_ (Finset.prod_nonneg fun j _ => pow_nonneg (hs j).le _)
