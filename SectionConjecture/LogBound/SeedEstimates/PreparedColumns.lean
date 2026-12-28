@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.SeedEstimates.PreparedJet
 
 /-!
-# The rational equations and output of a prepared jet
+# The rational equations and output of the marked columns
 
 The moving columns give all integral solutions of the original rational
 equations in the adjusted basis. On those columns the polynomial and
@@ -11,7 +11,7 @@ coefficient coordinates have one common rational scale.
 set_option autoImplicit false
 noncomputable section
 
-namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.PreparedJet
+namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
 
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
 open OAI.NumberTheory.Transcendence Groups PeriodBounds MarkedSystems FormalFlags
@@ -21,17 +21,43 @@ attribute [local instance] Clarity.holds
 
 variable {h d R : ℕ}
 
+variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
+    {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D}
+    {F : ModuleFlag K (PeriodFlags.Ix h d R)}
+    {Y : Panel 2 D.1 (PeriodFlags.Ix h d R)}
+
+/-- The part of the marking needed to read the moving flags. The same
+calculation works before and after applying the common Tate twist. -/
+structure DisplayColumns (p : CentralPlan ok D Y F s) where
+  a : p.ArithmeticMarking
+  m : ℕ
+  n : ℕ
+  hm : 0 < m
+  W : FI
+  b : Module.Basis W.α ℤ (a.adjusted m n)
+  marker : W.α → ℝ
+  u : Restriction W h d R
+  allowed : u.U = (a.clear.equations.rangeRestrict.comp (a.adjusted m n).subtype).ker.map
+    b.equivFun.toLinearMap
+  reads : ∀ x : (a.clear.equations.rangeRestrict.comp (a.adjusted m n).subtype).ker,
+    ∃ y : u.U, y.val = b.equivFun x.val ∧ (m : ℤ) • u.read y = a.clear.columns x.val.val
+  cold : ColdCoordinates p (a.rationalColumns b)
+
+/-- Forget the transport and weight bounds when only the two tapes are used. -/
+def PreparedJet.displayColumns {H : Hall}
+    {U : Panel 2 H (Request h d)} {V : Panel 2 H (Request h (R - 1))} {r : Pass D.1 H}
+    {p : CentralPlan ok D ((jetSum (R := R) U V).pull r) F s}
+    {j : ℕ} (a : PreparedJet p j) : DisplayColumns p :=
+  ⟨a.a, a.m, a.n, a.hm, a.W, a.b, a.marker, a.u, a.allowed, a.reads, a.cold⟩
+
+namespace DisplayColumns
+
 private lemma moving_lift {W : FI} {u : Restriction W h d R}
     (b : u.Basis) (y : JointPlan.Centres.Source u.forgotten h d R → ℤ) :
     b.moving *ᵥ y = (b.lift y).val :=
   LinearMap.toMatrix'_mulVec (u.U.subtype.comp b.lift.toLinearMap) y
 
-variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
-    {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D} {H : Hall}
-    {U : Panel 2 H (Request h d)} {V : Panel 2 H (Request h (R - 1))}
-    {F : ModuleFlag K (PeriodFlags.Ix h d R)} {r : Pass D.1 H}
-    {p : CentralPlan ok D ((jetSum (R := R) U V).pull r) F s}
-    {j : ℕ} (d₀ : PreparedJet p j)
+variable {p : CentralPlan ok D Y F s} (d₀ : DisplayColumns p)
 
 set_option maxHeartbeats 400000 in
 private lemma columns_apply (x : d₀.W.α → ℤ) :
@@ -98,4 +124,6 @@ theorem out_columns (b : d₀.u.Basis) (y : JointPlan.Centres.Source d₀.u.forg
   simp only [b.read, zsmul_eq_mul, Int.cast_natCast] at hi
   rw [mul_assoc, hi, inv_mul_cancel_left₀ hd]
 
-end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.PreparedJet
+end DisplayColumns
+
+end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

@@ -21,12 +21,10 @@ attribute [local instance] Clarity.holds
 
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D} {h d R : ℕ}
-    {H : Hall} {U : Panel 2 H (Request h d)} {V : Panel 2 H (Request h (R - 1))}
-    {F : ModuleFlag K (PeriodFlags.Ix h d R)} {r : Pass D.1 H}
-    {p : CentralPlan ok D ((PeriodFlags.jetSum (R := R) U V).pull r) F s}
-    {j : ℕ} (a : PreparedJet p j) (b : a.u.Basis)
+    {Y : Panel 2 D.1 (PeriodFlags.Ix h d R)} {F : ModuleFlag K (PeriodFlags.Ix h d R)}
+    {p : CentralPlan ok D Y F s} (a : DisplayColumns p) (b : a.u.Basis)
 
-namespace PreparedJet
+namespace DisplayColumns
 
 open JointPlan.Centres.WireSide JointPlan.Centres.Restriction
 
@@ -38,7 +36,6 @@ theorem moving_blocks {ι : Type} [Finite ι]
     (w : (a.cold.live.table π onto).Window a.cold.live.plan) (src : w.SourceGoal)
     (hb : w.b = 1) {I X O : FI} (z : EmbeddingReturn D.1) (hz : z ∈ w.W)
     (A G : BlockFrame (LongScalar (systems a.W h d R I X O))) (cost : ℝ) :
-    let Y := (PeriodFlags.jetSum (R := R) U V).pull r
     ∃ Q : BlockBases (systems a.W h d R I X O),
       Q.scalar = A ∧ Q.dormantScalar = G ∧ w.Source z (Q.matrices a.marker cost) ∧
       ∀ (t : ℤ) (P' : Request h d → ℂ) (D' : Coeff h d R → ℂ),
@@ -46,7 +43,6 @@ theorem moving_blocks {ι : Type} [Finite ι]
         Sum.elim P' D' ∈ push (Y.P z.y).val (p.evaluate (D.1.eval z.y)) t) ∧
       ((∃ u, b.movingVector u P' D' ∈ Q.dormantMoving.tape t) ↔
         Sum.elim P' D' ∈ quiescent (z.shot Y).H t) := by
-  intro Y
   obtain ⟨Q, ha, hg, hs⟩ := (src (a.cold.live.exhibits π onto)).1
     (I := I) (X := X) (O := O) (h := h) (t := d) (r := R) z hz A G a.marker cost
   refine ⟨Q, ha, hg, hs, ?_⟩
@@ -59,5 +55,5 @@ theorem moving_blocks {ι : Type} [Finite ι]
   rw [clearChange, clearChange] at read
   exact read
 
-end PreparedJet
+end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

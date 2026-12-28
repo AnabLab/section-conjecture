@@ -26,12 +26,10 @@ attribute [local instance] Clarity.holds
 
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D} {h d R : ℕ}
-    {H : Hall} {U : Panel 2 H (Request h d)} {V : Panel 2 H (Request h (R - 1))}
-    {F : ModuleFlag K (PeriodFlags.Ix h d R)} {r : Pass D.1 H}
-    {p : CentralPlan ok D ((PeriodFlags.jetSum (R := R) U V).pull r) F s}
-    {j : ℕ} (a : PreparedJet p j) (b : a.u.Basis)
+    {Y : Panel 2 D.1 (PeriodFlags.Ix h d R)} {F : ModuleFlag K (PeriodFlags.Ix h d R)}
+    {p : CentralPlan ok D Y F s} (a : DisplayColumns p) (b : a.u.Basis)
 
-namespace PreparedJet
+namespace DisplayColumns
 
 set_option maxHeartbeats 400000 in
 /-- Read the two output summands jointly on a single complex flag. -/
@@ -51,8 +49,8 @@ theorem moving_read {A : Tape ℂ a.W.α} {T : Tape ℂ (PeriodFlags.Ix h d R)}
     carry t (Sum.elim P' D')
 
 set_option maxHeartbeats 400000 in
-/-- On an actual window these are the central flags of the original
-jet panel at the prescribed Betti marking. The same forgotten block is
+/-- On an actual window these are the central flags of the chosen
+central panel at the prescribed Betti marking. The same forgotten block is
 used for both readings, with independent existential coordinates. -/
 theorem window_readings {ι : Type} [Finite ι]
     (π : MvPolynomial ι ℚ →+* D.1.A) (onto : Surjective π)
@@ -60,14 +58,12 @@ theorem window_readings {ι : Type} [Finite ι]
     {I X O : FI} (z : EmbeddingReturn D.1) (M : WireSide.Matrices a.W I X O h d R)
     (hm : w.Source z M) (blocks : WireSide.RawBlocks M)
     (t : ℤ) (P' : Request h d → ℂ) (D' : Coeff h d R → ℂ) :
-    let Y := (PeriodFlags.jetSum (R := R) U V).pull r
     ((∃ u, b.movingVector u P' D' ∈ push (w.b⁻¹).val blocks.activeMoving t) ↔
       Sum.elim P' D' ∈ push (Y.P z.y).val (p.evaluate (D.1.eval z.y)) t) ∧
     ((∃ u, b.movingVector u P' D' ∈ push (w.b⁻¹).val blocks.dormantMoving t) ↔
       Sum.elim P' D' ∈ quiescent (z.shot Y).H t) := by
-  intro Y
   obtain ⟨active, dormant⟩ := a.cold.at_window π onto w src z M hm blocks
   exact ⟨a.moving_read b active t P' D', a.moving_read b dormant t P' D'⟩
 
-end PreparedJet
+end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
