@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.PeriodFlags.ChartFlag
-import SectionConjecture.LogBound.AbelianPanel.Rebase
+import SectionConjecture.LogBound.AbelianPanel.RebaseBasis
 import SectionConjecture.LogBound.AbelianPanel.Descent
 import SectionConjecture.LogBound.AbelianPanel
 
@@ -101,6 +101,43 @@ theorem open_model :
   obtain ⟨z, hz⟩ := hl eq _ f inj ht hit
   refine ⟨Y.baseChange i, E.baseChange i, viaBase (a.cast eq), viaBase (b.cast eq), z,
     hY.baseChange i, hE.baseChange hY.semi i (Vertical.base L ℂ), ?_, hz⟩
+  apply viaBase_comm
+  subst u
+  exact comm
+
+set_option maxHeartbeats 400000 in
+/-- Retain the sampled Lie basis and the section on the same model.
+Only finitely many extra constants are needed for the basis. -/
+theorem open_model_basis {ι : Type} [Fintype ι] (D : Module.Basis ι k V.E.total.ratLie) :
+    ∃ K : IntermediateField ℚ ℂ, NumberField K ∧ ∃ l : Finset (Localization.Away U.h),
+      ∀ (L : IntermediateField ℚ ℂ), K ≤ L →
+      ∀ {A : Type} [CommRing A] [Algebra L A] (j : L →+* k)
+        (_hj : (algebraMap k ℂ).comp j = algebraMap L ℂ) (f : A →+* (Localization.Away U.h)),
+        Function.Injective f → (∀ r ∈ l, r ∈ Set.range f) →
+        ∀ hf : f.comp (algebraMap L A) = (algebraMap k (Localization.Away U.h)).comp j,
+        ∃ (Y : AGp (Sp L)) (E : Y.VecExt)
+          (a : Cart (Sp.map j) (model G) Y) (b : Cart (Sp.map j) V.E.total E.total)
+          (z : E.total.pt (Vertical.base L A)) (d : Module.Basis ι L E.total.ratLie),
+          Y.AbVar ∧ E.Universal ∧ b.Comm a V.E.p E.p ∧ b.liftBasis d = D ∧
+          E.total.map f (by rw [Vertical.base, Sp.pt_map, hf, Sp.map_pt,
+            Vertical.base, Sp.toRingHom_pt]) z =
+            b.pt rfl U.openSection := by
+  let := ExpTheory.assembled
+  let := UVETheory.assembled
+  obtain ⟨K, hK, modelK⟩ := extension_model V
+  obtain ⟨u, Y, E, a, b, hu, hY, hE, comm⟩ := modelK K le_rfl
+  obtain ⟨l, hl⟩ := rebase_retained b (s := Vertical.base k (Localization.Away U.h)) U.openSection
+  obtain ⟨K₁, hK₁, hsub, lift⟩ := rebase_basis_retained b D
+  refine ⟨K₁, hK₁, l, ?_⟩
+  intro L h A _ _ j hj f inj hit hf
+  let i := Sp.map (IntermediateField.inclusion (hsub.trans h)).toRingHom
+  have eq : u = Sp.map j ≫ i := factor_model (hsub.trans h) u hu j hj
+  have ht : (Vertical.base L A).map f = (Sp.map j).pt (Vertical.base k (Localization.Away U.h)) := by
+    rw [Vertical.base, Sp.pt_map, hf, Sp.map_pt, Vertical.base, Sp.toRingHom_pt]
+  obtain ⟨z, hz⟩ := hl eq _ f inj ht hit
+  obtain ⟨d, hd⟩ := lift L h j hj eq
+  refine ⟨Y.baseChange i, E.baseChange i, viaBase (a.cast eq), viaBase (b.cast eq), z, d,
+    hY.baseChange i, hE.baseChange hY.semi i (Vertical.base L ℂ), ?_, hd, hz⟩
   apply viaBase_comm
   subst u
   exact comm
