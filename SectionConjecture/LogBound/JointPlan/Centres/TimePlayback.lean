@@ -36,7 +36,7 @@ theorem includeJet_timePolynomial (P : Polynomial ℂ) :
     apply Polynomial.X_pow_dvd_iff.mpr
     intro i hi
     dsimp only [Q]
-    rw [Polynomial.coeff_sub, PowerSeries.coeff_trunc, if_pos hi,
+    rw [Polynomial.coeff_sub, PowerSeries.coeff_trunc, ite_eq_left hi,
       Polynomial.coeff_coe, sub_self]
   obtain ⟨w, hw⟩ := hd
   rw [A.includeJet_timeSeries]
@@ -103,7 +103,8 @@ theorem timeCorrection_polynomial (P : MvPolynomial A.jets.pointVariables.α ℂ
     rw [Ambient.taylor, timeTrace, MvPolynomial.comp_aeval_apply, MvPolynomial.comp_aeval_apply]
     simp only [Ambient.coord, map_add, hd, AlgHom.commutes]
   rw [JetArc.polynomialColumn, JetArc.timeCorrection_point, sub,
-    A.includeJet_timeSeries] <;> rfl
+    A.includeJet_timeSeries]
+  rfl
 
 /-- The scaled point monomial or the unchanged time power on the local arc. -/
 def inputTaylor (l : S.inputs.α) : Polynomial ℂ :=
@@ -116,8 +117,8 @@ theorem negative_polynomial (hside : side = true) (l : S.inputs.α) :
     A.includeJet j (p.negative j l) = Polynomial.aeval (A.timeDelta j) (p.inputTaylor j l) := by
   have sm (c : ℂ) (u : Ambient.Joint A.jets.pointVariables.α j.val) :
       A.includeJet j (c • u) = algebraMap ℂ _ c * A.includeJet j u :=
-    (map_smul (A.includeJetL j) c u).trans (Algebra.smul_def _ _)
-  rw [negative, if_pos hside, input, map_smul, sm, inputTaylor, map_mul, Polynomial.aeval_C]
+    (map_smul (A.includeJetL j) c u).trans (Algebra.smul_def c (A.includeJetL j u))
+  rw [negative, ite_eq_left hside, input, map_smul, sm, inputTaylor, map_mul, Polynomial.aeval_C]
   apply congrArg (fun z : Ambient.Space ℂ A.outputVariables.α (j.val + 1) =>
     algebraMap ℂ (Ambient.Space ℂ A.outputVariables.α (j.val + 1)) (p.inputScale l) * z)
   cases A.jets.inputColumns l with
@@ -126,8 +127,9 @@ theorem negative_polynomial (hside : side = true) (l : S.inputs.α) :
     change A.includeJet j ((A.jets.arc j).timeCorrection
       (JetArc.timePower A.jets.pointVariables.α j.val p.theta (r.val + 1))) =
         Polynomial.aeval (A.timeDelta j) ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
-    rw [JetArc.timePower, JetArc.timeCorrection_time, ← Polynomial.coe_X, ← Polynomial.coe_C,
-      ← Polynomial.coe_add, ← Polynomial.coe_pow, A.includeJet_timePolynomial]
+    rw [JetArc.timePower, JetArc.timeCorrection_time]
+    simpa only [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C] using
+      A.includeJet_timePolynomial j ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
 
 end Location
 
@@ -145,7 +147,8 @@ theorem value_translatedBracket {V : FI} (z : output V → ℂ) (n N : ℕ) (f :
       Polynomial.aeval (Ambient.delta ℂ (output V) n (.inr 0))
         (translatedBracket e (z (.inr 0)) N f) := by
   rw [Brackets.value_eq, translatedBracket, Polynomial.aeval_comp, map_add, Polynomial.aeval_X,
-    Polynomial.aeval_C, Polynomial.aeval_def, Polynomial.eval₂_map] <;> rfl
+    Polynomial.aeval_C, Polynomial.aeval_def, Polynomial.eval₂_map]
+  rfl
 
 end FactorialColumns
 end SectionConjecture.LogBound.JointPlan.Centres

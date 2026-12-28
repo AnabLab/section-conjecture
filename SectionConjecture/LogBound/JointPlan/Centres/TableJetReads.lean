@@ -41,6 +41,8 @@ local notation "z₀" => (fun i => Units.val (y i))
 local notation "n₀" => (Fin.val j + 1)
 local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val j + 1))
 local notation "J₀" => Ambient.Space ℂ (output V₀) n₀
+local notation "incl₀" => (HodgeData.includeJet A₀ j :
+  Ambient.Joint (FI.α V₀) (Fin.val j) → J₀)
 local notation "K₀" => EncodingParameters.K (code B true R R k)
 
 set_option maxHeartbeats 400000 in
@@ -53,9 +55,9 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     (ht : (y (.inr 0)).val = p.theta) (hs : p.inputScale = (A₀).scales a)
     (neg : side = true → ∀ l, JetBound η
       (ramp₀ * value e z₀ n₀ (bracket (V₀).α (SmallColumns.arc (R := R) a x l) ⌊ramp B k⌋₊) -
-       ramp₀ * (A₀).includeJet j (p.negative j l)))
+       ramp₀ * incl₀ (p.negative j l)))
     (eqn : side = true → ∀ l, JetBound η (ramp₀ *
-      ((A₀).includeJet j (((A₀).jets.arc j).timeCorrection
+      (incl₀ (((A₀).jets.arc j).timeCorrection
          (JetArc.polynomialColumn p.point ((A₀).jets.equationColumn l))) -
        (letter n₀ z₀ .t - algebraMap ℂ J₀ (e θ)) ^ (2 * R - 1) *
          value e z₀ n₀ (bracket (V₀).α (U.quotient l) ⌊ramp B k⌋₊)))) :
@@ -63,13 +65,13 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
       (scalarGerm p j y Y (.inr 2) (.inr 5) o l)) ∧
     (∀ o μ, ReadsJet (V := V₀) j.val R K₀ (q.a * b.a) y η (U.physical.w o μ)
       (copyGerm p j y Y (.inr 2) (.inr 5) o μ)) := by
-  have zero : (A₀).includeJet j 0 = 0 := map_zero ((A₀).includeJetL j)
+  have zero : incl₀ 0 = 0 := map_zero ((A₀).includeJetL j)
   have diff (u : J₀) : JetBound η (u - u) := by
     refine (jetBound_iff _).mpr fun i => ?_
     simp [hη]
   refine playback_addresses p j y Y hR anchor U.physical side hη ?_ ?_ ?_ ?_ ?_
   · intro l
-    let D := (A₀).includeJet j
+    let D := incl₀
       (JetArc.polynomialColumn (pointValues A₀ y) ((A₀).jets.equationColumn l))
     let f := (letter n₀ z₀ .t - algebraMap ℂ J₀ (e θ)) ^ (2 * R - 1) *
       value e z₀ n₀ (bracket (V₀).α (U.quotient l) ⌊ramp B k⌋₊)
