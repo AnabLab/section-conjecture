@@ -218,11 +218,21 @@ theorem CommonBoundary.period_letter (e : CommonBoundary hz B) (v : H.Mark) :
   have loop (j : Fin h) (i : Unit ⊕ Fin h) : (B.P v).val i (.inr j) =
       (if i = .inr j then tatePeriod else 0) + (if i = .inl () then z j v else 0) := by
     have c := congrFun (congrFun (comm j) i) 0
-    simpa [Matrix.mul_apply, torusColumn, Fin.sum_univ_two, apply_ite, mul_ite, ite_mul] using c
+    rcases i with (⟨⟩ | l)
+    · simpa [Matrix.mul_apply, torusColumn, Fin.sum_univ_two] using c
+    · by_cases hl : l = j
+      · subst l
+        simpa [Matrix.mul_apply, torusColumn, Fin.sum_univ_two] using c
+      · simpa [Matrix.mul_apply, torusColumn, Fin.sum_univ_two, hl] using c
   rintro (⟨⟩ | j)
   · simp [expandColumns, path, apply_ite, ite_mul, letter]
-  · simp [expandColumns, loop, apply_ite, ite_mul, add_mul, Finset.sum_add_distrib,
-      letter, sub_eq_add_neg, add_comm]
+  · simp only [expandColumns, Fintype.sum_sum_type, Fintype.sum_unique, letter,
+      mul_neg, mul_one, aeval_X]
+    rw [Finset.sum_eq_single j]
+    · simp [loop, sub_eq_add_neg, add_comm]
+    · intro k _ hk
+      simp [loop, hk]
+    · simp
 
 set_option maxHeartbeats 400000 in
 private theorem period_columns (pow : PolynomialPower B d V) (v : H.Mark)
