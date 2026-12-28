@@ -35,9 +35,11 @@ theorem period_independent (u : Trace.Space g ≃ₗ[ℂ] (model A).Lie (base F 
       rw [← (c.periods v).choose_spec ((c.periods v).choose y),
         ← (c.periods u).choose_spec ((c.periods u).choose y)]
       apply congrArg c.point
-      funext j
-      unfold TraceRows.project
-      rw [(c.periods v).choose.symm_apply_apply, (c.periods u).choose.symm_apply_apply]
+      have proj (B : Trace.Basis g) :
+          TraceRows.project B (B y) = fun j => (y j : AddCircle (1 : ℝ)) := by
+        funext j
+        rw [TraceRows.project, B.symm_apply_apply]
+      exact (proj (c.periods v).choose).trans (proj (c.periods u).choose).symm
     · simp
   exact congrFun eq x
 
