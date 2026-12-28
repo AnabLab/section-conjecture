@@ -58,7 +58,10 @@ theorem HodgeData.includeJet_timeSeries (g : PowerSeries ℂ) :
   conv_rhs => rw [add_comm]
   rw [Fin.sum_univ_eq_sum_range
       (fun i => PowerSeries.coeff (i + 1) g • t ^ (i + 1))]
-  simp only [Algebra.smul_def, pow_zero] <;> rfl
+  simp only [pow_zero]
+  refine congrArg₂ (· + ·) (Algebra.smul_def _ _) ?_
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact Algebra.smul_def _ _
 
 theorem HodgeData.includeJet_timePower (θ : ℂ) (k : ℕ) (hk : k < j.val + 1) :
     a.includeJet j (JetArc.timePower a.jets.pointVariables.α j.val θ k) =
@@ -102,6 +105,12 @@ theorem onSlots_equation (i : (FixedColumns.equations a.jets.pointVariables T R)
   rw [← (A₀).jets.equationColumn_map i]
   exact onSlots_point a j a.jets.embedding T W ι y ((A₀).jets.ordinaryEquationColumn i)
 
+private theorem evalLieProduct {A V : Type} [CommRing A] [Algebra ℂ A]
+    (x : V → A) (v : Fin h → V) (μ : Request h d) :
+    (∏ i, (x (v i) - 1) ^ μ.exp i) =
+      aeval x (∏ i, (X (v i) - 1 : MvPolynomial V ℂ) ^ μ.exp i) := by
+  simp only [map_prod, map_pow, map_sub, aeval_X, map_one]
+
 theorem onSlots_lie (μ : Request h d) :
     onSlots σ z₀ (j.val + 1)
       (MvPolynomial.map (algebraMap ℤ K) (lie (V := a.jets.pointVariables)
@@ -110,7 +119,8 @@ theorem onSlots_lie (μ : Request h d) :
   rw [onSlots_integral]
   erw [lie_eval (V := a.jets.pointVariables) (fun i => a.jets.torusAndLie (.inr i)) μ,
     includeJet_pointPolynomial a j T W ι y (liePolynomial A₀ μ)]
-  simp only [liePolynomial, map_prod, map_pow, map_sub, aeval_X, map_one] <;> rfl
+  exact evalLieProduct (jetLetters (V := a.jets.pointVariables) z₀ (j.val + 1) ∘ some)
+    (fun i => a.jets.torusAndLie (.inr i)) μ
 
 theorem onSlots_constant :
     onSlots σ z₀ (j.val + 1)
