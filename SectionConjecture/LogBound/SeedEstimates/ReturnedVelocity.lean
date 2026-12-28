@@ -55,9 +55,9 @@ theorem returned_velocity (E : Fin r ≃ (Fin (n + (Vertical.model G).dim)))
     {rad : (Fin (n + (Vertical.model G).dim)) → ℝ}
     (hc : ∀ l, (World.inf (RingEquiv.refl ℂ)).Converges rad (MvPowerSeries.map ψ (P.chartLog u p (lie (E.symm l)))))
     (hu : ∀ x, (World.inf (RingEquiv.refl ℂ)).Converges rad (MvPowerSeries.map ψ (F x)))
-    (hx : (fun i => value δ t₀ (slots (.inl i))) ∈ (World.inf (RingEquiv.refl ℂ)).disc rad)
+    (hx : (fun i => TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl i))) ∈ (World.inf (RingEquiv.refl ℂ)).disc rad)
     (atScalar : ∀ x, q (algebraMap (Localization.Away U.h) A x) =
-      (World.inf (RingEquiv.refl ℂ)).sum (MvPowerSeries.map ψ (F x)) (fun i => value δ t₀ (slots (.inl i)))) :
+      (World.inf (RingEquiv.refl ℂ)).sum (MvPowerSeries.map ψ (F x)) (fun i => TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl i)))) :
     ∃ η : B.A →+* (MvPowerSeries (Fin (n + (Vertical.model G).dim)) ℂ), constantCoeff.comp η = φ ∧
       (∀ i, η (c.entry (.inl i)) = C (φ (c.entry (.inl i))) + X i) ∧
       (∀ j l, jetPartial j (b₀.log l) = η (c.logEntry j l)) ∧

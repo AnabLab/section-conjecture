@@ -79,7 +79,7 @@ theorem branch_velocity (hz : ∀ x, constantCoeff (F x) = (U.atCentre a).centre
       (World.inf (RingEquiv.refl ℂ)).disc rad)
     (last : ∀ j, β 1 ((M.values.reindex (finCongr dim)).coord j).val = b₀.point (slots (.inl j)))
     (point : ∀ j, b₀.point (slots (.inl j)) = ψ ((M.values.reindex (finCongr dim)).atOrigin j) +
-      value δ t₀ (slots (.inl j))) :
+      TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl j))) :
     ∃ η : Dd.1.A →+* MvPowerSeries (Fin h) ℂ, constantCoeff.comp η = Dd.1.eval v.y ∧
       (∀ j, η (c.entry (.inl j)) = C (b₀.point (slots (.inl j))) + X j) ∧
       (∀ j l, jetPartial j (b₀.restored l) = η (c.logEntry j l)) ∧
@@ -92,7 +92,7 @@ theorem branch_velocity (hz : ∀ x, constantCoeff (F x) = (U.atCentre a).centre
     subst h
     exact U.atCentre_etale a
   obtain ⟨desk, hx, scalar⟩ := M.branch_residue z₀ het F hz hF ψ hu ι L i x origin br small
-    (fun j => value δ t₀ (slots (.inl j))) (fun j => (last j).trans (point j))
+    (fun j => TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl j))) (fun j => (last j).trans (point j))
   obtain ⟨entry, η, res, chart, deriv, speed⟩ :=
     returned_velocity_at_arity a dim E c P hlie hD F hF hp ι overlap ψ δ hc hu
       ((br.path 1).comp (M.fromSpread A)) (Dd.1.eval v.y) desk b₀ t₀ sample hx scalar

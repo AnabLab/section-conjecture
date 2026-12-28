@@ -30,7 +30,7 @@ theorem cover_residue (z : Fin h → (Localization.Away U.h))
     (het : (MvPolynomial.eval₂Hom (algebraMap k (Localization.Away U.h)) z).Etale)
     (F : (Localization.Away U.h) →ₐ[k] MvPowerSeries (Fin h) k)
     (hz : ∀ a, constantCoeff (F a) = U.centre a)
-    (hF : ∀ i, F (z i) = C (U.centre (z i)) + X i)
+    (hF : ∀ i, F (z i) = MvPowerSeries.C (U.centre (z i)) + X i)
     (ψ : k →+* ℂ) {r : Fin h → ℝ}
     (hu : ∀ a, (World.inf (RingEquiv.refl ℂ)).Converges r (MvPowerSeries.map ψ (F a)))
     (q : S → P.Cover A →+* ℂ) (cq : ∀ a, Continuous fun t => q t a)

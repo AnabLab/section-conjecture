@@ -70,11 +70,11 @@ theorem returned_velocity_at_arity (q : A →+* ℂ) (φ : B.A →+* ℂ) (atDes
     (b₀ : Reserved.Sample slots) (t₀ : Unit → ℂ)
     (sample : b₀.log = shiftedLog δ slots
       (fun l => MvPowerSeries.map ψ (P.chartLog u p (lie (E.symm l)))) t₀)
-    (hx : (fun i => value δ t₀ (slots (.inl i))) ∈ (World.inf (RingEquiv.refl ℂ)).disc rad)
+    (hx : (fun i => TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl i))) ∈ (World.inf (RingEquiv.refl ℂ)).disc rad)
     (atScalar : ∀ x, q (algebraMap (Localization.Away U.h) A x) =
-      (World.inf (RingEquiv.refl ℂ)).sum (MvPowerSeries.map ψ (F x)) (fun i => value δ t₀ (slots (.inl i)))) :
+      (World.inf (RingEquiv.refl ℂ)).sum (MvPowerSeries.map ψ (F x)) (fun i => TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl i)))) :
     (∀ i, φ (c.entry (.inl i)) = ψ ((U.atCentre a).centre ((U.atCentre a).y (finCongr dim i)).val) +
-      value δ t₀ (slots (.inl i))) ∧
+      TorusExpansion.ComplexGraph.value δ t₀ (slots (.inl i))) ∧
     ∃ η : B.A →+* MvPowerSeries (Fin h) ℂ, constantCoeff.comp η = φ ∧
       (∀ i, η (c.entry (.inl i)) = C (φ (c.entry (.inl i))) + X i) ∧
       (∀ j l, jetPartial j (b₀.log l) = η (c.logEntry j l)) ∧
