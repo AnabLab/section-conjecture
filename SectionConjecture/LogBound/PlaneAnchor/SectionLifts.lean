@@ -1,20 +1,19 @@
 import SectionConjecture.LogBound.PlaneAnchor.ChartValues
-import SectionConjecture.LogBound.PlaneAnchor.EtaleEdgeChart
+import SectionConjecture.LogBound.PlaneAnchor.ChartSection
 import SectionConjecture.LogBound.PlaneAnchor.EtaleCut
 
 /-!
-# Conjugate lifts on a single chart of the smoothing
+# Lift rays at both ends of a route on a chart section
 
-Choose a pointed component once at the first mark. Its face is the
-complex point, so the same component receives every conjugate. Lift a
-sufficiently short initial segment there, retaining the endpoint over
-the prescribed mark of the punctured family.
+The two cuts can be chosen independently. The punctured route is
+defined by the route on the section, before projecting to the
+original smoothing.
 -/
 
 set_option autoImplicit false
 noncomputable section
 
-namespace SectionConjecture.LogBound.PlaneAnchor.Transport.EtaleEdgeChart
+namespace SectionConjecture.LogBound.PlaneAnchor.Transport.ChartSection
 
 open AlgebraicGeometry CategoryTheory Filter
 open OAI.AlgebraicGeometry.ZilberPink Tangent FlagGeneration.CurveDetection
@@ -31,25 +30,28 @@ private theorem push_map {V W : Scheme.{0}} (g : V ⟶ W)
   exact OverPoint.Lift.pushPath_taut (f := g) p
 
 variable {S J : Hall} {F : Edge S.A J.A} {B : Type} [CommRing B] {f : F.A →+* B}
-    [Etale (Sp.map f)] {x y : S.Pt} {u : B →+* ℂ}
-    (C : EtaleEdgeChart F f x.toRingHom u)
+    [Etale (Sp.map f)] {K : Type} [CommRing K] {x y : S.Pt} (C : ChartSection F f K)
 
-/-- Restrict through the same complex point of the face, including at conjugates. -/
+/-- Restriction to the entire section in the face. -/
 def faceSquare : ChartSquare (.of (Sp.map f)) (Sp.map F.base) :=
-  ⟨Sp ℂ, Sp.map C.square.face, Sp.map u, by rw [C.face]; exact C.face_fac⟩
+  ⟨Sp K, Sp.map C.square.face, Sp.map (C.edge.base.comp C.i), by
+    rw [← Sp.map_comp, RingHom.comp_assoc, ← C.ambient, ← C.square.onFace, Sp.map_comp]⟩
 
 /-- Restrict on the complement of the parameter divisor. -/
 def starSquare : ChartSquare (.of (Sp.map f)) (Sp.map F.loc) :=
-  ⟨Sp C.V, Sp.map C.square.openMap, C.punctured, C.punctured_fac⟩
+  ⟨Sp C.V, Sp.map C.square.openMap, Sp.map C.edge.loc ≫ Sp.map C.i, by
+    rw [Category.assoc, ← Sp.map_comp, ← C.ambient, ← Sp.map_comp,
+      ← C.square.onOpen, Sp.map_comp]⟩
 
-variable (τ : ℂ →+* ℂ) (h : τ.comp x.toRingHom = y.toRingHom)
+variable (τ : K →+* ℂ) (h : τ.comp C.square.face = y.toRingHom)
 
-/-- The face lift at the conjugate mark. -/
+/-- The face lift over a marked point. -/
 def faceLift : (S.port y).Lift C.faceSquare.v :=
-  (Arch.liftEquiv _ _).symm ⟨Sp.pt τ, seat C.square.face (C.conjugate τ h)⟩
+  (Arch.liftEquiv _ _).symm ⟨Sp.pt τ, seat C.square.face h⟩
 
-theorem faceLift_fac : (C.faceLift τ h).hom ≫ C.faceSquare.w = Sp.map (τ.comp u) :=
-  (Sp.map_comp τ u).symm
+theorem faceLift_fac :
+    (C.faceLift τ h).hom ≫ C.faceSquare.w = Sp.map (τ.comp (C.edge.base.comp C.i)) :=
+  (Sp.map_comp τ _).symm
 
 /-- Lifted ray, punctured endpoint and continuous chart lift on a single segment. -/
 structure Lifted (a : MarkedRay J F y.toRingHom) where
@@ -60,19 +62,20 @@ structure Lifted (a : MarkedRay J F y.toRingHom) where
   overPt : endpoint.comp C.square.openMap = J.eval (a.lift 1)
   lift : ∀ t, (Arch.toGeomPt (Sp.pt (a.ray.point t))).Lift (Sp.map f)
   cont : Continuous (fun t => (⟨(lift t).hom⟩ : (Sp B).pt ℂ))
-  start : (lift 0).hom = Sp.map (τ.comp u)
-  finish : Sp.map endpoint ≫ C.punctured = (lift 1).hom
+  start : (lift 0).hom = Sp.map (τ.comp (C.edge.base.comp C.i))
+  finish : Sp.map endpoint ≫ C.starSquare.w = (lift 1).hom
 
-omit [Etale (Sp.map f)] in
 include h in
 /-- The two marks can use independent cut lengths, after choosing the chart class. -/
 theorem eventually_lifted (a : MarkedRay J F y.toRingHom) :
     ∀ᶠ r in 𝓝[>] (0 : I), ∀ hr : 0 < r,
       Nonempty (C.Lifted τ (CurveAnchor.cut a r hr)) := by
-  filter_upwards [etale_cut C.square C.strict (C.conjugate τ h) a] with r H
+  filter_upwards [etale_cut C.square C.strict h a] with r H
   intro hr
   obtain ⟨b, v, hb, hs, he, _, l, hl, heq⟩ := H hr
-  obtain ⟨m, hm, i, j⟩ := C.chart_lift hb l hl heq
+  have hb' : (C.atPoint τ).edge.Runs b (.id ℂ) v :=
+    ⟨hb.start, hb.finish, hb.cont, hb.arg, hb.exp⟩
+  obtain ⟨m, hm, i, j⟩ := (C.atPoint τ).chart_lift hb' l hl heq
   exact ⟨⟨b, v, hb, hs, he, m, hm, i, j⟩⟩
 
 namespace Lifted
@@ -86,23 +89,21 @@ def starLift : (J.port (J.loc (a.lift 1))).Lift C.starSquare.v :=
 theorem starLift_fac : L.starLift.hom ≫ C.starSquare.w = (L.lift 1).hom :=
   L.finish
 
-/-- Lift the face and punctured routes with the same conjugation.
-These are the two path equalities of `square_of_cuts`. -/
-theorem paths [Current] {b : MarkedRay J F x.toRingHom}
-    (K : C.Lifted (RingHom.id ℂ) b) (h : τ.comp x.toRingHom = y.toRingHom) :
-    (C.faceLift (RingHom.id ℂ) (y := x) rfl).pushPath (C.faceLift τ h) (via τ rfl) =
-        via τ h ∧
-      K.starLift.pushPath L.starLift (C.edge.up K.runs L.runs (via τ rfl)) =
-        b.up a (via τ h) := by
+/-- A route on the section lifts both comparisons in `square_of_cuts`. -/
+theorem paths [Current] {b : MarkedRay J F x.toRingHom} {τ₀ : K →+* ℂ}
+    (D : C.Lifted τ₀ b) (h₀ : τ₀.comp C.square.face = x.toRingHom)
+    (h₁ : τ.comp C.square.face = y.toRingHom) (p : Route τ₀ τ)
+    (q : Route x.toRingHom y.toRingHom) (hp : send C.square.face h₀ h₁ p = q) :
+    (C.faceLift τ₀ h₀).pushPath (C.faceLift τ h₁) p = q ∧
+      D.starLift.pushPath L.starLift (C.edge.up D.runs L.runs p) = b.up a q := by
+  subst q
   constructor
-  · exact (push_map _ (seat _ (C.conjugate (RingHom.id ℂ) (y := x.toRingHom) rfl))
-      (seat _ (C.conjugate τ h)) (via τ rfl)).trans (C.send_via τ h)
-  · refine (push_map _ (seat _ K.overPt) (seat _ L.overPt)
-      (C.edge.up K.runs L.runs (via τ rfl))).trans ?_
-    rw [← C.send_via τ h]
-    exact C.square.send_up K.runs L.runs b.runs a.runs C.face (C.conjugate τ h)
-      K.overPt L.overPt K.sends L.sends (via τ rfl)
+  · exact push_map _ (seat _ h₀) (seat _ h₁) p
+  · refine (push_map _ (seat _ D.overPt) (seat _ L.overPt)
+      (C.edge.up D.runs L.runs p)).trans ?_
+    exact C.square.send_up D.runs L.runs b.runs a.runs h₀ h₁
+      D.overPt L.overPt D.sends L.sends p
 
 end Lifted
 
-end SectionConjecture.LogBound.PlaneAnchor.Transport.EtaleEdgeChart
+end SectionConjecture.LogBound.PlaneAnchor.Transport.ChartSection

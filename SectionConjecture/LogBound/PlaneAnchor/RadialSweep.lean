@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.PlaneAnchor.ConjugateLifts
+import SectionConjecture.LogBound.PlaneAnchor.SectionLifts
 import SectionConjecture.LogBound.PlaneAnchor.ProbeReturn
 import SectionConjecture.LogBound.CurveAnchor.CutTransport
 
@@ -21,7 +21,7 @@ open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems Betti IteratedPer
 open Smoothing Necks CollapseTower CurveAnchor
 open scoped unitInterval
 
-variable {S J : Hall} {F : Edge S.A J.A} {x y : S.Pt}
+variable {S J : Hall} {F : Edge S.A J.A} {y : S.Pt}
     {M : SchFT F.A} {Z : SchFT S.A} {V : SchFT J.A}
     (a : SFT.Cart (Sp.map F.base) Z M) (b : SFT.Cart (Sp.map F.loc) V M)
     (d : MarkedRay J F y.toRingHom)
@@ -88,9 +88,8 @@ structure RadialSweep (initial : I) (e : MarkedRay J F y.toRingHom)
       ⟨Subtype.val, continuous_subtype_val⟩ ⟨Subtype.val, continuous_subtype_val⟩
       near far neck neck')
 
-
 variable [Current] [ArtinKit] {B : Type} [CommRing B] {f : F.A →+* B}
-    [Etale (Sp.map f)] {u : B →+* ℂ} (C : EtaleEdgeChart F f x.toRingHom u)
+    [Etale (Sp.map f)] {K : Type} [CommRing K] (C : ChartSection F f K)
 
 /-- The return along the cut in the original marking reads the same
 ambient class as the prescribed collapse. -/
@@ -98,7 +97,7 @@ theorem read_of_radial (q : Sp F.A ⟶ Sp ℚ) [IsSFT q]
     (ready : CompatibleCohomology (Cell.single V))
     (c : C(V.pt (J.seat (J.loc (d.lift 1))), Z.pt (S.seat y)))
     {r : I} {hr : 0 < r} (H : RadialSweep a b (cut d r hr) r d c)
-    {τ : ℂ →+* ℂ} (h : τ.comp x.toRingHom = y.toRingHom)
+    {τ : K →+* ℂ} (h : τ.comp C.square.face = y.toRingHom)
     (L : C.Lifted τ (cut d r hr))
     (l : (Cell.single Z).Leg (S.port y))
     (k : (Cell.single V).Leg (J.port (J.loc ((cut d r hr).lift 1))))
