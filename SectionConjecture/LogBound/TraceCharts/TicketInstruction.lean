@@ -250,6 +250,25 @@ def CuspPattern (δ : a.TicketShift F levels e₀ he₀) (u : Towers →+* qbar)
         Puiseux ((a.line i).seedCoords (F i) b₀).Var qbar) : Prop :=
   (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (δ.raw u i) shear 0).1 = central
 
+/-- With the translation `g₀` of the shot (`BeltSource.translate`), the zero
+vertex is the central frame pushed by `g₀` at that vertex. The feed of the bin
+uses this pushed central frame. -/
+theorem CuspPattern.translate {δ : a.TicketShift F levels e₀ he₀} {u : Towers →+* qbar}
+    {i : S} {h₀ : 1 ≤ b₀} {hi : b₀ ≤ levels i} {pr : Fin (l + 1) → J i}
+    {shear : Fin (l + 1) → Equiv.Perm Y₀}
+    {central : ((a.line i).seedMarked (he₀ i) h₀ hi
+      ((AtOrder.base a F levels e₀ he₀ u).comp (a.coverBase i))).F.A →+*
+        Puiseux ((a.line i).seedCoords (F i) b₀).Var qbar}
+    (h : a.CuspPattern δ u i h₀ hi pr shear central) (g₀ : J i → GL (F i).I (ZMod (2 ^ levels i))) :
+    (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (fun j => g₀ j * δ.raw u i j) shear 0).1 =
+      (SeedLine.seedLevel (a.line i) (F i) (levels i)).push (g₀ (pr 0)) central := by
+  have e : (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (fun j => g₀ j * δ.raw u i j) shear 0).1 =
+      (SeedLine.seedLevel (a.line i) (F i) (levels i)).push (g₀ (pr 0))
+        (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (δ.raw u i) shear 0).1 :=
+    Torsor.push_mul ..
+  rw [e]
+  exact congrArg _ h
+
 end SeedLines
 
 /-! ### The face of right degree zero
