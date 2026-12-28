@@ -164,21 +164,19 @@ local notation "original" i:max => design₀.common (u₀.depth (i + 2))
 local notation "source₀" i:max => origin (u₀.depth (i + 2))
   (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
   (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres
-local notation "blocks₀" i:max => design₀.blocks (u₀.depth (i + 2))
-  (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
-  (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres
 local notation "calendar₀" i:max => ((tables₀) (u₀.depth (i + 2))
   (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
   (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres).2
 
 set_option maxHeartbeats 400000 in
-/-- Read the actual extension at the selected calendar day. The common
-H operand remains registered separately under the same label. -/
+/-- Read the actual extension at the selected calendar day, for the four ordinary tests.
+The H operand is not read here: its form is still open (#4668, comment 8151018961), and
+the ordinary part does not depend on it. -/
 def AtReplica {i : ℕ} (s : Day i) (m l₁ : ℕ) : Prop :=
   let nRaw := thin u₀ i ((result u₀ i).index l₁)
   let lab := (base₀ i).2.1
   ∃ hn : (original i).counts.start m ≤ nRaw,
-    ∀ (ν : RQ) (j : Test),
+    ∀ (ν : RQ) (j : Test) (hj : j ≠ .H),
       let alt := s.alt ν
       let cal := ((calendar₀ i) alt.1).raw m
       let order := Plant.Readings.packetOrder
@@ -187,11 +185,9 @@ def AtReplica {i : ℕ} (s : Day i) (m l₁ : ℕ) : Prop :=
       let indexed := finCongr ((s.layout.choose.2.2.2 0 ν j).symm)
       ∃ u : ResetExtension indexed (s.occ ν j) (s.route ν j) m nRaw (cal.window nRaw : ℕ)
           (fun t => (cal.size t : ℕ)) order,
-        (∀ hj : j ≠ .H,
-          let bank := (source₀ i).actual nRaw m ν alt j hj lab
-          let costs := (source₀ i).offsets m ν alt j lab
-          (original i).Retained hn ν alt j bank costs.1 costs.2 ∧ HEq bank u.bank) ∧
-        (j = .H → HEq (((blocks₀ i).lead nRaw m hn ν alt lab).1) u.bank)
+        let bank := (source₀ i).actual nRaw m ν alt j hj lab
+        let costs := (source₀ i).offsets m ν alt j lab
+        (original i).Retained hn ν alt j bank costs.1 costs.2 ∧ HEq bank u.bank
 
 set_option maxHeartbeats 400000 in
 /-- The slot of a passive variable is an ordinary coordinate. The two
@@ -299,12 +295,6 @@ def OrdinaryPick : Prop :=
   ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s →
     ∀ (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test), j ≠ .H →
       ∀ x b, ∃ t, ProgramEquality s hs ν j x b t
-
-/-- The H pick is on the very same issued day. -/
-def HPick : Prop :=
-  ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s →
-    ∀ (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ),
-      ∀ x b, ∃ t, ProgramEquality s hs ν .H x b t
 
 end Admissible
 end PriceSequence
