@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PriceChange.OrdinarySchedule
 import SectionConjecture.LogBound.PriceChange.TerminalPieces
+import SectionConjecture.LogBound.PriceChange.TerminalCharge
 
 /-!
 # The scheduled steps of one day from the ordinary schedule
@@ -126,7 +127,6 @@ theorem scheduled_piece (l : ℕ) {μ : AbsoluteValue ℂ ℝ}
     HEq (p.scheduled l z h j action arc marked u).piece (Schedule.fromPieces s.orders r (τ l) u) :=
   Schedule.terminal_fromPieces s.orders r (τ l) a.c (s.terminalPage j) action (p.path l z h).2 u
 
-
 omit [Fintype Y] in
 /-- Equal pieces on equal label types have equal units. -/
 private theorem unit_heq {J' K' : Type} [Fintype J'] [Field K'] [NumberField K'] {e' : J' → ℕ+}
@@ -230,6 +230,32 @@ theorem scheduled_covered (l : ℕ) {μ : AbsoluteValue ℂ ℝ}
       have he := congrArg Fin.val e
       simp only at he
       omega
+
+omit [Fintype Y] in
+/-- **The terminal charge of the day from the pieces** (the first case of `TerminalCharge`;
+pojunction 155–164, trchoice 65–107). If every ramp piece costs at most `R`, every other
+piece at most `Q`, the growth units of `R` and `Q` lie on the axes `x₁, x₂` and `x₁, t₁`, and
+the numeric bound holds, the steps of the day carry the charge `sharedFare s.extra R Q`. -/
+theorem steps_terminalCharge [DecidableEq Y] (b : ChartRoute v i Y K (o + n)) (l : ℕ)
+    {μ : AbsoluteValue ℂ ℝ} (z : Fin (s.extra + 2) → Vertex p.shape p.order)
+    (h : ∀ t, Schedule.Admissible μ (z t.succ) (z t.castSucc) (p.axes t) (p.code t))
+    (action : ∀ j : Fin (count Γ m i),
+      GL p.shape.Wire (ZMod p.order) →* Equiv.Perm (s.terminalPage j (τ l)))
+    (arc : Bool)
+    (marked : ∀ j, Schedule.Marked a.c s.orders r (τ l) (s.terminalPage j) (action j) (p.raw j)
+      arc (p.path l z h).2)
+    (u : ∀ j : Fin (count Γ m i),
+      Fin (s.extra + 1) → Piece K b.p (Fin (width₀ l) × s.terminalPage j (τ l)))
+    {R Q : GrowthBudget K b.p} (hramp : ∀ j, (u j p.ramp).cost ≤ R)
+    (hreg : ∀ j t, (u j (p.ramp.succAbove t)).cost ≤ Q) (x₁ x₂ t₁ : Y)
+    (hR : R.m ≤ TerminalBudget.axes b.p x₁ x₂ (1 + 3 * width₀ l))
+    (hQ : Q.m ≤ TerminalBudget.axes b.p x₁ t₁ (1 + 3 * width₀ l)) {R₀ : ℝ}
+    (lim : 60 * (b.S x₁ + b.S x₂) / k ^ 9 +
+      s.extra * (60 * (b.S x₁ + b.S t₁) / k ^ 9) ≤ R₀) :
+    s.TerminalCharge b (p.steps l z h action arc marked u)
+      (TerminalBudget.sharedFare s.extra R Q) R₀ :=
+  Or.inl ⟨x₁, x₂, t₁, R, Q, rfl, hR, hQ, fun j =>
+    p.scheduled_covered l z h j (action j) arc (marked j) (u j) (hramp j) (hreg j), lim⟩
 
 end OrdinarySchedule
 
