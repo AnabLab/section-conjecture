@@ -40,6 +40,54 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
 open SeedEstimates.GeneratingLine
 
 set_option maxHeartbeats 400000 in
+/-- Trmark 153–209. The algebraic construction only needs a finite family
+of pairs. In particular the pairs can come from different plans on one desk. -/
+theorem pair_requests_algebraic (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    {Λ : Type} [Finite Λ] (req : Λ → Ordinary.PairRequest Bt Ed)
+    {K₁ : Type} [Field K₁] [Algebra K K₁] [FiniteDimensional K K₁]
+    (δ₀ : Ed.1.A →+* K₁) (e : K₁ →+* ℂ)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (ts : Finset Ed.1.A) (hts : ∀ h ∈ ts, δ₀ h ≠ 0) :
+    ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (_ : Algebra K₁ L) (_ : IsScalarTower K K₁ L)
+      (B : Centre U (2 * p) K L),
+      FiniteDimensional K L ∧ Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
+      IsUnit ((B.chart.y i).val - 1) ∧
+      ∃ (S : SeedBase B σ) (occ : S.Λ ≃ Λ),
+        let ask := req ∘ occ
+        ∃ (carr : ∀ x, S.Carrying (S.kind x) (ask x)) (δ : Ed.1.A →+* B.ring),
+          Function.Bijective S.kind ∧
+          B.M.e.comp δ = (algebraMap K₁ L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
+          S.Central ask carr δ ∧ S.Geo ask carr := by
+  classical
+  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
+  obtain ⟨B₀, δ, hB₀, units⟩ := Centre.exists_generic_eval_top a hN K δ₀ ts hts
+  let : Algebra K ℂ := (e.comp (algebraMap K K₁)).toAlgebra
+  obtain ⟨hK, F, finite, le, P, orig, pairs⟩ := first_origins B₀ δ₀ δ hB₀ e he hδ₀ req
+  let τ := e.comp (⊤ : IntermediateField K K₁).val.toRingHom
+  obtain ⟨L, fd, take⟩ := TupleOrigin.common_centre_lifts B₀ e orig a hN hK i
+    (fun x lft => PairsOver B₀ τ (top_constants e he) δ (req x) (P x) (orig x) lft) pairs
+  obtain ⟨H, cmp, _, _, nonempty, card, sep, hp⟩ := take ∅ Set.finite_empty
+  obtain ⟨alg, tower, comp, pt⟩ :=
+    B₀.M.compare_top H.M e hK cmp.incl cmp.point δ δ₀ hB₀
+  refine ⟨L, inferInstance, inferInstance, alg, tower, H, fd, nonempty, card, sep, ?_⟩
+  let δ' := cmp.incl.comp δ
+  have hd : H.M.genericPoint.comp δ' = (Ed.1 : Hall).a.toRingHom := pt.trans hδ₀
+  have hu : ∀ h ∈ ts, IsUnit (δ' h) := fun h hh => (units h hh).map cmp.incl
+  have hc : ∀ a, H.M.genericPoint (H.spreadChart (MvPolynomial.C a)) = σ a :=
+    H.spread_constants L.val.toRingHom (RingHom.ext fun x => RingHom.congr_fun he x)
+  have chosen := fun x => hp x (Empty.elim : Empty → B₀.ring)
+    ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
+  choose ds hev using chosen
+  have D : ∀ x, OrderedSeed σ H.spreadChart δ' (req x) :=
+    fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x) (TupleOrigin.onCentre_chart cmp x)
+  obtain ⟨S, occ, carr, bij, central, geo⟩ := SeedBase.of_ordered_lines (B := H) req δ'
+    H.M.genericPoint H.M.generic_injective hc hd D
+  exact ⟨S, occ, carr, δ', bij, comp, hu, central, geo⟩
+
+set_option maxHeartbeats 400000 in
 /-- **The algebraic core**. Trmark 153–209, [M] 4880–4888 and 6262–6275,
 #3672 comments 8135672668 and 8137661457. For a fixed admissible live plan with its actual
 requests `q`, and a desk evaluation `δ₀` over a finite extension `K₁` of `K`: a finite extension
@@ -74,30 +122,9 @@ theorem ordinary_seed_algebraic (a : U.At 0)
   intro q
   let Λ := Σ c, (q c).Slot
   let req : Λ → Ordinary.PairRequest Bt Ed := fun x => (q x.1).ask x.2
-  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
-  obtain ⟨B₀, δ, hB₀, units⟩ := Centre.exists_generic_eval_top a hN K δ₀ ts hts
-  let : Algebra K ℂ := (e.comp (algebraMap K K₁)).toAlgebra
-  obtain ⟨hK, F, finite, le, P, orig, pairs⟩ := first_origins B₀ δ₀ δ hB₀ e he hδ₀ req
-  let τ := e.comp (⊤ : IntermediateField K K₁).val.toRingHom
-  obtain ⟨L, _, take⟩ := TupleOrigin.common_centre_lifts B₀ e orig a hN hK i
-    (fun x lft => PairsOver B₀ τ (top_constants e he) δ (req x) (P x) (orig x) lft) pairs
-  obtain ⟨H, cmp, _, _, nonempty, card, sep, hp⟩ := take ∅ Set.finite_empty
-  obtain ⟨alg, tower, comp, pt⟩ :=
-    B₀.M.compare_top H.M e hK cmp.incl cmp.point δ δ₀ hB₀
-  refine ⟨L, inferInstance, inferInstance, alg, tower, H, nonempty, card, sep, ?_⟩
-  let δ' := cmp.incl.comp δ
-  have hd : H.M.genericPoint.comp δ' = (Ed.1 : Hall).a.toRingHom := pt.trans hδ₀
-  have hu : ∀ h ∈ ts, IsUnit (δ' h) := fun h hh => (units h hh).map cmp.incl
-  have hc : ∀ a, H.M.genericPoint (H.spreadChart (MvPolynomial.C a)) = σ a :=
-    H.spread_constants L.val.toRingHom (RingHom.ext fun x => RingHom.congr_fun he x)
-  have chosen := fun x => hp x (Empty.elim : Empty → B₀.ring)
-    ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
-  choose ds hev using chosen
-  have D : ∀ x, OrderedSeed σ H.spreadChart δ' (req x) :=
-    fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x) (TupleOrigin.onCentre_chart cmp x)
-  obtain ⟨S, occ, carr, bij, central, geo⟩ := SeedBase.of_ordered_lines (B := H) req δ'
-    H.M.genericPoint H.M.generic_injective hc hd D
-  exact ⟨S, occ, carr, δ', bij, comp, hu, central, geo⟩
+  obtain ⟨L, iL, iKL, iK₁L, iT, H, _, data⟩ :=
+    pair_requests_algebraic a i req δ₀ e he hδ₀ ts hts
+  exact ⟨L, iL, iKL, iK₁L, iT, H, data⟩
 
 /-- **The seed data without the desk marks**: everything in `ordinary_seed_source` except the
 desk marks `m` and `SeedBase.DeskMarked` (which follow from `SeedBase.Central`,
