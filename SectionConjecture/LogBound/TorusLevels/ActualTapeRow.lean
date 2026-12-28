@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusLevels.RetainedConnector
+import SectionConjecture.LogBound.TorusLevels.RetainedTapeRow
 import SectionConjecture.LogBound.TorusSelection.ActualRegister
 import SectionConjecture.LogBound.TorusCharts.PairedCentres
 
@@ -107,19 +107,8 @@ theorem actual_tape_row
             (chart.P.values.coord (chartIndex (f := f) j)).val) =
           ν i ((row i hi).chart.ordinary ((row i hi).chart.torusAndLie (.inl j))) := by
   intro ν η ι
-  obtain ⟨pair⟩ := exists_lift_pairing (S := Localization.Away chart.P.d)
-    (E := chart.P.Cover B₀.ring) (retainedArgument q u₀ C) (fun _ => chart.P.zeroPoint)
-  let Q : LiftPairing (S := Localization.Away chart.P.d) (chart.P.Cover B₀.ring) k :=
-    ⟨retainedArgument q u₀ C, fun _ => chart.P.zeroPoint, pair⟩
-  refine ⟨Q, rfl, fun _ => rfl, ?_, ?_⟩
-  · intro S ε pos
-    exact retained_connector q u₀ C narrow S pos
-  intro good order b₀ row
-  refine ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
-    retainedRow_read q u₀ C graph smooth M R η ι sample order b₀,
-    retainedRow_nonzero q u₀ C graph smooth M R η ι hslots b₀, ?_⟩
-  intro i hi x j
-  exact (Q.commonAt i (ν i) x).commutes (chart.P.values.coord (chartIndex (f := f) j)).val
+  exact retained_tape_row (P := P) q u₀ C (chart.P.Cover B₀.ring) graph smooth M R η ι
+    narrow hslots sample
 
 end
 end SectionConjecture.LogBound.TorusLevels
