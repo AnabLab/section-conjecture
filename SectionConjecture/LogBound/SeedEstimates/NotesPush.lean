@@ -1,15 +1,13 @@
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.BlockData
-import SectionConjecture.LogBound.SeedEstimates.SeedTicket
 
 /-!
-# The notes move with the level sheet, and the central start
+# The notes move with the level sheet
 
 Trmark 189–220 (#2120, the H certificate). A sound choice of notes is
 determined at every level sheet over the arithmetic point, and pushing the
 sheet by `h` multiplies every note by `h`. So the column of a translated tip is
 the translation of the column of the raw tip, whatever choice of notes is
-made at the point. A ticket whose central frame is the zero vertex has
-trivial step.
+made at the point.
 -/
 
 set_option autoImplicit false
@@ -58,22 +56,5 @@ theorem notes_push {v : F.Notes} {b : A →+* qbar} {σ : qbar →+* ℂ}
   rw [e₂, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel_right, e₁]
 
 end Notes
-
-namespace ArchSlice.Wire.Ticket
-
-open OAI.AlgebraicGeometry.ZilberPink PuiseuxBounds Transport PeriodCalibration MarkedCharts
-open DiagramBounds FourierGates VolumeComparison Puiseux MovingGates
-
-variable {b : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {w : Wire b ℓ σ}
-
-/-- **The central start.** When the central frame of the ticket is the zero
-vertex itself, the step is trivial. -/
-theorem step_eq_one_of_central (i : Ticket w) (h : i.central.1 = (w.γ 0).1) : i.step = 1 := by
-  have hs := i.factor (t := i.central) (shift := 1) (a := 1)
-    (by rw [Torsor.push_one, h]) (by rw [Torsor.push_one])
-  rw [one_mul] at hs
-  exact hs.symm
-
-end ArchSlice.Wire.Ticket
 
 end SectionConjecture.LogBound.SeedEstimates
