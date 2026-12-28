@@ -64,7 +64,8 @@ theorem Smoothing.logRows_weight {I J : Type}
   split_ifs with hneg hz hone
   · apply le_antisymm bot_le
     intro x hx
-    exact Submodule.mem_bot.mpr (funext fun z => (mem x).mp hx z (hneg.trans_le (bounds z).1))
+    change x = 0
+    exact funext fun z => (mem x).mp hx z (hneg.trans_le (bounds z).1)
   · subst i
     let f : I ⊕ J → I ⊕ J ⊕ I := Sum.elim Sum.inl (fun b => .inr (.inl b))
     have hf : Function.Injective f := by
