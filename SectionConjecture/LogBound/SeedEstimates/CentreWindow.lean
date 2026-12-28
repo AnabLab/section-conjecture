@@ -48,28 +48,16 @@ variable {u B₀ τ σ hz h} {L : IntermediateField K ℂ} {H : Centre U n K L}
     {extra : Set H.ring} (hextra : extra.Finite)
 
 local notation "T₀" => atCentre plans m j w hs ht hextra
-local notation "F₀" => frameAtCentre plans m j w hs ht hextra
 
-variable {O : OriginChart G} (r₀ : V.family.Normalized O) {ι : Type} (z₀ : ι → O.R)
-    (present : Nonempty H.Fibre) (hz₀ : Algebra.adjoin k (Set.range z₀) = ⊤)
-    (lev : ℕ)
-
-local notation "S₀" => stopsAtCentre plans m j w hs ht hextra r₀ z₀ present hz₀ lev
-
-set_option linter.unusedSectionVars false in
 set_option maxHeartbeats 400000 in
-/-- Both readings start at the same lift over the spread. -/
+/-- Take the ordered window at the precise point of the final spread used
+in `TowerStops.read`. Its restriction to the base is the marked stop. -/
 theorem windowAtCentre (cost : (u j).fee ≤ M) (ξ : H.Fibre) :
-    let pt : (T₀).tuple.base.B →+* ℂ := σ.comp ξ.toRingHom
-    (plans j).WindowOver (T₀).tuple pt ∧
-      ((MarkedCharts.HallFrames.lines (H := (T₀).tuple.hall) (T₀).M.line).base ((S₀).y ξ)).toRingHom =
-        pt.comp (T₀).M.D.toSpread ∧
-      (pt.comp (T₀).M.A.incl).comp (T₀).M.D.ev = pt.comp (T₀).M.D.toSpread := by
-  intro pt
-  refine ⟨?_, (S₀).read ξ, rfl⟩
-  apply (plans j).window_over (T₀).tuple cost pt
+    (plans j).WindowOver (T₀).tuple (σ.comp ξ.toRingHom) := by
+  apply (plans j).window_over (s₀ := s₀) (t₀ := t) (w := w) (T₀).tuple cost
   intro x
-  exact (congrArg pt (RingHom.congr_fun (frameAtCentre_chart plans m j w hs ht hextra)
-    (MvPolynomial.C x))).trans (TraceCharts.fibre_point_spreadChart ξ x)
+  exact (congrArg (σ.comp ξ.toRingHom) (RingHom.congr_fun
+    (frameAtCentre_chart plans m j w hs ht hextra) (MvPolynomial.C x))).trans
+      (TraceCharts.fibre_point_spreadChart ξ x)
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.Requests
