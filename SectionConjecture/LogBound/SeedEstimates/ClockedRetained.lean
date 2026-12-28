@@ -112,7 +112,11 @@ theorem CentralPlan.clocked_retained_readings
   intro x
   obtain ⟨pb, pa, offset, _, install⟩ := all x
   refine ⟨pb, pa, offset, ?_⟩
-  rw [← ht]
-  exact install hi (ramp i) norm clock point
+  have eq := congrArg (fun t₀ : ℂ =>
+    a.InstalledLift V₀ T J B q m₀ r z β θ hβ c₀ ν i (k i) (σ i)
+      (v i x false) (v i x true) (z₀ i x) (τ i) (ramp i) t₀ (b i hi.1).point
+      (fun j => D.1.eval (v i x false).y (c.entry (.inl j)))
+      (fun j => (b i hi.1).point ((row i hi.1).chart.torusAndLie (.inl j)))) ht
+  exact eq.mp (install hi (ramp i) norm clock point)
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

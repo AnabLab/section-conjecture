@@ -45,8 +45,8 @@ theorem clockedTest.logs {V G W : FI} {h d R : ℕ}
   cases installed with
   | pair A₀ e fixed l' r' hl hr scales scale tl tr common point norm eb ea clock bound =>
     let A' := onColumns G W A₀ e
-    let yb := chosenValues B q m k l' hl value u
-    let ya := terminalValues true (sampledValues B q m k r' hr value u)
+    let yb := chosenValues (A := A') B q m k l' hl value u
+    let ya := terminalValues true (sampledValues (A := A') B q m k r' hr value u)
     refine ⟨hi, point, yb, ya, .inr 2, .inr 5, rfl, rfl, ?_, ?_, ?_,
       fun j => ⟨eb j, ea j⟩, fun _ => ⟨rfl, rfl⟩, tl, tr, rfl, rfl, ?_⟩
     · exact A'.chosenOutputLog_exp yb zb (fun j => (expb j).trans (eb j))
