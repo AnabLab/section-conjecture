@@ -140,9 +140,9 @@ variable {a F levels e₀ he₀}
 /-- **The finite lemma.** A readable diagram in one orbit has an actual instruction. The rule
 reads the coordinates off the idempotents, so it depends only on the readings. It applies one
 change, chosen once for each possible code. -/
-theorem JointDiagram.exists_normalizing (Dg : a.JointDiagram F levels e₀ he₀)
+theorem JointDiagram.exists_normalizes (Dg : a.JointDiagram F levels e₀ he₀)
     (hr : Dg.Readable) {Dstar : ∀ α, Dg.Value α} (ho : Dg.OneOrbit Dstar) :
-    a.ActualInstruction F levels e₀ he₀ Dg := by
+    ∃ δ : a.TicketInstruction F levels e₀ he₀, δ.Normalizes Dg Dstar := by
   classical
   choose e he using hr
   let _ : ∀ α, Fintype (Dg.Value α) := fun α => Fintype.ofFinite _
@@ -155,7 +155,7 @@ theorem JointDiagram.exists_normalizing (Dg : a.JointDiagram F levels e₀ he₀
         if h : ∃ u : AtOrder.joint a F levels e₀ he₀ →+* qbar,
             {x : Σ α, Dg.Value α | u (e x.1 x.2) = 1} = c
           then (ho h.choose).choose else 1 }
-  refine ⟨δ, Dstar, fun u α => ?_⟩
+  refine ⟨δ, fun u α => ?_⟩
   have hc : ∃ v : AtOrder.joint a F levels e₀ he₀ →+* qbar,
       {x : Σ α, Dg.Value α | v (e x.1 x.2) = 1} = δ.code u := ⟨u, rfl⟩
   have hraw : δ.shift.raw u = (ho hc.choose).choose := dite_eq_left hc
@@ -165,6 +165,13 @@ theorem JointDiagram.exists_normalizing (Dg : a.JointDiagram F levels e₀ he₀
         (((he α (Dg.coord u α)).2.2 u).mpr rfl))).symm
   rw [hraw, hsame]
   exact (ho hc.choose).choose_spec α
+
+/-- A readable diagram in one orbit has an actual instruction. -/
+theorem JointDiagram.exists_normalizing (Dg : a.JointDiagram F levels e₀ he₀)
+    (hr : Dg.Readable) {Dstar : ∀ α, Dg.Value α} (ho : Dg.OneOrbit Dstar) :
+    a.ActualInstruction F levels e₀ he₀ Dg :=
+  let ⟨δ, hδ⟩ := Dg.exists_normalizes hr ho
+  ⟨δ, Dstar, hδ⟩
 
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts
