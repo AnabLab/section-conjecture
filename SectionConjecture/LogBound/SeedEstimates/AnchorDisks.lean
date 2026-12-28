@@ -23,7 +23,8 @@ variable {J : Hall} {R : Type} [CommRing R] {κ : Type} [Fintype κ]
 
 /-- The branch reads the literal increments in the chosen chart.
 Connectedness keeps the field of the ordered model fixed on the ball. -/
-theorem centred_disk (ev : J.A →+* R) (x₀ : R →+* ℂ) (anchor : x₀.comp ev = J.a.toRingHom)
+theorem centred_disk_at (ev : J.A →+* R) (x₀ : R →+* ℂ)
+    (fixed₀ : (x₀.comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ)
     (chart : MvPolynomial κ ℚ →+* R) (h : chart.Etale) :
     ∃ (x : (κ → ℂ) → R →+* ℂ) (ε : ℝ), 0 < ε ∧ x 0 = x₀ ∧
       ∀ z ∈ closedBall 0 ε,
@@ -56,7 +57,19 @@ theorem centred_disk (ev : J.A →+* R) (x₀ : R →+* ℂ) (anchor : x₀.comp
   refine fixed.trans ?_
   unfold v
   rw [zero]
-  exact (RingHom.congr_fun anchor (algebraMap J.E J.A r)).trans (J.a.commutes r)
+  exact RingHom.congr_fun fixed₀ r
+
+/-- The anchor version for a distinguished point of the ordered line. -/
+theorem centred_disk (ev : J.A →+* R) (x₀ : R →+* ℂ) (anchor : x₀.comp ev = J.a.toRingHom)
+    (chart : MvPolynomial κ ℚ →+* R) (h : chart.Etale) :
+    ∃ (x : (κ → ℂ) → R →+* ℂ) (ε : ℝ), 0 < ε ∧ x 0 = x₀ ∧
+      ∀ z ∈ closedBall 0 ε,
+        (∀ i, x z (chart (MvPolynomial.X i)) = x₀ (chart (MvPolynomial.X i)) + z i) ∧
+        (∀ᶠ u in 𝓝 z, ∀ a, AnalyticAt ℂ (fun w => x w a) u) ∧
+        ((x z).comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ := by
+  refine centred_disk_at ev x₀ ?_ chart h
+  rw [anchor]
+  exact RingHom.ext J.a.commutes
 
 variable {n : Type} [Fintype n] [DecidableEq n] {F : SeedFamily n} (a₁ a₂ : Arc F.B)
     {L : IntermediateField ℚ ℂ} {c v : Option F.ι ⊕ Option F.ι → L}

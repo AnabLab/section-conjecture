@@ -20,6 +20,36 @@ open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems Polynomial
 open scoped Classical
 open Metric
 
+section
+variable {k E R U : Type} [Field k] [CommRing E] [CommRing R] [CommRing U] {g : ℕ}
+    {f : MvPolynomial (Fin g) k →+* E} {p : E[X] →+* R}
+    {q : R →+* E} {z : E →+* ℂ} {j : R →+* U} {y : U →+* ℂ}
+
+/-- An independently specified motion in the original spread can be checked
+on the original coordinates. It must start at the same point over the same
+field. There is no requirement that the endpoint be an algebraic conjugate. -/
+theorem LiftedBase.continued (d : LiftedBase f p q z j y)
+    {T : Type} [TopologicalSpace T] [PreconnectedSpace T] (hf : f.Etale)
+    (x : T → d.B →+* ℂ) (u : T → E →+* ℂ) (t₀ : T)
+    (hx : x t₀ = d.point) (hu : u t₀ = z)
+    (cx : ∀ a, Continuous fun t => x t a) (cu : ∀ a, Continuous fun t => u t a)
+    (field : ∀ t a, x t (d.base (f (MvPolynomial.C a))) = u t (f (MvPolynomial.C a)))
+    (coord : ∀ t i, x t (d.base (f (MvPolynomial.X i))) = u t (f (MvPolynomial.X i))) :
+    ∀ t, (x t).comp d.base = u t := by
+  let : Algebra (MvPolynomial (Fin g) k) E := f.toAlgebra
+  let : Algebra.Etale (MvPolynomial (Fin g) k) E := RingHom.etale_algebraMap.mp hf
+  have same (t : T) : ((x t).comp d.base).comp f = (u t).comp f :=
+    MvPolynomial.ringHom_ext (field t) (coord t)
+  have start : (x t₀).comp d.base = u t₀ := by rw [hx, hu, d.lies]
+  have eq := TraceCharts.EtaleLift.eqOn_of_isPreconnected
+    (P := MvPolynomial (Fin g) k) (v := fun t => (x t).comp d.base) (v' := u)
+    isPreconnected_univ (fun a => (cx (d.base a)).continuousOn)
+    (fun a => (cu a).continuousOn) (fun t _ a => RingHom.congr_fun (same t) a)
+    (Set.mem_univ t₀) start
+  exact fun t => eq (Set.mem_univ t)
+
+end
+
 namespace OrderedPair
 
 variable {k E R : Type} [Field k] [CharZero k] [IsAlgClosed k]
@@ -42,17 +72,7 @@ theorem continued_base {T : Type} [TopologicalSpace T] [PreconnectedSpace T] (hf
     (field : ∀ t a, x t (d.base.base (f (MvPolynomial.C a))) = u t (f (MvPolynomial.C a)))
     (coord : ∀ t i, x t (d.base.base (f (MvPolynomial.X i))) = u t (f (MvPolynomial.X i))) :
     ∀ t, (x t).comp d.base.base = u t := by
-  let : Algebra (MvPolynomial (Fin g) k) E := f.toAlgebra
-  let : Algebra.Etale (MvPolynomial (Fin g) k) E := RingHom.etale_algebraMap.mp hf
-  have same (t : T) : ((x t).comp d.base.base).comp f = (u t).comp f :=
-    MvPolynomial.ringHom_ext (field t) (coord t)
-  have start : (x t₀).comp d.base.base = u t₀ := by rw [hx, hu, d.base.lies]
-  have eq := TraceCharts.EtaleLift.eqOn_of_isPreconnected
-    (P := MvPolynomial (Fin g) k) (v := fun t => (x t).comp d.base.base) (v' := u)
-    isPreconnected_univ (fun a => (cx (d.base.base a)).continuousOn)
-    (fun a => (cu a).continuousOn) (fun t _ a => RingHom.congr_fun (same t) a)
-    (Set.mem_univ t₀) start
-  exact fun t => eq (Set.mem_univ t)
+  exact d.base.continued hf x u t₀ hx hu cx cu field coord
 
 end OrderedPair
 

@@ -192,6 +192,62 @@ private theorem tube (hπ : IsProperMap π) (cover : π ⁻¹' {y₀} ⊆ Set.ra
 
 local notation "base₀" => (fun j => MarkedLines.base (P j) (x j))
 
+/-- Reserve the stops from the values at each reference point. In
+particular the chart can be an étale lift of the original spread. -/
+theorem reserve_centres [Finite J]
+    (centre : A → S.A) (pr : Fin (n + 1) → A) (pos : I ↪ Fin n)
+    (origin aux : A)
+    (sings : ∀ j, (c j).Sings (fun b => a j (base₀ j) (centre (mid j b))) (x j))
+    (hpos : ∀ j, (o j).pos = pos)
+    (horigin : centre origin = S.c + 1) (haux : centre aux = S.C.aux)
+    (word : ∀ j i, i ≠ 0 → i ≠ Fin.last n →
+      pr i = Stop.read (mid j) origin aux (instruction c o j i))
+    (cusp : S.c ∈ S.C.holes)
+    (s : ∀ j, HyperbolicMarking (P j) (base₀ j))
+    (start : ∀ j, (P j).z (x j) = a j (base₀ j) S.c + 1)
+    (cont : ∀ j h, Continuous (fun u => a j u h))
+    (mem : ∀ j, V j ∈ 𝓝 (base₀ j))
+    (line : ∀ j, ∀ᶠ u in 𝓝 (base₀ j),
+      (P j).aux u = a j u S.C.aux ∧
+      (∀ z : ℂ, z ∈ (P j).U u ↔ ∀ h ∈ S.C.holes, z ≠ a j u h))
+    (hπ : IsProperMap π) (_over : ∀ j, π (p j) = y₀) (cover : π ⁻¹' {y₀} ⊆ Set.range p)
+    (near : ∀ j, N j ∈ 𝓝 (p j, 0))
+    (ht : ∀ j, Tendsto (t j) (𝓝 (p j, 0)) (𝓝 (base₀ j)))
+    (hread : ∀ j, ∀ᶠ q in 𝓝 (p j, 0), a j (t j q) = read q) :
+    ∃ (Ddet : ℕ) (D₀ r ε : ℝ) (U : Set Y), 0 ≤ D₀ ∧ 0 < r ∧ 0 < ε ∧ U ∈ 𝓝 y₀ ∧
+      ∀ (q : X × ℂ), π q.1 ∈ U → ‖q.2‖ < ε →
+        AtFoot c o a V t N (centre ∘ pr) pos (fun j => centre ∘ mid j)
+          Ddet D₀ r q (read q) := by
+  let f (j : J) (u : T j) (z : Z j) := a j u (centre (mid j z))
+  have fixed (j : J) : (c j).Sings (f j (base₀ j)) (x j) := sings j
+  have clear : ExcursionOrder.Clearance (S := fun _ => S) (I := fun _ => I)
+      (B := B) (c := c) (n := fun _ => n) o a f x := by
+    intro vertex avoids step
+    exact stop_clearance (S := fun _ => S) (n := fun _ => n) (base₀) a
+      (fun j => (o j).stops (a j) (f j)) (fun j h => (cont j h).continuousAt)
+      vertex (fun _ => cusp) avoids step
+  obtain ⟨Ddet, D₀, r, nonneg, posr, stops⟩ :=
+    ExcursionOrder.reserve_stops (S := fun _ => S) (I := fun _ => I)
+      (B := B) (c := c) (n := fun _ => n) o a f x s
+      (fun j h => (cont j h).continuousAt) (fun j z => cont j _)
+      (fun _ => cusp) start (fun j => (line j).self_of_nhds.2) fixed clear
+  have at_lift (j : J) : ∀ᶠ q in 𝓝 (p j, 0),
+      AtFoot c o a V t N (centre ∘ pr) pos (fun j => centre ∘ mid j)
+        Ddet D₀ r q (read q) := by
+    filter_upwards [(ht j).eventually (stops j), (ht j).eventually (line j),
+      (ht j) (mem j), hread j, near j] with q ⟨y, hy, atStops⟩ ⟨aux', holes⟩ hV eq hN
+    rw [← eq]
+    refine ⟨j, y, f j (t j q), o j, hN, hy, congrArg (a j) hy, rfl, rfl, hpos j,
+      atStops, by rw [hy]; exact holes, ?_, by rw [hy]; exact hV⟩
+    intro i h₁ h₂
+    rw [Function.comp_apply, word j i h₁ h₂, coord_instruction, atStops.origin, hy, aux']
+    cases instruction c o j i with
+    | start => simp only [Stop.read, horigin, map_add, map_one]
+    | aux => rw [Stop.read, Stop.read, haux]
+    | mid => rfl
+  obtain ⟨ε, hε, U, hU, all⟩ := tube π y₀ p hπ cover at_lift
+  exact ⟨Ddet, D₀, r, ε, U, nonneg, posr, hε, hU, all⟩
+
 /-- For the interpolated cover and its actual bottom, choose the constants
 and a tube over the base. The proper projection includes all lifts.
 Here p enumerates the central fibre and t is the local chart at p j.
@@ -223,42 +279,16 @@ theorem reserve [Finite J] {D : H.Paths A Edge Hole} {r₀ : U₀.family.Normali
       ∀ (q : X × ℂ), π q.1 ∈ U → ‖q.2‖ < ε →
         AtFoot c o a V t N (M.centre ∘ pr) pos (fun j => M.centre ∘ mid j)
           Ddet D₀ r q (read q) := by
-  let f (j : J) (u : T j) (z : Z j) := a j u (M.centre (mid j z))
-  have fixed (j : J) : (c j).Sings (f j (base₀ j)) (x j) := by
-    have eq : f j (base₀ j) = fun z => σ₀ (ρ j (C.w (mid j z))) := by
-      funext z
-      unfold f
-      rw [central, RingHom.comp_apply, M.centre_eq]
-      rfl
-    rw [eq]
-    exact sings j
-  have clear : ExcursionOrder.Clearance (S := fun _ => S) (I := fun _ => I)
-      (B := B) (c := c) (n := fun _ => n) o a f x := by
-    intro vertex avoids step
-    exact stop_clearance (S := fun _ => S) (n := fun _ => n) (base₀) a
-      (fun j => (o j).stops (a j) (f j)) (fun j h => (cont j h).continuousAt)
-      vertex (fun _ => cusp) avoids step
-  obtain ⟨Ddet, D₀, r, nonneg, posr, stops⟩ :=
-    ExcursionOrder.reserve_stops (S := fun _ => S) (I := fun _ => I)
-      (B := B) (c := c) (n := fun _ => n) o a f x s
-      (fun j h => (cont j h).continuousAt) (fun j z => cont j _)
-      (fun _ => cusp) start (fun j => (line j).self_of_nhds.2) fixed clear
-  have at_lift (j : J) : ∀ᶠ q in 𝓝 (p j, 0),
-      AtFoot c o a V t N (M.centre ∘ pr) pos (fun j => M.centre ∘ mid j)
-        Ddet D₀ r q (read q) := by
-    filter_upwards [(ht j).eventually (stops j), (ht j).eventually (line j),
-      (ht j) (mem j), hread j, near j] with q ⟨y, hy, atStops⟩ ⟨aux', holes⟩ hV eq hN
-    rw [← eq]
-    refine ⟨j, y, f j (t j q), o j, hN, hy, congrArg (a j) hy, rfl, rfl, hpos j,
-      atStops, by rw [hy]; exact holes, ?_, by rw [hy]; exact hV⟩
-    intro i h₁ h₂
-    rw [Function.comp_apply, word j i h₁ h₂, coord_instruction, atStops.origin, hy, aux']
-    cases instruction c o j i with
-    | start => simp only [Stop.read, horigin, map_add, map_one]
-    | aux => rw [Stop.read, Stop.read, haux]
-    | mid => rfl
-  obtain ⟨ε, hε, U, hU, all⟩ := tube π y₀ p hπ cover at_lift
-  exact ⟨Ddet, D₀, r, ε, U, nonneg, posr, hε, hU, all⟩
+  refine reserve_centres (B := B) c mid x o a V π y₀ p t N read M.centre pr pos
+    origin aux ?_ hpos horigin haux word cusp s start cont mem line hπ _over cover near ht hread
+  intro j
+  have eq : (fun z => a j (base₀ j) (M.centre (mid j z))) =
+      fun z => σ₀ (ρ j (C.w (mid j z))) := by
+    funext z
+    rw [central, RingHom.comp_apply, M.centre_eq]
+    rfl
+  rw [eq]
+  exact sings j
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- Specialize the tube to arbitrary actual wire feet, before either
