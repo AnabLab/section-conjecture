@@ -50,11 +50,12 @@ def tilt (X : Panel 2 H I) (R : ℕ) : Panel 2 H I where
     change _ = GeneralLinearGroup.map (algebraMap ℚ ℂ) (X.shift s t e) * _
     rw [X.P_eq s t e, ← mul_assoc, GeneralLinearGroup.scalar_commute, mul_assoc]
 
+omit [DecidableEq I] [Fintype I] in
 private theorem tensorScalar {K : Type} [CommRing K] (a : K) (M : Matrix I I K) :
     ReindexedEntries (Equiv.punitProd I) ((a • (1 : Matrix Unit Unit K)) ⊗ₖ M)
       (a • M) := by
   rintro ⟨⟨⟩, i⟩ ⟨⟨⟩, j⟩
-  simp [Matrix.kronecker_apply]
+  simp
 
 /-- The comparison to the ordinary tensor is a permutation in both frames. -/
 theorem tilt_comparison (X : Panel 2 H I) (R : ℕ) :

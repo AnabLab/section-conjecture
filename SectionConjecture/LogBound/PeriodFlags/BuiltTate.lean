@@ -61,13 +61,14 @@ def loopMap : (kummerPanel hz).Map (Panel.tate 2 H (-1)) where
     have ht : ((Panel.tate 2 H (-1)).tr s t r).val =
         algebraMap ℤ_[2] ℚ_[2] ((scale 2 r)⁻¹).val • (1 : Matrix Unit Unit ℚ_[2]) := by
       change (scalarPadic Unit (H.chi 2 r ^ (-1 : ℤ))).val = _
-      rw [scalarPadic_val, zpow_neg_one, hc]
+      rw [scalarPadic_val, _root_.zpow_neg_one, hc]
     rw [ht, kummerPanel_tr]
     apply Matrix.ext
     intro u i
     cases u
-    fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply,
-      dyadicTr, PadicInt.algebraMap_apply]
+    fin_cases i <;> simp [Matrix.mul_apply, Matrix.single_apply, dyadicTr, PadicInt.algebraMap_apply]
+    apply inv_eq_of_mul_eq_one_right
+    rw [← PadicInt.coe_mul, Units.mul_inv, PadicInt.coe_one]
   morph s := by
     change (kummerMHS (z s)).IsHom (MHS.step Unit (-(-1))) _
     rw [neg_neg]
@@ -78,14 +79,14 @@ def loopMap : (kummerPanel hz).Map (Panel.tate 2 H (-1)) where
     apply Matrix.ext
     intro u i
     cases u
-    fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
+    fin_cases i <;> simp [Matrix.mul_apply, Matrix.single_apply]
 
 theorem loopMap_epi : (loopMap hz).Epi := by
   intro v
   refine ⟨Pi.single (0 : Fin 2) (v ()), ?_⟩
   funext u
   cases u
-  simp [loopMap, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.single_apply]
+  simp [loopMap, Matrix.mulVec, dotProduct, Matrix.single_apply]
 
 end KummerPanel
 
