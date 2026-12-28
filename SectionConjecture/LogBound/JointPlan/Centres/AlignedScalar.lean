@@ -35,7 +35,7 @@ theorem liftScalarMatrix_mul (C D : (L → ℂ) →ₗ[ℂ] (O.α → ℂ))
   apply LinearMap.ext
   intro v
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, map_sub, kill,
-    sub_zero, LinearMap.add_apply, map_add]
+    map_zero, sub_zero, LinearMap.add_apply, map_add]
   abel
 
 variable {H : Ranks.Hodge h d R} {A : HodgeData (systems W h d R I X O).shape H}
@@ -76,7 +76,10 @@ theorem liftScalarMatrix_centre (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) :
   apply LinearMap.ext
   intro v
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, map_sub,
-    centredScalarCorrection, scalarRecentre_pure, centredOut_neg_centredOut]
+    centredScalarCorrection, scalarRecentre_pure]
+  let w := scalarRecentre A (-E.endpoint) (-E.output) v
+  exact congrArg (fun o : O.α → ℂ => w - scalarPure o)
+    (centredOut_neg_centredOut A E.output (C w)).symm
 
 /-- Keep the ideal shear in the common tape. The remaining change of
 frame depends only on the difference of the two centred corrections. -/
@@ -152,7 +155,9 @@ theorem BlockBases.Readings.centredScalar_tape (q : Q.Readings a E) (j : Fin R)
   apply Submodule.ext
   intro v
   rw [q.scalarTransport_iff j full k v]
-  simp only [push, Submodule.mem_map, Matrix.mulVecLin_apply, LinearMap.toMatrix'_mulVec]
+  change v ∈ (Q.dormantScalar.tape k).map
+    (LinearMap.toMatrix' (scalarTransport E j).symm.toLinearMap).mulVecLin ↔ _
+  simp only [Submodule.mem_map, Matrix.mulVecLin_apply, LinearMap.toMatrix'_mulVec]
   constructor
   · rintro ⟨w, hw, eq⟩
     change (scalarTransport E j).symm w = v at eq

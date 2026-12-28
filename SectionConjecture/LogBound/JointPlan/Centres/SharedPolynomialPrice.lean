@@ -27,6 +27,7 @@ theorem size_input_monomial (m : σ →₀ ℕ) (hm : (m.degree : ℝ) ≤ Q) :
     PolynomialSize Q (monomial m 1) := by
   have he : (monomial m (1 : ℂ)).totalDegree = m.degree := by
     rw [totalDegree_monomial _ one_ne_zero, Finsupp.degree_apply]
+    rfl
   rw [PolynomialSize, he, MvPolynomial.norm_monomial, norm_one]
   exact ⟨hm, Real.one_le_exp ((Nat.cast_nonneg _).trans hm)⟩
 
@@ -45,7 +46,7 @@ theorem size_liePolynomial (A : HodgeData S H) (μ : Request h d) (hd : (d : ℝ
   calc
     _ ≤ ∏ j, ‖v j ^ μ.exp j‖ := Finset.norm_prod_le _ _
     _ ≤ ∏ j, Real.exp 1 ^ μ.exp j := by
-      refine Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun j _ =>
+      refine Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun j _ =>
         (norm_pow_le _ _).trans (pow_le_pow_left₀ (norm_nonneg _) ?_ _)
       exact (hv j).trans (by linarith [Real.add_one_le_exp 1])
     _ = Real.exp ((∑ j, μ.exp j : ℕ) : ℝ) := by
@@ -58,7 +59,7 @@ private theorem ramp_size (R : ℕ) (u f : σ) :
   unfold rampPolynomial
   constructor
   · refine (totalDegree_mul _ _).trans (Nat.add_le_add ?_ ?_)
-    · exact (totalDegree_mul _ _).trans (by simp)
+    · exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, totalDegree_X, zero_add])
     · exact (totalDegree_X_pow _ _).le
   refine (norm_mul_le _ _).trans ?_
   have h₁ := norm_mul_le (C (R.factorial : ℂ) : MvPolynomial σ ℂ) (X u)
