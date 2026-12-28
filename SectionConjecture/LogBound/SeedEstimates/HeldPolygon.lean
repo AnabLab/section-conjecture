@@ -100,6 +100,7 @@ theorem held_polygon [iS : Algebra ℤ (Localization.Away M.d)]
         (∀ v, m v ∈ V) →
         c.Held V r x (fun b => eval τ w (l.read u (incl (M.fromSpread A (ι b))))) m := by
   obtain rfl : Ring.toIntAlgebra (Localization.Away M.d) = iS := Subsingleton.elim _ _
+  letI : Algebra ℤ (Localization.Away M.d) := Ring.toIntAlgebra _
   obtain ⟨g, χ, _, _, start, _, _, last, whole, tail, compare⟩ :=
     receiver_polygon_lift l ctl τ u hB hw he hed hd hx y hy incl origin F hits near
   refine ⟨g, start, ?_, last, ?_⟩
