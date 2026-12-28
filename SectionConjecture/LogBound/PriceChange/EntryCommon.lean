@@ -56,6 +56,67 @@ variable {k J α η : ℝ} {n : ℕ} {M : Reg ℕ} {i : ℕ} {m m' : Menu} {R : 
     (wind : Y → ℕ+) (shift : Y → Circle) {N : ℕ} (order : Fin N ≃ A × Fin P)
     (x : A → ResetEntry k J α η n M i m m' r Y L)
 
+private theorem fold_max_nonneg {I : Type} (s : Finset I) (f : I → ℝ) :
+    0 ≤ s.fold max 0 f := by
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.fold_empty]
+  | insert j t hj ih =>
+    rw [Finset.fold_insert hj]
+    exact le_max_of_le_right ih
+
+private theorem fold_max_le_of {I : Type} (s : Finset I) (f : I → ℝ) {c : ℝ} (h₀ : 0 ≤ c)
+    (h : ∀ j ∈ s, f j ≤ c) : s.fold max 0 f ≤ c := by
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.fold_empty]; exact h₀
+  | insert j t hj ih =>
+    rw [Finset.fold_insert hj]
+    exact max_le (h j (Finset.mem_insert_self j t))
+      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+
+namespace EntryPrograms
+
+variable (e : EntryPrograms k J α)
+
+/-- The point fare of the moving program at a place: the most expensive gate fare, once
+for each factor of its pile, as `Paired.pointAt`. -/
+def pointAt (v : Option Nat.Primes) : ℝ :=
+  (factors e.moving.prep.pile : ℝ) *
+    Finset.univ.fold max 0 fun j => (e.moving.r j).gateFare.2.envelope.choose v
+
+/-- The pool fare of the scalar program at a place, as `Paired.seedAt`. -/
+def seedAt (v : Option Nat.Primes) : ℝ :=
+  (factors e.scalar.prep.pile : ℝ) *
+    (e.scalar.P.fare e.scalar.o e.scalar.d).2.envelope.choose v
+
+/-- The point offset of one pair of programs. -/
+def pointOffset : ℝ := ∑' v, e.pointAt v
+
+/-- The seed offset of one pair of programs. -/
+def seedOffset : ℝ := ∑' v, e.seedAt v
+
+theorem pointAt_nonneg (v : Option Nat.Primes) : 0 ≤ e.pointAt v :=
+  mul_nonneg (Nat.cast_nonneg _) (fold_max_nonneg _ _)
+
+theorem seedAt_nonneg (v : Option Nat.Primes) : 0 ≤ e.seedAt v :=
+  mul_nonneg (Nat.cast_nonneg _)
+    ((e.scalar.P.fare e.scalar.o e.scalar.d).2.envelope.choose_spec.1 v)
+
+theorem pointAt_summable : Summable e.pointAt := by
+  refine Summable.mul_left _ ?_
+  have hs : Summable fun v => ∑ j, (e.moving.r j).gateFare.2.envelope.choose v :=
+    summable_sum fun j _ => (e.moving.r j).gateFare.2.envelope.choose_spec.2.1
+  refine Summable.of_nonneg_of_le (fun v => fold_max_nonneg _ _)
+    (fun v => ?_) hs
+  refine fold_max_le_of _ _ (Finset.sum_nonneg fun j _ =>
+    (e.moving.r j).gateFare.2.envelope.choose_spec.1 v) fun j _ => ?_
+  exact Finset.single_le_sum (f := fun j => (e.moving.r j).gateFare.2.envelope.choose v)
+    (fun j _ => (e.moving.r j).gateFare.2.envelope.choose_spec.1 v) (Finset.mem_univ j)
+
+theorem seedAt_summable : Summable e.seedAt :=
+  Summable.mul_left _ (e.scalar.P.fare e.scalar.o e.scalar.d).2.envelope.choose_spec.2.1
+
+end EntryPrograms
+
 namespace ResetEntry
 
 /-- The moving part of the issued price: the largest chart budget of the moving programs
@@ -187,6 +248,73 @@ theorem banks_ramp_common [DecidableEq Y] (extra : ℕ) (y₁ y₂ : Y) (j R₀ 
     ⟨fixed, moving, he, hf, hh, hfixed.trans hframe, hcost⟩ hreg hprice fun y => ?_
   obtain ⟨p₁, p₂, p₃, p₄⟩ := pays y
   exact ⟨p₁, p₂, (slope y).symm ▸ p₃, p₄⟩
+
+omit [Fintype Y] in
+private theorem sup_fold_b {I : Type} (u : I → GrowthBudget L depth) (v : Option Nat.Primes)
+    (σ : L →+* Arith.completedAt v) (t : Finset I) :
+    (t.sup u).b v σ = t.fold max 0 (fun j => (u j).b v σ) := by
+  induction t using Finset.induction_on with
+  | empty => rfl
+  | insert j t hj ih =>
+    rw [Finset.sup_insert, GrowthBudget.sup_b, Pi.sup_apply, Pi.sup_apply,
+      Finset.fold_insert hj, ih]
+
+/-- The coefficient part of the point charge depends only on the moving programs. -/
+theorem pointCharge_b (v : Option Nat.Primes) (σ : L →+* Arith.completedAt v) :
+    (pointCharge φ x : GrowthBudget L depth).b v σ =
+      Finset.univ.fold max 0 fun j => (x j).data.pointAt v := by
+  rw [pointCharge, sup_fold_b]
+  congr 1
+  funext j
+  rw [GrowthBudget.rename_b, Moving.chartBudget, Moving.Chart.budget, GrowthBudget.dilate_b,
+    sup_fold_b]
+  rfl
+
+/-- The coefficient part of the seed charge depends only on the scalar programs, not on
+the cutback. -/
+theorem seedCharge_b (v : Option Nat.Primes) (σ : L →+* Arith.completedAt v) :
+    (seedCharge φ x : GrowthBudget L depth).b v σ =
+      Finset.univ.fold max 0 fun j => (x j).data.seedAt v := by
+  rw [seedCharge, sup_fold_b]
+  rfl
+
+variable {ι₀ : Type} [Fintype ι₀] (T : ι₀ → EntryPrograms k J α)
+
+/-- **The point offset from a finite table.** If the programs of every entry occur in a
+finite table fixed at issue, the point charge has offset at most the sum of the point
+offsets of the table, whatever the day, chart and terminal data. -/
+theorem pointCharge_offset_le (hx : ∀ j, ∃ t, (x j).data = T t) :
+    (pointCharge φ x : GrowthBudget L depth).offset ≤ ∑ t, (T t).pointOffset := by
+  have hb := pointCharge_b φ x (depth := depth)
+  have hl : Summable fun v => Finset.univ.fold max 0 fun j => (x j).data.pointAt v := by
+    have h := (pointCharge φ x : GrowthBudget L depth).b_summable
+    simpa only [hb, Finset.expect_const Finset.univ_nonempty] using h
+  simp only [GrowthBudget.offset, hb, Finset.expect_const Finset.univ_nonempty,
+    EntryPrograms.pointOffset]
+  rw [← Summable.tsum_finsetSum fun t _ => (T t).pointAt_summable]
+  refine hl.tsum_le_tsum (fun v => ?_) (summable_sum fun t _ => (T t).pointAt_summable)
+  refine fold_max_le_of _ _ (Finset.sum_nonneg fun t _ => (T t).pointAt_nonneg v) fun j _ => ?_
+  obtain ⟨t, ht⟩ := hx j
+  rw [ht]
+  exact Finset.single_le_sum (f := fun t => (T t).pointAt v)
+    (fun t _ => (T t).pointAt_nonneg v) (Finset.mem_univ t)
+
+/-- **The seed offset from a finite table**, as `pointCharge_offset_le`. -/
+theorem seedCharge_offset_le (hx : ∀ j, ∃ t, (x j).data = T t) :
+    (seedCharge φ x : GrowthBudget L depth).offset ≤ ∑ t, (T t).seedOffset := by
+  have hb := seedCharge_b φ x (depth := depth)
+  have hl : Summable fun v => Finset.univ.fold max 0 fun j => (x j).data.seedAt v := by
+    have h := (seedCharge φ x : GrowthBudget L depth).b_summable
+    simpa only [hb, Finset.expect_const Finset.univ_nonempty] using h
+  simp only [GrowthBudget.offset, hb, Finset.expect_const Finset.univ_nonempty,
+    EntryPrograms.seedOffset]
+  rw [← Summable.tsum_finsetSum fun t _ => (T t).seedAt_summable]
+  refine hl.tsum_le_tsum (fun v => ?_) (summable_sum fun t _ => (T t).seedAt_summable)
+  refine fold_max_le_of _ _ (Finset.sum_nonneg fun t _ => (T t).seedAt_nonneg v) fun j _ => ?_
+  obtain ⟨t, ht⟩ := hx j
+  rw [ht]
+  exact Finset.single_le_sum (f := fun t => (T t).seedAt v)
+    (fun t _ => (T t).seedAt_nonneg v) (Finset.mem_univ t)
 
 end ResetEntry
 
