@@ -52,6 +52,31 @@ variable {aux : C.aux = 1}
     (N₁ : J → Set (X × ℂ)) (read : X × ℂ → D.R →+* ℂ)
 
 set_option maxHeartbeats 400000 in
+/-- Choose the neighbourhood and both radii before the visible level,
+the table and the point on its base. -/
+theorem TowerStops.uniform_feet
+    (mem : ∀ j, V₁ j ∈ 𝓝 (P.base (u.y (ρ j))))
+    (hp : IsProperMap p₁) (hov : ∀ j, p₁ (x j) = y₀) (cover : p₁ ⁻¹' {y₀} ⊆ Set.range x)
+    (near : ∀ j, N₁ j ∈ 𝓝 (x j, 0))
+    (ht : ∀ j, Tendsto (t j) (𝓝 (x j, 0)) (𝓝 (P.base (u.y (ρ j)))))
+    (hread : ∀ j, ∀ᶠ q in 𝓝 (x j, 0), (π (t j q)).toRingHom = read q) :
+    ∃ (D₀ r ε : ℝ) (U₁ : Set Y₁), 0 ≤ D₀ ∧ 0 < r ∧ 0 < ε ∧ U₁ ∈ 𝓝 y₀ ∧
+      ∀ q : X × ℂ, p₁ q.1 ∈ U₁ → ‖q.2‖ < ε →
+        AtFoot (S := D.bottom C 0 (F.levels n₀)) (B := fun _ : J => F.block)
+          (Z := fun _ => Places I u.tour.m)
+          (fun j => routes (u.design (ρ j)) u.tour.m) (fun _ => u.tour.order)
+          (fun _ w => (π w).toRingHom)
+          V₁ t N₁ (u.X.centre ∘ word u.tour.order) u.tour.order.pos
+          (fun _ => u.X.centre ∘ Sum.inr) bound D₀ r q (read q) := by
+  rw [show u.X.centre = fun i => D.ψ (Polynomial.C (u.lift i)) from
+    funext fun i => (u.sections i).2]
+  exact (u.tour.placed_feet ρ D (RingHom.id _) u.lift (fun j => σ.comp (ρ j).toRingHom)
+    (l := π) place (F.levels n₀) V₁ p₁ y₀ x t N₁ read u.size (fun i => (u.sections i).1)
+    rfl rfl rfl (fun _ => rfl) F.cusp aux
+    (place.block (chosen F.full) F.block F.cusp F.large).punctured
+    (fun j => u.read (ρ j)) mem hp hov cover near ht hread).2.2.2
+
+set_option maxHeartbeats 400000 in
 /-- The comparison uses the base equivalence of the very table
 inserted into the wire. -/
 theorem TowerStops.feet
@@ -72,12 +97,6 @@ theorem TowerStops.feet
     ext r
     exact congrArg (π w).toRingHom (a.fixed r)
   simp_rw [eq]
-  rw [show u.X.centre = fun i => D.ψ (Polynomial.C (u.lift i)) from
-    funext fun i => (u.sections i).2]
-  exact (u.tour.placed_feet ρ D (RingHom.id _) u.lift (fun j => σ.comp (ρ j).toRingHom)
-    (l := π) place (F.levels n₀) V₁ p₁ y₀ x t N₁ read u.size (fun i => (u.sections i).1)
-    rfl rfl rfl (fun _ => rfl) F.cusp aux
-    (place.block (chosen F.full) F.block F.cusp F.large).punctured
-    (fun j => u.read (ρ j)) mem hp hov cover near ht hread).2.2.2
+  exact u.uniform_feet ρ V₁ p₁ y₀ x t N₁ read mem hp hov cover near ht hread
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.ReferenceFeet
