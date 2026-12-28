@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TraceCharts.RouteSample
+import SectionConjecture.LogBound.TraceCharts.SeedMark
 import Mathlib.Topology.Homotopy.Lifting
 
 /-!
@@ -127,6 +128,75 @@ variable {k : Type} [Field k] [CharZero k] {G : AbVar k} {n N : ℕ} {V : Univer
 
 open OAI.AlgebraicGeometry.ZilberPink Coefficients LegendreFamily Transport
 
+namespace SeedLine
+
+variable [IsAlgClosed k] [IsDomain T] {c₀ : T} (R : SeedLine C p q P Q c₀)
+    {F : SeedFrames R.cage.W} {b₁ : ℕ} {e₀ : ℕ+}
+    (he : Nat.card (GL F.I (ZMod (2 ^ b₁))) ∣ e₀.val) (j : J)
+
+variable {Λ : Type} [Fintype Λ] {e : Λ → ℕ+} {W : Λ → ℝ}
+  {iσ iκ : Λ} {H₀ L₀ ρ : ℝ} {Z : Type} [TopologicalSpace Z] {D₀ : Set Z}
+
+/-- Continuation on one seed line only needs continuity on the base and
+its own room. The remaining sheets may have different frame groups. -/
+theorem continuousOn_seedSample (χ : Z → C.P.Cover B.ring →+* ℂ)
+    (δ : ∀ y, Sol (χ y) (R.seedSheet he j))
+    (hc : ∀ x, ContinuousOn (fun y => χ y x) D₀)
+    (hδ : ∀ x, ContinuousOn (fun y => (δ y).toRingHom (R.seedRes he j x)) D₀)
+    (b : Z → ℂ → R.M.D.R →+* ℂ)
+    (hb : ∀ y ∈ D₀, R.seedDiscAt H₀ L₀ (χ y) (b y))
+    (hρ : 1 < ρ)
+    (hr : ∀ z ∈ ball (0 : Λ → ℂ) ρ, ∀ l, H₀ * (1 + L₀) < W l →
+      ‖scale e W l z‖ ^ (e l).val < exp (-H₀ * (1 + L₀)))
+    (hσ : e iσ = 1) (hs : H₀ * (1 + L₀) < W iσ) (hk : H₀ * (1 + L₀) < W iκ)
+    (hκ : (e iκ).val = e₀.val)
+    (ζ : Circle) (θ : Λ → Circle) (p₀ : (R.seedLevel F b₁).A →+* ℂ)
+    (f : (R.seedLevel F b₁).A) :
+    ContinuousOn (fun y =>
+      R.seedSample he j (δ y) (b y) e W iσ iκ ρ ζ θ p₀ f) D₀ := by
+  let cb (y : D₀) := (χ y.val).comp ((C.P.fromSpread B.ring).comp R.M.A.incl)
+  have h (y : D₀) := R.seedSampled_room he j (δ y.val)
+    (hb _ y.property).1 (fun s h => ((hb _ y.property).2 s h).2) hρ hr hσ hκ hs hk ζ
+  let rot : ℂ := if R.M.centre j ∈ R.M.line.holes then ζ else 0
+  let t := fun z => rot * scale e W iκ z
+  let α (y : D₀) := b y.val ∘ scale e W iσ
+  let s (τ : unitInterval) := scale e W iσ (ray θ τ.val)
+  have hsc : Continuous s := by
+    unfold s scale SampleDisc.ray
+    fun_prop
+  have hlt (τ : unitInterval) : ‖s τ‖ < exp (-H₀ * (1 + L₀)) := by
+    have ht : (τ.val : ℂ) ∈ closedBall 0 1 := by
+      simpa [abs_of_nonneg τ.property.1] using τ.property.2
+    simpa [hσ] using hr _ (maps_ray θ hρ ht) iσ hs
+  have ha (x) : Continuous (fun p : unitInterval × D₀ => α p.2 (ray θ p.1.val) x) := by
+    refine EtaleLift.continuous_lift_eval₂ (algebraMap R.M.A.R[X] R.M.D.R)
+      (RingHom.etale_algebraMap.mpr R.M.D.etale) (fun y _ => cb y) s
+      (fun y τ => b y.val (s τ)) ?_ hsc ?_ ?_ ?_ x
+    · intro d
+      have hcb : Continuous (fun y => cb y d) :=
+        (hc (C.P.fromSpread B.ring (R.M.A.incl d))).domRestrict
+      exact hcb.comp continuous_snd
+    · intro y d
+      exact continuous_iff_continuousAt.mpr fun τ =>
+        ((((hb _ y.property).2 _ (hlt τ)).2.1 d).continuousAt.comp hsc.continuousAt)
+    · intro d
+      have hzero : s 0 = 0 := by simp [s, scale_ray]
+      simp only [hzero]
+      refine (hc (C.P.fromSpread B.ring (R.M.A.incl (R.M.D.ev d)))).domRestrict.congr
+        fun y => ?_
+      rw [(hb _ y.property).1]
+      rfl
+    · exact fun y τ => ((hb _ y.property).2 _ (hlt τ)).1
+  apply continuousOn_iff_continuous_domRestrict.mpr
+  exact RoomMarks.continuous_continued (R.seedRoom he j) α t
+    (fun y => (χ y.val).comp (R.seedCentreMap he j))
+    hρ (fun y => (δ y.val).toRingHom.comp (R.seedRes he j)) p₀ θ ha (by unfold t scale; fun_prop)
+    (fun x => (hδ x).domRestrict)
+    (fun y => (h y).1) (fun y => (h y).2.2.2.1)
+    (fun y => (h y).2.2.2.2.1) (fun y => (h y).2.2.2.2.2 θ) f
+
+end SeedLine
+
 namespace BlockModel
 
 variable [IsAlgClosed k] [IsDomain T]
@@ -140,14 +210,10 @@ variable {Λ₀ : Type} [DecidableEq Λ₀]
   (levels : Λ₀ → ℕ) (vertices : Λ₀ → J)
 
 local notation "N₁" => C.P.Cover B.ring
-local notation "rAt" i => R.room (frames i) (levels i) (vertices i)
-local notation "cmAt" i => R.centreMap (frames i) (levels i) (vertices i)
 local notation "sheetAt" i => R.sheet (frames i) (levels i) (vertices i)
 local notation "Joint" => (⨂[N₁] i, sheetAt i)
 
 local notation "xb" => R.coverReading paths frames levels vertices
-local notation "cb" => R.chartReading paths frames levels vertices
-local notation "δb" i => R.roomReading paths frames levels vertices i
 local notation "Γ" b => GL (Ix × Ix) (ZMod (2 ^ b))
 
 local notation "levelAt" i => R.lineLevel (frames i) (levels i)
@@ -170,50 +236,13 @@ theorem continuousOn_sampleMark (graph : Z → Joint →+* ℂ)
     (ζ : Circle) (θ : Λ → Circle) (p₀ : (levelAt i).A →+* ℂ) (f : (levelAt i).A) :
     ContinuousOn (fun y =>
       R.sampleMark paths frames levels vertices b e W iσ iκ ρ i ζ θ p₀ (graph y) f) D₀ := by
-  let g (y : D₀) := graph y.val
-  have hc (x) : Continuous (fun y => g y x) := (hg x).domRestrict
-  let inc : (sheetAt i) →ₐ[N₁] Joint :=
-    PiTensorProduct.singleAlgHom (A := fun j => sheetAt j) (R := N₁) i
-  let δ (y : D₀) : Sol (xb (g y)) (sheetAt i) :=
-    ⟨(g y).comp inc.toRingHom, fun x => congrArg (g y) (inc.commutes x)⟩
-  have h (y : D₀) := R.sampled_room (frames i) (levels i) (vertices i) (δ y)
-    (hb _ y.property).1 (fun s h => ((hb _ y.property).2 s h).2) hρ hr hσ hκ hs hk ζ
-  let rot : ℂ := if R.M.centre (vertices i) ∈ R.M.line.holes then ζ else 0
-  let t := fun z => rot * scale e W iκ z
-  let α (y) := b (g y) ∘ scale e W iσ
-  let s (τ : unitInterval) := scale e W iσ (ray θ τ.val)
-  have hsc : Continuous s := by
-    unfold s scale SampleDisc.ray
-    fun_prop
-  have hlt (τ : unitInterval) : ‖s τ‖ < exp (-H₀ * (1 + L₀)) := by
-    have ht : (τ.val : ℂ) ∈ closedBall 0 1 := by
-      simpa [abs_of_nonneg τ.property.1] using τ.property.2
-    simpa [hσ] using hr _ (maps_ray θ hρ ht) iσ hs
-  have ha (x) : Continuous (fun p : unitInterval × D₀ => α p.2 (ray θ p.1.val) x) := by
-    refine EtaleLift.continuous_lift_eval₂ (algebraMap R.M.A.R[X] R.M.D.R)
-      (RingHom.etale_algebraMap.mpr R.M.D.etale) (fun y _ => cb (g y)) s
-      (fun y τ => b (g y) (s τ)) ?_ hsc ?_ ?_ ?_ x
-    · intro d
-      have hcb : Continuous (fun y => cb (g y) d) :=
-        hc (algebraMap N₁ Joint (C.P.fromSpread B.ring (R.M.A.incl d)))
-      exact hcb.comp continuous_snd
-    · intro y d
-      exact continuous_iff_continuousAt.mpr fun τ =>
-        ((((hb _ y.property).2 _ (hlt τ)).2.1 d).continuousAt.comp hsc.continuousAt)
-    · intro d
-      have hzero : s 0 = 0 := by simp [s, scale_ray]
-      simp only [hzero]
-      refine (hc (algebraMap N₁ Joint (C.P.fromSpread B.ring (R.M.A.incl (R.M.D.ev d))))).congr
-        fun y => ?_
-      rw [(hb _ y.property).1]
-      rfl
-    · exact fun y τ => ((hb _ y.property).2 _ (hlt τ)).1
-  apply continuousOn_iff_continuous_domRestrict.mpr
-  exact RoomMarks.continuous_continued (rAt i) α t (fun y => (xb (g y)).comp (cmAt i))
-    hρ (fun y => (δb i) (g y)) p₀ θ ha (by unfold t scale; fun_prop)
-    (fun x => hc (R.roomToJoint paths frames levels vertices i x))
-    (fun y => (h y).1) (fun y => (h y).2.2.2.1)
-    (fun y => (h y).2.2.2.2.1) (fun y => (h y).2.2.2.2.2 θ) f
+  exact R.toSeedLine.continuousOn_seedSample (F := (frames i).toSeedFrames) (b₁ := levels i)
+    (e₀ := (frames i).toSeedFrames.order (levels i)) (e := e) (W := W)
+    (iσ := iσ) (iκ := iκ) (H₀ := H₀) (L₀ := L₀) (ρ := ρ) dvd_rfl (vertices i)
+    (fun y => xb (graph y)) (fun y => R.sheetReading paths frames levels vertices i (graph y))
+    (fun x => hg (algebraMap N₁ Joint x))
+    (fun x => hg (R.roomToJoint paths frames levels vertices i x))
+    (fun y => b (graph y)) hb hρ hr hσ hs hk hκ ζ θ p₀ f
 
 end BlockModel
 

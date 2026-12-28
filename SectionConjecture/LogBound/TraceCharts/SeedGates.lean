@@ -54,7 +54,8 @@ variable {Λ : Type} [Fintype Λ] {H₀ L₀ : ℝ} (b : a.Discs)
 
 /-- All the lines satisfy the same radius condition at the given lift. -/
 def onDiscs (H₀ L₀ : ℝ) (u : Towers →+* ℂ) : Prop :=
-  ∀ i, (a.line i).seedDiscAt H₀ L₀ (AtOrder.base a F levels e₀ he₀ u) (b i (AtOrder.base a F levels e₀ he₀ u))
+  ∀ i, (a.line i).seedDiscAt H₀ L₀ (AtOrder.base a F levels e₀ he₀ u)
+    (b i (AtOrder.base a F levels e₀ he₀ u))
 
 /-- The continuation at a named vertex of a specific seed. -/
 def readAt (i : S) (j : J i) (e : Λ → ℕ+) (W : Λ → ℝ) (iσ iκ : Λ) (ρ : ℝ)
@@ -83,7 +84,8 @@ theorem readAt_holo (u : (I₀ → ℂ) → Towers →+* ℂ)
     DifferentiableOn ℂ (fun z => a.readAt F levels e₀ he₀ b i j e W iσ iκ ρ ζ θ q₀ (u z) f) V₀ := by
   intro z hz
   refine ((a.line i).seedDifferentiableAt_sample (he₀ i) j
-    (fun w => AtOrder.base a F levels e₀ he₀ (u w)) (fun w => AtOrder.point a F levels e₀ he₀ (u w) ⟨i,j⟩)
+    (fun w => AtOrder.base a F levels e₀ he₀ (u w))
+    (fun w => AtOrder.point a F levels e₀ he₀ (u w) ⟨i,j⟩)
     (fun w => b i (AtOrder.base a F levels e₀ he₀ (u w)))
     ?_ ?_ ?_ hρ hlt hr hσ hκ hs hk ζ θ q₀ f).differentiableWithinAt
   · filter_upwards [hV.mem_nhds hz] with w hw d
