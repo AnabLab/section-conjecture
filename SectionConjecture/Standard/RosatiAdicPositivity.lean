@@ -9,6 +9,7 @@ import SectionConjecture.Standard.TateCohomology
 import SectionConjecture.Standard.TateDegree
 import SectionConjecture.Foundations.PositiveInvolution
 import SectionConjecture.Standard.EndFinite.Main
+import SectionConjecture.Standard.PolarizationSquare
 import SectionConjecture.Standard.PolarizationTranslation
 import SectionConjecture.LogBound.Projection.Recovery
 
@@ -208,19 +209,33 @@ theorem exists_adjoint {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D 
     rw [ha, symm (Sec.map (a f) x), ha, symm (Sec.map f y), Sec.map_nsmulHom,
       Sec.map_nsmulHom, map_nsmul, map_nsmul, hP.bi.nsmul_right, hP.bi.nsmul_right]
 
+omit [IsAlgClosed k] in
+private theorem isogeny_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D}
+    (hP : AGp.IsDual A D P) {L : A.alg.X.Line} (hL : L.IsAmple)
+    {l : A ⟶ D} (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
+    AGp.Isogeny l :=
+  AGp.IsogenyTheory.of_finite hP.left hP.right l
+    (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
+
 /-- **Standard result.** The degree of the polarization of an ample line bundle `L` is
 `χ(L)²`. Milne, *Abelian Varieties* (in *Arithmetic Geometry*, revised notes), Theorem 13.3(a).
-Here `PolarEquation` identifies the morphism to the dual via the class of the Poincaré bundle.
-The degree is the finite flat rank at the origin, including the inseparable part.
+Ampleness makes `l` an isogeny. Its degree is the finite flat rank at the origin, including
+the inseparable part.
 
-Searched Mathlib, TauCeti, openai/math and this project. In openai/math,
-`FunctionFieldBSD.AbelianVarieties.Polar` gives finiteness. The Euler formula in
-`AbelianModuli.HilbertConstruction.Polarization.BiextensionEuler` concerns the biextension
-on the square with full level data. This needs further decomposition. -/
+Following van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of Theorem (9.11),
+equations (8)–(12), `degree_of_polar_isogeny` computes the Euler characteristic of
+`(1 × l)^*P ⊗ p₂^*L` on `A × A` twice. Poincaré cohomology gives `(-1)^dim A * deg(l)`.
+By `PolarEquation` the same bundle is the external product of `L` and `L⁻¹` for the
+projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth and Serre duality give
+`χ(L) χ(L⁻¹) = (-1)^dim A * χ(L)²`, so the signs cancel.
+
+The three cohomological inputs still open are `h_poincare_isogeny`, `h_external_product`
+and `h_inv_of_abVar`. The degree formula enters the Rosati positivity argument for §2,
+`lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
 theorem degree_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D P)
     (L : A.alg.X.Line) (hL : L.IsAmple) (l : A ⟶ D) (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
     (l.degree : ℤ) = (L.euler A.alg.π) ^ 2 := by
-  sorry
+  exact degree_of_polar_isogeny hP L (isogeny_polarization hP hL hl) hl
 
 /-- The torsion levels of `G(k)` have the cardinalities of those of a free module of finite
 rank, in any characteristic different from `ℓ`. -/
@@ -289,14 +304,6 @@ theorem exists_euler_polynomial {A : AGp (Sp k)} (hA : A.AbVar)
     ∃ P : Polynomial ℚ, 0 < P.coeff 0 ∧ 0 < P.coeff 1 ∧
       ∀ n : ℕ, P.eval (n : ℚ) = ((L * (f.alg.hom.lineMap H) ^ n).euler A.alg.π : ℚ) := by
   sorry
-
-omit [IsAlgClosed k] in
-private theorem isogeny_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D}
-    (hP : AGp.IsDual A D P) {L : A.alg.X.Line} (hL : L.IsAmple)
-    {l : A ⟶ D} (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
-    AGp.Isogeny l :=
-  AGp.IsogenyTheory.of_finite hP.left hP.right l
-    (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
 
 /-- For `g = m f†`, the polarization of `L ⊗ (f^*(L^m))^n` equals `l ∘ (1 + n g f)`. -/
 private theorem degree_one_add_adjoint_mul {A D : AGp (Sp k)} {P : AGp.Bi A D}
