@@ -33,13 +33,18 @@ private theorem closed_places :
       (⋂ a, ⋂ b, {f | f (a + b) = f a + f b}) ∩
       (⋂ a, ⋂ b, {f | f (a * b) = f a * f b}) := by
     ext f
-    simp only [Set.mem_range, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_iInter]
+    simp only [Set.mem_range, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter]
     constructor
     · rintro ⟨x, rfl⟩
       exact ⟨⟨⟨map_zero x, map_one x⟩, map_add x⟩, map_mul x⟩
     · rintro ⟨⟨⟨hz, ho⟩, ha⟩, hm⟩
-      exact ⟨complexPoint { toFun := f, map_one' := ho, map_mul' := hm,
-        map_zero' := hz, map_add' := ha }, rfl⟩
+      let q : k →+* ℂ :=
+        { toFun := f
+          map_one' := ho
+          map_mul' := hm
+          map_zero' := hz
+          map_add' := ha }
+      exact ⟨complexPoint q, rfl⟩
   rw [eq]
   apply IsClosed.inter
   · apply IsClosed.inter
@@ -90,7 +95,7 @@ theorem uniform_place_tests (χ : S →+* k) (V : Pt k → Set (Pt S))
   have hopen (j) : IsOpen (U j) := isOpen_biInter_finset fun a _ =>
     isOpen_lt ((Sol.continuous_apply _).dist continuous_const) continuous_const
   have mem (j) : j ∈ U j := Set.mem_iInter₂.mpr fun a _ => by
-    simpa only [Set.mem_setOf_eq, dist_self] using half_pos (hr j)
+    simpa only [Set.mem_ofPred_eq, dist_self] using half_pos (hr j)
   obtain ⟨D, hD⟩ := (compact_places k).elim_finite_subcover U hopen
     (fun j _ => Set.mem_iUnion.mpr ⟨j, mem j⟩)
   obtain ⟨δ, hδ, less⟩ := World.exists_pos_lt (r := fun j : ↥D => r j.val / 2)
