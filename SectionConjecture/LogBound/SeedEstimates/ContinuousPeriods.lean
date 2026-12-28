@@ -91,15 +91,14 @@ end
 
 variable {K : IntermediateField ℚ ℂ} {P : Desk K → Prop} {D E : Subtype P}
 
-private theorem continuous_back (l : RefinementChain D E)
-    [TopologicalSpace (EmbeddingReturn E.1)]
-    (hy : Continuous (fun p : EmbeddingReturn E.1 => p.y)) :
-    Continuous (fun p : EmbeddingReturn E.1 => (l.back p).y) := by
+private theorem continuous_back {T : Type} [TopologicalSpace T] (l : RefinementChain D E)
+    (u : T → EmbeddingReturn E.1) (hy : Continuous (fun p => (u p).y)) :
+    Continuous (fun p => (l.back (u p)).y) := by
   induction l with
   | nil => exact hy
   | @step D E F i _ ih =>
     let f := Desk.arrow (show D.1 ≤ E.1 from i)
-    exact f.lift.continuous.comp (ih hy)
+    exact f.lift.continuous.comp (ih u hy)
 
 variable [Tangent.Current] {d : Subtype P} {N : Generators d} {B : Tests N}
     [TopologicalSpace (EmbeddingReturn E.1)]
@@ -112,7 +111,7 @@ private theorem continuous_input (hy : Continuous (fun p : EmbeddingReturn E.1 =
     ?_ ?_ ?_ ?_ (Classical.choice h) .nil
   · intro q
     have hm : Continuous (fun p => (q.mark p).y) :=
-      (q.w.j.comp q.f).lift.continuous.comp (continuous_back q.chain hy)
+      (q.w.j.comp q.f).lift.continuous.comp (continuous_back q.chain id hy)
     let X : EmbeddingReturn E.1 → PointComparison q.n := fun p => q.Y.shot (q.mark p)
     have hx : Continuous (fun p => (X p).P.val) :=
       Units.continuous_val.comp (q.Y.c.cont.comp hm)

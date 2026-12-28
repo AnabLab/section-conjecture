@@ -105,7 +105,8 @@ theorem movingIntersection_split (F : BlockFrame W.α) (r q : ℤ) (m : Prelimin
     constructor
     · rintro ⟨⟨hx, hx'⟩, h0⟩
       obtain ⟨z, P, D, rfl, _⟩ := (a.mem_chain hq x).mp hx'
-      rw [LinearMap.mem_ker, a.readP_vector] at h0
+      change a.readP (a.basis.movingVector z P D) = 0 at h0
+      rw [a.readP_vector] at h0
       subst P
       exact ⟨hx, z, D, rfl⟩
     · rintro ⟨hx, z, D, rfl⟩
@@ -187,10 +188,10 @@ theorem movingActive_zero_iff (r : ℤ) (D : Coeff h d R → ℂ) :
   have hz (μ : Request h d) :
       ((b.relative j).rows (polynomial (0 : Request h d → ℂ))).coeff
         (Finsupp.equivFunOnFinite.symm μ.exp) = 0 := by
-    have h := E.matchesRows_zero j μ
+    have hzero := E.matchesRows_zero j μ
     have he : row (0 : Coeff h d R → ℂ) μ = 0 := by simp [row, polynomial]
-    rw [he, map_zero, map_zero] at h
-    exact h.symm
+    rw [he, map_zero, map_zero] at hzero
+    exact hzero.symm
   constructor
   · intro h μ
     apply (E.inputChange j).injective

@@ -50,13 +50,16 @@ private theorem kernel_iff (u : W.α → ℂ) (v : LongScalar Z → ℂ) :
       (I := I) (X := X) (O := O) 0 0 0 0 0 0 = 0 := by
     funext l
     rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> rfl
+  have image (z : a.source.forgotten.α → ℂ) :
+      (a.presentation I X O w).vector z 0 0 0 0 0 0 0 =
+        Sum.elim (a.basis.movingVector z 0 0) (0 : LongScalar Z → ℂ) ∘ (listOrder Z).symm := by
+    rw [a.vector_eq, hz]
   constructor
   · rintro ⟨z, he⟩
-    rw [a.vector_eq, hz] at he
-    have ht := (listOrder Z).symm.surjective.injective_comp_right he
+    have ht := (listOrder Z).symm.surjective.injective_comp_right ((image z).symm.trans he)
     exact ⟨⟨z, funext fun i => congrFun ht (.inl i)⟩, funext fun i => (congrFun ht (.inr i)).symm⟩
   · rintro ⟨⟨z, rfl⟩, rfl⟩
-    exact ⟨z, by rw [a.vector_eq, hz]⟩
+    exact ⟨z, image z⟩
 
 private theorem kernel_adapted {M : BlockFrame W.α} (m : a.MovingAdapted M)
     (U : BlockFrame (LongScalar Z)) :

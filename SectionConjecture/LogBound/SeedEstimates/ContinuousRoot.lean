@@ -45,8 +45,8 @@ theorem OnOpen.continuous_root (h : OnOpen φ ok F G) :
     intro i j
     change Continuous (fun p : W =>
       PowerSeries.constantCoeff (PowerSeries.map (ψ p.val) (b.series.val i j)))
-    simpa only [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map] using
-      (cont (PowerSeries.constantCoeff (b.series.val i j))).domRestrict
+    simp only [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map]
+    exact (cont (PowerSeries.coeff 0 (b.series.val i j))).domRestrict
   · intro p hp
     have eq : (F ℂ (ρ p)).sp = framed (A₀ p).val b.deg := by
       rw [← hψ p hp, hf]

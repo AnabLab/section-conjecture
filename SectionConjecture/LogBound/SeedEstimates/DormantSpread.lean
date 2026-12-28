@@ -53,6 +53,7 @@ private theorem good_at_mark {B : PointComparison I} {F : ModuleFlag ℂ I}
   rw [eq]
   exact ModuleFlag.frame_good ((B.P⁻¹).isUnit.mul g.isUnit) d
 
+set_option maxHeartbeats 400000 in
 omit [DecidableEq I] in
 private theorem fraction_good [IsDomain R] (U : DormantFamily R I)
     (cols : ∀ j, HasColumns (dormantSeries U) j)
@@ -60,8 +61,9 @@ private theorem fraction_good [IsDomain R] (U : DormantFamily R I)
     (U (FractionRing R) (algebraMap R (FractionRing R))).Good := by
   let K := FractionRing R
   let π := algebraMap R K
-  let σ : K →+* ℂ := IsFractionRing.lift ha
-  have e : σ.comp π = a := RingHom.ext fun r => IsFractionRing.lift_algebraMap ha r
+  let f : MarkedSystems.Limits.Aspect R ℂ := ⟨a, ha⟩
+  let σ : K →+* ℂ := f.lift
+  have e : σ.comp π = a := RingHom.ext fun r => f.lift_ι r
   apply (ModuleFlag.scale_good (algebraMap K K⸨X⸩) _).mp
   change (dormantSeries U K π).Good
   apply (ModuleFlag.scale_good (LaurentSeries.mapHom σ) _).mp
@@ -75,7 +77,8 @@ private theorem extend_frame (A : Matrix I I R) (d : I → ℤ)
       framed (spec ψ (A.map (PowerSeries.C : R →+* R⟦X⟧))) d := by
   rw [ModuleFlag.scale_frame]
   apply congrArg (fun M => framed M d)
-  ext i j
+  apply Matrix.ext
+  intro i j
   simp only [spec, Matrix.map_apply, PowerSeries.map_C]
   exact IsScalarTower.algebraMap_apply L L⟦X⟧ L⸨X⸩ _
 
@@ -111,7 +114,8 @@ theorem frame_open [IsDomain R] [IsNoetherianRing R] (h : DormantColumns φ X)
   constructor
   · rw [Matrix.isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact isUnit_iff_ne_zero.mpr hp.2
-  · rw [← read p, hF, push_mul] <;> rfl
+  · rw [← read p, hF, push_mul]
+    rfl
 
 end DormantColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
