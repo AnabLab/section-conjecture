@@ -1,0 +1,101 @@
+import SectionConjecture.LogBound.SeedEstimates.PreparedJet
+
+/-!
+# The rational equations and output of a prepared jet
+
+The moving columns give all integral solutions of the original rational
+equations in the adjusted basis. On those columns the polynomial and
+coefficient coordinates have one common rational scale.
+-/
+
+set_option autoImplicit false
+noncomputable section
+
+namespace SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.PreparedJet
+
+open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
+open OAI.NumberTheory.Transcendence Groups PeriodBounds MarkedSystems FormalFlags
+open Matrix JointPlan.Centres PeriodFlags Transport RationalRead
+
+attribute [local instance] Clarity.holds
+
+variable {h d R : ℕ}
+
+private lemma moving_lift {W : FI} {u : Restriction W h d R}
+    (b : u.Basis) (y : Source u.forgotten h d R → ℤ) :
+    b.moving *ᵥ y = (b.lift y).val :=
+  LinearMap.toMatrix'_mulVec (u.U.subtype.comp b.lift.toLinearMap) y
+
+variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
+    {ok : Inputs P} {D : Subtype P} {s : LivePlan ok D} {H : Hall}
+    {U : Panel 2 H (Request h d)} {V : Panel 2 H (Request h (R - 1))}
+    {F : ModuleFlag K (PeriodFlags.Ix h d R)} {r : Pass D.1 H}
+    {p : CentralPlan ok D ((jetSum (R := R) U V).pull r) F s}
+    {j : ℕ} (d₀ : PreparedJet p j)
+
+set_option maxHeartbeats 400000 in
+private lemma columns_apply (x : d₀.W.α → ℤ) :
+    d₀.a.rationalColumns d₀.b *ᵥ (fun i => (x i : ℚ)) =
+      fromFrame d₀.a.frame (d₀.b.equivFun.symm x).val := by
+  have hx : integralColumns d₀.b *ᵥ x = (d₀.b.equivFun.symm x).val := by
+    rw [integralColumns_eq]
+    exact LinearMap.toMatrix'_mulVec _ _
+  rw [CentralPlan.ArithmeticMarking.rationalColumns, ← Matrix.mulVec_mulVec, ← hx]
+  exact congrArg d₀.a.frame.val.mulVec
+    (funext ((algebraMap ℤ ℚ).map_mulVec (integralColumns d₀.b) x)).symm
+
+set_option maxHeartbeats 400000 in
+private lemma allowed_iff (x : d₀.W.α → ℤ) :
+    x ∈ d₀.u.U ↔ d₀.b.equivFun.symm x ∈
+      (d₀.a.clear.equations.rangeRestrict.comp (d₀.a.adjusted d₀.m d₀.n).subtype).ker := by
+  rw [d₀.allowed, Submodule.mem_map_equiv]
+
+set_option maxHeartbeats 400000 in
+/-- The integral kernel consists exactly of the moving columns in this splitting. -/
+theorem test_columns (b : d₀.u.Basis) (x : d₀.W.α → ℤ) :
+    (p.read.test * d₀.a.rationalColumns d₀.b) *ᵥ (fun i => (x i : ℚ)) = 0 ↔
+      ∃ y : Source d₀.u.forgotten h d R → ℤ, b.moving *ᵥ y = x := by
+  have test : (p.read.test * d₀.a.rationalColumns d₀.b) *ᵥ (fun i => (x i : ℚ)) = 0 ↔
+      x ∈ d₀.u.U := by
+    rw [← Matrix.mulVec_mulVec, d₀.columns_apply, d₀.allowed_iff]
+    change fromFrame d₀.a.frame (d₀.b.equivFun.symm x).val ∈ p.read.space ↔
+      (d₀.b.equivFun.symm x).val ∈ d₀.a.clear.equations.rangeRestrict.ker
+    rw [LinearMap.ker_rangeRestrict, d₀.a.clear.allowed]
+  rw [test]
+  constructor
+  · intro hx
+    refine ⟨b.lift.symm ⟨x, hx⟩, ?_⟩
+    rw [moving_lift, LinearEquiv.apply_symm_apply]
+  · rintro ⟨y, rfl⟩
+    rw [moving_lift]
+    exact (b.lift y).property
+
+set_option maxHeartbeats 400000 in
+private lemma columns_read (x : d₀.u.U) :
+    d₀.a.clear.columns (d₀.b.equivFun.symm x.val).val = (d₀.m : ℤ) • d₀.u.read x := by
+  have hx := (d₀.allowed_iff x.val).mp x.property
+  obtain ⟨w, hw, eq⟩ := d₀.reads ⟨_, hx⟩
+  have ew : w = x := Subtype.ext (hw.trans (d₀.b.equivFun.apply_symm_apply x.val))
+  subst w
+  exact eq.symm
+
+set_option maxHeartbeats 400000 in
+/-- The same ratio of the lattice adjustment to the clearing denominator
+multiplies every retained coordinate, including the duplicate coefficients. -/
+theorem out_columns (b : d₀.u.Basis) (y : Source d₀.u.forgotten h d R → ℤ) :
+    (p.read.out * d₀.a.rationalColumns d₀.b) *ᵥ
+        (fun i => ((b.moving *ᵥ y) i : ℚ)) =
+      fun i => ((d₀.a.clear.d : ℚ)⁻¹ * (d₀.m : ℚ)) * (y (.inr i) : ℚ) := by
+  rw [moving_lift, ← Matrix.mulVec_mulVec, d₀.columns_apply]
+  have hc := d₀.a.clear.out (d₀.b.equivFun.symm (b.lift y).val).val
+  rw [d₀.columns_read (b.lift y), map_zsmul] at hc
+  have hd : (d₀.a.clear.d : ℚ) ≠ 0 := Int.cast_ne_zero.mpr d₀.a.clear.ne
+  funext i
+  have hi := congrFun hc i
+  change (d₀.m : ℤ) • (d₀.u.read (b.lift y) i : ℚ) =
+    d₀.a.clear.d • (p.read.out *ᵥ fromFrame d₀.a.frame
+      (d₀.b.equivFun.symm (b.lift y).val).val) i at hi
+  simp only [b.read, zsmul_eq_mul, Int.cast_natCast] at hi
+  rw [mul_assoc, hi, inv_mul_cancel_left₀ hd]
+
+end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.PreparedJet
