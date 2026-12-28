@@ -59,11 +59,10 @@ theorem PreparedTilt.paired_display_windows
     (back : ∀ j i, b.project j i ≠ 0 → Sum.elim forgotten movingWeight j ≤ c.cols.marker i) :
     let l := c.cols.cold.live
     b.MovingCuts c.cols.marker forgotten ∧ b.SaturatedCuts c.cols.marker ∧
-    ∃ (x : E.1.A) (P₀ : ℕ) (M : ℝ), x ≠ 0 ∧ ∀ energy extra : ℝ,
-      let band := displayBand R P₀ energy M extra
-      (∀ {I X O : FI} {J : Ranks.Hodge h a R}
+    ∃ (x : E.1.A) (P₀ : ℕ) (M : ℝ), x ≠ 0 ∧
+      (∀ (energy extra : ℝ) {I X O : FI} {J : Ranks.Hodge h a R}
         (A : HodgeData (systems c.cols.W h a R I X O).shape J) j,
-        |Restriction.Basis.listMarker A energy c.cols.marker j| ≤ band.radius) ∧
+        |Restriction.Basis.listMarker A energy c.cols.marker j| ≤ (displayBand R P₀ energy M extra).radius) ∧
       ∀ Wb Wa : Set E.1.Mark,
         Wb.Nonempty → IsCompact Wb → (∀ z ∈ Wb, E.1.eval z x ≠ 0) →
         Wa.Nonempty → IsCompact Wa → (∀ z ∈ Wa, E.1.eval z x ≠ 0) →
@@ -71,14 +70,16 @@ theorem PreparedTilt.paired_display_windows
         wb.W = {v | v.y ∈ Wb} ∧ wa.W = {v | v.y ∈ Wa} ∧
         compactReturns wb.W ∧ compactReturns wa.W ∧
         wb.Specializes ∧ wa.Specializes ∧ wb.SourceGoal ∧ wa.SourceGoal ∧
-        wb.b = 1 ∧ wa.b = 1 ∧ wb.degreeBound R ≤ band.radius ∧ wa.degreeBound R ≤ band.radius ∧
+        wb.b = 1 ∧ wa.b = 1 ∧
+        (∀ energy extra, wb.degreeBound R ≤ (displayBand R P₀ energy M extra).radius ∧
+          wa.degreeBound R ≤ (displayBand R P₀ energy M extra).radius) ∧
         ∀ pb pa : EmbeddingReturn E.1, pb.y ∈ Wb → pa.y ∈ Wa →
           pb ∈ wb.W ∧ pa ∈ wa.W ∧
           (E.1.eval pb.y x ≠ 0 ∧
             p.evaluate (E.1.eval pb.y) = (chart.target (E.1.eval pb.y)).shift (R : ℤ)) ∧
           (E.1.eval pa.y x ≠ 0 ∧
             p.evaluate (E.1.eval pa.y) = (chart.target (E.1.eval pa.y)).shift (R : ℤ)) ∧
-          ∀ (poly other : ∀ i, ShortTranslations.Frame h (band.band i).len),
+          ∀ {band : CentralBand} (poly other : ∀ i, ShortTranslations.Frame h (band.band i).len),
             Bare.Window.KernelRanks (c.cols.side b forgotten poly) wb wa pb pa ∧
             (∀ {I X O : FI} (Q : BlockBases (systems c.cols.W h a R I X O)),
               wb.Lands pb Q.moving.tape Q.dormantMoving.tape →
@@ -91,22 +92,18 @@ theorem PreparedTilt.paired_display_windows
   intro l
   obtain ⟨cuts, sat, x, P₀, M, hx, marker, ranks, windows⟩ :=
     c.display_windows (B := B) b forgotten F pow π onto chart down back
-  refine ⟨cuts, sat, x, P₀, M, hx, ?_⟩
-  intro energy extra band
-  refine ⟨?_, ?_⟩
-  · intro I X O J A j
-    exact marker energy extra A j
+  refine ⟨cuts, sat, x, P₀, M, hx, marker, ?_⟩
   intro Wb Wa nb cb rb na ca ra
   obtain ⟨wb, eb, hb, sb, srcb, db, readb, Tb, hTb, boundb⟩ := windows Wb nb cb rb
   obtain ⟨wa, ea, ha, sa, srca, da, reada, Ta, _, bounda⟩ := windows Wa na ca ra
   refine ⟨wb, wa, max Tb Ta, hTb.trans (le_max_left _ _), eb, ea,
     compactReturns_of_mark nb cb eb, compactReturns_of_mark na ca ea, sb, sa, srcb, srca, hb, ha,
-    db energy extra, da energy extra, ?_⟩
+    fun energy extra => ⟨db energy extra, da energy extra⟩, ?_⟩
   intro pb pa hp hq
   have hpb : pb ∈ wb.W := by rw [eb]; exact hp
   have hpa : pa ∈ wa.W := by rw [ea]; exact hq
   refine ⟨hpb, hpa, readb pb hpb, reada pa hpa, ?_⟩
-  intro poly other
+  intro band poly other
   refine ⟨ranks wb wa pb pa hb ha (rb _ hp) (ra _ hq) (band := band) poly, ?_, ?_⟩
   · intro I X O Q land
     obtain ⟨u, v⟩ := boundb (band := band) poly pb Q land
