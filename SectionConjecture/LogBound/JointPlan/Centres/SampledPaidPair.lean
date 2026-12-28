@@ -29,14 +29,13 @@ def tableCodingAt {V V' : FI} (fixed : V' = V) (q : Pair V P θ R)
   exact ⟨q, b⟩
 
 set_option maxHeartbeats 400000 in
-/-- Both readings of the actual table at any admissible depth, together
-with the error in the nearby logarithm at the chosen sampling depth. -/
-theorem eventually_sampled_paid_pair (B : Band) (V T W : FI) (h d m : ℕ)
-    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R) (hβ : q.β ≠ 0)
-    (c T₀ : ℝ) {ε : ℝ} (hε : 0 ≤ ε) (small : ε < B.lower / 5)
-    {G H : Hall} (r : Pass G H) (logs : Fin h → C(H.Mark, ℂ))
-    {window : Set G.Mark} (comp : IsCompact window) :
-    ∃ n : ℕ, ∀ᶠ k : ℕ in atTop, ∀ e s, B.admits e s → ∀ v ∈ window,
+/-- All marked tables at one scale, with the exponent fixed before the
+location, sampling depth and Hodge datum are selected. -/
+def SampledPairAt (B : Band) (V T W : FI) (h d m : ℕ)
+    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R)
+    (c T₀ ε : ℝ) {G H : Hall} (r : Pass G H) (logs : Fin h → C(H.Mark, ℂ))
+    (window : Set G.Mark) (n k : ℕ) : Prop :=
+  ∀ e s, B.admits e s → ∀ v ∈ window,
       ∀ {S : MarkedWires.Shape} {J : Ranks.Hodge h d R} (A : HodgeData S J)
         (fixed : A.jets.pointVariables = V) (ι : A.jets.equationGenerators.α ↪ T.α),
       let A₀ := onColumns T W A ι
@@ -70,7 +69,18 @@ theorem eventually_sampled_paid_pair (B : Band) (V T W : FI) (h d m : ℕ)
           ∀ {radius D : ℝ}, U.Germs τ side p.theta p.point A.jets.displacement radius →
           D ≤ (k : ℝ) ^ ε →
           (∀ i, ‖Y i - Z i‖ ≤ Real.exp (-x)) ∧
-            PaidTablePair (A := A) (ι := ι) U p j y Y n (D * k) := by
+            PaidTablePair (A := A) (ι := ι) U p j y Y n (D * k)
+
+set_option maxHeartbeats 400000 in
+/-- Both readings of the actual table at any admissible depth, together
+with the error in the nearby logarithm at the chosen sampling depth. -/
+theorem eventually_sampled_paid_pair (B : Band) (V T W : FI) (h d m : ℕ)
+    (q : Pair V P θ R) (b : Polynomials V q.β R) (hR : 1 < R) (hβ : q.β ≠ 0)
+    (c T₀ : ℝ) {ε : ℝ} (hε : 0 ≤ ε) (small : ε < B.lower / 5)
+    {G H : Hall} (r : Pass G H) (logs : Fin h → C(H.Mark, ℂ))
+    {window : Set G.Mark} (comp : IsCompact window) :
+    ∃ n : ℕ, ∀ᶠ k : ℕ in atTop,
+      SampledPairAt B V T W h d m q b hR c T₀ ε r logs window n k := by
   obtain ⟨C, slot⟩ := sampled_slot_constant q.β θ T₀
   have one : (1 : ℝ) ≤ 2 := by norm_num
   obtain ⟨N₀, n, limit, inverse, play⟩ :=
