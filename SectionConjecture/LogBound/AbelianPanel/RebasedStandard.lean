@@ -54,7 +54,7 @@ theorem Standard.rebase (B : Standard E Z a L) (hg : G.AbVar)
       (Matrix.of fun _ j => (extendBasis (base H) B.b).repr (subtractOrigin E L L₀ v) j)
       0 B.Ω.val := by
     simpa only [subtractOrigin_apply, extend_coord, Basis.coord_apply] using hrow B.Ω B.absolute v
-  have reg : Moderate (H := H) T.P.P :=
+  have reg : Coefficients.Moderate (H := H) T.P.P :=
     shifted_moderate E Z L hg hL L₀ (extendBasis (base H) B.b) B.Ω T.P.P row
   obtain ⟨_, hn, hs⟩ := T.exists_steps hg
   have weight (v : H.Mark) (k : ℤ) : (T.P.fiber v).W k = std (-relativeWeight) (-k) := by

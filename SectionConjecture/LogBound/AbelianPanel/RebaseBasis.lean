@@ -97,6 +97,6 @@ theorem rebase_basis_retained {F : IntermediateField ℚ ℂ} [NumberField F]
   refine Eq.trans ?_ ((a.liftBasis B).sum_repr (D i))
   refine Finset.sum_congr rfl fun t _ => ?_
   rw [LinearMap.map_smulₛₗ, viaBase_liftLie, Cart.cast_liftLie,
-    RingHom.congr_fun he (r (i, t)), hr, Cart.liftBasis_apply] <;> rfl
+    RingHom.congr_fun he (r (i, t)), hr, Cart.liftBasis_apply]
 
 end SectionConjecture.LogBound.AbelianPanel
