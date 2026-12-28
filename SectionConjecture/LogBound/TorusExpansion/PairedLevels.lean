@@ -29,6 +29,7 @@ Use `right := H.r ∘ H.coord` for the mixed chart of `H : B.RightData`, or
 * `MarksAt`, `PairPriced.marks`: the facts of `Corrected.common_marks` at one point, and one
   auxiliary tuple with these facts at every point.
 * `PairsAt.levels`, `Pairs.levels`: the base inputs at each paired lift for one level.
+* `Pairs.all_seeds`: keep the same pairing across different seed coordinate rings.
 * `Pairs.all_levels`: fix the outer pairing before choosing the ink at each level.
 
 The statements at one point are definitions of their own: taking the whole statement of `Pairs`
@@ -251,6 +252,50 @@ def MarksAt (Y : Interpolation A c₀ d) (n : ℕ) (χ : k →+* qbar) (ξ : qba
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Module.Finite (Localization.Away den) E']
   [Nontrivial E'] in
+/-- Reuse the pairing on the cover for a different seed. Only the comparison of
+the two readings on the cover is needed from the first seed. The new seed has
+its own coordinate ring, bottom map and convergence estimates. -/
+theorem PairsAt.levelsOn (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {h : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    (hπ : π₀ (Wc.u 0) = 0)
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar)
+    (z' : J → ℂ_[p]) (w : Ink Wc.Var) (b₀ : L → ℂ_[p]) (hb₀ : ∀ y, b₀ y ≠ 0)
+    (hdv : IsUnit (v den))
+    (pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E')
+    (x : Sol p₀.toRingHom E')
+    (hm : MarksAt B E' p₀ hp₀ right Y n χ ξ h Wc π₀ hE eJ eL t err Δ hd z' w b₀ x)
+    {S₀ : Bottom} {U : Coords S₀} {ι : S₀.A →+* E'}
+    (hx : PairsAt B E' p₀ hp₀ right Y n v χ ξ h U ι hE eJ eL t err Δ hd E₁ z' hdv pair x) :
+    LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀ hdv pair x := by
+  let := coverAlgebra B E' right
+  let π := bottomMap B E' π₀
+  refine hx.elim fun qb hx => hx.elim fun f₀ hx => hx.elim fun f₁ hh => ?_
+  have hπ' : π (Wc.u 0) = 0 := by
+    change incl (π₀ (Wc.u 0)) = 0
+    rw [hπ, map_zero]
+  have he := hh.2.2.2.2.2.1
+  have hqa := origin_comp B.plus.toRingHom B.atOrigin χ π₀ hp₀ x
+  have hqb : qb.comp π = (χ.comp (pair x).toRingHom).comp π₀ :=
+    congrArg (fun f : E' →+* qbar => f.comp π₀) hh.2.2.1
+  refine ⟨qb, f₀, f₁, hh.1, hh.2.1, hh.2.2.1, hqa, hqb,
+    Axes.same_moved _ _ _ _, Axes.same_kept _ _ _ _,
+    fun hn => ((Axes.mem_moved Wc _).mp hn).1 rfl,
+    fun j _ => increment_spec f₀ f₁ _ _ _ z' Wc π hb₀ (hm f₀).1 he j, ?_,
+    residue_base Wc f₀ _ π _ z' hπ' (fun y => by rw [he, coeff_up, f₁.read_constant]),
+    fun hγ i y => (hm f₀).2 hγ i y⟩
+  intro j hj
+  obtain hj' | hj' := Axes.kept Wc hj
+  · cases hj'
+  · have hj'' := Option.some.inj hj'
+    subst j
+    rw [RingHom.comp_apply, RingHom.comp_apply, show bottomMap B E' π₀ (Wc.u 0) = 0 from hπ',
+      map_zero, map_zero]
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E'] [Module.Finite (Localization.Away den) E']
+  [Nontrivial E'] in
 /-- At one point, the pairing gives the base inputs, for an auxiliary tuple `b₀` with the facts
 of `MarksAt`: the increments from the equal readings (`increment_spec`), the constant terms from
 `residue_base`, the convergence on the lit sheets from `MarksAt` at the lift `f₀` of
@@ -267,27 +312,9 @@ theorem PairsAt.levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[
     (x : Sol p₀.toRingHom E')
     (hm : MarksAt B E' p₀ hp₀ right Y n χ ξ h Wc π₀ hE eJ eL t err Δ hd z' w b₀ x)
     (hx : PairsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' hdv pair x) :
-    LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀ hdv pair x := by
-  let := coverAlgebra B E' right
-  let π := bottomMap B E' π₀
-  refine hx.elim fun qb hx => hx.elim fun f₀ hx => hx.elim fun f₁ hh => ?_
-  have hπ' : π (Wc.u 0) = 0 := by
-    change incl (π₀ (Wc.u 0)) = 0
-    rw [hπ, map_zero]
-  have he := hh.2.2.2.2.2.1
-  refine ⟨qb, f₀, f₁, hh.1, hh.2.1, hh.2.2.1, hh.2.2.2.1, hh.2.2.2.2.1,
-    Axes.same_moved _ _ _ _, Axes.same_kept _ _ _ _,
-    fun hn => ((Axes.mem_moved Wc _).mp hn).1 rfl,
-    fun j _ => increment_spec f₀ f₁ _ _ _ z' Wc π hb₀ (hm f₀).1 he j, ?_,
-    residue_base Wc f₀ _ π _ z' hπ' (fun y => by rw [he, coeff_up, f₁.read_constant]),
-    fun hγ i y => (hm f₀).2 hγ i y⟩
-  intro j hj
-  obtain hj' | hj' := Axes.kept Wc hj
-  · cases hj'
-  · have hj'' := Option.some.inj hj'
-    subst j
-    rw [RingHom.comp_apply, RingHom.comp_apply, show bottomMap B E' π₀ (Wc.u 0) = 0 from hπ',
-      map_zero, map_zero]
+    LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z' w b₀ hdv pair x :=
+  PairsAt.levelsOn B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hπ hE eJ eL t err Δ hd E₁ z'
+    w b₀ hb₀ hdv pair x hm hx
 
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
@@ -322,6 +349,41 @@ theorem PairPriced.marks (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →�
 
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
+/-- One price at a reference bottom suffices to choose the bijection on
+the full fibres. For every other seed on this cover, use its own priced
+ink for an auxiliary tuple simultaneous over the lifts. Both the bijection
+and the corrected tuple stay fixed when changing seed or level. -/
+theorem Pairs.all_seeds (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →ₐ[k] k) (χ : k →+* qbar)
+    (ξ : qbar →+* PadicAlgCl p) {R₀ h ε η : ℝ} {S : Bottom} (Wc : Coords S) (π₀ : S.A →+* E')
+    {J L : Type} [Fintype J] [Fintype L] {b' : Axes L} {E₀ : IntermediateField ℚ qbar}
+    (hE : ∀ x, Q.ground.φ x ∈ E₀) (eJ : J → ℕ+) (eL : L → ℕ+) (t : J) (err : ν.J ↪ J)
+    (Δ : ν.J → L) (hd : ∀ i, Δ i ∈ b'.free) (E₁ : IntermediateField ℚ qbar) {θ : ℂ_[p]}
+    (z' : J → ℂ_[p])
+    (hz : Corrected ⟨p, Fact.out⟩ c₀ ⌊h ^ 2⌋₊ R₀ h ε ((localPlace ξ).cHom.comp Q.ground.φ)
+      (Y.arc n ∘ fun j => .inl (.inl (ν.index j))) t err eJ θ
+      (fun i => (localPlace ξ).cHom (χ (v (u (ν.index i))))) z')
+    (hP : Pairs B E' p₀ hp₀ right Y n v χ ξ R₀ h η Wc π₀ hE eJ eL t err Δ hd E₁ z')
+    (w : Sol p₀.toRingHom E' → Ink Wc.Var)
+    (price : PairPriced B E' p₀ hp₀ right χ ξ R₀ η Wc π₀ w) :
+    ∃ hdv : IsUnit (v den),
+    ∃ pair : Sol p₀.toRingHom E' ≃ Sol (Fractions.lift den v hdv).toRingHom E',
+    ∀ {S' : Bottom} (U : Coords S') (ι : S'.A →+* E'), ι (U.u 0) = 0 →
+    ∀ w' : Sol p₀.toRingHom E' → Ink U.Var,
+      PairPriced B E' p₀ hp₀ right χ ξ R₀ η U ι w' →
+    ∃ b₀ : L → ℂ_[p], (∀ y, b₀ y ≠ 0) ∧
+    ∀ x, LevelsAt B E' p₀ hp₀ right Y n v χ ξ h U ι hE eJ eL t err Δ hd E₁ z'
+      (w' x) b₀ hdv pair x :=
+  (Pairs.toAt B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd E₁ z' hP w price).elim
+    fun hdv hx => hx.elim fun pair hp => ⟨hdv, pair, by
+      intro S' U ι hι w' price'
+      exact (PairPriced.marks B E' p₀ hp₀ right Y n v χ ξ U ι hE eJ eL t err Δ hd z' hz w'
+        price').elim fun b₀ hb => ⟨b₀, hb.1, fun x =>
+          PairsAt.levelsOn B E' p₀ hp₀ right Y n v χ ξ U ι hι hE eJ eL t err Δ hd E₁ z'
+            (w' x) b₀ hb.1 hdv pair x (hb.2 x) (hp x)⟩⟩
+
+omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
+  [Module.Free (Localization.Away den) E']
+  [Nontrivial E'] in
 /-- Choose a single pairing before the ink of the individual levels. This is
 the order of choice for `SuccessWitness`. One initial price supplies a pairing.
 At each subsequent level we can use any priced ink on this bottom, obtaining
@@ -346,12 +408,9 @@ theorem Pairs.all_levels (Y : Interpolation A c₀ d) (n : ℕ) (v : l.T.R →�
     ∃ b₀ : L → ℂ_[p], (∀ y, b₀ y ≠ 0) ∧
     ∀ x, LevelsAt B E' p₀ hp₀ right Y n v χ ξ h Wc π₀ hE eJ eL t err Δ hd E₁ z'
       (w' x) b₀ hdv pair x :=
-  (Pairs.toAt B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd E₁ z' hP w price).elim
-    fun hdv hx => hx.elim fun pair hp => ⟨hdv, pair, fun w' price' =>
-      (PairPriced.marks B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd z' hz w'
-        price').elim fun b₀ hb => ⟨b₀, hb.1, fun x =>
-          PairsAt.levels B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hπ hE eJ eL t err Δ hd E₁ z'
-            (w' x) b₀ hb.1 hdv pair x (hb.2 x) (hp x)⟩⟩
+  (Pairs.all_seeds B E' p₀ hp₀ right Y n v χ ξ Wc π₀ hE eJ eL t err Δ hd E₁ z'
+    hz hP w price).elim fun hdv hx => hx.elim fun pair hp =>
+      ⟨hdv, pair, hp Wc π₀ hπ⟩
 
 omit [Algebra.Etale (Localization.Away den) E'] [IsAlgClosed k]
   [Module.Free (Localization.Away den) E'] [Nontrivial E'] in
