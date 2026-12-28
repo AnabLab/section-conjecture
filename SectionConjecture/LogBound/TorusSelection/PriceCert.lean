@@ -123,6 +123,16 @@ structure PriceInputs (q : WorkingAt z) {v : BudgetAt z} {s : SourceTerms}
 
 variable {cert : PriceCert v s t}
 
+/-- Fix the loss of precision for all presentations before reserving
+any frame level, even for the empty family. -/
+theorem precision_floor {ι : Type} [Finite ι] (m n : ι → ℕ) (b₀ : ℕ) :
+    ∃ b : ℕ+, b₀ ≤ b.val ∧ ∀ t, (↑(m t * n t) : ℤ_[2]).valuation ≤ b.val := by
+  let v (t : ι) := (↑(m t * n t) : ℤ_[2]).valuation
+  obtain ⟨d, hd⟩ := (Set.finite_range v).bddAbove
+  exact ⟨⟨max b₀ d + 1, Nat.succ_pos _⟩,
+    (le_max_left b₀ d).trans (Nat.le_succ _),
+    fun t => (hd ⟨t, rfl⟩).trans ((le_max_right _ _).trans (Nat.le_succ _))⟩
+
 namespace PriceInputs
 
 variable (d : PriceInputs q cert)
@@ -133,9 +143,21 @@ precision of the restricted integral maps. -/
 def top (i : ℕ) : ℕ :=
   d.bottom.val + ⌈(cert.quote.reservation.count : ℝ) * Real.log (a.r.round.k i)⌉₊
 
-omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] [Algebra f.π.F ℂ] in
+omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- Each factor is at least at the first level. -/
 theorem top_pos (i : ℕ) : 1 ≤ d.top i :=
   d.bottom.pos.trans_le (Nat.le_add_right ..)
+
+omit [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- The same level covers every fitted bin, including a fixed
+loss from an adjusted lattice. Take zero loss for the original wire. -/
+theorem top_length (i len loss : ℕ)
+    (h : (len : ℝ) ≤ (cert.quote.reservation.count : ℝ) * Real.log (a.r.round.k i))
+    (hl : loss ≤ d.bottom.val) : len + loss ≤ d.top i := by
+  have hlen : len ≤ ⌈(cert.quote.reservation.count : ℝ) * Real.log (a.r.round.k i)⌉₊ := by
+    exact_mod_cast h.trans (Nat.le_ceil _)
+  rw [Nat.add_comm]
+  exact Nat.add_le_add hl hlen
 
 /-- Use the original invoice pair and floors throughout the sequence. -/
 abbrev books (j : ℕ) := cert.books d.T₀ j
