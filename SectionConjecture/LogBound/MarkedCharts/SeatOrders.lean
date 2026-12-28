@@ -1,5 +1,4 @@
-import SectionConjecture.LogBound.MarkedCharts.SeedOrders
-import SectionConjecture.LogBound.PriceBounds.Rates
+import SectionConjecture.LogBound.MarkedCharts.OrderHeight
 import SectionConjecture.LogBound.TorusLevels.IssuePrices
 
 /-!
@@ -26,13 +25,7 @@ variable {S Λ : Type} [Fintype S] {W : S → Hall} (F : SeedFamily W Λ)
 /-- Every bin at the reserved count is covered at the same scale.
 The bound includes the depth of its shifted lattice and the bottom
 levels, and does not need a surjective assignment of occurrences. -/
-theorem seat_orders (B : Scales.Band) (N b₀ : ℕ) {I : Type} [Finite I] (m n : I → ℕ)
-    (heightBound : ∀ (N bottom : ℕ),
-    ∃ a : ℝ, 0 ≤ a ∧ ∀ k : ℝ, 1 ≤ k →
-      let top := bottom + ⌈(N : ℝ) * Real.log k⌉₊
-      (∀ n v : ℕ, v ≤ bottom → (n : ℝ) ≤ (N : ℝ) * Real.log k → n + v ≤ top) ∧
-      ∀ H : ℝ, PriceBounds.ordinary B k ≤ H →
-        Real.log ((F.orderUpTo top).val : ℝ) ≤ a * H) :
+theorem seat_orders (B : Scales.Band) (N b₀ : ℕ) {I : Type} [Finite I] (m n : I → ℕ) :
     ∃ a : ℝ, 0 ≤ a ∧ ∀ k : ℝ, 1 ≤ k →
       ∃ top : ℕ, b₀ ≤ top ∧
         (∀ {Z : Type} {R : Z → ℕ → Type} (p : Plan R N), p.Fits k →
@@ -45,7 +38,7 @@ theorem seat_orders (B : Scales.Band) (N b₀ : ℕ) {I : Type} [Finite I] (m n 
           Real.log ((F.orderUpTo top).val : ℝ) ≤ a * H := by
   let v (i : I) := (↑(m i * n i) : ℤ_[2]).valuation
   obtain ⟨d, hd⟩ := (Set.finite_range v).bddAbove
-  obtain ⟨a, ha, bound⟩ := heightBound N (max b₀ d)
+  obtain ⟨a, ha, bound⟩ := F.order_height B N (max b₀ d)
   refine ⟨a, ha, fun k hk => ?_⟩
   let top := max b₀ d + ⌈(N : ℝ) * Real.log k⌉₊
   have h₀ : b₀ ≤ top := (le_max_left _ _).trans (Nat.le_add_right ..)
