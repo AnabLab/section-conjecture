@@ -85,7 +85,7 @@ set_option maxHeartbeats 400000 in
 or spread. Only the field of each proposed desk is needed here. -/
 theorem finite_ground_copies [IsAlgClosed k]
     (F : (k →+* ℂ) → IntermediateField ℚ ℂ) [∀ σ, FiniteDimensional ℚ (F σ)] :
-    ∃ j : ∀ σ, F σ →+* k, (∀ σ a, σ (j σ a) = a.val) ∧
+    ∃ j : ∀ σ, F σ →+* k, (∀ (σ : k →+* ℂ) (a : F σ), σ (j σ a) = a.val) ∧
       ∃ C : Finset (k →+* ℂ),
         (∀ ψ : k →+* ℂ, ∃ σ ∈ C, ψ.comp (j σ) = algebraMap (F σ) ℂ) ∧
         ∀ (ν : ℕ → k →+* ℂ) (L : Ultrafilter ℕ), ∃ σ ∈ C,

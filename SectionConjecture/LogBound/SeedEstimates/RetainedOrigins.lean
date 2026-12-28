@@ -41,7 +41,8 @@ private theorem origin_lattice
     (hL : ∀ o, E.total.exp (AbelianPanel.base H) (L o) = atMark E.total Z o)
     (ψ : k →+* ℂ) (o : H.Mark)
     (read : H.eval o = ψ.comp ((U.atCentre a).centre.toRingHom.comp f)) :
-    L o ∈ E.total.latticeQ (AbelianPanel.base H) := by
+    L o ∈ E.total.latticeQ (AbelianPanel.base H) ∧
+      N • E.total.exp (AbelianPanel.base H) (L o) = 0 := by
   have hx := isUnit_iff_ne_zero.mpr P.regular
   have ce : U.commonEval P O.origin hx = (U.atCentre a).centre := P.centre
   have eq : H.eval o = (ψ.comp (U.commonEval P O.origin hx).toRingHom).comp f := by
@@ -50,10 +51,12 @@ private theorem origin_lattice
   have ground := U.commonEval_ground (s := (Vertical.base k k).map ψ) P O.origin hx f h ψ rfl o eq
   have point := U.openSection_common P O.origin hx b ground f h Z hz ψ rfl o eq
   rw [S.zero, add_zero] at point
-  apply torsion_lattice E hn
+  suffices htors : N • E.total.exp (AbelianPanel.base H) (L o) = 0 from
+    ⟨torsion_lattice E hn htors, htors⟩
   rw [hL, point, ← map_nsmul]
-  have kill := (map_nsmul (W.E.total.map ψ rfl) T N).symm.trans
-    ((congrArg (W.E.total.map ψ rfl) ht).trans (map_zero (W.E.total.map ψ rfl)))
+  let g : W.E.total.pt (Vertical.base k k) →+ W.E.total.pt ((Vertical.base k k).map ψ) :=
+    W.E.total.map ψ rfl
+  have kill := (map_nsmul g N T).symm.trans ((congrArg g ht).trans (map_zero g))
   exact (congrArg (b.pt ground) kill).trans (map_zero (b.pt ground))
 
 include P in
@@ -74,7 +77,8 @@ theorem finite_reference_origins
     (project : ∀ (x : I) (ψ : k →+* ℂ) (o : D.Mark), D.eval o = ψ.comp (v x) →
       H.eval (r.lift o) = ψ.comp ((U.atCentre a).centre.toRingHom.comp f)) :
     ∃ roots : Set (E.total.Lie (AbelianPanel.base H)), roots.Finite ∧
-      (∀ L₀ ∈ roots, L₀ ∈ E.total.latticeQ (AbelianPanel.base H)) ∧
+      (∀ L₀ ∈ roots, L₀ ∈ E.total.latticeQ (AbelianPanel.base H) ∧
+        N • E.total.exp (AbelianPanel.base H) L₀ = 0) ∧
       ∀ (ν : ℕ → k →+* ℂ) (ultra : Ultrafilter ℕ),
         (∀ᶠ i in ultra.toFilter, OverGround D ((ν i).comp (v x₀))) →
         ∃ L₀ ∈ roots, ∀ᶠ i in ultra.toFilter, ∀ (x : I) (o : D.Mark),
@@ -127,7 +131,8 @@ theorem centre_reference_origins
       (D.val (r.ψ z)).val)
     (overlap : ∀ x y, g x = (D.val y).val → algebraMap (Localization.Away B.chart.h) B.ring x = ι y) :
     ∃ roots : Set (E.total.Lie (AbelianPanel.base H)), roots.Finite ∧
-      (∀ L₀ ∈ roots, L₀ ∈ E.total.latticeQ (AbelianPanel.base H)) ∧
+      (∀ L₀ ∈ roots, L₀ ∈ E.total.latticeQ (AbelianPanel.base H) ∧
+        B.multiple • E.total.exp (AbelianPanel.base H) L₀ = 0) ∧
       ∀ (ν : ℕ → k →+* ℂ) (ultra : Ultrafilter ℕ),
         (∀ᶠ i in ultra.toFilter, OverGround D ((ν i).comp (x₀.toRingHom.comp ι))) →
         ∃ L₀ ∈ roots, ∀ᶠ i in ultra.toFilter, ∀ (x : B.Fibre) (o : D.Mark),

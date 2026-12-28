@@ -50,7 +50,7 @@ theorem reference_origin [AGp.ExpTheory]
   have eq : H.eval o₀ = χ := read
   refine ⟨o₀, eq, point, AbelianPanel.torsion_lattice E hn ?_, ?_⟩
   · rw [hL, point, ← map_nsmul]
-    have kill := (map_nsmul (W.E.total.map ψ₀ hψ) T N).symm.trans
+    have kill := (map_nsmul (W.E.total.map ψ₀ hψ) N T).symm.trans
       ((congrArg (W.E.total.map ψ₀ hψ) ht).trans (map_zero (W.E.total.map ψ₀ hψ)))
     exact (congrArg (b.pt e) kill).trans (map_zero (b.pt e))
   · intro o ho
