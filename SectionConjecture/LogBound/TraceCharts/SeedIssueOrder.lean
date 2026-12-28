@@ -7,13 +7,65 @@ import SectionConjecture.LogBound.TraceCharts.OrderedSheets
 
 Trmark 189–219 and trmean 217–250. Each seed retains its own rooms.
 The trace samples a joint point and the receiver samples its projections,
-using the same marking and the same final window.
+using the same marking and the same final window. The root order for each
+request and alternative is specified before the assignment to lifts. It
+can cover a whole range of levels.
 -/
 
 set_option autoImplicit false
 noncomputable section
 
-namespace SectionConjecture.LogBound.TraceCharts.SeedLines
+namespace SectionConjecture.LogBound.TraceCharts.SpreadSheets
+
+open OAI.NumberTheory.Transcendence PeriodBounds
+open TorusCharts JointPlan.Centres OperandLetters
+
+variable {B E S K : Type} [CommRing B] [CommRing E] {φ : B →+* E} {h d : ℕ}
+  {A T : Type} {J : T → Type} [Fintype T] [∀ t, Fintype (J t)]
+
+namespace SeedFactors
+
+variable (b : SeedFactors φ h d A J) (ξ : E →+* ℂ)
+variable [Field K] (ν : Request h d) (y : A)
+variable (exts : ∀ v, (b.sheet ν y v).Extends K)
+  [IsDomain B] [Nontrivial E] [CommRing S] [Algebra S E]
+  [Module.Free S E] [Module.Finite S E] [Algebra.Etale S E] [Fintype A] [IsAlgClosed K]
+  {k : ℝ} (P : LiftPairing (S := S) E K) (delay : ℕ → ℕ) (hk : 1 < k) (i : ℕ)
+  {p : S →+* K} (base : P.Γ i ≃ Sol p E)
+  {M : (E →+* K) → Type} (split : ∀ x, M x ≃ b.Sheets ν y x)
+
+attribute [local instance] Family.baseAlgebra domain fibreFintype LiftPairing.fibreNonempty
+
+local notation "r" => b.graphOrder ξ ν y exts P delay hk i base split
+
+open SheetAlgebras TorusCharts.LevelMarkings
+attribute [local instance] SpreadSheets.Family.baseAlgebra
+  SpreadFrames.ring SpreadFrames.algebra
+
+set_option maxHeartbeats 400000 in
+private theorem graph_entry {L : Type} [Field L] (v : K →+* L)
+    (ix : Fin (r).marks) (x : P.Γ i)
+    (copy : Fin ((b.family.spread ξ).count P delay hk i ν y))
+    (hix : (r).index ix = (x, copy)) (t : T) (j : J t)
+    (g : (b.sheet ν y ⟨t, j⟩).room.E) :
+    let s₀ := b.sheet ν y ⟨t, j⟩
+    v ((split _ (((r).marked ix).2) ⟨t, j⟩) (res s₀.room s₀.sep g)) =
+      pullback ((b.family.spread ξ).F ν y) (v.comp (base x).toRingHom)
+        ((b.family.spread ξ).send P delay hk i ν y (base x).toRingHom v copy) ((), ⟨t, j⟩)
+        (res s₀.room (SpreadSheets.clear s₀.sep) g) := by
+  intro s₀
+  have e := b.graph_read ξ ν y exts P delay hk i base split ix t j
+  refine (congrArg (fun f : Sol _ s₀.actual => v (f (res s₀.room s₀.sep g))) e).trans ?_
+  have eq := b.family.frame_at ξ ν y (fun _ => exts) P delay hk i
+    (fun y => (base y).toRingHom) v ((r).index ix).1 ((r).index ix).2 () ⟨t, j⟩ g
+  refine eq.trans ?_
+  rw [hix]
+  rfl
+
+end SeedFactors
+end SectionConjecture.LogBound.TraceCharts.SpreadSheets
+
+namespace SectionConjecture.LogBound.TraceCharts.SeedLines.AtOrder
 
 open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds
 open TorusCharts SAV AV Vertical MarkedCharts Polynomial
@@ -26,7 +78,6 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
   {B : Centre U N K L} {σ : k →+* ℂ} {O : OriginChart G}
   {s : V.family.Normalized O} {ι : Type} {z : ι → O.R}
 
-
 variable {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
   {C : (Centre.Paths.jointPaths D).OnCover s z σ} (a : SeedLines C)
 
@@ -35,11 +86,14 @@ local notation "φ" => C.P.fromSpread B.ring
 
 variable {h d : ℕ} {Alt : Type} [Fintype S] [∀ t, Fintype (J t)]
   (F : ∀ (_ : Request h d) (_ : Alt) t, SeedFrames (a.line t).cage.W)
-  (levels : Request h d → Alt → S → ℕ) (five : Request h d → Alt → Five)
+  (levels : Request h d → Alt → S → ℕ)
+  (e : Request h d → Alt → ℕ+)
+  (he : ∀ ν y t, Nat.card (GL (F ν y t).I (ZMod (2 ^ levels ν y t))) ∣ (e ν y).val)
+  (five : Request h d → Alt → Five)
 
 /-- The family sees the actual rooms on the translated spread. -/
 def issueFactors : SeedFactors φ h d Alt J where
-  sheet ν y := a.spreadSheet (F ν y) (levels ν y)
+  sheet ν y := spreadSheet a (F ν y) (levels ν y) (e ν y) (he ν y)
   five := five
 
 variable (ξ : C.P.Cover B.ring →+* ℂ) [Fintype Alt] (ν : Request h d) (y : Alt)
@@ -52,9 +106,9 @@ variable (ξ : C.P.Cover B.ring →+* ℂ) [Fintype Alt] (ν : Request h d) (y :
 
 attribute [local instance] fibreFintype LiftPairing.fibreNonempty SpreadSheets.domain
 
-local notation "tbl" => a.issueFactors F levels five
+local notation "tbl" => issueFactors a F levels e he five
 local notation "exts" => (fun v => SpreadSheet.extends_field (SeedFactors.sheet tbl ν y v) k)
-local notation "cnt" => a.sheetCount (F ν y) (levels ν y) w
+local notation "cnt" => sheetCount a (F ν y) (levels ν y) (e ν y) (he ν y) w
 
 variable (lifts : ℕ+) (hlifts : (lifts : ℕ) = Module.finrank (Localization.Away C.P.d)
   (C.P.Cover B.ring)) (m : ℕ)
@@ -65,34 +119,35 @@ local notation "issued" => TorusLevels.PreparedPlan.FramesAt.table
 include Z i hlifts in
 /-- The issued count is exactly the number of rows of the trace graph. -/
 theorem issueSize : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt := by
-  have e := (tbl).issued_length ξ ν y exts Z delay hk i lifts hlifts m w
-    (fun v => Module.finrank (a.room (F ν y) (levels ν y) v).D
-      (a.room (F ν y) (levels ν y) v).E) (fun v x => a.sheet_card (F ν y) (levels ν y) v x)
-  rw [finrank_cover C (ξ.comp (algebraMap (Localization.Away C.P.d) N₁))] at e
-  exact e
+  have hsize := (tbl).issued_length ξ ν y exts Z delay hk i lifts hlifts m w
+    (fun v => Module.finrank (room a (F ν y) (levels ν y) (e ν y) (he ν y) v).D
+      (room a (F ν y) (levels ν y) (e ν y) (he ν y) v).E)
+    (fun v x => sheet_card a (F ν y) (levels ν y) (e ν y) (he ν y) v x)
+  rw [finrank_cover C (ξ.comp (algebraMap (Localization.Away C.P.d) N₁))] at hsize
+  exact hsize
 
 variable [DecidableEq S] [∀ t, DecidableEq (J t)] {z' : Localization.Away C.P.d →+* k}
   (base : Z.Γ i ≃ Sol z' (C.P.Cover B.ring))
-local notation "towers" => a.joint (F ν y) (levels ν y)
-local notation "split" => a.fibre (F ν y) (levels ν y)
+local notation "towers" => joint a (F ν y) (levels ν y) (e ν y) (he ν y)
+local notation "split" => fibre a (F ν y) (levels ν y) (e ν y) (he ν y)
 
 /-- One lift and one full set of vertex sheets per joint marking. -/
 def issueOrder : MarkingOrder (Z.Γ i) (fun x : Sol z' N₁ => Sol x.toRingHom towers) :=
   (tbl).graphOrder ξ ν y exts Z delay hk i base split
 
-local notation "ord" => a.issueOrder F levels five ξ ν y Z delay hk i base
+local notation "ord" => issueOrder a F levels e he five ξ ν y Z delay hk i base
 
 /-- Number the joint points before the eventual choice of a lift pairing
 by the receiver. This does not depend on the replica. -/
 def issueWindows : Fin cnt ≃ Fin (ord).marks × Fin w :=
   let l : ℕ+ := ⟨Module.finrank (Localization.Away C.P.d) N₁,
     LiftPairing.degree_pos (E := N₁) (Z.common i)⟩
-  (finCongr (a.issueSize F levels five ξ ν y Z delay hk i w l rfl 0).symm).trans
+  (finCongr (issueSize a F levels e he five ξ ν y Z delay hk i w l rfl 0).symm).trans
     ((tbl).graphWindows ξ ν y exts Z delay hk i base split l rfl 0 w)
 
 /-- The last coordinate is the same on the two sides of the program. -/
 theorem issueWindows_mod (j : Fin cnt) :
-    (a.issueWindows F levels five ξ ν y Z delay hk i w base j).2.val = j.val % w := rfl
+    (issueWindows a F levels e he five ξ ν y Z delay hk i w base j).2.val = j.val % w := rfl
 
 local notation "pos" => SeedFactors.positions tbl ξ ν y exts Z delay hk i base lifts hlifts m w
 
@@ -100,12 +155,37 @@ local notation "pos" => SeedFactors.positions tbl ξ ν y exts Z delay hk i base
 joint marking, including after scalar extension to the arithmetic sample. -/
 theorem issueSheet (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
     (a₀ : Fin ((((issued).terms delay hk).marks m ν y : ℕ) * w)) (χ : k →+* qbar) :
-    let z₀ := a.issueWindows F levels five ξ ν y Z delay hk i w base (finCongr hs a₀)
+    let z₀ := issueWindows a F levels e he five ξ ν y Z delay hk i w base (finCongr hs a₀)
     let f := (pos) a₀
     f.1.1 = (ord).lift z₀.1 ∧ f.2 = z₀.2 ∧ ∀ t j,
-      (a.point (F ν y) (levels ν y) (orderedSheet z' χ ord z₀.1) ⟨t, j⟩).toRingHom =
+      (point a (F ν y) (levels ν y) (e ν y) (he ν y) (orderedSheet z' χ ord z₀.1) ⟨t, j⟩).toRingHom =
         χ.comp (f.1.2 t j).toRingHom := by
   have h := (tbl).physical ξ ν y exts Z delay hk i base split lifts hlifts m w a₀
   exact ⟨h.1, h.2.1, fun t j => congrArg χ.comp (h.2.2 t j)⟩
 
-end SectionConjecture.LogBound.TraceCharts.SeedLines
+open SheetAlgebras TorusCharts.LevelMarkings
+attribute [local instance] SpreadSheets.Family.baseAlgebra
+  SpreadFrames.ring SpreadFrames.algebra
+
+local notation "frm" => SpreadSheets.Family.spread (SeedFactors.family tbl) ξ
+
+set_option maxHeartbeats 400000 in
+/-- The room functions used by an ordered ticket are exactly the issued
+ones after both changes of scalars. The premise on the index is the
+conclusion of `TraceCharts.mark_entry` on the planted list. -/
+theorem issue_at_entry (ix : Fin (ord).marks) (x : Z.Γ i)
+    (copy : Fin ((frm).count Z delay hk i ν y))
+    (hix : (ord).index ix = (x, copy)) (χ : k →+* qbar) (arch : qbar →+* ℂ)
+    (t : S) (j : J t) (g : (room a (F ν y) (levels ν y) (e ν y) (he ν y) ⟨t, j⟩).E) :
+    let u := (base x).toRingHom
+    let v := arch.comp χ
+    let ticket := orderedSheet (D := towers) (N := N₁) z' χ ord ix
+    let s₀ := (tbl).sheet ν y ⟨t, j⟩
+    arch ((point a (F ν y) (levels ν y) (e ν y) (he ν y) ticket ⟨t, j⟩) (res s₀.room s₀.sep g)) =
+      pullback ((frm).F ν y) (v.comp u)
+        ((frm).send Z delay hk i ν y u v copy) ((), ⟨t, j⟩)
+        (res s₀.room (SpreadSheets.clear s₀.sep) g) := by
+  exact (tbl).graph_entry ξ ν y exts Z delay hk i base (M := fun x => Sol x towers)
+    split (arch.comp χ) ix x copy hix t j g
+
+end SectionConjecture.LogBound.TraceCharts.SeedLines.AtOrder
