@@ -92,8 +92,8 @@ private theorem map_reflected {T : Type} [CommRing T] [Algebra ℂ T]
   change J ((-1) ^ m.degree * q.coeff m) =
     (aeval (fun j : Fin h => (-X j : MvPolynomial (Fin h) T))
       (MvPolynomial.map J.toRingHom q)).coeff m
-  rw [map_mul, map_pow, map_neg, map_one, coeff_reflection, coeff_map]
-  rfl
+  rw [map_mul, map_pow, map_neg, map_one, coeff_reflection]
+  exact congrArg ((-1 : T) ^ m.degree * ·) (MvPolynomial.coeff_map J.toRingHom q m).symm
 
 variable {S : MarkedWires.Shape} {H : Ranks.Hodge h d R}
   {A : HodgeData S H} {arc : Bool} {b : Location A arc}
