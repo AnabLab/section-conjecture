@@ -91,5 +91,27 @@ theorem reset_shared_charges (ramp regular : GrowthBudget K b.p)
     ramp fixed moving (regular.dilate s.extra) hcount he eq (b.pointBudget_offset _ _).le
     (b.seedBudget_offset _ _).le hfixed hmoving ht hf hm y hp hs hr h
 
+set_option maxHeartbeats 400000 in
+/-- **The ordinary test on a reset bank** at the point offset and the seed offset plus the
+fixed ramp frame, from the four slope payments at the common height on every axis. -/
+theorem reset_common (ramp regular : GrowthBudget K b.p) {s' : ℝ}
+    (hk : 2 ≤ k) (hg : 0 < g) (hH : 0 < H)
+    (hcount : (Fintype.card Y : ℝ) ≤ F)
+    (hsplit : ∃ fixed moving : GrowthBudget K b.p, ramp = fixed.merge moving ∧
+      fixed.h = 0 ∧ moving.h = ramp.h ∧ fixed.offset ≤ C₀ ∧
+      moving.offset ≤ g * (2 ^ c.moving * H + Real.log (2 * 2 ^ c.moving)))
+    (hreg : regular.offset ≤ C * ((1 + 2 ^ c.taylor) * k)) (hprice : (s.extra : ℝ) * C ≤ g)
+    (pays : ∀ y : Y,
+      AxisCharge g H (k ^ s') ((b.pointBudget s.b.n l).slope y) (b.S y) ∧
+      AxisCharge g H (k ^ s') ((b.seedBudget s.b.n l).slope y) (b.S y) ∧
+      AxisCharge g H (k ^ s') (ramp.slope y) (b.S y) ∧
+      AxisCharge g H (k ^ s') (regular.slope y) (b.S y)) :
+    Common (s.resetBanks input b l u perm (sharedFare s.extra ramp regular)) F H s' g
+      (v.pointOffset i) (v.seedOffset i + C₀) c := by
+  obtain ⟨ch, hp⟩ := s.reset_shared_charges input b l u perm c ramp regular hcount hsplit hreg
+    hprice
+  exact ch.common hk hg hH fun y =>
+    hp y H (k ^ s') (pays y).1 (pays y).2.1 (pays y).2.2.1 (pays y).2.2.2
+
 end
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.MarkedArray.Installation
