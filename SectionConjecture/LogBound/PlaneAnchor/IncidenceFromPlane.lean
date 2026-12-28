@@ -2,22 +2,22 @@ import SectionConjecture.LogBound.PlaneAnchor.IncidenceSpread
 import SectionConjecture.LogBound.PlaneAnchor.ShrinkBranches
 
 /-!
-# The labelled incidence spread from the plane configuration at one generic mark
+# The labelled incidence spread from the plane configuration at one generic point
 
 Step I.2 of piece I of input 1 (`Prefix`, #2920; C2.16 of the plan on #2721), the half that does
-not depend on how the configuration was spread. `PlaneSpread H s` is the plane configuration of
-the pointed curve over the chart `H`. It consists of:
+not depend on how the configuration was spread. `PlaneSpread R x` is the plane configuration of
+the pointed curve over a ring `R`. It consists of:
 
 * the curve `C`, the joining line `L` and the plane image `Z`, with the maps `φ`, `ℓ` to `Z`;
 * the two branch sections at every self-node (labels `o`) and the curve and line sections at
   every other attachment (labels `a`) and at the attachments `Q` and `P`;
-* the fibre tests at the single complex point `H.seat (H.loc s)`, for a mark `s` at which `H` is
-  read injectively (the generic mark of the chart).
+* the fibre tests at the single complex point `Sp.pt x`, for an injective `x : R →+* ℂ`.
 
-The base mark `H.zero` of the chart may lie outside the open where the tests hold (it is the
-centre of the Kummer chart). So the conclusion is stated on every Hall `J` with a pass `p` to `H`
-sending `J.zero` to `s` and inverting one function `r`. Such a `J` is given by OAI's
-`Pass.inlet_mark`.
+Over the chart `H` it is taken at `x := (H.loc s).toRingHom` for the generic mark `s`; over the
+node field `E` of the field-level configuration at `x := E.val`. The base mark `H.zero` of the
+chart may lie outside the open where the tests hold (it is the centre of the Kummer chart). So the
+conclusion of `PlaneSpread.incidence` is stated on every Hall `J` with a pass `p` to `H` sending
+`J.zero` to `s` and inverting one function `r`. Such a `J` is given by OAI's `Pass.inlet_mark`.
 
 `avoid_generic` is the shrinking lemma for constructible sets that `shrink_branches` takes as its
 hypothesis `avoid`. It is true at a complex point whose support is the generic point, and in
@@ -52,30 +52,30 @@ theorem avoid_generic {A : Type} [CommRing A] [IsDomain A] [IsNoetherianRing A] 
 
 section Points
 
-variable {H : Hall} {x : (Sp H.A).pt ℂ} {C L Z : SchFT H.A} {o a : Type}
+variable {R : Type} [CommRing R] {x : (Sp R).pt ℂ} {C L Z : SchFT R} {o a : Type}
 
 /-- The point of branch `z` at a label on the complex fibre at `x`: both branches of a self-node
 are on the curve; at an attachment the true branch is on the curve and the false one on the
 line. -/
-def planeBranch (r : Bool → o → (SFT.base (Sp H.A) ⟶ C)) (b : a → (SFT.base (Sp H.A) ⟶ C))
-    (k : a → (SFT.base (Sp H.A) ⟶ L)) (Q P : SFT.base (Sp H.A) ⟶ C)
-    (jQ jP : SFT.base (Sp H.A) ⟶ L) (z : Bool) :
-    ((o ⊕ a) ⊕ Unit) ⊕ Unit → (SFT.base (Sp H.A)).pt x → C.pt x ⊕ L.pt x
+def planeBranch (r : Bool → o → (SFT.base (Sp R) ⟶ C)) (b : a → (SFT.base (Sp R) ⟶ C))
+    (k : a → (SFT.base (Sp R) ⟶ L)) (Q P : SFT.base (Sp R) ⟶ C)
+    (jQ jP : SFT.base (Sp R) ⟶ L) (z : Bool) :
+    ((o ⊕ a) ⊕ Unit) ⊕ Unit → (SFT.base (Sp R)).pt x → C.pt x ⊕ L.pt x
   | .inl (.inl (.inl e)), w => .inl ((r z e).an x w)
   | .inl (.inl (.inr e)), w => if z then .inl ((b e).an x w) else .inr ((k e).an x w)
   | .inl (.inr _), w => if z then .inl (Q.an x w) else .inr (jQ.an x w)
   | .inr _, w => if z then .inl (P.an x w) else .inr (jP.an x w)
 
 /-- The node of a label on the complex fibre at `x`: the image of its true branch. -/
-def planeNode (φ : C ⟶ Z) (ℓ : L ⟶ Z) (r : Bool → o → (SFT.base (Sp H.A) ⟶ C))
-    (b : a → (SFT.base (Sp H.A) ⟶ C)) (k : a → (SFT.base (Sp H.A) ⟶ L))
-    (Q P : SFT.base (Sp H.A) ⟶ C) (jQ jP : SFT.base (Sp H.A) ⟶ L)
-    (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp H.A)).pt x) : Z.pt x :=
+def planeNode (φ : C ⟶ Z) (ℓ : L ⟶ Z) (r : Bool → o → (SFT.base (Sp R) ⟶ C))
+    (b : a → (SFT.base (Sp R) ⟶ C)) (k : a → (SFT.base (Sp R) ⟶ L))
+    (Q P : SFT.base (Sp R) ⟶ C) (jQ jP : SFT.base (Sp R) ⟶ L)
+    (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp R)).pt x) : Z.pt x :=
   Sum.elim (φ.an x) (ℓ.an x) (planeBranch r b k Q P jQ jP true e w)
 
 end Points
 
-/-- **The plane configuration at one generic mark.** Over the chart `H`:
+/-- **The plane configuration at one generic point.** Over the ring `R`:
 * the curve `C`, the joining line `L` and the plane image `Z`, with the plane map `φ` and the
   line map `ℓ`;
 * the two branches `r` of every self-node, and the curve and line points `b`, `k` of every other
@@ -83,7 +83,7 @@ end Points
 * the curve points `Q`, `P` and their line points `jQ`, `jP`.
 
 The two branches of each node have the same image. The fibre tests hold at the complex point
-`H.seat (H.loc s)` of an injective mark `s`:
+`Sp.pt x` of an injective `x : R →+* ℂ`:
 * `off₀`: every point of `Z` that is not a node has exactly one preimage in `C ⊔ L`;
 * `over₀`: the preimages of every node are exactly its two branches;
 * `node₀`: distinct labels have distinct nodes.
@@ -92,16 +92,16 @@ These are the ordered fibre tests of `PlaneNodes` (`over`, `off`) and `NodeField
 on the generic fibre. The labels are `o` for self-nodes (`Double`) and `a` for attachments
 (`Join`) other than `Q` and `P`. At an attachment the true branch is on the curve and the false
 branch on the line, as in `PlaneNodes.branch`. -/
-structure PlaneSpread (H : Hall) (s : H.Mark) where
+structure PlaneSpread (R : Type) [CommRing R] (x : R →+* ℂ) where
   /-- The curve, the joining line and the plane image. -/
-  C : SchFT H.A
-  L : SchFT H.A
-  Z : SchFT H.A
+  C : SchFT R
+  L : SchFT R
+  Z : SchFT R
   [smoothC : Smooth C.π]
   [projectiveC : IsProjective C.π]
   [smoothL : Smooth L.π]
   [projectiveL : IsProjective L.π]
-  [connectedC : PathConnectedSpace (C.pt (H.seat (H.loc s)))]
+  [connectedC : PathConnectedSpace (C.pt (Sp.pt x))]
   φ : C ⟶ Z
   ℓ : L ⟶ Z
   /-- The labels of the self-nodes and of the attachments other than `Q` and `P`. -/
@@ -110,31 +110,31 @@ structure PlaneSpread (H : Hall) (s : H.Mark) where
   [fintypeO : Fintype o]
   [fintypeA : Fintype a]
   /-- The two branches of a self-node, and the curve and line points of an attachment. -/
-  r : Bool → o → (SFT.base (Sp H.A) ⟶ C)
-  b : a → (SFT.base (Sp H.A) ⟶ C)
-  k : a → (SFT.base (Sp H.A) ⟶ L)
-  Q : SFT.base (Sp H.A) ⟶ C
-  P : SFT.base (Sp H.A) ⟶ C
-  jQ : SFT.base (Sp H.A) ⟶ L
-  jP : SFT.base (Sp H.A) ⟶ L
+  r : Bool → o → (SFT.base (Sp R) ⟶ C)
+  b : a → (SFT.base (Sp R) ⟶ C)
+  k : a → (SFT.base (Sp R) ⟶ L)
+  Q : SFT.base (Sp R) ⟶ C
+  P : SFT.base (Sp R) ⟶ C
+  jQ : SFT.base (Sp R) ⟶ L
+  jP : SFT.base (Sp R) ⟶ L
   hr : ∀ e, r true e ≫ φ = r false e ≫ φ
   hb : ∀ e, b e ≫ φ = k e ≫ ℓ
   hQ : Q ≫ φ = jQ ≫ ℓ
   hP : P ≫ φ = jP ≫ ℓ
-  /-- The mark `s` reads the chart injectively. -/
-  generic : Function.Injective (H.loc s).toRingHom
-  /-- The fibre tests at `s`. -/
-  off₀ : ∀ z : Z.pt (H.seat (H.loc s)),
-    (∀ (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp H.A)).pt (H.seat (H.loc s))),
+  /-- The point `x` is injective. -/
+  generic : Function.Injective x
+  /-- The fibre tests at `x`. -/
+  off₀ : ∀ z : Z.pt (Sp.pt x),
+    (∀ (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp R)).pt (Sp.pt x)),
       z ≠ planeNode φ ℓ r b k Q P jQ jP e w) →
-    ∃! y : C.pt (H.seat (H.loc s)) ⊕ L.pt (H.seat (H.loc s)),
-      Sum.elim (φ.an (H.seat (H.loc s))) (ℓ.an (H.seat (H.loc s))) y = z
-  over₀ : ∀ (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp H.A)).pt (H.seat (H.loc s)))
-    (y : C.pt (H.seat (H.loc s)) ⊕ L.pt (H.seat (H.loc s))),
-    Sum.elim (φ.an (H.seat (H.loc s))) (ℓ.an (H.seat (H.loc s))) y =
+    ∃! y : C.pt (Sp.pt x) ⊕ L.pt (Sp.pt x),
+      Sum.elim (φ.an (Sp.pt x)) (ℓ.an (Sp.pt x)) y = z
+  over₀ : ∀ (e : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp R)).pt (Sp.pt x))
+    (y : C.pt (Sp.pt x) ⊕ L.pt (Sp.pt x)),
+    Sum.elim (φ.an (Sp.pt x)) (ℓ.an (Sp.pt x)) y =
       planeNode φ ℓ r b k Q P jQ jP e w →
     ∃! z : Bool, planeBranch r b k Q P jQ jP z e w = y
-  node₀ : ∀ (e e' : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp H.A)).pt (H.seat (H.loc s))),
+  node₀ : ∀ (e e' : ((o ⊕ a) ⊕ Unit) ⊕ Unit) (w : (SFT.base (Sp R)).pt (Sp.pt x)),
     planeNode φ ℓ r b k Q P jQ jP e w = planeNode φ ℓ r b k Q P jQ jP e' w → e = e'
 
 namespace PlaneSpread
@@ -155,7 +155,7 @@ The tests at `s` hold over a neighbourhood of the generic point (`shrink_branche
 nonempty principal open inside it. The curve, the line and the sections `P`, `Q`, `jP`, `jQ` of
 the result are the base changes of those of `S`. Trperiod 1098–1102 and 1145–1155 (the torus chart
 first, then the generic configuration and a shrink), trmark 95–107; C2.16 of #2721. -/
-theorem incidence (S : PlaneSpread H s) :
+theorem incidence (S : PlaneSpread H.A (H.loc s).toRingHom) :
     ∃ r : H.A, H.loc s r ≠ 0 ∧ ∀ (J : Hall) (p : Pass J H), p.lift J.zero = s →
       IsUnit (p.ψ r) →
       ∃ (I : IncidenceSpread J) (c : SFT.Cart (Sp.map p.ψ) I.C S.C)
