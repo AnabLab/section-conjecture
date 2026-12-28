@@ -50,6 +50,21 @@ private theorem finite_push_test {R G : Type} [CommRing R] [Group G] (T : Torsor
   · rintro rfl f _
     rfl
 
+/-- Test two points of the upper torsor on the lower generators, after
+one more push on the first point. The order is the order of composition. -/
+private theorem projected_push_test {R G H : Type} [CommRing R] [Group G] [Group H]
+    {ρ : G →* H} {T : Torsor R G} {U : Torsor R H} (π : TorsorMap ρ T U) :
+    ∃ S : Finset U, ∀ (z x y : T →+* ℂ) (u g h : G) (v : H),
+      x = T.push g z → y = T.push h z → ρ u = v →
+      ((∀ f ∈ S, x (T.act u⁻¹ (π.ψ f)) = y (π.ψ f)) ↔ v * ρ g = ρ h) := by
+  obtain ⟨S, test⟩ := finite_push_test U
+  refine ⟨S, ?_⟩
+  intro z x y u g h v hx hy hv
+  subst x y v
+  change (∀ f ∈ S, ((T.push u (T.push g z)).comp π.ψ) f =
+    ((T.push h z).comp π.ψ) f) ↔ _
+  rw [← T.push_mul u g z, π.push_comp (u * g) z, π.push_comp h z, test, map_mul]
+
 variable {I : Type} [Fintype I] [DecidableEq I] {N bound : ℕ} {F : FrameCover I N bound}
     {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {K : Region}
     {w : Wire ⟨FI.of I, K⟩ ℓ σ} (a : TablePoint F.G w)
@@ -77,6 +92,26 @@ private theorem read_push (g : w.M.G) (z : w.M.F.A →+* ℂ) :
     (a.table.read.apply_symm_apply u)
 
 set_option maxHeartbeats 400000 in
+/-- Transport the two pushes through the table before evaluating a ticket. -/
+private theorem table_push_test :
+    ∃ S : Finset (T₀), ∀ (g h : w.M.G) (u₀ : GL I ℤ_[2]) (z : w.M.F.A →+* ℂ),
+      let π := a.visibleLevel (F := F)
+      let u := ArithmeticSystem.toDigitRing a.n u₀
+      (∀ f ∈ S, w.M.F.push g z (a.table.read.symm ((T₁).act u⁻¹ (π.ψ f))) =
+        w.M.F.push h z (a.table.read.symm (π.ψ f))) ↔
+        reduceP K u₀ * a.rows.down g = a.rows.down h := by
+  obtain ⟨S, test⟩ := projected_push_test (a.visibleLevel (F := F))
+  refine ⟨S, ?_⟩
+  intro g h u₀ z π u
+  have low : LevelTorsors.reduce a.size u = reduceP K u₀ :=
+    ArithmeticSystem.toSpool_low a.size u₀
+  exact test (z.comp a.table.read.symm.toRingHom)
+    ((w.M.F.push g z).comp a.table.read.symm.toRingHom)
+    ((w.M.F.push h z).comp a.table.read.symm.toRingHom)
+    u (a.table.deck.symm g) (a.table.deck.symm h) (reduceP K u₀)
+    (read_push (F := F) a g z) (read_push (F := F) a h z) low
+
+set_option maxHeartbeats 400000 in
 /-- A finite set of functions of the visible level works for every ticket,
 prescribed home, shift, and pair of angles. Test on one complex fibre. -/
 theorem TablePoint.finite_home_test :
@@ -90,20 +125,11 @@ theorem TablePoint.finite_home_test :
         eval σ (w.palette (DiagramBounds.pair x θ))
           (w.s.run ((w.M.F.push shift (w.γ 0).1) (a.table.read.symm (π.ψ f))))) ↔
         reduceP K u₀ * j.matrix (prog₀) = a.rows.down shift := by
-  obtain ⟨S, test⟩ := finite_push_test (T₀)
+  obtain ⟨S, test⟩ := table_push_test (F := F) a
   refine ⟨S, ?_⟩
   intro j u₀ wet shift x θ π u
-  let z := Wire.lift wet x θ 0
-  let step : w.M.G := j.step
   rw [← j.carries]
-  change (∀ f ∈ S,
-    (((T₁).push u ((w.M.F.push step z).comp a.table.read.symm.toRingHom)).comp π.ψ) f =
-    (((w.M.F.push shift z).comp a.table.read.symm.toRingHom).comp π.ψ) f) ↔ _
-  erw [read_push (F := F) a step z, read_push (F := F) a shift z, ← Torsor.push_mul,
-    π.push_comp, π.push_comp, test, map_mul]
-  have low : LevelTorsors.reduce a.size u = reduceP K u₀ :=
-    ArithmeticSystem.toSpool_low a.size u₀
-  rw [low] <;> rfl
+  exact test j.step shift u₀ (Wire.lift wet x θ 0)
 
 /-- Evaluate both formal sections on the same restricted functions.
 The prescribed home is expressed in the full frame of the ledger. -/
