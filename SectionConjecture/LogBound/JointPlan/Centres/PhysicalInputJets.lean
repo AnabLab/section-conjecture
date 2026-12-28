@@ -35,8 +35,9 @@ theorem onSlots_input (last : j.val + 1 = R) (ht : (y (.inr 0)).val = p.theta)
   have sm (l : ℕ) (x : Ambient.Joint (V₀).α j.val) :
       (A₀).includeJet j ((l : ℂ) • x) = l * (A₀).includeJet j x := by
     change (A₀).includeJetL j ((l : ℂ) • x) = l * (A₀).includeJetL j x
-    rw [map_smul]
-    erw [Algebra.smul_def (l : ℂ) ((A₀).includeJetL j x), map_natCast]
+    refine (map_smul ((A₀).includeJetL j) (l : ℂ) x).trans ?_
+    refine (Algebra.smul_def (l : ℂ) ((A₀).includeJetL j x)).trans ?_
+    rw [map_natCast]
   have hi : (A₀).jets.inputColumns i = i := rfl
   rw [onSlots_integral]
   erw [input_eval (V := V₀) (scale m) i, Location.displacedInput, hs, HodgeData.scales, hi, sm]
@@ -48,7 +49,7 @@ theorem onSlots_input (last : j.val + 1 = R) (ht : (y (.inr 0)).val = p.theta)
   · change (Ambient.coord (j.val + 1) z₀ (.inr 0)) ^ (i.val + 1) =
       (A₀).includeJet j (JetArc.timePower (V₀).α j.val p.theta (i.val + 1))
     have hk : i.val + 1 < j.val + 1 := by omega
-    rw [HodgeData.includeJet_timePower A₀ j p.theta (i.val + 1) hk, Ambient.coord, ht] <;> rfl
+    erw [HodgeData.includeJet_timePower A₀ j p.theta (i.val + 1) hk, Ambient.coord, ht] <;> rfl
 
 /-- Restoring the ramp gives the multiplier of the duplicated Lie column. -/
 theorem onSlots_copy (Y : output V₀ → ℂ) (μ : Request h d) :
@@ -57,6 +58,7 @@ theorem onSlots_copy (Y : output V₀ → ℂ) (μ : Request h d) :
         (MvPolynomial.map (algebraMap ℤ K) (lie (V := V₀)
           (fun i => a.jets.torusAndLie (.inr i)) μ)) =
       WireSide.displacedMultiplier p j tatePeriodUnit y Y (.inr 2) (.inr 5) μ := by
-  erw [onSlots_lie a j σ T W ι y] <;> rfl
+  erw [onSlots_lie a j σ T W ι y]
+  rfl
 
 end SectionConjecture.LogBound.JointPlan.Centres.FactorialColumns
