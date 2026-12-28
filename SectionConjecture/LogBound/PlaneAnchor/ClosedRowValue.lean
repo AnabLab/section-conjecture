@@ -45,13 +45,8 @@ theorem closed_row_value {S : Scheme.{0}} {C Z : SFT S}
   -- Both marks of `Z` lie over the point `z`.
   have hz0 (i : Option Unit) :
       (markMap z').an s (markPt s (Option Unit) i) = z.an s (SFT.basePt s) := by
-    first
-    | (rw [AlgebraicGeometry.SFT.Hom.an_apply, AlgebraicGeometry.SFT.Hom.an_apply,
-        AlgebraicGeometry.SFT.markMap_pt, hz']; done)
-    | (simp only [AlgebraicGeometry.SFT.Hom.an_apply, AlgebraicGeometry.SFT.markMap_pt, hz'];
-        done)
-    | (rw [← hz' i, ← AlgebraicGeometry.SFT.markIn_markMap z' i,
-        AlgebraicGeometry.SFT.comp_an]; rfl)
+    rw [AlgebraicGeometry.SFT.Hom.an_apply, AlgebraicGeometry.SFT.Hom.an_apply,
+      AlgebraicGeometry.SFT.markMap_pt, hz']
   have e : (markMap z').an s (markPt s (Option Unit) (some ())) =
       (markMap z').an s (markPt s (Option Unit) none) := (hz0 _).trans (hz0 _).symm
   have hm : markMap x ≫ c = markMap z' := by
@@ -123,10 +118,8 @@ theorem closed_row_value {S : Scheme.{0}} {C Z : SFT S}
     exact read_boundary y s R q t
   have h₂ : read x s R p (pullB s R 1 (coneMap (diff x) (diff y) (𝟙 _) 0 h₀ ≫ toMarks y ≫
       markCellMap z id hl) d) = t := by
-    rw [Cell.pullS_comp_apply, ht, ← Cell.δS_pullS]
-    first
-    | (rw [Cell.pullS_id, LinearMap.id_apply]; exact read_boundary x s R p t)
-    | (rw [ContractAttachment.pullB_id]; exact read_boundary x s R p t)
+    rw [Cell.pullS_comp_apply, ht, ← Cell.δS_pullS, Cell.pullS_id, LinearMap.id_apply]
+    exact read_boundary x s R p t
   rw [hloop, JR d hd, hE, map_sub, h₁, h₂]
   abel
 
