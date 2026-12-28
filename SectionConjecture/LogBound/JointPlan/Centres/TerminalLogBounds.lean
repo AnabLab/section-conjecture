@@ -32,6 +32,7 @@ theorem chosen_log_norm_le {S : MarkedWires.Shape} {h d R : ℕ} {J : Ranks.Hodg
     · rw [eq]
     · rw [eq]
       simp
+      exact div_nonneg (norm_nonneg _) (norm_nonneg _)
 
 variable (B : Band) (q : Nat.Primes) (m : ℕ)
 
