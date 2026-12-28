@@ -151,7 +151,7 @@ theorem LandingAt.held_issued {x : E.1.A}
         (push (chart.Ψ p z) (std chart.deg)) := by
     intro p hp z hz hr
     exact (read p hp z hz hr).trans (congrArg (push (MatrixApprox.basisMap ℂ base.order))
-      (base.shows p hp z hz hr).eq)
+      (base.shows p hp z hz hr).eq.symm)
   unfold HeldIssuedOn
   intro p req ρ retained I X O h t r₀ M₀ raw source P b len room disp active dormant C rate bound
     move A R ℓ w pick O₀ marks C' ε κ Pt hε hκ band seats land g
