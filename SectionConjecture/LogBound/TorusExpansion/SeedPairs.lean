@@ -15,6 +15,8 @@ event of a packet, together with one priced ink per seed.
   pairing, the inks `w`, the auxiliary tuples `aux` (one per seed, nonzero), `hL` at every seed
   and lift, and `hlit` with the same inks. The priced and lit ink of one seed is the conclusion of
   `OrderedPairPrices` (#4410) for the spread of that seed, its level torsor and the order `e`.
+* `pairPriced_mono`: a price at a radius holds at every larger radius, so the prices of the
+  finitely many seeds hold together at the largest radius.
 * `ref_point`: the common points `pt o := qb (ref.symm o)` from the reference clause of
   `JointPairs`, indexed by a bijection `ref` that need not be `pair`.
 * `arcLift`, `commonLift`: Taylor lifts at any centre on the pair cover, from `het` (for the chart
@@ -94,6 +96,27 @@ local notation "inc" => algebraMap B.A ringC
 local notation "vars" => ν.J ⊕ ν.J
 local notation "args" => Sum.elim (B.left ∘ u ∘ ν.index) right
 
+
+omit [CharZero k] [IsAlgClosed k] in
+/-- A located Taylor lift stays located at every larger depth. -/
+theorem locates_mono {R' Z' L' : Type} [CommRing R'] [Algebra (MvPolynomial Z' k) R']
+    [Fintype Z'] {qa : R' →+* qbar} {l : Lift k qa (some : Z' → Option Z')} {a : L' → R'}
+    {ε R₀ R₁ : ℝ} (hR : R₀ ≤ R₁) (h : Locates l a ε R₀) : Locates l a ε R₁ :=
+  h.imp fun _ hr => hr.imp fun _ hD => ⟨hD.1, hD.2.1, fun o => (hD.2.2 o).trans hR⟩
+
+omit [CharZero k] [Finite σ] [IsAlgClosed k] [∀ t, Fintype (Jᵣ t)]
+  [∀ t, DecidableEq (Jᵣ t)] in
+/-- **The price only weakens with the depth.** A price at the radius `R₀` holds at every larger
+radius, with the same ink. So the prices of finitely many seeds, each at its own radius, hold
+together at the largest one. -/
+theorem pairPriced_mono {R₀ R₁ η : ℝ} (hR : R₀ ≤ R₁) {S' : Bottom} {U : Coords S'}
+    {ι : S'.A →+* cover} {ink : arcSol → Ink U.Var}
+    (hp : PairPriced B cover p₀ hp₀ right χ ξ R₀ η U ι ink) :
+    PairPriced B cover p₀ hp₀ right χ ξ R₁ η U ι ink :=
+  letI := coverAlgebra B cover right
+  hp.imp fun _ hr => ⟨hr.1, fun x => ⟨(hr.2 x).1, fun f₀ =>
+    ⟨locates_mono hR ((hr.2 x).2 f₀).1, locates_mono hR ((hr.2 x).2 f₀).2.1,
+      ((hr.2 x).2 f₀).2.2.imp fun _ hC => hC.imp fun _ h => ⟨h.1, h.2.trans hR⟩⟩⟩⟩
 
 section Levels
 
