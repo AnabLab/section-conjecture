@@ -60,10 +60,10 @@ def CompatibleFrame (s : W.family.Normalized O) (e : b.J ⊕ Fin n ≃ Fin r)
       split s x (fun j => ⟨0, D.equivFun v (e (.inr j))⟩)).val
 
 variable {D : Module.Basis (Fin r) k W.E.total.ratLie}
-    {Y : W.family.B A}
 
 set_option maxHeartbeats 400000 in
-private theorem jet_at_origin (hD : CompatibleFrame s e D) (hY : Presents s e X Y) (j : Fin r) :
+private theorem jet_at_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
+    (hD : CompatibleFrame s e D) (hY : Presents s e X Y) (j : Fin r) :
     (show W.E.total.pt (base k (DualNumber k)) from
       W.family.map (formalJet j) Y).val = (D j).dualPt.val := by
   obtain ⟨x, v, hx, _, hi, hj, rfl⟩ := hY
@@ -85,7 +85,8 @@ private theorem jet_at_origin (hD : CompatibleFrame s e D) (hY : Presents s e X 
   exact he.symm
 
 set_option maxHeartbeats 400000 in
-theorem velocity_origin (hD : CompatibleFrame s e D) (hY : Presents s e X Y) (i j : Fin r) :
+theorem velocity_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
+    (hD : CompatibleFrame s e D) (hY : Presents s e X Y) (i j : Fin r) :
     constantCoeff (velocity (D.coord i) Y j) = if i = j then 1 else 0 := by
   let v : Ω[A⁄k] →ₛₗ[(constantCoeff : A →+* k)] k :=
     { toFun := fun ω => constantCoeff ((pderiv j).liftKaehlerDifferential ω)
