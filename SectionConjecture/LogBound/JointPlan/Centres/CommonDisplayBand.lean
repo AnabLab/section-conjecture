@@ -18,7 +18,6 @@ open OAI.NumberTheory.Transcendence Groups PeriodBounds DigitWindows
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
 open MarkedWires Restriction
 open scoped Alphabet
-attribute [local instance] Clarity.holds
 
 /-- The degree and marker tests needed at one candidate after the common
 band has been fixed. -/
