@@ -356,6 +356,22 @@ theorem ofTipColumn_equivariant (v : Σ t, J t)
     rw [PairDesk.tipComparison_deck, _root_.mul_inv_rev, inv_inv, Units.val_mul,
       Matrix.mulVec_mulVec]
 
+variable (a F levels e₀ he₀) in
+/-- **The tangential identification at the rooted cusp** (kind `cuspRoot`, trmark 196–216), at a
+vertex `v` whose centre is a hole. There the frame torsor reads only into the punctured room `M`.
+The ticket gives its point of the root room `E` over the centre instead: the cusp determination,
+on the one coherent root of order `e₀` at all levels. Its coordinate is the loop orbit of that
+point on the actual desk of `v` with itself. A change of frame moves it by `PairDesk.deck`. -/
+def ofCuspRoot (v : Σ t, J t) (base : (EtSite (Sp (a.actualDesk F levels e₀ he₀ v v).R₀)).pt) :
+    SpreadIncidence (AtSpread.jointSpread a F levels e₀ he₀) :=
+  ofActualPairOrbit a F levels e₀ he₀ v v .cuspRoot base
+
+/-- **The cusp determination is equivariant.** -/
+theorem ofCuspRoot_equivariant (v : Σ t, J t)
+    (base : (EtSite (Sp (a.actualDesk F levels e₀ he₀ v v).R₀)).pt) :
+    (ofCuspRoot a F levels e₀ he₀ v base).Equivariant (AtSpread.decks a F levels e₀ he₀) :=
+  ofActualPairOrbit_equivariant v v .cuspRoot base
+
 end SpreadIncidence
 
 end SeedLines
