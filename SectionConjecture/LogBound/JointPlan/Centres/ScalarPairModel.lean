@@ -57,7 +57,13 @@ theorem paired_model_mem (F : (T₀).Lifts ℂ) (low : (T₀).Low F)
 
 /-- The flag of the pure translation, before specializing the wire indices. -/
 def translationTape (s : Shape) (v : s.Q → ℂ) : Tape ℂ s.Wire :=
-  push (s.trans v).val (std fun j => (s.idx j : ℤ))
+  push (s.model v 0).val (std fun j => (s.idx j : ℤ))
+
+/-- The zero shear leaves precisely the translated standard tape. -/
+theorem translationTape_eq (s : Shape) (v : s.Q → ℂ) :
+    translationTape s v = push (s.trans v).val (std fun j => (s.idx j : ℤ)) :=
+  congrArg (fun g : GL s.Wire ℂ => push g.val (std fun j => (s.idx j : ℤ)))
+    (s.model_zero v)
 
 /-- The dormant identification has no assumptions about multipliers. -/
 theorem paired_translation_mem (k : ℤ) :
@@ -68,7 +74,7 @@ theorem paired_translation_mem (k : ℤ) :
     intro D' i' t' x' n' b l
     simp [pairCorrection, centredScalarCorrection] <;> rfl
   have eq := paired_model_mem E hR a D i t x n o 0 (T₀).low_zero 0 (fun _ => rfl) no k
-  simpa only [modelTape, translationTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
+  simpa only [modelTape, translationTape, liftScalarMatrix_zero, push_one] using eq
 
 /-- In the actual code the required coefficients are those of the
 ordinary Taylor lifts, evaluated on the centred polynomial inputs. -/

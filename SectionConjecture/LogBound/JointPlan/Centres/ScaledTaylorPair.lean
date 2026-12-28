@@ -69,7 +69,7 @@ theorem paired_scaled_translation_mem (hc : c ≠ 0) (k : ℤ) :
     intro D' i' t' x' n' b l
     simp [pairCorrection, centredScalarCorrection] <;> rfl
   have eq := paired_scaled_mem E hR a c 0 0 D i t x n o hc (T₀).low_zero (fun _ => rfl) no k
-  simpa only [smul_zero, modelTape, translationTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
+  simpa only [smul_zero, modelTape, translationTape, liftScalarMatrix_zero, push_one] using eq
 
 variable (p : Location A arc) (j : Fin R) (y : A.outputVariables.α → ℂˣ)
     (Y : A.outputVariables.α → ℂ) (u f : A.outputVariables.α)
