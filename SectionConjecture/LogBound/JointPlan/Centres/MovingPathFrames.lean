@@ -84,7 +84,7 @@ theorem pathGL_kernel_iff (x : W.α → ℂ) :
   · rintro ⟨u, e⟩
     refine ⟨u, Matrix.mulVec_injective_of_isUnit
       (a.basis.pathGL (translateGL d z)).isUnit ?_⟩
-    rw [a.pathGL_kernel, e]
+    exact (a.pathGL_kernel z u).trans e
   · rintro ⟨u, rfl⟩
     exact ⟨u, (a.pathGL_kernel z u).symm⟩
 
