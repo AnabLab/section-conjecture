@@ -93,7 +93,7 @@ theorem frameRead_deck {g : G} {σ : r.E →ₐ[r.D] r.E} {η : r.M →+* r.M}
 
 end TipRead
 
-/-! ### The first room in the product over a desk -/
+/-! ### The two rooms in the product over a desk -/
 
 namespace DeskPairs
 
@@ -121,6 +121,28 @@ theorem inl_algebraMap (d : D₁) :
 theorem pairDeck_inl (τ₁ : E₁ →ₐ[D₁] E₁) (τ₂ : E₂ →ₐ[D₂] E₂) (x : E₁) :
     pairDeck (R₀ := R₀) τ₁ τ₂ (inl R₀ D₂ E₂ x) = inl R₀ D₂ E₂ (τ₁ x) := by
   rw [inl_apply, pairDeck_tmul, pullDeck_tmul, map_one]
+  rfl
+
+variable (R₀ D₁ E₁) in
+/-- The second room in the product: `x ↦ 1 ⊗ (1 ⊗ x)`. -/
+def inr : E₂ →+* Pair R₀ D₁ E₁ D₂ E₂ :=
+  (Algebra.TensorProduct.includeRight (R := R₀) (A := R₀ ⊗[D₁] E₁)
+    (B := R₀ ⊗[D₂] E₂)).toRingHom.comp
+    (Algebra.TensorProduct.includeRight : E₂ →ₐ[D₂] R₀ ⊗[D₂] E₂).toRingHom
+
+theorem inr_apply (x : E₂) :
+    inr R₀ D₁ E₁ x = (1 : R₀ ⊗[D₁] E₁) ⊗ₜ[R₀] ((1 : R₀) ⊗ₜ[D₂] x) := rfl
+
+theorem inr_algebraMap (d : D₂) :
+    inr R₀ D₁ E₁ (algebraMap D₂ E₂ d) =
+      algebraMap R₀ (Pair R₀ D₁ E₁ D₂ E₂) (algebraMap D₂ R₀ d) := by
+  change Algebra.TensorProduct.includeRight (R := R₀) (A := R₀ ⊗[D₁] E₁)
+    (Algebra.TensorProduct.includeRight (R := D₂) (A := R₀) (algebraMap D₂ E₂ d)) = _
+  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply D₂ R₀ (R₀ ⊗[D₂] E₂), AlgHom.commutes]
+
+theorem pairDeck_inr (τ₁ : E₁ →ₐ[D₁] E₁) (τ₂ : E₂ →ₐ[D₂] E₂) (x : E₂) :
+    pairDeck (R₀ := R₀) τ₁ τ₂ (inr R₀ D₁ E₁ x) = inr R₀ D₁ E₁ (τ₂ x) := by
+  rw [inr_apply, pairDeck_tmul, pullDeck_tmul, map_one]
   rfl
 
 end DeskPairs
@@ -186,42 +208,114 @@ theorem PairDesk.deck_tipRead (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))
 
 local instance : Digit := ⟨2, Nat.prime_two⟩
 
-/-- The monodromy of a loop of the desk at `u`: `trZ` of its route in the cage, at the mark
-`s₀` below `u`. -/
-def PairDesk.tipMonodromy (W : a.PairDesk F levels e₀ he₀ v₁ v₁)
-    (hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes) {u : W.R₀ →+* ℂ}
-    {s₀ : (a.line v₁.1).cage.W.Mark}
+/-- The monodromy of a loop of the desk at `u`, for the first vertex: `trZ` of its route in the
+cage, at the mark `s₀` below `u`. -/
+def PairDesk.tipMonodromy {u : W.R₀ →+* ℂ} {s₀ : (a.line v₁.1).cage.W.Mark}
     (hs₀ : u.comp (W.tipBase hc) = ((a.line v₁.1).cage.W.loc s₀).toRingHom)
     (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
     GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)) :=
   ArithmeticSystem.toDigitRing (levels v₁.1) ((F v₁.1).integral.trZ s₀ s₀
     (SeedEstimates.RootedSweep.deskRoute (W.tipBase hc) hs₀ hs₀ γ))
 
-/-- **The frame comparison on a desk of one ordinary vertex**, at a complex point `u` of the
-desk base over the mark `s₀`. The changes of frame are those of both rooms by the same element;
-the monodromy of a loop is `trZ` of its route in the cage. -/
-def PairDesk.tipComparison (W : a.PairDesk F levels e₀ he₀ v₁ v₁)
-    (hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes) {u : W.R₀ →+* ℂ}
-    {s₀ : (a.line v₁.1).cage.W.Mark}
+/-- **The frame comparison of the first vertex of a desk**, ordinary there, at a complex point
+`u` of the desk base over the mark `s₀`: changes of frame of the first room, and the monodromy
+`tipMonodromy`. A change at the second vertex does not move it (`tipComparison_deck`). -/
+def PairDesk.tipComparison {u : W.R₀ →+* ℂ} {s₀ : (a.line v₁.1).cage.W.Mark}
     (hs₀ : u.comp (W.tipBase hc) = ((a.line v₁.1).cage.W.loc s₀).toRingHom) :
-    SeedEstimates.RootedSweep.FrameComparison u (fun g => W.deck g g) (W.tipMonodromy hc hs₀) :=
+    SeedEstimates.RootedSweep.FrameComparison u (fun g => W.deck g 1) (W.tipMonodromy hc hs₀) :=
   SeedEstimates.RootedSweep.FrameComparison.ofFrame (HallFrames.chosen (F v₁.1).frames)
     (levels v₁.1) (W.tipBase hc) (W.tipRead hc) (W.tipRead_algebraMap hc) hs₀
-    (fun g => W.deck g g) (fun g y => W.deck_tipRead hc g g y)
+    (fun g => W.deck g 1) (fun g y => W.deck_tipRead hc g 1 y)
 
 omit [Fintype S] [∀ i, Fintype (J i)] in
-/-- The deck law for any change at the second vertex: only the first one acts. -/
-theorem PairDesk.tipComparison_deck (W : a.PairDesk F levels e₀ he₀ v₁ v₁)
-    (hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes) {u : W.R₀ →+* ℂ}
-    {s₀ : (a.line v₁.1).cage.W.Mark}
+/-- The deck law of the first comparison for both changes: only the first one acts. -/
+theorem PairDesk.tipComparison_deck {u : W.R₀ →+* ℂ} {s₀ : (a.line v₁.1).cage.W.Mark}
     (hs₀ : u.comp (W.tipBase hc) = ((a.line v₁.1).cage.W.loc s₀).toRingHom)
-    (g₁ g₂ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))) (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)))
     (x : Sol (EtalePathAction.seat u).rv W.Alg) :
     (W.tipComparison hc hs₀).cmp (x.comp (W.deck g₁ g₂)) =
       (W.tipComparison hc hs₀).cmp x * g₁⁻¹ :=
   SeedEstimates.RootedSweep.deskCmp_comp (HallFrames.chosen (F v₁.1).frames) (levels v₁.1)
     (W.tipBase hc) (W.tipRead hc) (W.tipRead_algebraMap hc) hs₀ (W.deck_tipRead hc g₁ g₂)
     (EtalePathAction.read u x)
+
+/-! #### The second vertex -/
+
+section Second
+
+variable (hc₂ : (a.line v₂.1).M.centre v₂.2 ∉ (a.line v₂.1).M.line.holes)
+
+/-- The cage algebra of the second vertex on the desk base, through the line of its room. -/
+def PairDesk.tipBase₂ : (a.line v₂.1).cage.W.A →+* W.R₀ :=
+  W.σ₂.comp (TipRead.line (AtOrder.room a F levels e₀ he₀ v₂) hc₂)
+
+/-- The frame torsor of the second vertex in the desk algebra, through its room. -/
+def PairDesk.tipRead₂ : (F v₂.1).level (levels v₂.1) →+* W.Alg :=
+  letI := W.σ₁.toAlgebra
+  letI := W.σ₂.toAlgebra
+  (DeskPairs.inr W.R₀ (AtOrder.room a F levels e₀ he₀ v₁).D
+    (AtOrder.room a F levels e₀ he₀ v₁).E).comp
+    (TipRead.frameRead (AtOrder.room a F levels e₀ he₀ v₂) hc₂)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- The two maps of the second vertex are compatible. -/
+theorem PairDesk.tipRead₂_algebraMap :
+    (W.tipRead₂ hc₂).comp (algebraMap (a.line v₂.1).cage.W.A ((F v₂.1).level (levels v₂.1))) =
+      (algebraMap W.R₀ W.Alg).comp (W.tipBase₂ hc₂) :=
+  RingHom.ext fun x =>
+    (congrArg (DeskPairs.inr W.R₀ (AtOrder.room a F levels e₀ he₀ v₁).D
+      (AtOrder.room a F levels e₀ he₀ v₁).E (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra))
+      (RingHom.congr_fun (TipRead.frameRead_algebraMap
+        (AtOrder.room a F levels e₀ he₀ v₂) hc₂) x)).trans
+      (DeskPairs.inr_algebraMap (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra) _)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- A change of frame at the second vertex acts on its frame torsor read in the desk as
+`act g⁻¹`. -/
+theorem PairDesk.deck_tipRead₂ (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) (y : (F v₂.1).level (levels v₂.1)) :
+    W.deck g₁ g₂ (W.tipRead₂ hc₂ y) =
+      W.tipRead₂ hc₂ (((F v₂.1).level (levels v₂.1)).act g₂⁻¹ y) := by
+  obtain ⟨η, hη, ht⟩ := roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀)
+    (he₀ := he₀) v₂ g₂
+  exact (DeskPairs.pairDeck_inr (R₀ := W.R₀) (alg₁ := W.σ₁.toAlgebra)
+    (alg₂ := W.σ₂.toAlgebra) (a.roomDeck F levels e₀ he₀ v₁ g₁) (a.roomDeck F levels e₀ he₀ v₂ g₂)
+    (TipRead.frameRead (AtOrder.room a F levels e₀ he₀ v₂) hc₂ y)).trans
+    (congrArg (DeskPairs.inr W.R₀ (AtOrder.room a F levels e₀ he₀ v₁).D
+      (AtOrder.room a F levels e₀ he₀ v₁).E (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra))
+      (TipRead.frameRead_deck (AtOrder.room a F levels e₀ he₀ v₂) hc₂ hη ht y))
+
+/-- The monodromy of a loop of the desk at `u`, for the second vertex. -/
+def PairDesk.tipMonodromy₂ {u : W.R₀ →+* ℂ} {s₀ : (a.line v₂.1).cage.W.Mark}
+    (hs₀ : u.comp (W.tipBase₂ hc₂) = ((a.line v₂.1).cage.W.loc s₀).toRingHom)
+    (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
+    GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)) :=
+  ArithmeticSystem.toDigitRing (levels v₂.1) ((F v₂.1).integral.trZ s₀ s₀
+    (SeedEstimates.RootedSweep.deskRoute (W.tipBase₂ hc₂) hs₀ hs₀ γ))
+
+/-- **The frame comparison of the second vertex of a desk**, ordinary there. A change at the
+first vertex does not move it (`tipComparison₂_deck`). -/
+def PairDesk.tipComparison₂ {u : W.R₀ →+* ℂ} {s₀ : (a.line v₂.1).cage.W.Mark}
+    (hs₀ : u.comp (W.tipBase₂ hc₂) = ((a.line v₂.1).cage.W.loc s₀).toRingHom) :
+    SeedEstimates.RootedSweep.FrameComparison u (fun g => W.deck 1 g)
+      (W.tipMonodromy₂ hc₂ hs₀) :=
+  SeedEstimates.RootedSweep.FrameComparison.ofFrame (HallFrames.chosen (F v₂.1).frames)
+    (levels v₂.1) (W.tipBase₂ hc₂) (W.tipRead₂ hc₂) (W.tipRead₂_algebraMap hc₂) hs₀
+    (fun g => W.deck 1 g) (fun g y => W.deck_tipRead₂ hc₂ 1 g y)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- The deck law of the second comparison for both changes: only the second one acts. -/
+theorem PairDesk.tipComparison₂_deck {u : W.R₀ →+* ℂ} {s₀ : (a.line v₂.1).cage.W.Mark}
+    (hs₀ : u.comp (W.tipBase₂ hc₂) = ((a.line v₂.1).cage.W.loc s₀).toRingHom)
+    (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))) (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)))
+    (x : Sol (EtalePathAction.seat u).rv W.Alg) :
+    (W.tipComparison₂ hc₂ hs₀).cmp (x.comp (W.deck g₁ g₂)) =
+      (W.tipComparison₂ hc₂ hs₀).cmp x * g₂⁻¹ :=
+  SeedEstimates.RootedSweep.deskCmp_comp (HallFrames.chosen (F v₂.1).frames) (levels v₂.1)
+    (W.tipBase₂ hc₂) (W.tipRead₂ hc₂) (W.tipRead₂_algebraMap hc₂) hs₀
+    (W.deck_tipRead₂ hc₂ g₁ g₂) (EtalePathAction.read u x)
+
+end Second
 
 namespace SpreadIncidence
 
