@@ -1,5 +1,7 @@
+import SectionConjecture.LogBound.SeedEstimates.CapTransport
 import SectionConjecture.LogBound.SeedEstimates.HealedRoom
 import SectionConjecture.LogBound.SeedEstimates.IssuedReturn
+import SectionConjecture.LogBound.TraceCharts.RoomMarks
 import SectionConjecture.LogBound.TraceCharts.SheetAlgebras
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.TorsorFibers
 
@@ -123,6 +125,123 @@ private theorem open_map (r : Room c F e) (hr : Reads r)
     rw [hv, base, RingHom.comp_apply, RingHom.comp_apply, hi]
   · rw [hv, coord, RingHom.comp_apply, RingHom.comp_apply, hi]
 
+/-- Read a prescribed punctured sheet in a given room. The choice of
+base map precedes the choice of sheet and any change of its frame. -/
+theorem on_issued_room (r : Room c F e) (hr : Reads r) (h : c ∈ C.holes)
+    (rail : Polynomial A →+* E.A) (root : rail Polynomial.X = E.t) (p : C.B →+* W)
+    (base : ∀ a, p (algebraMap A C.B a) = E.loc (rail (Polynomial.C a)))
+    (coord : p C.w = E.loc (rail (Polynomial.C c + Polynomial.X ^ e.val))) :
+    ∃ i : r.D →+* E.A, (∀ t, i (algebraMap (Polynomial A) r.D t) = rail t) ∧
+      ∀ {K : Type} [CommRing K] [Algebra W K] (v : F →+* K),
+        (∀ b, v (algebraMap C.B F b) = algebraMap W K (p b)) →
+        ∃ op : r.M →+* K,
+          (op.comp (algebraMap r.E r.M)).comp (algebraMap r.D r.E) =
+            (algebraMap W K).comp (E.loc.comp i) ∧ op.comp r.take = v := by
+  have unit := shade_unit h rail root p base coord
+  let i : r.D →+* E.A := IsLocalization.Away.lift _ unit
+  have hi (t) : i (algebraMap (Polynomial A) r.D t) = rail t :=
+    IsLocalization.Away.lift_eq _ unit t
+  refine ⟨i, hi, ?_⟩
+  intro K _ _ v hv
+  obtain ⟨op, along, reads⟩ := open_map r hr rail root i hi p base coord v hv
+  exact ⟨op, RingHom.ext along, reads⟩
+
+/-- The exponent of the issued root is the order on the active cusp axis. -/
+theorem wire_order {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
+    (w : ArchSlice.Wire L ℓ σ) : ℓ.d = w.M.e := by
+  have h := w.orders false
+  rw [w.cusp, w.fits.root_kept none w.fits.kept] at h
+  exact h.symm
+
+section
+
+open TraceCharts EtalePathAction
+
+private theorem first_sheet (r : Room c F e) (full : FullRoom r)
+    {x : r.D →+* ℂ} (s : Sol x r.E) (hs : s r.peg ≠ 0)
+    (a : r.M →+* ℂ) (base : ∀ t, a (algebraMap r.E r.M (r.rail t)) =
+      x (algebraMap (Polynomial A) r.D t))
+    (mark : a.comp r.take = RoomMarks.mark r s.toRingHom hs) :
+    s.toRingHom = a.comp (algebraMap r.E r.M) := by
+  have punct : RoomMarks.punct r s.toRingHom hs = a := by
+    apply full.ext
+    · intro t
+      exact (RoomMarks.punct_algebraMap r s.toRingHom hs (r.rail t)).trans
+        ((s.commutes _).trans (base t).symm)
+    · exact fun t => (RingHom.congr_fun mark t).symm
+  rw [← punct]
+  exact (RingHom.ext (RoomMarks.punct_algebraMap r s.toRingHom hs)).symm
+
+private theorem final_sheet (r : Room c F e) (t : r.E →+* ℂ) (a : r.M →+* ℂ)
+    (along : t = a.comp (algebraMap r.E r.M)) :
+    ∃ ht : t r.peg ≠ 0, a.comp r.take = RoomMarks.mark r t ht := by
+  have : IsLocalization.Away r.peg r.M := r.away
+  have ht : t r.peg ≠ 0 := by
+    rw [along]
+    exact ((IsLocalization.Away.algebraMap_isUnit r.peg (S := r.M)).map a).ne_zero
+  have final : RoomMarks.punct r t ht = a := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers r.peg)
+    exact (RingHom.ext (RoomMarks.punct_algebraMap r t ht)).trans along
+  exact ⟨ht, congrArg (fun b => RingHom.comp b r.take) final.symm⟩
+
+private theorem via_open [ConnectedSpace (PrimeSpectrum W)]
+    (r : Room c F e) [ConnectedSpace (PrimeSpectrum r.D)] (full : FullRoom r)
+    (j : r.D →+* W) {K : Type} [CommRing K] [Algebra W K]
+    [Module.Finite W K] [Algebra.Etale W K] (op : r.M →+* K)
+    (comm : ∀ a, op (algebraMap r.E r.M (algebraMap r.D r.E a)) =
+      algebraMap W K (j a))
+    {u v : W →+* ℂ} (q : Tangent.Route u v) (b : Sol u K) (s : Sol (u.comp j) r.E)
+    (hs : s r.peg ≠ 0)
+    (first : (b.toRingHom.comp op).comp r.take = RoomMarks.mark r s.toRingHom hs) :
+    let t := sol (send j rfl rfl q) s
+    ∃ ht : t r.peg ≠ 0, ((sol q b).toRingHom.comp op).comp r.take =
+      RoomMarks.mark r t.toRingHom ht := by
+  have init := first_sheet r full s hs (b.toRingHom.comp op) (fun t =>
+    (congrArg b.toRingHom (comm _)).trans (b.commutes _)) first
+  have along := natural j (Tangent.seat j rfl) (Tangent.seat j rfl)
+    (op.comp (algebraMap r.E r.M)) (RingHom.ext comm) q s b init
+  exact final_sheet r _ ((sol q b).toRingHom.comp op) along
+
+/-- Continue the full frame selected on the opening ray along a path
+on the punctured chart. Its reading on the level is the marking of
+the continued room sheet. Both projections use the same path. -/
+theorem projected_frame [ConnectedSpace (PrimeSpectrum W)]
+    (r : Room c F e) [ConnectedSpace (PrimeSpectrum r.D)]
+    (full : FullRoom r) (hr : Reads r)
+    (rail : Polynomial A →+* E.A) (root : rail Polynomial.X = E.t)
+    (i : r.D →+* E.A) (hi : i.comp (algebraMap (Polynomial A) r.D) = rail)
+    {B T : Type} [CommRing B] [CommRing T] [ConnectedSpace (PrimeSpectrum B)]
+    [Algebra B T] [Module.Finite B T] [Algebra.Etale B T]
+    (m : B →+* W) (line : C.B →+* B) (read : F →+* T)
+    (cover : read.comp (algebraMap C.B F) = (algebraMap B T).comp line)
+    (base : ∀ a, m (line (algebraMap A C.B a)) = E.loc (rail (Polynomial.C a)))
+    (coord : m (line C.w) = E.loc (rail (Polynomial.C c + Polynomial.X ^ e.val)))
+    {u v : W →+* ℂ} {x y : B →+* ℂ} (eu : u.comp m = x) (ev : v.comp m = y)
+    (q : Tangent.Route u v) (w : Sol x T) (s : Sol (u.comp (E.loc.comp i)) r.E)
+    (hs : s r.peg ≠ 0)
+    (first : w.toRingHom.comp read = RoomMarks.mark r s.toRingHom hs) :
+    let t := sol (send (E.loc.comp i) rfl rfl q) s
+    ∃ ht : t r.peg ≠ 0, (sol (send m eu ev q) w).toRingHom.comp read =
+      RoomMarks.mark r t.toRingHom ht := by
+  obtain ⟨K, _, _, _, _, lift, hlift, lifts⟩ := tensor_side m T
+  have exists_lift : ∃ w₀ : Sol u K, w.toRingHom = w₀.toRingHom.comp lift := by
+    subst x
+    obtain ⟨a, ha⟩ := lifts u
+    exact ⟨a.symm w, (congrArg Sol.toRingHom (a.apply_symm_apply w).symm).trans (ha _)⟩
+  obtain ⟨w₀, eq⟩ := exists_lift
+  have hv (b) : (lift.comp read) (algebraMap C.B F b) =
+      algebraMap W K (m (line b)) :=
+    (congrArg lift (RingHom.congr_fun cover b)).trans (RingHom.congr_fun hlift (line b))
+  obtain ⟨op, comm, take⟩ := open_map r hr rail root i (RingHom.congr_fun hi)
+    (m.comp line) base coord (lift.comp read) hv
+  have last : (sol (send m eu ev q) w).toRingHom = (sol q w₀).toRingHom.comp lift :=
+    natural m (Tangent.seat m eu) (Tangent.seat m ev) lift hlift q w w₀ eq
+  rw [eq, RingHom.comp_assoc, ← take, ← RingHom.comp_assoc] at first
+  rw [last, RingHom.comp_assoc, ← take]
+  exact via_open r full (E.loc.comp i) op comm q w₀ s hs first
+
+end
+
 private theorem restrict_open (r : Room c F e)
     {K J : Type} [CommRing K] [CommRing J] (cap : r.E →+* J)
     (op : r.M →+* K) (inc : J →+* K)
@@ -132,7 +251,6 @@ private theorem restrict_open (r : Room c F e)
   apply IsLocalization.ringHom_ext (Submonoid.powers r.peg)
   rw [RingHom.comp_assoc, RingHom.comp_assoc, punct, ← RingHom.comp_assoc, eq,
     RingHom.comp_assoc]
-
 
 variable {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
     (w : ArchSlice.Wire L ℓ σ) [IsDomain w.S.A]
@@ -167,27 +285,20 @@ theorem construction
     ∀ (u₀ : W →+* ℂ) (y₀ : Z.Mark), u₀.comp map = (Z.loc y₀).toRingHom →
       ∀ z : Sol (Z.loc y₀).toRingHom (tower.T n),
         ∃ m : Sol u₀ C.K, m.toRingHom.comp lift = z.toRingHom := by
-  have order : ℓ.d = w.M.e := by
-    have h := w.orders false
-    rw [w.cusp, w.fits.root_kept none w.fits.kept] at h
-    exact h.symm
-  rw [order] at coord
+  rw [wire_order w] at coord
   obtain ⟨r, hfull, hr⟩ := healed_reads cusp w.M.F w.M.pitch
   have : IsDomain r.D := TraceCharts.SheetAlgebras.isDomain r
-  have unit := shade_unit cusp rail root (map.comp line) base coord
-  let i : r.D →+* E.A := IsLocalization.Away.lift _ unit
-  have hi (t) : i (algebraMap (Polynomial w.S.A) r.D t) = rail t :=
-    IsLocalization.Away.lift_eq _ unit t
+  obtain ⟨i, hi, extend⟩ := on_issued_room r hr cusp rail root (map.comp line) base coord
   obtain ⟨J, _, _, _, _, cap, hcap, caps⟩ := tensor_side i r.E
   obtain ⟨K, _, _, _, _, lift, hlift, lifts⟩ := tensor_side map (tower.T n)
   have hv (b) : (lift.comp read) (algebraMap w.S.C.B w.M.F b) =
       algebraMap W K (map (line b)) := by
     exact (congrArg lift (RingHom.congr_fun cover b)).trans (RingHom.congr_fun hlift (line b))
   obtain ⟨op, hop, read_op⟩ :=
-    open_map r hr rail root i hi (map.comp line) base coord (lift.comp read) hv
+    extend (lift.comp read) hv
   let β := (algebraMap W K).comp E.loc
   obtain ⟨a, ha⟩ := caps β
-  let s : Sol (β.comp i) r.E := ⟨op.comp (algebraMap r.E r.M), hop⟩
+  let s : Sol (β.comp i) r.E := ⟨op.comp (algebraMap r.E r.M), RingHom.congr_fun hop⟩
   let inc := a.symm s
   have punct : op.comp (algebraMap r.E r.M) = inc.toRingHom.comp cap :=
     (congrArg Sol.toRingHom (a.apply_symm_apply s).symm).trans (ha inc)
