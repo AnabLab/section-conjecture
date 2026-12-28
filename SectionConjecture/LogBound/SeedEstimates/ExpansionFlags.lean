@@ -84,13 +84,15 @@ theorem JetChart.expansion_flags (c : JetChart t D) (r : Pass D H) (v : Embeddin
       (Sum.elim P Q ∈ quiescent (v.shot U).H (k - R) ↔ E.movingDormant k P Q) := by
   let B := MvPowerSeries (Fin h) ℂ
   letI : IsDomain (MvPowerSeries (Fin h) ℂ) := NoZeroDivisors.to_isDomain _
+  letI : CharZero (MvPowerSeries (Fin h) ℂ) :=
+    charZero_of_injective_ringHom (algebraMap ℚ (MvPowerSeries (Fin h) ℂ)).injective
   have inj := c.expansion_injective (fun j => (y (A.endpointSlot j)).val) ρ hy
   obtain ⟨σ, reg⟩ := ChartField.embed D.val D.inj D.algebraic ρ inj
   choose Δ hd using fun j : Fin h => ChartField.extend_derivation B (jetPartial j)
   refine c.logarithmic_flags r v a p e b y L u σ (ChartField.includeRing B) Δ hd
     (ChartField.includeRing_injective B) ρ reg atZero hy logs Z ?_ jets Ω block inv hV
   intro j l
-  rw [hZ, reg, c.value]
-  rfl
+  rw [hZ, reg]
+  exact congrArg σ (c.value (.inr (.inl (j, l))))
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
