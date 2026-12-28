@@ -86,6 +86,12 @@ private theorem jet_at_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
   rw [map_split, hc, hz]
   exact he.symm
 
+private theorem map_val_eq {S : Scheme.{0}} {R T : Type} [CommRing R] [CommRing T]
+    (H : AGp S) {x : S.pt R} {y z : S.pt T} (φ : R →+* T)
+    (a : x.map φ = y) (b : x.map φ = z) (P : H.pt x) :
+    (H.map φ a P).val = (H.map φ b P).val :=
+  (AGp.val_map φ a P).trans (AGp.val_map φ b P).symm
+
 set_option maxHeartbeats 400000 in
 theorem velocity_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
     (hD : CompatibleFrame s e D) (hY : Presents s e X Y) (i j : Fin r) :
@@ -99,7 +105,8 @@ theorem velocity_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
     (base_map q).trans thick_rat.symm
   have hpt : W.E.total.map q.toRingHom hq Y = (D j).dualPt := by
     apply AGp.pt.ext
-    exact jet_at_origin hD hY j
+    have eq := map_val_eq W.E.total q.toRingHom hq (base_map q) Y
+    exact eq.trans (jet_at_origin hD hY j)
   have hv (a : A) : q.toRingHom a = (constantCoeff a, v (KaehlerDifferential.D k A a)) := by
     change q a = (constantCoeff a,
       constantCoeff ((pderiv j).liftKaehlerDifferential (KaehlerDifferential.D k A a)))
