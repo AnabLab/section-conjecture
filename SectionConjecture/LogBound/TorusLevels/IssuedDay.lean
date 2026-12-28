@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.TorusLevels.IssuedSlots
 import SectionConjecture.LogBound.PriceChange.IssuedRead
 import SectionConjecture.LogBound.PriceChange.ResetEntry
 import SectionConjecture.LogBound.SeedEstimates.ScalarBills
+import SectionConjecture.LogBound.PriceChange.ScheduledBranch
 
 /-!
 # The issued day and the ordinary slot pairs
@@ -10,8 +11,10 @@ Trchoice 348–425 and trsync 100–131 (#3672, comment 8144291432). The sample'
 retained index `i` is built once, before the replica label `m`. Everything that is fixed at `i`
 before any slot pair is collected in `IssuedDay i`: the alternative and its layout at
 `I = q.lists.index (u₀.index (i+2)) (u₀.depth (i+2))`, the original receipt, one embedding
-`σ'`, one branch `ℓ' ν j` per request and test with root `σ' (ζ₀ ν j)`, and the issued
-occurrence of every slot.
+`σ'`, one common order per request and test, the depths of the schedule, and the issued
+occurrence of every slot. The branch of a reading order is `issuedBranch`: the moving branch
+of its order at the marked root, read at `σ'` (oai-miner #491650). It is the same for every
+lift and mark; sheet, passive data and phase stay in the indexed readings.
 
 * `Paired.ReadsEntry`: one pair reads a bundled issued occurrence. Only the bundles are
   compared, so the index types of the array and of the occurrence may be given separately.
@@ -178,6 +181,26 @@ theorem Paired.ReadsEntry.of_readAt {v : Paired a ι I w η J ε e G M} {F : Occ
     v.ReadsEntry x.data ζ₀ ℓ' σ' :=
   ⟨hζ, ρ.hd, ρ.W, ρ.hW, ρ.phase, h⟩
 
+/-- **The issued branch of one reading order** (oai-miner #491650; trchoice 199–207, trsync
+36–47): the moving branch of the common order `o`, issued before the lifts, at the marked
+root of `o.em` read at `σ'`, with the depths `D` of the schedule and exponent `s`. -/
+def issuedBranch (σ' : qbar →+* ℂ) (o : PriceChange.RoleSlots.Orders)
+    (D : PriceChange.RoleSlots.Depths) (k s : ℝ) : PrescribedBranch ℂ :=
+  PriceChange.RoleSlots.movingBranch o D k s
+    ((markedRoot_primitive o.em).map_of_injective σ'.injective)
+
+/-- The root of the issued branch is the prescribed generator read at `σ'`: the `hζ` of
+`ReadsEntry.of_readAt` with `ζ₀ := markedRoot o.em`. -/
+theorem issuedBranch_zeta (σ' : qbar →+* ℂ) (o : PriceChange.RoleSlots.Orders)
+    (D : PriceChange.RoleSlots.Depths) (k s : ℝ) :
+    (issuedBranch σ' o D k s).ζ = σ' (markedRoot o.em) := rfl
+
+/-- The depth at the first axis is `k ^ s`: the `power` of `Paired` and of
+`M5.paired_on_line`, with `s` the pair exponent. Its bound by `βmax` is `moving_calendar`. -/
+theorem issuedBranch_power (σ' : qbar →+* ℂ) (o : PriceChange.RoleSlots.Orders)
+    (D : PriceChange.RoleSlots.Depths) (k s : ℝ) :
+    (issuedBranch σ' o D k s).S true = k ^ s := rfl
+
 end SeedEstimates.ArchSlice
 
 end
@@ -306,8 +329,9 @@ variable {vT : SeedEstimates.TourFormats} {sF : SeedEstimates.ScalarFormats}
 
 /-- **What is fixed at a retained index `i` before any slot pair** (trsync 102–115).
 The alternative and its layout at the actual list index, the original receipt, one
-embedding `σ'`, one branch per request and test with the issued algebraic root, and the
-issued occurrence of every marked slot. None of these depends on the replica label.
+embedding `σ'`, one common order per request and test with the schedule's depths (their
+branch is `issuedBranch`, at the marked root), and the issued occurrence of every marked
+slot. None of these depends on the replica label or on the lift.
 
 The data of the day are hypotheses for `OrdinaryPick`. Two fields are still missing: the
 restriction of `σ'` to the data field and the equality of the occurrences with the issued
@@ -319,13 +343,10 @@ structure IssuedDay (i : ℕ) where
   layout : rows i alt
   receipt : g.Receipt (ha := ha) (sel := sel) (z₀ := z₀) q u₀ i (M i)
   σ' : qbar →+* ℂ
-  ℓ' : RQ → Test → HodgeBounds.FourierGates.PrescribedBranch ℂ
-  ζ₀ : RQ → Test → qbar
-  root : ∀ ν j, (ℓ' ν j).ζ = σ' (ζ₀ ν j)
-  /-- The depth of the branch is the scale to the pair exponent `v.σ i`: the `power` field
-  of `Paired` and of `M5.paired_on_line`. The bound `v.σ i ≤ βmax` is `moving_calendar`. -/
-  power : ∀ ν j, (ℓ' ν j).S true =
-    ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) ^ (v.σ i : ℝ)
+  /-- The common order of each reading order, issued before the lifts. -/
+  orders : RQ → Test → PriceChange.RoleSlots.Orders
+  /-- The depths of the schedule: one `Sm` for the whole day. -/
+  depths : PriceChange.RoleSlots.Depths
   /-- The format shared by the occurrences of each reading order. -/
   form : RQ → Test → SeedEstimates.ArchSlice.OccurrenceFormat
   /-- The pages of the occurrences use the calibration parameter `η i` of the pairs, as the
@@ -339,7 +360,9 @@ structure IssuedDay (i : ℕ) where
   /-- The joint chart route of each reading order on its issued occurrences (V4). -/
   route : ∀ ν j, SeedEstimates.ArchSlice.DayRoute (form ν j) (occ ν j)
   /-- The reading data of each occurrence, with the depths of its route. -/
-  read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l) (ℓ' ν j) (route ν j).S
+  read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l)
+    (SeedEstimates.ArchSlice.issuedBranch σ' (orders ν j) depths
+      ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) (v.σ i)) (route ν j).S
   /-- One bill pair for each reading order (V2), shared by all of its occurrences. -/
   bills : ∀ ν j, SeedEstimates.ArchSlice.DayBills (occ ν j) pB
 
