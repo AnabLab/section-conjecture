@@ -30,7 +30,8 @@ def velocity (ℓ : Module.Dual k W.E.total.ratLie) (Y : W.family.B B) (j : T) :
 theorem velocity_add (ℓ : Module.Dual k W.E.total.ratLie) (Y Z : W.family.B B) (j : T) :
     velocity ℓ (Y + Z) j = velocity ℓ Y j + velocity ℓ Z j := by
   unfold velocity
-  rw [AGp.invariant_add, map_add]
+  exact (congrArg (pderiv j).liftKaehlerDifferential (AGp.invariant_add ℓ Y Z)).trans
+    (map_add _ _ _)
 
 private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
     (ω : Ω[A⁄k]) :
@@ -39,7 +40,9 @@ private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
     letI : IsScalarTower k A B := .of_algebraMap_eq' f.comp_algebraMap.symm
     (pderiv j).liftKaehlerDifferential (KaehlerDifferential.map k k A B ω) =
       ∑ i, f ((pderiv i).liftKaehlerDifferential ω) * pderiv j (p i) := by
-  intro f alg tower
+  intro f
+  letI : Algebra A B := f.toAlgebra
+  letI : IsScalarTower k A B := .of_algebraMap_eq' f.comp_algebraMap.symm
   have hω : ω ∈ Submodule.span A (Set.range (KaehlerDifferential.D k A)) := by
     rw [KaehlerDifferential.span_range_derivation]
     trivial
@@ -47,7 +50,8 @@ private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
   | mem y hy =>
     obtain ⟨a, rfl⟩ := hy
     simp only [KaehlerDifferential.map_D, Derivation.liftKaehlerDifferential_comp_D]
-    exact pderiv_subst_eq_sum hp j a
+    change pderiv j (f a) = ∑ i, f (pderiv i a) * pderiv j (p i)
+    simpa only [f, substAlgHom_apply] using pderiv_subst_eq_sum hp j a
   | zero => simp
   | add y z _ _ hy hz =>
     simp only [map_add, hy, hz, add_mul, Finset.sum_add_distrib]
@@ -74,7 +78,7 @@ theorem velocity_subst {Y : W.family.B A} (hY : Presents s e X Y)
     (AGp.map_invariant _ _).symm
   have he : W.family.map f Y = Z := H.unique hZ
   rw [← he, velocity, hi]
-  exact chain p hp j (AGp.invariant ℓ Y)
+  simpa only [substAlgHom_apply, velocity] using chain p hp j (AGp.invariant ℓ Y)
 
 /-- Two axes of the universal sum, read in the same Lie coordinates. -/
 theorem velocity_axes {Y : W.family.B A} (hY : Presents s e X Y)
