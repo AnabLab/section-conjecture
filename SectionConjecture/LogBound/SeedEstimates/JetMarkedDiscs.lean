@@ -37,7 +37,7 @@ private theorem unit_chord (u v : Fin h → ℂ) :
     by_cases hv : v - u = 0
     · simp [w, hv]
     · exact smul_inv_smul₀ (show (‖v - u‖ : ℂ) ≠ 0 by simp [hv]) _
-  refine ⟨fun z => u + z • w, by simp, by rw [finish, add_comm, sub_add_cancel], fun z => ⟨?_, ?_⟩⟩
+  refine ⟨fun z => u + z • w, by simp, by dsimp only; rw [finish, add_comm, sub_add_cancel], fun z => ⟨?_, ?_⟩⟩
   · rw [dist_eq_norm, add_sub_cancel_left, norm_smul]
     exact mul_le_of_le_one_right (norm_nonneg _) norm
   · exact analyticAt_const.add (analyticAt_id.smul analyticAt_const)
