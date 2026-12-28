@@ -52,7 +52,7 @@ theorem eventual_physical_arc_at (A : OnTower Q.ground hv hw z ν a) (c : ℕ)
       (Y : Interpolation A c d) (α : Q.ground.F →+* ℂ) (n : ℕ)
       {J L : Type} [Fintype J] [Fintype L] {b : Axes L}
       {E : IntermediateField ℚ qbar} (hE : ∀ x, Q.ground.φ x ∈ E)
-      (eJ : J → ℕ+) (e : L → ℕ+) (t : J) (err : ν.J ↪ J) (hdisj : t ∉ Set.range err)
+      (eJ : J → ℕ+) (e : L → ℕ+) (t : J) (err : ν.J ↪ J) (_hdisj : t ∉ Set.range err)
       (δ : ν.J → L) (hd : ∀ i, δ i ∈ b.free)
       (χ : qbar →+* qbar), (ι.comp χ).comp Q.ground.φ = α →
       ∀ (weight : J ⊕ L → ℝ) (θ : J ⊕ L → Circle) (σ₀ κ₀ : ℂ),
