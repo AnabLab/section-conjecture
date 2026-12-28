@@ -72,17 +72,18 @@ theorem eventually_factorial_blocks
       {l : Filter ℕ} (_ : l ≤ atTop) {ready : ℕ → ℚ → ℚ → ℕ → Prop} {α₀ σ₀ : ℝ}
       (ret : u.RetainedPair B l ready α₀ σ₀) (v : ℕ → L →+* ℂ) (w : ℕ → ℕ)
       {Γ : ℕ → Type} (pb pa : ∀ i, Γ i → EmbeddingReturn D.1)
-      (δ : ∀ i, Γ i → Fin h → ℤ),
+      (δ : ∀ i, Γ i → Fin h → ℤ) (test : ∀ i, Γ i → LiftPairing.PairTest h d R),
       let σ := fun i => (ret.σ i : ℝ)
       (∀ᶠ i in l, ∀ x, (pb i x).y ∈ U ∧ (pa i x).y ∈ U' ∧
-        δ i x ∈ offsets ∧ a.TranslatedLift V G J B q m r z β θ hβ c v i (u.k i) (σ i) (pb i x) (pa i x) (δ i x)) →
+        δ i x ∈ offsets ∧ a.TestedLift V G J B q m r z β θ hβ c v i (u.k i) (σ i) (pb i x) (pa i x) (δ i x) (test i x)) →
       ∀ᶠ i in l, ∀ x,
         ∃ g : LiftPairing.BlockInput (a.side b forgotten poly) (a.side b forgotten other)
             B energy v w u.k σ cost n J (FixedColumns.equations V G R) (FixedColumns.inputs V R)
             (FixedColumns.output (FactorialColumns.withBasis V) R) i,
           Bare.Window.AtBoth wb (wa.rebase (b.pathGL (PeriodFlags.translateGL d (δ i x))))
-            (pb i x) (pa i x) g ∧ g.μ = a.marker ∧ g.ν = a.marker ∧ g.ScalarTapes := by
-  intro n C₀ cost K₁ t good u l free ready α₀ σ₀ ret v w Γ pb pa δ σ lifts
+            (pb i x) (pa i x) g ∧ g.μ = a.marker ∧ g.ν = a.marker ∧ g.ScalarTapes ∧
+            test i x g.data g.main g.arc g.F g.G := by
+  intro n C₀ cost K₁ t good u l free ready α₀ σ₀ ret v w Γ pb pa δ test σ lifts
   have grow := u.increasing.tendsto_atTop.mono_left free
   let size := Fintype.card (ListIndex (FactorialColumns.systems V G a.W h d R).shape)
   have paid := grow.eventually (eventually_marked_factorial B q m r z comp R β θ hβ c hc)
@@ -90,9 +91,9 @@ theorem eventually_factorial_blocks
     with i hk hn price hi
   intro x
   obtain ⟨hp, hq, hoff, geom⟩ := hi x
-  unfold TranslatedLift at geom
+  unfold TestedLift at geom
   obtain ⟨S, A₀, e, hV, place, ordinary, main, arc, hx, τ, u₀, y', L',
-    scales, scale, time, norm, read, read'⟩ := geom
+    scales, scale, time, norm, read, read', holds⟩ := geom
   subst V
   obtain ⟨hpb, hpa, ranks, left, right⟩ := pair (pb i x) (pa i x) hp hq
   have pay := price _ _ (ret.admits i) _ hp G a.W A₀ e main hx τ u₀ time scale ordinary norm
@@ -101,13 +102,15 @@ theorem eventually_factorial_blocks
   let B₀ := PeriodFlags.translateGL d (δ i x)
   let g₀ := b.pathGL B₀
   have eq : (wa.rebase g₀).b = g₀ := by
-    simp only [Bare.Window.rebase, ha, mul_one]
+    simp only [Bare.Window.rebase, ha]
+    exact _root_.mul_one g₀
   exact a.torus_block (A := A) (main := main) (arc := arc)
     b forgotten poly other π onto wb (wa.rebase g₀) B energy v w u.k σ C₀ i
     srcb (wa.rebase_source g₀ sa).2 hb (δ i x) eq (pb i x) (pa i x) hpb hpa cuts place ordinary scales
     (ranks.arc_path B₀) db da (hm A)
     hk (ret.admits i) (by rw [pow_one]; exact hn)
     y y' (fun j => z j (r.lift (pb i x).y)) L' (.inr 2) (.inr 5) read read' pay hT left (right (δ i x) hoff)
+    (test i x) holds
 
 end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

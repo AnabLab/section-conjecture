@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.BoundedWindows
 import SectionConjecture.LogBound.SeedEstimates.TranslatedReadings
+import SectionConjecture.LogBound.SeedEstimates.TestedLift
 import SectionConjecture.LogBound.JointPlan.Centres.OutputLogBounds
 import SectionConjecture.LogBound.JointPlan.Centres.ScalarCuts
 import SectionConjecture.LogBound.JointPlan.Centres.AlignedScalar
@@ -104,9 +105,11 @@ private theorem paired_scalar_block {K : Type} [Field K] [CharZero K] [Algebra.I
     (y y' : A.outputVariables.α → ℂˣ) (z : Fin h → ℂ) (L' : A.outputVariables.α → ℂ)
     (ramp fac : A.outputVariables.α)
     (mainEq : F = FactorialColumns.torusAt main tatePeriodUnit y (A.chosenOutputLog y z) ramp fac)
-    (arcEq : G = FactorialColumns.torusAt arc tatePeriodUnit y' L' ramp fac) :
+    (arcEq : G = FactorialColumns.torusAt arc tatePeriodUnit y' L' ramp fac)
+    (test : LiftPairing.PairTest h t R) (holds : test A main arc F G) :
     ∃ s : LiftPairing.BlockInput c (c.withPolynomial f) B energy v w u σ C n H I X O i,
-      AtBoth wb wa pb pa s ∧ s.μ = μ ∧ s.ν = μ ∧ s.ScalarTapes := by
+      AtBoth wb wa pb pa s ∧ s.μ = μ ∧ s.ν = μ ∧ s.ScalarTapes ∧
+        test s.data s.main s.arc s.F s.G := by
   have ha (r : ℤ) : Module.finrank ℂ (c.forgottenTape Q.moving r) =
       Module.finrank ℂ ((c.withPolynomial f).forgottenTape Q'.moving r) := by
     change c.kernelRank Q.moving.tape r = c.kernelRank Q'.moving.tape r
@@ -126,7 +129,7 @@ private theorem paired_scalar_block {K : Type} [Field K] [CharZero K] [Algebra.I
       first := rb.frames (c := c) cuts le_rfl eb.active eb.dormant
       second := ra.frames (c := (c.withPolynomial f)) cuts (Real.exp_pos _).le ea.active ea.dormant
       reindex := Equiv.refl _, weights := fun _ => rfl, active := ha, dormant := hd }
-  refine ⟨s, ⟨lb, la⟩, rfl, rfl, ?_⟩
+  refine ⟨s, ⟨lb, la⟩, rfl, rfl, ?_, holds⟩
   unfold LiftPairing.BlockInput.ScalarTapes
   exact ⟨j, hj, first, second, out, y, y', z, L', ramp, fac, mainEq, arcEq⟩
 
@@ -197,11 +200,15 @@ theorem torus_block (src : wb.SourceGoal) (src' : wa.SourceGoal)
     (bound' : ∀ M : BlockBases (systems a.W h d R I X O),
       wa.Lands pa M.moving.tape M.dormantMoving.tape →
         (arcSide).MovingSimultaneous M.moving T ∧
-        (arcSide).MovingSimultaneous M.dormantMoving T) :
+        (arcSide).MovingSimultaneous M.dormantMoving T)
+    (test : LiftPairing.PairTest h d R)
+    (holds : test A main arc (torusAt main tatePeriodUnit y (A.chosenOutputLog y z) ramp fac)
+      (torusAt arc tatePeriodUnit y' L' ramp fac)) :
     let n := (commonSide).matchedPower 1 2 T
     let cost := pairConstant d R 1 n C
     ∃ q : LiftPairing.BlockInput commonSide arcSide B energy v w u σ cost n J I X O i,
-      Bare.Window.AtBoth wb wa pb pa q ∧ q.μ = a.marker ∧ q.ν = a.marker ∧ q.ScalarTapes := by
+      Bare.Window.AtBoth wb wa pb pa q ∧ q.μ = a.marker ∧ q.ν = a.marker ∧ q.ScalarTapes ∧
+        test q.data q.main q.arc q.F q.G := by
   intro n cost
   have hR := A.order_pos
   let j : Fin R := ⟨R - 1, by omega⟩
@@ -232,7 +239,7 @@ theorem torus_block (src : wb.SourceGoal) (src' : wa.SourceGoal)
     commonSide other B energy v w u σ cost n i a.marker cuts place ordinary scales
     left right lb la ranks paid' rb ra eb ea j hj
     (left.centredScalar_tape j full) (right.centredScalar_tape j full') out
-    y y' z L' ramp fac rfl rfl
+    y y' z L' ramp fac rfl rfl test holds
 
 end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary

@@ -116,7 +116,8 @@ theorem factorial_displays (hN : band.radius + 1 ≤ N)
           (cols.side basis forgotten other).MovingSimultaneous Q.moving T ∧
           (cols.side basis forgotten other).MovingSimultaneous Q.dormantMoving T))
     (pb pa : ∀ i, P.Γ i → EmbeddingReturn Dd.1)
-    (δ : ∀ i, P.Γ i → Fin (2 * f.π.a) → ℤ) :
+    (δ : ∀ i, P.Γ i → Fin (2 * f.π.a) → ℤ)
+    (test : ∀ i, P.Γ i → LiftPairing.PairTest (2 * f.π.a) d R₀) :
     let w := (Register.schedule u r.round).scale
     let κ := (Register.retained u r.round).k
     let σ := fun i => (q.σ i : ℝ)
@@ -131,8 +132,8 @@ theorem factorial_displays (hN : band.radius + 1 ≤ N)
     let Block := LiftPairing.BlockInput main arc r.window.toBand energy v w κ σ C n J I X O
     let localArc := fun i (x : P.Γ i) => wa.rebase (basis.pathGL (PeriodFlags.translateGL d (δ i x)))
     (∀ᶠ i in Y.L.toFilter, ∀ x, (pb i x).y ∈ Wb ∧ (pa i x).y ∈ Wa ∧
-      δ i x ∈ offsets ∧ cols.TranslatedLift V G₀ J r.window.toBand prime power pass logs β θ hβ c₀ v i (κ i) (σ i)
-        (pb i x) (pa i x) (δ i x)) →
+      δ i x ∈ offsets ∧ cols.TestedLift V G₀ J r.window.toBand prime power pass logs β θ hβ c₀ v i (κ i) (σ i)
+        (pb i x) (pa i x) (δ i x) (test i x)) →
     ∃ Z : ∀ i, P.Γ i → Option (LiftMatrices cols.W I X O (2 * f.π.a) d R₀),
       let F := P.pairedFrame main arc v energy w κ σ (Centres.Display.activeConstant C band.radius)
         (Centres.Display.dormantPower band.radius n) Z (fun _ _ _ => 0)
@@ -141,7 +142,8 @@ theorem factorial_displays (hN : band.radius + 1 ≤ N)
         wb.Source (pb i x) z.common ∧ (localArc i x).Source (pa i x) z.arc ∧
         z.common.moving = cols.marker ∧ z.arc.moving = cols.marker ∧
         ∃ (s : Block i) (t : z.Nomination main arc r.window.toBand energy (w i) (κ i)),
-          Bare.Window.AtBoth wb (localArc i x) (pb i x) (pa i x) s ∧ s.Matches z t ∧ s.ScalarTapes) ∧
+          Bare.Window.AtBoth wb (localArc i x) (pb i x) (pa i x) s ∧ s.Matches z t ∧ s.ScalarTapes ∧
+          test i x s.data s.main s.arc s.F s.G) ∧
       ∀ t₀ (L : F.LayerDistances (ThermalSamples.input u Y.V Y.free) Y.g
         band.width r.window.lambda₀ σ t₀),
         L.HasCentres κ (Register.retained u r.round).depth r.window.toBand R₀ := by
@@ -162,11 +164,11 @@ theorem factorial_displays (hN : band.radius + 1 ≤ N)
       refine ⟨hp, hq, ranks, ?_, bounded wa sa p₂ hq (I := I) (X := X) (O := O) right⟩
       intro Q eq
       obtain ⟨a₀, b₀⟩ := left Q eq
-      exact ⟨a₀.mono le, b₀.mono le⟩) Y.free q v w pb pa δ lifts
+      exact ⟨a₀.mono le, b₀.mono le⟩) Y.free q v w pb pa δ test lifts
   let cut' : arc.Cut := ⟨cut.marker, cut.moving, cut.saturated⟩
   let keep := fun i (x : P.Γ i) (g : Block i) =>
     Bare.Window.AtBoth wb (localArc i x) (pb i x) (pa i x) g ∧
-      g.μ = cols.marker ∧ g.ν = cols.marker ∧ g.ScalarTapes
+      g.μ = cols.marker ∧ g.ν = cols.marker ∧ g.ScalarTapes ∧ test i x g.data g.main g.arc g.F g.G
   have all : ∀ᶠ i in Y.L.toFilter, ∀ x, ∃ g : Block i, keep i x g ∧
       cut.Covers g.μ ∧ cut'.Covers g.ν := by
     filter_upwards [blocks] with i hi x
