@@ -118,6 +118,7 @@ def ReadsFixed (g : k ≃+* k) (marks : B.Fibre → D.1.Mark) (φ : ℂ ≃+* �
       ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) (Sum.inl ())
       φ.toRingHom m₀ m₀
 
+omit [Algebra.IsAlgebraic ℚ k] in
 set_option maxHeartbeats 400000 in
 /-- Use the desk marks fixed by the ordinary construction and keep the
 conjugation uniform in the lift and in both changes of the auxiliary cover.
@@ -129,14 +130,38 @@ theorem from_fixed {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.to
     (hm : ∀ u, D.1.eval (marks u) = H.emb.comp (u.toRingHom.comp δ))
     (fix : ∀ u : Sol r.P.zeroPoint N₁,
       g.toRingHom.comp (u.toRingHom.comp ((R.line extra).coverBase)) =
-        u.toRingHom.comp ((R.line extra).coverBase)) :
-    ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
-      E.ReadsFixed a Y R g marks φ := by
-  obtain ⟨φ, hφ, all⟩ := E.from_origin a Y R hr g
-  refine ⟨φ, hφ, ?_⟩
+        u.toRingHom.comp ((R.line extra).coverBase))
+    (φ : ℂ ≃+* ℂ) (hφ : φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom) :
+    E.ReadsFixed a Y R g marks φ := by
+  have all := E.of_conjugation a Y R hr g φ hφ
   unfold ReadsFixed
   intro chart u s₁ s₂ h₁ h₂ m₀
   exact all u u (fix u) s₁ s₂ h₁ h₂ (Sum.inl ()) m₀ m₀ δ hd (hm _) (hm _)
+
+
+set_option maxHeartbeats 400000 in
+/-- Choose the conjugation before the horizontal systems. Each system can
+have its own plan, graph realization and seed family. The change of place
+and the marks on the desk are shared. -/
+theorem simultaneous (g : k ≃+* k)
+    (δ : D.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ) (marks : B.Fibre → D.1.Mark)
+    (hm : ∀ u, D.1.eval (marks u) = H.emb.comp (u.toRingHom.comp δ)) :
+    ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
+      ∀ {h d r₀ : ℕ} {Z : Panel 2 D.1 (PeriodFlags.Ix h d r₀)}
+        {F : ModuleFlag K₀ (PeriodFlags.Ix h d r₀)} {plan : CentralPlan ok D Z F s}
+        (a : plan.ArithmeticMarking) {ε : ℝ} {S : SeedInput B ε} (Y : SeedSystems S H.emb)
+        {r : (S.addHorizontal H).joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) H.emb}
+        (R : ((E.marked a).adjoin Y).Realization r)
+        {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)},
+        (S.addHorizontal H).Translated H.emb i r →
+        (∀ u : Sol r.P.zeroPoint (r.P.Cover B.ring),
+          g.toRingHom.comp (u.toRingHom.comp (R.line (added S H)).coverBase) =
+            u.toRingHom.comp (R.line (added S H)).coverBase) →
+        E.ReadsFixed a Y R g marks φ := by
+  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
+  refine ⟨φ, hφ, ?_⟩
+  intro h d r₀ Z F plan a ε S Y r R i hr fix
+  exact E.from_fixed a Y R hr g δ hd marks hm fix φ hφ
 
 end Horizontal.Placement
 end

@@ -185,17 +185,14 @@ def ReadsOrigin (g : k ≃+* k) (φ : ℂ ≃+* ℂ) : Prop :=
       E.ReadsGraph a Y R (H.emb.comp (u.toRingHom.comp s₁))
         ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) j φ.toRingHom m n
 
+omit [Algebra.IsAlgebraic ℚ k] in
 set_option maxHeartbeats 400000 in
-/-- At the origin choose the embedding once, before the lifts and rebases.
-The two readings are of the same algebraic point at the two places.
-The target desk lift need only give the conjugate values on the moving
-base. In particular it can be the source lift when these values are fixed. -/
-theorem from_origin {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (hr : (S.addHorizontal H).Translated H.emb i r) (g : k ≃+* k) :
-    ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
-      E.ReadsOrigin a Y R g φ := by
-  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
-  refine ⟨φ, hφ, ?_⟩
+/-- Use an embedding chosen before the desk system. Its restriction to
+the algebraic field is the only property needed at any of the lifts. -/
+theorem of_conjugation {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (hr : (S.addHorizontal H).Translated H.emb i r) (g : k ≃+* k)
+    (φ : ℂ ≃+* ℂ) (hφ : φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom) :
+    E.ReadsOrigin a Y R g φ := by
   unfold ReadsOrigin
   intro chart base₀ u v h s₁ s₂ h₁ h₂ j m n δ hd hm hn
   have fixed (s : N₁ →+* N₁) (hs : s.comp chart = chart) : s.comp base₀ = base₀ :=
@@ -210,6 +207,18 @@ theorem from_origin {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.t
   · exact RingHom.ext fun z => (RingHom.congr_fun hφ (u (s₁ (base₀ z)))).trans
       (congrArg (fun w => H.emb (g (u w))) ((RingHom.congr_fun hf z).trans
         (RingHom.congr_fun ht z).symm))
+
+set_option maxHeartbeats 400000 in
+/-- At the origin choose the embedding once, before the lifts and rebases.
+The two readings are of the same algebraic point at the two places.
+The target desk lift need only give the conjugate values on the moving
+base. In particular it can be the source lift when these values are fixed. -/
+theorem from_origin {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (hr : (S.addHorizontal H).Translated H.emb i r) (g : k ≃+* k) :
+    ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
+      E.ReadsOrigin a Y R g φ := by
+  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
+  exact ⟨φ, hφ, E.of_conjugation a Y R hr g φ hφ⟩
 
 end Horizontal.Placement
 end
