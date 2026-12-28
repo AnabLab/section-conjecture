@@ -107,6 +107,24 @@ section Convention
 
 open LevelTorsors EtalePathAction PuiseuxBounds
 
+/-- A full list with one vertex in a chart frozen at its seed. The actual centre
+determines the base series. The chart may use an order common to several frame groups. -/
+def fullList_at_vertex {S : Bottom} (M : MarkedChart S) (qa : S.A →+* qbar)
+    (clearA : Clear S.C S.c qa) (U : Coords S) (c : S.A)
+    (u : Polynomial qbar) {L : Type} (γ : L → (M.F.A →+* Puiseux U.Var qbar))
+    (hv : ∀ y, IsVertex { M with q := qa, clear := clearA } U c u (γ y))
+    (inj : Function.Injective γ) (closed : ∀ y g, ∃ y', γ y' = M.F.push g (γ y)) :
+    FullList M U qa (fun _ : Fin 1 => c) (fun _ => u) M.e L where
+  γ y _ := γ y
+  inj y y' h := inj (congrFun h 0)
+  base y _ z := (hv y).base z
+  line y _ := (hv y).line
+  closed y g := by
+    obtain ⟨y', hy'⟩ := closed y (g 0)
+    refine ⟨y', funext fun i => ?_⟩
+    rw [show i = 0 from Fin.ext (by have := i.isLt; omega)]
+    exact hy'
+
 variable {S : Bottom} [ConnectedSpace (PrimeSpectrum S.C.B)] {x : S.C.B →+* ℂ} {n : Type}
   [Fintype n] [DecidableEq n] (ρ : Line x x →* GL n ℤ_[2]) {b₀ b : ℕ} (h0 : 1 ≤ b₀)
   (hb : b₀ ≤ b) {F₀ : Torsor S.C.B (GL n (ZMod (2 ^ b₀)))} (hF₀ : IsFrameTorsor ρ b₀ F₀)
@@ -123,16 +141,9 @@ def fullList_of_isVertex (q₀ qa : S.A →+* qbar) (clear₀ : Clear S.C S.c q�
     (hv : ∀ y, IsVertex (markedChart S ρ h0 hb hF₀ F hF qa clearA) U c u (γ y))
     (inj : Function.Injective γ) (closed : ∀ y g, ∃ y', γ y' = F.push g (γ y)) :
     FullList (markedChart S ρ h0 hb hF₀ F hF q₀ clear₀) U qa (fun _ : Fin 1 => c) (fun _ => u)
-      (markedChart S ρ h0 hb hF₀ F hF q₀ clear₀).e L where
-  γ y _ := γ y
-  inj y y' h := inj (congrFun h 0)
-  base y _ z := (hv y).base z
-  line y _ := (hv y).line
-  closed y g := by
-    obtain ⟨y', hy'⟩ := closed y (g 0)
-    refine ⟨y', funext fun i => ?_⟩
-    rw [show i = 0 from Fin.ext (by have := i.isLt; omega)]
-    exact hy'
+      (markedChart S ρ h0 hb hF₀ F hF q₀ clear₀).e L :=
+  fullList_at_vertex (markedChart S ρ h0 hb hF₀ F hF q₀ clear₀)
+    qa clearA U c u γ hv inj closed
 
 end Convention
 
