@@ -32,8 +32,7 @@ private theorem descend_identity {P Q : Panel 2 H I} {X Y : Panel 2 H J}
     rw [Matrix.one_mul, Panel.Map.comp_dR, hv, Matrix.mul_one, same])
   refine ⟨w, ?_⟩
   apply Matrix.map_injective (IsFractionRing.injective H.A (FractionRing H.A))
-  rw [Matrix.map_one _ (_root_.map_zero _) (_root_.map_one _)]
-  exact hw
+  exact hw.trans (Matrix.map_one ρ (_root_.map_zero ρ) (_root_.map_one ρ)).symm
 
 variable {h d R : ℕ} {A B : Panel 2 H (Unit ⊕ Fin h)}
     {U U' : Panel 2 H (Request h d)}

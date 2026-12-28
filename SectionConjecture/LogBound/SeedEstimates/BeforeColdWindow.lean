@@ -38,27 +38,31 @@ def numbering : s.root.n.α ≃ J :=
 
 set_option maxHeartbeats 400000 in
 /-- Apply the same constant change at every point and at zero. -/
-theorem window {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.A} {onto : Surjective π}
+theorem window_read {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.A} {onto : Surjective π}
     (w : (s.table π onto).Window s.plan) (hs : w.Specializes) :
     ∃ u : (c.live.table π onto).Window c.live.plan,
       (∃ hm : u.m = w.m, u.order = (finCongr hm).trans (w.order.trans c.numbering) ∧
         u.deg = w.deg ∘ finCongr hm) ∧ u.W = w.W ∧ u.b = 1 ∧ u.N = w.N ∧
-        u.Specializes ∧ u.SourceGoal := by
-  let T := c.q.β.map (algebraMap ℚ ℂ)
+        u.Specializes ∧ u.SourceGoal ∧ u.r = w.r ∧
+        ∀ v ∈ w.W, ∀ z : ℂ, z ≠ 0 → ‖z‖ < w.r →
+          push (basisMap ℂ u.order) (u.F v z) =
+            push (c.q.β.map (algebraMap ℚ ℂ)) (push (basisMap ℂ w.order) (w.F v z)) := by
+  let T : Matrix J s.root.n.α ℂ := c.q.β.map (algebraMap ℚ ℂ)
   have ht : Bijective T.mulVecLin :=
     ⟨(injective_mulVec_map_iff ..).mpr (minj_of_leftInverse c.right),
       (surjective_mulVec_map_iff ..).mpr c.onto⟩
-  let f := w.order.trans c.numbering
-  let A := basisMap ℂ f.symm * (T * basisMap ℂ w.order)
+  let i : Fin w.m ≃ s.root.n.α := w.order
+  let f : Fin w.m ≃ J := i.trans c.numbering
+  let A : Matrix (Fin w.m) (Fin w.m) ℂ := basisMap ℂ f.symm * (T * basisMap ℂ i)
   have hA : IsUnit A := mulVec_injective_iff_isUnit.mp
-    (mbij_mul (mbij_basisMap f.symm) (mbij_mul ht (mbij_basisMap w.order))).1
+    (mbij_mul (mbij_basisMap f.symm) (mbij_mul ht (mbij_basisMap i))).1
   obtain ⟨L, hL, bound⟩ := w.bounds.left_mul (K := max ‖A‖ ‖A⁻¹‖) (fun _ => A)
     (fun _ _ => hA)
     (fun _ _ _ _ => (norm_entry_le_entrywise_sup_norm A).trans (le_max_left _ _))
     (fun _ _ _ _ => (norm_entry_le_entrywise_sup_norm A⁻¹).trans (le_max_right _ _))
   have move (v z) : push (basisMap ℂ f) (push (A * w.Ψ v z) (std w.deg)) =
-      push T (push (basisMap ℂ w.order) (push (w.Ψ v z) (std w.deg))) := by
-    have eq : basisMap ℂ f * A = T * basisMap ℂ w.order := by
+      push T (push (basisMap ℂ i) (push (w.Ψ v z) (std w.deg))) := by
+    have eq : basisMap ℂ f * A = T * basisMap ℂ i := by
       unfold A
       rw [← Matrix.mul_assoc, basisMap_mul_symm, Matrix.one_mul]
     rw [push_mul A, ← push_mul, eq, push_mul]
@@ -104,15 +108,29 @@ theorem window {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.A} {o
         push (basisMap ℂ f) (push (A * w.Ψ v 0) (std w.deg))
       rw [c.active, move]
       exact congrArg (push T) eq
-  exact ⟨u, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, spec,
-    fun _ => ⟨u.makeSource, spec, fun _ _ hm q => u.ordinary spec hm q⟩⟩
+  refine ⟨u, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, spec,
+    (fun _ => ⟨u.makeSource, spec, fun _ _ hm q => u.ordinary spec hm q⟩), rfl, ?_⟩
+  intro v hv z hz hr
+  rw [(w.shows v hv z hz hr).eq]
+  exact move v z
+
+set_option maxHeartbeats 400000 in
+/-- Apply the same constant change at every point and at zero. -/
+theorem window {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.A} {onto : Surjective π}
+    (w : (s.table π onto).Window s.plan) (hs : w.Specializes) :
+    ∃ u : (c.live.table π onto).Window c.live.plan,
+      (∃ hm : u.m = w.m, u.order = (finCongr hm).trans (w.order.trans c.numbering) ∧
+        u.deg = w.deg ∘ finCongr hm) ∧ u.W = w.W ∧ u.b = 1 ∧ u.N = w.N ∧
+        u.Specializes ∧ u.SourceGoal := by
+  obtain ⟨u, ho, hW, hb, hn, spec, src, _⟩ := c.window_read (π := π) (onto := onto) w hs
+  exact ⟨u, ho, hW, hb, hn, spec, src⟩
 
 end ColdCoordinates
 
 set_option maxHeartbeats 400000 in
 /-- Obtain the principal open for all subsequent choices of the output
 panel, central restriction and cold coordinates on the same live plan. -/
-theorem LivePlan.before_cold_open {d : Subtype P} {N : Generators d} {B : Tests N}
+theorem LivePlan.before_cold_open [HodgeMetric.Rules] {d : Subtype P} {N : Generators d} {B : Tests N}
     (l : LivePlan (admissible d B.selection) D)
     {ι : Type} [Finite ι] (π : MvPolynomial ι ℚ →+* D.1.A) (onto : Surjective π) :
     ∃ x : D.1.A, x ≠ 0 ∧ ∃ (n m : ℕ) (e : Fin m ≃ l.root.n.α) (k : Fin m → ℤ),
