@@ -35,6 +35,7 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
 
 attribute [local instance] VerticalLoops.varPt
 
+omit [Finite ι] in
 /-- **The span on one vertical fibre**, from the geometric inputs on the Fermat fibre. -/
 theorem fermat_fibre_span_of_sweeps [BettiMarkingLaws] [MetricVelocity.Rules]
     {B : PlaneSection P Y} {A : Plain E (Terms d)} (M : PlaneSmoothing B A)
