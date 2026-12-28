@@ -113,16 +113,18 @@ theorem TupleDisk.matched (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < 
         F₁.fr = (fun y => ((chosen full).frame n ((chart j).mark y)).toRingHom.comp read) ∧
         letters.Columns wet F₁ (c₀ j).name) :
     ∃ (d : GL I ℤ_[2]) (v : Spin → Smooth I),
+      (∃ shift, Nomination full hc α face read deck (RingHom.id ℂ) (χ.comp ev) shift ∧
+        reduceP K (d₀ * d) = α.down shift) ∧
       (∀ z, (v z).Regular ∧ (v z).B.L < N₀) ∧
       (∀ z, dist (recenter (direct z) W₀ K) (recenter (v z) W₀ K) ≤ 4 * Real.exp (-k/4)) ∧
       letters.OnReserved wet (c := c₀) G (placed d ∘ v)
         (fun z => (HodgeState.labels (placed d (v z)) K).toEquiv) V det D₀ r₀ := by
   obtain ⟨base, slope, hb, hbase, hslope⟩ := arms
-  obtain ⟨shift, run⟩ := A.issued (A₀ := A₀) (wet := wet) (φ := RingHom.id ℂ)
+  obtain ⟨shift, src, run⟩ := A.issued (A₀ := A₀) (wet := wet) (φ := RingHom.id ℂ)
     full hδ hev U fixed U fixed rfl base slope hb hbase hslope room u face surj axis
     p pass q b₀ cont coords zero one start move end_eq centre arc cusp line line_base
     coord at_cusp read hread deck faithful push size down grid hk small hc₁ rate hr time hs ht
-  obtain ⟨d, -, v, reg, cost, visits⟩ := Wire.ReferenceFeet.matched V t U₁ W₀ wet α c₀ o
+  obtain ⟨d, reduced, v, reg, cost, visits⟩ := Wire.ReferenceFeet.matched V t U₁ W₀ wet α c₀ o
     (fun j y => (loc j y).comp face) f₀ det D₀ r₀ point shift G
     (fun j y => ((chosen full).frame n ((chart j).mark y)).toRingHom.comp read)
     d₀ direct diag home rank punctured middle feet columns (by
@@ -130,6 +132,6 @@ theorem TupleDisk.matched (A : TupleDisk b ports hc ev Z r δ ℓ.d) (hδ : 0 < 
       obtain ⟨s, τ, angles, f, hv⟩ := hits x θ
       rw [hv]
       exact run angles f (chart j) atFoot (G j) (pairing j) (flag j))
-  exact ⟨d, v, reg, cost, visits⟩
+  exact ⟨d, v, ⟨shift, src, reduced⟩, reg, cost, visits⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
