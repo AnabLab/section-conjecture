@@ -249,7 +249,7 @@ def verdicts(comments, head, author, reviews, asked=""):
             verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
             if verdict not in ("approve", "request_changes", "block"):
                 continue
-            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
+            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
                 continue
             login = c["user"]["login"]
             if agent := fresh_agent(login, author, v):
