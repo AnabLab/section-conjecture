@@ -139,6 +139,86 @@ theorem TicketInstruction.raw_eq (δ : a.TicketInstruction F levels e₀ he₀)
   ext k
   simp only [TicketInstruction.code, Set.mem_setOf_eq, h _ (δ.mem k) (δ.idem k)]
 
+variable (a F levels e₀ he₀) in
+/-- A deformation of the joint algebra with two specializations, defined on a
+subring that contains the images of the seed bases and named rooms. On these
+generators the specializations give the two tickets. For the receiver, `Φ` is
+the formal deformation of the arc ticket, `sA` takes its constant term and `sC`
+is the right-constant extraction at the common point. -/
+structure IdempotentBridge {Ω : Type} [CommRing Ω] (uA uC : Towers →+* Ω) where
+  /-- The series ring of the deformation. -/
+  𝒮 : Type
+  [ring : CommRing 𝒮]
+  /-- The deformation of the joint algebra. -/
+  Φ : Towers →+* 𝒮
+  /-- The subring on which both specializations are defined. -/
+  R₀ : Subring 𝒮
+  /-- The only idempotents of this subring are `0` and `1`. -/
+  idem : ∀ x : R₀, IsIdempotentElem x → x = 0 ∨ x = 1
+  /-- The specialization giving the first ticket. -/
+  sA : R₀ →+* Ω
+  /-- The specialization giving the second ticket. -/
+  sC : R₀ →+* Ω
+  memBase : ∀ i t, Φ (algebraMap N₁ Towers (a.coverBase i t)) ∈ R₀
+  memRoom : ∀ (v : Σ t, J t) f, Φ (PiTensorProduct.singleAlgHom (R := N₁)
+    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f)) ∈ R₀
+  baseA : ∀ i t, sA ⟨_, memBase i t⟩ = uA (algebraMap N₁ Towers (a.coverBase i t))
+  baseC : ∀ i t, sC ⟨_, memBase i t⟩ = uC (algebraMap N₁ Towers (a.coverBase i t))
+  roomA : ∀ v f, sA ⟨_, memRoom v f⟩ = uA (PiTensorProduct.singleAlgHom (R := N₁)
+    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f))
+  roomC : ∀ v f, sC ⟨_, memRoom v f⟩ = uC (PiTensorProduct.singleAlgHom (R := N₁)
+    (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 f))
+
+attribute [instance] IdempotentBridge.ring
+
+/-- Two tickets joined by a bridge agree on every readable idempotent. -/
+theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers →+* Ω}
+    (β : a.IdempotentBridge F levels e₀ he₀ uA uC) {r : Towers}
+    (hr : r ∈ a.readable F levels e₀ he₀) (hi : IsIdempotentElem r) : uA r = uC r := by
+  have key : ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r := by
+    refine Subring.closure_induction
+      (p := fun r _ => ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r)
+      ?_ ?_ ?_ ?_ ?_ ?_ hr
+    · rintro x (hb | hv)
+      · obtain ⟨i, t, rfl⟩ := Set.mem_iUnion.mp hb
+        exact ⟨β.memBase i t, β.baseA i t, β.baseC i t⟩
+      · obtain ⟨v, f, rfl⟩ := Set.mem_iUnion.mp hv
+        exact ⟨β.memRoom v f, β.roomA v f, β.roomC v f⟩
+    · have h : β.Φ 0 ∈ β.R₀ := by rw [map_zero]; exact β.R₀.zero_mem
+      have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext (map_zero β.Φ)
+      exact ⟨h, by rw [e, map_zero, map_zero], by rw [e, map_zero, map_zero]⟩
+    · have h : β.Φ 1 ∈ β.R₀ := by rw [map_one]; exact β.R₀.one_mem
+      have e : (⟨_, h⟩ : β.R₀) = 1 := Subtype.ext (map_one β.Φ)
+      exact ⟨h, by rw [e, map_one, map_one], by rw [e, map_one, map_one]⟩
+    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
+      have h : β.Φ (x + y) ∈ β.R₀ := by rw [map_add]; exact add_mem hx hy
+      have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ + ⟨_, hy⟩ := Subtype.ext (map_add β.Φ x y)
+      exact ⟨h, by rw [e, map_add, ax, ay, map_add], by rw [e, map_add, cx, cy, map_add]⟩
+    · rintro x - ⟨hx, ax, cx⟩
+      have h : β.Φ (-x) ∈ β.R₀ := by rw [map_neg]; exact neg_mem hx
+      have e : (⟨_, h⟩ : β.R₀) = -⟨_, hx⟩ := Subtype.ext (map_neg β.Φ x)
+      exact ⟨h, by rw [e, map_neg, ax, map_neg], by rw [e, map_neg, cx, map_neg]⟩
+    · rintro x y - - ⟨hx, ax, cx⟩ ⟨hy, ay, cy⟩
+      have h : β.Φ (x * y) ∈ β.R₀ := by rw [map_mul]; exact mul_mem hx hy
+      have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ * ⟨_, hy⟩ := Subtype.ext (map_mul β.Φ x y)
+      exact ⟨h, by rw [e, map_mul, ax, ay, map_mul], by rw [e, map_mul, cx, cy, map_mul]⟩
+  obtain ⟨h, hA, hC⟩ := key
+  have hx : IsIdempotentElem (⟨_, h⟩ : β.R₀) := by
+    unfold IsIdempotentElem
+    exact Subtype.ext (by
+      change β.Φ r * β.Φ r = β.Φ r
+      rw [← map_mul, hi.eq])
+  rw [← hA, ← hC]
+  rcases β.idem _ hx with h0 | h1
+  · rw [h0, map_zero, map_zero]
+  · rw [h1, map_one, map_one]
+
+/-- A bridge between two tickets gives them the same changes of frame. -/
+theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
+    (β : a.IdempotentBridge F levels e₀ he₀ uA uC) (δ : a.TicketInstruction F levels e₀ he₀) :
+    δ.shift.raw uA = δ.shift.raw uC :=
+  δ.raw_eq fun _ hr hi => β.eq_of_idem hr hi
+
 end SeedLines
 
 end SectionConjecture.LogBound.TraceCharts
