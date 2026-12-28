@@ -133,7 +133,7 @@ theorem eventually_held_belt_at (hA : S.Matches tower) (values : V₀ = V₁)
     h₀ slots b₀ point idx σ₀ κ₀ τ χ agree L hL j₀ slot inputs w q₀ f origin b o₀ base sheet V W₀ near
   obtain ⟨inside, hε, le, outer, hx, hy, room, paid, close, small, _, _, depth⟩ :=
     bounds Y α n adm belt idx ξ σ₀ κ₀ ceiling hδ he τ χ agree hL
-  let y₀ := Sum.elim (value (displacement α (Y.arc n)) θ ∘ slot) (0 : S.b.J → ℂ)
+  let y₀ := Sum.elim (TorusExpansion.ComplexGraph.value (displacement α (Y.arc n)) θ ∘ slot) (0 : S.b.J → ℂ)
   refine arc q₀ f τ (hit (τ.comp q₀) ψ origin) ψ o₀ base sheet near inputs inside hε le outer
     hx y₀ hy V hr room paid close small (fun i => b₀.point (.inr i)) ?_
   intro ctl slope β last i
