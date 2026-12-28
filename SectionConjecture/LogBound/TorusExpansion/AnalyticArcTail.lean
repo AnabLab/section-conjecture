@@ -36,7 +36,10 @@ private theorem one_variable_sum {F : PowerSeries ℂ} {t : ℂ} (h : w∞.Sums 
   have hs := (Finsupp.uniqueEquiv ()).symm.hasSum_iff.mpr hh
   change HasSum (fun m : ℕ => MvPowerSeries.coeff (Finsupp.single () m) F *
     (Finsupp.single () m).prod (fun _ n => t ^ n)) _ at hs
-  simpa only [Finsupp.prod_single_index (pow_zero t)] using hs
+  have hp (m : ℕ) : (Finsupp.single () m).prod (fun _ n => t ^ n) = t ^ m :=
+    Finsupp.prod_single_index (h := fun (_ : Unit) (n : ℕ) => t ^ n) (pow_zero t)
+  simp only [hp] at hs
+  exact hs
 
 private theorem tail_le {L B : ℝ} {t : ℂ} {F : PowerSeries ℂ}
     (hs : w∞.Sums F (fun _ => t) (w∞.sum F (fun _ => t)))

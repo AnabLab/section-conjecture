@@ -65,7 +65,8 @@ theorem branch_entry (j : Fin h) :
     (br.readout ((M.fromSpread A).comp ι) (RingHom.id_comp _)).1
   rw [← read]
   change br.path 1 (M.fromSpread A (ι (c.entry (.inl j)))) = _
-  rw [← overlap _ _ coord, M.fromSpread_apply]
+  rw [← overlap _ _ coord]
+  refine (congrArg (br.path 1) (M.fromSpread_apply A ((U.atCentre a).y (finCongr dim j)).val)).trans ?_
   exact RingHom.congr_fun (br.above 1) _
 
 set_option maxHeartbeats 400000 in
