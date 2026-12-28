@@ -17,7 +17,6 @@ noncomputable section
 open AlgebraicGeometry OAI.NumberTheory.Transcendence
 open PeriodBounds MarkedSystems GeometricFamilies FlagInterpolation
 open AGp Cell Module Matrix Groups
-open OAI.AlgebraicGeometry.ZilberPink
 
 namespace SectionConjecture.LogBound.AbelianPanel
 
@@ -115,6 +114,22 @@ theorem Standard.drape {ι : Type} [Fintype ι] [DecidableEq ι]
   rw [Panel.drape, glSub_inv, OrderIso.symm_apply_eq, glSub_eq_map]
   exact congrFun (A.filtration v) k
 
+/-- The degree-one rule for a standard panel in the chosen order. -/
+theorem Standard.half_drape
+    {E : G.VecExt} {Z : E.total.pt (Sp.pt (algebraMap H.E H.A))}
+    {a : Basis (Fin h) ℚ ((single G.alg).HB (base H) ℚ 1)}
+    {L : C(H.Mark, E.total.Lie (base H))} (A : Standard E Z a L)
+    (hI : A.support = {i : Fin h | i.val < h / 2}) (v : H.Mark) (k : ℤ) :
+    A.F.P.drape v k =
+      std (Sum.elim (fun _ => 0) (fun i : Fin h => if i.val < h / 2 then 1 else 0)) k := by
+  have e : relativeGrade A.support =
+      Sum.elim (fun _ => 0) (fun i : Fin h => if i.val < h / 2 then 1 else 0) := by
+    funext j
+    rcases j with ⟨⟩ | i
+    · rfl
+    · by_cases hi : i.val < h / 2 <;> simp [relativeGrade, hI, Set.indicator, hi]
+  rw [A.drape, e]
+
 /-- Retain the given Lie basis and use the same period row for every mark. -/
 theorem standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)))
     (hg : G.AbVar) (hu : E.Universal)
@@ -130,19 +145,12 @@ theorem standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)
         std (Sum.elim (fun _ => 0) (fun i : Fin h => if i.val < h / 2 then 1 else 0)) k := by
   obtain ⟨d, hd⟩ := exists_matching_d E hg hu b
   obtain ⟨F, Ω, ho, hr, hw, hf⟩ := calibrated_periods E Z hg hu a d b hd L hL
-  have hp := moderate E Z hg L hL (extendBasis (base H) b) Ω F.P.P hr
+  have hp : Coefficients.Moderate F.P.P := moderate E Z hg L hL (extendBasis (base H) b) Ω F.P.P hr
   let I : Set (Fin h) := {i | i.val < h / 2}
   obtain ⟨weight, filtration, floor⟩ := standard_shapes F.P I hw (by
     intro v p x
     rw [hf, hb (fun j => x (.inr j))])
   let A : Standard E Z a L := ⟨b, d, hd, F, Ω, ho, hr, hp, I, weight, filtration, floor⟩
-  refine ⟨A, rfl, rfl, fun v k => (A.drape v k).trans ?_⟩
-  have e : relativeGrade I =
-      Sum.elim (fun _ => 0) (fun i : Fin h => if i.val < h / 2 then 1 else 0) := by
-    funext j
-    rcases j with ⟨⟩ | i
-    · rfl
-    · by_cases hi : i.val < h / 2 <;> simp [relativeGrade, I, hi]
-  exact congrArg (fun f : Unit ⊕ Fin h → ℤ => std f k) e
+  exact ⟨A, rfl, rfl, A.half_drape rfl⟩
 
 end SectionConjecture.LogBound.AbelianPanel

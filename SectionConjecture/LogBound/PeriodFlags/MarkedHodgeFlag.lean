@@ -37,11 +37,13 @@ private theorem rank_flag {I : Type} [Fintype I] [DecidableEq I]
     simp [Matrix.one_apply, Pi.single_apply]
   have hb : LinearIndependent ℂ (fun i : S => b i) :=
     b.linearIndependent.comp _ Subtype.val_injective
-  have hi : LinearIndependent ℂ (fun i : S => Pi.basisFun ℂ I i) :=
-    (Pi.basisFun ℂ I).linearIndependent.comp _ Subtype.val_injective
+  have hi : LinearIndependent ℂ (fun i : S => (1 : Matrix I I ℂ).col i) := by
+    have eq : (fun i : S => (1 : Matrix I I ℂ).col i) =
+        (fun i : S => Pi.basisFun ℂ I i) := funext fun i => hcol i
+    rw [eq]
+    exact (Pi.basisFun ℂ I).linearIndependent.comp _ Subtype.val_injective
   rw [Set.image_eq_range, (Shows.one (R := ℂ) (d := t)).span k]
-  simp only [hcol]
-  rw [finrank_span_eq_card hb, finrank_span_eq_card hi]
+  exact (finrank_span_eq_card hb).trans (finrank_span_eq_card hi).symm
 
 private theorem fixed_column (m : PeriodMarking e)
     (ψ : Fin h → MvPolynomial (Fin h) ℂ)
@@ -89,7 +91,8 @@ theorem PolynomialPower.marked_hodge_flag (pow : PolynomialPower A d V)
     have mem : (V.P v)⁻¹.val *ᵥ ((m.coefficients d).basis ν) ∈ V.drape v k := by
       rw [hd, mem_std]
       intro μ hμ
-      rw [← coeff_polynomial _ μ, ← pow.inverse_period_polynomial v φ ψ letters back]
+      rw [← coeff_polynomial ((V.P v)⁻¹.val *ᵥ ((m.coefficients d).basis ν)) μ,
+        ← pow.inverse_period_polynomial v φ ψ letters back]
       exact fixed_column m ψ fixes ν μ (lt_of_lt_of_le hμ hν)
     rwa [Panel.drape, mem_glSub, inv_inv, gl_mulVec_inv_cancel] at mem
   · rw [rank_flag, ← hd, V.rank_drape]
