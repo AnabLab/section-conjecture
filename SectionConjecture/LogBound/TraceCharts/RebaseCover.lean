@@ -19,7 +19,8 @@ open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds Puise
 open TorusCharts SAV AV Vertical MarkedCharts LevelTorsors Polynomial LegendreBlock
 open scoped Classical
 
-private theorem rational_tests {k E : Type} [Field k] [CharZero k] [CommRing E]
+/-- A finite set of functions determines maps from the rational chart. -/
+theorem rational_tests {k E : Type} [Field k] [CharZero k] [CommRing E]
     {d : ℕ} {a : MvPolynomial (Fin d) k →+* E} (W : RationalChart a) :
     ∃ s : Finset W.R, ∀ {Z : Type} [CommRing Z] [Algebra ℚ Z] (x y : W.R →+* Z),
       (∀ a ∈ s, x a = y a) → x = y := by
