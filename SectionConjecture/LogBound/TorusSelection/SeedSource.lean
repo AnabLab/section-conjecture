@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusSelection.SeedPrefix
+import SectionConjecture.LogBound.TorusSelection.SeedRealization
 import SectionConjecture.LogBound.TorusCharts.AuxiliaryRoutes
 import SectionConjecture.LogBound.TorusCharts.AuxiliaryGeneration
 import SectionConjecture.LogBound.MarkedCharts.SeedFrames
@@ -17,7 +17,8 @@ diagram (for a live plan: the occurrences `Σ c, (q c).Slot` of the requests
   at the working parameter from the moving base point to them;
 * (D1) the actual lifts of the line over its line chart: an étale `T` over `B.ring[X]`
   with the specialization at `X = 0`, the moving line `Q` and the lifted cusp `c₀`;
-* (D3) the frames of its integral system on its original hall.
+* (D3) its original cage over its own hall, the frames of its integral system on the
+  total space of the cage, and the base map to `T` (`SeedSystems`, #4476).
 
 The link from the diagram to these data on `B` is kept explicit (`SeedSpread`): there is
 no map from an abstract plan to a centre, since it needs the actual étale bases and
@@ -101,7 +102,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k]
 /-- **The ordinary seeds spread to the centre `B`** (the explicit link). For each seed
 (an underlying system of the diagram): its punctured line on `B.ring` with its cusp
 (D2), its auxiliary sections and actual paths at the working parameter (D4), the actual
-lifts of its line over its line chart (D1), and the frames on its original hall (D3).
+lifts of its line over its line chart (D1), and its original cage with frames (D3).
 The occurrences `Λ` (for a live plan, `Σ c, (q c).Slot`) read their seed by `kind`. -/
 structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
   /-- The underlying systems of the diagram. -/
@@ -137,11 +138,21 @@ structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
   hole : ∀ t, lifted t ∈ (Q t).holes
   central : ∀ t, spec t '' ((Q t).holes : Set (T t)) = (line t).holes
   cusp_eq : ∀ t, spec t (lifted t) = cusp t
-  /-- (D3) The frames of the integral system of the seed on its original hall. Their
-  comparison with the moving line (on the punctured total space, through `Q.B`) is not
-  part of this record. -/
-  H : Seed → Hall
-  frames : ∀ t, SeedFrames (H t)
+  /-- (D3) The original cage of the seed over its own hall, the frames of its integral
+  system on the total space of the cage, and the base map to the lift ring, as in
+  `SeedSystems`: the cage goes to the moving line (`line_eq`), its auxiliary section
+  specializes to that of the line (`aux_eq`), and the constants are those of `k` under `σ`
+  (`const`). The comparison of the frames with the moving line on the punctured total
+  space (through `Q.B`) is not part of this record. -/
+  J₀ : Seed → Hall
+  C₀ : ∀ t, Cage (J₀ t)
+  frames : ∀ t, SeedFrames (C₀ t).W
+  ψ : ∀ t, (J₀ t).A →+* T t
+  line_eq : ∀ t, (C₀ t).map (ψ t) = Q t
+  aux_eq : ∀ t, spec t (Q t).aux = (line t).aux
+  const : ∀ t, ∀ x : (J₀ t).E, ∃ a : k, σ a = x ∧
+    ψ t (algebraMap (J₀ t).E (J₀ t).A x) =
+      lift t (Polynomial.C (B.spreadChart (MvPolynomial.C a)))
   /-- The occurrences, each reading the seed of its underlying system. -/
   Λ : Type
   [finΛ : Finite Λ]
@@ -230,6 +241,19 @@ def input {ε : ℝ} (depth : S.Seed → ℕ)
   hole := S.hole
   central := S.central
   cusp_eq := S.cusp_eq
+
+/-- **The systems of the seeds** on the seed input at `ε`: the original cages, their frames
+and the base maps of `S` (logbound-helper-2's `SeedSystems`, #4476). -/
+def systems {ε : ℝ} (depth : S.Seed → ℕ)
+    (boxes : ∀ t, PathBoxes (S.routes t).path (S.routes t).patches ε (depth t + 2)) :
+    SeedSystems (S.input depth boxes) σ where
+  J₀ := S.J₀
+  C₀ := S.C₀
+  frames := S.frames
+  ψ := S.ψ
+  line_eq := S.line_eq
+  aux_eq := S.aux_eq
+  const := S.const
 
 /-- **The projection to a seed input.** For every `ε > 0` there is a seed input on `B`
 with the seeds, lines and lift rings of `S`. Only these three are exposed here; the
