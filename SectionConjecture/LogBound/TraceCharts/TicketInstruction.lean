@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TorusCharts.FormalLifts
 import SectionConjecture.LogBound.TraceCharts.TicketShift
 
 /-!
@@ -218,6 +219,17 @@ theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
     (β : a.IdempotentBridge F levels e₀ he₀ uA uC) (δ : a.TicketInstruction F levels e₀ he₀) :
     δ.shift.raw uA = δ.shift.raw uC :=
   δ.raw_eq fun _ hr hi => β.eq_of_idem hr hi
+
+/-- **The formal deformation of a ticket.** The joint algebra is finite étale over
+the common cover. So every formal deformation of the base whose constant term is
+the base of a ticket extends uniquely to the joint algebra, with constant term
+the ticket. -/
+theorem existsUnique_deformation {Z : Type} [Fintype Z] [LinearOrder Z] {K : Type}
+    [CommRing K] (ΦN : N₁ →+* MvPowerSeries Z K) (u : Towers →+* K)
+    (h : u.comp (algebraMap N₁ Towers) = MvPowerSeries.constantCoeff.comp ΦN) :
+    ∃! Φ : Towers →+* MvPowerSeries Z K, Φ.comp (algebraMap N₁ Towers) = ΦN ∧
+      MvPowerSeries.constantCoeff.comp Φ = u :=
+  TorusCharts.Expansion.existsUnique ΦN u h
 
 end SeedLines
 
