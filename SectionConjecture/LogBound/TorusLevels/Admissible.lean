@@ -201,6 +201,12 @@ def PassiveAt {i : ℕ} (s : Day i) : Prop :=
         route.shift u * ((z.1 idx).toCircle ^ (route.wind u : ℕ)) =
           (s.read ν j l₁).phase t b.val
 
+/-- For the four ordinary tests, the phase of every wire, the axes included, is the phase
+of its point of the re-read chart (trmark 189–220). Repeated wires of an occurrence keep one
+placement. The H occurrences are left to the H normalization. -/
+def PhasesAt {i : ℕ} (s : Day i) : Prop :=
+  ∀ ν (j : Test), j ≠ .H → ∀ l₁ t (z : ((s.occ ν j l₁).data.moving.r t).A),
+    (s.read ν j l₁).phase t z = (s.read ν j l₁).ψ ((s.occ ν j l₁).chart.wire t z)
 
 
 /-- The seat on the original full fibre, before a new choice of preparation. -/
@@ -263,6 +269,7 @@ structure Admissible (P : ℕ) (C A : ∀ i, fr.Γ i → LongBlocks systems)
   depths : s.depths = chosen.depths
   seats : OriginalSeats design₀ φ₀ q u₀ M y book mode refineAtIndex raw v P C A L₁ chosen s
   passive : PassiveAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v s
+  phases : PhasesAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v s
   extensions : ∀ᶠ m in atTop, (result u₀ i).success m →
     ∀ᶠ l₁ in (result u₀ i).cloud,
       AtReplica design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v s m l₁
