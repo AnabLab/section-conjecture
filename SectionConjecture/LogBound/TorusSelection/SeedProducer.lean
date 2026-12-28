@@ -122,6 +122,9 @@ structure Carrying (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) where
   /-- The lifted cusp is `0` and the auxiliary section of the moving line is `1`. -/
   lifted_zero : S.lifted t = 0
   aux_one : (S.Q t).aux = 1
+  /-- The auxiliary section of the original cage is `1` (`OrderedPair.aux`); `ψ` need not be
+  injective, so this is not a consequence of `aux_one`. -/
+  cage_aux : (S.C₀ t).aux = 1
   /-- The velocity of the formula: `1` in the normal direction and `0` on the face, on both
   sides. -/
   vl : v (.inl none) = 1
@@ -149,7 +152,9 @@ occurrence (`dir` onto), and the auxiliary sections of the seed are its one auxi
 `S.spec (S.Q t).aux`, in the two directions. The markings lie over the actual base evaluation
 `σ ∘ x ∘ S.spec ∘ S.ψ`, with the line coordinate, and have one chosen start: the marks of the
 points `A.y₀` over the moving base point agree for all directions. The named sections of `A`
-are `GeneratingLine.Diagonal.bell` of the diagonal, in the direction of the section. -/
+are `GeneratingLine.Diagonal.bell` of the diagonal, in the direction of the section. Two
+occurrences reading the same seed need not have the same markings; downstream uses compare
+both with one nominated frame (or use one seed per occurrence). -/
 def Marked (A : S.Actual) (req : S.Λ → Ordinary.PairRequest Bt Ed)
     (carr : ∀ x, S.Carrying (S.kind x) (req x))
     (mk : ∀ x j, LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
