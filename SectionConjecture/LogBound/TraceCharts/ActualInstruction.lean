@@ -92,5 +92,48 @@ theorem JointDiagram.actualInstruction {Js : a.JointSpread F levels e₀ he₀} 
   (JointDiagram.ofIncidences a F levels e₀ he₀ fun α => (inc α).inc).exists_normalizes
     (JointDiagram.ofIncidences_readable _) (JointDiagram.oneOrbit_ofIncidences inc ho u₀)
 
+/-- **The prepared page.** After the change `δ`, the cross-system incidences of the prepared
+residue tree (the central arrows between systems, the induced lattices and the output quotient)
+read the values `page` of the fixed page at every raw joint ticket. The other kinds need no such
+condition: repeated copies and level reductions use the same original frame, and the full start is
+read by the identity. -/
+def TicketInstruction.PreparedPage (δ : a.TicketInstruction F levels e₀ he₀)
+    {Js : a.JointSpread F levels e₀ he₀} {Λ' : Type} (arrows : Λ' → SpreadIncidence Js)
+    (page : ∀ α, (arrows α).inc.Value) : Prop :=
+  ∀ (u : AtOrder.joint a F levels e₀ he₀ →+* qbar) α,
+    (arrows α).inc.act (δ.shift.raw u) ((arrows α).inc.read u) = page α
+
+/-- If `δ` normalizes the arrows to their values at the reference ticket `u₀`, the prepared page
+holds exactly when the arrows read the fixed page at `u₀`. -/
+theorem TicketInstruction.preparedPage_iff {Js : a.JointSpread F levels e₀ he₀}
+    {Λ' : Type} (arrows : Λ' → SpreadIncidence Js) (page : ∀ α, (arrows α).inc.Value)
+    (u₀ : AtOrder.joint a F levels e₀ he₀ →+* qbar) (δ : a.TicketInstruction F levels e₀ he₀)
+    (hδ : ∀ (u : AtOrder.joint a F levels e₀ he₀ →+* qbar) α,
+      (arrows α).inc.act (δ.shift.raw u) ((arrows α).inc.read u) = (arrows α).inc.read u₀) :
+    δ.PreparedPage arrows page ↔ ∀ α, (arrows α).inc.read u₀ = page α := by
+  constructor
+  · intro h α
+    exact (hδ u₀ α).symm.trans (h u₀ α)
+  · intro h u α
+    exact (hδ u α).trans (h α)
+
+/-- **The actual H instruction with the prepared page.** For the retained incidences `inc` and
+the arrows of the prepared residue tree together, with one orbit of the frame changes in every
+fibre of the spread, one instruction normalizes every retained coordinate to its value at `u₀`,
+and gives the prepared page as soon as the arrows read the fixed page at `u₀`. -/
+theorem JointDiagram.actualInstruction_prepared {Js : a.JointSpread F levels e₀ he₀}
+    {Λ Λ' : Type} [Fintype Λ] [Fintype Λ'] (inc : Λ → SpreadIncidence Js)
+    (arrows : Λ' → SpreadIncidence Js) (ho : Js.FibreOrbit (Sum.elim inc arrows))
+    (u₀ : AtOrder.joint a F levels e₀ he₀ →+* qbar) (page : ∀ α, (arrows α).inc.Value)
+    (at₀ : ∀ α, (arrows α).inc.read u₀ = page α) :
+    ∃ δ : a.TicketInstruction F levels e₀ he₀,
+      δ.Normalizes (JointDiagram.ofIncidences a F levels e₀ he₀ fun α => (inc α).inc)
+        (fun α => (inc α).inc.read u₀) ∧ δ.PreparedPage arrows page := by
+  obtain ⟨δ, hδ⟩ := JointDiagram.actualInstruction (Sum.elim inc arrows) ho u₀
+  rw [TicketInstruction.normalizes_ofIncidences_iff] at hδ
+  refine ⟨δ, fun u α => hδ u (Sum.inl α), ?_⟩
+  exact (TicketInstruction.preparedPage_iff arrows page u₀ δ
+    (fun u α => hδ u (Sum.inr α))).mpr at₀
+
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts
