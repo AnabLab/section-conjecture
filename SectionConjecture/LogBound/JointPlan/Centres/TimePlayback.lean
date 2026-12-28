@@ -106,6 +106,14 @@ theorem timeCorrection_polynomial (P : MvPolynomial A.jets.pointVariables.α ℂ
     A.includeJet_timeSeries]
   rfl
 
+/-- Restrict a time power to the jet before inserting its coefficient. -/
+theorem timeCorrection_power (r : ℕ) :
+    A.includeJet j ((A.jets.arc j).timeCorrection
+      (JetArc.timePower A.jets.pointVariables.α j.val p.theta r)) =
+        Polynomial.aeval (A.timeDelta j) ((Polynomial.X + Polynomial.C p.theta) ^ r) := by
+  rw [JetArc.timePower, JetArc.timeCorrection_time, ← A.includeJet_timePolynomial,
+    Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C]
+
 /-- The scaled point monomial or the unchanged time power on the local arc. -/
 def inputTaylor (l : S.inputs.α) : Polynomial ℂ :=
   Polynomial.C (p.inputScale l) * match A.jets.inputColumns l with
@@ -123,13 +131,7 @@ theorem negative_polynomial (hside : side = true) (l : S.inputs.α) :
     algebraMap ℂ (Ambient.Space ℂ A.outputVariables.α (j.val + 1)) (p.inputScale l) * z)
   cases A.jets.inputColumns l with
   | inl m => exact p.timeCorrection_polynomial j _
-  | inr r =>
-    change A.includeJet j ((A.jets.arc j).timeCorrection
-      (JetArc.timePower A.jets.pointVariables.α j.val p.theta (r.val + 1))) =
-        Polynomial.aeval (A.timeDelta j) ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
-    rw [JetArc.timePower, JetArc.timeCorrection_time]
-    simpa only [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C] using
-      A.includeJet_timePolynomial j ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
+  | inr r => exact p.timeCorrection_power j (r.val + 1)
 
 end Location
 
