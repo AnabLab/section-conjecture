@@ -46,7 +46,7 @@ open Marking Vertical AGp.Mark JointPlan PeriodBoxes Sampling CostedLists
 variable [Finite σ] [Finite ρ] [NumberField f.π.F] [Algebra f.π.F ℂ]
 
 set_option synthInstance.maxHeartbeats 80000 in
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 /-- One majorant for every level under the chosen exponent, every
 label and every projection of the left coordinates. -/
 theorem divided_height (r : Stages f C₁) (he : e ≤ C₁) (H : D.ListOnOpen z α K e) :
