@@ -124,7 +124,8 @@ theorem issued_central_bins {N : ℕ} {H : ℝ} {L det : ℕ}
   intro z
   let l := q.bin z
   have occ : Occupied q z.1 l := ⟨z.2, rfl⟩
-  exact wireOnBand.tours (band (cols I) q z) (temp := GridInputs.cap)
+  exact wireOnBand.tours (band (cols I) q z) (e := (I z.1).dec) (f := (I z.1).fin)
+    (temp := GridInputs.cap)
     (wire z.1 l occ) (letters z.1 l occ) (ChartStart E V z.1)
     (d z.1 l occ) (paid z.1 l occ) (walk z.1 l occ)
 
