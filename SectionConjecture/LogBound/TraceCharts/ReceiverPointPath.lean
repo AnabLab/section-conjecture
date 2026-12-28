@@ -82,7 +82,7 @@ private theorem same_leg {k R : Type} [Field k] [CommRing R] [Algebra k ℂ] [Al
   have closed : IsClosed {v | f v = g v} := by
     have eq : {v | f v = g v} = ⋂ x, {v | f v x = g v x} := by
       ext v
-      simp only [Set.mem_setOf_eq, Set.mem_iInter]
+      simp only [Set.mem_ofPred_eq, Set.mem_iInter]
       exact ⟨fun h x => DFunLike.congr_fun h x, fun h => AlgHom.ext h⟩
     rw [eq]
     exact isClosed_iInter fun x => isClosed_eq (hf x) (hg x)

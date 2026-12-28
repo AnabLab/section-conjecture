@@ -72,7 +72,7 @@ theorem ArcSource.Matches.small_sample_leg (hA : S.Matches A)
   refine ⟨min r (Real.exp (-1) * complexRadius Q A c),
     lt_min hr (mul_pos (Real.exp_pos _) (complexRadius_pos Q A c)), min_le_right _ _, ?_⟩
   intro s d Y ψ n t ht h slots b point
-  letI := ψ.toAlgebra
+  let := ψ.toAlgebra
   have htr : ‖t ()‖ < r := ht.trans_le (min_le_left _ _)
   let origin := Fractions.lift V.den l.T.origin (isUnit_iff_ne_zero.mpr V.regular)
   let U := {q : Sol (algebraMap ℤ ℂ) R₀ | ∀ a ∈ Z, dist (q a) (ψ (origin a)) < ε}
