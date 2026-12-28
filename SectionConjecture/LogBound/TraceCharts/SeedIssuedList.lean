@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TraceCharts.SeedGraph
+import SectionConjecture.LogBound.TraceCharts.SeedRoute
 import SectionConjecture.LogBound.TraceCharts.SeedLists
 import SectionConjecture.LogBound.TraceCharts.IssuedList
 import SectionConjecture.LogBound.MovingGates.Substituted
@@ -17,8 +17,8 @@ particular walk does not use.
 The per-seed facts proved here are the finiteness and nonemptiness
 of an issued fibre and the rootedness of the issued markings.
 `SeedLines.issuedList` states the list on the factor
-`SeedLines.sheet` of the joint marking algebra, at the joint root
-order of all seeds.
+`SeedLines.AtOrder.sheet` of the joint marking algebra, at a root
+order `e` given together with its divisibility at every seed level.
 -/
 
 set_option autoImplicit false
@@ -105,27 +105,26 @@ namespace SeedLines
 
 variable [IsAlgClosed k] {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
   {C : (Centre.Paths.jointPaths D).OnCover s z σ} (a : SeedLines C)
-  (F : ∀ t, SeedFrames (a.line t).cage.W) [Fintype S] (levels : S → ℕ)
+  (F : ∀ t, SeedFrames (a.line t).cage.W) (levels : S → ℕ)
+  (e : ℕ+) (he : ∀ i, Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ e.val)
   (v : Σ t, J t) {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ levels v.1)
   (x : C.P.Cover B.ring →+* k) (χ : k →+* qbar) (q₀ : (a.line v.1).M.D.R →+* qbar)
 
 /-- The issued list at a named vertex of a seed, indexed by the solutions
 of the factor of the joint marking algebra at that vertex. All seeds use
-the joint root order. -/
+the root order `e`. -/
 def issuedList :
-    FullList ((a.line v.1).seedMarked ((a.family F).dvd_order levels v.1) h₀ hb q₀)
-      ((a.line v.1).M.D.coords (a.line v.1).M.line (a.line v.1).M.cusp
-        ((F v.1).level b₀))
+    FullList ((a.line v.1).seedMarked (he v.1) h₀ hb q₀) ((a.line v.1).seedCoords (F v.1) b₀)
       ((χ.comp x).comp (a.coverBase v.1)) (fun _ : Fin 1 => (a.line v.1).M.centre v.2)
       (fun _ => if (a.line v.1).M.centre v.2 ∈ (a.line v.1).M.line.holes then
         Polynomial.X else 0)
-      ((a.line v.1).seedMarked ((a.family F).dvd_order levels v.1) h₀ hb q₀).e
-      (Sol x (a.sheet F levels v)) :=
-  (a.line v.1).seedIssuedList ((a.family F).dvd_order levels v.1) v.2 h₀ hb x χ q₀
+      ((a.line v.1).seedMarked (he v.1) h₀ hb q₀).e
+      (Sol x (AtOrder.sheet a F levels e he v)) :=
+  (a.line v.1).seedIssuedList (he v.1) v.2 h₀ hb x χ q₀
 
 theorem issuedList_eq :
-    issuedList a F levels v h₀ hb x χ q₀ =
-      (a.line v.1).seedIssuedList ((a.family F).dvd_order levels v.1) v.2 h₀ hb x χ q₀ :=
+    issuedList a F levels e he v h₀ hb x χ q₀ =
+      (a.line v.1).seedIssuedList (he v.1) v.2 h₀ hb x χ q₀ :=
   rfl
 
 end SeedLines
