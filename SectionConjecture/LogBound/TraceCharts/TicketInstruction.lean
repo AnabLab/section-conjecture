@@ -1,6 +1,8 @@
 import SectionConjecture.LogBound.TorusCharts.FormalLifts
 import SectionConjecture.LogBound.TraceCharts.TicketShift
 import SectionConjecture.LogBound.PadicMatch.Base
+import SectionConjecture.LogBound.SeedEstimates.CompleteFace
+import SectionConjecture.LogBound.LocalSplitting.TwoCentres
 
 /-!
 # Frame changes read from finitely many idempotents
@@ -286,6 +288,29 @@ theorem coeff_sew_rescale (f : MvPowerSeries (A ⊕ B) W) (i : A ⊕ B → ℤ) 
   · rw [coeff_sew_of_not_nonneg _ h, coeff_sew_of_not_nonneg _ h]
     split_ifs <;> rfl
 
+/-- After rescaling, two regular series are equal exactly when they agree in
+right degree zero. -/
+theorem rescale_eq_iff (g g' : MvPowerSeries (A ⊕ B) W) :
+    sew (A ⊕ B) W (rescale keepLeft g) = sew (A ⊕ B) W (rescale keepLeft g') ↔
+      ∀ m : A → ℤ, (sew (A ⊕ B) W g).coeff (Sum.elim m 0) =
+        (sew (A ⊕ B) W g').coeff (Sum.elim m 0) := by
+  have hz (m : A → ℤ) : ∀ j : B, (Sum.elim m 0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
+  constructor
+  · intro h m
+    have e := congrArg (fun p : Puiseux (A ⊕ B) W => p.coeff (Sum.elim m 0)) h
+    simp only [coeff_sew_rescale, if_pos (hz m)] at e
+    exact e
+  · intro h
+    refine HahnSeries.ext (funext fun i => ?_)
+    rw [coeff_sew_rescale, coeff_sew_rescale]
+    split_ifs with hi
+    · have e : i = Sum.elim (i ∘ Sum.inl) 0 := funext fun
+        | .inl _ => rfl
+        | .inr j => hi j
+      rw [e]
+      exact h _
+    · rfl
+
 /-- **Étale uniqueness in right degree zero.** Two ring maps to regular
 Puiseux series agree in right degree zero as soon as they agree there on the
 base and on constant terms. -/
@@ -304,29 +329,95 @@ theorem coeff_eq_of_formallyUnramified {R₀ A' : Type*} [CommRing R₀] [CommRi
     intro i hi
     by_contra e
     exact hi (coeff_sew_of_not_nonneg _ e)
-  have key (p : A' →+* MvPowerSeries (A ⊕ B) W) (y : A') (i : A ⊕ B → ℤ) :
-      ((ρ.comp p) y).coeff i =
-        if ∀ j : B, i (.inr j) = 0 then (sew (A ⊕ B) W (p y)).coeff i else 0 :=
-    coeff_sew_rescale (p y) i
   have he : ρ.comp f₀ = ρ.comp f₀' := by
-    refine puiseux_ext_of (R₀ := R₀) (hn f₀) (hn f₀') (RingHom.ext fun r => ?_) fun y => ?_
-    · refine HahnSeries.ext (funext fun i => ?_)
-      change ((ρ.comp f₀) (algebraMap R₀ A' r)).coeff i =
-        ((ρ.comp f₀') (algebraMap R₀ A' r)).coeff i
-      rw [key, key]
-      split_ifs with hz
-      · have hi : i = Sum.elim (i ∘ Sum.inl) 0 := funext fun
-          | .inl _ => rfl
-          | .inr j => hz j
-        rw [hi]
-        exact h₀ r _
-      · rfl
-    · have hz : ∀ j : B, (0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
-      rw [key, key, if_pos hz, if_pos hz]
-      exact hc y
-  have h := congrArg (fun p => (p x).coeff (Sum.elim m 0)) he
-  simp only [key, Sum.elim_inr, Pi.zero_apply, implies_true, ↓reduceIte] at h
-  exact h
+    refine puiseux_ext_of (R₀ := R₀) (hn f₀) (hn f₀')
+      (RingHom.ext fun r => (rescale_eq_iff _ _).mpr (h₀ r)) fun y => ?_
+    have hz : ∀ j : B, (0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
+    change (sew (A ⊕ B) W (rescale keepLeft (f₀ y))).coeff 0 =
+      (sew (A ⊕ B) W (rescale keepLeft (f₀' y))).coeff 0
+    rw [coeff_sew_rescale, coeff_sew_rescale, if_pos hz, if_pos hz]
+    exact hc y
+  exact (rescale_eq_iff _ _).mp (RingHom.congr_fun he x) m
+
+/-- On polynomials, agreement in right degree zero follows from agreement on
+the constants and on the variable. -/
+theorem coeff_eq_polynomial {R : Type*} [CommRing R] {f f' : Polynomial R →+* Puiseux (A ⊕ B) W}
+    (hf : ∀ x, ∀ i ∈ (f x).support, 0 ≤ i) (hf' : ∀ x, ∀ i ∈ (f' x).support, 0 ≤ i)
+    (hC : ∀ (r : R) (m : A → ℤ), (f (Polynomial.C r)).coeff (Sum.elim m 0) =
+      (f' (Polynomial.C r)).coeff (Sum.elim m 0))
+    (hX : ∀ m : A → ℤ, (f Polynomial.X).coeff (Sum.elim m 0) =
+      (f' Polynomial.X).coeff (Sum.elim m 0)) (p : Polynomial R) (m : A → ℤ) :
+    (f p).coeff (Sum.elim m 0) = (f' p).coeff (Sum.elim m 0) := by
+  obtain ⟨f₀, rfl⟩ := exists_sew_comp f hf
+  obtain ⟨f₀', rfl⟩ := exists_sew_comp f' hf'
+  let ρ := (sew (A ⊕ B) W).comp (rescale (keepLeft (A := A) (B := B) (W := W)))
+  have he : ρ.comp f₀ = ρ.comp f₀' :=
+    Polynomial.ringHom_ext (fun r => (rescale_eq_iff _ _).mpr (hC r))
+      ((rescale_eq_iff _ _).mpr hX)
+  exact (rescale_eq_iff _ _).mp (RingHom.congr_fun he p) m
+
+section Room
+
+open LocalSplitting
+
+variable {S : Bottom} {U : Coords S} {M : MarkedChart S} (L : M.RoomLift U)
+  {A B : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
+  (s : Subst U.Var (A ⊕ B) qbar) (keep : none ∉ s.moved)
+
+include keep in
+/-- **A room in right degree zero.** Let the substitution keep the root on a
+right variable. A regular deformation of the room agrees with the run of the
+lift in right degree zero, as soon as it does on the base chart, vanishes there
+on the root, and has the constant terms of the lift. -/
+theorem room_coeff {b : B} (hroot : s.ι none = .inr b)
+    (Φ : L.r.E →+* Puiseux (A ⊕ B) qbar) (hΦ : ∀ x, ∀ i ∈ (Φ x).support, 0 ≤ i)
+    (hbase : ∀ (a : S.A) (m : A → ℤ), (Φ (L.r.rail (Polynomial.C a))).coeff (Sum.elim m 0) =
+      (s.run (U.baseSeries M.q a)).coeff (Sum.elim m 0))
+    (hX : ∀ m : A → ℤ, (Φ (L.r.rail Polynomial.X)).coeff (Sum.elim m 0) = 0)
+    (hc : ∀ x, (Φ x).coeff 0 = MvPowerSeries.constantCoeff (L.δ x))
+    (x : L.r.E) (m : A → ℤ) :
+    (Φ x).coeff (Sum.elim m 0) = (s.run (sew U.Var qbar (L.δ x))).coeff (Sum.elim m 0) := by
+  let f' := (L.runPass s keep).comp (algebraMap L.r.E L.r.M)
+  have hf'eq (y : L.r.E) : f' y = s.run (sew U.Var qbar (L.δ y)) :=
+    (show f' y = s.run (L.pass (algebraMap L.r.E L.r.M y)) from rfl).trans
+      (congrArg s.run (L.pass_algebraMap y))
+  have hsew (y : L.r.E) : ∀ i ∈ (sew U.Var qbar (L.δ y)).support, 0 ≤ i := by
+    intro i hi
+    by_contra e
+    exact hi (coeff_sew_of_not_nonneg _ e)
+  have hf' (y : L.r.E) : ∀ i ∈ (f' y).support, 0 ≤ i := by
+    rw [hf'eq]
+    exact run_support_nonneg s (hsew y)
+  have hroot' : f' (L.r.rail Polynomial.X) =
+      HahnSeries.single (s.rename (Pi.single none 1)) 1 := by
+    rw [hf'eq]
+    change s.run ((((sew U.Var qbar).comp L.δ).comp L.r.rail) Polynomial.X) = _
+    rw [L.sew_comp_lift, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, Coords.zRoot,
+      s.run_single_kept (fun i hi => Pi.single_eq_of_ne (fun (h : i = none) => keep (h ▸ hi)) _)]
+  have hbase' (a : S.A) : f' (L.r.rail (Polynomial.C a)) = s.run (U.baseSeries M.q a) := by
+    rw [hf'eq]
+    change s.run ((((sew U.Var qbar).comp L.δ).comp L.r.rail) (Polynomial.C a)) = _
+    rw [L.sew_comp_lift, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+  have h₀ := RightFace.coeff_eq_polynomial (f := Φ.comp L.r.rail) (f' := f'.comp L.r.rail)
+    (fun y => hΦ (L.r.rail y)) (fun y => hf' (L.r.rail y))
+    (fun a m => by
+      simp only [RingHom.comp_apply]
+      rw [hbase', hbase])
+    (fun m => by
+      simp only [RingHom.comp_apply]
+      rw [hX, hroot', HahnSeries.coeff_single_of_ne]
+      intro e
+      have h := congrFun e (.inr b)
+      simp only [Sum.elim_inr, Pi.zero_apply] at h
+      rw [← hroot, s.rename_ι keep, Pi.single_eq_same] at h
+      exact zero_ne_one h)
+  letI := L.r.rail.toAlgebra
+  haveI : Algebra.Etale (Polynomial S.A) L.r.E := L.r.rail_etale
+  have h := RightFace.coeff_eq_of_formallyUnramified (R₀ := Polynomial S.A) hΦ hf'
+    (fun r m => h₀ r m) (fun y => by rw [hc, hf'eq, coeff_run_zero, coeff_zero_sew]) x m
+  rw [h, hf'eq]
+
+end Room
 
 end RightFace
 
