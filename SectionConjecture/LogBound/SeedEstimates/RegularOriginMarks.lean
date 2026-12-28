@@ -24,6 +24,7 @@ variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
     {Z : E.total.pt (Sp.pt (algebraMap H.E H.A))} [ExpTheory]
 
 set_option maxHeartbeats 400000 in
+omit [ExpTheory] in
 /-- Specialize `common` using the torsion and covering clauses of
 `spread_reference_origins`. Only one fixed fibre point is used to
 choose the marks, irrespective of the number of other lifts. -/
@@ -48,7 +49,7 @@ theorem regular_origin_marks
   obtain ⟨_, _, ground, _⟩ := common ψ₀ hψ₀
   obtain ⟨J, fin, _, y, hx, _, hit⟩ := finite_desk_marks (D := D)
     (fun _ : Unit => v i₀) x x (fun _ => reg) (fun _ => reg) ⟨(), ψ₀, ground i₀⟩
-  letI : Finite J := fin
+  let : Finite J := fin
   let S := {j : J | ∃ ψ, valid ψ ∧ D.eval (y j) = ψ.comp (v i₀)}
   obtain ⟨j₀, eq₀⟩ := hit ψ₀ () (ground i₀)
   refine ⟨S, inferInstance, ⟨⟨j₀, ψ₀, hψ₀, eq₀⟩⟩, fun j => y j.val, ?_, ?_⟩

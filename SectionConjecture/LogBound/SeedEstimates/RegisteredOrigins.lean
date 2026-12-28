@@ -46,6 +46,7 @@ variable {H : Hall} {G : AGp (Sp H.E)} {E : G.VecExt}
     {Y : Panel 2 D.1 (PeriodFlags.Ix h d R)} [ExpTheory]
 
 set_option maxHeartbeats 400000 in
+omit [Module.Finite (Localization.Away U.h) A] [Algebra.Etale (Localization.Away U.h) A] in
 /-- Apply to `torsion` and `select` from `spread_reference_origins`.
 Each candidate is a valid input of `GateAt.reference_display`. -/
 theorem LivePlan.GateAt.regular_origins
@@ -86,7 +87,7 @@ theorem LivePlan.GateAt.regular_origins
       exact ⟨z, (torsion z hz).2, lift, same⟩)
   refine ⟨u₀, J, fin, ne, o, fun a => ⟨(regular a).1, (regular a).2.1⟩, ?_⟩
   intro ν ultra agree
-  letI : Finite J := fin
+  let : Finite J := fin
   exact Ultrafilter.eventually_exists_iff.mp (agree.mono fun i hi => cover (ν i) hi)
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
