@@ -20,7 +20,7 @@ variable {σ : Type} {m n : ℕ}
 def cutJoint (h : m ≤ n) : Joint σ n →ₗ[ℂ] Joint σ m where
   toFun x := (cut (Nat.succ_le_succ h) x.1, fun k => x.2 (Fin.castLE h k))
   map_add' x y := Prod.ext ((cut (Nat.succ_le_succ h)).map_add x.1 y.1) rfl
-  map_smul' c x := Prod.ext ((cut (Nat.succ_le_succ h)).map_smul c x.1) rfl
+  map_smul' c x := Prod.ext (map_smul (cut (k := ℂ) (σ := σ) (Nat.succ_le_succ h)) c x.1) rfl
 
 theorem cutJoint_fst (h : m ≤ n) (x : Joint σ n) :
     (cutJoint h x).1 = cut (Nat.succ_le_succ h) x.1 := rfl
@@ -46,16 +46,22 @@ theorem JetArc.cut_polynomialColumn (h : m ≤ n) (c : σ → ℂ) (p : MvPolyno
     Ambient.cutJoint h (JetArc.polynomialColumn c p) = JetArc.polynomialColumn c p := by
   simp only [JetArc.polynomialColumn, JetArc.cut_pointColumn, Ambient.cut_taylor]
 
+set_option maxHeartbeats 400000 in
 /-- The positive time coordinates are read at the same indices in the original series. -/
 theorem TimeJet.cut_inJoint (h : m ≤ n) (f : PowerSeries ℂ) :
     Ambient.cutJoint h (TimeJet.inJoint σ n (TimeJet.project n f)) =
       TimeJet.inJoint σ m (TimeJet.project m f) := by
   apply Prod.ext
-  · change Ambient.cut (Nat.succ_le_succ h)
-      (PowerSeries.coeff 0 f • (1 : Ambient.Space ℂ σ (n + 1))) =
-        PowerSeries.coeff 0 f • (1 : Ambient.Space ℂ σ (m + 1))
-    rw [map_smul, map_one]
-  · rfl
+  · rw [Ambient.cutJoint_fst]
+    change Ambient.cut (Nat.succ_le_succ h)
+      (TimeJet.coeff n 0 (TimeJet.project n f) • (1 : Ambient.Space ℂ σ (n + 1))) =
+        TimeJet.coeff m 0 (TimeJet.project m f) • (1 : Ambient.Space ℂ σ (m + 1))
+    rw [TimeJet.coeff_project, TimeJet.coeff_project, map_smul, map_one] <;> rfl
+  · funext k
+    rw [Ambient.cutJoint_snd]
+    change TimeJet.coeff n (Fin.castLE h k).succ (TimeJet.project n f) =
+      TimeJet.coeff m k.succ (TimeJet.project m f)
+    rw [TimeJet.coeff_project, TimeJet.coeff_project] <;> rfl
 
 theorem JetArc.cut_timePower (h : m ≤ n) (θ : ℂ) (q : ℕ) :
     Ambient.cutJoint h (JetArc.timePower σ n θ q) = JetArc.timePower σ m θ q :=
@@ -111,8 +117,8 @@ variable (b : Location A arc) (hij : i.val ≤ j.val)
 
 theorem cut_equation (l : S.equations.α) :
     Ambient.cutJoint hij (b.equation j l) = b.equation i l := by
-  by_cases ha : arc = true <;>
-    simp only [equation, ha, ↓reduceIte, JetArc.graphColumn, LinearMap.sub_apply,
+  cases arc <;>
+    simp [equation, JetArc.graphColumn, LinearMap.sub_apply,
       LinearMap.id_apply, map_sub, A.jets.cut_timeCorrection hij, JetArc.cut_polynomialColumn]
 
 theorem cut_input (l : S.inputs.α) :
@@ -124,8 +130,8 @@ theorem cut_input (l : S.inputs.α) :
 
 theorem cut_negative (l : S.inputs.α) :
     Ambient.cutJoint hij (b.negative j l) = b.negative i l := by
-  by_cases ha : arc = true <;>
-    simp only [negative, ha, ↓reduceIte, map_zero, A.jets.cut_timeCorrection hij, b.cut_input hij]
+  cases arc <;>
+    simp [negative, A.jets.cut_timeCorrection hij, b.cut_input hij]
 
 variable (I : S.equations.α → ℂ) (c : ℂ) (X N : S.inputs.α → ℂ)
 

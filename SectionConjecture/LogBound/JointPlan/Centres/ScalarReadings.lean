@@ -47,7 +47,7 @@ theorem ofTorus_cut_scalar (hij : i.val ≤ j.val)
     (b.effect j (Param.P q) (Param.I q) (Param.c q) (Param.x q) (Param.n q))) =
       outJet E i q + (u i).val * A.includeJet i
         (b.effect i (Param.P q) (Param.I q) (Param.c q) (Param.x q) (Param.n q))
-  rw [hq, map_add, map_mul, hu, ofTorus_cut_outJet, b.cut_includeJet_effect_zero hij]
+  rw [hq, map_add, map_mul, hu, ofTorus_cut_outJet b τ y L u hij, b.cut_includeJet_effect_zero hij]
 
 end Extension
 

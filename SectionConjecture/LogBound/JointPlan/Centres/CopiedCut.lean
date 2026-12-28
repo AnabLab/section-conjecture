@@ -40,14 +40,14 @@ theorem ofTorus_cut_rowJets (hij : i.val ≤ j.val) (q : Param S h d R → ℂ) 
     Ambient.cut (Nat.succ_le_succ hij) (rowJets E j q μ) = rowJets E i q μ := by
   change Ambient.cut (Nat.succ_le_succ hij) ((E).inputChange j
     (Ambient.taylor (j.val + 1) (E).endpoint (row (Param.D q) μ))) = _
-  rw [ofTorus_cut_inputChange, Ambient.cut_taylor]
+  rw [ofTorus_cut_inputChange b τ y L u hij, Ambient.cut_taylor]
   rfl
 
 theorem ofTorus_cut_outJet (hij : i.val ≤ j.val) (q : Param S h d R → ℂ) :
     Ambient.cut (Nat.succ_le_succ hij) (outJet E j q) = outJet E i q := by
   change Ambient.cut (Nat.succ_le_succ hij) ((E).outputChange j
     (Ambient.taylor (j.val + 1) (E).output (out A (Param.output q)))) = _
-  rw [ofTorus_cut_outputChange, Ambient.cut_taylor]
+  rw [ofTorus_cut_outputChange b τ y L u hij, Ambient.cut_taylor]
   rfl
 
 theorem ofTorus_cut_copiedRowJet (hij : i.val ≤ j.val)
