@@ -71,9 +71,9 @@ set_option maxHeartbeats 400000 in
 after `order` and `b₀` gives the row inputs of `CentralPlan.tape_tests`,
 with the identity embedding of the equation generators. -/
 theorem actual_tape_row
-    [Module.Free (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
-    [Module.Finite (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
-    [Algebra.Etale (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
+    [free : Module.Free (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
+    [finite : Module.Finite (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
+    [etale : Algebra.Etale (Localization.Away chart.P.d) (chart.P.Cover B₀.ring)]
     (graph : RationalJets.ExtendsChange) (smooth : H.Smooth) (M : FI) (R : ℕ)
     (lie : Fin (2 * f.π.a) ↪ e.Y ⊕ Fin f.π.a)
     (narrow : Narrows (fun j => (P j).frame))
@@ -109,6 +109,9 @@ theorem actual_tape_row
   intro ν η ι
   letI : Algebra (Localization.Away (actualValues chart).den) (chart.P.Cover B₀.ring) :=
     inferInstanceAs (Algebra (Localization.Away chart.P.d) (chart.P.Cover B₀.ring))
+  letI : Module.Free (Localization.Away (actualValues chart).den) (chart.P.Cover B₀.ring) := free
+  letI : Module.Finite (Localization.Away (actualValues chart).den) (chart.P.Cover B₀.ring) := finite
+  letI : Algebra.Etale (Localization.Away (actualValues chart).den) (chart.P.Cover B₀.ring) := etale
   exact retained_tape_row (P := P) q u₀ C (chart.P.Cover B₀.ring) graph smooth M R η ι
     narrow hslots sample
 
