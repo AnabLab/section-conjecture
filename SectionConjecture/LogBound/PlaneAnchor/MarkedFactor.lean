@@ -31,5 +31,6 @@ theorem marked_factor {n c : Type} [Fintype n] [DecidableEq n] [Fintype c] [Deci
     Matrix.mul_add, Matrix.mul_smul, ← Matrix.mul_assoc (F.D.val - 1),
     ← Matrix.mul_assoc F.g.val ((F.D.val - 1) * (B.val * Z)), hcorr, Matrix.zero_mul,
     smul_zero, add_zero, ← Matrix.mul_assoc, hI]
+  rfl
 
 end SectionConjecture.LogBound.PlaneAnchor.LinkFrame
