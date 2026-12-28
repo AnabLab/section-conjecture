@@ -60,6 +60,37 @@ section
 
 variable [Algebra.IsAlgebraic ℚ k] [Finite σ] [Finite ρ] [Finite τ]
 
+/-- For an inverse, an order and a primitive fixed in advance, so that the
+Lie frame of the flag can be formed from them first, only the clearing
+factor and the field are chosen here, still before the local data. -/
+theorem uniform_with_series_at (U₀ : V.Presentation u) (z : ρ → l.T.R)
+    (hu : Algebra.adjoin k (Set.range u) = ⊤) (b : Parameters l.T.origin u)
+    (f : l.T.R →ₐ[k] b.Series) (hf : b.IsInverse f) {r : ℕ} (e : b.J ⊕ Fin P.a ≃ Fin r)
+    (R : Primitive l.sectionAtZero e) :
+    ∃ (a : ℕ) (ha : 0 < a) (F : IntermediateField ℚ k), FiniteDimensional ℚ F ∧
+      ∀ {K : IntermediateField ℚ k}, F ≤ K → ∀ {I : Finset (PadicAlgCl p)} (D : FixedField K I)
+        {B : Disk l.T ℂ_[p]} (hv : V.Fits B) {T : Tower l.sectionAtZero u}
+        {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
+        (∀ i, u i ∈ W.ball.s) →
+        ∃ A : OnTower D hv hw z b (a ^ 2), (ArcSource.mk b f hf r e R a ha).Matches A := by
+  let := Fintype.ofFinite σ
+  obtain ⟨D₁, hg⟩ := bounded_group_at U₀ hu b f hf
+  obtain ⟨A⟩ := Vertical.Family.law l.sectionAtZero ℂ_[p]
+  obtain ⟨_, D₂, hh⟩ := RegularForms.bounded_entries A R z hu hf
+  have := D₁.ground.finite
+  have := D₂.ground.finite
+  let a := D₁.ground.den * D₂.ground.den
+  have ha := Nat.mul_pos D₁.ground.pos D₂.ground.pos
+  refine ⟨a, ha, D₁.ground.field ⊔ D₂.ground.field,
+    IntermediateField.finiteDimensional_sup _ _, ?_⟩
+  intro K hK I D B hv T W hw hs
+  have h := hK.trans D.contains
+  obtain ⟨L, g, hL, h₁⟩ := hg D.F (le_sup_left.trans h) a ha (dvd_mul_right ..)
+  obtain ⟨M, w, _, h₂⟩ := hh D.F (le_sup_right.trans h) a ha (dvd_mul_left ..)
+  obtain ⟨Z, hZ⟩ := of_series_eq D hv hw z hf A R U₀ hu hs ha hL
+    (fun i => ⟨(h₁ i).1, (h₁ i).2 D.φ⟩) (fun i => ⟨(h₂ i).1, (h₂ i).2 D.φ⟩)
+  exact ⟨Z, g, w, hZ, fun i => (h₁ i).1, fun i => (h₂ i).1⟩
+
 /-- The field and source may be fixed before the choice of local data. -/
 theorem uniform_with_series (U₀ : V.Presentation u) (z : ρ → l.T.R)
     (hu : Algebra.adjoin k (Set.range u) = ⊤) :
@@ -69,24 +100,12 @@ theorem uniform_with_series (U₀ : V.Presentation u) (z : ρ → l.T.R)
         {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
         (∀ i, u i ∈ W.ball.s) → ∃ A : OnTower D hv hw z S.b (S.a ^ 2), S.Matches A := by
   let := Fintype.ofFinite σ
-  obtain ⟨b, f, hf, D₁, hg⟩ := bounded_group U₀ hu
+  obtain ⟨b, f, hf, _⟩ := at_origin l.T u hu
   obtain ⟨A⟩ := Vertical.Family.law l.sectionAtZero ℂ_[p]
   let e := Fintype.equivFin (b.J ⊕ Fin P.a)
   obtain ⟨R⟩ := FormalExtension.primitive l.sectionAtZero e hf A
-  obtain ⟨_, D₂, hh⟩ := RegularForms.bounded_entries A R z hu hf
-  have := D₁.ground.finite
-  have := D₂.ground.finite
-  let a := D₁.ground.den * D₂.ground.den
-  have ha := Nat.mul_pos D₁.ground.pos D₂.ground.pos
-  refine ⟨⟨b, f, hf, _, e, R, a, ha⟩, D₁.ground.field ⊔ D₂.ground.field,
-    IntermediateField.finiteDimensional_sup _ _, ?_⟩
-  intro K hK I D B hv T W hw hs
-  have h := hK.trans D.contains
-  obtain ⟨L, g, hL, h₁⟩ := hg D.F (le_sup_left.trans h) a ha (dvd_mul_right ..)
-  obtain ⟨M, w, _, h₂⟩ := hh D.F (le_sup_right.trans h) a ha (dvd_mul_left ..)
-  obtain ⟨Z, hZ⟩ := of_series_eq D hv hw z hf A R U₀ hu hs ha hL
-    (fun i => ⟨(h₁ i).1, (h₁ i).2 D.φ⟩) (fun i => ⟨(h₂ i).1, (h₂ i).2 D.φ⟩)
-  exact ⟨Z, g, w, hZ, fun i => (h₁ i).1, fun i => (h₂ i).1⟩
+  obtain ⟨a, ha, F, hF, h⟩ := uniform_with_series_at U₀ z hu b f hf e R
+  exact ⟨⟨b, f, hf, _, e, R, a, ha⟩, F, hF, h⟩
 
 /-- Choose the same interpolants as in the scalar tape, retaining the
 series witnesses needed to identify the formal logarithm. -/
@@ -117,6 +136,63 @@ theorem exists_for_with_series [IsAlgClosed k] (U₀ : V.Presentation u) (z : ρ
   intro B hv T W hw hs hI
   obtain ⟨A, hA⟩ := h le_sup_right Q.ground hv hw hs
   exact ⟨A, hA, fun c => interpolation A hs hI c (pow_pos S.pos _)⟩
+
+/-- The interpolants of the scalar tape for an inverse, an order and a
+primitive fixed in advance. The clearing factor and the rational rows are
+chosen before the coding field, and the source is the same for every field. -/
+theorem exists_for_with_series_at [IsAlgClosed k] (U₀ : V.Presentation u) (z : ρ → l.T.R)
+    (hu : Algebra.adjoin k (Set.range u) = ⊤) (b : Parameters l.T.origin u)
+    (f : l.T.R →ₐ[k] b.Series) (hf : b.IsInverse f) {r : ℕ} (e : b.J ⊕ Fin P.a ≃ Fin r)
+    (R : Primitive l.sectionAtZero e) :
+    ∃ (a : ℕ) (ha : 0 < a) (E : RationalRows.Extra (U₀.slots ρ P.a)),
+      ∀ (K : IntermediateField ℚ k) [FiniteDimensional ℚ K],
+      ∃ K₀ : IntermediateField ℚ k, K ⊔ E.ground.field ≤ K₀ ∧ FiniteDimensional ℚ K₀ ∧
+      ∀ (I : Finset (PadicAlgCl p)) {N : ℕ}, 0 < N →
+      ∃ Q : ArcInput (Reserved.points (Slots σ ρ P.a) τ) K₀ I N,
+      ∀ {B : Disk l.T ℂ_[p]} (hv : V.Fits B) {T : Tower l.sectionAtZero u}
+        {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
+      (∀ i, u i ∈ W.ball.s) → (∀ i, l.T.atZero (PadicAlgCl p) (u i) ∈ field ℚ_[p] I) →
+      ∃ A : OnTower Q.ground hv hw z b (a ^ 2), (ArcSource.mk b f hf r e R a ha).Matches A ∧
+        ∀ c : ℕ, ∃ H ∈ 𝓝 l.zero, ∀ s : l.Multiple, s.tuple ∈ H → ∀ d : LocalData W z I s,
+          Nonempty (Interpolation A c d) := by
+  obtain ⟨E⟩ := RationalRows.Extra.exists_for (U₀.slots ρ P.a)
+  obtain ⟨a, ha, F, hF, h⟩ := uniform_with_series_at U₀ z hu b f hf e R
+  refine ⟨a, ha, E, fun K _ => ?_⟩
+  have := E.ground.finite
+  have := IntermediateField.finiteDimensional_sup K E.ground.field
+  let K₀ := K ⊔ E.ground.field ⊔ F
+  have hK : FiniteDimensional ℚ K₀ := IntermediateField.finiteDimensional_sup _ _
+  refine ⟨K₀, le_sup_left, hK, ?_⟩
+  intro I N hN
+  obtain ⟨Q⟩ := ArcInput.exists_for (Reserved.points (Slots σ ρ P.a) τ) K₀ I hN
+  refine ⟨Q, ?_⟩
+  intro B hv T W hw hs hI
+  obtain ⟨A, hA⟩ := h le_sup_right Q.ground hv hw hs
+  exact ⟨A, hA, fun c => interpolation A hs hI c (pow_pos ha _)⟩
+
+/-- As `exists_for_with_series`, but the source (inverse, order, primitive and
+clearing factor) and the rational rows are chosen once, before the coding
+field, so that the Lie frame formed from the source serves every field. -/
+theorem exists_source_with_series [IsAlgClosed k] (U₀ : V.Presentation u) (z : ρ → l.T.R)
+    (hu : Algebra.adjoin k (Set.range u) = ⊤) :
+    ∃ (S : ArcSource l u) (E : RationalRows.Extra (U₀.slots ρ P.a)),
+      ∀ (K : IntermediateField ℚ k) [FiniteDimensional ℚ K],
+      ∃ K₀ : IntermediateField ℚ k, K ⊔ E.ground.field ≤ K₀ ∧ FiniteDimensional ℚ K₀ ∧
+      ∀ (I : Finset (PadicAlgCl p)) {N : ℕ}, 0 < N →
+      ∃ Q : ArcInput (Reserved.points (Slots σ ρ P.a) τ) K₀ I N,
+      ∀ {B : Disk l.T ℂ_[p]} (hv : V.Fits B) {T : Tower l.sectionAtZero u}
+        {W : Patch T (PadicAlgCl p)} (hw : Nested W B),
+      (∀ i, u i ∈ W.ball.s) → (∀ i, l.T.atZero (PadicAlgCl p) (u i) ∈ field ℚ_[p] I) →
+      ∃ A : OnTower Q.ground hv hw z S.b (S.a ^ 2), S.Matches A ∧
+        ∀ c : ℕ, ∃ H ∈ 𝓝 l.zero, ∀ s : l.Multiple, s.tuple ∈ H → ∀ d : LocalData W z I s,
+          Nonempty (Interpolation A c d) := by
+  let := Fintype.ofFinite σ
+  obtain ⟨b, f, hf, _⟩ := at_origin l.T u hu
+  obtain ⟨A⟩ := Vertical.Family.law l.sectionAtZero ℂ_[p]
+  let e := Fintype.equivFin (b.J ⊕ Fin P.a)
+  obtain ⟨R⟩ := FormalExtension.primitive l.sectionAtZero e hf A
+  obtain ⟨a, ha, E, h⟩ := exists_for_with_series_at U₀ z hu b f hf e R
+  exact ⟨⟨b, f, hf, _, e, R, a, ha⟩, E, h⟩
 
 end
 
