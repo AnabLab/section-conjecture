@@ -46,14 +46,15 @@ private theorem closed_places :
           map_add' := ha }
       exact ⟨complexPoint q, rfl⟩
   rw [eq]
+  have ev (i : k) : Continuous (fun f : k → ℂ => f i) := continuous_apply i
   apply IsClosed.inter
   · apply IsClosed.inter
     · exact (isClosed_eq (continuous_apply _) continuous_const).inter
         (isClosed_eq (continuous_apply _) continuous_const)
-    · exact isClosed_iInter fun _ => isClosed_iInter fun _ =>
-        isClosed_eq (continuous_apply _) ((continuous_apply _).add (continuous_apply _))
-  · exact isClosed_iInter fun _ => isClosed_iInter fun _ =>
-      isClosed_eq (continuous_apply _) ((continuous_apply _).mul (continuous_apply _))
+    · exact isClosed_iInter fun a => isClosed_iInter fun b =>
+        isClosed_eq (continuous_apply _) ((ev a).add (ev b))
+  · exact isClosed_iInter fun a => isClosed_iInter fun b =>
+      isClosed_eq (continuous_apply _) ((ev a).mul (ev b))
 
 theorem compact_places (k : Type) [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] :
     IsCompact (Set.univ : Set (Pt k)) := by
