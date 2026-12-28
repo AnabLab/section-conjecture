@@ -49,12 +49,13 @@ variable {h d R : ℕ} {T : FlagData K h} {t : FrameData T d R}
 set_option maxHeartbeats 400000 in
 /-- No display, splitting, torsion offset or compact set occurs in the
 choice of the three regularity tests. -/
-theorem CentralPlan.before_rebase_ranks
+theorem CentralPlan.before_rebase_ranks_eval
     (p : CentralPlan ok D Y (shiftedFlag T d R) s)
     (charts : s.ReturnCharts) (c : JetChart t D.1) :
     ∃ e : D.1.A, e ≠ 0 ∧
       ∀ {X : Panel 2 D.1 (PeriodFlags.Ix h d R)} (f : X.Map Y), f.dR = 1 →
       ∃ q : CentralPlan ok D X (shiftedFlag T d R) s,
+        (∀ φ : D.1.A →+* ℂ, q.evaluate φ = p.evaluate φ) ∧
         (∀ {L : Type} [Field L] (φ : D.1.A →+* L), φ e ≠ 0 →
           q.evaluate φ = (c.target φ).shift (R : ℤ)) ∧
         ∀ (a : DisplayColumns q) (b : a.u.Basis) {band : CentralBand}
@@ -73,7 +74,7 @@ theorem CentralPlan.before_rebase_ranks
   refine ⟨x * y * z, mul_ne_zero hn hz, ?_⟩
   intro X f hd
   obtain ⟨q, ev, same⟩ := p.comap_identity f hd
-  refine ⟨q, ?_, ?_⟩
+  refine ⟨q, fun φ => ev φ, ?_, ?_⟩
   · intro L _ φ hφ
     rw [_root_.map_mul, mul_ne_zero_iff] at hφ
     exact (ev φ).trans (agree φ hφ.2)
@@ -95,5 +96,30 @@ theorem CentralPlan.before_rebase_ranks
       refine eq.trans ((a.kernelRank_cold b forgotten poly _ r).trans ?_)
       rw [PointComparison.H, quiescent_mu, same]
     exact (one v).trans ((dormant v w hv.1.2 hw.1.2 r).trans (one w).symm)
+
+set_option maxHeartbeats 400000 in
+/-- No display, splitting, torsion offset or compact set occurs in the
+choice of the three regularity tests. -/
+theorem CentralPlan.before_rebase_ranks
+    (p : CentralPlan ok D Y (shiftedFlag T d R) s)
+    (charts : s.ReturnCharts) (c : JetChart t D.1) :
+    ∃ e : D.1.A, e ≠ 0 ∧
+      ∀ {X : Panel 2 D.1 (PeriodFlags.Ix h d R)} (f : X.Map Y), f.dR = 1 →
+      ∃ q : CentralPlan ok D X (shiftedFlag T d R) s,
+        (∀ {L : Type} [Field L] (φ : D.1.A →+* L), φ e ≠ 0 →
+          q.evaluate φ = (c.target φ).shift (R : ℤ)) ∧
+        ∀ (a : DisplayColumns q) (b : a.u.Basis) {band : CentralBand}
+          (forgotten : a.u.forgotten.α → ℝ)
+          (poly : ∀ w, ShortTranslations.Frame h (band.band w).len)
+          {ι : Type} [Finite ι] (π : MvPolynomial ι ℚ →+* D.1.A) (onto : Surjective π)
+          (wb wa : (a.cold.live.table π onto).Window a.cold.live.plan)
+          (v w : EmbeddingReturn D.1),
+          wb.b = 1 → wa.b = 1 → D.1.eval v.y e ≠ 0 → D.1.eval w.y e ≠ 0 →
+            Bare.Window.KernelRanks (a.side b forgotten poly) wb wa v w := by
+  obtain ⟨e, he, get⟩ := p.before_rebase_ranks_eval charts c
+  refine ⟨e, he, ?_⟩
+  intro X f hd
+  obtain ⟨q, _, reg, ranks⟩ := get f hd
+  exact ⟨q, reg, ranks⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
