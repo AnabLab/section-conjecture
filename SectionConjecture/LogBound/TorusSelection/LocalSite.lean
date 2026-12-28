@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TorusSelection.GateTasks
 import SectionConjecture.LogBound.TorusExpansion.ArcSources
+import SectionConjecture.LogBound.TorusSelection.ArcCharts
 import SectionConjecture.LogBound.InverseChart.UniformGerm
 import SectionConjecture.LogBound.TorusExpansion.PricedRecords
 import SectionConjecture.LogBound.TraceCharts.Perturbation
@@ -16,7 +17,9 @@ then `X` and `η`, every admissible disk and patch, a tail of `J`, one `N`
 and `H`, then every admissible multiple, data and level condition.
 
 * Before the disk: the Extra, the field `K₀` and the arc source `S` of
-  `exists_for_with_series`, a perturbation chart, and the mixed patch with its
+  `ArcChart.exists_for_with_series` for the arc chart `C` fixed by Prefix, so that
+  `S` is `C.source a ha` (the inverse, order and primitive of `C`, which give the
+  Lie frame of the flag, with Local's clearing factor `a`), a perturbation chart, and the mixed patch with its
   right data from `Perturbation.exists_data` for `ν = S.b` and the denominator
   of the common pullback `r.P` of all seeds.
 * `X` contains `V.den`, the denominator `d₂` of the tower, `e.Y` and the
@@ -260,7 +263,10 @@ theorem orderedPairPrices_mono {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ 
 with one order, one depth `R₀'` and one interpolation, and for every seed the
 pair prices and both packet menus at that order. -/
 structure SeedSite (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ)
-    (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (z : LocalAt u) extends SiteCert r.P.d z where
+    (C : ArcChart l (fun g : e.Y => g.val)) (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (z : LocalAt u)
+    extends SiteCert r.P.d z where
+  /-- The arc source has the inverse, order and primitive of the prescribed chart. -/
+  chart : ArcChart.ofSource S = C
   pK : ϑ → ℝ
   pF : ∀ t, Finset (M t).S.A
   pD : ϑ → ℝ
@@ -281,16 +287,17 @@ set_option maxHeartbeats 400000 in
 /-- **Local, for all seeds at once.** One `η`, one tail of `J`, one `N` and one `H`
 for the finite family of seeds; the order is above the thresholds of every seed. -/
 theorem local_seeds [Finite ϑ] (u : RegisterAt a)
-    (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (M : ∀ t, SeedMixed r t)
-    (C₀ : ℕ) (hC₀ : 0 < C₀) :
-    Local u (fun z => Nonempty (SeedSite r M C₀ z)) := by
+    (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (C : ArcChart l (fun g : e.Y => g.val))
+    (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (hC₀ : 0 < C₀) :
+    Local u (fun z => Nonempty (SeedSite r C M C₀ z)) := by
   have := e.A.finite
   have := Fintype.ofFinite ϑ
   have hp2 : p ≠ 2 := by
     rintro rfl
     exact (Nat.not_even_iff_odd.mpr x.odd) even_two
-  obtain ⟨E, K₀, S, hK, hfin, hQ⟩ :=
-    exists_for_with_series u.F (fun y : e.Y => y.val) e.gen e.A.field
+  obtain ⟨sa, sha, E, hE₀⟩ := C.exists_for_with_series u.F (fun y : e.Y => y.val) e.gen
+  obtain ⟨K₀, hK, hfin, hQ⟩ := hE₀ e.A.field
+  set S := C.source sa sha with hS
   obtain ⟨Dp⟩ := TraceCharts.Perturbation.nonempty f.π.toProjector
   obtain ⟨pe, patch, imm, pv, right, hv₀, hvp, hargs⟩ := Dp.exists_data S.b r.P.d r.P.regular
   intro t₀ ht δ hδ hδ₁
@@ -376,7 +383,7 @@ theorem local_seeds [Finite ϑ] (u : RegisterAt a)
   intro s _ hsH data h
   have Y := (hY s hsH data).some
   exact ⟨{
-    E := E, K₀ := K₀, hK := hK, fin := hfin, S := S, Dp := Dp
+    E := E, K₀ := K₀, hK := hK, fin := hfin, S := S, chart := rfl, Dp := Dp
     pe := pe, patch := patch, imm := imm, pv := pv, right := right, hv₀ := hv₀, hvp := hvp
     hargs := hargs
     Q := Q, A := A, hm := hA, centered := hC
