@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.ColdLanding
+import SectionConjecture.LogBound.SeedEstimates.CoordinateWeight
 import SectionConjecture.LogBound.SeedEstimates.LiveIssued
 
 /-!
