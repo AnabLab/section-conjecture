@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusLevels.BeltIssue
+import SectionConjecture.LogBound.OperandCosts.Idle
 
 /-!
 # Common choices of the direct packets
@@ -106,6 +107,8 @@ structure DirectCommon (U₁ : Type) [CommRing U₁] [IsDomain U₁] (lifts : �
   room : a.plan.ScoreRoom ((spread.generic.table lifts).prescription.instructions delay) η
   cost : Placements.Prices a.plan i z₀
     ((spread.generic.table lifts).prescription.instructions delay).limit
+  letters : (((spread.generic.table lifts).prescription.instructions delay).limit : ℝ) + 2 ≤
+    a.plan.env.F
 
 variable {a} {U₁ : Type} [CommRing U₁] [IsDomain U₁] {lifts : ℕ+}
   {hi : a.plan.threshold ≤ i} {P : Packet r E D B U.W t i w₁.w.q}
@@ -135,6 +138,69 @@ structure Ordinary where
     ∀ hn : c.counts.start j ≤ n,
       Common (main n j hn ν y τ hτ ℓ).1 a.plan.env.F (commonHeight w₁.w P) y.1.exponent
         c.cost.growth C₁ C₂ (OperandPairs.orders hn y)
+
+/-- The two numerical conditions under which an actual ordinary bank is issued on a day:
+it fits with the common margin, and it passes the ordinary test at the offsets `C₁`, `C₂`
+fixed at issue (trmean 190–222). -/
+def Retained {n j : ℕ} (hn : c.counts.start j ≤ n) (ν : Request (2 * f.π.a) d)
+    (y : a.plan.Active) (τ : LogBound.Test)
+    (A : Banks (c.table.design n j ν y τ) (c.counts.len n j ν y)
+      ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim)) (C₁ C₂ : ℝ) : Prop :=
+  A.Fits (P.two w₁.w) n j (a.plan.cutoff + Placements.fixedMargin (r.round.k i) c.η j /
+      (units (P.two w₁.w) n j).R) a.plan.env ∧
+    Common A a.plan.env.F (commonHeight w₁.w P) y.1.exponent c.cost.growth C₁ C₂
+      (OperandPairs.orders hn y)
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- The idle bank fits with the common margin on every day, by the room and the format
+bound of the table. -/
+theorem idle_fitted {n j : ℕ} (hn : c.counts.start j ≤ n) (ν : Request (2 * f.π.a) d)
+    (y : a.plan.Active) (τ : LogBound.Test) :
+    (Banks.idle (c.table.design n j ν y τ) (c.counts.len n j ν y)
+      ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim)).Fits (P.two w₁.w) n j
+      (a.plan.cutoff + Placements.fixedMargin (r.round.k i) c.η j /
+        (units (P.two w₁.w) n j).R) a.plan.env := by
+  refine Banks.idle_fits (P.two w₁.w) n j (c.counts.positive n j hn ν y)
+    ((add_le_add_left (Nat.cast_le.mpr (c.table.bound n j ν y τ)) 2).trans c.letters) ?_
+  rw [Placements.fixedMargin_units]
+  exact c.room n j ν y τ
+
+/-- **The issued ordinary blocks** from actual banks and offsets fixed at issue. On a day
+where the actual bank satisfies `Retained` it is issued; otherwise the idle bank. Only the
+retained days of the sample are read later, and on them the actual bank is issued
+(`ordinaryOf_main`). The depth estimate holds on every day. -/
+noncomputable def ordinaryOf
+    (actual : ∀ n j ν y τ, τ ≠ LogBound.Test.H → P.Label →
+      Banks (c.table.design n j ν y τ) (c.counts.len n j ν y)
+        ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim))
+    (offsets : ℕ → Request (2 * f.π.a) d → a.plan.Active → LogBound.Test → P.Label → ℝ × ℝ)
+    (hoff : ∀ j ν y τ ℓ, 0 ≤ (offsets j ν y τ ℓ).1 ∧ 0 ≤ (offsets j ν y τ ℓ).2) :
+    c.Ordinary where
+  main n j hn ν y τ hτ ℓ :=
+    haveI := Classical.propDecidable
+    if h : c.Retained hn ν y τ (actual n j ν y τ hτ ℓ) (offsets j ν y τ ℓ).1
+        (offsets j ν y τ ℓ).2 then ⟨actual n j ν y τ hτ ℓ, h.1⟩
+    else ⟨Banks.idle _ _ _, c.idle_fitted hn ν y τ⟩
+  depths j ν y τ hτ ℓ := by
+    refine ⟨(offsets j ν y τ ℓ).1, (offsets j ν y τ ℓ).2, Eventually.of_forall fun n hn => ?_⟩
+    by_cases h : c.Retained hn ν y τ (actual n j ν y τ hτ ℓ) (offsets j ν y τ ℓ).1
+        (offsets j ν y τ ℓ).2
+    · simp only [h, ↓reduceDIte]
+      exact h.2
+    · simp only [h, ↓reduceDIte]
+      exact Banks.idle_common (zero_le_one.trans a.plan.env.one) (P.two w₁.w)
+        (zero_le_one.trans (one_le_commonHeight w₁.w P)) (zero_le_one.trans c.cost.one)
+        (hoff j ν y τ ℓ).1 (hoff j ν y τ ℓ).2
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- On a retained day the issued ordinary bank is the actual one. -/
+theorem ordinaryOf_main {actual offsets hoff} {n j : ℕ} (hn : c.counts.start j ≤ n)
+    (ν : Request (2 * f.π.a) d) (y : a.plan.Active) (τ : LogBound.Test)
+    (hτ : τ ≠ LogBound.Test.H) (ℓ : P.Label)
+    (h : c.Retained hn ν y τ (actual n j ν y τ hτ ℓ) (offsets j ν y τ ℓ).1
+      (offsets j ν y τ ℓ).2) :
+    ((c.ordinaryOf actual offsets hoff).main n j hn ν y τ hτ ℓ).1 = actual n j ν y τ hτ ℓ := by
+  simp only [ordinaryOf, h, ↓reduceDIte]
 
 /-- **The two collected H banks** (trchoice 407–425, trmean 190–268): the lead and the
 common bank on each label, the shared axes, both block labels, and on each label the lead
