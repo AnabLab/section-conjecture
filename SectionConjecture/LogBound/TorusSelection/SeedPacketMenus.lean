@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusSelection.LocalSite
+import SectionConjecture.LogBound.TorusSelection.ModelSite
 import SectionConjecture.LogBound.TraceCharts.SeedOrdered
 
 /-!
@@ -14,7 +14,9 @@ One threshold `c₃` (from `SeedLines.origin_inks`, for the odd bound `C₀` and
 odd prime `p`) serves all seeds, all levels, every joint root order whose odd
 part divides `C₀`, every packet and every interpolation. It is chosen after the
 mixed patch and before `Q` and `A`, so `seedMenus` is a valid `Menus` input of
-`local_seeds` (`local_seeds_menus`).
+`local_seeds` (`local_seeds_menus`) and of `local_task_seeds`
+(`local_task_seed_menus`). `opens_seeds` holds for any menus. So Local and Opens
+keep no named input of their own besides the seed realization (`r`, `Ls`, `F`).
 -/
 
 set_option autoImplicit false
@@ -182,6 +184,16 @@ theorem local_seeds_menus [Algebra.IsAlgebraic ℚ k] [∀ t, Nonempty (Jᵣ t)]
     (C₀ : ℕ) (hC₀ : 0 < C₀) :
     Local u (fun z => Nonempty (SeedSite r C Ls F (seedMenus Ls F C₀) C₀ z)) :=
   local_seeds u r C Ls F (seedMenus Ls F C₀) (seedMenus_eventually Ls F C₀ hC₀) C₀ hC₀
+
+/-- **The Local task with the seed menus.** `local_task_seeds` for the packet menus of all
+seeds: if every seed site is a local site of `K`, then `K.localTask` holds. -/
+theorem local_task_seed_menus [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] [Algebra f.π.F ℂ]
+    [∀ t, Nonempty (Jᵣ t)] (K : Certificates e) {C : ArcChart l (fun g : e.Y => g.val)}
+    {C₀ : ℕ} (hC₀ : 0 < C₀)
+    (hsite : ∀ {a : StageAt e} {u : RegisterAt a} (z : LocalAt u),
+      Nonempty (SeedSite r C Ls F (seedMenus Ls F C₀) C₀ z) → K.site z) :
+    K.localTask :=
+  local_task_seeds K (seedMenus_eventually Ls F C₀ hC₀) hC₀ hsite
 
 end Coverage
 end
