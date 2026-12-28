@@ -49,6 +49,8 @@ structure PencilFamily (z : ι → J.A) (b : Terms d → J.A)
   compat : Compatible (Cell.single (model (P.star.loc.ψ ∘ pencil P (p ∘ a) b)).sft)
   A : Plain J.E (Terms d)
   poly : A.poly = test d J.E
+  c : Hom P.star.U.H A.H
+  coeff : ∀ i, c.ψ (A.X i) = P.star.loc.ψ (pencil P (p ∘ a) b i)
   smoothing : ∀ {n : Type} [Fintype n] [DecidableEq n] {Y : Panel 2 J n}
     (B : PlaneSection P Y), B.curve = (model (P.star.loc.ψ ∘ pencil P (p ∘ a) b)).sft →
       Nonempty (PlaneSmoothing B A)
@@ -74,6 +76,6 @@ theorem pencil_family [BettiMarkingLaws] (hd : 3 ≤ d) {z : ι → J.A} {b : Te
   obtain ⟨sm, gc, dim, compat, smooth⟩ :=
     star_curve Q (p ∘ a) b A hd ht (c.comp v.toHom) coeff
   exact ⟨⟨hz, _, live, Q, D, g.comp v, time, hinf, m, hm, n, hn,
-    sm, gc, dim, compat, A, ht, smooth⟩⟩
+    sm, gc, dim, compat, A, ht, c.comp v.toHom, coeff, smooth⟩⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneEquation
