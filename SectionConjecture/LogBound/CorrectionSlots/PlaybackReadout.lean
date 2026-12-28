@@ -34,7 +34,8 @@ private theorem finiteValue_support {w : MonomialWeights (output V)}
           ((i : ℚ) ^ R)⁻¹ • monoEval m (Ambient.coord n z) ^ i :=
   Finset.sum_subset h fun m _ hm => by
     change (↑(coeff m w) : Ambient.Space ℂ (output V) n) * _ = 0
-    rw [MvPolynomial.notMem_support_iff.mp hm, Int.cast_zero, zero_mul]
+    have zero : coeff m w = 0 := MvPolynomial.notMem_support_iff.mp hm
+    rw [zero, Int.cast_zero, zero_mul]
 
 /-- Adding weights adds the responses, including when their supports overlap. -/
 theorem slotRead_add (w u : MonomialWeights (output V)) :
@@ -125,7 +126,7 @@ theorem slot_equation (i) :
       (A.physical.weight (A.physical.shared (.inl i)))
       (A.physical.weight (A.physical.second i))).trans ?_
     refine (congrArg₂ (· + ·) shared ((A.read_second e he base hn i).2 hw)).trans ?_
-    simp only [if_pos rfl]
+    simp only [↓reduceIte]
     ring
 
 end SectionConjecture.LogBound.Coding.SmallColumns.Table

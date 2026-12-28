@@ -38,7 +38,7 @@ private theorem decay_power {k s : ℝ} (hk : 0 ≤ k) {l : ℕ} (hl : 0 < l)
 
 variable {V : FI} (n K L : ℕ) (w : MonomialWeights (output V)) (y : output V → ℂˣ)
 
-local notation "q₀" => (fun i => (y i).val)
+local notation "q₀" => (fun i => Units.val (y i))
 local notation "J" => Ambient.Space ℂ (output V) (n + 1)
 
 /-- Convert a read in the ordinary displacement algebra into a prescription
@@ -73,6 +73,8 @@ theorem physicalLift_prescribed (Y : output V → ℂ) (hy : spin ∘ Y = q₀)
   · have eq := congrArg (fun z => jetCoeff (output V) (n + 1) z ⟨l, hl⟩)
       (physicalCut_prescribed n K L w y x P read jet)
     simp only [jetCoeff_proj] at eq
+    change coeff l (physicalCut (.inr 2) (n + 1) K w q₀) =
+      coeff l (playbackScale (n + 1) L • P) at eq
     rw [← eq]
     refine physicalCut_coeff (.inr 2) (n + 1) K w q₀ Y hy hW hδ degree ?_ ?_ l
     · intro m hm
@@ -82,8 +84,11 @@ theorem physicalLift_prescribed (Y : output V → ℂ) (hy : spin ∘ Y = q₀)
   · have h1 : (lift (n + 1) w Y).totalDegree < n + 1 :=
       (Nat.le_sub_one_iff_lt (Nat.succ_pos n)).mp (totalDegree_qLift (n + 1) w (spin ∘ Y))
     have h2 := (totalDegree_smul_le (playbackScale (n + 1) L) P).trans_lt low
-    rw [coeff_eq_zero_of_totalDegree_lt (h1.trans_le (le_of_not_gt hl)),
-      coeff_eq_zero_of_totalDegree_lt (h2.trans_le (le_of_not_gt hl)), sub_zero, norm_zero]
+    have zero₁ : coeff l (lift (n + 1) w Y) = 0 :=
+      coeff_eq_zero_of_totalDegree_lt (h1.trans_le (le_of_not_gt hl))
+    have zero₂ : coeff l (playbackScale (n + 1) L • P) = 0 :=
+      coeff_eq_zero_of_totalDegree_lt (h2.trans_le (le_of_not_gt hl))
+    rw [zero₁, zero₂, sub_zero, norm_zero]
     unfold physicalTailCost
     positivity
 
