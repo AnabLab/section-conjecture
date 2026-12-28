@@ -158,6 +158,21 @@ private theorem eval_joined_corner {A : Type} [CommRing A] (f : K →+* A) {N : 
   · intro h
     exact absurd (Finset.mem_range.mpr (by omega)) h
 
+/-- On the line at infinity the joined form is `1` at the projection centre
+and restricts to `y * G(y, 0)` on the chart `x = 1` after applying `σ`. -/
+theorem joinedForm_at_infinity (σ : K →+* ℂ) {m : ℕ} {H G : K[X][X]} (hc : ChartDegrees m H G) :
+    MvPolynomial.eval ![1, 0, 0] (form (σ ∘ joinedForm H (m + 1))) = 1 ∧
+    ∀ y : ℂ, MvPolynomial.eval ![y, 0, 1] (form (σ ∘ joinedForm H (m + 1))) =
+      ((X * G.map (evalRingHom 0)).map σ).eval y := by
+  rw [← map_form]
+  constructor
+  · rw [MvPolynomial.eval_map, eval_joined_corner σ hc.attach]
+  · intro y
+    have hσ : eval₂RingHom σ 0 = σ.comp (evalRingHom 0) :=
+      RingHom.ext fun p => (eval₂_at_zero σ).trans (congrArg σ (coeff_zero_eq_eval_zero p))
+    rw [MvPolynomial.eval_map, eval_joined_infinity σ hc.attach, Polynomial.eval_map]
+    simp only [eval₂_mul, eval₂_X, eval₂_map, hσ]
+
 private theorem eval_joined_line {A : Type} [CommRing A] (f : K →+* A) (H : K[X][X]) (N : ℕ)
     (v : Fin 3 → A) (h0 : v 0 = 0) : MvPolynomial.eval₂ f v (form (joinedForm H N)) = 0 := by
   rw [eval_form]

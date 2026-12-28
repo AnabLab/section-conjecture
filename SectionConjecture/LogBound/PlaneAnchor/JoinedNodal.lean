@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
 import SectionConjecture.LogBound.PlaneAnchor.JoinedModel
 import SectionConjecture.LogBound.PlaneAnchor.NodalForm
 
@@ -38,7 +39,7 @@ Proof: at `![1, 0, 0]` only the term `t = (m + 1, 0, 0)` survives (`form`, `Term
 monic of degree `m` in `y` (`ChartDegrees`). -/
 theorem joinedForm_monic {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]} (hc : ChartDegrees m H G) :
     MvPolynomial.eval ![1, 0, 0] (form (σ ∘ joinedForm H (m + 1))) = 1 := by
-  sorry
+  exact (joinedForm_at_infinity σ hc).1
 
 /-- **Simple intersection with the line at infinity `z = 0`.** On `z = 0`, `x = 1`, the joined
 form is `y * G(y, 0)` (mapped by `σ`), so its zeros there are simple roots in `y`.
@@ -52,7 +53,7 @@ theorem joinedForm_infinity {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]} (hc : C
     (hs : (X * G.map (evalRingHom 0)).Separable) (y : ℂ)
     (hy : MvPolynomial.eval ![y, 0, 1] (form (σ ∘ joinedForm H (m + 1))) = 0) :
     MvPolynomial.eval ![y, 0, 1] (MvPolynomial.pderiv 0 (form (σ ∘ joinedForm H (m + 1)))) ≠ 0 := by
-  sorry
+  exact simple_infinity_of_separable _ _ (hs.map (f := σ)) (joinedForm_at_infinity σ hc).2 y hy
 
 variable {V : SchFT K} {P Q : V.ratPt} {n : ℕ}
     {J : JoiningSection V P Q n} [Fintype J.ι] {c d : (Fin n → J.ι) → K}
