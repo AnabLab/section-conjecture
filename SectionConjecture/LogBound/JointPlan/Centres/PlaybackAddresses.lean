@@ -52,17 +52,25 @@ private theorem sideInputs_apply (b : Bool) (v : twinInputs I X → ℂ) :
         (v (.inr (b, .inl ()))) (fun j => v (.inr (b, .inr (.inl j))))
         (fun j => v (.inr (b, .inr (.inr j)))) 0 := rfl
 
+private theorem single_one {J : Type} [DecidableEq J] (i : J) :
+    (Pi.single i 1 : J → ℂ) = fun j => if j = i then 1 else 0 := by
+  funext j
+  by_cases h : j = i
+  · subst j
+    simp
+  · rw [Pi.single_eq_of_ne h, ite_eq_right h]
+
 private theorem sideInputs_equation (b : Bool) (i : I.α) :
     sideInputs W I X O h d R b (Pi.single (.inl i) 1 : twinInputs I X → ℂ) =
       if b then 0 else
         (Pi.single (.inl (.inr i)) 1 : LongScalar (Restriction.systems W h d R I X O) → ℂ) := by
-  rw [sideInputs_apply]
+  simp only [sideInputs_apply, single_one]
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> cases b <;>
-    simp [scalarVector, Pi.single_apply,
+    simp [scalarVector, LongScalar, twinInputs,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (simp [Pi.single_apply] <;> grind)
+    rfl
 
 set_option maxHeartbeats 400000 in
 private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
@@ -71,14 +79,14 @@ private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
         (Pi.single (sharedAddress W I X O h d R r) 1 :
           LongScalar (Restriction.systems W h d R I X O) → ℂ)
       else 0 := by
-  rw [sideInputs_apply]
+  simp only [sideInputs_apply, single_one]
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> rcases r with ⟨⟩ | i | i <;>
     cases b <;> cases b' <;>
-    simp [scalarVector, Pi.single_apply, sharedAddress,
+    simp [scalarVector, LongScalar, twinInputs, sharedAddress,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (simp [Pi.single_apply] <;> grind)
+    rfl
 
 end Single
 
