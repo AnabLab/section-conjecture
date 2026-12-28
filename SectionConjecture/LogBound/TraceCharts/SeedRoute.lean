@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TraceCharts.SeedGraph
 import SectionConjecture.LogBound.TraceCharts.SeedVertices
+import SectionConjecture.LogBound.MovingGates.AllMarkings
 
 /-!
 # Formal walks on the joint graph
@@ -64,7 +65,6 @@ abbrev seedCoords (F₀ : SeedFrames R.cage.W) (m : ℕ) :=
 end SeedLine
 
 open scoped TensorProduct
-open Arith LocalSplitting FullRows Specialize EndpointBase
 
 namespace SeedLines
 

@@ -140,6 +140,96 @@ variable {k : Type} [Field k] [CharZero k] {G : AbVar k} {n N : ℕ} {V : Univer
 
 open OAI.AlgebraicGeometry.ZilberPink Coefficients LegendreFamily Transport
 
+namespace SeedLine
+
+variable {c₀ : T} (R : SeedLine C p q P Q c₀) [IsAlgClosed k] [IsDomain T]
+    {F : SeedFrames R.cage.W} {b₁ : ℕ} {e₀ : ℕ+}
+    (he : Nat.card (GL F.I (ZMod (2 ^ b₁))) ∣ e₀.val) (j : J)
+
+local notation "N₁" => C.P.Cover B.ring
+local notation "rr" => R.seedRoom he j
+local notation "fromOrigin" => RingHom.comp (C.P.fromSpread B.ring) R.M.A.incl
+
+variable {I₀ Λ : Type} [Fintype I₀] [Fintype Λ] {e : Λ → ℕ+} {W : Λ → ℝ}
+  {iσ iκ : Λ} {H₀ L₀ ρ ρ₀ : ℝ} {z₀ : I₀ → ℂ}
+
+/-- Each angular sample of a vertex gives a differentiable function
+of the base coordinates of the lifted graph. The larger radius only
+enters the bound on the scaled displacements. -/
+theorem seedDifferentiableAt_sample (u : (I₀ → ℂ) → N₁ →+* ℂ)
+    (δ : ∀ z, Sol (u z) (R.seedSheet he j))
+    (b : (I₀ → ℂ) → ℂ → R.M.D.R →+* ℂ)
+    (hx : ∀ᶠ z in 𝓝 z₀, ∀ a, AnalyticAt ℂ (fun w => u w ((fromOrigin) a)) z)
+    (hδ : ∀ a, ContinuousAt (fun z => (δ z).toRingHom.comp (R.seedRes he j) a) z₀)
+    (hb : ∀ᶠ z in 𝓝 z₀, b z 0 = ((u z).comp (fromOrigin)).comp R.M.D.ev ∧
+      ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) →
+        (∀ a, b z s (algebraMap R.M.A.R[X] R.M.D.R a) = eval₂ ((u z).comp (fromOrigin)) s a) ∧
+        (∀ t, AnalyticAt ℂ (fun s => b z s t) s) ∧
+        VertexBounds R.M.centre R.M.line.holes H₀ L₀ (b z s))
+    (hρ : 1 < ρ) (hlt : ρ < ρ₀)
+    (hr : ∀ z ∈ ball (0 : Λ → ℂ) ρ₀, ∀ l, H₀ * (1 + L₀) < W l →
+      ‖scale e W l z‖ ^ (e l).val < exp (-H₀ * (1 + L₀)))
+    (hσ : e iσ = 1) (hκ : (e iκ).val = e₀.val)
+    (hs : H₀ * (1 + L₀) < W iσ) (hk : H₀ * (1 + L₀) < W iκ)
+    (ζ : Circle) (θ : Λ → Circle)
+    (q₀ : (R.seedLevel F b₁).A →+* ℂ)
+    (f : (R.seedLevel F b₁).A) :
+    let rot : ℂ := if R.M.centre j ∈ R.M.line.holes then ζ else 0
+    let t := fun w => rot * scale e W iκ w
+    let P := fun z => RoomMarks.baseFamily (rr) (b z ∘ scale e W iσ) t
+      ((u z).comp (R.seedCentreMap he j))
+    DifferentiableAt ℂ (fun z => RoomMarks.continued (rr) (P z) ρ
+      ((δ z).toRingHom.comp (R.seedRes he j)) q₀ (ray θ 1) f) z₀ := by
+  intro rot t P
+  have := R.seedRoom_domain he j
+  have := R.M.D.etale
+  have hrot : ‖rot‖ ≤ 1 := by unfold rot; split <;> simp
+  have hd : rot = 0 ∨ R.seedOrder e₀ j = e iκ := by
+    by_cases hj : R.M.centre j ∈ R.M.line.holes
+    · right
+      have hjc : R.M.centre j = R.M.cusp :=
+        (R.spread (F.level b₁)).centre_eq_cusp _ hj
+      apply Subtype.ext
+      simp only [seedOrder, hjc]
+      exact hκ.symm
+    · left
+      simp [rot, hj]
+  have h₀ := hb.self_of_nhds
+  have hStart : b z₀ 0 = (u z₀).comp R.coverBase := h₀.1
+  have hGood : ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) →
+      (∀ t, AnalyticAt ℂ (fun w => b z₀ w t) s) ∧
+        VertexBounds R.M.centre R.M.line.holes H₀ L₀ (b z₀ s) :=
+    fun s h => (h₀.2 s h).2
+  have hp := R.seedSampled_room he j
+    (δ z₀)
+    hStart hGood (hρ.trans hlt) hr hσ hκ hs hk ζ
+  refine RoomMarks.differentiableAt_moving (rr) R.M.D.ev hx hb
+    (zero_lt_one.trans hρ) hlt (s := scale e W iσ) (t := t)
+    (fun z _ => analytic_scale e W iσ z)
+    (fun z _ => analyticAt_const.mul (analytic_scale e W iκ z)) ?_ ?_
+    (fun z => (u z).comp (R.seedCentreMap he j)) hδ ?_ q₀
+    (maps_ray θ hρ (by simp)) (hp.2.2.2.2.2 θ) f
+  · intro z hz
+    simpa [hσ] using hr z hz iσ hs
+  · intro z hz
+    unfold t
+    rcases hd with h | h
+    · rw [h, zero_mul, norm_zero, zero_pow (R.seedOrder e₀ j).pos.ne']
+      exact (Real.exp_pos _).le
+    rw [h, norm_mul]
+    exact (pow_le_pow_left₀ (by positivity)
+      (mul_le_of_le_one_left (norm_nonneg _) hrot) _).trans (hr z hz iκ hk).le
+  · filter_upwards [hb] with z hz
+    have h0 : (b z ∘ scale e W iσ) 0 = (u z).comp R.coverBase := by
+      rw [Function.comp_apply, scale_zero]
+      exact hz.1
+    intro x
+    rw [RoomSheets.baseFamily_central (rr) (R.seedClear F b₁ j)
+      (b z ∘ scale e W iσ) t _ (u z) h0 (by simp [t, scale_zero])]
+    exact RingHom.congr_fun (R.seedRes_above he j (δ z)) x
+
+end SeedLine
+
 namespace BlockModel
 
 variable [IsAlgClosed k] [IsDomain T]
@@ -197,50 +287,13 @@ theorem differentiableAt_sample (i : Λ₀) (u : (I₀ → ℂ) → Joint →+* 
     let P := fun z => RoomMarks.baseFamily (rAt i) (b z ∘ scale e W iσ) t
       ((xb (u z)).comp (cmAt i))
     DifferentiableAt ℂ (fun z => RoomMarks.continued (rAt i) (P z) ρ
-      ((δb i) (u z)) q₀ (ray θ 1) f) z₀ := by
-  intro rot t P
-  have := R.room_domain (frames i) (levels i) (vertices i)
-  have := R.M.D.etale
-  have hrot : ‖rot‖ ≤ 1 := by unfold rot; split <;> simp
-  have hd : rot = 0 ∨ R.order (levels i) (vertices i) = e iκ := by
-    by_cases hj : R.M.centre (vertices i) ∈ R.M.line.holes
-    · right
-      have he : R.M.centre (vertices i) = R.M.cusp :=
-        (R.spread ((frames i).level (levels i))).centre_eq_cusp _ hj
-      apply Subtype.ext
-      simp only [order, he]
-      exact hκ.symm
-    · left
-      simp [rot, hj]
-  have h₀ := hb.self_of_nhds
-  have hStart : b z₀ 0 = (xb (u z₀)).comp R.coverBase := h₀.1
-  have hGood : ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) →
-      (∀ t, AnalyticAt ℂ (fun w => b z₀ w t) s) ∧
-        VertexBounds R.M.centre R.M.line.holes H₀ L₀ (b z₀ s) :=
-    fun s h => (h₀.2 s h).2
-  have hp := R.sampled_room (frames i) (levels i) (vertices i)
-    (R.sheetReading paths frames levels vertices i (u z₀))
-    hStart hGood (hρ.trans hlt) hr hσ hκ hs hk ζ
-  refine RoomMarks.differentiableAt_moving (rAt i) R.M.D.ev hx hb
-    (zero_lt_one.trans hρ) hlt (s := scale e W iσ) (t := t)
-    (fun z _ => analytic_scale e W iσ z)
-    (fun z _ => analyticAt_const.mul (analytic_scale e W iκ z)) ?_ ?_
-    (fun z => (xb (u z)).comp (cmAt i)) hδ ?_ q₀
-    (maps_ray θ hρ (by simp)) (hp.2.2.2.2.2 θ) f
-  · intro z hz
-    simpa [hσ] using hr z hz iσ hs
-  · intro z hz
-    unfold t
-    rcases hd with h | h
-    · rw [h, zero_mul, norm_zero, zero_pow (R.order _ _).pos.ne']
-      exact (Real.exp_pos _).le
-    rw [h, norm_mul]
-    exact (pow_le_pow_left₀ (by positivity)
-      (mul_le_of_le_one_left (norm_nonneg _) hrot) _).trans (hr z hz iκ hk).le
-  · filter_upwards [hb] with z hz
-    exact R.roomReading_baseFamily paths frames levels vertices i (u z)
-      (b z ∘ scale e W iσ) t _ (by simpa [scale_zero, chartReading_ev] using hz.1)
-      (by simp [t, scale_zero])
+      ((δb i) (u z)) q₀ (ray θ 1) f) z₀ :=
+  R.toSeedLine.seedDifferentiableAt_sample (F := (frames i).toSeedFrames) (b₁ := levels i)
+    (e₀ := (frames i).toSeedFrames.order (levels i)) (e := e) (W := W)
+    (iσ := iσ) (iκ := iκ) (H₀ := H₀) (L₀ := L₀) (ρ := ρ) (ρ₀ := ρ₀)
+    dvd_rfl (vertices i) (fun z => xb (u z))
+    (fun z => R.sheetReading paths frames levels vertices i (u z))
+    b hx hδ hb hρ hlt hr hσ hκ hs hk ζ θ q₀ f
 
 end BlockModel
 
