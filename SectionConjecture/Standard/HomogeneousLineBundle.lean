@@ -1,4 +1,5 @@
-import SectionConjecture.AbelianVarieties.PoincareParameter
+import SectionConjecture.Standard.HomogeneousLineBundle.Difference
+import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.AmpleDifferenceSurjectivity
 
 /-!
 # Homogeneous line bundles on abelian varieties are algebraically trivial
@@ -17,6 +18,9 @@ open OAI.AlgebraicGeometry.FunctionFieldBSD
 open OAI.AlgebraicGeometry.Picard.Homomorphisms.UnbundledHomogeneous.Construction
 
 namespace SectionConjecture.Standard
+
+open HomogeneousLine
+open OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.AmpleDifferenceSurjectivity.Theta.Geometric
 
 /-- **Standard result.** On an abelian variety over an algebraically closed field, a
 homogeneous (translation-invariant) line bundle is algebraically trivial. Let `X` be an abelian
@@ -38,24 +42,18 @@ Here the abelian variety is `G_K`, the base change of an abelian variety `G` ove
 that `c` is algebraically trivial on `G_K` (`PicCore.neutral_field_iff`). In dimension `0`,
 `Pic(G_K) = 0`.
 
-Searched Mathlib, TauCeti and openai/math for `AlgTrivial`, `Neutral`, `homogeneous`,
-`translation`, `Pic0` and `ampleDifference`. openai/math proves Proposition (7.21) in every
-characteristic for its abelian schemes `HilbertConstruction.Abelian.Schemes.AbelianScheme g`
-over an algebraically closed field:
-`AmpleDifferenceSurjectivity.Theta.Geometric.algebraic_ampleDifference_realizes_homogeneous_line`
-(`AbelianModuli/HilbertConstruction/AmpleDifferenceSurjectivity.lean`). Its conclusion is a
-point `a` at which the rigidified difference family `m^*L ⊗ p₁^*L⁻¹ ⊗ p₂^*L⁻¹` of `L` has the
-class of `N` in the relative Picard sheaf, not algebraic triviality in the sense of `PicCore`.
-No file of openai/math relates those abelian schemes to `AGp`. This needs further
-decomposition: present `G_K` as such an abelian scheme with an ample line bundle, apply that
-theorem, and show that the difference family on `G_K × G_K`, over the connected `G_K` and
-trivial at `0`, makes the resulting class algebraically trivial. -/
+Apply the ample difference theorem on the geometric fibre to the pullback of the
+homogeneous class. The normalized difference family connects this class to the trivial
+class by `neutral_of_hasDifferenceParameter`. -/
 theorem neutral_of_isHomogeneousPicardClass_of_isAlgClosed {k K : Type} [Field k] [Field K]
     [IsAlgClosed K] {G : AGp (Sp k)} (hG : G.AbVar) (i : Sp K ⟶ Sp k)
     (c : PicCore.Lines G.alg (Over.mk i))
     (hc : UnbundledPicard.IsHomogeneousPicardClass G.over (Over.mk i)
       (AV.Bridge.picClass ((AV.Bridge.tensorSwap G (Over.mk i)).picMap c))) :
     PicCore.Neutral G.alg c := by
-  sorry
+  apply neutral_of_hasDifferenceParameter hG i c (ampleLine G hG i)
+  exact algebraic_ampleDifference_realizes_homogeneous_line (baseChangeAbelian G hG i)
+    (ampleLine G hG i) (AV.Bridge.toLineBundle c.rep) (ampleLine_isAmple G hG i)
+    (isHomogeneousPicardClass_pullback G i c hc)
 
 end SectionConjecture.Standard
