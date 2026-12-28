@@ -34,7 +34,8 @@ theorem exists_chart_expansion (φ : A →+* ℂ) :
   have residue : β = constantCoeff.comp u := by
     apply MvPolynomial.ringHom_ext' (Subsingleton.elim _ _)
     intro j
-    rw [RingHom.comp_apply, hu, map_add, constantCoeff_C, constantCoeff_X, add_zero]
+    change β (MvPolynomial.X j) = constantCoeff (u (MvPolynomial.X j))
+    rw [hu, map_add, constantCoeff_C, constantCoeff_X, add_zero]
   obtain ⟨ρ, ⟨coord, atZero⟩, unique⟩ := TorusCharts.Expansion.existsUnique u φ residue
   refine ⟨ρ, ⟨atZero, fun j => (RingHom.congr_fun coord (MvPolynomial.X j)).trans (hu j)⟩, ?_⟩
   rintro g ⟨hg, hx⟩
