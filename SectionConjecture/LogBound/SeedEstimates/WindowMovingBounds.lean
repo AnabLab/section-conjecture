@@ -49,7 +49,7 @@ theorem window_movingBounds :
         (E : Extension l), p.ReadsAt z E) →
       (∀ v ∈ w.W, ∀ z ∈ w.W, Bare.Window.KernelRanks side₀ w w v z) →
       ∃ C : ℝ, 1 ≤ C ∧ ∀ (v : EmbeddingReturn D.1) {I X O : FI}
-        (Q : BlockBases (systems a.W h d R I X O)),
+        (Q : BlockBases (JointPlan.Centres.Restriction.systems a.W h d R I X O)),
         w.Lands v Q.moving.tape Q.dormantMoving.tape →
           (side₀).MovingSimultaneous Q.moving C ∧
           (side₀).MovingSimultaneous Q.dormantMoving C := by
