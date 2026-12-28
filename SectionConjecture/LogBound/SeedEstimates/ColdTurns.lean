@@ -65,12 +65,16 @@ theorem integral_cold_turns (u q : EmbeddingReturn E.1) (same : u.y = q.y) :
       ∀ i, liftTurn (x i) * a.turnFrame =
         a.turnFrame * liftTurn (a.a.markedMatrix a.b q.x q.y q.route) ∧
         x i * (x 0)⁻¹ = 1 := by
-  obtain ⟨x, hx⟩ := LivePlan.integral_landing (B := B) a.cold.live u q same
+  have turns : ∃ x : ℤ → GL a.W.α ℤ_[2],
+      a.cold.live.plan.IntegralTurns (fun _ => 1) (atLanding u) q x :=
+    LivePlan.integral_landing (B := B) a.cold.live u q same
+  obtain ⟨x, hx⟩ := turns
   refine ⟨x, hx, fun i => ⟨a.cold_turn_square hx i, ?_⟩⟩
   have e : x i = x 0 := by
     apply ArithmeticSystem.Integral.up_injective
     exact _root_.mul_right_cancel ((a.cold_turn_square hx i).trans (a.cold_turn_square hx 0).symm)
-  rw [e, _root_.mul_inv_cancel]
+  rw [e]
+  exact _root_.mul_inv_cancel (x 0)
 
 end DisplayColumns
 
