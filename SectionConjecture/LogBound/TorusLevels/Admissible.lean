@@ -95,7 +95,9 @@ open JointPlan.Centres Groups MarkedWires MeasuredFlags ProbeProducts
 open OAI.NumberTheory.Transcendence PeriodBounds NominatedFrames Restriction
 attribute [local instance] MarkedWires.Family.first MarkedWires.Family.second
 local notation "seq₀" => design₀.direct.framed.issue
+set_option quotPrecheck false in
 local notation "prices₀" => (seq₀).priced L hv place pair he ((seq₀).toMatching φ₀)
+set_option quotPrecheck false in
 local notation "tables₀" => (seq₀).registers φ₀
 
 local notation "RQ" => Request (2 * f.π.a) d
@@ -157,13 +159,17 @@ local notation "Day" => IssuedDay (prices₀) (tables₀) q u₀ M y book mode r
   (entry := entry) (J := J) (δ := δ) (Bc := Bc) (η := η) (pB := pB)
 
 
+set_option quotPrecheck false in
 local notation "base₀" i:max => (retained u₀ i).basePoint (thin u₀ i) (result u₀ i)
+set_option quotPrecheck false in
 local notation "original" i:max => design₀.common (u₀.depth (i + 2))
   (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
   (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres
+set_option quotPrecheck false in
 local notation "source₀" i:max => origin (u₀.depth (i + 2))
   (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
   (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres
+set_option quotPrecheck false in
 local notation "calendar₀" i:max => ((tables₀) (u₀.depth (i + 2))
   (q.lists.index (u₀.index (i + 2)) (u₀.depth (i + 2)))
   (book i).start (book i).accurate (retained u₀ i).pkt (book i).centres).2
@@ -233,7 +239,7 @@ structure DayChoice (vT : SeedEstimates.TourFormats) (sF : SeedEstimates.ScalarF
   arc : ∀ ν (j : Test), fr.Γ i → Fin (n i ν (decide (j = .H))) →
     Seat systems (fr.arc.band (scale₀ i)) (2 * f.π.a) d
 
-local notation "choices₀" => DayChoice (fr := fr) (n := n) (u₀ := u₀) vT sF
+local notation "choices₀" => DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF
 
 set_option maxHeartbeats 400000 in
 /-- The lift and slot are the ones given by the actual address. The measured
@@ -267,12 +273,14 @@ structure Admissible (P : ℕ) (C A : ∀ i, fr.Γ i → LongBlocks systems)
   bills : ∀ ν j, (s.bills ν j).bill = chosen.bill ν j
   orders : s.orders = chosen.orders
   depths : s.depths = chosen.depths
-  seats : OriginalSeats design₀ φ₀ q u₀ M y book mode refineAtIndex raw v P C A L₁ chosen s
-  passive : PassiveAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v s
-  phases : PhasesAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v s
+  seats : OriginalSeats design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+    P C A L₁ chosen s
+  passive : PassiveAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) s
+  phases : PhasesAt design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) s
   extensions : ∀ᶠ m in atTop, (result u₀ i).success m →
     ∀ᶠ l₁ in (result u₀ i).cloud,
-      AtReplica design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v s m l₁
+      AtReplica design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+        s m l₁
   format : ∀ ν j x b,
     let l₁ := (address s.layout.choose ν j 0).symm (x, b)
     let tag := raw i ν (s.alt ν) j l₁
@@ -282,7 +290,7 @@ structure Admissible (P : ℕ) (C A : ∀ i, fr.Γ i → LongBlocks systems)
 namespace Admissible
 
 variable (radius : ℕ) (left right : ∀ i, fr.Γ i → LongBlocks systems)
-  (chosen : ∀ i, DayChoice (fr := fr) (n := n) (u₀ := u₀) vT sF i)
+  (chosen : ∀ i, DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF i)
 
 local notation "ValidDay" => Admissible design₀ origin φ₀ q u₀ M y book mode refineAtIndex
   raw v (ι := ι) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
@@ -292,14 +300,17 @@ local notation "ProgramEquality" => IssuedRead (prices₀) (tables₀) q u₀ M 
   refineAtIndex raw v h (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
   (ι := ι) (H₁ := H₁) (η := η) (size := size) (pB := pB)
 
-/-- One day before any marked pair, for all five tests together. -/
-def DayExists : Prop :=
-  ∀ᶠ i in y.L.toFilter, ∃ s : Day i, ValidDay (chosen i) s
+/-- One day, from some retained index on, before any marked pair, for all five tests
+together (trsync 100–131). `hday` is the further condition on the actual issued day: its
+ordinary provenance and the H normalization. It is the same for both picks. -/
+def DayExists (hday : ∀ i, Day i → Prop) : Prop :=
+  ∀ᶠ i in y.L.toFilter, ∃ s : Day i, ValidDay (chosen i) s ∧ hday i s
 
 /-- Program equality is an explicit obligation at the chosen ordinary seat.
-The existence of a paid pair in isolation does not establish it. -/
-def OrdinaryPick : Prop :=
-  ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s →
+The existence of a paid pair in isolation does not establish it. Only the days with
+`hday` are inspected, the same condition as in `DayExists` and for the H pick. -/
+def OrdinaryPick (hday : ∀ i, Day i → Prop) : Prop :=
+  ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s → hday i s →
     ∀ (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test), j ≠ .H →
       ∀ x b, ∃ t, ProgramEquality s hs ν j x b t
 
