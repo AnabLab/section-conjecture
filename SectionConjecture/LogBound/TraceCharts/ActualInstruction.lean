@@ -14,7 +14,9 @@ frames relates the coordinates of any two points (`JointSpread.FibreOrbit`), the
 orbit (`JointDiagram.oneOrbit_ofIncidences`). Then the instruction exists
 (`JointDiagram.actualInstruction`): for a reference ticket `u₀`, after the change `δ.shift.raw u`
 every coordinate of every raw joint ticket `u` equals its value at `u₀`
-(`TicketInstruction.normalizes_ofIncidences_iff`).
+(`TicketInstruction.normalizes_ofIncidences_iff`). The raw joint ticket itself is kept: at every
+seat the route is the push by that change of the original projected vertex
+(`TicketInstruction.sampledRoute_shift`).
 
 Which incidences (worker-1 #521166 and #523505, oai-miner #518356 and #521899): no consumer of
 H reads a map between systems. The normalized start of each seed is its own zero vertex after
@@ -49,6 +51,20 @@ variable {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
   [Fintype S] {levels : S → ℕ}
   {e₀ : ℕ+} {he₀ : ∀ i, Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ e₀.val}
 variable [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)]
+
+/-- **The raw projection is kept** (section-manager-codex #525634, worker-2 #525611). The
+instruction only supplies the change `δ.shift.raw u` at each raw joint ticket `u`. At every seat
+the route of seed `i` is the push by that change, in the chosen level torsor of the seed, of the
+original vertex projected from `u` itself; with the change `1` it is the raw vertex. -/
+theorem TicketInstruction.sampledRoute_shift (δ : a.TicketInstruction F levels e₀ he₀)
+    (u : AtOrder.joint a F levels e₀ he₀ →+* qbar) (i : S) {l b₀ : ℕ} {Y₀ : Type}
+    (h₀ : 1 ≤ b₀) (hi : b₀ ≤ levels i) (pr : Fin (l + 1) → J i)
+    (shear : Fin (l + 1) → Equiv.Perm Y₀) (j : Fin (l + 1)) :
+    (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (δ.shift.raw u i) shear j).1 =
+      (SeedLine.seedLevel (a.line i) (F i) (levels i)).push (δ.shift.raw u i (pr j))
+        ((a.line i).seedSampledVertex (he₀ i) (pr j) h₀ hi (AtOrder.base a F levels e₀ he₀ u)
+          (AtOrder.point a F levels e₀ he₀ u ⟨i, pr j⟩)).1 :=
+  rfl
 
 /-- **What the instruction gives, literally.** For the diagram of a family of incidences read
 through the spread, normalizing to the values at `u₀` means: for every raw joint ticket `u` and
