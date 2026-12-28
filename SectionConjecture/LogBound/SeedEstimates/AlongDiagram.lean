@@ -34,14 +34,10 @@ theorem Along.row (e : r.Along s f g) (hg : Function.Surjective g)
     {u v : B.W →+ C.W} (sq : h.comp u = v.comp g) :
     (r.row (C := C) u).Along (s.row (C := C) v) (f.prodMap h) h := by
   intro x z
-  have comm (w) : h (u w + x.2) = v (g w) + h x.2 := by
-    rw [map_add, ← AddMonoidHom.comp_apply, sq, AddMonoidHom.comp_apply]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨g w, (e _ _).mp hw, (comm w).symm⟩
-  · rintro ⟨w, hw, hz⟩
-    obtain ⟨w, rfl⟩ := hg w
-    exact ⟨w, (e _ _).mpr hw, hh ((comm w).trans hz)⟩
+  refine Iff.trans ?_ hg.exists.symm
+  refine exists_congr fun w => and_congr (e x.1 w) ?_
+  change u w + x.2 = z ↔ v (g w) + h x.2 = h z
+  rw [← hh.eq_iff, map_add, ← AddMonoidHom.comp_apply, sq, AddMonoidHom.comp_apply]
 
 /-- At a pullback the hot anchor is changed by the map of the source. -/
 theorem Along.col (e : r.Along s f g)
@@ -62,13 +58,9 @@ theorem Along.sum (e : r.Along s f g) {r' s' : FiniteDiagram C D}
     (sq : h.comp m = m.comp (g.prodMap g')) :
     (r.sum (E := E) r' m hm).Along (s.sum (E := E) s' m hm) (f.prodMap f') h := by
   intro x z
-  have comm (v w) : h (m (v, w)) = m (g v, g' w) := DFunLike.congr_fun sq (v, w)
-  constructor
-  · rintro ⟨v, w, hv, hw, rfl⟩
-    exact ⟨g v, g' w, (e _ _).mp hv, (e' _ _).mp hw, (comm v w).symm⟩
-  · rintro ⟨v, w, hv, hw, hz⟩
-    obtain ⟨v, rfl⟩ := hg v
-    obtain ⟨w, rfl⟩ := hg' w
-    exact ⟨v, w, (e _ _).mpr hv, (e' _ _).mpr hw, hh ((comm v w).trans hz)⟩
+  refine Iff.trans ?_ hg.exists.symm
+  refine exists_congr fun v => Iff.trans ?_ hg'.exists.symm
+  refine exists_congr fun w => and_congr (e x.1 v) (and_congr (e' x.2 w) ?_)
+  exact hh.eq_iff.symm.trans (Eq.congr_left (DFunLike.congr_fun sq (v, w)))
 
 end SectionConjecture.LogBound.SeedEstimates.M5.FiniteDiagram
