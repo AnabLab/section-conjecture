@@ -89,7 +89,8 @@ theorem SeedBase.face_constants (S : SeedBase B σ) (r : Ordinary.PairRequest Bt
     rw [r.chain.comp_restrict, hδ, hy]
     exact congrArg (fun x => r.chain.restrict (Sol.toRingHom x)) (Ed.1 : Hall).loc_zero.symm
   rw [hσ, ha, ← RingHom.comp_apply ρ (r.chain.restrict δ), h, r.w.j.comm, r.f.comm]
-  exact (((r.D.1 : Hall).loc y).commutes (IntermediateField.inclusion r.f.le (IntermediateField.inclusion r.w.j.le v))).symm
+  exact (((r.D.1 : Hall).loc y).commutes
+    (IntermediateField.inclusion r.f.le (IntermediateField.inclusion r.w.j.le v))).symm
 
 open scoped Classical in
 /-- The left face moves only on the selected axis and the right face stays fixed.
