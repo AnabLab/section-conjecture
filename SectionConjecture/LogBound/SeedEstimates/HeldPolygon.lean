@@ -108,8 +108,8 @@ theorem held_polygon [iS : Algebra ℤ (Localization.Away M.d)]
     exact whole v _ j hj
   intro m q cq first above read inside
   obtain ⟨_, mid, _⟩ := compare q cq first above
-  refine ⟨?_, physical_tail a dim c M ι entry_eq m q (fun v => (g v).val.toRingHom)
-    read above receiverHalf inside hr ?_ ?_⟩
+  -- Use the base homomorphisms already specified by the projection equation.
+  refine ⟨?_, physical_tail a dim c M ι entry_eq m q _ read above receiverHalf inside hr ?_ ?_⟩
   · intro b
     rw [read, RingHom.comp_apply, RingHom.comp_apply, mid]
   · intro v hv i
