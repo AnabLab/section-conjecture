@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.KummerPanel.Shapes
 import SectionConjecture.LogBound.PeriodFlags.JetOrdinary
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.Polarizations.HodgeOperators
 import OAI.NumberTheory.Transcendence.PeriodBounds.MarkedSystems.SystemMaps
@@ -124,6 +125,35 @@ private theorem built_commonBoundary {h : ℕ} {Y : Panel 2 H I}
       rw [(hf j).1]
       simpa using torusColumn_mulVec_single_one j 0
 
+/-- Soundness is inherited through every node of the ordinary
+construction. The unit node permits an arbitrary number of copies. -/
+theorem Built.sound {h : ℕ} {Y : Panel 2 H I} {Z : Fin h → Panel 2 H (Fin 2)}
+    {B : Panel 2 H J} (b : Built Y Z B)
+    (curve : Y.Sound) (coordinates : ∀ j, (Z j).Sound) : B.Sound := by
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  let : Clarity := Clarity.holds
+  let : HorizontalClosure := HorizontalClosure.of_prerequisites
+  induction b with
+  | curve => exact curve
+  | coordinate j => exact coordinates j
+  | unit => exact Panel.Sound.powers 2 H Unit 0
+  | sum _ _ ih ik => exact ih.sum ik
+  | tensor _ _ ih ik => exact ih.tensor ik
+  | sub f mono _ ih => exact Panel.Sound.mono f mono ih
+  | quot f epi _ ih => exact Panel.Sound.epi f epi ih
+
+/-- Every common boundary with the specified arrows is sound, even
+when the original construction of its quotient is no longer available. -/
+theorem CommonBoundary.sound {h : ℕ} {B : Panel 2 H (Unit ⊕ Fin h)}
+    {y : Fin h → H.Aˣ} {z : Fin h → C(H.Mark, ℂ)}
+    {hz : ∀ j v, Complex.exp (z j v) = H.eval v (y j)}
+    (b : CommonBoundary hz B) (hh : 0 < h) : B.Sound := by
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  let : Clarity := Clarity.holds
+  let : HorizontalClosure := HorizontalClosure.of_prerequisites
+  exact (built_commonBoundary (Y := Panel.tate 2 H 0) hh b).sound
+    (Panel.Sound.powers 2 H Unit 0) (fun j => fourPanel_sound (hz j))
+
 /-- Use the actual three maps of the span and the coordinate Kummer maps
 to build the sum with its prescribed number of copies. -/
 theorem builtJet_of_span {h d R : ℕ} {A B : Panel 2 H (Unit ⊕ Fin h)}
@@ -139,6 +169,25 @@ theorem builtJet_of_span {h d R : ℕ} {A B : Panel 2 H (Unit ⊕ Fin h)}
   have bB := built_commonBoundary (Y := Y) (hz := hz) hh boundary
   exact Built.sum (built_polynomialPower bA powerA)
     (Built.tensor (built_powers (Request h d)) (built_polynomialPower bB powerB))
+
+/-- Each copy of the torus part has the same connection. The
+multiplicity factor is the constant system indexed by all requests. -/
+theorem jetSum_matrix {h d R : ℕ} {K : Type} [Field K] [CharZero K]
+    {P : Panel 2 H (Request h d)} {Q : Panel 2 H (Request h (R-1))}
+    (T : FlagData K h) (φ : H.A →+* K) (δ : Derivation ℚ K K)
+    (sp : P.Sound) (sq : Q.Sound)
+    (mp : P.matrix φ δ = connV T d δ) (mq : Q.matrix φ δ = connD T R δ) :
+    (jetSum (R := R) P Q).matrix φ δ = conn T d R δ := by
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  let : Clarity := Clarity.holds
+  let : HorizontalClosure := HorizontalClosure.of_prerequisites
+  have one := Panel.Sound.powers 2 H (Request h d) 0
+  rw [jetSum, Panel.sum_matrix sp (one.tensor sq), Panel.tensor_matrix one sq,
+    Panel.powers_matrix, mp, mq, conn]
+  congr 1
+  ext i j
+  simp only [Matrix.add_apply, Matrix.kroneckerMap_apply, Matrix.zero_apply, Matrix.one_apply,
+    zero_mul, zero_add, ite_mul, one_mul, Matrix.of_apply]
 
 end
 end SectionConjecture.LogBound.PeriodFlags
