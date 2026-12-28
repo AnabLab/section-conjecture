@@ -250,5 +250,16 @@ theorem SeedSystems.exists_realization (Y : SeedSystems S σ)
   choose pass h₁ h₂ using fun t => exists_pass_of_eq_pull (Y.C₀ t) (line t).cage (g t) (hc t)
   exact ⟨⟨line, g, hg, hc, pass, h₁, h₂⟩⟩
 
+/-- **One cover for the prefix.** A translated cover of all the seeds (`exists_translated`) on
+which the seed lines are realized; it serves `seed_prefix` with
+`good r := Nonempty (Y.Realization r)`. -/
+theorem SeedSystems.exists_translated_realized (Y : SeedSystems S σ)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (hi : IsUnit ((B.chart.y i).val - 1)) (hB : Nonempty B.Fibre) :
+    ∃ r : S.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
+      S.Translated σ i r ∧ Nonempty (Y.Realization r) := by
+  obtain ⟨r, hr⟩ := S.exists_translated σ i hi
+  exact ⟨r, hr, Y.exists_realization r hr.2.1 hB⟩
+
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
