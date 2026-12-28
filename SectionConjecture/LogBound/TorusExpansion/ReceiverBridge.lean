@@ -142,6 +142,7 @@ def PairedRaw : Prop :=
       instr.shift.raw (orderedSheet (D := tower₁) (N := cover) _ φ
         (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB) zc.1)
 
+set_option linter.unusedSectionVars false in
 set_option maxHeartbeats 400000 in
 /-- If every seed has a vertex, the paired tickets have the same raw shift: the bridge of
 `SeedLines.raw_eq_of_reads`, with the arc and common substitutions of the level witnesses of
