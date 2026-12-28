@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.SampledTapePaths
-import SectionConjecture.LogBound.SeedEstimates.RetainedTapeTests
+import SectionConjecture.LogBound.SeedEstimates.TapeRows
+import SectionConjecture.LogBound.SeedEstimates.RowClocks
 
 /-!
 # Both registered lift tests on the sampled paths
@@ -7,7 +8,8 @@ import SectionConjecture.LogBound.SeedEstimates.RetainedTapeTests
 The registered compact set gives the two path costs and the two
 evaluation identities. Take the finite coordinate tests and offsets
 before fixing the retained pairing or any of the samples. Both legs,
-the offset and the clocked test refer to the same lifted pair.
+the original row, its equation embedding and the clock readings
+refer to the same lifted pair.
 -/
 
 set_option autoImplicit false
@@ -165,7 +167,7 @@ theorem LegsOn.sampled_lift_tests
     ∀ {sh : MarkedWires.Shape} (row : ∀ i, good i → Reserved.Row sh h R (LiftPairing.place ν i))
       (b₁ : ∀ i hi, Reserved.Sample (row i hi).chart.torusAndLie),
     (∀ i hi, (row i hi).chart.pointVariables = V₀) →
-    (∀ i hi, (row i hi).chart.equationGenerators = T₁) →
+    ∀ (generators : ∀ i hi, (row i hi).chart.equationGenerators = T₁),
     (∀ i hi, (row i hi).chart.displacement = (b₁ i hi).delta) →
     (∀ i hi, (row i hi).chart.ReadOrdinary band (κ i)) →
     (∀ᶠ i in atTop, ∀ hi j, (row i hi).chart.ordinary j ≠ 0) →
@@ -199,9 +201,11 @@ theorem LegsOn.sampled_lift_tests
         c.LegCost (D := B) N₀ cost (leg i x e) (v i x e) ∧
         c.LegCost (D := B) N₁ cost (leg i x e) (v i x e)) ∧
       let test : ∀ i, Q.Γ i → LiftPairing.PairTest h d R := fun i x =>
-        DisplayColumns.clockedTest V₀ T₁ cols.W h d R band q m₀ (κ i) (scale i)
+        DisplayColumns.clockedRowTest V₀ T₁ cols.W h d R band q m₀ (κ i) (scale i)
           (Units.mk0 (τ i β) ((map_ne_zero (τ i)).mpr hβ)) (ramp i) c₀ (τ i θ) (time i)
           (good := good i) (U := fun hi => (row i hi).chart.pointVariables.α)
+          (fun hi => Reserved.RowOrigin (row i hi)
+            (Equiv.cast (congrArg FI.α (generators i hi))).toEmbedding d)
           (fun hi => (b₁ i hi).point)
           (fun j => B.1.eval (v i x false).y (c.entry (.inl j)))
           (fun hi j => (b₁ i hi).point ((row i hi).chart.torusAndLie (.inl j)))
@@ -211,13 +215,9 @@ theorem LegsOn.sampled_lift_tests
           (v i x false).y ∈ insert orig W₀ ∧ (v i x true).y ∈ insert orig W₀ ∧ δ i x ∈ offsets ∧
           cols.TestedLift V₀ T₁ J band q m₀ pass logs β θ hβ c₀ ν i (κ i) (scale i)
             (v i x false) (v i x true) (δ i x) (test i x) := by
-  have reg (y : B.1.Mark) (hy : y ∈ W₀) : B.1.eval y (c.logGate closed) ≠ 0 ∧
-      plan.evaluate (B.1.eval y) = (c.target (B.1.eval y)).shift (R : ℤ) := by
-    have mem : y ∈ insert orig W₀ := Set.mem_insert_of_mem orig hy
-    exact ⟨gate y mem, eval ⟨y, y, RingHom.id _, rfl⟩ mem⟩
   obtain ⟨offsets, finite, read⟩ :=
-    plan.tape_tests M c closed ι comp reg std raw hL h₀ hb basis period (finCongr dim)
-      (spread_entry a dim E level_y c ι overlap) left right boundary coords even proj adapt av hm support hR
+    JetChart.tape_rows M ι comp std raw av hm hL h₀ support hb basis period left V' pass c
+      (finCongr dim) (spread_entry a dim E level_y c ι overlap)
   obtain ⟨Z₀, ε, cost, N₀, N₁, pos, one, deg, tapes, bound, lift⟩ :=
     LegsOn.sampled_paths a dim E level_y level_log c P hlie hD F hF hp ι overlap M
       legs hz raw hL pass connection
@@ -230,10 +230,17 @@ theorem LegsOn.sampled_lift_tests
     (slot := fun i hi => (row i hi).chart.torusAndLie) b₁ arc
   let paid := fun (_ : ℕ) (v : Bool → EmbeddingReturn B.1) (leg : Bool → C(unitInterval, B.1.Mark)) =>
     ∀ e, c.LegCost (D := B) N₀ cost (leg e) (v e) ∧ c.LegCost (D := B) N₁ cost (leg e) (v e)
-  obtain ⟨v, leg, paid', J, omitJ, tested⟩ :=
-    read Q cols V₀ T₁ band q m₀ β θ hβ hθ c₀ hc₀ ν κ scale ultra free hok origin fixed row b₁
+  obtain ⟨v, leg, paid', inside, geom⟩ :=
+    read Q ν ultra hok origin fixed row b₁ common (c.logGate closed)
+      (fun u => plan.evaluate (B.1.eval u.y) = (c.target (B.1.eval u.y)).shift (R : ℤ))
+      (fun y hy => gate y (Set.mem_insert_of_mem orig hy))
+      (fun u hu => eval u (Set.mem_insert_of_mem orig hu)) (fun i _ => paid i) paths
+  obtain ⟨J, omitJ, tested⟩ :=
+    plan.clocked_row_tests c closed std left right boundary coords even proj adapt av hm support hR
+      cols V₀ T₁ band q m₀ β θ hβ hθ c₀ hc₀ ν κ scale ultra free hok row b₁
       shape (fun i hi => (Equiv.cast (congrArg FI.α (generators i hi))).toEmbedding)
-      disp ordinary nz τ ramp time clocks common (fun i _ => paid i) paths
+      disp ordinary nz τ ramp time clocks (Γ := Q.Γ) (fun i _ => LiftPairing.fibreNonempty (Q.common i))
+      v (fun i x => offsetAt m hm hL L₀ (pass.lift (leg i x true 0))) W₀ W₀ offsets inside geom
   refine ⟨v, leg, paid', J, omitJ, ?_⟩
   filter_upwards [tested] with i test x
   obtain ⟨hb', ha', rest⟩ := test x
