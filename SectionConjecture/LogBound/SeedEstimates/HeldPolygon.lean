@@ -71,7 +71,8 @@ variable [Algebra.Etale (Localization.Away M.d) (M.Cover A)]
 set_option maxHeartbeats 400000 in
 /-- Take the inverse on both portions of the path. The registered open
 uses the first estimate. Only the second enters the frame bound. -/
-theorem held_polygon {B : ℝ} (hB : ctl.slope (Emb.ofCompleted none τ) ≤ B)
+theorem held_polygon [iS : Algebra ℤ (Localization.Away M.d)]
+    {B : ℝ} (hB : ctl.slope (Emb.ofCompleted none τ) ≤ B)
     {w : J → ℂ} (hw : Within (Emb.ofCompleted none τ) w u (chartDepth Z B 1))
     {ε δ : ℝ} (he : 0 ≤ ε) (hed : ε ≤ δ) (hd : δ < exp (-chartDepth Z B 1))
     (hx : ∀ j, ‖eval τ w (u.val j)‖ ≤ δ) (y : Z → ℂ)
@@ -98,6 +99,7 @@ theorem held_polygon {B : ℝ} (hB : ctl.slope (Emb.ofCompleted none τ) ≤ B)
         (∀ v, D₀.eval (m v) = (q v).comp ((M.fromSpread A).comp ι)) →
         (∀ v, m v ∈ V) →
         c.Held V r x (fun b => eval τ w (l.read u (incl (M.fromSpread A (ι b))))) m := by
+  obtain rfl : Ring.toIntAlgebra (Localization.Away M.d) = iS := Subsingleton.elim _ _
   obtain ⟨g, χ, _, _, start, _, _, last, whole, tail, compare⟩ :=
     receiver_polygon_lift l ctl τ u hB hw he hed hd hx y hy incl origin F hits near
   refine ⟨g, start, ?_, last, ?_⟩
