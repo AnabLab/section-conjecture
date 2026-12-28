@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PointArc.Endpoint
 import SectionConjecture.LogBound.PointEndpoint.SharedArcPrices
 import SectionConjecture.LogBound.TorusExpansion.ArcSources
+import SectionConjecture.LogBound.TorusExpansion.DigitArc
 
 /-!
 # The exact archimedean charge of the ordinary arc
@@ -57,10 +58,10 @@ theorem ArcSource.Matches.ordinary_arc_constant (hA : S.Matches A)
       rw [map_add, map_one, map_add, map_one, ← constantCoeff_map, hw', scale_constant,
         RegularForms.entries_zero, add_zero]
   change φ (PowerSeries.coeff 0 (Y.arc n (.inl i))) = 1
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, Interpolation.arc, Rule.arc, coordinate,
-    map_add, PowerSeries.constantCoeff_C, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.coeff_mk, center]
-  simp
+  let ψ := (IsAlgClosed.lift (R := ℚ) (S := Q.ground.F) (M := ℂ)).toRingHom
+  have h : PowerSeries.constantCoeff (Y.arc n (.inl i)) = A.expansion.chart.center (.inl i) :=
+    ψ.injective (arcPoint_eq ψ A.expansion Q.rule c (Y.targets n) (.inl i))
+  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, h, center, map_one]
 
 /-- The loss has no dependence on the order of the radical, the
 coefficient field or the embedding. Only the truncation length remains. -/
