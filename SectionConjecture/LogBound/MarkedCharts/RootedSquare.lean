@@ -31,10 +31,8 @@ theorem rooted_square {A : Type} [CommRing A] {I : Type} [Fintype I] [DecidableE
     B₁ * P = a.deck.symm L * B₀ := by
   have moved : F.push (a.deck.symm L * (B₀ * A₀⁻¹)) w.toRingHom =
       F.push (B₁ * A₁⁻¹ * Z) w.toRingHom := by
-    rw [F.push_mul (a.deck.symm L), F.push_mul (B₁ * A₁⁻¹)]
-    refine (RingHom.cancel_right (f := a.read.toRingHom) a.read.surjective).mp ?_
-    refine (a.push (a.deck.symm L) _).symm.trans ?_
-    rw [a.deck.apply_symm_apply, carried]
+    rw [← RingHom.cancel_right (f := a.read.toRingHom) a.read.surjective, F.push_mul, ← a.push,
+      a.deck.apply_symm_apply, carried, ← F.push_mul]
   have free : a.deck.symm L * (B₀ * A₀⁻¹) = B₁ * A₁⁻¹ * Z :=
     (F.bijective_pushSol w).injective (Sol.ext (RingHom.congr_fun moved))
   calc B₁ * P = B₁ * A₁⁻¹ * Z * A₀ := by
