@@ -34,18 +34,23 @@ theorem PolynomialPower.inverse_period_polynomial (pow : PolynomialPower A d V)
     rw [← pow.period_polynomial v φ letters, gl_mulVec_inv_cancel]
   rw [eq, comp_aeval_apply, funext back, aeval_X_left_apply]
 
+private def originHom (h : ℕ) : MvPowerSeries (Fin h) ℂ →ₐ[ℂ] ℂ where
+  toRingHom := MvPowerSeries.constantCoeff
+  commutes' c := MvPowerSeries.constantCoeff_C c
+
 private def originMap (h : ℕ) :
     MvPolynomial (Fin h) (MvPowerSeries (Fin h) ℂ) →ₐ[ℂ] MvPolynomial (Fin h) ℂ :=
-  mapAlgHom (show MvPowerSeries (Fin h) ℂ →ₐ[ℂ] ℂ from
-    { toRingHom := MvPowerSeries.constantCoeff
-      commutes' := fun c => MvPowerSeries.constantCoeff_C c })
+  mapAlgHom (originHom h)
 
 private theorem origin_C (x : MvPowerSeries (Fin h) ℂ) :
-    originMap h (C x) = C (MvPowerSeries.constantCoeff x) :=
-  MvPolynomial.map_C MvPowerSeries.constantCoeff x
+    originMap h (C x) = C (MvPowerSeries.constantCoeff x) := by
+  change MvPolynomial.map (originHom h).toRingHom (C x) = _
+  rw [MvPolynomial.map_C]
+  rfl
 
-private theorem origin_X (j : Fin h) : originMap h (X j) = X j :=
-  MvPolynomial.map_X MvPowerSeries.constantCoeff j
+private theorem origin_X (j : Fin h) : originMap h (X j) = X j := by
+  change MvPolynomial.map (originHom h).toRingHom (X j) = _
+  rw [MvPolynomial.map_X]
 
 set_option maxHeartbeats 400000 in
 private theorem inverse_coeff (pow : PolynomialPower A d V)
@@ -60,8 +65,8 @@ private theorem inverse_coeff (pow : PolynomialPower A d V)
     rw [comp_aeval_apply]
     exact pow.inverse_period_polynomial v φ _ letters back x
   rw [← coeff_polynomial ((V.P v)⁻¹.val *ᵥ x) ν, ← eq]
-  change _ = (MvPolynomial.map MvPowerSeries.constantCoeff (aeval ψ (polynomial x))).coeff _
-  rw [coeff_map]
+  exact (MvPolynomial.coeff_map (originHom h).toRingHom (aeval ψ (polynomial x))
+    (Finsupp.equivFunOnFinite.symm ν.exp)).symm
 
 set_option maxHeartbeats 400000 in
 /-- The signed path convention makes the required inverse that of Ωᵀ,
