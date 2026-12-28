@@ -1446,6 +1446,16 @@ class Enqueue(unittest.TestCase):
             git("merge", "--no-ff", "-qm", "queue", other)
             self.assertFalse(enqueue.attributable(folder, start, tip, git("rev-parse", "HEAD"), other, file))
 
+            # The failed head can import a pending change through an edge
+            # that did not exist in its base, even if the file itself is new.
+            for path in ("SectionConjecture/New.lean", file):
+                git("checkout", "-q", "--detach", start)
+                added = commit(path, "import SectionConjecture.D\n")
+                git("checkout", "-q", "--detach", base)
+                git("merge", "--no-ff", "-qm", "queue", added)
+                merged = git("rev-parse", "HEAD")
+                self.assertFalse(enqueue.attributable(folder, start, base, merged, added, path))
+
     def test_attribution_recheck(self):
         prs = self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")
         with mock.patch.object(enqueue, "failed_file", return_value="SectionConjecture/C.lean"), \

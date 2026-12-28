@@ -158,8 +158,9 @@ def failed_file(head):
 
 def attributable(folder, start, base, head, tip, file):
     """Check the actual merge group, not the PR diff against today's main.
-    Before this entry, the failing file and all its imports must still be
-    unchanged from the last green base. This entry must change one of them.
+    Walk the imports at the failing head, including new files and imports.
+    This entry must change something in that closure and no unverified
+    predecessor may have changed anything in it.
     Read source as data only. Never check out or execute queue code."""
     def git(*args):
         return subprocess.run(["git", "-C", folder, *args], check=True, timeout=60, capture_output=True).stdout
@@ -178,7 +179,7 @@ def attributable(folder, start, base, head, tip, file):
     spec.loader.exec_module(extra)
     seen, todo = set(), [file]
     # The archive is read in memory, including when the script runs outside a checkout.
-    with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", "-0", base, "SectionConjecture"))) as src:
+    with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", "-0", head, "SectionConjecture"))) as src:
         while todo:
             path = todo.pop()
             if path in seen:
@@ -186,8 +187,6 @@ def attributable(folder, start, base, head, tip, file):
             if path in ahead:
                 return False
             seen.add(path)
-            if path == file and path not in src.namelist():
-                return path in own
             todo.extend(m.replace(".", "/") + ".lean" for m in extra.imports(src.read(path).decode())
                         if m.startswith("SectionConjecture."))
     return bool(own & seen)
