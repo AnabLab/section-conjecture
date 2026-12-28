@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TorusExpansion.SampleReceiverEndpoint
 import SectionConjecture.LogBound.TorusExpansion.BeltSampleDepth
+import SectionConjecture.LogBound.TorusExpansion.BeltCommonReadings
 import SectionConjecture.LogBound.TorusExpansion.UniformArcEndpoint
 import SectionConjecture.LogBound.PointEndpoint.EndpointSample
 
@@ -127,7 +128,7 @@ theorem ArcSource.Matches.eventually_belt_endpoint (hA : S.Matches A)
     (fun i => perturb_free (j₀ i)) ι χ agree depth ξ σ₀ κ₀ adm.1.1 ht
     (fun _ => mul_le_mul_of_nonneg_right herr hk) (fun _ => mul_le_mul_of_nonneg_right hδ hk)
     chart hf j
-  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  have val := PointEndpoint.Chart.lift_value_of_decidableEq (A := chart) f F entry hf ι price hz j
   exact (congrArg₂ (fun a b : ℂ => ‖a - b‖) val endpoint.symm).trans_le near
 
 end SectionConjecture.LogBound.TorusExpansion

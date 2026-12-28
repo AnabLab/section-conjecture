@@ -16,6 +16,35 @@ perturbation radii already paid for by the marked sample.
 set_option autoImplicit false
 noncomputable section
 
+namespace SectionConjecture.LogBound.PointEndpoint.Chart
+
+open OAI.NumberTheory.Transcendence VolumeComparison Puiseux Arith
+open PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds MarkedCharts
+open LocalSplitting Receiver MovingGates
+open scoped Classical
+
+/-- The sample may use the decidable equality of a concrete sum of
+alphabets. The Taylor reading fixes its equality tests before the
+alphabet is specialized. -/
+theorem lift_value_of_decidableEq {k R I Z J K T : Type} [CommRing k] [CommRing R]
+    [Algebra (MvPolynomial I k) R] [Fintype Z] [Fintype J] [Field K]
+    [dZ : DecidableEq Z] [dJ : DecidableEq J]
+    {q : R →+* qbar} {η : I → Option Z} {d : Axes J} {E : IntermediateField ℚ qbar}
+    (l : Receiver.Lift k q η) (u : Axes.Inputs d E Z) (entry : T → R)
+    {φ : K →+* qbar} {N : ℕ} {A : PointEndpoint.Chart T φ u.subst N}
+    (hf : ∀ t, A.f t = l.series (entry t)) (τ : qbar →+* ℂ)
+    {e : J → ℕ+} {g : J → ℝ} {z : J → ℂ}
+    (price : A.Prices (Emb.ofCompleted none τ) e g)
+    (hz : ∀ j, ‖z j‖ < rad e g j) (t : T) :
+    (sample price hz).value t = eval τ z (l.read u (entry t)) := by
+  have hZ : dZ = Classical.typeDecidableEq Z := Subsingleton.elim _ _
+  have hJ : dJ = Classical.typeDecidableEq J := Subsingleton.elim _ _
+  subst dZ
+  subst dJ
+  exact lift_value (A := A) l u entry hf τ price hz t
+
+end SectionConjecture.LogBound.PointEndpoint.Chart
+
 namespace SectionConjecture.LogBound.TorusExpansion
 
 open SAV AV Division TorusCharts InverseChart Filter
@@ -81,7 +110,7 @@ theorem eventually_belt_common [Finite τ] {bound : ℝ} (hb : 0 ≤ bound) (q :
     e depth F K₀ _ φ N chart hf z g price hz j
   have centre : ι (q (entry j)) = ψ (V.atPoint v hv j) :=
     paired_common_entry (V := V) ν patch E q ι χ ψ v hv x paired agree j
-  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  have val := PointEndpoint.Chart.lift_value_of_decidableEq (A := chart) f F entry hf ι price hz j
   refine (congrArg₂ (fun a b : ℂ => ‖a - b‖) val centre.symm).trans_le ?_
   exact estimate ι (d := axes) (E := E₀) (e := e) (δ := fun i => perturb (j₀ i))
     (hd := fun i => perturb_free (j₀ i)) chart hf depth (ξ ∘ shared) σ₀ κ₀
@@ -124,7 +153,7 @@ theorem belt_common_at {bound κ : ℝ} (hb : 0 ≤ bound) (hk : 0 ≤ κ) (q : 
     change _ ≤ belt.dep.delta.val * κ
     linarith only [paid i, mul_le_mul_of_nonneg_right hδ hk]
   have norm : ‖ι (q (entry j))‖ ≤ Real.exp κ := by rw [centre]; exact size j
-  have val := PointEndpoint.Chart.lift_value f F entry hf ι price hz j
+  have val := PointEndpoint.Chart.lift_value_of_decidableEq (A := chart) f F entry hf ι price hz j
   refine (congrArg₂ (fun a b : ℂ => ‖a - b‖) val centre.symm).trans_le ?_
   exact PointEndpoint.Chart.read_sub_centre_le (C := bound * κ) (M := κ) (D := chart)
     f F entry hf ι price hz room j norm
