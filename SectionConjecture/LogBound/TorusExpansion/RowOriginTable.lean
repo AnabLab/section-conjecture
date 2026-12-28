@@ -116,6 +116,56 @@ inductive HeldTable (B : Band) (V T W : FI) (h d m a n k N : ℕ) (anchor : Fin 
       HeldTable B V T W h d m a n k N anchor q b hR c T₀ s ε C K clock value u tb ta zb za
         (onColumns T W A ι) main arc X Y
 
+section InstalledPair
+
+variable {V T W : FI} {h d m a n k N : ℕ} {B : Band} {hR : 1 < R}
+    {S : MarkedWires.Shape} {J : Ranks.Hodge h d R} {A : HodgeData S J}
+    {ι : A.jets.equationGenerators.α ↪ T.α} {α : F →+* A.jets.field}
+    {anchor : Fin h} {f : A.jets.pointVariables.α → PowerSeries F}
+    {c T₀ s ε C K : ℝ} {u tb ta value : ℂˣ}
+
+set_option maxHeartbeats 400000 in
+/-- Install both extensions while the Hodge datum and equation columns
+are abstract. Only the common side removes the terminal operation. -/
+private theorem JointSampledAt.hold_installed_pair {q : Coding.OutputJets.Pair V P θ R}
+    {b : Polynomials V q.β R} {G H : Hall} {r : Pass G H} {logs : Fin h → C(H.Mark, ℂ)}
+    {window : Set G.Mark} {vb va : G.Mark} {e : ℝ}
+    (joint : JointSampledAt B V T W h d m a q b hR c T₀ ε C K r logs window n k)
+    (adm : B.admits e s) (mb : vb ∈ window) (ma : va ∈ window) (fixed : A.jets.pointVariables = V)
+    (U : SmallColumns.Table α (tableCodingAt fixed q b).1 (tableCodingAt fixed q b).2
+      T W d hR (fun i => A.jets.torusAndLie (.inl i)) (fun i => A.jets.torusAndLie (.inr i))
+      anchor a B m c k (onColumns T W A ι).jets.ordinaryEquationColumn f)
+    (left : Location (onColumns T W A ι) false) (right : Location (onColumns T W A ι) true)
+    (τ : F →ₐ[ℚ] ℂ) (agree : τ.toRingHom = A.jets.embedding.comp α) (basis : value.val = τ q.β)
+    (lb : PaidLocationBounds left B k s T₀ (τ θ) a N u tb)
+    (la : PaidLocationBounds right B k s T₀ (τ θ) a N u ta)
+    (size : A.jets.EquationSize ((k : ℝ) ^ (B.τ₁ / 2))) {radius : ℝ}
+    (gb : U.Germs τ false left.theta left.point A.jets.displacement radius)
+    (ga : U.Germs τ true right.theta right.point A.jets.displacement radius) :
+    let D := onColumns T W A ι
+    let zb := fun j => logs j (r.lift vb)
+    let za := fun j => logs j (r.lift va)
+    let yb := chosenValues (A := D) B P m k left lb.units value (u ^ N)
+    let ya := terminalValues true (sampledValues (A := D) B P m k right la.units value (u ^ N))
+    (∀ j, Complex.exp (zb j) = (yb (D.endpointSlot j)).val) →
+    (∀ j, Complex.exp (za j) = (ya (D.endpointSlot j)).val) →
+    HeldTable B V T W h d m a n k N anchor q b hR c T₀ s ε C K (τ θ) value u tb ta zb za
+      D left right
+      (torusAt (A := D) left tatePeriodUnit yb (D.chosenOutputLog yb zb) (.inr 2) (.inr 5))
+      (torusAt (A := D) right tatePeriodUnit ya (D.chosenOutputLog ya za) (.inr 2) (.inr 5)) := by
+  intro D zb za yb ya eb ea
+  refine HeldTable.pair A fixed ι U left right _ _ lb la ?_ ?_
+  · refine joint.hold (A := A) (ι := ι) (value := value) adm mb fixed U left _
+      τ agree basis lb size (radius := radius) gb ?_ ?_
+    · rw [terminalValues_false]
+      <;> rfl
+    · rw [terminalValues_false]
+      exact eb
+  · exact joint.hold (A := A) (ι := ι) (value := value) adm ma fixed U right _
+      τ agree basis la size (radius := radius) ga rfl ea
+
+end InstalledPair
+
 end SectionConjecture.LogBound.JointPlan.Centres.WireSide
 
 namespace SectionConjecture.LogBound.TorusExpansion
@@ -267,14 +317,8 @@ theorem Interpolation.TableAt.hold_row {hR : 1 < R} {anchor : Fin (2 * f.π.a)}
         (by simp) (by simp) (by simp)
       have arcGerm := atSample true right.theta right.point sample.delta
         (fun _ => read) (fun _ => eq_of_heq point) (fun _ => rfl)
-      refine HeldTable.pair original fixed emb U left right _ _ locb loca ?_ ?_
-      · apply joint.hold (A := original) (ι := emb) (value := value) adm mb fixed U left _
-          τ₁ rfl rfl locb size (radius := radius) mainGerm
-        · rw [terminalValues_false]
-        · intro j
-          rw [terminalValues_false]
-          exact (expb j).trans (eb j)
-      · exact joint.hold (A := original) (ι := emb) (value := value) adm ma fixed U right _
-          τ₁ rfl rfl loca size (radius := radius) arcGerm rfl (fun j => (expa j).trans (ea j))
+      exact joint.hold_installed_pair (A := original) (ι := emb) (value := value)
+        adm mb ma fixed U left right τ₁ rfl rfl locb loca size (radius := radius)
+        mainGerm arcGerm (fun j => (expb j).trans (eb j)) (fun j => (expa j).trans (ea j))
 
 end SectionConjecture.LogBound.TorusExpansion

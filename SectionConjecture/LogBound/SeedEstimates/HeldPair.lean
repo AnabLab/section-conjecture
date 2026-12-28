@@ -102,7 +102,7 @@ theorem ColdCoordinates.held_pair
     cold.held_record (A₀ := block.data) (loc := block.main) (j := j)
       active dormant bounded hc win window main hB (.inl identity)
       sub (held false) (point false) (v false) rfl (finish false) nom.common left rb
-  let g := arc.basis.pathGL (translateGL d offset)
+  let g : GL (cold.live.table π onto).root.n.α ℂ := arc.basis.pathGL (translateGL d offset)
   have changed : (win.rebase g).b = g := by
     change g * win.b = g
     rw [identity, _root_.mul_one]
