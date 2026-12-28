@@ -72,6 +72,34 @@ variable {H : Hall} {R : Type} [CommRing R] [Algebra R[X] H.A]
     (D : DiskLift ev C b χ K δ) (face : w.S.A →+* H.A)
 
 include full read at_zero room in
+/-- Read the marking on any cap with the prescribed axis and constant passive
+coordinates. This also applies to the initial ticket on that same cap. -/
+theorem corner_on_ray {x θ : Circle} {s τ : ℂ}
+    (angles : Source.AtAngles ℓ x θ s τ) (origin : w.M.q (w.U.u 0) = 0)
+    (β : unitInterval → H.A →+* ℂ) (hβ : Continuous β) (clear : CuspLine.Clear C β τ)
+    (axis : ∀ t : unitInterval, β t (face (w.U.u 0)) = (t : ℝ) * s)
+    (pass : ∀ t (i : Fin w.U.g), β t (face (w.U.u i.succ)) = σ (w.M.q (w.U.u i.succ)) +
+      subPt w.s σ (w.palette (pair x θ)) (some i.succ)) :
+    let c := CuspLine.cap C hc ℓ.d hβ clear
+    (∀ i, β 1 (face (w.U.u i)) = σ (w.M.q (w.U.u i)) +
+      subPt w.s σ (w.palette (pair x θ)) (some i)) ∧
+    (∀ t, Inside (w := w) M (displacement w
+      (eval₂RingHom ((β t).comp face) (c.ray.point t (rooted C hc ℓ.d).t)))) ∧
+    ∀ f, RunConv w.s σ (w.palette (pair x θ)) (M.marking f) := by
+  intro c
+  obtain ⟨h, run⟩ := at_mark M full read shift at_zero room (pair x θ)
+  have pow (t : unitInterval) : c.ray.point t (rooted C hc ℓ.d).t ^ ℓ.d.val =
+      (t : ℝ) * subPt w.s σ (w.palette (pair x θ)) none ^ ℓ.d.val := by
+    rw [← angles.root w, Puiseux.q_div_pow]
+    dsimp only [c, CuspLine.cap, Edge.RootDiagram.load, rooted, Edge.hub]
+    rw [Edge.RootDiagram.cap_u, Edge.RootDiagram.pulse_pow]
+    exact radial_time C hc clear t
+  obtain ⟨coords, inside⟩ := h.on_ray (fun t => (β t).comp face)
+    (fun t => c.ray.point t (rooted C hc ℓ.d).t) pow (fun t => by
+      rw [RingHom.comp_apply, axis, origin, map_zero, zero_add, sample_value, ← angles.1]) pass
+  exact ⟨coords, inside, run⟩
+
+include full read at_zero room in
 /-- Read the sample in the adapted coordinates. Only the original
 passive endpoint equations remain, on the zero section of the chart.
 The root winds on the same branch that supplies the arm projections. -/
@@ -91,22 +119,15 @@ theorem issued_corner {x θ : Circle} {s τ : ℂ}
       (eval₂RingHom ((β t).comp face) (c.ray.point t (rooted C hc ℓ.d).t)))) ∧
     ∀ f, RunConv w.s σ (w.palette (pair x θ)) (M.marking f) := by
   intro β c
-  obtain ⟨h, run⟩ := at_mark M full read shift at_zero room (pair x θ)
   have small (t : unitInterval) : ‖(t : ℝ) * s‖ ≤ δ :=
     (Transit.radial_size s t).trans hs
   have ha (t : unitInterval) (P : R[X]) : β t (algebraMap R[X] H.A P) =
       eval₂ χ ((t : ℝ) * s) P := D.coord _ (small t) P
-  have pow (t : unitInterval) : c.ray.point t (rooted C hc ℓ.d).t ^ ℓ.d.val =
-      (t : ℝ) * subPt w.s σ (w.palette (pair x θ)) none ^ ℓ.d.val := by
-    rw [← angles.root w, Puiseux.q_div_pow]
-    dsimp only [c, DiskLift.path, CuspLine.cap, Edge.RootDiagram.load, rooted, Edge.hub]
-    rw [Edge.RootDiagram.cap_u, Edge.RootDiagram.pulse_pow]
-    exact radial_time C hc (D.clear hs hτ) t
-  obtain ⟨coords, inside⟩ := h.on_ray (fun t => (β t).comp face)
-    (fun t => c.ray.point t (rooted C hc ℓ.d).t) pow (fun t => by
-      rw [RingHom.comp_apply, axis, ha, eval₂_X, origin, map_zero, zero_add,
-        sample_value, ← angles.1]) (fun t i => by
-      rw [RingHom.comp_apply, pass, ha, eval₂_C, mark, passive_eq w u (pair x θ)])
-  exact ⟨coords, inside, run⟩
+  refine corner_on_ray M full read shift at_zero room hc face angles origin β
+    (D.along_continuous hs) (D.clear hs hτ) ?_ ?_
+  · intro t
+    rw [axis, ha, eval₂_X]
+  · intro t i
+    rw [pass, ha, eval₂_C, mark, passive_eq w u (pair x θ)]
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep.RoomCap
