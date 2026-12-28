@@ -166,7 +166,7 @@ structure IdempotentBridge {Ω : Type} [CommRing Ω] (uA uC : Towers →+* Ω) w
   /-- The subring on which both specializations are defined. -/
   R₀ : Subring 𝒮
   /-- The only idempotents of this subring are `0` and `1`. -/
-  idem : ∀ x : R₀, IsIdempotentElem x → x = 0 ∨ x = 1
+  idem : ∀ x ∈ R₀, IsIdempotentElem x → x = 0 ∨ x = 1
   /-- The specialization giving the first ticket. -/
   sA : R₀ →+* Ω
   /-- The specialization giving the second ticket. -/
@@ -205,15 +205,15 @@ theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers �
       have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ * ⟨_, hy⟩ := Subtype.ext (map_mul β.Φ x y)
       exact ⟨h, by rw [e, map_mul, ax, ay, map_mul], by rw [e, map_mul, cx, cy, map_mul]⟩
   obtain ⟨h, hA, hC⟩ := key
-  have hx : IsIdempotentElem (⟨_, h⟩ : β.R₀) := by
+  have hx : IsIdempotentElem (β.Φ r) := by
     unfold IsIdempotentElem
-    exact Subtype.ext (by
-      change β.Φ r * β.Φ r = β.Φ r
-      rw [← map_mul, hi.eq])
+    rw [← map_mul, hi.eq]
   rw [← hA, ← hC]
-  rcases β.idem _ hx with h0 | h1
-  · rw [h0, map_zero, map_zero]
-  · rw [h1, map_one, map_one]
+  rcases β.idem _ h hx with h0 | h1
+  · have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext h0
+    rw [e, map_zero, map_zero]
+  · have e : (⟨_, h⟩ : β.R₀) = 1 := Subtype.ext h1
+    rw [e, map_one, map_one]
 
 /-- A bridge between two tickets gives them the same changes of frame. -/
 theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
@@ -624,7 +624,8 @@ theorem exists_face {b : B} (hroot : s.ι none = .inr b) :
   refine ⟨Φ, fun y i hi => ?_, fun y m => ?_, ?_⟩
   · by_contra e
     exact hi (coeff_sew_of_not_nonneg _ e)
-  · rw [hc, ite_eq_left (fun j => (rfl : (Sum.elim m 0 : A ⊕ B → ℤ) (.inr j) = 0)), hf'eq]
+  · have hz : ∀ j : B, (Sum.elim m 0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
+    rw [hc, ite_eq_left hz, hf'eq]
   · refine HahnSeries.ext (funext fun i => ?_)
     rw [hc, HahnSeries.coeff_zero]
     split_ifs with hi
@@ -680,8 +681,8 @@ theorem vertex_coeff_zero (f : M.F.A) (x : L.r.E)
     (EndpointBase.vertexMarking L f).coeff 0 = MvPowerSeries.constantCoeff (L.δ x) := by
   have hm : L.marking f = sew U.Var qbar (L.δ x) :=
     (congrArg L.pass hx).trans (L.pass_algebraMap x)
-  rw [EndpointBase.coeff_vertexMarking,
-    ite_eq_left (Or.inr (rfl : (0 : U.Var → ℤ) none = 0)), hm, coeff_zero_sew]
+  have hz : S.c ∈ S.C.holes ∨ (0 : U.Var → ℤ) none = 0 := Or.inr rfl
+  rw [EndpointBase.coeff_vertexMarking, ite_eq_left hz, hm, coeff_zero_sew]
 
 end Face
 
