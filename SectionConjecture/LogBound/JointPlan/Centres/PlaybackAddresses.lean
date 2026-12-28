@@ -51,8 +51,11 @@ private theorem sideInputs_equation (b : Bool) (i : I.α) :
       if b then 0 else
         (Pi.single (.inl (.inr i)) 1 : LongScalar (Restriction.systems W h d R I X O) → ℂ) := by
   funext l
+  change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> cases b <;>
-    simp [sideInputs, scalarVector, Pi.single_apply]
+    simp [sideInputs, scalarVector, Pi.single_apply,
+      MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
+    first | rfl | (split_ifs <;> first | rfl | grind)
 
 set_option maxHeartbeats 400000 in
 private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
@@ -62,8 +65,11 @@ private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
           LongScalar (Restriction.systems W h d R I X O) → ℂ)
       else 0 := by
   funext l
+  change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> rcases r with ⟨⟩ | i | i <;>
-    cases b <;> cases b' <;> simp [sideInputs, scalarVector, Pi.single_apply, sharedAddress]
+    cases b <;> cases b' <;> simp [sideInputs, scalarVector, Pi.single_apply, sharedAddress,
+      MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
+    first | rfl | (split_ifs <;> first | rfl | grind)
 
 end Single
 
@@ -77,7 +83,7 @@ local notation "V₀" => JetData.pointVariables (HodgeData.jets A)
 local notation "A₀" => onColumns T W A ι
 local notation "z₀" => scalarParameters (onColumns T W A ι) hR a
 local notation "rd" => ReadsJet (V := V₀) (Fin.val i) R K L y η
-local notation "ramp₀" => Units.val (rampAt y (.inr 2) (.inr 5) R (Fin.val i + 1))
+local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val i + 1))
 local notation "pt₀" => pointValues A₀ y
 
 set_option maxHeartbeats 400000 in
@@ -97,9 +103,10 @@ theorem playback_addresses (U : PhysicalTape V₀ z₀ (Request h d)) (step : Bo
   have hz : (A₀).includeJet i 0 = 0 := map_zero ((A₀).includeJetL i)
   constructor
   · rintro b (l | ⟨b', r⟩)
-    · rw [scalarGerm, sideInputs_equation]
+    · unfold scalarGerm
+      erw [sideInputs_equation]
       cases b
-      · rw [ite_eq_right (by decide : false ≠ true), physicalJoint_single]
+      · erw [ite_eq_right (by decide : false ≠ true), physicalJoint_single]
         exact eqn l
       · rw [ite_eq_left rfl, map_zero, hz, mul_zero]
         have no : U.step step true (.inl (.inl l)) = 0 := by
@@ -108,9 +115,11 @@ theorem playback_addresses (U : PhysicalTape V₀ z₀ (Request h d)) (step : Bo
             PhysicalTape.added]
         rw [no]
         exact ReadsJet.zero hη
-    · rw [U.row, scalarGerm, sideInputs_shared]
+    · rw [U.row]
+      unfold scalarGerm
+      erw [sideInputs_shared]
       by_cases same : b' = b
-      · rw [ite_eq_left same, ite_eq_left same, physicalJoint_single]
+      · erw [ite_eq_left same, ite_eq_left same, physicalJoint_single]
         rcases r with ⟨⟩ | l | l
         · exact constant
         · exact pos l

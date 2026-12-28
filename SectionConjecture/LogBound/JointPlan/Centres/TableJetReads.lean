@@ -39,7 +39,7 @@ local notation "V₀" => JetData.pointVariables (HodgeData.jets A)
 local notation "A₀" => onColumns T W A ι
 local notation "z₀" => (fun i => Units.val (y i))
 local notation "n₀" => (Fin.val j + 1)
-local notation "ramp₀" => Units.val (rampAt y (.inr 2) (.inr 5) R (Fin.val j + 1))
+local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val j + 1))
 local notation "J₀" => Ambient.Space ℂ (output V₀) n₀
 local notation "K₀" => EncodingParameters.K (code B true R R k)
 
