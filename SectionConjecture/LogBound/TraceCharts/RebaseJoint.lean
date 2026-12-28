@@ -51,7 +51,8 @@ private theorem joint_left {j : B ≃+* B} {f f' : E →+* E}
   exact fun a => DFunLike.congr_fun he a
 
 include lift ext in
-private theorem joint_change (j : B ≃+* B) (hb : j.toRingHom.comp p = p) :
+/-- Lift a change of the base fixing each named room function. -/
+theorem joint_change (j : B ≃+* B) (hb : j.toRingHom.comp p = p) :
     ∃ f : E ≃+* E, (∀ b, f (b₀ b) = b₀ (j b)) ∧ ∀ i a, f (r i a) = r i a := by
   obtain ⟨f, hf, hr⟩ := joint_map r p lift j hb
   have hi : j.symm.toRingHom.comp p = p :=
