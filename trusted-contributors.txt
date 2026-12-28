@@ -6,6 +6,7 @@
 # Only maintainers can change this branch.
 #
 # One login per line; lines starting with # are ignored.
+AnabelicSun
 CBirkbeck
 chrisflav
 dagurtomas
