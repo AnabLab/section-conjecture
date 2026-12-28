@@ -101,7 +101,7 @@ theorem exists_cut [Fintype A] [Fintype B] {R : Type} [CommRing R] (f : R →+* 
   exact coeff_sew_rescale (f₀ y) i
 
 /-- A coefficient of nonzero right degree of a cut is zero. -/
-theorem coeff_cut_eq_zero {P Q : Puiseux (A ⊕ B) qbar} {i : A ⊕ B → ℤ}
+theorem coeff_cut_eq_zero [Fintype B] {P Q : Puiseux (A ⊕ B) qbar} {i : A ⊕ B → ℤ}
     (hP : P.coeff i = if ∀ j : B, i (.inr j) = 0 then Q.coeff i else 0)
     (hi : ∃ j : B, i (.inr j) ≠ 0) : P.coeff i = 0 := by
   rw [hP]
@@ -225,7 +225,8 @@ open Arith Specialize PadicMatch LocalSplitting
 
 variable {A₁ B₁ : Type} [Fintype A₁] [Fintype B₁] [DecidableEq A₁] [DecidableEq B₁]
   {pl : Option Nat.Primes} (ω : qbar →+* completedAt pl) (a₀ : A₁ → completedAt pl)
-  (x y : Towers →+* qbar) (b₀ : S → ℕ) (h₀ : ∀ t, 1 ≤ b₀ t) (hb : ∀ t, b₀ t ≤ levels t)
+  (x y : AtOrder.joint a F levels e₀ he₀ →+* qbar) (b₀ : S → ℕ) (h₀ : ∀ t, 1 ≤ b₀ t)
+  (hb : ∀ t, b₀ t ≤ levels t)
   (s₁ : ∀ t, Subst ((a.line t).seedCoords (F t) (b₀ t)).Var (A₁ ⊕ B₁) qbar)
   (s₂ : ∀ t, Subst ((a.line t).seedCoords (F t) (b₀ t)).Var B₁ qbar)
   (b₁ : S → B₁ → completedAt pl)
