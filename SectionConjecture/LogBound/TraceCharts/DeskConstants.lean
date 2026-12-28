@@ -26,8 +26,8 @@ theorem desk_constants (D : Hall) (δ : D.A →+* B.ring)
     (hm : m.toRingHom = σ.comp (u.toRingHom.comp δ)) (x : D.E) :
     ∃ a : k, σ a = x ∧ δ (algebraMap D.E D.A x) = B.spreadChart (MvPolynomial.C a) := by
   let ι : k →+* L := B.M.e.comp (B.spreadChart.comp MvPolynomial.C)
-  letI := ι.toAlgebra
-  letI : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
+  let := ι.toAlgebra
+  let : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
   let φ := B.M.e.comp (δ.comp (algebraMap D.E D.A))
   have hℚ : IsIntegral ℚ (φ x) := (IsIntegral.of_finite ℚ x).map φ.toRatAlgHom
   have hk : IsIntegral k (φ x) := hℚ.tower_top
