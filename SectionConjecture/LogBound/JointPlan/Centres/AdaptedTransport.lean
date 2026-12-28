@@ -21,7 +21,7 @@ section
 
 variable {J : Type} [Fintype J] [DecidableEq J] {M T : Matrix J J ℂ}
 
-private theorem entry_mul_le {B C : ℝ}
+theorem transport_entry_mul_le {B C : ℝ}
     (hT : ∀ i j, ‖T i j‖ ≤ C) (hM : ∀ i j, ‖M i j‖ ≤ B) (i j : J) :
     ‖(T * M) i j‖ ≤ Fintype.card J * (C * B) := by
   rw [Matrix.mul_apply]
@@ -72,9 +72,9 @@ theorem Simultaneous.transport (base : Simultaneous e arc G B)
     pull_adapted hT ker hk, fun h m i c x n => pull_adapted hT (pre m i c x n) (hp h m i c x n)⟩
   · rw [push_mul, hm.eq, pull_tape hT step]
   · intro i j
-    refine ⟨entry_mul_le (fun l k => (bounds l k).2) (fun l k => (hb l k).1) i j, ?_⟩
+    refine ⟨transport_entry_mul_le (fun l k => (bounds l k).2) (fun l k => (hb l k).1) i j, ?_⟩
     rw [Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ (T.isUnit_iff_isUnit_det.mp hT),
       mul_comm C B]
-    exact entry_mul_le (fun l k => (hb l k).2) (fun l k => (bounds l k).1) i j
+    exact transport_entry_mul_le (fun l k => (hb l k).2) (fun l k => (bounds l k).1) i j
 
 end SectionConjecture.LogBound.JointPlan.Centres

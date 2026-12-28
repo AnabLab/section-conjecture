@@ -28,10 +28,12 @@ def scalarPure : (O.α → ℂ) →ₗ[ℂ] (LongScalar Z → ℂ) where
   toFun o := scalarVector (W := W) 0 0 0 0 0 o
   map_add' o o' := by
     funext l
-    rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> simp [scalarVector]
+    rcases l with ((l | l) | ⟨⟩ | l | l | l)
+    all_goals first | rfl | exact (zero_add (0 : ℂ)).symm
   map_smul' t o := by
     funext l
-    rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> simp [scalarVector]
+    rcases l with ((l | l) | ⟨⟩ | l | l | l)
+    all_goals first | rfl | exact (smul_zero t : t • (0 : ℂ) = 0).symm
 
 theorem scalarIn_pure (o : O.α → ℂ) :
     scalarIn (W := W) (I := I) (X := X) (O := O) (h := h) (d := d) (R := R)
@@ -54,8 +56,8 @@ private def scalarDelta : (LongScalar Z → ℂ) →ₗ[ℂ] (LongScalar Z → �
 
 private theorem scalarDelta_sq (v : LongScalar Z → ℂ) :
     scalarDelta E j (scalarDelta E j v) = 0 := by
-  simp only [scalarDelta, LinearMap.comp_apply, scalarIn_pure, polynomialCorrection_pure,
-    map_zero]
+  simp only [scalarDelta, LinearMap.comp_apply, scalarIn_pure]
+  rw [polynomialCorrection_pure E j, map_zero]
 
 /-- The active-to-dormant change of basis, acting on the scalar block alone. -/
 def scalarTransport : (LongScalar Z → ℂ) ≃ₗ[ℂ] (LongScalar Z → ℂ) where
