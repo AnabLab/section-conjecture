@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.TraceCharts.TicketShift
 import SectionConjecture.LogBound.PadicMatch.Base
 import SectionConjecture.LogBound.SeedEstimates.CompleteFace
 import SectionConjecture.LogBound.LocalSplitting.TwoCentres
+import SectionConjecture.LogBound.MarkedCharts.FullRange
 
 /-!
 # Frame changes read from finitely many idempotents
@@ -271,6 +272,66 @@ theorem CuspPattern.translate {δ : a.TicketShift F levels e₀ he₀} {u : Towe
 
 end SeedLines
 
+/-! ### Ordinary vertices -/
+
+section Ordinary
+
+variable {A₀ G₀ K₀ : Type} [CommRing A₀] [Group G₀] [CommRing K₀]
+    {C₀ : PuncturedLineData A₀} {c₀ : A₀} {e₀ : ℕ+} {F₀ : Torsor C₀.B G₀}
+    {r : Room c₀ F₀ e₀}
+
+/-- **An ordinary vertex.** On a full room off the holes, membership in a
+subring for the line coordinate and the original frame implies membership for
+every room function (`FullRoom.range`; the pole is `1`). -/
+theorem FullRoom.subring_of_ordinary (full : FullRoom r) (hc : c₀ ∉ C₀.holes)
+    (B : Subring K₀) (δ : r.M →+* K₀)
+    (root : δ (algebraMap r.E r.M (r.rail Polynomial.X)) ∈ B)
+    (frame : ∀ x, δ (r.take x) ∈ B) :
+    ∀ y, δ y ∈ B := by
+  let v : F₀ →+* B := (δ.comp r.take).codRestrict B frame
+  let a : A₀ →+* B := (v.comp (algebraMap C₀.B F₀)).comp (algebraMap A₀ C₀.B)
+  let t : B := ⟨_, root⟩
+  let p : Polynomial A₀ →+* B := Polynomial.eval₂RingHom a t
+  have pa (x : A₀) : p (Polynomial.C x) = a x := Polynomial.eval₂_C ..
+  have pt : p Polynomial.X = t := Polynomial.eval₂_X ..
+  have hp (q : Polynomial A₀) : (p q : K₀) = δ (algebraMap r.E r.M (r.rail q)) := by
+    refine RingHom.congr_fun (f := B.subtype.comp p)
+      (g := δ.comp ((algebraMap r.E r.M).comp r.rail))
+      (Polynomial.ringHom_ext (fun x => ?_) ?_) q
+    · exact (congrArg Subtype.val (pa x)).trans (congrArg δ (r.base x))
+    · exact congrArg Subtype.val pt
+  have pw : p (Polynomial.C c₀ + Polynomial.X ^ e₀.val) = v (algebraMap C₀.B F₀ C₀.w) :=
+    Subtype.ext ((hp _).trans (congrArg δ r.line.symm))
+  have hw (i : A₀) (hi : i ∈ C₀.holes) : IsUnit (a c₀ + t ^ e₀.val - a i) := by
+    have h := (C₀.w_clear i hi).map (v.comp (algebraMap C₀.B F₀))
+    rw [map_sub, RingHom.comp_apply, ← pw, map_add, map_pow, pa, pt] at h
+    exact h
+  have unit : IsUnit (p (shade C₀ c₀ e₀)) := by
+    classical
+    rw [shade, map_prod, IsUnit.prod_iff]
+    intro i hi
+    rw [map_add, map_pow, pt, pa, map_sub, ← add_sub_assoc, add_comm (t ^ e₀.val)]
+    exact hw i (Finset.mem_erase.mp hi).2
+  let b : r.D →+* B := IsLocalization.Away.lift (shade C₀ c₀ e₀) unit
+  have hb (q : Polynomial A₀) : b (algebraMap (Polynomial A₀) r.D q) = p q :=
+    IsLocalization.Away.lift_eq _ unit q
+  have hd : δ.comp ((algebraMap r.E r.M).comp (algebraMap r.D r.E)) = B.subtype.comp b :=
+    IsLocalization.ringHom_ext (Submonoid.powers (shade C₀ c₀ e₀))
+      (RingHom.ext fun q => (hp q).symm.trans (congrArg Subtype.val (hb q)).symm)
+  have hpeg : r.peg = 1 := by simp [Room.peg, notch, hc]
+  have top := full.range (B.comap δ)
+    (fun d => by
+      change δ (algebraMap r.E r.M (algebraMap r.D r.E d)) ∈ B
+      rw [show δ (algebraMap r.E r.M (algebraMap r.D r.E d)) = (b d : K₀) from
+        RingHom.congr_fun hd d]
+      exact (b d).2)
+    ⟨1, (B.comap δ).one_mem, by rw [hpeg, map_one, one_mul]⟩ frame
+  intro y
+  have hy : y ∈ B.comap δ := top ▸ Subring.mem_top y
+  exact hy
+
+end Ordinary
+
 /-! ### The face of right degree zero
 
 On a matched pair, the arc deformation keeps the right variables. Only its
@@ -437,6 +498,95 @@ theorem room_coeff {b : B} (hroot : s.ι none = .inr b)
   rw [h, hf'eq]
 
 end Room
+
+section Root
+
+variable {J A B : Type} [Fintype J] [DecidableEq J] [Fintype A] [Fintype B] [DecidableEq A]
+  [DecidableEq B] (s : Subst J (A ⊕ B) qbar) {j₀ : J} (keep : j₀ ∉ s.moved)
+
+include keep in
+/-- **Root terms in right degree zero.** If the substitution keeps `j₀` on a
+right variable, terms with a positive exponent of `j₀` contribute nothing in
+right degree zero. So two regular series with the same terms free of `j₀`
+agree there after the substitution. -/
+theorem run_coeff_of_root {b : B} (hroot : s.ι j₀ = .inr b) {P Q : Puiseux J qbar}
+    (hP : ∀ i ∈ P.support, 0 ≤ i) (hQ : ∀ i ∈ Q.support, 0 ≤ i)
+    (h : ∀ i, i j₀ = 0 → P.coeff i = Q.coeff i) (m : A → ℤ) :
+    (s.run P).coeff (Sum.elim m 0) = (s.run Q).coeff (Sum.elim m 0) := by
+  let e₀ : J → ℤ := Pi.single j₀ 1
+  let D := P - Q
+  have hD (i : J → ℤ) (hi : D.coeff i ≠ 0) : 0 ≤ i ∧ 1 ≤ i j₀ := by
+    have hpq : P.coeff i ≠ Q.coeff i := fun e => hi (by simp [D, HahnSeries.coeff_sub, e])
+    have h0 : 0 ≤ i := by
+      by_contra hn
+      apply hpq
+      have zP : P.coeff i = 0 := by
+        by_contra hne
+        exact hn (hP i ((HahnSeries.mem_support _ _).mpr hne))
+      have zQ : Q.coeff i = 0 := by
+        by_contra hne
+        exact hn (hQ i ((HahnSeries.mem_support _ _).mpr hne))
+      rw [zP, zQ]
+    refine ⟨h0, ?_⟩
+    have h1 : i j₀ ≠ 0 := fun e => hpq (h i e)
+    have h2 : (0 : ℤ) ≤ i j₀ := h0 j₀
+    omega
+  let R := HahnSeries.single (-e₀) (1 : qbar) * D
+  have hR (i : J → ℤ) : R.coeff i = D.coeff (i + e₀) := by
+    have := HahnSeries.coeff_single_mul_add (r := (1 : qbar)) (x := D) (a := i + e₀) (b := -e₀)
+    rwa [add_neg_cancel_right, one_mul] at this
+  have hRn : ∀ i ∈ R.support, 0 ≤ i := by
+    intro i hi
+    have hi' : D.coeff (i + e₀) ≠ 0 := by
+      rw [← hR]
+      exact (HahnSeries.mem_support _ _).mp hi
+    obtain ⟨h0, h1⟩ := hD _ hi'
+    intro j
+    show (0 : ℤ) ≤ i j
+    by_cases hj : j = j₀
+    · subst hj
+      have e1 : (i + e₀) j = i j + 1 := by simp [e₀]
+      rw [e1] at h1
+      omega
+    · have e1 : (i + e₀) j = i j := by simp [e₀, hj]
+      have h3 : (0 : ℤ) ≤ (i + e₀) j := h0 j
+      rwa [e1] at h3
+  have hk : ∀ j ∈ s.moved, e₀ j = 0 := fun j hj => by
+    have : j ≠ j₀ := fun e => keep (e ▸ hj)
+    simp [e₀, this]
+  have hzR : HahnSeries.single e₀ (1 : qbar) ∈ s.Rooted := by
+    intro i hi j hj
+    rw [HahnSeries.support_single_of_ne one_ne_zero, Set.mem_singleton_iff] at hi
+    simp [hi, hk j hj]
+  have hRr : R ∈ s.Rooted := fun i hi j _ => hRn i hi j
+  have hdec : D = HahnSeries.single e₀ (1 : qbar) * R := by
+    simp only [R, ← mul_assoc, HahnSeries.single_mul_single, add_neg_cancel, mul_one,
+      HahnSeries.single_zero_one, one_mul]
+  have h6a : s.rename e₀ (.inr b) = 1 := by
+    rw [← hroot, s.rename_ι keep]
+    simp [e₀]
+  have hrun : (s.run D).coeff (Sum.elim m 0) = 0 := by
+    rw [hdec, s.run_mul hzR hRr, s.run_single_kept hk]
+    have e := HahnSeries.coeff_single_mul_add (r := (1 : qbar)) (x := s.run R)
+      (a := Sum.elim m 0 - s.rename e₀) (b := s.rename e₀)
+    rw [sub_add_cancel, one_mul] at e
+    rw [e]
+    by_contra hne
+    have h5 : (0 : ℤ) ≤ (Sum.elim m 0 - s.rename e₀) (.inr b) :=
+      run_support_nonneg s hRn _ ((HahnSeries.mem_support _ _).mpr hne) (.inr b)
+    have h6 : (Sum.elim m 0 - s.rename e₀ : A ⊕ B → ℤ) (.inr b) = -1 := by
+      simp [h6a]
+    rw [h6] at h5
+    omega
+  have hPr : P ∈ s.Rooted := fun i hi j _ => hP i hi j
+  have hQr : Q ∈ s.Rooted := fun i hi j _ => hQ i hi j
+  have hsub : s.run D = s.run P - s.run Q := by
+    have e := map_sub s.hom ⟨P, hPr⟩ ⟨Q, hQr⟩
+    simpa [D] using e
+  rw [hsub, HahnSeries.coeff_sub] at hrun
+  exact sub_eq_zero.mp hrun
+
+end Root
 
 end RightFace
 
