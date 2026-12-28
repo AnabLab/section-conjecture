@@ -6,8 +6,9 @@ import SectionConjecture.LogBound.TraceCharts.TicketInstruction
 Trmark 189–220, 298–332, 397–425 and #3672 comment 8151502652 ("Finite lemma", "Exact
 producer obligation"). Fix the key and the levels before sampling. The finite diagram of a
 raw joint ticket `u` is a finite list of incidences, each with a coordinate in the frames of
-`u`. Its kinds are listed in `DiagramKind`. The nominal output identifications and the
-analytic path matrices are not in it.
+`u`. Its kinds are listed in `DiagramKind`. The nominal output identifications, the last change
+to nominated coordinates, externally prescribed test subgroups and the analytic path matrices are
+not in it (#3672 8157434443, point 4).
 
 A simultaneous change of the chosen frames at the named vertices acts on the coordinates. It
 is a single change for each shared object. The actual instruction is a `TicketInstruction`
@@ -37,17 +38,23 @@ open TorusCharts SAV AV Vertical MarkedCharts LevelTorsors
 /-- The kinds of incidence in the finite diagram of a raw joint ticket (trmark 189–220,
 #3672 8151502652). -/
 inductive DiagramKind
-  /-- A map of the systems over `σ = 0`, including the maps between different systems. -/
+  /-- A map of the central systems over `σ = 0`, read in the frames of both endpoints at their
+  own factors, including the tangential realization maps, subobjects and both arrows into an
+  intermediate quotient. -/
   | systemMap
-  /-- A lattice used for residues, compared at the required precision. -/
+  /-- A lattice used for residues at the required precision, with its saturation before
+  reduction and the cleared maps on both real copies. -/
   | residueLattice
-  /-- A quotient that determines the final arithmetic output. -/
+  /-- An intermediate quotient of the residue. The final restriction and quotient giving the
+  measured output are deferred and are not in the diagram. -/
   | outputQuotient
-  /-- A test subgroup on a fibre, written in a nominated frame. -/
+  /-- A subgroup intrinsic to the residue. Externally prescribed test subgroups in a nominated
+  fibre are not in the diagram. -/
   | testSubgroup
   /-- The reduction of a frame to a lower level. -/
   | reduction
-  /-- A repeated copy of an object, with one frame for all its uses. -/
+  /-- An identification between repeated presentations of one object, with one frame for all
+  its uses. -/
   | copy
   /-- An arithmetic vector at an auxiliary vertex. -/
   | auxiliaryVector
