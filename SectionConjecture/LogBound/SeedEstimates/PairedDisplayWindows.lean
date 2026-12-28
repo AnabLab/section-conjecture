@@ -21,6 +21,20 @@ open AlgebraicGeometry CategoryTheory GeometricFamilies Cell
 
 attribute [local instance] Clarity.holds
 
+def compactReturns {K : IntermediateField ℚ ℂ} {D : Desk K} (V : Set (EmbeddingReturn D)) : Prop :=
+  V.Nonempty ∧ @IsCompact _ (TopologicalSpace.induced
+    (fun v : EmbeddingReturn D => v.y) inferInstance) V
+
+private theorem compactReturns_of_mark {K : IntermediateField ℚ ℂ} {D : Desk K}
+    [Tangent.Current] {W : Set D.Mark} (ne : W.Nonempty) (hc : IsCompact W)
+    {V : Set (EmbeddingReturn D)} (eq : V = {v | v.y ∈ W}) : compactReturns V := by
+  letI : TopologicalSpace (EmbeddingReturn D) :=
+    TopologicalSpace.induced (fun v : EmbeddingReturn D => v.y) inferInstance
+  have ind : Topology.IsInducing (fun v : EmbeddingReturn D => v.y) := ⟨rfl⟩
+  rw [eq]
+  obtain ⟨z, hz⟩ := ne
+  exact ⟨⟨⟨z, z, RingHom.id _, rfl⟩, hz⟩, (compact_landings ind hc).1⟩
+
 variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {d E : Subtype P} {N : Generators d} {B : Tests N}
     {s : LivePlan (admissible d B.selection) E}
@@ -44,8 +58,6 @@ theorem PreparedTilt.paired_display_windows
     (down : ∀ i j, b.moving i j ≠ 0 → c.cols.marker i ≤ Sum.elim forgotten movingWeight j)
     (back : ∀ j i, b.project j i ≠ 0 → Sum.elim forgotten movingWeight j ≤ c.cols.marker i) :
     let l := c.cols.cold.live
-    let top : TopologicalSpace (EmbeddingReturn E.1) :=
-      TopologicalSpace.induced (fun v : EmbeddingReturn E.1 => v.y) inferInstance
     b.MovingCuts c.cols.marker forgotten ∧ b.SaturatedCuts c.cols.marker ∧
     ∃ (x : E.1.A) (P₀ : ℕ) (M : ℝ), x ≠ 0 ∧ ∀ energy extra : ℝ,
       let band := displayBand R P₀ energy M extra
@@ -57,7 +69,7 @@ theorem PreparedTilt.paired_display_windows
         Wa.Nonempty → IsCompact Wa → (∀ z ∈ Wa, E.1.eval z x ≠ 0) →
       ∃ (wb wa : (l.table π onto).Window l.plan) (T₀ : ℝ), 1 ≤ T₀ ∧
         wb.W = {v | v.y ∈ Wb} ∧ wa.W = {v | v.y ∈ Wa} ∧
-        (wb.W.Nonempty ∧ @IsCompact _ top wb.W) ∧ (wa.W.Nonempty ∧ @IsCompact _ top wa.W) ∧
+        compactReturns wb.W ∧ compactReturns wa.W ∧
         wb.Specializes ∧ wa.Specializes ∧ wb.SourceGoal ∧ wa.SourceGoal ∧
         wb.b = 1 ∧ wa.b = 1 ∧ wb.degreeBound R ≤ band.radius ∧ wa.degreeBound R ≤ band.radius ∧
         ∀ pb pa : EmbeddingReturn E.1, pb.y ∈ Wb → pa.y ∈ Wa →
@@ -76,8 +88,7 @@ theorem PreparedTilt.paired_display_windows
               wa.Lands pa Q.moving.tape Q.dormantMoving.tape →
                 (c.cols.side b forgotten other).MovingSimultaneous Q.moving T₀ ∧
                 (c.cols.side b forgotten other).MovingSimultaneous Q.dormantMoving T₀) := by
-  intro l top
-  letI : TopologicalSpace (EmbeddingReturn E.1) := top
+  intro l
   obtain ⟨cuts, sat, x, P₀, M, hx, marker, ranks, windows⟩ :=
     c.display_windows (B := B) b forgotten F pow π onto chart down back
   refine ⟨cuts, sat, x, P₀, M, hx, ?_⟩
@@ -88,27 +99,20 @@ theorem PreparedTilt.paired_display_windows
   intro Wb Wa nb cb rb na ca ra
   obtain ⟨wb, eb, hb, sb, srcb, db, readb, Tb, hTb, boundb⟩ := windows Wb nb cb rb
   obtain ⟨wa, ea, ha, sa, srca, da, reada, Ta, _, bounda⟩ := windows Wa na ca ra
-  have ind : Topology.IsInducing (fun v : EmbeddingReturn E.1 => v.y) := ⟨rfl⟩
-  have region (W : Set E.1.Mark) (ne : W.Nonempty) (hc : IsCompact W)
-      (w : (l.table π onto).Window l.plan) (e : w.W = {v | v.y ∈ W}) :
-      w.W.Nonempty ∧ IsCompact w.W := by
-    rw [e]
-    obtain ⟨z, hz⟩ := ne
-    exact ⟨⟨⟨z, z, RingHom.id _, rfl⟩, hz⟩, (compact_landings (E := E.1) ind hc).1⟩
   refine ⟨wb, wa, max Tb Ta, hTb.trans (le_max_left _ _), eb, ea,
-    region Wb nb cb wb eb, region Wa na ca wa ea, sb, sa, srcb, srca, hb, ha,
+    compactReturns_of_mark nb cb eb, compactReturns_of_mark na ca ea, sb, sa, srcb, srca, hb, ha,
     db energy extra, da energy extra, ?_⟩
   intro pb pa hp hq
   have hpb : pb ∈ wb.W := by rw [eb]; exact hp
   have hpa : pa ∈ wa.W := by rw [ea]; exact hq
   refine ⟨hpb, hpa, readb pb hpb, reada pa hpa, ?_⟩
   intro poly other
-  refine ⟨ranks wb wa pb pa hb ha (rb _ hp) (ra _ hq) poly, ?_, ?_⟩
+  refine ⟨ranks wb wa pb pa hb ha (rb _ hp) (ra _ hq) (band := band) poly, ?_, ?_⟩
   · intro I X O Q land
-    obtain ⟨u, v⟩ := boundb poly pb Q land
+    obtain ⟨u, v⟩ := boundb (band := band) poly pb Q land
     exact ⟨u.mono (le_max_left _ _), v.mono (le_max_left _ _)⟩
   · intro I X O Q land
-    obtain ⟨u, v⟩ := bounda other pa Q land
+    obtain ⟨u, v⟩ := bounda (band := band) other pa Q land
     exact ⟨u.mono (le_max_right _ _), v.mono (le_max_right _ _)⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
