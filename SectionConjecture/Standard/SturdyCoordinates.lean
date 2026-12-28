@@ -1,4 +1,8 @@
+import SectionConjecture.Standard.ChartInertia
+import SectionConjecture.Standard.ComponentInertia
 import SectionConjecture.Standard.CurveModel
+import SectionConjecture.Standard.DVRInertia
+import SectionConjecture.Standard.LocalInertia
 import SectionConjecture.Standard.SemistableReduction
 import SectionConjecture.Standard.SpecializationKernel
 import TauCeti.FieldTheory.FunctionField.ConstantField
@@ -227,7 +231,10 @@ theorem eq_zero_of_component_inertia
       ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F V → (f n).toAdd = 0)
     (n : specializationKernel p k E) (hn : (n : Gal(Ω F / F)) ∈ inertiaIn F W') :
     (f n).toAdd = 0 := by
-  sorry
+  exact eq_zero_of_component_inertia_of_chart hF het (O := constantRing k E W)
+    (fun V hV => ValuationSubring.ext fun a => hV.mem_iff hW (constants_mem_Kbar a)) 𝒳
+    SturdyModel.exists_regular_inertia_chart
+    (inertiaIn_le_of_height_one etale_of_trivial_inertia_dvr) f hf hker hW' hcomp n hn
 
 /-- Two characters of the kernel of specialization are equal if they agree on the inertia groups
 of the components of a sturdy model: the inertia groups of all valuations generate the
