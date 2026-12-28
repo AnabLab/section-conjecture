@@ -87,5 +87,6 @@ theorem ColdCoordinates.landing_at [HodgeMetric.Rules]
     rw [hr] at hzr
     rw [hset] at hy
     rw [cold.read, read y hy z hz hzr, eq y hy z hz hzr]
+    rfl
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
