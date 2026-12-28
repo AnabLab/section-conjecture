@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TorusCharts.FormalLifts
 import SectionConjecture.LogBound.TraceCharts.TicketShift
+import SectionConjecture.LogBound.PadicMatch.Base
 
 /-!
 # Frame changes read from finitely many idempotents
@@ -248,5 +249,85 @@ def CuspPattern (δ : a.TicketShift F levels e₀ he₀) (u : Towers →+* qbar)
   (a.sampledRoute F levels e₀ he₀ u i h₀ hi pr (δ.raw u i) shear 0).1 = central
 
 end SeedLines
+
+/-! ### The face of right degree zero
+
+On a matched pair, the arc deformation keeps the right variables. Only its
+coefficients of right degree zero are compared with the common side. Étale
+uniqueness holds on that face. -/
+
+namespace RightFace
+
+open MvPowerSeries MarkedCharts MarkedCharts.Sew PadicMatch
+
+variable {A B W : Type} [Fintype A] [Fintype B] [Field W]
+
+/-- The weights keeping the left variables and killing the right ones. -/
+def keepLeft : A ⊕ B → W := Sum.elim (fun _ => 1) (fun _ => 0)
+
+/-- Rescaling by `keepLeft` keeps exactly the coefficients of right degree zero. -/
+theorem coeff_sew_rescale (f : MvPowerSeries (A ⊕ B) W) (i : A ⊕ B → ℤ) :
+    (sew (A ⊕ B) W (rescale keepLeft f)).coeff i =
+      if ∀ j : B, i (.inr j) = 0 then (sew (A ⊕ B) W f).coeff i else 0 := by
+  by_cases h : 0 ≤ i
+  · obtain ⟨n, rfl⟩ := (mem_range_extend i).mpr h
+    rw [coeff_sew, coeff_sew, coeff_rescale]
+    split_ifs with hz
+    · rw [Finsupp.prod, Finset.prod_eq_one, one_mul]
+      rintro (x | x) hx
+      · simp [keepLeft]
+      · have h₁ : ((n (.inr x) : ℕ) : ℤ) = 0 := hz x
+        exact absurd (by exact_mod_cast h₁) (Finsupp.mem_support_iff.mp hx)
+    · push_neg at hz
+      obtain ⟨x, hx⟩ := hz
+      have h₁ : n (.inr x) ≠ 0 := fun e => hx (by change ((n (.inr x) : ℕ) : ℤ) = 0; simp [e])
+      rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr h₁), zero_mul]
+      simp [keepLeft, zero_pow h₁]
+  · rw [coeff_sew_of_not_nonneg _ h, coeff_sew_of_not_nonneg _ h]
+    split_ifs <;> rfl
+
+/-- **Étale uniqueness in right degree zero.** Two ring maps to regular
+Puiseux series agree in right degree zero as soon as they agree there on the
+base and on constant terms. -/
+theorem coeff_eq_of_formallyUnramified {R₀ A' : Type*} [CommRing R₀] [CommRing A']
+    [Algebra R₀ A'] [Algebra.FormallyUnramified R₀ A'] {f f' : A' →+* Puiseux (A ⊕ B) W}
+    (hf : ∀ x, ∀ i ∈ (f x).support, 0 ≤ i) (hf' : ∀ x, ∀ i ∈ (f' x).support, 0 ≤ i)
+    (h₀ : ∀ (r : R₀) (m : A → ℤ), (f (algebraMap R₀ A' r)).coeff (Sum.elim m 0) =
+      (f' (algebraMap R₀ A' r)).coeff (Sum.elim m 0))
+    (hc : ∀ x, (f x).coeff 0 = (f' x).coeff 0) (x : A') (m : A → ℤ) :
+    (f x).coeff (Sum.elim m 0) = (f' x).coeff (Sum.elim m 0) := by
+  obtain ⟨f₀, rfl⟩ := exists_sew_comp f hf
+  obtain ⟨f₀', rfl⟩ := exists_sew_comp f' hf'
+  let ρ := (sew (A ⊕ B) W).comp (rescale (keepLeft (A := A) (B := B) (W := W)))
+  have hn (p : A' →+* MvPowerSeries (A ⊕ B) W) (y : A') :
+      ∀ i ∈ ((ρ.comp p) y).support, 0 ≤ i := by
+    intro i hi
+    by_contra e
+    exact hi (coeff_sew_of_not_nonneg _ e)
+  have key (p : A' →+* MvPowerSeries (A ⊕ B) W) (y : A') (i : A ⊕ B → ℤ) :
+      ((ρ.comp p) y).coeff i =
+        if ∀ j : B, i (.inr j) = 0 then (sew (A ⊕ B) W (p y)).coeff i else 0 :=
+    coeff_sew_rescale (p y) i
+  have he : ρ.comp f₀ = ρ.comp f₀' := by
+    refine puiseux_ext_of (R₀ := R₀) (hn f₀) (hn f₀') (RingHom.ext fun r => ?_) fun y => ?_
+    · refine HahnSeries.ext (funext fun i => ?_)
+      change ((ρ.comp f₀) (algebraMap R₀ A' r)).coeff i =
+        ((ρ.comp f₀') (algebraMap R₀ A' r)).coeff i
+      rw [key, key]
+      split_ifs with hz
+      · have hi : i = Sum.elim (i ∘ Sum.inl) 0 := funext fun
+          | .inl _ => rfl
+          | .inr j => hz j
+        rw [hi]
+        exact h₀ r _
+      · rfl
+    · have hz : ∀ j : B, (0 : A ⊕ B → ℤ) (.inr j) = 0 := fun _ => rfl
+      rw [key, key, if_pos hz, if_pos hz]
+      exact hc y
+  have h := congrArg (fun p => (p x).coeff (Sum.elim m 0)) he
+  simp only [key, Sum.elim_inr, Pi.zero_apply, implies_true, ↓reduceIte] at h
+  exact h
+
+end RightFace
 
 end SectionConjecture.LogBound.TraceCharts
