@@ -34,14 +34,17 @@ private theorem inverse_change {τ : qbar →+* ℂ} {f : Puiseux Z qbar}
     (he : 0 ≤ ε) (he' : ε < r) (hy : ∀ j, ‖x j - y j‖ ≤ ε) :
     Absolute τ y f ∧ ‖eval τ x f - eval τ y f‖ ≤ 2 * exp G / r * ε := by
   let p : Z → ℂ := fun _ => (exp (-(K + 1)) : ℂ)
+  have radius (j : Z) : ‖p j‖ = exp (-(K + 1)) := by
+    unfold p
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
   have hp (j) : ‖p j‖ = rad (fun _ : Z => 1) (fun _ => K + 1) j := by
-    simp [p, rad, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    rw [radius j]
+    simp [rad]
   have ha := (absolute_norm_eval_le_of_bill_arch hb (z := p) (fun j => (hp j).le)).1
   have inside (z : Z → ℂ) (hz : z ∈ ball x r) (j : Z) : ‖z j‖ < ‖p j‖ := by
     have hsub : ‖z j - x j‖ < r := (norm_le_pi_norm (z - x) j).trans_lt
       (by rwa [mem_ball, dist_eq_norm] at hz)
-    have hnorm : ‖p j‖ = exp (-(K + 1)) := by rw [hp]; simp [rad]
-    rw [hnorm]
+    rw [radius j]
     exact (norm_le_norm_sub_add (z j) (x j)).trans_lt
       ((add_lt_add_of_lt_of_le hsub (hx j)).trans_le (by rw [← two_mul]; exact hR))
   have bound (z : Z → ℂ) (hz : z ∈ ball x r) :=
