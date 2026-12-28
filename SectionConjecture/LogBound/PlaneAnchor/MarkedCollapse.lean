@@ -33,7 +33,13 @@ theorem collapse_of_marks [Tangent.Current] [ArtinKit] [BettiMarkingLaws]
       (towerHom (l t) (k t) (pinch t) 2 1).f b
         ((hm.ready.transportTower 2 1 (l s) (l t) r).f b x)) :
     F.CollapseLaw C₀ D := by
-  refine F.collapse_law C₀ D
+  have columns (s : S.Mark) : Expresses ((F.collapse s).map (algebraMap ℚ ℚ_[2]))
+      ((towerHom (l s) (k s) (pinch s) 2 1).rat ∘ m.et 2 s (l s))
+      (d.et 2 ((F.ray s).lift 1) (k s)) :=
+    ((matrix s).mapₛₗ ((k s).arrow.etLift 2 1
+      (Cell.pt_idC (J.seat (J.loc ((F.ray s).lift 1)))))).congr_left
+        fun j => (towerHom_rat (l s) (k s) (pinch s) 2 1 (m.b s j)).symm
+  exact F.collapse_law C₀ D
     (fun s => (l s).cell.etTower 2 1)
     (fun s => (k s).cell.etTower 2 1)
     (fun s => towerHom (l s) (k s) (pinch s) 2 1)
@@ -41,13 +47,9 @@ theorem collapse_of_marks [Tangent.Current] [ArtinKit] [BettiMarkingLaws]
     (fun s t r => hd.ready.transportTower 2 1 (k s) (k t) ((F.ray s).up (F.ray t) r))
     finite (fun s => m.et 2 s (l s)) (fun s => d.et 2 ((F.ray s).lift 1) (k s))
     (fun s => Relative.CompareMarking.et_independent (p := 2) d ((F.ray s).lift 1) (k s))
-    ?_
+    columns
     (fun s t r => Relative.CompareMarking.tr_expresses hm s t r (l s) (l t))
     (fun s t r => Relative.CompareMarking.tr_expresses hd
       ((F.ray s).lift 1) ((F.ray t).lift 1) ((F.ray s).up (F.ray t) r) (k s) (k t))
-  intro s
-  refine ((matrix s).mapₛₗ ((k s).arrow.etLift 2 1
-    (Cell.pt_idC (J.seat (J.loc ((F.ray s).lift 1)))))).congr_left fun j => ?_
-  exact (towerHom_rat (l s) (k s) (pinch s) 2 1 (m.b s j)).symm
 
 end SectionConjecture.LogBound.PlaneAnchor.SectionFrame
