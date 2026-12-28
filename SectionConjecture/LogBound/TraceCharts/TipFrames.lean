@@ -22,6 +22,7 @@ namespace SectionConjecture.LogBound.TraceCharts
 open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds
 open TorusCharts SAV AV Vertical MarkedCharts LevelTorsors AlgebraicGeometry
 open Polynomial Matrix
+open OAI.NumberTheory.Transcendence.OverPoint
 open scoped TensorProduct
 
 /-! ### The frame torsor in a room off the holes -/
@@ -92,6 +93,151 @@ theorem frameRead_deck {g : G} {σ : r.E →ₐ[r.D] r.E} {η : r.M →+* r.M}
   rw [← hη, algebraMap_frameRead, algebraMap_frameRead, ht]
 
 end TipRead
+
+/-! ### Frame indices of room points, also over the centre -/
+
+namespace CuspRead
+
+variable {A G : Type} [CommRing A] [Group G] {C : PuncturedLineData A} {c : A} {e : ℕ+}
+  {F : Torsor C.B G} {r : Room c F e}
+
+/-- **Changes agreeing on the frames move room points alike.** Two changes `τ`, `τ'` of a full
+room, with lifts `η`, `η'` to the punctured room that agree on the frame torsor, move every
+complex point of the room in the same way, also over the centre of a cusp. Move the point along
+an étale path of the connected base off the centre. There it extends (`Room.pass`), and
+`FullRoom.ext` compares the lifts. Then move back. -/
+theorem comp_eq_of_take (hr : FullRoom r) [ConnectedSpace (PrimeSpectrum r.D)]
+    {τ τ' : r.E →ₐ[r.D] r.E} {η η' : r.M →+* r.M}
+    (hη : ∀ x, η (algebraMap r.E r.M x) = algebraMap r.E r.M (τ x))
+    (hη' : ∀ x, η' (algebraMap r.E r.M x) = algebraMap r.E r.M (τ' x))
+    (ht : ∀ y, η (r.take y) = η' (r.take y)) (s : r.E →+* ℂ) :
+    s.comp τ.toRingHom = s.comp τ'.toRingHom := by
+  classical
+  obtain ⟨d₁, b, z, hz, hd₁⟩ := FullRoom.exists_offCentre (r := r) (s.comp (algebraMap r.D r.E))
+  obtain ⟨γ⟩ := EtSite.path_nonempty (ofRing (s.comp (algebraMap r.D r.E))) (ofRing d₁)
+  let p : Sol (ofRing (s.comp (algebraMap r.D r.E))).rv r.E := RoomPoints.point s
+  have hover : ((γ.trSol p).toRingHom : r.E →+* ℂ).comp r.rail = eval₂RingHom b z := by
+    refine RingHom.ext fun x => ?_
+    have h1 := (γ.trSol p).commutes (algebraMap A[X] r.D x)
+    have h2 := RingHom.congr_fun (rv_ofRing d₁) (algebraMap A[X] r.D x)
+    exact (h1.trans h2).trans (RingHom.congr_fun hd₁ x)
+  obtain ⟨k, hk, -, -⟩ := r.pass b z (fun _ => isUnit_iff_ne_zero.mpr hz)
+    (γ.trSol p).toRingHom hover
+  have hkk : k.comp η = k.comp η' := by
+    refine hr.ext _ _ (fun q => ?_) (fun y => congrArg k (ht y))
+    change k (η (algebraMap r.E r.M (r.rail q))) = k (η' (algebraMap r.E r.M (r.rail q)))
+    rw [hη, hη', show τ (r.rail q) = r.rail q from τ.commutes _,
+      show τ' (r.rail q) = r.rail q from τ'.commutes _]
+  have hq : (γ.trSol p).comp τ = (γ.trSol p).comp τ' := Sol.ext fun x => by
+    have h3 := RingHom.congr_fun hkk (algebraMap r.E r.M x)
+    rw [RingHom.comp_apply, RingHom.comp_apply, hη, hη', hk, hk] at h3
+    exact h3
+  have hp : p.comp τ = p.comp τ' := γ.trSol.injective
+    ((Site.FPath.trSol_comp γ p τ).trans (hq.trans (Site.FPath.trSol_comp γ p τ').symm))
+  exact RingHom.ext fun x => congrArg (fun t : Sol _ r.E => t x) hp
+
+variable (hr : FullRoom r) [ConnectedSpace (PrimeSpectrum r.D)] (σ : G → (r.E →ₐ[r.D] r.E))
+  (hσ : ∀ g, ∃ η : r.M →+* r.M, (∀ x, η (algebraMap r.E r.M x) = algebraMap r.E r.M (σ g x)) ∧
+    ∀ y, η (r.take y) = r.take (F.act g⁻¹ y))
+
+include hσ in
+/-- **Changes of frame act freely on the points of a room**, also over the centre. Off the
+centre the lifts of the two changes agree on the extended point, so the frames are moved alike,
+and the torsor is free (`Torsor.unique`). -/
+theorem deck_injective (s : r.E →+* ℂ) {g g' : G}
+    (h : s.comp (σ g).toRingHom = s.comp (σ g').toRingHom) : g = g' := by
+  classical
+  obtain ⟨d₁, b, z, hz, hd₁⟩ := FullRoom.exists_offCentre (r := r) (s.comp (algebraMap r.D r.E))
+  obtain ⟨γ⟩ := EtSite.path_nonempty (ofRing (s.comp (algebraMap r.D r.E))) (ofRing d₁)
+  let p : Sol (ofRing (s.comp (algebraMap r.D r.E))).rv r.E := RoomPoints.point s
+  have hover : ((γ.trSol p).toRingHom : r.E →+* ℂ).comp r.rail = eval₂RingHom b z := by
+    refine RingHom.ext fun x => ?_
+    have h1 := (γ.trSol p).commutes (algebraMap A[X] r.D x)
+    have h2 := RingHom.congr_fun (rv_ofRing d₁) (algebraMap A[X] r.D x)
+    exact (h1.trans h2).trans (RingHom.congr_fun hd₁ x)
+  obtain ⟨k, hk, -, -⟩ := r.pass b z (fun _ => isUnit_iff_ne_zero.mpr hz)
+    (γ.trSol p).toRingHom hover
+  obtain ⟨η, hη, hηt⟩ := hσ g
+  obtain ⟨η', hη', hηt'⟩ := hσ g'
+  have hp : p.comp (σ g) = p.comp (σ g') := Sol.ext fun x => RingHom.congr_fun h x
+  have hq : (γ.trSol p).comp (σ g) = (γ.trSol p).comp (σ g') :=
+    (Site.FPath.trSol_comp γ p (σ g)).symm.trans
+      ((congrArg γ.trSol hp).trans (Site.FPath.trSol_comp γ p (σ g')))
+  have := r.away
+  have hkk : k.comp η = k.comp η' := IsLocalization.ringHom_ext (Submonoid.powers r.peg)
+    (RingHom.ext fun x => by
+      change k (η (algebraMap r.E r.M x)) = k (η' (algebraMap r.E r.M x))
+      rw [hη, hη', hk, hk]
+      exact congrArg (fun t : Sol _ r.E => t x) hq)
+  let x₀ : C.B →+* ℂ := (k.comp r.take).comp (algebraMap C.B F)
+  let y : Sol x₀ F := ⟨k.comp r.take, fun _ => rfl⟩
+  have e₁ : y.comp (F.act g'⁻¹ : F →ₐ[C.B] F) = y.comp (F.act g⁻¹ : F →ₐ[C.B] F) :=
+    Sol.ext fun a => by
+    change k (r.take (F.act g'⁻¹ a)) = k (r.take (F.act g⁻¹ a))
+    rw [← hηt, ← hηt']
+    exact (RingHom.congr_fun hkk (r.take a)).symm
+  obtain ⟨g₀, -, hu⟩ := F.unique x₀ y (y.comp (F.act g⁻¹ : F →ₐ[C.B] F))
+  exact (hu g rfl).trans (hu g' e₁).symm
+
+include hr hσ in
+/-- **Changes of frame compose as a left action on the points of a full room**: `g` and then
+`h` is `h * g`. No embedding of the room in the punctured room is needed. -/
+theorem comp_deck_comp (s : r.E →+* ℂ) (g h : G) :
+    (s.comp (σ g).toRingHom).comp (σ h).toRingHom = s.comp (σ (h * g)).toRingHom := by
+  obtain ⟨ηg, hgE, hgT⟩ := hσ g
+  obtain ⟨ηh, hhE, hhT⟩ := hσ h
+  obtain ⟨ηhg, hhgE, hhgT⟩ := hσ (h * g)
+  exact comp_eq_of_take hr (τ := (σ g).comp (σ h)) (τ' := σ (h * g)) (η := ηg.comp ηh)
+    (η' := ηhg) (fun x => by rw [RingHom.comp_apply, hhE, hgE]; rfl) hhgE
+    (fun y => by
+      rw [RingHom.comp_apply, hhT, hgT, hhgT, _root_.mul_inv_rev, map_mul]
+      rfl) s
+
+/-- **The frame index** of a point `s` of a full room against a fixed point `e` over the same
+point of the base: the change `c` with `s.comp (σ c) = e` (`exists_deck_eq`, unique by
+`deck_injective`). -/
+def deckIndex {b : r.D →+* ℂ} (e s : Sol b r.E) : G :=
+  (FullRoom.exists_deck_eq hr σ hσ s.toRingHom e.toRingHom
+    ((RingHom.ext fun d => s.commutes d).trans (RingHom.ext fun d => e.commutes d).symm)).choose
+
+theorem deckIndex_spec {b : r.D →+* ℂ} (e s : Sol b r.E) :
+    s.comp (σ (deckIndex hr σ hσ e s)) = e :=
+  Sol.ext fun x => (RingHom.congr_fun (FullRoom.exists_deck_eq hr σ hσ s.toRingHom e.toRingHom
+    ((RingHom.ext fun d => s.commutes d).trans
+      (RingHom.ext fun d => e.commutes d).symm)).choose_spec x).symm
+
+theorem deckIndex_unique {b : r.D →+* ℂ} {e s : Sol b r.E} {c' : G} (h : s.comp (σ c') = e) :
+    c' = deckIndex hr σ hσ e s :=
+  deck_injective σ hσ s.toRingHom (RingHom.ext fun x =>
+    (congrArg (fun t : Sol b r.E => t x) h).trans
+      (congrArg (fun t : Sol b r.E => t x) (deckIndex_spec hr σ hσ e s)).symm)
+
+/-- A change of frame of the point moves its index on the right. -/
+theorem deckIndex_comp {b : r.D →+* ℂ} (e s : Sol b r.E) (g : G) :
+    deckIndex hr σ hσ e (s.comp (σ g)) = deckIndex hr σ hσ e s * g⁻¹ :=
+  (deckIndex_unique hr σ hσ (Sol.ext fun x => by
+    have h := RingHom.congr_fun (comp_deck_comp hr σ hσ s.toRingHom g
+      (deckIndex hr σ hσ e s * g⁻¹)) x
+    rw [inv_mul_cancel_right] at h
+    exact h.trans (congrArg (fun t : Sol b r.E => t x) (deckIndex_spec hr σ hσ e s)))).symm
+
+/-- **The index along a loop of the base.** Transporting the point along a loop `p` moves its
+index on the left by the index of the transported fixed point. -/
+theorem deckIndex_sol {b : r.D →+* ℂ} (p : EtalePathAction.Line b b) (e s : Sol b r.E) :
+    deckIndex hr σ hσ e (EtalePathAction.sol p s) =
+      deckIndex hr σ hσ e (EtalePathAction.sol p e) * deckIndex hr σ hσ e s := by
+  refine (deckIndex_unique hr σ hσ (Sol.ext fun x => ?_)).symm
+  have h := RingHom.congr_fun (comp_deck_comp hr σ hσ (EtalePathAction.sol p s).toRingHom
+    (deckIndex hr σ hσ e s) (deckIndex hr σ hσ e (EtalePathAction.sol p e))) x
+  refine h.symm.trans ?_
+  have h₁ : (EtalePathAction.sol p s).comp (σ (deckIndex hr σ hσ e s)) =
+      EtalePathAction.sol p e := by
+    rw [← EtalePathAction.sol_comp, deckIndex_spec]
+  have h₂ := deckIndex_spec hr σ hσ e (EtalePathAction.sol p e)
+  exact (congrArg (fun t : Sol b r.E => t (σ _ x)) h₁).trans
+    (congrArg (fun t : Sol b r.E => t x) h₂)
+
+end CuspRead
 
 /-! ### The two rooms in the product over a desk -/
 
@@ -316,6 +462,227 @@ theorem PairDesk.tipComparison₂_deck {u : W.R₀ →+* ℂ} {s₀ : (a.line v�
     (W.deck_tipRead₂ hc₂ g₁ g₂) (EtalePathAction.read u x)
 
 end Second
+
+/-! #### Frame comparisons against a fixed room point, also at a cusp -/
+
+section Cusp
+
+omit [Fintype S] [∀ i, Fintype (J i)] [DecidableEq S] [∀ i, DecidableEq (J i)] in
+/-- The base of a seed room is connected: it is a domain. -/
+theorem room_connectedSpace (v : Σ t, J t) :
+    ConnectedSpace (PrimeSpectrum (AtOrder.room a F levels e₀ he₀ v).D) := by
+  have := (a.line v.1).M.D.isDomain
+  have : IsDomain (AtOrder.room a F levels e₀ he₀ v).D := SheetAlgebras.isDomain _
+  have : IrreducibleSpace (PrimeSpectrum (AtOrder.room a F levels e₀ he₀ v).D) :=
+    PrimeSpectrum.irreducibleSpace
+  exact IrreducibleSpace.connectedSpace _
+
+attribute [local instance] room_connectedSpace
+
+/-- The image of a complex point under `Sp.map f`. -/
+theorem map_pt_comp {R T : Type} [CommRing R] [CommRing T] (f : R →+* T) (u : T →+* ℂ) :
+    (Sp.map f).pt (Sp.pt u) = Sp.pt (u.comp f) := by
+  ext
+  exact (Sp.map_comp u f).symm
+
+variable (v : Σ t, J t) {b : (AtOrder.room a F levels e₀ he₀ v).D →+* ℂ}
+
+/-- **The frame index at a vertex**, also at a cusp: of a point `s` of its room against a fixed
+point `e` over the same base point, the change `c` with `s.comp (roomDeck v c) = e`. -/
+def cuspIndex (e s : Sol b (AtOrder.room a F levels e₀ he₀ v).E) :
+    GL (F v.1).I (ZMod (2 ^ levels v.1)) :=
+  CuspRead.deckIndex (r := AtOrder.room a F levels e₀ he₀ v)
+    ((a.line v.1).seedRoom_full (he₀ v.1) v.2) (a.roomDeck F levels e₀ he₀ v)
+    (roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀) (he₀ := he₀) v) e s
+
+omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
+theorem cuspIndex_spec (e s : Sol b (AtOrder.room a F levels e₀ he₀ v).E) :
+    s.comp (a.roomDeck F levels e₀ he₀ v (cuspIndex v e s)) = e :=
+  CuspRead.deckIndex_spec (r := AtOrder.room a F levels e₀ he₀ v)
+    ((a.line v.1).seedRoom_full (he₀ v.1) v.2) (a.roomDeck F levels e₀ he₀ v)
+    (roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀) (he₀ := he₀) v) e s
+
+omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
+theorem cuspIndex_unique {e s : Sol b (AtOrder.room a F levels e₀ he₀ v).E}
+    {c' : GL (F v.1).I (ZMod (2 ^ levels v.1))}
+    (h : s.comp (a.roomDeck F levels e₀ he₀ v c') = e) : c' = cuspIndex v e s :=
+  CuspRead.deckIndex_unique (r := AtOrder.room a F levels e₀ he₀ v)
+    ((a.line v.1).seedRoom_full (he₀ v.1) v.2) (a.roomDeck F levels e₀ he₀ v)
+    (roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀) (he₀ := he₀) v) h
+
+omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
+theorem cuspIndex_comp (e s : Sol b (AtOrder.room a F levels e₀ he₀ v).E)
+    (g : GL (F v.1).I (ZMod (2 ^ levels v.1))) :
+    cuspIndex v e (s.comp (a.roomDeck F levels e₀ he₀ v g)) = cuspIndex v e s * g⁻¹ :=
+  CuspRead.deckIndex_comp (r := AtOrder.room a F levels e₀ he₀ v)
+    ((a.line v.1).seedRoom_full (he₀ v.1) v.2) (a.roomDeck F levels e₀ he₀ v)
+    (roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀) (he₀ := he₀) v) e s g
+
+omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
+theorem cuspIndex_sol (p : EtalePathAction.Line b b)
+    (e s : Sol b (AtOrder.room a F levels e₀ he₀ v).E) :
+    cuspIndex v e (EtalePathAction.sol p s) =
+      cuspIndex v e (EtalePathAction.sol p e) * cuspIndex v e s :=
+  CuspRead.deckIndex_sol (r := AtOrder.room a F levels e₀ he₀ v)
+    ((a.line v.1).seedRoom_full (he₀ v.1) v.2) (a.roomDeck F levels e₀ he₀ v)
+    (roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀) (he₀ := he₀) v) p e s
+
+/-- The second room in the desk algebra. -/
+def PairDesk.inr₂ : (AtOrder.room a F levels e₀ he₀ v₂).E →+* W.Alg :=
+  DeskPairs.inr W.R₀ (AtOrder.room a F levels e₀ he₀ v₁).D (AtOrder.room a F levels e₀ he₀ v₁).E
+    (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+
+/-- The first room in the desk algebra. -/
+def PairDesk.inl₁ : (AtOrder.room a F levels e₀ he₀ v₁).E →+* W.Alg :=
+  DeskPairs.inl W.R₀ (AtOrder.room a F levels e₀ he₀ v₂).D (AtOrder.room a F levels e₀ he₀ v₂).E
+    (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.inr₂_algebraMap :
+    W.inr₂.comp (algebraMap (AtOrder.room a F levels e₀ he₀ v₂).D
+      (AtOrder.room a F levels e₀ he₀ v₂).E) = (algebraMap W.R₀ W.Alg).comp W.σ₂ :=
+  RingHom.ext fun d =>
+    DeskPairs.inr_algebraMap (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra) d
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.inl₁_algebraMap :
+    W.inl₁.comp (algebraMap (AtOrder.room a F levels e₀ he₀ v₁).D
+      (AtOrder.room a F levels e₀ he₀ v₁).E) = (algebraMap W.R₀ W.Alg).comp W.σ₁ :=
+  RingHom.ext fun d =>
+    DeskPairs.inl_algebraMap (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra) d
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.deck_inr₂ (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) (y : (AtOrder.room a F levels e₀ he₀ v₂).E) :
+    W.deck g₁ g₂ (W.inr₂ y) = W.inr₂ (a.roomDeck F levels e₀ he₀ v₂ g₂ y) :=
+  DeskPairs.pairDeck_inr (R₀ := W.R₀) (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+    (a.roomDeck F levels e₀ he₀ v₁ g₁) (a.roomDeck F levels e₀ he₀ v₂ g₂) y
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.deck_inl₁ (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) (y : (AtOrder.room a F levels e₀ he₀ v₁).E) :
+    W.deck g₁ g₂ (W.inl₁ y) = W.inl₁ (a.roomDeck F levels e₀ he₀ v₁ g₁ y) :=
+  DeskPairs.pairDeck_inl (R₀ := W.R₀) (alg₁ := W.σ₁.toAlgebra) (alg₂ := W.σ₂.toAlgebra)
+    (a.roomDeck F levels e₀ he₀ v₁ g₁) (a.roomDeck F levels e₀ he₀ v₂ g₂) y
+
+/-- The point of the second room below a complex desk point. -/
+def PairDesk.cuspPoint₂ {u : W.R₀ →+* ℂ} (x : Sol u W.Alg) :
+    Sol (u.comp W.σ₂) (AtOrder.room a F levels e₀ he₀ v₂).E :=
+  ⟨x.toRingHom.comp W.inr₂, fun d =>
+    (congrArg x (RingHom.congr_fun W.inr₂_algebraMap d)).trans (x.commutes _)⟩
+
+/-- The point of the first room below a complex desk point. -/
+def PairDesk.cuspPoint {u : W.R₀ →+* ℂ} (x : Sol u W.Alg) :
+    Sol (u.comp W.σ₁) (AtOrder.room a F levels e₀ he₀ v₁).E :=
+  ⟨x.toRingHom.comp W.inl₁, fun d =>
+    (congrArg x (RingHom.congr_fun W.inl₁_algebraMap d)).trans (x.commutes _)⟩
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.cuspPoint₂_comp {u : W.R₀ →+* ℂ} (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) (x : Sol u W.Alg) :
+    W.cuspPoint₂ (x.comp (W.deck g₁ g₂)) =
+      (W.cuspPoint₂ x).comp (a.roomDeck F levels e₀ he₀ v₂ g₂) :=
+  Sol.ext fun y => congrArg x (W.deck_inr₂ g₁ g₂ y)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem PairDesk.cuspPoint_comp {u : W.R₀ →+* ℂ} (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)))
+    (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1))) (x : Sol u W.Alg) :
+    W.cuspPoint (x.comp (W.deck g₁ g₂)) =
+      (W.cuspPoint x).comp (a.roomDeck F levels e₀ he₀ v₁ g₁) :=
+  Sol.ext fun y => congrArg x (W.deck_inl₁ g₁ g₂ y)
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- **The étale path ↔ room path step at the second vertex.** -/
+theorem PairDesk.cuspPoint₂_sol {u u' : W.R₀ →+* ℂ} (γ : EtalePathAction.Line u u')
+    (x : Sol u W.Alg) :
+    W.cuspPoint₂ (EtalePathAction.sol γ x) =
+      EtalePathAction.sol (OAI.NumberTheory.Transcendence.Curves.Paths.mapEtalePath
+        (Sp.map W.σ₂) (map_pt_comp W.σ₂ u) (map_pt_comp W.σ₂ u') γ) (W.cuspPoint₂ x) :=
+  Sol.ext fun y => (RingHom.congr_fun (EtalePathAction.natural W.σ₂ (map_pt_comp W.σ₂ u)
+    (map_pt_comp W.σ₂ u') W.inr₂ W.inr₂_algebraMap γ (W.cuspPoint₂ x) x rfl) y).symm
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- **The étale path ↔ room path step at the first vertex.** -/
+theorem PairDesk.cuspPoint_sol {u u' : W.R₀ →+* ℂ} (γ : EtalePathAction.Line u u')
+    (x : Sol u W.Alg) :
+    W.cuspPoint (EtalePathAction.sol γ x) =
+      EtalePathAction.sol (OAI.NumberTheory.Transcendence.Curves.Paths.mapEtalePath
+        (Sp.map W.σ₁) (map_pt_comp W.σ₁ u) (map_pt_comp W.σ₁ u') γ) (W.cuspPoint x) :=
+  Sol.ext fun y => (RingHom.congr_fun (EtalePathAction.natural W.σ₁ (map_pt_comp W.σ₁ u)
+    (map_pt_comp W.σ₁ u') W.inl₁ W.inl₁_algebraMap γ (W.cuspPoint x) x rfl) y).symm
+
+/-- The monodromy at the second vertex against a fixed point `e` of its room: the index of the
+transport of `e` along the image of the desk loop in the room base (`ρ₂` of
+section-manager-codex's square: `(sol (send σ₂ γ) e).comp (roomDeck ρ₂) = e`). -/
+def PairDesk.cuspMonodromy₂ {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₂) (AtOrder.room a F levels e₀ he₀ v₂).E)
+    (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
+    GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)) :=
+  cuspIndex v₂ e (EtalePathAction.sol (OAI.NumberTheory.Transcendence.Curves.Paths.mapEtalePath
+    (Sp.map W.σ₂) (map_pt_comp W.σ₂ u) (map_pt_comp W.σ₂ u) γ) e)
+
+/-- The monodromy at the first vertex against a fixed point `e` of its room. -/
+def PairDesk.cuspMonodromy {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₁) (AtOrder.room a F levels e₀ he₀ v₁).E)
+    (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
+    GL (F v₁.1).I (ZMod (2 ^ levels v₁.1)) :=
+  cuspIndex v₁ e (EtalePathAction.sol (OAI.NumberTheory.Transcendence.Curves.Paths.mapEtalePath
+    (Sp.map W.σ₁) (map_pt_comp W.σ₁ u) (map_pt_comp W.σ₁ u) γ) e)
+
+/-- **The frame comparison of the second vertex against a fixed room point**, at any vertex, a
+cusp included (where the frame torsor does not read into the room): `cmp x` is the index of the
+room point of `x` against `e`. A change at the first vertex does not move it
+(`cuspComparison₂_deck`). -/
+def PairDesk.cuspComparison₂ {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₂) (AtOrder.room a F levels e₀ he₀ v₂).E) :
+    SeedEstimates.RootedSweep.FrameComparison u (fun g => W.deck 1 g) (W.cuspMonodromy₂ e) where
+  cmp x := cuspIndex v₂ e (W.cuspPoint₂ (EtalePathAction.read u x))
+  equivariant g x := by
+    change cuspIndex v₂ e (W.cuspPoint₂ ((EtalePathAction.read u x).comp (W.deck 1 g))) = _
+    rw [W.cuspPoint₂_comp]
+    exact cuspIndex_comp v₂ e _ g
+  transport γ x := by
+    change cuspIndex v₂ e (W.cuspPoint₂ (EtalePathAction.sol γ (EtalePathAction.read u x))) = _
+    rw [W.cuspPoint₂_sol]
+    exact cuspIndex_sol v₂ _ e _
+
+/-- **The frame comparison of the first vertex against a fixed room point**, a cusp included. -/
+def PairDesk.cuspComparison {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₁) (AtOrder.room a F levels e₀ he₀ v₁).E) :
+    SeedEstimates.RootedSweep.FrameComparison u (fun g => W.deck g 1) (W.cuspMonodromy e) where
+  cmp x := cuspIndex v₁ e (W.cuspPoint (EtalePathAction.read u x))
+  equivariant g x := by
+    change cuspIndex v₁ e (W.cuspPoint ((EtalePathAction.read u x).comp (W.deck g 1))) = _
+    rw [W.cuspPoint_comp]
+    exact cuspIndex_comp v₁ e _ g
+  transport γ x := by
+    change cuspIndex v₁ e (W.cuspPoint (EtalePathAction.sol γ (EtalePathAction.read u x))) = _
+    rw [W.cuspPoint_sol]
+    exact cuspIndex_sol v₁ _ e _
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- The deck law of the second cusp comparison for both changes: only the second one acts. -/
+theorem PairDesk.cuspComparison₂_deck {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₂) (AtOrder.room a F levels e₀ he₀ v₂).E)
+    (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))) (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)))
+    (x : Sol (EtalePathAction.seat u).rv W.Alg) :
+    (W.cuspComparison₂ e).cmp (x.comp (W.deck g₁ g₂)) = (W.cuspComparison₂ e).cmp x * g₂⁻¹ := by
+  change cuspIndex v₂ e (W.cuspPoint₂ ((EtalePathAction.read u x).comp (W.deck g₁ g₂))) = _
+  rw [W.cuspPoint₂_comp]
+  exact cuspIndex_comp v₂ e _ g₂
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- The deck law of the first cusp comparison for both changes: only the first one acts. -/
+theorem PairDesk.cuspComparison_deck {u : W.R₀ →+* ℂ}
+    (e : Sol (u.comp W.σ₁) (AtOrder.room a F levels e₀ he₀ v₁).E)
+    (g₁ : GL (F v₁.1).I (ZMod (2 ^ levels v₁.1))) (g₂ : GL (F v₂.1).I (ZMod (2 ^ levels v₂.1)))
+    (x : Sol (EtalePathAction.seat u).rv W.Alg) :
+    (W.cuspComparison e).cmp (x.comp (W.deck g₁ g₂)) = (W.cuspComparison e).cmp x * g₁⁻¹ := by
+  change cuspIndex v₁ e (W.cuspPoint ((EtalePathAction.read u x).comp (W.deck g₁ g₂))) = _
+  rw [W.cuspPoint_comp]
+  exact cuspIndex_comp v₁ e _ g₁
+
+end Cusp
 
 namespace SpreadIncidence
 
