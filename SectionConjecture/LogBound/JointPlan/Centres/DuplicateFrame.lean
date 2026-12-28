@@ -32,7 +32,8 @@ def duplicateShift : Matrix L L ℂ :=
 theorem duplicateShift_unit : IsUnit (duplicateShift Z D) := by
   unfold duplicateShift
   apply (isUnit_submatrix_equiv (e).symm (e).symm).mpr
-  rw [Matrix.isUnit_iff_isUnit_det, det_fromBlocks_zero₁₂]
+  apply (Matrix.isUnit_iff_isUnit_det (fromBlocks 1 0 D 1)).mpr
+  rw [det_fromBlocks_zero₁₂]
   simp
 
 theorem duplicateShift_inv : (duplicateShift Z D)⁻¹ = duplicateShift Z (-D) := by
