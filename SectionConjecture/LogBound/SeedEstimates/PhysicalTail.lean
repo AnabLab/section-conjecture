@@ -5,7 +5,8 @@ import SectionConjecture.LogBound.SeedEstimates.CoverDiscSlots
 
 The first part of the path selects the sheet. Its displacement need
 not be exponentially small. Use only the last part to compare the
-retained frame with its physical realization.
+retained frame with its physical realization. Equalities on the
+spread suffice even when the level desk uses a larger field.
 -/
 
 set_option autoImplicit false
@@ -42,19 +43,15 @@ private theorem interval_tail (b : unitInterval) :
 variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
     {G : AbVar k} {O : OriginChart G} {n : ℕ} {W : Vertical.Universal G n}
     {s : W.family.Normalized O} {U : ScalarOpen W.family} {T : W.family.B k}
-    (a : U.At T) {K : IntermediateField ℚ ℂ} [Algebra k K]
-    [Algebra (MvPolynomial (Fin n) U.C.R) K]
-    [IsScalarTower k (MvPolynomial (Fin n) U.C.R) K]
-    [Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K]
-    {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
-    {D₀ : Desk K} {h d R : ℕ} {D : Module.Basis (Fin (n + (Vertical.model G).dim)) k W.E.total.ratLie}
+    (a : U.At T) {K : IntermediateField ℚ ℂ} {D₀ : Desk K} {h d R : ℕ}
     (dim : h = n + (Vertical.model G).dim)
-    {t : FrameData ((U.flagData hh hinj D).inArity dim) d R} (c : JetChart t D₀)
+    {H : FlagData K h} {t : FrameData H d R} (c : JetChart t D₀)
     (M : (U.atCentre a).Pullback s) {A : Type} [CommRing A] [Algebra (Localization.Away U.h) A]
     (ι : D₀.A →+* A)
-    (overlap : ∀ x y, U.toField hh hinj x = D₀.val y → algebraMap (Localization.Away U.h) A x = ι y)
+    (entry_eq : ∀ j, ι (c.entry (.inl j)) =
+      algebraMap (Localization.Away U.h) A ((U.atCentre a).y (finCongr dim j)).val)
 
-include overlap
+include entry_eq
 
 set_option maxHeartbeats 400000 in
 /-- Read the final displacement on the original base, with the endpoint
@@ -75,7 +72,12 @@ theorem physical_tail (m : C(unitInterval, D₀.Mark))
       (∀ w, leg w ∈ V) ∧ (∀ w, ‖c.ordinarySlots (leg w) - c.ordinarySlots (leg 0)‖ < r) ∧
       ‖c.ordinarySlots (leg 1) - c.ordinarySlots (leg 0)‖ ≤ Real.exp (-x) := by
   obtain ⟨u, h₀, h₁, le⟩ := interval_tail b
-  have atTime (w) := cover_slots a dim c M ι overlap (m w) (q w) (β w) (read w) (above w)
+  have atTime (w) (j : Fin h) :
+      c.ordinarySlots (m w) j = β w ((M.values.reindex (finCongr dim)).coord j).val := by
+    change D₀.eval (m w) (c.entry (.inl j)) = _
+    rw [read, RingHom.comp_apply, RingHom.comp_apply, entry_eq]
+    refine (congrArg (q w) (M.fromSpread_apply A ((U.atCentre a).y (finCongr dim j)).val)).trans ?_
+    exact RingHom.congr_fun (above w) _
   refine ⟨m.comp u, congrArg m h₀, congrArg m h₁, fun w => inside (u w), ?_, ?_⟩
   · intro w
     refine (pi_norm_lt_iff hr).mpr fun j => ?_
