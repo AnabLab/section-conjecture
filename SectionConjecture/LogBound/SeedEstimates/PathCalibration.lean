@@ -37,13 +37,14 @@ different numbers of jets. -/
 def firstJets : ℕ := (eventually_atTop.1 Wire.vertical).choose
 
 omit [∀ b, DecidableEq (ι b)] in
-private theorem volume_le (hk : 1 < k) (ready : Ready k v.m v.p) (z : B × Fin v.N) :
-    Adapter.volume (band ι v.p z) J v.temp.width k ≤ v.A := by
-  apply le_trans _ v.amplitude
+/-- The invoice amplitude bounds the volume for either kind of entry. -/
+theorem volume_on_plan {R : B → ℕ → Type} {N : ℕ} {p : Plan R N} {t : Therm}
+    (hk : 1 < k) (hp : p.Fits k) (z : B × Fin N) :
+    Adapter.volume (band ι p z) J t.width k ≤ wireAmplitude ι N J t := by
   apply Real.sqrt_le_sqrt
   apply (div_le_iff₀ (Real.log_pos hk)).mpr
-  let A := max (J ^ 2) ((J + v.temp.width) ^ 2)
-  let b := band ι v.p z
+  let A := max (J ^ 2) ((J + t.width) ^ 2)
+  let b := band ι p z
   calc
     _ ≤ A * width (Adapter.Lo b) + A * width (Adapter.Hi b) := add_le_add
       (mul_le_mul_of_nonneg_right (le_max_left ..) (width_nonneg _))
@@ -51,7 +52,7 @@ private theorem volume_le (hk : 1 < k) (ready : Ready k v.m v.p) (z : B × Fin v
     _ = A * width b.X := by rw [← mul_add]; exact congrArg (A * ·) b.rack.width_low_high.symm
     _ ≤ _ := by
       rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (wireWidth ready.one ready.plan z)
+      exact mul_le_mul_of_nonneg_left (wireWidth hk.le hp z)
         ((sq_nonneg _).trans (le_max_left ..))
 
 variable [OriginalSpaceLaws] [Arena.Facts] {a : ThermalData k}
@@ -100,7 +101,7 @@ def Calibration.of_paths (I : a.c.fuel.SynchronizedShift a.c.fuel.A)
     exact (eventually_atTop.1 Wire.vertical).choose_spec _ hjets
       (v.r z) rfl ((v.r z).wet_of_room (price.room z)) d align
       (zero_lt_one.trans price.large) paid.pos.le (add_nonneg hJ v.temp.width_nonneg)
-      (v.volume_le price.large ready z) le_rfl depth loss
+      ((volume_on_plan price.large ready.plan z).trans v.amplitude) le_rfl depth loss
 
 end Moving
 end

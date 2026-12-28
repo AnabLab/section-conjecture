@@ -132,13 +132,20 @@ def asked_for_review(number):
     return last_request(comments_of(number))
 
 
+def request_id(comment):
+    """Only the CI bot can attest to a fingerprint of changes in untouched files.
+    A local maintainer can also request a review, but never attest to such changes."""
+    m = NEEDS_REVIEW.search(comment.get("body") or "")
+    if m:
+        login = comment["user"]["login"].lower()
+        if login == "github-actions[bot]" or (re.fullmatch(r"preflight_[0-9a-f]{40}", m[1])
+                                              and login in TEAMS):
+            return m[1]
+
+
 def last_request(comments):
-    """When the merge queue last found that this pull request changes what other files say, and
-    the fingerprint of these changes; two empty strings if it never did."""
-    return max(((c["created_at"], m[1])
-                for c in comments
-                if c["user"]["login"] == "github-actions[bot]" and (m := NEEDS_REVIEW.search(c.get("body") or ""))),
-               default=("", ""))
+    """The latest queue fingerprint or preflight request, with its timestamp."""
+    return max(((c["created_at"], key) for c in comments if (key := request_id(c))), default=("", ""))
 
 
 def proof_only(head, author, files, rules, asked):
@@ -249,7 +256,7 @@ def verdicts(comments, head, author, reviews, asked=""):
             verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
             if verdict not in ("approve", "request_changes", "block"):
                 continue
-            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
+            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
                 continue
             login = c["user"]["login"]
             if agent := fresh_agent(login, author, v):
@@ -274,7 +281,7 @@ def gate(number, head=None):
     head, author = head or pr["head"]["sha"], pr["user"]["login"]
     reviews = lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100")
     comments = comments_of(number)
-    asked, _ = last_request(comments)
+    asked, request = last_request(comments)
     latest = verdicts(comments, head, author, reviews, asked)
     blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
     changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]
@@ -294,7 +301,8 @@ def gate(number, head=None):
             return pr, "pending", f"{first} a code owner's approval ({f})", pr["html_url"]
     if approves:
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
-    url = proof_only(head, author, files, rules, asked)
+    # Re-running the same proof-only check cannot clear a preflight finding on this head.
+    url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files, rules):
