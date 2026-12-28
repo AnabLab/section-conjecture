@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.IncidenceFromPlane
 import SectionConjecture.LogBound.PlaneAnchor.FieldConfiguration
-import SectionConjecture.LogBound.PlaneAnchor.JoinedModel
+import SectionConjecture.LogBound.PlaneAnchor.JoinedNodal
 import SectionConjecture.LogBound.PlaneAnchor.ConnectedModel
 import OAI.NumberTheory.Transcendence.Deep.ProjectiveLine.Rdim
 
@@ -13,6 +13,9 @@ plane curve of the pointed model is a `PlaneSpread E ε`, with `ε` the inclusio
 * its plane image is the plane model of one homogeneous form, the equation of the curve times
   the equation `y` of the joining line, in the coordinates `![y, z, x]` of `PlaneEquation`;
 * the nodes have the coordinates `![ordinate, 1, abscissa]` of `Nodes.coords_rep`;
+* the form has degree at least three and is nodal (`PlaneEquation.NodalForm`): the labelled nodes
+  are ordinary with neither tangent vertical, and they are its only singular points in the chart
+  `z = 1` (`JoinedNodal.lean`);
 * the curve is the base change of the model curve, compatibly with the two marked points and with
   the map into the abelian variety.
 
@@ -59,13 +62,17 @@ extension `E` of `K` inside `ℂ`, and the joined plane configuration `S` of `M`
   the base change of `Y`);
 * the plane image of `S` the plane model of a form `a₀` of degree `d`, the equation of the plane
   curve times the line equation `y`;
-* the node `e` represented by `ν₀ e`, whose middle coordinate is `1`.
+* the node `e` represented by `ν₀ e`, whose middle coordinate is `1`;
+* `d ≥ 3`, and at `ε` the form is nodal with exactly the nodes `ν₀` (`NodalForm`), as piece II
+  needs for the smoothing.
 
 Proof: `field_configuration` (#4873) gives `M`, the plane projection and the ordered lifts over `E`
 (`NodeField.ordered_lifts`). The fibre tests are `PlaneNodes.over`, `PlaneNodes.off` and
 `node_injective` read on `E`-points, and the coordinates come from `Nodes.coords_rep`. The plane
 equation is the homogenization of the joined chart equation `X * H` of `JoinedPlane` (with
-`X * G` on the reverse chart), and its complex points are those of `Nodes.onPlane_iff`. Trperiod
+`X * G` on the reverse chart), and its complex points are those of `Nodes.onPlane_iff`. Its
+nodes are those of `JoinedNodal.lean` (`joinedForm_ordinary`, `joinedForm_off`), and the degree
+bound is `two_le_chartDegree`. Trperiod
 1098–1102, trmark 95–107; C2.1–C2.16 of #2721. -/
 theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
     {E₀ : Type} [Field E₀] [Algebra E₀ K] (Y : SchFT E₀) (X : SchFT K)
@@ -86,12 +93,13 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
         (∀ e w, PSpace.Rep ((model a₀).incl ((m₀.hom.an (Sp.pt E.val.toRingHom))
           (planeNode S.φ S.ℓ S.r S.b S.k S.Q S.P S.jQ S.jP e w)))
           (E.val.toRingHom ∘ ν₀ e)) ∧
-        ∀ e, ν₀ e 1 = 1 := by
+        (∀ e, ν₀ e 1 = 1) ∧ 3 ≤ d ∧
+        NodalForm (E.val.toRingHom ∘ a₀) (fun e => E.val.toRingHom ∘ ν₀ e) := by
   classical
   obtain ⟨M, hM⟩ := field_configuration X m hm hpos hne hn
   let _ := Fintype.ofFinite M.sectionJ.ι
   obtain ⟨c, d, hX, hP, E, fin, fX, fP, eqs, T, Vt, u, v, h1, h2, h3, h4⟩ := hM
-  obtain ⟨m', H, G, hm', hc, -, hk, hk'⟩ := eqs
+  obtain ⟨m', H, G, hm', hc, hc', hk, hk'⟩ := eqs
   let b := SFT.cart M.C (Sp.map (algebraMap K ℂ))
   let _ : Fintype (M.sectionJ.baseChange b).ι := inferInstanceAs (Fintype M.sectionJ.ι)
   let g := M.sectionJ.baseChange_plane_generates c d b hP
@@ -457,8 +465,34 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
       simp [ν₀, Units.smul_def]
     rw [hf]
     exact ((hwv (lab e)).unit_smul _).map _
+  -- the nodes of the form
+  have hεa : E.val.toRingHom ∘ a₀ = algebraMap K ℂ ∘ JoiningSection.joinedForm H (m' + 1) := by
+    funext t
+    exact congrArg (fun f : K →+* ℂ => f (JoiningSection.joinedForm H (m' + 1) t)) hσ'
+  have hsep := (JoiningSection.axis_separable hX b M.dim (by omega) Vt hc'.1 hk').1
+  have hnodal : NodalForm (E.val.toRingHom ∘ a₀) (fun e => E.val.toRingHom ∘ ν₀ e) := by
+    rw [hεa]
+    refine ⟨JoiningSection.joinedForm_monic hc, JoiningSection.joinedForm_infinity hc hsep,
+      fun e => ?_, fun e => JoiningSection.joinedForm_ordinary hX hP b M.dim (by omega) T Vt hc
+        hc' hk hk' (lab e) (hrepν e), ?_⟩
+    · show E.val.toRingHom (ν₀ e 1) = 1
+      rw [show ν₀ e 1 = 1 from inv_mul_cancel₀ (hwv1 (lab e)), map_one]
+    · intro x y h0 h1' h2'
+      obtain ⟨l, hl⟩ := JoiningSection.joinedForm_off hX hP b M.dim (by omega) T Vt hc hc' hk hk'
+        x y h0 h1' h2'
+      obtain ⟨e, rfl⟩ := hlab_surj l
+      refine ⟨e, ?_⟩
+      show E.val.toRingHom ∘ ν₀ e = ![y, 1, x]
+      obtain ⟨uu, huu⟩ := (hrepν e).exists_unit_smul hl
+      have h1u : (uu : ℂ) = 1 := by
+        have := congrFun huu 1
+        simpa [ν₀, Units.smul_def, inv_mul_cancel₀ (hwv1 (lab e))] using this
+      rw [← huu, show uu = 1 from Units.ext h1u, one_smul]
+  have hdeg : 3 ≤ m' + 1 := by
+    have := JoiningSection.two_le_chartDegree hX hP b M.dim hn M.ne T Vt hc hc' hk hk'
+    omega
   refine ⟨M, E, fin, S, cE, cX, cE.liftMap cX M.f, m' + 1, a₀, Iso.refl _, ν₀,
-    cE.comm_liftMap cX M.f, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e))⟩
+    cE.comm_liftMap cX M.f, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e)), hdeg, hnodal⟩
   · change (SFT.Cart.base _).Comm cE (secC (cpt xP)) _
     rw [hcpt_mark xP M.P hxP]
     exact hcomm M.P
