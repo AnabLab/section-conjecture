@@ -479,6 +479,8 @@ theorem PlaneSpread.descend {E₀ E : Type} [Field E₀] [Field E] [Algebra E₀
           (bY : SFT.Cart (Sp.map ε) DY (Y.baseChange (Sp.map (algebraMap E₀ E))))
           (k : D ⟶ DY) (PD QD : SFT.base (Sp ℂ) ⟶ D),
           cD.Comm cY k j' ∧ bD.Comm bY k j ∧
+          cY.hom ≫ (Y.cart (Sp.map (algebraMap E₀ R'))).hom =
+            bY.hom ≫ (Y.cart (Sp.map (algebraMap E₀ E))).hom ∧
           (SFT.Cart.base _).Comm cD PD S'.P ∧ (SFT.Cart.base _).Comm bD PD S.P ∧
           (SFT.Cart.base _).Comm cD QD S'.Q ∧ (SFT.Cart.base _).Comm bD QD S.Q ∧
           (∀ i, x' (a' i) = ε (a₀ i)) ∧
@@ -597,11 +599,15 @@ theorem PlaneSpread.descend {E₀ E : Type} [Field E₀] [Field E] [Algebra E₀
   have hbase₂ : (SFT.Cart.base (Sp.map ε)).hom ≫ (SFT.Cart.base (Sp.map ι)).hom =
       (SFT.Cart.base (Sp.map τ₀)).hom := e₁
   refine ⟨S', Equiv.refl _, Equiv.refl _, j', a', Iso.refl _, ν, _, _, cD, bD, cY', bY, k, PD,
-    QD, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    QD, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact Descent.comm_cancel cD cY' (Descent.cancel_hom _ _ _) (Descent.cancel_hom _ _ _)
       (SFT.comm_baseChange jB _) ((D.C.cart _).comm_liftMap yR jB)
   · exact Descent.comm_cancel bD bY (Descent.cancel_hom _ _ _) (Descent.cancel_hom _ _ _)
       (SFT.comm_baseChange jB _) hjB
+  · -- both maps are the base change of `Y` over `B` along `ε ∘ ι`, followed by `yB`
+    rw [← Descent.cancel_hom (Y.cart (Sp.map (algebraMap E₀ R'))) yB e₃, ← hyB,
+      ← Category.assoc, ← Category.assoc, Descent.cancel_hom (YB.cart (Sp.map τ₀)) yR e₂,
+      Descent.cancel_hom (YB.cart (Sp.map τ₀)) cY e₁]
   · exact Descent.comm_cancel (SFT.Cart.base _) cD hbase₁ (Descent.cancel_hom _ _ _)
       ((SFT.Cart.base _).comm_liftMap _ _) ((SFT.Cart.base _).comm_liftMap _ _)
   · exact Descent.comm_cancel (SFT.Cart.base _) bD hbase₂ (Descent.cancel_hom _ _ _)
