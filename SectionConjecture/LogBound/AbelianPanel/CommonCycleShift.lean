@@ -68,7 +68,8 @@ theorem commonCycle_point_at (l : ℕ) {k : Type} [Field k] {Y : AGp (Sp k)}
       (Marking.reduce (2 ^ l) (divisionRecord E m hm (commonCycle hL t w hw))) =
         r.pt e (V.p.pt s (V.total.exp s x)) := by
   rw [commonCycle_point, eq, map_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul ℂ,
-    inv_smul_smul₀ (by positivity), AGp.pt_exp, AGp.Cart.pt_exp, comm.d e]
+    inv_smul_smul₀ (Nat.cast_ne_zero.mpr (show (2 ^ l : ℕ) ≠ 0 by positivity)),
+    AGp.pt_exp, AGp.Cart.pt_exp, comm.d e]
 
 variable [PreconnectedSpace (G.pt (base H))]
     (A : Standard E Z m.betti L)
