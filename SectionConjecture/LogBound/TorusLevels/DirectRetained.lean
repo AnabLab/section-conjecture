@@ -53,6 +53,14 @@ theorem Fits.of_scale {k k' M : ℝ} {b j : ℕ} {E : Envelope} {hk : 2 ≤ k} (
   subst e
   exact a
 
+/-- Fitting passes to the same bank read in an equal design and length. -/
+theorem Fits.of_heq {k M : ℝ} {b j : ℕ} {E : Envelope} {hk : 2 ≤ k} {A : Banks D h o}
+    {A' : Banks D' h' o} (eD : D = D') (eh : h = h') (e : HEq A A')
+    (a : A.Fits hk b j M E) : A'.Fits hk b j M E := by
+  subst eD eh
+  obtain rfl := eq_of_heq e
+  exact a
+
 end OperandSheets.Banks
 end SectionConjecture.LogBound
 
@@ -157,6 +165,24 @@ theorem retained_recast {n j : ℕ} (hn : c.counts.start j ≤ n) (ν : Request 
   subst eD eh
   rw [Banks.recast_self]
   exact ⟨fits, common⟩
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- **Retained from an observed bank.** If the bank observed at the sample is the compiled
+bank up to identification and fits with the common margin, and the compiled bank passes the
+ordinary test at the offsets fixed at issue, then the compiled bank is retained. -/
+theorem retained_of_observed {n j : ℕ} (hn : c.counts.start j ≤ n)
+    (ν : Request (2 * f.π.a) d) (y : a.plan.Active) (τ : LogBound.Test) {D' D'' : Design}
+    {h' h'' : ℕ}
+    {A : Banks D' h' ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim)}
+    {A' : Banks D'' h'' ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim)}
+    (eD : D' = c.table.design n j ν y τ) (eh : h' = c.counts.len n j ν y)
+    (eD' : D'' = D') (eh' : h'' = h') (observed : HEq A' A) {C₁ C₂ : ℝ}
+    (fits : A'.Fits (P.two w₁.w) n j (a.plan.cutoff + Placements.fixedMargin (r.round.k i) c.η j /
+      (units (P.two w₁.w) n j).R) a.plan.env)
+    (common : Common A a.plan.env.F (commonHeight w₁.w P) y.1.exponent c.cost.growth C₁ C₂
+      (OperandPairs.orders hn y)) :
+    c.Retained hn ν y τ (A.recast _ _) C₁ C₂ :=
+  c.retained_recast hn ν y τ A eD eh (fits.of_heq eD' eh' observed) common
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
 /-- **On a retained day the issued ordinary bank is the compiled bank**, up to the
