@@ -38,6 +38,7 @@ def LivePlan.RegularRoot (s : LivePlan (admissible d B.selection) E)
 set_option maxHeartbeats 400000 in
 theorem LivePlan.regular_active (s : LivePlan (admissible d B.selection) E) :
     s.RegularRoot s.activeAtMark := by
+  letI : TopologicalSpace (EmbeddingReturn E.1) := ⊥
   let _ : HodgeMetric.Rules := HodgeMetric.rules
   obtain ⟨l, _⟩ := Requests.walk_charts.{0,0} (B := B) s.plan s.allowed
   obtain ⟨x, hx, b, hf, _⟩ := s.plan.onOpen l
@@ -74,7 +75,9 @@ theorem LivePlan.regular_dormant (s : LivePlan (admissible d B.selection) E) :
   have val : (A.map ι).map ψ = A.map (E.1.eval z.y) := by
     ext i j
     exact DFunLike.congr_fun hψ (A i j)
-  rw [val, PointComparison.H, quiescent_mu]
-  exact ⟨(read z hz).1, (read z hz).2.symm⟩
+  rw [val]
+  refine ⟨(read z hz).1, ?_⟩
+  rw [PointComparison.H, quiescent_mu]
+  exact (read z hz).2.symm
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
