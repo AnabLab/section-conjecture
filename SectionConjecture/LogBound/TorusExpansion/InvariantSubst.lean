@@ -27,11 +27,12 @@ local notation "B" => MvPowerSeries T k
 def velocity (ℓ : Module.Dual k W.E.total.ratLie) (Y : W.family.B B) (j : T) : B :=
   (pderiv j).liftKaehlerDifferential (AGp.invariant ℓ Y)
 
+set_option maxHeartbeats 400000 in
 theorem velocity_add (ℓ : Module.Dual k W.E.total.ratLie) (Y Z : W.family.B B) (j : T) :
     velocity ℓ (Y + Z) j = velocity ℓ Y j + velocity ℓ Z j := by
-  unfold velocity
-  exact (congrArg (pderiv j).liftKaehlerDifferential (AGp.invariant_add ℓ Y Z)).trans
-    (map_add _ _ _)
+  let L := (pderiv j : Derivation k B B).liftKaehlerDifferential
+  have h := AGp.invariant_add (G := W.E.total) (A := B) ℓ Y Z
+  exact (congrArg L h).trans (L.map_add (AGp.invariant ℓ Y) (AGp.invariant ℓ Z))
 
 private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
     (ω : Ω[A⁄k]) :
@@ -52,7 +53,9 @@ private theorem chain (p : Fin r → B) (hp : HasSubst p) (j : T)
     simp only [KaehlerDifferential.map_D, Derivation.liftKaehlerDifferential_comp_D]
     change pderiv j (f a) = ∑ i, f (pderiv i a) * pderiv j (p i)
     simpa only [f, substAlgHom_apply] using pderiv_subst_eq_sum hp j a
-  | zero => simp
+  | zero =>
+    rw [(KaehlerDifferential.map k k A B).map_zero]
+    simp
   | add y z _ _ hy hz =>
     simp only [map_add, hy, hz, add_mul, Finset.sum_add_distrib]
   | smul a y _ hy =>
