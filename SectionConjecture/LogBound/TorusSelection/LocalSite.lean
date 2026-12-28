@@ -28,7 +28,8 @@ and `H`, then every admissible multiple, data and level condition.
   root norm of `Q.rule.t`) and `packet_menus` (`b₀ = 1`), and of
   `priced_records` and `corrected` (`L = 0`), with `ε = γ / 16` and
   `δ′ = γ / 32`. One real price depth `R₀'` dominates the depths of all seeds
-  (`pairPrices_mono`) and is distinct from the natural `R₀`.
+  (`orderedPairPrices_mono`) and is distinct from the natural `R₀`. The prices
+  hold at every common root order `e` with `card G ∣ e ∣ C₀ * 2 ^ a`.
 
 `η`, the tail of `J`, `N` and `H` are common to the finite family of seeds.
 Each seed brings its block model, passes, frames and bottom spread on its
@@ -234,19 +235,20 @@ omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [∀ t, DecidableE
   [∀ t, Finite (Jᵣ t)] [∀ t, Nonempty (Jᵣ t)] in
 set_option maxHeartbeats 400000 in
 /-- The pair prices only bound depths by `R₀`, so they persist for a larger depth. -/
-theorem pairPrices_mono {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} {t : ϑ}
+theorem orderedPairPrices_mono {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ} {t : ϑ}
     {Sb : Bottom} {Wc : Coords Sb} {X : OverSpread Sb Wc (r.atSeed t)} {σ : Type} [Finite σ]
     {v : σ → l.T.R} {ν : InverseChart.Parameters l.T.origin v}
     {B : PairPatch l.T r.P.d (v ∘ ν.index) ν.coord} {right : ν.J → B.A}
     {het : (MvPolynomial.aeval (R := k) (Sum.elim (B.left ∘ v ∘ ν.index) right)).toRingHom.Etale}
     {d : ℕ} {j : Fin (d + 1) → Jᵣ t} {hc : Sb.c ∈ Sb.C.holes} {η K₀ : ℝ} {F : Finset Sb.A}
-    {D₀ R R₀ R₀' : ℝ} {o : ℕ}
-    (h : Interpolation.PairPrices X B right het j hc η K₀ F D₀ R R₀ o) (hle : R₀ ≤ R₀') :
-    Interpolation.PairPrices X B right het j hc η K₀ F D₀ R R₀' o := by
-  unfold Interpolation.PairPrices at h ⊢
+    {D₀ R R₀ R₀' : ℝ} {o C₀ : ℕ}
+    (h : Interpolation.OrderedPairPrices X B right het j hc η K₀ F D₀ R R₀ o C₀)
+    (hle : R₀ ≤ R₀') :
+    Interpolation.OrderedPairPrices X B right het j hc η K₀ F D₀ R R₀' o C₀ := by
+  unfold Interpolation.OrderedPairPrices at h ⊢
   dsimp only at h ⊢
-  intro χ G₀ _ _ T hT
-  obtain ⟨w, hw, rest⟩ := h χ T hT
+  intro χ G₀ _ _ T hT e he hd
+  obtain ⟨w, hw, rest⟩ := h χ T hT e he hd
   refine ⟨w, fun ξ => ?_, rest⟩
   obtain ⟨r₁, hr₁, hx⟩ := hw ξ
   refine ⟨r₁, hr₁, fun x => ⟨(hx x).1, fun f₀ => ?_⟩⟩
@@ -258,7 +260,7 @@ theorem pairPrices_mono {r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σ
 with one order, one depth `R₀'` and one interpolation, and for every seed the
 pair prices and both packet menus at that order. -/
 structure SeedSite (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ)
-    (M : ∀ t, SeedMixed r t) (z : LocalAt u) extends SiteCert r.P.d z where
+    (M : ∀ t, SeedMixed r t) (C₀ : ℕ) (z : LocalAt u) extends SiteCert r.P.d z where
   pK : ϑ → ℝ
   pF : ∀ t, Finset (M t).S.A
   pD : ϑ → ℝ
@@ -269,9 +271,9 @@ structure SeedSite (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ)
   hR₀ : 0 ≤ R₀'
   root : Real.exp (-(ord * Real.log p)) *
       (1 - ‖algebraMap k ℂ_[p] Q.rule.t.val‖)⁻¹ ≤ Real.exp (-R₀') / 2
-  prices : ∀ t, Interpolation.PairPrices (M t).X patch (right.r ∘ right.coord) right.etale
-    (M t).j (M t).hc (min z.δ (S.b.uniform_eq e.gen ℂ_[p]).choose) (pK t) (pF t) (pD t) (pR t)
-    R₀' ord
+  prices : ∀ t, Interpolation.OrderedPairPrices (M t).X patch (right.r ∘ right.coord)
+    right.etale (M t).j (M t).hc (min z.δ (S.b.uniform_eq e.gen ℂ_[p]).choose) (pK t) (pF t)
+    (pD t) (pR t) R₀' ord C₀
   menus : ∀ t, PacketMenus (M t).model (M t).paths (M t).frames S.b patch right
     (OverSpread.pair_zero (C := r.atSeed t) patch) (Q₀ := Q) (A₁ := A) (le_refl 1) ord
 
@@ -279,8 +281,9 @@ set_option maxHeartbeats 400000 in
 /-- **Local, for all seeds at once.** One `η`, one tail of `J`, one `N` and one `H`
 for the finite family of seeds; the order is above the thresholds of every seed. -/
 theorem local_seeds [Finite ϑ] (u : RegisterAt a)
-    (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (M : ∀ t, SeedMixed r t) :
-    Local u (fun z => Nonempty (SeedSite r M z)) := by
+    (r : (Centre.Paths.jointPaths Dᵣ).OnCover sᵣ zᵣ σᵣ) (M : ∀ t, SeedMixed r t)
+    (C₀ : ℕ) (hC₀ : 0 < C₀) :
+    Local u (fun z => Nonempty (SeedSite r M C₀ z)) := by
   have := e.A.finite
   have := Fintype.ofFinite ϑ
   have hp2 : p ≠ 2 := by
@@ -331,10 +334,11 @@ theorem local_seeds [Finite ϑ] (u : RegisterAt a)
       1 ≤ K₁ ∧ 0 ≤ D₁ ∧ 0 ≤ R₁ ∧ 0 ≤ R₂ ∧ ∀ o ≥ c₁,
         Real.exp (-(o * Real.log p)) * (1 - ‖algebraMap k ℂ_[p] Q.rule.t.val‖)⁻¹ ≤
           Real.exp (-R₂) / 2 ∧
-        Interpolation.PairPrices (M t).X patch (right.r ∘ right.coord) right.etale (M t).j
-          (M t).hc (min δ (S.b.uniform_eq e.gen ℂ_[p]).choose) K₁ F₁ D₁ R₁ R₂ o := fun t => by
-    have h := Interpolation.pair_priced_at (M t).X patch (right.r ∘ right.coord) right.etale
-      (M t).j (M t).hj (M t).hc hp2 hθ e.gen hδ
+        Interpolation.OrderedPairPrices (M t).X patch (right.r ∘ right.coord) right.etale
+          (M t).j (M t).hc (min δ (S.b.uniform_eq e.gen ℂ_[p]).choose) K₁ F₁ D₁ R₁ R₂ o C₀ :=
+      fun t => by
+    have h := Interpolation.pair_priced_at_of_dvd (M t).X patch (right.r ∘ right.coord)
+      right.etale (M t).j (M t).hj (M t).hc hp2 hθ e.gen hδ C₀ hC₀
     dsimp only at h
     exact h.2.2
   choose pK pF pD pR R₂ c₀ hpK hpD hpR hR₂ hc₀ using hpp
@@ -388,7 +392,7 @@ theorem local_seeds [Finite ϑ] (u : RegisterAt a)
       (hc₁ _ h1).2 Y a.r (by linarith) (fun i => hBY (S.b.index i)) X hi hg hF
     pK := pK, pF := pF, pD := pD, pR := pR, hpK := hpK, hpD := hpD, hpR := hpR, hR₀ := hR₀
     root := hc₄ o h4
-    prices := fun t => pairPrices_mono ((hc₀ t o (h0 t)).2) (hle t)
+    prices := fun t => orderedPairPrices_mono ((hc₀ t o (h0 t)).2) (hle t)
     menus := fun t => hc₃ t o (h3 t) }⟩
 
 end Seeds
