@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.TorusLevels.IssuedSlots
 import SectionConjecture.LogBound.PriceChange.IssuedRead
 import SectionConjecture.LogBound.PriceChange.ResetEntry
+import SectionConjecture.LogBound.SeedEstimates.ScalarBills
 
 /-!
 # The issued day and the ordinary slot pairs
@@ -59,10 +60,10 @@ variable {e : ℝ} {w : Regime} {U : Ultrafilter ℕ} {τ : ℕ → ℕ} {k η J
   {B : Type} [Fintype B] {ι : B → Type} [∀ z, Finite (ι z)]
   {I : a.c.fuel.SynchronizedShift a.c.fuel.A}
 
-/-- **An issued occurrence** with all of its data: the programs, the digits, the layout,
-the chart, both axes, the terminal unit and the reset. The page and day parameters of
-`ResetEntry` are part of the occurrence. -/
-structure IssuedOccurrence (k J α : ℝ) where
+/-- **The format of the issued occurrences of one reading order**: the page and day
+parameters of `ResetEntry`, with the chart type `Y` and the field `L` that all
+occurrences of this reading order share. -/
+structure OccurrenceFormat where
   η : ℝ
   n : ℕ
   M : Reg ℕ
@@ -76,30 +77,74 @@ structure IssuedOccurrence (k J α : ℝ) where
   L : Type
   [field : Field L]
   [number : NumberField L]
-  entry : ResetEntry k J α η n M day m m' r Y L
 
-attribute [instance] IssuedOccurrence.fin IssuedOccurrence.field IssuedOccurrence.number
+attribute [instance] OccurrenceFormat.fin OccurrenceFormat.field OccurrenceFormat.number
+
+/-- An issued occurrence of this format, with all of its data: the programs, the digits,
+the layout, the chart, both axes, the terminal unit and the reset. -/
+abbrev OccurrenceFormat.Entry (F : OccurrenceFormat) (k J α : ℝ) :=
+  ResetEntry k J α F.η F.n F.M F.day F.m F.m' F.r F.Y F.L
 
 /-- **The reading data of one occurrence** at the branch `ℓ'`: the new depth and phase
-of every wire and the matching depth and phase of its chart (`Moving.reread`,
-`Chart.reread`). The bills, the chart route and the bank of the day refer to this same
-re-read wire. -/
-structure ReadAt {k J α : ℝ} (x : IssuedOccurrence k J α) (ℓ' : PrescribedBranch ℂ) where
-  hd : ℓ'.d = x.entry.data.moving.ℓ.d
-  W : ∀ j, (x.entry.data.moving.r j).A → ℝ
-  hW : ∀ j b, W j ((x.entry.data.moving.r j).axis b) = ℓ'.S b
-  phase : ∀ j, (x.entry.data.moving.r j).A → Circle
-  T : x.Y → ℝ
-  ψ : x.Y → Circle
-  hT : ∀ j, T ∘ x.entry.chart.wire j = W j
-  hψ : ∀ j z, z ∉ Set.range (x.entry.data.moving.r j).axis →
-    ψ (x.entry.chart.wire j z) = phase j z
+of every wire, with the depths given by the chart depths `S` of its reading order
+(`Moving.reread`, `Chart.reread`). The bills, the chart route and the bank of the day refer
+to this same re-read wire. -/
+structure ReadAt {F : OccurrenceFormat} {k J α : ℝ} (x : F.Entry k J α)
+    (ℓ' : PrescribedBranch ℂ) (S : F.Y → ℝ) where
+  hd : ℓ'.d = x.data.moving.ℓ.d
+  W : ∀ j, (x.data.moving.r j).A → ℝ
+  hW : ∀ j b, W j ((x.data.moving.r j).axis b) = ℓ'.S b
+  phase : ∀ j, (x.data.moving.r j).A → Circle
+  ψ : F.Y → Circle
+  hS : ∀ j, S ∘ x.chart.wire j = W j
+  hψ : ∀ j z, z ∉ Set.range (x.data.moving.r j).axis → ψ (x.chart.wire j z) = phase j z
 
 /-- The re-read programs of the occurrence, as a bundle. -/
-def ReadAt.programs {k J α : ℝ} {x : IssuedOccurrence k J α} {ℓ' : PrescribedBranch ℂ}
-    (ρ : ReadAt x ℓ') (σ' : qbar →+* ℂ) : EntryPrograms k J α :=
-  entryPrograms (x.entry.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).moving
-    ((x.entry.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).scalar x.entry.data.scalar)
+def ReadAt.programs {F : OccurrenceFormat} {k J α : ℝ} {x : F.Entry k J α}
+    {ℓ' : PrescribedBranch ℂ} {S : F.Y → ℝ} (ρ : ReadAt x ℓ' S) (σ' : qbar →+* ℂ) :
+    EntryPrograms k J α :=
+  entryPrograms (x.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).moving
+    ((x.data.moving.reread ℓ' σ' ρ.hd ρ.W ρ.hW ρ.phase).scalar x.data.scalar)
+
+/-- **The joint chart route of one reading order**, without the array: one number field
+with its embedding covering all programs, one order and one depth function on `Y`, both
+axes, and the slot, wind and shift of the issued bank. The charts of the route are the
+re-read issued charts, with depths `S` (`ChartRoute`, `ChartRoute.lean`). -/
+structure DayRoute (F : OccurrenceFormat) {k J α : ℝ} {A : Type} (x : A → F.Entry k J α) where
+  K : Type
+  [field : Field K]
+  [number : NumberField K]
+  φ : K →+* qbar
+  p : F.Y → ℕ+
+  S : F.Y → ℝ
+  depth : ∀ y, 0 < S y
+  x₀ : F.Y
+  y₀ : F.Y
+  o : ℕ
+  slot : F.Y ↪ Fin o
+  wind : F.Y → ℕ+
+  shift : F.Y → Circle
+  he : ∀ a, p = (x a).chart.e
+  hx : ∀ a, (x a).chart.axis false = x₀
+  he' : ∀ a, p ∘ (x a).axes = (x a).data.scalar.ℓ.e
+  hd' : ∀ a, S ∘ (x a).axes = (x a).data.scalar.ℓ.S
+  hy : ∀ a, (x a).axes false = y₀
+  covers : ∀ a, (x a).data.Over φ
+
+attribute [instance] DayRoute.field DayRoute.number
+
+/-- **One bill pair for a reading order** (V2), shared by all of its issued occurrences:
+the moving and scalar programs use the two invoices of the pair, with probes `t ≤ 0`. These
+are the hypotheses of `ScalarBills.Pays`; the re-read keeps budgets and probes. -/
+structure DayBills {F : OccurrenceFormat} {k J α : ℝ} {A : Type} (x : A → F.Entry k J α)
+    {v : TourFormats} {h d : ℕ} {b : Scales.Band} {δ Bc L : ℝ} {hδ : 0 < δ} {hB : 0 ≤ Bc}
+    {R : v.Reservation h d b hδ hB L} {s : ScalarFormats} (p : TourFormats.ScalarBills R s) where
+  bill : v.Z × s.Z
+  moving_bill : ∀ a, (x a).data.moving.budget.invoice.recipe = (R.bill bill.1).invoice.recipe ∧
+    (x a).data.moving.budget.invoice.budget ≤ (R.bill bill.1).invoice.budget
+  scalar_bill : ∀ a, (x a).data.scalar.budget.invoice.recipe = (p.bill bill.2).invoice.recipe ∧
+    (x a).data.scalar.budget.invoice.budget ≤ (p.bill bill.2).invoice.budget
+  probes : ∀ a, (x a).data.moving.t ≤ 0 ∧ (x a).data.scalar.t ≤ 0
 
 /-- **The pair reads a bundled issued occurrence** `o` at the branch `ℓ'` and the
 embedding `σ'`. The bundle of the pair is the bundle of the reread occurrence: the same
@@ -126,10 +171,11 @@ theorem Paired.ReadsEntry.readsIssued {v : Paired a ι I w η J ε e G M}
   exact ⟨hp, hη, hs⟩
 
 /-- With the reading data of the day, the bundle equality gives `ReadsEntry`. -/
-theorem Paired.ReadsEntry.of_readAt {v : Paired a ι I w η J ε e G M}
-    {x : IssuedOccurrence k J ε} {ζ₀ : qbar} {ℓ' : PrescribedBranch ℂ} {σ' : qbar →+* ℂ}
-    (ρ : ReadAt x ℓ') (hζ : ℓ'.ζ = σ' ζ₀) (h : entryPrograms v.moving v.scalar = ρ.programs σ') :
-    v.ReadsEntry x.entry.data ζ₀ ℓ' σ' :=
+theorem Paired.ReadsEntry.of_readAt {v : Paired a ι I w η J ε e G M} {F : OccurrenceFormat}
+    {x : F.Entry k J ε} {ζ₀ : qbar} {ℓ' : PrescribedBranch ℂ} {σ' : qbar →+* ℂ} {S : F.Y → ℝ}
+    (ρ : ReadAt x ℓ' S) (hζ : ℓ'.ζ = σ' ζ₀)
+    (h : entryPrograms v.moving v.scalar = ρ.programs σ') :
+    v.ReadsEntry x.data ζ₀ ℓ' σ' :=
   ⟨hζ, ρ.hd, ρ.W, ρ.hW, ρ.phase, h⟩
 
 end SeedEstimates.ArchSlice
@@ -253,14 +299,19 @@ local notation "address" => slot g tables q u₀ M book v.α v.σ mode refineAtI
 local notation "acc" => Book.accuracy (PassiveWindows.allowance (δ / 100) Bc / 4 / 2)
   (5 * Request.count (2 * f.π.a) d)
 
+variable {vT : SeedEstimates.TourFormats} {sF : SeedEstimates.ScalarFormats}
+  {bd : Scales.Band} {L₀ : ℝ} {hδ : 0 < δ} {hB : 0 ≤ Bc}
+  {Rv : vT.Reservation (2 * f.π.a) d bd hδ hB L₀}
+  (pB : SeedEstimates.TourFormats.ScalarBills Rv sF)
+
 /-- **What is fixed at a retained index `i` before any slot pair** (trsync 102–115).
 The alternative and its layout at the actual list index, the original receipt, one
 embedding `σ'`, one branch per request and test with the issued algebraic root, and the
 issued occurrence of every marked slot. None of these depends on the replica label.
 
-Further data of the day (the restriction of `σ'` to the data field, the equality of the
-occurrences with the issued bank, one bill pair and the joint chart route per reading
-order) are hypotheses for `ordinary_pick`; adding them only weakens that goal. -/
+The data of the day are hypotheses for `OrdinaryPick`. Still to add: the restriction of
+`σ'` to the data field and the equality of the occurrences with the issued bank; adding
+them only weakens that goal. -/
 structure IssuedDay (i : ℕ) where
   alt : RQ → (g.plans (u₀.depth (i + 2))).Active
   layout : rows i alt
@@ -269,16 +320,21 @@ structure IssuedDay (i : ℕ) where
   ℓ' : RQ → Test → HodgeBounds.FourierGates.PrescribedBranch ℂ
   ζ₀ : RQ → Test → qbar
   root : ∀ ν j, (ℓ' ν j).ζ = σ' (ζ₀ ν j)
+  /-- The format shared by the occurrences of each reading order. -/
+  form : RQ → Test → SeedEstimates.ArchSlice.OccurrenceFormat
   /-- The issued occurrence at each marked slot, in the issued numbering. The format tag
   of the slot is a projection of it. -/
-  occ : ∀ ν, Test → Fin ((keys i).marks 0 ν (alt ν)) →
-    SeedEstimates.ArchSlice.IssuedOccurrence
-      ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) J acc
-  /-- The reading data of each occurrence at the branch of its request and test. -/
-  read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l) (ℓ' ν j)
+  occ : ∀ ν j, Fin ((keys i).marks 0 ν (alt ν)) →
+    (form ν j).Entry ((((Register.schedule u₀ r.round).scale i) ^ 2 : ℕ) : ℝ) J acc
+  /-- The joint chart route of each reading order on its issued occurrences (V4). -/
+  route : ∀ ν j, SeedEstimates.ArchSlice.DayRoute (form ν j) (occ ν j)
+  /-- The reading data of each occurrence, with the depths of its route. -/
+  read : ∀ ν j l, SeedEstimates.ArchSlice.ReadAt (occ ν j l) (ℓ' ν j) (route ν j).S
+  /-- One bill pair for each reading order (V2), shared by all of its occurrences. -/
+  bills : ∀ ν j, SeedEstimates.ArchSlice.DayBills (occ ν j) pB
 
 local notation "Day" => IssuedDay g tables q u₀ M y book mode refineAtIndex raw v (n := n)
-  (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+  (entry := entry) (J := J) (δ := δ) (Bc := Bc) (pB := pB)
 
 open SeedEstimates.ArchSlice in
 /-- **The pair at a slot reads the issued occurrence of that slot** at the day's
@@ -295,7 +351,7 @@ def IssuedRead {i : ℕ} (s : Day i)
 
 local notation "Reads" => IssuedRead g tables q u₀ M y book mode refineAtIndex raw v h
   (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc) (ι := ι) (H₁ := H₁) (η := η)
-  (size := size)
+  (size := size) (pB := pB)
 
 /-- An issued day exists from some retained index on. -/
 def DayExists : Prop :=
@@ -322,11 +378,11 @@ occurrence. `JointReading.moving` with `good` given by `IssuedRead` at the chose
 `Nonempty` is a proposition, so every slot sees the same day. -/
 theorem JointReading.of_issued (hz : 1 - r.window.δ / 2 ≤ z₀.βmax)
     (days : DayExists g tables q u₀ M y book mode refineAtIndex raw v (n := n) (entry := entry)
-      (J := J) (δ := δ) (Bc := Bc))
+      (J := J) (δ := δ) (Bc := Bc) (pB := pB))
     (ordinary : OrdinaryPick g tables q u₀ M y book mode refineAtIndex raw v h (ι := ι)
-      (J := J) (H₁ := H₁) (η := η) (size := size) (entry := entry))
+      (J := J) (H₁ := H₁) (η := η) (size := size) (entry := entry) (pB := pB))
     (atH : HPick g tables q u₀ M y book mode refineAtIndex raw v h (ι := ι)
-      (J := J) (H₁ := H₁) (η := η) (size := size) (entry := entry)) :
+      (J := J) (H₁ := H₁) (η := η) (size := size) (entry := entry) (pB := pB)) :
     ∃ R : JointReading D₁ δ Bc n (fun i _ _ => v.σ i), ∀ i hi,
       ∃ s : Day i,
       ∃ day : MovingDay ι J H₁ η size entry h i,
