@@ -21,7 +21,7 @@ open scoped Alphabet
 variable {W I X O : FI} {h d R : ℕ}
 
 local notation "Z₀" => systems W h d R I X O
-local notation "Params" => Param (Systems.shape Z₀) h d R
+local notation "Params" => Param (systems W h d R I X O).shape h d R
 
 /-- Inserting the zero moving polynomial just renumbers a scalar column. -/
 theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
@@ -42,7 +42,9 @@ theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
     · subst i
       simp
     · have he : (Sum.inr (e i) : Params) ≠ Sum.inr (e a) := fun h => hi (e.injective (Sum.inr.inj h))
-      rw [Pi.single_eq_of_ne hi, Pi.single_eq_of_ne he]
+      rw [Pi.single_eq_of_ne hi]
+      symm
+      exact Pi.single_eq_of_ne he t
 
 private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
     (ho : ∀ i, ‖o i‖ ≤ C) (l : LongScalar Z₀) :
@@ -50,10 +52,10 @@ private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
   have hz : ‖(0 : ℂ)‖ ≤ C := by rwa [norm_zero]
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> first | exact hz | exact ho _
 
-variable {H : Ranks.Hodge h d R} {A : HodgeData (Systems.shape Z₀) H}
+variable {H : Ranks.Hodge h d R} {A : HodgeData (systems W h d R I X O).shape H}
   {b : Location A false} {E : Extension b} {B : ℝ} {Bd : Scales.Band} {k : ℝ}
 
-local notation "price" => polynomialCorrectionPrice (Systems.shape Z₀) d R B
+local notation "price" => polynomialCorrectionPrice (systems W h d R I X O).shape d R B
   (Real.exp (k ^ (Bd.α + 10 * Bd.upper)))
 
 set_option maxHeartbeats 400000 in

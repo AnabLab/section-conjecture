@@ -89,7 +89,6 @@ theorem BlockBases.Readings.active_simultaneous (q : Q.Readings a E) (j : Fin R)
       exact ⟨z, P, D, i, t, x, n, _, blockTransport_vector E j a w z P D i t x n o, h⟩
     · rintro ⟨z, P, D, i, t, x, n, o, hv, h⟩
       have he := congrArg (fun u => (blockTransport E j)⁻¹ *ᵥ u) hv
-      dsimp only at he
       rw [mulVec_mulVec, nonsing_inv_mul _ hu, one_mulVec, inv_blockTransport_vector] at he
       exact ⟨z, P, D, i, t, x, n, _, he, h⟩
 
