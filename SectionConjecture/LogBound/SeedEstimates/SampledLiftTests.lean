@@ -78,6 +78,8 @@ open AbelianPanel AGp
 
 attribute [local instance] Clarity.holds Place.field
 
+omit [Tangent.Current] [Module.Finite (Localization.Away U.h) A]
+    [Algebra.Etale (Localization.Away U.h) A] in
 include level_y overlap in
 private theorem spread_entry (i : Fin h) :
     ι (c.entry (.inl i)) =

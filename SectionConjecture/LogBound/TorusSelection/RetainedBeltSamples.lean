@@ -154,17 +154,17 @@ theorem retained_belt_samples (hm : S.Matches A) (Y : Interpolation A ord₀ z.d
   · intro i hi
     obtain ⟨when₀, small, point, delta, _, _, clock, bounds, _⟩ := hb i hi
     refine ⟨?_, ?_, (pick i hi).1, when₀, small, point, delta, clock.2, bounds⟩
-    · exact dif_pos hi
-    · exact dif_pos hi
+    · exact dite_eq_left hi
+    · exact dite_eq_left hi
   · intro i hi
     obtain ⟨_, _, _, _, _, _, clock, _⟩ := hb i hi
     dsimp only [ur₀, ta₀]
-    rw [dif_pos hi, dif_pos hi]
+    rw [dite_eq_left hi, dite_eq_left hi]
     exact clock.1
   · intro i hi
     obtain ⟨_, _, _, _, log, pt, _, _, connect⟩ := hb i hi
     refine ⟨_, _, log, pt, ?_⟩
-    intro N inside
+    intro χ N inside
     obtain ⟨g, start, _, disc, last, shift⟩ := connect N inside
     exact ⟨g, start, disc, last, shift⟩
 
