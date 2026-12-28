@@ -46,23 +46,29 @@ theorem paired_model_mem (F : (T₀).Lifts ℂ) (low : (T₀).Low F)
     scalarPairAt (push (liftScalarMatrix C) (splitScalarFrame E).tape) k D i t x n o := by
   refine (modelTape_mem_short S₀ hR a (pairInputs i t x n) (copyInputs D)
     (pairOutputs A hR a o) E.output F low (pairOutputs_short A hR a o) k).trans ?_
-  rw [recenter_copyInputs hR a E D, scalarPairAt_mem E D i t x n o C kill k]
+  erw [recenter_copyInputs hR a E D]
+  rw [scalarPairAt_mem E D i t x n o C kill k]
   refine and_congr (copyInputs_levels E D k)
     (and_congr (pairInputs_levels A hR a i t x n k) ?_)
   refine (pairSlot_forall (A := A) hR a k _).trans ?_
   refine forall_congr' fun b => forall_congr' fun l => forall_congr' fun _ => ?_
-  rw [Pi.add_apply, pairSlot_translation E hR a o b l, cross _ i t x n b l]
+  erw [Pi.add_apply, pairSlot_translation E hR a o b l,
+    cross (centredCoeff E.endpoint D) i t x n b l]
+
+/-- The flag of the pure translation, before specializing the wire indices. -/
+def translationTape (s : Shape) (v : s.Q → ℂ) : Tape ℂ s.Wire :=
+  push (s.trans v).val (std fun j => (s.idx j : ℤ))
 
 /-- The dormant identification has no assumptions about multipliers. -/
 theorem paired_translation_mem (k : ℤ) :
     entries S₀ hR a (pairInputs i t x n) (copyInputs D) (pairOutputs A hR a o) ∈
-      push ((T₀).trans E.output).val (std fun j => ((T₀).idx j : ℤ)) k ↔
+      translationTape T₀ E.output k ↔
     scalarPairAt (splitScalarFrame E).tape k D i t x n o := by
   have no : PairCross E hR a 0 0 := by
     intro D' i' t' x' n' b l
-    simp [pairCorrection, centredScalarCorrection]
+    simp [pairCorrection, centredScalarCorrection] <;> rfl
   have eq := paired_model_mem E hR a D i t x n o 0 (T₀).low_zero 0 (fun _ => rfl) no k
-  simpa only [modelTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
+  simpa only [modelTape, translationTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
 
 /-- In the actual code the required coefficients are those of the
 ordinary Taylor lifts, evaluated on the centred polynomial inputs. -/

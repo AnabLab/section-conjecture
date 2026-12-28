@@ -56,7 +56,7 @@ theorem paired_taylor_mem (D : Coeff h d R → ℂ) (i : I.α → ℂ)
     let C := displacedScalarCorrection p j τ y Y u f
     (z ∈ modelTape S₀ hR a Y (taylorLifts p j τ y Y u f hR a) k ↔
       scalarPairAt (push (liftScalarMatrix C) (splitScalarFrame E₀).tape) k D i t x n o) ∧
-    (z ∈ push ((T₀).trans Y).val (std fun l => ((T₀).idx l : ℤ)) k ↔
+    (z ∈ translationTape T₀ Y k ↔
       scalarPairAt (splitScalarFrame E₀).tape k D i t x n o) := by
   exact ⟨paired_model_mem E₀ hR a D i t x n o _ (taylorLifts_low p j τ y Y u f hR a) _
       (displacedScalarCorrection_pure p j τ y Y u f) (taylorLifts_pairCross p j τ y Y u f hR a) k,

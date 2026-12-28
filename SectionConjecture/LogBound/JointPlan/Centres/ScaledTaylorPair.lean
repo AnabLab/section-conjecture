@@ -63,13 +63,13 @@ theorem paired_scaled_mem (hc : c ≠ 0) (low : (T₀).Low F)
 
 theorem paired_scaled_translation_mem (hc : c ≠ 0) (k : ℤ) :
     entries S₀ hR a (pairInputs i t x n) (copyInputs D) (pairOutputs A hR a (c • o)) ∈
-      push ((T₀).trans E.output).val (std fun l => ((T₀).idx l : ℤ)) k ↔
+      translationTape T₀ E.output k ↔
     scalarPairAt (splitScalarFrame E).tape k D i t x n o := by
   have no : PairCross E hR a 0 0 := by
     intro D' i' t' x' n' b l
-    simp [pairCorrection, centredScalarCorrection]
+    simp [pairCorrection, centredScalarCorrection] <;> rfl
   have eq := paired_scaled_mem E hR a c 0 0 D i t x n o hc (T₀).low_zero (fun _ => rfl) no k
-  simpa only [smul_zero, modelTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
+  simpa only [smul_zero, modelTape, translationTape, Shape.model_zero, liftScalarMatrix_zero, push_one] using eq
 
 variable (p : Location A arc) (j : Fin R) (y : A.outputVariables.α → ℂˣ)
     (Y : A.outputVariables.α → ℂ) (u f : A.outputVariables.α)
@@ -83,7 +83,7 @@ theorem paired_taylor_scaled (hc : c ≠ 0) (k : ℤ) :
     let F := taylorLifts p j tatePeriodUnit y Y u f hR a
     (z ∈ modelTape S₀ hR a Y (c • F) k ↔
       scalarPairAt (push (liftScalarMatrix C) (splitScalarFrame E).tape) k D i t x n o) ∧
-    (z ∈ push ((T₀).trans Y).val (std fun l => ((T₀).idx l : ℤ)) k ↔
+    (z ∈ translationTape T₀ Y k ↔
       scalarPairAt (splitScalarFrame E).tape k D i t x n o) := by
   let E' := torusAt p tatePeriodUnit y Y u f
   exact ⟨paired_scaled_mem E' hR a c _ _ D i t x n o hc
