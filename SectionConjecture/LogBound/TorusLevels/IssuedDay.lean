@@ -287,10 +287,9 @@ def HPick : Prop :=
 
 /-- **The sample's array reads the issued programs.** One day at each retained index, the
 same for every slot of every test, and the planted pair at every slot reads its issued
-occurrence. The proof applies `JointReading.moving` with `good` given by `IssuedRead` at
-one chosen day. -/
+occurrence. `JointReading.moving` with `good` given by `IssuedRead` at the chosen day:
+`Nonempty` is a proposition, so every slot sees the same day. -/
 theorem JointReading.of_issued (hz : 1 - r.window.δ / 2 ≤ z₀.βmax)
-    (orders : ∀ᶠ i in y.L.toFilter, ∃ alt, rows i alt)
     (days : DayExists g tables q u₀ M y book mode refineAtIndex raw v (n := n) (entry := entry)
       (J := J) (δ := δ) (Bc := Bc))
     (ordinary : OrdinaryPick g tables q u₀ M y book mode refineAtIndex raw v h (ι := ι)
@@ -302,7 +301,21 @@ theorem JointReading.of_issued (hz : 1 - r.window.δ / 2 ≤ z₀.βmax)
       ∃ day : MovingDay ι J H₁ η size entry h i,
         R.planted i hi = movingPlant (h := h) (hs := day.inner) (entry := entry) day.pair ∧
         ∀ ν j x b, Reads s day.inner ν j x b (day.pair ν j x b) := by
-  sorry
+  let good : ∀ i hs ν j x b, MovingEntry ι J H₁ η size entry h i hs ν j x b → Prop :=
+    fun i hs ν j x b t => ∀ hne : Nonempty (Day i), Reads hne.some hs ν j x b t
+  have pick : ∀ᶠ i in y.L.toFilter, ∀ hs ν j x b, ∃ t, good i hs ν j x b t := by
+    filter_upwards [days, ordinary, atH] with i hd ho hH
+    intro hs ν j x b
+    by_cases hj : j = .H
+    · subst hj
+      obtain ⟨t, ht⟩ := hH hd.some hs ν x b
+      exact ⟨t, fun _ => ht⟩
+    · obtain ⟨t, ht⟩ := ho hd.some hs ν j hj x b
+      exact ⟨t, fun _ => ht⟩
+  obtain ⟨R, hR⟩ := JointReading.moving good hz pick days
+  refine ⟨R, fun i hi => ?_⟩
+  obtain ⟨hne, d, hp, hg⟩ := hR i hi
+  exact ⟨hne.some, d, hp, fun ν j x b => hg ν j x b hne⟩
 
 end PriceSequence
 end
