@@ -794,7 +794,7 @@ theorem exists_etale_node_chart_of_singular [CharZero K] (h : X.model.Chart X.η
     NodeCompletion.exists_stalk_ringEquiv (κ := κ) X.model.sch.hom ι h.comp_hom 𝔫 hrat
   -- semistability: a smooth point would be regular, so the point is a node
   rcases X.semistable κ (algebraMap O κ) hκ x hx with hsm | hnd
-  · exact absurd (isRegularLocalRing_of_smooth_point hκ p 𝔫 hrat hover
+  · exact absurd (isRegularLocalRing_of_smooth_point hκ p 𝔫 hover
       ⟨_, _, inferInstance, ⟨e⟩, hsm⟩) hs
   · exact exists_etale_node_chart_of_node hκ p 𝔫 hrat hover ⟨_, _, inferInstance, ⟨e⟩, hnd⟩
 

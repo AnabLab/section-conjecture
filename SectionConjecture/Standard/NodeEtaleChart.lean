@@ -27,8 +27,8 @@ namespace SectionConjecture.Standard
 
 open IsLocalRing TensorProduct SemistableReduction
 
-/-- **Standard result.** (The étale local structure of a family of nodal curves at a node.) Let
-`O` be a discrete valuation ring, `S` a flat `O`-algebra of finite type, and `p` a maximal
+/-- The étale local structure of a family of curves at a node of its geometric special fibre.
+Let `O` be a discrete valuation ring, `S` a flat `O`-algebra of finite type, and `p` a maximal
 ideal of `S` over which the geometric special fibre has an ordinary double point: for an
 algebraically closed field `κ` over the residue field of `O`, the completed local ring of
 `κ ⊗[O] S` at a rational point `𝔫` over `p` is isomorphic to `κ⟦x, y⟧ ⧸ (x y)`. Then there are
@@ -36,17 +36,21 @@ a discrete valuation ring `D` with a uniformizer `π`, an element `b` of `D` tha
 `π ^ n` with `n > 0`, an étale `S`-algebra `A` that is étale over `D[u, v] ⧸ (u v - b)`, and a
 prime `q` of `A` over `p` that contains `u` and `v`.
 
-Near `p`, `Spec S` is at-worst-nodal of relative dimension `1` over `O` (Stacks Project,
-Section 53.20, Tag 0C58), and `p` is a singular point of its fibre; the residue field of `p`
-is separable over that of `O` (Lemma 53.19.7, Tag 0C4D). By Lemma 55.14.2 (Tag 0CDD), whose
-singular case rests on Lemma 53.21.1 (Tag 0CBY), there are an étale extension `O ⊆ D` of
-discrete valuation rings, an étale neighbourhood of `p` and an étale map from it to
-`Spec (D[u, v] ⧸ (u v))` or to `Spec (D[u, v] ⧸ (u v - π ^ n))`. A point over `p` is singular
-in its fibre, so it maps to the origin, and `n > 0`. Only `D`, `b`, an affine neighbourhood
-`A` and its prime `q` are kept here. The isomorphism of completed local rings is one of rings;
-it determines the node, because the maximal ideal and the two branches are intrinsic.
-Searched Mathlib, TauCeti, openai/math and StacksFrontier: none has the local structure of
-nodal families (Tags 0CBY and 0CDD) or of their completions (Tag 0CBX).
+This is Stacks Project, Lemma 55.14.2 (Tag 0CDD), at a singular point of the fibre. StacksFrontier
+proves that lemma for at-worst-nodal families
+(`Stacks.Models.exists_etale_nodalChart_pow_uniformizer_of_isAtWorstNodal`, in
+`StacksFrontier/AlgebraicGeometry/Curves/Models/SemistableNodalChartOfNodal.lean`), but no module
+under `StacksFrontier/AlgebraicGeometry/Curves/` is among the Stacks sources that this project
+supports (`scripts/Stacks-sources.txt`); #4568 asks for them. Once they are available, derive
+this lemma from that theorem, applied to the nodal locus of `Spec S → Spec O`
+(`AlgebraicGeometry.nodalLocus`, Lemma 53.20.5, Tag 0DSC), with two bridges:
+* `p` lies in the nodal locus. A ring isomorphism of completions suffices: it determines a split
+  node (Tag 0CBW), and the residue field of `p` is separable over that of `O` (Tag 0C4D).
+  StacksFrontier's criterion asks for a `k`-algebra isomorphism over `AlgebraicClosure k`.
+* The étale chart `U → Spec S`, `U → Spec (D[u, v] ⧸ (u v - b))` with a point `x'` over `p`
+  gives `A` and `q`: an affine open neighbourhood of `x'`. The point `x'` is singular in its
+  fibre, since `p` is and étale maps preserve smoothness of fibres, so it maps to the origin,
+  and `n > 0`.
 This needs further decomposition. -/
 theorem exists_etale_node_chart_of_node {O S κ : Type} [CommRing O] [IsDomain O]
     [IsDiscreteValuationRing O] [CommRing S] [Algebra O S] [Algebra.FiniteType O S]
