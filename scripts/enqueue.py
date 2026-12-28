@@ -15,7 +15,8 @@ it out. After a new approval it goes back in.
 
 If a pull request fails its test in the queue, everything behind it is tested together with it
 and fails too, but GitHub takes it out only when it has reached the front, up to an hour later.
-This script takes it out as soon as the one ahead of it has passed, and says so in a comment.
+This script takes it out after a compiler error if the preceding test has passed or the
+failing file and its imports isolate the change to this entry. It says so in a comment.
 
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
@@ -45,6 +46,7 @@ hence this script. It fetches the commits of pull requests to compare them, but
 never runs code from them.
 """
 import importlib.util
+import io
 import datetime
 import json
 import os
@@ -53,6 +55,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE, "review-gate.py"))
@@ -114,24 +117,126 @@ def rejected(pr):
     return any(c.get("context") == "review" and c["state"] == "FAILURE" for c in checks(pr))
 
 
-def culprit(prs):
-    """The first pull request in the queue whose test failed, if the one ahead of it has passed.
-    GitHub tests each entry on top of the one ahead of it. While that one's test is running, the
-    failure may be its fault: on 25 December two harmless entries went before the one that had a
-    name clash, and everything was tested three times. After a removal the entries behind
-    keep their old result for a moment; then their base isn't the entry ahead of them, and
-    nothing is certain. GitHub itself handles the entry at the front."""
-    ahead, passed = None, False
-    for pr in sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"]):
+def compile_error(log):
+    """A located Lean error in the failing round, not a previous deferral or a runner failure."""
+    last = log.rsplit("##[group]Run scripts/queue-build.sh", 1)
+    if len(last) != 2:
+        return None
+    lines = [s.partition("Z ")[2] for s in last[1].splitlines()]
+    if "##[error]Process completed with exit code 1." not in lines:
+        return None
+    if not any(s in (">> compilation failed", "error: build failed") for s in lines):
+        return None
+    for line in lines:
+        if m := re.match(r"error: (SectionConjecture/[\w/]+\.lean):\d+:\d+: (.*)", line):
+            if re.search(r"timeout|timed out|out of memory|resource exhausted|no space left", m[2], re.I):
+                return None
+            return m[1]
+
+
+def failed_file(head):
+    path = f"repos/{gate.REPO}/actions"
+    runs = json.loads(gate.gh("api", f"{path}/workflows/ci.yml/runs?event=merge_group&head_sha={head}"))
+    run = next(iter(runs["workflow_runs"]), None)
+    if not run or run["head_sha"] != head or run["conclusion"] != "failure":
+        return None
+    jobs = json.loads(gate.gh("api", f"{path}/runs/{run['id']}/jobs"))["jobs"]
+    for job in jobs:
+        if job["name"] != "build" or job["conclusion"] != "failure" or job["head_sha"] != head:
+            continue
+        if any(s["name"] == "Build, one round" and s["conclusion"] == "failure" for s in job["steps"]):
+            # Logs contain ANSI colour sequences. Capture them, never relay them to the terminal.
+            url = f"{path}/jobs/{job['id']}/logs"
+            try:
+                log = gate.gh("api", url)
+            except RuntimeError as e:
+                if "--allow-escape-sequences" not in str(e):
+                    raise
+                log = gate.gh("api", "--allow-escape-sequences", url)
+            return compile_error(log)
+
+
+def attributable(folder, start, base, head, tip, file):
+    """Check the actual merge group, not the PR diff against today's main.
+    Walk the imports at the failing head, including new files and imports.
+    This entry must change something in that closure and no unverified
+    predecessor may have changed anything in it.
+    Read source as data only. Never check out or execute queue code."""
+    def git(*args):
+        return subprocess.run(["git", "-C", folder, *args], check=True, timeout=60, capture_output=True).stdout
+
+    if git("show", "-s", "--format=%P", head).decode().split() != [base, tip]:
+        return False
+
+    def changed(a, b):
+        return set(git("diff", "--no-renames", "--name-only", "-z", a, b).decode().split("\0")[:-1])
+
+    ahead, own = changed(start, base), changed(base, head)
+    if any(not re.fullmatch(r"SectionConjecture/[\w/]+\.lean|blueprint/[\w-]+\.md", p) for p in ahead | own):
+        return False
+    spec = importlib.util.spec_from_file_location("extra_cache", os.path.join(HERE, "extra-cache.py"))
+    extra = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(extra)
+    seen, todo = set(), [file]
+    # The archive is read in memory, including when the script runs outside a checkout.
+    with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", "-0", head, "SectionConjecture"))) as src:
+        while todo:
+            path = todo.pop()
+            if path in seen:
+                continue
+            if path in ahead:
+                return False
+            seen.add(path)
+            todo.extend(m.replace(".", "/") + ".lean" for m in extra.imports(src.read(path).decode())
+                        if m.startswith("SectionConjecture."))
+    return bool(own & seen)
+
+
+def first_failure(prs):
+    """Only a contiguous queue prefix can identify the entry that introduced an error."""
+    ahead = start = None
+    queued = sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"])
+    for pos, pr in enumerate(queued, 1):
         entry = pr["mergeQueueEntry"]
-        base, head = entry.get("baseCommit") or {}, entry.get("headCommit") or {}
-        if ahead and (not base or base["oid"] != ahead.get("oid")):
+        base = (entry.get("baseCommit") or {}).get("oid")
+        head = entry.get("headCommit") or {}
+        if entry["position"] != pos or not base or not head.get("oid") or (ahead and base != ahead):
             return None
-        if entry.get("state") == "UNMERGEABLE":
-            failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
-            return pr if ahead and passed and failed else None
-        ahead, passed = head, entry.get("state") == "MERGEABLE"
-    return None
+        failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
+        if failed or entry.get("state") == "UNMERGEABLE":
+            if ahead and failed and entry.get("state") == "UNMERGEABLE":
+                return pr, start, base, head["oid"]
+            return None
+        if entry["state"] == "MERGEABLE":
+            start = head["oid"]
+        elif not start:
+            start = base
+        ahead = head["oid"]
+
+
+def culprit(prs):
+    candidate = first_failure(prs)
+    if not candidate:
+        return None
+    pr, start, base, head = candidate
+    try:
+        file = failed_file(head)
+        if not file:
+            return None
+        if start != base:
+            with tempfile.TemporaryDirectory() as folder:
+                subprocess.run(["git", "init", "--bare", "-q", folder], check=True)
+                subprocess.run(["git", "-C", folder, "fetch", "--quiet", "--no-tags", "--depth=2",
+                                f"https://github.com/{gate.REPO}.git", head, start], check=True, timeout=90)
+                if not attributable(folder, start, base, head, pr["headRefOid"], file):
+                    return None
+        # Another removal or a new commit can invalidate the evidence while we collect it.
+        fresh = first_failure(pulls())
+        if fresh and fresh[1:] == candidate[1:] and fresh[0]["id"] == pr["id"]:
+            if fresh[0]["headRefOid"] == pr["headRefOid"]:
+                return pr
+    except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
+        print(f"#{pr['number']}: could not confirm queue failure ({type(e).__name__}), waiting")
 
 
 def report_failure(pr):
