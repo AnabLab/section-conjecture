@@ -1,5 +1,4 @@
-import SectionConjecture.LogBound.MovingGates.LocalPrice
-import SectionConjecture.LogBound.MovingGates.TimeSlope
+import SectionConjecture.LogBound.MovingGates.SharedOddPrice
 
 /-!
 # The route price at odd primes
@@ -31,13 +30,7 @@ theorem level_odd (M : MarkedChart S) (he : (M.e : ℕ) = Nat.card M.G)
     fee v ((Nat.card M.G : qbar)⁻¹) = fee v ((Nat.card S.G₀ : qbar)⁻¹) ∧
       wild v.base M.e = fee v ((Nat.card S.G₀ : qbar)⁻¹) := by
   have hn : v.base ≠ none := by simp [hv]
-  have hdiv : ¬p.val ∣ 2 := fun h =>
-    hp ((Nat.prime_dvd_prime_iff_eq p.property Nat.prime_two).mp h)
-  have h2 : v.abv 2 = 1 := by
-    simpa only [Nat.cast_ofNat, Nat.factorization_eq_zero_of_not_dvd hdiv, pow_zero, inv_one]
-      using Radial.abv_nat hv Nat.zero_lt_two
-  have eq : fee v ((Nat.card M.G : qbar)⁻¹) = fee v ((Nat.card S.G₀ : qbar)⁻¹) := by
-    simpa only [MarkedChart.mixedRate, one_mul, add_right_inj] using M.mixedRate_odd 1 ∅ hn h2
+  have eq := frame_fee_odd M hp hv
   refine ⟨eq, ?_⟩
   rw [he, ← eq, ← levy, levy_fin Nat.card_pos hn, ← Emb.norm_cHom, map_natCast,
     wild, ite_eq_right hn]
@@ -71,6 +64,34 @@ private theorem fixed_part (r : Route S L) (F : Finset S.A) (q : S.A →+* k) :
 
 /-- A finite family of centres over the ground field. Any price with
 the exact formula of `lit_route` obeys one bound, before specifying
+the level, root order with odd part dividing C, embedding of the
+ground field, centre, prime or place. -/
+theorem odd_bound_of_dvd (r : Route S L) {K : ℝ} (hK : 1 ≤ K) (F : Finset S.A)
+    {Z : Type} [Finite Z] (q : Z → S.A →+* k) (C : ℕ) (hC : 0 < C) :
+    ∃ D ≥ (0 : ℝ), ∀ M : MarkedChart S, (∃ a : ℕ, (M.e : ℕ) ∣ C * 2 ^ a) →
+      ∀ (χ : k →+* qbar) z, M.q = χ.comp (q z) →
+      ∀ {J : Type} (w : Ink J),
+        (∀ v, w.s v = K * (start F M.q v + ∑ i, chord S.C (r.centre i) M.q v +
+          fee v ((Nat.card M.G : qbar)⁻¹) + wild v.base M.e + arcSlope r.arc v)) →
+      ∀ p : Nat.Primes, p.val ≠ 2 → ∀ o : Emb qbar, o.base = some p → w.s o ≤ D := by
+  choose b hb using fun z => fixed_part r F (q z)
+  obtain ⟨A, hA⟩ := (Set.finite_range b).bddAbove
+  obtain ⟨B, hB⟩ := (budget_toll ((Nat.card S.G₀ : qbar)⁻¹)).light.bounded
+  obtain ⟨D, hD⟩ := (light_arcSlope r.arc).bounded
+  obtain ⟨W, hW⟩ := (budget_toll ((C : qbar)⁻¹)).light.bounded
+  refine ⟨max 0 (K * (A + B + W + D)), le_max_left .., ?_⟩
+  intro M he χ z hq J w hw p hp o ho
+  have hwild := wild_odd_of_dvd hC he hp ho
+  have h := (le_abs_self _).trans (hB o)
+  rw [hw, frame_fee_odd M hp ho, hq]
+  refine le_trans ?_ (le_max_right ..)
+  exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add (add_le_add
+    ((hb z χ o).trans (hA (Set.mem_range_self z))) h)
+    (hwild.trans ((le_abs_self _).trans (hW o)))) ((le_abs_self _).trans (hD o)))
+    (zero_le_one.trans hK)
+
+/-- A finite family of centres over the ground field. Any price with
+the exact formula of `lit_route` obeys one bound, before specifying
 the level, embedding of the ground field, centre, prime or place. -/
 theorem odd_bound (r : Route S L) {K : ℝ} (hK : 1 ≤ K) (F : Finset S.A)
     {Z : Type} [Finite Z] (q : Z → S.A →+* k) :
@@ -80,19 +101,10 @@ theorem odd_bound (r : Route S L) {K : ℝ} (hK : 1 ≤ K) (F : Finset S.A)
         (∀ v, w.s v = K * (start F M.q v + ∑ i, chord S.C (r.centre i) M.q v +
           fee v ((Nat.card M.G : qbar)⁻¹) + wild v.base M.e + arcSlope r.arc v)) →
       ∀ p : Nat.Primes, p.val ≠ 2 → ∀ o : Emb qbar, o.base = some p → w.s o ≤ D := by
-  choose b hb using fun z => fixed_part r F (q z)
-  obtain ⟨A, hA⟩ := (Set.finite_range b).bddAbove
-  obtain ⟨B, hB⟩ := (budget_toll ((Nat.card S.G₀ : qbar)⁻¹)).light.bounded
-  obtain ⟨C, hC⟩ := (light_arcSlope r.arc).bounded
-  refine ⟨max 0 (K * (A + B + B + C)), le_max_left .., ?_⟩
-  intro M he χ z hq J w hw p hp o ho
-  obtain ⟨hfee, hwild⟩ := level_odd M he hp ho
-  have h := (le_abs_self _).trans (hB o)
-  rw [hw, hfee, hwild, hq]
-  refine le_trans ?_ (le_max_right ..)
-  exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add (add_le_add
-    ((hb z χ o).trans (hA (Set.mem_range_self z))) h) h)
-    ((le_abs_self _).trans (hC o))) (zero_le_one.trans hK)
+  obtain ⟨D, hD, h⟩ := odd_bound_of_dvd r hK F q (Nat.card S.G₀) Nat.card_pos
+  refine ⟨D, hD, fun M he => h M ?_⟩
+  obtain ⟨a, ha⟩ := M.card_eq_mul_two_pow
+  exact ⟨a, dvd_of_eq (he.trans ha)⟩
 
 /-- At infinity, the inverse group order is free and the binomial cost
 is one. The same depth works for a finite family of reference centres,
