@@ -36,18 +36,20 @@ def JetChart.OnPath {I : Type} [Fintype I] [DecidableEq I] (c : JetChart t E.1)
 variable [Tangent.Current] {D : Subtype P} {N : Generators D} {B : Tests N}
 
 set_option maxHeartbeats 400000 in
-theorem JetChart.moving_on_paths (c : JetChart t E.1)
+theorem JetChart.moving_on_paths_bounded (c : JetChart t E.1)
     (s : LivePlan (admissible D B.selection) E) :
     ∃ x : E.1.A, x ≠ 0 ∧ ∃ a b : s.root.n.α → ℤ, ∀ W : Set E.1.Mark,
       W.Nonempty → IsCompact W → (∀ y ∈ W, E.1.eval y x ≠ 0) →
       ∃ (M L : EmbeddingReturn E.1 → BlockFrame s.root.n.α) (r C : ℝ), 0 < r ∧ 1 ≤ C ∧
         c.OnPath (E := E) W s.activeAtMark a M r C ∧
-        c.OnPath (E := E) W (fun v => quiescent (s.root.shot v).H) b L r C := by
-  obtain ⟨x, hx, a, b, frame⟩ := s.moving_displacement
+        c.OnPath (E := E) W (fun v => quiescent (s.root.shot v).H) b L r C ∧
+        ∃ K₀ : ℝ, 1 ≤ K₀ ∧ ∀ u : EmbeddingReturn E.1, u.y ∈ W →
+          (M u).Bounded K₀ ∧ (L u).Bounded K₀ := by
+  obtain ⟨x, hx, a, b, frame⟩ := s.moving_displacement_bounded
   obtain ⟨y, hy, balls⟩ := c.marked_discs (E := E) x hx
   refine ⟨y, hy, a, b, fun W ne hc reg => ?_⟩
   obtain ⟨V, r, sub, vn, vc, vx, hr, discs⟩ := balls W ne hc reg
-  obtain ⟨M, L, C, _, active, dormant⟩ := frame V vn vc vx
+  obtain ⟨M, L, C, _, active, dormant, K₀, hk, bound⟩ := frame V vn vc vx
   have use_frame {T : EmbeddingReturn E.1 → Tape ℂ s.root.n.α}
       {deg : s.root.n.α → ℤ} {Q : EmbeddingReturn E.1 → BlockFrame s.root.n.α}
       (q : ReadsDisplacement (E := E) V T deg Q C) :
@@ -62,6 +64,20 @@ theorem JetChart.moving_on_paths (c : JetChart t E.1)
       (hu.trans start.symm) (hv.trans finish.symm) i j
     rw [hδ] at cost
     exact cost.trans (mul_le_mul_of_nonneg_right (le_max_right ..) (norm_nonneg _))
-  exact ⟨M, L, r, max 1 (C / r), hr, le_max_left .., use_frame active, use_frame dormant⟩
+  exact ⟨M, L, r, max 1 (C / r), hr, le_max_left .., use_frame active, use_frame dormant,
+    K₀, hk, fun u hu => bound u (sub hu)⟩
+
+set_option maxHeartbeats 400000 in
+theorem JetChart.moving_on_paths (c : JetChart t E.1)
+    (s : LivePlan (admissible D B.selection) E) :
+    ∃ x : E.1.A, x ≠ 0 ∧ ∃ a b : s.root.n.α → ℤ, ∀ W : Set E.1.Mark,
+      W.Nonempty → IsCompact W → (∀ y ∈ W, E.1.eval y x ≠ 0) →
+      ∃ (M L : EmbeddingReturn E.1 → BlockFrame s.root.n.α) (r C : ℝ), 0 < r ∧ 1 ≤ C ∧
+        c.OnPath (E := E) W s.activeAtMark a M r C ∧
+        c.OnPath (E := E) W (fun v => quiescent (s.root.shot v).H) b L r C := by
+  obtain ⟨x, hx, a, b, read⟩ := c.moving_on_paths_bounded (E := E) s
+  refine ⟨x, hx, a, b, fun W ne hc reg => ?_⟩
+  obtain ⟨M, L, r, C, hr, hC, active, dormant, _⟩ := read W ne hc reg
+  exact ⟨M, L, r, C, hr, hC, active, dormant⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
