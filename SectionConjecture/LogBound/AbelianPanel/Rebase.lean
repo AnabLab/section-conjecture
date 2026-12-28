@@ -24,7 +24,7 @@ variable {S T U : Scheme} {u : S ⟶ T} {v : T ⟶ U}
 def viaBase (a : Cart (u ≫ v) A G) : Cart u A (G.baseChange v) :=
   (a.exists_factor (G.cart v) (u := u) rfl).choose
 
-private theorem viaBase_comp (a : Cart (u ≫ v) A G) :
+theorem viaBase_comp (a : Cart (u ≫ v) A G) :
     (viaBase a).comp (G.cart v) = a := by
   exact Cart.ext (SFT.Cart.ext (congrArg (fun b => b.alg.hom)
     (a.exists_factor (G.cart v) (u := u) rfl).choose_spec))

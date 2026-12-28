@@ -6,6 +6,9 @@ import Mathlib.RingTheory.TensorProduct.Finite
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Quasi
 import TauCeti.Algebra.Module.Torsion.TateModule
 import SectionConjecture.Standard.TateCohomology
+import SectionConjecture.Standard.Rosati.EulerPowers
+import SectionConjecture.Standard.Rosati.PullbackSection
+import SectionConjecture.Standard.Rosati.TwistPositivity
 import SectionConjecture.Standard.TateDegree
 import SectionConjecture.Foundations.PositiveInvolution
 import SectionConjecture.Standard.EndFinite.Main
@@ -289,21 +292,27 @@ theorem det_endTateRep_of_isogeny (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime]
 /-- **Standard result.** For ample `L, H` and a nonzero endomorphism `f`, the Euler
 characteristic of `L ⊗ (f^*H)^n` is a rational polynomial with positive constant and linear
 terms. Milne, *Abelian Varieties* (in *Arithmetic Geometry*, revised notes), Theorem 13.3(b)
-and the positivity argument in Theorem 17.3. Riemann–Roch gives `(L + n f^*H)^g / g!` in
-intersection notation. A very ample multiple of `H` has a hyperplane section meeting but
-not containing the image of `f`. Its pullback is nonzero and effective, so its intersection
-with `L^(g-1)` is positive.
+and the positivity argument in Theorem 17.3.
 
-Searched Mathlib, TauCeti, openai/math and this project. In openai/math,
-`FunctionFieldBSD.IntersectionTheory.High` proves positivity on curves.
-`AbelianModuli.HilbertConstruction.Generated.TensorEulerPolynomial` addresses polynomiality
-for generated bundles. The mixed coefficient in arbitrary dimension needs further decomposition. -/
+Finite differences give polynomiality. The polarization degree formula and positivity
+for high powers give the scaling law for ample bundles. A section of a power of `H`
+cuts a nonempty divisor on pullback by `f`. Comparing ample twists on this divisor
+bounds the slopes of the polynomial at every natural number by multiples of its slope
+at zero. If the latter vanished, the polynomial would be constant, contradicting
+positivity on the divisor. -/
 theorem exists_euler_polynomial {A : AGp (Sp k)} (hA : A.AbVar)
     (L H : A.alg.X.Line) (hL : L.IsAmple) (hH : H.IsAmple)
     (f : A.End) (hf : f ≠ 0) :
     ∃ P : Polynomial ℚ, 0 < P.coeff 0 ∧ 0 < P.coeff 1 ∧
       ∀ n : ℕ, P.eval (n : ℚ) = ((L * (f.alg.hom.lineMap H) ^ n).euler A.alg.π : ℚ) := by
-  sorry
+  have := hA.proper
+  have := hA.toGood.geomIntegral
+  have := GeometricallyIntegral.isIntegral_of_subsingleton A.alg.π
+  obtain ⟨d, hd⟩ := OAI.AlgebraicGeometry.FunctionFieldBSD.FFPoly.exists_dim hA.toGood
+  obtain ⟨r, s, hr, hs, hne, hn⟩ := exists_pullback_section hA H hH f hf
+  exact exists_positive_twist_polynomial A.alg.π L (f.alg.hom.lineMap H) d hL
+    (ample_mul_pullback_pow L H hL hH f)
+    (euler_powers hA hd (fun hP => degree_polarization hP)) r s hr hs hne hn
 
 /-- For `g = m f†`, the polarization of `L ⊗ (f^*(L^m))^n` equals `l ∘ (1 + n g f)`. -/
 private theorem degree_one_add_adjoint_mul {A D : AGp (Sp k)} {P : AGp.Bi A D}
