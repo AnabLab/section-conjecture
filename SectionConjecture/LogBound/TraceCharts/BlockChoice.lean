@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.SeedChoice
 import SectionConjecture.LogBound.SeedEstimates.IssuedRoom
 import SectionConjecture.LogBound.TraceCharts.BlockReadingRay
 
@@ -44,21 +45,13 @@ variable {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ b) (χ : C.P.Cover B.ri
 
 local notation "U₀" => R.M.D.coords R.M.line R.M.cusp (F.level b₀)
 local notation "M₀" => R.marked F h₀ hb (χ.comp R.coverBase)
-local notation "X₀" => R.spread (F.level b₀)
-local notation "lift₀" => R.roomLift F b j h₀ hb χ δ
 
 open SeedEstimates.ArchSlice
 open scoped Classical
 
-def roomChoice : RoomChoice M₀ U₀ (R.M.centre j) where
-  clear := SheetAlgebras.clear_comp (R.clear_vertex F b j) χ
-  order := R.order b j
-  pitch := R.pitch F b j
-  same hj := by
-    have hc : R.M.centre j = R.M.cusp := (X₀).centre_eq_cusp j hj
-    simp only [order, hc]
-    rfl
-  lift := R.roomLift F b j h₀ hb χ δ
+def roomChoice : RoomChoice M₀ U₀ (R.M.centre j) :=
+  R.toSeedLine.seedRoomChoice (F := F.toSeedFrames) (b := b)
+    (e₀ := F.toSeedFrames.order b) dvd_rfl j h₀ hb χ δ
 
 local notation "Z" => R.roomChoice F b j h₀ hb χ δ
 
@@ -69,9 +62,9 @@ theorem roomChoice_read {v : Option Nat.Primes} (ω : qbar →+* completedAt v)
     (τ : completedAt v →+* ℂ) (y : (r).E) :
     ((Z).lift.normalized ω).map
       (τ.comp (evalRingHom ω (0 : Unit → completedAt v))) y =
-        τ (ω (δ (R.res F b j y))) := by
-  exact (congrArg τ ((Z).lift.vertexPass_centre ω y).2).trans
-    (congrArg (fun a => τ (ω a)) (R.roomLift_constant F b j h₀ hb χ δ y))
+        τ (ω (δ (R.res F b j y))) :=
+  R.toSeedLine.seedRoomChoice_read (F := F.toSeedFrames) (b := b)
+    (e₀ := F.toSeedFrames.order b) dvd_rfl j h₀ hb χ δ ω τ y
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts

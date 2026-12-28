@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.SeedMark
 import SectionConjecture.LogBound.TraceCharts.ContinuedRay
 import SectionConjecture.LogBound.TraceCharts.RouteSample
 import SectionConjecture.LogBound.TraceCharts.BlockWindow
@@ -82,18 +83,11 @@ theorem sampleMark_congr (u : Joint →+* ℂ) (b : (Joint →+* ℂ) → ℂ �
     (hsame : tint e W θ iσ = tint e' W' θ' jσ) (ht : tint e W θ iκ = tint e' W' θ' jκ)
     (q₀ : (levelAt i).A →+* ℂ) :
     sm b e W iσ iκ ρ i ζ θ q₀ u = sm b e' W' jσ jκ ρ' i ζ θ' q₀ u := by
-  let inc : (sheetAt i) →ₐ[N₁] Joint := PiTensorProduct.singleAlgHom (R := N₁)
-    (A := fun t => R.sheet (frames t) (levels t) (vertices t)) i
-  let δ : Sol (xb u) (sheetAt i) :=
-    ⟨u.comp inc.toRingHom, fun x => congrArg u (inc.commutes x)⟩
-  have h := R.sampled_room (frames i) (levels i) (vertices i) δ hb.1
-    (fun s h => (hb.2 s h).2) hρ hr hσ hκ hs hk ζ
-  have h' := R.sampled_room (frames i) (levels i) (vertices i) δ hb.1
-    (fun s h => (hb.2 s h).2) hρ' hr' hσ' hκ' hs' hk' ζ
-  refine RoomMarks.continued_ray_congr (rAt i) h.2.2.2.1.some h'.2.2.2.1.some
-    hρ hρ' ((δb i) u) h.2.2.2.2.1 h'.2.2.2.2.1 q₀ θ θ' ?_
-  intro t _
-  simp only [RoomMarks.baseFamily, Function.comp_apply, scale_ray, hsame, ht]
+  exact R.toSeedLine.seedSample_congr (F := (frames i).toSeedFrames) (b₁ := levels i)
+    (e₀ := (frames i).toSeedFrames.order (levels i)) (e := e) (W := W) (e' := e') (W' := W')
+    (iσ := iσ) (iκ := iκ) (jσ := jσ) (jκ := jκ) (H₀ := H₀) (L₀ := L₀) (ρ := ρ) (ρ' := ρ')
+    dvd_rfl (vertices i) (R.sheetReading paths frames levels vertices i u)
+    (b u) hb hρ hr hσ hs hk hρ' hr' hσ' hs' hk' hκ hκ' ζ θ θ' hsame ht q₀
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts
