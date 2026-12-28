@@ -468,7 +468,7 @@ theorem IsCollarPullback.map_pow {E : IntermediateField K₀ (Ω F)} {t : K₀}
   let : Algebra R S := (collarBaseMap E t).toAlgebra
   let : Algebra A B := g.toAlgebra
   let : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
-  let P (j : Fin s) : A[X] := X ^ e j - C (f x)
+  let P (j : Fin s) : A[X] := (X : A[X]) ^ e j - C (f x)
   obtain ⟨d⟩ := h
   refine ⟨(Algebra.TensorProduct.cancelBaseChange R A B B S).symm.trans
     ((Algebra.TensorProduct.congr (AlgEquiv.refl : B ≃ₐ[B] B) d).trans
