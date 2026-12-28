@@ -224,7 +224,10 @@ set_option genInjectivity false in
 set_option genSizeOfSpec false in
 /-- **The choices at one packet**: the common choices issued by `Charges.OnPacket` on the
 seed spread at some cost and delay, the ordinary banks with their origin, both H banks and
-their slices, and what the producers of the banks record of them. -/
+their slices, and what the producers of the banks record of them.
+The propositions among the fields are wrapped in `PLift`, so that their projections are
+definitions: as theorems, each would carry the whole parameter list in its statement, and
+writing the `.olean` scans every theorem statement (about a minute each here). -/
 structure PacketChoices (F : Ls.Frames Λ) {j : ℕ} (w₀ : Charges q j) {T : ℝ}
     (m₀ : Booked bills T) (G₁ : ℕ → ℝ) (b₀ : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime)
     {i : ℕ} (hi : b₀.plan.threshold ≤ i)
@@ -239,13 +242,14 @@ structure PacketChoices (F : Ls.Frames Λ) {j : ℕ} (w₀ : Charges q j) {T : �
     (HOk : ∀ c : b₀.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P
       a.d, c.Ordinary → c.HBlocks (Division.Slots e.Y e.Y f.π.a) r₀ charge V₀ → Prop) where
   common : b₀.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d
-  issued : ∃ cost delay, SeedIssued F w₀ m₀ G₁ b₀ hi P pick levels top hl ξc cost delay common
+  issued : PLift (∃ cost delay, SeedIssued F w₀ m₀ G₁ b₀ hi P pick levels top hl ξc cost delay
+    common)
   ordinary : common.Ordinary
   origin : common.Origin ordinary
   blocks : common.HBlocks (Division.Slots e.Y e.Y f.π.a) r₀ charge V₀
-  slices : PreparedPlan.DirectCommon.Slices ordinary blocks e.g.roof
-  ordOk : OrdOk common ordinary origin
-  hOk : HOk common ordinary blocks
+  slices : PLift (PreparedPlan.DirectCommon.Slices ordinary blocks e.g.roof)
+  ordOk : PLift (OrdOk common ordinary origin)
+  hOk : PLift (HOk common ordinary blocks)
 
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
@@ -268,7 +272,7 @@ private theorem PacketChoices.spread_eq {F : Ls.Frames Λ} {j : ℕ} {w₀ : Cha
       (fun _ _ => (Ls.family F.frames).orderUpTo top)
       (fun ν y t => Ls.dvd_orderUpTo F.frames (levels ν y) (hl ν y) t)
       (fun ν y => m₀.templates (ν, pick ν y))).family.spread ξc := by
-  obtain ⟨_, _, h⟩ := x.issued
+  obtain ⟨_, _, h⟩ := x.issued.down
   exact h.1
 
 variable (s : SeedSite r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val z)
@@ -308,16 +312,17 @@ set_option genSizeOfSpec false in
 choices and the marking levels. The plans are prepared with the site's conclusion and
 `Extra` at every admitted stage, and `Pre` records what else the preparation says of each
 plan. At every packet and family of centres the receipt points are chosen first, and the
-choices are those of `PacketChoices` with `HOk` at exactly these points. -/
+choices are those of `PacketChoices` with `HOk` at exactly these points. As in
+`PacketChoices`, the propositions among the fields are wrapped in `PLift`. -/
 structure SeedChoices where
   w : ∀ j, Charges q j
   G₁ : ℕ → ℕ → ℝ
   b : ∀ j, PreparedPlan a.r q.E z.B q.t (q.w j) v.regime
-  grows : Tendsto (fun j => (b j).plan.depth) atTop atTop
-  onPacket : ∀ j, (w j).OnPacket (books j) (G₁ j) (b j)
-  pre : ∀ j, Pre j (w j) (G₁ j) (b j)
-  ready : ∀ j i, (b j).plan.threshold ≤ i → s.Ready q j i ∧ Extra j i
-  hlifts : (lifts : ℕ) = Module.finrank (Localization.Away r.P.d) (r.P.Cover Bᵣ.ring)
+  grows : PLift (Tendsto (fun j => (b j).plan.depth) atTop atTop)
+  onPacket : PLift (∀ j, (w j).OnPacket (books j) (G₁ j) (b j))
+  pre : PLift (∀ j, Pre j (w j) (G₁ j) (b j))
+  ready : PLift (∀ j i, (b j).plan.threshold ≤ i → s.Ready q j i ∧ Extra j i)
+  hlifts : PLift ((lifts : ℕ) = Module.finrank (Localization.Away r.P.d) (r.P.Cover Bᵣ.ring))
   points : ∀ j i, (b j).plan.threshold ≤ i →
     ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
       q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
@@ -386,12 +391,12 @@ def SeedChoices.design
     (R₀ := s.R₀') (ε := s.ε) (δ := s.δ') (F := F.frames) (lifts := lifts) (r₀ := r₀)
     (charge := (TorusLevels.ruleCharge s.Q).value) (V₀ := V₀)
     { lists := D.b
-      grows := D.grows
+      grows := D.grows.down
       common := fun j i hi hw P Ce => (D.packet j i hi hw P Ce).common
       ordinary := fun j i hi hw P Ce => (D.packet j i hi hw P Ce).ordinary
       blocks := fun j i hi hw P Ce => (D.packet j i hi hw P Ce).blocks
-      slices := fun j i hi hw P Ce => (D.packet j i hi hw P Ce).slices }
-    (fun j i hi hw P Ce => (D.packet j i hi hw P Ce).origin) s.imm D.hlifts
+      slices := fun j i hi hw P Ce => (D.packet j i hi hw P Ce).slices.down }
+    (fun j i hi hw P Ce => (D.packet j i hi hw P Ce).origin) s.imm D.hlifts.down
     fun n i hi hw P Ce =>
     { points := D.points n i hi P Ce
       levels := levels n (D.b n).plan i hi P
@@ -460,18 +465,18 @@ private theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
     obtain ⟨⟨o, g, hg⟩⟩ := hO (dO ⊔ dH) le_sup_left cost c hc
     obtain ⟨h, hh, hs⟩ := hH (dO ⊔ dH) le_sup_right cost c hc ⟨o, g⟩
     exact ⟨{ common := c
-             issued := ⟨cost, _, hc⟩
+             issued := ⟨⟨cost, _, hc⟩⟩
              ordinary := o
              origin := g
              blocks := h
-             slices := hs
-             ordOk := hg
-             hOk := hh }⟩
-  exact ⟨{ w := w', G₁ := G₁, b := b, grows := grows
-           onPacket := fun j => (hb j).1
-           pre := fun j => (hb j).2.1
-           ready := fun j => (hb j).2.2
-           hlifts := hlifts
+             slices := ⟨hs⟩
+             ordOk := ⟨hg⟩
+             hOk := ⟨hh⟩ }⟩
+  exact ⟨{ w := w', G₁ := G₁, b := b, grows := ⟨grows⟩
+           onPacket := ⟨fun j => (hb j).1⟩
+           pre := ⟨fun j => (hb j).2.1⟩
+           ready := ⟨fun j => (hb j).2.2⟩
+           hlifts := ⟨hlifts⟩
            packet := fun j i hi hw P Ce => Classical.choice (hcom j i hi hw P Ce)
            points := fun n i hi P Ce => Classical.choice (hpts n i hi P Ce) }⟩
 
