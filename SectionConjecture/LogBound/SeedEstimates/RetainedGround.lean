@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.SeedEstimates.FiniteDeskMarks
 import SectionConjecture.LogBound.MarkedCharts.CompactPlaces
-import OAI.NumberTheory.Transcendence.Shared.QbarEmbedding
+import SectionConjecture.LogBound.GeneratingLine.GroundLift
 import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
@@ -22,14 +22,15 @@ open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems Filter
 variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
     {K : IntermediateField ℚ ℂ} {D : Desk K}
 
-private theorem open_reading (u : D.A →+* k) (σ : k →+* ℂ) :
+private theorem open_reading {R : Type} [CommRing R] (u : R →+* k) (σ : k →+* ℂ)
+    (finite : (Set.range fun ψ : k →+* ℂ => ψ.comp u).Finite) :
     IsOpen {ψ : Sol (algebraMap ℤ ℂ) k | ψ.toRingHom.comp u = σ.comp u} := by
   classical
-  let read : Sol (algebraMap ℤ ℂ) k → D.A → ℂ := fun ψ a => ψ (u a)
-  let target : D.A → ℂ := fun a => σ (u a)
+  let read : Sol (algebraMap ℤ ℂ) k → R → ℂ := fun ψ a => ψ (u a)
+  let target : R → ℂ := fun a => σ (u a)
   have hc : Continuous read := continuous_pi fun a => Sol.continuous_apply _
   have fin : (Set.range read).Finite := by
-    refine ((finite_desk_places (D := D) u).image (fun f : D.A →+* ℂ => (f : D.A → ℂ))).subset ?_
+    refine (finite.image (fun f : R →+* ℂ => (f : R → ℂ))).subset ?_
     rintro _ ⟨ψ, rfl⟩
     exact ⟨ψ.toRingHom.comp u, ⟨ψ.toRingHom, rfl⟩, rfl⟩
   have eq : {ψ : Sol (algebraMap ℤ ℂ) k | ψ.toRingHom.comp u = σ.comp u} =
@@ -42,12 +43,9 @@ private theorem open_reading (u : D.A →+* k) (σ : k →+* ℂ) :
   exact fin.sdiff.isClosed.isOpen_compl.preimage hc
 
 set_option maxHeartbeats 400000 in
-/-- The family and all its finite lists are allowed to depend on the
-proposed embedding. For an actual spread take I σ to be its origin fibre
-and u σ x to be the restriction of x along the desk map. -/
-theorem finite_desk_copies (F : (k →+* ℂ) → IntermediateField ℚ ℂ)
-    (B : ∀ σ, Desk (F σ)) (I : (k →+* ℂ) → Type) [∀ σ, Finite (I σ)]
-    (u : ∀ σ, I σ → (B σ).A →+* k) :
+private theorem finite_chart_copies (R : (k →+* ℂ) → Type) [∀ σ, CommRing (R σ)]
+    (I : (k →+* ℂ) → Type) [∀ σ, Finite (I σ)] (u : ∀ σ, I σ → R σ →+* k)
+    (finite : ∀ σ x, (Set.range fun ψ : k →+* ℂ => ψ.comp (u σ x)).Finite) :
     ∃ C : Finset (k →+* ℂ),
       (∀ ψ : k →+* ℂ, ∃ σ ∈ C, ∀ x, ψ.comp (u σ x) = σ.comp (u σ x)) ∧
       ∀ (ν : ℕ → k →+* ℂ) (L : Ultrafilter ℕ), ∃ σ ∈ C,
@@ -56,7 +54,7 @@ theorem finite_desk_copies (F : (k →+* ℂ) → IntermediateField ℚ ℂ)
   let U (σ : k →+* ℂ) := ⋂ x : I σ,
     {ψ : Sol (algebraMap ℤ ℂ) k | ψ.toRingHom.comp (u σ x) = σ.comp (u σ x)}
   have op (σ) : IsOpen (U σ) :=
-    isOpen_iInter_of_finite fun x => open_reading (D := B σ) (u σ x) σ
+    isOpen_iInter_of_finite fun x => open_reading (u σ x) σ (finite σ x)
   have cover : (Set.univ : Set (Sol (algebraMap ℤ ℂ) k)) ⊆ ⋃ σ, U σ := by
     intro ψ _
     exact Set.mem_iUnion.mpr ⟨ψ.toRingHom, Set.mem_iInter.mpr fun _ => rfl⟩
@@ -69,6 +67,44 @@ theorem finite_desk_copies (F : (k →+* ℂ) → IntermediateField ℚ ℂ)
     (P := fun σ i => ∀ x, (ν i).comp (u σ x) = σ.comp (u σ x))).mp
       (Eventually.of_forall fun i => pick (ν i))
 
+/-- The family and all its finite lists are allowed to depend on the
+proposed embedding. For an actual spread take I σ to be its origin fibre
+and u σ x to be the restriction of x along the desk map. -/
+theorem finite_desk_copies (F : (k →+* ℂ) → IntermediateField ℚ ℂ)
+    (B : ∀ σ, Desk (F σ)) (I : (k →+* ℂ) → Type) [∀ σ, Finite (I σ)]
+    (u : ∀ σ, I σ → (B σ).A →+* k) :
+    ∃ C : Finset (k →+* ℂ),
+      (∀ ψ : k →+* ℂ, ∃ σ ∈ C, ∀ x, ψ.comp (u σ x) = σ.comp (u σ x)) ∧
+      ∀ (ν : ℕ → k →+* ℂ) (L : Ultrafilter ℕ), ∃ σ ∈ C,
+        ∀ᶠ i in L.toFilter, ∀ x, (ν i).comp (u σ x) = σ.comp (u σ x) :=
+  finite_chart_copies (fun σ => (B σ).A) I u
+    (fun σ x => finite_desk_places (D := B σ) (u σ x))
+
+set_option maxHeartbeats 400000 in
+/-- The first finite family may be chosen even before the torsion point
+or spread. Only the field of each proposed desk is needed here. -/
+theorem finite_ground_copies [IsAlgClosed k]
+    (F : (k →+* ℂ) → IntermediateField ℚ ℂ) [∀ σ, FiniteDimensional ℚ (F σ)] :
+    ∃ j : ∀ σ, F σ →+* k, (∀ σ a, σ (j σ a) = a.val) ∧
+      ∃ C : Finset (k →+* ℂ),
+        (∀ ψ : k →+* ℂ, ∃ σ ∈ C, ψ.comp (j σ) = algebraMap (F σ) ℂ) ∧
+        ∀ (ν : ℕ → k →+* ℂ) (L : Ultrafilter ℕ), ∃ σ ∈ C,
+          ∀ᶠ i in L.toFilter, (ν i).comp (j σ) = algebraMap (F σ) ℂ := by
+  choose j F₀ hF₀ val mem using fun σ => GeneratingLine.exists_ground_lift σ (F σ)
+  have fin (σ : k →+* ℂ) (_ : Unit) :
+      (Set.range fun ψ : k →+* ℂ => ψ.comp (j σ)).Finite := by
+    refine (Set.finite_range (fun q : F σ →ₐ[ℚ] ℂ => q.toRingHom)).subset ?_
+    rintro _ ⟨ψ, rfl⟩
+    exact ⟨(ψ.comp (j σ)).toRatAlgHom, rfl⟩
+  obtain ⟨C, pick, fix⟩ := finite_chart_copies (fun σ => ↥(F σ)) (fun _ => Unit)
+    (fun σ _ => j σ) fin
+  have eq (σ) : σ.comp (j σ) = algebraMap (F σ) ℂ := RingHom.ext (val σ)
+  refine ⟨j, val, C, fun ψ => ?_, fun ν L => ?_⟩
+  · obtain ⟨σ, hs, h⟩ := pick ψ
+    exact ⟨σ, hs, (h ()).trans (eq σ)⟩
+  · obtain ⟨σ, hs, h⟩ := fix ν L
+    exact ⟨σ, hs, h.mono fun i hi => (hi ()).trans (eq σ)⟩
+
 section Ground
 
 variable [IsAlgClosed k] {R A : Type} [CommRing R] [CommRing A]
@@ -78,24 +114,29 @@ set_option maxHeartbeats 400000 in
 /-- Over the proposed embedding this follows from the generic overlap
 alone. The constants of the desk are algebraic numbers, so each has a
 preimage in the algebraically closed scalar field. -/
+theorem overGround_of_lift (ι : D.A →+* A) (χ : R →ₐ[k] k)
+    (σ : k →+* ℂ) (g : R →+* ℂ) (constants : g.comp (algebraMap k R) = σ)
+    (overlap : ∀ x y, g x = (D.val y).val → algebraMap R A x = ι y)
+    (j : D.E →+* k) (val : ∀ a, σ (j a) = a.val) (ψ : k →+* ℂ)
+    (agree : ψ.comp j = algebraMap D.E ℂ) (u : Sol χ.toRingHom A) :
+    OverGround D (ψ.comp (u.toRingHom.comp ι)) := by
+  intro a
+  let c := j a
+  let y := algebraMap D.E D.A a
+  have eq : g (algebraMap k R c) = (D.val y).val := by
+    rw [D.eq]
+    exact (RingHom.congr_fun constants c).trans ((val a).trans (D.a.commutes a).symm)
+  change ψ (u (ι y)) = a.val
+  rw [← overlap _ _ eq, u.commutes]
+  exact (congrArg ψ (χ.commutes c)).trans (RingHom.congr_fun agree a)
+
 theorem scalar_overGround (ι : D.A →+* A) (χ : R →ₐ[k] k)
     (σ : k →+* ℂ) (g : R →+* ℂ) (constants : g.comp (algebraMap k R) = σ)
     (overlap : ∀ x y, g x = (D.val y).val → algebraMap R A x = ι y)
     (u : Sol χ.toRingHom A) :
     OverGround D (σ.comp (u.toRingHom.comp ι)) := by
-  have : NumberField D.E := {}
-  let j := (qbarEmbeddingEquiv k σ).toRatAlgHom
-  have bij := Algebra.IsAlgebraic.algHom_bijective₂ j (IsAlgClosed.lift : qbar →ₐ[ℚ] k)
-  intro a
-  obtain ⟨c, hc⟩ := bij.1.surjective (inclQbar D.E a)
-  have val : σ c = a.val := congrArg (fun z : qbar => (z : ℂ)) hc
-  let y := algebraMap D.E D.A a
-  have eq : g (algebraMap k R c) = (D.val y).val := by
-    rw [D.eq]
-    exact (RingHom.congr_fun constants c).trans (val.trans (D.a.commutes a).symm)
-  change σ (u (ι y)) = a.val
-  rw [← overlap _ _ eq, u.commutes]
-  exact (congrArg σ (χ.commutes c)).trans val
+  obtain ⟨j, _, _, val, _⟩ := GeneratingLine.exists_ground_lift σ D.E
+  exact overGround_of_lift (D := D) ι χ σ g constants overlap j val σ (RingHom.ext val) u
 
 /-- When the selected copy agrees on the desk, every projected origin
 is read at exactly the same complex point as in the design. -/

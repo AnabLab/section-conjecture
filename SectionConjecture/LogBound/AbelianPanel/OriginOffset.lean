@@ -106,7 +106,7 @@ theorem originOffset_row (v : H.Mark) :
   congr 1
   ext u j
   have eq := congrFun (originOffset_increment m hm hL hg o L₀ ho A v) j
-  simpa only [Pi.sub_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
+  simpa only [Module.Basis.equivFun_apply, Pi.sub_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
     Matrix.add_apply, Matrix.of_apply, Matrix.mul_apply, neg_mul, mul_neg, Finset.sum_neg_distrib,
     sub_eq_add_neg, mul_comm] using eq.symm
 
