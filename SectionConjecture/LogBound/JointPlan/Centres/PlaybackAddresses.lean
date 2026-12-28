@@ -53,9 +53,9 @@ private theorem sideInputs_equation (b : Bool) (i : I.α) :
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> cases b <;>
-    simp [sideInputs, scalarVector, Pi.single_apply,
+    simp [sideInputs, scalarVector, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (split_ifs <;> first | rfl | grind)
+    first | rfl | (simp [Pi.single, Function.update] <;> split_ifs <;> simp_all)
 
 set_option maxHeartbeats 400000 in
 private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
@@ -67,9 +67,10 @@ private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> rcases r with ⟨⟩ | i | i <;>
-    cases b <;> cases b' <;> simp [sideInputs, scalarVector, Pi.single_apply, sharedAddress,
+    cases b <;> cases b' <;>
+    simp [sideInputs, scalarVector, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply, sharedAddress,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (split_ifs <;> first | rfl | grind)
+    first | rfl | (simp [Pi.single, Function.update] <;> split_ifs <;> simp_all)
 
 end Single
 
@@ -84,18 +85,20 @@ local notation "A₀" => onColumns T W A ι
 local notation "z₀" => scalarParameters (onColumns T W A ι) hR a
 local notation "rd" => ReadsJet (V := V₀) (Fin.val i) R K L y η
 local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val i + 1))
+local notation "incl₀" => (HodgeData.includeJet A₀ i :
+  Ambient.Joint (FI.α V₀) (Fin.val i) → Ambient.Space ℂ (output V₀) (Fin.val i + 1))
 local notation "pt₀" => pointValues A₀ y
 
 set_option maxHeartbeats 400000 in
 /-- Extend the five families of physical reads to all scalar and copy addresses. -/
 theorem playback_addresses (U : PhysicalTape V₀ z₀ (Request h d)) (step : Bool) (hη : 0 ≤ η)
     (eqn : ∀ l, rd (U.step step false (.inl (.inl l)))
-      (ramp₀ * (A₀).includeJet i (p.displacedEquation i l pt₀)))
+      (ramp₀ * incl₀ (p.displacedEquation i l pt₀)))
     (constant : rd (U.weight (U.shared (.inr (.inr none))))
-      (ramp₀ * (A₀).includeJet i (JetArc.constantColumn (V₀).α i.val 1)))
+      (ramp₀ * incl₀ (JetArc.constantColumn (V₀).α i.val 1)))
     (pos : ∀ l, rd (U.weight (U.shared (.inr (.inr (some l)))))
-      (ramp₀ * (A₀).includeJet i (p.displacedInput i l pt₀)))
-    (neg : ∀ l, rd (U.r l) (ramp₀ * (A₀).includeJet i (p.negative i l)))
+      (ramp₀ * incl₀ (p.displacedInput i l pt₀)))
+    (neg : ∀ l, rd (U.r l) (ramp₀ * incl₀ (p.negative i l)))
     (copy : ∀ μ, rd (U.weight (U.shared (.inr (.inl μ))))
       (displacedMultiplier p i tatePeriodUnit y Y (.inr 2) (.inr 5) μ)) :
     (∀ b l, rd (U.step step b (.inl l)) (scalarGerm p i y Y (.inr 2) (.inr 5) b l)) ∧
