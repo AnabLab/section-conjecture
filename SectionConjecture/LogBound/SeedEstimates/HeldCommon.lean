@@ -6,9 +6,9 @@ import SectionConjecture.LogBound.TorusExpansion.CommonPolygonArguments
 # The held common reading on a loop in the desk neighbourhood
 
 Request one compact control on the torus slots and the finite tests
-for the open set. The starting (M.values.reindex (finCongr dim)).atOrigin uses half the tolerance. At
+for the open set. The starting centre uses half the tolerance. At
 the midpoint the lift reads the held powers, and the zero argument
-at the end returns the base to the original (M.values.reindex (finCongr dim)).atOrigin.
+at the end returns the base to the original centre.
 -/
 
 set_option autoImplicit false
@@ -50,7 +50,8 @@ set_option maxHeartbeats 400000 in
 /-- The cutoff precedes the sheet, the belt, the held coordinates and
 the choice of neighbourhood satisfying the finite tests. All lifts
 from the supplied point have the same physical desk reading. -/
-theorem eventually_held_common (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away M.d))
+theorem eventually_held_common [iS : Algebra ℤ (Localization.Away M.d)]
+    (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away M.d))
     (x : Y → R₁ →+* ℂ) {P : Set Y} (hP : IsCompact P)
     (hx : ∀ a, ContinuousOn (fun t => x t a) P) (η : I → Option Z)
     {tol r : ℝ} (htol : 0 < tol) (hr : 0 < r) :
@@ -77,6 +78,8 @@ theorem eventually_held_common (incl : (M.Cover A) →+* R₁) (F : Finset (Loca
         (∀ v, m v ∈ V) →
         c.Held V r (belt.dep.Sm.val + κ)
           (fun y => eval τ w (l.read u (incl (M.fromSpread A (ι y))))) m := by
+  obtain rfl : Ring.toIntAlgebra (Localization.Away M.d) = iS := Subsingleton.elim _ _
+  letI : Algebra ℤ (Localization.Away M.d) := Ring.toIntAlgebra _
   let coords : Fin h → (Localization.Away M.d) := fun i => ((M.values.reindex (finCongr dim)).coord i).val
   obtain ⟨B, hB, control⟩ := Receiver.compact_control (k := k₁) x hP hx η
     (polygonEntries incl F coords)
