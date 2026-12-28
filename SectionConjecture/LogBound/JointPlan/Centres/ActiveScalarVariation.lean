@@ -28,7 +28,7 @@ def liftScalarMatrix (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) : Matrix L L �
   LinearMap.toMatrix' (LinearMap.id - scalarPure ∘ₗ C)
 
 theorem liftScalarMatrix_entry (C : (L → ℂ) →ₗ[ℂ] (O.α → ℂ)) (l a : L) :
-    liftScalarMatrix C l a = Pi.single a (1 : ℂ) l - scalarPure (C (Pi.single a 1)) l := rfl
+    liftScalarMatrix C l a = (Pi.single a 1 : L → ℂ) l - scalarPure (C (Pi.single a 1)) l := rfl
 
 private theorem pure_entry_norm {K : ℝ} (hK : 0 ≤ K) {x : O.α → ℂ}
     (hx : ∀ i, ‖x i‖ ≤ K) (l : L) : ‖scalarPure (W := W) x l‖ ≤ K := by
@@ -65,13 +65,26 @@ private theorem scalarCorrectionMap_output (a : O.α) :
     scalarCorrectionMap E j (Pi.single (outputSlot a) 1) = 0 := by
   have eq : (Pi.single (outputSlot a) 1 : L → ℂ) = scalarPure (Pi.single a 1) := by
     funext l
-    rcases l with ((l | l) | ⟨⟩ | l | l | l) <;>
-      simp [outputSlot, Pi.single_apply, scalarPure, scalarVector]
+    rcases l with ((l | l) | ⟨⟩ | l | l | l)
+    all_goals try
+      rw [Pi.single_eq_of_ne (M := fun _ : L => ℂ) (by intro e; cases e)]
+      rfl
+    change (Pi.single (outputSlot a) 1 : L → ℂ) (outputSlot l) =
+      (Pi.single a 1 : O.α → ℂ) l
+    by_cases e : l = a
+    · subst l
+      simp
+    · have h : (outputSlot l : L) ≠ outputSlot a := fun h =>
+        e (Sum.inr.inj (Sum.inr.inj (Sum.inr.inj (Sum.inr.inj h))))
+      rw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne e]
   rw [eq, scalarCorrectionMap, LinearMap.comp_apply, scalarIn_pure, polynomialCorrection_pure]
 
+set_option maxHeartbeats 400000 in
 private theorem split_change_support (t a : L)
     (ht : (splitScalarFrame E').mat t a ≠ (splitScalarFrame E).mat t a) :
     (∃ μ : Coeff h d R, t = copySlot μ) ∨ ∃ o : O.α, t = outputSlot o := by
+  change scalarRecentre A (-E'.endpoint) (-E'.output) (Pi.single a 1) t ≠
+    scalarRecentre A (-E.endpoint) (-E.output) (Pi.single a 1) t at ht
   rcases t with ((t | t) | ⟨⟩ | t | t | t)
   · exact Or.inl ⟨t, rfl⟩
   · exact (ht rfl).elim
@@ -104,8 +117,8 @@ private theorem liftScalarMatrix_split_diff {K ε : ℝ} (hK : 0 ≤ K) (hε : 0
         · intro u
           rw [scalarCorrectionMap_output, Pi.zero_apply, norm_zero]
           exact hK
-      have h1 : ‖Pi.single t (1 : ℂ) l‖ ≤ 1 := by
-        simpa only [Pi.norm_single, norm_one] using norm_le_pi_norm (Pi.single t (1 : ℂ)) l
+      have h1 : ‖(Pi.single t 1 : L → ℂ) l‖ ≤ 1 := by
+        simpa only [Pi.norm_single, norm_one] using norm_le_pi_norm (Pi.single t 1 : L → ℂ) l
       rw [norm_mul, liftScalarMatrix_entry]
       exact mul_le_mul ((norm_sub_le _ _).trans (add_le_add h1 (pure_entry_norm hK hc l)))
         (split t a) (norm_nonneg _) (by positivity)

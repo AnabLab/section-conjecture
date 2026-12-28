@@ -32,8 +32,10 @@ theorem PolynomialSize.of_map {σ k : Type} [Field k] {Q : ℝ} (φ : k →+* �
     (g : MvPolynomial σ k) (hd : (g.totalDegree : ℝ) ≤ Q)
     (hc : Real.log (max 1 (Complexity.mass (NumberField.place φ) g)) ≤ Q) :
     PolynomialSize Q (MvPolynomial.map φ g) := by
-  refine ⟨(Nat.cast_le.mpr (MvPolynomial.totalDegree_le_of_support_subset
-    (MvPolynomial.support_map_subset φ g))).trans hd, ?_⟩
+  have eq : (MvPolynomial.map φ g).totalDegree = g.totalDegree := by
+    unfold MvPolynomial.totalDegree
+    rw [MvPolynomial.support_map_of_injective g φ.injective]
+  refine ⟨by rw [eq]; exact hd, ?_⟩
   have hm : ‖MvPolynomial.map φ g‖ = Complexity.mass (NumberField.place φ) g := by
     rw [MvPolynomial.norm_eq_sum, MvPolynomial.support_map_of_injective g φ.injective]
     refine Finset.sum_congr rfl fun m _ => ?_
