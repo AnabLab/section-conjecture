@@ -239,6 +239,16 @@ theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
     δ.shift.raw uA = δ.shift.raw uC :=
   δ.raw_eq fun _ hr hi => β.eq_of_idem hr hi
 
+/-- A bridge after an embedding `ω` of `qbar`, for instance into a completion,
+also gives the same changes of frame, since `ω` is injective. This is the form
+of `pair` in `BeltSource.paired_change` for the receiver. -/
+theorem IdempotentBridge.raw_eq_comp {Ω : Type} [Field Ω] (ω : qbar →+* Ω)
+    {uA uC : Towers →+* qbar}
+    (β : a.IdempotentBridge F levels e₀ he₀ (ω.comp uA) (ω.comp uC))
+    (δ : a.TicketInstruction F levels e₀ he₀) :
+    δ.shift.raw uA = δ.shift.raw uC :=
+  δ.raw_eq fun r hr hi => ω.injective (show ω (uA r) = ω (uC r) from β.eq_of_idem hr hi)
+
 /-- **The formal deformation of a ticket.** The joint algebra is finite étale over
 the common cover. So every formal deformation of the base whose constant term is
 the base of a ticket extends uniquely to the joint algebra, with constant term
