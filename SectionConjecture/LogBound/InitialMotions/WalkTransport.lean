@@ -79,6 +79,15 @@ theorem walk_transport
           (basePt (mode F.W.thermalScale D) ⊠ X j.castSucc) ≤ 3 * 10 ^ 6 * (R * ρ) ∧
         ArchDecay.Within (W := F.W) (g j) (3 * 10 ^ 6 * (R * ρ)) := by
   intro X
+  have fetch (j : Fin (d + 1)) (b b' : Bool) :
+      ∃ B', ∀ᶠ i in F.W.thermalScale.U, HasLogDisks H B' (menu j b b')
+        ((logs) (side j b) i) ((logs) (side j b') i) := by
+    obtain ⟨B', hb⟩ := (good j b b').fetch
+    have data := walk_limits order hx hy fixed j
+    refine ⟨B', ?_⟩
+    filter_upwards [((data.2.1 b).prodMk_nhds (data.2.1 b')).eventually hb,
+      data.2.2 b b'] with i hi hfix
+    exact hi hfix
   have leg (j : Fin (d + 1)) :=
     let ends := walk_ends order (show 0 ≤ H by linarith only [hH]) code hu hv j
     let data := walk_limits order hx hy fixed j
@@ -86,7 +95,8 @@ theorem walk_transport
       ends.2 data.1 data.2.1 data.2.2 hH (fun b => Y (side j b)) hk hR tuned budget
       (fun b => z₁ (side j b)) (fun b => z₂ (side j b))
       (fun b => strip₁ (side j b)) (fun b => strip₂ (side j b))
-      (fun b => short (side j b)) (fun b => deep (side j b)) (menu j) (good j) (loops j)
+      (fun b => short (side j b)) (fun b => deep (side j b)) (menu j)
+      (fun b b' => (good j b b').test) (fetch j) (loops j)
   choose g read fee using leg
   exact ⟨g, read, fee⟩
 
