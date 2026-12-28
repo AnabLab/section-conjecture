@@ -87,10 +87,10 @@ private theorem split_change_support (t a : L)
     scalarRecentre A (-E.endpoint) (-E.output) (Pi.single a 1) t at ht
   rcases t with ((t | t) | ⟨⟩ | t | t | t)
   · exact Or.inl ⟨t, rfl⟩
-  · exact (ht rfl).elim
-  · exact (ht rfl).elim
-  · exact (ht rfl).elim
-  · exact (ht rfl).elim
+  · exact (ht (Eq.refl ((Pi.single a 1 : L → ℂ) (.inl (.inr t))))).elim
+  · exact (ht (Eq.refl ((Pi.single a 1 : L → ℂ) (.inr (.inl ()))))).elim
+  · exact (ht (Eq.refl ((Pi.single a 1 : L → ℂ) (.inr (.inr (.inl t)))))).elim
+  · exact (ht (Eq.refl ((Pi.single a 1 : L → ℂ) (.inr (.inr (.inr (.inl t))))))).elim
   · exact Or.inr ⟨t, rfl⟩
 
 set_option maxHeartbeats 400000 in

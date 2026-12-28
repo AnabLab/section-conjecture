@@ -39,8 +39,7 @@ theorem PolynomialSize.of_map {σ k : Type} [Field k] {Q : ℝ} (φ : k →+* �
   have hm : ‖MvPolynomial.map φ g‖ = Complexity.mass (NumberField.place φ) g := by
     rw [MvPolynomial.norm_eq_sum, MvPolynomial.support_map_of_injective g φ.injective]
     refine Finset.sum_congr rfl fun m _ => ?_
-    rw [MvPolynomial.coeff_map]
-    rfl
+    exact congrArg (fun x : ℂ => ‖x‖) (MvPolynomial.coeff_map φ g m)
   rw [hm]
   exact (le_max_right _ _).trans ((Real.log_le_iff_le_exp
     (lt_of_lt_of_le zero_lt_one (le_max_left _ _))).mp hc)
