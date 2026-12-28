@@ -100,7 +100,7 @@ theorem actualDesk_tipBase_base :
       (algebraMap _ (a.Desk v₁ v₂)).comp (a.deskInl v₁.1 v₂.1) :=
   RingHom.ext fun x =>
     (congrArg (SheetAlgebras.central (AtOrder.room a F levels e₀ he₀ v₁) (a.desk_clear₁ v₁ v₂))
-      (PuncturedLineData.ptHom_base _ _ _ x)).trans
+      (PuncturedLineData.ptHom_base _ _ _ _ x)).trans
       ((SheetAlgebras.central_algebraMap _ _ _).trans (Polynomial.eval₂_C _ _))
 
 omit [Fintype S] [∀ i, Fintype (J i)] in
@@ -111,10 +111,11 @@ theorem actualDesk_tipBase₂_base :
       (algebraMap _ (a.Desk v₁ v₂)).comp (a.deskInr v₁.1 v₂.1) :=
   RingHom.ext fun x =>
     (congrArg (SheetAlgebras.central (AtOrder.room a F levels e₀ he₀ v₂) (a.desk_clear₂ v₁ v₂))
-      (PuncturedLineData.ptHom_base _ _ _ x)).trans
+      (PuncturedLineData.ptHom_base _ _ _ _ x)).trans
       ((SheetAlgebras.central_algebraMap _ _ _).trans (Polynomial.eval₂_C _ _))
 
-omit [Nontrivial (C.P.Cover B.ring)] in
+omit [IsAlgClosed k] [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)]
+  [Nontrivial (C.P.Cover B.ring)] in
 /-- Two maps into the central bases of two seeds agree in the desk base once they agree in the
 spread. -/
 theorem deskInl_comp_eq {X : Type} [CommRing X] {t₁ t₂ : S} (φ₁ : X →+* (a.line t₁).M.D.R)
@@ -125,6 +126,7 @@ theorem deskInl_comp_eq {X : Type} [CommRing X] {t₁ t₂ : S} (φ₁ : X →+*
 
 open SeedEstimates.RootedSweep in
 omit [Fintype S] [∀ i, Fintype (J i)] in
+include hs₁ hs₂ in
 /-- Below a common projection, the lifted marks of the two vertices have the same location. -/
 theorem common_loc {D₀ : Hall} (f₁ : Pass (a.line v₁.1).cage.W D₀)
     (f₂ : Pass (a.line v₂.1).cage.W D₀)
@@ -135,6 +137,7 @@ theorem common_loc {D₀ : Hall} (f₁ : Pass (a.line v₁.1).cage.W D₀)
     ((congrArg (fun κ => u.comp κ) common).trans (desk_lift f₂ _ hs₂))
 
 open SeedEstimates.RootedSweep in
+include hs₁ hs₂ in
 /-- **The central arrow of two systems on one hall.** The systems of the two vertices are the
 pullbacks of integral systems `X₁`, `X₂` on the hall `D₀` along passes `f₁`, `f₂` with a common
 projection on the desk base. A matrix `C` intertwining the integral transports of `X₁` and `X₂`

@@ -27,16 +27,14 @@ namespace SectionConjecture.LogBound.SeedEstimates.RootedSweep
 open AlgebraicGeometry
 open OAI.NumberTheory.Transcendence PeriodBounds HodgeBounds MarkedSystems Matrix
 
-variable {H J : Hall} {R₀ : Type} [CommRing R₀] [ConnectedSpace (PrimeSpectrum R₀)]
+variable {H J : Hall} {R₀ : Type} [CommRing R₀]
 
-omit [ConnectedSpace (PrimeSpectrum R₀)] in
 /-- Two marks below one complex desk point have the same location. -/
 theorem loc_eq_of_desk {κ₀ : H.A →+* R₀} {u : R₀ →+* ℂ} {s t : H.Mark}
     (hs : u.comp κ₀ = (H.loc s).toRingHom) (ht : u.comp κ₀ = (H.loc t).toRingHom) :
     H.loc s = H.loc t :=
   Sol.ext fun x => RingHom.congr_fun (hs.symm.trans ht) x
 
-omit [ConnectedSpace (PrimeSpectrum R₀)] in
 /-- Below a pass, a desk point over a mark lies over the lifted mark. -/
 theorem desk_lift (f : Pass H J) (κ₀ : H.A →+* R₀) {u : R₀ →+* ℂ} {s : H.Mark}
     (hs : u.comp κ₀ = (H.loc s).toRingHom) :
@@ -53,7 +51,6 @@ theorem sendLift_deskRoute (f : Pass H J) (κ₀ : H.A →+* R₀) {u u' : R₀ 
       deskRoute (κ₀.comp f.ψ) (desk_lift f κ₀ hs) (desk_lift f κ₀ hs') γ :=
   mapEtalePath_comp_of_eq _ _ _ (Sp.map_comp _ _) _ _ _ _ _ _ _
 
-omit [ConnectedSpace (PrimeSpectrum R₀)] in
 /-- Equal maps into the desk base give equal desk routes. -/
 theorem deskRoute_congr {κ₀ κ₁ : H.A →+* R₀} (e : κ₀ = κ₁) {u u' : R₀ →+* ℂ} {s s' : H.Mark}
     (hs : u.comp κ₀ = (H.loc s).toRingHom) (hs' : u'.comp κ₀ = (H.loc s').toRingHom)
