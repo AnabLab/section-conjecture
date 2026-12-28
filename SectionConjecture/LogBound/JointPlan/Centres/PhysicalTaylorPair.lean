@@ -124,7 +124,7 @@ theorem pairCorrection_taylor (D : Coeff h d R → ℂ) (i : I.α → ℂ)
   rw [pairCorrection, centredScalarCorrection, LinearMap.comp_apply, LinearMap.comp_apply,
     displacedScalarCorrection_apply, centred_scalarJetLift, physicalJoint_recentred, map_add,
     map_sum, scalarTaylor_read p j τ y Y u f D i t x n b]
-  apply congrArg (_ + ·)
+  refine congrArg₂ (· + ·) rfl ?_
   refine Finset.sum_congr rfl fun μ _ => ?_
   rw [copyTaylor_read p j τ y Y u f D i t x n b μ] <;> rfl
 
