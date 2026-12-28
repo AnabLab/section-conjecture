@@ -41,8 +41,7 @@ local notation "z₀" => (fun i => Units.val (y i))
 local notation "n₀" => (Fin.val j + 1)
 local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val j + 1))
 local notation "J₀" => Ambient.Space ℂ (output V₀) n₀
-local notation "incl₀" => (HodgeData.includeJet A₀ j :
-  Ambient.Joint (FI.α V₀) (Fin.val j) → J₀)
+local notation "incl₀" => tableInclusion A T W ι j
 local notation "K₀" => EncodingParameters.K (code B true R R k)
 
 set_option maxHeartbeats 400000 in
@@ -79,7 +78,7 @@ theorem table_jet_reads (last : j.val + 1 = R) (hη : 0 ≤ η)
     refine ⟨ramp₀ * (D - if side then f else 0), raw.trans ?_, ?_⟩
     · exact congrArg (fun t : J₀ => (q.a * b.a : ℕ) * (ramp₀ * (t - if side then f else 0)))
         (onSlots_equation A j T W ι y l)
-    · rw [Location.displacedEquation, HodgeData.includeJet_sub]
+    · erw [Location.displacedEquation, HodgeData.includeJet_sub]
       by_cases hside : side = true
       · have cancel (u v w : J₀) : u - v - (u - w) = w - v := by abel
         simp only [ite_eq_left hside, D, ← mul_sub, cancel]

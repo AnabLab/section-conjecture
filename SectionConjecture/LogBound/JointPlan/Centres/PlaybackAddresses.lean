@@ -46,16 +46,23 @@ private def sharedAddress : Unit ⊕ X.α ⊕ X.α → LongScalar (Restriction.s
   | .inr (.inl i) => .inr (.inr (.inl i))
   | .inr (.inr i) => .inr (.inr (.inr (.inl i)))
 
+private theorem sideInputs_apply (b : Bool) (v : twinInputs I X → ℂ) :
+    sideInputs W I X O h d R b v =
+      scalarVector (W := W) (O := O) 0 (if b then 0 else fun j => v (.inl j))
+        (v (.inr (b, .inl ()))) (fun j => v (.inr (b, .inr (.inl j))))
+        (fun j => v (.inr (b, .inr (.inr j)))) 0 := rfl
+
 private theorem sideInputs_equation (b : Bool) (i : I.α) :
     sideInputs W I X O h d R b (Pi.single (.inl i) 1 : twinInputs I X → ℂ) =
       if b then 0 else
         (Pi.single (.inl (.inr i)) 1 : LongScalar (Restriction.systems W h d R I X O) → ℂ) := by
+  rw [sideInputs_apply]
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> cases b <;>
-    simp [sideInputs, scalarVector, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply,
+    simp [scalarVector, Pi.single_apply,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (simp [Pi.single, Function.update] <;> split_ifs <;> simp_all)
+    first | rfl | (simp [Pi.single_apply] <;> grind)
 
 set_option maxHeartbeats 400000 in
 private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
@@ -64,13 +71,14 @@ private theorem sideInputs_shared (b b' : Bool) (r : Unit ⊕ X.α ⊕ X.α) :
         (Pi.single (sharedAddress W I X O h d R r) 1 :
           LongScalar (Restriction.systems W h d R I X O) → ℂ)
       else 0 := by
+  rw [sideInputs_apply]
   funext l
   change (Coeff h d R ⊕ I.α) ⊕ Unit ⊕ X.α ⊕ X.α ⊕ O.α at l
   rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> rcases r with ⟨⟩ | i | i <;>
     cases b <;> cases b' <;>
-    simp [sideInputs, scalarVector, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply, sharedAddress,
+    simp [scalarVector, Pi.single_apply, sharedAddress,
       MarkedWires.Shape.shared, MarkedWires.Systems.shape, Restriction.systems, FI.of] <;>
-    first | rfl | (simp [Pi.single, Function.update] <;> split_ifs <;> simp_all)
+    first | rfl | (simp [Pi.single_apply] <;> grind)
 
 end Single
 
@@ -80,13 +88,18 @@ variable {h d R K L : ℕ} {η : ℝ} {H : Ranks.Hodge h d R} {S : MarkedWires.S
     (y : output A.jets.pointVariables → ℂˣ) (Y : output A.jets.pointVariables → ℂ)
     (hR : 1 < R) (a : Fin h)
 
+/-- The output variables of an installed jet are the physical table variables. -/
+abbrev tableInclusion (A : HodgeData S H) (T W : FI) (ι : A.jets.equationGenerators.α ↪ T.α)
+    (j : Fin R) (x : Ambient.Joint A.jets.pointVariables.α j.val) :
+    Ambient.Space ℂ (output A.jets.pointVariables) (j.val + 1) :=
+  (onColumns T W A ι).includeJet j x
+
 local notation "V₀" => JetData.pointVariables (HodgeData.jets A)
 local notation "A₀" => onColumns T W A ι
 local notation "z₀" => scalarParameters (onColumns T W A ι) hR a
 local notation "rd" => ReadsJet (V := V₀) (Fin.val i) R K L y η
 local notation "ramp₀" => Units.val (rampAt y (Sum.inr 2) (Sum.inr 5) R (Fin.val i + 1))
-local notation "incl₀" => (HodgeData.includeJet A₀ i :
-  Ambient.Joint (FI.α V₀) (Fin.val i) → Ambient.Space ℂ (output V₀) (Fin.val i + 1))
+local notation "incl₀" => tableInclusion A T W ι i
 local notation "pt₀" => pointValues A₀ y
 
 set_option maxHeartbeats 400000 in
