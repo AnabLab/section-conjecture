@@ -68,7 +68,7 @@ theorem actual_presented_log (r : D.OnCover l.sectionAtZero z σ) (S : ArcSource
           (MvPowerSeries.map ψ (S.primitive.chartLog z w (lie j)))) ∧
         ∀ a, (World.inf (RingEquiv.refl ℂ)).Converges (fun _ => ε)
           (MvPowerSeries.map ψ (F a)) := by
-  have radius := TorusCharts.regular_complex_radius
+  have radius : TorusCharts.RegularRadius := TorusCharts.regular_complex_radius
   let dim := (chart_arity f.π.toProjector).symm
   have het := reindex_etale dim (fun i => (B.chart.y i).val) B.chart_etale
   obtain ⟨F, w, hp, hχ, hF, ε, hε, hl, hc⟩ := S.presented_convergent_log radius

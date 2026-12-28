@@ -19,7 +19,7 @@ namespace SectionConjecture.LogBound.TorusExpansion
 open MvPowerSeries OAI.NumberTheory.RankCircuits.EC OAI.NumberTheory.Transcendence
 open Filter Topology
 
-private theorem radial_path {E : Type} [CommRing E] (F : E →+* PowerSeries ℂ)
+private theorem radial_path {E : Type} [CommRing E] [Algebra ℤ E] (F : E →+* PowerSeries ℂ)
     {r : ℝ} (hc : ∀ a, (World.inf (RingEquiv.refl ℂ)).Converges (fun _ => r) (F a))
     (y : Unit → ℂ) (hy : ‖y ()‖ < r) :
     ∃ p : C(unitInterval, (Sol (algebraMap ℤ ℂ)) E), (p 0).toRingHom = constantCoeff.comp F ∧
@@ -38,7 +38,8 @@ private theorem radial_path {E : Type} [CommRing E] (F : E →+* PowerSeries ℂ
       map_one' := by rw [map_one, World.sum_one]
       map_add' := fun a b => by rw [map_add, (hc a).sum_add (hc b) (hz t)]
       map_mul' := fun a b => by rw [map_mul, (hc a).sum_mul (hc b) (hz t)] }
-  let p (t) : (Sol (algebraMap ℤ ℂ)) E := ⟨q t, fun _ => by simp⟩
+  let p (t) : (Sol (algebraMap ℤ ℂ)) E := ⟨q t, fun a => DFunLike.congr_fun
+    (Subsingleton.elim ((q t).comp (algebraMap ℤ E)) (algebraMap ℤ ℂ)) a⟩
   have cont : Continuous p := by
     refine (Sol.continuous_iff _).mpr fun a => ?_
     change Continuous fun t => (World.inf (RingEquiv.refl ℂ)).sum (F a) (z t)
