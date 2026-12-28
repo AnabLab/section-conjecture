@@ -15,6 +15,9 @@ The private constructions of the ordinary and healed rooms now retain the
 universal property on the punctured chart and the extension of each change
 of marking. At an ordinary point, localization at one uses the algebra itself.
 At a cusp we use the action on the integral closure from `KummerPanel`.
+The healed case also retains existence of the lift from the punctured
+line and frame by `Tab.pullSol`, for the ordered return in trmark 155–174
+and 187–220.
 -/
 
 set_option autoImplicit false
@@ -97,6 +100,53 @@ private lemma full_ordinary_room (F : Torsor C.B G) (h : c ∉ C.holes) :
 
 open Puiseux
 
+/-- A homomorphism on the frame over a compatible punctured line
+extends to a homomorphism on the punctured room. -/
+def FullRoom.Reads {F : Torsor C.B G} (r : Room c F e) : Prop :=
+  ∀ {K : Type} [CommRing K] (x : r.D →+* K),
+    IsUnit (x (algebraMap A[X] r.D X)) →
+    ∀ v : F →+* K,
+      (∀ a, v (algebraMap C.B F (algebraMap A C.B a)) =
+        x (algebraMap A[X] r.D (Polynomial.C a))) →
+      v (algebraMap C.B F C.w) =
+        x (algebraMap A[X] r.D (Polynomial.C c + X ^ e.val)) →
+      ∃ op : r.M →+* K,
+        (∀ a, op (algebraMap r.E r.M (algebraMap r.D r.E a)) = x a) ∧
+        op.comp r.take = v
+
+private theorem read_pull (F : Torsor C.B G) (D : Tab A) (f : C.B →+* D.L)
+    (fb : ∀ a, f (algebraMap A C.B a) = algebraMap A D.L a)
+    (fw : f C.w = algebraMap A D.L c + D.z ^ e.val)
+    {K : Type} [CommRing K] (x : D.R →+* K) (hu : IsUnit (x D.w))
+    (v : F →+* K)
+    (vb : ∀ a, v (algebraMap C.B F (algebraMap A C.B a)) =
+      x (algebraMap A[X] D.R (Polynomial.C a)))
+    (vw : v (algebraMap C.B F C.w) =
+      x (algebraMap A[X] D.R (Polynomial.C c + X ^ e.val))) :
+    ∃ op : D.Pull f F →+* K,
+      (∀ a, op (algebraMap D.L (D.Pull f F) (algebraMap D.R D.L a)) = x a) ∧
+      op.comp (D.inc f F) = v := by
+  let y := D.extend x hu
+  have xa (a : A) : y (algebraMap A D.L a) =
+      x (algebraMap A[X] D.R (Polynomial.C a)) := by
+    unfold y
+    rw [IsScalarTower.algebraMap_apply A D.R D.L, D.extend_apply,
+      IsScalarTower.algebraMap_apply A A[X] D.R]
+    rfl
+  have xz : y D.z = x (algebraMap A[X] D.R X) := D.extend_apply x hu D.w
+  have eq : v.comp (algebraMap C.B F) = y.comp f := by
+    apply C.hom_ext
+    · intro a
+      exact (vb a).trans ((congrArg y (fb a)).trans (xa a)).symm
+    · refine vw.trans (Eq.symm ?_)
+      rw [RingHom.comp_apply, fw, map_add, map_pow, xa, xz, map_add, map_pow,
+        map_add, map_pow]
+  let s : Sol (y.comp f) F := ⟨v, fun a => RingHom.congr_fun eq a⟩
+  let u := (D.pullSol f F y).symm s
+  refine ⟨u.toRingHom, fun a => ?_, RingHom.ext fun a => ?_⟩
+  · exact (u.commutes (algebraMap D.R D.L a)).trans (D.extend_apply x hu a)
+  · exact DFunLike.congr_fun ((D.pullSol f F y).apply_symm_apply s) a
+
 /-- Matching the room divisor with the tab power chart. -/
 private lemma full_shade_tab (h : C.ClearAt c) :
     ((C.tab c h).pow e).d = shade C c e := by
@@ -114,7 +164,7 @@ private lemma full_healed_room [RootLaw] [Algebra ℚ A] [Algebra.Smooth ℚ A] 
     (fb : ∀ a, f (algebraMap A C.B a) = algebraMap A D.L a)
     (fw : f C.w = algebraMap A D.L c + D.z ^ e.val)
     (heal : D.Healed f F) :
-    ∃ r : Room c F e, FullRoom r := by
+    ∃ r : Room c F e, FullRoom r ∧ FullRoom.Reads r := by
   let E : Type := D.Cap f F
   let M := D.Pull f F
   have : IsLocalization.Away (shade C c e) D.R := d ▸ inferInstanceAs (IsLocalization.Away D.d D.R)
@@ -129,7 +179,7 @@ private lemma full_healed_room [RootLaw] [Algebra ℚ A] [Algebra.Smooth ℚ A] 
     take := D.inc f F
     base := ?_
     line := ?_
-  }, ?_⟩
+  }, ?_, ?_⟩
   · exact RootLaw.cap_torsor_sol D f F
   · rw [notch, ite_eq_left h]
     exact D.away_cap f F
@@ -153,20 +203,29 @@ private lemma full_healed_room [RootLaw] [Algebra ℚ A] [Algebra.Smooth ℚ A] 
       exact ⟨(KummerPanel.capAct D f F g⁻¹).toAlgHom,
         (KummerPanel.pullAct D f F g⁻¹).toRingEquiv.toRingHom, fun _ => rfl,
         KummerPanel.pull_act D f F g⁻¹⟩
+  · exact read_pull F D f fb fw
+
+/-- At a cusp, the same room admits deck changes and lifts every compatible
+punctured frame, in addition to determining those lifts uniquely. -/
+theorem full_cusp_room_exists [RootLaw] [Algebra ℚ A] [Algebra.Smooth ℚ A] [Finite G]
+    (h : c ∈ C.holes) (F : Torsor C.B G) (he : Pitch C c G e) :
+    ∃ r : Room c F e, FullRoom r ∧ FullRoom.Reads r := by
+  let hc := C.clearAt_hole h
+  let D := C.tab c hc
+  let f := C.toTab c hc
+  refine full_healed_room h F (D.pow e) (full_shade_tab hc) ((D.toPow e).comp f) ?_ ?_ ?_
+  · intro a; rw [RingHom.comp_apply, C.toTab_base, D.toPow_base]
+  · rw [RingHom.comp_apply, C.toTab_w, map_add, D.toPow_base, D.toPow_z, add_comm]
+  · exact RootLaw.heal_pow D f F e <| RootLaw.mild_torsor _ _ F e fun g =>
+      orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_natCard g).trans (he h))
 
 /-- Choose the root room with the two properties needed to read the full list. -/
 theorem full_room_exists [RootLaw] [Algebra ℚ A] [Algebra.Smooth ℚ A] [Finite G]
     (F : Torsor C.B G) (he : Pitch C c G e) :
     ∃ r : Room c F e, FullRoom r := by
   by_cases h : c ∈ C.holes
-  · let hc := C.clearAt_hole h
-    let D := C.tab c hc
-    let f := C.toTab c hc
-    refine full_healed_room h F (D.pow e) (full_shade_tab hc) ((D.toPow e).comp f) ?_ ?_ ?_
-    · intro a; rw [RingHom.comp_apply, C.toTab_base, D.toPow_base]
-    · rw [RingHom.comp_apply, C.toTab_w, map_add, D.toPow_base, D.toPow_z, add_comm]
-    · exact RootLaw.heal_pow D f F e <| RootLaw.mild_torsor _ _ F e fun g =>
-        orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_natCard g).trans (he h))
+  · obtain ⟨r, hr, -⟩ := full_cusp_room_exists h F he
+    exact ⟨r, hr⟩
   · exact full_ordinary_room F h
 
 end SectionConjecture.LogBound.TraceCharts
