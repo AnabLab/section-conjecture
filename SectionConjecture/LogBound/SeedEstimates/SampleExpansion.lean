@@ -77,7 +77,7 @@ theorem at_spread_return {A : Type} [CommRing A] [Algebra (Localization.Away U.h
     rw [U.atCentre_unit, U.toField_algebraMap, c.value] <;> rfl
   refine ⟨ρ, η, ?_, res, res', base, hz, ?_, agree⟩
   · letI : Algebra ℚ (Localization.Away U.h) := ((algebraMap k (Localization.Away U.h)).comp (algebraMap ℚ k)).toAlgebra
-    have hi := U.toField_injective hh hinj
+    have hi := U.toField_injective_of_injective hh hinj
     have : IsDomain (Localization.Away U.h) := hi.isDomain _
     have basis : IsTranscendenceBasis ℚ (fun j => U.toField hh hinj (z j)) := by
       simp only [coord, c.value, FrameData.val]
