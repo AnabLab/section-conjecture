@@ -55,37 +55,47 @@ theorem cuspStart_horizontal (p : Wire b ℓ σ) {K : Type} [Zero K] (w : p.A �
 
 variable {z : p.A → completedAt v.base}
 
+/-- At the horizontal centre, a regular series independent of the root
+reduces to its constant coefficient. -/
+theorem HorizontalCentre.eval_horizontal (h : p.HorizontalCentre z) (F : Puiseux p.U.Var qbar)
+    (away : ∀ i ∈ F.support, 0 ≤ i ∧ i none = 0) :
+    Absolute v.cHom z (p.s.run F) ∧ eval v.cHom z (p.s.run F) = v.cHom (F.coeff 0) := by
+  have zero : ∀ i ≠ 0, term v.cHom z (p.s.run F) i = 0 := by
+    intro i hi
+    by_cases hc : i ∈ (p.s.run F).support
+    · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (HahnSeries.SummableFamily.support_hsum_subset hc)
+      obtain ⟨j, hj⟩ := Function.ne_iff.mp hi
+      change i j ≠ 0 at hj
+      have hz : z j = 0 := by
+        by_contra hn
+        apply hj
+        obtain ⟨hk', -, c, hc', rfl⟩ := p.s.support_term hk
+        have hnew : j ∉ p.s.new := fun a => hn (h.new_zero j a)
+        rw [Pi.add_apply, (p.s.heavy_prodU k c hc').2.1 j hnew, add_zero, p.s.rename_apply]
+        apply Finset.sum_eq_zero
+        intro l hl
+        simp only [Finset.mem_filter, Finset.mem_compl] at hl
+        by_cases e : l = none
+        · subst l
+          exact (away k hk').2
+        · exact False.elim (hn (hl.2 ▸ h.kept_zero l hl.1 e))
+      rw [term, mon, Finset.prod_eq_zero (Finset.mem_univ j)
+        (by rw [hz, zero_zpow _ hj]), mul_zero]
+    · rw [HahnSeries.mem_support, not_not] at hc
+      rw [term, hc, map_zero, zero_mul]
+  refine ⟨⟨fun i hi j _ => run_support_nonneg p.s (fun k hk => (away k hk).1) i hi j, ?_⟩, ?_⟩
+  · apply summable_of_ne_finset_zero (s := {0})
+    intro i hi
+    rw [zero i (by simpa using hi), norm_zero]
+  · rw [eval, tsum_eq_single 0 zero]
+    simp [term, coeff_run_zero]
+
 /-- The restriction to the horizontal ring at this parameter is
 the original chart centre, before applying an outer embedding. -/
 theorem HorizontalCentre.eval_base (h : p.HorizontalCentre z) (a : p.S.A) :
     eval v.cHom z (p.s.run (p.U.baseSeries p.M.q a)) = v.cHom (p.M.q a) := by
-  let F := p.U.baseSeries p.M.q a
-  unfold eval
-  rw [tsum_eq_single 0]
-  · simp [term, coeff_run_zero, baseSeries_coeff_zero]
-  intro i hi
-  by_cases hc : i ∈ (p.s.run F).support
-  · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (HahnSeries.SummableFamily.support_hsum_subset hc)
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hi
-    change i j ≠ 0 at hj
-    have hz : z j = 0 := by
-      by_contra hn
-      apply hj
-      obtain ⟨hk', -, c, hc', rfl⟩ := p.s.support_term hk
-      have hnew : j ∉ p.s.new := fun a => hn (h.new_zero j a)
-      rw [Pi.add_apply, (p.s.heavy_prodU k c hc').2.1 j hnew, add_zero, p.s.rename_apply]
-      apply Finset.sum_eq_zero
-      intro l hl
-      simp only [Finset.mem_filter, Finset.mem_compl] at hl
-      by_cases e : l = none
-      · subst l
-        exact (baseSeries_support p.U p.M.q a k hk').2
-      · exact False.elim (hn (hl.2 ▸ h.kept_zero l hl.1 e))
-    rw [term, mon, Finset.prod_eq_zero (Finset.mem_univ j)
-      (by rw [hz, zero_zpow _ hj]), mul_zero]
-  · rw [HahnSeries.mem_support, not_not] at hc
-    change term _ _ (p.s.run F) _ = _
-    rw [term, hc, map_zero, zero_mul]
+  rw [(h.eval_horizontal _ (baseSeries_support p.U p.M.q a)).2,
+    baseSeries_coeff_zero]
 
 /-- Supply the zero evaluation required by `principal_on_path`
 from its series identity for a horizontal unit and its prescribed
