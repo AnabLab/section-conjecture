@@ -26,7 +26,7 @@ local notation "Pt" => Sol (algebraMap ℤ ℂ)
 reading and the bound on the final leg. -/
 abbrev HeldOver {K : IntermediateField ℚ ℂ} {D₀ : Desk K} {h d R : ℕ}
     {H : FlagData K h} {t : FrameData H d R} (c : JetChart t D₀)
-    {S E : Type} [CommRing S] [CommRing E] [Algebra S E]
+    {S E : Type} [CommRing S] [CommRing E] [Algebra S E] [Algebra ℤ S]
     (read : D₀.A →+* E) (V : Set D₀.Mark) (radius depth : ℝ)
     (ρ : D₀.A → ℂ) (start : E →+* ℂ) {W₀ : Set (Pt S)} (g : C(unitInterval, W₀)) : Prop :=
   ∀ (m : C(unitInterval, D₀.Mark)) (q : unitInterval → E →+* ℂ),
