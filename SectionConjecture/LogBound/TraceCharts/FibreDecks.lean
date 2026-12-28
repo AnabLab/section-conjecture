@@ -3,9 +3,10 @@ import SectionConjecture.LogBound.TraceCharts.PairSpread
 /-!
 # One orbit in each fibre of the spread: the frame changes
 
-Item (c) of the H instruction (#2120). `JointSpread.FibreOrbit` (#5031) is the one hypothesis of
-`JointDiagram.oneOrbit_ofIncidences`. This file reduces it to the change of each coordinate under
-the frames, and proves everything else on the actual frames over the spread:
+Item (c) of the H instruction (#2120; trmark 189–220). `JointSpread.FibreOrbit` (#5031) is the
+one hypothesis of `JointDiagram.oneOrbit_ofIncidences`. This file reduces it to the change of
+each coordinate under the frames, and proves everything else on the actual frames over the
+spread:
 
 * `RoomPoints.coordAt_comp`: an equivariant coordinate changes the same way at every point
   (`trSol_comp` of openai/math).
@@ -42,7 +43,7 @@ namespace RoomPoints
 variable {R A : Type} [CommRing R] [CommRing A] [ConnectedSpace (PrimeSpectrum R)]
   [Algebra R A] [Algebra.Etale R A] [Module.Finite R A] {x : (EtSite (Sp R)).pt} {V : Type}
 
-/-- **An equivariant coordinate.** If composing with an automorphism `d` of the algebra changes
+/-- **An equivariant coordinate.** If composing with an algebra map `d` of the algebra changes
 the coordinate by `f` at the base point, it does so at every point. -/
 theorem coordAt_comp {c : Sol x.rv A → V} (hc : ∀ (g : EtPath x x) p, c (g.trSol p) = c p)
     (d : A →ₐ[R] A) (f : V → V) (hd : ∀ s, c (s.comp d) = f (c s)) {Ω : Type} [Field Ω]
@@ -71,21 +72,9 @@ variable {A G E : Type} [CommRing A] [Group G] [CommRing E]
 /-- Two ring maps from a sheet agree if they agree on its base and on the room. -/
 theorem sheet_ext {Ω : Type} [CommRing Ω] {f f' : Sheet r h →+* Ω}
     (h₁ : f.comp (algebraMap E (Sheet r h)) = f'.comp (algebraMap E (Sheet r h)))
-    (h₂ : f.comp (res r h) = f'.comp (res r h)) : f = f' := by
-  let := (central r h).toAlgebra
-  let g : E ⊗[r.D] r.E →+* Ω := f
-  let g' : E ⊗[r.D] r.E →+* Ω := f'
-  have hg : g = g' := by
-    refine RingHom.ext fun x => ?_
-    induction x with
-    | tmul w y =>
-      have hw : g (w ⊗ₜ 1) = g' (w ⊗ₜ 1) := RingHom.congr_fun h₁ w
-      have hy : g (1 ⊗ₜ y) = g' (1 ⊗ₜ y) := RingHom.congr_fun h₂ y
-      have hm : w ⊗ₜ[r.D] y = (w ⊗ₜ (1 : r.E)) * ((1 : E) ⊗ₜ y) := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-      rw [hm, map_mul, map_mul, hw, hy]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  exact hg
+    (h₂ : f.comp (res r h) = f'.comp (res r h)) : f = f' :=
+  letI := (central r h).toAlgebra
+  Algebra.TensorProduct.ringHom_ext (f := (f : E ⊗[r.D] r.E →+* Ω)) h₁ h₂
 
 end SheetAlgebras
 
@@ -96,7 +85,7 @@ namespace FullRoom
 variable {A G : Type} [CommRing A] [Group G] {C : PuncturedLineData A} {c : A} {e : ℕ+}
   {F : Torsor C.B G} {r : Room c F e}
 
-/-- **A point of the base of a room off the centre.** Its line coordinate `z` is not zero. -/
+/-- **A point of the base of a room off the centre.** The value `z` of `X` there is not zero. -/
 theorem exists_offCentre (d₀ : r.D →+* ℂ) :
     ∃ (d₁ : r.D →+* ℂ) (b : A →+* ℂ) (z : ℂ), z ≠ 0 ∧
       d₁.comp (algebraMap A[X] r.D) = eval₂RingHom b z := by
@@ -144,15 +133,9 @@ theorem exists_deck_eq (hr : FullRoom r) [ConnectedSpace (PrimeSpectrum r.D)]
   have hu : c ∈ C.holes → IsUnit z := fun _ => isUnit_iff_ne_zero.mpr hz
   obtain ⟨k, hk, hkA, hkw⟩ := r.pass b z hu (γ.trSol p).toRingHom (hover _)
   obtain ⟨k', hk', hkA', hkw'⟩ := r.pass b z hu (γ.trSol p').toRingHom (hover _)
-  have hC (a : A) : algebraMap A[X] C.B (Polynomial.C a) = algebraMap A C.B a := by
-    rw [IsScalarTower.algebraMap_apply A A[X] C.B a, Polynomial.algebraMap_eq]
   let x₀ : C.B →+* ℂ := (k.comp r.take).comp (algebraMap C.B F)
-  have hx : (k'.comp r.take).comp (algebraMap C.B F) = x₀ := by
-    refine IsLocalization.ringHom_ext (Submonoid.powers C.divisor)
-      (Polynomial.ringHom_ext (fun a => ?_) ?_)
-    · simp only [x₀, RingHom.comp_apply, hC, hkA, hkA']
-    · simp only [x₀, RingHom.comp_apply]
-      exact hkw'.trans hkw.symm
+  have hx : (k'.comp r.take).comp (algebraMap C.B F) = x₀ :=
+    C.hom_ext (fun a => (hkA' a).trans (hkA a).symm) (hkw'.trans hkw.symm)
   let y : Sol x₀ F := ⟨k.comp r.take, fun _ => rfl⟩
   let y' : Sol x₀ F := ⟨k'.comp r.take, fun b' => RingHom.congr_fun hx b'⟩
   obtain ⟨g, hg, -⟩ := F.unique x₀ y y'
@@ -295,6 +278,7 @@ def sheetDeck (v : Σ t, J t) (γ : GL (F v.1).I (ZMod (2 ^ levels v.1))) :
   Algebra.TensorProduct.map (AlgHom.id (W a) (W a)) (a.roomDeck F levels e₀ he₀ v γ)
 
 omit [DecidableEq S] [∀ i, DecidableEq (J i)] in
+/-- On the room, the change of frame of the sheet is the change of frame of the room. -/
 theorem sheetDeck_res (v : Σ t, J t) (γ : GL (F v.1).I (ZMod (2 ^ levels v.1)))
     (x : (AtOrder.room a F levels e₀ he₀ v).E) :
     sheetDeck a F levels e₀ he₀ v γ (SheetAlgebras.res _ (clearW a v) x) =
@@ -304,6 +288,7 @@ theorem sheetDeck_res (v : Σ t, J t) (γ : GL (F v.1).I (ZMod (2 ^ levels v.1))
   simp
 
 omit [DecidableEq S] [∀ i, DecidableEq (J i)] in
+/-- The change of frame of a sheet fixes the base `W` of the spread. -/
 theorem sheetDeck_commutes (g : a.VertexChanges F levels) (v : Σ t, J t) (w : W a) :
     (sheetDeck a F levels e₀ he₀ v (g v.1 v.2)).toRingHom (algebraMap (W a) _ w) =
       algebraMap (W a) (sheet a F levels e₀ he₀ v) (RingHom.id (W a) w) :=
@@ -316,6 +301,7 @@ def deck (g : a.VertexChanges F levels) : T a F levels e₀ he₀ →ₐ[W a] T 
       (sheetDeck_commutes a F levels e₀ he₀ g) with
     commutes' := fun w => PiBase.map_algebraMap _ _ (sheetDeck_commutes a F levels e₀ he₀ g) w }
 
+/-- On the factor of a vertex, the change of frames of `T` is the change of frame of its sheet. -/
 theorem deck_single (g : a.VertexChanges F levels) (v : Σ t, J t)
     (x : sheet a F levels e₀ he₀ v) :
     deck a F levels e₀ he₀ g (PiTensorProduct.singleAlgHom (R := W a)
