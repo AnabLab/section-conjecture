@@ -97,7 +97,7 @@ private theorem fixed_centre {A : Type} [CommRing A] (π : A →+* k) {α β : k
   intro i
   exact congrArg (G.comp β) (DFunLike.congr_fun (hf h hh) i)
 
-set_option maxHeartbeats 550000 in
+set_option maxHeartbeats 400000 in
 include M in
 /-- The coefficient change between two labels fixes the central base of
 the seed. The whole proof takes place at the given lift. -/
