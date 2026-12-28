@@ -37,12 +37,13 @@ theorem onSlots_input (last : j.val + 1 = R) (ht : (y (.inr 0)).val = p.theta)
     change (A₀).includeJetL j ((l : ℂ) • x) = l * (A₀).includeJetL j x
     rw [map_smul, Algebra.smul_def, map_natCast]
   have hi : (A₀).jets.inputColumns i = i := rfl
-  rw [onSlots_integral, input_eval, Location.displacedInput, hs, HodgeData.scales, hi, sm]
+  rw [onSlots_integral]
+  erw [input_eval (V := V₀) (scale m) i, Location.displacedInput, hs, HodgeData.scales, hi, sm]
   apply congrArg (fun x : Ambient.Space ℂ (output V₀) (j.val + 1) => (scale m i) * x)
   rcases i with i | i
   · change monoEval i.val (jetLetters (V := V₀) z₀ (j.val + 1) ∘ some) =
       (A₀).includeJet j (JetArc.polynomialColumn (pointValues A₀ y) (monomial i.val 1))
-    rw [includeJet_pointPolynomial, aeval_monomial, map_one, one_mul] <;> rfl
+    erw [includeJet_pointPolynomial a j T W ι y, aeval_monomial, map_one, one_mul] <;> rfl
   · change (Ambient.coord (j.val + 1) z₀ (.inr 0)) ^ (i.val + 1) =
       (A₀).includeJet j (JetArc.timePower (V₀).α j.val p.theta (i.val + 1))
     have hk : i.val + 1 < j.val + 1 := by omega
@@ -55,6 +56,6 @@ theorem onSlots_copy (Y : output V₀ → ℂ) (μ : Request h d) :
         (MvPolynomial.map (algebraMap ℤ K) (lie (V := V₀)
           (fun i => a.jets.torusAndLie (.inr i)) μ)) =
       WireSide.displacedMultiplier p j tatePeriodUnit y Y (.inr 2) (.inr 5) μ := by
-  rw [onSlots_lie a j σ T W ι y] <;> rfl
+  erw [onSlots_lie a j σ T W ι y] <;> rfl
 
 end SectionConjecture.LogBound.JointPlan.Centres.FactorialColumns

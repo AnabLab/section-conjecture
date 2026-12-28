@@ -54,9 +54,11 @@ theorem HodgeData.includeJet_timeSeries (g : PowerSeries ℂ) :
   change a.pointMap j (PowerSeries.coeff 0 g • 1) +
     (∑ i : Fin j.val, PowerSeries.coeff (i.val + 1) g • t ^ (i.val + 1)) = _
   rw [map_smul, map_one, Polynomial.aeval_def, PowerSeries.eval₂_trunc_eq_sum_range,
-    Finset.sum_range_succ', add_comm, Fin.sum_univ_eq_sum_range
+    Finset.sum_range_succ']
+  conv_rhs => rw [add_comm]
+  rw [Fin.sum_univ_eq_sum_range
       (fun i => PowerSeries.coeff (i + 1) g • t ^ (i + 1))]
-  simp only [Algebra.smul_def, pow_zero]
+  simp only [Algebra.smul_def, pow_zero] <;> rfl
 
 theorem HodgeData.includeJet_timePower (θ : ℂ) (k : ℕ) (hk : k < j.val + 1) :
     a.includeJet j (JetArc.timePower a.jets.pointVariables.α j.val θ k) =
@@ -84,26 +86,30 @@ theorem includeJet_pointPolynomial (P : MvPolynomial a.jets.pointVariables.α �
       aeval ((jetLetters (V := a.jets.pointVariables) z₀ (j.val + 1)) ∘ some) P := by
   simp only [JetArc.polynomialColumn, JetArc.pointColumn, HodgeData.includeJet,
     Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero]
-  rw [pointMap_taylor, Ambient.taylor, aeval_rename] <;> rfl
+  erw [pointMap_taylor A₀ j y P, Ambient.taylor, aeval_rename] <;> rfl
 
 theorem onSlots_point (P : MvPolynomial a.jets.pointVariables.α K) :
     onSlots σ z₀ (j.val + 1) (rename some P) =
       (A₀).includeJet j (JetArc.polynomialColumn (pointValues A₀ y) (MvPolynomial.map σ P)) := by
-  rw [onSlots_map, map_rename, aeval_rename, includeJet_pointPolynomial]
+  rw [onSlots_map, map_rename, aeval_rename]
+  exact (includeJet_pointPolynomial a j T W ι y (MvPolynomial.map σ P)).symm
 
 /-- At a reserved equation address, evaluation uses the ordinary embedded column. -/
 theorem onSlots_equation (i : (FixedColumns.equations a.jets.pointVariables T R).α) :
     onSlots a.jets.embedding z₀ (j.val + 1) (rename some ((A₀).jets.ordinaryEquationColumn i)) =
       (A₀).includeJet j
         (JetArc.polynomialColumn (pointValues A₀ y) ((A₀).jets.equationColumn i)) := by
-  rw [onSlots_point a j a.jets.embedding T W ι y, ← JetData.equationColumn_map] <;> rfl
+  rw [← (A₀).jets.equationColumn_map i]
+  exact onSlots_point a j a.jets.embedding T W ι y ((A₀).jets.ordinaryEquationColumn i)
 
 theorem onSlots_lie (μ : Request h d) :
     onSlots σ z₀ (j.val + 1)
       (MvPolynomial.map (algebraMap ℤ K) (lie (V := a.jets.pointVariables)
         (fun i => a.jets.torusAndLie (.inr i)) μ)) =
       (A₀).includeJet j (JetArc.polynomialColumn (pointValues A₀ y) (liePolynomial A₀ μ)) := by
-  rw [onSlots_integral, lie_eval, includeJet_pointPolynomial]
+  rw [onSlots_integral]
+  erw [lie_eval (V := a.jets.pointVariables) (fun i => a.jets.torusAndLie (.inr i)) μ,
+    includeJet_pointPolynomial a j T W ι y (liePolynomial A₀ μ)]
   simp only [liePolynomial, map_prod, map_pow, map_sub, aeval_X, map_one] <;> rfl
 
 theorem onSlots_constant :
@@ -112,6 +118,7 @@ theorem onSlots_constant :
       (A₀).includeJet j (JetArc.constantColumn a.jets.pointVariables.α j.val 1) := by
   rw [onSlots_integral, map_one]
   simp [JetArc.constantColumn, JetArc.pointColumn, HodgeData.includeJet]
+  exact (map_one ((A₀).pointMap j)).symm
 
 end FactorialColumns
 end SectionConjecture.LogBound.JointPlan.Centres
