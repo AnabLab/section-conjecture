@@ -70,7 +70,7 @@ theorem return_tests (f : A →+* K) (hf : Function.Injective f)
   have cu (b : V) : Continuous fun p => u p b := by
     obtain ⟨n, a, e⟩ := IsLocalization.Away.surj s b
     have eq (p : Z) : u p b = ev p a / (ev p s) ^ n := by
-      apply (eq_div_iff (pow_ne_zero _ p.property)).mpr
+      apply (eq_div_iff (pow_ne_zero _ (show ev p s ≠ 0 from p.property))).mpr
       rw [← ug p a, ← ug p s, ← map_pow, ← map_mul]
       exact congrArg (u p) e
     simp only [eq]

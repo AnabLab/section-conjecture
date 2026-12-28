@@ -30,8 +30,8 @@ private theorem closed_places :
     IsClosed (Set.range fun x : Pt k => (x : k → ℂ)) := by
   have eq : (Set.range fun x : Pt k => (x : k → ℂ)) =
       {f : k → ℂ | f 0 = 0} ∩ {f | f 1 = 1} ∩
-      (⋂ a b, {f | f (a + b) = f a + f b}) ∩
-      (⋂ a b, {f | f (a * b) = f a * f b}) := by
+      (⋂ a, ⋂ b, {f | f (a + b) = f a + f b}) ∩
+      (⋂ a, ⋂ b, {f | f (a * b) = f a * f b}) := by
     ext f
     simp only [Set.mem_range, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_iInter]
     constructor
