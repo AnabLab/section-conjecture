@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.IncidenceSpread
 import SectionConjecture.LogBound.PlaneAnchor.ShrinkBranches
+import Mathlib.Algebra.MvPolynomial.Cardinal
 
 /-!
 # The labelled incidence spread from the plane configuration at one generic point
@@ -16,8 +17,9 @@ the pointed curve over a ring `R`. It consists of:
 Over the chart `H` it is taken at `x := (H.loc s).toRingHom` for the generic mark `s`; over the
 node field `E` of the field-level configuration at `x := E.val`. The base mark `H.zero` of the
 chart may lie outside the open where the tests hold (it is the centre of the Kummer chart). So the
-conclusion of `PlaneSpread.incidence` is stated on every Hall `J` with a pass `p` to `H` sending
-`J.zero` to `s` and inverting one function `r`. Such a `J` is given by OAI's `Pass.inlet_mark`.
+conclusion of `PlaneSpread.incidence` is stated on every Hall `J` with a ring map `g : R →+* J.A`
+sending `x` to the base mark of `J` and inverting one function `r`. `incidence_pass` is the case of
+a pass `p` to `H` sending `J.zero` to `s`; such a `J` is given by OAI's `Pass.inlet_mark`.
 
 `avoid_generic` is the shrinking lemma for constructible sets that `shrink_branches` takes as its
 hypothesis `avoid`. It is true at a complex point whose support is the generic point, and in
@@ -141,23 +143,57 @@ namespace PlaneSpread
 
 attribute [instance] smoothC projectiveC smoothL projectiveL connectedC fintypeO fintypeA
 
-variable {H : Hall} {s : H.Mark}
-
-/-- **Step I.2, assembly.** The plane configuration at the generic mark `s` gives the labelled
-incidence spread on every Hall `J` that maps to `H` with base mark `s` and inverts one nonzero
-function `r`:
+/-- **Step I.2, assembly.** The plane configuration at the injective complex point `x` of `R`
+gives the labelled incidence spread on every Hall `J` with a ring map `g : R →+* J.A` that sends
+`x` to the base mark of `J` and inverts one function `r` with `x r ≠ 0`:
 * the normalization is `C ⊔ L`;
 * the node scheme is one copy of the base for each label;
 * `i` and `branch` are given by the node and branch sections.
 
-The tests at `s` hold over a neighbourhood of the generic point (`shrink_branches` with
+The tests at `x` hold over a neighbourhood of the generic point (`shrink_branches` with
 `avoid_generic`), and so does the disjointness of the node sections; `r` is a function with
 nonempty principal open inside it. The curve, the line, the plane image with its two maps, the
 sections `P`, `Q`, `jP`, `jQ`, and the labelled branch sections of the result are the base changes of
-those of `S`; the self-nodes and other attachments of the result are one copy of the base for each
-label of `S`. Trperiod 1098–1102 and 1145–1155 (the torus chart
-first, then the generic configuration and a shrink), trmark 95–107; C2.16 of #2721. -/
-theorem incidence (S : PlaneSpread H.A (H.loc s).toRingHom) :
+those of `S` along `g`; the self-nodes and other attachments of the result are one copy of the base
+for each label of `S`. Trperiod 1098–1102 and 1145–1155 (the torus chart first, then the generic
+configuration and a shrink), trmark 95–107; C2.16 of #2721. -/
+theorem incidence {R : Type} [CommRing R] [IsDomain R] [IsNoetherianRing R] [Countable R]
+    {x : R →+* ℂ} (S : PlaneSpread R x) :
+    ∃ r : R, x r ≠ 0 ∧ ∀ (J : Hall) (g : R →+* J.A), (J.loc J.zero).toRingHom.comp g = x →
+      IsUnit (g r) →
+      ∃ (I : IncidenceSpread J) (c : SFT.Cart (Sp.map g) I.C S.C)
+        (l : SFT.Cart (Sp.map g) I.J S.L) (z : SFT.Cart (Sp.map g) I.Z S.Z)
+        (eo : S.o → (SFT.base (Sp J.A) ⟶ I.O)) (ea : S.a → (SFT.base (Sp J.A) ⟶ I.A)),
+        (SFT.Cart.base (Sp.map g)).Comm c I.P S.P ∧
+        (SFT.Cart.base (Sp.map g)).Comm c I.Q S.Q ∧
+        (SFT.Cart.base (Sp.map g)).Comm l I.jP S.jP ∧
+        (SFT.Cart.base (Sp.map g)).Comm l I.jQ S.jQ ∧
+        c.Comm z (I.c ≫ I.π) S.φ ∧ l.Comm z (I.l ≫ I.π) S.ℓ ∧
+        (∀ x : (Sp J.A).pt ℂ, Function.Bijective
+          (fun q : Σ _ : S.o, (SFT.base (Sp J.A)).pt x => (eo q.1).an x q.2)) ∧
+        (∀ x : (Sp J.A).pt ℂ, Function.Bijective
+          (fun q : Σ _ : S.a, (SFT.base (Sp J.A)).pt x => (ea q.1).an x q.2)) ∧
+        (∀ b e, (SFT.Cart.base (Sp.map g)).Comm c (eo e ≫ I.r b) (S.r b e)) ∧
+        (∀ e, (SFT.Cart.base (Sp.map g)).Comm c (ea e ≫ I.b) (S.b e)) ∧
+        (∀ e, (SFT.Cart.base (Sp.map g)).Comm l (ea e ≫ I.k) (S.k e)) := by
+  sorry
+
+/-- The ring of a Hall is countable: it is of finite type over a number field. -/
+private lemma countable_hall (H : Hall) : Countable H.A := by
+  have : Countable H.E := by
+    obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' ℚ H.E
+    exact hf.countable
+  obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
+    (inferInstance : Algebra.FiniteType H.E H.A)
+  have : Countable (MvPolynomial (Fin n) H.E) := by
+    rw [← Cardinal.mk_le_aleph0_iff]
+    exact MvPolynomial.cardinalMk_le_max.trans
+      (max_le (max_le Cardinal.mk_le_aleph0 Cardinal.mk_le_aleph0) le_rfl)
+  exact hf.countable
+
+/-- `incidence` at the generic mark `s` of a Hall `H`, for the Halls `J` with a pass to `H`
+sending the base mark of `J` to `s` (such as those of `Pass.inlet_mark`). -/
+theorem incidence_pass {H : Hall} {s : H.Mark} (S : PlaneSpread H.A (H.loc s).toRingHom) :
     ∃ r : H.A, H.loc s r ≠ 0 ∧ ∀ (J : Hall) (p : Pass J H), p.lift J.zero = s →
       IsUnit (p.ψ r) →
       ∃ (I : IncidenceSpread J) (c : SFT.Cart (Sp.map p.ψ) I.C S.C)
@@ -175,7 +211,13 @@ theorem incidence (S : PlaneSpread H.A (H.loc s).toRingHom) :
         (∀ b e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (eo e ≫ I.r b) (S.r b e)) ∧
         (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm c (ea e ≫ I.b) (S.b e)) ∧
         (∀ e, (SFT.Cart.base (Sp.map p.ψ)).Comm l (ea e ≫ I.k) (S.k e)) := by
-  sorry
+  have := countable_hall H
+  have : IsNoetherianRing H.A := Algebra.FiniteType.isNoetherianRing H.E H.A
+  obtain ⟨r, hr, h⟩ := S.incidence
+  refine ⟨r, hr, fun J p hp hu => h J p.ψ ?_ hu⟩
+  ext a
+  rw [← hp, p.loc_lift]
+  rfl
 
 end PlaneSpread
 
