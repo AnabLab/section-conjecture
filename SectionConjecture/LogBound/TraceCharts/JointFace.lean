@@ -203,6 +203,7 @@ theorem exists_joint_hom {𝒮 : Type} [CommRing 𝒮] (ΦN : N₁ →+* 𝒮)
   exact (MarkingAlgebra.prodHom_single f v _).trans
     (SheetAlgebras.sheetLift_res _ _ ΦN (ΦE v) (hrail v) ζ)
 
+omit [Fintype S] [∀ i, Fintype (J i)] in
 /-- A seed base is the room function of its constant at any vertex of the seed. -/
 theorem base_eq_single (t : S) (j : J t) (c : (a.line t).M.D.R) :
     algebraMap N₁ Towers (a.coverBase t c) =
@@ -264,23 +265,22 @@ theorem exists_bridge_of_reads (hJ : ∀ t, Nonempty (J t))
       (s₁ v.1) (hn v.1) (hroot v.1)
   have hrail (v : Σ t, J t) : (ΦE v).comp (AtOrder.room a F levels e₀ he₀ v).rail =
       ΦN.comp (eval₂RingHom (a.coverBase v.1) 0) := by
+    -- the room types agree with those of the lifts only up to unfolding, so no `rw` here
     refine Polynomial.ringHom_ext (fun c => ?_) ?_
-    · rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_eval₂RingHom,
-        Polynomial.eval₂_C]
+    · refine Eq.trans ?_ (congrArg ΦN (Polynomial.eval₂_C _ _)).symm
       refine HahnSeries.ext (funext fun i => ?_)
       by_cases hi : ∀ j : B₁, i (.inr j) = 0
-      · rw [hΦE, ite_eq_left hi, eq_elim_of_right_zero hi, hbase]
+      · obtain ⟨m, rfl⟩ : ∃ m : A₁ → ℤ, i = Sum.elim m 0 := ⟨_, RightFace.eq_elim_of_right_zero hi⟩
         have hs := RingHom.congr_fun ((a.line v.1).seedRoomLift (he₀ v.1) v.2 (h₀ v.1) (hb v.1)
           (AtOrder.base a F levels e₀ he₀ x) (AtOrder.point a F levels e₀ he₀ x v)).sew_comp_lift
           (Polynomial.C c)
-        rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_eval₂RingHom,
-          Polynomial.eval₂_C] at hs
-        exact congrArg (fun P => ((s₁ v.1).run P).coeff (Sum.elim (fun m => i (.inl m)) 0)) hs
-      · push_neg at hi
+        refine ((hΦE v _ _).trans (ite_eq_left hi)).trans (Eq.trans ?_ (hbase v.1 c m).symm)
+        refine (congrArg (fun P => ((s₁ v.1).run P).coeff (Sum.elim m 0)) hs).trans ?_
+        exact congrArg (fun P => ((s₁ v.1).run P).coeff (Sum.elim m 0)) (Polynomial.eval₂_C _ _)
+      · push Not at hi
         exact (RightFace.coeff_cut_eq_zero (hΦE v _ i) hi).trans (hcut _ i hi).symm
-    · rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_eval₂RingHom,
-        Polynomial.eval₂_X, map_zero]
-      exact hX v
+    · refine Eq.trans ?_ (congrArg ΦN (Polynomial.eval₂_X _ _)).symm
+      exact (hX v).trans (map_zero ΦN).symm
   obtain ⟨Φ, hΦN, hΦ⟩ := a.exists_joint_hom F levels e₀ he₀ ΦN ΦE hrail
   have room (v : Σ t, J t) (ζ : (AtOrder.room a F levels e₀ he₀ v).E) :
       ∃ h : ΦE v ζ ∈ RightZero ω a₀,
@@ -294,7 +294,7 @@ theorem exists_bridge_of_reads (hJ : ∀ t, Nonempty (J t))
           (AtOrder.base a F levels e₀ he₀ x)
           (AtOrder.point a F levels e₀ he₀ x ⟨t, j⟩)).δ ζ))).coeff (Sum.elim m 0) := by
       have hz : ∀ j : B₁, (Sum.elim m 0 : A₁ ⊕ B₁ → ℤ) (.inr j) = 0 := fun _ => rfl
-      rw [hΦE, ite_eq_left hz]
+      exact (hΦE ⟨t, j⟩ ζ (Sum.elim m 0)).trans (ite_eq_left hz)
     by_cases hc : (a.line t).M.centre j ∈ (a.line t).M.line.holes
     · exact (a.line t).cusp_read_at (he₀ t) j (h₀ t) (hb t) _ _
         (AtOrder.point a F levels e₀ he₀ x ⟨t, j⟩) (AtOrder.point a F levels e₀ he₀ y ⟨t, j⟩)
@@ -317,13 +317,14 @@ theorem exists_bridge_of_reads (hJ : ∀ t, Nonempty (J t))
     sA := atOrigin ω a₀
     sC := rightZero ω a₀
     gen := ?_ }⟩
-  have single (v : Σ t, J t) (ζ : (AtOrder.room a F levels e₀ he₀ v).E) :
-      ∃ h : Φ (PiTensorProduct.singleAlgHom (R := N₁) (A := AtOrder.sheet a F levels e₀ he₀) v
-          ((a.line v.1).seedRes (he₀ v.1) v.2 ζ)) ∈ RightZero ω a₀,
-        atOrigin ω a₀ ⟨_, h⟩ = (ω.comp x) (PiTensorProduct.singleAlgHom (R := N₁)
-          (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 ζ)) ∧
-        rightZero ω a₀ ⟨_, h⟩ = (ω.comp y) (PiTensorProduct.singleAlgHom (R := N₁)
-          (A := AtOrder.sheet a F levels e₀ he₀) v ((a.line v.1).seedRes (he₀ v.1) v.2 ζ)) := by
+  -- stated for any `r` equal to the generator, so that the generators of `gens` (written with
+  -- `RingHom.comp`) match it without unfolding `singleAlgHom`
+  have single (v : Σ t, J t) (ζ : (AtOrder.room a F levels e₀ he₀ v).E) (r : Towers)
+      (hr : r = PiTensorProduct.singleAlgHom (R := N₁) (A := AtOrder.sheet a F levels e₀ he₀) v
+        ((a.line v.1).seedRes (he₀ v.1) v.2 ζ)) :
+      ∃ h : Φ r ∈ RightZero ω a₀, atOrigin ω a₀ ⟨_, h⟩ = (ω.comp x) r ∧
+        rightZero ω a₀ ⟨_, h⟩ = (ω.comp y) r := by
+    subst hr
     rw [hΦ v ζ]
     exact room v ζ
   rintro r (hr | hr)
@@ -331,10 +332,10 @@ theorem exists_bridge_of_reads (hJ : ∀ t, Nonempty (J t))
     obtain ⟨c, rfl⟩ := Set.mem_range.mp hr
     obtain ⟨j⟩ := hJ t
     rw [RingHom.comp_apply, a.base_eq_single F levels e₀ he₀ t j c]
-    exact single ⟨t, j⟩ _
+    exact single ⟨t, j⟩ _ _ rfl
   · obtain ⟨v, hr⟩ := Set.mem_iUnion.mp hr
     obtain ⟨ζ, rfl⟩ := Set.mem_range.mp hr
-    exact single v ζ
+    exact single v ζ _ (RingHom.comp_apply _ _ _)
 
 /-- **Equal raw shifts from the reads.** Under the hypotheses of `exists_bridge_of_reads`, every
 ticket instruction gives the same raw shift on `x` and on `y`. -/
