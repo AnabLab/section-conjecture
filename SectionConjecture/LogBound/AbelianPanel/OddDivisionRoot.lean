@@ -66,7 +66,7 @@ theorem shiftedDivisionMark_point (l : ℕ) (v : H.Mark) (z : Fin h → ℤ) :
   rw [PathCoordinates.Mark.point, shiftedDivisionMark_root m hm num hn E Z hg L hL L₀ hz]
   have basis : (shiftedDivisionMark E Z hg m hm L hL num hn l v).basis =
       cycleBasis m hm hg.toGood (2 ^ l) := rfl
-  rw [basis, cycleBasis_reduce, AGp.divide, smul_sub, map_sub, add_sub_assoc]
+  rw [basis, cycleBasis_reduce, AGp.divide, smul_sub, map_sub (G.exp (base H)), add_sub_assoc]
 
 set_option maxHeartbeats 400000 in
 /-- Over the reference point the chosen root is precisely the canonical

@@ -40,7 +40,7 @@ theorem divisionVec_shift {ι R : Type} [Fintype ι] [DecidableEq ι] [CommRing 
   funext j
   rcases j with u | j
   · rfl
-  · simp [divisionVec, Matrix.vecMul, dotProduct, Fintype.sum_unique, neg_add_rev] <;> abel
+  · simp [divisionVec, Matrix.vecMul, dotProduct, neg_add_rev]
 
 theorem translated_division_row {T U : Matrix (Unit ⊕ Fin h) (Unit ⊕ Fin h) (ZMod N)}
     (c : Fin h → ZMod N) (sq : T * cycleShift c = cycleShift c * U)
@@ -60,7 +60,7 @@ theorem division_row_of_points {a b : PathCoordinates.Mark h N Y}
   funext j
   rcases j with u | j
   · cases u
-    simp [Matrix.vecMul, dotProduct, col, divisionVec, mul_ite, Fintype.sum_sum_type]
+    simp [Matrix.vecMul, dotProduct, col, divisionVec, mul_ite]
   · have hj : z j = (∑ i, T (.inr i) (.inr j) * w i) + -T (.inl ()) (.inr j) := by
       rw [hz, ← a.eval_coords b w j, ← pts.coords]
       simp [jetSubstitution, ShortTranslations.affine, Matrix.mulVec, dotProduct]
