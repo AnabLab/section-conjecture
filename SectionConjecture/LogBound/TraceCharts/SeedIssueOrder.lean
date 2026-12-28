@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.TraceCharts.SeedIssue
 import SectionConjecture.LogBound.TraceCharts.SeedPositions
 import SectionConjecture.LogBound.TraceCharts.OrderedSheets
+import SectionConjecture.LogBound.TraceCharts.SeedVertices
 
 /-!
 # The raw H positions in the per-seed trace graph
@@ -187,5 +188,43 @@ theorem issue_at_entry (ix : Fin (ord).marks) (x : Z.Γ i)
         (res s₀.room (SpreadSheets.clear s₀.sep) g) := by
   exact (tbl).graph_entry ξ ν y exts Z delay hk i base (M := fun x => Sol x towers)
     split (arch.comp χ) ix x copy hix t j g
+
+
+private theorem read_of_sheet {A₀ E₀ V₀ : Type} [CommRing E₀] [CommRing A₀]
+    [Algebra A₀ E₀]
+    {x x' : A₀ →+* qbar} (s : Sol x E₀) (s' : Sol x' E₀)
+    (read : ∀ x : A₀ →+* qbar, Sol x E₀ → V₀)
+    (e : s.toRingHom = s'.toRingHom) : read x s = read x' s' := by
+  have h : x = x' := RingHom.ext fun a => (s.commutes a).symm.trans <|
+    (RingHom.congr_fun e (algebraMap A₀ E₀ a)).trans (s'.commutes a)
+  subst x'
+  exact congrArg (read x) (Sol.ext (RingHom.congr_fun e))
+
+/-- At a ticket selected by the graph, recover the formal vertex marking
+on the receiver sheet. Its base may include a round trip through the
+event pairing. The hypothesis on δ is exactly `reindexSeeds_read`.
+The right side is the zeroth reading of `SeedLine.seedIssuedList`. -/
+theorem issueVertex (hs : (((issued).terms delay hk).marks m ν y : ℕ) * w = cnt)
+    (a₀ : Fin ((((issued).terms delay hk).marks m ν y : ℕ) * w)) (χ : k →+* qbar)
+    (t : S) (j : J t) {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ levels ν y t)
+    {β : N₁ →+* k}
+    (δ : Sol β (sheet a (F ν y) (levels ν y) (e ν y) (he ν y) ⟨t, j⟩))
+    (hδ : δ.toRingHom = (((pos) a₀).1.2 t j).toRingHom) :
+    let z₀ := issueWindows a F levels e he five ξ ν y Z delay hk i w base (finCongr hs a₀)
+    let ticket := orderedSheet z' χ ord z₀.1
+    ((a.line t).seedSampledVertex (he ν y t) j h₀ hb
+      (AtOrder.base a (F ν y) (levels ν y) (e ν y) (he ν y) ticket)
+      (point a (F ν y) (levels ν y) (e ν y) (he ν y) ticket ⟨t, j⟩)).1 =
+    ((a.line t).seedSampledVertex (he ν y t) j h₀ hb (χ.comp β) (δ.map χ)).1 := by
+  intro z₀ ticket
+  have hp := (issueSheet a F levels e he five ξ ν y Z delay hk i w lifts hlifts m base
+    hs a₀ χ).2.2 t j
+  let V₀ := ((F ν y t).level (levels ν y t)).A →+*
+    VolumeComparison.Puiseux ((a.line t).M.D.coords (a.line t).M.line (a.line t).M.cusp
+      ((F ν y t).level b₀)).Var qbar
+  exact @read_of_sheet N₁ _ V₀ _ _ _ _ _
+    (point a (F ν y) (levels ν y) (e ν y) (he ν y) ticket ⟨t, j⟩) (δ.map χ)
+    (fun b s => ((a.line t).seedSampledVertex (he ν y t) j h₀ hb b s).1)
+    (hp.trans (congrArg χ.comp hδ.symm))
 
 end SectionConjecture.LogBound.TraceCharts.SeedLines.AtOrder
