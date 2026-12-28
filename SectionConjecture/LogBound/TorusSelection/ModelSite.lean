@@ -135,6 +135,24 @@ structure ModelCert [Finite ϑ] (q : WorkingAt z) where
       (r.P.Cover Bᵣ.ring) ((site.requirements.prependCut U).prependCut V).cuts
       (x.positive.trans_le f.dimension) (q.w j).w.c p₀ c N P b t κ
 
+/-- **Local from the seed site.** If every seed site at `z` is a local site of `K`, then
+`K.localTask` holds, for any chart certificate (`local_seeds`). -/
+theorem local_task_seeds [Finite ϑ] [∀ t, Finite (Jᵣ t)] [∀ t, Nonempty (Jᵣ t)]
+    (K : Certificates e)
+    (hMenus : ∀ t ν patch right, ∃ c₃ : ℕ, ∀ c ≥ c₃, Menus t ν patch right c) (hC₀ : 0 < C₀)
+    (hsite : ∀ {a : StageAt e} {u : RegisterAt a} (z : LocalAt u),
+      Nonempty (SeedSite r C Ls F Menus C₀ z) → K.site z) :
+    K.localTask := by
+  intro a u _
+  have h := local_seeds u r C Ls F Menus hMenus C₀ hC₀
+  intro t₀ ht δ hδ hδ₁
+  obtain ⟨X, η, hη, hX⟩ := h t₀ ht δ hδ hδ₁
+  refine ⟨X, η, hη, fun B hB hr hv W hw => ?_⟩
+  filter_upwards [hX B hB hr hv W hw] with J hJ
+  intro hj
+  obtain ⟨N, hN, H, hH, hs⟩ := hJ hj
+  exact ⟨N, hN, H, hH, fun s hNs hsH data hl => hsite _ (hs s hNs hsH data hl)⟩
+
 /-- **Opens from the seed site.** If the local sites are the seed sites and the
 models contain the model certificates, then the opens are supplied. -/
 theorem opens_seeds [Finite ϑ] (K : Certificates e)
