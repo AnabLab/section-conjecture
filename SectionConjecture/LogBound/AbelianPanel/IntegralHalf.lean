@@ -75,15 +75,19 @@ theorem holomorphic_projection (E : G.VecExt) (hg : G.AbVar) (hu : E.Universal)
   exact ⟨LinearEquiv.ofBijective q ⟨hi, onto⟩, adapt⟩
 
 set_option maxHeartbeats 400000 in
-/-- One integral frame carries the division readings, the relative forms,
-the first-half filtration, and the quotient coordinates for path comparison. -/
-theorem integral_standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)))
+/-- The integral frame can use any prescribed rational basis with the
+first-half support property. -/
+theorem integral_standard_half_basis (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)))
     (hg : G.AbVar) (hu : E.Universal) (m : G.Mark (base H) (Fin h)) (hm : m.Integral)
     (L : C(H.Mark, E.total.Lie (base H)))
-    (hL : ∀ v, E.total.exp (base H) (L v) = atMark E.total Z v) (e : Even h) :
+    (hL : ∀ v, E.total.exp (base H) (L v) = atMark E.total Z v) (e : Even h)
+    (b : Basis (Fin h) H.E E.total.ratLie)
+    (hb : ∀ x : Fin h → ℂ, (∃ φ : Dual ℂ (G.Lie (base H)), ∀ j,
+      x j = φ (E.p.d (base H) (extendBasis (base H) b j))) ↔
+        ∀ j ∉ ({i : Fin h | i.val < h / 2} : Set (Fin h)), x j = 0) :
     letI := ExpTheory.assembled
     letI := hg.toGood.connected (base H)
-    ∃ A : Standard E Z m.betti L, A.support = {i : Fin h | i.val < h / 2} ∧
+    ∃ A : Standard E Z m.betti L, A.b = b ∧ A.support = {i : Fin h | i.val < h / 2} ∧
       A.F.m.Lattice ∧ A.F.P.toArithmeticSystem.Integral ∧
       (∀ v j, logRead E Z v (L v) (hL v) ℚ (A.F.m.b v (.inr j)) = 0) ∧
       (∀ j, pullN 1 (extensionMap E Z) (A.F.c (.inr j)) = relativeInvariant (A.b.coord j) Z) ∧
@@ -92,7 +96,6 @@ theorem integral_standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap
   have := UVETheory.assembled
   letI := ExpTheory.assembled
   letI := hg.toGood.connected (base H)
-  obtain ⟨b, hb⟩ := adapted_lie_half E hg hu m.betti
   obtain ⟨π, adapt⟩ := holomorphic_projection E hg hu e b hb
   obtain ⟨d, hd⟩ := exists_matching_d E hg hu b
   obtain ⟨F, lat, ha, read, hc, hp⟩ :=
@@ -115,6 +118,28 @@ theorem integral_standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap
     rw [he, hb (fun j => x (.inr j))])
   let A : Standard E Z m.betti L :=
     ⟨b, d, hd, F, Ω, ho, row, reg, I, weight, filtration, floor⟩
-  exact ⟨A, rfl, lat, ha, read, hc, π, adapt⟩
+  exact ⟨A, rfl, rfl, lat, ha, read, hc, π, adapt⟩
+
+set_option maxHeartbeats 400000 in
+/-- One integral frame carries the division readings, the relative forms,
+the first-half filtration, and the quotient coordinates for path comparison. -/
+theorem integral_standard_half (E : G.VecExt) (Z : E.total.pt (Sp.pt (algebraMap H.E H.A)))
+    (hg : G.AbVar) (hu : E.Universal) (m : G.Mark (base H) (Fin h)) (hm : m.Integral)
+    (L : C(H.Mark, E.total.Lie (base H)))
+    (hL : ∀ v, E.total.exp (base H) (L v) = atMark E.total Z v) (e : Even h) :
+    letI := ExpTheory.assembled
+    letI := hg.toGood.connected (base H)
+    ∃ A : Standard E Z m.betti L, A.support = {i : Fin h | i.val < h / 2} ∧
+      A.F.m.Lattice ∧ A.F.P.toArithmeticSystem.Integral ∧
+      (∀ v j, logRead E Z v (L v) (hL v) ℚ (A.F.m.b v (.inr j)) = 0) ∧
+      (∀ j, pullN 1 (extensionMap E Z) (A.F.c (.inr j)) = relativeInvariant (A.b.coord j) Z) ∧
+      ∃ π : G.Lie (base H) ≃ₗ[ℂ] (Fin (h / 2) → ℂ), ∀ w j,
+        (extendBasis (base H) A.b).repr w (holomorphic e j) = π (E.p.d (base H) w) j := by
+  have := UVETheory.assembled
+  letI := ExpTheory.assembled
+  letI := hg.toGood.connected (base H)
+  obtain ⟨b, hb⟩ := adapted_lie_half E hg hu m.betti
+  obtain ⟨A, _, ha⟩ := integral_standard_half_basis E Z hg hu m hm L hL e b hb
+  exact ⟨A, ha⟩
 
 end SectionConjecture.LogBound.AbelianPanel
