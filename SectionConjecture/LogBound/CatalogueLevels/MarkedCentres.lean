@@ -75,9 +75,9 @@ variable {A₀ P₀ ι : Type} [CommRing A₀] [OAI.AlgebraicGeometry.ZilberPink
     (forgotten : U₀.forgotten.α → ℝ) (marker : M.root.n.α → ℝ)
     (poly other : ∀ w, ShortTranslations.Frame (2 * f.π.a) (band.band w).len)
 
-local notation "mainSide" => (⟨U₀, basis, forgotten, poly⟩ :
+local notation "mainSide" => (WireSide.mk U₀ basis forgotten poly :
   WireSide M.root.n (2 * f.π.a) d R₀ band)
-local notation "otherSide" => (⟨U₀, basis, forgotten, other⟩ :
+local notation "otherSide" => (WireSide.mk U₀ basis forgotten other :
   WireSide M.root.n (2 * f.π.a) d R₀ band)
 
 set_option maxHeartbeats 400000 in
