@@ -32,12 +32,27 @@ cusp and the auxiliary sections, and `FixedClear` holds by `fixedClear_of_units`
 the boxes depend on `ε`.
 
 The bare record `SeedSpread` is a container: it allows empty path sets, frames unrelated
-to the lines and an arbitrary `kind`. The compatibility with the actual diagram is the
-separate named structure `SeedSpread.Actual` on the same `S` (oai-miner's check of
-b7a247ead): two holes, one small working parameter `0 < c < c' < 1` with a smooth punctured
-disc at every lift ([M] 7145–7148), the local system on the cover of the punctured lines
-with spanning sections, and (R4) on the given paths with a full-rank ordered selection at
-every lift (the literal basis slots; [M] 7148–7151).
+to the lines and an arbitrary `kind`. The auxiliary paths enter as a conditional input,
+the separate named structure `SeedSpread.Actual` on the same `S`: two holes, one small
+working parameter `0 < c < c' < 1` with a smooth punctured disc at every lift
+([M] 7145–7148), for each auxiliary section the local system on a cover of the punctured
+lines with spanning sections, and (R4) on the given paths with a full-rank ordered
+selection at every lift for each auxiliary section (the literal basis slots;
+[M] 7148–7151). For the paired system of a generating line there is one auxiliary section,
+read in both directions (`GeneratingLine.Diagonal.bell`); both selections are kept.
+
+## Scope
+
+Not proved or assumed here, and still required (#3672, comment 8135672668):
+* the comparison of the seeds with the requests of the plan (the occurrence assignment
+  and the agreement of each request with the system of its seed);
+* the realization of the sections of the marked covers by the integral system of the seed
+  on the punctured total space of its original line (through `Q.B`, not the base alone),
+  with the auxiliary section, the cusp chart and the starting marking;
+* for several auxiliary sections, the comparison of their vectors in one basis at the
+  marked point;
+* the centre `B` together with `S` from the ordinary diagram (the joint geometric source);
+* the systems, maps, residue lattices and output quotients at `σ = 0` (trmark 194–196).
 -/
 
 set_option autoImplicit false
@@ -122,8 +137,9 @@ structure SeedSpread (B : Centre U N K L') (σ : k →+* ℂ) where
   hole : ∀ t, lifted t ∈ (Q t).holes
   central : ∀ t, spec t '' ((Q t).holes : Set (T t)) = (line t).holes
   cusp_eq : ∀ t, spec t (lifted t) = cusp t
-  /-- (D3) The frames of the integral system of the seed on its original hall. How the
-  system reaches the line chart is open with oai-miner (#475057). -/
+  /-- (D3) The frames of the integral system of the seed on its original hall. Their
+  comparison with the moving line (on the punctured total space, through `Q.B`) is not
+  part of this record. -/
   H : Seed → Hall
   frames : ∀ t, SeedFrames (H t)
   /-- The occurrences, each reading the seed of its underlying system. -/
@@ -234,10 +250,12 @@ the cusp are common to all seeds and lifts. For each auxiliary section the local
 the seed lives on a cover of the punctured lines, marked over the moving base point in the
 cusp chart, with integral sections indexed by the rank of the seed's integral system that
 span the rational fibre. Along the given paths (finitely many names per seed, the same at
-every lift) a full-rank ordered selection at every lift generates a subgroup of finite
-index: (R4) with the literal basis slots. That the sections are those of the integral
-system of `S.frames t` read through the line chart is the comparison left with oai-miner
-(#475057). -/
+every lift), for each auxiliary section, a full-rank ordered selection of its paths at every
+lift generates a subgroup of finite index: (R4) with the literal basis slots. Each
+auxiliary section spans on its own; one basis for several auxiliary sections at the marked
+point is not included. That the sections are those of the integral system of `S.frames t`
+on the punctured total space of the original line is a further obligation (see the
+module docstring). -/
 structure Actual where
   /-- (R3) Every line has at least two holes. -/
   two : ∀ t, ∃ q q' : (S.line t).holes, q ≠ q'
@@ -262,13 +280,14 @@ structure Actual where
   marked : ∀ t j x, (P t j).co (y₀ t j x) = (x, (S.lineData t).basePoint σ (S.param t) x)
   /-- The name of the section read along each path. -/
   name : ∀ t (a : S.A t), (gen t (S.target t a)).Name
-  /-- The ordered selection of `card I` paths at each lift. -/
-  slot : ∀ t, B.Fibre → Fin (Fintype.card (S.frames t).I) → S.A t
+  /-- The ordered selection of `card I` paths to each auxiliary section at each lift. -/
+  slot : ∀ t, S.J t → B.Fibre → Fin (Fintype.card (S.frames t).I) → S.A t
+  slot_target : ∀ t j x k, S.target t (slot t j x k) = j
   /-- (R4) on the selected paths. -/
-  generates : ∀ t x, (AddSubgroup.closure (Set.range fun k =>
-    (gen t (S.target t (slot t x k))).note (name t (slot t x k))
-      (liftEnd (P t (S.target t (slot t x k))) (y₀ t (S.target t (slot t x k)) x)
-        ((S.paths t).γ x (slot t x k))))).FiniteIndex
+  generates : ∀ t j x, (AddSubgroup.closure (Set.range fun k =>
+    (gen t (S.target t (slot t j x k))).note (name t (slot t j x k))
+      (liftEnd (P t (S.target t (slot t j x k))) (y₀ t (S.target t (slot t j x k)) x)
+        ((S.paths t).γ x (slot t j x k))))).FiniteIndex
 
 variable {S}
 
@@ -278,16 +297,16 @@ def Actual.transport (h : S.Actual) (t : S.Seed) (x : B.Fibre) (a : S.A t)
   (h.gen t (S.target t a)).note (h.name t a)
     (liftEnd (h.P t (S.target t a)) (h.y₀ t (S.target t a) x) γ)
 
-/-- (R4) for all the paths of a seed. -/
-theorem Actual.generates_routes (h : S.Actual) (t : S.Seed) :
+/-- (R4) for all the paths of a seed with at least one auxiliary section. -/
+theorem Actual.generates_routes (h : S.Actual) (t : S.Seed) (j : S.J t) :
     LineData.Generates (h.transport t) (S.routes t).path := by
   intro x
   have : (AddSubgroup.closure (Set.range fun k =>
-      h.transport t x (h.slot t x k) ((S.paths t).γ x (h.slot t x k)))).FiniteIndex :=
-    h.generates t x
+      h.transport t x (h.slot t j x k) ((S.paths t).γ x (h.slot t j x k)))).FiniteIndex :=
+    h.generates t j x
   exact AddSubgroup.finiteIndex_of_le (H := AddSubgroup.closure (Set.range fun k =>
-      h.transport t x (h.slot t x k) ((S.paths t).γ x (h.slot t x k))))
-    (AddSubgroup.closure_mono (Set.range_subset_iff.2 fun k => ⟨h.slot t x k, rfl⟩))
+      h.transport t x (h.slot t j x k) ((S.paths t).γ x (h.slot t j x k))))
+    (AddSubgroup.closure_mono (Set.range_subset_iff.2 fun k => ⟨h.slot t j x k, rfl⟩))
 
 /-- (R1)–(R3) for the routes of a seed. -/
 def Actual.auxiliary (h : S.Actual) (t : S.Seed) : (S.routes t).Auxiliary σ :=
