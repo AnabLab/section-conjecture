@@ -14,6 +14,8 @@ on it from the left through the actual monodromy `ρ₁` (resp. `ρ₂`).
 * `SeedLines.PairComparison.arrow`: a matrix `M₀` between the two reference frames that
   intertwines `ρ₁` and `ρ₂` gives the central arrow `x ↦ (cmp₂ x)⁻¹ * M₀ * cmp₁ x`. It is
   horizontal by the intertwining and changes by `frameChange` (`M ↦ g₂ * M * g₁⁻¹`).
+* `SeedLines.PairComparison.arrowOfIntegral`: the same from an intertwiner over `ℤ_[2]` of
+  integral transports (`intertwines_reduce`), as the cleared arrows of the plan give.
 * `SeedLines.PairComparison.identityArrow`: the identity arrow of a system with itself. Its
   matrix is invertible, so it is not zero once `K ≥ 1` (`identityArrow_matrix_ne_zero`).
 -/
@@ -51,6 +53,27 @@ theorem relative_deck (c₁ g₁ : GL I₁ (ZMod (2 ^ n₁))) (c₂ g₂ : GL I�
     (reduce le₂ (c₂ * g₂⁻¹)⁻¹).val * M₀ * (reduce le₁ (c₁ * g₁⁻¹)).val =
       frameChange le₁ le₂ g₁ g₂ ((reduce le₂ c₂⁻¹).val * M₀ * (reduce le₁ c₁).val) := by
   simp only [frameChange, _root_.mul_inv_rev, inv_inv, map_mul, Units.val_mul, Matrix.mul_assoc]
+
+omit [DecidableEq I₂] in
+/-- Reducing frames over `ℤ_[2]` to level `2 ^ n` and then to `2 ^ K` is reducing them to
+`2 ^ K`. -/
+theorem reduce_map_toZModPow {n : ℕ} (le : K ≤ n) (g : GL I₁ ℤ_[2]) :
+    reduce le (Matrix.GeneralLinearGroup.map (PadicInt.toZModPow n) g) =
+      Matrix.GeneralLinearGroup.map (PadicInt.toZModPow K) g := by
+  ext i j
+  simp [reduce, Matrix.GeneralLinearGroup.map_apply, PadicInt.cast_toZModPow _ _ le]
+
+/-- **An integral intertwiner reduces to an intertwiner** at every precision below the two
+levels. -/
+theorem intertwines_reduce (C : Matrix I₂ I₁ ℤ_[2]) (A : GL I₁ ℤ_[2]) (B : GL I₂ ℤ_[2])
+    (h : C * A.val = B.val * C) :
+    C.map (PadicInt.toZModPow K) *
+        (reduce le₁ (Matrix.GeneralLinearGroup.map (PadicInt.toZModPow n₁) A)).val =
+      (reduce le₂ (Matrix.GeneralLinearGroup.map (PadicInt.toZModPow n₂) B)).val *
+        C.map (PadicInt.toZModPow K) := by
+  rw [reduce_map_toZModPow, reduce_map_toZModPow]
+  change C.map _ * A.val.map _ = B.val.map _ * C.map _
+  rw [← Matrix.map_mul, h, Matrix.map_mul]
 
 end Relative
 
@@ -120,6 +143,23 @@ def PairComparison.arrow {v₁ v₂ : Σ t, J t}
   equivariant g₁ g₂ x := by
     rw [P.equivariant₁, P.equivariant₂]
     exact relative_deck le₁ le₂ _ _ _ _ M₀
+
+/-- **The central arrow of an integral intertwiner.** When the monodromies at the two ends
+are the reductions of integral transports `A γ`, `B γ` (as for `FrameComparison.ofFrame`),
+a matrix `C` over `ℤ_[2]` with `C * A γ = B γ * C` (as `Arrow.cleared_route` gives for a
+cleared arrow of the plan) is read modulo `2 ^ K`. -/
+def PairComparison.arrowOfIntegral {v₁ v₂ : Σ t, J t}
+    {base : (EtSite (Sp (a.actualDesk F levels e₀ he₀ v₁ v₂).R₀)).pt}
+    (P : a.PairComparison F levels e₀ he₀ v₁ v₂ base) {K : ℕ} (le₁ : K ≤ levels v₁.1)
+    (le₂ : K ≤ levels v₂.1) (A : EtPath base base → GL (F v₁.1).I ℤ_[2])
+    (B : EtPath base base → GL (F v₂.1).I ℤ_[2])
+    (hA : ∀ γ, P.ρ₁ γ = Matrix.GeneralLinearGroup.map (PadicInt.toZModPow (levels v₁.1)) (A γ))
+    (hB : ∀ γ, P.ρ₂ γ = Matrix.GeneralLinearGroup.map (PadicInt.toZModPow (levels v₂.1)) (B γ))
+    (C : Matrix (F v₂.1).I (F v₁.1).I ℤ_[2]) (hC : ∀ γ, C * (A γ).val = (B γ).val * C) :
+    a.CentralArrow F levels e₀ he₀ v₁ v₂ :=
+  P.arrow le₁ le₂ (C.map (PadicInt.toZModPow K)) fun γ => by
+    rw [hA, hB]
+    exact intertwines_reduce le₁ le₂ C (A γ) (B γ) (hC γ)
 
 omit [Fintype S] [∀ i, Fintype (J i)] in
 /-- The matrix of the arrow of an intertwiner. -/
