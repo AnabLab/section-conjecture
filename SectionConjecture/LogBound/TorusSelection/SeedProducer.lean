@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.TorusSelection.SeedSource
 import SectionConjecture.LogBound.SeedEstimates.RequestedLeaves
 import SectionConjecture.LogBound.SeedEstimates.LivePlan
 import SectionConjecture.LogBound.SeedEstimates.PairedBells
+import SectionConjecture.LogBound.GeneratingLine.Projections
 
 /-!
 # The joint geometric source of the seed data
@@ -23,22 +24,28 @@ maps `ψ` with `const` (`SeedSpread.systems`, as in `SeedSystems`), which are ch
 `ordinary_seed_source` states this in one existence, so that no later choice changes the
 line, the lifts, the frames, the paths or the occurrences: the centre; the seeds; the
 conditional input `A : SeedSpread.Actual` (the auxiliary paths with (R4)); the identification
-`occ` of the occurrences; at each occurrence the two passes `f`, `g` of its request on the seed
-it reads with the literal equality of systems (`SeedSpread.Carrying`, data); and the marking
-`SeedSpread.Marked` on these same `A` and passes.
+`occ` of the occurrences; at each occurrence the projections of its ordered line on the seed
+it reads, with left and right passes and the literal equality of systems
+(`SeedSpread.Carrying`, data); a central desk evaluation `δ` over the given one `δ₀`; and, on
+these same data:
+* `SeedSpread.Marked`: both directions, the markings over the actual base evaluation with the
+  line coordinate and the auxiliary point, diagonal at the auxiliary section, and the named
+  sections of `A` equal to `GeneratingLine.Diagonal.bell`;
+* `SeedSpread.Central`: in the formal horizontal variable, the left base of each occurrence is
+  the ray of its request and the right base its constant arm, after `δ` (so `r.active` and
+  `r.idle` are the face transports at every specialization of `δ`);
+* `SeedSpread.DeskMarked`: returns on the final desk over the fibre points, with the actual
+  scalar automorphism, and the face points of `r.mark` at both ends equal to those of the left
+  and right bases.
 
-## Not yet included in `SeedSpread.Marked` (pending, #3672)
-
-* The agreement of the joint chart and the two ordered lifts with the marking of the request
-  (`r.mark`, through `r.chain.back`, `r.f` and `r.w.give`) and with its active and idle arms
-  `r.active`, `r.idle` in the fixed coordinates. `r.mark` lives on the face `r.Y.B.D`, the
-  passes go into the open part `r.Y.B.U`. `Diagonal.same` only identifies the underlying
-  points on the landing, not the markings, their Betti change, or the paths.
-* The compatible chart, embedding and landing on the good open that identify the desk of the
-  plan with the centre: an arbitrary live plan and unrelated `U`, `σ` do not determine them.
+The desk evaluation `δ₀ : Ed.1.A →+* K` over the generic base is an input (an arbitrary live
+plan and unrelated `U`, `σ` do not determine it; `SharedPlan` does not produce it). Its
+compatibility with the constants and the landing on the good open are not yet hypotheses here.
 
 ## Not included
 
+* The comparison of the actual projected paths at positive cusp parameter with the marks
+  (`OrderedArms.ordered_caps_all`); separate, on the fixed data.
 * The comparison of the seed's frames with the moving line on the punctured total space
   (through `Q.B`).
 * The systems, maps, residue lattices and output quotients at `σ = 0` (trmark 194–196).
@@ -79,34 +86,99 @@ def systemOf (t : S.Seed) :
 variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The seed carries the paired system of a request**, kept as data: two passes `f`, `g`
-from the total space of its original cage into the boundary chart of the request, and the
-system of the seed is `GeneratingLine.Diagonal.system r.Y.V f g`, indexed by `r.n.α × r.n.α`
-by definition (`sys`). -/
+/-- **The seed carries the paired system of a request**, kept as data: the projections of
+the ordered generating line on the original cage of the seed (`proj`, with its formula and its
+face coordinates), whose left and right passes go into the boundary chart of the request; the
+system of the seed is `GeneratingLine.Diagonal.system` of `r.Y.V` on these two passes, indexed
+by `r.n.α × r.n.α` by definition (`sys`). -/
 structure Carrying (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) where
-  /-- The first pass (the system). -/
-  f : Pass (S.C₀ t).W r.Y.B.U
-  /-- The second pass (the dual system). -/
-  g : Pass (S.C₀ t).W r.Y.B.U
+  /-- The field of the formula. -/
+  F : IntermediateField ℚ ℂ
+  hF : F ≤ (S.J₀ t).E
+  c : Option r.Y.ι ⊕ Option r.Y.ι → F
+  v : Option r.Y.ι ⊕ Option r.Y.ι → F
+  /-- The formula of the ordered line. -/
+  formula : SeedEstimates.GeneratingLine.Formula c v
+  /-- The face coordinates on the base of the seed. -/
+  b : Option r.Y.ι ⊕ Option r.Y.ι → (S.J₀ t).A
+  /-- The two projections: left `f`, right `g`, and their bases on the face. -/
+  proj : SeedEstimates.GeneratingLine.Projections r.Y.B (S.C₀ t) formula b hF
   sys : S.systemOf t = ⟨r.n.α × r.n.α, inferInstance, inferInstance,
-    SeedEstimates.GeneratingLine.Diagonal.system r.Y.V f g⟩
+    SeedEstimates.GeneratingLine.Diagonal.system r.Y.V proj.left proj.right⟩
+
+/-- The first pass of a carrier (the system). -/
+abbrev Carrying.left {t : S.Seed} {r : Ordinary.PairRequest Bt Ed} (C : S.Carrying t r) :
+    Pass (S.C₀ t).W r.Y.B.U :=
+  C.proj.left
+
+/-- The second pass of a carrier (the dual system). -/
+abbrev Carrying.right {t : S.Seed} {r : Ordinary.PairRequest Bt Ed} (C : S.Carrying t r) :
+    Pass (S.C₀ t).W r.Y.B.U :=
+  C.proj.right
 
 section Marked
 
 variable [TopologicalSpace B.Fibre]
 
-/-- **The marking of the occurrences** (the part fixed so far; see the module docstring).
-Every auxiliary section of the seed read by an occurrence has a direction and a marking of
-its marked cover in the original cage, diagonal for the two passes of the occurrence, and
-the named sections of `A` there are `GeneratingLine.Diagonal.bell` in that direction. -/
+/-- **The marking of the occurrences.** Both directions occur at every seed read by an
+occurrence (`dir` onto). Every auxiliary section of such a seed has a marking of its marked
+cover in the original cage over the actual base evaluation `σ ∘ x ∘ S.spec ∘ S.ψ`, with the
+line coordinate and the auxiliary point of the seed; it is diagonal for the two passes of the
+occurrence (on the landing, i.e. at the auxiliary section), and the named sections of `A`
+there are `GeneratingLine.Diagonal.bell` in the direction of the section. -/
 def Marked (A : S.Actual) (req : S.Λ → Ordinary.PairRequest Bt Ed)
     (carr : ∀ x, S.Carrying (S.kind x) (req x)) : Prop :=
-  ∃ dir : ∀ t, S.J t → Bool, ∀ x (j : S.J (S.kind x)),
-    ∃ (a : LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
-      (D : SeedEstimates.GeneratingLine.Diagonal a (req x).Y.V (carr x).f (carr x).g),
-      A.gen (S.kind x) j ≍ D.bell (dir (S.kind x) j)
+  ∃ dir : ∀ t, S.J t → Bool, (∀ x, Function.Surjective (dir (S.kind x))) ∧
+    ∀ x (j : S.J (S.kind x)),
+      ∃ a : LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W,
+        (∀ q : (A.P (S.kind x) j).dom,
+          (a.base q).toRingHom.comp (S.C₀ (S.kind x)).baseHom.ψ =
+            σ.comp (q.1.1.toRingHom.comp ((S.spec (S.kind x)).comp (S.ψ (S.kind x)))) ∧
+          a.base q (S.C₀ (S.kind x)).w = q.1.2) ∧
+        (∀ y : B.Fibre, (A.P (S.kind x) j).aux y = σ (y (S.aux (S.kind x) j))) ∧
+        ∃ D : SeedEstimates.GeneratingLine.Diagonal a (req x).Y.V (carr x).left
+            (carr x).right,
+          A.gen (S.kind x) j ≍ D.bell (dir (S.kind x) j)
 
 end Marked
+
+/-- **The central comparison with the requests** in the formal horizontal variable, for the
+central desk evaluation `δ`. The lift rings are expanded along `S.lift` at `S.spec` (`ι`), and
+on the face the left base of each occurrence is the ray of its request, the right base its
+constant arm, after restricting `δ` along the refinement chain. -/
+def Central (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) (δ : Ed.1.A →+* B.ring) : Prop :=
+  ∃ ι : ∀ t, S.T t →+* PowerSeries B.ring,
+    (∀ t, PowerSeries.constantCoeff.comp (ι t) = S.spec t) ∧
+    (∀ t, (ι t).comp (S.lift t) = Polynomial.coeToPowerSeries.ringHom) ∧
+    ∀ x,
+      (ι (S.kind x)).comp ((S.ψ (S.kind x)).comp (carr x).proj.baseLeft.ψ) =
+        (PowerSeries.map ((req x).chain.restrict δ)).comp (req x).ray.line ∧
+      (ι (S.kind x)).comp ((S.ψ (S.kind x)).comp (carr x).proj.baseRight.ψ) =
+        PowerSeries.C.comp (((req x).chain.restrict δ).comp ((req x).f.ψ.comp (req x).w.j.ψ))
+
+/-- The face point of a mark of the request agrees with the image of the base point of the
+seed at the fibre point `u` under a base map `h` to the face. -/
+def FaceAt (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) (u : B.Fibre) (m : r.Y.B.D.Mark)
+    (h : Hom (S.J₀ t) r.Y.B.D) : Prop :=
+  (r.Y.B.D.loc m).toRingHom = σ.comp (u.toRingHom.comp ((S.spec t).comp ((S.ψ t).comp h.ψ)))
+
+/-- **The desk marks of the occurrences.** For every pair of fibre points and every scalar
+automorphism relating their desk evaluations `σ ∘ u ∘ δ`, there is a return on the final desk
+over them with that automorphism, and the face points of the mark of each request at both
+ends are those of the left and of the right base of its carrier. -/
+def DeskMarked (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) (δ : Ed.1.A →+* B.ring) : Prop :=
+  ∀ (u v : B.Fibre) (φ : ℂ →+* ℂ),
+    φ.comp (σ.comp (u.toRingHom.comp δ)) = σ.comp (v.toRingHom.comp δ) →
+    ∃ p : EmbeddingReturn (Ed.1 : Hall),
+      ((Ed.1 : Hall).loc p.x).toRingHom = σ.comp (u.toRingHom.comp δ) ∧
+      ((Ed.1 : Hall).loc p.y).toRingHom = σ.comp (v.toRingHom.comp δ) ∧ p.φ = φ ∧
+      ∀ x,
+        S.FaceAt (S.kind x) (req x) u ((req x).mark p).x (carr x).proj.baseLeft ∧
+        S.FaceAt (S.kind x) (req x) u ((req x).mark p).x (carr x).proj.baseRight ∧
+        S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseLeft ∧
+        S.FaceAt (S.kind x) (req x) v ((req x).mark p).y (carr x).proj.baseRight
 
 end SeedSpread
 
@@ -121,20 +193,26 @@ live plan with its actual requests `q`, there are a finite extension `L` of `K`,
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
 `S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
 those of the requests, each seed carrying the paired system of every request that reads it
-(`carr`), with the marking `SeedSpread.Marked` on the same data. The agreement with `r.mark`,
-`r.active`, `r.idle` and the desk chart are still to be added (see the module docstring). -/
+(`carr`), with a central desk evaluation `δ` over `δ₀` and, on the same data, the marking
+(`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
+(`SeedSpread.Central`) and the desk marks (`SeedSpread.DeskMarked`). -/
 theorem ordinary_seed_source (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
-    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) :
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
+    (δ₀ : Ed.1.A →+* K) :
     let q := Ordinary.requests.{0, 0} s.plan s.allowed
     ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (B : Centre U (2 * p) K L),
       Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
       IsUnit ((B.chart.y i).val - 1) ∧
       ∃ S : SeedSpread B σ, letI : TopologicalSpace B.Fibre := ⊥;
         ∃ (A : S.Actual) (occ : S.Λ ≃ Σ c, (q c).Slot)
-          (carr : ∀ x, S.Carrying (S.kind x) ((q (occ x).1).ask (occ x).2)),
-          S.Marked A (fun x => (q (occ x).1).ask (occ x).2) carr := by
+          (carr : ∀ x, S.Carrying (S.kind x) ((q (occ x).1).ask (occ x).2))
+          (δ : Ed.1.A →+* B.ring),
+          B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧
+          S.Marked A (fun x => (q (occ x).1).ask (occ x).2) carr ∧
+          S.Central (fun x => (q (occ x).1).ask (occ x).2) carr δ ∧
+          S.DeskMarked (fun x => (q (occ x).1).ask (occ x).2) carr δ := by
   sorry
 
 end
