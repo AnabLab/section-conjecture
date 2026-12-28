@@ -36,10 +36,12 @@ def sideInputs (W I X O : FI) (h d R : ℕ) (b : Bool) :
     (fun j => v (.inr (b, .inr (.inr j)))) 0
   map_add' v w := by
     funext j
-    rcases j with ((j | j) | ⟨⟩ | j | j | j) <;> cases b <;> simp [scalarVector]
+    rcases j with ((j | j) | ⟨⟩ | j | j | j) <;> cases b
+    all_goals first | rfl | exact (zero_add (0 : ℂ)).symm
   map_smul' c v := by
     funext j
-    rcases j with ((j | j) | ⟨⟩ | j | j | j) <;> cases b <;> simp [scalarVector]
+    rcases j with ((j | j) | ⟨⟩ | j | j | j) <;> cases b
+    all_goals first | rfl | exact (smul_zero c : c • (0 : ℂ) = 0).symm
 
 variable (p : Location A arc) (j : Fin R) (τ : ℂˣ) (y : A.outputVariables.α → ℂˣ)
     (Y : A.outputVariables.α → ℂ) (u f : A.outputVariables.α)

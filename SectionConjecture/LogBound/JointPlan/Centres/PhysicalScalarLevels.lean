@@ -37,7 +37,13 @@ private theorem scalarVector_add_pure (a : O.α → ℂ) :
       scalarVector (W := W) D i t x n (o + a) := by
   change scalarVector (W := W) D i t x n o + scalarVector (W := W) 0 0 0 0 0 a = _
   funext l
-  rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> simp [scalarVector]
+  rcases l with ((l | l) | ⟨⟩ | l | l | l)
+  · exact add_zero (D l)
+  · exact add_zero (i l)
+  · exact add_zero t
+  · exact add_zero (x l)
+  · exact add_zero (n l)
+  · rfl
 
 /-- The sign here is the sign of the forward frame. -/
 theorem scalarModel_push :
