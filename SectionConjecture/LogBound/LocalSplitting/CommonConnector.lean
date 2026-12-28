@@ -43,7 +43,7 @@ theorem common_connector {X Y Z A : Type*} [TopologicalSpace X] [TopologicalSpac
   have proj (t : unitInterval) : e (j (q t)) = (p t, (e (j b)).2) :=
     (congrArg e (eq t)).trans (e.apply_symm_apply _)
   refine ⟨⟨q, cont⟩, embed.injective (e.injective ?_), embed.injective (e.injective ?_),
-    fun t => ⟨hq t, congrArg Prod.snd (proj t)⟩⟩
+    fun t => ⟨hq t, by have h := congrArg Prod.snd (proj t); exact h⟩⟩
   · exact (proj 0).trans (Prod.ext (p.source.trans ha.symm) same.symm)
   · exact (proj 1).trans (Prod.ext (p.target.trans hb.symm) rfl)
 
