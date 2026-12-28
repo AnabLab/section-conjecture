@@ -188,6 +188,7 @@ theorem factorial_landings (hN : band.radius + 1 ≤ N)
   refine ⟨z, hz, hJ, src, src', g, t₁, both, matched, scalar, holds, ?_⟩
   -- Both nominations have the very same raw blocks on this table entry.
   rw [eq, RawBlocks.eq t₂.common t₁.common, RawBlocks.eq t₂.arc t₁.arc]
+  rfl
 
 end PhysicalLayer
 end
