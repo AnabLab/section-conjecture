@@ -368,22 +368,37 @@ theorem AbelianPrefix.away (P : AbelianPrefix U hh hinj S G Ev ι₀ cartG cart)
   simpa using comm r
 
 omit [Tangent.Current] in
-/-- **The first chart of the prefix.** For a point `o` of `U`, every number field `F₁` and
-every finite family `cs` of regular functions on `U`, there are a number field `E₀ ⊇ F₁`
-containing `Complex.I`, an affine chart `S` over it and the abelian data of the prefix on `S`,
-with every function of `cs` a function on `S`. The family is fixed on `U` before the chart is
-chosen, so `E₀` contains the constants it needs (`TorusCharts.ScalarOpen.joint_desk`);
-functions that must become units are inverted afterwards by `AbelianPrefix.away`.
-Trperiod 1092–1157, trmark 95–119. -/
+/-- **The first chart of the prefix.** For a point `o` of `U` there are a number field `F₂`
+and a model `Y₂` over it of the abelian variety, with its vector extension `E₂`, such that the
+following holds. For every number field `F₁` and every finite family `cs` of regular functions
+on `U` there are a number field `E₀ ⊇ F₁` containing `Complex.I`, an affine chart `S` over it
+and the abelian data of the prefix on `S`, with every function of `cs` a function on `S` and
+every function on `S` rational on `U`. The model `G` on `S` is the base change of `Y₂`: the carts
+of `G` and `Ev` factor through carts `c` and `cE` to `Y₂` and `E₂` over `F₂ ≤ E₀`.
+
+So `Y₂` is fixed before `F₁` and `cs`, which may depend on it (trperiod 1145–1155, trmark
+95–107). The family is fixed on `U` before the chart is chosen, so `E₀` contains the constants
+it needs (`TorusCharts.ScalarOpen.joint_desk`). Functions that must become units are inverted
+afterwards by `AbelianPrefix.away`; later charts keep the coordinates `y` by pullback
+(`AbelianPrefix.pull`, `AbelianPrefix.away`, `AbelianPrefix.cover`) and the abelian data by
+type. Trperiod 1092–1157, trmark 95–119. -/
 theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh : U.h ≠ 0)
-    (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
-    (F₁ : IntermediateField ℚ ℂ) [FiniteDimensional ℚ F₁]
-    (cs : Finset (Localization.Away U.h)) (hp : 0 < h₀) :
-    ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
-      (G : AGp (Sp S.H.E)) (Ev : G.VecExt) (ι₀ : Sp k ⟶ Sp S.H.E) (cartG : Cart ι₀ (model Gav) G)
-      (cart : Cart ι₀ V.E.total Ev.total) (P : AbelianPrefix U hh hinj S G Ev ι₀ cartG cart),
-      F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ (∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c) ∧
-        ∀ v : S.A, ∃ b : Localization.Away U.h, P.ι v = U.toField hh hinj b := by
+    (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)) (hp : 0 < h₀) :
+    ∃ (F₂ : IntermediateField ℚ ℂ) (_ : NumberField F₂) (u₂ : Sp k ⟶ Sp F₂)
+      (Y₂ : AGp (Sp F₂)) (E₂ : Y₂.VecExt) (a₂ : Cart u₂ (model Gav) Y₂)
+      (b₂ : Cart u₂ V.E.total E₂.total),
+      u₂.pt (Vertical.base k ℂ) = Vertical.base F₂ ℂ ∧ Y₂.AbVar ∧
+      ∀ (F₁ : IntermediateField ℚ ℂ) [FiniteDimensional ℚ F₁]
+        (cs : Finset (Localization.Away U.h)),
+      ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
+        (G : AGp (Sp S.H.E)) (Ev : G.VecExt) (ι₀ : Sp k ⟶ Sp S.H.E)
+        (cartG : Cart ι₀ (model Gav) G) (cart : Cart ι₀ V.E.total Ev.total)
+        (P : AbelianPrefix U hh hinj S G Ev ι₀ cartG cart),
+        F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ (∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c) ∧
+        (∀ v : S.A, ∃ b : Localization.Away U.h, P.ι v = U.toField hh hinj b) ∧
+        ∃ (h : F₂ ≤ S.H.E) (c : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) G Y₂)
+          (cE : Cart (Sp.map (IntermediateField.inclusion h).toRingHom) Ev.total E₂.total),
+          cartG.alg.hom ≫ c.alg.hom = a₂.alg.hom ∧ cart.alg.hom ≫ cE.alg.hom = b₂.alg.hom := by
   classical
   let R₀ := MvPolynomial (Fin n) U.C.R
   -- the fraction field of the open, embedded compatibly into `K` and `ℂ`
@@ -412,13 +427,16 @@ theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh
   have : Algebra.IsAlgebraic R₀ K₀ :=
     IsFractionRing.comap_isAlgebraic_iff.mpr (Algebra.IsAlgebraic.of_finite K₀ K₀)
   have hinj₀ : Function.Injective (algebraMap R₀ K₀) := IsFractionRing.injective R₀ K₀
+  -- the model over a number field, fixed first
+  obtain ⟨K₂, hK₂, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, desk⟩ := U.joint_desk K₀ o hp
+  refine ⟨K₂, hK₂, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, fun F₁ _ cs => ?_⟩
   -- the constants and the joint chart
   have : NumberField F₁ := {}
   obtain ⟨F₀, hF₀, hF₁⟩ := AbelianPanel.retain_constants (algebraMap k ℂ) F₁
   have := hF₀
   obtain ⟨A, hA, H, e, hit, hE, -, y, hy, hi, ey, ay, -, F, D, σ, p, bij, frac, agree, val,
-      u, Y, B, a, b, eu, Z, hY, hB, hcomm, hgen, ⟨α⟩, ⟨c₀, hc₀⟩, rest⟩ :=
-    U.joint_desk K₀ o F₀ (cs : Set (Localization.Away U.h)) cs.finite_toSet hp
+      u, Y, B, a, b, eu, Z, hY, hB, hcomm, hgen, hfix, ⟨α⟩, ⟨c₀, hc₀⟩, rest⟩ :=
+    desk F₀ (cs : Set (Localization.Away U.h)) cs.finite_toSet
   obtain ⟨L, -, log, std, t, ht, orig⟩ := rest α c₀ hc₀
   let S : Jacobi.AffineChart H.E := { A := H.A, geometric := H.geometric, a := H.a }
   -- the coordinates
@@ -457,7 +475,7 @@ theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh
       simp only [RingHom.comp_apply, ScalarOpen.toField_algebraMap]
       exact (IsScalarTower.algebraMap_apply R₀ K₀ K r).symm)
   refine ⟨H.E, inferInstance, S, Y, B, u, a, b, P, ?_, hi, fun c hc => ?_,
-    fun v => ⟨A.incl (e v), ?_⟩⟩
+    fun v => ⟨A.incl (e v), ?_⟩, hfix⟩
   · rw [hE]
     exact hF₁.trans (IntermediateField.map_mono _ hA)
   · obtain ⟨r, hr⟩ := hit (Finset.mem_coe.mpr hc)
