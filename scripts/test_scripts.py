@@ -2160,15 +2160,27 @@ end A
 
 
 class QueueBuild(unittest.TestCase):
-    def run_round(self, part, codes, modules="P.B P.A", prefix=True):
+    def run_round(self, part, codes, modules="P.B P.A", prefix=True, *, counts=None, fail="", untimed=False):
         """Run a round with stand-ins. 'defer' and 'both' call the actual compiler wrapper."""
         with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            os.mkdir(scripts)
             for file in ["queue-build.sh", "queue-lean.sh"]:
-                shutil.copy(os.path.join(HERE, file), tmp)
+                shutil.copy(os.path.join(HERE, file), scripts)
             log, env = os.path.join(tmp, "log"), os.path.join(tmp, "env")
-            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+            with open(os.path.join(scripts, "queue-cache.py"), "w") as f:
                 f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n"
                         f"if sys.argv[1] == 'order': print({modules!r}.replace(' ', '\\n'), end='')\n")
+                if counts is not None:
+                    build = pathlib.Path(tmp, ".lake", "build")
+                    build.mkdir(parents=True)
+                    f.write(f"""import json
+n = {dict(zip(('get', 'put'), counts))!r}.get(sys.argv[1])
+if n is not None:
+    with open({str(build/'modules.json')!r}, 'w') as out:
+        json.dump({{"new": {{str(i): "hash" for i in range(n)}}}}, out)
+if sys.argv[1] == {fail!r}: sys.exit(1)
+""")
             with open(os.path.join(tmp, "codes"), "w") as f:
                 f.write("".join(f"{c}\n" for c in codes))
 
@@ -2203,10 +2215,11 @@ if [[ $c == defer || $c == both ]]; then
 fi
 exit "$c"
 ''')
-            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh")], capture_output=True, text=True,
+            r = subprocess.run(["bash", os.path.join(scripts, "queue-build.sh")], capture_output=True, text=True,
                                env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "TMPDIR": tmp,
                                     "GH_TOKEN": "t", "GITHUB_TOKEN": "g", "PREFIX": "yes" if prefix else "no",
-                                    "GITHUB_ENV": env, "PART": str(part)})
+                                    "GITHUB_ENV": env, "PART": str(part),
+                                    "QUEUE_UNTIMED": "true" if untimed else ""})
             def read(path):
                 with open(path) as f:
                     return f.read().splitlines()
@@ -2234,6 +2247,27 @@ exit "$c"
                                                    0, ["PART=11", "BUILT=true"]))
         for rc in [124, 137]:
             self.assertEqual(self.run_round(10, [rc])[1:], (rc, ["PART=11"]))
+
+    def test_slow_module(self):
+        # Even a large cumulative upload can contain very little new work.
+        for code, added in [(124, 0), ("defer", 1), (124, 3)]:
+            log, rc, env = self.run_round(3, [code], counts=(92, 92 + added))
+            self.assertEqual(log[-2:], ["clear", "put"])
+            self.assertEqual((rc, env), (0, ["PART=4", "QUEUE_UNTIMED=true"]))
+        # The next round still imports other entries and must pass a full build.
+        self.assertEqual(self.run_round(4, [0], untimed=True),
+                         (["get", "0 lake build", "record", "clear", "put"], 0,
+                          ["PART=5", "BUILT=true"]))
+        for rc in (1, 124, 137):
+            self.assertEqual(self.run_round(4, [rc], untimed=True)[1:], (rc, ["PART=5"]))
+        for code, counts, fail in [(124, (92, 96), ""), (124, (92, 0), ""),
+                                   (137, (92, 92), ""), (124, (92, 92), "get"),
+                                   (124, (92, 92), "put")]:
+            self.assertEqual(self.run_round(3, [code], counts=counts, fail=fail)[1:],
+                             (0, ["PART=4"]))
+        self.assertEqual(self.run_round(3, [0, 124], counts=(0, 1))[2],
+                         ["PART=4", "QUEUE_UNTIMED=true"])
+        self.assertEqual(self.run_round(3, ["both"], counts=(0, 0))[1:], (1, ["PART=4"]))
 
     def test_depth_first(self):
         imports = {"A": ["B", "C"], "B": ["D", "E"], "C": ["D"], "D": [], "E": []}
