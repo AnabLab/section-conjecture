@@ -40,20 +40,22 @@ private theorem spread_overlap (B : Centre U M K₀ K₁)
         algebraMap (Localization.Away B.chart.h) B.ring x = ι y := by
   let g := (j.comp B.M.e).comp (algebraMap (Localization.Away B.chart.h) B.ring)
   have poly (a : MvPolynomial (Fin n) U.C.R) :
-      g (algebraMap (MvPolynomial (Fin n) U.C.R) (Localization.Away B.chart.h) a) =
+      g (algebraMap (MvPolynomial (Fin n) U.C.R) (Localization.Away (U.h * B.M.b)) a) =
         τ (algebraMap (MvPolynomial (Fin n) U.C.R) K₀ a) := by
     exact (congrArg j (B.M.base a)).trans (above _)
   refine ⟨g, ?_, ?_, ?_⟩
   · apply RingHom.ext
     intro t
-    rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply k
-      (MvPolynomial (Fin n) U.C.R) (Localization.Away B.chart.h), poly, scalars]
+    have he := IsScalarTower.algebraMap_apply k (MvPolynomial (Fin n) U.C.R)
+      (Localization.Away (U.h * B.M.b)) t
+    exact (congrArg g he).trans ((poly _).trans (scalars t))
   · apply IsLocalization.ringHom_ext (Submonoid.powers U.h)
     apply RingHom.ext
     intro t
-    simp only [RingHom.comp_apply]
-    rw [IsLocalization.Away.awayToAwayRight_eq, ScalarOpen.toField_algebraMap]
-    exact poly t
+    have he := IsLocalization.Away.awayToAwayRight_eq (S := Localization.Away U.h)
+      (P := Localization.Away (U.h * B.M.b)) U.h B.M.b t
+    exact (congrArg g he).trans
+      ((poly t).trans (congrArg τ (U.toField_algebraMap hh hinj t)).symm)
   · intro x y eq
     exact B.M.injective (j.injective (eq.trans (desk y).symm))
 
