@@ -30,6 +30,8 @@ def copiedGate : M ◇ Y ⇝ M ◇ Y :=
 variable {q} (e : ∀ i, X i × Z i ≃ Y i) (hq : q = MatrixIso.perm e)
 
 include hq in
+/-- The copied matrix has exactly the two reindexings of the route on
+the enlarged alphabet. -/
 theorem copied_matrix (i : ι) :
     let f := (Equiv.prodAssoc (M i) (X i) (Z i)).trans ((Equiv.refl (M i)).prodCongr (e i))
     (copiedGate q g).mat i =
@@ -40,6 +42,7 @@ theorem copied_matrix (i : ι) :
   exact (Equiv.reindex_pmat (R := ℂ) f f _).symm
 
 include hq in
+/-- The extension preserves the bound on the matrix and its inverse. -/
 theorem copied_within {a : ℝ} (h : ArchDecay.Within (W := W) g a) :
     ArchDecay.Within (W := W) (copiedGate q g) a := by
   have inner := padded_within (W := W) (Z := Z) h
@@ -58,8 +61,10 @@ theorem copied_within {a : ℝ} (h : ArchDecay.Within (W := W) g a) :
   rw [align]
   exact outer
 
-variable (q) [InterpolationSystem]
+variable (q) [OperatorBounds] [Stabilize.{1,1}]
 
+/-- The passive state at the two ends is identical, so the distance
+reduces to that of the original step. -/
 theorem copied_distance (x y : Stable (Cell W) X) (z : Stable (Cell W) Z) :
     dist (run (copiedGate q g) (basePt M ⊠ run q (x ⊠ z))) (basePt M ⊠ run q (y ⊠ z)) =
       dist (run g (basePt M ⊠ x)) (basePt M ⊠ y) := by
