@@ -147,6 +147,15 @@ def tensor {q : Requests.{z,v} B E s} {r : Requests.{z,v} B E t}
     transfer +merge
     rfl
 
+/-- Change only the frame name in a sampled reading. -/
+alias rename_frame := cast_note
+
+/-- Read the original left block of a tensor sample. -/
+alias tensor_left := left_slots
+
+/-- Read the original right block of a tensor sample. -/
+alias tensor_right := right_slots
+
 end Emission
 
 /-- Keep the ordered constructors for subsequent comparisons on the
