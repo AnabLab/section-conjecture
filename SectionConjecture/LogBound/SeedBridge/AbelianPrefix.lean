@@ -462,4 +462,31 @@ theorem AbelianPrefix.anchors (P : AbelianPrefix U hh hinj S) (hi : Complex.I �
       ∀ j, CurveDetection.Anchor ((kummerPanel (hz j)).pull (Pass.id S.H)) := by
   exact chart_anchors (H := S.H) P.y P.ne_one hi P.charted
 
+/-- **The Kummer anchors of the prefix along a principal open.** Let `p : Pass J S.H` be the
+inclusion of a principal open `J = D(r)` of the chart, with any mark of `J`, for instance the
+generic mark of the prefix (`Pass.inlet_mark`). Then the logarithms of the coordinates `y` on
+the chart have Kummer panels whose pullbacks along `p` have anchors (the inputs of
+`marked_sector_tests` on lines 72–75 at `S := J`). The coordinates stay étale on `J`, so no
+further shrinking is needed (`KummerPanel.pass_anchors`). Trperiod 1098–1102 and 1145–1155. -/
+theorem AbelianPrefix.anchors_along (P : AbelianPrefix U hh hinj S) (hi : Complex.I ∈ E₀)
+    {J : MarkedSystems.Hall} (p : Pass J S.H) {r : S.A} (hp : p.Inlet r) :
+    ∃ (z : Fin h₀ → C(S.H.Mark, ℂ)) (hz : ∀ j s, Complex.exp (z j s) = S.H.eval s (P.y j)),
+      ∀ j, CurveDetection.Anchor ((kummerPanel (hz j)).pull p) := by
+  let := p.ψ.toAlgebra
+  have hloc : IsLocalization.Away r J.A := hp.away
+  have hinjp : Function.Injective p.ψ :=
+    IsLocalization.injective (M := Submonoid.powers r) J.A
+      (powers_le_nonZeroDivisors_of_noZeroDivisors hp.ne)
+  have hc : p.ψ.Etale := Algebra.Etale.of_isLocalizationAway r
+  have charted_rat : Jacobi.Charted ℚ (fun j => p.ψ (P.y j : S.A)) := by
+    have e : (MvPolynomial.aeval (R := ℚ) fun j => p.ψ (P.y j : S.A)) =
+        p.ψ.toRatAlgHom.comp (MvPolynomial.aeval fun j => (P.y j : S.A)) :=
+      MvPolynomial.algHom_ext fun j => by simp
+    unfold Jacobi.Charted
+    rw [e]
+    exact RingHom.Etale.stableUnderComposition _ _ P.charted_rat hc
+  exact pass_anchors (H := S.H) P.y p
+    (fun j h => P.ne_one j (Units.ext (hinjp (h.trans (map_one p.ψ).symm)))) hi
+    (charted_of_rat _ charted_rat)
+
 end SectionConjecture.LogBound.SeedBridge
