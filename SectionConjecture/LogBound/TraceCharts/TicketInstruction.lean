@@ -181,7 +181,9 @@ attribute [instance] IdempotentBridge.ring
 theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers →+* Ω}
     (β : a.IdempotentBridge F levels e₀ he₀ uA uC) {r : Towers}
     (hr : r ∈ a.readable F levels e₀ he₀) (hi : IsIdempotentElem r) : uA r = uC r := by
-  have key : ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r := by
+  have key : ∀ r ∈ a.readable F levels e₀ he₀,
+      ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r := by
+    intro r hr
     refine Subring.closure_induction
       (p := fun r _ => ∃ h : β.Φ r ∈ β.R₀, β.sA ⟨_, h⟩ = uA r ∧ β.sC ⟨_, h⟩ = uC r)
       ?_ ?_ ?_ ?_ ?_ ?_ hr
@@ -204,16 +206,20 @@ theorem IdempotentBridge.eq_of_idem {Ω : Type} [CommRing Ω] {uA uC : Towers �
       have h : β.Φ (x * y) ∈ β.R₀ := by rw [map_mul]; exact mul_mem hx hy
       have e : (⟨_, h⟩ : β.R₀) = ⟨_, hx⟩ * ⟨_, hy⟩ := Subtype.ext (map_mul β.Φ x y)
       exact ⟨h, by rw [e, map_mul, ax, ay, map_mul], by rw [e, map_mul, cx, cy, map_mul]⟩
-  obtain ⟨h, hA, hC⟩ := key
+  have zero : ∀ r ∈ a.readable F levels e₀ he₀, β.Φ r = 0 → uA r = uC r := by
+    intro r hr h0
+    obtain ⟨h, hA, hC⟩ := key r hr
+    have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext h0
+    rw [← hA, ← hC, e, map_zero, map_zero]
   have hx : IsIdempotentElem (β.Φ r) := by
     unfold IsIdempotentElem
     rw [← map_mul, hi.eq]
-  rw [← hA, ← hC]
-  rcases β.idem _ h hx with h0 | h1
-  · have e : (⟨_, h⟩ : β.R₀) = 0 := Subtype.ext h0
-    rw [e, map_zero, map_zero]
-  · have e : (⟨_, h⟩ : β.R₀) = 1 := Subtype.ext h1
-    rw [e, map_one, map_one]
+  rcases β.idem _ (key r hr).1 hx with h0 | h1
+  · exact zero r hr h0
+  · have hr' : 1 - r ∈ a.readable F levels e₀ he₀ := sub_mem (one_mem _) hr
+    have h' := zero (1 - r) hr' (by rw [map_sub, map_one, h1, sub_self])
+    rw [map_sub, map_sub, map_one, map_one] at h'
+    exact sub_right_injective h'
 
 /-- A bridge between two tickets gives them the same changes of frame. -/
 theorem IdempotentBridge.raw_eq {uA uC : Towers →+* qbar}
