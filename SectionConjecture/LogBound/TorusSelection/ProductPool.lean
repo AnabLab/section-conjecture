@@ -110,7 +110,7 @@ def SeedSite.ProductPrices
       ∀ {b : ℕ} {Y : Type} (js : Fin (b + 1) → Jᵣ t) (sh : Fin (b + 1) → Equiv.Perm Y)
         (γ : ((X₀ t).route js sh).Markings M (W₀ t)), Lit (w t x) ((X₀ t).route js sh) γ
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 /-- At any chosen height scale, retain the receiver prices on the same ink. -/
 theorem SeedSite.product_pool_at
     (s : SeedSite r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val z)
@@ -161,7 +161,7 @@ theorem SeedSite.product_both
   · exact (hclock κ hκ).trans (mul_le_mul (le_max_right A B) hc
       (add_nonneg zero_le_one (Real.log_nonneg hκ)) (hB.trans (le_max_right A B)))
 
-set_option maxHeartbeats 500000 in
+set_option maxHeartbeats 400000 in
 /-- Each seed has the common level. Both the price and the slope
 bound are fixed before the scale, level and embedding are chosen.
 No nonemptiness hypothesis on the family is required. -/

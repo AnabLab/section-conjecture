@@ -292,6 +292,9 @@ variable (s : SeedSite r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val 
   (HOk : ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i
     (hi : b.plan.threshold ≤ i) (P : Packet a.r q.E q.D z.B
       (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
+      (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (_ : SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
+        (fun _ => le_rfl) (SeedFrames.bottomProduct F.frames 1).val)
     (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d),
     c.Ordinary → c.HBlocks (Division.Slots e.Y e.Y f.π.a) r₀ (TorusLevels.ruleCharge s.Q).value
       V₀ → Prop)
@@ -304,8 +307,8 @@ set_option genSizeOfSpec false in
 /-- **The choices of a registered seed design** on the site `s`, the books, the picked
 choices and the marking levels. The plans are prepared with the site's conclusion and
 `Extra` at every admitted stage, and `Pre` records what else the preparation says of each
-plan. At every packet and family of centres the choices are those of `PacketChoices`, and
-the receipt points are those of the same packet. -/
+plan. At every packet and family of centres the receipt points are chosen first, and the
+choices are those of `PacketChoices` with `HOk` at exactly these points. -/
 structure SeedChoices where
   w : ∀ j, Charges q j
   G₁ : ℕ → ℕ → ℝ
@@ -315,19 +318,19 @@ structure SeedChoices where
   pre : ∀ j, Pre j (w j) (G₁ j) (b j)
   ready : ∀ j i, (b j).plan.threshold ≤ i → s.Ready q j i ∧ Extra j i
   hlifts : (lifts : ℕ) = Module.finrank (Localization.Away r.P.d) (r.P.Cover Bᵣ.ring)
-  packet : ∀ j i (hi : (b j).plan.threshold ≤ i),
-    MarkedLimits.Accurate a.r q.D (b j).plan.watch i →
-    ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-      q.t i (q.w j).w.q), (∀ l : P.Label, MarkedCentres.Centre P l q.Hl) →
-      PacketChoices F (w j) (books j) (G₁ j) (b j) hi P (pick j (b j).plan i hi P)
-        (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
-        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀ (OrdOk j (b j) i hi P)
-        (HOk j (b j) i hi P)
   points : ∀ j i, (b j).plan.threshold ≤ i →
     ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
       q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
       SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
         (fun _ => le_rfl) C₁
+  packet : ∀ j i (hi : (b j).plan.threshold ≤ i),
+    MarkedLimits.Accurate a.r q.D (b j).plan.watch i →
+    ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+      q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
+      PacketChoices F (w j) (books j) (G₁ j) (b j) hi P (pick j (b j).plan i hi P)
+        (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
+        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀ (OrdOk j (b j) i hi P)
+        (HOk j (b j) i hi P Ce (points j i hi P Ce))
 
 set_option linter.unusedSectionVars false in
 /-- **The ordinary banks** (input of `SeedSite.choices`). For every plan prepared on the
@@ -350,21 +353,25 @@ def OrdinaryBanks : Prop :=
 set_option linter.unusedSectionVars false in
 /-- **The H banks** (input of `SeedSite.choices`). In the same situation as
 `OrdinaryBanks`: past some delay, for the common choices issued on the seed spread and any
-ordinary banks with an origin, both H banks satisfying `HOk` and covering the slices. -/
+ordinary banks with an origin, both H banks satisfying `HOk` and covering the slices. `HOk`
+sees the family of centres `Ce` and the receipt points `pts` of the packet, which are given
+before the delay; `SeedSite.choices` passes the points `D.points` of the design. -/
 def HBanks : Prop :=
   ∀ j w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
     w₀.OnPacket (books j) G₁ b → Pre j w₀ G₁ b →
     ∀ i (hi : b.plan.threshold ≤ i), s.Ready q j i ∧ Extra j i →
     MarkedLimits.Accurate a.r q.D b.plan.watch i →
     ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-      q.t i (q.w j).w.q) (_ : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
+      q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (pts : SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
+        (fun _ => le_rfl) C₁),
     ∃ delayH : ℕ → ℕ, ∀ delay, delayH ≤ delay → ∀ cost
       (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d),
       SeedIssued F w₀ (books j) G₁ b hi P (pick j b.plan i hi P) (levels j b.plan i hi P)
         (top i) (fun ν y t => (hlev j b.plan i hi P ν y t).2) ξc cost delay c →
       ∀ o : Σ o : c.Ordinary, c.Origin o,
       ∃ h : c.HBlocks (Division.Slots e.Y e.Y f.π.a) r₀ (TorusLevels.ruleCharge s.Q).value V₀,
-        HOk j b i hi P c o.1 h ∧ PreparedPlan.DirectCommon.Slices o.1 h e.g.roof
+        HOk j b i hi P Ce pts c o.1 h ∧ PreparedPlan.DirectCommon.Slices o.1 h e.g.roof
 
 variable {s books Pre pick top levels hlev ξc lifts r₀ V₀ Extra OrdOk HOk}
 
@@ -430,6 +437,8 @@ theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
     Nonempty (SeedChoices s books Pre pick top levels hlev ξc lifts r₀ V₀ Extra OrdOk HOk) := by
   obtain ⟨w', G₁, b, grows, hb⟩ := prep (fun j i => s.Ready q j i ∧ Extra j i)
     (fun j => (s.receivers q hF j).and (hextra j))
+  have hpts := fun n i (hi : (b n).plan.threshold ≤ i) P Ce =>
+    s.seedPoints χ₀ u₀ ((hb n).2.2 i hi).1 P Ce (pair n i P Ce)
   have hcom : ∀ j i (hi : (b j).plan.threshold ≤ i)
       (hw : MarkedLimits.Accurate a.r q.D (b j).plan.watch i)
       (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
@@ -437,12 +446,12 @@ theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
       Nonempty (PacketChoices F (w' j) (books j) (G₁ j) (b j) hi P (pick j (b j).plan i hi P)
         (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
         ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀ (OrdOk j (b j) i hi P)
-        (HOk j (b j) i hi P)) := by
+        (HOk j (b j) i hi P Ce (Classical.choice (hpts j i hi P Ce)))) := by
     intro j i hi hw P Ce
     obtain ⟨dO, hO⟩ := ordinary j (w' j) (G₁ j) (b j) (hb j).1 (hb j).2.1 i hi
       ((hb j).2.2 i hi) hw P Ce
     obtain ⟨dH, hH⟩ := hbanks j (w' j) (G₁ j) (b j) (hb j).1 (hb j).2.1 i hi
-      ((hb j).2.2 i hi) hw P Ce
+      ((hb j).2.2 i hi) hw P Ce (Classical.choice (hpts j i hi P Ce))
     obtain ⟨cost, -, hd⟩ := (hb j).1.issued hi P (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring))
       lifts (seedSpreadFrames F (b j) (books j) (pick j (b j).plan i hi P)
         (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
@@ -458,8 +467,6 @@ theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
              slices := hs
              ordOk := hg
              hOk := hh }⟩
-  have hpts := fun n i hi P Ce =>
-    s.seedPoints χ₀ u₀ ((hb n).2.2 i hi).1 P Ce (pair n i P Ce)
   exact ⟨{ w := w', G₁ := G₁, b := b, grows := grows
            onPacket := fun j => (hb j).1
            pre := fun j => (hb j).2.1
@@ -545,14 +552,18 @@ structure SeedRules where
         q.t i (q.w j).w.q)
       (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d)
       (o : c.Ordinary), c.Origin o → Prop
-  /-- What the producer of the H banks records of them. -/
+  /-- What the producer of the H banks records of them, at the family of centres and the
+  receipt points of the packet. -/
   hOk : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
     (d : PriceInputs q cert),
     ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i (hi : b.plan.threshold ≤ i)
       (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-        q.t i (q.w j).w.q)
+        q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (_ : SeedPoints Ls m.site.patch m.site.right m.site.Y a.r P Ce m.site.R₀' m.site.ε
+        m.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
+        (SeedFrames.bottomProduct F.frames 1).val)
       (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d),
       c.Ordinary → c.HBlocks (Division.Slots e.Y e.Y f.π.a) d.r₀
         (TorusLevels.ruleCharge m.site.Q).value V₀ → Prop
