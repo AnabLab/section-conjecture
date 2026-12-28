@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.SeedBridge.MarkedLevel
 import SectionConjecture.LogBound.CurveAnchor.ChartAnchors
+import SectionConjecture.LogBound.TorusCharts.JointDesk
 
 /-!
 # The abelian data of the prefix on the Kummer chart
@@ -11,8 +12,8 @@ construct every input of `marked_sector_tests` that does not involve the spread:
 
 * the number field of constants, containing `Complex.I` and a prescribed lower bound;
 * the chart `S`, with the torus coordinates `y` as étale coordinates over the constants and
-  over `ℚ`, every `y j - 1` a unit, and a prescribed finite family of functions of `U`
-  inverted (for the later spread);
+  over `ℚ`, no coordinate equal to `1`, and a prescribed finite family of functions of `U`
+  on the chart (for the later spread; units are made by principal shrinking);
 * the descended abelian variety, its universal vector extension and the section `Z` over the
   chart, a Betti basis, a continuous logarithm `L` and the adapted panel `Standard`;
 * the generic desk with its bijective pass, the comparison with the generic point of `U`, and
@@ -52,7 +53,7 @@ local notation "h₀" => n + AGp.dim (model Gav)
 
 /-- **The abelian data of the prefix on one chart** (piece IV of the prefix input). The torus
 coordinates `y` of `S`, read in `K` by the injective `ι` as `U.coords K`, are étale coordinates
-over the constants and over `ℚ`, and every `y j - 1` is a unit. Over `S.H` there are the
+over the constants and over `ℚ`, and none of them is `1`. Over `S.H` there are the
 descended abelian variety `G`, its universal extension `Ev` with the section `Z`, a Betti
 basis `a`, a logarithm `L` of `Z` and the adapted panel `A`; the generic desk `D₀` reads `S`
 through `ι`, `Z` is the generic point of `U` at its mark, and `t` is the flag data on it with
@@ -70,8 +71,8 @@ structure AbelianPrefix (hh : U.h ≠ 0)
   inj : Function.Injective ι
   /-- The coordinates are read as the torus coordinates of `U`. -/
   coord : ∀ j, ι (y j) = U.coords K j
-  /-- Every `y j - 1` is a unit on the chart. -/
-  sub_one : ∀ j, IsUnit ((y j : S.A) - 1)
+  /-- No coordinate is `1`. -/
+  ne_one : ∀ j, y j ≠ 1
   /-- The coordinates are étale over the constants. -/
   charted : Jacobi.Charted E₀ (fun j => (y j : S.A))
   /-- The coordinates are étale over `ℚ`. -/
@@ -127,26 +128,45 @@ structure AbelianPrefix (hh : U.h ≠ 0)
   /-- The coordinates of the flag data are those of the chart. -/
   ht : ∀ j, t.y j = D₀.val (p₀.ψ (y j))
 
-/-- **The first chart of the prefix.** For every number field `F₁`, every finite family `bs`
-of nonzero functions of `U` and every finite family `cs` of regular functions on `U`, there are
-a number field `E₀ ⊇ F₁` containing `Complex.I`, an affine chart `S` over it and the abelian
-data of the prefix on `S`, with every function of `bs` a unit on `S` and every function of `cs`
-a function on `S`. The families are fixed on `U` before the chart is chosen, so `E₀` contains
-the constants they need (`joint_desk`). Trperiod 1092–1157, trmark 95–119. -/
-theorem exists_abelianPrefix [IsAlgClosed k] (hh : U.h ≠ 0)
+/-- **The first chart of the prefix.** For a point `o` of `U`, every number field `F₁` and
+every finite family `cs` of regular functions on `U`, there are a number field `E₀ ⊇ F₁`
+containing `Complex.I`, an affine chart `S` over it and the abelian data of the prefix on `S`,
+with every function of `cs` a function on `S`. The family is fixed on `U` before the chart is
+chosen, so `E₀` contains the constants it needs (`TorusCharts.ScalarOpen.joint_desk`);
+functions that must become units are inverted afterwards by `AbelianPrefix.away`.
+Trperiod 1092–1157, trmark 95–119. -/
+theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh : U.h ≠ 0)
     (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
     (F₁ : IntermediateField ℚ ℂ) [FiniteDimensional ℚ F₁]
-    (bs : Finset (MvPolynomial (Fin n) U.C.R)) (hbs : ∀ b ∈ bs, b ≠ 0)
     (cs : Finset (Localization.Away U.h)) (hp : 0 < h₀) :
     ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
       (P : AbelianPrefix U hh hinj S),
-      F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ (∀ b ∈ bs, ∃ v : S.Aˣ, P.ι v = algebraMap _ K b) ∧
-      ∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c := by
+      F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ ∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c := by
   sorry
 
 variable {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
     {E₀ : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E₀] {S : Jacobi.AffineChart E₀}
 
+omit [Tangent.Current] [CharZero k] [Algebra.IsAlgebraic ℚ k] [CharZero K] [Algebra K ℂ]
+  [Algebra k ℂ] [IsScalarTower k K ℂ] [Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K] in
+/-- The generic point of `U` moves along every map of generic fields over the functions of
+`U`. -/
+private theorem generic_change {K' : Type} [Field K'] [Algebra k K']
+    [Algebra (MvPolynomial (Fin n) U.C.R) K'] [IsScalarTower k (MvPolynomial (Fin n) U.C.R) K']
+    (f : K →ₐ[k] K')
+    (hf : ∀ r, f (algebraMap (MvPolynomial (Fin n) U.C.R) K r) =
+      algebraMap (MvPolynomial (Fin n) U.C.R) K' r) :
+    U.generic K' = V.family.map f (U.generic K) := by
+  have e : U.chartHom K' = f.comp (U.chartHom K) := AlgHom.ext fun r => (hf _).symm
+  unfold ScalarOpen.generic
+  rw [map_add, V.family.comp, V.family.vector, ← e]
+  congr 2
+  funext i
+  exact (hf _).symm
+
+variable {U}
+
+omit [Tangent.Current] in
 /-- **Pulling the prefix back along an étale map of charts.** Let `c` be an étale map from a
 chart `S'` over the same constants to `S`, and let `S'` be read injectively in a field `K'`
 over `K` (with the same structure over the functions of `U` and over `ℂ`) compatibly with the
@@ -165,8 +185,128 @@ theorem AbelianPrefix.pull (P : AbelianPrefix U hh hinj S) {S' : Jacobi.AffineCh
     (comm : ∀ r, ι' (c.ψ r) = algebraMap K K' (P.ι r)) :
     ∃ P' : AbelianPrefix (K := K') U hh hinj' S',
       (∀ j, (P'.y j : S'.A) = c.ψ (P.y j)) ∧ P'.ι = ι' := by
-  sorry
+  classical
+  let R₀ := MvPolynomial (Fin n) U.C.R
+  have hf (r : R₀) : algebraMap K K' (algebraMap R₀ K r) = algebraMap R₀ K' r :=
+    (IsScalarTower.algebraMap_apply R₀ K K' r).symm
+  let f : K →ₐ[k] K' :=
+    { algebraMap K K' with
+      commutes' := fun r => by
+        change algebraMap K K' (algebraMap k K r) = algebraMap k K' r
+        rw [IsScalarTower.algebraMap_apply k R₀ K, hf,
+          ← IsScalarTower.algebraMap_apply k R₀ K'] }
+  -- the chart map over the constants
+  have hc₀ (r : E₀) : c.ψ (algebraMap E₀ S.A r) = algebraMap E₀ S'.A r :=
+    (c.comm r).trans (congrArg _ (Subtype.ext rfl))
+  let cE : S.A →ₐ[E₀] S'.A := { c.ψ with commutes' := hc₀ }
+  let y' : Fin h₀ → S'.Aˣ := fun j => Units.map c.ψ.toMonoidHom (P.y j)
+  have hy' (j : Fin h₀) : (y' j : S'.A) = c.ψ (P.y j) := rfl
+  have charted : Jacobi.Charted E₀ (fun j => (y' j : S'.A)) := by
+    have e : (MvPolynomial.aeval (R := E₀) fun j => (y' j : S'.A)) =
+        cE.comp (MvPolynomial.aeval fun j => (P.y j : S.A)) :=
+      MvPolynomial.algHom_ext fun j => by simp [cE, y']
+    unfold Jacobi.Charted
+    rw [e]
+    exact RingHom.Etale.stableUnderComposition _ _ P.charted hc
+  have charted_rat : Jacobi.Charted ℚ (fun j => (y' j : S'.A)) := by
+    have e : (MvPolynomial.aeval (R := ℚ) fun j => (y' j : S'.A)) =
+        c.ψ.toRatAlgHom.comp (MvPolynomial.aeval fun j => (P.y j : S.A)) :=
+      MvPolynomial.algHom_ext fun j => by simp [y']
+    unfold Jacobi.Charted
+    rw [e]
+    exact RingHom.Etale.stableUnderComposition _ _ P.charted_rat hc
+  -- the section over the new chart
+  have hZ : (Sp.pt (algebraMap E₀ S.A)).map c.ψ = Sp.pt (algebraMap E₀ S'.A) := by
+    rw [Sp.pt_map]
+    congr 1
+    exact RingHom.ext hc₀
+  let Z' := P.Ev.total.map c.ψ hZ P.Z
+  -- the generic desk of the new chart
+  have eval₀ :
+      (algebraMap P.F₀ ℂ).comp (P.D₀.val.comp P.p₀.ψ) = S.H.eval (P.p₀.lift P.D₀.zero) := by
+    rw [P.p₀.eval_lift, ← P.D₀.embed_comp]
+    rfl
+  have read₀ (r : S.A) : algebraMap K ℂ (P.ι r) = S.H.eval (P.p₀.lift P.D₀.zero) r := by
+    rw [← P.read, P.hσ, ← eval₀]
+    rfl
+  have he (a : E₀) : algebraMap K' ℂ (ι' (algebraMap E₀ S'.A a)) = a.val := by
+    rw [← hc₀, comm, ← IsScalarTower.algebraMap_apply, read₀]
+    exact (S.H.loc _).commutes' a
+  obtain ⟨F₀', D₀', σ', p₀', bij', frac', read', hσ'⟩ :=
+    generic_desk S'.H ι' inj' (algebraMap K' ℂ) he
+  have eval₁ : (algebraMap F₀' ℂ).comp (D₀'.val.comp p₀'.ψ) = S'.H.eval (p₀'.lift D₀'.zero) := by
+    rw [p₀'.eval_lift, ← D₀'.embed_comp]
+    rfl
+  have read₁ (r : S'.A) : algebraMap K' ℂ (ι' r) = S'.H.eval (p₀'.lift D₀'.zero) r := by
+    rw [← read', hσ', ← eval₁]
+    rfl
+  have marks : (S'.H.eval (p₀'.lift D₀'.zero)).comp c.ψ = S.H.eval (P.p₀.lift P.D₀.zero) := by
+    ext r
+    rw [RingHom.comp_apply, ← read₁, comm, ← IsScalarTower.algebraMap_apply, read₀]
+  have step : atMark (H := S'.H) P.Ev.total Z' (p₀'.lift D₀'.zero) =
+      atMark (H := S.H) P.Ev.total P.Z (P.p₀.lift P.D₀.zero) := by
+    unfold atMark
+    refine Subtype.ext ((P.Z.val.map_map c.ψ (S'.H.eval (p₀'.lift D₀'.zero))).trans ?_)
+    rw [marks]
+    rfl
+  have hgen : atMark (H := S'.H) P.Ev.total Z' (p₀'.lift D₀'.zero) =
+      P.cart.pt P.e (V.E.total.map (algebraMap K' ℂ)
+        (by simp [IsScalarTower.algebraMap_eq k K' ℂ]) (U.generic K')) := by
+    rw [step, P.hgen]
+    congr 1
+    rw [generic_change U f hf]
+    refine ((AGp.map_map (G := V.E.total) f.toRingHom _ (algebraMap K' ℂ) _
+      (U.generic K)).trans ?_).symm
+    exact DFunLike.congr_fun (AGp.map_congr
+      (RingHom.ext fun x => (IsScalarTower.algebraMap_apply K K' ℂ x).symm)) _
+  -- the logarithm and the adapted panel
+  obtain ⟨⟨c₀, hc₀'⟩, hlog⟩ := marked_standard (H := S'.H) P.abVar P.universal Z' P.a
+  obtain ⟨L', -, hL', ⟨A'⟩⟩ := hlog c₀ hc₀'
+  -- the flag data on the new desk
+  let Y'' : Fin h₀ → F₀' := fun j => D₀'.val (p₀'.ψ (y' j))
+  have coord (j : Fin h₀) : ι' (y' j) = U.coords K' j := by
+    rw [hy', comm, P.coord]
+    exact hf _
+  have coordσ (j : Fin h₀) : σ' (Y'' j) = U.coords K' j := (read' _).trans (coord j)
+  have ind : AlgebraicIndependent ℚ Y'' := by
+    apply AlgebraicIndependent.of_comp σ'.toRatAlgHom
+    rw [show σ'.toRatAlgHom ∘ Y'' = U.coords K' from funext coordσ]
+    exact U.coords_independent hh hinj'
+  have rig (d : Derivation ℚ F₀' F₀') (hd : ∀ j, d (Y'' j) = 0) : d = 0 := by
+    have hz (a : D₀'.A) : d (D₀'.val a) = 0 := by
+      obtain ⟨r, rfl⟩ := bij'.2 a
+      refine deriv_eq_zero_of_etale charted_rat (D₀'.val.comp p₀'.ψ) d (fun x => ?_) r
+      let := ((D₀'.val.comp p₀'.ψ).comp
+        (MvPolynomial.aeval (R := ℚ) fun j => (y' j : S'.A)).toRingHom).toAlgebra
+      have : IsScalarTower ℚ (MvPolynomial (Fin h₀) ℚ) F₀' :=
+        .of_algebraMap_eq' (RingHom.ext_rat _ _)
+      exact MvPolynomial.derivation_eq_zero_of_forall_mem_vars
+        (D := d.compAlgebraMap (MvPolynomial (Fin h₀) ℚ)) (f := x) fun j _ => by
+          have e : algebraMap (MvPolynomial (Fin h₀) ℚ) F₀' (X j) = Y'' j := by
+            change D₀'.val (p₀'.ψ (MvPolynomial.aeval (fun j => (y' j : S'.A)) (X j))) = _
+            rw [MvPolynomial.aeval_X]
+          change d (algebraMap (MvPolynomial (Fin h₀) ℚ) F₀' (X j)) = 0
+          rw [e]
+          exact hd j
+    let := D₀'.val.toAlgebra
+    have : IsFractionRing D₀'.A F₀' := frac'
+    exact Derivation.eq_zero_of_isLocalization (nonZeroDivisors D₀'.A) F₀' d hz
+  let T := FlagData.ofCoordinates Y'' ind rig 0
+  obtain ⟨t', ht', orig'⟩ :=
+    A'.scalar_jets U hL' D₀' p₀' P.cart P.e hgen hh hinj' T σ' coordσ hσ'
+  have ne_one (j : Fin h₀) : y' j ≠ 1 := by
+    intro h
+    apply P.ne_one j
+    apply Units.ext
+    apply P.inj
+    apply (algebraMap K K').injective
+    rw [← comm, ← hy', h]
+    simp
+  exact ⟨⟨y', ι', inj', coord, ne_one, charted, charted_rat, P.G, P.abVar, P.Ev, P.universal,
+    Z', L', P.a, A', hL', P.ι₀, P.cart, P.e, F₀', D₀', p₀', bij', frac', hgen, t', σ', orig',
+    hσ', read', fun j => congrFun ht' j⟩, fun j => rfl, rfl⟩
 
+omit [Tangent.Current] in
 /-- **Principal shrinking of the prefix.** The abelian data of the prefix restrict to every
 principal open of the chart, with the same coordinates and the same reading in `K`. This is
 the final common shrink of the later prefix pieces, taken before the Kummer anchors; it is
@@ -175,7 +315,33 @@ theorem AbelianPrefix.away (P : AbelianPrefix U hh hinj S) {f : S.A}
     (W : Jacobi.AffineChart.Away S f) :
     ∃ P' : AbelianPrefix U hh hinj W.U,
       (∀ j, (P'.y j : W.U.A) = W.loc.ψ (P.y j)) ∧ ∀ r, P'.ι (W.loc.ψ r) = P.ι r := by
-  sorry
+  classical
+  let := W.loc.ψ.toAlgebra
+  have hloc : IsLocalization.Away f W.U.A := W.inlet.away
+  have hc : W.loc.ψ.Etale := Algebra.Etale.of_isLocalizationAway f
+  have hf : IsUnit (P.ι f) := by
+    refine isUnit_iff_ne_zero.mpr fun h0 => ?_
+    have hf0 : f = 0 := P.inj (h0.trans (map_zero _).symm)
+    have hu : IsUnit (W.loc.ψ f) := IsLocalization.Away.algebraMap_isUnit f
+    rw [(congrArg W.loc.ψ hf0).trans (map_zero _)] at hu
+    exact not_isUnit_zero hu
+  let ι' : W.U.A →+* K := IsLocalization.Away.lift f hf
+  have comm (r : S.A) : ι' (W.loc.ψ r) = algebraMap K K (P.ι r) :=
+    IsLocalization.Away.lift_eq f hf r
+  have inj' : Function.Injective ι' := by
+    unfold ι' IsLocalization.Away.lift
+    rw [IsLocalization.lift_injective_iff]
+    intro x y
+    constructor
+    · intro h
+      have e := congrArg ι' h
+      rwa [IsLocalization.Away.lift_eq, IsLocalization.Away.lift_eq] at e
+    · intro h
+      rw [P.inj h]
+  obtain ⟨P', hy, hι⟩ := P.pull W.loc hc (K' := K) hinj ι' inj' comm
+  refine ⟨P', hy, fun r => ?_⟩
+  rw [hι]
+  simpa using comm r
 
 /-- **The Kummer anchors of the prefix**, at the identity pass of the chart (the inputs of
 `marked_sector_tests` on lines 72–75 at `S := H`, `p := Pass.id H`). The chart is charted
@@ -183,11 +349,6 @@ by the coordinates, so no shrinking is needed (`KummerPanel.chart_anchors`). -/
 theorem AbelianPrefix.anchors (P : AbelianPrefix U hh hinj S) (hi : Complex.I ∈ E₀) :
     ∃ (z : Fin h₀ → C(S.H.Mark, ℂ)) (hz : ∀ j s, Complex.exp (z j s) = S.H.eval s (P.y j)),
       ∀ j, CurveDetection.Anchor ((kummerPanel (hz j)).pull (Pass.id S.H)) := by
-  have hy (j : Fin h₀) : P.y j ≠ 1 := by
-    intro h
-    have hu := P.sub_one j
-    rw [h, Units.val_one, sub_self] at hu
-    exact not_isUnit_zero hu
-  exact chart_anchors (H := S.H) P.y hy hi P.charted
+  exact chart_anchors (H := S.H) P.y P.ne_one hi P.charted
 
 end SectionConjecture.LogBound.SeedBridge
