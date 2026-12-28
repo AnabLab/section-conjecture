@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.PointedAxes
 import SectionConjecture.LogBound.PlaneAnchor.NodeField
 import SectionConjecture.LogBound.PlaneAnchor.FiniteOrbit
+import SectionConjecture.LogBound.PlaneAnchor.Projection
 
 /-!
 # The labelled plane configuration over the function field
@@ -30,12 +31,6 @@ finite extension `E ⊆ ℂ`, at the embedding `algebraMap K ℂ`. -/
 theorem field_configuration (X : SchFT K) [Smooth X.π] [IsProjective X.π]
     (m : ℕ) (hm : ∀ x, X.π.rdim x = m) (hpos : 1 ≤ m) {p q : X.ratPt} (hne : p ≠ q)
     [PathConnectedSpace (X.pt (Sp.pt (algebraMap K ℂ)))]
-    (avoid : ∀ {κ : Type} [Fintype κ] {T : Type} [Preaffine T] [Affine T]
-      {Z : Set T} (_ : ZConstructible Z) {m : ℕ} (_ : zdim Z < m)
-      (A : T → Matrix (Fin m) κ ℂ) (_ : ∀ i j, Regular fun t => A t i j)
-      (_ : ∀ t ∈ Z, Function.Surjective (A t).mulVec),
-      ∃ U : Set (κ → ℂ), ZOpen U ∧ U.Nonempty ∧
-        ∀ u ∈ U, ∀ t ∈ Z, (A t).mulVec u ≠ 0)
     {n : ℕ} (hn : 7 ≤ n) :
     ∃ M : PointedModel X p q n,
       letI := Fintype.ofFinite M.sectionJ.ι
@@ -66,7 +61,8 @@ theorem field_configuration (X : SchFT K) [Smooth X.π] [IsProjective X.π]
     MorphismProperty.of_isPullback (P := @IsProjective) b.pb inferInstance
   have hd : ∀ z, (M.C.baseChange (Sp.map (algebraMap K ℂ))).π.rdim z = 1 :=
     fun z => (b.rdim_π z).trans (M.dim _)
-  obtain ⟨c, d, hX, hP, fX, fP, T, V, -, eqs⟩ := PointedModel.exists_pointed_equations M b avoid hn
+  obtain ⟨c, d, hX, hP, fX, fP, T, V, -, eqs⟩ :=
+    PointedModel.exists_pointed_equations M b @Projection.avoid_kernels hn
   have : Uncountable ℂ := Complex.ofReal_injective.uncountable
   obtain ⟨E, fin, split⟩ := split_finite_orbit M.C (locus hP (algebraMap K ℂ))
     (locus_finite hP b hd T) (fun τ x hx => locus_stable hP τ x hx)
