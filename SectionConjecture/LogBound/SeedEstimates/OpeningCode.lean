@@ -76,15 +76,4 @@ theorem opening_code {x' : D.B →+* ℂ} (w : Sol x' F.A) {P B : GL I ℤ_[2]}
     exact ArithmeticSystem.toSpool_low size _
   rw [low, map_mul, map_inv, inv_mul_cancel_right]
 
-/-- Read the change of the zero vertex on the left. The factor on
-the right is the leaf comparison in its prescribed domain coordinates. -/
-theorem opening_product {K : Region} {G : GL I ℤ_[2]} {issued raw : GL I (Word K)}
-    (change : ∀ F' Q, reduceP K (Q * (G * F')⁻¹) * issued = reduceP K (Q * F'⁻¹) * raw)
-    (B : GL I ℤ_[2]) :
-    reduceP K G = issued * raw⁻¹ ∧
-    reduceP K (G * B) = issued * raw⁻¹ * reduceP K B := by
-  have eq : (reduceP K G)⁻¹ * issued = raw := by simpa using change 1 1
-  have left := (eq_mul_inv_iff_mul_eq.mpr (inv_mul_eq_iff_eq_mul.mp eq).symm)
-  exact ⟨left, by rw [map_mul, left]⟩
-
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep.RoomCap
