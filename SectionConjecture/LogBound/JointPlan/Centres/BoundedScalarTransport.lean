@@ -35,7 +35,7 @@ theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
   funext i
   rcases i with i | i
   · change (0 : ℂ) = (Pi.single (Sum.inr (e a) : Params) t : Params → ℂ) (.inl i)
-    simp [Pi.single_apply]
+    simp
   · obtain ⟨i, rfl⟩ := e.surjective i
     rw [ev]
     by_cases hi : i = a
@@ -44,7 +44,7 @@ theorem scalarIn_single (a : LongScalar Z₀) (t : ℂ) :
     · have he : (Sum.inr (e i) : Params) ≠ Sum.inr (e a) := fun h => hi (e.injective (Sum.inr.inj h))
       rw [Pi.single_eq_of_ne hi]
       symm
-      exact Pi.single_eq_of_ne he t
+      exact Pi.single_eq_of_ne (M := fun _ : Params => ℂ) he t
 
 private theorem scalarPure_entry_le {C : ℝ} (hC : 0 ≤ C) {o : O.α → ℂ}
     (ho : ∀ i, ‖o i‖ ≤ C) (l : LongScalar Z₀) :
