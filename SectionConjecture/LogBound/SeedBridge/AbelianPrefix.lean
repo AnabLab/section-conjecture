@@ -51,6 +51,35 @@ variable {k K : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
 local notation "h₀" => n + AGp.dim (model Gav)
 
+section Charted
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial
+
+omit [Tangent.Current] in
+/-- Coordinates that are étale over `ℚ` are étale over every number field of constants
+(cancellation of the étale map `ℚ[X] → E[X]`). -/
+theorem charted_of_rat {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E] {A : Type}
+    [CommRing A] [Algebra E A] [Algebra ℚ A] [IsScalarTower ℚ E A] {ι : Type} (z : ι → A)
+    (h : Jacobi.Charted ℚ z) : Jacobi.Charted E z := by
+  classical
+  let := (MvPolynomial.aeval (R := ℚ) z).toRingHom.toAlgebra
+  let := (MvPolynomial.aeval (R := E) z).toRingHom.toAlgebra
+  have he : Algebra.Etale ℚ E := ⟨Algebra.FormallyEtale.of_isSeparable _ _,
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  have hpoly : (algebraMap (MvPolynomial ι ℚ) (MvPolynomial ι E)).Etale :=
+    RingHom.Etale.isStableUnderBaseChange ℚ E (MvPolynomial ι ℚ) (MvPolynomial ι E)
+      (RingHom.etale_algebraMap.mpr he)
+  have : Algebra.Etale (MvPolynomial ι ℚ) (MvPolynomial ι E) :=
+    RingHom.etale_algebraMap.mp hpoly
+  have : Algebra.Etale (MvPolynomial ι ℚ) A := h
+  have : IsScalarTower (MvPolynomial ι ℚ) (MvPolynomial ι E) A :=
+    IsScalarTower.of_algebraMap_eq fun q => by
+      change MvPolynomial.aeval z q = MvPolynomial.aeval z (algebraMap _ _ q)
+      rw [MvPolynomial.algebraMap_def, MvPolynomial.aeval_map_algebraMap]
+  exact Algebra.Etale.of_restrictScalars (MvPolynomial ι ℚ) (MvPolynomial ι E) A
+
+end Charted
+
 /-- **The abelian data of the prefix on one chart** (piece IV of the prefix input). The torus
 coordinates `y` of `S`, read in `K` by the injective `ι` as `U.coords K`, are étale coordinates
 over the constants and over `ℚ`, and none of them is `1`. Over `S.H` there are the
@@ -128,21 +157,6 @@ structure AbelianPrefix (hh : U.h ≠ 0)
   /-- The coordinates of the flag data are those of the chart. -/
   ht : ∀ j, t.y j = D₀.val (p₀.ψ (y j))
 
-/-- **The first chart of the prefix.** For a point `o` of `U`, every number field `F₁` and
-every finite family `cs` of regular functions on `U`, there are a number field `E₀ ⊇ F₁`
-containing `Complex.I`, an affine chart `S` over it and the abelian data of the prefix on `S`,
-with every function of `cs` a function on `S`. The family is fixed on `U` before the chart is
-chosen, so `E₀` contains the constants it needs (`TorusCharts.ScalarOpen.joint_desk`);
-functions that must become units are inverted afterwards by `AbelianPrefix.away`.
-Trperiod 1092–1157, trmark 95–119. -/
-theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh : U.h ≠ 0)
-    (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
-    (F₁ : IntermediateField ℚ ℂ) [FiniteDimensional ℚ F₁]
-    (cs : Finset (Localization.Away U.h)) (hp : 0 < h₀) :
-    ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
-      (P : AbelianPrefix U hh hinj S),
-      F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ ∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c := by
-  sorry
 
 variable {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
     {E₀ : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E₀] {S : Jacobi.AffineChart E₀}
@@ -342,6 +356,103 @@ theorem AbelianPrefix.away (P : AbelianPrefix U hh hinj S) {f : S.A}
   refine ⟨P', hy, fun r => ?_⟩
   rw [hι]
   simpa using comm r
+
+omit [Tangent.Current] in
+/-- **The first chart of the prefix.** For a point `o` of `U`, every number field `F₁` and
+every finite family `cs` of regular functions on `U`, there are a number field `E₀ ⊇ F₁`
+containing `Complex.I`, an affine chart `S` over it and the abelian data of the prefix on `S`,
+with every function of `cs` a function on `S`. The family is fixed on `U` before the chart is
+chosen, so `E₀` contains the constants it needs (`TorusCharts.ScalarOpen.joint_desk`);
+functions that must become units are inverted afterwards by `AbelianPrefix.away`.
+Trperiod 1092–1157, trmark 95–119. -/
+theorem exists_abelianPrefix [IsAlgClosed k] {T : V.family.B k} (o : U.At T) (hh : U.h ≠ 0)
+    (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
+    (F₁ : IntermediateField ℚ ℂ) [FiniteDimensional ℚ F₁]
+    (cs : Finset (Localization.Away U.h)) (hp : 0 < h₀) :
+    ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
+      (P : AbelianPrefix U hh hinj S),
+      F₁ ≤ E₀ ∧ Complex.I ∈ E₀ ∧ ∀ c ∈ cs, ∃ v : S.A, P.ι v = U.toField hh hinj c := by
+  classical
+  let R₀ := MvPolynomial (Fin n) U.C.R
+  -- the fraction field of the open, embedded compatibly into `K` and `ℂ`
+  have := U.domain o
+  let K₀ := FractionRing R₀
+  have hR : Function.Injective ((algebraMap K ℂ).comp (algebraMap R₀ K)) :=
+    (algebraMap K ℂ).injective.comp hinj
+  let : Algebra K₀ ℂ := (IsFractionRing.lift (K := K₀) hR).toAlgebra
+  let : Algebra K₀ K := (IsFractionRing.lift (K := K₀) hinj).toAlgebra
+  have : CharZero K₀ := charZero_of_injective_algebraMap (algebraMap k K₀).injective
+  have : IsScalarTower k K₀ ℂ := IsScalarTower.of_algebraMap_eq fun c => by
+    change algebraMap k ℂ c = IsFractionRing.lift (K := K₀) hR (algebraMap k K₀ c)
+    rw [IsScalarTower.algebraMap_apply k R₀ K₀, IsFractionRing.lift_algebraMap,
+      RingHom.comp_apply, ← IsScalarTower.algebraMap_apply k R₀ K c,
+      ← IsScalarTower.algebraMap_apply k K ℂ c]
+  have : IsScalarTower R₀ K₀ K :=
+    IsScalarTower.of_algebraMap_eq fun r => (IsFractionRing.lift_algebraMap (K := K₀) hinj r).symm
+  have : IsScalarTower K₀ K ℂ := IsScalarTower.of_algebraMap_eq fun x => by
+    have h := IsLocalization.ringHom_ext (nonZeroDivisors R₀)
+      (j := IsFractionRing.lift (K := K₀) hR)
+      (k := (algebraMap K ℂ).comp (IsFractionRing.lift (K := K₀) hinj))
+      (RingHom.ext fun r => by
+        simp only [RingHom.comp_apply, IsFractionRing.lift_algebraMap]
+        exact (congrArg _ (IsFractionRing.lift_algebraMap (K := K₀) hinj r)).symm)
+    exact RingHom.congr_fun h x
+  have : Algebra.IsAlgebraic R₀ K₀ :=
+    IsFractionRing.comap_isAlgebraic_iff.mpr (Algebra.IsAlgebraic.of_finite K₀ K₀)
+  have hinj₀ : Function.Injective (algebraMap R₀ K₀) := IsFractionRing.injective R₀ K₀
+  -- the constants and the joint chart
+  have : NumberField F₁ := {}
+  obtain ⟨F₀, hF₀, hF₁⟩ := AbelianPanel.retain_constants (algebraMap k ℂ) F₁
+  have := hF₀
+  obtain ⟨A, hA, H, e, hit, hE, -, y, hy, hi, ey, ay, -, F, D, σ, p, bij, frac, agree, val,
+      u, Y, B, a, b, eu, Z, hY, hB, -, hgen, ⟨α⟩, ⟨c₀, hc₀⟩, rest⟩ :=
+    U.joint_desk K₀ o F₀ (cs : Set (Localization.Away U.h)) cs.finite_toSet hp
+  obtain ⟨L, -, log, std, t, ht, orig⟩ := rest α c₀ hc₀
+  let S : Jacobi.AffineChart H.E := { A := H.A, geometric := H.geometric, a := H.a }
+  -- the coordinates
+  have charted_rat : Jacobi.Charted ℚ (fun j => (y j : S.A)) := by
+    have eq : (MvPolynomial.aeval (R := ℚ) fun j => (y j : S.A)).toRingHom =
+        e.symm.toRingHom.comp A.chart := by
+      apply MvPolynomial.ringHom_ext
+      · intro r
+        exact RingHom.congr_fun (Subsingleton.elim
+          ((MvPolynomial.aeval (R := ℚ) fun j => (y j : S.A)).toRingHom.comp MvPolynomial.C)
+          ((e.symm.toRingHom.comp A.chart).comp MvPolynomial.C)) r
+      · intro j
+        simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X,
+          RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+        exact (e.symm_apply_eq.mpr (ey j).symm).symm
+    unfold Jacobi.Charted
+    rw [eq]
+    exact RingHom.Etale.stableUnderComposition _ _ A.etale
+      (RingHom.Etale.of_bijective e.symm.bijective)
+  let ι₀ : S.A →+* K₀ := (U.toField hh hinj₀).comp (A.incl.comp e.toRingHom)
+  have coord (j : Fin h₀) : ι₀ (y j) = U.coords K₀ j := by
+    change U.toField hh hinj₀ (A.incl (e (y j))) = _
+    rw [ay j, ScalarOpen.atCentre_unit, ScalarOpen.toField_algebraMap]
+    rfl
+  let P₀ : AbelianPrefix (K := K₀) U hh hinj₀ S :=
+    ⟨y, ι₀, (U.toField_injective (E := K₀) hh).comp (A.inj.comp e.injective), coord, hy,
+      charted_of_rat _ charted_rat, charted_rat, Y, hY, B, hB, Z, L, α, std, log, u, b, eu,
+      F, D, p, bij, frac, hgen, t, σ, orig, val, agree, ht⟩
+  -- the given generic field
+  let cid : MarkedSystems.Hom S.H S.H := ⟨RingHom.id _, le_rfl, fun _ => rfl⟩
+  obtain ⟨P, -, hPι⟩ := P₀.pull cid (RingHom.Etale.of_bijective Function.bijective_id)
+    (K' := K) hinj ((algebraMap K₀ K).comp ι₀) ((algebraMap K₀ K).injective.comp P₀.inj)
+    (fun _ => rfl)
+  have field : (algebraMap K₀ K).comp (U.toField hh hinj₀) = U.toField hh hinj :=
+    IsLocalization.ringHom_ext (Submonoid.powers U.h) (RingHom.ext fun r => by
+      simp only [RingHom.comp_apply, ScalarOpen.toField_algebraMap]
+      exact (IsScalarTower.algebraMap_apply R₀ K₀ K r).symm)
+  refine ⟨H.E, inferInstance, S, P, ?_, hi, fun c hc => ?_⟩
+  · rw [hE]
+    exact hF₁.trans (IntermediateField.map_mono _ hA)
+  · obtain ⟨r, hr⟩ := hit (Finset.mem_coe.mpr hc)
+    refine ⟨e.symm r, ?_⟩
+    rw [hPι, ← field]
+    change algebraMap K₀ K (U.toField hh hinj₀ (A.incl (e (e.symm r)))) = _
+    rw [RingEquiv.apply_symm_apply, hr]
+    rfl
 
 /-- **The Kummer anchors of the prefix**, at the identity pass of the chart (the inputs of
 `marked_sector_tests` on lines 72–75 at `S := H`, `p := Pass.id H`). The chart is charted
