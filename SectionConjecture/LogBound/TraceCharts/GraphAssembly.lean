@@ -56,14 +56,13 @@ the factorization of the base map in the realization. -/
 theorem desk_eval {D₀ : Hall} (b : Hom R.hall D₀) (ψ : D₀.A →+* T)
     (hb : R.M.D.incl.comp b.ψ = ψ) (x : C.P.Cover B.ring →+* ℂ)
     (m : D₀.Mark) (u : B.Fibre)
-    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
-      (σ.comp u.toRingHom).comp R.M.A.incl)
+    (hx : x.comp R.coverBase = R.M.D.point (σ.comp u.toRingHom))
     (hm : D₀.eval m = σ.comp (u.toRingHom.comp (q.comp ψ))) :
     D₀.eval m = (x.comp R.coverBase).comp b.ψ := by
   refine hm.trans (RingHom.ext fun z => ?_)
   have he : R.M.D.toSpread (b.ψ z) = q (ψ z) :=
     (RingHom.congr_fun R.M.D.toSpread_eq _).trans (congrArg q (RingHom.congr_fun hb z))
-  exact (congrArg (σ.comp u.toRingHom) he.symm).trans (RingHom.congr_fun (R.on_chart x u hx) (b.ψ z)).symm
+  exact (congrArg (σ.comp u.toRingHom) he.symm).trans (RingHom.congr_fun hx (b.ψ z)).symm
 
 omit [IsAlgClosed k] [IsDomain T] in
 /-- Only transport of the rational chart is needed, since the moving
@@ -113,10 +112,9 @@ omit [IsAlgClosed k] [IsDomain T] in
 /-- The central point of a graph above a fibre lift has the correct constants
 for the moving hall, even though the lift is taken on the translated cover. -/
 theorem cover_constants (x : C.P.Cover B.ring →+* ℂ) (u : B.Fibre)
-    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
-      (σ.comp u.toRingHom).comp R.M.A.incl) (c : R.M.A.F) :
+    (hx : x.comp R.coverBase = R.M.D.point (σ.comp u.toRingHom)) (c : R.M.A.F) :
     x (R.coverBase (R.M.D.fieldMap c)) = σ c := by
-  exact (RingHom.congr_fun (R.on_chart x u hx) (R.M.D.fieldMap c)).trans
+  exact (RingHom.congr_fun hx (R.M.D.fieldMap c)).trans
     (R.M.D.point_fieldMap (fibre_point_spreadChart u) c)
 
 /-- Start with the embedding on the cover. Use the very same embedding
@@ -127,10 +125,8 @@ theorem graph_return {D₀ : Hall} (b : Hom R.hall D₀) (ψ : D₀.A →+* T)
     (h : R.M.centre j ∉ R.M.line.holes)
     (clear : SheetAlgebras.ClearOver R.M.line (R.M.centre j) R.coverBase)
     (x y : C.P.Cover B.ring →+* ℂ) (u v : B.Fibre)
-    (hx : x.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
-      (σ.comp u.toRingHom).comp R.M.A.incl)
-    (hy : y.comp ((C.P.fromSpread B.ring).comp R.M.A.incl) =
-      (σ.comp v.toRingHom).comp R.M.A.incl)
+    (hx : x.comp R.coverBase = R.M.D.point (σ.comp u.toRingHom))
+    (hy : y.comp R.coverBase = R.M.D.point (σ.comp v.toRingHom))
     (φ : ℂ →+* ℂ) (hφ : φ.comp (x.comp R.coverBase) = y.comp R.coverBase)
     (m n : D₀.Mark)
     (hm : D₀.eval m = σ.comp (u.toRingHom.comp (q.comp ψ)))

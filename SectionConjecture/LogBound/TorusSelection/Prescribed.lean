@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.JointPlan.Centres.PairedRootReturns
 import SectionConjecture.LogBound.TorusSelection.RealizedTickets
 import SectionConjecture.LogBound.SeedEstimates.TicketEnds
 import SectionConjecture.LogBound.MarkedCharts.DeskReturn
@@ -119,6 +120,20 @@ theorem prescribed_return (p₀ : EmbeddingReturn (R.line extra).cage.W)
   exact ⟨ev, ew, fun hi z x y => E.prescribed a Y R hi p₀.x p₀.y p₀.route z x y
     q.x q.y ev ew q.route hr⟩
 
+/-- The desk reading and both evaluations of the very same line return.
+The point equations are the inputs for `SeedLine.ordinary_ticket`. -/
+def ReadsGraph (x y : r.P.Cover B.ring →+* ℂ) (j : Routes.Vertex Unit Empty 0)
+    (φ : ℂ →+* ℂ) (m n : D.1.Mark) : Prop :=
+    let L := R.line extra
+    ∃ (via : φ.comp (D.1.eval m) = D.1.eval n) (p₀ : EmbeddingReturn L.cage.W),
+      p₀.φ = φ ∧ E.ReadsReturn a Y R p₀ ⟨m, n, φ, via⟩ ∧
+      (∀ z : L.M.D.R, L.cage.W.loc p₀.x (algebraMap L.M.D.R L.M.line.B z) =
+        x (L.coverBase z)) ∧
+      L.cage.W.loc p₀.x L.M.line.w = x (L.coverBase (L.M.centre j)) ∧
+      (∀ z : L.M.D.R, L.cage.W.loc p₀.y (algebraMap L.M.D.R L.M.line.B z) =
+        y (L.coverBase z)) ∧
+      L.cage.W.loc p₀.y L.M.line.w = y (L.coverBase (L.M.centre j))
+
 omit [Algebra.IsAlgebraic ℚ k] in
 set_option maxHeartbeats 600000 in
 /-- Start with the horizontal component of the common translated cover.
@@ -129,37 +144,66 @@ theorem from_graph {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.to
     (hr : (S.addHorizontal H).Translated H.emb i r)
     (j : Routes.Vertex Unit Empty 0)
     (x y : r.P.Cover B.ring →+* ℂ) (u v : B.Fibre)
-    (hx : x.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl) =
-      (H.emb.comp u.toRingHom).comp (R.line extra).M.A.incl)
-    (hy : y.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl) =
-      (H.emb.comp v.toRingHom).comp (R.line extra).M.A.incl)
+    (hx : x.comp (R.line extra).coverBase =
+      (R.line extra).M.D.point (H.emb.comp u.toRingHom))
+    (hy : y.comp (R.line extra).coverBase =
+      (R.line extra).M.D.point (H.emb.comp v.toRingHom))
     (φ : ℂ →+* ℂ)
-    (hφ : φ.comp (x.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl)) =
-      y.comp ((r.P.fromSpread B.ring).comp (R.line extra).M.A.incl))
+    (hφ : φ.comp (x.comp (R.line extra).coverBase) =
+      y.comp (R.line extra).coverBase)
     (m n : D.1.Mark) (δ : D.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ)
     (hm : D.1.eval m = H.emb.comp (u.toRingHom.comp δ))
     (hn : D.1.eval n = H.emb.comp (v.toRingHom.comp δ)) :
-    let L := R.line extra
-    ∃ (via : φ.comp (D.1.eval m) = D.1.eval n) (p₀ : EmbeddingReturn L.cage.W),
-      p₀.φ = φ ∧ E.ReadsReturn a Y R p₀ ⟨m, n, φ, via⟩ ∧
-      (∀ z : L.M.D.R, L.cage.W.loc p₀.x (algebraMap L.M.D.R L.M.line.B z) =
-        x (L.coverBase z)) ∧
-      L.cage.W.loc p₀.x L.M.line.w = x (L.coverBase (L.M.centre j)) ∧
-      (∀ z : L.M.D.R, L.cage.W.loc p₀.y (algebraMap L.M.D.R L.M.line.B z) =
-        y (L.coverBase z)) ∧
-      L.cage.W.loc p₀.y L.M.line.w = y (L.coverBase (L.M.centre j)) := by
+    E.ReadsGraph a Y R x y j φ m n := by
   subst δ
+  unfold ReadsGraph
   intro L
   have ho : L.M.centre j ∉ L.M.line.holes := (E.marked a).ordinary Y R hr j
   have clear : SheetAlgebras.ClearOver L.M.line (L.M.centre j) L.coverBase :=
     L.seedClear (R.frames extra) 0 j
   have hbase : L.M.D.incl.comp (R.base extra).ψ = E.ψ := R.base_eq extra
-  have hmove := L.cover_transport x y φ hφ
   have marks := L.graph_return (D₀ := D.1) j (R.base extra) E.ψ hbase ho clear
-    x y u v hx hy φ hmove m n hm hn
+    x y u v hx hy φ hφ m n hm hn
   obtain ⟨via, p₀, hp, hs, rest⟩ := marks
   have eq := E.prescribed_return a Y R p₀ ⟨m, n, φ, via⟩ hp.symm hs
   exact ⟨via, p₀, hp, eq, rest⟩
+
+local notation "N₁" => r.P.Cover B.ring
+
+set_option maxHeartbeats 800000 in
+/-- At the origin choose the embedding once, before the lifts and rebases.
+The two readings are of the same algebraic point at the two places.
+The target desk lift need only give the conjugate values on the moving
+base. In particular it can be the source lift when these values are fixed. -/
+theorem from_origin {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (hr : (S.addHorizontal H).Translated H.emb i r) (g : k ≃+* k) :
+    ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
+      let chart := (r.P.fromSpread B.ring).comp (R.line extra).M.A.incl
+      let base₀ := (R.line extra).coverBase
+      ∀ (u v : Sol r.P.zeroPoint N₁)
+        (_ : g.toRingHom.comp (u.toRingHom.comp base₀) = v.toRingHom.comp base₀)
+        (s₁ s₂ : N₁ →+* N₁), s₁.comp chart = chart → s₂.comp chart = chart →
+        ∀ (j : Routes.Vertex Unit Empty 0) (m n : D.1.Mark) (δ : D.1.A →+* B.ring),
+          H.spec.comp E.ψ = δ →
+          D.1.eval m = H.emb.comp ((r.P.fibreEquiv B.ring u).toRingHom.comp δ) →
+          D.1.eval n = H.emb.comp ((r.P.fibreEquiv B.ring v).toRingHom.comp δ) →
+          E.ReadsGraph a Y R (H.emb.comp (u.toRingHom.comp s₁))
+            ((H.emb.comp g.toRingHom).comp (u.toRingHom.comp s₂)) j φ.toRingHom m n := by
+  obtain ⟨φ, hφ, _⟩ := LiftPairing.paired_root_returns H.emb (H.emb.comp g.toRingHom)
+  refine ⟨φ, hφ, ?_⟩
+  intro chart base₀ u v h s₁ s₂ h₁ h₂ j m n δ hd hm hn
+  have fixed (s : N₁ →+* N₁) (hs : s.comp chart = chart) : s.comp base₀ = base₀ :=
+    RingHom.ext fun z => RingHom.congr_fun hs ((R.line extra).M.D.ev z)
+  have hf := fixed s₁ h₁
+  have ht := fixed s₂ h₂
+  refine E.from_graph a Y R hr j _ _ (r.P.fibreEquiv B.ring u)
+    (r.P.fibreEquiv B.ring v) ?_ ?_ φ.toRingHom ?_ m n δ hd hm hn
+  · exact RingHom.ext fun z => congrArg (fun w => H.emb (u w)) (RingHom.congr_fun hf z)
+  · exact RingHom.ext fun z => congrArg H.emb
+      ((congrArg (fun w => g (u w)) (RingHom.congr_fun ht z)).trans (RingHom.congr_fun h z))
+  · exact RingHom.ext fun z => (RingHom.congr_fun hφ (u (s₁ (base₀ z)))).trans
+      (congrArg (fun w => H.emb (g (u w))) ((RingHom.congr_fun hf z).trans
+        (RingHom.congr_fun ht z).symm))
 
 end Horizontal.Placement
 end
