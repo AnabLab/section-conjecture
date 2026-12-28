@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.SheetGerm
 import SectionConjecture.LogBound.PriceChange.BeltForms
 import SectionConjecture.LogBound.TraceCharts.OrderedGerm
 import SectionConjecture.LogBound.TraceCharts.RebaseRoute
@@ -188,28 +189,12 @@ theorem physical_germ
     letI : NeZero (graph₀).w := inferInstanceAs (NeZero w₀)
     row.Germ graph₀ cloud x path := by
   let := coordinates (k := k) P₁.plus.toRingHom N₁ mixed
-  have he₁ := C.P.etale B.ring
-  have he₂ : Algebra.Etale (MvPolynomial (X₁ ⊕ I₃) k) ringC :=
-    cover_etale P₁.plus.toRingHom N₁ mixed het
   intro lift t₀ hsum shots
-  have hG := R.ordered_germ allPaths allFrames allLevels Prod.snd ev hx α hincl o P₁ u₁ τ₀
-    b₂ χ r₁ w ev₁ χ₁ hχ hE₁ f₀ j₀ e₀ hj he hρ₁ het hS cuts hg i hT c₀
-    hdom hE b hb hf p₁ hbase hpair η₁ y path hpath lift t₀ hsum
-  let order := row.order.trans (Equiv.prodCongr labels (Equiv.refl (Fin w₀)))
-  obtain ⟨Q', W, V₀, hW, hV, maps, start, cont, hh, hcont, inj⟩ := hG.2 order
-  refine ⟨fun a z => Q' (order a).1 (z • y), V₀, hV, hcont, inj, ?_⟩
-  intro a₁ j l
-  let t := (order a₁).1
-  let moved := (mark t).comp e₀.toRingHom
-  let π' := (π).comp j₀.toRingHom
-  have hπ : (π).comp R.coverBase = π'.comp R.coverBase :=
-    congrArg (fun d : R.M.D.R →+* N₁ => (π).comp d) hj₀.symm
-  have hp : (p₁ (r₁.lift t)).comp π' = xb moved :=
-    (congrArg (fun c : N₁ →+* qbar => c.comp j₀.toRingHom) (hG.1 t)).trans (he₀ _).1
-  have ray := shots he₂ (row.order a₁).1 (he₀ (mark t)).2 hπ (Q' t) (start t) W hW
-    (cont t) hp (fun z hz => (hh t z hz).1) (fun z hz => (hh t z hz).2) (order a₁).2 j l
-  filter_upwards [ray, hV] with z hz hv
-  exact hz (maps hv)
+  refine (R.sheets paths frames levels).physical_germ α o cuts hg i hincl ev hx hT c₀ hdom hE
+    (R.coverDisc H₀ L₀ b) row cloud x P₁ u₁ b₂ χ r₁ w η₁ ev₁ χ₁ hχ hE₁ f₀ j₀ e₀
+    hj he hρ₁ he₀ het hS hb hf labels p₁ hbase hpair y path hpath lift t₀ hsum ?_
+  intro hEt t t' moved π' hv
+  exact shots hEt t hv (congrArg (fun d : R.M.D.R →+* N₁ => (π).comp d) hj₀.symm)
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts
