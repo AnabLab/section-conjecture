@@ -50,7 +50,9 @@ theorem mul (hf : DepthGain e w S C f) (hp : DepthGain e w S C p) :
   refine ⟨add_nonneg ha₀ hb₀, ?_⟩
   rcases ha' with ha' | ha'
   · rcases hb' with hb' | hb'
-    · exact .inl fun j hj => by rw [Pi.add_apply, ha' j hj, hb' j hj, add_zero]
+    · exact .inl fun j hj => by
+        change a j + b j = 0
+        rw [ha' j hj, hb' j hj, add_zero]
     exact .inr (hb'.trans (le_add_of_nonneg_left ha₀))
   exact .inr (ha'.trans (le_add_of_nonneg_right hb₀))
 
@@ -99,7 +101,7 @@ theorem powered (j : J) (hj : 0 ≤ w j) (hp : j ∈ S ∨ C ≤ w j) :
     change ((Finsupp.single j (e j : ℕ) k : ℕ) : ℤ) = 0
     rw [Finsupp.single_eq_of_ne hk, Nat.cast_zero]
   have cost : depth e w (Sew.extend J (Finsupp.single j (e j : ℕ))) = w j := by
-    rw [depth, Fintype.sum_eq_single j]
+    rw [Puiseux.depth, Fintype.sum_eq_single j]
     · change w j / (e j : ℕ) * (((Finsupp.single j (e j : ℕ) j : ℕ) : ℤ) : ℝ) = _
       rw [Finsupp.single_eq_same, Int.cast_natCast, div_mul_cancel₀ _ (by positivity)]
     intro k hk
