@@ -39,7 +39,7 @@ theorem CompatibleFrame.vertical (hD : CompatibleFrame s e D) (i : Fin n) :
     apply AlgHom.ext
     intro a
     rw [hx, hy]
-    simp [Module.Basis.equivFun_self, Pi.single_apply]
+    simp [Module.Basis.equivFun_self] <;> rfl
   subst y
   have proj (v w : Fin n → DualNumber k) :
       W.E.p.pt (base k (DualNumber k)) (split s x v) =

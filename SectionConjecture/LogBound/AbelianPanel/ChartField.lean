@@ -127,7 +127,9 @@ theorem model_on_desk_basis {ι : Type} [Fintype ι] (D₀ : Module.Basis ι k V
         (Z : B.total.pt (Sp.pt (algebraMap H.E H.A))) (d : Module.Basis ι H.E B.total.ratLie),
         Y.AbVar ∧ B.Universal ∧ b.Comm a V.E.p B.p ∧ b.liftBasis d = D₀ ∧
         atMark B.total Z (p.lift D.zero) = b.pt e (V.E.total.map (algebraMap E ℂ)
-          (by simp [Vertical.base, IsScalarTower.algebraMap_eq k E ℂ]) (U.generic E)) := by
+          (by simp [Vertical.base, IsScalarTower.algebraMap_eq k E ℂ]) (U.generic E)) ∧
+        ∃ h : (Sp.pt (algebraMap H.E H.A)).map f = u.pt (Vertical.base k (Localization.Away U.h)),
+          B.total.map f h Z = b.pt rfl U.openSection := by
   obtain ⟨K, hK, l, hl⟩ := U.open_model_basis D₀
   obtain ⟨F₀, hF, hf⟩ := retain_constants (algebraMap k ℂ) K
   refine ⟨F₀, hF, l, ?_⟩
@@ -154,6 +156,6 @@ theorem model_on_desk_basis {ι : Type} [Fintype ι] (D₀ : Module.Basis ι k V
   have e : (Sp.map j.toRingHom).pt (Vertical.base k ℂ) = base H := by
     rw [Sp.map_pt, Vertical.base, Sp.toRingHom_pt, hj]
   exact ⟨_, Y, B, a, b, e, Z, d, hY, hB, comm, hd,
-    openSection_atMark U b e f _ Z hz hh hinj s hs⟩
+    openSection_atMark U b e f _ Z hz hh hinj s hs, _, hz⟩
 
 end SectionConjecture.LogBound.AbelianPanel
