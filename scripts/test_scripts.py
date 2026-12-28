@@ -454,6 +454,52 @@ class LightBuild(unittest.TestCase):
         graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
         self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
 
+    def test_new_imports(self):
+        a, b, c, d, e = ("SectionConjecture." + n for n in "ABCDE")
+        graph = {a: ["Mathlib", "OAI.New"], b: [a], c: [b, d], d: [], e: [d]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value="import Mathlib\n") as git:
+            # C imports A through B. C also loads D, but D's other consumer E is unaffected.
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+            git.assert_called_once_with("show", "HEAD^1:SectionConjecture/A.lean")
+            with mock.patch.object(light, "MAX_IMPORTERS", 2):
+                self.assertEqual(light.scope([self.A])[0], [a, b, c])
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                with self.assertRaisesRegex(ValueError, "2 extra targets"):
+                    light.scope([self.A])
+            # New files have no previous header. Removing or reordering imports
+            # and editing a proof all retain the original light scope.
+            git.reset_mock()
+            self.assertEqual(light.scope([("A", self.A[1])]), ([a], {a}))
+            git.assert_not_called()
+            git.return_value = "import OAI.New\nimport Mathlib\ntheorem test : True := by trivial\n"
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib"]
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib", d]
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+
+    def test_importer_plan(self):
+        a, b, c = ("SectionConjecture." + n for n in "ABC")
+        graph = {a: ["OAI.New"], b: [a], c: [b]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value=""), \
+                mock.patch.object(light, "changed", return_value=[self.A]), \
+                mock.patch.object(light.classify, "owned_patterns", return_value=[]), \
+                mock.patch.object(light, "history", return_value=None), \
+                mock.patch.dict(os.environ, GITHUB_REF="refs/pull/1/merge"), \
+                mock.patch.object(light, "restrict") as restrict, \
+                mock.patch.object(light, "output") as output, mock.patch("builtins.print"):
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                light.plan("main", "part")
+                output.assert_not_called()
+                restrict.assert_not_called()
+            light.plan("main", "part")
+            output.assert_called_once_with("modules", " ".join([a, b, c]))
+            restrict.assert_called_once_with("main", "part", {a, b, c})
+
     def test_restrict(self):
         with tempfile.TemporaryDirectory() as tmp:
             main, part = os.path.join(tmp, "main"), os.path.join(tmp, "part")
