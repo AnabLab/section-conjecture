@@ -101,8 +101,7 @@ theorem eventually_factorial_blocks
   let B₀ := PeriodFlags.translateGL d (δ i x)
   let g₀ := b.pathGL B₀
   have eq : (wa.rebase g₀).b = g₀ := by
-    change g₀ * wa.b = g₀
-    rw [ha, mul_one]
+    simp only [Bare.Window.rebase, ha, mul_one]
   exact a.torus_block (A := A) (main := main) (arc := arc)
     b forgotten poly other π onto wb (wa.rebase g₀) B energy v w u.k σ C₀ i
     srcb (wa.rebase_source g₀ sa).2 hb (δ i x) eq (pb i x) (pa i x) hpb hpa cuts place ordinary scales
