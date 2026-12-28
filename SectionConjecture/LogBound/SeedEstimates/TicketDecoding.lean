@@ -26,9 +26,11 @@ on every arrow (`Plan.Readings`). This file turns them into the ticket frames of
   raw reference is `Plan.integralWords` (clause (S2)).
 * `Plan.Node`, `Plan.Edge`: the vertices and arrows of the H diagram as finite types, with
   their endpoints. Each vertex carries its subplan (`Plan.nodeSub`), and with it its index,
-  its comparisons and, given the inputs, its integral vertex. `Plan.changesOf` and `Plan.readingsOf` read a change at every node and a
-  matrix on every arrow into the recursive form. `Plan.normal_of`: the arrowwise condition
-  gives `Plan.Normal`.
+  its comparisons and, given the inputs, its integral vertex. `Plan.changesOf` and
+  `Plan.readingsOf` read a change at every node and a matrix on every arrow into the recursive
+  form. `Plan.normal_of`: the arrowwise condition gives `Plan.Normal`. `Plan.edgeInt`: the
+  integer matrix of each arrow, whose reductions are the integral words
+  (`Plan.readingsOf_edgeInt`).
 -/
 
 set_option autoImplicit false
