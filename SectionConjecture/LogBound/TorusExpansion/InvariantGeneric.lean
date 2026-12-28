@@ -20,7 +20,6 @@ variable {k : Type} [Field k] {G : AbVar k} {n : ℕ} {W : Vertical.Universal G 
 
 local notation "Poly" => MvPolynomial (Fin n) U.C.R
 local notation "Loc" => Localization.Away U.h
-local notation "I" => Fin (n + (model G).dim)
 
 /-- The generic evaluation is a homomorphism over the ground field. -/
 def toFieldAlg : Loc →ₐ[k] K where
@@ -38,21 +37,21 @@ theorem fullPoint_generic :
   change W.family.map (U.toFieldAlg hh hinj) (W.family.map (IsScalarTower.toAlgHom k Poly Loc)
     (W.family.map (IsScalarTower.toAlgHom k U.C.R Poly) U.t.val +
       W.family.ι Poly MvPolynomial.X)) = _
-  rw [W.family.comp, he, map_add, W.family.comp, W.family.vector] <;> rfl
+  rw [W.family.comp, he, map_add, W.family.comp, W.family.vector]; rfl
 
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
-    [Algebra.IsAlgebraic Poly K]
+    [Algebra.IsAlgebraic (MvPolynomial (Fin n) U.C.R) K]
 
 set_option maxHeartbeats 400000 in
 /-- At the generic point these coefficients give the logarithmic
 differential used to construct the ordinary flag. -/
-theorem invariant_generic (D : Module.Basis I k W.E.total.ratLie)
-    (hz : (algebraMap k Loc).FormalChart (fun i => ((U.atCentre a).y i).val)) (j l : I) :
+theorem invariant_generic (D : Module.Basis (Fin (n + (model G).dim)) k W.E.total.ratLie)
+    (hz : (algebraMap k Loc).FormalChart (fun i => ((U.atCentre a).y i).val)) (j l : Fin (n + (model G).dim)) :
     let S := U.flagData hh hinj D
     U.toField hh hinj (hz.basis.repr (AGp.invariant (D.coord l) (U.atCentre a).fullPoint) j) =
       S.dlog (S.δ j) l := by
   let S := U.flagData hh hinj D
-  have hd (i : I) :
+  have hd (i : Fin (n + (model G).dim)) :
       (overBase k (S.δ j)) (U.toFieldAlg hh hinj ((U.atCentre a).y i).val) =
         if j = i then 1 else 0 := by
     change S.δ j (U.toField hh hinj (algebraMap Poly Loc (U.z i))) = _
