@@ -37,7 +37,7 @@ variable [Tangent.Current] {Pd : Desk K → Prop} {Dd : Subtype Pd} {ok : Inputs
 
 variable {h d R : ℕ} {r : ℕ} {e : b.J ⊕ Fin n ≃ Fin r}
     {D : Module.Basis (Fin r) k W.E.total.ratLie} {lie : Fin r ↪ σ ⊕ Fin n}
-    {A : Type} [CommRing A] [Algebra (Localization.Away U.h) A] [Algebra.Etale (Localization.Away U.h) A]
+    {A : Type} [CommRing A] [iA : Algebra (Localization.Away U.h) A] [Algebra.Etale (Localization.Away U.h) A]
     {V : Type} {slots : (Fin h ⊕ Fin h) ↪ V}
     (dim : h = n + (Vertical.model G).dim) (E : Fin r ≃ Fin h)
     {t : FrameData ((U.flagData hh hinj (D.reindex (E.trans (finCongr dim)))).inArity dim) d R}
@@ -55,6 +55,11 @@ variable {h d R : ℕ} {r : ℕ} {e : b.J ⊕ Fin n ≃ Fin r}
     {rad : Fin h → ℝ}
     (hc : ∀ l, (World.inf (RingEquiv.refl ℂ)).Converges rad (MvPowerSeries.map ψ (P.chartLog u p (lie (E.symm l)))))
     (hu : ∀ x, (World.inf (RingEquiv.refl ℂ)).Converges rad (MvPowerSeries.map ψ (F x)))
+
+/-- The pointed chart uses the same localization as its scalar open. -/
+abbrev atCentreAlgebra : Algebra (Localization.Away (U.atCentre a).h) A := iA
+
+attribute [local instance] atCentreAlgebra
 
 include hlie hD hF hp overlap hc hu
 
