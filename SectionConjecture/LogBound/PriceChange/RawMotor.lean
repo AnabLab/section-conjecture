@@ -289,6 +289,63 @@ variable (h : ∀ᶠ j in F.W.U, F.W.price j = P j)
               (MatrixIso.perm fun j => p j (l.jump z)) (y a).val.cell) ≤ τ / 2)
 
 include h U p r v hv supply order code ends off drift fixed hH y in
+/-- Use just the finite menus of horizontal disks chosen at the limiting
+logarithms. This lets the plays for all labels be taken on one cast. -/
+theorem scaled_marked_transport_of_menu {k R ρ : ℝ} {m : ℕ} (hk : 2 ≤ k)
+    (hR : R = signal k (m + 3)) (tuned : Tuned F.W.thermalScale D (R * ρ) H)
+    (budget : ErrorBudget ρ t T (B * 2) ζ τ τ)
+    (z₁ z₂ : Bool → AuxiliaryCompletion F.C S A)
+    (strip₁ : ∀ a, Strip (z₁ a) (AuxiliaryCompletion.o F.C S A) (R * t))
+    (strip₂ : ∀ a, Strip (z₂ a) (AuxiliaryCompletion.o F.C S A) (R * T))
+    (short : ∀ a, dist (y a).val (z₁ a) ≤ R * ρ / 2)
+    (deep : ∀ a, dist (y a).val (z₂ a) ≤ R * ζ / 2)
+    (menu : Bool → Bool → Finset (s.Label c i N))
+    (good : ∀ a b, ReturnLabels τ H K (menu a b) (u a) (u b))
+    (loops : ∀ a b, ∀ l ∈ menu a b,
+      ∃ f : C(Circle, Dome F.C S A), dist (wCenter f) (y b) ≤ R * τ / 2 ∧
+        (∀ z, dist (f z) (y a) ≤ R * B) ∧ ∀ z ∈ l.good,
+          dist (f z).val.cell
+            (run (R := ThermalReg F.W.thermalScale)
+              (MatrixIso.perm fun j => p j (l.jump z)) (y a).val.cell) ≤ R * τ / 2) :
+    ∃ d : JetRegister A.post D ⇝ JetRegister A.post D,
+      (∀ᶠ j in F.W.thermalScale.U, EqOutside i (x false j) (x true j) ∧
+        Small v c i (point (x false j)) ∧ Small v c i (point (x true j)) ∧
+        ∀ a : Route N i (point (x false j)) (point (x true j)),
+          evalGL j d = Route.port (p j) v c (D j) a (r false j) (r true j)) ∧
+      dist (run d (basePt (mode F.W.thermalScale D) ⊠
+          run (R := ThermalReg F.W.thermalScale) (turn p (x false) (r false))
+            (y false).val.cell))
+        (basePt (mode F.W.thermalScale D) ⊠
+          run (R := ThermalReg F.W.thermalScale) (turn p (x true) (r true))
+            (y true).val.cell) ≤ 3 * 10 ^ 6 * (R * ρ) ∧
+      ArchDecay.Within (W := F.W) d (3 * 10 ^ 6 * (R * ρ)) := by
+  have fetch (a b) : ∃ B', ∀ᶠ j in F.W.thermalScale.U,
+      HasLogDisks H B' (menu a b) (x a j) (x b j) := by
+    obtain ⟨B', hB⟩ := (good a b).fetch
+    refine ⟨B', ?_⟩
+    filter_upwards [((drift a).prodMk_nhds (drift b)).eventually hB, fixed a b]
+      with j hj same
+    exact hj same
+  have fee_eq : 3 * 10 ^ 6 * (R * ρ) / signal k m * signal k m = 3 * 10 ^ 6 * (R * ρ) :=
+    div_mul_cancel₀ _ (signal_pos (by linarith only [hk]) _).ne'
+  obtain ⟨d, mat, fee⟩ := ScalarSteps.source_leg_of_menu (E := rawMotor h U) p r hk v hv
+    ends drift menu (fun a b => (good a b).test) fetch hH hR tuned (fun a => read h U (y a)) budget
+    (fun a => (tail_strip h U (y a) (strip₁ a)).trans (short a))
+    (fun a => (tail_strip h U (y a) (strip₂ a)).trans (deep a))
+    (fun a b l hl => by
+      obtain ⟨f, hc, hr, hb⟩ := loops a b l hl
+      exact loop h U (y a) (y b) f _ l.good hc hr hb) fee_eq.ge
+  rw [fee_eq, read, read, StateLimit.cold, ← StateLimit.pure_run, ← StateLimit.pure_run,
+    ← StateLimit.pure_pack, ← StateLimit.pure_pack,
+    ← StateLimit.pure_run, StateLimit.dist_pure] at fee
+  refine ⟨d, ?_, fee, ScalarSteps.marked_within (W := F.W) p r v hv supply order code ends off
+    drift fixed hH tuned mat⟩
+  obtain ⟨_, disks⟩ := fetch false true
+  filter_upwards [mat, disks] with j hj hd
+  exact ⟨hj.1, ScalarSteps.small_of_tube hv hd.tube_left,
+    ScalarSteps.small_of_tube hv hd.tube_right, hj.2⟩
+
+include h U p r v hv supply order code ends off drift fixed hH y in
 /-- Trcal 449–495, scalar comparison in source units. Use the same
 marked step on the original chart for the stable displacement and
 both operator bounds in `Installation.scheduled_allowance`. The two
@@ -320,25 +377,10 @@ theorem scaled_marked_transport {k R ρ : ℝ} {m : ℕ} (hk : 2 ≤ k)
           run (R := ThermalReg F.W.thermalScale) (turn p (x true) (r true))
             (y true).val.cell) ≤ 3 * 10 ^ 6 * (R * ρ) ∧
       ArchDecay.Within (W := F.W) d (3 * 10 ^ 6 * (R * ρ)) := by
-  have fee_eq : 3 * 10 ^ 6 * (R * ρ) / signal k m * signal k m = 3 * 10 ^ 6 * (R * ρ) :=
-    div_mul_cancel₀ _ (signal_pos (by linarith only [hk]) _).ne'
-  obtain ⟨d, mat, fee⟩ := ScalarSteps.source_leg (E := rawMotor h U) p r hk v hv supply order
-    code ends off drift fixed hH hR tuned (fun a => read h U (y a)) budget
-    (fun a => (tail_strip h U (y a) (strip₁ a)).trans (short a))
-    (fun a => (tail_strip h U (y a) (strip₂ a)).trans (deep a))
-    (fun a b l hl => by
-      obtain ⟨f, hc, hr, hb⟩ := loops a b l hl
-      exact loop h U (y a) (y b) f _ l.good hc hr hb) fee_eq.ge
-  rw [fee_eq, read, read, StateLimit.cold, ← StateLimit.pure_run, ← StateLimit.pure_run,
-    ← StateLimit.pure_pack, ← StateLimit.pure_pack,
-    ← StateLimit.pure_run, StateLimit.dist_pure] at fee
-  refine ⟨d, ?_, fee, ScalarSteps.marked_within (W := F.W) p r v hv supply order code ends off
-    drift fixed hH tuned mat⟩
-  obtain ⟨_, _, fetch⟩ := ScalarSteps.menus supply order code ends off drift fixed
-  obtain ⟨_, disks⟩ := fetch false true
-  filter_upwards [mat, disks] with j hj hd
-  exact ⟨hj.1, ScalarSteps.small_of_tube hv hd.tube_left,
-    ScalarSteps.small_of_tube hv hd.tube_right, hj.2⟩
+  choose menu good using fun a b => supply.menu i N order code (ends a) (ends b) (off a b)
+  exact scaled_marked_transport_of_menu h U p r v hv supply order code ends off drift fixed
+    hH y hk hR tuned budget z₁ z₂ strip₁ strip₂ short deep menu good
+    (fun a b l hl => loops a b l ((good a b).test l hl))
 
 include h U p r v hv supply order code ends off drift fixed hH tune y q z₁ z₂
   strip₁ strip₂ short deep loops
