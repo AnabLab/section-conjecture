@@ -32,15 +32,20 @@ theorem norm_coeff_out_le (o : S.output.α → ℂ) (m : A.outputVariables.α �
     rw [he]
     exact norm_le_pi_norm o j
   · have hhigh : 2 * R - 1 ≤ m.sum (fun _ e => e) := le_of_not_gt hm
-    rw [coeff_eq_zero_of_totalDegree_lt ((totalDegree_out_lt A A.order_pos o).trans_le hhigh),
-      norm_zero]
+    have he : (Extension.out A o).coeff m = 0 :=
+      MvPolynomial.coeff_eq_zero_of_totalDegree_lt
+        ((totalDegree_out_lt A A.order_pos o).trans_le hhigh)
+    rw [he, norm_zero]
     exact norm_nonneg _
 
 theorem norm_coeff_out_mul_monomial_le (o : S.output.α → ℂ)
     (m s : A.outputVariables.α →₀ ℕ) (a : ℂ) :
     ‖(Extension.out A o * monomial s a).coeff m‖ ≤ ‖o‖ * ‖a‖ := by
   classical
-  rw [coeff_mul_monomial']
+  have he : (Extension.out A o * monomial s a).coeff m =
+      if s ≤ m then (Extension.out A o).coeff (m - s) * a else 0 :=
+    MvPolynomial.coeff_mul_monomial' m s a (Extension.out A o)
+  rw [he]
   split
   · rw [norm_mul]
     exact mul_le_mul_of_nonneg_right (norm_coeff_out_le A o _) (norm_nonneg _)

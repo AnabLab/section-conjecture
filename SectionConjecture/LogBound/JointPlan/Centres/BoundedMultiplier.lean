@@ -92,7 +92,7 @@ theorem jetBound_copiedMultiplier (hconv : Conversion E B) (i : Fin R) (hK : 0 �
       (copiedMultiplier E i μ) := by
   let N : ℝ := Fintype.card S.output.α
   have hN : (Fintype.card (Low A.outputVariables.α (i.val + 1)) : ℝ) ≤ N := by
-    exact_mod_cast Outputs.card_low_le_output A i
+    exact Nat.cast_le.mpr (Outputs.card_low_le_output A i)
   have hN₀ : 0 ≤ N := Nat.cast_nonneg _
   have hbase : 1 ≤ (N + 1) * (2 + K) :=
     one_le_mul_of_one_le_of_one_le (le_add_of_nonneg_left hN₀) (by linarith)
