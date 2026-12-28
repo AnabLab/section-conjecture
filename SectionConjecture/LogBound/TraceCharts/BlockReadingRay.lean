@@ -97,6 +97,99 @@ variable {k : Type} [Field k] [CharZero k] {G : AbVar k} {n N : ℕ} {V : Univer
 
 open OAI.AlgebraicGeometry.ZilberPink Coefficients LegendreFamily Transport
 
+namespace SeedLine
+
+variable [IsAlgClosed k] [IsDomain T]
+  {c₀ : T} (R : SeedLine C p q P Q c₀)
+  {F : SeedFrames R.cage.W} {b : ℕ} {e₀ : ℕ+}
+  (he : Nat.card (GL F.I (ZMod (2 ^ b))) ∣ e₀.val)
+  (j : J) {Λ : Type} [Fintype Λ] {e : Λ → ℕ+} {W : Λ → ℝ}
+  {iσ iκ : Λ} {H₀ L₀ ρ : ℝ}
+
+local notation "r" => R.seedRoom he j
+
+variable {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ b) (χ : C.P.Cover B.ring →+* qbar)
+  (δ : Sol χ (R.seedSheet he j))
+
+local notation "U₀" => R.M.D.coords R.M.line R.M.cusp (F.level b₀)
+local notation "M₀" => R.seedMarked he h₀ hb (χ.comp R.coverBase)
+local notation "X₀" => R.spread (F.level b₀)
+local notation "lift₀" => R.seedRoomLift he j h₀ hb χ δ
+
+/-- At the angular sample the continued sheet evaluates the formal
+route marking. The room lift needs absolute convergence only on a
+neighbourhood of its own origin. -/
+theorem seedContinued_sample
+    (τ : qbar →+* ℂ)
+    {a : ℂ → R.M.D.R →+* ℂ} (ha₀ : a 0 = (τ.comp χ).comp R.coverBase)
+    {ψ : R.M.A.R →+* ℂ}
+    (ha : ∀ s : ℂ, ‖s‖ < exp (-H₀ * (1 + L₀)) →
+      (∀ x, a s (R.M.D.ψ x) = eval₂ ψ s x) ∧
+      (∀ t, AnalyticAt ℂ (fun z => a z t) s) ∧
+        VertexBounds R.M.centre R.M.line.holes H₀ L₀ (a s))
+    (hρ : 1 < ρ) (hr : ∀ z ∈ ball (0 : Λ → ℂ) ρ, ∀ i, H₀ * (1 + L₀) < W i →
+      ‖scale e W i z‖ ^ (e i).val < exp (-H₀ * (1 + L₀)))
+    (hσ : e iσ = 1) (hκ : (e iκ).val = e₀.val)
+    (hs : H₀ * (1 + L₀) < W iσ) (hk : H₀ * (1 + L₀) < W iκ)
+    (ζ : Circle) (θ : Λ → Circle)
+    {ink : Ink (U₀).Var}
+    (hlit : ∀ {l : ℕ} {Z : Type} (j : Fin (l + 1) → J) (shear : Fin (l + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route j shear).Markings M₀ U₀), Lit ink ((X₀).route j shear) γ)
+    (hs' : ink.h (Emb.ofCompleted none τ) (some 0) < W iσ)
+    (hk' : ink.h (Emb.ofCompleted none τ) none < W iκ)
+    (hsmall : ∃ d > 0, ∀ z : (U₀).Var → ℂ, (∀ i, ‖z i‖ < d) →
+      (∀ x, Absolute τ z (RoomEndpoint.series lift₀ x)) ∧
+      (z none ≠ 0 → ∀ f, Absolute τ z ((lift₀).marking f)))
+    (q₀ : (R.seedLevel F b).A →+* ℂ) :
+    let u := a ∘ scale e W iσ
+    let rot : ℂ := if R.M.centre j ∈ R.M.line.holes then ζ else 0
+    let t := fun z => rot * scale e W iκ z
+    let P := RoomMarks.baseFamily r u t ((τ.comp χ).comp (R.seedCentreMap he j))
+    let w := increments U₀ (tint e W θ iσ) ((ζ : ℂ) * tint e W θ iκ)
+    let φ : (M₀).F.A →+* Puiseux (U₀).Var qbar := (R.seedSampledVertex he j h₀ hb χ δ).1
+    ∀ f, Absolute τ w (φ f) ∧
+      RoomMarks.continued r P ρ ((δ.map τ).toRingHom.comp (R.seedRes he j)) q₀ (ray θ 1) f =
+        eval τ w (φ f) := by
+  intro u rot t P w φ
+  have hsamp := R.seedSampled_room he j (δ.map τ) ha₀ (fun s hs => (ha s hs).2) hρ hr hσ hκ hs hk ζ
+  let Sh := hsamp.2.2.2.1.some
+  have hc : rootOrders M₀ U₀ none = e iκ := by apply Subtype.ext; exact hκ.symm
+  have hp := (hlit (l := 0) (fun _ => j) (fun _ => Equiv.refl Unit)
+    (fun _ => R.seedSampledVertex he j h₀ hb χ δ) 0).2
+  obtain ⟨d, hd, hw⟩ := corner U₀ θ (Circle.norm_coe ζ).le (rootOrders M₀ U₀) hσ.symm hc
+    (ink.h (Emb.ofCompleted none τ)) hs' hk'
+  refine EndpointBase.continued_vertex lift₀ τ (w := w) (a := u) (t := t)
+    (p₀ := (τ.comp χ).comp (R.seedCentreMap he j)) hsmall Sh hsamp.2.1 hsamp.1
+    (SampleDisc.analytic_ray θ) (maps_ray θ hρ) ?_ ?_ ?_ ?_ (zero_lt_one.trans hρ)
+    ((δ.map τ).toRingHom.comp (R.seedRes he j)) hsamp.2.2.2.2.1 ?_ hp hd hw q₀
+  · intro z hz i
+    have hm := hr _ (maps_ray θ hρ hz) _ hs
+    rw [hσ, show (1 : ℕ+).val = 1 from rfl, pow_one] at hm
+    have hi := along_sigma R.M.D (ha _ hm).1
+      (ha 0 (by rw [norm_zero]; exact Real.exp_pos _)).1 i
+    rw [ha₀, scale_ray] at hi
+    change a (scale e W iσ (ray θ z)) (R.M.D.u i) = _ + _
+    rw [scale_ray, hi]
+    change ((τ.comp χ).comp R.coverBase) (R.M.D.u i) +
+      (if i = 0 then z * tint e W θ iσ else 0) =
+      ((τ.comp χ).comp R.coverBase) (R.M.D.u i) + z * (if i = 0 then tint e W θ iσ else 0)
+    rw [mul_ite, mul_zero]
+  · intro z _
+    change rot * scale e W iκ (ray θ z) = z *
+      (if R.M.centre j ∈ R.M.line.holes then (ζ : ℂ) * tint e W θ iκ else 0)
+    rw [scale_ray]
+    unfold rot
+    split <;> simp [mul_left_comm]
+  · change (ζ : ℂ) * tint e W θ iκ ≠ 0
+    exact mul_ne_zero (by simp) (norm_pos_iff.mp
+      ((rad_pos e W iκ).trans_eq (norm_tint e W θ iκ).symm))
+  · funext i
+    simp [SampleDisc.ray]
+  · intro x
+    exact congrArg τ (R.seedRoomLift_constant he j h₀ hb χ δ x).symm
+
+end SeedLine
+
 namespace BlockModel
 
 variable [IsAlgClosed k] [IsDomain T]
@@ -127,17 +220,31 @@ translated centre. Only cusp vertices have a moving root. -/
 def sampledVertex :
     {ψ : (M₀).F.A →+* Puiseux (U₀).Var qbar //
       IsVertex M₀ U₀ (R.M.centre j)
-        (if R.M.centre j ∈ R.M.line.holes then Polynomial.X else 0) ψ} := by
-  have ho : R.M.centre j ∈ R.M.line.holes → R.order b j = (M₀).e := by
-    intro hj
-    have hc : R.M.centre j = R.M.cusp := (X₀).centre_eq_cusp j hj
-    simp only [order, hc]
-    rfl
-  exact ⟨vertexMarking (M := R.vertexChart F b j h₀ hb χ)
-    (U := (U₀).withVertex (R.M.centre j)) lift₀,
-    isVertex_vertexMarking M₀ U₀ (c := R.M.centre j) (e := R.order b j)
-    (h := SheetAlgebras.clear_comp (R.clear_vertex F b j) χ) (p := R.pitch F b j) lift₀ ho⟩
+        (if R.M.centre j ∈ R.M.line.holes then Polynomial.X else 0) ψ} :=
+  R.toSeedLine.seedSampledVertex (F := F.toSeedFrames)
+    (e := F.toSeedFrames.order b) dvd_rfl j h₀ hb χ δ
 
+local notation "he₀" => dvd_rfl
+local notation "seedLift" => R.toSeedLine.seedRoomLift (F := F.toSeedFrames)
+    (e := F.toSeedFrames.order b) he₀ j h₀ hb χ δ
+local notation "seedM" => R.toSeedLine.seedMarked (F := F.toSeedFrames)
+    (e := F.toSeedFrames.order b) he₀ h₀ hb (χ.comp R.coverBase)
+
+private theorem seed_small (τ : qbar →+* ℂ)
+    (hsmall : ∃ d > 0, ∀ z : (U₀).Var → ℂ, (∀ i, ‖z i‖ < d) →
+      (∀ x, Absolute τ z (RoomEndpoint.series lift₀ x)) ∧
+      (z none ≠ 0 → ∀ f, Absolute τ z ((lift₀).marking f))) :
+    ∃ d > 0, ∀ z : (U₀).Var → ℂ, (∀ i, ‖z i‖ < d) →
+      (∀ x, Absolute τ z (RoomEndpoint.series seedLift x)) ∧
+      (z none ≠ 0 → ∀ f, Absolute τ z ((seedLift).marking f)) := hsmall
+
+private theorem seed_lit {ink : Ink (U₀).Var}
+    (hlit : ∀ {l : ℕ} {Z : Type} (j : Fin (l + 1) → J) (shear : Fin (l + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route j shear).Markings M₀ U₀), Lit ink ((X₀).route j shear) γ) :
+    ∀ {l : ℕ} {Z : Type} (j : Fin (l + 1) → J) (shear : Fin (l + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route j shear).Markings seedM U₀), Lit ink ((X₀).route j shear) γ := hlit
+
+set_option maxHeartbeats 400000 in
 /-- At the angular sample the continued sheet evaluates the formal
 route marking. The room lift needs absolute convergence only on a
 neighbourhood of its own origin. -/
@@ -172,43 +279,13 @@ theorem continued_sample
     ∀ f, Absolute τ w (φ f) ∧
       RoomMarks.continued r P ρ ((δ.map τ).toRingHom.comp (R.res F b j)) q₀ (ray θ 1) f =
         eval τ w (φ f) := by
-  intro u rot t P w φ
-  have hsamp := R.sampled_room F b j (δ.map τ) ha₀ (fun s hs => (ha s hs).2) hρ hr hσ hκ hs hk ζ
-  let Sh := hsamp.2.2.2.1.some
-  have hc : rootOrders M₀ U₀ none = e iκ := by apply Subtype.ext; exact hκ.symm
-  have hp := (hlit (l := 0) (fun _ => j) (fun _ => Equiv.refl Unit)
-    (fun _ => R.sampledVertex F b j h₀ hb χ δ) 0).2
-  obtain ⟨d, hd, hw⟩ := corner U₀ θ (Circle.norm_coe ζ).le (rootOrders M₀ U₀) hσ.symm hc
-    (ink.h (Emb.ofCompleted none τ)) hs' hk'
-  refine EndpointBase.continued_vertex lift₀ τ (w := w) (a := u) (t := t)
-    (p₀ := (τ.comp χ).comp (R.centreMap F b j)) hsmall Sh hsamp.2.1 hsamp.1
-    (SampleDisc.analytic_ray θ) (maps_ray θ hρ) ?_ ?_ ?_ ?_ (zero_lt_one.trans hρ)
-    ((δ.map τ).toRingHom.comp (R.res F b j)) hsamp.2.2.2.2.1 ?_ hp hd hw q₀
-  · intro z hz i
-    have hm := hr _ (maps_ray θ hρ hz) _ hs
-    rw [hσ, show (1 : ℕ+).val = 1 from rfl, pow_one] at hm
-    have hi := along_sigma R.M.D (ha _ hm).1
-      (ha 0 (by rw [norm_zero]; exact Real.exp_pos _)).1 i
-    rw [ha₀, scale_ray] at hi
-    change a (scale e W iσ (ray θ z)) (R.M.D.u i) = _ + _
-    rw [scale_ray, hi]
-    change ((τ.comp χ).comp R.coverBase) (R.M.D.u i) +
-      (if i = 0 then z * tint e W θ iσ else 0) =
-      ((τ.comp χ).comp R.coverBase) (R.M.D.u i) + z * (if i = 0 then tint e W θ iσ else 0)
-    rw [mul_ite, mul_zero]
-  · intro z _
-    change rot * scale e W iκ (ray θ z) = z *
-      (if R.M.centre j ∈ R.M.line.holes then (ζ : ℂ) * tint e W θ iκ else 0)
-    rw [scale_ray]
-    unfold rot
-    split <;> simp [mul_left_comm]
-  · change (ζ : ℂ) * tint e W θ iκ ≠ 0
-    exact mul_ne_zero (by simp) (norm_pos_iff.mp
-      ((rad_pos e W iκ).trans_eq (norm_tint e W θ iκ).symm))
-  · funext i
-    simp [SampleDisc.ray]
-  · intro x
-    exact congrArg τ (R.roomLift_constant F b j h₀ hb χ δ x).symm
+  have h := R.toSeedLine.seedContinued_sample (F := F.toSeedFrames) (b := b)
+    (e₀ := F.toSeedFrames.order b) (e := e) (W := W) (iσ := iσ) (iκ := iκ)
+    (H₀ := H₀) (L₀ := L₀) (ρ := ρ) (a := a) (ψ := ψ) (ink := ink)
+    dvd_rfl j h₀ hb χ δ τ ha₀ ha hρ hr hσ hκ hs hk ζ θ
+    (R.seed_lit F b h₀ hb χ hlit) hs' hk'
+    (R.seed_small F b j h₀ hb χ δ τ hsmall) q₀
+  exact h
 
 end BlockModel
 end SectionConjecture.LogBound.TraceCharts
