@@ -202,6 +202,7 @@ theorem exists_component_character
             (f n).toAdd = 0) := by
   sorry
 
+set_option linter.unusedSectionVars false in
 /-- **Inertia comes from the components through the centre** (Pop–Stix, arXiv:1111.1354v1,
 Corollary 10, p. 11, with Proposition 9 and Proposition 17, pp. 10–13). Let `W'` be a valuation
 ring of `Ω` over `ℤ_p`. A continuous character of the kernel of specialization with values in
