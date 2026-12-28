@@ -57,7 +57,7 @@ theorem tilt_pull_trZ {X : Panel 2 H I} {R : ℕ} (r : Pass G H)
     ht.trZ s t q = (scale 2 (r.sendLift s t q))⁻¹ ^ R • hx.trZ s t q := by
   apply ArithmeticSystem.Integral.up_injective
   rw [ht.up_trZ, tilt_pull, ← inverseTate_trZ_sendLift hx R s t q r,
-    (inverseTate_integral hx R).up_trZ] <;> rfl
+    (inverseTate_integral hx R).up_trZ]; rfl
 
 /-- The Hodge filtration shifts once, in the original Betti basis. -/
 theorem tilt_pull_F (X : Panel 2 H I) (R : ℕ) (r : Pass G H) (v : G.Mark) (k : ℤ) :
@@ -68,7 +68,7 @@ theorem tilt_pull_quiescent (X : Panel 2 H I) (R : ℕ) (r : Pass G H)
     (z : EmbeddingReturn G) (k : ℤ) :
     quiescent (z.shot ((tilt X R).pull r)).H k =
       quiescent (z.shot (X.pull r)).H (k - R) := by
-  rw [PointComparison.H, quiescent_mu, PointComparison.H, quiescent_mu] <;> rfl
+  rw [PointComparison.H, quiescent_mu, PointComparison.H, quiescent_mu]; rfl
 
 /-- The extra Tate period scales every column by the same unit. -/
 theorem tilt_pull_push (X : Panel 2 H I) (R : ℕ) (r : Pass G H)
@@ -92,7 +92,7 @@ theorem tilt_pull_push_shift (X : Panel 2 H I) (R : ℕ) (r : Pass G H)
     (v : G.Mark) (F : ModuleFlag ℂ I) (k : ℤ) :
     push (((tilt X R).pull r).P v).val (F.shift R) k =
       push ((X.pull r).P v).val F (k - R) := by
-  rw [tilt_pull_push] <;> rfl
+  rw [tilt_pull_push]; rfl
 
 variable {h d R : ℕ} {A B : Panel 2 H (Unit ⊕ Fin h)}
     {y : Fin h → H.Aˣ} {logs : Fin h → C(H.Mark, ℂ)}
