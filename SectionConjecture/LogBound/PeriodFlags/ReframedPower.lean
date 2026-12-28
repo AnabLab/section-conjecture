@@ -94,7 +94,7 @@ theorem PolynomialPower.reframed (pow : PolynomialPower A d U)
   refine ⟨period, ?_⟩
   intro k x
   have eq := (pow'.holomorphic_drape t base' k).trans (pow.holomorphic_drape s base k).symm
-  rw [Panel.drape, Panel.drape, period, mul_inv_rev, glSub_mul] at eq
+  rw [Panel.drape, Panel.drape, period, _root_.mul_inv_rev, glSub_mul] at eq
   have step := (glSub (U.P s)⁻¹).injective eq
   rw [glSub_inv, OrderIso.symm_apply_eq] at step
   rw [step, gl_mem_glSub]
