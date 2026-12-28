@@ -65,12 +65,14 @@ abbrev seedLevel (b : ℕ) : Torsor R.M.line.B (GL F.I (ZMod (2 ^ b))) := F.leve
 
 variable {F} {b : ℕ} {e : ℕ+} (he : Nat.card (GL F.I (ZMod (2 ^ b))) ∣ e.val)
 
+include he in
 theorem seedPitch (j : J) :
     Pitch R.M.line (R.M.centre j) (GL F.I (ZMod (2 ^ b))) (R.seedOrder e j) := by
   intro h
   have hc : R.M.centre j = R.M.cusp := (R.spread (R.seedLevel F b)).centre_eq_cusp _ h
   simpa [seedOrder, hc] using he
 
+include he in
 /-- One room for this seed, level and named vertex. Neither the room nor its root order
 depends on a chosen centre or on a bottom frame level. -/
 def seedRoom (j : J) :
@@ -84,8 +86,9 @@ theorem seedRoom_full (j : J) : FullRoom (R.seedRoom he j) := by
   exact (full_room_exists (C := R.M.line) (c := R.M.centre j)
     (R.seedLevel F b) (R.seedPitch he j)).choose_spec
 
-variable (F b) in
-theorem seedClear (j : J) : SheetAlgebras.ClearOver R.M.line (R.M.centre j) R.coverBase :=
+variable (F) in
+include F in
+theorem seedClear (b : ℕ) (j : J) : SheetAlgebras.ClearOver R.M.line (R.M.centre j) R.coverBase :=
   (R.spread (R.seedLevel F b)).clearOver j
 
 /-- The component indexed by this seed, level and named vertex in the finite étale cover. -/
@@ -132,6 +135,7 @@ variable {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
   {c : E} {a : LegendreBlock.Pair c} {f : Pass R.cage.W (chart c).U}
   (Fl : BlockFrames R.cage a f)
 
+omit [IsAlgClosed k] [IsDomain T] in
 theorem order_eq_seedOrder (b : ℕ) (j : J) :
     R.order b j = R.seedOrder ⟨Nat.card (GL (Ix × Ix) (ZMod (2 ^ b))), Nat.card_pos⟩ j := rfl
 
