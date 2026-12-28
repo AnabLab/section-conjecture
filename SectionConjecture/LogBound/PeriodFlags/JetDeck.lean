@@ -60,6 +60,7 @@ private theorem push_copies (B : GL (Request h d) ℂ) (U' : Panel 2 H (Request 
   simp only [Units.val_one, Matrix.zero_mulVec, Matrix.one_mulVec, add_zero, zero_add,
     Function.comp_def, Sum.elim_inl, Sum.elim_inr, jetSum_quiescent, hodge]
 
+set_option maxHeartbeats 400000 in
 private theorem push_period (B : GL (Request h d) ℂ) (U' : Panel 2 H (Request h d))
     (r : Pass G H) (v : G.Mark) (F : ModuleFlag ℂ (Ix h d R))
     (period : U'.P (r.lift v) = B * U.P (r.lift v)) :

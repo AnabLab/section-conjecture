@@ -81,7 +81,7 @@ private theorem sourceChange_weights (F : FI) (m : F.α → ℝ)
     fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Units.val_one,
     Matrix.zero_apply, ne_eq, Matrix.one_apply, ite_eq_right_iff,
     one_ne_zero, imp_false, not_not] at nz
-  all_goals try exact (nz rfl).elim
+  all_goals try exact (nz trivial).elim
   · subst j
     exact le_rfl
   · change (R : ℝ) + (i.degree : ℝ) / 2 ≤ (R : ℝ) + (j.degree : ℝ) / 2
