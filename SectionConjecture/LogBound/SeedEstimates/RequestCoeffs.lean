@@ -31,14 +31,24 @@ namespace GradePresentation
 variable {n m : FI}
 
 /-- Descent coefficients on the original spread. Both equations
-use the same marked point as the supplied diagonal hit. -/
+use the same marked point as the supplied diagonal hit. Retain the
+actual arcs, since their homes determine the two limiting frames. -/
 structure Equations (A : GradePresentation n)
     (X : PrescribedBranch ℂ → EmbeddingReturn E.1 → GradePresentation n) where
   base : ∀ j, (A.O.t j).ι → E.1.A
   slope : ∀ j, (A.O.t j).ι → E.1.A
-  eval : ∀ ℓ p, ∃ α : ∀ j, Arc (A.O.B j), ReadsOn A.V α (X ℓ p).V ∧
+  chosen : ∀ ℓ p, {α : ∀ j, Arc (A.O.B j) // ReadsOn A.V α (X ℓ p).V ∧
     (∀ j i, E.1.eval p.y (base j i) = (α j).b i) ∧
-    (∀ j i, E.1.eval p.y (slope j i) = (α j).slope i)
+    (∀ j i, E.1.eval p.y (slope j i) = (α j).slope i)}
+
+/-- Forget the specified home when only an affine reading is needed. -/
+theorem Equations.eval {A : GradePresentation n}
+    {X : PrescribedBranch ℂ → EmbeddingReturn E.1 → GradePresentation n}
+    (v : Equations (E := E) A X) (ℓ : PrescribedBranch ℂ) (p : EmbeddingReturn E.1) :
+    ∃ α : ∀ j, Arc (A.O.B j), ReadsOn A.V α (X ℓ p).V ∧
+      (∀ j i, E.1.eval p.y (v.base j i) = (α j).b i) ∧
+      (∀ j i, E.1.eval p.y (v.slope j i) = (α j).slope i) :=
+  ⟨_, (v.chosen ℓ p).property⟩
 
 abbrev HasChart (A : GradePresentation n)
     (X : PrescribedBranch ℂ → EmbeddingReturn E.1 → GradePresentation n) : Prop :=
