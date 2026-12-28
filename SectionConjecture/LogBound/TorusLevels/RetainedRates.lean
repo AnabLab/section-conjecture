@@ -171,6 +171,47 @@ theorem retained_of_rates {n j : ℕ} (hn : c.counts.start j ≤ n) (ν : Reques
       (OperandPairs.orders hn y) rt paid hy hp hs extra y₁ y₂ jₑ R₀ A₀ w₀ regular hκ hm hcount
       h₁ h₂ hw hH hmesh₁ hmesh₂ hframe hCr hreg hcov pay)
 
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- The ordinary depth estimate passes to a bank recast onto the design and length of the
+table (trmean 190–222). -/
+theorem common_recast {n j : ℕ} (hn : c.counts.start j ≤ n) (ν : Request (2 * f.π.a) d)
+    (y : a.plan.Active) (τ : LogBound.Test) {D' : Design} {h' : ℕ}
+    (A : Banks D' h' ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim))
+    (eD : D' = c.table.design n j ν y τ) (eh : h' = c.counts.len n j ν y) {C₁ C₂ : ℝ}
+    (common : Common A a.plan.env.F (commonHeight w₁.w P) y.1.exponent c.cost.growth C₁ C₂
+      (OperandPairs.orders hn y)) :
+    Common (A.recast (c.table.design n j ν y τ) (c.counts.len n j ν y)) a.plan.env.F
+      (commonHeight w₁.w P) y.1.exponent c.cost.growth C₁ C₂ (OperandPairs.orders hn y) := by
+  subst eD eh
+  rwa [Banks.recast_self]
+
+/-- **The ordinary test on the tail.** The actual banks pass the ordinary depth test at the
+offsets fixed at issue, on an eventual tail of every label (trmean 190–222). This is the
+half of `Retained` that does not depend on the sample. -/
+def CommonOnTail
+    (actual : ∀ n j ν y τ, τ ≠ LogBound.Test.H → P.Label →
+      Banks (c.table.design n j ν y τ) (c.counts.len n j ν y)
+        ((a.plan.params i P).ordinary + (a.plan.params i P).privateDim))
+    (offsets : ℕ → Request (2 * f.π.a) d → a.plan.Active → LogBound.Test → P.Label → ℝ × ℝ) :
+    Prop :=
+  ∀ j ν y τ (hτ : τ ≠ LogBound.Test.H) (ℓ : P.Label), ∀ᶠ n in atTop,
+    ∀ hn : c.counts.start j ≤ n,
+      Common (actual n j ν y τ hτ ℓ) a.plan.env.F (commonHeight w₁.w P) y.1.exponent
+        c.cost.growth (offsets j ν y τ ℓ).1 (offsets j ν y τ ℓ).2 (OperandPairs.orders hn y)
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [NumberField f.π.F] in
+/-- **Retained on the tail.** On the tail of `CommonOnTail`, an actual bank that fits with
+the common margin is retained. -/
+theorem retained_of_tail {actual offsets} (h : c.CommonOnTail actual offsets) (j : ℕ)
+    (ν : Request (2 * f.π.a) d) (y : a.plan.Active) (τ : LogBound.Test)
+    (hτ : τ ≠ LogBound.Test.H) (ℓ : P.Label) :
+    ∀ᶠ n in atTop, ∀ hn : c.counts.start j ≤ n,
+      (actual n j ν y τ hτ ℓ).Fits (P.two w₁.w) n j (a.plan.cutoff +
+        Placements.fixedMargin (r.round.k i) c.η j / (units (P.two w₁.w) n j).R) a.plan.env →
+      c.Retained hn ν y τ (actual n j ν y τ hτ ℓ) (offsets j ν y τ ℓ).1
+        (offsets j ν y τ ℓ).2 :=
+  (h j ν y τ hτ ℓ).mono fun _ hc hn fits => ⟨fits, hc hn⟩
+
 end DirectCommon
 end PreparedPlan
 end
