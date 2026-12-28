@@ -34,7 +34,7 @@ theorem norm_step {P : ℝ}
     exact hP.trans one
   rcases i with (j | ⟨b, u⟩) | l
   · cases o
-    · rw [T.equation, two_mul]
+    · rw [T.equation, two_mul P]
       refine (norm_add_le _ _).trans (add_le_add (shared _) ?_)
       cases step
       · simpa using hP
