@@ -87,17 +87,35 @@ private theorem terms_covered {P₀ d₀ : ℕ} [NeZero P₀] {w₀ : Regime} {k
   rw [← hA] at h
   exact h
 
-/-- The two post-processing rates and the score ceiling on the installation
-give a single cutoff for all forward windows of the rounded source. -/
-theorem grid_covered {H₁ C₁ K₁ : ℝ}
+section Panels
+
+variable (A : ∀ j : Fin (count Γ m i),
+    Panel (s.group.v j) s.z (scaled_pair_fits s.p.fit s.positive) (.leaf s.pick)
+      s.p.q s.p.hc s.p.K s.p.hz r s.hs ξ (X (Plant.Readings.entry Γ m i j).1)
+      (s.endpoint j))
+
+local notation "lift₀" => (fun j => Prod.fst (Plant.Readings.entry Γ m i j))
+
+local notation "src₀" =>
+  Panel.marked (g := s.group) (endpoint := s.endpoint) X lift₀ A perm hn s.hξ s.p.close he
+local notation "terms₀" => MarkedSource.roundedTerms src₀
+  (Panel.marked_sealed_left (g := s.group) (endpoint := s.endpoint) X lift₀ A perm hn s.hξ s.p.close he)
+  (Panel.marked_sealed_right (g := s.group) (endpoint := s.endpoint) X lift₀ A perm hn s.hξ s.p.close he)
+  (Panel.marked_clip (g := s.group) (endpoint := s.endpoint) X lift₀ A perm hn s.hξ s.p.close he)
+  p (gridMargin k (σ / 4) (σ / 2) 0 r)
+
+include hσ in
+/-- A single decay estimate for all the windows, with arbitrary final
+actions satisfying the two post-processing rates. -/
+theorem panel_grid_covered {H₁ C₁ K₁ : ℝ}
     (hc : 0 < C₁) (cost : s.design.pair.scoreBound ≤ H₁) (rate : s.p.C ≤ C₁)
     (gates : ∀ j, ∃ a₀ b₀ : ℝ,
-      ArchDecay.Within (W := (s.group.v j).F.W) ((s.panel j).T false) a₀ ∧
-      ArchDecay.Within (W := (s.group.v j).F.W) ((s.panel j).T true) b₀ ∧ a₀ + b₀ ≤ PeriodBounds.signal k r * K₁) :
+      ArchDecay.Within (W := (s.group.v j).F.W) ((A j).T false) a₀ ∧
+      ArchDecay.Within (W := (s.group.v j).F.W) ((A j).T true) b₀ ∧ a₀ + b₀ ≤ PeriodBounds.signal k r * K₁) :
     ∀ l, ArchDecay.Covered (WireDecay.decay hc (H₁ + σ / 4) K₁) (PeriodBounds.signal k r)
-      ((PassiveWindows.programs (grid₀).a perm) l).forward := by
+      ((PassiveWindows.programs (terms₀) perm) l).forward := by
   intro l
-  show ArchDecay.Covered _ _ (((grid₀).a (PassiveWindows.labels s.group perm l).1).program.entry
+  show ArchDecay.Covered _ _ (((terms₀) (PassiveWindows.labels s.group perm l).1).program.entry
     (PassiveWindows.labels s.group perm l).2).forward
   generalize PassiveWindows.labels s.group perm l = jw
   obtain ⟨j, wnd⟩ := jw
@@ -111,18 +129,31 @@ theorem grid_covered {H₁ C₁ K₁ : ℝ}
           (s.design.pair.radius (PeriodBounds.signal k r) b) ≤
         PeriodBounds.signal k r * (H₁ + σ / 4) :=
     (le_abs_self _).trans (s.design.pair.aligned_radius hL hδ step cost b)
-  have hrate := pull_both_rate (s.panel j).charts.agree (s.panel j).charts.system
-    (s.panel j).charts.warm (mul_pos hL hc) ((s.panel j).bounds.rate.trans
+  have hrate := pull_both_rate (A j).charts.agree (A j).charts.system
+    (A j).charts.warm (mul_pos hL hc) ((A j).bounds.rate.trans
       (pow_le_pow_left₀ (mul_nonneg hL.le s.p.hc.le) (mul_le_mul_of_nonneg_left rate hL.le) 2))
     s.p.q
-  have hT : ((grid₀).a j).T = (s.panel j).T := rfl
-  have ha' : ArchDecay.Within (((grid₀).a j).T false) a₀ := hT ▸ ha
-  have hb' : ArchDecay.Within (((grid₀).a j).T true) b₀ := hT ▸ hb
+  have hT : ((terms₀) j).T = (A j).T := rfl
+  have ha' : ArchDecay.Within (((terms₀) j).T false) a₀ := hT ▸ ha
+  have hb' : ArchDecay.Within (((terms₀) j).T true) b₀ := hT ▸ hb
   exact terms_covered (rr := fun b => PriceRows.align p (gridMargin k (σ / 4) (σ / 2) 0 r)
-      (s.design.pair.radius (PeriodBounds.signal k r) b)) ((grid₀).a j) wnd hL hc hrate
-    (PriceRows.alignTerm_sealed p _ ((s.panel j).charts.physical_sealed s.hs false))
-    (PriceRows.alignTerm_sealed p _ ((s.panel j).charts.physical_sealed s.hs true))
-    ((s.panel j).charts.physical_clip s.hs) rfl hrad ha' hb' rfl hab
+      (s.design.pair.radius (PeriodBounds.signal k r) b)) ((terms₀) j) wnd hL hc hrate
+    (PriceRows.alignTerm_sealed p _ ((A j).charts.physical_sealed s.hs false))
+    (PriceRows.alignTerm_sealed p _ ((A j).charts.physical_sealed s.hs true))
+    ((A j).charts.physical_clip s.hs) rfl hrad ha' hb' rfl hab
+
+end Panels
+
+/-- The two post-processing rates and the score ceiling on the installation
+give a single cutoff for all forward windows of the rounded source. -/
+theorem grid_covered {H₁ C₁ K₁ : ℝ}
+    (hc : 0 < C₁) (cost : s.design.pair.scoreBound ≤ H₁) (rate : s.p.C ≤ C₁)
+    (gates : ∀ j, ∃ a₀ b₀ : ℝ,
+      ArchDecay.Within (W := (s.group.v j).F.W) ((s.panel j).T false) a₀ ∧
+      ArchDecay.Within (W := (s.group.v j).F.W) ((s.panel j).T true) b₀ ∧ a₀ + b₀ ≤ PeriodBounds.signal k r * K₁) :
+    ∀ l, ArchDecay.Covered (WireDecay.decay hc (H₁ + σ / 4) K₁) (PeriodBounds.signal k r)
+      ((PassiveWindows.programs (grid₀).a perm) l).forward :=
+  s.panel_grid_covered perm hn he p hσ s.panel hc cost rate gates
 
 end
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.MarkedArray.Installation
