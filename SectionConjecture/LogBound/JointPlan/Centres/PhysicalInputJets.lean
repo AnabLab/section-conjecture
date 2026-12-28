@@ -35,7 +35,8 @@ theorem onSlots_input (last : j.val + 1 = R) (ht : (y (.inr 0)).val = p.theta)
   have sm (l : ℕ) (x : Ambient.Joint (V₀).α j.val) :
       (A₀).includeJet j ((l : ℂ) • x) = l * (A₀).includeJet j x := by
     change (A₀).includeJetL j ((l : ℂ) • x) = l * (A₀).includeJetL j x
-    rw [map_smul, Algebra.smul_def, map_natCast]
+    rw [map_smul]
+    erw [Algebra.smul_def (l : ℂ) ((A₀).includeJetL j x), map_natCast]
   have hi : (A₀).jets.inputColumns i = i := rfl
   rw [onSlots_integral]
   erw [input_eval (V := V₀) (scale m) i, Location.displacedInput, hs, HodgeData.scales, hi, sm]
