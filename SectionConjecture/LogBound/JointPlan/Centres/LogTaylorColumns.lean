@@ -83,7 +83,7 @@ theorem normalizedJoint_polynomial (g : MvPolynomial A.jets.pointVariables.α �
     Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, pointMap_taylor]
   change _ = (logChange i.val τ (fun j => some (y j))).symm
     (Ambient.taylor (i.val + 1) (fun j => (y j).val) (sharedPolynomial A u f g))
-  rw [sharedPolynomial, map_mul, map_mul, taylor_rampPolynomial]
+  rw [sharedPolynomial, map_mul, map_mul, taylor_rampPolynomial, ← map_mul]
 
 set_option maxHeartbeats 400000 in
 /-- Each time correction cancels exactly, regardless of its size. -/
