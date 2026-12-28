@@ -186,6 +186,17 @@ theorem frames_system (t : S.Seed) :
 /-- The seeds on their lines, one occurrence for each seed (`SeedFamily.ofPasses`). -/
 def family : R.lines.Frames S.Seed := SeedFamily.ofPasses Y.frames R.pass id
 
+omit [Algebra.IsAlgebraic ℚ k] in
+/-- **The fixed vertex at the cusp.** On a translated cover, a fixed vertex whose prescribed
+section is the cusp of its seed is read as the cusp of the descended line (for
+`SeedLine.sampled_cusp`). -/
+theorem centre_cusp
+    {i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (hr : S.Translated σ i r) {t : S.Seed} {j : _}
+    (hj : j ∉ ((S.routes t).diagram (S.boxes t)).move) (hc : S.w₀ t j = S.cusp t) :
+    (R.line t).M.centre j = (R.line t).M.cusp :=
+  (R.line t).M.centre_cusp (by rw [hr.1 t j hj, hc]; exact (S.cusp_eq t).symm)
+
 end SeedSystems.Realization
 
 /-- A cage equal to a pullback carries a pass lifting `Cage.pullHom`: over the morphism of bases
