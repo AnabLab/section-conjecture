@@ -50,7 +50,7 @@ theorem tilt_matrix (sound : X.Sound) (R : ℕ) (φ : H.A →+* K) :
   funext δ
   have sq := e.map.commutes s g φ δ
   rw [Panel.ReindexedSystem.map_dR, basisMap_map, basisMap_deriv, add_zero,
-    Panel.tensor_matrix t sound, Panel.tate, Panel.powers_matrix,
+    Panel.tensor_matrix t sound, Panel.powers_matrix,
     Matrix.zero_kronecker, zero_add] at sq
   exact Groups.mat_cancel_right (mbij_basisMap (R := K) (Equiv.punitProd I)).2
     (sq.trans (ReindexedEntries.unit (X.matrix φ δ)).square)
