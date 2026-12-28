@@ -22,7 +22,8 @@ variable {k S E : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAl
 local notation "Pt" => Sol (algebraMap ℤ ℂ)
 
 set_option maxHeartbeats 400000 in
-theorem uniform_short_legs (χ : S →+* k) (F : Finset E) {δ : ℝ} (pos : 0 < δ) :
+theorem uniform_short_legs [iS : Algebra ℤ S] [iE : Algebra ℤ E]
+    (χ : S →+* k) (F : Finset E) {δ : ℝ} (pos : 0 < δ) :
     ∃ (T : Finset S) (ε : ℝ), 0 < ε ∧ ∀ ψ : k →+* ℂ,
       ∃ V : Set (Pt S), IsOpen V ∧
       (∀ z : Pt S, (∀ a ∈ T, dist (z a) (ψ (χ a)) < ε) → z ∈ V) ∧
@@ -32,6 +33,8 @@ theorem uniform_short_legs (χ : S →+* k) (F : Finset E) {δ : ℝ} (pos : 0 <
           p 1 = x ∧ q 0 = x ∧ (∀ a, p 0 a = ψ (y a)) ∧
           ∀ t, (p t).restrict S = (f t).val ∧ (q t).restrict S = (g t).val ∧
             ∀ b ∈ F, dist (p t b) (ψ (y b)) < δ ∧ dist (q t b) (ψ (y b)) < δ := by
+  obtain rfl : Ring.toIntAlgebra S = iS := Subsingleton.elim _ _
+  obtain rfl : Ring.toIntAlgebra E = iE := Subsingleton.elim _ _
   let test (y z : Pt E) := ∀ b ∈ F, dist (z b) (y b) < δ / 2
   have near (y : Pt E) : ∀ᶠ z in 𝓝 y, test y z := by
     have one (b : F) : ∀ᶠ z in 𝓝 y, dist (z b.val) (y b.val) < δ / 2 :=
