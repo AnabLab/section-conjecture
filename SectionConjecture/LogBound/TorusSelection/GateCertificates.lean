@@ -201,40 +201,44 @@ set_option maxHeartbeats 400000 in
   logbound-helper-2);
 * `hbanks`: both H banks with their slices (`HBanks`, worker-1 and section-worker-3);
 * `pair`: the lift pairing of every packet;
-* `run`: the trials on the registered designs satisfying `seedOk Ru` (worker-2). -/
-structure SeedGateInputs [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
+* `run`: the trials on the registered designs satisfying `seedOk Ru` (worker-2).
+
+The inputs are one conjunction in this order, not a structure: as theorems, the projections
+of a structure would each carry the whole parameter list in their statements, and writing
+the `.olean` scans every theorem statement. -/
+def SeedGateInputs [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
     [IsDomain B.ring] [Module.Finite (Localization.Away r.P.d) (r.P.Cover B.ring)]
     [Module.Free (Localization.Away r.P.d) (r.P.Cover B.ring)] [Nontrivial (r.P.Cover B.ring)]
     [Algebra.Etale (Localization.Away r.P.d) (r.P.Cover B.ring)]
-    (Ru : SeedRules r C R.lines R.family Mn) : Prop where
-  pay : (seedCertificates S σ i Y r C R base P energy bound extra (seedPrice Ru)
-    (seedOk Ru)).budgetTask
-  extra : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    (Ru : SeedRules r C R.lines R.family Mn) : Prop :=
+  ((seedCertificates S σ i Y r C R base P energy bound extra (seedPrice Ru)
+    (seedOk Ru)).budgetTask) ∧
+  (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-    (ins : PriceInputs q cert), Ru.inputs m ins → ∀ j, ∀ᶠ i in atTop, Ru.extra m ins j i
-  coefficients : Nonempty (k →+* qbar)
-  lift : Nonempty (Sol r.P.zeroPoint (r.P.Cover B.ring))
-  ordinary : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    (ins : PriceInputs q cert), Ru.inputs m ins → ∀ j, ∀ᶠ i in atTop, Ru.extra m ins j i) ∧
+  (Nonempty (k →+* qbar)) ∧
+  (Nonempty (Sol r.P.zeroPoint (r.P.Cover B.ring))) ∧
+  (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
     (ins : PriceInputs q cert), Ru.inputs m ins →
     OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins)
-  hbanks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins)) ∧
+  (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
     (ins : PriceInputs q cert), Ru.inputs m ins →
     HBanks m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      Ru.ξc Ru.lifts ins.r₀ Ru.V₀ (Ru.extra m ins) (Ru.hOk m ins)
-  pair : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) j i
+      Ru.ξc Ru.lifts ins.r₀ Ru.V₀ (Ru.extra m ins) (Ru.hOk m ins)) ∧
+  (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) j i
     (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
       q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
     (hdv : ∀ l, IsUnit ((Ce l).g.q (a.r.level i) r.P.d)),
-    Nonempty (PacketPairing P Ce hdv)
-  run : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
+    Nonempty (PacketPairing P Ce hdv)) ∧
+  (∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u}
     {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v),
     seedOk Ru d → ∀ (φ : Rule d.issue.1) (x : d.issue.1.EventChoices),
       x.Pinned → d.issue.2.tests.Holds x →
@@ -242,7 +246,7 @@ structure SeedGateInputs [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.S
         let _ := e.g.place.valuation
         (x.lists q.L z.hv e.g.place e.pair le_rfl n i hi ha P C).Realizes
           (φ n i hi ha P C)) →
-      Trials d.issue.1 φ
+      Trials d.issue.1 φ)
 
 set_option maxHeartbeats 400000 in
 /-- **`gate_lists` from the seed rules.** With `ok := seedOk Ru` and `price := seedPrice Ru`
@@ -261,12 +265,11 @@ theorem gate_lists_of_seed_rules [∀ t, Nonempty (S.E t)] [Nonempty S.Seed]
   let := e.g.number
   let := e.g.arch
   intro Ru h
-  obtain ⟨χ₀⟩ := h.coefficients
-  obtain ⟨u₀⟩ := h.lift
+  obtain ⟨pay, hextra, ⟨χ₀⟩, ⟨u₀⟩, ordinary, hbanks, pair, run⟩ := h
   exact gate_lists_of_seeds S σ i Y r C R base P energy bound extra hr (seedPrice Ru)
-    (seedOk Ru) h.pay
-    (fun q v ⟨m, hm⟩ => seed_make Ru (seedPrice Ru) (fun _ _ _ h => h) h.extra χ₀ u₀ h.ordinary
-      h.hbanks h.pair q m v hm) h.run
+    (seedOk Ru) pay
+    (fun q v ⟨m, hm⟩ => seed_make Ru (seedPrice Ru) (fun _ _ _ h => h) hextra χ₀ u₀ ordinary
+      hbanks pair q m v hm) run
 
 end SeedRules
 
