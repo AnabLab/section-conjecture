@@ -95,6 +95,38 @@ theorem assigned_panel_endpoint :
 
 include hz mark in
 set_option maxHeartbeats 400000 in
+theorem assigned_panel_choice (hg : Y.AbVar) :
+    ∃ w : l.φ.W.E.total.Lie (Sp.pt (commonEmbedding sel y₀ C).toRingHom),
+      l.φ.W.E.total.exp (Sp.pt (commonEmbedding sel y₀ C).toRingHom) w =
+        pointAt f.π.toProjector (commonEmbedding sel y₀ C) l.φ.W a.root ∧
+      ∃ L : ContinuousMap J.Mark (E₀.total.Lie (AbelianPanel.base J)),
+        (∀ t', E₀.total.exp (AbelianPanel.base J) (L t') = AbelianPanel.atMark E₀.total Z t') ∧
+        L t₀ = β.d e₀ ((2 ^ (j + r.level i) : ℕ) • w) := by
+  let ψ := commonEmbedding sel y₀ C
+  obtain ⟨w, hw⟩ := l.φ.W.E.exp_surjective
+    ((model_abVar (target f.π.toProjector)).toGood.exp_surjective (Sp.pt ψ.toRingHom))
+    (pointAt f.π.toProjector ψ l.φ.W a.root)
+  have hp := assigned_panel_endpoint sel y₀ C T₀ a P hv E₀ β e₀ f₀ hf₀ Z hz t₀ mark
+  obtain ⟨L, hL, cal⟩ := AbelianPanel.common_lift E₀ Z hg t₀ l.φ.W β e₀
+    (2 ^ (j + r.level i)) w (by rw [hw]; exact hp)
+  exact ⟨w, hw, L, hL, cal⟩
+
+set_option maxHeartbeats 400000 in
+theorem outcome_logs_at (ha : Assigned C T₀ M a) (hM : M ≠ 0) (ht : M • T₀ = 0)
+    (w : l.φ.W.E.total.Lie (Sp.pt (commonEmbedding sel y₀ C).toRingHom))
+    (hw : l.φ.W.E.total.exp (Sp.pt (commonEmbedding sel y₀ C).toRingHom) w =
+      pointAt f.π.toProjector (commonEmbedding sel y₀ C) l.φ.W a.root) :
+        ∀ v' : Trace.Space f.π.a ≃ₗ[ℂ] (model f.π.A).Lie (Vertical.base f.π.F ℂ),
+          ∃ logs : OutcomeLogs sel y₀ C T₀ M a v',
+            (targetGroup f.π.toProjector).d (at_ground f.π.toProjector (commonEmbedding sel y₀ C))
+              (l.φ.W.E.p.d (Sp.pt (commonEmbedding sel y₀ C).toRingHom) w) = v' logs.rootLog := by
+  intro v'
+  obtain ⟨logs⟩ := outcome_logs sel y₀ C T₀ M a v' ha hM ht
+  obtain ⟨logs', hp', _⟩ := assigned_common_log sel y₀ C T₀ M a v' logs w hw
+  exact ⟨logs', hp'⟩
+
+include hz mark in
+set_option maxHeartbeats 400000 in
 /-- Choose the logarithm before obtaining the holomorphic projection.
 Every later choice of coordinates admits a compatible family of paths. -/
 theorem assigned_panel_lift (hg : Y.AbVar) (ha : Assigned C T₀ M a)
@@ -109,16 +141,8 @@ theorem assigned_panel_lift (hg : Y.AbVar) (ha : Assigned C T₀ M a)
           ∃ logs : OutcomeLogs sel y₀ C T₀ M a v',
             (targetGroup f.π.toProjector).d (at_ground f.π.toProjector (commonEmbedding sel y₀ C))
               (l.φ.W.E.p.d (Sp.pt (commonEmbedding sel y₀ C).toRingHom) w) = v' logs.rootLog := by
-  let ψ := commonEmbedding sel y₀ C
-  obtain ⟨w, hw⟩ := l.φ.W.E.exp_surjective
-    ((model_abVar (target f.π.toProjector)).toGood.exp_surjective (Sp.pt ψ.toRingHom))
-    (pointAt f.π.toProjector ψ l.φ.W a.root)
-  have hp := assigned_panel_endpoint sel y₀ C T₀ a P hv E₀ β e₀ f₀ hf₀ Z hz t₀ mark
-  obtain ⟨L, hL, cal⟩ := AbelianPanel.common_lift E₀ Z hg t₀ l.φ.W β e₀
-    (2 ^ (j + r.level i)) w (by rw [hw]; exact hp)
-  refine ⟨w, hw, L, hL, cal, fun v' => ?_⟩
-  obtain ⟨logs⟩ := outcome_logs sel y₀ C T₀ M a v' ha hM ht
-  obtain ⟨logs', hp', _⟩ := assigned_common_log sel y₀ C T₀ M a v' logs w hw
-  exact ⟨logs', hp'⟩
+  obtain ⟨w, hw, L, hL, cal⟩ :=
+    assigned_panel_choice sel y₀ C T₀ a P hv E₀ β e₀ f₀ hf₀ Z hz t₀ mark hg
+  exact ⟨w, hw, L, hL, cal, outcome_logs_at sel y₀ C T₀ M a ha hM ht w hw⟩
 
 end SectionConjecture.LogBound.MarkedLimits
