@@ -45,11 +45,13 @@ theorem onSlots_input (last : j.val + 1 = R) (ht : (y (.inr 0)).val = p.theta)
   rcases i with i | i
   · change monoEval i.val (jetLetters (V := V₀) z₀ (j.val + 1) ∘ some) =
       (A₀).includeJet j (JetArc.polynomialColumn (pointValues A₀ y) (monomial i.val 1))
-    erw [includeJet_pointPolynomial a j T W ι y, aeval_monomial, map_one, one_mul] <;> rfl
+    erw [includeJet_pointPolynomial a j T W ι y, aeval_monomial, map_one, one_mul]
+    rfl
   · change (Ambient.coord (j.val + 1) z₀ (.inr 0)) ^ (i.val + 1) =
       (A₀).includeJet j (JetArc.timePower (V₀).α j.val p.theta (i.val + 1))
     have hk : i.val + 1 < j.val + 1 := by omega
-    erw [HodgeData.includeJet_timePower A₀ j p.theta (i.val + 1) hk, Ambient.coord, ht] <;> rfl
+    erw [HodgeData.includeJet_timePower A₀ j p.theta (i.val + 1) hk, Ambient.coord, ht]
+    rfl
 
 /-- Restoring the ramp gives the multiplier of the duplicated Lie column. -/
 theorem onSlots_copy (Y : output V₀ → ℂ) (μ : Request h d) :

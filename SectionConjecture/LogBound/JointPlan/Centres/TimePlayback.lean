@@ -127,8 +127,9 @@ theorem negative_polynomial (hside : side = true) (l : S.inputs.α) :
     change A.includeJet j ((A.jets.arc j).timeCorrection
       (JetArc.timePower A.jets.pointVariables.α j.val p.theta (r.val + 1))) =
         Polynomial.aeval (A.timeDelta j) ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
-    rw [JetArc.timePower, JetArc.timeCorrection_time, ← Polynomial.coe_X, ← Polynomial.coe_C,
-      ← Polynomial.coe_add, ← Polynomial.coe_pow, A.includeJet_timePolynomial]
+    rw [JetArc.timePower, JetArc.timeCorrection_time]
+    simpa only [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C] using
+      A.includeJet_timePolynomial j ((Polynomial.X + Polynomial.C p.theta) ^ (r.val + 1))
 
 end Location
 
