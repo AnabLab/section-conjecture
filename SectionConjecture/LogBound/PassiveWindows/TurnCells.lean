@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.InitialMotions.AdornedStep
 import SectionConjecture.LogBound.PassiveWindows.ScalarTurnErrors
 
 /-!
@@ -28,15 +29,7 @@ variable [Digit] [OperatorBounds] [Stabilize.{1,1}]
 set_option quotPrecheck false in
 local notation "bare" n:max => Stable (Cell (F.b.env F.side F.price)) (F.page n Y).post
 
-/-- Reinstall the unchanged ancillas after a turn of the scalar page. -/
-def turnCell (n : ℕ) (x : bare n) :=
-  run (F.zipG n Y e.W).toDoor (x ⊠ (s.dress n e.anc).val.cell) ⊠
-    (s.restful n e.pile).cell
-
-omit [AddCommGroup Y] in
-theorem turnCell_dist (n : ℕ) (x x' : bare n) :
-    dist (turnCell s e n x) (turnCell s e n x') = dist x x' := by
-  simp only [turnCell, dist_pack_right, dist_run]
+open InitialMotions
 
 variable [∀ R, WSpace (Dome F.C S R)]
 
@@ -50,14 +43,12 @@ theorem scalar_walk_errors (h : r.Hot) (hk : 1 < F.k)
       (ScaleCap.width * √(Real.log F.k)) + θ < 7 * ε / 128 - δ) :
     ∀ᶠ c : r.Cast in r.season.L, ∀ m, c.n = m + 3 →
       ∀ x x' : bare c.n, dist (a₀ c).val.cell x + dist x' (a₁ c).val.cell ≤ θ * signal F.k m →
-        dist (s.target e J' c z).cell (turnCell s e c.n x) +
-          dist (turnCell s e c.n x') (s.target e J c y).cell ≤
+        dist (s.target e J' c z).cell (placedCell s e c.n x) +
+          dist (placedCell s e c.n x') (s.target e J c y).cell ≤
           (7 * ε / 128 - δ) * signal F.k m := by
   filter_upwards [scalar_turn_errors r s e h hk p₀ p₁ room] with c hc m hm x x' hx
   apply hc m hm
-  change dist (turnCell s e c.n (a₀ c).val.cell) (turnCell s e c.n x) +
-    dist (turnCell s e c.n x') (turnCell s e c.n (a₁ c).val.cell) ≤ _
-  rwa [turnCell_dist, turnCell_dist]
+  rwa [← place_adorn, ← place_adorn, placed_dist, placed_dist]
 
 end
 end SectionConjecture.LogBound.PassiveWindows.JointCast
