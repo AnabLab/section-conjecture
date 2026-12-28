@@ -26,10 +26,7 @@ variable {k L K ι : Type} [Field k] [Field L] [Field K] [Fintype ι]
 
 theorem viaBase_liftLie (a : Cart (u ≫ v) A G) (x : G.ratLie) :
     (viaBase a).liftLie ((G.cart v).liftLie x) = a.liftLie x := by
-  let b := (G.baseChange v).cart u
-  dsimp only [viaBase]
-  rw [Cart.cast_liftLie, Cart.comp_liftLie, Cart.ofIso_liftLie,
-    ← Cart.comp_liftLie, ← a.iso_d_liftLie (b.comp (G.cart v)) x, hom_inv_d]
+  rw [← Cart.comp_liftLie, viaBase_comp]
 
 private theorem basis_of_preimages {H : AGp (Sp L)} (a : Cart u A H)
     (D : Basis ι k A.ratLie) (x : ι → H.ratLie)
