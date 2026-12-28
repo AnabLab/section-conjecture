@@ -49,7 +49,10 @@ theorem common_read (E : IntermediateField ℚ qbar) (δ : I → p.A)
   · intro j
     have price : zeroOn (p.zeroSlots v)
         (p.v.s.press φ (Arith.Emb.ofCompleted v (ω.comp φ))) j < r j / 2 := paid j
-    rw [hv] at price
+    have rate : p.v.s = newRate I p.w C B n := by
+      rw [hv]
+      rfl
+    rw [rate] at price
     by_cases hj : j ∈ p.zeroSlots v
     · simpa only [zeroOn, if_pos hj] using price
     · simpa only [zeroOn, if_neg hj] using price

@@ -123,12 +123,16 @@ theorem ticket_tags_at_forward {N : ℕ} [NeZero N] {ω : ℂ_[p]} (hω : IsPrim
           (w.commonWalk_rooted (pr u.1) (g u.1) (u.2 l) j))
   have gateC : (common rowC).moving.chartTags η (qc rowC).wire n i t =
       G (wit.oa idx).1 := htc
-  rw [← wit.forward_position idx] at gateC hc₀
+  let readsC (u : wit.Common) : Prop :=
+    ∀ j f, RunConv (wit.level u.1 l).s' wit.R.σ (z ∘ (bb.toEmbedding.trans RoleSlots.wire))
+      ((wit.level u.1 l).commonWalk (pr u.1) (g u.1) (u.2 l) j f)
+  have convC : readsC (wit.oa idx).1 := hc₀
+  rw [← wit.forward_position idx] at gateC convC
   rw [hta, gateC, ax, cx]
   let u := (wit.ob (wit.lists.forward idx)).1
   let o := wit.pair u.1
   exact ((wit.level o l).phase_walk_roles (pr o) (g o) (ρ o) D (jets * D) shear
-    (u.2 l) aa bb y z hω ha hb ha₀ hc₀).2
+    (u.2 l) aa bb y z hω ha hb ha₀ convC).2
 
 end SeedEstimates.ArchSlice
 end
