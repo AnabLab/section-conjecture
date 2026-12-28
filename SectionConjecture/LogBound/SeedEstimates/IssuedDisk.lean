@@ -1,117 +1,143 @@
-import SectionConjecture.LogBound.SeedEstimates.TicketVisits
-import SectionConjecture.LogBound.SeedEstimates.BinReduction
+import SectionConjecture.LogBound.SeedEstimates.PaidDisk
+import SectionConjecture.LogBound.SeedEstimates.StationaryDisk
+import SectionConjecture.LogBound.SeedEstimates.PassiveDisk
+import SectionConjecture.LogBound.SeedEstimates.AtDisk
 
 /-!
-# Pay the preassigned central sample at the issued ticket
+# One shift before all marked readings on the issued disk
 
-Trwindow 92–116, trmark 189–220 and trcal 349–363. The program and
-its source pattern are fixed at issue. On the observed branch we only
-compare the value at the specified circle and angular sector. Keep
-the actual change of frame on every use of the marking in a tour.
+Trmark 155–220, trcal 87–102 and 114–189. Begin on the common
+ordered component. Read both the stationary path and the actual
+passive displacement in its window, then nominate the single
+source. Only after this step do we ask for a pair of angles,
+a chart over the foot or an identification of the column table.
 -/
 
 set_option autoImplicit false
 noncomputable section
-namespace SectionConjecture.LogBound.SeedEstimates.ArchSlice.Moving
 
-open OAI.AlgebraicGeometry.ZilberPink OAI.NumberTheory.Transcendence
-open PeriodBounds HodgeBounds Transport PeriodCalibration VolumeComparison
-open DiagramBounds FourierGates HodgeState Matrix Schanuel Circuit
-open Presentation CAT Seating Arena SeedCompilation Wire.Letters RootedSweep
-open MarkedCharts Puiseux MovingGates
-open scoped Grid Alphabet Real
+namespace SectionConjecture.LogBound.SeedEstimates.RootedSweep
 
-variable {B : Type} [Fintype B] {ι : B → Type} [∀ b, DecidableEq (ι b)]
-    [∀ b, Fintype (ι b)] {k J ε : ℝ} (v : Moving ι k J ε)
-    {a : ThermalData k} (W : GridW a v.temp)
-    (diag : ℂ → ℝ → HodgeState.Flags ι v.R) (arg : Spin → ℝ)
-    (d₀ d : ∀ b (g : Bin v.R b), Occupied v.p b g → GL (ι b) ℤ_[2])
-    (y : ∀ b (g : Bin v.R b), Occupied v.p b g → Spin → Smooth (ι b))
+open OAI.AlgebraicGeometry.ZilberPink Tangent Transport
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems Grid Groups
+open Transport.PeriodCalibration Transport.Transit Matrix HodgeBounds PuiseuxBounds
+open DiagramBounds FourierGates VolumeComparison Puiseux ArchSlice HodgeState
+open TraceCharts MarkedCharts LocalSplitting Specialize HallFrames RoomCap
+open GeneratingLine Polynomial
+open MovingGates Metric
+open scoped Alphabet
 
-/-- The central readings in the coordinates of the issued feeds.
-The identity is used on unoccupied bins. -/
-def central (s : ℂ) (α : ℝ) : HodgeState.Flags ι v.R :=
-  fun b K j => placed (v.binShift d₀ b K j) (diag s α b K j)
+local instance issuedDiskDigit : Digit := ⟨2, Nat.prime_two⟩
 
-theorem central_at (b : B) (g : Bin v.R b) (h : Occupied v.p b g) (θ : Spin) :
-    v.marks (v.central diag d₀) arg θ b g.r g.g =
-      placed (d₀ b g h) (v.marks diag arg θ b g.r g.g) := by
-  classical
-  simp only [marks, central, binShift, dite_eq_left h]
+variable [Current] {I : Type} [Fintype I] [DecidableEq I] {F : SeedFamily I}
+    {a₁ a₂ : Arc F.B} {m : ℕ} {good : F.Ready m}
+    {L : IntermediateField ℚ ℂ} {c v : Option F.ι ⊕ Option F.ι → L}
+    {Q : Formula c v} {J : Hall} {D : Cage J} {hF : L ≤ J.E}
+    {b : Option F.ι ⊕ Option F.ι → J.A} {P₀ : Projections F.B D Q b hF}
+    {hc : D.cusp} {R : Type} [CommRing R] [Algebra R[X] J.A] {ev : J.A →+* R}
+    {Z : Set (Option F.ι ⊕ Option F.ι → ℂ)} {r δ : ℝ} {χ : R →+* ℂ}
+    {φ : Move} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ} {K : Region}
+    {w : ArchSlice.Wire ⟨FI.of (I × I), K⟩ ℓ σ} {letters : w.Letters}
+    {α : letters.Program} {wet : w.Wet} {n : ℕ} [IsDomain w.S.A]
+    {integral : ((F.V.toArithmeticSystem.pull P₀.left).tensor
+      (F.V.toArithmeticSystem.pull P₀.right).dual).Integral}
+    {levels : ∀ k : ℕ, Torsor D.W.A (GL (I × I) (ZMod (2 ^ k)))}
+    (full : ∀ k, LevelTorsors.IsFrameTorsor integral.onAnchorZ k (levels k))
+    {k cost speed ε : ℝ} {fuel : ThermalData k} {temp : Therm}
+    {W₀ : GridW fuel temp} {N : ℕ}
 
-/-- Sufficient pointwise comparison when the central page uses the
-transported incident feeds and the specified pattern. -/
-theorem central_value (home : SampleProduct ι v.R v.Y)
-    (feeds : v.m = M5.FrameReset.sample (v.binShift d₀) home) (s : ℂ) (α : ℝ) :
-    v.m.sample v.temp.width (v.reads W (v.central diag d₀) s α) =
-      home.sample v.temp.width (v.reads W diag s α) := by
-  rw [feeds]
-  exact M5.FrameReset.sample_eq (v.binShift d₀) home W (diag s α)
-
-variable [Tangent.Current] {N det L : ℕ} {D : ℝ}
-    {F : ∀ b, FrameCover (ι b) N det} (t : TicketTable F v.p v.ℓ v.σ)
+local notation "O" => VariationTuple.join (F.limb a₁) (F.limb a₂)
+local notation "V₀" => TensorPresentation.tensor (SeedFamily.Ready.side good a₁)
+  (TensorPresentation.dual (SeedFamily.Ready.side good a₂))
+local notation "L₀" => TensorBand.mk (FI.of (I × I)) K
 
 set_option maxHeartbeats 400000 in
-/-- Give the payment, the actual issued program and the visits as
-one witness. The disk comparison is on the original diagonal flags.
-It precedes the replacement of those flags by paid approximations. -/
-theorem disk_at_ticket [Arena.Facts] {C : ℝ}
-    (he : 0 < ε) (ok : Ready k v.m v.p)
-    (angle : ∀ θ, arg θ = (v.ℓ.d : ℕ) * Complex.arg (θ false))
-    (home : ℂ → ℝ → a.c.fuel.A v.Y) (target : ℂ → a.c.fuel.A v.Y)
-    (spec : SpecAt v.temp.width k (v.ℓ.S true) C (ε/32) home target (Set.range arg))
-    (compare : ∀ s : ℂ, ‖s‖ = Real.exp (-v.ℓ.S true) → ∀ α ∈ Set.range arg,
-      v.m.sample v.temp.width (v.reads W (v.central diag d₀) s α) = home s α)
-    (bound : √(Nat.card v.m.src.J : ℝ) * (4 * Real.exp (-k/4)) ≤ ε/32 * √(Real.log k))
-    (regular : ∀ θ b K q, ¬ Occupied v.p b ⟨K, q⟩ →
-      let x := v.marks diag arg θ b K q
-      x.Regular ∧ x.B.L < N)
-    (rows : ∀ b g h, RegisteredRow v.p F t.wire t.point t.ticket W D L
-      (v.marks diag arg) b g h (d₀ b g h) (d b g h) (y b g h)) :
-    let p := v.reframe (v.binShift d)
-    p = v.reframe (v.binShift t.representative) ∧
-    ∃ notes : ℂ → ℝ → HodgeState.Flags ι v.R,
-      Ready k p.m p.p ∧
-      v.UsesBins arg d (fun b g h => placed (d₀ b g h) ∘ y b g h) (v.binShift d) notes ∧
-      (∀ θ b K q, let x := p.marks notes arg θ b K q
-        x.Regular ∧ x.B.L < N) ∧
-      SlotTours (ι := ι) (Tag := fun b => (F b).Tag) (T := fun j => (F j.1).T)
-        (P := fun j => (F j.1).P) (β := fun j => (F j.1).G.block)
-        v.p t.written t.letters (fun j => (F j.1).G.chart) (fun j => (F j.1).V j.2)
-        k p.temp.width D L det N (p.marks notes arg) ∧
-      SpecAt p.temp.width k (p.ℓ.S true) C (ε/16)
-        (fun s α => p.m.sample p.temp.width (p.reads W notes s α)) target (Set.range arg) := by
-  intro p
-  have start : SpecAt v.temp.width k (v.ℓ.S true) C (ε/32)
-      (fun s α => v.m.sample v.temp.width (v.reads W (v.central diag d₀) s α))
-      target (Set.range arg) := by
-    refine ⟨spec.holo, spec.caps, ?_, spec.center⟩
-    intro s hs α hα
-    rw [compare s hs α hα]
-    exact spec.circle s hs α hα
-  have full := v.paid_at_bins (N₀ := N) W (v.central diag d₀) arg d
-    (fun b g h => placed (d₀ b g h) ∘ y b g h) he ok angle target start bound
-  have get : ∃ notes : ℂ → ℝ → HodgeState.Flags ι v.R,
-      Ready k p.m p.p ∧
-      v.UsesBins arg d (fun b g h => placed (d₀ b g h) ∘ y b g h) (v.binShift d) notes ∧
-      (∀ θ b K q, let x := p.marks notes arg θ b K q
-        x.Regular ∧ x.B.L < N) ∧
-      SpecAt p.temp.width k (p.ℓ.S true) C (ε/16)
-        (fun s α => p.m.sample p.temp.width (p.reads W notes s α)) target (Set.range arg) := by
-    apply full
-    · intro θ b K q h
-      exact ⟨placed_regular _ _ (regular θ b K q h).1, (regular θ b K q h).2⟩
-    · intro b g h θ
-      rw [central_at v diag arg d₀ b g h θ, Function.comp_apply, placed_dist]
-      exact (rows b g h).2.2.1 θ
-    · intro b g h θ
-      exact ⟨placed_regular _ _ ((rows b g h).2.1 θ).1, ((rows b g h).2.1 θ).2⟩
-  obtain ⟨notes, ready, marks, fits, disk⟩ := get
-  refine ⟨v.reframe_binShift_eq d _ (t.reduction rows), notes, ready, marks, fits,
-    t.visits rows _ ?_, disk⟩
-  intro b g h θ
-  have move := placed_undo (d₀ b g h) (d₀ b g h * d b g h) (y b g h θ)
-  rw [inv_mul_cancel_left] at move
-  exact ((marks b g h).2 θ).trans move
+/-- No formal series, convergence, lifted root or marked endpoint is
+an input. The conclusion works in every chart admitting the same foot
+and supplying the pairing, flag and original finite-level frame. -/
+theorem DiskArms.issued (A : DiskArms a₁ a₂ P₀ hc ev Z r δ ℓ.d) (hδ : 0 < δ)
+    (hev : ev.comp (algebraMap R[X] J.A) = evalRingHom 0)
+    {χ₀ : R →+* ℂ} (U₀ : CuspLine.DiskLift ev D b χ₀ Z δ)
+    (fixed₀ : (χ₀.comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ)
+    (U : CuspLine.DiskLift ev D b χ Z δ)
+    (fixed : (χ.comp ev).comp (algebraMap J.E J.A) = algebraMap J.E ℂ)
+    (moved : φ.comp χ₀ = χ)
+    (base slope : ∀ j, ((O).t j).ι → R)
+    (hb : ∀ j i, b (side a₁ a₂ j (some i)) = algebraMap R[X] J.A
+      (Polynomial.C (base j i) + X * Polynomial.C (slope j i)))
+    (hbase : ∀ j i, χ₀ (base j i) = ((O).a j).b i)
+    (hslope : ∀ j i, χ₀ (slope j i) = ((O).a j).slope i)
+    (room : w.Room) (u : Spin) (face : w.S.A →+* J.A) (surj : Function.Surjective face)
+    (axis : face (w.U.u 0) = algebraMap R[X] J.A X)
+    (p : Fin w.U.g → R)
+    (pass : ∀ i : Fin w.U.g, face (w.U.u i.succ) = algebraMap R[X] J.A (Polynomial.C (p i)))
+    (q : (Fin w.U.g → ℂ) → R →+* ℂ) (b₀ : Fin w.U.g → ℂ) {η : ℝ}
+    (cont : ∀ a, ContinuousOn (fun z => q z a) (closedBall 0 η))
+    (coords : ∀ z ∈ closedBall 0 η, ∀ i, q z (p i) = b₀ i + z i)
+    {z₀ z₁ : Fin w.U.g → ℂ} (zero : z₀ ∈ closedBall 0 η) (one : z₁ ∈ closedBall 0 η)
+    (start : ((q z₀).comp ev).comp face = σ.comp w.M.q)
+    (move : ∀ i : Fin w.U.g, z₁ i = z₀ i + subPt w.s σ (w.palette u) (some i.succ))
+    (end_eq : q z₁ = χ)
+    (centre : w.r.centre 0 = w.S.c) (arc : w.r.arc 0 = Polynomial.X)
+    (cusp : w.S.c ∈ w.S.C.holes)
+    (line : w.S.C.B →+* D.W.A)
+    (line_base : ∀ a, line (algebraMap w.S.A w.S.C.B a) = algebraMap J.A D.B (face a))
+    (coord : line w.S.C.w = D.w) (at_cusp : face w.S.c = 0)
+    (read : w.M.F.A →+* levels n)
+    (hread : read.comp (algebraMap w.S.C.B w.M.F.A) =
+      (algebraMap D.W.A (levels n)).comp line)
+    (deck : GL (I × I) (ZMod (2 ^ n)) →* w.M.G) (faithful : Function.Injective deck)
+    (push : ∀ g (v : levels n →+* ℂ),
+      w.M.F.push (deck g) (v.comp read) = ((levels n).push g v).comp read)
+    (size : K.len ≤ n) (down : α.down.comp deck = LevelTorsors.reduce size)
+    (grid : PairingBounds (L₀) (V₀).B W₀ speed ε N)
+    (hk : 0 ≤ k) (small : Real.exp (-k / 4) ≤ 1/8)
+    (hc₁ : 1 ≤ cost) (rate : speed ≤ cost) (hr : Real.exp (-k / 4) ≤ r)
+    (time : ℓ.S false = cost * k)
+    (hs : Real.exp (-ℓ.S true) ≤ δ) (ht : Real.exp (-ℓ.S false) ≤ min δ r) :
+    ∃ shift : w.M.G,
+      ∀ {x θ : Circle} {s τ : ℂ}, Source.AtAngles ℓ x θ s τ →
+      ∀ (f : (O).RayLift φ s τ)
+        {T : Type} [TopologicalSpace T] {P : MarkedLines T}
+        {B : MarkedBlock P (I × I)} {loc : T → J.A →+* ℂ} {t : T}
+        (chart : Placement D P loc), (loc t).comp face = Wire.foot wet x →
+      ∀ (G : ArchChart B), (∀ y, G.B y = (V₀).B) →
+        (∀ y, G.F y = (V₀).F (across a₁ a₂ P₀.left P₀.right (chart.mark y))) →
+        ∃ v : Smooth (I × I), v.Regular ∧ v.B = (V₀).B ∧
+          dist (recenter ((V₀).value f) W₀ K) (recenter v W₀ K) ≤ 4 * Real.exp (-k / 4) ∧
+          ∀ F₁ : letters.Frames wet α x B t,
+            F₁.fr = (fun y => ((chosen full).frame n (chart.mark y)).toRingHom.comp read) →
+            letters.Return wet shift F₁ G θ v := by
+  obtain ⟨τ₀, f₀, hs₀, ht₀, hz₀, clear₀, cap₀, y₀, p₀, point, src⟩ :=
+    A.start ((Real.exp_pos _).trans_le hr) hδ U₀ fixed₀ base slope hb hbase hslope
+  let h := U₀.path hc ℓ.d hs₀ ht₀
+  have moved' : φ.comp h.x = χ.comp ev := by
+    rw [U₀.path_start, ← RingHom.comp_assoc, moved]
+  obtain ⟨origin, mark, π, continuous, begin_eq, last, inside⟩ :=
+    passive_disk w room u face hev axis p pass q b₀ cont coords zero one start move
+  rw [end_eq] at last mark
+  obtain ⟨C, M, d, ho, hy, hm, hl, he, _, _, shift, whole, reads, run⟩ :=
+    Source.rooted_return hc full h.runs face moved' (V₀) n α centre arc cusp line line_base
+      coord at_cusp read hread deck faithful push size down p₀ y₀ point (fun j => (A.A j).sq)
+      cap₀ π continuous begin_eq last
+  specialize run (inside M whole reads d.shift shift)
+  have startMark : d.o.mark = across a₁ a₂ P₀.left P₀.right d.y₀ := by
+    rw [ho, hy]
+    exact src
+  refine ⟨d.shift, ?_⟩
+  intro x θ s τ angles f T inst P B loc t chart foot G pair flag
+  have small_s := angles.radii.1.trans_le hs
+  obtain ⟨small_τ, hz⟩ := le_min_iff.mp (angles.radii.2.trans_le ht)
+  obtain ⟨tip, args, path, conv⟩ := d.at_disk face surj line line_base hm (by rw [he]; exact hread)
+    run whole reads shift room U axis origin p u pass mark angles small_s small_τ wet (loc t) foot
+  have radius : ‖Puiseux.q τ‖ = Real.exp (-cost * k) := by
+    rw [angles.radii.2, time, neg_mul]
+  rw [← he]
+  exact d.paid_disk full A h.runs moved' p₀ clear₀ hz₀ cap₀ M face ho startMark hm hl run
+    U fixed base slope hb
+    (fun j i => (RingHom.congr_fun moved.symm _).trans (congrArg φ (hbase j i)))
+    (fun j i => (RingHom.congr_fun moved.symm _).trans (congrArg φ (hslope j i)))
+    angles f small_s small_τ hz args path conv chart tip G pair flag
+    grid hk small hc₁ rate hr radius
 
-end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Moving
+end SectionConjecture.LogBound.SeedEstimates.RootedSweep
