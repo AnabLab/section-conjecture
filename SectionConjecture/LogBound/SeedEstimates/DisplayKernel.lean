@@ -130,12 +130,14 @@ theorem kernelRanks_on_open (sound : p.source.Sound) (charts : ∀ u ∈ s.plan.
       a.kernelRank_cold b forgotten poly, a.kernelRank_cold b forgotten poly]
     exact active v w hv hw r
   · intro r
-    change (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot v).H) r =
-      (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot w).H) r
-    rw [a.cold.dormant v, a.cold.dormant w, a.kernelRank_cold b forgotten poly,
-      a.kernelRank_cold b forgotten poly, PointComparison.H, PointComparison.H,
-      quiescent_mu, quiescent_mu]
-    exact (p.dormant_null sound).2 v w r
+    have one (u : EmbeddingReturn D.1) :
+        (a.side b forgotten poly).kernelRank (quiescent (a.cold.live.root.shot u).H) r =
+          Module.finrank ℂ (p.read.nullStep (s.root.shot u).M.F r) := by
+      have eq := congrArg (fun U : ModuleFlag ℂ a.cold.live.root.n =>
+        (a.side b forgotten poly).kernelRank U r) (a.cold.dormant u)
+      refine eq.trans ((a.kernelRank_cold b forgotten poly _ r).trans ?_)
+      rw [PointComparison.H, quiescent_mu]
+    exact (one v).trans (((p.dormant_null sound).2 v w r).trans (one w).symm)
 
 end DisplayColumns
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
