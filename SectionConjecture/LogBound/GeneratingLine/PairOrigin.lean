@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.GeneratingLine.DetectorModel
-import SectionConjecture.LogBound.GeneratingLine.TupleCentre
+import SectionConjecture.LogBound.GeneratingLine.SeparatedTupleCentre
 
 /-!
 # The ordered pair over a replacement lift
@@ -253,3 +253,37 @@ theorem detector_model_early (ready : Y.flower.Ready m)
 end Detector
 
 end SectionConjecture.LogBound.SeedEstimates.GeneratingLine
+
+namespace SectionConjecture.LogBound.SeedEstimates.GeneratingLine.TupleOrigin
+
+open SAV OAI.NumberTheory.Transcendence
+open Vertical AV TorusCharts MvPolynomial
+open scoped Polynomial
+
+variable {k : Type} [Field k] {G : AbVar k} {g N N₀ : ℕ} {V : Universal G g}
+    {U : ScalarOpen V.family} {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω] [Algebra K ℂ]
+    [Algebra (MvPolynomial (Fin g) U.C.R) K] {L₀ : IntermediateField K Ω}
+    (B : Centre U N₀ K L₀) (τ : Ω →+* ℂ)
+    {R J : Type} [CommRing R] {p : B.ring[X] →+* R} {q : R →+* B.ring}
+    (o : J → TupleOrigin B.spreadChart p q (τ.comp B.M.genericPoint))
+    [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+    [CharZero K] [IsFractionRing (MvPolynomial (Fin g) U.C.R) K] [Finite J]
+
+/-- **The pairs on the final centre.** Whatever holds over every replacement lift of each
+origin (for the pairs of `detector_model_early`: a `PairAt` with `Everywhere`, with any
+extra requests on the new base) holds over the rebased lifts `onCentre m j` of one final
+centre `H`, chosen as in `common_centre_separated`. -/
+theorem common_centre_lifts {P : V.family.B k} (regular : U.At P) (hN : 0 < N)
+    (extendsK : τ.comp (algebraMap K Ω) = algebraMap K ℂ) (i : Fin (g + (model G).dim))
+    (Good : ∀ j, (o j).Lift → Prop) (take : ∀ j L, Good j L) :
+    ∃ L : IntermediateField K ℂ, FiniteDimensional K L ∧
+      ∀ t : Set L, t.Finite → ∃ (H : Centre U N K L) (m : Comparisons B τ o H),
+        t ⊆ Set.range H.M.e ∧ (∀ y ∈ t, y ≠ 0 → ∃ u : H.ringˣ, H.M.e u = y) ∧
+        Nonempty H.Fibre ∧ Nat.card H.Fibre = Module.finrank K L ∧
+        IsUnit ((H.chart.y i).val - 1) ∧ ∀ j, Good j (onCentre m j) := by
+  obtain ⟨L, fd, hL⟩ := common_centre_separated B τ o regular hN extendsK i
+  refine ⟨L, fd, fun t ht => ?_⟩
+  obtain ⟨H, ⟨m⟩, hsub, hunit, hne, hcard, hi⟩ := hL t ht
+  exact ⟨H, m, hsub, hunit, hne, hcard, hi, fun j => take j _⟩
+
+end SectionConjecture.LogBound.SeedEstimates.GeneratingLine.TupleOrigin
