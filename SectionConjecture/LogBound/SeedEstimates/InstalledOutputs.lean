@@ -50,20 +50,26 @@ inductive InstalledOutputs (V G W : FI) (h d R : ℕ) (B : Scales.Band) (q : Nat
       (tl : l.theta = commonTime) (tr : r.theta = arcTime)
       (common : l.point = (onColumns G W A₀ e).jets.common) (point : HEq r.point sample)
       (norm : ‖u.val‖ = Real.exp (-((k : ℝ) ^ σ)))
-      (eb : ∀ j, cb j = (chosenValues B q m k l hl value u
+      (eb : ∀ j, cb j = (chosenValues (A := onColumns G W A₀ e) B q m k l hl value u
         ((onColumns G W A₀ e).endpointSlot j)).val)
-      (ea : ∀ j, ca j = (terminalValues true (sampledValues B q m k r hr value u)
+      (ea : ∀ j, ca j = (terminalValues true
+            (sampledValues (A := onColumns G W A₀ e) B q m k r hr value u)
         ((onColumns G W A₀ e).endpointSlot j)).val)
       (clock : ‖arcTime‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧ ‖arcTime⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ))
       (bound : ∀ j, ‖r.point j‖ ≤ Real.exp ((k : ℝ) ^ σ) ∧
         ‖(r.point j)⁻¹‖ ≤ Real.exp ((k : ℝ) ^ σ)) :
       InstalledOutputs V G W h d R B q m k σ value u c commonTime arcTime sample cb ca zb za
         (onColumns G W A₀ e) l r
-        (torusAt l tatePeriodUnit (chosenValues B q m k l hl value u)
-          ((onColumns G W A₀ e).chosenOutputLog (chosenValues B q m k l hl value u) zb) (.inr 2) (.inr 5))
-        (torusAt r tatePeriodUnit (terminalValues true (sampledValues B q m k r hr value u))
+        (torusAt (A := onColumns G W A₀ e) l tatePeriodUnit
+           (chosenValues (A := onColumns G W A₀ e) B q m k l hl value u)
           ((onColumns G W A₀ e).chosenOutputLog
-            (terminalValues true (sampledValues B q m k r hr value u)) za) (.inr 2) (.inr 5))
+            (chosenValues (A := onColumns G W A₀ e) B q m k l hl value u) zb) (.inr 2) (.inr 5))
+        (torusAt (A := onColumns G W A₀ e) r tatePeriodUnit
+           (terminalValues true
+            (sampledValues (A := onColumns G W A₀ e) B q m k r hr value u))
+          ((onColumns G W A₀ e).chosenOutputLog
+            (terminalValues true
+            (sampledValues (A := onColumns G W A₀ e) B q m k r hr value u)) za) (.inr 2) (.inr 5))
 
 set_option maxHeartbeats 400000 in
 /-- A prescribed lift gives the paired test on its actual extensions. -/
@@ -79,7 +85,7 @@ theorem InstalledLift.tested {V G : FI} {J : Ranks.Hodge h d R}
   obtain ⟨S, A₀, e, fixed, place, ordinary, main, arc, hx, ha, scales, scale, ht, ht', common, point, norm,
     first, second, eb, ea, clock, bound⟩ := g
   let A := onColumns G a.W A₀ e
-  let y' := terminalValues true (sampledValues B q m k arc ha
+  let y' := terminalValues true (sampledValues (A := A) B q m k arc ha
     (Units.mk0 (τ β) ((map_ne_zero τ).mpr hβ)) u)
   exact ⟨S, A₀, e, fixed, place, ordinary, main, arc, hx, τ, u, y',
     A.chosenOutputLog y' (fun j => z j (r.lift pa.y)), scales, scale, ht, norm, first, second,
