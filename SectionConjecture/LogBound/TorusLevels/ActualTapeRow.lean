@@ -107,6 +107,8 @@ theorem actual_tape_row
             (chart.P.values.coord (chartIndex (f := f) j)).val) =
           ν i ((row i hi).chart.ordinary ((row i hi).chart.torusAndLie (.inl j))) := by
   intro ν η ι
+  letI : Algebra (Localization.Away (actualValues chart).den) (chart.P.Cover B₀.ring) :=
+    inferInstanceAs (Algebra (Localization.Away chart.P.d) (chart.P.Cover B₀.ring))
   exact retained_tape_row (P := P) q u₀ C (chart.P.Cover B₀.ring) graph smooth M R η ι
     narrow hslots sample
 
