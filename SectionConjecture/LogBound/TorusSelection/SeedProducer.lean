@@ -39,8 +39,13 @@ these same data:
   and right bases.
 
 The desk evaluation `δ₀ : Ed.1.A →+* K` over the generic base is an input (an arbitrary live
-plan and unrelated `U`, `σ` do not determine it; `SharedPlan` does not produce it). Its
-compatibility with the constants and the landing on the good open are not yet hypotheses here.
+plan and unrelated `U`, `σ` do not determine it; `SharedPlan` does not produce it), together
+with an embedding `e : K →+* ℂ` extending `σ` on the constants of the base and sending `δ₀` to
+the anchor of the final desk (`Desk.eq`, cf. `Centre.generic_constants`). This fixes the actual
+pointed generic desk, and the statement is conditional on it. The face good open follows on a
+desk point through `r.f` and `r.w.j`; for the finitely many further tests `ts` (nonzero under
+`δ₀`, not inverted in `Ed.1.A`) the spread keeps `δ h` a unit, as in `Setup.marking_spread`.
+If the actual desk needs a finite extension of `K`, `δ₀` and `e` should be taken there instead.
 
 ## Not included
 
@@ -193,14 +198,19 @@ live plan with its actual requests `q`, there are a finite extension `L` of `K`,
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
 `S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
 those of the requests, each seed carrying the paired system of every request that reads it
-(`carr`), with a central desk evaluation `δ` over `δ₀` and, on the same data, the marking
+(`carr`), with a central desk evaluation `δ` over `δ₀` keeping the tests `ts` units, and, on
+the same data, the marking
 (`SeedSpread.Marked`), the central comparison with the rays and constant arms of the requests
 (`SeedSpread.Central`) and the desk marks (`SeedSpread.DeskMarked`). -/
 theorem ordinary_seed_source (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
     (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
-    (δ₀ : Ed.1.A →+* K) :
+    (δ₀ : Ed.1.A →+* K) (e : K →+* ℂ)
+    (he : e.comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (ts : Finset Ed.1.A) (hts : ∀ h ∈ ts, δ₀ h ≠ 0) :
     let q := Ordinary.requests.{0, 0} s.plan s.allowed
     ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (B : Centre U (2 * p) K L),
       Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
@@ -209,7 +219,7 @@ theorem ordinary_seed_source (a : U.At 0)
         ∃ (A : S.Actual) (occ : S.Λ ≃ Σ c, (q c).Slot)
           (carr : ∀ x, S.Carrying (S.kind x) ((q (occ x).1).ask (occ x).2))
           (δ : Ed.1.A →+* B.ring),
-          B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧
+          B.M.e.comp δ = (algebraMap K L).comp δ₀ ∧ (∀ h ∈ ts, IsUnit (δ h)) ∧
           S.Marked A (fun x => (q (occ x).1).ask (occ x).2) carr ∧
           S.Central (fun x => (q (occ x).1).ask (occ x).2) carr δ ∧
           S.DeskMarked (fun x => (q (occ x).1).ask (occ x).2) carr δ := by
