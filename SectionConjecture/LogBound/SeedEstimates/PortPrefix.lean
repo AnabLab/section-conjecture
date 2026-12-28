@@ -28,19 +28,30 @@ variable {H : Hall} {O : VariationTuple} [Tangent.Current]
 def between : O.Route a.mark b.mark :=
   fun j => (O.B j).edge.up (a.runs j) (b.runs j) (q.pass (d.face j)).route
 
-theorem prefix_square {I : Type} [Fintype I] [DecidableEq I] (V : TensorPresentation O I) :
-    V.tr (d.between q a b) * V.tr a.prefix = V.tr b.prefix * V.tr (d.route q) := by
-  refine (V.tr_then a.prefix (d.between q a b)).symm.trans
-    (Eq.trans ?_ (V.tr_then (d.route q) b.prefix))
+/-- The same change of prefix applies to an arithmetic return and
+to the subsequent passive path. -/
+theorem prefix_along {x y : H.Mark}
+    (s : Origin (withArcs O (d.arcs x))) (t : Origin (withArcs O (d.arcs y)))
+    {I : Type} [Fintype I] [DecidableEq I] (V : TensorPresentation O I)
+    (r : ∀ j, Tangent.Route (d.arcs x j).base.toRingHom (d.arcs y j).base.toRingHom) :
+    let g : O.Route s.mark t.mark := fun j => (O.B j).edge.up (s.runs j) (t.runs j) (r j)
+    let f : O.Route (d.home x) (d.home y) := fun j =>
+      (O.B j).edge.up (d.arcs x j).runs (d.arcs y j).runs (r j)
+    V.tr g * V.tr s.prefix = V.tr t.prefix * V.tr f := by
+  intro g f
+  refine (V.tr_then s.prefix g).symm.trans (Eq.trans ?_ (V.tr_then f t.prefix))
   apply congrArg V.tr
   funext j
-  let r := (q.pass (d.face j)).route
-  have e := (O.B j).edge.up_trans (d.arcs q.x j).runs (a.runs j) (b.runs j) (.refl _) r
-  have f := (O.B j).edge.up_trans (d.arcs q.x j).runs (d.arcs q.y j).runs
-    (b.runs j) r (.refl _)
-  erw [Site.FPath.refl_trans] at e
-  erw [Site.FPath.trans_refl] at f
-  exact e.symm.trans f
+  have i := (O.B j).edge.up_trans (d.arcs x j).runs (s.runs j) (t.runs j) (.refl _) (r j)
+  have k := (O.B j).edge.up_trans (d.arcs x j).runs (d.arcs y j).runs
+    (t.runs j) (r j) (.refl _)
+  erw [Site.FPath.refl_trans] at i
+  erw [Site.FPath.trans_refl] at k
+  exact i.symm.trans k
+
+theorem prefix_square {I : Type} [Fintype I] [DecidableEq I] (V : TensorPresentation O I) :
+    V.tr (d.between q a b) * V.tr a.prefix = V.tr b.prefix * V.tr (d.route q) :=
+  d.prefix_along a b V (fun j => (q.pass (d.face j)).route)
 
 /-- Identify the zero turn actually retained by the recursive frame
 construction, including the prescribed prefixes on the line. -/
