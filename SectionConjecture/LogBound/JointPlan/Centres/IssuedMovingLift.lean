@@ -10,7 +10,7 @@ open OAI.AlgebraicGeometry.ZilberPink Grid Transport
 open OAI.NumberTheory.Transcendence PeriodBounds DigitWindows Groups
 open Nonstandard ValuedLattice MarkedWires Active Realization MeasuredFlags
 open ProbeProducts Matrix
-open SeedEstimates.ArchSlice.Wire.Letters
+open SeedEstimates.ArchSlice.Wire
 open scoped Alphabet
 
 attribute [local instance] group
@@ -24,8 +24,8 @@ theorem issued_moving_lift (z : Smooth Z.moving.α) (hz : z.Regular) :
       (primalFrame K m.base.moving)⁻¹ * primalFrame K (m.mark ω).moving =
         reduceP K x.moveZ := by
   let A := (primalFrame K m.base.moving)⁻¹ * primalFrame K (m.mark ω).moving
-  obtain ⟨g, hg⟩ := lift_level K ((reduceP K z.moveZ)⁻¹ * A)
-  refine ⟨placed g z, placed_regular g z hz, rfl, rfl, ?_⟩
-  rw [placed_move, map_mul, hg, _root_.mul_inv_cancel_left]
+  obtain ⟨g, hg⟩ := Letters.lift_level K ((reduceP K z.moveZ)⁻¹ * A)
+  refine ⟨Letters.placed g z, Letters.placed_regular g z hz, rfl, rfl, ?_⟩
+  rw [Letters.placed_move, map_mul, hg, _root_.mul_inv_cancel_left]
 
 end SectionConjecture.LogBound.JointPlan.Centres.MarkedFibre
