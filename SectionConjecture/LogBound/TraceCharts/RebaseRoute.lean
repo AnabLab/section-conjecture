@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.SeedRoute
 import SectionConjecture.LogBound.TraceCharts.RebaseRooms
 import SectionConjecture.LogBound.TraceCharts.SampledGate
 import SectionConjecture.LogBound.TraceCharts.OrderedSheets
@@ -78,17 +79,8 @@ private theorem vertex_eq {x y : C.P.Cover B.ring →+* qbar}
     (hx : x.comp R.coverBase = y.comp R.coverBase)
     (hδ : δ.toRingHom.comp (R.res F b j) = δ'.toRingHom.comp (R.res F b j)) :
     (R.sampledVertex F b j h₀ hb x δ).1 = (R.sampledVertex F b j h₀ hb y δ').1 := by
-  let v (p : R.M.D.R →+* qbar) (q : (r).E →+* qbar)
-      (h : Clear R.M.line (R.M.centre j) p) (h' : (r).Over p q) :
-      (R.lineLevel F b).A →+* Puiseux (U₀).Var qbar :=
-    let M := (R.marked F h₀ hb p).atVertex (R.M.centre j) h (R.order b j) (R.pitch F b j)
-    let U := (U₀).withVertex (R.M.centre j)
-    EndpointBase.vertexMarking (M := M) (U := U) (RoomEndpoint.liftThrough M U r q h')
-  change v (x.comp R.coverBase) (δ.toRingHom.comp (R.res F b j))
-    (SheetAlgebras.clear_comp (R.clear_vertex F b j) x) (R.sheet_over F b j h₀ hb x δ) =
-    v (y.comp R.coverBase) (δ'.toRingHom.comp (R.res F b j))
-    (SheetAlgebras.clear_comp (R.clear_vertex F b j) y) (R.sheet_over F b j h₀ hb y δ')
-  congr 1
+  exact R.toSeedLine.seedVertex_eq (F := F.toSeedFrames) (b := b)
+    (e := F.toSeedFrames.order b) dvd_rfl j h₀ hb δ δ' hx hδ
 
 end Vertex
 
