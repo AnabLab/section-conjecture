@@ -116,7 +116,7 @@ set_option linter.unusedSectionVars false in
 /-- The points of a seed receipt at a ready stage, from the pairing of the packet. The
 auxiliary chart centre of every seed is that of one lift `u₀` of the origin under one
 coefficient embedding `χ₀` (trmark 190–218, 269–282; `SeedRooms.seedMarked_atLift`). -/
-theorem SeedSite.seedPoints (s : SeedSite r C Ls F Menus C₁ z) {q : WorkingAt z} {j i : ℕ}
+private theorem SeedSite.seedPoints (s : SeedSite r C Ls F Menus C₁ z) {q : WorkingAt z} {j i : ℕ}
     (χ₀ : k →+* qbar) (u₀ : Sol r.P.zeroPoint (r.P.Cover Bᵣ.ring))
     (h : s.Ready q j i) (P : Packet a.r q.E q.D z.B
       (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
@@ -176,7 +176,7 @@ def IssuedAt {j : ℕ} (w₀ : Charges q j) {T : ℝ} (m₀ : Booked bills T) (G
 
 set_option linter.unusedSectionVars false in
 /-- `Charges.OnPacket`, read through `IssuedAt`. -/
-theorem Charges.OnPacket.issued {j : ℕ} {w₀ : Charges q j} {T : ℝ} {m₀ : Booked bills T}
+private theorem Charges.OnPacket.issued {j : ℕ} {w₀ : Charges q j} {T : ℝ} {m₀ : Booked bills T}
     {G₁ : ℕ → ℝ} {b₀ : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
     (h : w₀.OnPacket m₀ G₁ b₀) {i : ℕ} (hi : b₀.plan.threshold ≤ i)
     (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
@@ -209,7 +209,7 @@ abbrev SeedIssued (F : Ls.Frames Λ) {j : ℕ} (w₀ : Charges q j) {T : ℝ} (m
 
 set_option linter.unusedSectionVars false in
 /-- The five entries of the seed spread are the booked ones at the picked choices. -/
-theorem seedSpreadFrames_five (F : Ls.Frames Λ) {j : ℕ}
+private theorem seedSpreadFrames_five (F : Ls.Frames Λ) {j : ℕ}
     (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) {T : ℝ} (m₀ : Booked bills T)
     (pick : Request (2 * f.π.a) a.d → b.plan.Active → Choices st.formats tf)
     (levels : Request (2 * f.π.a) a.d → b.plan.Active → ϑ → ℕ) (top : ℕ)
@@ -250,7 +250,7 @@ structure PacketChoices (F : Ls.Frames Λ) {j : ℕ} (w₀ : Charges q j) {T : �
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
 /-- The spread of the common choices is the seed spread, in the form of the ledger. -/
-theorem PacketChoices.spread_eq {F : Ls.Frames Λ} {j : ℕ} {w₀ : Charges q j} {T : ℝ}
+private theorem PacketChoices.spread_eq {F : Ls.Frames Λ} {j : ℕ} {w₀ : Charges q j} {T : ℝ}
     {m₀ : Booked bills T} {G₁ : ℕ → ℝ} {b₀ : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
     {i : ℕ} {hi : b₀.plan.threshold ≤ i}
     {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
@@ -416,7 +416,7 @@ on the seed spread, at a delay past both bank thresholds. The auxiliary chart ce
 the receipts are those of one lift `u₀` under one embedding `χ₀`. The inputs still missing are
 `ordinary` (`OrdinaryBanks`), `hbanks` (`HBanks`) and `pair` (the lift pairings of each
 packet). Both banks may use the site's conclusion and `Extra` at the stage. -/
-theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
+private theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
     (hextra : ∀ j, ∀ᶠ i in atTop, Extra j i)
     (χ₀ : k →+* qbar) (u₀ : Sol r.P.zeroPoint (r.P.Cover Bᵣ.ring))
     (prep : ∀ ok : ℕ → ℕ → Prop, (∀ j, ∀ᶠ i in atTop, ok j i) →
@@ -502,7 +502,7 @@ def PriceInputs.Prepared {cert : PriceCert v st tf} (d : PriceInputs q cert) (j 
 set_option linter.unusedSectionVars false in
 /-- `PriceInputs.prepare` in the form of `prep` of `SeedSite.choices`, with
 `PriceInputs.Prepared` as the record of each plan. -/
-theorem PriceInputs.prepared {cert : PriceCert v st tf} (d : PriceInputs q cert)
+private theorem PriceInputs.prepared {cert : PriceCert v st tf} (d : PriceInputs q cert)
     (ok : ℕ → ℕ → Prop) (late : ∀ j, ∀ᶠ i in atTop, ok j i) :
     ∃ (w' : ∀ j, Charges q j) (G₁ : ℕ → ℕ → ℝ)
       (b : ∀ j, PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
@@ -596,15 +596,16 @@ def seedPrice (R : SeedRules r C Ls F Menus) {a : StageAt e} {u : RegisterAt a}
   ∃ (st : SourceTerms) (tf : ScalarFormats) (cert : PriceCert v st tf)
     (ins : PriceInputs q cert), R.inputs m ins
 
+set_option linter.unusedVariables false in
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
-/-- **`make` for the seed designs.** Every price gives a registered design satisfying
-`seedOk R`, the design of the seed choices on the site of the model at the admitted price
+/-- **The statement of `make` for the seed designs.** Every price gives a registered design
+satisfying `seedOk R`, the design of the seed choices on the site of the model at the admitted price
 inputs (`SeedSite.choices`). The inputs still missing are `hprice` (admitted price inputs
 from a price), `hextra`, `ordinary` (`OrdinaryBanks`), `hbanks` (`HBanks`) and `pair` (the
 lift pairings of each packet). -/
-theorem seed_make (R : SeedRules r C Ls F Menus)
-    (price : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
+def SeedMake (R : SeedRules r C Ls F Menus) : Prop :=
+  ∀ (price : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z),
       ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q →
         BudgetAt z → Prop)
     (hprice : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) m v,
@@ -632,10 +633,18 @@ theorem seed_make (R : SeedRules r C Ls F Menus)
       (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
         q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
       (hdv : ∀ l, IsUnit ((Ce l).g.q (a.r.level i) r.P.d)),
-      Nonempty (PacketPairing P Ce hdv)) :
+      Nonempty (PacketPairing P Ce hdv)),
     ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) m (v : BudgetAt z),
-      price q m v → ∃ d : RegisteredDesign q v, seedOk R d := by
-  intro a u z q m v hp
+      price q m v → ∃ d : RegisteredDesign q v, seedOk R d
+
+set_option maxHeartbeats 400000 in
+set_option linter.unusedSectionVars false in
+/-- **`make` for the seed designs** (`SeedMake`): from the price, `hprice`, `hextra`, one lift
+`u₀` under one embedding `χ₀`, the two bank inputs and the pairings, every price gives a
+registered design satisfying `seedOk R`. -/
+theorem seed_make (R : SeedRules r C Ls F Menus) : SeedMake R := by
+  unfold SeedMake
+  intro price hprice hextra χ₀ u₀ ordinary hbanks pair a u z q m v hp
   obtain ⟨st, tf, cert, ins, hin⟩ := hprice q m v hp
   obtain ⟨D⟩ := SeedSite.choices (s := m.site) (books := ins.books) (Pre := ins.Prepared)
     (pick := ins.pick) (top := ins.top) (levels := fun _ _ i _ _ _ _ _ => ins.top i)
