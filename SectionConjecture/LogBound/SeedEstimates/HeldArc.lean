@@ -48,7 +48,8 @@ variable [Algebra.Etale (Localization.Away M.d) (M.Cover A)] {k₁ R₁ I Z X : 
 set_option maxHeartbeats 400000 in
 /-- The neighbourhood and family of centres are fixed before the lift,
 the sample, or the choice of a target on the analytic graph. -/
-theorem held_arc (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away M.d))
+theorem held_arc [iS : Algebra ℤ (Localization.Away M.d)]
+    (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away M.d))
     (family : X → R₁ →+* ℂ) {P : Set X} (compact : IsCompact P)
     (cont : ∀ a, ContinuousOn (fun p => family p a) P) (η : I → Option Z) :
     ∃ B : ℝ, 0 ≤ B ∧
@@ -84,6 +85,8 @@ theorem held_arc (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away 
         (∀ v, D₀.eval (m v) = (q v).comp ((M.fromSpread A).comp ι)) →
         (∀ v, m v ∈ V) →
         c.Held V r x (fun a => eval τ w (l.read u (incl (M.fromSpread A (ι a))))) m := by
+  obtain rfl : Ring.toIntAlgebra (Localization.Away M.d) = iS := Subsingleton.elim _ _
+  letI : Algebra ℤ (Localization.Away M.d) := Ring.toIntAlgebra _
   let coord : Fin h → (Localization.Away M.d) := fun i => ((M.values.reindex (finCongr dim)).coord i).val
   obtain ⟨B, hB, control⟩ := Receiver.compact_control (k := k₁) family compact cont η
     (polygonEntries incl F coord)
@@ -99,7 +102,7 @@ theorem held_arc (incl : (M.Cover A) →+* R₁) (F : Finset (Localization.Away 
   · have above : o.toRingHom.comp (algebraMap (Localization.Away M.d) (M.Cover A)) = b := RingHom.ext o.commutes
     exact start.trans (above.trans base)
   · exact polygon_arc_disc o base coord
-      ((M.values.reindex (finCongr dim)).atOrigin := fun i => ψ ((M.values.reindex (finCongr dim)).atOrigin i))
+      (centre := fun i => ψ ((M.values.reindex (finCongr dim)).atOrigin i))
       (fun _ => rfl) small (X := unitInterval) (V := W₀) g whole
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.JetChart
