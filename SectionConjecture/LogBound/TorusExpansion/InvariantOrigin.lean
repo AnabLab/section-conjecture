@@ -72,12 +72,14 @@ private theorem jet_at_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
   have hv (i : b.J) : ((formalJet (k := k) j).comp x (b.coord i)).snd =
       D.equivFun (D j) (e (.inl i)) := by
     rw [AlgHom.comp_apply, hi, formalJet_X, Module.Basis.equivFun_self]
+    rfl
   have hc : (formalJet (k := k) j).comp x = x' := by
     rw [eq_jet b _ hx0]
     apply AlgHom.ext
     intro a
     rw [jet_constr_apply, hx']
     simp only [hv]
+    rfl
   have hz : (formalJet (k := k) j) ∘ v = fun i => (⟨0, D.equivFun (D j) (e (.inr i))⟩ : DualNumber k) := by
     funext i
     rw [Function.comp_apply, hj, formalJet_X, Module.Basis.equivFun_self]
@@ -97,11 +99,7 @@ theorem velocity_origin {Y : W.family.B (MvPowerSeries (Fin r) k)}
     (base_map q).trans thick_rat.symm
   have hpt : W.E.total.map q.toRingHom hq Y = (D j).dualPt := by
     apply AGp.pt.ext
-    rw [AGp.val_map]
-    have eq := jet_at_origin hD hY j
-    change (W.E.total.map q.toRingHom (base_map q) Y).val = _ at eq
-    rw [AGp.val_map] at eq
-    exact eq
+    exact jet_at_origin hD hY j
   have hv (a : A) : q.toRingHom a = (constantCoeff a, v (KaehlerDifferential.D k A a)) := by
     change q a = (constantCoeff a,
       constantCoeff ((pderiv j).liftKaehlerDifferential (KaehlerDifferential.D k A a)))
