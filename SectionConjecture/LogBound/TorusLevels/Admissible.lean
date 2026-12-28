@@ -300,14 +300,17 @@ local notation "ProgramEquality" => IssuedRead (prices₀) (tables₀) q u₀ M 
   refineAtIndex raw v h (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
   (ι := ι) (H₁ := H₁) (η := η) (size := size) (pB := pB)
 
-/-- One day before any marked pair, for all five tests together. -/
-def DayExists : Prop :=
-  ∀ᶠ i in y.L.toFilter, ∃ s : Day i, ValidDay (chosen i) s
+/-- One day, from some retained index on, before any marked pair, for all five tests
+together (trsync 100–131). `hday` is the further condition on the actual issued day: its
+ordinary provenance and the H normalization. It is the same for both picks. -/
+def DayExists (hday : ∀ i, Day i → Prop) : Prop :=
+  ∀ᶠ i in y.L.toFilter, ∃ s : Day i, ValidDay (chosen i) s ∧ hday i s
 
 /-- Program equality is an explicit obligation at the chosen ordinary seat.
-The existence of a paid pair in isolation does not establish it. -/
-def OrdinaryPick : Prop :=
-  ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s →
+The existence of a paid pair in isolation does not establish it. Only the days with
+`hday` are inspected, the same condition as in `DayExists` and for the H pick. -/
+def OrdinaryPick (hday : ∀ i, Day i → Prop) : Prop :=
+  ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s → hday i s →
     ∀ (hs : seedDomain (u := u₀) (z := z₀) i) (ν : RQ) (j : Test), j ≠ .H →
       ∀ x b, ∃ t, ProgramEquality s hs ν j x b t
 
