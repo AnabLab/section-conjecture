@@ -94,11 +94,12 @@ theorem TablePoint.finite_home_test :
   refine ⟨S, ?_⟩
   intro j u₀ wet shift x θ π u
   let z := Wire.lift wet x θ 0
+  let step : w.M.G := j.step
   rw [← j.carries]
   change (∀ f ∈ S,
-    (((T₁).push u ((w.M.F.push j.step z).comp a.table.read.symm.toRingHom)).comp π.ψ) f =
+    (((T₁).push u ((w.M.F.push step z).comp a.table.read.symm.toRingHom)).comp π.ψ) f =
     (((w.M.F.push shift z).comp a.table.read.symm.toRingHom).comp π.ψ) f) ↔ _
-  rw [read_push (F := F) a, read_push (F := F) a, ← Torsor.push_mul,
+  erw [read_push (F := F) a step z, read_push (F := F) a shift z, ← Torsor.push_mul,
     π.push_comp, π.push_comp, test, map_mul]
   have low : LevelTorsors.reduce a.size u = reduceP K u₀ :=
     ArithmeticSystem.toSpool_low a.size u₀
