@@ -41,14 +41,14 @@ local notation "F₀" => PolynomialCopies.model S₀ hR anchor (Request h d)
 local notation "c₀" => playbackScale R (q.a * b.a)
 local notation "M₀" => modelTape S₀ hR anchor (I := Request h d) Y
   (c₀ • taylorLifts p j tatePeriodUnit y Y (Sum.inr 2) (Sum.inr 5) hR anchor)
-local notation "P₀" => push (wireMatrix ((F₀).flag (U.physical.step side) Y)) (std fun l => ((F₀).idx l : ℤ))
 
 set_option maxHeartbeats 400000 in
 /-- The exact active and dormant tests at every grade, together with
 the column allowances for these very tapes. -/
 structure PaidTablePair (n : ℕ) (depth : ℝ) : Prop where
-  active : PaidColumns n k depth M₀ P₀
-  dormant : PaidColumns n k depth (translationTape F₀ Y) (translationTape F₀ Y)
+  active : PaidWireColumns F₀ n k depth M₀
+    (push (wireMatrix ((F₀).flag (U.physical.step side) Y)) (std fun l => ((F₀).idx l : ℤ)))
+  dormant : PaidWireColumns F₀ n k depth (translationTape F₀ Y) (translationTape F₀ Y)
   scalar : ∀ (D : Coeff h d R → ℂ) (i : (FixedColumns.equations V₀ T R).α → ℂ)
     (t : Bool → ℂ) (r s : Bool → (FixedColumns.inputs V₀ R).α → ℂ)
     (o : Bool → (FixedColumns.output (withBasis V₀) R).α → ℂ) (l : ℤ),
@@ -65,7 +65,8 @@ set_option maxHeartbeats 400000 in
 /-- Specialize the comparison from `paid_table` to the retained depth.
 The two positive clearing integers supply the nonzero scalar. -/
 theorem paid_table_pair {n : ℕ} {ε C : ℝ} (hk : 1 ≤ (k : ℝ))
-    (active : PaidColumns n k ((k : ℝ) ^ (1 + ε)) M₀ P₀)
+    (active : PaidWireColumns F₀ n k ((k : ℝ) ^ (1 + ε)) M₀
+    (push (wireMatrix ((F₀).flag (U.physical.step side) Y)) (std fun l => ((F₀).idx l : ℤ))))
     (hc : C ≤ (k : ℝ) ^ ε) :
     PaidTablePair U p j y Y n (C * k) := by
   obtain ⟨price, same⟩ := PaidColumns.at_depth hk active hc (translationTape F₀ Y)
