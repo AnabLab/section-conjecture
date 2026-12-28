@@ -31,9 +31,10 @@ theorem shared_shift {I L : Type} [DecidableEq I] [Fintype I] (K : Region)
         Schanuel.Circuit.run (renameP K (x i).moveZ⁻¹).toEquiv w =
           Schanuel.Circuit.run (renameP K g⁻¹).toEquiv
             (Schanuel.Circuit.run (renameP K (z i).moveZ⁻¹).toEquiv w) := by
-  rcases isEmpty_or_nonempty L with empty | ⟨j⟩
+  rcases isEmpty_or_nonempty L with empty | inhabited
   · exact ⟨1, fun i => (empty.false i).elim⟩
-  let g := (z j).moveZ⁻¹ * (x j).moveZ
+  let j := Classical.choice inhabited
+  let g : GL I ℤ_[2] := (z j).moveZ⁻¹ * (x j).moveZ
   refine ⟨g, fun i => ?_⟩
   have same : reduceP K g = reduceP K ((z i).moveZ⁻¹ * (x i).moveZ) := by
     have h := agree i j
