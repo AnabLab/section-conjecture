@@ -47,6 +47,7 @@ Auto-merge turned on by a workflow does not put a pull request into the queue,
 hence this script. It fetches the commits of pull requests to compare them, but
 never runs code from them.
 """
+import contextlib
 import datetime
 import functools
 import importlib.util
@@ -415,8 +416,44 @@ def declarations(pr):
         return classify.read_decls(lock)
 
 
-def preflight(pr, replay, before):
-    """An early objection can save a queue restart. Only the full build checks untouched files."""
+@contextlib.contextmanager
+def ci_token():
+    """Use the job's permissions for this check. Queue mutations still use the App."""
+    if not os.getenv("PREFLIGHT_TOKEN"):
+        yield
+        return
+    app = os.environ["GH_TOKEN"]
+    try:
+        os.environ["GH_TOKEN"] = os.environ["PREFLIGHT_TOKEN"]
+        yield
+    finally:
+        os.environ["GH_TOKEN"] = app
+
+
+def request_review(pr, found):
+    """One request per head. Refresh the required status even after a partial failure."""
+    n, head = pr["number"], pr["headRefOid"]
+    key = f"preflight_{head}"
+    if not any(gate.request_id(c) == key for c in gate.comments_of(n)):
+        changes = "\n".join(found[:50]).replace("~", "")[:9000]
+        body = f"""**This pull request needs a review after all.** Before admission, the queue replay found
+these changes to existing declarations in files touched by {head}:
+
+~~~
+{changes}
+~~~
+
+A file can have been new when CI tested the pull request and already be on main now.
+Please explain the changes for a reviewer, or push a correction. Reviewers, please check
+the list and post a verdict after this comment. The full build still checks other files.
+<!-- sc-needs-review:v1 {key} -->"""
+        gate.gh("api", f"repos/{gate.REPO}/issues/{n}/comments", "-f", f"body={body}")
+    gate.post(*gate.gate(n))
+
+
+@ci_token()
+def preflight(pr, replay, before, publish=False):
+    """Hold a confirmed change. Missing evidence leaves the decision to the full build."""
     n, head = pr["number"], pr["headRefOid"]
     if replay.head(n) != head:
         return "head changed during replay"
@@ -433,25 +470,36 @@ def preflight(pr, replay, before):
         return None
     try:
         sha, old = published()
-        if files & (changed(sha, before) | changed(head, replay.main)):
-            why = "waiting for comparable sources or a review"
-        else:
-            modules = {classify.module(f) for f in files}
-            old = {k: v for k, v in old.items() if v[0] in modules}
-            found = classify.reasons([], set(), old, declarations(pr), set(), set(), []) if old else []
-            if not found:
-                return None
-            why = f"needs review on this base: {found[0]}"
+        uncertain = files & (changed(sha, before) | changed(head, replay.main))
+        if uncertain:
+            print(f"#{n}: leaving {len(uncertain)} files with combined edits or stale sources to the full build")
+        modules = {classify.module(f) for f in files - uncertain}
+        old = {k: v for k, v in old.items() if v[0] in modules}
+        if not old:
+            return None
+        now = declarations(pr)
+        missing = {v[0] for v in old.values()} - {v[0] for v in now.values()}
+        if missing:
+            print(f"#{n}: leaving {len(missing)} modules absent from the archive to the full build")
+            old = {k: v for k, v in old.items() if v[0] not in missing}
+        found = classify.reasons([], set(), old, now, set(), set(), [])
     except (RuntimeError, ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
-        why = f"could not verify CI declarations on this base ({type(e).__name__})"
-    # The status can still say proof-only after a reviewer has approved the head.
+        print(f"#{n}: CI declarations unavailable ({type(e).__name__}); leaving comparison to the full build")
+        return None
+    if not found:
+        return None
+    # A verdict can arrive while the status still says proof-only.
     try:
         current, state, text, _ = gate.gate(n, head)
-        if current["head"]["sha"] == head and state == "success" and text.startswith("approved by "):
+        if current["head"]["sha"] != head:
+            return "head changed during preflight"
+        if state == "success" and text.startswith("approved by "):
             return None
+        if publish:
+            request_review(pr, found)
     except RuntimeError:
-        return "could not verify review"
-    return why
+        return f"could not confirm the review request for {found[0]}"
+    return f"needs review on this base: {found[0]}"
 
 
 class Replay:
@@ -657,7 +705,8 @@ def main(argv):
                 print(f"#{pr['number']}: could not close: {e}", file=sys.stderr)
         refused = {p["number"] for p in ready if any(e.get("reason") == "invalid_merge_commit" for e in removals(p))}
         cooling = {p["number"] for p in ready if cooldown(p, now)}
-        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken, refused, cooling, preflight):
+        screen = functools.partial(preflight, publish=not dry)
+        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken, refused, cooling, screen):
             if why or dry:
                 print(f"#{pr['number']}: {why or 'would enqueue'}")
                 try:  # If the other pull request is still in the queue, merging main doesn't help yet.

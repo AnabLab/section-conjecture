@@ -1089,6 +1089,21 @@ class Gate(unittest.TestCase):
         self.comments.append({"user": {"login": login}, "created_at": when, "updated_at": when,
                               "html_url": "c", "body": f"x\n<!-- sc-needs-review:v1 {fingerprint} -->\n"})
 
+    def test_preflight_marker(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.run_ok(when="0")
+        marker = "preflight_" + self.HEAD
+        with mock.patch.object(gate, "TEAMS", {"ann"}):
+            self.asked("1", "eve", marker)
+            self.asked("1", "ann", "deadbeef")  # only CI can vouch for untouched files
+            self.assertEqual(gate.asked_for_review(1), ("", ""))
+            self.asked("2", "ann", marker)
+            self.assertEqual(gate.asked_for_review(1), ("2", marker))
+            self.run_ok(i=2, when="3")
+            self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "4")
+            self.assertEqual(self.state(), "success")
+
     def test_the_queue_asks_for_a_review(self):
         self.files = ["SectionConjecture/A.lean"]
         self.run_ok(when="0")
@@ -1649,24 +1664,66 @@ class Enqueue(unittest.TestCase):
         with (mock.patch.object(enqueue, "published", return_value=("base", old)) as published,
               mock.patch.object(enqueue, "declarations", return_value=new) as decls,
               mock.patch.object(gate, "gate", return_value=({"head": {"sha": "head"}}, "success", "CI", "")) as live):
-            self.assertIn("changes definition d", enqueue.preflight(pr, r, "before"))
+            with mock.patch.object(enqueue, "request_review") as request:
+                self.assertIn("changes definition d", enqueue.preflight(pr, r, "before"))
+                request.assert_not_called()
+                self.assertIn("changes definition d", enqueue.preflight(pr, r, "before", publish=True))
+                request.assert_called_once_with(pr, ["changes definition d"])
             live.return_value = ({"head": {"sha": "head"}}, "success", "approved by bob", "")
             self.assertIsNone(enqueue.preflight(pr, r, "before"))
             live.return_value = ({"head": {"sha": "other"}}, "success", "approved by bob", "")
             self.assertIsNotNone(enqueue.preflight(pr, r, "before"))
             decls.return_value = old
             self.assertIsNone(enqueue.preflight(pr, r, "before"))
-            for version in ("head", "base"):
-                moved.add(version)
-                self.assertIsNotNone(enqueue.preflight(pr, r, "before"))
-                moved.remove(version)
-            decls.side_effect = ValueError("no archive")
-            self.assertIsNotNone(enqueue.preflight(pr, r, "before"))
+            r.git.side_effect = lambda *args: mock.Mock(stdout="SectionConjecture/Other.lean" +
+                                                        ("\n" + path if args[-4] == "before" else ""))
+            decls.return_value = new
+            live.return_value = ({"head": {"sha": "head"}}, "success", "CI", "")
+            self.assertIn("changes definition d", enqueue.preflight(pr, r, "before"))
+            r.git.side_effect = lambda *args: mock.Mock(stdout=path if args[-4] in moved else "")
+            with mock.patch.object(enqueue, "request_review") as request:
+                for version in ("head", "base"):
+                    moved.add(version)
+                    self.assertIsNone(enqueue.preflight(pr, r, "before", publish=True))
+                    moved.remove(version)
+                decls.return_value = {}  # incomplete module coverage is not evidence of a deletion
+                self.assertIsNone(enqueue.preflight(pr, r, "before", publish=True))
+                decls.side_effect = ValueError("no archive")
+                self.assertIsNone(enqueue.preflight(pr, r, "before", publish=True))
+                request.assert_not_called()
             published.reset_mock()
             self.assertIsNone(enqueue.preflight(pr, r, "new file only"))
             enqueue.checks(pr).append({"context": "review", "state": "SUCCESS", "description": "approved by bob"})
             self.assertIsNone(enqueue.preflight(pr, r, "before"))
             published.assert_not_called()
+
+    def test_post_preflight_once_per_head(self):
+        pr = self.pr(headRefOid="a" * 40)
+        for login in ("ann", "github-actions[bot]"):
+            comments = []
+
+            def post(*args):
+                comments.append({"user": {"login": login}, "created_at": "1", "body": args[-1][5:]})
+
+            with (mock.patch.object(gate, "TEAMS", {"ann"}),
+                  mock.patch.object(gate, "comments_of", return_value=comments),
+                  mock.patch.object(gate, "gh", side_effect=post),
+                  mock.patch.object(gate, "gate", return_value=(pr, "pending", "awaiting a review", "url")),
+                  mock.patch.object(gate, "post") as status):
+                for letter in "aab":
+                    pr["headRefOid"] = letter * 40
+                    enqueue.request_review(pr, ["changes definition d"])
+                    self.assertEqual(gate.asked_for_review(1)[1], "preflight_" + letter * 40)
+                self.assertEqual(len(comments), 2)
+                self.assertIn("changes definition d", comments[0]["body"])
+                status.assert_called_with(pr, "pending", "awaiting a review", "url")
+
+    def test_queue_token_restored(self):
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "app", "PREFLIGHT_TOKEN": "ci"}):
+            with self.assertRaises(RuntimeError), enqueue.ci_token():
+                self.assertEqual(os.environ["GH_TOKEN"], "ci")
+                raise RuntimeError()
+            self.assertEqual(os.environ["GH_TOKEN"], "app")
 
     def test_preflight_does_not_spend_a_slot(self):
         r = mock.Mock(main="main")
