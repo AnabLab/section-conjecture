@@ -242,7 +242,9 @@ theorem compact_movingSimultaneous (F : X → BlockFrame W.α) (K : Set X) (hK :
       mono (le_max_right _ _)⟩)
   refine ⟨max B 1, le_max_right _ _, fun y hy => ?_⟩
   have hu : (⟨y, hy⟩ : K) ∈ U B := hB (Set.mem_univ _)
-  exact MovingSimultaneous.mono (interior_subset hu) (le_max_left _ _)
+  unfold U at hu
+  have hy' := interior_subset hu
+  exact MovingSimultaneous.mono (B := B) hy' (le_max_left _ _)
 
 private theorem std_eq_at_degree (u : ι → ℤ) (p : ℤ) :
     std (R := ℂ) u p = ⊥ ∨ ∃ j, std (R := ℂ) u p = std u (u j) := by
@@ -270,16 +272,25 @@ theorem movingIntersection_eq_of_degrees (F G : BlockFrame W.α)
     (p q : ℤ) : a.movingIntersection F p q = a.movingIntersection G p q := by
   by_cases h₀ : q ≤ 0
   · have he : a.movingChain q = ⊤ := by rw [movingChain, if_pos h₀]
-    simp only [movingIntersection, he, inf_top_eq]
-    rw [BlockFrame.dimension F.shows, BlockFrame.dimension G.shows, hd]
+    unfold movingIntersection
+    rw [he, inf_top_eq, inf_top_eq, BlockFrame.dimension F.shows,
+      BlockFrame.dimension G.shows, hd]
   by_cases h₄ : 4 < q
   · have he : a.movingChain q = ⊥ := by rw [movingChain, if_neg h₀, if_pos h₄]
-    simp only [movingIntersection, he, inf_bot_eq]
+    unfold movingIntersection
+    rw [he, inf_bot_eq, inf_bot_eq]
   rcases std_eq_at_degree F.degree p with he | ⟨i, he⟩
-  · simp only [movingIntersection, BlockFrame.tape, push, hd, he, Submodule.map_bot,
-      bot_inf_eq]
-  · simpa only [movingIntersection, BlockFrame.tape, push, hd, he] using
-      hr i q (by omega) (by omega)
+  · have zero (U : BlockFrame W.α) (hu : U.degree = F.degree) : U.tape p = ⊥ := by
+      unfold BlockFrame.tape FlagInterpolation.push
+      rw [hu, he, Submodule.map_bot]
+    unfold movingIntersection
+    rw [zero F rfl, zero G hd]
+  · have step (U : BlockFrame W.α) (hu : U.degree = F.degree) : U.tape p = U.tape (F.degree i) := by
+      unfold BlockFrame.tape FlagInterpolation.push
+      rw [hu, he]
+    unfold movingIntersection
+    rw [step F rfl, step G hd]
+    exact hr i q (by omega) (by omega)
 
 theorem compact_movingSimultaneous_of_degrees (F : X → BlockFrame W.α) (K : Set X)
     (hK : IsCompact K) (hc : ContinuousOn (fun y => (F y).mat) K)
