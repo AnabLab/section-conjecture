@@ -41,7 +41,7 @@ variable {h d R : ℕ} {K₁ : IntermediateField ℚ ℂ} {Pd : Desk K₁ → Pr
     [Tangent.Current] {gen : Generators B₀} {tests : Tests gen} {r : ℕ} {e : b.J ⊕ Fin n ≃ Fin r}
     {D : Module.Basis (Fin r) k W.E.total.ratLie} {lie : Fin r ↪ σ ⊕ Fin n}
     {A : Type} [CommRing A] [Algebra (Localization.Away U.h) A]
-    [Module.Finite (Localization.Away U.h) A] [Algebra.Etale (Localization.Away U.h) A]
+    [Algebra.Etale (Localization.Away U.h) A]
     (dim : h = n + (Vertical.model G).dim) (E : Fin r ≃ Fin h)
     {S : FlagData K₁ h} {t : FrameData S d R}
     (level_y : ∀ i, (S.y i).val = algebraMap K ℂ
