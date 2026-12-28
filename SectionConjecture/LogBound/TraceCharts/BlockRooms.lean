@@ -1,3 +1,4 @@
+import SectionConjecture.Ported.OAI.FullRoom
 import SectionConjecture.LogBound.TraceCharts.BlockLevel
 import SectionConjecture.LogBound.TraceCharts.RoomSheets
 import SectionConjecture.LogBound.TraceCharts.RoomEndpoint
@@ -105,7 +106,14 @@ its root order depends on a chosen centre or on a bottom frame level. -/
 def room (b : ℕ) (j : J) :
     Room (C := R.M.line) (R.M.centre j) (R.lineLevel F b) (R.order b j) := by
   have := rootLaw
-  exact (room_exists (C := R.M.line) (c := R.M.centre j) (R.lineLevel F b) (R.pitch F b j)).some
+  exact (full_room_exists (C := R.M.line) (c := R.M.centre j)
+    (R.lineLevel F b) (R.pitch F b j)).choose
+
+/-- The chosen room distinguishes frame readings and extends every change of frame. -/
+theorem room_full (b : ℕ) (j : J) : FullRoom (R.room F b j) := by
+  have := rootLaw
+  exact (full_room_exists (C := R.M.line) (c := R.M.centre j)
+    (R.lineLevel F b) (R.pitch F b j)).choose_spec
 
 theorem room_domain (b : ℕ) (j : J) : IsDomain (R.room F b j).D := by
   have := R.M.D.isDomain

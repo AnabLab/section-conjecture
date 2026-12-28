@@ -15,7 +15,9 @@ arithmetic abelian variety `P.A` over `P.F` along `P.incl : P.F →+* k`
   embedding of `P.F` (`IsAlgClosed.lift`, `k` is algebraic over `ℚ`).
 * `targetEvaluation`: the `Evaluation` of a translated open on an
   origin chart of `target P` at the absolute point
-  `(model P.A).exp (base P.F ℂ) (ℓ z)`, for the period basis of a box.
+  `(model P.A).exp (base P.F ℂ) (ℓ z)`, for the period basis of a box,
+  at any extension `algebraMap k ℂ` of the ground embedding, whatever
+  the embedding along which the open was translated.
 -/
 
 set_option autoImplicit false
@@ -50,7 +52,7 @@ variable [Algebra P.F ℂ] [Algebra k ℂ] (hincl : (algebraMap k ℂ).comp P.in
   {K L : Type} [Field K] [Field L] [Algebra (MvPolynomial (Fin n) U.C.R) K] [Algebra K L]
   {B : TorusCharts.Centre U N K L} {J I H : Type} {D : B.Paths J I H}
   {O : OriginChart (target P)} {s : V.family.Normalized O} {ι : Type} {z : ι → O.R}
-  (C : D.OnCover s z (algebraMap k ℂ))
+  {σ : k →+* ℂ} (C : D.OnCover s z σ)
 
 /-- **The evaluation (I2) on the geometric target**, at the absolute
 point, for the period basis `Λ` of a box `c`. The two inputs on the

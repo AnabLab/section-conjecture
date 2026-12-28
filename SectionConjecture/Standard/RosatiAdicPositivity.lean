@@ -5,8 +5,11 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.TensorProduct.Finite
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Quasi
 import TauCeti.Algebra.Module.Torsion.TateModule
+import SectionConjecture.Standard.TateCohomology
+import SectionConjecture.Standard.TateDegree
 import SectionConjecture.Foundations.PositiveInvolution
 import SectionConjecture.Standard.EndFinite.Main
+import SectionConjecture.Standard.PolarizationSquare
 import SectionConjecture.Standard.PolarizationTranslation
 import SectionConjecture.LogBound.Projection.Recovery
 
@@ -206,33 +209,82 @@ theorem exists_adjoint {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D 
     rw [ha, symm (Sec.map (a f) x), ha, symm (Sec.map f y), Sec.map_nsmulHom,
       Sec.map_nsmulHom, map_nsmul, map_nsmul, hP.bi.nsmul_right, hP.bi.nsmul_right]
 
+omit [IsAlgClosed k] in
+private theorem isogeny_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D}
+    (hP : AGp.IsDual A D P) {L : A.alg.X.Line} (hL : L.IsAmple)
+    {l : A ⟶ D} (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
+    AGp.Isogeny l :=
+  AGp.IsogenyTheory.of_finite hP.left hP.right l
+    (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
+
 /-- **Standard result.** The degree of the polarization of an ample line bundle `L` is
 `χ(L)²`. Milne, *Abelian Varieties* (in *Arithmetic Geometry*, revised notes), Theorem 13.3(a).
-Here `PolarEquation` identifies the morphism to the dual via the class of the Poincaré bundle.
-The degree is the finite flat rank at the origin, including the inseparable part.
+Ampleness makes `l` an isogeny. Its degree is the finite flat rank at the origin, including
+the inseparable part.
 
-Searched Mathlib, TauCeti, openai/math and this project. In openai/math,
-`FunctionFieldBSD.AbelianVarieties.Polar` gives finiteness. The Euler formula in
-`AbelianModuli.HilbertConstruction.Polarization.BiextensionEuler` concerns the biextension
-on the square with full level data. This needs further decomposition. -/
+Following van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of Theorem (9.11),
+equations (8)–(12), `degree_of_polar_isogeny` computes the Euler characteristic of
+`(1 × l)^*P ⊗ p₂^*L` on `A × A` twice. Poincaré cohomology gives `(-1)^dim A * deg(l)`.
+By `PolarEquation` the same bundle is the external product of `L` and `L⁻¹` for the
+projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth and Serre duality give
+`χ(L) χ(L⁻¹) = (-1)^dim A * χ(L)²`, so the signs cancel.
+
+The three cohomological inputs still open are `h_poincare_isogeny`, `h_external_product`
+and `h_inv_of_abVar`. The degree formula enters the Rosati positivity argument for §2,
+`lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
 theorem degree_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D P)
     (L : A.alg.X.Line) (hL : L.IsAmple) (l : A ⟶ D) (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
     (l.degree : ℤ) = (L.euler A.alg.π) ^ 2 := by
-  sorry
+  exact degree_of_polar_isogeny hP L (isogeny_polarization hP hL hl) hl
+
+/-- The torsion levels of `G(k)` have the cardinalities of those of a free module of finite
+rank, in any characteristic different from `ℓ`. -/
+private theorem exists_card_level (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : (ℓ : k) ≠ 0) :
+    ∃ r, ∀ n, Nat.card (TateModuleLevel ℓ (G.Point k) n) = (ℓ ^ n) ^ r := by
+  have a := model_abVar G
+  obtain ⟨d, hd⟩ := OAI.AlgebraicGeometry.FunctionFieldBSD.FFPoly.exists_dim a.toGood
+  refine ⟨2 * d, fun n => ?_⟩
+  rw [← TateDegree.card_torsion hℓ a hd n]
+  refine Nat.card_congr ((points G k).toEquiv.subtypeEquiv fun x => ?_)
+  refine AddSubgroup.torsionBy.nsmul_iff.trans ?_
+  rw [← (points G k).map_eq_zero_iff, map_nsmul]
+  rfl
 
 /-- **Standard result.** The determinant of an isogeny on the Tate module equals its degree.
 Milne, *Abelian Varieties* (in *Arithmetic Geometry*, revised notes), Proposition 12.9, or
 Milne, *Abelian Varieties* (course notes), Chapter I, Proposition 10.20. The equality over
 `ℚ_ℓ` descends to `ℤ_ℓ` by injectivity.
 
-Searched Mathlib, TauCeti, openai/math and this project. The Tate determinant comparison
-`FFPoly.Determinant.geometry` in openai/math assumes the variety and map are defined over
-a finite field. The comparison in `PadicHodge.IntegralComparison.FiniteEtale.TateDegree`
-gives a norm for finite étale isogenies. This needs further decomposition. -/
+The main step is `TateDegree.det_rationalTate_of_isogeny`. In openai/math the determinant of an
+isogeny on `H¹_ét(G, ℚ_ℓ)` is computed as its degree over any algebraically closed field. The
+Kummer map from the dual of `V_ℓ G` to `H¹_ét(G, ℚ_ℓ)` is injective and equivariant, and it is
+bijective because both sides have dimension `2 dim G`. -/
 theorem det_endTateRep_of_isogeny (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime]
     (hℓ : (ℓ : k) ≠ 0) (f : (model G).End) (hf : AGp.Isogeny f) :
     LinearMap.det (endTateRep G ℓ (pointMap G f)) = (f.degree : ℤ_[ℓ]) := by
-  sorry
+  obtain ⟨r, hr⟩ := exists_card_level G ℓ hℓ
+  have := TateModule.finite_of_natCard hr
+  have := TateModule.free_of_natCard hr
+  let e := points G k
+  let φ := f.pt (base k k)
+  let E := LinearEquiv.ofBijective _
+    (OAI.AlgebraicGeometry.FunctionFieldBSD.Tate.map_bijective ℓ (f := e.toAddMonoidHom)
+      e.bijective)
+  let U := (tateModuleRatEquiv (G.Point k) ℓ).trans E
+  have h : U.conj ((endTateRep G ℓ (pointMap G f)).baseChange ℚ_[ℓ]) =
+      OAI.AlgebraicGeometry.FunctionFieldBSD.Tate.map ℓ φ := by
+    refine LinearMap.ext fun y => ?_
+    obtain ⟨x, rfl⟩ := U.surjective y
+    rw [LinearEquiv.conj_apply_apply, U.symm_apply_apply]
+    refine (congrArg E (LinearMap.congr_fun
+      (tateModuleRatEquiv_map ℓ (pointMap G f).val) x)).trans ?_
+    exact OAI.AlgebraicGeometry.FunctionFieldBSD.Tate.map_comm ℓ
+      (fun x => e.apply_symm_apply (φ (e x))) _
+  have hd : ((LinearMap.det (endTateRep G ℓ (pointMap G f)) : ℤ_[ℓ]) : ℚ_[ℓ]) = f.degree :=
+    (((endTateRep G ℓ (pointMap G f)).det_baseChange (A := ℚ_[ℓ])).symm.trans
+      (LinearMap.det_conj _ U).symm).trans ((congrArg LinearMap.det h).trans
+        (TateDegree.det_rationalTate_of_isogeny hℓ (model_abVar G) f hf))
+  exact Subtype.ext (hd.trans (PadicInt.coe_natCast _).symm)
 
 /-- **Standard result.** For ample `L, H` and a nonzero endomorphism `f`, the Euler
 characteristic of `L ⊗ (f^*H)^n` is a rational polynomial with positive constant and linear
@@ -252,14 +304,6 @@ theorem exists_euler_polynomial {A : AGp (Sp k)} (hA : A.AbVar)
     ∃ P : Polynomial ℚ, 0 < P.coeff 0 ∧ 0 < P.coeff 1 ∧
       ∀ n : ℕ, P.eval (n : ℚ) = ((L * (f.alg.hom.lineMap H) ^ n).euler A.alg.π : ℚ) := by
   sorry
-
-omit [IsAlgClosed k] in
-private theorem isogeny_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D}
-    (hP : AGp.IsDual A D P) {L : A.alg.X.Line} (hL : L.IsAmple)
-    {l : A ⟶ D} (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
-    AGp.Isogeny l :=
-  AGp.IsogenyTheory.of_finite hP.left hP.right l
-    (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
 
 /-- For `g = m f†`, the polarization of `L ⊗ (f^*(L^m))^n` equals `l ∘ (1 + n g f)`. -/
 private theorem degree_one_add_adjoint_mul {A D : AGp (Sp k)} {P : AGp.Bi A D}

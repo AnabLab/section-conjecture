@@ -119,6 +119,43 @@ class FirstFile(unittest.TestCase):
 
 
 class CacheGet(unittest.TestCase):
+    def test_unpack_legacy_dependency_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            shutil.copy(os.path.join(HERE, "cache-get.sh"), scripts)
+            (scripts / "extra-cache.py").write_text("")  # nothing missing
+            for name, body in {
+                "cache-key.sh": "echo test",
+                "fetch-stacks.sh": "exit 0",
+                "patch-compat.sh": "exit 0",
+                "curl": """case "$*" in
+                    *-fsSIL*) echo 'etag: test' ;;
+                    *part00*)
+                        while [ "$#" -gt 0 ] && [ "$1" != -o ]; do shift; done
+                        cp "$PWD/archive" "$2" ;;
+                    *) exit 1 ;;
+                esac""",
+            }.items():
+                path = scripts / name
+                path.write_text("#!/bin/sh\n" + body + "\n")
+                path.chmod(0o755)
+            tree = root / "old"
+            ir = pathlib.Path(".lake/packages/P/.lake/build/ir/P")
+            (tree / ir).mkdir(parents=True)
+            for suffix in (".setup.json", ".setup.json.hash", ".c", ".c.hash"):
+                (tree / ir / ("M" + suffix)).write_text(suffix)
+            subprocess.run(["tar", "--zstd", "-cf", root / "archive", "-C", tree, ".lake"], check=True)
+            (root / ".lake").mkdir()
+            env = dict(os.environ, PATH=f"{scripts}:{os.environ['PATH']}", GITHUB_ACTIONS="true",
+                       CACHE_RETRY_SECONDS="0")
+            env.pop("TAR_OPTIONS", None)
+            subprocess.run([scripts / "cache-get.sh"], cwd=root, env=env, check=True, capture_output=True)
+            self.assertFalse((root / ir / "M.setup.json").exists())
+            for suffix in (".setup.json.hash", ".c", ".c.hash"):
+                self.assertEqual((root / ir / ("M" + suffix)).read_text(), suffix)
+
     def test_bad_arguments_do_not_fetch_everything(self):
         # Keep the full-cache scripts out of reach even if argument checking regresses.
         with tempfile.TemporaryDirectory() as tmp:
@@ -417,6 +454,52 @@ class LightBuild(unittest.TestCase):
         graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
         self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
 
+    def test_new_imports(self):
+        a, b, c, d, e = ("SectionConjecture." + n for n in "ABCDE")
+        graph = {a: ["Mathlib", "OAI.New"], b: [a], c: [b, d], d: [], e: [d]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value="import Mathlib\n") as git:
+            # C imports A through B. C also loads D, but D's other consumer E is unaffected.
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+            git.assert_called_once_with("show", "HEAD^1:SectionConjecture/A.lean")
+            with mock.patch.object(light, "MAX_IMPORTERS", 2):
+                self.assertEqual(light.scope([self.A])[0], [a, b, c])
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                with self.assertRaisesRegex(ValueError, "2 extra targets"):
+                    light.scope([self.A])
+            # New files have no previous header. Removing or reordering imports
+            # and editing a proof all retain the original light scope.
+            git.reset_mock()
+            self.assertEqual(light.scope([("A", self.A[1])]), ([a], {a}))
+            git.assert_not_called()
+            git.return_value = "import OAI.New\nimport Mathlib\ntheorem test : True := by trivial\n"
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib"]
+            self.assertEqual(light.scope([self.A]), ([a], {a}))
+            graph[a] = ["Mathlib", d]
+            self.assertEqual(light.scope([self.A]), ([a, b, c], {a, b, c, d}))
+
+    def test_importer_plan(self):
+        a, b, c = ("SectionConjecture." + n for n in "ABC")
+        graph = {a: ["OAI.New"], b: [a], c: [b]}
+        with mock.patch.object(light, "load", return_value=project_cache), \
+                mock.patch.object(project_cache.extra, "project", return_value=graph), \
+                mock.patch.object(project_cache, "git", return_value=""), \
+                mock.patch.object(light, "changed", return_value=[self.A]), \
+                mock.patch.object(light.classify, "owned_patterns", return_value=[]), \
+                mock.patch.object(light, "history", return_value=None), \
+                mock.patch.dict(os.environ, GITHUB_REF="refs/pull/1/merge"), \
+                mock.patch.object(light, "restrict") as restrict, \
+                mock.patch.object(light, "output") as output, mock.patch("builtins.print"):
+            with mock.patch.object(light, "MAX_IMPORTERS", 1):
+                light.plan("main", "part")
+                output.assert_not_called()
+                restrict.assert_not_called()
+            light.plan("main", "part")
+            output.assert_called_once_with("modules", " ".join([a, b, c]))
+            restrict.assert_called_once_with("main", "part", {a, b, c})
+
     def test_restrict(self):
         with tempfile.TemporaryDirectory() as tmp:
             main, part = os.path.join(tmp, "main"), os.path.join(tmp, "part")
@@ -464,8 +547,16 @@ class MainState(unittest.TestCase):
         script("git", f'[ "$1" = rev-parse ]\necho {self.base}\n')
         script("curl", """while [ "$1" != -o ]; do shift; done
 echo "${3##*/}" >> calls
+if [ -s statuses ]; then
+    read -r code < statuses
+    sed -i '1d' statuses
+    echo "$code"
+    echo partial > "$2"
+    exit 22
+fi
 cp "public/${3##*/}" "$2"
 """)
+        script("sleep", 'echo "sleep $1" >> calls\n')
         script("gh", """echo "$*" >> calls
 case "$1 $2" in
   'release view') cd api; ls ;;
@@ -504,6 +595,33 @@ esac
         self.assertEqual(self.fetch("merge_group"), self.parent)
         with open(os.path.join(self.tmp, "calls")) as f:
             self.assertEqual(f.read().splitlines(), [name, "check.tar.gz"])
+
+    def test_replacing_floating_archive(self):
+        # The floating asset is briefly absent while gh release upload --clobber replaces it.
+        self.archive("check.tar.gz", self.parent)
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("404\n404\n")
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        self.assertEqual((path / "calls").read_text().splitlines(),
+                         ["check.tar.gz", "sleep 2", "check.tar.gz", "sleep 4", "check.tar.gz"])
+
+    def test_missing_floating_archive_stops(self):
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("404\n" * 5)
+        self.fetch("merge_group", ok=False)
+        calls = (path / "calls").read_text().splitlines()
+        self.assertEqual(calls[:-1], ["check.tar.gz", "sleep 2", "check.tar.gz", "sleep 4",
+                                      "check.tar.gz", "sleep 8", "check.tar.gz"])
+        self.assertTrue(calls[-1].startswith("release download "))
+
+    def test_other_errors_and_versioned_assets_skip_wait(self):
+        path = pathlib.Path(self.tmp)
+        (path / "statuses").write_text("403\n404\n")
+        self.archive("check.tar.gz", self.parent, "api")
+        self.archive(f"check-{self.base}.tar.gz", self.base, "api")
+        self.assertEqual(self.fetch("merge_group"), self.parent)
+        self.assertEqual(self.fetch(), self.base)
+        self.assertNotIn("sleep", (path / "calls").read_text())
 
     def test_exact_asset_listed(self):
         self.archive(f"check-{self.base}.tar.gz", self.base, "api")
@@ -1288,14 +1406,18 @@ class Enqueue(unittest.TestCase):
         prs = []
         for n, state in enumerate(states, 1):
             result = {"UNMERGEABLE": "FAILURE", "MERGEABLE": "SUCCESS"}.get(state, "PENDING")
-            prs.append(self.pr(number=n, id=f"ID{n}", mergeQueueEntry={
+            prs.append(self.pr(number=n, id=f"ID{n}", headRefOid=f"p{n}", mergeQueueEntry={
                 "position": n, "state": state, "baseCommit": {"oid": (base or {}).get(n, f"c{n - 1}")},
                 "headCommit": {"oid": f"c{n}", "statusCheckRollup": {"state": result}}}))
         return prs
 
     def test_culprit(self):
         def found(*states, **kw):
-            return (enqueue.culprit(self.queue(*states, **kw)[::-1]) or {"number": None})["number"]
+            prs = self.queue(*states, **kw)[::-1]
+            with mock.patch.object(enqueue, "failed_file", return_value="Module.lean"), \
+                    mock.patch.object(enqueue, "pulls", return_value=prs), mock.patch.object(subprocess, "run"), \
+                    mock.patch.object(enqueue, "attributable", return_value=False):
+                return (enqueue.culprit(prs) or {"number": None})["number"]
         ok, wait, bad = "MERGEABLE", "AWAITING_CHECKS", "UNMERGEABLE"
         self.assertEqual(found(wait, ok, bad, bad, wait), 3)
         self.assertIsNone(found(wait, ok, wait))
@@ -1308,6 +1430,92 @@ class Enqueue(unittest.TestCase):
         self.assertIsNone(enqueue.culprit(conflict))
         self.assertIsNone(enqueue.culprit([self.pr()]))
 
+    def test_queue_compiler_error(self):
+        path = "SectionConjecture/Phase2/PAdicSection.lean"
+        start = "##[group]Run scripts/queue-build.sh"
+        error = f"error: {path}:471:30: failed to synthesize instance"
+        def logged(*lines, code=1):
+            lines += (f"##[error]Process completed with exit code {code}.",)
+            return enqueue.compile_error("".join("2026-12-28T06:19:31Z " + s + "\n" for s in lines))
+        self.assertIsNone(logged(start, error, ">> compilation failed", code=124))
+        self.assertEqual(logged(start, error, ">> compilation failed"), path)
+        self.assertEqual(logged(start, error, "error: build failed"), path)
+        self.assertIsNone(logged(start, error, ">> not everything is built yet"))
+        self.assertIsNone(logged(start, error, start, ">> compilation failed"))
+        self.assertIsNone(logged(start, error.replace("failed to synthesize instance", "timeout"),
+                                 ">> compilation failed"))
+        self.assertIsNone(logged(start, "error: Lean exited with code 75", "error: build failed"))
+        with mock.patch.object(gate, "gh", return_value=json.dumps({
+                "workflow_runs": [{"head_sha": "c2", "conclusion": "cancelled"}]})):
+            self.assertIsNone(enqueue.failed_file("c2"))
+
+        run = json.dumps({"workflow_runs": [{"id": 1, "head_sha": "c2", "conclusion": "failure"}]})
+        for name in ("Checks", "Build, one round"):
+            job = json.dumps({"jobs": [{"id": 2, "head_sha": "c2", "name": "build", "conclusion": "failure",
+                                        "steps": [{"name": name, "conclusion": "failure"}]}]})
+            log = start + "\nZ " + error + "\nZ >> compilation failed\nZ ##[error]Process completed with exit code 1."
+            with mock.patch.object(gate, "gh", side_effect=[run, job, log]):
+                self.assertEqual(enqueue.failed_file("c2"), path if name == "Build, one round" else None)
+
+    def test_queue_attribution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                return subprocess.check_output(["git", "-C", folder, "-c", "user.name=test",
+                    "-c", "user.email=test@example.org", *args], text=True).strip()
+            def commit(path, body):
+                pathlib.Path(folder, path).write_text(body)
+                git("add", path)
+                git("commit", "-qm", "step")
+                return git("rev-parse", "HEAD")
+            git("init", "-q")
+            project = pathlib.Path(folder, "SectionConjecture")
+            project.mkdir()
+            (project / "A.lean").write_text("def a := 1\n")
+            (project / "B.lean").write_text("import SectionConjecture.A\n")
+            git("add", ".")
+            file = "SectionConjecture/C.lean"
+            start = commit(file, "import SectionConjecture.B\n")
+            base = commit("SectionConjecture/D.lean", "def d := 2\n")
+            git("checkout", "-q", "--detach", start)
+            tip = commit("SectionConjecture/A.lean", "import Mathlib\n")
+            git("checkout", "-q", "--detach", base)
+            git("merge", "--no-ff", "-qm", "queue", tip)
+            head = git("rev-parse", "HEAD")
+            self.assertTrue(enqueue.attributable(folder, start, base, head, tip, file))
+            self.assertFalse(enqueue.attributable(folder, start, base, head, tip, "SectionConjecture/D.lean"))
+            self.assertFalse(enqueue.attributable(folder, start, base, head, start, file))
+            # The opposite order inherits A's failure. A PR that touches another
+            # import of C must not be blamed while A's build is still pending.
+            git("checkout", "-q", "--detach", tip)
+            other = commit("SectionConjecture/B.lean", "import SectionConjecture.A\n-- proof\n")
+            git("checkout", "-q", "--detach", tip)
+            git("merge", "--no-ff", "-qm", "queue", other)
+            self.assertFalse(enqueue.attributable(folder, start, tip, git("rev-parse", "HEAD"), other, file))
+
+            # The failed head can import a pending change through an edge
+            # that did not exist in its base, even if the file itself is new.
+            for path in ("SectionConjecture/New.lean", file):
+                git("checkout", "-q", "--detach", start)
+                added = commit(path, "import SectionConjecture.D\n")
+                git("checkout", "-q", "--detach", base)
+                git("merge", "--no-ff", "-qm", "queue", added)
+                merged = git("rev-parse", "HEAD")
+                self.assertFalse(enqueue.attributable(folder, start, base, merged, added, path))
+
+    def test_attribution_recheck(self):
+        prs = self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")
+        with mock.patch.object(enqueue, "failed_file", return_value="SectionConjecture/C.lean"), \
+                mock.patch.object(enqueue, "attributable", return_value=True), \
+                mock.patch.object(subprocess, "run"), mock.patch.object(enqueue, "pulls", return_value=prs):
+            self.assertEqual(enqueue.culprit(prs)["number"], 2)
+            moved = self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")
+            moved[1]["headRefOid"] = "updated"
+            with mock.patch.object(enqueue, "pulls", return_value=moved):
+                self.assertIsNone(enqueue.culprit(prs))
+            with mock.patch.object(enqueue, "attributable", return_value=False):
+                self.assertIsNone(enqueue.culprit(prs))
+
+    @mock.patch.object(enqueue, "failed_file", lambda _: "Module.lean")
     def test_take_out_culprit(self):
         for argv, calls in (([], 3), (["--dry-run"], 0)):
             with mock.patch.object(enqueue, "pulls", lambda: self.queue("MERGEABLE", "UNMERGEABLE", "UNMERGEABLE")), \
@@ -2088,15 +2296,27 @@ end A
 
 
 class QueueBuild(unittest.TestCase):
-    def run_round(self, part, codes, modules="P.B P.A", prefix=True):
+    def run_round(self, part, codes, modules="P.B P.A", prefix=True, *, counts=None, fail="", retry=None, untimed=False):
         """Run a round with stand-ins. 'defer' and 'both' call the actual compiler wrapper."""
         with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            os.mkdir(scripts)
             for file in ["queue-build.sh", "queue-lean.sh"]:
-                shutil.copy(os.path.join(HERE, file), tmp)
+                shutil.copy(os.path.join(HERE, file), scripts)
             log, env = os.path.join(tmp, "log"), os.path.join(tmp, "env")
-            with open(os.path.join(tmp, "queue-cache.py"), "w") as f:
+            with open(os.path.join(scripts, "queue-cache.py"), "w") as f:
                 f.write(f"import sys\nopen({log!r}, 'a').write(sys.argv[1] + '\\n')\n"
                         f"if sys.argv[1] == 'order': print({modules!r}.replace(' ', '\\n'), end='')\n")
+                if counts is not None:
+                    build = pathlib.Path(tmp, ".lake", "build")
+                    build.mkdir(parents=True)
+                    f.write(f"""import json
+n = {dict(zip(('get', 'put'), counts))!r}.get(sys.argv[1])
+if n is not None:
+    with open({str(build/'modules.json')!r}, 'w') as out:
+        json.dump({{"new": {{str(i): "hash" for i in range(n)}}}}, out)
+if sys.argv[1] == {fail!r}: sys.exit(1)
+""")
             with open(os.path.join(tmp, "codes"), "w") as f:
                 f.write("".join(f"{c}\n" for c in codes))
 
@@ -2131,13 +2351,16 @@ if [[ $c == defer || $c == both ]]; then
 fi
 exit "$c"
 ''')
-            r = subprocess.run(["bash", os.path.join(tmp, "queue-build.sh")], capture_output=True, text=True,
+            r = subprocess.run(["bash", os.path.join(scripts, "queue-build.sh")], capture_output=True, text=True,
                                env={**os.environ, "PATH": tmp + ":" + os.environ["PATH"], "TMPDIR": tmp,
                                     "GH_TOKEN": "t", "GITHUB_TOKEN": "g", "PREFIX": "yes" if prefix else "no",
-                                    "GITHUB_ENV": env, "PART": str(part)})
+                                    "GITHUB_ENV": env, "PART": str(part),
+                                    "QUEUE_RETRY_PART": "" if retry is None else str(retry),
+                                    "QUEUE_UNTIMED": "true" if untimed else ""})
             def read(path):
                 with open(path) as f:
                     return f.read().splitlines()
+            self.round_output = r.stdout
             return read(log), r.returncode, read(env)
 
     def test_rounds(self):
@@ -2162,6 +2385,44 @@ exit "$c"
                                                    0, ["PART=11", "BUILT=true"]))
         for rc in [124, 137]:
             self.assertEqual(self.run_round(10, [rc])[1:], (rc, ["PART=11"]))
+
+    def test_slow_module(self):
+        for part in (0, 1):
+            self.assertEqual(self.run_round(part, [124], counts=(92, 92))[2], [f"PART={part + 1}"])
+            self.assertIn("added modules: 0 ", self.round_output)
+        # The first ten-minute round qualifies, even with a large cumulative upload.
+        for code, added in [(124, 0), ("defer", 1)]:
+            log, rc, env = self.run_round(2, [code], counts=(92, 92 + added))
+            self.assertEqual(log[-2:], ["clear", "put"])
+            self.assertIn(f"added modules: {added} ", self.round_output)
+            self.assertEqual((rc, env), (0, ["PART=3", "QUEUE_RETRY_PART=3"]))
+        # The retry still imports and shares, with seven minutes to drain.
+        self.assertEqual(self.run_round(3, [124], counts=(100, 101), retry=3),
+                         (["get", "order", "4020 lake build P.B P.A", "clear", "put"], 0,
+                          ["PART=4", "QUEUE_UNTIMED=true"]))
+        self.assertEqual(self.run_round(4, [0], untimed=True),
+                         (["get", "0 lake build", "record", "clear", "put"], 0,
+                          ["PART=5", "BUILT=true"]))
+        for rc in (1, 124, 137):
+            self.assertEqual(self.run_round(4, [rc], untimed=True)[1:], (rc, ["PART=5"]))
+        self.assertEqual(self.run_round(3, [0, 124], counts=(0, 1))[2],
+                         ["PART=4", "QUEUE_RETRY_PART=4"])
+        self.assertEqual(self.run_round(3, ["both"], counts=(0, 0))[1:], (1, ["PART=4"]))
+
+    def test_round_progress(self):
+        for code, counts, fail, added in [(124, (92, 94), "", "2"), (124, (92, 0), "", "unknown"),
+                                          (137, (92, 92), "", "0"), (124, (92, 92), "get", "unknown"),
+                                          (124, (92, 92), "put", "unknown")]:
+            self.assertEqual(self.run_round(3, [code], counts=counts, fail=fail)[1:], (0, ["PART=4"]))
+            self.assertIn(f"added modules: {added} ", self.round_output)
+        self.assertEqual(self.run_round(3, [0, 0], counts=(92, 105))[2], ["PART=4", "BUILT=true"])
+        self.assertIn("added modules: 13 ", self.round_output)
+        # Productive retry, later stall and the final round with a stale retry marker.
+        self.assertEqual(self.run_round(3, [124], counts=(0, 2), retry=3)[2], ["PART=4"])
+        self.assertEqual(self.run_round(4, [124], counts=(0, 0), retry=3),
+                         (["get", "order", "1140 lake build P.B P.A", "clear", "put"], 0, ["PART=5"]))
+        self.assertEqual(self.run_round(9, [124], counts=(0, 0))[2], ["PART=10"])
+        self.assertEqual(self.run_round(10, [0], retry=10)[0][1], "0 lake build")
 
     def test_depth_first(self):
         imports = {"A": ["B", "C"], "B": ["D", "E"], "C": ["D"], "D": [], "E": []}

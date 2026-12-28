@@ -76,12 +76,9 @@ def Calibration.of_paths (I : a.c.fuel.SynchronizedShift a.c.fuel.A)
     (depth : v.ℓ.S false ≤ C * k)
     (rim : ∀ z, Adapter.volume (band ι v.p z) J v.temp.width k ≠ 0 →
       let b := band ι v.p z
-      letI : DecidableEq b.n := b.I.dec
-      letI : Fintype b.n := b.I.fin
       let w := v.r z
-      firstJets ≤ w.C ∧ ∃ (A : Matrix b.n b.n ℤ) (d : ℕ),
-        A.det ≠ 0 ∧ (∀ i j, (A i j).natAbs ≤ d) ∧
-        w.Vertical (w.wet_of_room (price.room z)) A ∧
+      firstJets ≤ w.C ∧ ∃ d : ℕ,
+        w.Vertical (w.wet_of_room (price.room z)) d ∧
         allowance b.rank (Transit.glass b d) (6 * (100 * w.C)) v.A (J + v.temp.width)
           ((w.S.C.holes.card + 1 : ℝ) * (2 * C)) k η (v.ℓ.S false) ≤
             2 * (4 * (v.A + 1) * (bill).e)) :
@@ -99,9 +96,9 @@ def Calibration.of_paths (I : a.c.fuel.SynchronizedShift a.c.fuel.A)
     ((v.r z).wet_of_room (price.room z)) hJ (le_max_left ..)
     (wireWidth ready.one ready.plan z) (banked z) rate small (walk z)
   vertical z hv := by
-    obtain ⟨hjets, A, d, hdet, hsize, align, loss⟩ := rim z hv
+    obtain ⟨hjets, d, align, loss⟩ := rim z hv
     exact (eventually_atTop.1 Wire.vertical).choose_spec _ hjets
-      (v.r z) rfl ((v.r z).wet_of_room (price.room z)) A d hdet hsize align
+      (v.r z) rfl ((v.r z).wet_of_room (price.room z)) d align
       (zero_lt_one.trans price.large) paid.pos.le (add_nonneg hJ v.temp.width_nonneg)
       (v.volume_le price.large ready z) le_rfl depth loss
 

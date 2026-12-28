@@ -2,6 +2,7 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.NeronMapping
+import SectionConjecture.Standard.RelativePicard
 
 /-!
 # Existence of good models for the local Abel map

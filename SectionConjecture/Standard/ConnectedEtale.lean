@@ -7,7 +7,6 @@ import SectionConjecture.AbelianVarieties.TateLifting
 import SectionConjecture.AbelianVarieties.TorsionReduction
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.PartI.Defect
-import SectionConjecture.Standard.RelativePicard
 
 /-!
 # The connected–étale sequence of an abelian scheme (#557, item A7)
@@ -27,12 +26,6 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
 * `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic (proved here, from
   `AV.card_torsion_geometric_le`: the geometric special fibre has at most `p ^ g` points of
   order `p`).
-* `SmoothProjCurve.HasGoodReduction.jacobian`: the Jacobian of a curve with good reduction has
-  good reduction, because it is an Albanese variety of the curve over every extension with a
-  point (`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`). That result rests
-  on the relative Jacobian over the valuation ring of the inertia field
-  (`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`) and descent of good
-  reduction (`Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`).
 
 Searched Mathlib, TauCeti and openai/math. openai/math has `p`-divisible groups over fields
 (`OAI/AlgebraicGeometry/GroupSchemes/`) and the Néron extension property of homomorphisms of
@@ -178,22 +171,5 @@ theorem pRank_le_dimNat [CharP (IsLocalRing.ResidueField O) p] : 𝒜.pRank p �
   rw [show p = p ^ 1 from (pow_one p).symm, hr 1, pow_one] at h
   rw [hRank, hdim]
   exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).mp h
-
-/-- **Standard result.** A curve with good reduction over a discrete valuation ring has a
-Jacobian with good reduction: for a smooth proper model `𝒳` with geometrically connected
-fibres, `Pic⁰_{𝒳/O}` is an abelian scheme whose generic fibre is the Jacobian.
-S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.4, Proposition 4 (and
-§9.3 for the representability of the relative Picard functor).
-Proof: the Jacobian is an Albanese variety of the curve over every extension with a point
-(`SmoothProjCurve.isAlbanese_abelJacobi`), so
-`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese` applies; like that result, this
-assumes that the residue field of `O` is perfect. -/
-theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.jacobian
-    {X : SmoothProjCurve k} [IsDiscreteValuationRing O] [PerfectField (IsLocalRing.ResidueField O)]
-    (h : X.HasGoodReduction O) :
-    X.jacobian.HasGoodReduction O := by
-  obtain ⟨𝒳⟩ := h
-  exact 𝒳.hasGoodReduction_of_forall_isAlbanese (J := X.jacobian.toTC)
-    fun L _ _ x ↦ ⟨_, X.isAlbanese_abelJacobi L x⟩
 
 end SectionConjecture.Standard

@@ -35,20 +35,32 @@ structure LineModel (f : MvPolynomial (Fin g) k →+* E) (p : E[X] →+* T)
   lift_eq : ∀ j, A.incl (lift j) = w j
 
 /-- Descend the prescribed moving line, a named cusp and the vertices.
+Retain the prescribed number field and both finite lists in this model. -/
+theorem exists_lineModel_over [Algebra.IsAlgebraic ℚ k] [Nontrivial T] [Finite J]
+    (F₀ : IntermediateField ℚ k) [FiniteDimensional ℚ F₀]
+    (hf : f.Etale) (hp : p.Etale) (he : q.comp p = evalRingHom 0)
+    (N : PuncturedLineData T) (c : T) (w : J → E)
+    (s : Set E) (hs : s.Finite) (t : Set T) (ht : t.Finite) :
+    ∃ M : LineModel f p q N c w, F₀ ≤ M.A.F ∧
+      s ⊆ Set.range M.A.incl ∧ t ⊆ Set.range M.D.incl := by
+  obtain ⟨A, D, hF, hA, hD⟩ := exists_movingChart_over F₀ f hf p hp q he
+    (s ∪ Set.range w) (hs.union (Set.finite_range _))
+    (insert c (t ∪ lineEntries N)) ((ht.union (lineEntries_finite N)).insert c)
+  obtain ⟨r, hr⟩ := hD (.inl rfl)
+  obtain ⟨L, ha, hh⟩ := descendLine D.incl D.inj N (fun _ h => hD (.inr (.inr h)))
+  choose l hl using fun j => hA (show w j ∈ s ∪ Set.range w from .inr ⟨j, rfl⟩)
+  exact ⟨⟨A, D, L, ha, hh, r, hr, l, hl⟩, hF, fun _ h => hA (.inl h),
+    fun _ h => hD (.inr (.inl h))⟩
+
+/-- Descend the prescribed moving line, a named cusp and the vertices.
 Extra finite lists on both rings can be retained in the same model. -/
 theorem exists_lineModel [Algebra.IsAlgebraic ℚ k] [Nontrivial T] [Finite J]
     (hf : f.Etale) (hp : p.Etale) (he : q.comp p = evalRingHom 0)
     (N : PuncturedLineData T) (c : T) (w : J → E)
     (s : Set E) (hs : s.Finite) (t : Set T) (ht : t.Finite) :
     ∃ M : LineModel f p q N c w, s ⊆ Set.range M.A.incl ∧ t ⊆ Set.range M.D.incl := by
-  obtain ⟨A, D, hA, hD⟩ := exists_movingChart f hf p hp q he
-    (s ∪ Set.range w) (hs.union (Set.finite_range _))
-    (insert c (t ∪ lineEntries N)) ((ht.union (lineEntries_finite N)).insert c)
-  obtain ⟨r, hr⟩ := hD (.inl rfl)
-  obtain ⟨L, ha, hh⟩ := descendLine D.incl D.inj N (fun _ h => hD (.inr (.inr h)))
-  choose l hl using fun j => hA (show w j ∈ s ∪ Set.range w from .inr ⟨j, rfl⟩)
-  exact ⟨⟨A, D, L, ha, hh, r, hr, l, hl⟩, fun _ h => hA (.inl h),
-    fun _ h => hD (.inr (.inl h))⟩
+  obtain ⟨M, _, hA, hD⟩ := exists_lineModel_over ⊥ hf hp he N c w s hs t ht
+  exact ⟨M, hA, hD⟩
 
 namespace LineModel
 

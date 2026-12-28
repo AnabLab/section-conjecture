@@ -70,12 +70,14 @@ theorem link_inside (hv : H.Vertices p v)
     exact (hv.analytic j).continuousAt.tendsto.comp hu
   exact (M.window.connector M.window.mem hz ho hV hu ha hb).mono fun _ h t => h _ t.property
 
-/-- Continuous motion of the reference arc suffices. The new vertices are
-analytic, and only their agreement at the reference parameter is needed here. -/
-theorem replace (hv : H.Vertices p v)
+/-- The transported path has a replacement whose connectors are explicit: each
+one is the segment in the chart chosen at its own cut point. -/
+theorem replace_link (hv : H.Vertices p v)
     (hu : Tendsto u (𝓝 i) (𝓝 p)) (hg : Continuous g) (h₀ : ∀ t, g (i,t) = γ t)
     (hf : ∀ᶠ s in 𝓝 i, ∀ t, F (u s,g (s,t)) = 0) :
-    ∀ᶠ s in 𝓝 i, Nonempty (H.Replacement (u s) (fun t => g (s,t)) (fun j => v j (u s))) := by
+    ∀ᶠ s in 𝓝 i, ∃ R : H.Replacement (u s) (fun t => g (s,t)) (fun j => v j (u s)),
+      ∀ j t, (R.link j t).val =
+        (H.pair (H.cut j)).left.segment (u s) (g (s,H.cut j)) (v j (u s)) t := by
   let M j := (H.pair (H.cut j)).left
   let D j := (H.pair (H.centre j)).left
   have cuts : ∀ᶠ s in 𝓝 i, ∀ j, u s ∈ (M j).window.U ∧
@@ -106,7 +108,8 @@ theorem replace (hv : H.Vertices p v)
     (M j).window.chord (hcut j).1 (hcut j).2.1 (hcut j).2.2
   let chord (j : Fin H.n) : Path (b j.castSucc) (b j.succ) :=
     (D j).window.chord (hd j) (hl j).1 (hr j).1
-  refine ⟨o 0,o 1,old,b,fun _ => rfl,fun _ => rfl,link,chord,?_,fun _ _ => rfl,?_⟩
+  refine ⟨⟨o 0,o 1,old,b,fun _ => rfl,fun _ => rfl,link,chord,?_,fun _ _ => rfl,?_⟩,
+    fun _ _ => rfl⟩
   · intro j hj t
     apply Subtype.ext
     change (M j).segment (u s) (g (s,H.cut j)) (v j (u s)) t = v j (u s)
@@ -122,6 +125,14 @@ theorem replace (hv : H.Vertices p v)
       rw [← eq]
       exact (hold j t' ht').1
     · exact (D j).window.chord_mem (x := b j.castSucc) (y := b j.succ) (hd j) (hl j).1 (hr j).1 t
+
+/-- Continuous motion of the reference arc suffices. The new vertices are
+analytic, and only their agreement at the reference parameter is needed here. -/
+theorem replace (hv : H.Vertices p v)
+    (hu : Tendsto u (𝓝 i) (𝓝 p)) (hg : Continuous g) (h₀ : ∀ t, g (i,t) = γ t)
+    (hf : ∀ᶠ s in 𝓝 i, ∀ t, F (u s,g (s,t)) = 0) :
+    ∀ᶠ s in 𝓝 i, Nonempty (H.Replacement (u s) (fun t => g (s,t)) (fun j => v j (u s))) :=
+  (H.replace_link hv hu hg h₀ hf).mono fun _ ⟨R,_⟩ => ⟨R⟩
 
 open OAI.NumberTheory.Transcendence.Betti
 

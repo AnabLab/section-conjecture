@@ -130,4 +130,43 @@ theorem bounded_plane_primitive {F P : MvPolynomial (Fin 2) ℂ} {d N : ℕ}
     smul_eq_mul, smul_eq_mul, mul_sub F B, ← hb]
   ring
 
+/-- On reduced representatives with zero constant term, the exact columns
+are injective and independent of every column of degree at most `d - 2`.
+This applies on a reducible central fibre as well as on the smooth locus. -/
+theorem exact_low_disjoint {F H P : MvPolynomial (Fin 2) ℂ} {d : ℕ}
+    (hf : F.totalDegree = d) (hd : 2 ≤ d)
+    (hd' : (atInfinity (homogeneousComponent d F)).natDegree = d)
+    (hu : IsUnit (AdjoinRoot.mk (atInfinity (homogeneousComponent d F))
+      (Polynomial.derivative (atInfinity (homogeneousComponent d F)))))
+    (ρ : MvPolynomial (Fin 2) ℂ →ₗ[ℂ] MvPolynomial (Fin 2) ℂ)
+    (bound : ∀ A, (ρ A).totalDegree ≤ A.totalDegree)
+    (kill : ∀ A, ρ A = 0 ↔ F ∣ A)
+    (fixed : ρ H = H) (hc : H.coeff 0 = 0) (hp : P.totalDegree ≤ d - 2)
+    (he : F ∣ pderiv 0 H * pderiv 1 F - pderiv 1 H * pderiv 0 F - P) :
+    H = 0 ∧ P = 0 := by
+  have h0 : H.totalDegree = 0 := by
+    by_contra h
+    have hm := Nat.pos_of_ne_zero h
+    have dv := jacobian_top_divides hf rfl hd hm
+      (show P.totalDegree < H.totalDegree + d - 2 by omega) he hu
+    obtain ⟨Q, hQ, _⟩ := infinity_lift (homogeneousComponent_isHomogeneous _ _)
+      (homogeneousComponent_isHomogeneous _ _) hd' dv
+    have hs := smaller_rep rfl hf hm (by omega) Q hQ
+    have hb := (bound (H - F * Q)).trans_lt hs
+    rw [map_sub, fixed, (kill _).mpr (dvd_mul_right _ _), sub_zero] at hb
+    exact (lt_irrefl _) hb
+  have hz := totalDegree_eq_zero_iff_eq_C.mp h0
+  rw [hc, map_zero] at hz
+  refine ⟨hz, ?_⟩
+  simp only [hz, map_zero, zero_mul, sub_zero, zero_sub, dvd_neg] at he
+  obtain ⟨Q, rfl⟩ := he
+  by_cases hQ : Q = 0
+  · rw [hQ, mul_zero]
+  have hF : F ≠ 0 := by
+    intro h
+    rw [h, totalDegree_zero] at hf
+    omega
+  rw [totalDegree_mul_of_isDomain hF hQ, hf] at hp
+  omega
+
 end SectionConjecture.LogBound.PlaneAnchor.Adjoint

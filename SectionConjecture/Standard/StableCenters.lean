@@ -1,5 +1,6 @@
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Standard.SectionValuation
+import SectionConjecture.Standard.SturdyCoordinates
 import SectionConjecture.Standard.SylowInertia
 
 /-!
@@ -511,6 +512,65 @@ theorem exists_centerTree_of_valuation {F M : Type} [Field F] [Field M] [Algebra
   · rintro ⟨u, hu, rfl⟩
     exact ⟨σ.restrictNormal E u, (hσ u).mpr hu, he u⟩
 
+/-- Conjugation acts on a continuous character of the inertia group of `k` with values in `ℚ_ℓ`,
+`ℓ ≠ p`, through a character of `G_k`. For a nontrivial character this is the `ℓ`-adic cyclotomic
+character, the Tate twist in Pop–Stix, arXiv:1111.1354v1, (2.6). By Lemma 30 (p. 19) the values of
+the character and of its conjugate lie on a common line. -/
+theorem exists_inertia_character_twist {p : ℕ} [Fact p.Prime] {k : Type} [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] {F : Type} [Field F] [Algebra k F]
+    {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p)
+    (χ : baseInertia k W →* Multiplicative ℚ_[ℓ]) (hχ : Continuous fun x => (χ x).toAdd) :
+    ∃ ω : GK k F →* ℚ_[ℓ]ˣ, ∀ (g : GK k F) (x : baseInertia k W)
+      (h : g * x * g⁻¹ ∈ baseInertia k W),
+      (χ ⟨g * x * g⁻¹, h⟩).toAdd = (ω g : ℚ_[ℓ]) * (χ x).toAdd := by
+  by_cases h0 : ∀ x, (χ x).toAdd = 0
+  · exact ⟨1, fun g x h => by rw [h0, h0, mul_zero]⟩
+  push Not at h0
+  obtain ⟨x₀, hx₀⟩ := h0
+  have hN := hW.baseInertia_normal
+  have hcl : IsClosed (baseInertia k W : Set (GK k F)) := isClosed_inertiaIn _
+  have : CompactSpace (baseInertia k W) := isCompact_iff_compactSpace.mp hcl.isCompact
+  have hpR : (p : Kbar k F)⁻¹ ∉ W.comap (algebraMap (Kbar k F) (Ω F)) := by
+    change algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∉ W
+    simpa only [map_inv₀, map_natCast] using hW.2
+  obtain ⟨χ₀, hχ₀, hc⟩ := exists_inertia_padic_character p k (Kbar k F) _ hpR ℓ hℓ
+  have key (g : GK k F) : ∃ c : ℚ_[ℓ], ∀ x : baseInertia k W,
+      (χ (MulAut.conjNormal g x)).toAdd = c * (χ x).toAdd := by
+    let ρ : baseInertia k W →* Multiplicative (ℚ_[ℓ] × ℚ_[ℓ]) :=
+      { toFun := fun x => .ofAdd ((χ x).toAdd, (χ (MulAut.conjNormal g x)).toAdd)
+        map_one' := by simp only [map_one, toAdd_one]; rfl
+        map_mul' := fun x y => by simp only [map_mul, toAdd_mul]; rfl }
+    have hρ : Continuous fun x => (ρ x).toAdd := by
+      refine hχ.prodMk (hχ.comp (Continuous.subtype_mk (p := fun x => x ∈ baseInertia k W) ?_ _))
+      exact (continuous_const.mul continuous_subtype_val).mul continuous_const
+    obtain ⟨v, hv⟩ := exists_line_of_padic_character χ₀ hχ₀ ρ hρ fun x hx =>
+      eq_zero_of_coprime_powers (baseInertia k W).subtype continuous_subtype_val ρ hρ
+        (fun y hy => by rw [(Subtype.ext hy : y = 1), map_one, toAdd_one]) x (hc x hx)
+    have hv' (x) : ∃ a : ℚ_[ℓ], a * v.1 = (χ x).toAdd ∧
+        a * v.2 = (χ (MulAut.conjNormal g x)).toAdd := by
+      obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hv x)
+      exact ⟨a, congrArg Prod.fst ha, congrArg Prod.snd ha⟩
+    have hv1 : v.1 ≠ 0 := by
+      intro h
+      obtain ⟨a, ha, -⟩ := hv' x₀
+      exact hx₀ (by rw [← ha, h, mul_zero])
+    refine ⟨v.2 / v.1, fun x => ?_⟩
+    obtain ⟨a, ha, ha'⟩ := hv' x
+    rw [← ha, ← ha']
+    field_simp
+  choose c hc' using key
+  let ω : GK k F →* ℚ_[ℓ] :=
+    { toFun := c
+      map_one' := by
+        have h := hc' 1 x₀
+        rw [map_one, MulAut.one_apply] at h
+        exact (mul_right_cancel₀ hx₀ ((one_mul _).trans h)).symm
+      map_mul' := fun g h => by
+        have h1 := hc' (g * h) x₀
+        rw [map_mul, MulAut.mul_apply, hc' g, hc' h, ← mul_assoc] at h1
+        exact (mul_right_cancel₀ hx₀ h1).symm }
+  exact ⟨ω.toHomUnits, fun g x h => hc' g x⟩
+
 open _root_.ValuationSubring in
 /-- Sturdy reduction and component coordinates for the specialization kernel
 (Pop–Stix, *Arithmetic in the fundamental group of a p-adic curve*,
@@ -564,7 +624,49 @@ theorem exists_sturdy_specialization_coordinates (p : ℕ) [Fact p.Prime] (k : T
       (∀ τ ∈ inertiaSubgroup F W, ∀ h : (τ : Gal(Ω F / F)) ∈ N,
         ∀ c ∉ S, (ρ ⟨τ, h⟩).toAdd c = 0) ∧
       ∀ n : N, ∑ c, (ρ n).toAdd c = (χ ⟨res k F n, hr n⟩).toAdd := by
-  sorry
+  intro Ik χ hχ
+  have hW : LiesOverPadic p k W := ⟨hA, hp⟩
+  -- a cover above `E` with a sturdy model
+  obtain ⟨hE, hO⟩ := hW.constants_facts hF E
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero (algebraicClosure k E) :=
+    charZero_of_injective_algebraMap (algebraMap k (algebraicClosure k E)).injective
+  obtain ⟨X, η, hη⟩ := hE.exists_smoothProjCurve
+  obtain ⟨E', hEE', _, _, het', ⟨𝒳⟩⟩ := exists_sturdyModel p k F hF hg E het hW
+    (exists_semistable_model _ X η hη)
+  -- the coordinates on that cover
+  obtain ⟨ω, hω⟩ := exists_inertia_character_twist hW hℓ χ hχ
+  obtain ⟨C, i₁, i₂, S, H, N, hN, hr, ω', ρ, hH, hfix, hS, hval, h⟩ :=
+    exists_coordinates_of_sturdyModel hF het' hW 𝒳 ℓ hℓ χ hχ ω hω
+  obtain ⟨hcl, hρ, hker, hconj, hIN, hoff, hsum⟩ := h
+  refine ⟨C, i₁, i₂, S, H, N, hN, hr, ω', ρ, hH, hfix, hS, fun T hT hTS => ?_, hcl, hρ, hker,
+    hconj, fun τ hτ => hIN τ ⟨τ, hτ, rfl⟩, fun τ hτ => hoff τ ⟨τ, hτ, rfl⟩, hsum⟩
+  -- restrict the invariant valuations to `E`
+  obtain ⟨R, hR, hσR⟩ := hval T hT hTS
+  let i : E →+* E' := IntermediateField.inclusion hEE'
+  have hconst (a : algebraicClosure k E') : (a : E') ∈ R ↔ ((a : E') : Ω F) ∈ W :=
+    SetLike.ext_iff.mp hR a
+  refine ⟨R.comap i, fun a ha => ?_, fun h => ?_, fun σ hσ x => ?_⟩
+  · refine (hconst (algebraMap k _ (algebraMap ℚ_[p] k a))).mpr ?_
+    change algebraMap F (Ω F) (algebraMap k F (algebraMap ℚ_[p] k a)) ∈ W
+    rw [← IsScalarTower.algebraMap_apply]
+    exact hA a ha
+  · refine hp ?_
+    have h1 : (((p : algebraicClosure k E')⁻¹ : algebraicClosure k E') : E') ∈ R := by
+      change i (p : E)⁻¹ ∈ R at h
+      rw [map_inv₀, map_natCast] at h
+      push_cast
+      exact h
+    have h2 := (hconst _).mp h1
+    push_cast at h2
+    exact h2
+  · have hx : i (σ.restrictNormal E x) = σ.restrictNormal E' (i x) := by
+      apply (algebraMap E' (Ω F)).injective
+      rw [AlgEquiv.restrictNormal_commutes]
+      exact AlgEquiv.restrictNormal_commutes σ E x
+    change i (σ.restrictNormal E x) ∈ R ↔ i x ∈ R
+    rw [hx]
+    exact hσR σ hσ (i x)
 
 open _root_.ValuationSubring in
 /-- The section-free part of the proof of Pop–Stix, arXiv:1111.1354v1, Theorem 27, §5.2,

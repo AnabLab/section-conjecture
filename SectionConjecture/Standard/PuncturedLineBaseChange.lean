@@ -1,5 +1,6 @@
 import SectionConjecture.Curves.LineInertia
 import SectionConjecture.PartI.InertiaProlongation
+import SectionConjecture.Standard.PuncturedLineSpecializePlaces
 import SectionConjecture.Standard.PuncturedLineBaseChangeAux
 
 /-!
@@ -467,7 +468,7 @@ theorem hasTable_of_inertia [CharZero K] [WeilCurves.FunctionField.IsFunctionFie
 /-- The finite specialization step of the proof of Landesman, *Invariance of the tame
 fundamental group under base change between algebraically closed fields*, Essential
 Number Theory 3 (2024), Lemma 2.6, pp. 7–8, expressed in coordinates over a rational
-function field. This needs further decomposition.
+function field. The proof is in `SectionConjecture.Standard.PuncturedLineSpecializePlaces`.
 
 Choose a primitive element, and spread out its monic polynomial, the basis change
 matrices, the entries of `A` and the minimal polynomials of those entries. Keep the
@@ -494,8 +495,8 @@ theorem exists_finite_specialization (k₀ K T₀ T : Type) [Field k₀] [Field 
       (f : L → L₀), (∃ φ : Subring.closure A →+* L₀, ∀ z : Subring.closure A, f z = φ z) ∧
       (∀ i, f (b i) = b₀ i) ∧
       (∀ (σ : Equiv.Perm ι) x, x ∈ A → f (b.equiv b σ x) = b₀.equiv b₀ σ (f x)) ∧
-      ∀ P₀ ∉ S₀, ∃ P ∉ up '' S₀, ∀ x ∈ A, RegularAt P x → RegularAt P₀ (f x) := by
-  sorry
+      ∀ P₀ ∉ S₀, ∃ P ∉ up '' S₀, ∀ x ∈ A, RegularAt P x → RegularAt P₀ (f x) :=
+  exists_specialization_places k₀ K T₀ T hT₀ hT hgen up hup S₀ b A hA
 
 /-- Apply a function entrywise to a Bézout identity. -/
 def Identity.map {L₀ : Type} [Field L₀] (f : L → L₀) (c : Identity L) : Identity L₀ :=

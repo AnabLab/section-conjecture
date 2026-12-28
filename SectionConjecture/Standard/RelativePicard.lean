@@ -9,6 +9,13 @@ import SectionConjecture.Standard.PicardZeroCurve
 The abelian scheme used in §4 (`splitlocal.tex`, lines 5–21) can be obtained
 from the relative Picard scheme of a good model of the curve. Its generic
 Pic⁰ has a dual with the Albanese property over every extension with a point.
+
+* `SmoothProjCurve.HasGoodReduction.jacobian`: the Jacobian of a curve with good reduction has
+  good reduction, because it is an Albanese variety of the curve over every extension with a
+  point (`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`). That result rests
+  on the relative Jacobian over the valuation ring of the inertia field
+  (`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian`) and descent of good
+  reduction (`Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`).
 -/
 
 namespace SectionConjecture.JacobianExistence
@@ -74,3 +81,28 @@ theorem hasGoodReduction_jacobian_of_picZero {C : AGp (Sp k)} (hC : C.AbVar)
   exact ⟨SAV.AbVar.GoodModel.ofTCIso (J := D.J) 𝒜 e⟩
 
 end SectionConjecture.JacobianExistence
+
+namespace SectionConjecture.Standard
+
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits TauCeti
+
+variable {k : Type} [Field k] {O : ValuationSubring k}
+
+/-- **Standard result.** A curve with good reduction over a discrete valuation ring has a
+Jacobian with good reduction: for a smooth proper model `𝒳` with geometrically connected
+fibres, `Pic⁰_{𝒳/O}` is an abelian scheme whose generic fibre is the Jacobian.
+S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.4, Proposition 4 (and
+§9.3 for the representability of the relative Picard functor).
+Proof: the Jacobian is an Albanese variety of the curve over every extension with a point
+(`SmoothProjCurve.isAlbanese_abelJacobi`), so
+`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese` applies; like that result, this
+assumes that the residue field of `O` is perfect. -/
+theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.jacobian
+    {X : SmoothProjCurve k} [IsDiscreteValuationRing O] [PerfectField (IsLocalRing.ResidueField O)]
+    (h : X.HasGoodReduction O) :
+    X.jacobian.HasGoodReduction O := by
+  obtain ⟨𝒳⟩ := h
+  exact 𝒳.hasGoodReduction_of_forall_isAlbanese (J := X.jacobian.toTC)
+    fun L _ _ x ↦ ⟨_, X.isAlbanese_abelJacobi L x⟩
+
+end SectionConjecture.Standard

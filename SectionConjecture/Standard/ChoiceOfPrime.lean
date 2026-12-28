@@ -12,6 +12,7 @@ import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.GoodModelSpecialFibre
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Standard.CurveModelIso
+import SectionConjecture.Standard.RelativePicard
 import SectionConjecture.Standard.SplitDensity
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.Standard.TorsionField

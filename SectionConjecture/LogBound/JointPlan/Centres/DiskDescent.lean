@@ -14,7 +14,7 @@ can only fail after the field is fixed.
 
 * `samplesAt`, `StageSpec`: the transferred samples of a marking, and the condition at a stage;
 * `stageSpec_of`: `StageSpec` from `IsSpec` for every internal marking (`MovingInput.spec`);
-* `test_spec`: the transfer at one stage;
+* `test_spec`, `stageSpec_of_test`: the transfer at one stage, both ways;
 * `eventually_spec`: almost every ordinary index.
 -/
 
@@ -77,6 +77,20 @@ theorem test_spec {A : ℕ → Arena} {D : ℕ → DigitWindows.PairedData} {N :
   unfold test
   transfer [hs, hd]
   exact ⟨y, hs, hd⟩
+
+/-- `StageSpec` from the transferred test of the ordinary statement: the converse of
+`test_spec`. -/
+theorem stageSpec_of_test {A : ℕ → Arena} {D : ℕ → DigitWindows.PairedData} {N : ℕ → Type}
+    (T k S C' ε b : ℕ → ℝ) (sector : ℕ → Set ℝ) (smp : ∀ j, N j → ℂ → ℝ → A j (D j).X)
+    (P : ∀ j, A j (D j).X) :
+    ∀ᵂ M, ∀ i : ★ ℕ, test {j | ∃ y : ℂ → A j (D j).X,
+        (∀ ν, HodgeBounds.SpecAt (T j) (k j) (S j) (C' j) (ε j) (smp j ν) y (sector j)) ∧
+          dist (y 0) (P j) ≤ b j} i →
+      StageSpec T k S C' ε b sector smp P i := by
+  eventually M =>
+  unfold StageSpec test
+  transfer
+  exact fun _ h => h
 
 /-- Almost every ordinary index: if `StageSpec` holds at almost every stage, then at almost every
 ordinary index one ordinary field has `SpecAt` for every marking and its centre within the bound

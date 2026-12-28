@@ -26,8 +26,17 @@ if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
 fi
 # The public URL works even when the shared token has used up its REST quota.
 public() {
-  curl -fsSL --retry 3 --connect-timeout 15 --max-time 90 -o "$tmp/archive" \
-    "https://github.com/$GITHUB_REPOSITORY/releases/download/check-main/$state"
+  local code delay retries=3
+  for delay in 0 2 4 8; do
+    if (( delay )); then sleep "$delay" || return 1; fi
+    code="$(curl -fsSL --retry "$retries" --connect-timeout 15 --max-time 90 -w '%{http_code}' \
+      -o "$tmp/archive" "https://github.com/$GITHUB_REPOSITORY/releases/download/check-main/$state")" && return 0
+    # --clobber removes the floating asset before uploading its replacement. A missing
+    # versioned asset is normal for a PR and should go straight to the parent lookup.
+    [[ $? == 22 && "$code" == 404 && "$state" == check.tar.gz ]] || return 1
+    retries=0
+  done
+  return 1
 }
 if ! public; then
   requested="$state"

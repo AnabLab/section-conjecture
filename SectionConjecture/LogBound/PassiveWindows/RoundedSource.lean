@@ -62,17 +62,14 @@ private theorem sum_sq_le_of_le_add {N : ℕ} {x y : Fin N → ℝ} {β δ R : �
     (fun j => (hxy j).trans_eq (add_comm _ _)) hy (by simp)
   rwa [add_mul, div_mul_cancel₀ _ hR.ne']
 
-/-- The rounded prices have a marked source at the same geometric
-error. The operand allowance increases by the rounding step divided
-by the source signal. Preserve both maps used to count repetitions. -/
-theorem rounded_source :
-  ∀ (p : ℕ) [Fact p.Prime] {δ : ℝ}, 0 < δ → 0 ≤ β →
-    ∃ t : MarkedSource q m z X
-        (prices (s.roundedTerms hu hv ho p δ) s.e s.hn s.hr)
-        (β + δ / signal k m) ε,
-      t.e = s.e ∧ t.lift = s.lift := by
-  intro p _ δ hd hβ
-  refine ⟨{
+/-- Install the specified rounded programs themselves. The caller
+can use the resulting terms and gates in both signed observations.
+The error identity leaves the physical positions unchanged. -/
+def roundedAt (p : ℕ) [Fact p.Prime] {δ : ℝ} (hd : 0 < δ) (hβ : 0 ≤ β)
+    {target : ℝ} (fee : β + δ / signal k m = target) :
+    MarkedSource q m z X (prices (s.roundedTerms hu hv ho p δ) s.e s.hn s.hr)
+      target ε := by
+  refine {
     α := s.α
     u := alignTerm p δ s.u
     v := alignTerm p δ s.v
@@ -89,13 +86,27 @@ theorem rounded_source :
     second := ?_
     cost := s.cost
     scalar := s.scalar
-    geometric := s.geometric }, rfl, rfl⟩
-  · exact sum_sq_le_of_le_add hβ hd.le s.hr (fun _ => dist_nonneg)
+    geometric := s.geometric }
+  · rw [← fee]
+    exact sum_sq_le_of_le_add hβ hd.le s.hr (fun _ => dist_nonneg)
       (fun j => (dist_triangle _ ((s.a j).program.output s.u) _).trans
         (add_le_add_left (s.dist_roundedTerms_output hu hv ho p hd j s.u) _)) s.first
-  · exact sum_sq_le_of_le_add hβ hd.le s.hr (fun _ => dist_nonneg)
+  · rw [← fee]
+    exact sum_sq_le_of_le_add hβ hd.le s.hr (fun _ => dist_nonneg)
       (fun j => (dist_triangle _ ((s.a j).program.output s.v) _).trans
         (add_le_add_left (s.dist_roundedTerms_output hu hv ho p hd j s.v) _)) s.second
+
+/-- The rounded prices have a marked source at the same geometric
+error. The operand allowance increases by the rounding step divided
+by the source signal. Preserve both maps used to count repetitions. -/
+theorem rounded_source :
+  ∀ (p : ℕ) [Fact p.Prime] {δ : ℝ}, 0 < δ → 0 ≤ β →
+    ∃ t : MarkedSource q m z X
+        (prices (s.roundedTerms hu hv ho p δ) s.e s.hn s.hr)
+        (β + δ / signal k m) ε,
+      t.e = s.e ∧ t.lift = s.lift := by
+  intro p _ δ hd hβ
+  exact ⟨s.roundedAt hu hv ho p hd hβ rfl, rfl, rfl⟩
 
 end
 end SectionConjecture.LogBound.PassiveWindows.MarkedSource

@@ -1,4 +1,6 @@
 import SectionConjecture.Phase2.HorizontalValues
+import SectionConjecture.Phase2.CyclicCoverTorsion
+import SectionConjecture.Phase2.NodeAnnulusPatching
 import SectionConjecture.Phase2.NodeDensity
 import SectionConjecture.Phase2.PrincipalUnitRoot
 import SectionConjecture.Phase2.RootOfSplit
@@ -431,6 +433,18 @@ theorem HasDivisionCharts.exists_root {A : Type} [CommRing A] {m : ℕ} {u : A}
   simp only [v, mul_pow, ← map_pow, inv_pow, hdi, hw]
   rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ (χ (l i)).ne_zero, map_one, one_mul]
 
+/-- An `m`-th power has the local lift data of `lem:division-roots`, §5 of *The p-adic section
+conjecture* (6 October 2026): one chart, and the trivial period lattice. With
+`HasDivisionCharts.exists_root` this says that the local lift data are equivalent to a root,
+for algebras over an algebraically closed field. -/
+theorem HasDivisionCharts.of_pow {A C : Type} [CommRing A] [Field C] [IsAlgClosed C] {m : ℕ}
+    (φ : C →+* A) (x : A) : HasDivisionCharts m (x ^ m) := by
+  let : Algebra C A := φ.toAlgebra
+  refine ⟨C, inferInstance, inferInstance, Unit, inferInstance, 1, Unit, fun _ ↦ A, inferInstance,
+    fun _ ↦ inferInstance, fun _ ↦ RingHom.id A, fun _ _ ↦ ∅, fun _ ↦ 1, fun _ ↦ x,
+    fun _ _ _ ↦ rfl, fun v _ ↦ ⟨v (), fun _ ↦ rfl, fun y hy ↦ hy ()⟩, fun _ ↦ by simp,
+    fun _ _ _ h ↦ h.elim⟩
+
 end Periods
 
 section Approximation
@@ -729,26 +743,260 @@ theorem exists_punctured_completion [CharZero k] (hF : IsCurveFunctionField k F)
   obtain ⟨A, _, _, f, hd, hn⟩ := exists_dense_completion N
   exact ⟨A, inferInstance, inferInstance, f, hd, fun x n ↦ by rw [hn]; exact hN x n⟩
 
+open scoped IntermediateField.algebraAdjoinAdjoin in
+/-- Every element becomes integral over `k̄[t]` after multiplication by a nonzero polynomial in
+`t`, uniformly for all valuation subrings containing the constants and `t`. This clears
+horizontal poles in §5, `prop:arbitrary-roots`, of *The p-adic section conjecture*
+(6 October 2026). -/
+theorem exists_aeval_mul_mem [CharZero k] (hF : IsCurveFunctionField k F) {t : Ω F}
+    (ht : t ∉ Kbar k F) (x : Ω F) :
+    ∃ q : Polynomial (Kbar k F), q ≠ 0 ∧ ∀ V : ValuationSubring (Ω F),
+      (∀ c : Kbar k F, (c : Ω F) ∈ V) → t ∈ V → Polynomial.aeval t q * x ∈ V := by
+  have := isAlgebraic_adjoin_of_notMem_Kbar hF ht
+  have halg := Algebra.IsAlgebraic.trans (Algebra.adjoin (Kbar k F) {t})
+    (IntermediateField.adjoin (Kbar k F) {t}) (Ω F)
+  obtain ⟨d, hd, hdx⟩ := (halg.isAlgebraic x).exists_integral_multiple
+  obtain ⟨q, hq⟩ := (Algebra.adjoin_singleton_eq_range_aeval (Kbar k F) t ▸ d.2 :
+    (d : Ω F) ∈ (Polynomial.aeval t : Polynomial (Kbar k F) →ₐ[Kbar k F] Ω F).range)
+  refine ⟨q, ?_, fun V hV htV ↦ ?_⟩
+  · rintro rfl
+    exact hd (Subtype.ext (hq.symm.trans (map_zero _)))
+  · have hle : ∀ y : Algebra.adjoin (Kbar k F) {t}, (y : Ω F) ∈ V.toSubring := by
+      rintro ⟨y, hy⟩
+      induction hy using Algebra.adjoin_induction with
+      | mem y hy => rcases hy with rfl; exact htV
+      | algebraMap c => exact hV c
+      | add y z _ _ hy hz => exact V.add_mem _ _ hy hz
+      | mul y z _ _ hy hz => exact V.mul_mem _ _ hy hz
+    let j := (algebraMap (Algebra.adjoin (Kbar k F) {t}) (Ω F)).codRestrict
+      V.toSubring hle
+    have h := LocalSubring.mem_of_isMax_of_isIntegral V.isMax_toLocalSubring
+      (IsIntegral.map_of_comp_eq j (RingHom.id _) (RingHom.ext fun _ ↦ rfl) hdx)
+    have hq' : Polynomial.aeval t q = (d : Ω F) := hq
+    rw [hq']
+    exact h
+
+open scoped Pointwise in
+/-- **An approximate root of the inverse coordinate over one closed subannulus**, §5 of *The
+p-adic section conjecture* (6 October 2026), `prop:arbitrary-roots`, lines 150–201, for the
+cyclic cover `z ^ ℓ = t (t - 1) / (t - α)`. On the node annulus of `η` take the `m`-th root of the
+inverse of the function `g` of `exists_torsion_function_on_node_annulus`, divided by the
+constant term of `t / g`. By `NodeAnnulus.IsCyclicCover.exists_laurent` the two Laurent tails of
+`t / g` are bounded by `|t|` and `|α / t|`. Patch these roots over the `ℓ` annuli
+(`NodeAnnulus.exists_patched`). The field `Q` consists of all elements fixed by the horizontal
+decomposition elements that fix `z`. It contains the roots, as the divisors of the functions `g`
+are multiples of `m`. -/
+theorem exists_cyclic_cover_root [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (m : ℕ) (hm : 0 < m) (α : Kbar k F) (hα : α ≠ 0)
+    (z : Ω F) (hz : z ^ ℓ = (t : Ω F) * ((t : Ω F) - 1) / ((t : Ω F) - α))
+    (a b : ℕ) (ha : 0 < a) (hab : a < b)
+    (hb : W.valuation (α : Ω F) < W.valuation (p : Ω F) ^ b) :
+    ∃ Q : IntermediateField (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) (Ω F),
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ σ : Gal(Ω F / IntermediateField.adjoin (Kbar k F) {(t : Ω F)}),
+          σ • V = V → σ z = z → ∀ x ∈ Q, σ x = x) ∧
+      ∃ x ∈ Q, ∃ y ∈ Q, ∃ w ∈ Q,
+        (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+          V.valuation (t : Ω F) = 1 →
+            V.valuation x ≤ 1 ∧ V.valuation y ≤ 1 ∧ V.valuation w ≤ 1) ∧
+        (∀ V ∈ collarValuations p W t a b, V.valuation y ≤ 1 ∧ V.valuation w ≤ 1) ∧
+        (t : Ω F) * x ^ m - 1 = t * y + α / t * w := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let K := IntermediateField.adjoin (Kbar k F) {(t : Ω F)}
+  have : Algebra.IsAlgebraic K (Ω F) := isAlgebraic_adjoin_of_notMem_Kbar hF ht
+  -- the values of the constants
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  have hp1 : W.valuation (p : Ω F) < 1 := by
+    by_contra h
+    refine hp ((W.valuation_le_one_iff _).mp ?_)
+    rw [map_inv₀]
+    exact inv_le_one_of_one_le₀ (not_lt.mp h)
+  have hℓ1 : W.valuation (ℓ : Ω F) = 1 := by
+    have hn : ‖(ℓ : ℚ_[p])‖ = 1 := by
+      rw [Padic.norm_natCast_eq_one_iff]
+      exact (Nat.coprime_primes Fact.out hℓ).mpr hne.symm
+    have h1 := (W.valuation_le_one_iff _).mpr (hW ℓ hn.le)
+    have h2 := (W.valuation_le_one_iff _).mpr (hW (ℓ : ℚ_[p])⁻¹ (by rw [norm_inv, hn, inv_one]))
+    rw [map_inv₀, map_inv₀, map_inv₀] at h2
+    rw [map_natCast, map_natCast] at h1 h2
+    have h0 : (ℓ : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr hℓ.ne_zero
+    exact le_antisymm h1 ((inv_le_one₀ ((Valuation.pos_iff _).mpr h0)).mp h2)
+  have hpc (n : ℕ) (V : ValuationSubring (Ω F)) : V.valuation (algebraMap (Kbar k F) (Ω F)
+      ((p : Kbar k F) ^ n)) = V.valuation (p : Ω F) ^ n := by
+    rw [map_pow, map_natCast, map_pow]
+  have hb' : W.valuation (algebraMap (Kbar k F) (Ω F) α) <
+      W.valuation (algebraMap (Kbar k F) (Ω F) ((p : Kbar k F) ^ b)) := by rw [hpc]; exact hb
+  have hab' : W.valuation (algebraMap (Kbar k F) (Ω F) ((p : Kbar k F) ^ b)) ≤
+      W.valuation (algebraMap (Kbar k F) (Ω F) ((p : Kbar k F) ^ a)) := by
+    rw [hpc, hpc]
+    exact pow_le_pow_right_of_le_one' hp1.le hab.le
+  have ha' : W.valuation (algebraMap (Kbar k F) (Ω F) ((p : Kbar k F) ^ a)) < 1 := by
+    rw [hpc]
+    exact pow_lt_one₀ zero_le hp1 ha.ne'
+  have hα1 : W.valuation (α : Ω F) < 1 := (hb'.trans_le hab').trans ha'
+  have D (η : Kbar k F) (hη : η ^ ℓ = -1) :
+      NodeAnnulus.IsCyclicCover W (t : Ω F) z α η ℓ :=
+    ⟨hr, trdeg_Kbar_eq_one hF, transcendental_of_notMem_Kbar ht, hℓ, ho, hℓ1, hα, hα1, hz, hη⟩
+  -- the points of the curve over the punctured line
+  let H : Set (ValuationSubring (Ω F)) :=
+    {V | (∃ P : Place k F, LiesOver k F V P) ∧ V.valuation (t : Ω F) = 1}
+  have hH : NodeAnnulus.IsPunctured (Kbar k F) (t : Ω F) H := by
+    refine ⟨fun V hV c ↦ coe_mem_of_liesOver hV.1.choose_spec c, fun V hV x hx ↦ ?_,
+      fun V hV ↦ hV.2⟩
+    obtain ⟨c, hc, h⟩ := exists_residue_eq_of_liesOver_curve hF hV.1.choose_spec ⟨x, hx⟩
+    exact ⟨c, (V.valuation_lt_one_iff (⟨x, hx⟩ - ⟨c, hc⟩)).mp (Ideal.Quotient.eq.mp h)⟩
+  have hS : NodeAnnulus.collar W (t : Ω F) ((p : Kbar k F) ^ a) ((p : Kbar k F) ^ b) =
+      collarValuations p W t a b := by
+    ext V
+    change (_ ∧ _ ∧ _ ∧ _) ↔ (_ ∧ _ ∧ _ ∧ _)
+    rw [hpc, hpc]
+    rfl
+  -- the maximal extension étale over the cyclic cover
+  let Q : IntermediateField K (Ω F) :=
+    { carrier := {x | ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ σ : Gal(Ω F / K), σ • V = V → σ z = z → σ x = x}
+      mul_mem' := fun hx hy P V hV σ h h' ↦ by
+        rw [map_mul, hx P V hV σ h h', hy P V hV σ h h']
+      add_mem' := fun hx hy P V hV σ h h' ↦ by
+        rw [map_add, hx P V hV σ h h', hy P V hV σ h h']
+      algebraMap_mem' := fun c _ _ _ σ _ _ ↦ σ.commutes c
+      inv_mem' := fun x hx P V hV σ h h' ↦ by rw [map_inv₀, hx P V hV σ h h'] }
+  have hzfix (σ : Gal(Ω F / K)) (h : σ z = z) (f : Ω F)
+      (hf : f ∈ IntermediateField.adjoin K {z}) : σ f = f := by
+    let E : IntermediateField K (Ω F) :=
+      (σ.toRingHom.eqLocusField (RingHom.id _)).toIntermediateField fun c ↦ σ.commutes c
+    have hle : IntermediateField.adjoin K {z} ≤ E :=
+      IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr h)
+    exact hle hf
+  obtain ⟨η₀, hη₀⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : Kbar k F) hℓ.pos
+  suffices h : ∃ x ∈ Q.toSubfield, ∃ y ∈ Q.toSubfield, ∃ w ∈ Q.toSubfield,
+      (∀ V ∈ H, V.valuation x ≤ 1 ∧ V.valuation y ≤ 1 ∧ V.valuation w ≤ 1) ∧
+      (∀ V ∈ NodeAnnulus.collar W (t : Ω F) ((p : Kbar k F) ^ a) ((p : Kbar k F) ^ b),
+        V.valuation y ≤ 1 ∧ V.valuation w ≤ 1) ∧
+      (t : Ω F) * x ^ m - 1 = t * y + α / t * w by
+    obtain ⟨x, hx, y, hy, w, hw, hreg, hbd, hid⟩ := h
+    exact ⟨Q, fun P V hV σ h h' x hx ↦ hx P V hV σ h h', x, hx, y, hy, w, hw,
+      fun P V hV h ↦ hreg V ⟨⟨P, hV⟩, h⟩, hS ▸ hbd, hid⟩
+  have hbdd : ∀ f : Ω F, (∀ V ∈ H, V.valuation f ≤ 1) →
+      NodeAnnulus.Bdd (Kbar k F)
+        (NodeAnnulus.collar W (t : Ω F) ((p : Kbar k F) ^ a) ((p : Kbar k F) ^ b)) f := by
+    intro f hf
+    -- regular functions are bounded on the collar
+    obtain ⟨n, hn⟩ := exists_uniform_pow_mul_mem_of_constants_bounded hF (a := a) (b := b)
+      one_pos W hp (fun c ↦ exists_mul_pow_mem_of_isCoatom hr hp c)
+      (x := (⟨f, IntermediateField.mem_top, fun P V hV h ↦
+        (V.valuation_le_one_iff _).mp (hf V ⟨⟨P, hV⟩, h⟩)⟩ : collarRing ⊤ t))
+    refine ⟨((p : Kbar k F) ^ n)⁻¹, inv_ne_zero (pow_ne_zero _ fun h ↦ hp0 ?_), fun V hV ↦ ?_⟩
+    · simpa using congrArg (algebraMap (Kbar k F) (Ω F)) h
+    · rw [hS] at hV
+      have h1 := (V.valuation_le_one_iff _).mpr (hn V hV.1 hV.2.1 (by rw [pow_one]; exact hV.2.2.1)
+        (by rw [pow_one]; exact hV.2.2.2))
+      rw [map_mul, map_pow] at h1
+      rw [map_inv₀, map_inv₀, hpc, ← one_div,
+        le_div_iff₀ (pow_pos ((Valuation.pos_iff _).mpr hp0) n), mul_comm]
+      exact h1
+  refine NodeAnnulus.exists_patched hη₀ D hH (Nat.cast_ne_zero.mpr hℓ.ne_zero) hb' hab' ha'
+    hbdd (Q := Q.toSubfield) (fun f hf P V hV σ _ h ↦ hzfix σ h f hf) hm fun η hη ↦ ?_
+  -- the root on the annulus of `η`
+  obtain ⟨g, hgM, c, hc, hgm, hgu, hgV⟩ := exists_torsion_function_on_node_annulus p k F hF W hW hp
+    hr ℓ hℓ ho hne t ht m hm α hα hα1 z hz η hη
+  have ht0 := (D η hη).transcendental.ne_zero
+  have hc0 : (c : Ω F) ≠ 0 := (_root_.map_ne_zero (algebraMap (Kbar k F) (Ω F))).mpr hc
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    obtain ⟨V, hV, -⟩ := (D η hη).exists_gauss_point_zero (ρ := (p : Kbar k F) ^ a)
+      (hb'.trans_le hab') ha'
+    have := hgV V hV.1 hV.2.1 hV.2.2.1 hV.2.2.2.1 hV.2.2.2.2
+    rw [map_zero, ← map_mul, eq_comm, map_eq_zero] at this
+    exact mul_ne_zero hc0 ht0 this
+  have htM : (t : Ω F) ∈ IntermediateField.adjoin K {z} := IntermediateField.algebraMap_mem _
+    (⟨t, IntermediateField.mem_adjoin_simple_self _ _⟩ : K)
+  have hcM (c : Kbar k F) : (c : Ω F) ∈ IntermediateField.adjoin K {z} :=
+    IntermediateField.algebraMap_mem _ (⟨c, K.algebraMap_mem c⟩ : K)
+  have hpb : (p : Kbar k F) ^ b ≠ 0 := NodeAnnulus.IsCyclicCover.ne_zero_of_lt hb'
+  obtain ⟨c', P, R, hc', hPR, hlau⟩ := (D η hη).exists_laurent hb' hab' ha'
+    (G := (c : Ω F) * t / g) (div_mem (mul_mem (hcM c) htM) hgM) (fun V hV ↦ by
+      rw [map_div₀, map_mul, hgV V hV.1 hV.2.1 hV.2.2.1 hV.2.2.2.1 hV.2.2.2.2]
+      exact div_self (mul_ne_zero ((Valuation.ne_zero_iff _).mpr hc0)
+        ((Valuation.ne_zero_iff _).mpr ht0))) hpb
+  have hc'0 : c' ≠ 0 := by rintro rfl; simp at hc'
+  have hc'0' : (c' : Ω F) ≠ 0 := (_root_.map_ne_zero (algebraMap (Kbar k F) (Ω F))).mpr hc'0
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq ((c : Ω F) / (c' * g)) hm
+  have hxm0 : (c : Ω F) / (c' * g) ≠ 0 := div_ne_zero hc0 (mul_ne_zero hc'0' hg0)
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact hxm0 (hx.symm.trans (zero_pow hm.ne'))
+  have hconst {P : Place k F} {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P)
+      {a : Kbar k F} (ha : a ≠ 0) : V.valuation (a : Ω F) = 1 := by
+    refine le_antisymm ((V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV a)) ?_
+    have h := (V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV a⁻¹)
+    rw [IntermediateField.coe_inv, map_inv₀] at h
+    exact (inv_le_one₀ ((Valuation.pos_iff _).mpr
+      ((_root_.map_ne_zero (algebraMap (Kbar k F) (Ω F))).mpr ha))).mp h
+  have hxV {P : Place k F} {V : ValuationSubring (Ω F)} (hV : LiesOver k F V P) :
+      V.valuation x ^ m = (V.valuation g)⁻¹ := by
+    rw [← map_pow, hx, map_div₀, map_mul, hconst hV hc, hconst hV hc'0, one_mul, one_div]
+  refine ⟨x, fun P V hV σ hσ hσz ↦ ?_, ?_, fun V hV β ζ h1 h2 h3 h4 h5 ↦ ?_, P, R,
+    fun V hV ↦ hPR V hV.2.1 hV.2.2.1 hV.2.2.2, fun V hV hVη ↦ ?_⟩
+  · -- the root is étale over the cyclic cover
+    obtain ⟨b, hbM, hbv⟩ := hgm P V hV
+    have hval : V.valuation b⁻¹ = V.valuation x := by
+      refine (pow_left_inj₀ zero_le zero_le hm.ne').mp ?_
+      rw [hxV hV, hbv, map_inv₀, inv_pow]
+    have hb0 : b⁻¹ ≠ 0 := fun h ↦ hx0 (by rwa [h, map_zero, eq_comm, map_eq_zero] at hval)
+    refine fixed_radical_of_same_value hF hV σ hσ hb0 (hzfix σ hσz _ (inv_mem hbM)) hval ?_
+    apply mem_algebraicClosure_iff.mpr
+    have h : (σ x / x) ^ m = 1 := by
+      have hσx : σ (x ^ m) = x ^ m := hzfix σ hσz _ (by
+        rw [hx]; exact div_mem (hcM c) (mul_mem (hcM c') hgM))
+      rw [div_pow, ← map_pow, hσx, div_self (pow_ne_zero _ hx0)]
+    exact (IsIntegral.of_pow hm (by rw [h]; exact isIntegral_one)).isAlgebraic
+  · -- a denominator in `t`
+    obtain ⟨q, hq, h⟩ := exists_aeval_mul_mem k F hF ht x
+    exact ⟨q, hq, fun V hV ↦ (V.valuation_le_one_iff _).mpr
+      (h V (hH.algebraMap_mem V hV) ((V.valuation_le_one_iff _).mp hV.2.le))⟩
+  · -- no poles on the annulus
+    obtain ⟨⟨P, hV⟩, -⟩ := hV
+    have h := hxV hV
+    rw [hgu P V hV β ζ h1 h2 h3 h4 (by rwa [map_sub] at h5), inv_one] at h
+    exact ((pow_eq_one_iff_of_nonneg zero_le hm.ne').mp h).le
+  · -- the Laurent tails
+    have h1 := hlau V ⟨⟨hV.1, hV.2.1, ((hV.2.1.isEquiv.lt_iff_lt).mpr hb').trans_le hV.2.2.1,
+      hV.2.2.2.trans_lt ((hV.2.1.isEquiv.lt_one_iff_lt_one).mpr ha'), hVη⟩, hV.2.2.1, hV.2.2.2⟩
+    have hc'V : V.valuation (c' : Ω F) = 1 :=
+      (hV.2.1.isEquiv.eq_one_iff_eq_one (x := c')).mpr hc'
+    refine le_trans (le_of_eq ?_) h1
+    rw [← one_mul (V.valuation _), ← hc'V, ← map_mul, hx]
+    congr 1
+    change (c' : Ω F) * _ = _ - (c' : Ω F) * _
+    field_simp
+    ring
+
 open scoped Pointwise in
 /-- **Local torus lifts over one closed subannulus**, §5 of *The p-adic section conjecture*
 (6 October 2026), `prop:arbitrary-roots`, lines 75–171 and 185–201. The cyclic cover
-`z^ℓ = t(t-1)/(t-α)` has two rational components joined by `ℓ` nodes. Take for `Q` a
-component of the pullback of multiplication by `m` on its Jacobian. It is étale over
-the cyclic cover, so horizontal decomposition elements fixing `z` act trivially on `Q`.
+`z^ℓ = t(t-1)/(t-α)` has two rational components joined by `ℓ` nodes. The preprint takes
+for `Q` a component of the pullback of multiplication by `m` on its Jacobian, which is étale
+over the cyclic cover, and gets the local data of `lem:division-roots` from local lifts of
+the second projection to the uniformizing torus.
 
-The collar completion is the analytic algebra of this inverse image. The rounded norm
-is equivalent to the supremum norm by the Laurent maximum modulus principle, and
-the regular functions are dense by finite base change from the Laurent polynomials.
-In particular an analytic function of supremum norm at most one can be approximated
-to arbitrary precision by regular functions of norm at most one. On each
-node annulus use the *inverse* of the slope-one character, divided by its dominant
-coefficient, for `u`. By §4, `lem:annular-unit`, the positive and negative Laurent tails
-of `t u - 1` divided by `t` and `α/t` respectively have norm at most one. Lift the
-second projection locally to the torus, shrinking charts to make the period defect
-constant. Scale the inverse character of these lifts by a fixed root of the normalizing
-constant on each annulus. These give the local data of `lem:division-roots`. The
-different characters on the disjoint annuli can use a product of period lattices,
-with each annulus using its own factor. This needs further decomposition. -/
+The proof here takes for `Q` the field of all elements fixed by the horizontal
+decomposition elements that fix `z`; it contains the function field of every étale cover
+of the cyclic cover. On each node annulus `exists_torsion_function_on_node_annulus` gives a
+function `g` of slope one whose divisor is a multiple of `m`, so its `m`-th roots lie in
+`Q`. By §4, `lem:annular-unit` (`NodeAnnulus.IsCyclicCover.exists_laurent`), the positive
+and negative Laurent tails of `c t / g` on a closed subannulus, divided by `t` and `α/t`
+respectively, have norm at most one. This gives an approximate `m`-th root of `1/t` on each
+annulus. Cutoff functions patch the `ℓ` annuli and remove the poles
+(`NodeAnnulus.exists_patched`), and the error is absorbed into the tails
+(`exists_cyclic_cover_root`). An `m`-th power has division charts with one chart and trivial
+period lattice (`HasDivisionCharts.of_pow`); the density and the norm of the collar
+completion are not used. -/
 theorem exists_cyclic_cover_division_charts [CharZero k]
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -766,7 +1014,33 @@ theorem exists_cyclic_cover_division_charts [CharZero k]
         DenseRange f → (∀ (x : puncturedRing Q.toSubfield t) (n : ℤ), ‖f x‖ ≤ (p : ℝ) ^ n ↔
           ∀ V ∈ collarValuations p W t a b, V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n)) →
         HasLaurentDivision p W m a b α f := by
-  sorry
+  intro K
+  obtain ⟨Q, hfix, x, hx, y, hy, w, hw, hreg, hbd, hid⟩ :=
+    exists_cyclic_cover_root p k F hF W hW hp hr ℓ hℓ ho hne t ht m hm α hα z hz a b ha hab hb
+  refine ⟨Q, hfix, fun A _ _ f _ _ ↦ ?_⟩
+  have htQ : (t : Ω F) ∈ Q := Q.algebraMap_mem ⟨_, IntermediateField.mem_adjoin_simple_self _ _⟩
+  have hαQ : (α : Ω F) ∈ Q := Q.algebraMap_mem ⟨_, K.algebraMap_mem α⟩
+  have hmem {f : Ω F} (hf : f ∈ Q) (h : ∀ (P : Place k F) (V : ValuationSubring (Ω F)),
+      LiesOver k F V P → V.valuation (t : Ω F) = 1 → V.valuation f ≤ 1) :
+      f ∈ puncturedRing Q.toSubfield t :=
+    ⟨hf, fun P V hV h1 ↦ (V.valuation_le_one_iff _).mp (h P V hV h1)⟩
+  let s : puncturedRing Q.toSubfield t := ⟨t, hmem htQ fun _ _ _ h ↦ h.le⟩
+  let r : puncturedRing Q.toSubfield t := ⟨α / t, hmem (Q.div_mem hαQ htQ) fun P V hV h ↦ by
+    rw [map_div₀, h, div_one]
+    exact (V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV α)⟩
+  let x' : puncturedRing Q.toSubfield t := ⟨x, hmem hx fun P V hV h ↦ (hreg P V hV h).1⟩
+  let y' : puncturedRing Q.toSubfield t := ⟨y, hmem hy fun P V hV h ↦ (hreg P V hV h).2.1⟩
+  let w' : puncturedRing Q.toSubfield t := ⟨w, hmem hw fun P V hV h ↦ (hreg P V hV h).2.2⟩
+  have hc (c : Kbar k F) : (c : Ω F) ∈ puncturedRing Q.toSubfield t :=
+    hmem (Q.algebraMap_mem ⟨_, K.algebraMap_mem c⟩) fun P V hV _ ↦
+      (V.valuation_le_one_iff _).mpr (coe_mem_of_liesOver hV c)
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  refine ⟨s, r, f x' ^ m, f y', f w', rfl, rfl,
+    .of_pow (C := Kbar k F) (f.comp ((algebraMap (Kbar k F) (Ω F)).codRestrict _ hc)) (f x'),
+    subset_closure ⟨y', fun V hV ↦ (V.valuation_le_one_iff _).mp (hbd V hV).1, rfl⟩,
+    subset_closure ⟨w', fun V hV ↦ (V.valuation_le_one_iff _).mp (hbd V hV).2, rfl⟩, ?_⟩
+  rw [← map_pow, ← map_mul, ← map_one f, ← map_sub, ← map_mul, ← map_mul, ← map_add]
+  exact congrArg f (Subtype.ext hid)
 
 open scoped Pointwise in
 /-- **Approximants of an `m`-th root of the coordinate on a closed collar**, *The p-adic section

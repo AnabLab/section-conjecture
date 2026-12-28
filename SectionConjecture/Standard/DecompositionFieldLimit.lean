@@ -1,6 +1,7 @@
 import OAI.NumberTheory.Transcendence.Arith.Galois
 import SectionConjecture.Standard.IndependentValuations
 import SectionConjecture.Standard.SectionBrauerIndex
+import SectionConjecture.Standard.ValuationUltralimit
 
 /-!
 # Ultralimits of valuation rings and their decomposition fields
@@ -25,21 +26,6 @@ namespace SectionConjecture.Standard.DecompositionFieldLimit
 
 open _root_.ValuationSubring IntermediateField
 open OAI.NumberTheory.Transcendence (eventually_krull_apply_eq)
-
-/-- The limit of a family of valuation rings along an ultrafilter. -/
-def ultralimit {I L : Type*} [Field L] (U : Ultrafilter I) (W : I → ValuationSubring L) :
-    ValuationSubring L where
-  carrier := {x | ∀ᶠ i in U, x ∈ W i}
-  mul_mem' hx hy := by filter_upwards [hx, hy] with i h h' using mul_mem h h'
-  one_mem' := Eventually.of_forall fun i => (W i).one_mem
-  add_mem' hx hy := by filter_upwards [hx, hy] with i h h' using add_mem h h'
-  zero_mem' := Eventually.of_forall fun i => (W i).zero_mem
-  neg_mem' hx := by filter_upwards [hx] with i h using neg_mem h
-  mem_or_inv_mem' x := Ultrafilter.eventually_or.mp
-    (Eventually.of_forall fun i => (W i).mem_or_inv_mem x)
-
-theorem mem_ultralimit {I L : Type*} [Field L] {U : Ultrafilter I} {W : I → ValuationSubring L}
-    {x : L} : x ∈ ultralimit U W ↔ ∀ᶠ i in U, x ∈ W i := Iff.rfl
 
 variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
 
