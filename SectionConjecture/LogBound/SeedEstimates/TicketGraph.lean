@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.FrameActions
 import SectionConjecture.LogBound.SeedEstimates.IncidentGraph
 
 /-!
@@ -82,6 +83,39 @@ theorem ticketGraph_eq (r : a.TicketDiagram L)
     let v := s.plan.openingAt L z.frames c
     v.seed * v.arrow * v.hot⁻¹)) inside last).trans
       (congrArg (a.diagramPage L (s.plan.readEdges L false r.frames) r.last) leaves)
+
+/-- At the reference ticket all three families of comparisons are
+witnessed by trivial changes on that very ticket. -/
+theorem ticketGraph_trivial :
+    a.ticketGraph L ⟨s.plan.trivialChanges L z.frames, 1, z.last⟩ true =
+      a.ticketGraph L z false := by
+  obtain ⟨top, inside, leaves⟩ := s.plan.trivialChanges_spec L z.frames
+  apply a.ticketGraph_eq L _ _ inside
+  · change inFrames 1 z.last (s.plan.topChange L (s.plan.trivialChanges L z.frames)) = z.last
+    rw [top]
+    simp [inFrames]
+  · intro c
+    dsimp only
+    rw [leaves]
+    simp
+
+/-- Changing frames twice gives the same finite diagram as using the
+product, including the change on the output of the last cold arrow. -/
+theorem ticketGraph_twice (w : a.TicketDiagram L) :
+    a.ticketGraph L ⟨s.plan.twice L true z.frames w.frames, w.output * z.output, z.last⟩ true =
+      a.ticketGraph L ⟨s.plan.twice L false z.frames w.frames, w.output,
+        inFrames z.output z.last (s.plan.topChange L z.frames)⟩ true := by
+  obtain ⟨both, second, edges, opens⟩ := s.plan.twice_spec L z.frames w.frames
+  have last :
+      inFrames (w.output * z.output) z.last
+        (s.plan.topChange L (s.plan.twice L true z.frames w.frames)) =
+      inFrames w.output (inFrames z.output z.last (s.plan.topChange L z.frames))
+        (s.plan.topChange L (s.plan.twice L false z.frames w.frames)) := by
+    rw [both, second, inFrames_mul]
+  exact (congrArg₂ (fun e t => a.diagramPage L e t (fun c =>
+    let v := s.plan.openingAt L (s.plan.twice L true z.frames w.frames) c
+    v.seed * v.arrow * v.hot⁻¹)) edges last).trans
+      (congrArg (a.diagramPage L _ _) (funext opens))
 
 /-- The separate comparison at the reference is made just once. -/
 theorem referenceGraph_eq

@@ -27,6 +27,24 @@ def inFrames {L : Region} {i j : Type} [Fintype i] [DecidableEq i] [Fintype j] [
     (M : Matrix j i (Word L)) (source : GL i (Word L)) : Matrix j i (Word L) :=
   target.val * M * (source⁻¹).val
 
+omit [Tangent.Current] in
+/-- Successive changes act in the same order at the two ends. -/
+theorem inFrames_mul {L : Region} {A B : Type} [Fintype A] [DecidableEq A]
+    [Fintype B] [DecidableEq B] (g h : GL B (Word L)) (M : Matrix B A (Word L))
+    (u v : GL A (Word L)) :
+    inFrames g (inFrames h M v) u = inFrames (g * h) M (u * v) := by
+  simp only [inFrames, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
+
+omit [Tangent.Current] in
+/-- On a nonempty band even two independent changes carry the identity
+incidence on a rank-two object to a nonzero matrix. -/
+theorem inFrames_one_ne_zero {L : Region} (hL : 0 < L.len)
+    (g h : GL (Fin 2) (Word L)) : inFrames g 1 h ≠ 0 := by
+  let : Nontrivial (Word L) :=
+    ZMod.nontrivial_iff.mpr (one_lt_pow₀ (by decide : 1 < (2 : ℕ)) hL.ne').ne'
+  rw [inFrames, Matrix.mul_one]
+  exact (g * h⁻¹).ne_zero
+
 /-- One word matrix for each directed edge, in occurrence order. -/
 def Plan.EdgeWords (p : Plan φ i X F) (L : Region) : Type := by
   induction p with

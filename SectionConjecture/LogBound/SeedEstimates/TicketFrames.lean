@@ -20,7 +20,7 @@ open Grid DigitWindows M5 OrdinaryTree LeafSeat Transport
 open scoped LaurentSeries Grid Alphabet
 
 /-- The finite opening from the hot tensor to the seed and its two
-coordinate changes. A change of coordinates is inverse to the frame action. -/
+coordinate changes. Use the left action at both ends. -/
 structure OpeningFrames (L : Region) (i : FI) where
   hot : GL i.α (Word L)
   seed : GL i.α (Word L)
