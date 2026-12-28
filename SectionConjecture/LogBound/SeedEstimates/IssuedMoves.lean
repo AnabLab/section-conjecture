@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Shared.Rank
 import SectionConjecture.LogBound.SeedEstimates.GeometricTree
 
 /-!
@@ -63,8 +64,7 @@ theorem turn_square (e : a.agrees φ U V) (q : P) (n : ℤ) :
 theorem ratio_square (e : a.agrees φ U V) (q : P) (n : ℤ) :
     a.betti.map (algebraMap ℚ ℚ_[2]) * (ratio U q n).val =
       (ratio V q n).val * a.betti.map (algebraMap ℚ ℚ_[2]) := by
-  rw [ratio, ratio, Units.val_mul, Units.val_mul, ← Matrix.mul_assoc,
-    turn_square e, Matrix.mul_assoc, msq_inv (turn_square e q 0), Matrix.mul_assoc]
+  exact msq_mul (turn_square e q n) (msq_inv (turn_square e q 0))
 
 theorem Aligned.square (e : a.agrees φ U V) (v : Aligned V l q)
     (g : GL i.α ℚ_[2]) (h : GL j.α ℚ_[2]) : Square U V a l q g h := by
@@ -75,33 +75,17 @@ theorem Aligned.square (e : a.agrees φ U V) (v : Aligned V l q)
 
 theorem Aligned.image (u : Aligned U l q) (e : a.agrees φ U V)
     (epi : Function.Surjective a.betti.mulVec) : Aligned V l q := by
-  obtain ⟨C, hc⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp epi
-  have r : a.betti.map (algebraMap ℚ ℚ_[2]) * C.map (algebraMap ℚ ℚ_[2]) = 1 := by
-    rw [← Matrix.map_mul, hc, Matrix.map_one] <;> simp
   intro n
   apply Units.ext
-  have eq := turn_square e l n
-  rw [u n, ratio_square e] at eq
-  have t := congrArg (fun A => A * C.map (algebraMap ℚ ℚ_[2])) eq.symm
-  simpa only [Matrix.mul_assoc, r, Matrix.mul_one] using t
+  apply mat_cancel_right ((surjective_mulVec_map_iff _ (algebraMap ℚ ℚ_[2])).mpr epi)
+  rw [← turn_square e, u n, ratio_square e]
 
 theorem Aligned.preimage (v : Aligned V l q) (e : a.agrees φ U V)
     (mono : Function.Injective a.betti.mulVec) : Aligned U l q := by
-  obtain ⟨L, hL⟩ := a.betti.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr mono)
-  have hc : LinearMap.toMatrix' L * a.betti = 1 := by
-    apply Matrix.ext_of_mulVec_single
-    intro x
-    rw [← mulVec_mulVec, LinearMap.toMatrix'_mulVec, one_mulVec]
-    exact LinearMap.congr_fun hL _
-  have r : (LinearMap.toMatrix' L).map (algebraMap ℚ ℚ_[2]) *
-      a.betti.map (algebraMap ℚ ℚ_[2]) = 1 := by
-    rw [← Matrix.map_mul, hc, Matrix.map_one] <;> simp
   intro n
   apply Units.ext
-  have eq := turn_square e l n
-  rw [v n, ← ratio_square e] at eq
-  have t := congrArg (fun A => (LinearMap.toMatrix' L).map (algebraMap ℚ ℚ_[2]) * A) eq
-  simpa only [← Matrix.mul_assoc, r, Matrix.one_mul] using t
+  apply mat_cancel_left ((injective_mulVec_map_iff _ (algebraMap ℚ ℚ_[2])).mpr mono)
+  rw [turn_square e, v n, ratio_square e]
 
 theorem Aligned.plus (u : Aligned U l q) (v : Aligned V l q) :
     Aligned (fun p => (U p).sum (V p)) l q := by
