@@ -52,7 +52,7 @@ theorem insertCopy_apply (v : W.α → ℂ) : ha.insertCopy I X O *ᵥ v =
   funext l
   rcases l with ((l | l) | ⟨⟩ | l | l | l)
   · rfl
-  all_goals simp [insertCopy, mulVec, dotProduct, scalarVector]
+  all_goals simp [insertCopy, mulVec, dotProduct] <;> rfl
 
 private theorem add_scalar (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : ℂ)
     (x n : X.α → ℂ) (o : O.α → ℂ) :
@@ -60,7 +60,13 @@ private theorem add_scalar (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : ℂ
       scalarVector (W := W) (h := h) (d := d) (R := R) 0 i t x n o =
         scalarVector (W := W) D i t x n o := by
   funext l
-  rcases l with ((l | l) | ⟨⟩ | l | l | l) <;> simp [scalarVector]
+  rcases l with ((l | l) | ⟨⟩ | l | l | l)
+  · exact add_zero (D l)
+  · exact zero_add (i l)
+  · exact zero_add t
+  · exact zero_add (x l)
+  · exact zero_add (n l)
+  · exact zero_add (o l)
 
 set_option maxHeartbeats 400000 in
 private theorem paired_eq (w : ℕ) (u : W.α → ℂ) (v : L → ℂ)
@@ -107,14 +113,15 @@ theorem matched_kernel (w : ℕ) :
     exact ⟨z, ((ha.paired_eq (I := I) (X := X) (O := O) w u v z 0 0 0 0 0 0 0).mpr
       ⟨hu.symm, hv.trans ez.symm⟩).symm⟩
 
-private theorem poly_test (mode : Preliminary) (hm : mode ≠ .scalar)
+private theorem poly_test (mode : Preliminary)
     (z : a.source.forgotten.α → ℂ) (P : Request h d → ℂ)
     (D : Coeff h d R → ℂ) (i : I.α → ℂ) :
-    (match mode with
+    mode ≠ .scalar → ((match mode with
       | .full => True
       | .constant => ∃ t, P = Pi.single (DigitBlocks.origin h d) t
       | .zero => P = 0
-      | .scalar => z = 0 ∧ P = 0 ∧ D = 0 ∧ i = 0) ↔ P ∈ mode.polySpace h d := by
+      | .scalar => z = 0 ∧ P = 0 ∧ D = 0 ∧ i = 0) ↔ P ∈ mode.polySpace h d) := by
+  intro hm
   cases mode with
   | full => exact ⟨fun _ => Submodule.mem_top, fun _ => trivial⟩
   | zero => exact (Submodule.mem_bot ℂ).symm
@@ -159,11 +166,11 @@ theorem matched_preliminary (w : ℕ) (mode : Preliminary) (ki kt kx kn : Bool) 
     constructor
     · rintro ⟨z, P, D, i, t, x, n, o, eq, hp, hs⟩
       obtain ⟨hu, hv⟩ := (ha.paired_eq w u v z P D i t x n o).mp eq
-      exact ⟨⟨z, P, D, hu, (poly_test (a := a) (I := I) mode hm z P D i).mp hp⟩,
+      exact ⟨⟨z, P, D, hu, (poly_test (a := a) (I := I) mode z P D i hm).mp hp⟩,
         i, t, x, n, o, hv, hs⟩
     · rintro ⟨⟨z, P, D, hu, hp⟩, i, t, x, n, o, hv, hs⟩
       exact ⟨z, P, D, i, t, x, n, o, (ha.paired_eq w u v z P D i t x n o).mpr ⟨hu, hv⟩,
-        (poly_test (a := a) (I := I) mode hm z P D i).mpr hp, hs⟩
+        (poly_test (a := a) (I := I) mode z P D i hm).mpr hp, hs⟩
 
 end MovingAdapted
 
