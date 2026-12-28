@@ -195,7 +195,7 @@ theorem registered_layer
     poly poly π onto win win
     hN prep.wt prep.marker hd hR (band.neutral_zero _ _) down back V G₀ prime power pass logs
     β θ hβ c₀ hc₀ spec spec source hb hb fit.degree_le fit.degree_le
-    (fit.markers V G₀) hC (comp.insert origin) offsets finite
+    (fit.markers V G₀ (h := 2 * f.π.a) (d := d)) hC (comp.insert origin) offsets finite
     (pair band V G₀) pb pa δ test
 
 end PhysicalLayer
