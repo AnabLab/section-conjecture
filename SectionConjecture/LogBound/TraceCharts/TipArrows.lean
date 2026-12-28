@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TraceCharts.TipFrames
 import SectionConjecture.LogBound.TraceCharts.IntertwinedArrows
+import SectionConjecture.LogBound.SeedEstimates.DeskRoutePasses
 
 /-!
 # Central arrows between two ordinary vertices
@@ -16,6 +17,16 @@ transports of the two systems along the routes of every desk loop then gives a c
   modulo `2 ^ K`. The intertwining is the input: for a cleared arrow of the plan it is
   `Arrow.cleared_route` (#5199) once the routes of the desk loops in the two cages are
   identified.
+* `SeedLines.actualDesk_tipBase_base`, `SeedLines.actualDesk_tipBase₂_base`: on the base of
+  each seed, the cage algebra reads the central base of the seed in the desk.
+* `SeedLines.deskInl_comp_eq`: two maps into the central bases agree in the desk base once they
+  agree in the spread.
+* `SeedLines.PairComparison.arrowOfHall`: **two systems on one hall.** The systems of the two
+  vertices are pulled back from integral systems `X₁`, `X₂` on one hall along passes `f₁`, `f₂`
+  whose projections agree on the desk base (the common projection). Then a matrix intertwining
+  the integral transports of `X₁` and `X₂` along every route of that hall gives a central arrow:
+  the desk loops of both vertices are sent to the same desk loop of the hall, read at the two
+  lifted marks, and the dock between these marks enters the matrix.
 -/
 
 set_option autoImplicit false
@@ -78,6 +89,87 @@ def PairComparison.arrowOfTips {K : ℕ} (le₁ : K ≤ levels v₁.1) (le₂ : 
     a.CentralArrow F levels e₀ he₀ v₁ v₂ :=
   (PairComparison.ofTips hc hc₂ hs₁ hs₂).arrowOfIntegral le₁ le₂ _ _ (fun _ => rfl)
     (fun _ => rfl) M hM
+
+/-! ### Two systems on one hall -/
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- On the base of the first seed, the cage algebra reads the central base of the seed in the
+desk. -/
+theorem actualDesk_tipBase_base :
+    ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp (a.line v₁.1).cage.baseHom.ψ =
+      (algebraMap _ (a.Desk v₁ v₂)).comp (a.deskInl v₁.1 v₂.1) :=
+  RingHom.ext fun x =>
+    (congrArg (SheetAlgebras.central (AtOrder.room a F levels e₀ he₀ v₁) (a.desk_clear₁ v₁ v₂))
+      (PuncturedLineData.ptHom_base _ _ _ x)).trans
+      ((SheetAlgebras.central_algebraMap _ _ _).trans (Polynomial.eval₂_C _ _))
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- On the base of the second seed, the cage algebra reads the central base of the seed in the
+desk. -/
+theorem actualDesk_tipBase₂_base :
+    ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp (a.line v₂.1).cage.baseHom.ψ =
+      (algebraMap _ (a.Desk v₁ v₂)).comp (a.deskInr v₁.1 v₂.1) :=
+  RingHom.ext fun x =>
+    (congrArg (SheetAlgebras.central (AtOrder.room a F levels e₀ he₀ v₂) (a.desk_clear₂ v₁ v₂))
+      (PuncturedLineData.ptHom_base _ _ _ x)).trans
+      ((SheetAlgebras.central_algebraMap _ _ _).trans (Polynomial.eval₂_C _ _))
+
+omit [Nontrivial (C.P.Cover B.ring)] in
+/-- Two maps into the central bases of two seeds agree in the desk base once they agree in the
+spread. -/
+theorem deskInl_comp_eq {X : Type} [CommRing X] {t₁ t₂ : S} (φ₁ : X →+* (a.line t₁).M.D.R)
+    (φ₂ : X →+* (a.line t₂).M.D.R)
+    (h : (a.line t₁).M.D.toSpread.comp φ₁ = (a.line t₂).M.D.toSpread.comp φ₂) :
+    (a.deskInl t₁ t₂).comp φ₁ = (a.deskInr t₁ t₂).comp φ₂ :=
+  RingHom.ext fun x => Subtype.ext (RingHom.congr_fun h x)
+
+open SeedEstimates.RootedSweep in
+omit [Fintype S] [∀ i, Fintype (J i)] in
+/-- Below a common projection, the lifted marks of the two vertices have the same location. -/
+theorem common_loc {D₀ : Hall} (f₁ : Pass (a.line v₁.1).cage.W D₀)
+    (f₂ : Pass (a.line v₂.1).cage.W D₀)
+    (common : ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ =
+      ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp f₂.ψ) :
+    D₀.loc (f₁.lift s₁) = D₀.loc (f₂.lift s₂) :=
+  loc_eq_of_desk (desk_lift f₁ _ hs₁)
+    ((congrArg (fun κ => u.comp κ) common).trans (desk_lift f₂ _ hs₂))
+
+open SeedEstimates.RootedSweep in
+/-- **The central arrow of two systems on one hall.** The systems of the two vertices are the
+pullbacks of integral systems `X₁`, `X₂` on the hall `D₀` along passes `f₁`, `f₂` with a common
+projection on the desk base. A matrix `C` intertwining the integral transports of `X₁` and `X₂`
+along every route of `D₀` (for a cleared arrow of the plan: `Arrow.cleared_route`) gives the
+central arrow of `trZ₂ (dock) * C`, the dock running between the two lifted marks. -/
+def PairComparison.arrowOfHall {D₀ : Hall} {X₁ : ArithmeticSystem 2 D₀ (F v₁.1).I}
+    {X₂ : ArithmeticSystem 2 D₀ (F v₂.1).I} (h₁ : X₁.Integral) (h₂ : X₂.Integral)
+    (f₁ : Pass (a.line v₁.1).cage.W D₀) (f₂ : Pass (a.line v₂.1).cage.W D₀)
+    (hX₁ : (F v₁.1).system = X₁.pull f₁) (hX₂ : (F v₂.1).system = X₂.pull f₂)
+    (common : ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ =
+      ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp f₂.ψ)
+    {K : ℕ} (le₁ : K ≤ levels v₁.1) (le₂ : K ≤ levels v₂.1)
+    (C : Matrix (F v₂.1).I (F v₁.1).I ℤ_[2])
+    (hC : ∀ s t r, C * (h₁.trZ s t r).val = (h₂.trZ s t r).val * C) :
+    a.CentralArrow F levels e₀ he₀ v₁ v₂ :=
+  PairComparison.arrowOfTips hc hc₂ hs₁ hs₂ le₁ le₂
+    ((h₂.trZ (f₁.lift s₁) (f₂.lift s₂)
+      (D₀.dock (common_loc hc hc₂ hs₁ hs₂ f₁ f₂ common))).val * C)
+    (fun γ => by
+      have d₁ := desk_lift f₁ _ hs₁
+      have d₂ : u.comp (((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ) =
+          (D₀.loc (f₂.lift s₂)).toRingHom :=
+        (congrArg (fun κ => u.comp κ) common).trans (desk_lift f₂ _ hs₂)
+      have r₁ : (F v₁.1).integral.trZ s₁ s₁ (deskRoute
+          ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc) hs₁ hs₁ γ) =
+          h₁.trZ (f₁.lift s₁) (f₁.lift s₁) (deskRoute _ d₁ d₁ γ) := by
+        rw [trZ_of_eq _ (h₁.pull f₁) hX₁, trZ_pull h₁ f₁, sendLift_deskRoute]
+      have r₂ : (F v₂.1).integral.trZ s₂ s₂ (deskRoute
+          ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂) hs₂ hs₂ γ) =
+          h₂.trZ (f₂.lift s₂) (f₂.lift s₂) ((D₀.dock (loc_eq_of_desk d₁ d₂).symm).trans
+            ((deskRoute _ d₁ d₁ γ).trans (D₀.dock (loc_eq_of_desk d₁ d₂)))) := by
+        rw [trZ_of_eq _ (h₂.pull f₂) hX₂, trZ_pull h₂ f₂, sendLift_deskRoute,
+          deskRoute_congr common.symm _ _ d₂ d₂, deskRoute_dock _ d₁ d₂]
+      rw [r₁, r₂]
+      exact intertwines_dock h₁ h₂ C hC _ _)
 
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts
