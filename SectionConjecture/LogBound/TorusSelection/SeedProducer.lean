@@ -20,20 +20,27 @@ the requests and before any reading. Each seed carries one system; repeated occu
 seed carry the same one. The seed data include the original cages, their frames and the base
 maps `ψ` with `const` (`SeedSpread.systems`, as in `SeedSystems`), which are chosen here.
 
-`ordinary_seed_source` states this: the centre, the seeds with the conditional input
-`SeedSpread.Actual` (the auxiliary paths with (R4)), the identification of the occurrences
-and, at each occurrence, the paired system of its request on the seed it reads
-(`SeedSpread.Carries`).
+`ordinary_seed_source` states this in one existence, so that no later choice changes the
+line, the lifts, the frames, the paths or the occurrences: the centre; the seeds; the
+conditional input `A : SeedSpread.Actual` (the auxiliary paths with (R4)); the identification
+`occ` of the occurrences; at each occurrence the two passes `f`, `g` of its request on the seed
+it reads with the literal equality of systems (`SeedSpread.Carrying`, data); and the marking
+`SeedSpread.Marked` on these same `A` and passes.
+
+## Not yet included in `SeedSpread.Marked` (pending, #3672)
+
+* The agreement of the joint chart and the two ordered lifts with the marking of the request
+  (`r.mark`, through `r.chain.back`, `r.f` and `r.w.give`) and with its active and idle arms
+  `r.active`, `r.idle` in the fixed coordinates. `r.mark` lives on the face `r.Y.B.D`, the
+  passes go into the open part `r.Y.B.U`. `Diagonal.same` only identifies the underlying
+  points on the landing, not the markings, their Betti change, or the paths.
+* The compatible chart, embedding and landing on the good open that identify the desk of the
+  plan with the centre: an arbitrary live plan and unrelated `U`, `σ` do not determine them.
 
 ## Not included
 
-* The agreement of the joint chart and the two ordered lifts with the marking of the request
-  (`r.mark`, through `r.chain.back`, `r.f` and `r.w.give`) and with its active and idle arms.
-  `Diagonal.same` only identifies the underlying points on the landing, not the markings,
-  their Betti change, or the paths. This is a further named requirement.
-* The realization of the sections of `SeedSpread.Actual` by `GeneratingLine.Diagonal.bell` of
-  that marking, and the comparison of the seed's frames with the moving line on the punctured
-  total space (through `Q.B`).
+* The comparison of the seed's frames with the moving line on the punctured total space
+  (through `Q.B`).
 * The systems, maps, residue lattices and output quotients at `σ = 0` (trmark 194–196).
 -/
 
@@ -72,13 +79,34 @@ def systemOf (t : S.Seed) :
 variable [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **The seed carries the paired system of a request**: two passes from the total space of
-its original cage into the boundary chart of the request, and the system of the seed is
-`GeneratingLine.Diagonal.system r.Y.V f g`, indexed by `r.n.α × r.n.α`. -/
-def Carries (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) : Prop :=
-  ∃ f g : Pass (S.C₀ t).W r.Y.B.U,
-    S.systemOf t = ⟨r.n.α × r.n.α, inferInstance, inferInstance,
-      SeedEstimates.GeneratingLine.Diagonal.system r.Y.V f g⟩
+/-- **The seed carries the paired system of a request**, kept as data: two passes `f`, `g`
+from the total space of its original cage into the boundary chart of the request, and the
+system of the seed is `GeneratingLine.Diagonal.system r.Y.V f g`, indexed by `r.n.α × r.n.α`
+by definition (`sys`). -/
+structure Carrying (t : S.Seed) (r : Ordinary.PairRequest Bt Ed) where
+  /-- The first pass (the system). -/
+  f : Pass (S.C₀ t).W r.Y.B.U
+  /-- The second pass (the dual system). -/
+  g : Pass (S.C₀ t).W r.Y.B.U
+  sys : S.systemOf t = ⟨r.n.α × r.n.α, inferInstance, inferInstance,
+    SeedEstimates.GeneratingLine.Diagonal.system r.Y.V f g⟩
+
+section Marked
+
+variable [TopologicalSpace B.Fibre]
+
+/-- **The marking of the occurrences** (the part fixed so far; see the module docstring).
+Every auxiliary section of the seed read by an occurrence has a direction and a marking of
+its marked cover in the original cage, diagonal for the two passes of the occurrence, and
+the named sections of `A` there are `GeneratingLine.Diagonal.bell` in that direction. -/
+def Marked (A : S.Actual) (req : S.Λ → Ordinary.PairRequest Bt Ed)
+    (carr : ∀ x, S.Carrying (S.kind x) (req x)) : Prop :=
+  ∃ dir : ∀ t, S.J t → Bool, ∀ x (j : S.J (S.kind x)),
+    ∃ (a : LegendreBlock.Marking (A.P (S.kind x) j) (S.C₀ (S.kind x)).W)
+      (D : SeedEstimates.GeneratingLine.Diagonal a (req x).Y.V (carr x).f (carr x).g),
+      A.gen (S.kind x) j ≍ D.bell (dir (S.kind x) j)
+
+end Marked
 
 end SeedSpread
 
@@ -91,9 +119,10 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
 Trmark 153–209, [M] 4880–4888 and 6262–6275, #3672 comment 8135672668. For a fixed admissible
 live plan with its actual requests `q`, there are a finite extension `L` of `K`, a centre `B`
 over it with nonempty and full fibre and the separated coordinate `i`, and seed data
-`S : SeedSpread B σ` with the auxiliary paths (`SeedSpread.Actual`), whose occurrences are
-those of the requests, each seed carrying the paired system of every request that reads it.
-The marking agreement with the requests is not included (see the module docstring). -/
+`S : SeedSpread B σ` with the auxiliary paths `A : SeedSpread.Actual`, whose occurrences are
+those of the requests, each seed carrying the paired system of every request that reads it
+(`carr`), with the marking `SeedSpread.Marked` on the same data. The agreement with `r.mark`,
+`r.active`, `r.idle` and the desk chart are still to be added (see the module docstring). -/
 theorem ordinary_seed_source (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
@@ -102,10 +131,10 @@ theorem ordinary_seed_source (a : U.At 0)
     ∃ (L : Type) (_ : Field L) (_ : Algebra K L) (B : Centre U (2 * p) K L),
       Nonempty B.Fibre ∧ Nat.card B.Fibre = Module.finrank K L ∧
       IsUnit ((B.chart.y i).val - 1) ∧
-      ∃ S : SeedSpread B σ,
-        (letI : TopologicalSpace B.Fibre := ⊥; Nonempty S.Actual) ∧
-        ∃ occ : S.Λ ≃ Σ c, (q c).Slot,
-          ∀ x : S.Λ, S.Carries (S.kind x) ((q (occ x).1).ask (occ x).2) := by
+      ∃ S : SeedSpread B σ, letI : TopologicalSpace B.Fibre := ⊥;
+        ∃ (A : S.Actual) (occ : S.Λ ≃ Σ c, (q c).Slot)
+          (carr : ∀ x, S.Carrying (S.kind x) ((q (occ x).1).ask (occ x).2)),
+          S.Marked A (fun x => (q (occ x).1).ask (occ x).2) carr := by
   sorry
 
 end
