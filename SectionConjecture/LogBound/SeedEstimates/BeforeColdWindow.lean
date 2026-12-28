@@ -87,7 +87,7 @@ theorem window_read {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.
       have ball : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∈ Metric.ball (0 : ℂ) w.r :=
         nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 w.hr)
       filter_upwards [eq, ball, self_mem_nhdsWithin] with z hz hr hn
-      rw [hz, (w.shows v hv z hn (by simpa using hr)).eq]
+      rw [hz, ← (w.shows v hv z hn (by simpa using hr)).eq]
       exact (move v z).symm
     N := w.N
     hodge := by
@@ -111,7 +111,7 @@ theorem window_read {ι : Type} [Finite ι] {π : MvPolynomial ι ℚ →+* D.1.
   refine ⟨u, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, spec,
     (fun _ => ⟨u.makeSource, spec, fun _ _ hm q => u.ordinary spec hm q⟩), rfl, ?_⟩
   intro v hv z hz hr
-  rw [(w.shows v hv z hz hr).eq]
+  rw [← (w.shows v hv z hz hr).eq]
   exact move v z
 
 set_option maxHeartbeats 400000 in
