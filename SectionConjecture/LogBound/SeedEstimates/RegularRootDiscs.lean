@@ -73,13 +73,14 @@ private theorem displacement_of_hol {I : Type} [Fintype I] [DecidableEq I]
     Complex.dist_le_div_mul_dist_of_mapsTo_ball hd maps (mem_ball_zero_iff.mpr hz)
 
 set_option maxHeartbeats 400000 in
-theorem LivePlan.RegularRoot.on_window (read : s.RegularRoot T) :
+theorem LivePlan.RegularRoot.on_window_bounded (read : s.RegularRoot T) :
     ∃ x : E.1.A, x ≠ 0 ∧ ∃ deg : s.root.n.α → ℤ, ∀ W : Set E.1.Mark,
       W.Nonempty → IsCompact W → (∀ t ∈ W, E.1.eval t x ≠ 0) →
       ∃ (M : EmbeddingReturn E.1 → BlockFrame s.root.n.α) (C : ℝ), 1 ≤ C ∧
         (∀ z, (M z).degree = deg) ∧ (∀ z : EmbeddingReturn E.1, z.y ∈ W → (M z).tape = T z) ∧
         (∀ u v : EmbeddingReturn E.1, u.y ∈ W → u.y = v.y → (M u).mat = (M v).mat) ∧
-        FrameDisplacement (E := E) W M C := by
+        FrameDisplacement (E := E) W M C ∧
+        ∃ K₀ : ℝ, 1 ≤ K₀ ∧ ∀ z : EmbeddingReturn E.1, z.y ∈ W → (M z).Bounded K₀ := by
   obtain ⟨x, A, deg, hx, h⟩ := read
   refine ⟨x, hx, deg, fun W hw hc reg => ?_⟩
   let y := fun z : EmbeddingReturn E.1 => z.y
@@ -103,7 +104,7 @@ theorem LivePlan.RegularRoot.on_window (read : s.RegularRoot T) :
       (continuous_matrix fun i j => (cont (A i j)).domRestrict)
   obtain ⟨L, bound⟩ := EntriesBounded.of_compact comp co
   have degM (z) : (M z).degree = deg := by unfold M; split <;> rfl
-  refine ⟨M, max 1 (2 * L), le_max_left .., degM, ?_, ?_, ?_⟩
+  refine ⟨M, max 1 (2 * L), le_max_left .., degM, ?_, ?_, ?_, ?_⟩
   · intro z hz
     rw [BlockFrame.tape, mat _ hz, degM]
     exact (h z (reg z.y hz) _ (hψ z hz)).2
@@ -129,5 +130,33 @@ theorem LivePlan.RegularRoot.on_window (read : s.RegularRoot T) :
     refine ((s.period_analytic nh hp.cont hp.hol).matrix_mul an).congr ?_
     filter_upwards [nh] with w hw
     exact (mat _ (hp.stays w hw)).symm
+  · have ci : ContinuousOn (fun z => (V z)⁻¹) {z | z.y ∈ W} := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      refine continuous_iff_continuousAt.mpr fun z => ?_
+      have hu : IsUnit (V z) := by
+        rw [← mat z z.property]
+        exact (M z).unit
+      have hi := continuousAt_matrix_inv (V z) (by
+        rw [Ring.inverse_eq_inv']
+        exact continuousAt_inv₀ ((Matrix.isUnit_iff_isUnit_det _).mp hu).ne_zero)
+      exact hi.comp (f := fun p : {x : EmbeddingReturn E.1 | x.y ∈ W} => V p)
+        (x := z) co.domRestrict.continuousAt
+    obtain ⟨U, inv⟩ := EntriesBounded.of_compact comp ci
+    refine ⟨max 1 (max L U), le_max_left .., fun z hz i j => ?_⟩
+    rw [mat z hz]
+    exact ⟨(bound z hz i j).trans (le_max_of_le_right (le_max_left ..)),
+      (inv z hz i j).trans (le_max_of_le_right (le_max_right ..))⟩
+
+theorem LivePlan.RegularRoot.on_window (read : s.RegularRoot T) :
+    ∃ x : E.1.A, x ≠ 0 ∧ ∃ deg : s.root.n.α → ℤ, ∀ W : Set E.1.Mark,
+      W.Nonempty → IsCompact W → (∀ t ∈ W, E.1.eval t x ≠ 0) →
+      ∃ (M : EmbeddingReturn E.1 → BlockFrame s.root.n.α) (C : ℝ), 1 ≤ C ∧
+        (∀ z, (M z).degree = deg) ∧ (∀ z : EmbeddingReturn E.1, z.y ∈ W → (M z).tape = T z) ∧
+        (∀ u v : EmbeddingReturn E.1, u.y ∈ W → u.y = v.y → (M u).mat = (M v).mat) ∧
+        FrameDisplacement (E := E) W M C := by
+  obtain ⟨x, hx, deg, fits⟩ := read.on_window_bounded
+  refine ⟨x, hx, deg, fun W hw hc reg => ?_⟩
+  obtain ⟨M, C, hc', dM, rd, sm, mv, _⟩ := fits W hw hc reg
+  exact ⟨M, C, hc', dM, rd, sm, mv⟩
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary
