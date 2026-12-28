@@ -87,6 +87,93 @@ local notation "vars" => ν.J ⊕ ν.J
 local notation "args" => Sum.elim (B.left ∘ u ∘ ν.index) right
 
 set_option maxHeartbeats 400000 in
+/-- The arc substitution of the issued witness, conjugated by `g`, is the
+substitution read through any Taylor lift at the conjugate arc centre. -/
+theorem LevelsAt.issuedWitness_arcChange (q₀ : Rᵣ.M.D.R →+* qbar)
+    {pair : Sol C.P.zeroPoint cover ≃ Sol (Fractions.lift C.P.d v hdv).toRingHom cover}
+    {a : Sol C.P.zeroPoint cover} {w : Ink (U₀).Var}
+    (hL : LevelsAt B cover p₀ hp₀ right Y n v χ ξ h U₀ Rᵣ.coverBase hE eJ eL t err Δ hd E₁ z'
+      w aux hdv pair a)
+    (hlit : ∀ {e : ℕ} {Z : Type} (i : Fin (e + 1) → Jᵣ) (sh : Fin (e + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route i sh).Markings
+        ((X₀).levelAt χ a Rᵣ.cusp_mem (F.level bᵣ) (F.reduces h₀ hb)) U₀),
+      Lit w ((X₀).route i sh) γ)
+    (haux : ∀ y, aux y ≠ 0) (θ : ℂ_[p]) (actual trunc : J → ℂ_[p])
+    (pow_time : z' t ^ (eJ t : ℕ) = θ)
+    (pow_error : ∀ y, y ≠ t → z' y ^ (eJ y : ℕ) = actual y - trunc y)
+    (g : qbar →+* qbar) (φ : k →+* qbar) (hφ : φ = g.comp χ)
+    (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
+    (ℓ₀ : letI := coverAlgebra B cover right;
+          Lift k (arcCentre B cover p₀ hp₀ φ a) (some : vars → Option vars)) :
+    letI := coverAlgebra B cover right
+    CoeffChange g
+      (LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+        pow_error).s
+      (((arcInputs Y n h hE eJ eL t err Δ hd).transport g).plug
+        (ℓ₀.increments U₀ (bottomMap B cover Rᵣ.coverBase))) := by
+  let := coverAlgebra B cover right
+  have := C.P.etale Bᵣ.ring
+  have := Pullback.cover_etale B.plus.toRingHom cover args het
+  have he₀ : arcCentre B cover p₀ hp₀ φ a = g.comp (arcCentre B cover p₀ hp₀ χ a) := by
+    rw [hφ]
+    rfl
+  have hs : (LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+        pow_error).s =
+      (arcInputs Y n h hE eJ eL t err Δ hd).plug
+        ((Classical.choose (Classical.choose_spec hL)).increments U₀
+          (bottomMap B cover Rᵣ.coverBase)) := by
+    unfold LevelsAt.issuedWitness LevelsAt.witness
+    rfl
+  rw [hs]
+  exact Lift.plugChange g _ ℓ₀ he₀ U₀ _ _ _ (fun _ => rfl)
+
+set_option maxHeartbeats 400000 in
+/-- The common substitution of the issued witness, conjugated by `g`, is the
+substitution read through any Taylor lift at the conjugate common point. The
+common point is unique by the two restrictions and the cover map. -/
+theorem LevelsAt.issuedWitness_commonChange (q₀ : Rᵣ.M.D.R →+* qbar)
+    {pair : Sol C.P.zeroPoint cover ≃ Sol (Fractions.lift C.P.d v hdv).toRingHom cover}
+    {a : Sol C.P.zeroPoint cover} {w : Ink (U₀).Var}
+    (hL : LevelsAt B cover p₀ hp₀ right Y n v χ ξ h U₀ Rᵣ.coverBase hE eJ eL t err Δ hd E₁ z'
+      w aux hdv pair a)
+    (hlit : ∀ {e : ℕ} {Z : Type} (i : Fin (e + 1) → Jᵣ) (sh : Fin (e + 1) → Equiv.Perm Z)
+      (γ : ((X₀).route i sh).Markings
+        ((X₀).levelAt χ a Rᵣ.cusp_mem (F.level bᵣ) (F.reduces h₀ hb)) U₀),
+      Lit w ((X₀).route i sh) γ)
+    (haux : ∀ y, aux y ≠ 0) (θ : ℂ_[p]) (actual trunc : J → ℂ_[p])
+    (pow_time : z' t ^ (eJ t : ℕ) = θ)
+    (pow_error : ∀ y, y ≠ t → z' y ^ (eJ y : ℕ) = actual y - trunc y)
+    (g : qbar →+* qbar)
+    (het : (MvPolynomial.aeval (R := k) args).toRingHom.Etale)
+    (hopen : AlgebraicGeometry.IsOpenImmersion (pairMap l.T B.left B.right))
+    (common : ringC →+* qbar)
+    (hl : common.comp ((inc).comp B.left.toRingHom) = χ.comp v.toRingHom)
+    (hr : common.comp ((inc).comp B.right.toRingHom) = χ.comp l.T.origin.toRingHom)
+    (hi : common.comp (fromCover B.plus.toRingHom cover) = χ.comp (pair a).toRingHom)
+    (ℓ₁ : letI := coverAlgebra B cover right;
+          Lift k (g.comp common) (freeze : vars → Option ν.J)) :
+    letI := coverAlgebra B cover right
+    CoeffChange g
+      (LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+        pow_error).s'
+      ((Axes.common E₁ eL Δ hd).plug (ℓ₁.increments U₀ (bottomMap B cover Rᵣ.coverBase))) := by
+  let := coverAlgebra B cover right
+  have := C.P.etale Bᵣ.ring
+  have := Pullback.cover_etale B.plus.toRingHom cover args het
+  have hh := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec hL))
+  have he₁ : common = Classical.choose hL :=
+    B.eq_of_restrictions cover χ hopen v hl hh.1 hr hh.2.1 (hi.trans hh.2.2.1.symm)
+  have hs : (LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+        pow_error).s' =
+      (Axes.common E₁ eL Δ hd).plug
+        ((Classical.choose (Classical.choose_spec (Classical.choose_spec hL))).increments U₀
+          (bottomMap B cover Rᵣ.coverBase)) := by
+    unfold LevelsAt.issuedWitness LevelsAt.witness
+    rfl
+  rw [hs]
+  exact Lift.commonChange g _ ℓ₁ (congrArg g.comp he₁) U₀ _ E₁ E₁ eL Δ hd
+
+set_option maxHeartbeats 400000 in
 /-- The two packet lifts need not be the Taylor lifts used to prove the
 comparison. The common point may be taken from any level of the same
 comparison using the same paired index. -/
@@ -116,32 +203,16 @@ def LevelsAt.issuedWitnessAt (q₀ : Rᵣ.M.D.R →+* qbar)
           Lift k (g.comp common) (freeze : vars → Option ν.J)) :
     LevelWitness ((rootData (L := L) ξ z' t eJ θ actual trunc pow_time pow_error).atPlace ω) :=
   letI := coverAlgebra B cover right
-  haveI := C.P.etale Bᵣ.ring
-  haveI := Pullback.cover_etale B.plus.toRingHom cover args het
   let old := LevelsAt.issuedWitness Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time pow_error
   let qa := (φ.comp a.toRingHom).comp Rᵣ.coverBase
   let qb := (φ.comp (pair a).toRingHom).comp Rᵣ.coverBase
   have hqa : qa = g.comp old.qa := by unfold qa; rw [hφ]; rfl
   have hqb : qb = g.comp old.qb := by unfold qb; rw [hφ]; rfl
-  let π := bottomMap B cover Rᵣ.coverBase
-  let U := arcInputs Y n h hE eJ eL t err Δ hd
-  let V := Axes.common E₁ eL Δ hd
-  let sa := (U.transport g).plug (ℓ₀.increments U₀ π)
-  let sb := V.plug (ℓ₁.increments U₀ π)
-  let qb₀ := Classical.choose hL
-  let f₀ := Classical.choose (Classical.choose_spec hL)
-  let f₁ := Classical.choose (Classical.choose_spec (Classical.choose_spec hL))
-  have hh := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec hL))
-  have he₀ : arcCentre B cover p₀ hp₀ φ a = g.comp (arcCentre B cover p₀ hp₀ χ a) := by
-    rw [hφ]
-    rfl
-  have he₁ : common = qb₀ :=
-    B.eq_of_restrictions cover χ hopen v hl hh.1 hr hh.2.1 (hi.trans hh.2.2.1.symm)
-  have ha : CoeffChange g old.s sa :=
-    Lift.plugChange g f₀ ℓ₀ he₀ U₀ π U (U.transport g) (fun _ => rfl)
-  have hc : CoeffChange g old.s' sb :=
-    Lift.commonChange g f₁ ℓ₁ (congrArg g.comp he₁) U₀ π E₁ E₁ eL Δ hd
-  old.atPlace ω g hω qa qb hqa hqb sa sb ha hc
+  old.atPlace ω g hω qa qb hqa hqb _ _
+    (LevelsAt.issuedWitness_arcChange Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+      pow_error g φ hφ het ℓ₀)
+    (LevelsAt.issuedWitness_commonChange Rᵣ F h₀ hb q₀ hL hlit haux θ actual trunc pow_time
+      pow_error g het hopen common hl hr hi ℓ₁)
     (fun j => by
       let P : Polynomial qbar := if Rᵣ.M.centre j ∈ Rᵣ.M.line.holes then Polynomial.X else 0
       change P.map g = P
