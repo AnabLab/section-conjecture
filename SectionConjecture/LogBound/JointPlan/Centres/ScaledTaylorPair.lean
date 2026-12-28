@@ -38,8 +38,8 @@ theorem pairCorrection_smul (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : Bo
 
 theorem pairCross_smul (hF : PairCross E hR a F C) : PairCross E hR a (c • F) (c • C) := by
   intro D i t x n b l
-  rw [map_smul, Matrix.smul_mulVec, Pi.smul_apply, hF D i t x n b l,
-    pairCorrection_smul, Pi.smul_apply]
+  rw [map_smul, Matrix.smul_mulVec, pairCorrection_smul]
+  exact congrArg (fun z : ℂ => c • z) (hF D i t x n b l)
 
 variable (D : Coeff h d R → ℂ) (i : I.α → ℂ) (t : Bool → ℂ)
     (x n : Bool → X.α → ℂ) (o : Bool → O.α → ℂ)
