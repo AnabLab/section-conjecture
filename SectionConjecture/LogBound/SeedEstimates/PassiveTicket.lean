@@ -17,7 +17,7 @@ namespace SectionConjecture.LogBound.SeedEstimates.RootedSweep
 
 open Matrix OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance passiveTicketDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {Z : Hall} {I : Type} [DecidableEq I] [Fintype I]
     {X : ArithmeticSystem 2 Z I} (h : X.Integral)

@@ -21,7 +21,7 @@ open DiagramBounds FourierGates VolumeComparison Puiseux ArchSlice
 open MarkedCharts LevelFactors EtalePathAction
 open scoped Alphabet
 
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance rootTicketDigit : Digit := ⟨2, Nat.prime_two⟩
 
 variable {R W : Type} [CommRing R] [CommRing W] {E : Edge R W}
     {b₀ : R →+* ℂ} {u₀ : W →+* ℂ} {a₀ : Ray E.A}
