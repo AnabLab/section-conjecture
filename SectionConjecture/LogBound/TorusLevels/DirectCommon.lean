@@ -96,8 +96,10 @@ variable {U : Opens D} {w₁ : Working U} {z₀ : Regime} (a : PreparedPlan r E 
 (trchoice 348–425, trmean 190–222). The calendar `a.calendar i hi`, the active
 alternatives `a.plan.Active` and the trace `a.trace` are those of the prepared plan. Here
 are fixed the table (spread and delay), the margin `Placements.fixedMargin (r.round.k i) η`
-with room on all five tests, and the growth bound and fee (`cost`). The delay is chosen
-after the fit thresholds of all banks and the H cover thresholds. -/
+with room on all five tests, the growth bound and fee (`cost`) and the format bound
+(`letters`). The stage threshold `hi : a.plan.threshold ≤ i` already covers the actual
+pairing of the receiver, which is fixed before the packet and its centres. The delay takes
+only the thresholds of the ordinary and H banks; the receiver's list assembly needs none. -/
 structure DirectCommon (U₁ : Type) [CommRing U₁] [IsDomain U₁] (lifts : ℕ+) (i : ℕ)
     (hi : a.plan.threshold ≤ i) (P : Packet r E D B U.W t i w₁.w.q) (d : ℕ) where
   spread : SpreadFrames U₁ (2 * f.π.a) d a.plan.Active
