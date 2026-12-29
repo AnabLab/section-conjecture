@@ -2,7 +2,7 @@ import SectionConjecture.LogBound.TorusSelection.GateStages
 import SectionConjecture.LogBound.TorusSelection.PriceWithInk
 import SectionConjecture.LogBound.TorusSelection.JointNonempty
 import SectionConjecture.LogBound.TorusSelection.JointPlacement
-import SectionConjecture.LogBound.TorusSelection.AtDisplay
+import SectionConjecture.LogBound.TorusSelection.CodeDisplay
 import SectionConjecture.LogBound.TorusSelection.ShadowPlans
 import SectionConjecture.LogBound.TorusSelection.TraceNeighbourhood
 
@@ -259,8 +259,8 @@ Goal 2 (`stage_plan`) produces it; goal 1 (`stage_rules`) takes it.
   comparison `cmp` (`display_section_towers`);
 * the slot seeds: the spread `S` with the slots `occ` of the requests of `s`, the carriers, the
   desk marks `m` and their conditions (`display_section_towers`), with path boxes;
-* the composites: the displays `G₀` of the codes on the centre (`displays_at_centre`) and their
-  tables `T` (`CodeSeed.tables`, worker-3, #5404, #5430);
+* the composites: code seeds `D₀` on the centre with displays `G₀` (`atDisplay`,
+  `displays_at_centre`) and their tables `T` (`CodeSeed.tables`, worker-3, #5404, #5430);
 * the H display at the stage: a central plan `pl` of `s jH` at the flags of degree `a.d` and
   order `a.R₀`, with its columns `cH`; the middle frames are `planFrames cH` (`middle`);
 * the displays of the horizontal sources: central plans `dplan` of the `s (ds t)` with their
@@ -339,10 +339,27 @@ structure StagePlan (a : StageAt e)
   depth : S.Seed → ℕ
   /-- Their path boxes. -/
   boxes : ∀ t, PathBoxes (S.routes t).path (S.routes t).patches ε (depth t + 2)
-  /-- The displays of the codes on the centre (`displays_at_centre`). -/
-  G₀ : ∀ j, (atDisplay plans cmp j).Display e M (plans j).det
-  /-- The tables of the composites. -/
-  T : (CodeSeed.base (atDisplay plans cmp)).Tables e
+  /-- The index of the composites (the display codes of `s`). -/
+  Λ : Type
+  [finΛ : Finite Λ]
+  /-- The variation tuples of the composites. -/
+  O : Λ → VariationTuple
+  /-- The tensor indices of the composites. -/
+  I : Λ → Type
+  [fintypeI : ∀ j, Fintype (I j)]
+  [decI : ∀ j, DecidableEq (I j)]
+  /-- The tensors of the composites. -/
+  V : ∀ j, TensorPresentation (O j) (I j)
+  /-- The precisions of the displays. -/
+  N₀ : Λ → ℕ
+  /-- The determinants of the displays. -/
+  det₀ : Λ → ℕ
+  /-- The code seeds on the centre (`atDisplay plans cmp`, pinned by `StagePlanOK`). -/
+  D₀ : ∀ j, CodeSeed σ B.spreadChart (V j)
+  /-- Their displays (`displays_at_centre`). -/
+  G₀ : ∀ j, (D₀ j).Display e (N₀ j) (det₀ j)
+  /-- The tables of the composites (`CodeSeed.tables`). -/
+  T : (CodeSeed.base D₀).Tables e
   /-- The live plan of the H diagram. -/
   jH : J
   /-- The height of the H display. -/
@@ -386,7 +403,8 @@ structure StagePlan (a : StageAt e)
   extra₀ : ℝ
 
 attribute [instance] StagePlan.finJ StagePlan.fieldK₁ StagePlan.algK₁ StagePlan.finK₁
-  StagePlan.algL StagePlan.towerL StagePlan.finι
+  StagePlan.algL StagePlan.towerL StagePlan.finι StagePlan.finΛ StagePlan.fintypeI
+  StagePlan.decI
 
 namespace StagePlan
 
@@ -442,8 +460,9 @@ plan data. Being completed with worker-3, from `marked_sector_displays` and #543
 * the dependent witness of `marked_sector_displays` for the displays (`Exhibits`,
   `IdentityDisplay`, `JetChart`, the particular `shiftedFlag`, `PreparedTilt.hn`, onto), with
   the actual indices of the displays used and the same `s` and `cH` for H;
-* the middle conjunct of `CodeSeed.tables` for `T` (vertex bijection, records, coordinates),
-  with the names and readings;
+* the composites are those of the display codes: `Λ = DisplayCode s`, `D₀ = atDisplay plans cmp`,
+  and the conclusion of `CodeSeed.tables` for `T` and `G₀` (names, vertex bijection, records,
+  coordinates, readings);
 * the register calibration: `base₀`, `P₀`, `energy₀`, `bound₀`, `extra₀` are those of the
   actual display;
 * worker-1's common arc order (#5391), as a named hypothesis until its form is there.
