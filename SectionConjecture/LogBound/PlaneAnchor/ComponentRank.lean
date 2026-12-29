@@ -21,7 +21,7 @@ variable {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHo
 
 /-- Compare the integral basis used for the cut with a reference basis
 indexed by the Betti rank of the normalization. -/
-theorem component_rank [Cell.HBFinite] [BettiMarkingLaws]
+theorem component_basis_rank [Cell.HBFinite] [BettiMarkingLaws]
     {B : Type} [Fintype B] [DecidableEq B] {U : Set (r.I.C.pt (J.seat x))}
     (M : ComponentBasis B U) :
     finrank ℚ ((Cell.single r.I.C).HB (J.seat x) ℚ 1) = Fintype.card B := by
