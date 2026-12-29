@@ -32,6 +32,8 @@ variable [Tangent.Current] {K : IntermediateField ℚ ℂ} {P : Desk K → Prop}
     {p : CentralPlan (admissible d₀ B.selection) E Y F s} (a : DisplayColumns p)
     {J : Type} [Fintype J] {I : J → FI} {T : J → ℕ → Type}
     (b : CentralBand) (w : ℕ)
+    (seats : Allocation a.cold.plan.tree I T (fun _ : ℕ => b.preimage w)) (π : ℕ)
+    (r : a.TicketDiagram (b.preimage w))
 
 local notation "L₀" => b.preimage w
 local notation "tree₀" => Plan.tree a.cold.plan
@@ -41,12 +43,6 @@ local notation "data₀" => fun c => pageWire (index₀ c) (L₀)
 local notation "A₀" => SourceRecipe.stdWire (L₀) (data₀) (OrdinaryTree.recipe (tree₀))
 local notation "Y₀" => Band.regionWire (L₀) a.W
 
-variable
-    (seats : Allocation a.cold.plan.tree I T (fun _ : ℕ => b.preimage w)) (π : ℕ)
-    (r : a.TicketDiagram (L₀))
-
-set_option genInjectivity false in
-set_option genSizeOfSpec false in
 set_option maxHeartbeats 400000 in
 /-- The quotient, injection and pre-specialization pattern at the
 registered reference. Use the two conclusions of
@@ -83,7 +79,7 @@ theorem reference_word
     (cold : r.last = dropZ (L₀) a.coldEdge.cleared.val) :
     Nonempty (ReferenceWord a b w seats π r) := by
   obtain ⟨C, q, j, φ, surj, inj, charts, rel, measured, op, _⟩ :=
-    a.issue_reference b w seats π r
+    issue_reference a b w seats π r
   exact ⟨⟨edges, cold, C, q, j, φ, surj, inj, charts, rel, measured,
     fun V => op V edges cold⟩⟩
 
