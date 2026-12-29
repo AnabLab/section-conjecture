@@ -289,7 +289,7 @@ theorem retained_extensions
   obtain ⟨hn, retained⟩ := hl
   refine ⟨hn, ?_⟩
   intro ν j hj alt cal order indexed
-  let rawDay := date₀ i l₁
+  let rawDay := (date₀ i) l₁
   let lab := (base₀ i).2.1
   -- Keep the format, list of occurrences and route together when changing the alternative.
   let pack := fun a =>
