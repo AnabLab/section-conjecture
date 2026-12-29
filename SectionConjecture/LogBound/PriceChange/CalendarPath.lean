@@ -142,6 +142,80 @@ theorem calendar_junction [Schanuel.StateSpace.Facts] {ι : Type} {B : ScaledFam
   simp only [map_one] at eq
   exact congrArg calendarPoint (eq.trans (LimitState.relabel_refl _)).symm
 
+/-- Retain the single-step estimate at the same measurement exponent.
+After the walk, extra shutter steps must still measure the shared endpoint
+with this exponent. The disk height is common to all these steps. -/
+def CalendarControl (s : Shape) (C E : ℕ) (ε : ℝ) : Prop :=
+    ∃ ρ : ℝ, 0 < ρ ∧ ∀ [Schanuel.StateSpace.Facts] {ι : Type} {B : ScaledFamily ι}
+      {K S : LogScale B.U} {N R : ℕ} {η M L : ℝ} (F : Measurement B K S N R η),
+      MatrixModels.Fits B K N R → 10 * E + 10 * s.R ≤ N → 0 ≤ M →
+      ∀ (c : ι → s.Code) (j : ι → s.Q) (u : ι → Bool → s.Q → ℂ),
+      (∀ᶠ i in B.U, s.CodeBounds (c i) (K.height i ^ C)) →
+      (∀ᶠ i in B.U, ∀ t q, ‖u i t q‖ ≤ L * K.height i ^ 4) →
+      (∀ᶠ i in B.U, ∀ t, ∀ d ∈ s.support (c i), ‖spin (dot d (u i t))‖ ≤ 1 / 2) →
+      (∀ᶠ i in B.U, ∀ a b, EqOutside (j i) (u i a) (u i b)) →
+      ∀ᶠ i in B.U, PaidCalendarStep (K.height i) ε M (c i) (j i) (u i)
+        (fun a => calendarFlag F E c (fun i => u i a) i) ∧
+        ∀ a, s.GradedGLBounds (2 * ρ * K.height i ^ 9) E (s.flag (c i) (u i a))
+
+/-- Individual step estimates on a shared family of vertices. Keeping these
+estimates allows further steps to be attached before summing the errors. -/
+def CalendarSteps (k δ M : ℝ) (w : Fin (n + 1) → s.Code)
+    (i : Fin (n + 1) → s.Q) (u : Fin (n + 2) → s.Q → ℂ)
+    (x : Fin (n + 2) → A (ComplexDigits b s.Wire)) : Prop :=
+  ∀ l, PaidCalendarStep k δ M (w l) (i l) (u ∘ stepVertex l) (x ∘ stepVertex l)
+
+/-- Scalar transport through a fixed number of measured steps (trcal
+449–475 and pojunction 154–201). It suffices to compare the full flags
+at the interior vertices with any negative log error growing faster
+than the height. Codes, coordinates and endpoints can change with the index.
+Both products have total error at most `ε` times the source signal. -/
+theorem calendar_path_of_rate (s : Shape) (C n : ℕ) {ε : ℝ} (he : 0 < ε) :
+    ∃ E : ℕ, CalendarControl s C E (ε / ((n + 1 : ℕ) : ℝ)) ∧
+      ∀ [Schanuel.StateSpace.Facts] {ι : Type} {B : ScaledFamily ι}
+      {K S : LogScale B.U} {N R : ℕ} {η M L : ℝ} (F : Measurement B K S N R η),
+      MatrixModels.Fits B K N R → 10 * E + 10 * s.R ≤ N → 0 ≤ M →
+      ∀ (c : ι → Fin (n + 1) → s.Code) (j : ι → Fin (n + 1) → s.Q)
+        (u : ι → Fin (n + 2) → s.Q → ℂ),
+      (∀ᶠ i in B.U, ∀ l, s.CodeBounds (c i l) (K.height i ^ C)) →
+      (∀ᶠ i in B.U, ∀ t q, ‖u i t q‖ ≤ L * K.height i ^ 4) →
+      (∀ᶠ i in B.U, ∀ l a, ∀ d ∈ s.support (c i l),
+        ‖spin (dot d (u i (stepVertex l a)))‖ ≤ 1 / 2) →
+      (∀ᶠ i in B.U, ∀ l, EqOutside (j i l) (u i l.succ) (u i l.castSucc)) →
+      ∀ {H : ι → ℝ}, Tendsto (fun i => H i / K.height i) B.U atTop →
+      (∀ᶠ i in B.U, ∀ l : Fin n, s.Close (H i)
+        (s.flag (c i l.castSucc) (u i l.castSucc.succ))
+        (s.flag (c i l.succ) (u i l.succ.castSucc))) →
+      ∀ᶠ i in B.U, CalendarSteps (K.height i) (ε / ((n + 1 : ℕ) : ℝ)) M
+        (c i) (j i) (u i)
+        (calendarVertices F E c u i) := by
+  obtain ⟨ρ, E, hr, step⟩ :=
+    calendar_gate_bounds s C (show 0 < ε / ((n + 1 : ℕ) : ℝ) by positivity)
+  refine ⟨E, ⟨ρ, hr, step⟩, ?_⟩
+  intro _ ι B K S N R η M L F fit room hm c j u code size letters off H grow close
+  have work (l : Fin (n + 1)) := step F fit room hm (fun i => c i l) (fun i => j i l)
+    (fun i => u i ∘ stepVertex l) (code.mono fun _ h => h l)
+    (size.mono fun _ h a => h (stepVertex l a)) (letters.mono fun _ h => h l)
+    (off.mono fun i h => (step_agree_iff (u := u i) (l := l)).mpr (h l))
+  let x (l : Fin (n + 1)) (a : Bool) :=
+    calendarFlag F E (fun i => c i l) (fun i => u i (stepVertex l a))
+  have join (l : Fin n) : x l.castSucc false = x l.succ true := by
+    have pos (i) := zero_lt_two.trans_le (fit.two_le i)
+    exact calendar_junction F hr pos room
+      (c := fun i => c i l.castSucc) (d := fun i => c i l.succ)
+      (u := fun i => u i l.castSucc.succ)
+      ((work l.castSucc).mono fun _ h => h.2 false)
+      ((work l.succ).mono fun _ h => h.2 true)
+      grow (close.mono fun _ h => h l)
+  filter_upwards [eventually_all.mpr work] with i hi
+  intro l
+  have eq : calendarVertices F E c u i ∘ stepVertex l = fun a => x l a i := by
+    funext a
+    exact pathVertices_step (x := fun l a => x l a i) (fun t => congrFun (join t) i) l a
+  rw [eq]
+  intro _ g
+  exact (hi l).1 g
+
 /-- Scalar transport through a fixed number of measured steps (trcal
 449–475 and pojunction 154–201). It suffices to compare the full flags
 at the interior vertices at any power greater than one, as in the two-stage
@@ -164,35 +238,13 @@ theorem calendar_path (s : Shape) (C n : ℕ) {ε : ℝ} (he : 0 < ε) :
         (s.flag (c i l.succ) (u i l.succ.castSucc))) →
       ∀ᶠ i in B.U, PaidCalendarPath (K.height i) ε M (c i) (j i) (u i)
         (calendarVertices F E c u i) := by
-  obtain ⟨ρ, E, hr, step⟩ :=
-    calendar_gate_bounds s C (show 0 < ε / ((n + 1 : ℕ) : ℝ) by positivity)
+  obtain ⟨E, _, path⟩ := calendar_path_of_rate s C n he
   refine ⟨E, ?_⟩
-  intro _ ι B K S N R η M L F fit room hm c j u code size letters off r hr' close
-  have work (l : Fin (n + 1)) := step F fit room hm (fun i => c i l) (fun i => j i l)
-    (fun i => u i ∘ stepVertex l) (code.mono fun _ h => h l)
-    (size.mono fun _ h a => h (stepVertex l a)) (letters.mono fun _ h => h l)
-    (off.mono fun i h => (step_agree_iff (u := u i) (l := l)).mpr (h l))
-  let x (l : Fin (n + 1)) (a : Bool) :=
-    calendarFlag F E (fun i => c i l) (fun i => u i (stepVertex l a))
-  have join (l : Fin n) : x l.castSucc false = x l.succ true := by
-    have pos (i) := zero_lt_two.trans_le (fit.two_le i)
-    have grow : Tendsto (fun i => K.height i ^ r / K.height i) B.U atTop := by
-      refine ((tendsto_rpow_atTop (sub_pos.mpr hr')).comp K.grows).congr' (.of_forall fun i => ?_)
-      exact Real.rpow_sub_one (pos i).ne' _
-    exact calendar_junction F hr pos room
-      (c := fun i => c i l.castSucc) (d := fun i => c i l.succ)
-      (u := fun i => u i l.castSucc.succ)
-      ((work l.castSucc).mono fun _ h => h.2 false)
-      ((work l.succ).mono fun _ h => h.2 true)
-      grow (close.mono fun _ h => h l)
-  filter_upwards [eventually_all.mpr work] with i hi
-  refine paid_path_of_steps fun l => ?_
-  have eq : calendarVertices F E c u i ∘ stepVertex l = fun a => x l a i := by
-    funext a
-    exact pathVertices_step (x := fun l a => x l a i) (fun t => congrFun (join t) i) l a
-  rw [eq]
-  intro _ g
-  exact (hi l).1 g
+  intro _ ι B K S N R η M L F fit room hm c j u code size letters off r hr close
+  refine (path F fit room hm c j u code size letters off (H := fun i => K.height i ^ r) ?_
+    close).mono fun _ steps => paid_path_of_steps steps
+  refine ((tendsto_rpow_atTop (sub_pos.mpr hr)).comp K.grows).congr' (.of_forall fun i => ?_)
+  exact Real.rpow_sub_one (zero_lt_two.trans_le (fit.two_le i)).ne' _
 
 end
 

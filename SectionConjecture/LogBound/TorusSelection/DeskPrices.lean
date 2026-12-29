@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.TorusSelection.GateRegister
 import SectionConjecture.LogBound.TorusSelection.StopFrames
 import SectionConjecture.LogBound.TorusSelection.MenuPrice
-import SectionConjecture.LogBound.SeedEstimates.StationaryColumns
+import SectionConjecture.LogBound.SeedEstimates.FullScalar
 import SectionConjecture.LogBound.SeedEstimates.PlanPages
 
 /-!
@@ -64,6 +64,14 @@ open Seating Period Nonstandard Grid PadCalculus
 open FlagInterpolation hiding ht Maps
 attribute [local instance] Clarity.holds
 
+/-- The scalar register orders the final lines. The input at each label
+uses all the columns of its symmetric power, including both copies of
+each shared source. This choice is independent of the packet. -/
+abbrev registerFormats (u : RegisterAt a) (S : Type) [Finite S] : ScalarFormats :=
+  ScalarColumns.fullFormats S (e.gateSystems u.W a.d a.R₀)
+    (JointPlan.Centres.FactorialColumns.scalarPower e.gatePoints e.gateGenerators u.W
+      (2 * f.π.a) a.d a.R₀)
+
 namespace PriceMenu
 
 variable [Algebra f.π.F ℂ] {z : LocalAt u} (q : WorkingAt z)
@@ -85,12 +93,12 @@ variable (routeTable : FrameList (LivePlan.pages s N bound frames compact).onWin
     (choose : Request (2 * f.π.a) a.d → (Z × S) × (Z × S)) (cutback : ℕ)
 
 /-- The scalar choices need not be indexed by the moving desk. Every
-choice has the full ordered list of scalar lines. -/
+choice books the full inputs before their top quotients. -/
 def atDesk : PriceMenu q where
   frames := (LivePlan.pages s N bound frames compact).onWindows
-  scalar := ScalarColumns.formats fun _ : S => ScalarColumns.lines (e.gateSystems u.W a.d a.R₀)
-  list := PriceList.atRegister (t := ScalarColumns.formats fun _ : S =>
-      ScalarColumns.lines (e.gateSystems u.W a.d a.R₀)) q anchor routeTable length jets coeff dimension hL hK hd
+  scalar := registerFormats u S
+  list := PriceList.atRegister (t := registerFormats u S) q anchor routeTable
+    length jets coeff dimension hL hK hd
     lower format terminal receiver band bottom geom choose
   depth := cutback
 
