@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.PlaneAnchor.TotalRay
 import SectionConjecture.LogBound.PlaneAnchor.PositiveRay
 import SectionConjecture.LogBound.PlaneAnchor.ShortPinchProbe
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveMarking
+import SectionConjecture.LogBound.PlaneAnchor.AffineMarking
 
 /-!
 # From the two normalized exteriors to a marked pinch
@@ -71,7 +72,16 @@ theorem pinched_relation [Cell.HBFinite] [BettiMarkingLaws] [TracePurity] [Purit
     {z : Y}
     (K : Loops B F.near F.neck waistTime F.curve F.line (fun i => pencilSigns S i = 1) z)
     (phase : K.d = fun _ => 1) : K.Relation := by
-  sorry
+  obtain ⟨conn, dim, -⟩ := r.joining_dimension x
+  have : IsProper r.I.J.π := MorphismProperty.of_isPullback (P := @IsProper) r.l.pb
+    (show IsProper S.L.π from IsProjective.isProper _)
+  have : CompactSpace (r.I.J.pt (J.seat x)) := r.I.J.π.compactSpace_an _
+  have reg := (curve_fibre_at r.I.J (J.seat x) dim).2.2.1
+  let : Fintype (lineEnds r x) := Fintype.ofEquiv _ F.A.line
+  refine K.relation_of_full_rims reg dim F.paths.disk F.paths.rim F.paths.closed
+    F.paths.cover F.paths.apart F.A.line F.line fun a t => ?_
+  rw [F.rim a _ _ (F.paths.boundary (F.A.line a) t), phase]
+  simp [positiveTurn]
 
 /-- Large task for trperiod.tex 1145–1151, #2721 C2.5 and C2.16.
 Apply `ComponentBasis.with_cuts` to `M.M` and the
