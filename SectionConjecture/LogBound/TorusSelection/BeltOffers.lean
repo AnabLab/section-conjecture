@@ -187,7 +187,9 @@ def TraceAt (j i : ℕ) : Prop :=
             bs.day.lead bs.day.inside (ins.R j) ins.hC ins.hc (ins.Emax j b.plan.env.F)
 
 set_option maxHeartbeats 400000 in
-/-- Construct the two programs on the ledger. For every raw length in
+/-- The producer uses the registered reference ticket and the plan's
+normalized tables to construct both belts. The packet prices pay their
+ordered lists through `IssuedBelts.Charges`. For every raw length in
 the tail the bills, order maps and fitted readings are for one pair of
 lists. In particular the same offsets must work for all these lengths. -/
 def OffersAt (j i : ℕ) : Prop :=

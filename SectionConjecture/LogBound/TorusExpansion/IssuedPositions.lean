@@ -159,7 +159,7 @@ def IssuedPositions
   let posC := (comWin) (finCongr hs idx)
   let x := orderedSheet (D := tower₁) (N := cover) _ φ (arcOrd) posA.1
   let y := orderedSheet (D := tower₁) (N := cover) _ φ (comOrd) posC.1
-  letI := coverAlgebra B cover right
+  let := coverAlgebra B cover right
   let incl := fromCover B.plus.toRingHom cover
   let o := baseB ((comOrd).lift posC.1)
   δ.raw x = δ.raw y ∧
@@ -169,6 +169,25 @@ def IssuedPositions
     SeedLines.OnTicket program f₁ δ y positive
       (commonLift (B := B) het (g.comp (href.choose o))) incl
       (Axes.common E₁ eL Δ hd) (ψc) ω yC ⟨cRead, qc⟩ tag page rep
+
+set_option maxHeartbeats 400000 in
+/-- Producer for the receiver. Specialize the recorded arc and common
+orders by `OrderedReading.onTicket` at every paired index, using the
+common roots from the reception. The idempotent comparison on the matched
+tickets supplies equality of the instructions. The port choices, inputs,
+page and representative are fixed across the list and all moving tags. -/
+structure MatchedPositions
+    (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
+    (arc common : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) → HRead program)
+    (qa : ∀ j, (arc j).moving.Chart (Arc Ports))
+    (qc : ∀ j, (common j).moving.Chart (Common Ports)) : Prop where
+  at_pair : ∀ idx,
+    let pos := (received).lists.forward idx
+    ∀ tag, IssuedPositions (Y := Y) (n := n) (h := h) (hE := hE) (eJ := eJ) (eL := eL)
+      (t := t) (err := err) (Δ := Δ) (hd := hd) (E₁ := E₁)
+      lines F levels e he five ξc rq alt Z delay hk iz windows lifts mq
+      baseA baseB positive href g φ ω het program page rep aa bb yA yC
+      (arc pos) (common idx) (qa pos) (qc idx) tag f₁ δ hs idx pos
 
 set_option maxHeartbeats 400000 in
 /-- The receiver visits the two gates of the given tag in the matched
@@ -187,13 +206,13 @@ theorem presents_of_positions
     lifts hlifts mq baseA baseB (fun _ => lower) (fun _ => positive) hb q₀ pair href inputs
     θ actual trunc pow_time pow_error g φ hφ ω hω het hopen
     program gap page rep aa bb yA yC aRead cRead qa qc tag
-  unfold PositionPair at use
-  letI := coverAlgebra B cover right
+  unfold PositionPair bottomMap at use
+  let := coverAlgebra B cover right
   obtain ⟨same, arc, common⟩ := rows
   let shot := f₁ tag
   let pos := (arcWin) (finCongr hs apos)
   let x := orderedSheet (D := tower₁) (N := cover) _ φ (arcOrd) pos.1
-  let da := (shot.translate (δ.raw x)).g
+  let da := fun j => shot.g j * δ.raw x shot.i j
   have hA := arc.gate gap (q₀ shot.i) da rfl
   have hC := common.gate gap (q₀ shot.i) da (by
     exact congrArg (fun d : lines.VertexChanges (F rq alt) (levels rq alt) =>

@@ -194,7 +194,7 @@ structure Charges where
   Cr : ℝ
   hCr : 1 ≤ Cr
   copies : Cr ≤ tbl.regular plan * (1 + Real.log scale₁) ^ tbl.regDegree plan
-  ht : regular.offset ≤ Cr * ((1 + ord₁) * (scale₁ : ℝ))
+  ht : regular.offset ≤ Cr * ((1 + 2 ^ (OperandPairs.orders hn y₀).taylor) * (scale₁ : ℝ))
   lastA : (A).last = (rampPrice ord₁ x y l₀ N u).merge (regular.dilate (tbl.extra plan))
   lastB : (Z).last = 0
   cost : ∀ z : (A).Y,
