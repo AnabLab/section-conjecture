@@ -52,7 +52,7 @@ theorem unit_cusp_chart (B : Type) :
       fun _ h => (h rfl).elim, ?_⟩
     · rw [Matrix.one_mulVec]
       funext i
-      change ((Pi.single () (1 : ℤ) i : ℤ) : ℂ) = 1
+      change (((Pi.single () 1 : Unit → ℤ) i) : ℂ) = 1
       cases i
       simp
     · intro i
