@@ -1,6 +1,7 @@
-import SectionConjecture.LogBound.TorusSelection.JointPlacement
-import SectionConjecture.LogBound.TorusSelection.CompositeJoint
-import SectionConjecture.LogBound.TorusSelection.ShadowPlans
+import SectionConjecture.LogBound.SeedEstimates.ColdDesk
+import SectionConjecture.LogBound.SeedEstimates.DetectorDesk
+import SectionConjecture.LogBound.SeedEstimates.NodeVertices
+import SectionConjecture.LogBound.TorusSelection.StageTables
 
 /-!
 # The plan data at one stage of `gate_lists`
@@ -26,6 +27,7 @@ open TraceCharts MarkedCharts TorusExpansion
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
 open FormalFlags Transport Matrix AlgebraicGeometry EtalePathAction
 open SeedEstimates.CircleSeed.GeometricTree SeedEstimates.CircleSeed.GeometricTree.Ordinary
+open SeedEstimates.GeneratingLine
 
 attribute [local instance] Counterexample.Coordinates.completedAlgebra
 attribute [local instance] Clarity.holds
@@ -34,45 +36,56 @@ noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
   [Algebra.IsAlgebraic ℚ k] [Algebra k (PadicAlgCl p)]
-  {G : AbVar k} {X : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
-  {c₀ : Counterexample G X m y} {c : c₀.Coordinates} {o : c₀.Original}
+  {G : AbVar k} {X : Set G.sch.left} {mₐ : ℕ} {y : G.Point (PadicAlgCl p)}
+  {c₀ : Counterexample G X mₐ y} {c : c₀.Coordinates} {o : c₀.Original}
   {b : c.Prepared o.I.u} {f : b.Fixed} {l : o.Charts f.π.toProjector}
   {U : ScalarOpen l.φ.W.family} {e : Setup l}
-  {K : Type} [Field K] [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] {ε : ℝ} (σ : k →+* ℂ)
+  {K : Type} [Field K] [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] (σ : k →+* ℂ) {ε : ℝ}
 
 variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {Pd : MarkedSystems.Desk K₀ → Prop}
   {d : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
   [CharZero K] [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K ℂ]
 
-/-- The request of a slot of the live plans `s`. -/
-abbrev slotAsk {J : Type} {Ed : Subtype Pd}
-    (s : J → Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
-    (x : Σ j, Σ c, (Ordinary.requests.{0, 0} (s j).plan (s j).allowed c).Slot) :=
-  (Ordinary.requests.{0, 0} (s x.1).plan (s x.1).allowed x.2.1).ask x.2.2
+namespace StageSlots
 
-variable (σ ε) in
-/-- **The plan data at one stage** `a` (section-manager #542427 and #543861, oai-miner's order of
-choices): everything chosen after the stage and before `Local` and the model, as one record.
-Goal 2 (`stage_plan`, `GateGoals`) produces it; goal 1 (`stage_rules`) takes it.
-* the refined desk `Ed` and the live plans `s` on it;
-* the common generic point `B₀` with `δ₀`, `e₁`, `hz`, and the centre `B` of the descent with
-  `δ`, a point in its fibre and the unit coordinate `n` (`display_section_towers`, worker-3);
-* the display towers `plans` with their shadows and sections (`HasSections`) and the
-  comparison `cmp` (`display_section_towers`);
-* the slot seeds: the spread `S` with the slots `occ` of the requests of `s`, the carriers, the
-  desk marks `m` and their conditions (`display_section_towers`), with path boxes;
-* the composites: code seeds `D₀` on the centre with displays `G₀` (`atDisplay`,
-  `displays_at_centre`) and their tables `T` with the table of each composite
-  (`CodeSeed.TableAt`: names, vertices, records, readings; `CodeSeed.tables`, worker-3, #5430);
-* the H display at the stage: a central plan `pl` of `s jH` at the flags of degree `a.d` and
-  order `a.R₀`, with its columns `cH`; the middle frames are `planFrames cH` (`middle`);
-* the displays of the horizontal sources: central plans `dplan` of the `s (ds t)` with their
-  columns `cols` (`Horizontal.Sources.ofColumns`, from `marked_sector_displays`).
-The register calibration (`base`, `P`, `energy`, `bound`, `extra` of `PrefixChart`) needs the
-reference windows on the final pullback, so it is chosen after the translated graph, in
-`StagePlan.Rules` (worker-3, #560459).
-What makes these the data of the shared source is `StagePlanOK`. The propositional fields
-are wrapped in `PLift`, so that their projections are definitions. -/
+variable {σ} {Ed : Subtype Pd} {J : Type} [Finite J]
+    {s : J → Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed}
+    {L' : IntermediateField K ℂ} {B : Centre U (2 * p) K L'} {δ : Ed.1.A →+* B.ring}
+    (u : StageSlots s σ ε B δ)
+
+/-- Place the horizontal line at a lift which uses this slot family. -/
+abbrev atLift (x : B.Fibre) : (Horizontal.atDesk σ Ed.1 δ).Placement Ed.1 :=
+  Horizontal.placement (B := B) (σ := σ) (J := Ed.1) δ x (Ed.1.loc (u.m x)) (u.desk.down.1 x)
+
+/-- The seed input from the paths on this spread. -/
+abbrev input : SeedInput B ε := u.S.input u.depth u.boxes
+
+/-- The slot systems on their prescribed input. -/
+abbrev systems : SeedSystems u.input σ := u.S.systems u.depth u.boxes
+
+variable {S₀ : SeedBase B σ} (T : S₀.Tables e)
+
+/-- Assemble the two finite families and all desk copies on the same centre. -/
+abbrev withTables (κ : Type) [Finite κ] : SeedInput B ε :=
+  (u.input.join (T.pinned ε)).withDesks (Horizontal.atDesk σ Ed.1 δ) κ
+
+/-- Read both families at that same placement. -/
+abbrev withSystems (x : B.Fibre) {ι μ : Type} [Finite ι] [Finite μ]
+    (A : Horizontal.Sources (Ordinary.admissible d Bt.selection) Ed ι)
+    (Fm : μ → SeedFrames Ed.1) : SeedSystems (u.withTables T (ι ⊕ μ)) σ :=
+  A.systemsWith (u.atLift x) Fm (u.systems.join (T.systems ε))
+
+end StageSlots
+
+set_option maxHeartbeats 400000 in
+set_option genInjectivity false in
+set_option genSizeOfSpec false in
+variable (ε) in
+/-- Trmark 95–119, 153–220 and 299–318. Choose the live plans at the
+given stage and retain the original joint descent of all their slot
+and composite towers. The H vertex and each horizontal display refer
+to that same family. The reference windows for the register are
+chosen later on the translated graph. -/
 structure StagePlan (a : StageAt e)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) where
   /-- The refined desk. -/
@@ -82,91 +95,10 @@ structure StagePlan (a : StageAt e)
   [finJ : Finite J]
   /-- The live plans at the refined desk. -/
   s : J → Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed
-  /-- The field of the common generic point. -/
-  K₁ : Type
-  [fieldK₁ : Field K₁]
-  [algK₁ : Algebra K K₁]
-  [finK₁ : FiniteDimensional K K₁]
-  /-- The centre of the common generic point. -/
-  B₀ : Centre U (2 * p) K (⊤ : IntermediateField K K₁)
-  /-- Its desk evaluation. -/
-  δ₀ : Ed.1.A →+* B₀.ring
-  /-- The complex embedding of `K₁`. -/
-  e₁ : K₁ →+* ℂ
-  /-- It extends `σ` at the generic point. -/
-  hz : PLift (∀ x : k, (e₁.comp B₀.M.genericPoint) (B₀.spreadChart (MvPolynomial.C x)) = σ x)
-  /-- The field of the centre of the descent. -/
-  L : IntermediateField K ℂ
-  [algL : Algebra K₁ L]
-  [towerL : IsScalarTower K K₁ L]
-  /-- The centre of the descent. -/
-  B : Centre U (2 * p) K L
-  /-- Its desk evaluation. -/
-  δ : Ed.1.A →+* B.ring
-  /-- A point in the fibre of the centre. -/
-  fibre : PLift (Nonempty B.Fibre)
-  /-- The coordinate `n` minus one is a unit on the centre. -/
-  unit : PLift (IsUnit ((B.chart.y n).val - 1))
-  /-- The bound of the fees. -/
-  M : ℕ
-  /-- The display towers of the codes of `s`. -/
-  plans : ∀ j, DisplayTower s B₀ δ₀ e₁ hz.down M j
-  /-- The fees are bounded by `M`. -/
-  fee : PLift (∀ j, (displayAssembly s j).fee ≤ M)
-  /-- The towers are shadowed. -/
-  shadow : PLift (∀ j, (plans j).Shadowed)
-  /-- The towers keep their sections. -/
-  sections : PLift (∀ j, (plans j).HasSections)
-  /-- The comparison of the towers with the centre. -/
-  cmp : TupleOrigin.Comparisons B₀ e₁ (fun j => (plans j).origin) B
-  /-- It is the desk evaluation on the desk. -/
-  hcmp : PLift (cmp.incl.comp δ₀ = δ)
-  /-- The seed spread of the slots. -/
-  S : SeedSpread B σ
-  /-- The returns of the spread are the slots of the requests of `s`. -/
-  occ : S.Λ ≃ Σ j, Σ c, (Ordinary.requests.{0, 0} (s j).plan (s j).allowed c).Slot
-  /-- Each seed carries the paired system of the request of its return. -/
-  carr : ∀ x, S.Carrying (S.kind x) (slotAsk s (occ x))
-  /-- The desk marks of the fibre points. -/
-  m : B.Fibre → (Ed.1 : Hall).Mark
-  /-- The actual paths and markings of the seeds (`SeedSpread.Marked`). -/
-  marked : PLift (letI : TopologicalSpace B.Fibre := ⊥
-    ∃ (A : S.Actual) (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
-      (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j)
-        (slotAsk s (occ x)).Y.V (carr x).left (carr x).right),
-      Function.Bijective S.kind ∧ S.Marked A (fun x => slotAsk s (occ x)) carr mk diag)
-  /-- The central comparison with the requests (`SeedSpread.Central`). -/
-  central : PLift (S.Central (fun x => slotAsk s (occ x)) carr δ)
-  /-- The desk marks (`SeedBase.DeskMarked`). -/
-  desk : PLift (S.DeskMarked (fun x => slotAsk s (occ x)) carr δ m)
-  /-- The depths of the slot seeds. -/
-  depth : S.Seed → ℕ
-  /-- Their path boxes. -/
-  boxes : ∀ t, PathBoxes (S.routes t).path (S.routes t).patches ε (depth t + 2)
-  /-- The index of the composites (the display codes of `s`). -/
-  Λ : Type
-  [finΛ : Finite Λ]
-  /-- The variation tuples of the composites. -/
-  O : Λ → VariationTuple
-  /-- The tensor indices of the composites. -/
-  I : Λ → Type
-  [fintypeI : ∀ j, Fintype (I j)]
-  [decI : ∀ j, DecidableEq (I j)]
-  /-- The tensors of the composites. -/
-  V : ∀ j, TensorPresentation (O j) (I j)
-  /-- The precisions of the displays. -/
-  N₀ : Λ → ℕ
-  /-- The determinants of the displays. -/
-  det₀ : Λ → ℕ
-  /-- The code seeds on the centre (`atDisplay plans cmp`, pinned by `StagePlanOK`). -/
-  D₀ : ∀ j, CodeSeed σ B.spreadChart (V j)
-  /-- Their displays (`displays_at_centre`). -/
-  G₀ : ∀ j, (D₀ j).Display e (N₀ j) (det₀ j)
-  /-- The tables of the composites (`CodeSeed.tables`). -/
-  T : (CodeSeed.base D₀).Tables e
-  /-- Each composite has its table in `T` (`CodeSeed.TableAt`, the middle of `CodeSeed.tables`):
-  the same names, one vertex bijection with the records, tours and centres, and the readings. -/
-  matched : PLift (∀ t, CodeSeed.TableAt G₀ T t)
+  /-- Desk tests retained by the centre, including the requested unit. -/
+  ts : Finset Ed.1.A
+  /-- The displayed towers, slot systems and composite tables on the same descent. -/
+  table : StageTables (e := e) (U := U) (K := K) s σ ε n ts
   /-- The live plan of the H diagram. -/
   jH : J
   /-- The height of the H display. -/
@@ -199,23 +131,50 @@ structure StagePlan (a : StageAt e)
   /-- Their columns. -/
   cols : ∀ t, Ordinary.DisplayColumns (dplan t)
 
-attribute [instance] StagePlan.finJ StagePlan.fieldK₁ StagePlan.algK₁ StagePlan.finK₁
-  StagePlan.algL StagePlan.towerL StagePlan.finι StagePlan.finΛ StagePlan.fintypeI
-  StagePlan.decI
+attribute [instance] StagePlan.finJ StagePlan.finι
 
 namespace StagePlan
 
-variable {a : StageAt e}
+variable {σ} {a : StageAt e}
   {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
   (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
+
+
+/-- Centre of the joint descent. -/
+abbrev B := D.table.towers.centres.B
+
+/-- Evaluation of the refined desk on that centre. -/
+abbrev δ := D.table.towers.centres.δ
+
+/-- A point exists in the chosen fibre. -/
+abbrev fibre := D.table.towers.centres.fibre
+
+/-- The selected coordinate minus one is invertible. -/
+abbrev unit := D.table.towers.centres.unit
+
+/-- Slot systems on the joint centre. -/
+abbrev S := D.table.slots.S
+
+/-- Desk marks on the original fibre. -/
+abbrev m := D.table.slots.m
+
+/-- Depth of each slot seed. -/
+abbrev depth := D.table.slots.depth
+
+/-- Path boxes at the selected depths. -/
+abbrev boxes := D.table.slots.boxes
+
+/-- Reading of the slots at those desk marks. -/
+abbrev desk := D.table.slots.desk
+
+/-- Composite tables of the very same descent. -/
+abbrev T := D.table.T
 
 /-- The horizontal line at the desk. -/
 abbrev horizontal : Horizontal D.B := Horizontal.atDesk σ D.Ed.1 D.δ
 
 /-- The placement at the desk, at the first point of the fibre. -/
-abbrev placement : D.horizontal.Placement D.Ed.1 :=
-  Horizontal.placement D.δ D.fibre.down.some (D.Ed.1.loc (D.m D.fibre.down.some))
-    (D.desk.down.1 _)
+abbrev placement := D.table.slots.atLift D.table.towers.centres.fibre.down.some
 
 /-- The horizontal sources of the displays. -/
 abbrev sources : Horizontal.Sources (Ordinary.admissible d Bt.selection) D.Ed D.ι :=
@@ -229,19 +188,19 @@ abbrev middle : (D.s D.jH).plan.Node ⊕ Unit → SeedFrames D.Ed.1 :=
     (fun _ => D.cH.outputVertex.frames)
 
 /-- The slot input. -/
-abbrev slots : SeedInput D.B ε := D.S.input D.depth D.boxes
+abbrev slots := D.table.slots.input
 
 /-- The systems of the slots. -/
-abbrev slotSystems : SeedSystems D.slots σ := D.S.systems D.depth D.boxes
+abbrev slotSystems := D.table.slots.systems
 
 /-- The joint input of the stage: slots, composites, and the desk copies of the displays and
 the middle systems. -/
-abbrev input : SeedInput D.B ε :=
-  (D.slots.join (D.T.pinned ε)).withDesks D.horizontal (D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit))
+abbrev input :=
+  D.table.slots.withTables D.table.T (D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit))
 
 /-- The systems of the joint input (`Horizontal.Sources.systemsWith`). -/
-abbrev systems : SeedSystems D.input σ :=
-  D.sources.systemsWith D.placement D.middle (D.slotSystems.join (D.T.systems ε))
+abbrev systems :=
+  D.table.slots.withSystems D.table.T D.table.towers.centres.fibre.down.some D.sources D.middle
 
 end StagePlan
 

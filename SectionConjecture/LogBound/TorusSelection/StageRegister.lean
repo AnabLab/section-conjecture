@@ -41,15 +41,13 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
 
 open SeedBridge SeedEstimates.CircleSeed.GeometricTree.Ordinary PeriodFlags
 
-set_option quotPrecheck false in
-local notation "h₀" => f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim
 
-variable {src : MarkedSource D h₀}
+variable {src : MarkedSource D (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
 
 
 open OAI.NumberTheory.Transcendence.Groups JointPlan.Centres
 
-variable {closed : src.Closed} {a : StageAt e} {n : Fin h₀}
+variable {closed : src.Closed} {a : StageAt e} {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
 
 namespace StageOrder
 
@@ -72,7 +70,7 @@ the same register. -/
 theorem prefix_at (q : ℕ) (room : ℝ) :
     ∃ (base : StageAt e → FI) (P : StageAt e → ℕ) (energy bound extra : StageAt e → ℝ),
       w.PrefixAt refs win q room base P energy bound extra := by
-  have dim : h₀ = 2 * f.π.a := by rw [model_target_dim, two_mul]
+  have dim : (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim) = 2 * f.π.a := by rw [model_target_dim, two_mul]
   obtain ⟨b⟩ := w.display.band_at refs win dim q room
   exact ⟨fun _ => b.base, fun _ => b.P, fun _ => SectorDisplay.shiftEnergy q,
     fun _ => b.bound, fun _ => b.extra, b, rfl, rfl, rfl, rfl, rfl⟩
