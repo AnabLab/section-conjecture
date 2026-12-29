@@ -143,7 +143,12 @@ theorem JoiningPathValue.actual (joined : JoiningPathValue)
   have read := joined x y z c l same (fun _ => rfl) s p Q U V hU hV ℚ a w sq zero key
   have he (t : unitInterval) : (u.trans v) t = (U.symm.trans V) t := by
     simp only [Path.trans_apply]
-    split <;> rfl
+    split
+    · have h (s : unitInterval) : U.symm s = u s := by
+        change u.symm.symm s = u s
+        rw [Path.symm_symm]
+      exact (h _).symm
+    · rfl
   exact (congrFun (congrArg DFunLike.coe (loopValue_congr he)) _).trans read
 
 end
@@ -172,7 +177,7 @@ private lemma label_square (x : Option Unit → (T ⟶ I.C)) (y : Option Unit �
     singleMap (x (some ())) - singleMap (x none)
   rw [Preadditive.sub_comp, singleMap_comp, singleMap_comp, hx, hx]
 
-variable {R : I.Return s (Y.view s)} {z : I.Z.pt seat₀}
+variable {R : I.Return s (Y.view s)} {z : I.Z.pt (H.seat (H.loc s))}
 
 private lemma self_row (L : R.Lift U) (γ : Path z z) (i : T ⟶ I.O)
     (h₀ : R.atCurve 0 = (i ≫ I.r true).an seat₀ (basePt _))

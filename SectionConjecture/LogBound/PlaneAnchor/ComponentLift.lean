@@ -123,7 +123,7 @@ theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z
       coneDesc (diff L.x) (𝟙 (single L.X)) hz := by
     ext (i | i) j <;> simp
   rw [eq] at closed
-  rw [key, closed, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
+  erw [key, closed, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
     Along.pullB_lcomp, Along.pullB_rcomp, abs]
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread

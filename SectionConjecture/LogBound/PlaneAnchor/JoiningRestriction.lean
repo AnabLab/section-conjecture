@@ -23,11 +23,11 @@ local notation "T" => SFT.base (Sp H.A)
 local notation "K" => Cell.plus (Cell.plus (single I.O) (single I.A)) (single T)
 local notation "seat₀" => H.seat (H.loc s)
 
-variable {a : (Cell.cone I.cone).HB seat₀ ℚ 1} {w : (single I.Z).HB seat₀ ℚ 1}
-
 /-- Select the attachment and the tree edge in that order. Contracting the
 line gives exactly the two-mark difference on the curve. -/
-theorem SameClass.on_join (hw : I.SameClass s a w)
+theorem SameClass.on_join
+    {a : (Cell.cone I.cone).HB (H.seat (H.loc s)) ℚ 1}
+    {w : (single I.Z).HB (H.seat (H.loc s)) ℚ 1} (hw : I.SameClass s a w)
     (x : Option Unit → (T ⟶ I.C)) (y : Option Unit → (T ⟶ I.J))
     (label : single T ⟶ K) (hx : x none = I.P) (hy : y none = I.jP)
     (row : label ≫ Cell.plus.inl K (single T) ≫ I.map =
@@ -63,7 +63,9 @@ theorem SameClass.on_join (hw : I.SameClass s a w)
     _ _ _ _ h k hπ row hp sq a w key
 
 /-- On the curve component the comparison is ordinary restriction. -/
-theorem SameClass.on_component (hw : I.SameClass s a w) :
+theorem SameClass.on_component
+    {a : (Cell.cone I.cone).HB (H.seat (H.loc s)) ℚ 1}
+    {w : (single I.Z).HB (H.seat (H.loc s)) ℚ 1} (hw : I.SameClass s a w) :
     pullB seat₀ ℚ 1 (inCone I.cone) a = pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w := by
   let x := fun i : Option Unit => i.elim I.P (fun _ => I.Q)
   let y := fun i : Option Unit => i.elim I.jP (fun _ => I.jQ)
@@ -82,7 +84,9 @@ private lemma coneMap_desc {S : Scheme.{0}} {A B C D E : Cell (SFT S)}
 
 /-- For a self-node only the curve summand enters the full incidence row.
 The restricted comparison is a descent along the difference of the marks. -/
-theorem SameClass.on_closed (hw : I.SameClass s a w) (x : Option Unit → (T ⟶ I.C))
+theorem SameClass.on_closed
+    {a : (Cell.cone I.cone).HB (H.seat (H.loc s)) ℚ 1}
+    {w : (single I.Z).HB (H.seat (H.loc s)) ℚ 1} (hw : I.SameClass s a w) (x : Option Unit → (T ⟶ I.C))
     (label : single T ⟶ K)
     (row : label ≫ Cell.plus.inl K (single T) ≫ I.map =
       diff x ≫ Cell.plus.inl (single I.C) (single I.J))

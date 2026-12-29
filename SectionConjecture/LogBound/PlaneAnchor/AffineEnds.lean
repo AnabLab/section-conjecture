@@ -153,16 +153,18 @@ theorem Return.Lift.read_on_sections (L : R.Lift U) (y : Option Unit → (T ⟶ 
     rw [← L.path]
     exact L.liesOver t
   · intro a
+    change (Cell.cone I.cone).HB seat₀ ℚ 1 at a
     let f := coneMap U.g I.cone (𝟙 _) (singleMap U.j) U.sq
     let g := coneMap (diff x) I.cone label (𝟙 _) sq
     have co : (Along.cone _ _ _ _ e).rcomp f =
         (along L.c h).rcomp (mapSections U.j hx ≫ g) := by
       unfold f g along mapSections
-      simp only [coneMap_comp, Along.cone_rcomp, i, Along.rcomp_rcomp, Along.rcomp_id,
+      simp only [coneMap_comp, Along.cone_rcomp, i, Along.rcomp_id,
         Category.comp_id, Category.id_comp]
     change read L.x pt₀ ℚ L.p ((Along.cone _ _ _ _ e).pullB ℚ 1 R.seat_eq
       (pullB seat₀ ℚ 1 f a)) = read x seat₀ ℚ _ (pullB seat₀ ℚ 1 g a)
-    rw [← Along.pullB_rcomp, co, Along.pullB_rcomp, read_along L.c h R.seat_eq L.p q hq,
+    erw [← Along.pullB_rcomp ℚ 1 R.seat_eq _ f a, co, Along.pullB_rcomp,
+      read_along L.c h R.seat_eq L.p q hq,
       Cell.pullS_comp_apply, read_mapSections]
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread
