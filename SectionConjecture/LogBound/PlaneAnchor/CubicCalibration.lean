@@ -71,7 +71,83 @@ theorem scaled_basis (F : CurveAnchor.Legendre.Frame X) (j : Ix → ℚ)
     ∃ (k : Ix → ℚ) (d : E), IsUnit (LimitColumns.frame j k) ∧
       F.N *ᵥ k = j ∧ d ≠ 0 ∧
       F.A.C.val *ᵥ (algebraMap E ℂ d • ![-(1 : ℂ) / 3, 1]) = fun i => (j i : ℂ) := by
-  sorry
+  -- a nonzero matrix of size two with square zero maps onto its kernel
+  have ker : LinearMap.range F.N.mulVecLin = LinearMap.ker F.N.mulVecLin := by
+    refine Submodule.eq_of_le_of_finrank_le ?_ ?_
+    · rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, F.square_N, mulVecLin_zero]
+    · have pos : 1 ≤ Module.finrank ℚ (LinearMap.range F.N.mulVecLin) := by
+        rw [Submodule.one_le_finrank_iff, Ne, LinearMap.range_eq_bot]
+        exact fun h => F.ne_zero (Matrix.toLin'.map_eq_zero_iff.mp h)
+      have dim := F.N.mulVecLin.finrank_range_add_finrank_ker
+      rw [Module.finrank_fin_fun] at dim
+      omega
+  obtain ⟨k, hk⟩ : ∃ k, F.N *ᵥ k = j := ker.ge (LinearMap.mem_ker.mpr fix)
+  have unit : IsUnit (LimitColumns.frame j k) := by
+    rw [← linearIndependent_cols_iff_isUnit]
+    refine (LinearIndependent.pair_iff (x := j) (y := k)).mpr fun s t h => ?_
+    have ht : t = 0 := by
+      simpa [mulVec_add, mulVec_smul, fix, hk, hj] using congrArg (F.N *ᵥ ·) h
+    exact ⟨by simpa [ht, hj] using h, ht⟩
+  -- compare the two sides on the basis j, k
+  have rank : (l ⬝ᵥ k) • F.N = vecMulVec j l := by
+    have orth : l ⬝ᵥ j = 0 := by rw [← hk, dotProduct_mulVec, hl, zero_dotProduct]
+    refine unit.mul_left_injective (Matrix.ext fun a t => ?_)
+    have ja := congrFun fix a
+    have ka := congrFun hk a
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, Pi.zero_apply] at ja ka orth
+    fin_cases t <;>
+      simp only [LimitColumns.frame, mul_apply, dotProduct, Fin.sum_univ_two, Matrix.smul_apply,
+        smul_eq_mul, vecMulVec_apply, transpose_apply, of_apply, cons_val_zero, cons_val_one,
+        Fin.zero_eta, Fin.mk_one]
+    · linear_combination (l 0 * k 0 + l 1 * k 1) * ja - j a * orth
+    · linear_combination (l 0 * k 0 + l 1 * k 1) * ka
+  -- the first column of the limit and of the residue equation
+  let x := F.A.C.val *ᵥ ![1, 0]
+  let v := F.A.C.val *ᵥ ![-(1 : ℂ) / 3, 1]
+  have res : F.A.N *ᵥ x = tatePeriod • v := by
+    unfold x v
+    rw [mulVec_mulVec, LegendreScale.sector_residue, smul_mulVec, ← mulVec_mulVec]
+    congr 2
+    ext i
+    fin_cases i <;> norm_num [num]
+  have first : (φ ∘ l) ⬝ᵥ x = tatePeriod * algebraMap E ℂ c := by
+    have kill : (φ ∘ l) ᵥ* F.A.N = 0 := by
+      ext i
+      rw [← F.complex_N, ← RingHom.map_vecMul, hl]
+      exact map_zero _
+    have axis : Tendsto (fun y : ℝ => (y : ℂ) * Complex.I) atTop high := imray_le_high
+    have lim : Tendsto (fun y : ℝ => (φ ∘ l) ⬝ᵥ (F.A.reg (y * Complex.I) *ᵥ ![1, 0])) atTop
+        (𝓝 ((φ ∘ l) ⬝ᵥ x)) :=
+      ((continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)).tendsto
+        F.A.C.val).comp (F.A.limit.comp axis)
+    refine tendsto_nhds_unique (lim.congr' ?_) period
+    filter_upwards [axis.eventually F.A.period] with y hy
+    rw [hy, ← vecMul_vecMul, vecMul_add, vecMul_one, vecMul_smul, kill, smul_zero, add_zero,
+      dotProduct_mulVec]
+    simp [dotProduct]
+  have key : φ (l ⬝ᵥ k) • v = algebraMap E ℂ c • (φ ∘ j) := by
+    have h := congrArg (fun M : Matrix Ix Ix ℚ => M.map φ *ᵥ x) rank
+    have h₁ : ((l ⬝ᵥ k) • F.N).map φ = φ (l ⬝ᵥ k) • F.A.N := by
+      rw [← F.complex_N]
+      ext
+      simp
+    have h₂ : (vecMulVec j l).map φ = vecMulVec (φ ∘ j) (φ ∘ l) := by
+      ext
+      simp [vecMulVec_apply]
+    simp only [h₁, h₂, smul_mulVec, res, vecMulVec_mulVec, first, op_smul_eq_smul] at h
+    refine smul_right_injective _ tatePeriod_ne_zero ?_
+    simpa only [smul_smul, mul_comm] using h
+  have ne : l ⬝ᵥ k ≠ 0 := by
+    intro h
+    rw [h, map_zero, zero_smul] at key
+    refine hj (funext fun i => ?_)
+    simpa [hc] using (congrFun key i).symm
+  refine ⟨k, algebraMap ℚ E (l ⬝ᵥ k) / c, unit, hk, div_ne_zero ((map_ne_zero _).mpr ne) hc, ?_⟩
+  rw [mulVec_smul, map_div₀, ← IsScalarTower.algebraMap_apply, div_eq_inv_mul, mul_smul]
+  change _ • φ (l ⬝ᵥ k) • v = _
+  rw [key, inv_smul_smul₀ ((map_ne_zero _).mpr hc)]
+  ext i
+  simp
 
 variable (D : P.ZeroSection) (g : Pass P.star.U.H (line E).H)
     (r : ∀ s, MarkedRay P.star.U.H (P.sectionEdge D.ρ D.h0 D.s) (S.H.eval s))
