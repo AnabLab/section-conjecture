@@ -42,6 +42,40 @@ def import_header(*names):
     return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
 
 
+class BuildSample(unittest.TestCase):
+    def test_import_budget(self):
+        pick = load("sample-build").sample
+        graph = {"A": ["Mathlib"], "B": ["A"], "C": ["B"], "D": ["C"], "E": []}
+        sizes = {name: i * 100 for i, name in enumerate(graph)}
+        for count in range(1, 6):
+            names = pick(graph, sizes, count)
+            self.assertEqual(len(set(names)), count)
+            self.assertEqual(names, pick(dict(reversed(list(graph.items()))), sizes, count))
+            for name in names:
+                self.assertTrue(set(graph[name]).intersection(graph).issubset(names))
+
+    def test_fresh_and_exact(self):
+        measure = load("sample-build").measure
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(subprocess, "run") as build:
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                out = pathlib.Path(".lake/build/lib/lean/SectionConjecture")
+                def compile_one(*args, **kwargs):
+                    out.mkdir(parents=True)
+                    (out / "A.olean").touch()
+                build.side_effect = compile_one
+                self.assertGreaterEqual(measure(["SectionConjecture.A"]), 0)
+                with self.assertRaisesRegex(ValueError, "fresh"):
+                    measure(["SectionConjecture.A"])
+                build.assert_called_once_with(["lake", "build", "SectionConjecture.A"], check=True)
+                shutil.rmtree(".lake")
+                with self.assertRaisesRegex(ValueError, "extra"):
+                    measure(["SectionConjecture.B"])
+            finally:
+                os.chdir(old)
+
+
 class FirstFile(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
