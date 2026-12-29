@@ -195,7 +195,7 @@ set_option maxHeartbeats 400000 in
 comparison uses the same morphism on naive de Rham cohomology. -/
 theorem integral_comparison (sq : (pullB (Sp.pt s) ℚ 1 u) ^ 2 = -1)
     (lat : Y.IntegralBasis (Sp.pt s) 1 b)
-    (P : Matrix.GL (Fin 2) ℂ) (fits : FitsPeriod (Sp.pt s) b d P) :
+    (P : Matrix.GeneralLinearGroup (Fin 2) ℂ) (fits : FitsPeriod (Sp.pt s) b d P) :
     let D := (LinearMap.toMatrix d d (pullN 1 u)).map s
     ∃ J : Matrix (Fin 2) (Fin 2) ℤ,
       J.map (algebraMap ℤ ℚ) = LinearMap.toMatrix b b (pullB (Sp.pt s) ℚ 1 u) ∧
