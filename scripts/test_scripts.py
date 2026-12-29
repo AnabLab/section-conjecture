@@ -2416,6 +2416,23 @@ class QueueCache(unittest.TestCase):
         newer = artifact(2, "10:03")
         self.assertEqual(find([page, [c, newer, b]]), [newer, b])
 
+    def test_archive_names(self):
+        import tarfile
+        with tempfile.TemporaryDirectory() as tmp:
+            build, output = pathlib.Path(tmp, "build"), pathlib.Path(tmp, "out")
+            names = ["lib/lean/P/A.olean", "lib/lean/P/A.one two", "lib/lean/P/A.two\nlines"]
+            for name in names:
+                (build / name).parent.mkdir(parents=True, exist_ok=True)
+                (build / name).write_text("fixture")
+            with mock.patch.object(queue_cache, "BUILD", build), \
+                    mock.patch.object(queue_cache, "wanted", return_value={}), \
+                    mock.patch.object(queue_cache, "load", return_value={"new": {"P.A": "hash"}}), \
+                    mock.patch.object(queue_cache, "save"):
+                queue_cache.put(output)
+            data = subprocess.check_output(["zstd", "-qdc", output / "modules.tar.zst"])
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                self.assertEqual(sorted(archive.getnames()), sorted(names))
+
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
         with tempfile.TemporaryDirectory() as tmp:
