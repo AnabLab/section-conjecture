@@ -340,16 +340,16 @@ private theorem extension_at_day
         (original i).Retained hn ν a j ((source₀ i).actual ((date₀ i) l₁) m ν a j hj lab)
           costs.1 costs.2) :
     atRep s m l₁ := by
-  obtain ⟨hn, kept⟩ := held
-  refine ⟨hn, ?_⟩
+  refine held.elim fun hn kept => ⟨hn, ?_⟩
   intro ν j hj alt cal order indexed
   let rawDay := (date₀ i) l₁
-  have eq := day_order design₀ φ₀ q u₀ M y book mode refineAtIndex raw v pB chosen
-    entries p s reading issued ν j hj
-  obtain ⟨u, hu⟩ := transport_issued design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
-    (entry := entry) (η := η) (pB := pB) entries s m rawDay hn ν j hj eq
-  rw [← banks] at hu
-  exact ⟨u, kept ν j hj, hu⟩
+  have eq := day_order design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
+    (n := n) (entry := entry) (η := η) pB chosen entries p s reading issued ν j hj
+  have h := transport_issued design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
+    (n := n) (entry := entry) (η := η) (pB := pB) entries s m rawDay hn ν j hj eq
+  have same := congrFun (congrFun (congrFun (congrFun (congrFun (congrFun
+    (congrFun banks rawDay) m) ν) alt) j) hj) (base₀ i).2.1
+  exact h.elim fun u hu => ⟨u, kept ν j hj, (heq_of_eq same).trans hu⟩
 
 set_option maxHeartbeats 400000 in
 /-- Retain the selected bank on the cloud of each successful replica
