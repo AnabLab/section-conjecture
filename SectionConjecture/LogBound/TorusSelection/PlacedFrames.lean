@@ -81,10 +81,15 @@ variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {P : MarkedSystems
   (A : Sources ok D ι) {H : Horizontal B} (E : H.Placement D.1)
   (Fm : μ → SeedFrames D.1) {S : SeedInput B ε} (Y : SeedSystems S H.emb)
 
+/-- The frames of the original horizontal systems (those of their integral systems), then those
+of the new middle systems. -/
+def framesWith : ι ⊕ μ → SeedFrames D.1 :=
+  Sum.elim (fun t => SeedFrames.ofIntegral (A.a t).integral) Fm
+
 /-- The original horizontal systems, then the new middle systems, all on the same
-placement. -/
-def desksWith : ι ⊕ μ → H.Desk :=
-  Sum.elim (fun t => E.marked (A.a t)) (fun m => E.withFrames (Fm m))
+placement. Only the frames depend on the factor; on the original summand the desk is
+`E.marked (A.a t)` (`marked_eq_withFrames`). -/
+def desksWith (x : ι ⊕ μ) : H.Desk := E.withFrames (A.framesWith Fm x)
 
 /-- Install the original lattices and the frames of the middle systems at once,
 before translation. -/

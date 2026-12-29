@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
 
 /-!
@@ -54,7 +55,7 @@ a common logarithm and rational period shifts. Continue the adapted frames
 along base markings by `continuous_face_marking`. The local turns are
 identified by the same shifts. Normalize the continuation at the base mark. -/
 theorem continue_base : Nonempty (Continued S.H N U) := by
-  sorry
+  exact continued_of_patches hu h.base_patches
 
 variable (C : Continued S.H N U)
 

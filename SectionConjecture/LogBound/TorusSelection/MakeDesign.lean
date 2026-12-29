@@ -659,6 +659,57 @@ theorem seed_make (R : SeedRules r C Ls F Menus) : SeedMake R := by
     (ordinary m ins hin) (hbanks m ins hin) (pair q)
   exact ⟨D.design, m, st, tf, cert, ins, hin, D, rfl⟩
 
+set_option linter.unusedVariables false in
+set_option maxHeartbeats 400000 in
+set_option linter.unusedSectionVars false in
+/-- **The statement of `make` for the seed designs at one stage**: `SeedMake` with all its
+inputs at the stage `a` only. From `hextra`, one lift `u₀` under one embedding `χ₀`, the two
+bank inputs and the pairings at `a`, every price of `seedPrice R` at `a` gives a registered
+design satisfying `seedOk R`. A `def`, so that the `.olean` scans the long statement once. -/
+def SeedMakeAt (R : SeedRules r C Ls F Menus) (a : StageAt e) : Prop :=
+  ∀ (hextra : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+      {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+      {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+      (ins : PriceInputs q cert), R.inputs m ins → ∀ j, ∀ᶠ i in atTop, R.extra m ins j i)
+    (χ₀ : k →+* qbar) (u₀ : Sol r.P.zeroPoint (r.P.Cover Bᵣ.ring))
+    (ordinary : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+      {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+      {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+      (ins : PriceInputs q cert), R.inputs m ins →
+      OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        R.ξc R.lifts (R.extra m ins) (R.ordOk m ins))
+    (hbanks : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+      {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+      {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+      (ins : PriceInputs q cert), R.inputs m ins →
+      HBanks m.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        R.ξc R.lifts ins.r₀ R.V₀ (R.extra m ins) (R.hOk m ins))
+    (pair : ∀ {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) j i
+      (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+        q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (hdv : ∀ l, IsUnit ((Ce l).g.q (a.r.level i) r.P.d)),
+      Nonempty (PacketPairing P Ce hdv)),
+    ∀ {u : RegisterAt a} {z : LocalAt u} (q : WorkingAt z) m (v : BudgetAt z),
+      seedPrice R q m v → ∃ d : RegisteredDesign q v, seedOk R d
+
+set_option maxHeartbeats 400000 in
+set_option linter.unusedSectionVars false in
+/-- **`make` for the seed designs at one stage** (`SeedMakeAt`): `seed_make` with its inputs at
+the stage `a` only, by the seed choices on the site of the model (`SeedSite.choices`). -/
+theorem seed_make_at (R : SeedRules r C Ls F Menus) (a : StageAt e) : SeedMakeAt R a := by
+  unfold SeedMakeAt
+  intro hextra χ₀ u₀ ordinary hbanks pair u z q m v hp
+  obtain ⟨st, tf, cert, ins, hin⟩ := hp
+  obtain ⟨D⟩ := SeedSite.choices (s := m.site) (books := ins.books) (Pre := ins.Prepared)
+    (pick := ins.pick) (top := ins.top) (levels := fun _ _ i _ _ _ _ _ => ins.top i)
+    (hlev := fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩) (ξc := R.ξc) (lifts := R.lifts)
+    (r₀ := ins.r₀) (V₀ := R.V₀) (Extra := R.extra m ins) (OrdOk := R.ordOk m ins)
+    (HOk := R.hOk m ins) m.contains_arc (hextra m ins hin) χ₀ u₀ ins.prepared R.hlifts
+    (ordinary m ins hin) (hbanks m ins hin) (pair q)
+  exact ⟨D.design, m, st, tf, cert, ins, hin, D, rfl⟩
+
 end Coverage
 end
 end SectionConjecture.LogBound.TorusSelection
