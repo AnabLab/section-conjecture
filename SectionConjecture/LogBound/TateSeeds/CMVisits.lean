@@ -204,8 +204,10 @@ private theorem line_data {Q : Pool} {S : Bool → ℝ} {σ : qbar →+* ℂ}
     rw [AlgEquiv.commutes, level.origin] at e
     have read := (v.commutes (algebraMap H.A C.B (level.base r))).trans
       (p.base s.atMark (level.base r))
-    rw [HyperbolicMarking.atMark, s.loft.base] at read
-    exact (e.trans read).symm.trans (RingHom.congr_fun ((cl.first θ 0).trans cl.base) r)
+    have ht : P.base s.atMark = t := s.loft.base s.start
+    have same := congrArg (fun b => loc b (level.base r)) ht
+    exact ((e.trans read).trans same).symm.trans
+      (RingHom.congr_fun ((cl.first θ 0).trans cl.base) r)
   have point (i) : loc t (level.base i) = σ (w.M.q i) := RingHom.congr_fun base i
   refine ⟨base, ?_, ?_⟩
   · intro z
