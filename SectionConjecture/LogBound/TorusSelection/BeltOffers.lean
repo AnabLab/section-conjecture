@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.TorusSelection.RecordedDay
+import SectionConjecture.LogBound.TorusSelection.ArcPrototype
 import SectionConjecture.LogBound.TorusSelection.TraceNeighbourhood
 import SectionConjecture.LogBound.TorusSelection.PriceWithInk
 import SectionConjecture.LogBound.TorusLevels.IssuedCharges
@@ -192,7 +192,7 @@ normalized tables to construct both belts. The packet prices pay their
 ordered lists through `IssuedBelts.Charges`. For every raw length in
 the tail the bills, order maps and fitted readings are for one pair of
 lists. In particular the same offsets must work for all these lengths. -/
-def OffersAt (j i : ℕ) : Prop :=
+def OffersAt (install : PageTest m₀ ins ξc refs) (j i : ℕ) : Prop :=
   ∀ w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
     w₀.OnPacket (ins.books j) G₁ b → ins.Prepared j w₀ G₁ b →
     ∀ (hi : b.plan.threshold ≤ i), m₀.site.Ready q j i ∧ ins.InDiscs m₀.seed_discs.choose i →
@@ -205,11 +205,13 @@ def OffersAt (j i : ℕ) : Prop :=
       let spread := seedSpreadFrames F b (ins.books j) (ins.pick j b.plan i hi P)
         (fun _ _ _ => ins.top i) (ins.top i) (fun _ _ _ => le_rfl) ξc
       let T := (spread.generic.table lifts).prescription
+      ∃ arcs : Prototypes m₀ ins ξc Ce pts refs install b hi,
       ∀ j₀ ν alt, ∃ (d : BeforeLength (a.r.round.k i : ℝ)) (U₁ U₂ U₃ : P.Label → ℝ),
         ∀ᶠ n in atTop, ∀ hn : rawStart b hi P T j₀ ≤ n,
           ∃ (bs : IssuedBelts b hi P T (z.δ / 100) (Division.Slots e.Y e.Y f.π.a) ins.r₀
               (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
-            (rc : Receipt m₀ ins ξc Ce pts bs refs),
+            (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+            install Ce pts bs rc ∧ Restricts m₀ ins ξc Ce pts bs refs (arcs.arc ν alt) rc ac ∧
             Controlled m₀ ins ξc refs Ce pts bs rc d ∧
             ∀ ℓ, Nonempty (bs.Charges hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))
 
@@ -230,44 +232,68 @@ theorem trace_at_packet [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
   sorry
 
 set_option maxHeartbeats 400000 in
-/-- Combine the two estimates on exactly the same day. The increase in
-the schedule delay leaves both issued rows, their orders and the chosen
-normalization unchanged. -/
-theorem packet_days {extra : ℕ → ℕ → Prop}
+/-- The packet producer fixes all prototypes before applying the delay
+lemma, and retains the same family after increasing the delay. The
+ordinary bank and the cost of the schedule are quantified afterwards. -/
+theorem packet_days (install : PageTest m₀ ins ξc refs) (V₀ : IntermediateField ℚ qbar)
+    [FiniteDimensional ℚ V₀] {extra : ℕ → ℕ → Prop}
     (ready : ∀ j i, extra j i → ins.InDiscs m₀.seed_discs.choose i ∧
-      TraceAt m₀ ins ξc refs lifts j i ∧ OffersAt m₀ ins ξc refs lifts j i) :
-    PacketDays m₀ ins lifts (record m₀ ins ξc refs) ξc extra := by
+      TraceAt m₀ ins ξc refs lifts j i ∧ OffersAt m₀ ins ξc refs lifts install j i) :
+    HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+      (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+      ξc lifts ins.r₀ V₀ extra (recordedOrder m₀ ins ξc refs install lifts V₀) := by
   intro j w₀ G₁ b packet prepared i hi stage accurate P Ce pts
   obtain ⟨disc, trace, offer⟩ := ready j i stage.2
   have early := And.intro stage.1 disc
   specialize trace w₀ G₁ b packet prepared hi early accurate P Ce pts
-  specialize offer w₀ G₁ b packet prepared hi early accurate P Ce pts
-  intro spread T j₀ ν alt
-  obtain ⟨d, U₁, U₂, U₃, issued⟩ := offer j₀ ν alt
+  obtain ⟨arcs, days⟩ := offer w₀ G₁ b packet prepared hi early accurate P Ce pts
+  obtain ⟨_, _, _, htrace, _⟩ := prepared
+  let spread := seedSpreadFrames F b (ins.books j) (ins.pick j b.plan i hi P)
+    (fun _ _ _ => ins.top i) (ins.top i) (fun _ _ _ => le_rfl) ξc
+  suffices tail : ∀ j₀ ν alt, ∃ off : P.Label → ℝ × ℝ, ∀ᶠ n in atTop,
+      ∀ hn : rawStart b hi P (spread.generic.table lifts).prescription j₀ ≤ n,
+        ∃ day : HDay b hi P (spread.generic.table lifts).prescription (z.δ / 100)
+            (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt,
+          recordOrder m₀ ins ξc Ce pts refs install arcs day ∧
+          BanksCover e.g.roof (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num))
+            day.lead day.inside (ins.R j) ins.hC ins.hc (ins.Emax j b.plan.env.F) ∧
+          ∀ ℓ, day.Paid hn (G₁ i) ℓ (off ℓ) by
+    obtain ⟨d, h⟩ := hblocks_of_days (a := b) (hi := hi) (P := P) (lifts := lifts)
+      (η := z.δ / 100) (growth := G₁ i)
+      (keep := recordOrder m₀ ins ξc Ce pts refs install arcs) (V₀ := V₀) (Y := e.g.roof)
+      spread ins.hC ins.hc (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num)) htrace tail
+    refine ⟨d, ?_⟩
+    intro delay hd cost c issued o
+    obtain ⟨h, keep, slices⟩ :=
+      h c (issued.2.1.symm ▸ hd) issued.1 issued.2.2.1 issued.2.2.2.2.1 o.1
+    exact ⟨h, ⟨arcs, keep⟩, slices⟩
+  intro j₀ ν alt
+  obtain ⟨d, U₁, U₂, U₃, issued⟩ := days j₀ ν alt
   refine ⟨fun ℓ => (U₁ ℓ, U₂ ℓ + U₃ ℓ), ?_⟩
   filter_upwards [issued, trace j₀ ν alt d] with n make cover hn
-  obtain ⟨bs, rc, limits, charges⟩ := make hn
-  refine ⟨bs.day, ⟨bs, rfl, ⟨rc⟩⟩, cover hn bs rc limits, fun ℓ => ?_⟩
+  obtain ⟨bs, rc, ac, page, stable, limits, charges⟩ := make hn
+  refine ⟨bs.day, ⟨bs, rc, ac, rfl, page, stable⟩, cover hn bs rc limits, fun ℓ => ?_⟩
   exact bs.paid hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ) (charges ℓ).some
 
 set_option maxHeartbeats 400000 in
 /-- Apply the H part of `SeedSite.choices` with the very same centres
 and points in the banks and their retained data. The final preparation
 can intersect this stage condition with the one for the ordinary banks. -/
-theorem banks [∀ t, Nonempty (Jᵣ t)] (V₀ : IntermediateField ℚ qbar)
+theorem banks [∀ t, Nonempty (Jᵣ t)] (install : PageTest m₀ ins ξc refs)
+    (V₀ : IntermediateField ℚ qbar)
     [FiniteDimensional ℚ V₀] (menu : PriceMenu q) (floor : menu.scalar.Z → ℝ)
     (probe : ℕ) (priced : m₀.PricedMenu menu floor probe ins) (small : m₀.CompactAt)
-    (make : ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc refs lifts j i) :
+    (make : ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc refs lifts install j i) :
     ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
       HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
         (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-        ξc lifts ins.r₀ V₀ extra (recordedBanks m₀ ins lifts V₀ (record m₀ ins ξc refs)) := by
+        ξc lifts ins.r₀ V₀ extra (recordedOrder m₀ ins ξc refs install lifts V₀) := by
   have trace := trace_at_packet m₀ ins ξc refs lifts small menu floor probe priced
   choose limit h using fun j =>
     eventually_atTop.1 (priced.discs.and ((trace j).and (make j)))
   refine ⟨limit, fun extra late => ?_⟩
-  have days := packet_days m₀ ins ξc refs lifts (extra := extra) fun j i hi => h j i (late j i hi)
-  exact PacketDays.banks m₀ ins lifts V₀ (record m₀ ins ξc refs) ξc extra days
+  exact packet_days m₀ ins ξc refs lifts install V₀ fun j i hi => h j i (late j i hi)
 
 set_option maxHeartbeats 400000 in
 /-- The rules have fields even on inputs outside the price menu. On
@@ -278,15 +304,17 @@ theorem banks_for_rules [∀ t, Nonempty (Jᵣ t)] (V₀ : IntermediateField ℚ
     [FiniteDimensional ℚ V₀] (menu : PriceMenu q) (floor : menu.scalar.Z → ℝ)
     (probe : ℕ) (priced : m₀.PricedMenu menu floor probe ins) (small : m₀.CompactAt)
     {admit : Prop} (good : admit) (select : admit → References m₀ ins)
-    (make : ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc (select good) lifts j i) :
+    (checkPage : ∀ valid : admit, PageTest m₀ ins ξc (select valid))
+    (make : ∀ j, ∀ᶠ i in atTop,
+      OffersAt m₀ ins ξc (select good) lifts (checkPage good) j i) :
     ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
       HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
         (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
         ξc lifts ins.r₀ V₀ extra (fun j b i hi P Ce pts c o h =>
-          ∀ valid : admit, recordedBanks m₀ ins lifts V₀
-            (record m₀ ins ξc (select valid)) j b i hi P Ce pts c o h) := by
+          ∀ valid : admit, recordedOrder m₀ ins ξc (select valid)
+            (checkPage valid) lifts V₀ j b i hi P Ce pts c o h) := by
   obtain ⟨limit, build⟩ :=
-    banks m₀ ins ξc (select good) lifts V₀ menu floor probe priced small make
+    banks m₀ ins ξc (select good) lifts (checkPage good) V₀ menu floor probe priced small make
   refine ⟨limit, fun extra late j w₀ G₁ b packet prepared i hi stage accurate P Ce pts => ?_⟩
   obtain ⟨delayH, blocks⟩ :=
     build extra late j w₀ G₁ b packet prepared i hi stage accurate P Ce pts

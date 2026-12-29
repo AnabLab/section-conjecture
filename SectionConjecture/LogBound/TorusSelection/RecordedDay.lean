@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PriceChange.OriginalTable
 import SectionConjecture.LogBound.TorusSelection.PacketDays
 import SectionConjecture.LogBound.TorusLevels.IssuedBelts
 import SectionConjecture.LogBound.TraceCharts.RegisteredReference
@@ -247,8 +248,12 @@ structure Receipt where
   window : b₁.w₀ = (((pl.calendar i hi alt.1).raw j₀).window n : ℕ)
   order : InOrder m₀ ins ξc Ce pts b₁
   registered : b₁.Registered F.frames (fun _ => ins.top i)
+  /-- Keep the actual base and deck comparisons for the hot opening. -/
+  originalArc : ∀ l m, (registered.arc l m).Original
+  originalCommon : ∀ l m, (registered.common l m).Original
   sources : ∀ j, Ls.BeltSource F.frames (fun _ => ins.top i) 1
     (SeedEstimates.band b₁.ι₁ b₁.v.p j)
+  start : ∀ j, (sources j).g ((sources j).pr 0) = 1
   rows : Rows m₀ ins ξc Ce pts b₁ order (refs.reference j i late ready).instruction.rule sources
 
 set_option maxHeartbeats 400000 in
@@ -290,9 +295,11 @@ theorem Receipt.at_windows (rc : Receipt m₀ ins ξc Ce pts b₁ refs) (l : P.L
         ⟨B.p rb, B.b rb⟩ B.depth B.S B.ax brB σB θB := by
   obtain ⟨σA, σB, θA, θB, brA, brB, eA, eB, arc, common⟩ := rc.rows l
   refine ⟨σA, σB, θA, θB, brA, brB, eA, eB, ?_, ?_⟩
-  · rw [← rc.order.first l ia]
+  · have idx := congrArg Prod.fst (rc.order.first l ia)
+    rw [← idx]
     exact arc _
-  · rw [← rc.order.second l ic]
+  · have idx := congrArg Prod.fst (rc.order.second l ic)
+    rw [← idx]
     exact common _
 
 end HReading
