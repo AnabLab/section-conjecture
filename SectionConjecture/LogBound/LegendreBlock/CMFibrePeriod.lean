@@ -45,7 +45,8 @@ theorem integral_iff {S T : Scheme.{0}} {X : Cell (SFT S)} {Y : Cell (SFT T)}
       exact ⟨_, ⟨v, rfl⟩, (comm v).symm⟩
   unfold Cell.IntegralBasis OAI.NumberTheory.Transcendence.IntegralBasis RespectsLattice
   rw [show ⇑C = g ∘ B from funext (fun j => (he j).symm),
-    Set.range_comp, ← Submodule.map_span, ← ran]
+    Set.range_comp, ← ran]
+  erw [← Submodule.map_span g (Set.range ⇑B)]
   exact (Submodule.map_injective_of_injective (f := g) inj).eq_iff.symm
 
 variable {K : Type} [Field K] {Y : Cell (SchFT K)}

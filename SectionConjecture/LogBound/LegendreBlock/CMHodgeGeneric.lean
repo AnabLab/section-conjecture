@@ -77,12 +77,13 @@ private lemma read_basis (e e' : Geometry.Frame)
     (eq : (e.toMatrix e').map η = d₀.toMatrix d) (j : Fin 2) :
     S.cell.fromN 1 (f.pullN 1 (e' j)) = d j := by
   have col := e.sum_toMatrix_smul_self e' j
-  rw [← col, map_sum, map_sum]
+  rw [← col]
+  erw [map_sum (f.pullN 1), map_sum (S.cell.fromN 1)]
   refine Eq.trans ?_ (d₀.sum_toMatrix_smul_self d j)
   refine Finset.sum_congr rfl fun i _ => ?_
   have entry : η (e.toMatrix e' i j) = d₀.toMatrix d i j :=
     congrFun (congrFun eq i) j
-  rw [map_smulₛₗ, map_smul, entry, hd₀ i]
+  erw [map_smulₛₗ (f.pullN 1), map_smul (S.cell.fromN 1), entry, hd₀ i]
 
 /-- The frame producing the comparison germs has first vector equal
 to the normalized differential after the generic shear. In particular
