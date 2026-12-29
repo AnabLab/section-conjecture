@@ -619,7 +619,7 @@ def plan(ready, queued, replay, room, broken=(), refused=(), cooling=(), screen=
         elif replay.bases(n) > 1:
             yield pr, SEVERAL_BASES
         else:
-            before = replay.main if screen else None
+            before = getattr(replay, "main", None)
             if not replay.add(n):
                 yield pr, "waits: it conflicts with a pull request that is ahead of it in the queue"
                 continue
@@ -630,6 +630,12 @@ def plan(ready, queued, replay, room, broken=(), refused=(), cooling=(), screen=
             room -= 1
             ahead.append(n)
             yield pr, None
+            # A refused mutation never occupied a place in the real queue.
+            if pr.get("refused"):
+                replay.main = before
+                room += 1
+                ahead.remove(n)
+                numbers.remove(n)
 
 
 def close(pr):
@@ -721,6 +727,7 @@ def main(argv):
                 print(f"#{pr['number']}: enqueued")
             except RuntimeError as e:
                 failed = True
+                pr["refused"] = True
                 print(f"#{pr['number']}: could not enqueue: {e}", file=sys.stderr)
     return 1 if failed else 0
 
