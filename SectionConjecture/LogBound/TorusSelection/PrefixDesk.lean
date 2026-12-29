@@ -51,7 +51,7 @@ def PrincipalPlans (F : Type) [Field F] [Algebra F ℂ] : Prop :=
         Nonempty (LivePlan (admissible (⟨D, principal.self D⟩ : Subtype (principal D))
           Bt.selection) Ed)
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 400000 in
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
 /-- The assembly on algebraically closed fields gives one desk with live
 plans on all sufficiently fine principal refinements, before the choice
