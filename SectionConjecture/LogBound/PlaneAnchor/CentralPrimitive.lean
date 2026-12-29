@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.FibrePatch
 import SectionConjecture.LogBound.PlaneAnchor.JoinedPrimitive
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
+import SectionConjecture.LogBound.PlaneAnchor.FibreIncidence
 
 /-!
 # Specializing a relation in the incidence cone
@@ -66,6 +67,40 @@ def combineAt (v : κ → ℂ) (P : κ → MvPolynomial (Fin 2) J.A) :=
 
 variable {U s Z} {M : I.Marked} {T : Matrix M.c κ J.A}
 
+/-- On every signed row, equality of functions gives equality at the
+specified points. Precompose with the base changes of the two left
+inclusions and the last right inclusion of the source. Use U.signed
+and naturality of pull on degree-zero forms. Read at the point
+specified by the cartesian equivalence in AffinePart.value. Set c
+to the value at P. Every map to the base point has the same point
+value, in particular k followed by t. -/
+theorem AffinePart.boundary_of_rows (U : AffinePart Y) (s : J.Mark)
+    (u : U.sections s) (h : SignedForms.ZeroRows (U.fibreRows s) u) :
+    ∃ c, U.Boundary s u c := by
+  sorry
+
+open LogFam
+
+/-- The specialized relation on the original cone, before exactness.
+Use along the cone the base change of the signed source and the
+cartesian square for V. The pullback of each column has the indicated
+form and zero source component by pull_cone and NΓbase_toNΓ. Sum in
+the complex of cycles. The semilinear map from the proper cone
+sends the basis combination to zero by hv. No independence of the
+specialized basis is needed.
+
+Reserved for oai-miner. -/
+theorem Realizes.zero_rows [Geo.Comparison] (h : Realizes M U Z T)
+    (v : κ → ℂ) (hv : (T.map (J.eval s)) *ᵥ v = 0) :
+    letI := U.ring s
+    let π := U.coords s
+    let D := rd (Sp.adj (U.patch s).π)
+    SignedForms.Vanishes (U.fibreRows s)
+      (π (combineAt s v Z.P) • D.dx₁ (π (X 0)) +
+        π (combineAt s v Z.Q) • D.dx₁ (π (X 1))) := by
+  sorry
+
+
 /-- Specialize at s, retaining the boundary cochain. Pull each affine
 representative into the same fibre of the cone, using pull_square for Ninto.
 The source is affine there by the discrete labels. Injectivity of the affine
@@ -82,7 +117,17 @@ theorem Realizes.primitive [Geo.Comparison] (h : Realizes M U Z T)
       KaehlerDifferential.D ℂ (U.sections s) u =
         π (combineAt s v Z.P) • KaehlerDifferential.D ℂ _ (π (X 0)) +
         π (combineAt s v Z.Q) • KaehlerDifferential.D ℂ _ (π (X 1)) := by
-  sorry
+  let := U.ring s
+  let π := U.coords s
+  have := U.aff
+  have : IsAffine (U.patch s).X := IsAffine.of_isPullback (U.V.cart (Sp.map (J.eval s))).pb
+  have deg : ∀ i, ((labels I).bch (Sp.map (J.eval s))).deg i = 0 := by
+    rintro ((i | i) | i) <;> rfl
+  obtain ⟨u, rows, du⟩ := SignedForms.exact_on_cone (U.fibreRows s) deg
+    (labels_affine I s) _ (h.zero_rows v hv)
+  obtain ⟨c, hc⟩ := U.boundary_of_rows s u rows
+  exact ⟨u, c, hc, SignedForms.kaehler (Sp.adj (U.patch s).π) u
+    (π (combineAt s v Z.P)) (π (combineAt s v Z.Q)) (π (X 0)) (π (X 1)) du⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread
 
