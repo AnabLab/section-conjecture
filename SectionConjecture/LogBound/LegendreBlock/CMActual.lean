@@ -92,22 +92,75 @@ def Calibration (p : Placement C P (fun t => (π t).toRingHom))
     CoversLoops (project (placed p) f) ∧
     J ^ 2 = -1 ∧ CMAt (V.P s).val J ∧ Returns V s J
 
+/-- Raw choices for a calibrated pass, with the face coordinate dependent
+on the map of punctured lines. -/
+abbrev PassData (C : Cage H) (hc : C.cusp) :=
+  Coeff (line H.E).H Ix ×
+    (Σ f : Pass C.W (line H.E).H, CurveAnchor.Legendre.Coordinate (CuspLine.edge C hc) f) ×
+    (line H.E).H.Mark × LegendreFamily.Square ℚ
+
 /-- The panel, coefficient and pass are fixed before choosing an
 exponent, an arithmetic route or a marked radial lift. -/
-structure Actual (hi : Complex.I ∈ H.E)
-    (p : Placement C P (fun t => (π t).toRingHom)) (hc : C.cusp) where
-  V : Coeff (line H.E).H Ix
-  spec : LegendreFamily.Spec V
-  det : Determinant V
-  aligned : Aligned V
-  f : Pass C.W (line H.E).H
-  projection : f.ψ ((line H.E).X ()) = algebraMap H.E C.B ⟨Complex.I,hi⟩ * C.w
-  coordinate : CurveAnchor.Legendre.Coordinate (CuspLine.edge C hc) f
-  face : (CuspLine.edge C hc).base coordinate.u = algebraMap H.E H.A ⟨Complex.I,hi⟩
-  s : (line H.E).H.Mark
-  J : LegendreFamily.Square ℚ
-  calibration : Calibration p V f s J
-  powers : ∀ a : ℕ, Installed p f V s J a
+def Actual (hi : Complex.I ∈ H.E)
+    (p : Placement C P (fun t => (π t).toRingHom)) (hc : C.cusp) :=
+  { D : PassData C hc //
+    LegendreFamily.Spec D.1 ∧ Determinant D.1 ∧ Aligned D.1 ∧
+    D.2.1.1.ψ ((line H.E).X ()) = algebraMap H.E C.B ⟨Complex.I,hi⟩ * C.w ∧
+    (CuspLine.edge C hc).base D.2.1.2.u = algebraMap H.E H.A ⟨Complex.I,hi⟩ ∧
+    Calibration p D.1 D.2.1.1 D.2.2.1 D.2.2.2 ∧
+    ∀ a : ℕ, Installed p D.2.1.1 D.1 D.2.2.1 D.2.2.2 a }
+
+namespace Actual
+
+variable {hi : Complex.I ∈ H.E} {p : Placement C P (fun t => (π t).toRingHom)}
+    {hc : C.cusp} (A : Actual hi p hc)
+
+/-- The original Legendre system. -/
+abbrev V : Coeff (line H.E).H Ix := A.val.1
+
+/-- The chosen pass before specialization. -/
+abbrev f : Pass C.W (line H.E).H := A.val.2.1.1
+
+/-- The coordinate on the filled cage. -/
+abbrev coordinate : CurveAnchor.Legendre.Coordinate (CuspLine.edge C hc) A.f := A.val.2.1.2
+
+/-- The common starting mark. -/
+abbrev s : (line H.E).H.Mark := A.val.2.2.1
+
+/-- The rational operator with the selected CM sign. -/
+abbrev J : LegendreFamily.Square ℚ := A.val.2.2.2
+
+/-- The system has the Legendre comparison data. -/
+theorem spec : LegendreFamily.Spec A.V := A.property.1
+
+/-- The determinant has inverse cyclotomic character. -/
+theorem det : Determinant A.V := A.property.2.1
+
+/-- The integral panel and the rational system agree. -/
+theorem aligned : Aligned A.V := A.property.2.2.1
+
+/-- The complex line is parametrized by i times the original variable. -/
+theorem projection :
+    A.f.ψ ((line H.E).X ()) = algebraMap H.E C.B ⟨Complex.I,hi⟩ * C.w :=
+  A.property.2.2.2.1
+
+/-- The coordinate at the face has unit i. -/
+theorem face :
+    (CuspLine.edge C hc).base A.coordinate.u = algebraMap H.E H.A ⟨Complex.I,hi⟩ :=
+  A.property.2.2.2.2.1
+
+/-- The action and location use the same mark. -/
+theorem calibration : Calibration p A.V A.f A.s A.J := A.property.2.2.2.2.2.1
+
+/-- The projection carries every landing to the starting location. -/
+theorem anchor (x : P.Y) (h : x ∈ P.landing) :
+    (line H.E).H.loc A.s = (line H.E).H.loc (A.f.lift (p.mark x)) :=
+  A.calibration.2.2.1 x h
+
+/-- All even powers use exactly this pass. -/
+theorem powers (a : ℕ) : Installed p A.f A.V A.s A.J a := A.property.2.2.2.2.2.2 a
+
+end Actual
 
 /-- Use the projection of the CM block itself on the filled cage. -/
 theorem actual (C : Cage H) (hi : Complex.I ∈ H.E)
@@ -119,7 +172,7 @@ theorem actual (C : Cage H) (hi : Complex.I ∈ H.E)
   obtain ⟨V, f, s, J, spec, det, aligned, point, X, square, -, anchor,
     loops, root, sign, stable, powers⟩ := installed C hi p hc aux pos neg
   obtain ⟨L, face⟩ := cage_coordinate C hi hc pos neg f X
-  exact ⟨⟨V, spec, det, aligned, f, X, L, face, s, J,
+  exact ⟨⟨⟨V, ⟨f, L⟩, s, J⟩, spec, det, aligned, X, face,
     ⟨point, square, anchor, loops, root, sign, stable⟩, powers⟩⟩
 
 namespace Actual
