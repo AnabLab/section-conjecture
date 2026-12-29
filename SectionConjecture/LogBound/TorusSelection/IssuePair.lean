@@ -11,7 +11,6 @@ with the same moving and scalar programs, axes and sources. At a length, an
 `IssuePackage` carries the issued belts, the receipt and the terminal actions whose two
 physical lists are those of the pair. The page assignment is read from the pairs.
 -/
--/
 
 set_option autoImplicit false
 
