@@ -106,7 +106,7 @@ theorem z_eq {z : ℂ} (hz : ‖Complex.exp z‖ < ρ) :
 deck transformation at every point of the half-plane. -/
 theorem period {z₀ : ℂ} (hz₀ : ‖Complex.exp z₀‖ < ρ)
     {p : ℂ} (hp : Complex.exp p = 1) :
-    ∃ γ : deck D.sheet.p, ∀ z, ‖Complex.exp z‖ < ρ →
+    ∃ γ : SurfaceMetric.deck D.sheet.p, ∀ z, ‖Complex.exp z‖ < ρ →
       D.lift (z + p) = γ.val (D.lift z) := by
   let := Hull.holds
   let U := {z : ℂ | ‖Complex.exp z‖ < ρ}
@@ -134,7 +134,7 @@ for each block. The deck element is common to the entire list, even
 if blocks are added after choosing the sheet. -/
 theorem turns {z₀ : ℂ} (hz₀ : ‖Complex.exp z₀‖ < ρ)
     {p : ℂ} (hp : Complex.exp p = 1) :
-    ∃ γ : deck D.sheet.p, ∀ (n : ℕ) (z : ℂ), ‖Complex.exp z‖ < ρ →
+    ∃ γ : SurfaceMetric.deck D.sheet.p, ∀ (n : ℕ) (z : ℂ), ‖Complex.exp z‖ < ρ →
       D.lift (z + n * p) = (γ ^ n).val (D.lift z) ∧
       ∀ {I : Type} [Fintype I] [DecidableEq I] (b : MarkedBlock P I),
         ∃ q : P.co (D.mark z) = P.co (D.mark (z + n * p)),
