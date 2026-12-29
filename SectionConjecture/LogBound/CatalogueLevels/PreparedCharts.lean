@@ -75,7 +75,8 @@ the exponent `q.σ i`, the calibration `η`, the cost `H`, the size `M₁` and t
 `ρ`. Take the measured inputs at the nominated point of the blocks `B₀`. Then there is a
 pair with the re-read programs of the issue and both band charts at `B₀`, of every size
 `M₂ = M₁`. -/
-theorem BandCharts.of_issue {F₀ : ArchSlice.OccurrenceFormat} {J ε : ℝ}
+def BandCharts.IssuedPair : Prop :=
+  ∀ {F₀ : ArchSlice.OccurrenceFormat} {J ε : ℝ}
     {x : F₀.Entry ((((sch₀).scale i) ^ 2 : ℕ) : ℝ) J ε}
     (w : MarkedWires.Family W.shape (2 * f.π.a) d) (B₀ : LongBlocks W)
     (iss : M5.PreparedIssue x
@@ -102,12 +103,19 @@ theorem BandCharts.of_issue {F₀ : ArchSlice.OccurrenceFormat} {J ε : ℝ}
             ((w.labels ((W.shape.format width).levels r.window.lambda₀) (sch₀).scale).region i))
           (-ScaleCap.l)))
     {B' : Type} [Fintype B'] {ι' : B' → Type} [∀ j, Finite (ι' j)]
-    (blocks : iss.B = B') (columns : HEq (CircleSeed.OrdinaryTree.LeafSeat.cols iss.I) ι') :
+    (blocks : iss.B = B') (columns : HEq (CircleSeed.OrdinaryTree.LeafSeat.cols iss.I) ι'),
     letI := (Y.V i).c.fuel.regular
     letI := (Y.V i).laws
     ∃ v : ArchSlice.Paired (Y.V i) ι' (Y.V i).c.fuel.ink z η J ε (q.σ i) H M₂,
       entryPrograms v.moving v.scalar = entryPrograms rd.moving rd.scalar ∧
-      Nonempty (BandCharts Y q W width P i w B₀ v ρ) := by
+      Nonempty (BandCharts Y q W width P i w B₀ v ρ)
+
+set_option maxHeartbeats 400000 in
+/-- The pair of an issued occurrence supplies both band charts. Naming the proposition
+keeps the dependent measurement and grid types out of the theorem search index. -/
+theorem BandCharts.of_issue :
+    BandCharts.IssuedPair q (W := W) (width := width) (P := P) (i := i) := by
+  intro F₀ J ε x w B₀ iss K η H ρ M₁ M₂ hM grid ℓ' σ' S rd adm smp meas B' _ ι' _ blocks columns
   subst hM
   let regular := (Y.V i).c.fuel.regular
   let laws := (Y.V i).laws
