@@ -70,6 +70,11 @@ structure PairConstants where
   h : ℕ
   c : ℕ
 
+/-- The constants with the exponent `e`, the calibration `η`, the cost `G`, the size `M` and
+the tolerance `ξ` replaced: the ones that the consumer of the pair fixes. -/
+abbrev PairConstants.fix (K : PairConstants) (e η G : ℝ) (M : ℕ) (ξ : ℝ) : PairConstants :=
+  { K with e := e, η := η, G := G, M := M, ξ := ξ }
+
 variable [Tangent.Current] {F₀ : ArchSlice.OccurrenceFormat} {w : ℕ} {J ε : ℝ}
 
 /-- **The issue of one ordinary occurrence** (trchoice 348–425, trmark 189–220,
@@ -375,13 +380,13 @@ theorem PreparedIssue.pair {iss : PreparedIssue x X X'} {reg : Regime} {K : Pair
     iss.central ℓ' K.C ε K.κ iss.cover (H := K.H) (L := K.L) pt iss.eM adm.pos meas.admits
     iss.pick iss.picked meas.fits iss.request iss.plan iss.budget iss.probe iss.t rd.observed
     meas.ready adm.bound meas.d₀ meas.d meas.paid meas.rows meas.same (e := K.e) (η := K.η)
-    (G := K.G) (err := K.err) (ρ := K.ρ)
-    (Hc := K.Hc) (M := K.M) (rank := K.rank) (D₀ := K.D₀) (H₀ := K.H₀) (u₀ := K.u₀)
-    (t₀ := K.t₀) (C₀ := K.C₀) (m₀ := K.m₀) (n₀ := K.n₀) (jets := K.jets) (h := K.h)
+    (G := K.G) (err := K.err) (ρ := K.ρ) (Hc := K.Hc) (M := K.M) (rank := K.rank)
+    (D₀ := K.D₀) (H₀ := K.H₀) (u₀ := K.u₀) (t₀ := K.t₀) (C₀ := K.C₀) (m₀ := K.m₀)
+    (n₀ := K.n₀) (jets := K.jets) (h := K.h)
     adm.nonneg meas.power adm.exponent adm.inner adm.span smp.rate smp.small smp.price smp.grades
     adm.card smp.pair smp.large smp.grid meas.issue meas.holes meas.deep (c := K.c) (ξ := K.ξ)
-    adm.lower adm.upper adm.cost iss.η' rd.scalar meas.paths meas.cusp meas.ω meas.z meas.f meas.nonneg
-    meas.mark meas.close meas.room meas.height meas.still meas.fixed
+    adm.lower adm.upper adm.cost iss.η' rd.scalar meas.paths meas.cusp meas.ω meas.z meas.f
+    meas.nonneg meas.mark meas.close meas.room meas.height meas.still meas.fixed
     adm.movingWidth adm.scalarWidth iss.eA (entryPrograms rd.moving rd.scalar)
     (congrArg (fun v => entryPrograms v rd.scalar) rd.prepared_eq) blocks columns
 
