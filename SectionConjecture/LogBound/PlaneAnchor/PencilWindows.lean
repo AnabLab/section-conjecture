@@ -4,6 +4,7 @@ import SectionConjecture.LogBound.PlaneAnchor.LogPencil
 import SectionConjecture.LogBound.PlaneAnchor.PlaneLoops
 import SectionConjecture.LogBound.PlaneAnchor.MatchingRows
 import SectionConjecture.LogBound.PlaneAnchor.MarkedExterior
+import SectionConjecture.LogBound.PlaneAnchor.PairedExterior
 import SectionConjecture.LogBound.PlaneAnchor.TwinSlices
 import SectionConjecture.LogBound.PlaneAnchor.PlacedFibre
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveMarking
@@ -52,6 +53,39 @@ coefficient comes from `L.infinity_star` as in `PencilFamily.adjoints`. -/
 theorem sheet_coordinates
     (a : Marking L.P.star.U.H N (single (model L.coeffsAt).sft) 1) (h : a.Lattice) :
     ∃ c : (L.measured W.hd m lat u).LoopCoordinates, c.m = a := by
+  have top : IsUnit (eval ![1, 0, 0] (form L.coeffsAt)) := (IsUnit.mul_iff.mp L.infinity_star).1
+  choose γ cart t j read using plane_loops L.coeffsAt a h L.smooth L.connected L.dimension top
+  exact ⟨⟨a, h, γ, cart, fun s => (read s).1⟩, rfl⟩
+
+set_option maxHeartbeats 400000 in
+/-- The remaining path construction for trperiod, Lemma `lem:gen`,
+C2.12–15, after both marked products and their common cuts are fixed.
+Choose the component and graph legs in `F.paths`, subdivide each central
+path once by `exterior_subdivision`, and realize the resulting blocks
+using `moving_closed`, `reference_closed`, `moving_leg` and `reference_leg`.
+Use the separate initial placements for `Loops.cut_marking` and
+`CutBasis.based_dual`; they need not have the same initial mark.
+This simultaneous loop and subdivision construction needs further decomposition. -/
+theorem PairedExterior.subdivided_windows [Cell.HBFinite] [BettiMarkingLaws]
+    [TracePurity] [Purity] [Fintype ι]
+    [TopologicalSpace (Option G)] [DiscreteTopology (Option G)]
+    {s : J.Mark} {g : Terms d → ℂ} {e : (ι → ℂ) → J.Pt}
+    {mark ref : par → ℂ → L.P.star.U.H.Mark}
+    (F : PairedExterior r L m lat u s g e mark ref)
+    (hq : q.hom = r.z.hom ≫ W.m.hom.hom) :
+    let p := J.loc s ∘ y
+    let eqn := analyticPencil (fun t => (e t).toRingHom) (r.p.ψ ∘ W.a) b
+    let join : G → Prop := fun i => pencilSigns S i = 1
+    letI : DecidablePred join := fun i => inferInstanceAs (Decidable (pencilSigns S i = 1))
+    ∃ (comp : B → Arc.Subdivision eqn F.N p g)
+      (curve : G → Arc.Subdivision eqn F.N p g)
+      (line : ∀ i, join i → Arc.Subdivision eqn F.N p g),
+      let moving := F.cuts.blocks.cycles (fun i => (comp i).paired.block)
+        (fun i => (curve i).paired.block) (fun i h => (line i h).paired.block)
+      let reference := F.cuts.blocks.atZero.cycles (fun i => (comp i).paired.referenceBlock)
+        (fun i => (curve i).paired.referenceBlock) (fun i h => (line i h).paired.referenceBlock)
+      Nonempty ((L.measured W.hd m lat u).SheetWindow moving mark) ∧
+        Nonempty ((L.measured W.hd m lat u).SheetWindow reference ref) := by
   sorry
 
 include hq hb in
@@ -81,6 +115,8 @@ theorem paired_exteriors [Fintype ι] [Cell.HBFinite] [BettiMarkingLaws] [TraceP
     ∃ (A : CycleBlocks B join (p, g, (0 : ℂ)) (fun y : par => y.2.2) t)
       (A₀ : CycleBlocks B join t (fun y : par => y.2.2) t),
       A.SamePieces A₀ ∧ Nonempty (Z.SheetWindow A mark) ∧ Nonempty (Z.SheetWindow A₀ ref) := by
-  sorry
+  obtain ⟨F⟩ := paired_exterior r L m lat u s g e mark ref hb size he left right hm hr
+  obtain ⟨comp, curve, line, moving, reference⟩ := F.subdivided_windows r L m lat u hq
+  exact ⟨_, _, F.cuts.blocks.match_arcs comp curve line, moving, reference⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source

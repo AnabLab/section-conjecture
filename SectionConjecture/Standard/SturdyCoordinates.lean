@@ -1,9 +1,13 @@
+import SectionConjecture.PartI.ConstantExtension
+import SectionConjecture.PartI.DiagonalCentre
 import SectionConjecture.Standard.ChartInertia
 import SectionConjecture.Standard.ComponentInertia
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.DVRInertia
 import SectionConjecture.Standard.InertiaCharacterLine
 import SectionConjecture.Standard.LocalInertia
+import SectionConjecture.Standard.SemistableBaseChange
+import SectionConjecture.Standard.SemistableGalois
 import SectionConjecture.Standard.SemistableReduction
 import SectionConjecture.Standard.SpecializationKernel
 import TauCeti.FieldTheory.FunctionField.ConstantField
@@ -128,6 +132,174 @@ theorem LiesOverPadic.constants_facts (hF : IsCurveFunctionField k F)
 
 end Constants
 
+section Compositum
+
+open AlgebraicGeometry CategoryTheory
+open scoped TensorProduct
+
+/-- The generic point after a finite extension of constants, in a prescribed compositum.
+The same identification works first for the field of a potential semistable model and
+then for the field of the Galois cover in Pop–Stix, §5.2. -/
+private theorem curve_and_generic_of_compositum {K E C T : Type}
+    [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [Algebra K C]
+    [Algebra.IsAlgebraic K C] [Field T] [Algebra C T] (hE : IsCurveFunctionField K E)
+    (j : E →+* T) (hj : ∀ a : K, j (algebraMap K E a) = algebraMap C T (algebraMap K C a))
+    (hT : IntermediateField.adjoin C (Set.range j) = ⊤) :
+    IsCurveFunctionField C T ∧ ∀ (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver),
+      Flat η.left → Mono η.left →
+      ∃ η' : SAV.spec C T ⟶ (X.baseChangeCurve C).toOver, Flat η'.left ∧ Mono η'.left := by
+  let : Algebra K T := ((algebraMap C T).comp (algebraMap K C)).toAlgebra
+  have : IsScalarTower K C T := .of_algebraMap_eq fun _ => rfl
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap K C).injective
+  let f : E →ₐ[K] T := ⟨j, hj⟩
+  let μ : C ⊗[K] E →ₐ[C] T :=
+    Algebra.TensorProduct.lift (Algebra.ofId C T) f (fun _ _ => mul_comm _ _)
+  have := ConstantExtension.tensor_domain C hE
+  let : Field (C ⊗[K] E) := (Algebra.TensorProduct.isField_of_isAlgebraic K C E
+    (Or.inl (inferInstance : Algebra.IsAlgebraic K C))).toField
+  have hμ : ⊤ ≤ μ.fieldRange := by
+    rw [← hT]
+    refine IntermediateField.adjoin_le_iff.mpr ?_
+    rintro _ ⟨x, rfl⟩
+    refine ⟨1 ⊗ₜ[K] x, ?_⟩
+    exact (Algebra.TensorProduct.lift_tmul (Algebra.ofId C T) f (fun _ _ => mul_comm _ _) 1 x).trans
+      (by rw [map_one, one_mul]; rfl)
+  let : Algebra (C ⊗[K] E) T := μ.toAlgebra
+  have : IsScalarTower C (C ⊗[K] E) T := .of_algebraMap_eq fun a => (μ.commutes a).symm
+  have : IsFractionRing (C ⊗[K] E) T := IsFractionRing.of_algEquiv
+    (AlgEquiv.ofBijective (Algebra.ofId (C ⊗[K] E) T)
+      ⟨μ.injective, fun x => hμ (by trivial : x ∈ ⊤)⟩)
+  refine ⟨ConstantExtension.curve hE T, ?_⟩
+  intro X η hη mη
+  exact ⟨ConstantExtension.tensorGenericPoint (k := C) (L := T) η,
+    ConstantExtension.tensorGenericPoint_flat η hη, ConstantExtension.tensorGenericPoint_mono η mη⟩
+
+/-- The extension of the valuation to a finite extension of the constants is unique.
+Both valuation rings cut out the spectral valuation on the finite extension of ℚₚ. -/
+private theorem eq_comap_of_padic {p : ℕ} [Fact p.Prime] {k : Type} [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] {F : Type} [Field F] [Algebra k F]
+    {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional k (algebraicClosure k E)]
+    {L : Type} [Field L] [Algebra (algebraicClosure k E) L]
+    [FiniteDimensional (algebraicClosure k E) L] (O' : ValuationSubring L)
+    (hO' : O'.comap (algebraMap (algebraicClosure k E) L) = constantRing k E W)
+    (j : L →+* Ω F)
+    (hj : ∀ a : algebraicClosure k E, j (algebraMap (algebraicClosure k E) L a) = (a : Ω F)) :
+    W.comap j = O' := by
+  let K := algebraicClosure k E
+  let : Algebra ℚ_[p] K := ((algebraMap k K).comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k K := .of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional ℚ_[p] K := FiniteDimensional.trans ℚ_[p] k K
+  let : Algebra ℚ_[p] L := ((algebraMap K L).comp (algebraMap ℚ_[p] K)).toAlgebra
+  have : IsScalarTower ℚ_[p] K L := .of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional ℚ_[p] L := FiniteDimensional.trans ℚ_[p] K L
+  let : Algebra L (Ω F) := j.toAlgebra
+  have hj' (x : K) : algebraMap L (Ω F) (algebraMap K L x) ∈ W ↔ algebraMap K L x ∈ O' := by
+    change j _ ∈ W ↔ x ∈ O'.comap (algebraMap K L)
+    rw [hj, hO']
+    rfl
+  have h (a : ℚ_[p]) (ha : ‖a‖ ≤ 1) : algebraMap L (Ω F) (algebraMap ℚ_[p] L a) ∈ W := by
+    change j (algebraMap K L (algebraMap ℚ_[p] K a)) ∈ W
+    rw [hj]
+    exact hW.1 a ha
+  have h' (a : ℚ_[p]) (ha : ‖a‖ ≤ 1) : algebraMap L L (algebraMap ℚ_[p] L a) ∈ O' :=
+    (hj' (algebraMap ℚ_[p] K a)).mp (h a ha)
+  have hp : (p : L)⁻¹ ∉ O' := by
+    intro hp
+    apply hW.2
+    simpa using (hj' (p : K)⁻¹).mpr (by simpa using hp)
+  ext a
+  exact (algebraMap_mem_iff_valuation_le_one p L W h hW.2 a).trans
+    (algebraMap_mem_iff_valuation_le_one p L O' h' hp a).symm
+
+/-- The extension is generated over its new constants by the old cover. -/
+private theorem adjoin_new_constants {k F : Type} [Field k] [Field F] [Algebra k F]
+    {E E₁ : IntermediateField F (Ω F)}
+    (hgen : E₁ ≤ E ⊔ IntermediateField.adjoin F (↑E₁ ∩ ↑(Kbar k F) : Set (Ω F)))
+    {N : Type} [Field N] [Algebra E N] (f : N →+* E₁)
+    (hf : ∀ a : E, (f (algebraMap E N a) : Ω F) = (a : Ω F)) :
+    IntermediateField.adjoin (algebraicClosure k E₁) (Set.range f) = ⊤ := by
+  let C := algebraicClosure k E₁
+  let A := IntermediateField.adjoin C (Set.range f)
+  let B := A.toSubfield.map E₁.val.toRingHom
+  have he : E.toSubfield ≤ B := by
+    intro x hx
+    let a : E := ⟨x, hx⟩
+    exact ⟨_, IntermediateField.subset_adjoin C (Set.range f) ⟨algebraMap E N a, rfl⟩, hf a⟩
+  have hb : E₁.toSubfield ≤ B := by
+    refine le_trans (show E₁.toSubfield ≤
+      (E ⊔ IntermediateField.adjoin F (↑E₁ ∩ ↑(Kbar k F) : Set (Ω F))).toSubfield from hgen) ?_
+    rw [IntermediateField.sup_toSubfield, IntermediateField.adjoin_toSubfield]
+    refine sup_le he (Subfield.closure_le.mpr (Set.union_subset (fun x hx =>
+      he (E.set_range_subset hx)) ?_))
+    rintro x ⟨hx, hx'⟩
+    let y : E₁ := ⟨x, hx⟩
+    have := isScalarTower_Ω (k := k) E₁
+    have hy : y ∈ C := mem_algebraicClosure_iff.mpr
+      ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom k E₁ (Ω F))
+        (IsScalarTower.toAlgHom k E₁ (Ω F)).injective).mp (mem_algebraicClosure_iff.mp hx'))
+    exact ⟨y, A.algebraMap_mem ⟨y, hy⟩, rfl⟩
+  refine eq_top_iff.mpr fun x _ => ?_
+  obtain ⟨y, hy, hyx⟩ := hb x.property
+  have h : y = x := Subtype.ext hyx
+  exact h ▸ (show y ∈ A from hy)
+
+/-- Embed the compositum in the fixed algebraic closure, and choose a single generator
+of the new constants. -/
+private theorem compositum_embedding {k F : Type} [Field k] [Field F] [Algebra k F]
+    (E : IntermediateField F (Ω F))
+    {L N : Type} [Field L] [Field N] [Algebra (algebraicClosure k E) L]
+    [FiniteDimensional (algebraicClosure k E) L] [Algebra.IsSeparable (algebraicClosure k E) L]
+    [Algebra L N] [Algebra E N]
+    (ht : ∀ a : algebraicClosure k E,
+      algebraMap L N (algebraMap (algebraicClosure k E) L a) =
+        algebraMap E N (algebraMap (algebraicClosure k E) E a))
+    (hN : IntermediateField.adjoin E (Set.range (algebraMap L N)) = ⊤) :
+    ∃ (g : N →ₐ[E] Ω F) (x : Ω F), x ∈ Kbar k F ∧
+      (∀ a : L, g (algebraMap L N a) ∈ Kbar k F) ∧
+      ∀ D : IntermediateField F (Ω F), E ≤ D → x ∈ D → ∀ y, g y ∈ D := by
+  let K := algebraicClosure k E
+  have : IsScalarTower K L N := IsScalarTower.of_algebraMap_eq (R := K) (S := L) (A := N)
+    fun x => (ht x).symm
+  have halg : Algebra.IsAlgebraic E N := by
+    refine ⟨fun x => ?_⟩
+    have hx : x ∈ IntermediateField.adjoin E (Set.range (algebraMap L N)) := by
+      rw [hN]
+      trivial
+    have := IntermediateField.isAlgebraic_adjoin (K := E) (S := Set.range (algebraMap L N))
+      (by
+        rintro _ ⟨a, rfl⟩
+        exact ((Algebra.IsAlgebraic.isAlgebraic (R := K) a).algHom
+          (IsScalarTower.toAlgHom K L N)).tower_top E |>.isIntegral)
+    exact IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic ⟨x, hx⟩)
+  let g : N →ₐ[E] Ω F := IsAlgClosed.lift
+  obtain ⟨a, ha⟩ := Field.exists_primitive_element K L
+  have hconst (b : L) : g (algebraMap L N b) ∈ Kbar k F := by
+    have := isScalarTower_Ω (k := k) E
+    have : IsScalarTower k K (Ω F) := IsScalarTower.of_algebraMap_eq (R := k) (S := K)
+      (A := Ω F) fun x => IsScalarTower.algebraMap_apply k E (Ω F) x
+    let j := (g.restrictScalars K).comp (IsScalarTower.toAlgHom K L N)
+    exact mem_algebraicClosure_iff.mpr
+      (((Algebra.IsAlgebraic.isAlgebraic (R := K) b).algHom j).restrictScalars k)
+  refine ⟨g, _, hconst a, hconst, ?_⟩
+  intro D hD hx
+  have hg (b : E) : g (algebraMap E N b) ∈ D := by
+    rw [g.commutes]
+    exact hD b.property
+  let B : IntermediateField E N := { D.toSubfield.comap g.toRingHom with algebraMap_mem' := hg }
+  let C : IntermediateField K L := { B.toSubfield.comap (algebraMap L N) with
+    algebraMap_mem' := fun a => show algebraMap L N (algebraMap K L a) ∈ B by
+      rw [ht]
+      exact B.algebraMap_mem _ }
+  have hc : ⊤ ≤ C := ha.ge.trans (IntermediateField.adjoin_le_iff.mpr
+    (Set.singleton_subset_iff.mpr hx))
+  have hb : ⊤ ≤ B := hN.ge.trans (IntermediateField.adjoin_le_iff.mpr (by
+    rintro _ ⟨y, rfl⟩
+    exact hc (show y ∈ (⊤ : IntermediateField K L) from trivial)))
+  exact fun y => hb (show y ∈ (⊤ : IntermediateField E N) from trivial)
+
+end Compositum
+
 section Covers
 
 variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k]
@@ -143,17 +315,13 @@ characteristic cover; here the model given by `hE` is moved to a constant extens
 
 `hE` gives a finite separable extension `L` of the constants `K` of `E`, a valuation ring `O'` of
 `L` over `O = constantRing k E W`, and a semistable model over `O'` of the curve with function
-field `N = E·L`. As `K` is a finite extension of `ℚ_p`, `O` is henselian
-(`henselianLocalRing_of_comap_eq`), so `O'` is its only extension and every `K`-embedding
-`ι : L → k̄` has `ι⁻¹ W = O'` (`ValuationSubring.eq_of_comap_eq_of_henselian`); and
-`N ≅ E ⊗_K L`, because `K` is algebraically closed in `E`. Take `k₁ ⊆ k̄` finite Galois over `k`
-with `ι(L) ⊆ k₁`, and `E₁ = E·k₁`. It is Galois over `F`, and unramified over the curve because
-`inertiaKernel` fixes `k̄` (`inertiaKernel_le_ker_res`). The constants `K₁` of `E₁` contain `ι(L)`,
-and `K₁/ι(L)` may be ramified. The base change of the model to the valuation ring of `K₁` is still
-a normal model (`NormalModel.baseChange`, `NormalModel.isIntegral_stalkwiseNormal_baseChange`;
-the components have ramification index `1` because the geometric special fibre is reduced), and
-it is semistable because the geometric fibres do not change. This needs further
-decomposition. -/
+field `N = E·L`. Embed `N` over `E` in `Ω`. The conjugates of a primitive element of `L/K`
+generate a finite Galois extension `E₁/F` together with `E`. These conjugates lie in `k̄`, so
+`E₁` is unramified over the curve by `inertiaKernel_le_ker_res`. Its constants `K₁` contain
+the image of `L` and the valuation on `K₁` restricts to `O'` by uniqueness of the valuation
+over `ℚ_p`. The base change remains normal and semistable by
+`NormalModel.exists_semistable_baseChange`. The generic point over `K₁` has field `E₁`,
+since `N` and `K₁` generate `E₁` and `K₁ ⊗[L] N` is a field. -/
 theorem exists_semistableModel_over_constants (hF : IsCurveFunctionField k F)
     (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
     (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
@@ -165,7 +333,59 @@ theorem exists_semistableModel_over_constants (hF : IsCurveFunctionField k F)
         (η : SAV.spec (algebraicClosure k E₁) E₁ ⟶ X.toOver)
         (𝒳 : X.NormalModel (constantRing k E₁ W)),
         AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left ∧ 𝒳.IsSemistable := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let K := algebraicClosure k E
+  have : Algebra.EssFiniteType k F := IntermediateField.fg_top_iff.mp hF.fg
+  have hcurve : TauCeti.IsFunctionField k E :=
+    (TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hF.trdeg_eq_one).finite_extension (F := F)
+  have := hcurve.finiteDimensional_algebraicClosure
+  have hK := (hW.constants_facts hF E).1
+  obtain ⟨L, N, _, _, _, _, _, O', Y, η, 𝒴, hL, hsep, ht, hN, _, hO', hflat, hmono, hss⟩ := hE
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+  have hN' : IntermediateField.adjoin L (Set.range (algebraMap E N)) = ⊤ := by
+    apply IntermediateField.toSubfield_injective
+    rw [IntermediateField.adjoin_toSubfield, Set.union_comm,
+      ← IntermediateField.adjoin_toSubfield, hN, IntermediateField.top_toSubfield,
+      IntermediateField.top_toSubfield]
+  have hLN := (curve_and_generic_of_compositum hK (algebraMap E N)
+    (fun a => (ht a).symm) hN').1
+  -- Enlarge the constants by the conjugates of one primitive element of L.
+  obtain ⟨g, x, hx, hconst, hg⟩ := compositum_embedding E ht hN
+  obtain ⟨E₁, hle, hfin, hgal, hur, hx₁, hgen⟩ :=
+    exists_finite_galois_constant_extension E het {x} (Set.finite_singleton _)
+      (Set.singleton_subset_iff.mpr hx)
+  refine ⟨E₁, hle, hfin, hgal, hur, ?_⟩
+  let f : N →+* E₁ := g.toRingHom.codRestrict E₁ (hg E₁ hle (hx₁ rfl))
+  have hf (a : E) : (f (algebraMap E N a) : Ω F) = (a : Ω F) := g.commutes a
+  let C := algebraicClosure k E₁
+  have := isScalarTower_Ω (k := k) E₁
+  let i : L →+* C := (f.comp (algebraMap L N)).codRestrict C fun a =>
+    mem_algebraicClosure_iff.mpr
+      ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom k E₁ (Ω F))
+        (IsScalarTower.toAlgHom k E₁ (Ω F)).injective).mp (mem_algebraicClosure_iff.mp (hconst a)))
+  let : Algebra L C := i.toAlgebra
+  have hi (a : K) : ((i (algebraMap K L a) : E₁) : Ω F) = (a : Ω F) := by
+    change (f (algebraMap L N (algebraMap K L a)) : Ω F) = _
+    rw [ht]
+    exact hf _
+  have : Algebra.IsAlgebraic L C := by
+    let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
+    have : IsScalarTower k L C := by
+      apply IsScalarTower.of_algebraMap_eq (R := k) (S := L) (A := C)
+      intro a
+      apply Subtype.ext
+      apply Subtype.ext
+      exact (hi (algebraMap k K a)).symm
+    exact Algebra.IsAlgebraic.extendScalars (algebraMap k L).injective
+  -- Base change the model and its generic point along the same embedding of L.
+  have hO : (constantRing k E₁ W).comap (algebraMap L C) = O' :=
+    eq_comap_of_padic hW E O' hO' (g.toRingHom.comp (algebraMap L N)) hi
+  have := (hW.constants_facts hF E₁).2
+  obtain ⟨𝒳, h𝒳⟩ := 𝒴.exists_semistable_baseChange hss hO
+  obtain ⟨η', hη', hm'⟩ := (curve_and_generic_of_compositum hLN f (fun _ => rfl)
+    (adjoin_new_constants hgen f hf)).2 Y η hflat hmono
+  exact ⟨Y.baseChangeCurve C, η', 𝒳, hη', hm', h𝒳⟩
 
 /-- **Covers whose semistable models have components of genus at least `2`** (Pop–Stix,
 arXiv:1111.1354v1, Lemma 28, p. 18, and condition (i) in the proof of Theorem 27, p. 19, after

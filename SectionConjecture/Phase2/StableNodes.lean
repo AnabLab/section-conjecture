@@ -1,11 +1,15 @@
+import Mathlib.Topology.Instances.AddCircle.Defs
 import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.Patching.Geometric
 import SectionConjecture.Phase2.DeepLevels
 import SectionConjecture.Phase2.InertiaIndex
+import SectionConjecture.Phase2.StableEdgeKummer
 import SectionConjecture.Phase2.TameLocalDegree
 import SectionConjecture.Phase2.TypeTwoPoints
 import SectionConjecture.Standard.CyclicNorm
+import SectionConjecture.Standard.ResidueGenus
 import SectionConjecture.Standard.ResolutionNonsingularities
 import SectionConjecture.Phase2.RootOfSplit
 
@@ -1296,17 +1300,23 @@ Function Fields and Codes*, Theorem 3.4.13; `WeilCurves.FunctionField.riemannHur
 finite purely inseparable extension of a function field over a perfect field is a Frobenius
 twist `K^{1/p^m}`, of the same genus (ibid., §3.10; `Curves.genus_eq_of_isFrobeniusTwist`). If
 `V` is trivial on `Y`, this is `genus_le_genus`. Finiteness of `Y'` is needed: `genus` takes junk
-values on infinite algebraic extensions.
-
-This needs further decomposition. Its standard inputs, the monotonicity of the genus over a
-perfect field and the dichotomy for the residue fields of the valuations of a function field of
-one variable, belong under `SectionConjecture/Standard/` in their usual form. -/
+values on infinite algebraic extensions. See `Standard.ResidueDichotomy` and
+`Standard.GenusMonotonicity` for the two cases of the residue extension. -/
 theorem residueGenus_le_of_le [CharZero k] (hF : IsCurveFunctionField k F)
     {Y Y' : IntermediateField K₀ (Ω F)} (hYY' : Y ≤ Y') [FiniteDimensional K₀ Y']
     (V : ValuationSubring (Ω F)) :
     residueGenus (constantsHom Y) (V.comap (algebraMap Y (Ω F))) ≤
       residueGenus (constantsHom Y') (V.comap (algebraMap Y' (Ω F))) := by
-  sorry
+  let := constantsAlgebra k F
+  have := isScalarTower_constants (k := k) (F := F)
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let : Algebra Y Y' := (IntermediateField.inclusion hYY').toAlgebra
+  have : IsScalarTower K₀ Y Y' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower (Kbar k F) Y Y' := .of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional K₀ Y := FiniteDimensional.left K₀ Y Y'
+  have : FiniteDimensional Y Y' := FiniteDimensional.right K₀ Y Y'
+  exact Standard.residueGenus_le_of_finite (isCurveFunctionField_of_finite_adjoin hF Y)
+    (W := V.comap (algebraMap Y' (Ω F))) (V := V.comap (algebraMap Y (Ω F))) rfl
 
 end LocalDegree
 
@@ -1369,6 +1379,194 @@ theorem exists_value_root_of_decomposition_order [CharZero k]
   obtain ⟨y, hy⟩ := exists_value_root_of_local_action ι v σ hℓ hσ hσne hunit hv hc _ hgen a
   exact ⟨y, y.property, hy⟩
 
+variable {k F} in
+/-- A circuit through the restriction of `U` to the function field `D`, in the space of
+normalized nonarchimedean absolute values extending the given one on the constants.
+We use pointwise continuity on the function field. On a skeleton every nonzero rational
+function has finite, nonzero absolute value, since its zeros and poles are classical points. -/
+def OnCircuit (D : IntermediateField K₀ (Ω F)) (U : ValuationSubring (Ω F)) : Prop :=
+  ∃ φ : AddCircle (1 : ℝ) → MulRingSeminorm D, Function.Injective φ ∧
+    (∀ y : D, Continuous fun s ↦ φ s y) ∧
+    (∀ s, IsNonarchimedean (φ s) ∧ φ s (p : D) = (p : ℝ)⁻¹) ∧
+    (∀ s, ∀ y : D, (y : Ω F) ∈ Kbar k F → φ s y = φ 0 y) ∧
+    ∀ y : D, φ 0 y ≤ 1 ↔ (y : Ω F) ∈ U
+
+open scoped NNReal in
+/-- Regard a nonnegative real valuation as a multiplicative seminorm.
+Both parametrizing a circuit and changing its marked point use this map. -/
+def valuationSeminorm {M : Type} [Field M] (v : Valuation M ℝ≥0) :
+    MulRingSeminorm M where
+  toFun a := v a
+  map_zero' := by simp
+  map_one' := by simp
+  map_mul' a b := by simp
+  add_le' a b := by
+    exact_mod_cast (v.map_add a b).trans (max_le (by simp) (by simp))
+  neg' a := by rw [v.map_neg]
+
+open scoped Pointwise NNReal in
+variable {p k F} in
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- Conjugation preserves the intermediate Galois field, the horizontal
+value groups, and the normalization of the seminorms on the circuit. -/
+theorem exists_conjugate_circuit [CharZero k]
+    {E D : IntermediateField K₀ (Ω F)}
+    (hE : IsGalois K₀ E) (hED : E ≤ D) (hd : FiniteDimensional K₀ D)
+    (het : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ D, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    {U U' : ValuationSubring (Ω F)}
+    (v : AddCircle (1 : ℝ) → Valuation D ℝ≥0) (hv : Function.Injective v)
+    (hcont : ∀ y : D, Continuous fun s ↦ v s y)
+    (hnorm : ∀ s, (v s (p : D) : ℝ) = (p : ℝ)⁻¹)
+    (s : AddCircle (1 : ℝ))
+    (hconst : ∀ t, ∀ y : D, (y : Ω F) ∈ Kbar k F → v t y = v s y)
+    (hmem : ∀ y : D, v s y ≤ 1 ↔ (y : Ω F) ∈ U')
+    (hc : U'.comap (algebraMap K₀ (Ω F)) = U.comap (algebraMap K₀ (Ω F))) :
+    ∃ D' : IntermediateField K₀ (Ω F), E ≤ D' ∧ FiniteDimensional K₀ D' ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ D', ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      OnCircuit p D' U := by
+  let := hE
+  let := hd
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have : IsGalois F (Ω F) := IsAlgClosure.isGalois F (Ω F)
+  obtain ⟨g, hg⟩ := Standard.exists_smul_eq_of_comap_eq (K := K₀) hc
+  let D' := D.map g.toAlgHom
+  let e : D ≃ₐ[K₀] D' := D.equivMap g.toAlgHom
+  have he (x : D') : (e.symm x : Ω F) = g.symm (x : Ω F) := by
+    apply g.injective
+    rw [g.apply_symm_apply]
+    exact congrArg (fun z : D' ↦ (z : Ω F)) (e.apply_symm_apply x)
+  refine ⟨D', ?_, inferInstance, ?_, ?_⟩
+  · intro x hx
+    refine ⟨g.symm x, hED ?_, g.apply_symm_apply x⟩
+    let y : E := ⟨x, hx⟩
+    rw [← g.symm.restrictNormal_apply E y]
+    exact (g.symm.restrictNormal E y).property
+  · rintro P V hV _ ⟨y, hy, rfl⟩
+    have hV' : LiesOver k F (g⁻¹ • V) P := by
+      intro x
+      have hfix : g (algebraMap F (Ω F) x) = algebraMap F (Ω F) x :=
+        (g.restrictScalars F).commutes x
+      rw [ValuationSubring.mem_inv_pointwise_smul_iff, AlgEquiv.smul_def, hfix]
+      exact hV x
+    obtain ⟨a, ha⟩ := het P _ hV' y hy
+    have hfix : g (a : Ω F) = (a : Ω F) := g.commutes a
+    have heq : (g⁻¹ • V).valuation.IsEquiv (V.valuation.comap g.toRingEquiv.toRingHom) := by
+      apply Valuation.isEquiv_of_val_le_one
+      intro z
+      rw [ValuationSubring.valuation_le_one_iff, ValuationSubring.mem_inv_pointwise_smul_iff,
+        AlgEquiv.smul_def, Valuation.comap_apply, ValuationSubring.valuation_le_one_iff]
+      rfl
+    have cmp (x z : Ω F) :
+        (g⁻¹ • V).valuation x ≤ (g⁻¹ • V).valuation z ↔ V.valuation (g x) ≤ V.valuation (g z) :=
+      heq x z
+    refine ⟨a, ?_⟩
+    have he' := le_antisymm ((cmp y a).mp ha.le) ((cmp a y).mp ha.ge)
+    rw [hfix] at he'
+    exact he'
+  · let f : D' →+* D := e.symm.toRingEquiv.toRingHom
+    refine ⟨fun t ↦ valuationSeminorm ((v (t + s)).comap f), ?_, ?_, ?_, ?_, ?_⟩
+    · intro t t' h
+      refine add_right_cancel (show t + s = t' + s from ?_)
+      apply hv
+      apply DFunLike.ext
+      intro y
+      have heq : v (t + s) (e.symm (e y)) = v (t' + s) (e.symm (e y)) :=
+        NNReal.eq (DFunLike.congr_fun h (e y))
+      simpa only [AlgEquiv.symm_apply_apply] using heq
+    · intro y
+      exact NNReal.continuous_coe.comp
+        ((hcont (e.symm y)).comp (continuous_id.add continuous_const))
+    · intro t
+      constructor
+      · intro x y
+        change (((v (t + s)).comap f) (x + y) : ℝ) ≤
+          max (((v (t + s)).comap f) x : ℝ) (((v (t + s)).comap f) y : ℝ)
+        exact_mod_cast ((v (t + s)).comap f).map_add x y
+      · change (v (t + s) (f (p : D')) : ℝ) = _
+        rw [map_natCast]
+        exact hnorm _
+    · intro t y hy
+      dsimp only
+      rw [zero_add]
+      have hfix : g.symm (y : Ω F) = (y : Ω F) :=
+        g.symm.commutes ⟨y, IntermediateField.subset_adjoin F _ hy⟩
+      exact congrArg ((↑) : ℝ≥0 → ℝ) (hconst (t + s) (e.symm y) (by rwa [he, hfix]))
+    · intro y
+      change (v (0 + s) (e.symm y) : ℝ) ≤ 1 ↔ (y : Ω F) ∈ U
+      rw [zero_add, ← hg, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
+        AlgEquiv.smul_def, AlgEquiv.aut_inv, ← he]
+      exact_mod_cast hmem (e.symm y)
+
+/-- The preliminary cover of *The p-adic section conjecture* (6 October 2026), §4,
+`lem:stable-edge-root` (lines 145–178 of `04-tame-roots.tex`), at the irrational level of
+`lem:etale-collars`. As in `exists_etale_expansion_of_genus_on_both_sides` below, the genus
+bounds put the restriction of `U` on an edge. For a nonseparating edge take `D = E`.
+For a bridge, take a connected unramified cover of each side of the same prime degree
+different from `p`. Matching the fibres of the two boundary marks gives parallel lifts of
+the bridge between the connected sides, so every lift belongs to a circuit. Lift the
+covering of metrized complexes by Amini–Baker–Brugallé–Rabinoff, *Lifting harmonic
+morphisms I*, Theorem 7.7, and descend by SGA 1, Exposé X, Corollary 1.8.
+
+This needs further decomposition. -/
+theorem exists_etale_circuit_of_genus_on_both_sides [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)))
+    (x₁ x₂ : ℝ) (hx₁ : 0 < x₁) (hx₁x : x₁ < x) (hxx₂ : x < x₂)
+    (V₁ V₂ : ValuationSubring (Ω F)) (hV₁ : AtCollarLevel p W u x₁ V₁) (hr₁ : IsCoatom V₁)
+    (hV₂ : AtCollarLevel p W u x₂ V₂) (hr₂ : IsCoatom V₂)
+    (E : IntermediateField K₀ (Ω F)) (hE : FiniteDimensional K₀ E) (hgal : IsGalois K₀ E)
+    (het : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ E, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom E) (V₁.comap (algebraMap E (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom E) (V₂.comap (algebraMap E (Ω F))))
+    (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W u x U) (hrU : IsCoatom U) :
+    ∃ D : IntermediateField K₀ (Ω F), E ≤ D ∧ FiniteDimensional K₀ D ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ D, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      OnCircuit p D U := by
+  sorry
+
+/-- An alternative to the nonseparating construction in *The p-adic section conjecture*
+(6 October 2026), §4, `lem:stable-edge-root` (lines 101–144 of `04-tame-roots.tex`).
+The manuscript lifts a cover of metrized complexes. Here we seek a Kummer class on
+`D` itself. The horizontal orders of the function are multiples of `ℓ`, while its slope
+on the edge through the irrational point is prime to `ℓ`. Thus its value is not an
+`ℓ`-th power in the value group of `D`, by `lem:annular-unit`.
+
+On a split regular semistable model subdivide each oriented circuit edge into `ℓ`
+equal parts and label successive vertices by `0, 1, …, ℓ - 1, 0`, using zero off
+the circuit. The vertical divisor has component degrees divisible by `ℓ` by the graph
+Laplacian formula. After base change to the valuation ring of the algebraic closure of
+the constants, test divisibility of its class by the Kummer boundary (`Mu.c1_zero_iff`)
+and proper base change (`EtProperBaseChange.qiso`). On the closed fibre, excision
+reduces the test to the smooth components, where the boundary is degree modulo `ℓ`
+(`Mu.Curves.prime`, equivalently use divisibility of Pic⁰ as in Milne, *Abelian
+Varieties*, Theorem 8.2). See `Standard/PicardDivisibility.lean` for the Lean proofs.
+Trivializing at the generic point gives the function, whose slope is the difference
+of adjacent labels modulo `ℓ`.
+
+This needs further decomposition. -/
+theorem exists_detected_class_on_circuit [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hx : 0 < x) (hxi : Irrational x)
+    (D : IntermediateField K₀ (Ω F)) (hD : FiniteDimensional K₀ D)
+    (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W u x U) (hrU : IsCoatom U)
+    (hc : OnCircuit p D U) :
+    ∃ g ∈ D, (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∃ c ∈ D, V.valuation g = V.valuation c ^ ℓ) ∧
+      ∀ c ∈ D, U.valuation g ≠ U.valuation c ^ ℓ := by
+  sorry
+
 /-- **Expansion factors on a stable node annulus**, *The p-adic section conjecture* (6 October
 2026), §4, `lem:stable-edge-root` (lines 69–188 of `04-tame-roots.tex`) with
 `lem:annular-unit`, at the irrational level of `lem:etale-collars`. Let `E` be a finite Galois
@@ -1392,11 +1590,9 @@ powers of the value of `S`, and the value of `R` is not among them. The function
 in the completed residue fields, so `b ∈ E` and `y ∈ Y` can be taken with the values of `S` and
 `R`.
 
-This needs further decomposition, for example into: the value groups at an irrational level (for
-`D` finite over `K₀`, those of the constants and one more generator); the skeleton step;
-`lem:stable-edge-root` as a cover with expansion factor `ℓ` above the edge (O. Amini, M. Baker,
-E. Brugallé, J. Rabinoff, *Lifting harmonic morphisms I*, Res. Math. Sci. 2 (2015), Theorem 7.7);
-and the descent to `k̄`. -/
+For the single point needed here we use the preliminary cover and the cyclic class on a
+circuit separately. The least positive power of the radical with value in the value group
+of `E` gives the required expansion by `exists_etale_expansion_of_detected_class`. -/
 theorem exists_etale_expansion_of_genus_on_both_sides [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -1419,7 +1615,12 @@ theorem exists_etale_expansion_of_genus_on_both_sides [CharZero k]
         ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
       ∃ y ∈ Y, ∃ b ∈ E, U.valuation y ^ ℓ = U.valuation b ∧
         ∀ c ∈ E, U.valuation y ≠ U.valuation c := by
-  sorry
+  obtain ⟨D, hED, hD, hetD, hc⟩ := exists_etale_circuit_of_genus_on_both_sides p k F hF hg W
+    hW hp hr u hu x hxi huniq x₁ x₂ hx₁ hx₁x hxx₂ V₁ V₂ hV₁ hr₁ hV₂ hr₂ E hE hgal het hg₁
+    hg₂ U hU hrU
+  obtain ⟨g, hg, hdiv, hdet⟩ := exists_detected_class_on_circuit p k F hF W hW hp hr ℓ hℓ ho
+    hne u hu x (hx₁.trans hx₁x) hxi D hD U hU hrU hc
+  exact exists_etale_expansion_of_detected_class hF hℓ hED hetD hg hdiv hdet
 
 /-- **Local degree on a stable edge**, *The p-adic section conjecture*
 (6 October 2026), §4, `lem:stable-edge-root` (lines 69–190 of
