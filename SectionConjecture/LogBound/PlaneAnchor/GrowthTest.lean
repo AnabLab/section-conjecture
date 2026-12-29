@@ -53,6 +53,7 @@ structure Sheet (c : Contour) where
   trace : ∀ s t, arc.v (s, t) = mark s (c.l t)
 
 open OAI.AlgebraicGeometry.ZilberPink.Transport in
+omit [Finite ι] [Finite τ] in
 include P in
 private lemma radial_section_unit : IsUnit ((radial f).coeff 0) := by
   obtain ⟨j, hj, ht, hv⟩ := P.sectionAt (fun _ => 0)
@@ -72,6 +73,7 @@ private lemma radial_section_unit : IsUnit ((radial f).coeff 0) := by
   have := P.away
   exact (IsLocalization.Away.algebraMap_isUnit (S := P.Y.A) f).map j.ψ
 
+omit [Finite ι] [Finite τ] in
 include P in
 private lemma section_disc : Disc f := by
   have h := radial_section_unit P
@@ -137,7 +139,7 @@ theorem on_disc (c : Contour) : Disc f ∧ Nonempty (Sheet P c) := by
       (timePoint_apply P (S.H.loc a.1) (w a) (hn a) (hf a) b)
   let mark (s : S.H.Mark) (u : ℂ) := if hu : u ∈ logs then v (s, ⟨u, hu⟩) else v₀
   have hm (s : S.H.Mark) (u : ℂ) (hu : u ∈ logs) : mark s u = v (s, ⟨u, hu⟩) :=
-    dif_pos hu
+    dite_eq_left hu
   let path : C(S.H.Mark × ℝ, S.H.Mark × logs) :=
     ⟨fun a => (a.1, ⟨c.l a.2, hl a.2⟩),
       continuous_fst.prodMk ((c.continuous_l.comp continuous_snd).subtype_mk (fun a => hl a.2))⟩
@@ -263,6 +265,7 @@ private theorem matches_of_germ {H : Hall} {N : Matrix n n ℚ} {U : H.Pt → Ma
     (1 + angle r u • N.map φ) * ((C.g s).val.map φ * W (Complex.exp u))
   rw [Matrix.mul_assoc, hu, ← Matrix.mul_assoc, twist, Matrix.mul_assoc]
 
+omit [Finite ι] [Finite τ] in
 private theorem scaled_slice (P : PlaneChart S z f) (D : Disc f) (s : S.H.Mark) :
     ∃ d : S.H.Mark × ℂ → P.Y.H.Pt, ∀ᶠ x in 𝓝 (s, (0 : ℂ)),
       ContinuousAt d x ∧ ∀ a, d x (P.p a) =
@@ -301,7 +304,7 @@ private theorem scaled_slice (P : PlaneChart S z f) (D : Disc f) (s : S.H.Mark) 
     simp only [hq]
     exact (hg b).comp continuous_subtype_val
   let d (x : S.H.Mark × ℂ) := if hx : x ∈ B then y ⟨x, hx⟩ else P.Y.H.a
-  have he (x : ↥B) : d x.val = y x := dif_pos x.property
+  have he (x : ↥B) : d x.val = y x := dite_eq_left x.property
   have hd : ContinuousOn d B :=
     continuousOn_iff_continuous_domRestrict.mpr (hy.congr fun x => (he x).symm)
   refine ⟨d, ?_⟩
@@ -325,7 +328,7 @@ private theorem tail_change {Y : Type} [TopologicalSpace Y] [LocallyPathConnecte
   obtain ⟨I, hI, small⟩ := Filter.mem_comap.mp hq
   obtain ⟨r, bound⟩ := mem_atBot_sets.mp hI
   let D := {u : ℂ | u.re ≤ r}
-  have half : IsConnected D := (convex_halfSpace_re_le r).isConnected ⟨r, le_rfl⟩
+  have half : IsConnected D := (convex_halfSpace_re_le r).isConnected ⟨(r : ℂ), by simp⟩
   have prop (x : Y × ℂ) (hx : x ∈ O ×ˢ D) :=
     h (sub hx.1) (y := x.2) (small (show x.2.re ∈ I from bound _ hx.2))
   obtain ⟨g, hg⟩ := constant_change_on (conn.isConnected.prod half) A B
@@ -347,6 +350,7 @@ private theorem q_angle {r : ℝ} (hr : 0 < r) (u : ℂ) :
   rw [Puiseux.q, angle, mul_div_cancel₀ _ hn, Complex.exp_add, ← Complex.ofReal_exp,
     Real.exp_log hr]
 
+omit [Finite ι] [Finite τ] in
 /-- Identify the mark of the logarithmic lift in the unpunctured chart
 by testing exactly the original polynomial coordinates. -/
 private theorem sheet_point (L : Sheet P c) (t : S.H.Mark) (u : ℂ) (hu : u ∈ logs)
@@ -395,7 +399,7 @@ private theorem scaled_expansion (h : P.Boundary V N U) (L : Sheet P c) (s : S.H
     obtain ⟨g, _, eq⟩ := h.compare_on_face _ at0 B W patch
     rw [data.1] at eq
     exact ⟨(patch.self_of_nhds.1.comp hdt.1).comp
-      (continuousAt_id.prodMk continuousAt_const), g, eq⟩
+      (f := fun y : S.H.Mark => (y, (0 : ℂ))) (continuousAt_id.prodMk continuousAt_const), g, eq⟩
   · filter_upwards [hd, info, td.eventually hw] with x hx data patch
     refine ⟨patch.1.comp hx.1, ?_⟩
     intro u hu eq
