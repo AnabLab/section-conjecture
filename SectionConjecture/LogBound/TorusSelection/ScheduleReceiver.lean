@@ -127,7 +127,16 @@ in `AtFees`. In the empty case any nonnegative bound suffices. -/
 theorem schedule_receiver {I : ℕ → Type} [∀ j, Finite (I j)]
     (fees : ∀ j, I j → ReceiverFees) :
     ∃ K₁ : ℕ → ℝ, ∀ j, 0 ≤ K₁ j ∧ ∀ i, (fees j i).Covers (K₁ j) := by
-  sorry
+  let price (f : ReceiverFees) := 5 / 3 * (1 + 3 * f.ramp) + f.reset + (f.transfer + f.last)
+  have bound (j : ℕ) : ∃ r : ℝ, 0 ≤ r ∧ ∀ i, price (fees j i) ≤ r := by
+    obtain ⟨r, hr⟩ := ((Set.finite_range fun i => price (fees j i)).insert 0).bddAbove
+    exact ⟨r, hr (Set.mem_insert _ _), fun i => hr (Set.mem_insert_of_mem _ ⟨i, rfl⟩)⟩
+  choose K₁ pos fits using bound
+  refine ⟨K₁, fun j => ⟨pos j, fun i => ⟨fits j i, ?_⟩⟩⟩
+  intro h d K Z S J _ _ d₀ _ b i' C _ Lf i₀ P _ β s p Xc _ Rg nr lp τp L F
+  intro last transfer T first second ρ data
+  exact F.receiver_gates last transfer T first second data.same data.pos data.values
+    data.ramp data.reset data.lastGate data.transferGate (fits j i)
 
 end
 end SectionConjecture.LogBound.MarkedWindows
