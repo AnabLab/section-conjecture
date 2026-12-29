@@ -298,8 +298,11 @@ theorem paidCharts_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
         letI := (y.V i).laws
         let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
         ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
-          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S}
-          (σ : SeedEstimates.ArchSlice.ReadAt
+          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
+          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
+            (k₀ i) (v.σ i) →
+          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
+          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
             (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
           HEq σ (s.read ν j l₁) →
           ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
@@ -333,7 +336,7 @@ theorem paidCharts_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     rfl
   have rex := (issue i ν (s.alt ν) j hj (Fin.cast h l)).exists_read
     σex.choose σex.choose_spec.2.1 (base₀ i).2.2.1
-  have m := Classical.choice (meas s valid hday ν j hj x₀ b h σex.choose σex.choose_spec.1
+  have m := Classical.choice (meas s valid hday ν j hj x₀ b h rfl rfl σex.choose σex.choose_spec.1
     rex.choose rex.choose_spec.1 rex.choose_spec.2.1 rex.choose_spec.2.2.1)
   have pr := PhysicalLayer.BandCharts.of_issue v fr.common (left i x₀) (P := radius)
     (issue i ν (s.alt ν) j hj (Fin.cast h l)) (consts i ν (s.alt ν) j hj l)
@@ -384,8 +387,11 @@ theorem ordinaryPick_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
         letI := (y.V i).laws
         let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
         ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
-          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S}
-          (σ : SeedEstimates.ArchSlice.ReadAt
+          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
+          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
+            (k₀ i) (v.σ i) →
+          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
+          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
             (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
           HEq σ (s.read ν j l₁) →
           ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
