@@ -81,8 +81,8 @@ theorem centered [T2Space (r.I.Z.pt pt)]
 
 variable (A : F.Centered F.moving) (A₀ : F.Centered F.reference)
 
-local notation "v₁" => (⟨(p, g, (0 : ℂ)), mem_of_mem_nhds F.moving.nh⟩ : ↥F.moving.V)
-local notation "v₀" => (⟨(p, 0, (0 : ℂ)), mem_of_mem_nhds F.reference.nh⟩ : ↥F.reference.V)
+local notation "v₁" => (Subtype.mk (p, g, (0 : ℂ)) (mem_of_mem_nhds F.moving.nh) : ↥F.moving.V)
+local notation "v₀" => (Subtype.mk (p, 0, (0 : ℂ)) (mem_of_mem_nhds F.reference.nh) : ↥F.reference.V)
 local notation "family" => (fun t => Sol.toRingHom (e t))
 local notation "leg" => AxisDomains.NormalizedPaths.legEnd S
 

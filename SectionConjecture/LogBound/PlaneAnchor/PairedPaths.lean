@@ -52,10 +52,13 @@ local notation "F" => analyticPencil e (r.p.ψ ∘ W.a) b
 local notation "par" => (B × (Terms d → ℂ) × ℂ)
 
 variable {O : Type} [TopologicalSpace O] {g : Terms d → ℂ}
-    {U K V : Set par} {ρ : ℝ}
-    {Hc : Node.Chart.Cuts F (fun i : Option G => (D.chart i).chart g)
+    {U K V : Set (B × (Terms d → ℂ) × ℂ)} {ρ : ℝ}
+    {Hc : Node.Chart.Cuts (analyticPencil e (r.p.ψ ∘ W.a) b)
+      (fun i : Option ((S.o ⊕ S.a) ⊕ Unit) => (D.chart i).chart g)
       U K ρ (fun _ => u) (fun _ => u)}
-    {f : par → Terms d → ℂ} {C₀ : Completion F U f} {i : C(r.I.Z.pt pt, total U f)}
+    {f : (B × (Terms d → ℂ) × ℂ) → Terms d → ℂ}
+    {C₀ : Completion (analyticPencil e (r.p.ψ ∘ W.a) b) U f}
+    {i : C(r.I.Z.pt (J.seat x), total U f)}
     {P : Hc.Product (fun t : total U f => t.val.1) C₀.j V O}
     {h : (p, g, (0 : ℂ)) ∈ V} (Z : P.Slice ⟨(p, g, 0), h⟩ i)
 
@@ -76,11 +79,11 @@ theorem curveArc_labels [CompactSpace O] [T2Space (r.I.Z.pt pt)]
       (T.curve.ext (A.curve (.inl (some j))) (A.curve (legEnd S j))).source
   by_cases hj : pencilSigns S j = 1
   · have he : legEnd S j = .inl none := by simp [legEnd, hj]
-    rw [if_pos hj, he]
+    rw [ite_eq_left hj, he]
     exact A.curve_high Z image E hu none (T.curveArc j (.inl none) 1)
       (T.curve.ext (A.curve (.inl (some j))) (A.curve (.inl none))).target
   · have he : legEnd S j = .inr ⟨j, hj⟩ := by simp [legEnd, hj]
-    rw [if_neg hj, he]
+    rw [ite_eq_right hj, he]
     exact A.curve_low Z image E hu ⟨j, hj⟩ (T.curveArc j (.inr ⟨j, hj⟩) 1)
       (T.curve.ext (A.curve (.inl (some j))) (A.curve (.inr ⟨j, hj⟩))).target
 

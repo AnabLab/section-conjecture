@@ -29,9 +29,11 @@ variable {d : ℕ} {R S : Type} [CommRing R] [NormedAddCommGroup S] [NormedSpace
 local notation "F" => (analyticPencil e a b)
 local notation "par" => (S × (Terms d → ℂ) × ℂ)
 
-variable {N : (E ⊕ B ⊕ E) → par × ℂ × ℂ → ℂ}
-    {U K V U₀ K₀ V₀ : Set par} {r r₀ : ℝ} {u v : Option E → ℂ}
-    {π : X → par} {π₀ : X₀ → par} {j : C((F).locus U, X)} {j₀ : C((F).locus U₀, X₀)}
+variable {N : (E ⊕ B ⊕ E) → (S × (Terms d → ℂ) × ℂ) × ℂ × ℂ → ℂ}
+    {U K V U₀ K₀ V₀ : Set (S × (Terms d → ℂ) × ℂ)} {r r₀ : ℝ} {u v : Option E → ℂ}
+    {π : X → (S × (Terms d → ℂ) × ℂ)} {π₀ : X₀ → (S × (Terms d → ℂ) × ℂ)}
+    {j : C((analyticPencil e a b).locus U, X)}
+    {j₀ : C((analyticPencil e a b).locus U₀, X₀)}
 
 /-- One analytic section at the base point closes both sets of vertices. -/
 theorem paired_closed_tests

@@ -54,9 +54,11 @@ variable (F : PairedExterior r L m lat u s g e mark ref)
 local instance : IsNoetherianRing L.P.star.U.H.A :=
   Algebra.FiniteType.isNoetherianRing L.P.star.U.H.E L.P.star.U.H.A
 
-variable {k : Terms d → ℂ} {μ : par → ℂ → L.P.star.U.H.Mark}
-    {win : Node.Chart.SeamWindow eqn (fun i : Option G => (F.axes.chart i).chart k) p k}
-    {D : Node.CutReading eqn (fun i : Option G => (F.axes.chart i).chart k) p k F.N
+variable {k : Terms d → ℂ} {μ : ((ι → ℂ) × (Terms d → ℂ) × ℂ) → ℂ → L.P.star.U.H.Mark}
+    {win : Node.Chart.SeamWindow (analyticPencil (fun t => Sol.toRingHom (e t)) (r.p.ψ ∘ W.a) b)
+      (fun i : Option ((S.o ⊕ S.a) ⊕ Unit) => (F.axes.chart i).chart k) (J.loc s ∘ y) k}
+    {D : Node.CutReading (analyticPencil (fun t => Sol.toRingHom (e t)) (r.p.ψ ∘ W.a) b)
+      (fun i : Option ((S.o ⊕ S.a) ⊕ Unit) => (F.axes.chart i).chart k) (J.loc s ∘ y) k F.N
       win F.reading_radius (fun _ => F.radius) (fun _ => F.radius) F.cuts.c}
 
 local notation "centre" => (p, k, (0 : ℂ))
