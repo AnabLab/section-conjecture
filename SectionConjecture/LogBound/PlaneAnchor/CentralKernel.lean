@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
 import SectionConjecture.LogBound.PlaneAnchor.KernelSpread
 import SectionConjecture.LogBound.PlaneAnchor.NodalNumerator
+import SectionConjecture.LogBound.PlaneAnchor.NodalChart
 import SectionConjecture.LogBound.PlaneAnchor.JoinedAdjoints
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
 
@@ -71,23 +72,6 @@ structure KernelData (m : ℕ) where
   D : Fin m → MvPolynomial (Fin 2) R
   eqn : ∀ k, W.Representative σ u (basis.W.col k) (P k) (Q k) (D k)
 
-section Nodal
-
-variable {A : Type} [CommRing A]
-
-private theorem eval_dehom (F : MvPolynomial (Fin 3) A) (z : Fin 2 → A) :
-    eval z (dehom F) = eval ![z 1, 1, z 0] F := by
-  have h : (eval z).comp dehom = eval ![z 1, 1, z 0] := by
-    ext i
-    · simp [dehom]
-    · fin_cases i <;> simp [dehom]
-  exact DFunLike.congr_fun h F
-
-private theorem dehom_partial (F : MvPolynomial (Fin 3) A) :
-    pderiv 1 (dehom F) = dehom (pderiv 0 F) ∧ pderiv 0 (dehom F) = dehom (pderiv 2 F) :=
-  ⟨affine_partial F ![X 1, 1, X 0] 0 1 (by intro k; fin_cases k <;> simp [pderiv_X]),
-    affine_partial F ![X 1, 1, X 0] 2 0 (by intro k; fin_cases k <;> simp [pderiv_X])⟩
-
 /-- A polynomial vanishing along the joining line, and at the nodes away from it, is the
 numerator of a differential with zero `dx` coefficient on the line. The nodal equation is
 tested on one complex fibre, where all its singular points are labelled. -/
@@ -100,15 +84,15 @@ private theorem nodal_representative {K N : Type} [Field K] [Algebra K ℂ] [Fin
       D * dehom (form a) ∧ onJoining P = 0 := by
   have value (F : MvPolynomial (Fin 3) K) (z : Fin 2 → ℂ) : aeval z (dehom F) =
       eval ![z 1, 1, z 0] (MvPolynomial.map (algebraMap K ℂ) F) := by
-    rw [aeval_def, eval₂_eq_eval_map, map_dehom, eval_dehom]
+    rw [aeval_def, eval₂_eq_eval_map, map_dehom, eval_affine]
   -- The singular points of the complex fibre are the labels.
   have label (z : Fin 2 → ℂ) (h : aeval z (dehom (form a)) = 0)
       (hx : aeval z (pderiv 0 (dehom (form a))) = 0)
       (hy : aeval z (pderiv 1 (dehom (form a))) = 0) :
       ∃ e, algebraMap K ℂ ∘ ν e = ![z 1, 1, z 0] := by
     rw [value, map_form] at h
-    rw [(dehom_partial _).2, value, ← pderiv_map, map_form] at hx
-    rw [(dehom_partial _).1, value, ← pderiv_map, map_form] at hy
+    rw [pderiv_x_dehom, value, ← pderiv_map, map_form] at hx
+    rw [pderiv_y_dehom, value, ← pderiv_map, map_form] at hy
     exact node.off _ _ h hy hx
   obtain ⟨P, Q, D, rep⟩ := nodal_numerator (L := ℂ) (dehom (form a)) (pderiv 0 (dehom (form a)))
     (pderiv 1 (dehom (form a))) p fun z h hx hy => by
@@ -131,7 +115,7 @@ private theorem nodal_representative {K N : Type} [Field K] [Algebra K ℂ] [Fin
           rw [he, ← value, hz, aeval_algebraMap_apply]
           rfl
         have h := congrArg (algebraMap K ℂ) hess
-        simp only [(dehom_partial _).1, (dehom_partial _).2, comm, map_sub, map_mul, map_zero, test,
+        simp only [pderiv_y_dehom, pderiv_x_dehom, comm, map_sub, map_mul, map_zero, test,
           ← pderiv_map, map_form] at h
         linear_combination h
   -- The equation is `y` times the other component, which is not singular along the line.
@@ -154,8 +138,6 @@ private theorem nodal_representative {K N : Type} [Field K] [Algebra K ℂ] [Fin
     exact ⟨e, (algebraMap K ℂ).injective (congrFun he 2)⟩
   choose e he using on
   exact not_injective_infinite_finite e fun x y hxy => (he x).symm.trans (hxy ▸ he y)
-
-end Nodal
 
 /-- Apply joining_zero to the restricted column to obtain vanishing
 also at the omitted node. Use nodal_numerator over the fraction field,
