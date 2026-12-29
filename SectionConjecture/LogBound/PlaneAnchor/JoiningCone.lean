@@ -13,7 +13,7 @@ set_option autoImplicit false
 noncomputable section
 
 namespace SectionConjecture.LogBound.PlaneAnchor.Relative
-open AlgebraicGeometry CategoryTheory OAI.NumberTheory.Transcendence Cell SFT
+open AlgebraicGeometry CategoryTheory OAI.NumberTheory.Transcendence Cell SFT Betti
 open SectionConjecture.LogBound.AbelianPanel.TwoMarks
 
 /-- Two cone maps with the same first component differ by a descent through the cone. -/
@@ -27,12 +27,11 @@ private lemma coneMap_sub_desc {S : Scheme.{0}} {A B A' B' : Cell (SFT S)} (f : 
 /-- Restrict a marked relative lift to the two components. The class on
 the line is a boundary. Its coefficient corrects the class on the curve,
 with one minus sign. No basis or period is assumed. -/
-theorem joining_cone {S : Scheme.{0}} {C J Z : SFT S}
+theorem joining_cone_of_contraction {S : Scheme.{0}} {C J Z : SFT S}
     (x : Option Unit → (SFT.base S ⟶ C)) (y : Option Unit → (SFT.base S ⟶ J))
     (z : Option Unit → (SFT.base S ⟶ Z))
     (c : C ⟶ Z) (l : J ⟶ Z) (hc : ∀ i, x i ≫ c = z (id i))
     (hl : ∀ i, y i ≫ l = z (id i)) (s : S.pt ℂ) (R : Type) [CommRing R]
-    (hJ : Subsingleton ((single J).HB s R 1))
     (a : (cell x).HB s R 1) (d : (Z.markCell z).HB s R 1) :
     let T := single (SFT.base S)
     let row := fun i => Cell.plus.lift (singleMap (x i)) (-singleMap (y i))
@@ -55,9 +54,28 @@ theorem joining_cone {S : Scheme.{0}} {C J Z : SFT S}
   -- Any endomorphism of the base over itself is the identity.
   have hbase (v : SFT.base S ⟶ J) : v ≫ J.toBase = 𝟙 _ :=
     (SFT.hom_base _).trans (SFT.hom_base _).symm
-  -- The line restriction is the boundary of a constant, since the line has no `H¹`.
+  -- At the closing component the contraction factors through the base.
+  have hz : pullB s R 1 (inCone (diff y))
+      (pullB s R 1 (toMarks y ≫ markCellMap l id hl) d) = 0 := by
+    have : Nonempty ((SFT.base S).pt s) := ⟨SFT.basePt _⟩
+    have : Subsingleton (Betti.cohom R ((SFT.base S).pt s) 1) :=
+      Betti.cohom_subsingleton_contractible (by decide)
+    have hb := (singleB s R 1 (SFT.base S)).injective.subsingleton
+    have e : inCone (diff y) ≫ toMarks y ≫ markCellMap l id hl =
+        Cell.plus.inr (single C) (single J) ≫ inCone f ≫ coneDesc f π zero ≫
+          inCone (singleMap (markMap z)) := by
+      rw [toMarks_inCone_assoc, markCellMap, Cell.pairMap, inCone_coneMap, inCone_desc_assoc,
+        show π = Cell.plus.desc (singleMap c) (singleMap l) from rfl,
+        Cell.plus.inr_desc_assoc]
+    rw [← pullS_comp_apply, e, pullS_comp_apply, pullS_comp_apply, ← hrel,
+      ← pullS_comp_apply, ← pullS_comp_apply, Category.assoc,
+      show u = coneMap f (diff x) (Cell.plus.fst T T) b sq from rfl,
+      inCone_coneMap, ← Category.assoc,
+      show b = Cell.plus.desc (𝟙 (single C)) (singleMap J.toBase ≫ singleMap (x none)) from rfl,
+      Cell.plus.inr_desc, Category.assoc, pullS_comp_apply]
+    rw [hb.elim (pullB s R 1 (singleMap (x none) ≫ inCone (diff x)) a) 0, map_zero]
   obtain ⟨k, hk⟩ := (Cell.exact_δS_pullS (SFT.anFunctor s) R (diff y) (zero_add 1)
-    (pullB s R 1 (toMarks y ≫ markCellMap l id hl) d)).mp (hJ.elim _ _)
+    (pullB s R 1 (toMarks y ≫ markCellMap l id hl) d)).mp hz
   have hk' : δB s R (diff y) (show (0 : ℤ) + 1 = 1 from rfl) (unitB s R ((unitB s R).symm k)) =
       pullB s R 1 (toMarks y ≫ markCellMap l id hl) d := by
     rw [LinearEquiv.apply_symm_apply]
@@ -106,5 +124,32 @@ theorem joining_cone {S : Scheme.{0}} {C J Z : SFT S}
     LinearMap.congr_fun (Cell.pullS_sub ..) e
   apply hu
   rw [hrel, ← E, psub, map_sub, comp rfl, hδ, hk', comp rfl]
+
+/-- Restrict a marked relative lift to the two components. The class on
+the line is a boundary. Its coefficient corrects the class on the curve,
+with one minus sign. No basis or period is assumed. -/
+theorem joining_cone {S : Scheme.{0}} {C J Z : SFT S}
+    (x : Option Unit → (SFT.base S ⟶ C)) (y : Option Unit → (SFT.base S ⟶ J))
+    (z : Option Unit → (SFT.base S ⟶ Z))
+    (c : C ⟶ Z) (l : J ⟶ Z) (hc : ∀ i, x i ≫ c = z (id i))
+    (hl : ∀ i, y i ≫ l = z (id i)) (s : S.pt ℂ) (R : Type) [CommRing R]
+    (_hJ : Subsingleton ((single J).HB s R 1))
+    (a : (cell x).HB s R 1) (d : (Z.markCell z).HB s R 1) :
+    let T := single (SFT.base S)
+    let row := fun i => Cell.plus.lift (singleMap (x i)) (-singleMap (y i))
+    let f := Cell.plus.desc (row (some ())) (row none)
+    let b := Cell.plus.desc (𝟙 (single C)) (singleMap J.toBase ≫ singleMap (x none))
+    let π := Cell.plus.desc (singleMap c) (singleMap l)
+    ∀ (sq : Cell.plus.fst T T ≫ diff x = f ≫ b) (zero : f ≫ π = 0),
+      let u := coneMap f (diff x) (Cell.plus.fst T T) b sq
+      Function.Injective (pullB s R 1 u) →
+      pullB s R 1 u a =
+        pullB s R 1 (coneDesc f π zero ≫ inCone (singleMap (markMap z))) d →
+      ∃ t : R,
+        pullB s R 1 (toMarks y ≫ markCellMap l id hl) d =
+          δB s R (diff y) (show (0 : ℤ) + 1 = 1 from rfl) (unitB s R t) ∧
+        a = pullB s R 1 (toMarks x ≫ markCellMap c id hc) d -
+          δB s R (diff x) (show (0 : ℤ) + 1 = 1 from rfl) (unitB s R t) := by
+  exact joining_cone_of_contraction x y z c l hc hl s R a d
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative

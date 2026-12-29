@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralIndependence
+import SectionConjecture.LogBound.PlaneAnchor.ReturnRows
 import SectionConjecture.LogBound.PlaneAnchor.CentralFormsLift
 
 /-!
@@ -350,6 +351,8 @@ theorem reindex_columns (h : Realizes M U Z T)
         mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc]
     · simp [map_sum, Z.line s _ z]
 
+open SFT Analytic
+open SectionConjecture.LogBound.AbelianPanel.TwoMarks
 /-- Pull back along the same two marked points on the affine open.
 Use the component, self-node and joining versions of the row formula.
 Identify the specialized one-form on the reversed path in the two
@@ -361,7 +364,26 @@ theorem represent_signed [Geo.Comparison] {P Q : MvPolynomial (Fin 2) H.A} {k : 
     (paths : Paths (B := B) M Y.eo Y.ea s (Y.view s) p A) (t : B ⊕ G) :
     Signed M s k (A (.inr t)) ((paths.ret t).integral
       (MvPolynomial.map (H.eval s) P) (MvPolynomial.map (H.eval s) Q)) := by
-  sorry
+  have lift := Return.lift_affine (H := H) (I := I) (s := s) (Y := Y) U (paths.ret t)
+  obtain ⟨L⟩ := lift
+  have hr := Paths.return_reading (H := H) (I := I) (s := s) (Y := Y)
+    (M := M) (U := U) (A := A) (p := p) joining_path_value paths t L
+  obtain ⟨i, e, read⟩ := hr
+  have hh := AffinePart.Represents.on_lift (s := s) (Y := Y) (r := paths.ret t)
+    (P := P) (Q := Q) (z := M.D k) (U := U) h L i e
+  have hz := Return.Lift.integrate (s := s) (Y := Y) (r := paths.ret t) (U := U) L P Q
+  let f := coneMap U.g I.cone (𝟙 _) (singleMap U.j) U.sq
+  let g := Along.cone (diff L.x) U.g i (Along.singleCart L.c) e
+  unfold Signed
+  refine ⟨L.X, L.smoothX, L.x, Cell.cone U.g, f, g, L.p, L.form P Q, 0, L.F, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact read
+  · exact hh.1
+  · with_reducible exact hh.2
+  · simp only [map_zero, Analytic.Form.value_zero]
+  · exact L.smooth
+  · exact L.path
+  · exact hz
 
 end IncidenceSpread
 
