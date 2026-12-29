@@ -24,8 +24,6 @@ variable {ι S G J : Type} [Fintype J] [NormedAddCommGroup S] [NormedSpace ℂ S
     {B : J → (S × G × ℂ) × ℂ × ℂ → ℂ} {w : J → ℂ}
     {P Q : MvPolynomial (Fin 2) ℂ} {a : ι → ℂ × ℂ} {n : ℕ}
 
-local notation "Block" => PeriodBlock J (0 : ℂ) id (0 : ℂ)
-
 namespace ReadsBlock
 
 /-- Mapping a path commutes with concatenation in the given order. -/
@@ -44,7 +42,7 @@ theorem mapped_concat {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
 omit [Fintype J] in
 /-- The clock readings of the individual paths give the packed reading
 with the prescribed endpoint vertices, also after projection. -/
-theorem concat {t τ : ℂ} (E : Fin n → Block)
+theorem concat {t τ : ℂ} (E : Fin n → PeriodBlock J (0 : ℂ) id (0 : ℂ))
     (v : Fin (n + 1) → F.fibre (p,0,t))
     (q : ∀ i : Fin n, Path (v i.castSucc) (v i.succ))
     (h : ∀ i, ReadsBlock F p B (E i) t τ (q i)) :
@@ -63,7 +61,7 @@ theorem concat {t τ : ℂ} (E : Fin n → Block)
 omit [Fintype J] in
 /-- Specify a measured path by its values in the plane. Transport its
 conclusion to any lift with those same values, forgetting endpoint casts. -/
-theorem congr {t τ : ℂ} {D : Block} {x y x' y' : F.fibre (p,0,t)}
+theorem congr {t τ : ℂ} {D : PeriodBlock J (0 : ℂ) id (0 : ℂ)} {x y x' y' : F.fibre (p,0,t)}
     {q : Path x y} {q' : Path x' y'} (h : ReadsBlock F p B D t τ q)
     (e : ∀ s, (q s).val = (q' s).val) : ReadsBlock F p B D t τ q' := by
   have a : x = x' := Subtype.ext (by simpa using e 0)
@@ -99,7 +97,7 @@ theorem assemble_eq {X : Type} [TopologicalSpace X] (f : X → ℂ × ℂ)
     · exact eq _ _
 
 variable {T : TraceCharts F p a B w P Q} {γ : I → ℂ × ℂ}
-    {l r : Arc.Endpoint F p 0} {D : Block} {time logTime : I → ℂ}
+    {l r : Arc.Endpoint F p 0} {D : PeriodBlock J (0 : ℂ) id (0 : ℂ)} {time logTime : I → ℂ}
     {raw : ℂ → ℂ → I → ℂ × ℂ}
 
 /-- Lift a planar path using prescribed vertices in the actual fibre. -/
@@ -107,7 +105,7 @@ def lift (L : T.Track γ l r D time logTime raw) (i : I)
     {x y : F.fibre (p,0,time i)} (hx : x.val = l.moving (p,0,time i))
     (hy : y.val = r.moving (p,0,time i)) : Path x y where
   toFun s := ⟨L.path i s, L.fibre i s⟩
-  continuous_toFun := (L.path i).continuous.subtype_mk _
+  continuous_toFun := (L.path i).continuous.subtype_mk (L.fibre i)
   source' := Subtype.ext ((L.path i).source.trans hx.symm)
   target' := Subtype.ext ((L.path i).target.trans hy.symm)
 

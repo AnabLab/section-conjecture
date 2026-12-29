@@ -50,7 +50,7 @@ theorem lift_row (hn : 0 < n) (i : I) {t : ℂ} (ht : time i = t) :
       exact h
   let x := fun j => (⟨_, mem j⟩ : F.fibre (p,0,time i))
   let q : ∀ j : Fin n, Path (x j.castSucc) (x j.succ) := fun j =>
-    (L j).lift i rfl rfl
+    (L j).lift i (x := x j.castSucc) (y := x j.succ) rfl rfl
   refine ⟨x, q, fun _ => rfl, fun _ _ => rfl, fun s => ?_⟩
   change ((Path.concat x q).map continuous_subtype_val) s = _
   rw [ReadsBlock.mapped_concat x q Subtype.val continuous_subtype_val]

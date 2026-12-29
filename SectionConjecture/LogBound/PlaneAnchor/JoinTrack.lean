@@ -23,9 +23,7 @@ variable {ι S G J : Type} [Fintype J] [NormedAddCommGroup S] [NormedSpace ℂ S
     {B : J → (S × G × ℂ) × ℂ × ℂ → ℂ} {w : J → ℂ}
     {P Q : MvPolynomial (Fin 2) ℂ} {a : ι → ℂ × ℂ}
 
-local notation "Block" => PeriodBlock J (0 : ℂ) id (0 : ℂ)
-
-variable {D E : Block}
+variable {D E : PeriodBlock J (0 : ℂ) id (0 : ℂ)}
 
 omit [Fintype J] in
 /-- The resulting analytic clock visits the two component clocks in order. -/
@@ -57,7 +55,9 @@ theorem on_fibre {γ : I → ℂ × ℂ} (L : T.Track γ l m D time logTime raw)
   have v := L.fibre i 1
   rw [Path.source] at u
   rw [Path.target] at v
-  exact ⟨⟨_,u⟩, ⟨_,v⟩, L.lift i rfl rfl, fun _ => rfl⟩
+  let a : F.fibre (p,0,time i) := ⟨_,u⟩
+  let b : F.fibre (p,0,time i) := ⟨_,v⟩
+  exact ⟨a, b, L.lift i (x := a) (y := b) rfl rfl, fun _ => rfl⟩
 
 private theorem pair_val {X : Set (ℂ × ℂ)} {u v w : X} {α β ρ : ℂ × ℂ}
     {f : Path u v} {g : Path v w} {q : Path α β} {l : Path β ρ}

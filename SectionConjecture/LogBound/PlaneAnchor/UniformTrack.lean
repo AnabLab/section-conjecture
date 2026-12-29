@@ -25,12 +25,10 @@ variable {ι S G J : Type} [Fintype J] [NormedAddCommGroup S] [NormedSpace ℂ S
     {T : TraceCharts F p a B w P Q}
     {xy : ℝ → Fin 2 → ℂ} {h : ∀ t : I, F.central (p, (xy t 0, xy t 1)) = 0}
 
-local notation "Block" => PeriodBlock J (0 : ℂ) id (0 : ℂ)
-
 /-- A fixed central trace and clock with continuous realizations for
 every sufficiently small path of parameters. -/
 def Admits (T : TraceCharts F p a B w P Q) (g : I → ℂ × ℂ)
-    (l r : Arc.Endpoint F p 0) (D : Block) : Prop :=
+    (l r : Arc.Endpoint F p 0) (D : PeriodBlock J (0 : ℂ) id (0 : ℂ)) : Prop :=
   ∃ (U : Set ℂ) (raw : ℂ → ℂ → I → ℂ × ℂ), U ∈ 𝓝 (0 : ℂ) ∧
     ∀ {time logTime : I → ℂ}, CrossingChain.Parameters time logTime →
       (∀ i, time i ∈ U) → Nonempty (T.Track g l r D time logTime raw)
@@ -46,7 +44,7 @@ theorem coords_piece (xy : ℝ → Fin 2 → ℂ) (l r : I) :
   simp only [Track.portion, coords, Function.comp_apply, Set.Icc.coe_convexComb,
     Arc.legTime, AffineMap.lineMap_apply_module, smul_eq_mul]
 
-private theorem admit_portion {D : Block} (h : ∀ t : I, F.central (p, (xy t 0, xy t 1)) = 0)
+private theorem admit_portion {D : PeriodBlock J (0 : ℂ) id (0 : ℂ)} (h : ∀ t : I, F.central (p, (xy t 0, xy t 1)) = 0)
     (l r : I) (step : T.Piece ((fun t => (xy t 0, xy t 1)) ∘ Arc.legTime l r)
       (T.ends.vertex _ (h l)) (T.ends.vertex _ (h r)) D) :
     T.Admits (Track.portion (coords xy) l r)

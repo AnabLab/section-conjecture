@@ -26,12 +26,10 @@ variable {ι S G J : Type} [Fintype J] [NormedAddCommGroup S] [NormedSpace ℂ S
     {B : J → (S × G × ℂ) × ℂ × ℂ → ℂ} {w : J → ℂ}
     {P Q : MvPolynomial (Fin 2) ℂ} {a : ι → ℂ × ℂ}
 
-local notation "Block" => PeriodBlock J (0 : ℂ) id (0 : ℂ)
-
 /-- The affine path reads as the specified period block in any
 affine realization and after projection to the chosen space. -/
 def ReadsBlock (F : Pencil S G) (p : S) (B : J → (S × G × ℂ) × ℂ × ℂ → ℂ)
-    (E : Block) (t τ : ℂ) {x y : F.fibre (p,0,t)} (q : Path x y) : Prop :=
+    (E : PeriodBlock J (0 : ℂ) id (0 : ℂ)) (t τ : ℂ) {x y : F.fibre (p,0,t)} (q : Path x y) : Prop :=
   ∀ (Y : SchFT ℂ) (X Y' P Q : Γ(Y.X, ⊤)) (A : J → Γ(Y.X, ⊤))
     (k : C(F.fibre (p,0,t), Y.pt (Sp.pt (RingHom.id ℂ)))),
     AffineEvaluation (Y := Y) F (p,0,t) B k X Y' P Q A →
@@ -44,7 +42,7 @@ namespace TraceCharts
 /-- Keep both clocks. The first gives a continuous family at the node.
 The second is fixed by time and sheet, even for different parameter paths. -/
 structure Track (T : TraceCharts F p a B w P Q) (γ : I → ℂ × ℂ)
-    (l r : Arc.Endpoint F p 0) (E : Block)
+    (l r : Arc.Endpoint F p 0) (E : PeriodBlock J (0 : ℂ) id (0 : ℂ))
     (time logTime : I → ℂ) (raw : ℂ → ℂ → I → ℂ × ℂ) where
   path : ∀ i, Path (l.moving (p,0,time i)) (r.moving (p,0,time i))
   cont : Continuous (fun z : I × I => path z.1 z.2)
@@ -60,7 +58,7 @@ structure Track (T : TraceCharts F p a B w P Q) (γ : I → ℂ × ℂ)
       pathEval q c = pathEval u c + (R.correction (γ 1) - R.correction (γ 0))
 
 variable {T : TraceCharts F p a B w P Q}
-    {γ : I → ℂ × ℂ} {E : Block}
+    {γ : I → ℂ × ℂ} {E : PeriodBlock J (0 : ℂ) id (0 : ℂ)}
 
 set_option maxHeartbeats 400000 in
 /-- A common range of times and one common raw path for both the
