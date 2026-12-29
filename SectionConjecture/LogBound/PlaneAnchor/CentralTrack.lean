@@ -38,7 +38,7 @@ variable {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHo
 
 local notation "Z₀" => r.I.Z.pt (J.seat (J.loc s))
 local notation "F₀" => (analyticPencil (fun _ : ℂ => J.eval s) (r.p.ψ ∘ W.a) b)
-local notation "A₀" => ↥(Node.Pencil.fibre F₀ (p, 0, 0))
+local notation "A₀" => (Node.Pencil.fibre F₀ (p, 0, 0))
 
 set_option maxHeartbeats 400000 in
 /-- The affine track has a unique continuous placement in the
@@ -65,7 +65,7 @@ theorem central_track :
     rw [show (r.face e).view s ∘ k = CP.proj ∘ v from
       funext fun z => (CP.proj_of_rep (hk z)).symm]
     exact continuous_iff_continuousAt.mpr fun z =>
-      (CP.regAt_proj (k := .hol) (CP.rep_iff_proj.mp (hk z)).1).continuousAt.comp
+      (CP.regAt_proj (k := .hol) (CP.rep_ne_zero (hk z))).continuousAt.comp
         (f := v) (x := z) hv.continuousAt
   refine ⟨⟨k, cont⟩, hk, fun l hl => ContinuousMap.ext fun z => ?_⟩
   exact emb.injective ((hl z).unique (hk z))
