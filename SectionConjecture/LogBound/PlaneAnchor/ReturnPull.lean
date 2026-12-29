@@ -83,7 +83,25 @@ theorem AffinePart.Represents.on_lift [Geo.Comparison]
       pullD 1 (toMarks L.x) (pairForm (markMap L.x) 1 (L.form P Q) 0) := by
   sorry
 
+/-- The density along a plot is additive in the algebraic one-form. -/
+private theorem density_add {X : SchFT ℂ} (f : ℝ → X.pt (Sp.pt (RingHom.id ℂ))) (t : ℝ)
+    (v w : (rd (Sp.adj X.π)).cdga.Piece 1) :
+    PlotDifferential.density f t (v + w) =
+      PlotDifferential.density f t v + PlotDifferential.density f t w := by
+  simp only [PlotDifferential.density, map_add, Form.eval_add]
 
+/-- At a smooth point of a plot, the density of `a dx + b dy` is
+`a (f t) * (x ∘ f)' t + b (f t) * (y ∘ f)' t`. -/
+private theorem density_pair {X : SchFT ℂ} {f : ℝ → X.pt (Sp.pt (RingHom.id ℂ))} {t : ℝ}
+    (hf : SmoothAt f t) (a b x y : Γ(X.X, ⊤)) :
+    PlotDifferential.density f t
+        (a • (rd (Sp.adj X.π)).dx₁ x + b • (rd (Sp.adj X.π)).dx₁ y) =
+      (f t).val.evalΓ a * deriv (fun u => (f u).val.evalΓ x) t +
+        (f t).val.evalΓ b * deriv (fun u => (f u).val.evalΓ y) t := by
+  rw [density_add, PlotDifferential.density_smul hf, PlotDifferential.density_smul hf,
+    PlotDifferential.density_diff hf, PlotDifferential.density_diff hf]
+
+set_option linter.unusedSectionVars false in
 /-- Evaluate each pulled coefficient by eval_plane_cart and the two
 differentials by differentiation of the evaluated sections. Use xval
 and yval only on the open interval when taking derivatives. Equality
@@ -93,6 +111,34 @@ theorem Return.Lift.integrate (L : r.Lift U) (P Q : MvPolynomial (Fin 2) H.A) :
     (∫ t in (0 : ℝ)..1, Analytic.Ext.eval (fun _ : Fin 1 => (1 : ℝ))
       ((asForm (RingHom.id ℂ) (L.form P Q)).eval L.F t)) =
       r.integral (MvPolynomial.map (H.eval s) P) (MvPolynomial.map (H.eval s) Q) := by
-  sorry
+  rw [Return.integral]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with t h1 ht
+  rw [Set.uIoc_of_le zero_le_one] at ht
+  have hI : t ∈ Set.Icc (0 : ℝ) 1 := ⟨ht.1.le, ht.2⟩
+  -- `t` lies in the open interval, so `[0, 1]` is a neighbourhood of it.
+  have near : Set.Icc (0 : ℝ) 1 ∈ nhds t := Icc_mem_nhds ht.1 (lt_of_le_of_ne ht.2 h1)
+  have hxy : ![(L.F t).val.evalΓ (L.c.hom.appTop.hom U.x),
+      (L.F t).val.evalΓ (L.c.hom.appTop.hom U.y)] = r.xy t := by
+    rw [L.xval ⟨t, hI⟩, L.yval ⟨t, hI⟩]
+    funext i
+    fin_cases i <;> rfl
+  have dx : deriv (fun u => (L.F u).val.evalΓ (L.c.hom.appTop.hom U.x)) t =
+      deriv (fun v => r.xy v 0) t := by
+    apply Filter.EventuallyEq.deriv_eq
+    filter_upwards [near] with u hu
+    exact L.xval ⟨u, hu⟩
+  have dy : deriv (fun u => (L.F u).val.evalΓ (L.c.hom.appTop.hom U.y)) t =
+      deriv (fun v => r.xy v 1) t := by
+    apply Filter.EventuallyEq.deriv_eq
+    filter_upwards [near] with u hu
+    exact L.yval ⟨u, hu⟩
+  change PlotDifferential.density L.F t
+    (L.c.hom.appTop.hom (planeEval U.V U.x U.y P) •
+        (rd (Sp.adj L.X.π)).dx₁ (L.c.hom.appTop.hom U.x) +
+      L.c.hom.appTop.hom (planeEval U.V U.x U.y Q) •
+        (rd (Sp.adj L.X.π)).dx₁ (L.c.hom.appTop.hom U.y)) = _
+  rw [density_pair (L.smooth hI), dx, dy, eval_plane_cart L.c r.seat_eq,
+    eval_plane_cart L.c r.seat_eq, hxy, MvPolynomial.eval_map, MvPolynomial.eval_map]
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread
