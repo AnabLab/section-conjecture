@@ -64,7 +64,7 @@ theorem RayCut.of_collars {B : Type} [NormedAddCommGroup B] [NormedSpace ℂ B]
       pinch.f = D.f → Nonempty (RayMotion r L D) := by
   intro X π j P base a ha i₀ i proj₀ proj log hc hn hr hi m n T T' node s
     central smooth collars pinch same
-  obtain ⟨g, over, first, last, seam⟩ :=
+  obtain ⟨g, covers, first, last, seam⟩ :=
     P.radial_product base a log hc hn hr hi m n T T' collars pinch
   let f : C(I × O, ↥X) := P.map.comp
     ⟨fun z => (a z.1, z.2), (a.continuous.comp continuous_fst).prodMk continuous_snd⟩
@@ -77,6 +77,6 @@ theorem RayCut.of_collars {B : Type} [NormedAddCommGroup B] [NormedSpace ℂ B]
     rw [← same]
     exact first z
   · exact fun t ht o => (P.base (a t) o).trans (ha t ht)
-  · exact fun t ht z => (over t z).trans (ha t ht)
+  · exact fun t ht z => (covers t z).trans (ha t ht)
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source
