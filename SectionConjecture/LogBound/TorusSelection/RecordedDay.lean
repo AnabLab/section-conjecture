@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.PriceChange.OriginalTable
 import SectionConjecture.LogBound.TorusSelection.PacketDays
 import SectionConjecture.LogBound.TorusLevels.IssuedBelts
-import SectionConjecture.LogBound.TraceCharts.RegisteredReference
+import SectionConjecture.LogBound.TraceCharts.FixedReference
 import SectionConjecture.LogBound.TraceCharts.OrderedReading
 import SectionConjecture.LogBound.PriceChange.TicketPorts
 import SectionConjecture.LogBound.TraceCharts.SeedIssueOrder
@@ -258,7 +258,7 @@ structure Receipt where
   lineArc : ∀ l m (t : b₁.B₀ × Fin b₁.v.N), (registered.arc l m).line t.1 = (sources t).i
   lineCommon : ∀ l m (t : b₁.B₀ × Fin b₁.v.N), (registered.common l m).line t.1 = (sources t).i
   start : ∀ j, (sources j).g ((sources j).pr 0) = 1
-  rows : Rows m₀ ins ξc Ce pts b₁ order (refs.reference j i late ready).instruction.rule sources
+  rows : Rows m₀ ins ξc Ce pts b₁ order (refs.reference j i late ready).fixedInstruction.rule sources
 
 set_option maxHeartbeats 400000 in
 /-- The record of a day is at the centres of this packet. It gives back
@@ -268,43 +268,6 @@ def record : DayRecord m₀ ins :=
     ∃ b : IssuedBelts pl hi P T η (Division.Slots e.Y e.Y f.π.a) ins.r₀
         (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt,
       b.day = day ∧ Nonempty (Receipt m₀ ins ξc Ce pts b refs)
-
-set_option maxHeartbeats 400000 in
-/-- Read the physical positions of the packet. The caller may now
-specialize the first argument to the image of the second under the
-event permutation. The common lift still uses the original reference. -/
-theorem Receipt.at_windows (rc : Receipt m₀ ins ξc Ce pts b₁ refs) (l : P.Label)
-    (ia ic : Fin len₁) :
-    let := coverAlgebra m₀.site.patch cover (argsR)
-    let A := b₁.lead l
-    let B := b₁.inside l
-    let ra := (A.order ia).1
-    let rb := (B.order ic).1
-    let posA := ((win₁ l) (baseA l) (finCongr rc.order.size ia)).1
-    let posB := ((win₁ l) (baseB l) (finCongr rc.order.size ic)).1
-    let o := baseB l ((ordB l).lift posB)
-    let φ := (Ce l).ext.toQ
-    let δ := (refs.reference j i rc.late rc.ready).instruction.rule.shift
-    ∃ (σA σB : qbar →+* ℂ) (θA : A.Y → Circle) (θB : B.Y → Circle)
-      (brA brB : PrescribedBranch ℂ),
-      b₁.axes.ord.em = brA.d ∧ b₁.axes.ord.em = brB.d ∧
-      OrderedReading b₁.v rc.sources δ
-        (orderedSheet (D := tower) (N := cover) _ φ (ordA l) posA) le_rfl
-        (arcLift (B := m₀.site.patch) m₀.site.right.etale φ (baseA l ((ordA l).lift posA)))
-        incl inputA (b₁.arc l).leadPort ⟨A.p ra, A.b ra⟩ A.depth A.S A.ax brA σA θA ∧
-      OrderedReading b₁.v rc.sources δ
-        (orderedSheet (D := tower) (N := cover) _ φ (ordB l) posB) le_rfl
-        (commonLift (B := m₀.site.patch) m₀.site.right.etale ((twist).comp ((href l).choose o)))
-        incl inputB (wire.trans (b₁.common l).view.port)
-        ⟨B.p rb, B.b rb⟩ B.depth B.S B.ax brB σB θB := by
-  obtain ⟨σA, σB, θA, θB, brA, brB, eA, eB, arc, common⟩ := rc.rows l
-  refine ⟨σA, σB, θA, θB, brA, brB, eA, eB, ?_, ?_⟩
-  · have idx := congrArg Prod.fst (rc.order.first l ia)
-    rw [← idx]
-    exact arc _
-  · have idx := congrArg Prod.fst (rc.order.second l ic)
-    rw [← idx]
-    exact common _
 
 end HReading
 end Coverage

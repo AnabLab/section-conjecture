@@ -33,7 +33,7 @@ variable {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
 
 open Matrix OAI.AlgebraicGeometry.ZilberPink Transport
 open PeriodCalibration HodgeBounds.DiagramBounds VolumeComparison Puiseux MovingGates
-open Schanuel Presentation CAT Circuit Seating Arena SeedCompilation HodgeState
+open Schanuel Presentation CAT Circuit Seating Arena SeedCompilation
 open SeedEstimates SeedEstimates.ArchSlice
 open RootedSweep HodgeBounds.FourierGates
 open scoped Grid Alphabet
