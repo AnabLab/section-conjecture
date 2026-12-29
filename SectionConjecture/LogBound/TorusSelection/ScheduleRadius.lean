@@ -46,8 +46,8 @@ def Template.Covered (t : Template) (δ R : ℝ) : Prop :=
 
 /-- The source is fixed before the packet. The issue may change all
 labels by `CuspRoute.labels`. Its actual thermal radius and its grid
-weight must still fit the reservation for this source. Each stationary
-column has one coordinate, so its width factor is one. -/
+weight must still fit the reservation for this source. The radius uses
+the full number of input columns, before taking the top quotient. -/
 def Template.Used (t : Template) (v : CuspRoute Unit) (b : TensorBand)
     (temp : Therm) (M : ℝ) (weight : ℕ) : Prop :=
   t.tour = v ∧ radius b.I temp.width M ≤ 200 * t.temp.width * t.frame ∧

@@ -30,6 +30,9 @@ the number of lifts and the number of marks above each lift. -/
 structure Menus (depth time : ℕ) (T₀ : ℝ) where
   E : ℕ
   paid : p.Pays E
+  /-- Trchoice 371–425 and trcal 194–258. The original pages can be priced
+  before any measured array is available. This bound also applies on H. -/
+  crewBound : ∀ i, p.fees i + HodgeBounds.DiagramBounds.size (p.recipes i).pile ≤ (E : ℝ)
   main : ∀ (_ : Request h d) (l : Choices v s), (p.input l.1).Main depth time R.J E (δ / 100 / 4)
   arc : ∀ (_ : Request h d) (l : Choices v s), (p.input l.2).Arc depth time R.J E (δ / 100 / 4)
   N : ℕ
@@ -47,14 +50,17 @@ theorem menus (S : MarkedWires.Shape) (width ε : ℝ) (time : ℕ) (T₀ : ℝ)
       ∀ j l, ReferenceBound m.E
         (jointReference S width ε time R.J j (p.input l).left (p.input l).right) := by
   let depth := (S.format width).levels ε
-  have large := (p.eventually_pays S width ε time).and
+  have crew : ∀ᶠ E : ℕ in atTop,
+      ∀ i, p.fees i + HodgeBounds.DiagramBounds.size (p.recipes i).pile ≤ (E : ℝ) :=
+    eventually_all.mpr fun i => tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop _)
+  have large := ((p.eventually_pays S width ε time).and crew).and
     (uniform_references S width ε time R.J (fun l => (p.input l).left)
       (fun l => (p.input l).right))
   let _ := Fintype.ofFinite (Choices v s)
   obtain ⟨E, paid, o, a, N, bound, use⟩ :=
     PairPlan.booked_menus (fun (_ : Request h d) (l : Choices v s) => p.input l.1)
       (fun _ l => p.input l.2) depth time R.J T₀ hδ large
-  refine ⟨⟨E, paid.1, o, a, N, bound, ?_⟩, fun j l => paid.2 j l l⟩
+  refine ⟨⟨E, paid.1.1, paid.1.2, o, a, N, bound, ?_⟩, fun j l => paid.2 j l l⟩
   intro A inst pick table select
   obtain ⟨le, tags⟩ := use pick table select
   exact ⟨le, fun ν y => (tags ν y).1⟩
