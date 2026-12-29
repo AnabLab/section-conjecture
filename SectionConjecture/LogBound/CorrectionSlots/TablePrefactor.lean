@@ -50,6 +50,18 @@ private theorem table_degree_cap (B : Band) (R n : ℕ) {k G : ℝ}
   rw [show 6 = 5 + 1 from rfl, pow_succ]
   linarith only [hD, h5, mul_le_mul_of_nonneg_left hk (zero_le_one.trans h5)]
 
+/-- The uniform degree cap on the physical ramp costs at most a sixth
+power even after including the constant monomial. This is the base
+of the support count for the scalar codes in trcal 449–475. -/
+theorem eventually_table_degree_cap (V : FI) (B : Band) {G : ℝ} (hG : 1 ≤ G) :
+    ∀ᶠ k : ℝ in atTop,
+      let D := (Fintype.card (output V) : ℝ) *
+        ((⌈k ^ (4 * B.upper)⌉₊ : ℝ) * (G * ramp B k))
+      0 ≤ D ∧ 1 + D ≤ k ^ 6 := by
+  filter_upwards [eventually_ge_atTop (2 : ℝ), eventually_ge_atTop (Fintype.card (output V) : ℝ),
+    eventually_ge_atTop G] with k hk hn hg
+  exact table_degree_cap B 0 (Fintype.card (output V)) hk hn hG hg
+
 private theorem table_cost_cap (R : ℕ) {k D : ℝ} (hk : 2 ≤ k)
     (hR : (R : ℝ) ≤ k) (hf : ((R - 1).factorial : ℝ) ≤ k)
     (hD : 0 ≤ D) (hd : 1 + D ≤ k ^ 6) :

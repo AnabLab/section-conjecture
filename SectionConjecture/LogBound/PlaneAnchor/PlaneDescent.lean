@@ -450,7 +450,9 @@ injective complex point `x'` extending `x`, carries a configuration `S'` with:
 * the plane model of the descended form `a'`;
 * node coordinates `ν` over `R` with common denominator `δ`;
 * one complex curve `D` (and `DY` for `Y`) that is the fibre of both `S'.C` at `x'` and `S.C` at
-  `ε`, compatibly with `P`, `Q` and the two maps into `Y`.
+  `ε`, compatibly with `P`, `Q` and the two maps into `Y`;
+* on `D`, and on a common fibre `DL` of the two joining lines, the two plane maps into `P²` agree
+  (so the joining line and the projection of piece I carry over, `PlaneSpread.Source`).
 
 Proof: the configuration is of finite presentation over `E`. It descends with all its maps and
 sections to a finitely generated `E₀`-subalgebra `B` of `E` (the tower `RingTower.fg`,
@@ -485,6 +487,11 @@ theorem PlaneSpread.descend {E₀ E : Type} [Field E₀] [Field E] [Algebra E₀
           (SFT.Cart.base _).Comm cD QD S'.Q ∧ (SFT.Cart.base _).Comm bD QD S.Q ∧
           (∀ i, x' (a' i) = ε (a₀ i)) ∧
           (∀ e i, x (ν e i) = ε (ν₀ (labelMap eo ea e) i) * x δ) ∧
+          cD.hom ≫ S'.φ.hom ≫ m'.hom.hom ≫ (model a').j =
+            bD.hom ≫ S.φ.hom ≫ m₀.hom.hom ≫ (model a₀).j ∧
+          (∃ (DL : SchFT ℂ) (cL : SFT.Cart (Sp.map x') DL S'.L) (bL : SFT.Cart (Sp.map ε) DL S.L),
+            cL.hom ≫ S'.ℓ.hom ≫ m'.hom.hom ≫ (model a').j =
+              bL.hom ≫ S.ℓ.hom ≫ m₀.hom.hom ≫ (model a₀).j) ∧
           ∀ (t : (Sp R').pt ℂ) e w, PSpace.Rep ((model a').incl ((m'.hom.an t)
             (planeNode S'.φ S'.ℓ S'.r S'.b S'.k S'.Q S'.P S'.jQ S'.jP e w)))
             (fun i => t.toRingHom (g (ν e i))) := by
@@ -598,8 +605,10 @@ theorem PlaneSpread.descend {E₀ E : Type} [Field E₀] [Field E] [Algebra E₀
       (SFT.Cart.base (Sp.map τ₀)).hom := e₂
   have hbase₂ : (SFT.Cart.base (Sp.map ε)).hom ≫ (SFT.Cart.base (Sp.map ι)).hom =
       (SFT.Cart.base (Sp.map τ₀)).hom := e₁
+  let cL₂ := Descent.cancel (D.L.cart (Sp.map τ₀)) (D.L.cart (Sp.map h)) e₂
+  let bL₂ := Descent.cancel (D.L.cart (Sp.map τ₀)) cL e₁
   refine ⟨S', Equiv.refl _, Equiv.refl _, j', a', Iso.refl _, ν, _, _, cD, bD, cY', bY, k, PD,
-    QD, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    QD, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨_, cL₂, bL₂, ?_⟩, ?_⟩
   · exact Descent.comm_cancel cD cY' (Descent.cancel_hom _ _ _) (Descent.cancel_hom _ _ _)
       (SFT.comm_baseChange jB _) ((D.C.cart _).comm_liftMap yR jB)
   · exact Descent.comm_cancel bD bY (Descent.cancel_hom _ _ _) (Descent.cancel_hom _ _ _)
@@ -619,6 +628,30 @@ theorem PlaneSpread.descend {E₀ E : Type} [Field E₀] [Field E] [Algebra E₀
   · exact fun i => (hhA (aB i)).trans (congrArg ε (haB i))
   · intro e i
     rcases e with ((e | e) | e) | e <;> exact hUe _ (hcs (hν₀c _ i))
+  · -- both are the plane map of the configuration over `B`, read on its fibre at `ε ∘ ι`
+    have l1 : cD.hom ≫ (D.C.cart (Sp.map h)).hom = (D.C.cart (Sp.map τ₀)).hom :=
+      Descent.cancel_hom _ _ _
+    have l2 : bD.hom ≫ cC.hom = (D.C.cart (Sp.map τ₀)).hom := Descent.cancel_hom _ _ _
+    have l3 : ((D.C.cart (Sp.map h)).liftMap z D.φ).hom ≫ (model a').j =
+        (D.C.cart (Sp.map h)).hom ≫ D.φ.hom ≫ J := by
+      rw [hzj]
+      exact SFT.Cart.liftMap_hom_assoc (D.C.cart (Sp.map h)) z D.φ J
+    change cD.hom ≫ ((D.C.cart (Sp.map h)).liftMap z D.φ).hom ≫
+      (𝟙 (model a').sft : (model a').sft ⟶ (model a').sft).hom ≫ (model a').j = _
+    rw [SFT.id_hom, Category.id_comp, l3, reassoc_of% l1, ← hJ, reassoc_of% hφ.eq,
+      reassoc_of% l2]
+  · -- the same for the joining line
+    have l1 : cL₂.hom ≫ (D.L.cart (Sp.map h)).hom = (D.L.cart (Sp.map τ₀)).hom :=
+      Descent.cancel_hom _ _ _
+    have l2 : bL₂.hom ≫ cL.hom = (D.L.cart (Sp.map τ₀)).hom := Descent.cancel_hom _ _ _
+    have l3 : ((D.L.cart (Sp.map h)).liftMap z D.ℓ).hom ≫ (model a').j =
+        (D.L.cart (Sp.map h)).hom ≫ D.ℓ.hom ≫ J := by
+      rw [hzj]
+      exact SFT.Cart.liftMap_hom_assoc (D.L.cart (Sp.map h)) z D.ℓ J
+    change cL₂.hom ≫ ((D.L.cart (Sp.map h)).liftMap z D.ℓ).hom ≫
+      (𝟙 (model a').sft : (model a').sft ⟶ (model a').sft).hom ≫ (model a').j = _
+    rw [SFT.id_hom, Category.id_comp, l3, reassoc_of% l1, ← hJ, reassoc_of% hℓ.eq,
+      reassoc_of% l2]
   · intro t e w
     have hg : ∀ i, g (ν e i) = g δ * h (v e i) := fun i => hx' (by
       rw [map_mul]

@@ -1,4 +1,9 @@
+import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
 import SectionConjecture.LogBound.PlaneAnchor.JoinedModel
+import SectionConjecture.LogBound.PlaneAnchor.NodeDirections
+import SectionConjecture.LogBound.PlaneAnchor.NodeSplit
+import SectionConjecture.LogBound.PlaneAnchor.NodeVertical
+import SectionConjecture.LogBound.PlaneAnchor.OrdinaryChart
 import SectionConjecture.LogBound.PlaneAnchor.NodalForm
 
 /-!
@@ -38,7 +43,7 @@ Proof: at `![1, 0, 0]` only the term `t = (m + 1, 0, 0)` survives (`form`, `Term
 monic of degree `m` in `y` (`ChartDegrees`). -/
 theorem joinedForm_monic {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]} (hc : ChartDegrees m H G) :
     MvPolynomial.eval ![1, 0, 0] (form (σ ∘ joinedForm H (m + 1))) = 1 := by
-  sorry
+  exact (joinedForm_at_infinity σ hc).1
 
 /-- **Simple intersection with the line at infinity `z = 0`.** On `z = 0`, `x = 1`, the joined
 form is `y * G(y, 0)` (mapped by `σ`), so its zeros there are simple roots in `y`.
@@ -52,7 +57,7 @@ theorem joinedForm_infinity {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]} (hc : C
     (hs : (X * G.map (evalRingHom 0)).Separable) (y : ℂ)
     (hy : MvPolynomial.eval ![y, 0, 1] (form (σ ∘ joinedForm H (m + 1))) = 0) :
     MvPolynomial.eval ![y, 0, 1] (MvPolynomial.pderiv 0 (form (σ ∘ joinedForm H (m + 1)))) ≠ 0 := by
-  sorry
+  exact simple_infinity_of_separable _ _ (hs.map (f := σ)) (joinedForm_at_infinity σ hc).2 y hy
 
 variable {V : SchFT K} {P Q : V.ratPt} {n : ℕ}
     {J : JoiningSection V P Q n} [Fintype J.ι] {c d : (Fin n → J.ι) → K}
@@ -62,6 +67,43 @@ variable {V : SchFT K} {P Q : V.ratPt} {n : ℕ}
 local instance joinedNodalFintype {F : Type} [Field F] {f : K →+* F} {C' : SchFT F}
     {b : SFT.Cart (Sp.map f) C' V} : Fintype (J.baseChange b).ι :=
   inferInstanceAs (Fintype J.ι)
+
+private theorem root_of_join {D : SchFT ℂ} {σ : K →+* ℂ} (b : SFT.Cart (Sp.map σ) D V)
+    (T : RowSelection.Tests (J.baseChange b) (σ ∘ c) (σ ∘ d)) {H : K[X][X]}
+    (hk : let := (axisAlgebraMap hX).toAlgebra
+          ∀ f, aeval (axisOrdinate hP) f = 0 ↔ H ∣ f)
+    (j : Nodes.Join (J.baseChange b)) :
+    ((H.coeff 0).map σ).IsRoot
+      (Nodes.coords (J.baseChange_plane_generates c d b hP) (.inl j) 0) := by
+  let y := b.ratEquiv j.val
+  have hc : y.val.eval (J.planeSection c) ≠ 0 := by
+    rw [J.baseChange_planeSection_eval c b j.val]
+    exact T.unit _ j.property
+  have mem : y.val.support ∈ J.axisOpen c :=
+    (J.planeSection_regular c).mem_unitOpen.mpr
+      ((isUnit_map_iff y.val.evalOs _).mp (isUnit_iff_ne_zero.mpr hc))
+  let v := y.val.evalOs.comp (V.X.germOs _ y.val.support mem)
+  have hz : v (axisOrdinate hP) = 0 := by
+    rw [RingHom.comp_apply, germ_axisOrdinate, map_mul]
+    exact mul_eq_zero_of_left ((J.baseChange_coord_eval b j.val).symm.trans j.property) _
+  let r := Nodes.coords (J.baseChange_plane_generates c d b hP) (.inl j) 0
+  have hm : v.comp (axisAlgebraMap hX) = eval₂RingHom σ r := by
+    apply Polynomial.ringHom_ext
+    · intro t
+      simp only [RingHom.comp_apply, axisAlgebraMap_C, coe_eval₂RingHom, eval₂_C]
+      exact chart_constant y mem t
+    · simp only [RingHom.comp_apply, v, germ_axisAlgebraMap_X, map_mul, coe_eval₂RingHom, eval₂_X]
+      change y.val.eval (J.planeSection d) * y.val.eval (V.X.rinv (J.planeSection c)) =
+        j.val.val.eval ((J.baseChange b).planeSection (σ ∘ d)) /
+          j.val.val.eval ((J.baseChange b).planeSection (σ ∘ c))
+      rw [Scheme.pt.eval_rinv, div_eq_mul_inv, J.baseChange_planeSection_eval d b j.val,
+        J.baseChange_planeSection_eval c b j.val, planeSection_eval, planeSection_eval]
+      rfl
+  have he : H.eval₂ (axisAlgebraMap hX) (axisOrdinate hP) = 0 := (hk H).mpr dvd_rfl
+  have ev := congrArg v he
+  rw [hom_eval₂, hm, hz, eval₂_at_zero, map_zero v] at ev
+  rw [IsRoot.def, eval_map]
+  exact ev
 
 /-- **The degree of the projection is at least two**, so the joined form has degree at least
 three.
@@ -85,7 +127,27 @@ theorem two_le_chartDegree [Smooth V.π] [IsProjective V.π] [IrreducibleSpace V
     (hk' : let := (axisAlgebraMap (reverse_axis hX)).toAlgebra
            ∀ f, aeval (axisOrdinate (plane_of_axis (reverse_axis hX))) f = 0 ↔ G ∣ f) :
     2 ≤ m := by
-  sorry
+  classical
+  -- The opposite fibre has no second factor X, so the top abscissa coefficient survives.
+  have h0 : H.coeff 0 ≠ 0 := by
+    intro he
+    have hs := (axis_separable hX b hd (by omega) Vt hc'.1 hk').1
+    apply not_isUnit_X (hs.isCoprime.isUnit_of_dvd (X_dvd_iff.mpr ?_))
+    rw [coeff_map, coe_evalRingHom, ← coeff_zero_eq_eval_zero,
+      ← (hc.2.2.2.2 0 (Nat.zero_le m)).2, he, coeff_zero]
+  let g := J.baseChange_plane_generates c d b hP
+  obtain ⟨x, y, _, _, hxy⟩ :=
+    Nodes.distinct_marks g T (fun e => hne (pointOver_injective b e))
+  let f := (H.coeff 0).map σ
+  have root (j : Nodes.Join (J.baseChange b)) :
+      Nodes.coords g (.inl j) 0 ∈ f.roots.toFinset :=
+    Multiset.mem_toFinset.mpr ((mem_roots (Polynomial.map_ne_zero h0)).mpr
+      (root_of_join hX hP b T hk j))
+  have hcard : 1 < f.roots.toFinset.card :=
+    Finset.one_lt_card.mpr ⟨_, root x, _, root y, fun e =>
+      hxy (congrArg (Nodes.node g) (Nodes.abscissa_injective g T Vt e))⟩
+  exact le_trans hcard (f.roots.toFinset_card_le.trans ((card_roots' f).trans
+    (natDegree_map_le.trans (by simpa using (hc.2.2.2.2 0 (Nat.zero_le m)).1))))
 
 /-- **The labelled nodes are ordinary, with neither tangent vertical.** At a homogeneous
 representative `w` of the node `Nodes.node g l` of a label (an attachment of the curve to the
@@ -120,7 +182,18 @@ theorem joinedForm_ordinary [Smooth V.π] [IsProjective V.π] [IrreducibleSpace 
     (l : Nodes.Label (J.baseChange_plane_generates c d b hP)) {w : Fin 3 → ℂ}
     (hw : PSpace.Rep (PSpace.relPt (Nodes.node (J.baseChange_plane_generates c d b hP) l)) w) :
     ordinaryAt (form (σ ∘ joinedForm H (m + 1))) w := by
-  sorry
+  let g := J.baseChange_plane_generates c d b hP
+  let p := (Nodes.coords g l 0, Nodes.coords g l 1)
+  have hv := Nodes.joined_vertical_double hX hP b hd hn T Vt hc.1 hk l
+  have split := Nodes.joinedChart_splitAt hX hP b hd T Vt hk l hv
+  obtain ⟨u, rfl⟩ := (Nodes.coords_rep g T Vt l).exists_unit_smul hw
+  refine ordinaryAt_of_splitAt _ p u ?_
+  have eq : (fun z : ℂ × ℂ =>
+      MvPolynomial.eval ![z.2, 1, z.1] (form (σ ∘ joinedForm H (m + 1)))) =
+      fun z => (X * H).eval₂ (eval₂RingHom σ z.1) z.2 :=
+    funext fun _ => joinedForm_eval_chart hc _ _
+  rw [eq]
+  exact split
 
 /-- **No other singular points in the chart `z = 1`.** A zero of the joined form in the chart
 `z = 1` where both affine partial derivatives vanish is a labelled node.
@@ -150,6 +223,7 @@ theorem joinedForm_off [Smooth V.π] [IsProjective V.π] [IrreducibleSpace V.X]
       (MvPolynomial.pderiv 2 (form (σ ∘ joinedForm H (m + 1)))) = 0) :
     ∃ l, PSpace.Rep (PSpace.relPt (Nodes.node (J.baseChange_plane_generates c d b hP) l))
       ![y, 1, x] := by
-  sorry
+  exact Nodes.labelled_of_directions hX hP b hd hn T hk x y
+    (joinedForm_jet (σ := σ) hc x y h0 h1 h2)
 
 end SectionConjecture.LogBound.PlaneAnchor.JoiningSection

@@ -24,10 +24,9 @@ variable {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
     (w : ArchSlice.Wire L ℓ σ)
     {H : Hall} {R : Type} [CommRing R] [Algebra R[X] H.A] {ev : H.A →+* R}
 
-/-- Both endpoints use the same inverse to the étale coordinates.
-The interior estimate applies to every nomination at the prescribed
-marking, so it can be used after choosing the stationary prefix. -/
-theorem passive_disk (room : w.Room) (u : Spin)
+/-- The interior estimate holds on the specified segment of the
+ordered chart, so the desk and the closed ticket use one path. -/
+theorem passive_segment (room : w.Room) (u : Spin)
     (face : w.S.A →+* H.A) (hev : ev.comp (algebraMap R[X] H.A) = evalRingHom 0)
     (axis : face (w.U.u 0) = algebraMap R[X] H.A X)
     (p : Fin w.U.g → R)
@@ -38,10 +37,12 @@ theorem passive_disk (room : w.Room) (u : Spin)
     {z₀ z₁ : Fin w.U.g → ℂ} (zero : z₀ ∈ closedBall 0 ε) (one : z₁ ∈ closedBall 0 ε)
     (start : ((x z₀).comp ev).comp face = σ.comp w.M.q)
     (move : ∀ i : Fin w.U.g, z₁ i = z₀ i + subPt w.s σ (w.palette u) (some i.succ)) :
+    let γ := fun t : unitInterval => (1 - (t : ℝ)) • z₀ + (t : ℝ) • z₁
+    let π := fun t => ((x (γ t)).comp ev).comp face
     w.M.q (w.U.u 0) = 0 ∧
     (∀ i : Fin w.U.g, x z₁ (p i) =
       σ (w.M.q (w.U.u i.succ)) + subPt w.s σ (w.palette u) (some i.succ)) ∧
-    ∃ π : unitInterval → w.S.A →+* ℂ, Continuous π ∧ π 0 = σ.comp w.M.q ∧
+    Continuous π ∧ π 0 = σ.comp w.M.q ∧
       π 1 = ((x z₁).comp ev).comp face ∧
       ∀ (M : w.M.RoomLift w.U), FullRoom M.r → Reads M.r →
       ∀ shift : w.M.G, w.M.F.push shift (w.γ 0).1 = M.marking →
@@ -75,10 +76,38 @@ theorem passive_disk (room : w.Room) (u : Spin)
       simp only [γ, Pi.add_apply, Pi.smul_apply, Complex.real_smul, Complex.ofReal_sub,
         Complex.ofReal_one, move]
       ring
-  refine ⟨π, cp₀, h₀, ?_, ?_⟩
-  · rw [eq]
-    simp [π', γ]
-  · intro M whole reads shift at_zero
-    exact (at_mark M whole reads shift at_zero room u).1.on_face π ax coord
+  refine ⟨cp, ?_, ?_, ?_⟩
+  · exact (congrFun eq 0).symm.trans h₀
+  · simp
+  · intro M whole reads shift at_zero t
+    change Inside (w := w) M (displacement w (eval₂RingHom (π' t) 0))
+    rw [← eq]
+    exact (at_mark M whole reads shift at_zero room u).1.on_face π ax coord t
+
+/-- Both endpoints use the same inverse to the étale coordinates.
+The interior estimate applies to every nomination at the prescribed
+marking, so it can be used after choosing the stationary prefix. -/
+theorem passive_disk (room : w.Room) (u : Spin)
+    (face : w.S.A →+* H.A) (hev : ev.comp (algebraMap R[X] H.A) = evalRingHom 0)
+    (axis : face (w.U.u 0) = algebraMap R[X] H.A X)
+    (p : Fin w.U.g → R)
+    (pass : ∀ i : Fin w.U.g, face (w.U.u i.succ) = algebraMap R[X] H.A (Polynomial.C (p i)))
+    (x : (Fin w.U.g → ℂ) → R →+* ℂ) (b : Fin w.U.g → ℂ) {ε : ℝ}
+    (cont : ∀ a, ContinuousOn (fun z => x z a) (closedBall 0 ε))
+    (coords : ∀ z ∈ closedBall 0 ε, ∀ i, x z (p i) = b i + z i)
+    {z₀ z₁ : Fin w.U.g → ℂ} (zero : z₀ ∈ closedBall 0 ε) (one : z₁ ∈ closedBall 0 ε)
+    (start : ((x z₀).comp ev).comp face = σ.comp w.M.q)
+    (move : ∀ i : Fin w.U.g, z₁ i = z₀ i + subPt w.s σ (w.palette u) (some i.succ)) :
+    w.M.q (w.U.u 0) = 0 ∧
+    (∀ i : Fin w.U.g, x z₁ (p i) =
+      σ (w.M.q (w.U.u i.succ)) + subPt w.s σ (w.palette u) (some i.succ)) ∧
+    ∃ π : unitInterval → w.S.A →+* ℂ, Continuous π ∧ π 0 = σ.comp w.M.q ∧
+      π 1 = ((x z₁).comp ev).comp face ∧
+      ∀ (M : w.M.RoomLift w.U), FullRoom M.r → Reads M.r →
+      ∀ shift : w.M.G, w.M.F.push shift (w.γ 0).1 = M.marking →
+      ∀ t, Inside (w := w) M (displacement w (eval₂RingHom (π t) 0)) := by
+  obtain ⟨zero', one', cont', start', finish', inside⟩ :=
+    passive_segment w room u face hev axis p pass x b cont coords zero one start move
+  exact ⟨zero', one', _, cont', start', finish', inside⟩
 
 end SectionConjecture.LogBound.SeedEstimates.RootedSweep
