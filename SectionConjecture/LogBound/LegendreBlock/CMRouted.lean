@@ -127,9 +127,9 @@ theorem central (hc : P.cusp) (x : B.Fibre) :
     rw [← he]
     exact free ⟨j, hj⟩
   · intro free j
-    have hj : R.M.D.toSpread j ∈ (P.holes : Set B.ring) := by
+    have hj : R.M.D.toSpread j.val ∈ (P.holes : Set B.ring) := by
       rw [← holes]
-      exact ⟨j, j.property, rfl⟩
+      exact ⟨j.val, j.property, rfl⟩
     exact free ⟨_, hj⟩
 
 theorem aux (x : B.Fibre) : W.lines.aux x = 1 := by
@@ -214,7 +214,7 @@ variable {F Ω K' J' : Type} [Field F] [CharZero F] [Field Ω] [CharZero Ω]
     {ρ : A →+* K'} {base : A →+* B.ring}
     {e : B.ring →+* markingField K' (entries R θ xb)}
     {τ : Set (MvPolynomial (ListIndex h d r J' (Index h)) A)}
-    (v : Reading ρ (entries R θ xb) base e τ)
+    (v : TorusCharts.GenericData.Reading ρ (entries R θ xb) base e τ)
     (u : MvPolynomial (ListIndex h d r J' (Index h)) A)
     (hu : generic ρ (entries R θ xb) u ^ 2 = -1)
     (sub : lineTests (cmListed u) 1 ⊆ τ)
@@ -231,7 +231,8 @@ theorem cm_routed [Algebra.IsAlgebraic ℚ k]
     (boxes : PathBoxes paths.routes.path paths.routes.patches ε (m + 2))
     (r₀ : (paths.routes.diagram boxes).OnCover s z σ)
     (h₀ : r₀.w (.inl none) = 0) (Z : Fin h → B.ring[X]) :
-    let Y := fun i => Polynomial.C (LegendreBlock.Sections.coord v i) + X * Z i
+    let Y : Fin h → B.ring[X] := fun i =>
+      Polynomial.C (LegendreBlock.Sections.coord v i) + Polynomial.X * Z i
     ∃ (T' : Type) (_ : CommRing T') (j : B.ring[X] →+* T') (q' : T' →+* B.ring)
       (N : PuncturedLineData T') (M : BlockModel r₀ j q' (cmLine v u hu sub) N (j ∘ Y))
       (_ : IsDomain T') (hcm : M.HasCMHoles) (_ : M.CMFibre hcm),
