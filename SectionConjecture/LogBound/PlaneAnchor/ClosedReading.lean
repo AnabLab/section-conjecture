@@ -84,7 +84,8 @@ theorem on_turn (i : I) (hi : time i ≠ 0)
   intro X _ k c hc
   have eq (s : I) : f s = g s := Subtype.ext ((ef s).trans (eg s).symm)
   rw [pathEval_homotopic hc (hf.map k), pathEval_homotopic hc (hg.map k)]
-  exact pathEval_congr (fun s => congrArg k (eq s))
+  have mapped (s : I) : (f.map k.continuous) s = (g.map k.continuous) s := congrArg k (eq s)
+  rw [pathEval_congr mapped]
 
 end Track
 
@@ -100,6 +101,7 @@ theorem Admits.short (L : T.Admits γ l l D)
         Nonempty (T.Track γ l l D (turnParameter (time (ε * i)))
           (fun j : I => logTime (ε * i) + (j : ℂ)) raw) := by
   obtain ⟨U, raw, hU, run⟩ := L
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
   obtain ⟨ε, pos, short, near, turns⟩ := (h.short_turn h₀ (inter_mem hU hV)).exists
   refine ⟨ε, raw, pos, run short (fun i => (near i).1), fun i hi => ?_⟩
   obtain ⟨ne, params, small⟩ := turns i hi
