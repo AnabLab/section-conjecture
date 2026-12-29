@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
 import SectionConjecture.LogBound.PlaneAnchor.JoinedModel
+import SectionConjecture.LogBound.PlaneAnchor.NodeDirections
 import SectionConjecture.LogBound.PlaneAnchor.NodeSplit
 import SectionConjecture.LogBound.PlaneAnchor.NodeVertical
 import SectionConjecture.LogBound.PlaneAnchor.OrdinaryChart
@@ -222,6 +223,7 @@ theorem joinedForm_off [Smooth V.π] [IsProjective V.π] [IrreducibleSpace V.X]
       (MvPolynomial.pderiv 2 (form (σ ∘ joinedForm H (m + 1)))) = 0) :
     ∃ l, PSpace.Rep (PSpace.relPt (Nodes.node (J.baseChange_plane_generates c d b hP) l))
       ![y, 1, x] := by
-  sorry
+  exact Nodes.labelled_of_directions hX hP b hd hn T hk x y
+    (joinedForm_jet (σ := σ) hc x y h0 h1 h2)
 
 end SectionConjecture.LogBound.PlaneAnchor.JoiningSection

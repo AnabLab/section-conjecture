@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.HotRead
 import SectionConjecture.LogBound.SeedEstimates.ClosedTransfer
 import SectionConjecture.LogBound.MarkedCharts.TableLevel
 import SectionConjecture.LogBound.SeedEstimates.CapMotion
@@ -82,7 +83,7 @@ theorem reads_hot_loop {X : ArithmeticSystem 2 H I} (hX : X.Integral)
     hX.trZ p p γ = F.A.tr (fun k =>
       (F.O.B k).edge.up (d.arcs p k).runs (d.arcs p k).runs
         (send (d.face k).ψ (atFace k) (atFace k) γ)) := by
-  sorry
+  exact d.reads_hot_route F.A hX reads p p γ
 
 /-- The desk loop acts on both frames through the same central ring.
 The opening on the selected sheet fixes the comparison before the loop. -/
