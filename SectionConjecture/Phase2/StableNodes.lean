@@ -1,11 +1,13 @@
 import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.Patching.Geometric
 import SectionConjecture.Phase2.DeepLevels
 import SectionConjecture.Phase2.InertiaIndex
 import SectionConjecture.Phase2.TameLocalDegree
 import SectionConjecture.Phase2.TypeTwoPoints
 import SectionConjecture.Standard.CyclicNorm
+import SectionConjecture.Standard.ResidueGenus
 import SectionConjecture.Standard.ResolutionNonsingularities
 import SectionConjecture.Phase2.RootOfSplit
 
@@ -1296,17 +1298,23 @@ Function Fields and Codes*, Theorem 3.4.13; `WeilCurves.FunctionField.riemannHur
 finite purely inseparable extension of a function field over a perfect field is a Frobenius
 twist `K^{1/p^m}`, of the same genus (ibid., §3.10; `Curves.genus_eq_of_isFrobeniusTwist`). If
 `V` is trivial on `Y`, this is `genus_le_genus`. Finiteness of `Y'` is needed: `genus` takes junk
-values on infinite algebraic extensions.
-
-This needs further decomposition. Its standard inputs, the monotonicity of the genus over a
-perfect field and the dichotomy for the residue fields of the valuations of a function field of
-one variable, belong under `SectionConjecture/Standard/` in their usual form. -/
+values on infinite algebraic extensions. See `Standard.ResidueDichotomy` and
+`Standard.GenusMonotonicity` for the two cases of the residue extension. -/
 theorem residueGenus_le_of_le [CharZero k] (hF : IsCurveFunctionField k F)
     {Y Y' : IntermediateField K₀ (Ω F)} (hYY' : Y ≤ Y') [FiniteDimensional K₀ Y']
     (V : ValuationSubring (Ω F)) :
     residueGenus (constantsHom Y) (V.comap (algebraMap Y (Ω F))) ≤
       residueGenus (constantsHom Y') (V.comap (algebraMap Y' (Ω F))) := by
-  sorry
+  let := constantsAlgebra k F
+  have := isScalarTower_constants (k := k) (F := F)
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let : Algebra Y Y' := (IntermediateField.inclusion hYY').toAlgebra
+  have : IsScalarTower K₀ Y Y' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower (Kbar k F) Y Y' := .of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional K₀ Y := FiniteDimensional.left K₀ Y Y'
+  have : FiniteDimensional Y Y' := FiniteDimensional.right K₀ Y Y'
+  exact Standard.residueGenus_le_of_finite (isCurveFunctionField_of_finite_adjoin hF Y)
+    (W := V.comap (algebraMap Y' (Ω F))) (V := V.comap (algebraMap Y (Ω F))) rfl
 
 end LocalDegree
 
