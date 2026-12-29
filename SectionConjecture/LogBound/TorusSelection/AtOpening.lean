@@ -51,7 +51,7 @@ variable [Algebra.IsAlgebraic ℚ k]
 variable {a} {e : Setup l} {n det : ℕ}
 
 /-- The exact frame of a display for one choice of price windows. -/
-def Display.HasCover (d : a.Display e n det) {Ω : Type*} (Q : Ω) : Prop :=
+def Display.HasCover (d : a.Display e n det) {Ω : Type 1} (Q : Ω) : Prop :=
   ∃ (Tag : Type) (W : Tag → Set (a.hallAt d.M d.fibre).Pt),
     HEq Q (d.frame.cover d.cov W)
 
