@@ -286,19 +286,25 @@ theorem arc_charts
       (right i x) (a.seat j).marking (a.seat j).ω
       (fr.splitArc y.g radius rounded slope₀ width r.window.lambda₀ right i x) := by
     rw [← issued]
-    have h := (valid.seats.2 ν .H l).2.2.2
-    simp only [slot_eq] at h
-    exact h
+    let atSeat (z : fr.Γ i × Fin (n i ν true)) : Prop :=
+      let m := (chosen i).arc ν .H z.1 z.2
+      FullLift.Original y.g fr.arc steps radius rounded slope₀ i (fr.arcFlags i z.1)
+        (right i z.1) m.marking m.ω
+        (fr.splitArc y.g radius rounded slope₀ width r.window.lambda₀ right i z.1)
+    exact (congrArg atSeat slot_eq).mp (valid.seats.2 ν .H l).2.2.2
   have row : (a.issued.2.1 j).data = (s.occ ν .H l).data :=
     (a.belt.programs j).trans data.symm
   obtain ⟨programs, chart⟩ := atMark (base₀ i).2.2.1
   obtain ⟨p, ticket, eM, eA, moving, scalar, close⟩ :=
     paid s valid actual hs ν x b j hj issued lift
-      (by rw [row]; exact hB) (by rw [row]; exact hι) ρ same phase chart
-  exact ⟨p, ticket.trans programs,
-    ⟨BandCharts.of_mark (Y := y) (q := v) (W := systems) (width := width) (P := radius)
-      (i := i) fr.arc (right i x) p tol₀ (a.seat j).marking (a.seat j).ω
-      eM eA moving scalar close⟩⟩
+      ((congrArg EntryPrograms.B row).trans hB)
+      ((congr_arg_heq EntryPrograms.ι row).trans hι) ρ same phase chart
+  have charts := BandCharts.of_mark (a := q.lists) (ha := ha) (hc := q.costs) (u := u₀)
+    (Y := y) (q := v) (W := systems) (width := width) (P := radius) (i := i)
+    (ε := acc) fr.arc (right i x) p tol₀ (a.seat j).marking (a.seat j).ω
+    eM eA moving scalar close
+  refine ⟨p, ticket.trans programs, ?_⟩
+  convert Nonempty.intro charts using 2 <;> rfl
 
 set_option maxHeartbeats 400000 in
 /-- Use exactly the day condition of the ordinary pick, conjoined there
