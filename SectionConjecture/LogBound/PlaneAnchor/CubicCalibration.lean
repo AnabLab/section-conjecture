@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.ZilberPink.FlagGeneration.CurveDetection.Evaluation
 import SectionConjecture.LogBound.PlaneAnchor.PencilBoundary
 import SectionConjecture.LogBound.PlaneAnchor.LegendreColumn
 import SectionConjecture.LogBound.CurveAnchor.MultiplierCoordinate
@@ -82,8 +83,54 @@ theorem time_coordinate
     (time : ∀ t, coord (g.lift t) = P.star.U.H.eval t (P.star.loc.ψ (P.p (MvPolynomial.X none)))) :
     ∃ H : CurveAnchor.Legendre.Coordinate (D.M.edge P.chart.smooth_t D.h0) (g.comp D.l),
       (D.M.edge P.chart.smooth_t D.h0).base H.u = 1 := by
-  sorry
+  let t := P.p (MvPolynomial.X none)
+  have ht : g.ψ ((line E).X ()) = P.star.loc.ψ t := by
+    refine hall_ext (S := P.star.U.H) fun x => ?_
+    obtain ⟨s, rfl⟩ := P.star.U.H.surjective x
+    have eq := time s
+    rw [coord, g.eval_lift] at eq
+    exact eq
+  have hu : IsUnit (P.star.loc.ψ (t ^ 2 - 1)) := by
+    have h := (line E).unit
+    change IsUnit ((line E).alg (MvPolynomial.X () * (MvPolynomial.X () ^ 2 - 1))) at h
+    rw [map_mul, map_sub, map_pow, map_one] at h
+    rw [map_sub, map_pow, map_one, ← ht]
+    have hm := (isUnit_of_mul_isUnit_right h).map g.ψ
+    rw [map_sub, map_pow, map_one] at hm
+    exact hm
+  have good : IsUnit (t ^ 2 - 1) := by
+    let := P.star.loc.ψ.toAlgebra
+    have : IsLocalization.Away t P.star.U.A := P.star.inlet.away
+    obtain ⟨n, hn⟩ := (IsLocalization.Away.algebraMap_isUnit_iff t
+      (S := P.star.U.A) (y := t ^ 2 - 1)).mp hu
+    have cop : IsCoprime (t ^ 2 - 1) t := ⟨-1, t, by ring⟩
+    exact cop.pow_right.isUnit_of_dvd hn
+  have hρ (a : E) : D.ρ (algebraMap E P.Y.A a) = algebraMap E (polyChart S τ).A a := by
+    rw [← P.p.commutes, D.hρ]
+    exact ((MvPolynomial.aeval (R := S.A)
+      (OAI.AlgebraicGeometry.ZilberPink.Transport.splice
+        (MvPolynomial.X : τ → MvPolynomial τ S.A) 0)).restrictScalars E).commutes a
+  obtain ⟨H, hH⟩ := CurveAnchor.Legendre.coordinate_of_multiplier hρ D.M
+    P.chart.smooth_t D.h0 good P.star g ht D.l D.hl
+  refine ⟨H, ?_⟩
+  have eq := (map_mul D.M.r (H.u : D.M.B.A) D.M.δ).symm.trans
+    ((congrArg D.M.r hH).trans (map_one D.M.r))
+  exact (mul_one (D.M.r H.u)).symm.trans
+    ((congrArg (D.M.r H.u * ·) D.M.one.symm).trans eq)
 
+omit [Current] in
+private theorem covered {J U : Hall} {e : Edge J.A U.A}
+    {p : Pass U (line E).H} {s : J.Pt} (F : CurveAnchor.Legendre.Frame X)
+    (H : CurveAnchor.Legendre.Coordinate e p) (hu : e.base H.u = 1)
+    (x : MarkedRay U e s.toRingHom) :
+    F.A.Covers x p (H.value x) 0 := by
+  refine CurveAnchor.Legendre.covers F x p _ _ (H.value_cont x) ?_ ?_
+  · rw [H.value_zero, hu, map_one, Complex.exp_zero]
+  · filter_upwards [self_mem_nhdsWithin] with i hi
+    rw [CurveAnchor.Legendre.Coordinate.value, ← map_mul, x.loc i hi,
+      RingHom.comp_apply, H.product, coord, Pass.eval_lift, RingHom.comp_apply]
+
+open scoped Matrix.Norms.Elementwise in
 /-- All changes are actual shifts to one sector, with log of the face
 unit zero. Use `Legendre.covers` and `LogSector.correct`. The residual
 offset of the ray logarithm tends to zero, and the residue squares to
@@ -97,7 +144,26 @@ theorem correct_ray (F : CurveAnchor.Legendre.Frame X) (per : R.P = X.P)
       Tendsto (fun i => (1 - x.ray.z i • F.N.map φ) *
         (B.val.map φ * ((R.pull (g.comp D.l)).P (x.lift i)).val))
         (𝓝[>] (0 : I)) (𝓝 F.A.C.val) := by
-  sorry
+  have cov := covered (s := (polyChart S τ).H.loc u) F H hu x
+  obtain ⟨B, hb, he⟩ := F.A.correct x _ _ _ cov
+  refine ⟨B, hb, ?_⟩
+  obtain ⟨_, hz, hd⟩ := rayLog_properties x _ _ cov.cont cov.value
+  rw [zero_div] at hd
+  have ht := (tendsto_const_nhds (x := (1 : Matrix Ix Ix ℂ))).add (hd.smul_const F.A.N)
+  rw [zero_smul, add_zero] at ht
+  have lim := ht.mul (F.A.limit.comp hz)
+  rw [one_mul] at lim
+  refine lim.congr' ?_
+  filter_upwards [he] with i hi
+  let z := rayLog x (H.value x) 0 i
+  change B.val.map φ * (X.P ((g.comp D.l).lift (x.lift i))).val =
+    (1 + z • F.A.N) * F.A.reg z at hi
+  change (1 + (z - x.ray.z i) • F.A.N) * F.A.reg z =
+    (1 - x.ray.z i • F.N.map φ) * (B.val.map φ *
+      (R.P ((g.comp D.l).lift (x.lift i))).val)
+  rw [per, hi, F.complex_N, ← Matrix.mul_assoc, Matrix.sub_mul, Matrix.one_mul,
+    Matrix.mul_add, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, F.A.square,
+    smul_zero, smul_zero, add_zero, sub_smul, add_sub_assoc]
 
 /-- Choose the sector panel and retain its split class at the original
 ray. Use `LegendreScale.calibrated_marked E`, retaining the geometric
