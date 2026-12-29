@@ -86,7 +86,7 @@ theorem power_between (a : ℕ) (l : U.loc o = U.loc s) (r : U.loc o = U.loc t)
       (U.chi 2 p).val ^ a • DP.mat (2*a)
         ((marking spec f r).val * ((spec.good.integral.pull f).trZ o o p).val *
           (marking spec f l)⁻¹.val) := by
-  rw [power_trZ, chi_between, trZ_between, Units.val_mul, Units.val_mul]
+  rw [power_trZ spec f, chi_between, trZ_between, Units.val_mul, Units.val_mul]
   rfl
 
 local instance : Digit := ⟨2, Nat.prime_two⟩
@@ -110,14 +110,14 @@ theorem power_shift (a : ℕ) (l : U.loc o = U.loc s) (r : U.loc o = U.loc t)
   intro ρ g h T
   refine padic_shift equal (2*a) q v g h T.val ?_
   have ht : between l r (.refl _) = U.dock (l.symm.trans r) := by
-    rw [between, Site.FPath.refl_trans, Hall.dock_trans]
+    rw [between, Site.FPath.refl_trans, ← Hall.dock_trans]
   have h₁ : (spec.good.integral.pull f).trZ o o (.refl _) = 1 := by
     apply ArithmeticSystem.Integral.up_injective
     rw [ArithmeticSystem.Integral.up_trZ, map_one, ArithmeticSystem.tr_refl]
   have hχ : U.chi 2 (x := U.loc o) (y := U.loc o) (.refl _) = 1 := by
-    rw [← U.sail_refl, U.chi_sail]
+    rw [← U.sail_refl, Hall.chi_sail (p := 2)]
   unfold T
-  rw [← ht, power_between, hχ, Units.val_one, one_pow, one_smul, h₁, Units.val_one, mul_one]
+  rw [← ht, power_between spec f, hχ, Units.val_one, one_pow, one_smul, h₁, Units.val_one, mul_one]
 
 variable [Current] {D : Hall} {x : D.Pt} {e : Edge D.A U.A}
     {P : Corrected e Ix x} (S : IntegralCusp P (spec.good.integral.pull f))
@@ -126,7 +126,7 @@ private theorem chi_inertia (P : Corrected e Ix x) : U.chi 2 P.a.inertia = 1 := 
   refine (Edge.chi_up 2 (H := D) (J := U) (x := x) (y := x)
     (u := U.loc (P.a.lift 1)) (v := U.loc (P.a.lift 1))
     P.a.runs (P.a.runs.turn 1) (.refl _)).trans ?_
-  rw [← D.sail_refl, D.chi_sail]
+  rw [← D.sail_refl, Hall.chi_sail (p := 2)]
 
 /-- The negative turn gives trivial action on the scalar quotient on
 every pair of bands in the two chosen markings. -/
@@ -139,7 +139,7 @@ theorem power_inertia (a : ℕ) (l : U.loc P.mark = U.loc s) (r : U.loc P.mark =
       TateRow.read equal (2*a) (TateRow.row ρ S.q g) := by
   intro ρ g h T
   unfold T
-  rw [power_between, chi_inertia P, Units.val_one, one_pow, one_smul, copP_eq,
+  rw [power_between spec f, chi_inertia P, Units.val_one, one_pow, one_smul, copP_eq,
     dropP, ← DP.mat_map]
   exact S.inertia_action equal (2*a) g h
 
@@ -165,6 +165,6 @@ theorem power_action (a : ℕ) (p : D.Route x x)
     Edge.chi_up 2 (H := D) (J := U) (x := x) (y := x)
       (u := U.loc (P.a.lift 1)) (v := U.loc (P.a.lift 1)) P.a.runs P.a.runs p
   unfold T
-  rw [power_between, hχ]
+  rw [power_between spec f, hχ]
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneChart.Cubic.IntegralCusp
