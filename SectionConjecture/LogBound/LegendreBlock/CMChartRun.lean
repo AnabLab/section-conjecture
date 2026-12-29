@@ -56,14 +56,21 @@ def atLevel : MarkedChart (base₀) :=
 
 local notation "level₀" => U₀.atLevel F₀ χ x F red e he
 
+/-- Restrict a lift along the original spread before putting any
+marked level or excursion data on it. -/
+private theorem restrict_lift (P₀ : B.chart.Pullback s) (y : B.Fibre)
+    {R : Type} [CommRing R] (φ : R →+* B.ring) (τ : k →+* ℂ) :
+    (τ.comp y.toRingHom).comp φ =
+      (τ.comp ((P₀.fibreEquiv B.ring).symm y).toRingHom).comp
+        ((P₀.fromSpread B.ring).comp φ) :=
+  congrArg (fun z : B.Fibre => (τ.comp z.toRingHom).comp φ)
+    ((P₀.fibreEquiv B.ring).apply_symm_apply y).symm
+
 /-- Evaluation at the original lift, for any compatible embedding. -/
 theorem atLevel_base {ν : qbar →+* ℂ} (hν : ν.comp χ = σ) :
     (M.cmPoint x).toRingHom = ν.comp (level₀).q := by
-  refine RingHom.ext fun f => ?_
-  have h := RingHom.congr_fun ((X₀).levelAt_comp χ (lift₀) M.holes.cusp F red hν) f
-  change _ = σ (U₀.tour.R.P.fibreEquiv B.ring (lift₀) (M.M.D.toSpread f)) at h
-  rw [Equiv.apply_symm_apply] at h
-  exact h.symm
+  exact (restrict_lift (B := B) (s := s) U₀.tour.R.P x M.M.D.toSpread σ).trans
+    ((X₀).levelAt_comp χ (lift₀) M.holes.cusp F red hν).symm
 
 /-- The larger order still fits the same traversal. -/
 theorem atLevel_fit : ((X₀).route (positions) (shears)).Fit (level₀) := by
