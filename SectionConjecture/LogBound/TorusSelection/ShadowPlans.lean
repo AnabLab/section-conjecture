@@ -119,14 +119,26 @@ theorem display_section_towers [FiniteDimensional K K₁] (a : U.At 0)
             (m : H.Fibre → (Ed.1 : Hall).Mark),
             Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
             S.Central req carr δ' ∧ S.DeskMarked req carr δ' m := by
+  classical
   intro q
   have hd : (e.comp B₀.M.genericPoint).comp δ = (Ed.1 : Hall).a.toRingHom := by
     rw [RingHom.comp_assoc, hB₀, hδ₀]
-  obtain ⟨M, plans, fee, shadow, sections⟩ := display_section_plans s B₀ δ e hz hd
-  obtain ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units, ⟨cmp, desk⟩, slots⟩ :=
-    display_towers_for s B₀ δ e a i δ₀ hB₀ he hδ₀ hK (fun j => (plans j).origin)
-  exact ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units,
-    ⟨M, plans, fee, shadow, sections, cmp, desk⟩, slots⟩
+  have data := display_section_plans s B₀ δ e hz hd
+  let M := data.choose
+  let plans := data.choose_spec.choose
+  have descent := display_towers_for s B₀ δ e a i δ₀ hB₀ he hδ₀ hK
+    (fun j => (plans j).origin)
+  refine descent.imp fun L hL => ?_
+  refine hL.imp fun alg halg => ?_
+  refine halg.imp fun tower ht => ?_
+  refine ht.imp fun H hH => ?_
+  refine hH.imp fun δ' h => ?_
+  exact h.imp_right fun h₁ => h₁.imp_right fun h₂ =>
+    h₂.imp_right fun h₃ => h₃.imp_right fun h₄ =>
+    h₄.imp_right fun h₅ => h₅.imp_right fun h₆ =>
+    h₆.imp_right fun h₇ => h₇.imp_left fun cmp =>
+      ⟨M, plans, data.choose_spec.choose_spec.1, data.choose_spec.choose_spec.2.1,
+        data.choose_spec.choose_spec.2.2, cmp⟩
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
