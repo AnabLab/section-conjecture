@@ -1,5 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
+import SectionConjecture.LogBound.PlaneAnchor.ProperDimension
 import OAI.NumberTheory.Transcendence.Geo.Deligne.CompareForms
+import OAI.NumberTheory.Transcendence.Geo.Log.FormDegree
 import OAI.NumberTheory.Transcendence.Geo.Log.SecInto
 
 /-!
@@ -45,7 +47,33 @@ use toNΓ_bijective and the degree-zero equivalence of the ring complex. -/
 theorem exact_on_cone [IsAffine V.X] (zero : ∀ i, L.deg i = 0)
     (aff : ∀ i, IsAffine (L.X i).X) (ω : (dR).cdga.Piece 1) (h : Vanishes g ω) :
     ∃ u, ZeroRows g u ∧ (dR).dx₁ u = ω := by
-  sorry
+  obtain ⟨hc, hz⟩ := h
+  have affine : ∀ i, IsAffine ((cone g).X i).X := by
+    rintro (i | i)
+    · exact aff i
+    · exact ‹IsAffine V.X›
+  have low : Subsingleton ((L.coh (NΓ ℂ)).E (0 - 1)) :=
+    ⟨fun x y => coh_ext' _ fun a q e => (DiffSpace.sections_isGE (A := (naiveSpaces ℂ).obj _) q
+      (by rw [zero a] at e; omega)).elim _ _⟩
+  obtain ⟨c, hc⟩ := (Cx.bdry_iff (i := 0) (j := 1) (by decide) _).mp ((Cx.cl_eq_zero hc).mp
+    ((map_eq_zero_iff _ ((cone g).qiso_cohNat_Ninto affine 1).injective).mp hz))
+  have e := congrArg ((cohConeIso (NΓ ℂ) g).hom.f 1) hc
+  rw [Cx.iso_inv_hom_apply, ← Cx.Hom.comm] at e
+  generalize (cohConeIso (NΓ ℂ) g).hom.f 0 c = b at e
+  have e₁ := congrArg Cx.fiber.fst e
+  have e₂ := congrArg Cx.fiber.snd e
+  rw [Cx.fiber.fst_d, Cx.fiber.fst_mk] at e₁
+  rw [Cx.fiber.snd_d, Cx.fiber.snd_mk, low.elim (Cx.fiber.snd b) 0, map_zero, sub_zero,
+    map_eq_zero_iff _ (Cx.bijective_reindex _).injective] at e₂
+  obtain ⟨v, hv⟩ := (Cx.iso_bijective (cohSingleIso (NΓ ℂ) V).symm 0).surjective (Cx.fiber.fst b)
+  obtain ⟨a, rfl⟩ := (toNΓ_bijective V 0).surjective v
+  obtain ⟨u, rfl⟩ := (dR).base.surjective a
+  rw [← hv] at e₁ e₂
+  refine ⟨u, e₂, (toNΓ_bijective V 1).injective
+    ((Cx.iso_bijective (cohSingleIso (NΓ ℂ) V).symm 1).injective ?_)⟩
+  refine Eq.trans ?_ e₁
+  rw [Cx.Hom.comm, Cx.Hom.comm]
+  exact congrArg _ (congrArg ((toNΓ V).f 1) (Diff.diff_base _ u).symm)
 
 /-- Apply the universal ordinary derivation to the ring one-form. -/
 theorem kaehler {R B : Type} [CommRing R] [CommRing B] (f : R →+* B) (u p q x y : B)
@@ -93,7 +121,19 @@ connected base. Deduce relative dimension zero and use proper quasi-finite
 over the affine point. The empty family is allowed. -/
 theorem labels_affine (I : IncidenceSpread J) (s : J.Mark) :
     ∀ i, IsAffine (((labels I).bch (Sp.map (J.eval s))).X i).X := by
-  sorry
+  have fibre (X : SchFT J.A) [IsFinite X.π] :
+      IsAffine (X.baseChange (Sp.map (J.eval s))).X :=
+    have : IsFinite (X.baseChange (Sp.map (J.eval s))).π :=
+      inferInstanceAs (IsFinite (Limits.pullback.snd X.π _))
+    isAffine_of_isAffineHom (X.baseChange (Sp.map (J.eval s))).π
+  have := IsProjective.isProper I.O.π
+  have := IsProjective.isProper I.A.π
+  have := isFinite_of_discrete I.O (J.seat (J.loc J.zero))
+  have := isFinite_of_discrete I.A (J.seat (J.loc J.zero))
+  rintro ((_ | _) | _)
+  · exact fibre I.O
+  · exact fibre I.A
+  · exact fibre (SFT.base _)
 
 end IncidenceSpread
 end SectionConjecture.LogBound.PlaneAnchor.Relative
