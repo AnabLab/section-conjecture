@@ -121,8 +121,8 @@ theorem NodalForm.regular_off {d : ℕ} {N : Type} {a : Terms d → ℂ} {v : N 
     fderiv ℂ (fun u : ℂ × ℂ => eval ![u.2, 1, u.1] (form a)) z ≠ 0 := by
   intro zero
   obtain ⟨dx, dy⟩ := affineEval_partials (form a) z
-  rw [zero, ContinuousLinearMap.zero_apply] at dx dy
+  rw [zero] at dx dy
   obtain ⟨i, hi⟩ := h.off _ _ hz dy.symm dx.symm
-  exact hoff ⟨i, by rw [hi]; rfl⟩
+  exact hoff ⟨i, congrArg (fun w : Fin 3 → ℂ => (w 2, w 0)) hi⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneEquation
