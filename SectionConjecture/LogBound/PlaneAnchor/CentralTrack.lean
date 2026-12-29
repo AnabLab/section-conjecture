@@ -1,7 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.AnalyticPencil
-import SectionConjecture.LogBound.PlaneAnchor.IncidencePlane
+import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
 import SectionConjecture.LogBound.PlaneAnchor.PlacedCylinder
-import OAI.NumberTheory.Transcendence.Geo.An.Proper
 import OAI.NumberTheory.Transcendence.Geo.Betti.Path
 
 /-!
@@ -39,7 +38,7 @@ variable {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHo
 
 local notation "Z₀" => r.I.Z.pt (J.seat (J.loc s))
 local notation "F₀" => (analyticPencil (fun _ : ℂ => J.eval s) (r.p.ψ ∘ W.a) b)
-local notation "A₀" => (F₀).fibre (p, 0, 0)
+local notation "A₀" => ↥(Node.Pencil.fibre F₀ (p, 0, 0))
 
 set_option maxHeartbeats 400000 in
 /-- The affine track has a unique continuous placement in the
@@ -60,13 +59,7 @@ theorem central_track :
       (PSpace.unimod_of_isUnit (i := 1) isUnit_one) ?_
     exact ((F₀).equation_face p 0 z.val).symm.trans z.property
   choose k hk using point
-  let q := (r.z.comp (SFT.Cart.ofIso W.m)).cast (Category.comp_id _)
-  have : IsProper r.I.Z.π := MorphismProperty.of_isPullback (P := @IsProper) q.pb
-    (inferInstanceAs (IsProper (model W.a).π))
-  have : CompactSpace (Z₀) := r.I.Z.π.compactSpace_an (J.seat (J.loc s))
-  have emb : Topology.IsEmbedding ((r.face e).view s) :=
-    ((r.planeView (J.loc s)).continuous.isClosedEmbedding
-      (r.planeView_injective (J.loc s))).isEmbedding
+  have emb := (r.central_regular e s).2.2.isEmbedding
   have cont : Continuous k := by
     apply emb.isInducing.continuous_iff.mpr
     rw [show (r.face e).view s ∘ k = CP.proj ∘ v from
