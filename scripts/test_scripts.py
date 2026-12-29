@@ -10,6 +10,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -424,6 +425,49 @@ class Classify(unittest.TestCase):
         moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new", None),
                  "v": ("SectionConjecture.B", "definition", "8", None)}
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
+
+
+class ProjectModules(unittest.TestCase):
+    def test_build_and_imports_use_same_targets(self):
+        import project_modules as modules
+        names = ["SectionConjecture.A", "SectionConjecture.B_2.X", "SectionConjecture.Γ"]
+        with mock.patch.dict(os.environ, CHECK_MODULES=" ".join(names)), \
+                mock.patch.object(modules.subprocess, "run") as run:
+            modules.main("build")
+            run.assert_called_once_with(["lake", "build", *names], check=True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                modules.main("imports")
+            self.assertEqual(out.getvalue().splitlines(), ["import " + name for name in names])
+
+    def test_invalid_target_lists(self):
+        import project_modules as modules
+        for value in ("", "Other.X", "SectionConjecture..X", "SectionConjecture.A-B",
+                      "SectionConjecture.1", "SectionConjecture.A\nSectionConjecture.B",
+                      "SectionConjecture.A SectionConjecture.*"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                modules.targets(value)
+
+    def test_full_imports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "SectionConjecture.lean").touch()
+            folder = root / "SectionConjecture"
+            folder.mkdir()
+            (folder / "X.lean").touch()
+            (folder / "A.lean").touch()
+            command = [sys.executable, os.path.join(HERE, "project_modules.py"), "imports"]
+            env = dict(os.environ, CHECK_MODULES="")
+            self.assertEqual(subprocess.check_output(command, cwd=root, env=env, text=True),
+                             "import SectionConjecture.A\nimport SectionConjecture.X\n")
+            for name in ("X Y", "X.Y", "X\nY"):
+                path = folder / (name + ".lean")
+                path.touch()
+                result = subprocess.run(command, cwd=root, env=env, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, b"")
+                path.unlink()
+            (folder / "Z.lean").symlink_to(folder / "A.lean")
+            self.assertNotEqual(subprocess.run(command, cwd=root, env=env, capture_output=True).returncode, 0)
 
 
 class LightBuild(unittest.TestCase):
@@ -2367,11 +2411,12 @@ class QueueCache(unittest.TestCase):
 
     def test_order_output(self):
         # Every line becomes a build target, including an empty line.
-        want = {"P.A": "a", "P.B": "b"}
-        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+        a, b = "SectionConjecture.A", "SectionConjecture.B"
+        want = {a: "a", b: "b"}
+        for have, expected in [(want, ""), ({a: "a"}, b + "\n")]:
             with mock.patch.object(queue_cache, "wanted", return_value=want), \
                     mock.patch.object(queue_cache, "load", return_value={"have": have}), \
-                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value={a: [], b: [a]}), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 queue_cache.order()
             self.assertEqual(out.getvalue(), expected)
