@@ -149,17 +149,18 @@ def RegisteredDesign.usesOrders (d : RegisteredDesign q v) (seeds : CompositeSee
       d.panels (seeds := seeds) ins book rates issue φ
 
 /-- The same book is used for every family of packets built by these
-rules from the specified inputs. -/
+rules from the specified admitted inputs (the ordinary record is read at the seat, with the
+witness `hin` of admission). -/
 def SeedRules.paid (R : SeedRules r C Ls F Menus)
     (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
-    (ins : PriceInputs q cert) : Prop :=
+    (ins : PriceInputs q cert) (hin : R.inputs m ins) : Prop :=
   ∃ (A : st.formats.Bounds ins.limits)
       (book : ∀ speed, TourFormats.Orders cert.quote.reservation A ins.limits.tariff speed)
       (N rank : ℕ) (rates : GridInputs.CuspRates N rank),
     A.N ≤ N ∧
     ∀ D : SeedChoices m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      R.ξc R.lifts ins.r₀ R.V₀ (R.extra m ins) (R.ordOk m ins) (R.hOk m ins),
+      R.ξc R.lifts ins.r₀ R.V₀ (R.extra m ins) (R.seatedOk m ins hin) (R.hOk m ins),
       D.design.usesOrders (compositeSeeds Ls F ins) ins book rates
 
 set_option maxHeartbeats 400000 in
@@ -168,7 +169,7 @@ witness supplied by the accepted seed design. -/
 theorem SeedRules.trials (R : SeedRules r C Ls F Menus)
     (supply : ∀ (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
       {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-      (ins : PriceInputs q cert), R.inputs m ins → R.paid m ins)
+      (ins : PriceInputs q cert) (hin : R.inputs m ins), R.paid m ins hin)
     (d : RegisteredDesign q v) (ok : seedOk R d)
     (φ : Rule d.issue.1) (x : d.issue.1.EventChoices)
     (pin : x.Pinned) (tests : d.issue.2.tests.Holds x)
