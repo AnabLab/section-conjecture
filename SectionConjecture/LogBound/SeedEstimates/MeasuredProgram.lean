@@ -122,19 +122,16 @@ theorem read_issued_spins
   have low : Limited (level (sLog k) ☆(-b₀.move (j₀ ^ 2))) := by
     rw [‡(level_move b) j₀ scale m.huge_k]
     exact Limited.map_real realEmbed _
-  have song (l : ★Spin) : spinSong (A := fun i => (a i).c.fuel.A) W g ℓ i (ν, l) =
-      (☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
-        ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) :
-          ★(BlockStates n R ☆((a i).c.fuel.A))) := by
-    unfold spinSong atSong
-    transfer +merge
-    rfl
   have notes : (fun l : ★Spin => out (spinSong (A := fun i => (a i).c.fuel.A) W g ℓ i (ν, l))) =
       fun l : ★Spin => inputs (a := ☆((a i).c.fuel.A)) v' e' ☆(GridInputs.cap.width)
         ☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
           ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) := by
     funext l
-    rw [hx, cap, song l]
+    rw [hx, cap]
+    refine congrArg (inputs (a := ☆((a i).c.fuel.A)) v' e' ☆(GridInputs.cap.width)) ?_
+    unfold spinSong atSong
+    transfer +merge
+    rfl
   rw [notes] at read
   have h := ‡(marked_reading r pages b w D W g d₀ φ C q j graph rel) i v' e' page onto chart ν
     (r₀ := m.toRegisterModel.recast diskCap width) (Active.measure m hβ)
