@@ -34,8 +34,11 @@ The inputs that tie the two settings together:
 Everything here is proved: the only open goals behind `hotInc` are those of `desk_hot_transport`
 (`hot_transport` and `reads_hot_loop`, #5313). The inputs (B2)–(B4) are hypotheses, to be supplied
 where the hot vertex and the cusp vertex of the H diagram are chosen.
-* `hotArrow`, `hotInc`, `hotInc_equivariant`: the central arrow, its incidence through the spread
-  and its equivariance, the `hot` slot of `HDiagram`.
+* `hotArrow`, `hotInc`, `hotSlot`: the central arrow, its incidence through the spread, and that
+  incidence with its equivariance, the `hot` slot of `HDiagram`.
+
+The intermediate results are `private`: public theorems over the long lists of hypotheses of this
+file make writing its `.olean` very slow (Lean 4.34.1 scans public statements).
 
 The opening frames of the fuel occurrences of a plan (`Plan.changesOf`, #5306) are not normalized
 by the arrows of the plan (`Plan.Normal` is `True` there). They are read from this incidence, once
@@ -138,7 +141,7 @@ omit [Fintype S] [∀ i, Fintype (J i)] in
 pulled back from `X` on the hall along `f`, the tip monodromy along a loop of the desk is the
 integral transport of `X` along the loop sent through the tip base and `f`, between the lifted
 marks. -/
-theorem tipMonodromy_eq_hall
+private theorem tipMonodromy_eq_hall
     (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
     (a.actualDesk F levels e₀ he₀ v₁ v₂).tipMonodromy hc hs₁ γ =
       ArithmeticSystem.toDigitRing (levels v₁.1) (hX.trZ (f.lift s₁) (f.lift s₁)
@@ -178,7 +181,7 @@ variable {v₁ v₂ : Σ t, J t}
   (hpoint : e'.toRingHom = e.toRingHom.comp φ.toRingHom)
 
 /-- The point of the room base of the wire below the base point of the desk. -/
-theorem room_pt (seedPt : u.comp seed = x)
+private theorem room_pt (seedPt : u.comp seed = x)
     (closed : seed.comp ((rooted Fc.C Fc.G.cusp ℓ.d).base.comp j) = room) :
     u.comp room = (x.comp (rooted Fc.C Fc.G.cusp ℓ.d).base).comp j := by
   rw [← closed, ← seedPt]
@@ -193,7 +196,7 @@ def Lim (γ : Tangent.Route u u) (Q : w.M.G) : Prop :=
 
 /-- The decks of a full room act transitively on its points over one base point
 (`FullRoom.exists_deck_eq`). -/
-theorem exists_deck_comp {b : r.D →+* ℂ} (t t' : Sol b r.E) :
+private theorem exists_deck_comp {b : r.D →+* ℂ} (t t' : Sol b r.E) :
     ∃ Q, t.comp (full.deck Q).choose = t' := by
   obtain ⟨Q, hQ⟩ := FullRoom.exists_deck_eq full (fun Q => (full.deck Q).choose)
     (fun Q => (full.deck Q).choose_spec) t.toRingHom t'.toRingHom
@@ -201,7 +204,7 @@ theorem exists_deck_comp {b : r.D →+* ℂ} (t t' : Sol b r.E) :
   exact ⟨Q, Sol.ext fun y => (RingHom.congr_fun hQ y).symm⟩
 
 /-- **Every loop has its deck element** in the room of the wire. -/
-theorem exists_lim (γ : Tangent.Route u u) :
+private theorem exists_lim (γ : Tangent.Route u u) :
     ∃ Q, Lim full e' seed room seedPt closed γ Q :=
   exists_deck_comp full _ e'
 
@@ -213,7 +216,7 @@ as `σ₂ ∘ φD` (`hroom`), the decks of the wire going to `roomDeck` through 
 point `e'` of the wire to `e` (`hpoint`). Transport commutes with `φ`
 (`EtalePathAction.natural`), so `lim` moved by `φ` says that the transported `e`, moved by
 `roomDeck (τ Q)`, is `e`; this is `cuspIndex_unique`. -/
-theorem cuspMonodromy₂_eq_of_lim
+private theorem cuspMonodromy₂_eq_of_lim
     (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) (Q : w.M.G)
     (lim : Lim full e' seed room seedPt closed γ Q) :
     τ Q = (a.actualDesk F levels e₀ he₀ v₁ v₂).cuspMonodromy₂ e γ := by
@@ -314,7 +317,7 @@ precision `K'`, intertwines the tip monodromy at `v₁` with the cusp monodromy 
 on every loop of the desk: `desk_hot_transport` (#5313) at the base point `u`, with the tip
 monodromy read on the hall (`tipMonodromy_eq_hall`) and the deck element of the loop read as
 the cusp monodromy through the dictionary (`cuspMonodromy₂_eq_of_lim`). -/
-theorem hot_intertwines (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
+private theorem hot_intertwines (γ : EtPath (EtalePathAction.seat u) (EtalePathAction.seat u)) :
     openingMatrix B ιx K' * (reduce le₁
         ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipMonodromy hc hs₁ γ)).val =
       (reduce le₂ ((a.actualDesk F levels e₀ he₀ v₁ v₂).cuspMonodromy₂ e γ)).val *
@@ -379,13 +382,16 @@ def hotInc : SpreadIncidence (AtSpread.jointSpread a F levels e₀ he₀) :=
     so hso sx j hj e' B initial seed room seedPt face closed hX hX₁ reads le₁ le₂ hK φ φD hφ hroom τ
     hτ hpoint ιx htable)
 
-/-- **The hot incidence is equivariant** (`hot_equivariant` of `HDiagram`). -/
-theorem hotInc_equivariant :
-    (hotInc a F levels e₀ he₀ hc hs₁ e tp dp f full hr sq maps h i so hso sx j hj e' B initial seed
-      room seedPt face closed hX hX₁ reads le₁ le₂ hK φ φD hφ hroom τ hτ hpoint ιx
-      htable).Equivariant
-      (AtSpread.decks a F levels e₀ he₀) :=
-  SpreadIncidence.ofCentralArrow_equivariant _
+variable (a F levels e₀ he₀) in
+/-- **The hot slot of `HDiagram`**: the hot incidence together with its equivariance (the fields
+`hot` and `hot_equivariant`). It is a definition rather than a theorem: a public theorem over this
+list of hypotheses makes writing the `.olean` take very long (Lean 4.34.1 scans the statements of
+public theorems). -/
+def hotSlot : {i : SpreadIncidence (AtSpread.jointSpread a F levels e₀ he₀) //
+    i.Equivariant (AtSpread.decks a F levels e₀ he₀)} :=
+  ⟨hotInc a F levels e₀ he₀ hc hs₁ e tp dp f full hr sq maps h i so hso sx j hj e' B initial seed
+      room seedPt face closed hX hX₁ reads le₁ le₂ hK φ φD hφ hroom τ hτ hpoint ιx htable,
+    SpreadIncidence.ofCentralArrow_equivariant _⟩
 
 end Arrow
 
