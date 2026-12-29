@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.RoomSquare
 import SectionConjecture.LogBound.SeedEstimates.HotRead
 import SectionConjecture.LogBound.SeedEstimates.ClosedTransfer
 import SectionConjecture.LogBound.MarkedCharts.TableLevel
@@ -42,7 +43,7 @@ local notation "rail₀" => rail F.C F.G.cusp ℓ.d a.table.base.toRingHom
 /-- At each loop the same initial sheet gives the intertwiner from
 the hot tensor to the limiting seed, at the full ledger level.
 
-Reserved: section-manager-codex. Use cap_walk for the open route and
+Use cap_walk for the open route and
 prefix_along for the square between that route and the lifted face route.
 Apply the room comparison at the same origin on both ends, retaining
 the factor from the inverse prefix in the initial sheet equation. -/
@@ -70,7 +71,30 @@ theorem hot_transport (full : FullRoom r) (hr : RoomCap.Reads r)
       (F.O.B k).edge.up (d.arcs p k).runs (d.arcs p k).runs
         (send (sq k).face (hs.face k) (hs.face k) γ)
     M * ArithmeticSystem.toDigitRing a.n (F.A.tr hot) = a.table.deck.symm Q * M := by
-  sorry
+  let q := send (proj₀) i i ((edge₀).up h h γ)
+  let Z := (composite_integral F.A F.f).trZ m m q
+  let P := F.A.tr (x := d.home p) (y := d.home p) (fun k =>
+    (F.O.B k).edge.up (d.arcs p k).runs (d.arcs p k).runs
+      (send (sq k).face (hs.face k) (hs.face k) γ))
+  have square : Z * F.A.tr s.prefix = F.A.tr s.prefix * P := by
+    have hz := cap_walk sq F.A F.f (proj₀) maps h h i i hs hs sx sx γ
+    exact (congrArg (· * F.A.tr s.prefix) hz).trans
+      (d.prefix_along s s F.A (fun k => send (sq k).face (hs.face k) (hs.face k) γ))
+  let v := (chosen F.G.full).frame a.n m
+  have frame : (F.G.levels a.n).push (ArithmeticSystem.toDigitRing a.n Z)
+      (sol q v).toRingHom = v.toRingHom := by
+    have eq := congrArg Sol.toRingHom ((chosen F.G.full).tr_frame a.n m m q)
+    rw [Torsor.pushSol_toRingHom] at eq
+    exact eq
+  have base := rail_base F.C F.G.cusp ℓ.d a.table.base.toRingHom a.table.line a.table.line_base
+  have time : (proj₀) (a.table.line w.S.C.w) =
+      (edge₀).loc ((rail₀) (Polynomial.C w.S.c + Polynomial.X ^ w.M.e.val)) := by
+    rw [← wire_order w]
+    exact rail_time F.C F.G.cusp ℓ.d a.table.base.toRingHom a.table.line a.table.coord a.at_cusp
+  obtain ⟨η, extend, take⟩ := (full.deck Q).choose_spec
+  exact room_square a.table r h h full hr (rail₀) (rail_X ..) j hj (proj₀)
+    base time i i γ e e v v P Z (F.A.tr s.prefix) (F.A.tr s.prefix) B B
+    square frame initial initial Q (full.deck Q).choose η extend take lim
 
 /-- Extend the transport read on embedding returns to every loop at the
 chosen mark. Use a sail from that mark to a generic point and conjugate

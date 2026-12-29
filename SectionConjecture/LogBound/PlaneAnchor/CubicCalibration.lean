@@ -1,0 +1,232 @@
+import SectionConjecture.LogBound.PlaneAnchor.CuspCharacter
+import SectionConjecture.LogBound.PlaneAnchor.PencilBoundary
+import SectionConjecture.LogBound.PlaneAnchor.LegendreColumn
+import SectionConjecture.LogBound.CurveAnchor.MultiplierCoordinate
+import SectionConjecture.LogBound.CurveAnchor.Endpoint
+
+/-!
+# The split cubic on the multiplier edge
+
+At the strict section of the pencil there are two comparisons to make.
+A rational vanishing cycle gives a period in the ground field times the
+Tate period. For the second comparison we choose
+an auxiliary coefficient with an arithmetic invariant, twisting the
+panel and the coefficient by a common character. This keeps the
+geometric periods and Betti shifts of the calibrated family.
+-/
+set_option autoImplicit false
+noncomputable section
+
+namespace SectionConjecture.LogBound.PlaneAnchor.PlaneChart
+
+open Matrix Filter
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems GeometricFamilies
+open OAI.AlgebraicGeometry.ZilberPink Jacobi Tangent Coefficients FlagGeneration.CurveDetection
+open CurveAnchor LinkFrame LegendreFamily
+open scoped Topology unitInterval KaehlerDifferential Kronecker
+
+open GradedPolarizationLaws
+local notation "φ" => algebraMap ℚ ℂ
+local notation "ψ" => algebraMap ℚ ℚ_[2]
+
+variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
+    {ι τ : Type} [Finite ι] [Finite τ] {S : AffineChart E} {z : ι → S.A}
+    {f : MvPolynomial (Option τ) S.A} {P : PlaneChart S z f}
+
+namespace Cubic
+
+variable {X : Panel 2 (line E).H Ix} {R : Coeff (line E).H Ix}
+
+/-- The period of the vanishing oval on the positive real axis, in the
+chosen sector marking. The parameter of the cubic is the square of the
+coordinate on the line. For the period of the first form, substitute
+`x = w² u` on the interval between 0 and w² and double the integral.
+Equivalently, uniformize the real family and take the bounded period of
+its lattice. For this route put b = cN nonzero for a rational c. The
+ratio cp/bp for the first column p is z plus a bounded term. In a
+lattice basis make the first period a rational multiple of bp by an
+integral basis change. By countability and analytic continuation one
+rational change works throughout a high half-plane for the g₂ equation.
+Taking its limit using std_g₂ gives a fourth root of π⁴. -/
+theorem real_cycle (h : BettiBranches X) (F : CurveAnchor.Legendre.Frame X)
+    (hi : Complex.I ∈ E) :
+    ∃ (l : Ix → ℚ) (c : E), c ≠ 0 ∧ l ᵥ* F.N = 0 ∧
+      Tendsto (fun y : ℝ =>
+        ((φ ∘ l) ᵥ* (X.P (F.A.mark (y * Complex.I))).val) 0)
+        atTop (𝓝 (tatePeriod * algebraMap E ℂ c)) := by
+  sorry
+
+/-- Read the rational Jordan basis and the scale from the same period.
+In the limit the row annihilates the logarithmic term. The first column
+of the residue equation expresses `C (-1/3,1)` as `N C₀ / tatePeriod`.
+Since N has rank one, its rows are rational multiples of l. Thus this
+column lies over E and spans the rational kernel after scalar extension.
+Scale it to the *given* j, and take a rational preimage k of j under N. -/
+theorem scaled_basis (F : CurveAnchor.Legendre.Frame X) (j : Ix → ℚ)
+    (hj : j ≠ 0) (fix : F.N *ᵥ j = 0)
+    (l : Ix → ℚ) (c : E) (hc : c ≠ 0) (hl : l ᵥ* F.N = 0)
+    (period : Tendsto (fun y : ℝ =>
+      ((φ ∘ l) ᵥ* (X.P (F.A.mark (y * Complex.I))).val) 0)
+      atTop (𝓝 (tatePeriod * algebraMap E ℂ c))) :
+    ∃ (k : Ix → ℚ) (d : E), IsUnit (LimitColumns.frame j k) ∧
+      F.N *ᵥ k = j ∧ d ≠ 0 ∧
+      F.A.C.val *ᵥ (algebraMap E ℂ d • ![-(1 : ℂ) / 3, 1]) = fun i => (j i : ℂ) := by
+  sorry
+
+variable (D : P.ZeroSection) (g : Pass P.star.U.H (line E).H)
+    (r : ∀ s, MarkedRay P.star.U.H (P.sectionEdge D.ρ D.h0 D.s) (S.H.eval s))
+
+/-- Identify the time coordinate on this actual multiplier chart.
+Recover equality of functions from the marked points, descend the unit
+`t² - 1` across the divisor (it is -1 there), then use
+`coordinate_of_multiplier`. The multiplier has value one on the face. -/
+theorem time_coordinate
+    (time : ∀ t, coord (g.lift t) = P.star.U.H.eval t (P.star.loc.ψ (P.p (MvPolynomial.X none)))) :
+    ∃ H : CurveAnchor.Legendre.Coordinate (D.M.edge P.chart.smooth_t D.h0) (g.comp D.l),
+      (D.M.edge P.chart.smooth_t D.h0).base H.u = 1 := by
+  sorry
+
+/-- All changes are actual shifts to one sector, with log of the face
+unit zero. Use `Legendre.covers` and `LogSector.correct`. The residual
+offset of the ray logarithm tends to zero, and the residue squares to
+zero. Keep the shift equality for both types of transport. -/
+theorem correct_ray (F : CurveAnchor.Legendre.Frame X) (per : R.P = X.P)
+    (H : CurveAnchor.Legendre.Coordinate (D.M.edge P.chart.smooth_t D.h0) (g.comp D.l))
+    (hu : (D.M.edge P.chart.smooth_t D.h0).base H.u = 1)
+    (u : (polyChart S τ).H.Mark)
+    (x : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval u)) :
+    ∃ B : GL Ix ℚ, F.A.Changes x (g.comp D.l) (H.value x) 0 B ∧
+      Tendsto (fun i => (1 - x.ray.z i • F.N.map φ) *
+        (B.val.map φ * ((R.pull (g.comp D.l)).P (x.lift i)).val))
+        (𝓝[>] (0 : I)) (𝓝 F.A.C.val) := by
+  sorry
+
+/-- Choose the auxiliary panel and its coefficient at the original ray.
+The time coordinate has face unit one. Project the ray to the common
+chart and cancel the arithmetic action on the kernel by a character.
+The resulting class is rational in the original ray marking. -/
+theorem split_class [BettiMarkingLaws] [MarkedGeneratorLaws] [GriffithsVariation]
+    [Cell.Frames.PeriodBC] [Cell.HBFinite] (hi : Complex.I ∈ E)
+    (time : ∀ t, coord (g.lift t) = P.star.U.H.eval t (P.star.loc.ψ (P.p (MvPolynomial.X none)))) :
+    ∃ (Z : Panel 2 (line E).H Ix) (R : Coeff (line E).H Ix),
+      BettiBranches Z ∧ IsLegendre Z ∧ LegendreFamily.Spec R ∧ R.P = Z.P ∧
+      R.toArithmeticSystem = Z.toArithmeticSystem ∧
+    let Y := R.pull (g.comp D.l)
+    let s := S.H.zero
+    let a := sectionRay D.square r s
+    ∃ v : Ix → ℚ, v ≠ 0 ∧
+      (Y.tr _ _ a.inertia).val *ᵥ (ψ ∘ v) = ψ ∘ v ∧
+      ∀ p, ((Y.toArithmeticSystem.pull D.k).tr _ _ ((r s).up (r s) p)).val *ᵥ
+        (ψ ∘ v) = ψ ∘ v := by
+  obtain ⟨Z,R,hb,hz,hs,per,ar⟩ := LegendreScale.calibrated E
+  obtain ⟨F⟩ := CurveAnchor.Legendre.frame hz
+  obtain ⟨H,hH⟩ := time_coordinate D g time
+  let u := D.s.lift S.H.zero
+  let a := sectionRay D.square r S.H.zero
+  obtain ⟨B,change,_⟩ := correct_ray D g F per H hH u a
+  let Q : CurveAnchor.Legendre.Endpoint H F ((polyChart S τ).H.loc u) :=
+    { a := a, B := B, log := 0, exp := by rw [hH, map_one, Complex.exp_zero]
+      changes := change }
+  obtain ⟨Z',R',hb',hz',hs',per',ar',v,hv,fix,loops⟩ :=
+    normalized hb hz hs per ar Q hH (le_refl E)
+  refine ⟨Z',R',hb',hz',hs',per',ar',v,hv,fix,fun p => ?_⟩
+  exact (congrArg (fun A : GL Ix ℚ_[2] => A.val *ᵥ (ψ ∘ v))
+    (section_tr D.square r (R'.pull (g.comp D.l)).toArithmeticSystem S.H.zero S.H.zero p)).trans (loops _)
+
+/-- Propagate from one mark. Take `j = C₀ v` and `line s = (C s)⁻¹ j`
+using the pushed section rays. For any path from the base mark, apply
+`section_tr` and the sail equation. Close an arbitrary arithmetic route
+by these paths at both ends and use the single loop hypothesis. -/
+theorem propagate (F : CurveAnchor.Legendre.Frame X)
+    (C : ∀ u : (polyChart S τ).H.Mark,
+      MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval u) →
+      GL Ix ℚ)
+    (inertia : ∀ u x, GeneralLinearGroup.map ψ (C u x) *
+      (R.pull (g.comp D.l)).tr _ _ x.inertia =
+      GeneralLinearGroup.map ψ F.T⁻¹ * GeneralLinearGroup.map ψ (C u x))
+    (paths : ∀ u t x y (p : Path ((polyChart S τ).H.loc u) ((polyChart S τ).H.loc t)),
+      GeneralLinearGroup.map ψ (C t y) *
+      (R.pull (g.comp D.l)).tr _ _ (x.up y ((polyChart S τ).H.sail ⟦p⟧)) =
+      GeneralLinearGroup.map ψ (C u x))
+    (v : Ix → ℚ) (hv : v ≠ 0)
+    (fix : ((R.pull (g.comp D.l)).tr _ _ (sectionRay D.square r S.H.zero).inertia).val *ᵥ
+      (ψ ∘ v) = ψ ∘ v)
+    (loops : ∀ p, (((R.pull (g.comp D.l)).toArithmeticSystem.pull D.k).tr _ _
+      ((r S.H.zero).up (r S.H.zero) p)).val *ᵥ (ψ ∘ v) = ψ ∘ v) :
+    ∃ (j : Ix → ℚ) (line : S.H.Mark → Ix → ℚ), j ≠ 0 ∧ F.N *ᵥ j = 0 ∧
+      (∀ s, line s ≠ 0) ∧
+      (∀ s, (C (D.s.lift s) (sectionRay D.square r s)).val *ᵥ line s = j) ∧
+      ∀ s t p, (((R.pull (g.comp D.l)).toArithmeticSystem.pull D.k).tr _ _
+        ((r s).up (r t) p)).val *ᵥ (ψ ∘ line s) = ψ ∘ line t := by
+  sorry
+
+
+/-- Read both transports with the very same shift used in the limit. -/
+theorem transports {Y : Panel 2 (line E).H Ix} {R : Coeff (line E).H Ix}
+    (ha : R.toArithmeticSystem = Y.toArithmeticSystem) (F : CurveAnchor.Legendre.Frame Y)
+    (H : CurveAnchor.Legendre.Coordinate (D.M.edge P.chart.smooth_t D.h0) (g.comp D.l))
+    (hH : (D.M.edge P.chart.smooth_t D.h0).base H.u = 1)
+    (B : ∀ u : (polyChart S τ).H.Mark,
+      MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval u) →
+      GL Ix ℚ)
+    (change : ∀ u x, F.A.Changes x (g.comp D.l) (H.value x) 0 (B u x)) :
+    (∀ u x, GeneralLinearGroup.map ψ (B u x) *
+      (R.pull (g.comp D.l)).tr _ _ x.inertia =
+      GeneralLinearGroup.map ψ F.T⁻¹ * GeneralLinearGroup.map ψ (B u x)) ∧
+    (∀ u t x y (p : Path ((polyChart S τ).H.loc u) ((polyChart S τ).H.loc t)),
+      GeneralLinearGroup.map ψ (B t y) *
+      (R.pull (g.comp D.l)).tr _ _ (x.up y ((polyChart S τ).H.sail ⟦p⟧)) =
+      GeneralLinearGroup.map ψ (B u x)) := by
+  have eq : R.toArithmeticSystem.pull (g.comp D.l) =
+      Y.toArithmeticSystem.pull (g.comp D.l) := by rw [ha]
+  have inertia (u : (polyChart S τ).H.Mark)
+      (x : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval u)) :
+      GeneralLinearGroup.map ψ (B u x) *
+      (R.pull (g.comp D.l)).tr _ _ x.inertia =
+      GeneralLinearGroup.map ψ F.T⁻¹ * GeneralLinearGroup.map ψ (B u x) := by
+    have hi' := H.inertia (s := (polyChart S τ).H.loc u) x F (c := 0)
+      (by rw [hH, map_one, Complex.exp_zero]) (change u x)
+    rw [← eq] at hi'
+    exact hi'
+  have paths (u t : (polyChart S τ).H.Mark)
+      (x : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval u))
+      (y : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval t))
+      (p : Path ((polyChart S τ).H.loc u) ((polyChart S τ).H.loc t)) :
+      GeneralLinearGroup.map ψ (B t y) *
+        (R.pull (g.comp D.l)).tr _ _ (x.up y ((polyChart S τ).H.sail ⟦p⟧)) =
+        GeneralLinearGroup.map ψ (B u x) := by
+    have hj := H.analytic (s := (polyChart S τ).H.loc u) (t := (polyChart S τ).H.loc t)
+      x y F p (fun _ => 0) continuous_const
+      (fun i => by rw [hH, map_one, Complex.exp_zero]) (change u x) (change t y)
+    rw [← eq] at hj
+    exact hj
+  exact ⟨inertia, paths⟩
+
+omit [Current] in
+theorem residue (F : CurveAnchor.Legendre.Frame X) (u : (polyChart S τ).H.Mark) :
+    F.N.map φ * F.A.C.val = tatePeriod •
+      (F.A.C.val * LimitFrame.leg ((polyChart S τ).H.eval u
+        (algebraMap ℚ (polyChart S τ).H.A (1 / 3)))) := by
+  have he : LimitFrame.leg ((polyChart S τ).H.eval u (algebraMap ℚ (polyChart S τ).H.A
+      (1 / 3))) = - num 0 := by
+    rw [((polyChart S τ).H.eval u).map_rat_algebraMap]
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [LimitFrame.leg, num]
+  change F.N.map φ * F.A.C.val = tatePeriod • (F.A.C.val * _)
+  rw [F.complex_N, he]
+  exact LegendreScale.sector_residue F
+
+omit [Current] in
+theorem evaluate_scale (W : GL Ix ℂ) (j : Ix → ℚ) (d : E) (hd : d ≠ 0)
+    (inv : W.val *ᵥ (algebraMap E ℂ d • ![-(1 : ℂ) / 3, 1]) = fun i => (j i : ℂ))
+    (s : S.H.Mark) :
+    ∃ b : ℂ, W.val *ᵥ
+      (S.H.eval s (Units.map (algebraMap E S.A).toMonoidHom (Units.mk0 d hd)).val •
+        ![-b, 1]) = fun i => (j i : ℂ) := by
+  refine ⟨(1 : ℂ) / 3, ?_⟩
+  change W.val *ᵥ (S.H.eval s (algebraMap E S.A d) • _) = _
+  rw [show S.H.eval s (algebraMap E S.A d) = algebraMap E ℂ d from (S.H.loc s).commutes d]
+  simpa only [neg_div] using inv
+
+end Cubic
+end SectionConjecture.LogBound.PlaneAnchor.PlaneChart

@@ -80,7 +80,7 @@ jobs:
       - name: Publish the build for contributors
         if: steps.unpack.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 15
         env:
           GH_REPO: ${{ github.repository }}
         run: |
@@ -88,11 +88,7 @@ jobs:
             gh release create project-builds --prerelease --title "Compiled project" \
               --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
           fi
-          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
-          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
-          gh release view project-builds --json assets \
-              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
-            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
+          python3 scripts/project-cache.py --publish "$GITHUB_SHA" /tmp/project-build/project-build.tar.zst
 
   build:
     runs-on: ubuntu-latest
