@@ -38,12 +38,12 @@ structure ChosenCM [TopologicalSpace B.Fibre] (H : Holes P y) (σ : k →+* ℂ)
   paths : (LineData.ofPunctured (B := B) P H.cusp).Paths σ w
     (fun _ : A × Bool × CMNames => ())
   auxiliary : Nonempty (paths.routes.Auxiliary σ)
-  start : B.Fibre → ((H.common E).lines (fun x => σ.comp x.toRingHom) cont).Y
-  point : ∀ x, ((H.common E).lines (fun x => σ.comp x.toRingHom) cont).co (start x) =
+  start : B.Fibre → ((H.common E).lines (fun x : B.Fibre => σ.comp x.toRingHom) cont).Y
+  point : ∀ x, ((H.common E).lines (fun x : B.Fibre => σ.comp x.toRingHom) cont).co (start x) =
     (x, (LineData.ofPunctured (B := B) P H.cusp).basePoint σ w x)
   generates : ∀ i hot, LineData.Generates
-    (LineData.noteTransport ((H.common E).lines (fun x => σ.comp x.toRingHom) cont)
-      (((H.common E).block (fun x => σ.comp x.toRingHom) cont a i).bell
+    (LineData.noteTransport ((H.common E).lines (fun x : B.Fibre => σ.comp x.toRingHom) cont)
+      (((H.common E).block (fun x : B.Fibre => σ.comp x.toRingHom) cont a i).bell
         (fun _ => rfl) hot) start) (fun x j => paths.γ x (i, hot, j))
 
 namespace ChosenCM
@@ -107,7 +107,7 @@ theorem placed (le : E ≤ M.hall.E) (read : ∀ j, q (Y j) = y j) :
   have coord (j x) : (l j).y x = σ (x (y j)) := by rw [(eq j).2.2 x, read]
   refine ⟨le, f, frames, l, y₁, fun j => ⟨(eq j).1, (eq j).2.1, coord j⟩, start₁, ends, ?_⟩
   intro i hot tr
-  let F : B.Fibre → B.ring →+* ℂ := fun x => σ.comp x.toRingHom
+  let F : B.Fibre → B.ring →+* ℂ := fun x : B.Fibre => σ.comp x.toRingHom
   let D := LineData.ofPunctured (B := B) P H.cusp
   let d := H.common E
   have hU (x : B.Fibre) : ((d.lines F cont).U x : Set ℂ) = D.line σ x :=
@@ -159,7 +159,7 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
     (v : TorusCharts.GenericData.Reading ρ (entries T θ xb) base e τ)
     (u : MvPolynomial (ListIndex h d n' J' (Index h)) R)
     (hu : generic ρ (entries T θ xb) u ^ 2 = -1)
-    (sub : lineTests (cmListed u) 1 ⊆ τ)
+    (sub : MarkedCharts.lineTests (cmListed u) 1 ⊆ τ)
 
 /-- Install the chosen paths after interpolation, retaining an arbitrary
 number field of coefficients and the field of the prescribed pair. -/
