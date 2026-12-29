@@ -67,7 +67,7 @@ variable {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHo
 /-- A nonempty locally closed set of points of a scheme of finite type over a Hall contains
 the support of a complex point over some mark, since the marks cover all complex points of
 the base. -/
-private lemma exists_marked_point (X : SchFT J.A) {Z : Set X.X} (hne : Z.Nonempty)
+theorem exists_marked_point (X : SchFT J.A) {Z : Set X.X} (hne : Z.Nonempty)
     (hc : IsLocallyClosed Z) :
     ∃ (s : J.Mark) (u : X.pt (J.seat (J.loc s))), u.val.support ∈ Z := by
   have : LocallyOfFiniteType (Sp.map (algebraMap J.E J.A)) :=
@@ -210,7 +210,7 @@ omit [DecidableEq S.o] [DecidableEq S.a] in
 fibre it is read from the pointed model, as in `curve_origin`. The locus of a given dimension
 is open and closed, so its image under the smooth proper projection is all of the connected
 base, and it meets the distinguished fibre in a complex point. -/
-private lemma curve_rdim (x : r.I.C.X) : r.I.C.π.rdim x = 1 := by
+theorem curve_rdim (x : r.I.C.X) : r.I.C.π.rdim x = 1 := by
   obtain ⟨K, _, _, _, _, _, _, M, _, _, _, _, _, _, DC, cD, bD, _, _⟩ := W.projection
   have hS : ∀ y : S.C.X.pt ℂ, S.C.π.pt y = Sp.pt (H.loc s₀).toRingHom →
       S.C.π.rdim y.support = 1 := by
