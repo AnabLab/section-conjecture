@@ -6,6 +6,10 @@ import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
 import SectionConjecture.LogBound.PlaneAnchor.ReturnTurn
+import SectionConjecture.LogBound.PlaneAnchor.LineReturn
+import SectionConjecture.LogBound.PlaneAnchor.CentralSpan
+import SectionConjecture.LogBound.PlaneAnchor.SweptRow
+import SectionConjecture.LogBound.PlaneAnchor.ChainReading
 import SectionConjecture.LogBound.PlaneAnchor.TubeTest
 import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
 import SectionConjecture.LogBound.PlaneAnchor.FibreTube
@@ -445,6 +449,74 @@ private theorem return_finite_part {p : G → ℤ} (a : PencilRays r L V p)
   rw [← action]
   exact read t γ ht
 
+/-- On the two sheets assemble actual closed chains in the affine
+fibre. Their projections in the complete fibres read the same rational
+numbers in the marking continued around the given turn. -/
+def returnSheets (s : J.Mark)
+    (b₀ : MarkedRay L.P.star.U.H (L.P.sectionEdge L.D.ρ L.D.h0 L.D.s) (J.eval s))
+    (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) (i : I) (row : N → ℚ) : Prop :=
+  let Y := L.measured W.hd m lat u
+  let w := b₀.ray.point i (L.P.p (X none))
+  let z := b₀.ray.z i
+  Y.RealizesLoop (b₀.lift i) D w z row ∧
+    ∀ t, ∀ γ : Path (b₀.lift i) t,
+      (∀ j, L.P.coords (L.P.star.U.H.loc (γ j)) =
+        eval₂Hom (J.eval s) (axis₀ (Puiseux.q (z + (j : ℂ))))) →
+      Y.RealizesLoop t D w (z + 1) row
+
+set_option maxHeartbeats 400000 in
+omit [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision] [ArtinKit]
+  [ConnectingMapLaws] [TopSite.LocalSlice] in
+include per in
+private theorem read_sheets {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) (row : N → ℚ)
+    (h : ∀ᶠ i in 𝓝[>] (0 : I),
+      returnSheets r L m lat u s (a.ray s) D i (row ᵥ* (a.change s).val)) :
+    a.ReadsReturn r L V s row D := by
+  let Y := L.measured W.hd m lat u
+  have test := Y.read_loop (L.presentation W.hd m lat u) D
+  have map_row : φ ∘ (row ᵥ* (a.change s).val) = (φ ∘ row) ᵥ* (a.change s).val.map φ :=
+    funext (RingHom.map_vecMul φ _ _)
+  filter_upwards [self_mem_nhdsWithin, h, (ray_zero (a.ray s)).eventually test] with i hi hs read
+  intro t γ ht
+  have exp := (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have exp' := (Puiseux.q_add_one ((a.ray s).ray.z i)).trans exp
+  dsimp only
+  rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul, ← map_row, per, per]
+  exact ⟨read _ exp _ _ hs.1, read _ exp' _ _ (hs.2 t γ ht)⟩
+
+set_option maxHeartbeats 400000 in
+include hq hb in
+/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Subdivide a finite
+return on the normalization and its possible closing segment in the line.
+In exterior discs use chords with moving ends. In a nodal box lift through
+a radial cylinder and compare the two branch primitives of the weighted
+form, whose residue is zero. The central representative may be straightened
+inside these charts. Realize the ordered pieces on both sheets. Their finite
+parts at zero give the original integral because the line contributes zero.
+This needs further decomposition. -/
+theorem swept_subdivision (s : J.Mark)
+    (b₀ : MarkedRay L.P.star.U.H (L.P.sectionEdge L.D.ρ L.D.h0 L.D.s) (J.eval s))
+    (straight : ∃ w : ℝ, 0 < w ∧
+      (∀ i : I, (b₀.ray.point i).comp L.P.p.toRingHom =
+        eval₂Hom (J.eval s) (axis₀ ((i : ℂ) * w))) ∧
+      ∀ i : I, 0 < i → b₀.ray.z i =
+        (Real.log ((i : ℝ) * w) : ℂ) / (2 * Real.pi * Complex.I))
+    (R : r.I.Return s ((r.face u.e).view s))
+    {z : r.I.Z.pt (J.seat (J.loc s))} (δ : Path z z) (closed : R.FiniteTrace δ)
+    (v : N → ℂ) (P Q D : FormPoly)
+    (eq : (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) =
+      P * pderiv 1 ((r.face u.e).f s) - Q * pderiv 0 ((r.face u.e).f s) +
+        D * (r.face u.e).f s)
+    (line : ∀ z : ℂ, eval ![z, 0] P = 0) :
+    ∃ (y : r.I.Z.pt (J.seat (J.loc s))) (γ : Path y y)
+      (E : PeriodBlock N (0 : ℂ) id (0 : ℂ)),
+      (∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1, loopValue γ w = loopValue δ w) ∧
+      Smoothing.SweepsTo (model L.coeffsAt).sft m b₀.lift (model L.coeffsAt).j.pt
+        (fun j => (r.face u.e).view s (γ j)) (returnSheets r L m lat u s b₀ E) ∧
+      (fun k => E.total k 0) ⬝ᵥ v = R.integral P Q := by
+  sorry
+
 set_option maxHeartbeats 400000 in
 include hq hb per in
 /-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Subdivide one
@@ -454,8 +526,7 @@ line one may replace the closing arc by a finite one. Keep its rational
 row fixed in the positive radial marking. For each collar use the two
 branch primitives to identify the finite part of its crossing. The
 numerator identity kills the residue at time zero and the line contributes
-zero. The waist ambiguity of this choice is handled separately.
-This needs further decomposition. -/
+zero. The waist ambiguity of this choice is handled separately. -/
 theorem controlled_return {p : G → ℤ} (a : PencilRays r L V p)
     (c : PencilCycles r L M m u m₀ V a) (s : J.Mark)
     (v : N → ℂ) (P Q D : FormPoly)
@@ -471,7 +542,15 @@ theorem controlled_return {p : G → ℤ} (a : PencilRays r L V p)
         ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) ∧
       ∃ E : PeriodBlock N (0 : ℂ) id (0 : ℂ), a.ReadsReturn r L V s row E ∧
         (fun k => E.total k 0) ⬝ᵥ v = ((c.paths s).ret t).integral P Q := by
-  sorry
+  obtain ⟨δ, finite, agree⟩ :=
+    finite_return r u.e s (t := t) ((c.paths s).traces t)
+  obtain ⟨z, γ, E, same, sweep, integral⟩ :=
+    swept_subdivision r L hq hb m lat u s (a.ray s) (a.straight s)
+      ((c.paths s).ret t) δ finite v P Q D eq line
+  obtain ⟨row, read, carried⟩ := Smoothing.SweepsTo.row _ _ _ _ _ _ sweep
+    (a.ray s).cont (a.change s)
+  exact ⟨z, γ, row, fun w => (same w).trans ((c.paths s).loopValue_eq m₀ agree w),
+    carried, E, read_sheets r L m lat u V per a s E row read, integral⟩
 
 local notation "par" => ((ι → ℂ) × (Terms d → ℂ) × ℂ)
 
