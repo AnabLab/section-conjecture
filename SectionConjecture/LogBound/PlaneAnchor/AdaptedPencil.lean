@@ -9,6 +9,12 @@ import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
 import SectionConjecture.LogBound.PlaneAnchor.PencilTrials
 import SectionConjecture.LogBound.PlaneAnchor.PairedSubdivisions
 import SectionConjecture.LogBound.CurveAnchor.Ray
+import SectionConjecture.LogBound.PlaneAnchor.MeasuredRim
+import SectionConjecture.LogBound.PlaneAnchor.RayNumerators
+import SectionConjecture.LogBound.PlaneAnchor.RimEquation
+import SectionConjecture.LogBound.PlaneAnchor.RimCover
+import SectionConjecture.LogBound.PlaneAnchor.RimOrigin
+import SectionConjecture.LogBound.PlaneAnchor.WaistLimits
 import SectionConjecture.LogBound.PlaneAnchor.PlaneBoundaryLink
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveMarking
 import SectionConjecture.LogBound.PlaneAnchor.SweepCollapse
@@ -350,6 +356,86 @@ theorem full_face_periods {p : G → ℤ} (a : PencilRays r L V p) :
       ((a.turn s).mono fun _ ⟨t, γ, path, act⟩ => ⟨t, ⟨γ, path⟩, act⟩) hc lim log
     exact b.pair hc (fun _ => rfl) lim log
 
+private theorem waist_turn_log (z : ℂ) (h : z ≠ 0) :
+    ∃ τ, Complex.exp (Node.spin * τ) = z := by
+  have hn : Node.spin ≠ 0 := by
+    unfold Node.spin
+    exact mul_ne_zero (mul_ne_zero two_ne_zero (by exact_mod_cast Real.pi_ne_zero))
+      Complex.I_ne_zero
+  exact ⟨Complex.log z / Node.spin, by rw [mul_div_cancel₀ _ hn, Complex.exp_log h]⟩
+
+private theorem waist_nonzero {K : Type} [Fintype K] [DecidableEq K]
+    (D : GL K ℚ) (i : K) (h : ∀ j, D.val i j = 0) : False := by
+  have one := congrArg (fun T : Matrix K K ℚ => T i i) D.val_inv
+  simpa [Matrix.mul_apply, h] using one
+
+set_option maxHeartbeats 400000 in
+include hb per in
+/-- C2.13 of #2721 for trperiod, Lemma `lem:gen`. A single open tube
+works for all sufficiently small positive times. Read a geometric rim
+there, then compare the actual marked waist by its signed winding. -/
+private theorem waist_comparison {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark) (i : G) :
+    ∃ (α : ℂ) (g : I → N → ℂ), α ≠ 0 ∧
+      (∀ k, Tendsto (fun t => g t k) (𝓝[>] (0 : I))
+        (𝓝 (α * eval ((r.face u.e).node s i) ((r.face u.e).col s k)))) ∧
+      ∀ᶠ t in 𝓝[>] (0 : I), ∃ n : ℤ, n ≠ 0 ∧ ∀ k,
+        ((a.change s).val.map φ * (V.P ((a.ray s).lift t)).val) (.inl i) k =
+          (n : ℂ) * g t k := by
+  classical
+  let F := analyticPencil (fun _ : ℂ => J.eval s) (r.p.ψ ∘ W.a) b
+  let node := (r.face u.e).node s i
+  let z := (node 0, node 1)
+  have nodal : F.Nodal (0 : ℂ) (fun _ => z) :=
+    (analytic_nodes (p := (0 : ℂ)) (fun _ => J.eval s) (fun _ => analyticAt_const)
+      (r.p.ψ ∘ W.a) b (fun j => r.p.ψ ∘ W.ν j) r.nodal hb (.inl i)).1
+  obtain ⟨A, reg, face, star⟩ := L.ray_numerators W.hd m u (J.eval s)
+  obtain ⟨C, ρ, x, y₀, c₀, α, R, hc, _, hx, hy, hxr, hyr, ha, origin, good⟩ :=
+    nodal.rim_origin (B := A) (fun j => reg j z)
+  obtain ⟨V₀, ho, hz, patches⟩ := hc.rim_patch hx hy
+  obtain ⟨O, opened, centre, aff, proj⟩ := Node.projective_rim ho hz
+  have near := c.waist s i (Prod.snd ⁻¹' O) (opened.preimage continuous_snd)
+    (fun _ q hq => centre q hq)
+  obtain ⟨w, hw, along, -⟩ := a.straight s
+  let time : I → ℂ := fun t => (t : ℂ) * w
+  let Y : I → ℂ × (Terms d → ℂ) × ℂ := fun t => (0, 0, time t)
+  have ht : Tendsto time (𝓝[>] (0 : I)) (𝓝 0) := by
+    have h : Continuous time := by unfold time; fun_prop
+    simpa [time] using (h.continuousWithinAt (s := Set.Ioi 0) (x := (0 : I))).tendsto
+  have hY : Tendsto Y (𝓝[>] (0 : I)) (𝓝 (0, 0, 0)) :=
+    tendsto_const_nhds.prodMk_nhds (tendsto_const_nhds.prodMk_nhds ht)
+  refine ⟨α, fun t k => R.slope k (Y t), ha, ?_, ?_⟩
+  · intro k
+    have value : R.slope k (0, 0, 0) = α * eval node ((r.face u.e).col s k) := by
+      rw [origin, face]
+      have e : ![z.1,z.2] = node := by funext j; fin_cases j <;> rfl
+      rw [e]
+      rfl
+    rw [← value]
+    exact (R.waist k).regular.continuousAt.tendsto.comp hY
+  · filter_upwards [self_mem_nhdsWithin, near, ht.eventually star, hY.eventually good,
+        hY.eventually patches] with t hpos hloop hstar hgood hv
+    have pos : 0 < (t : ℝ) := hpos
+    have nz : time t ≠ 0 := mul_ne_zero (by exact_mod_cast pos.ne') (by exact_mod_cast hw.ne')
+    obtain ⟨τ, hτ⟩ := waist_turn_log _ nz
+    obtain ⟨D⟩ := hgood.2 τ hτ
+    have point : L.P.coords (L.P.star.U.H.loc ((a.ray s).lift t)) =
+        eval₂Hom (J.eval s) (axis₀ (time t)) := by
+      have eq := along t
+      rw [(a.ray s).loc t hpos] at eq
+      exact eq
+    obtain ⟨x₀, γ, inside, row⟩ := hloop
+    obtain ⟨n, zero, read⟩ := L.measured_rim W.hd m lat u ((a.ray s).lift t)
+      D hgood.1 hxr.le hyr.le
+      (rim_equation L.P (r.p.ψ ∘ W.a) b (J.eval s) _ point)
+      (hstar _ point) (fun v => rim_differentiable (J.eval s) (r.p.ψ ∘ W.a) b _ v.val)
+      hx aff (fun q hq v he => hv v (proj q hq v.val he)) γ inside
+    refine ⟨n, fun hn => waist_nonzero (a.change s) (.inl i)
+      (fun k => (row k).symm.trans (zero hn k)), fun k => ?_⟩
+    rw [per, Matrix.mul_apply]
+    simpa only [row, Matrix.map_apply] using read k
+
+set_option maxHeartbeats 400000 in
 include hq hb per in
 /-- C2.13 of #2721 for trperiod, Lemma `lem:gen`.
 On a neck a waist is homologous to an integral multiple
@@ -363,7 +449,30 @@ theorem waist_values {p : G → ℤ} (a : PencilRays r L V p)
     ∃ z : ℂ, z ≠ 0 ∧ ∀ v : N → ℂ,
       (U (J.loc s) *ᵥ v) (.inl i) = z * eval ((r.face u.e).node s i)
         (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) := by
-  sorry
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  let f := fun t k => ((a.change s).val.map φ * (V.P ((a.ray s).lift t)).val) (.inl i) k
+  have hf (k) : Tendsto (fun t => f t k) (𝓝[>] (0 : I)) (𝓝 (U (J.loc s) (.inl i) k)) := by
+    refine ((continuous_id.matrix_elem (.inl i) k).continuousAt.tendsto.comp (lim s)).congr' ?_
+    exact Eventually.of_forall fun _ => Smoothing.waist_untwist p _ _ i k
+  obtain ⟨α, g, ha, hg, mult⟩ := waist_comparison r L hb M m lat u m₀ V per a c s i
+  let b₀ : N → ℂ := fun k => eval ((r.face u.e).node s i) ((r.face u.e).col s k)
+  -- The low monomial in the homogenizing variable becomes one on this chart.
+  let t : Terms (d - 3) := ⟨Finsupp.single 1 (d - 3), Finsupp.degree_single _ _⟩
+  let j := u.e.symm (.inl t)
+  have one : b₀ j = 1 := by
+    have low : PlaneTest.lowExp (d := d) t = 0 := by
+      ext l
+      fin_cases l <;> simp [PlaneTest.lowExp, t, Finsupp.single_apply]
+    dsimp only [b₀, Restriction.face, j]
+    rw [Equiv.apply_symm_apply]
+    simp [PlaneTest.frameColumn, low, MvPolynomial.monomial_zero']
+  obtain ⟨z, nz, hz⟩ := Smoothing.waist_ratio (f := f) (g := g) (b := b₀) ha hf hg mult j one
+  refine ⟨z, nz, fun v => ?_⟩
+  rw [Matrix.mulVec, dotProduct, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [hz k, map_mul, eval_C]
+  unfold b₀
+  ring
 
 include hq hb per in
 /-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`.

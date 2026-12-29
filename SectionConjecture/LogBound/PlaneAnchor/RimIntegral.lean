@@ -44,7 +44,7 @@ private theorem integral_on_loop [Comparison]
   refine Eq.trans (b := pathEval δ z) ?_ ?_
   · rw [← loopValue_cl δ cycle, column, map_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [loopValue_smul, smul_eq_mul, loopValue_pull, fullClass, Cell.singleB_castB,
+    erw [loopValue_smul, smul_eq_mul, loopValue_pull, fullClass, Cell.singleB_castB,
       extendH_apply, loopValue_post]
     exact mul_comm _ _
   obtain ⟨w, hx, hy, hw⟩ := generator_of_ring P.hd (P.readings.fib s) (P.cart s)
@@ -79,7 +79,7 @@ theorem rim_integral [Comparison] [IsAffine (P.loops s).Y.X]
       loopValue (δ.map (P.toFull s).continuous) (Cell.singleB _ ℚ 1 P.X (P.m.b s i)) =
         loopValue γ (Cell.singleB _ ℚ 1 P.X (P.m.b s i)) := by
     obtain ⟨w, hw, he⟩ := Cx.cl_surj (Cell.singleB _ ℚ 1 P.X (P.m.b s i))
-    rw [← he, ← loopValue_pull (P.toFull s), Cx.Hom.H_cl _ hw,
+    erw [← he, ← loopValue_pull (P.toFull s), Cx.Hom.H_cl _ hw,
       Clock.loop_value R.edge hn closed (hw.map _), loopValue_cl _ hw]
     simp only [pathEval_pull]
     exact read w hw

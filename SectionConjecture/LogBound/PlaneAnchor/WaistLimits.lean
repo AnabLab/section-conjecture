@@ -39,7 +39,6 @@ theorem waist_ratio {T K : Type} {l : Filter T} [l.NeBot]
     refine tendsto_nhds_unique_of_eventuallyEq ((hf k).mul base) ((hf j).mul (hg k)) ?_
     filter_upwards [mult] with t ht
     obtain ⟨n, _, h⟩ := ht
-    change f t k * g t j = f t j * g t k
     rw [h k, h j, mul_assoc, mul_assoc, mul_comm (g t k)]
   exact mul_right_cancel₀ hc (eq.trans (by rw [mul_comm c, mul_assoc]))
 
