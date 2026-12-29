@@ -54,7 +54,7 @@ private theorem term_bound (σ : qbar →+* ℂ) (f : Puiseux Unit qbar)
   · refine le_trans ?_ (le_add_of_nonneg_right (norm_nonneg _))
     obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr (not_le.mp pos).le)
     have neg : i () = -(m : ℤ) := neg_eq_iff_eq_neg.mp hm
-    simp only [term, mon, Fintype.prod_unique, neg, zpow_neg, zpow_natCast,
+    simp only [term, mon, Fintype.prod_unique, neg, _root_.zpow_neg, zpow_natCast,
       norm_mul, norm_inv, norm_pow]
     exact mul_le_mul_of_nonneg_left
       (inv_anti₀ (pow_pos (norm_pos_iff.mpr (MarkedSystems.Puiseux.q_ne a)) m)
@@ -107,12 +107,14 @@ private theorem sample_coord (st : w.Stops) (h : Converges w σ z) :
     change s.rename i (s.ι none) = _
     rw [s.rename_ι keep]
     simp [i, pin, rootOrders]
+  have nz (j : Unit) : arg z j ≠ 0 := MarkedSystems.Puiseux.q_ne z
   change eval σ (arg z) (s.run ((w.γ 0).1 (algebraMap w.S.C.B w.M.F.A w.S.C.w))) = _
   rw [(start_mixed st).line, zRoot_pow_eq, pinJ_none_eq, s.run_add, s.run_single_kept hz,
     show s.run (w.U.baseSeries w.M.q w.S.c) = _ from TateSeeds.fibre_base w.U w.M.q w.S.c,
-    eval_add (absolute_C _) (absolute_single _ fun _ h0 => (MarkedSystems.Puiseux.q_ne z h0).elim),
-    eval_C, eval_single, map_one, one_mul, mon, Fintype.prod_unique, exponent, zpow_natCast,
-    MarkedSystems.Puiseux.q_mul_nat, arg]
+    eval_add (absolute_C _) (absolute_single (z := arg z) _ fun j h0 => (nz j h0).elim),
+    eval_C, eval_single, map_one, one_mul, mon, Fintype.prod_unique]
+  change _ + (arg z () ^ s.rename i ()) = _
+  rw [exponent, zpow_natCast, MarkedSystems.Puiseux.q_mul_nat, arg]
 
 variable {L : TensorBand} {H : Hall} {C : Cage H}
     {X : ArithmeticSystem 2 C.W L.n} {I : X.Integral}
@@ -163,7 +165,7 @@ private theorem same_shift (hab : b.im ≤ a.im)
     rw [hu z hz]
     rfl
   have mark : ContinuousOn (fun z => T.atZ x (z * w.M.e.val)) K :=
-    T.continuous.comp (f := fun z => (x, z * w.M.e.val))
+    T.continuous.comp (f := fun z : ℂ => (x, z * (w.M.e.val : ℂ)))
       (by fun_prop) (fun z hz => ok z hz)
   have vc (f) : ContinuousOn (fun z => v z f) K :=
     (F.continuous_frame n (level.read f)).comp_continuousOn mark
