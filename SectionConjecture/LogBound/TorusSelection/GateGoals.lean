@@ -19,10 +19,13 @@ all before `Local` and the model. `Certificates.target_of_stages` and `seed_gate
 
 * `StagePlan σ ε a n` (`StagePlan.lean`) records the plan data at the stage `a`
   (section-manager #542427), and `StagePlanOK` says they are those of the shared source;
-* `StagePlan.Rules`: on the realization of worker-3's `with_tables` for those data, the register
-  calibration and rules priced by the menus with their banks and trials at `a` (`StageRules`);
-* goal 1, `stage_rules` (reserved): the rules hold for plan data of the shared source;
-* goal 2, `stage_plan` (reserved): plan data of the shared source at every stage;
+* `StagePlan.RulesWith`: on the realization of worker-3's `with_tables` for those data, the
+  register calibration and rules priced by the menus with their banks and trials at `a`
+  (`StageRules`);
+* the open goal, `calibrated_rules` (reserved): the rules hold for the plan of a stage order of
+  the marked origin, with the calibration of all its actual reference windows (`IssuedPrefix`);
+* `stage_rules` (from `calibrated_rules`) and `stage_plan` (worker-3's `stage_plan_ok`): the
+  rules hold for plan data of the shared source, and there are such data at every stage;
 * `seed_gate_inputs_of_stage_rules` gives `SeedGateInputsAt` from `StageRules`, with
   `good := ModelCert.CompactAt`: the opens from `SeedSite.opens_compact` (#5371), `pay` from
   `ModelCert.price_with_ink`, the pairings from `seed_packet_pairing`;
