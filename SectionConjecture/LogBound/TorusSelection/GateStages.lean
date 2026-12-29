@@ -263,10 +263,10 @@ def SeedGateInputsAt [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
   (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-    (ins : PriceInputs q cert), Ru.inputs m ins →
+    (ins : PriceInputs q cert) (hin : Ru.inputs m ins),
     OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins)) ∧
+      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.seatedOk m ins hin)) ∧
   (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
