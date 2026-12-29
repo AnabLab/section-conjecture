@@ -113,9 +113,127 @@ theorem TangentInjective.of_scaled_range {s : ℕ} {E : Type*} [AddCommGroup E] 
     rw [he, hzero]
   exact he.symm.trans (by rw [hy, map_zero])
 
+end
+
+/-! ### The steps over `ℂ`
+
+The first two steps of the proof of `lem:ax-product` take place on a complex abelian variety `A`:
+the choice of a very general smooth point, and the theorem of Ax at that point. They do not use
+the field `k` of the section above. -/
+
+open HighProjection Module
+
+/-- A very general smooth complex point of a product of irreducible closed subsets, §3 of
+*The Abelian Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`
+(`03-tangent.tex`, lines 218–222). This needs further decomposition.
+
+The rank of `g` on the tangent spaces at the smooth points of `∏ Z l` can only drop under
+specialization, so it is maximal on a nonempty Zariski open subset. For one factor and one
+endomorphism `f`, generic smoothness in characteristic zero makes the restriction of `f` to the
+smooth locus of `Z l` smooth over a dense open subset of the smooth locus of `f(Z l)`. At the
+points of `Z l` above it, the kernel of the differential has dimension `dim Z l - dim f(Z l)`,
+and translation by the point turns the differential into `lieEnd f`. There are countably many
+endomorphisms (`countable_endRing`), and an irreducible complex variety is not a countable union
+of proper closed subsets, so one point satisfies all these conditions. The source asks for the
+generic rank of the quotient maps `Z → A / C` by abelian subvarieties of product type; here it is
+asked for every endomorphism of each factor, which is the form of the kernel bounds in
+`exists_ax_tangent`. -/
+theorem exists_very_general_point {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
+    {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) :
+    ∃ w : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w l)) ∧
+      (∀ w' : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w' l)) →
+        finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w' l)).map g) ≤
+          finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w l)).map g)) ∧
+      ∀ l, ∀ f : endRing A,
+        finrank ℂ (tangentSpaceAt (Z l) (w l) ⊓ LinearMap.ker (lieEnd f) :
+          Submodule ℂ (LieC A)) + dimN (act (rep f) '' Z l) ≤ dimN (Z l) := by
+  sorry
+
+/-- The theorem of Ax at a smooth complex point where `g` has maximal rank, §3 of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`,
+`eq:ax-tangent-before-degeneration` (`03-tangent.tex`, lines 223–258 and 390–396). This needs
+further decomposition.
+
+By `hmax` and lower semicontinuity, the rank of `g` on the tangent spaces is constant near `w`.
+So the points of `∏ Z l` near `w` where `g` vanishes on a local logarithm centred at `w` form a
+complex manifold germ `J`, of dimension `dim ∏ Z l` minus that rank. By `hw` and `hker` it has
+positive dimension. Let `V` be the Zariski closure of `J` and `w + C` the smallest coset of an
+abelian subvariety containing `V`. The theorem of Ax gives `dim V ≥ rank (g on Lie C) + dim J`.
+Since `V ⊆ ∏ Z l ∩ (w + C)` contains `w`, the tangent space at `w` meets `Lie C` in dimension at
+least `dim V`. By complete reducibility `C` is the image of an endomorphism `φ` of `A ^ s`, and
+`Lie C` is the column space of the matrix `X i l = pr_l ∘ φ ∘ ι_i`.
+
+The theorem of Ax is used in the form of Habegger–Pila, *O-minimality and certain atypical
+intersections*, Theorem 5.3, after J. Ax, *Some topics in differential algebraic geometry I*,
+Amer. J. Math. 94 (1972). Let `U` be a complex subspace of the Lie algebra, `K` an irreducible
+analytic subset of an open neighbourhood of `z` in `z + U`, and `B` the Zariski closure of
+`exp K`. Then `B` is irreducible and `dim ⟨B⟩ - dim B ≤ dim U - dim K`, where `⟨B⟩` is the
+smallest coset of an abelian subvariety containing `B`. No dependency has it. When this lemma is
+decomposed it should become a `**Standard result.**` under `SectionConjecture/Standard/`; that
+needs the exponential map of a complex abelian variety, which the project does not have yet. -/
+theorem exists_ax_direction {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
+    {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) (w : Fin s → A.Point ℂ)
+    (hw : ∀ l, IsSmoothPoint (Z l) (w l))
+    (hmax : ∀ w' : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w' l)) →
+      finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w' l)).map g) ≤
+        finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w l)).map g))
+    (hker : ¬ ∀ v : Fin s → LieC A, (∀ l, v l ∈ tangentSpaceAt (Z l) (w l)) → g v = 0 → v = 0) :
+    ∃ X : Fin s → Fin s → endRing A,
+      let S := columnSpace (differentialAction A) X
+      finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ
+        (fun l => tangentSpaceAt (Z l) (w l)) : Submodule ℂ (Fin s → LieC A)) := by
+  sorry
+
+noncomputable section
+
+variable {k : Type} [Field k] [Algebra k ℂ] {G : AbVar k}
+
+/-- Descent from the complex abelian variety `G.baseChange ℂ` to `G`, §3 of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026), `Uniform positivity for the sequence`
+(`03-tangent.tex`, lines 390–396). This needs further decomposition.
+
+Apply `hC` to the inverse images of the `Z l`, which are closed and irreducible of the same
+dimension (`irreducible_preimage_baseChange`, `dim_preimage_baseChange`), and to `g` composed with
+the identification of the Lie algebras (`Scheme.Hom.bijective_dPt_of_isPullback`). Injectivity on
+the smooth tangent spaces is a Zariski open condition and the `k`-points are dense, so `g` is
+injective at no smooth complex point either. This step is not in the source: it is needed because
+`TangentInjective` asks for `k`-points. Base change preserves the tangent spaces at the `k`-points
+(`image_baseChange_point`, `shift_baseChange_apply`) and the dimensions of images
+(`range_baseChange_endomorphism`). Homomorphisms of abelian varieties are unchanged by
+algebraically closed field extension, so every endomorphism of `G.baseChange ℂ` comes from one of
+`G` with the same differential (`exists_endomorphism_of_baseChange`, `baseChangeHom`). Transport
+the subspaces along the identification of the Lie algebras and the matrix along that of the
+endomorphisms. -/
+theorem exists_ax_tangent_of_baseChange [IsAlgClosed k] {s : ℕ} {E : Type*} [AddCommGroup E]
+    [Module ℂ E] (Z : Fin s → Set G.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC G) →ₗ[ℂ] E)
+    (hg : ¬ TangentInjective Z g)
+    (hC : ∀ Z' : Fin s → Set (G.baseChange ℂ).sch.left, (∀ l, IsClosed (Z' l)) →
+      (∀ l, IsIrreducible (Z' l)) → ∀ g' : (Fin s → LieC (G.baseChange ℂ)) →ₗ[ℂ] E,
+      ¬ TangentInjective Z' g' →
+      ∃ (T : Fin s → Submodule ℂ (LieC (G.baseChange ℂ)))
+        (X : Fin s → Fin s → endRing (G.baseChange ℂ)),
+        (∀ l, ∀ f : endRing (G.baseChange ℂ),
+          finrank ℂ (T l ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC (G.baseChange ℂ))) +
+            dimN (act (rep f) '' Z' l) ≤ dimN (Z' l)) ∧
+        let S := columnSpace (differentialAction (G.baseChange ℂ)) X
+        finrank ℂ (S.map g') < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
+          Submodule ℂ (Fin s → LieC (G.baseChange ℂ)))) :
+    ∃ (T : Fin s → Submodule ℂ (LieC G)) (X : Fin s → Fin s → endRing G),
+      (∀ l, ∀ f : endRing G,
+        finrank ℂ (T l ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC G)) +
+          dimN (act (rep f) '' Z l) ≤ dimN (Z l)) ∧
+      let S := columnSpace (differentialAction G) X
+      finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
+        Submodule ℂ (Fin s → LieC G)) := by
+  sorry
+
 /-- The input from the theorem of Ax before degeneration, §3 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026), `lem:ax-product`, `eq:ax-tangent-before-degeneration`
-(`03-tangent.tex`, lines 214–265 and 388–398). This needs further decomposition.
+(`03-tangent.tex`, lines 214–258 and 388–398). It follows from `exists_very_general_point`,
+`exists_ax_direction` and `exists_ax_tangent_of_baseChange`.
 
 Injectivity on smooth tangent spaces is Zariski open by the minors of the bundle map.
 By density of the `k`-points and base change of tangent spaces, failure on `k`-points implies
@@ -143,7 +261,10 @@ theorem exists_ax_tangent [IsAlgClosed k] {s : ℕ} {E : Type*} [AddCommGroup E]
       let S := columnSpace (differentialAction G) X
       finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
         Submodule ℂ (Fin s → LieC G)) := by
-  sorry
+  refine exists_ax_tangent_of_baseChange Z hZ hZi g hg fun Z' hZ' hZi' g' hg' => ?_
+  obtain ⟨w, hw, hmax, hbd⟩ := exists_very_general_point Z' hZ' hZi' g'
+  obtain ⟨X, hX⟩ := exists_ax_direction Z' hZ' hZi' g' w hw hmax fun h => hg' ⟨w, hw, h⟩
+  exact ⟨fun l => tangentSpaceAt (Z' l) (w l), X, hbd, hX⟩
 
 /-- **Product tangent obstruction**, §3, `lem:ax-product` (`03-tangent.tex`, lines 178–303), of
 *The Abelian Zilber–Pink Conjecture* (24 September 2026), for rational points and factors in one
