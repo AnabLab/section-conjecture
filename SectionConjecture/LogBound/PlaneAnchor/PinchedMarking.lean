@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.PinchedLayout
 import SectionConjecture.LogBound.PlaneAnchor.PreparedExterior
+import SectionConjecture.LogBound.PlaneAnchor.PreparedPinch
 import SectionConjecture.LogBound.PlaneAnchor.TotalRay
 import SectionConjecture.LogBound.PlaneAnchor.PositiveRay
 import SectionConjecture.LogBound.PlaneAnchor.ShortPinchProbe
@@ -36,16 +37,15 @@ local notation "G" => ((S.o ⊕ S.a) ⊕ Unit)
 variable [Fintype ι] [TopologicalSpace (Option ((S.o ⊕ S.a) ⊕ Unit))]
     [DiscreteTopology (Option ((S.o ⊕ S.a) ⊕ Unit))]
 
-/-- The remaining smoothing step of trperiod, Lemma `lem:gen`, C2.5
-and C2.16 of #2721. The normalized loops, common radius, compact
-exterior product and original central comparison are already fixed.
-Choose a sufficiently short positive ray, its labelled pinch and the
-radial sweeps on this product. Use `RayCut.of_total` for the motion.
-This geometric assembly needs further decomposition. -/
+/-- The smoothing step of trperiod, Lemma `lem:gen`, C2.5 and C2.16
+of #2721. Choose a common window with logarithmic readings for every
+positive slice. The marked turn and the radial sweeps use the very
+same pinch at the endpoint. -/
 theorem PreparedExterior.pinched_product [Cell.HBFinite] [BettiMarkingLaws]
     [TracePurity] [Purity] (M : RayBasis r B x) (P : PreparedExterior r L M) :
     ∃ D : RayCut r L x, Nonempty (RayMotion r L D) ∧ Nonempty (PinchedLayout r L D M) := by
-  sorry
+  obtain ⟨P', ⟨R⟩⟩ := P.exists_ready
+  exact P'.ready_pinch R
 
 /-- Large task for trperiod.tex 1145–1151, #2721 C2.5. Reserved for worker-4.
 Choose the actual positive ray together with its labelled
