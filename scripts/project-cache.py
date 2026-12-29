@@ -9,15 +9,20 @@ newest one that your checkout contains. It installs the modules whose files, and
 all project files they import, are the same here as in that commit. Everything else
 stays as it is, so `lake build` compiles only what you changed. scripts/cache-get.sh
 runs this. Don't run it during a `lake build`.
+
+The publishing job runs this with --publish COMMIT ARCHIVE. Each release asset
+must be smaller than 2 GiB. Upload the numbered parts first, then the manifest
+(a list of sizes and SHA-256 digests in part order) as the completion marker.
 """
+import hashlib
 import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,25 +42,84 @@ def git(*args):
                           text=True).stdout
 
 
-def stored():
-    """The commits that have a stored build."""
-    path = f"repos/{REPO}/releases/tags/{RELEASE}"
+def api(path):
     try:
-        text = subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
+        return json.loads(subprocess.check_output(["gh", "api", path], stderr=subprocess.DEVNULL))
     except (OSError, subprocess.CalledProcessError):
-        try:
-            with urllib.request.urlopen(f"https://api.github.com/{path}", timeout=30) as r:
-                text = r.read().decode()
-        except urllib.error.URLError as e:
-            print(f">> can't list the stored builds: {e}")
-            return set()
-    return {a["name"].removesuffix(SUFFIX) for a in json.loads(text)["assets"]
-            if a["name"].endswith(SUFFIX) and a["state"] == "uploaded"}
+        with urllib.request.urlopen(f"https://api.github.com/{path}", timeout=30) as r:
+            return json.load(r)
 
 
-def newest(history, commits):
-    """The first commit of the history (newest first) that has a stored build."""
-    return next((c for c in history if c in commits), None)
+def assets():
+    # The release response embeds only the first 30 assets.
+    path = f"repos/{REPO}/releases"
+    release = api(f"{path}/tags/{RELEASE}")["id"]
+    sizes = {}
+    page = 1
+    while True:
+        batch = api(f"{path}/{release}/assets?per_page=100&page={page}")
+        sizes.update((a["name"], a["size"]) for a in batch if a["state"] == "uploaded")
+        if len(batch) < 100:
+            return sizes
+        page += 1
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def publish(commit, archive, part_size="1900m"):
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, commit + SUFFIX)
+        subprocess.run(["split", "-b", part_size, "-d", "-a", "2", archive, base + ".part"], check=True)
+        parts = [os.path.join(tmp, name) for name in sorted(os.listdir(tmp))]
+        manifest = base + ".parts"
+        with open(manifest, "w") as f:
+            json.dump([[os.path.getsize(p), digest(p)] for p in parts], f)
+        upload = ["gh", "release", "upload", RELEASE, "--repo", REPO, "--clobber"]
+        subprocess.run(upload + parts, check=True)
+        subprocess.run(upload + [manifest], check=True)
+
+
+def fetch(name, path):
+    url = f"https://github.com/{REPO}/releases/download/{RELEASE}/{name}"
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", path, url], check=True)
+
+
+def download(commit, sizes, archive):
+    base = commit + SUFFIX
+    if base in sizes:
+        fetch(base, archive)
+        return
+    manifest = base + ".parts"
+    fetch(manifest, archive + ".parts")
+    with open(archive + ".parts") as f:
+        parts = json.load(f)
+    if not isinstance(parts, list) or not 1 <= len(parts) <= 100:
+        raise ValueError("invalid part count")
+    with open(archive, "wb") as out:
+        for i, (size, expected) in enumerate(parts):
+            name = f"{base}.part{i:02}"
+            if sizes.get(name) != size or not isinstance(size, int) or size <= 0:
+                raise ValueError(f"missing or incomplete {name}")
+            part = archive + ".part"
+            fetch(name, part)
+            if os.path.getsize(part) != size or digest(part) != expected:
+                raise ValueError(f"corrupt {name}")
+            with open(part, "rb") as src:
+                shutil.copyfileobj(src, out, length=1024 * 1024)
+            os.unlink(part)
+
+
+def candidates(history, sizes):
+    """Newest first. An upload without its final manifest is not a candidate."""
+    for commit in history:
+        if commit + SUFFIX in sizes or commit + SUFFIX + ".parts" in sizes:
+            yield commit
 
 
 def affected(imports, changed):
@@ -112,25 +176,36 @@ def present(commit, skip):
 
 
 def main():
-    commit = newest(git("rev-list", "--max-count=1000", "HEAD").split(), stored())
-    if not commit:
-        print(">> no stored build of this project fits your checkout; update it from main")
+    try:
+        sizes = assets()
+    except (OSError, ValueError) as e:
+        print(f">> cannot list the stored builds: {e}")
         return
-    skip = affected(extra.project(), changed_modules(commit))
-    if present(commit, skip):
-        print(f">> the project build of {commit[:8]} is already here")
+    history = git("rev-list", "--max-count=5000", "HEAD").split()
+    for commit in candidates(history, sizes):
+        skip = affected(extra.project(), changed_modules(commit))
+        if present(commit, skip):
+            print(f">> the project build of {commit[:8]} is already here")
+            return
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = os.path.join(tmp, "build" + SUFFIX)
+            try:
+                download(commit, sizes, archive)
+            except (ValueError, TypeError, subprocess.CalledProcessError) as e:
+                print(f">> skipping project build {commit[:8]}: {e}")
+                continue
+            count = install(archive, skip)
+        with open(STAMP, "w") as f:
+            f.write("\n".join([commit, *sorted(skip)]) + "\n")
+        print(f">> installed {count} compiled modules of this project from {commit[:8]}")
         return
-    with tempfile.TemporaryDirectory() as tmp:
-        archive = os.path.join(tmp, "build" + SUFFIX)
-        url = f"https://github.com/{REPO}/releases/download/{RELEASE}/{commit}{SUFFIX}"
-        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", archive, url], check=True)
-        count = install(archive, skip)
-    with open(STAMP, "w") as f:
-        f.write("\n".join([commit, *sorted(skip)]) + "\n")
-    print(f">> installed {count} compiled modules of this project from {commit[:8]}")
+    print(">> no stored build of the project fits your checkout; update it from main")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    if len(sys.argv) == 4 and sys.argv[1] == "--publish" and re.fullmatch("[0-9a-f]{40}", sys.argv[2]):
+        publish(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 1:
+        main()
+    else:
         sys.exit(__doc__)
-    main()
