@@ -1561,7 +1561,7 @@ residue field of the centre on the Galois étale cover, whose stabilizers act fa
 fields. On the geometric special fibre `𝒳'₀` the pullback has multidegree `ℓ ^ m` times that of
 `O(c e D_v)`. Dividing it by the `ℓ ^ m`-th power of a line bundle with `ℓ ^ (-m)` times that
 multidegree leaves a class of degree `0` on every component, hence in `Pic⁰` (S. Bosch,
-W. Lütkebohmert, M. Raynaud, *Néron Models*, §9.2, Corollary 13), a connected commutative
+W. Lütkebohmert, M. Raynaud, *Néron Models*, Chapter 9), a connected commutative
 algebraic group over an algebraically closed field, divisible by `ℓ ^ m` as `ℓ ≠ p`. The points
 are the centres, which exist by properness. Over `ℤ_p` the centre lies over the centre of
 `W' ∩ E`, where a local equation of `c e D_v` pulls back to one of the pullback divisor, which by
