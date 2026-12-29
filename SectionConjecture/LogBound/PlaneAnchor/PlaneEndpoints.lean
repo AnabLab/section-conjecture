@@ -42,7 +42,7 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
     {A : S.H.Mark → Matrix n c ℚ} {D : P.ZeroSection}
 
 set_option maxHeartbeats 400000 in
-omit [Current] in
+omit [Current] [Finite ι] [Finite τ] in
 /-- Express a boundary germ in the original strip marking. Keep the
 rational change so that the adapted rows can be recovered at the centre
 and at every logarithm of a nearby nonzero time. -/
@@ -159,6 +159,7 @@ polynomial algebra and the free unit (see `Charts` and `StripFace`). -/
 theorem charts (D : P.ZeroSection) : Nonempty (Charts D) := by
   sorry
 
+omit [Current] in
 private theorem sweep_offset {d : I → ℂ} (hc : Continuous d) (h0 : d 0 = 1) :
     Tendsto (fun r => CurveAnchor.offset 0 (d r)⁻¹) (𝓝[>] (0 : I)) (𝓝 0) := by
   have hd : Tendsto d (𝓝[>] (0 : I)) (𝓝 1) := by
@@ -166,7 +167,7 @@ private theorem sweep_offset {d : I → ℂ} (hc : Continuous d) (h0 : d 0 = 1) 
     exact hc.continuousAt.continuousWithinAt
   have hi : Tendsto (fun r => (d r)⁻¹) (𝓝[>] (0 : I)) (𝓝 1) := by
     simpa using hd.inv₀ one_ne_zero
-  have hs := CurveAnchor.offset_cont 0 (u := 1) (by simpa using Complex.one_mem_slitPlane)
+  have hs := CurveAnchor.offset_cont 0 (u := 1) (by simp)
   have ho : CurveAnchor.offset 0 1 = 0 := by simp [CurveAnchor.offset]
   simpa only [Function.comp_def, ho] using hs.tendsto.comp hi
 
@@ -188,7 +189,8 @@ theorem sweep (D : P.ZeroSection) (chart : Charts D) {s t : (polyChart S τ).H.M
     intro v hv
     have h : Continuous (fun w : I × I => (w, (0 : I))) :=
       continuous_id.prodMk continuous_const
-    exact ((B.log_spec (v, 0) hv.2).1.comp h.continuousAt).continuousWithinAt
+    exact ((B.log_spec (v, 0) hv.2).1.comp
+      (f := fun w : I × I => (w, (0 : I))) (x := v) h.continuousAt).continuousWithinAt
   have log_turn (v : (I × I) × I) : L v.1 + (v.2 : ℝ) = B.log v := by
     simp [L, Band.log, turnLog, add_right_comm]
   have small (i : I) : Tendsto (fun r => CurveAnchor.offset 0 (B.u (i, r)).2⁻¹)
@@ -235,7 +237,8 @@ theorem sweep (D : P.ZeroSection) (chart : Charts D) {s t : (polyChart S τ).H.M
       simp [Band.atTurn, B.bottom, stripTime]
     have ht : ContinuousAt (chart.plane.ambient ∘ B.atTurn) ((i, 0), θ) :=
       (chart.plane.cont.continuousAt (chart.plane.opened.mem_nhds
-        (B.inside (i, 0) B.pos θ))).comp B.continuous_atTurn.continuousAt
+        (B.inside (i, 0) B.pos θ))).comp (f := B.atTurn)
+          (x := ((i, 0), θ)) B.continuous_atTurn.continuousAt
     have short : ∀ᶠ v : (I × I) × I in 𝓝 ((i, 0), θ), v.1.2 < B.ε :=
       (continuous_fst.snd.continuousAt).eventually (Iio_mem_nhds B.pos)
     refine Sol.isEmbedding.tendsto_nhds_iff.mpr (tendsto_pi_nhds.mpr fun w => ?_)
@@ -322,6 +325,7 @@ private theorem sweep_patch (w : Sweep D a b p) (i : I)
   · intro v
     simp [z]
 
+omit [Current] in
 /-- After the two changes of rows the logarithmic factors cancel, even
 when the chosen logarithm is unbounded. -/
 private theorem corrected_rows {H : Hall} {V : Panel 2 H n}
@@ -488,7 +492,9 @@ theorem endpoints (sq : N * N = 0) (w : Sweep D a b p)
   rw [← arith] at tr
   change ρ (G 1 * B) * (X.toArithmeticSystem.pull D.l).tr _ _
     (a.up b ((polyChart S τ).H.sail ⟦p⟧)) = _
-  rw [map_mul, mul_assoc, tr, ← map_mul, ← map_mul, mul_assoc, inv_mul_cancel_left]
+  rw [map_mul, mul_assoc]
+  refine (congrArg (fun z => ρ (G 1) * z) tr).trans ?_
+  rw [← map_mul, ← map_mul, mul_assoc, inv_mul_cancel_left]
 
 /-- The two normalized matrices have the same invertible limit.
 Their quotient tends to 1 and is a degree at most two polynomial in the
