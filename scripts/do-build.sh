@@ -137,17 +137,19 @@ remote 'cloud-init status --wait >/dev/null 2>&1 || true
     | sh -s -- -y --default-toolchain none >/dev/null'
 
 echo ">> copying sources to $root"
-remote "mkdir -p '$root'"
+printf -v quoted_root '%q' "$root"
+remote "mkdir -p $quoted_root"
 rsync -az --exclude /.lake/ -e "ssh ${ssh_opts[*]}" "$root/" "root@$ip:$root/"
 
 echo ">> building: ${targets[*]:-(default targets)}"
 # The build runs detached and is polled, so a dropped connection doesn't end it.
 cat > "$tmp/build.sh" <<REMOTE
 export PATH=\$HOME/.elan/bin:\$PATH
-cd '$root' || exit 1
+$(declare -p root limit targets)
+cd "\$root" || exit 1
 { scripts/fetch-stacks.sh && lake exe cache get && scripts/patch-oai-deps.sh && scripts/cache-get.sh; } > /root/setup.log 2>&1 \\
   || { echo setup-failed > /root/exit-code; exit 1; }
-timeout '$limit' lake build ${targets[*]} > /root/build.log 2>&1
+timeout "\$limit" lake build "\${targets[@]}" > /root/build.log 2>&1
 echo \$? > /root/exit-code
 REMOTE
 scp -q "${ssh_opts[@]}" "$tmp/build.sh" "root@$ip:/root/build.sh"
@@ -170,9 +172,9 @@ echo "lake build exited with ${code:-(no answer before the deadline)}"
 
 # Whatever was built comes back, even if some target failed or time ran out.
 echo ">> copying build artifacts back"
-remote "set -euo pipefail; pkill -x lake || true; cd '$root' && find .lake -type d -path '*/.lake/build' -prune \
-  ! -path '.lake/packages/mathlib/*' -print > /root/builds
-  tar -cf - -T /root/builds | zstd -q -T0 -6 -o /root/builds.tar.zst; ls -l /root/builds.tar.zst"
+remote "set -euo pipefail; pkill -x lake || true; cd $quoted_root && find .lake -type d -path '*/.lake/build' -prune \
+  ! -path '.lake/packages/mathlib/*' -print0 > /root/builds
+  tar -cf - --null -T /root/builds | zstd -q -T0 -6 -o /root/builds.tar.zst; ls -l /root/builds.tar.zst"
 archive="${DO_ARCHIVE:-$tmp/builds.tar.zst}"
 scp -q "${ssh_opts[@]}" "root@$ip:/root/builds.tar.zst" "$archive"
 scp -q "${ssh_opts[@]}" "root@$ip:/root/build.log" "$archive.log" || true
