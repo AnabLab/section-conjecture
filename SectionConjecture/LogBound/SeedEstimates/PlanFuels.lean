@@ -13,7 +13,9 @@ normalize it (`Plan.Normal` is `True` there). The hot incidence of the occurrenc
 * `Plan.fuelNode`: the vertex of the plan at each code of its tree, whose subplan is the fuel plan
   of its input (`nodeSub_fuelNode`);
 * `Plan.code_input_mem`: the input at each code is an input of the plan;
-* `Plan.fuelNode_injective`: distinct codes sit at distinct vertices.
+* `Plan.fuelNode_injective`: distinct codes sit at distinct vertices;
+* `Plan.openings_iff`: the opening clause of `ticketGraph_eq` at a code is a statement about the
+  opening and the change at its vertex.
 -/
 
 set_option autoImplicit false
@@ -79,5 +81,30 @@ theorem Plan.fuelNode_injective (p : Plan φ i X F) : Function.Injective p.fuelN
   | map a _ _ _ child | comap a _ _ _ child =>
     intro c d h
     exact child (Sum.inr_injective h)
+
+/-- **The opening at a code is read at its vertex.** In the ticket frames of changes `g` and
+openings `o`, the opening clause at a code `c` (that of `ticketGraph_eq`) says exactly that the
+opening `o` at the vertex `fuelNode c`, read in the seed change of `o` and the change `g` at that
+vertex, is the arrow of the opening `o₀` there. -/
+theorem Plan.openings_iff (p : Plan φ i X F) (L : Region) (g g₀ : p.NodeChanges L)
+    (o o₀ : ∀ n : p.Node, OpeningFrames L (p.nodeIx n)) (M M₀ : p.Readings L)
+    (c : p.tree.Code) :
+    ((p.openingAt L (p.framesOf L (p.changesOf L g o) M) c).seed *
+        (p.openingAt L (p.framesOf L (p.changesOf L g o) M) c).arrow *
+        (p.openingAt L (p.framesOf L (p.changesOf L g o) M) c).hot⁻¹ =
+      (p.openingAt L (p.framesOf L (p.changesOf L g₀ o₀) M₀) c).arrow) ↔
+    (o (p.fuelNode c)).seed * (o (p.fuelNode c)).arrow * (g (p.fuelNode c))⁻¹ =
+      (o₀ (p.fuelNode c)).arrow := by
+  induction p with
+  | fuel _ => exact Iff.rfl
+  | plus a b left right =>
+    rcases c with c | c
+    · exact left (fun n => g (Sum.inr (Sum.inl n))) (fun n => g₀ (Sum.inr (Sum.inl n)))
+        (fun n => o (Sum.inr (Sum.inl n))) (fun n => o₀ (Sum.inr (Sum.inl n))) M.2.1 M₀.2.1 c
+    · exact right (fun n => g (Sum.inr (Sum.inr n))) (fun n => g₀ (Sum.inr (Sum.inr n)))
+        (fun n => o (Sum.inr (Sum.inr n))) (fun n => o₀ (Sum.inr (Sum.inr n))) M.2.2 M₀.2.2 c
+  | map a _ _ _ child | comap a _ _ _ child =>
+    exact child (fun n => g (Sum.inr n)) (fun n => g₀ (Sum.inr n)) (fun n => o (Sum.inr n))
+      (fun n => o₀ (Sum.inr n)) M.2 M₀.2 c
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree
