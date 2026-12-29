@@ -219,7 +219,8 @@ rational triple the equation in `AdaptedLattice` is analytic there by
 `std_g₂`. Countability and the identity principle give one triple
 working throughout the half-plane. Take the limit at infinity using
 the limit 1 of E₄ and g₂(0) = 4/3. Thus (2aB / tatePeriod)⁴ = 1.
-All four roots lie in E by the hypothesis on i. -/
+All four roots lie in E by the hypothesis on i. This calibrates the
+auxiliary cubic for trperiod, Lemma `lem:gen`. -/
 theorem lattice_limit (hi : Complex.I ∈ E) (b r : ℂ → ℂ) {B : ℂ} (ne : B ≠ 0)
     (lim : Tendsto b high (𝓝 B)) (top : Tendsto (fun z => (r z).im) high atTop)
     (hol : ∀ᶠ z in high, AnalyticAt ℂ b z ∧ AnalyticAt ℂ r z)
