@@ -96,7 +96,9 @@ private theorem face_slice (D : P.ZeroSection) (s : (polyChart S τ).H.Pt) :
       (D.π.pt.continuous.comp continuous_fst) (fun j => ?_) a
     cases j with
     | none => exact continuous_snd
-    | some j => exact (Sol.continuous_apply (MvPolynomial.X (R := S.A) j)).comp continuous_fst
+    | some j =>
+      have proj : Continuous (fun x : (polyChart S τ).H.Pt × ℂ => x.1) := continuous_fst
+      exact (Sol.continuous_iff _).mp proj (MvPolynomial.X (R := S.A) j)
   let := P.p.toRingHom.toAlgebra
   have := P.away
   let A := {x : (polyChart S τ).H.Pt × ℂ | g x f ≠ 0}
@@ -168,6 +170,7 @@ theorem at_face (D : P.ZeroSection) (h : P.Boundary V N U) (hu : ∀ x, IsUnit (
       refine Sol.ext fun a => ?_
       change x.1 (D.π.ψ a) = x.1 (MvPolynomial.C a)
       rw [D.hπ]
+      rfl
     change (P.star.loc.pt (P.star.U.H.loc (mark x u))).toRingHom.comp P.p.toRingHom = _
     rw [(hx u hu).1]
     refine hdx.2.trans ?_
