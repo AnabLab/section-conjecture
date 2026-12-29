@@ -48,6 +48,28 @@ theorem playback_degree (step : Bool) {M : ℝ} (hk : 1 ≤ k)
   exact fun _ hu => A.bounds.playback_degree step hM hcap hu
 
 set_option maxHeartbeats 400000 in
+/-- At any prescribed ramp depth, including the deep starting value,
+reserve half the exponent for each unit of positive ramp degree. -/
+theorem playback_decay_of_height (step : Bool) (y : output V → ℂ) {C H : ℝ}
+    (hk : 1 ≤ k) (hC : 1 ≤ C)
+    (fixedCharge : rampCharge (.inr 2) (common V B k R) (slotBudget V B k C true) ≤ H / 2)
+    (shutterCharge : rampCharge (.inr 2) (r₀ step) (slotBudget V B k C false) ≤ H / 2)
+    (fixedSlots : ∀ j : output V, j ≠ .inr 2 → ‖y j‖ ≤ Real.exp (slotBudget V B k C true j))
+    (shutterSlots : ∀ j : output V, j ≠ .inr 2 → (∀ i : V.α, j ≠ .inl (.inl i)) →
+      ‖y j‖ ≤ Real.exp (slotBudget V B k C false j))
+    (small : ‖y (.inr 2)‖ ≤ Real.exp (-H)) :
+    ∀ u ∈ Shape.support S₀ (A.physical.step step),
+      0 < u (.inr 2) ∧ ‖monoEval u y‖ ≤ Real.exp (-(H / 2 * u (.inr 2))) := by
+  have room {r : ℝ} (hr : r ≤ H / 2) :
+      ‖y (.inr 2)‖ ≤ Real.exp (-(H / 2 + r)) := by
+    refine small.trans (Real.exp_le_exp.mpr (neg_le_neg ?_))
+    linarith only [hr]
+  have decay := A.bounds.playback_decay step y (H / 2)
+    (slotBudget V B k C true) (slotBudget V B k C false)
+    (slotBudget_nonneg V B hk hC true) (slotBudget_nonneg V B hk hC false)
+  simp only [PhysicalTape.rampIndex, PhysicalTape.rates, A.point_position, A.coord] at decay
+  exact fun _ hu => decay fixedSlots shutterSlots (room fixedCharge) (room shutterCharge) hu
+
 /-- If each of the two charges uses at most half the ramp exponent,
 the other half gives decay per unit of positive ramp degree. -/
 theorem playback_decay (step : Bool) (y : output V → ℂ) {C s : ℝ}
@@ -60,14 +82,7 @@ theorem playback_decay (step : Bool) (y : output V → ℂ) {C s : ℝ}
     (small : ‖y (.inr 2)‖ ≤ Real.exp (-(k ^ s))) :
     ∀ u ∈ Shape.support S₀ (A.physical.step step),
       0 < u (.inr 2) ∧ ‖monoEval u y‖ ≤ Real.exp (-(k ^ s / 2 * u (.inr 2))) := by
-  have room {r : ℝ} (hr : r ≤ k ^ s / 2) :
-      ‖y (.inr 2)‖ ≤ Real.exp (-(k ^ s / 2 + r)) := by
-    refine small.trans (Real.exp_le_exp.mpr (neg_le_neg ?_))
-    linarith only [hr]
-  have decay := A.bounds.playback_decay step y (k ^ s / 2)
-    (slotBudget V B k C true) (slotBudget V B k C false)
-    (slotBudget_nonneg V B hk hC true) (slotBudget_nonneg V B hk hC false)
-  simp only [PhysicalTape.rampIndex, PhysicalTape.rates, A.point_position, A.coord] at decay
-  exact fun _ hu => decay fixedSlots shutterSlots (room fixedCharge) (room shutterCharge) hu
+  exact A.playback_decay_of_height step y hk hC fixedCharge shutterCharge fixedSlots
+    shutterSlots small
 
 end SectionConjecture.LogBound.Coding.SmallColumns.Table
