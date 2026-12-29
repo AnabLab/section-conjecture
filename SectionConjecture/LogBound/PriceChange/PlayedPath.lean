@@ -42,6 +42,13 @@ private theorem step_agree {n : ℕ} {Q : Type} {q : Q} {u : Fin (n + 2) → Q �
   · exact fun j hj => (h j hj).symm
   · exact EqOutside.rfl _ _
 
+/-- The two orientations of a step agree off the chosen coordinate
+exactly when the source and target do. -/
+theorem step_agree_iff {n : ℕ} {Q : Type} {q : Q} {u : Fin (n + 2) → Q → ℂ} {l : Fin (n + 1)} :
+    (∀ a b, EqOutside q (u (stepVertex l a)) (u (stepVertex l b))) ↔
+      EqOutside q (u l.succ) (u l.castSucc) :=
+  ⟨fun h => h false true, step_agree⟩
+
 variable [OriginalSpaceLaws] [Digit]
   {k : ℝ} (g : GateScale k) [g.fuel.Policy] [Fact (FlagTests.FlagTemplateLaws g.fuel.C)]
   {A : Arena} [A.Fold] {X : Type} [PeriodBounds.Alphabet X] [AddCommGroup X]
@@ -51,6 +58,75 @@ variable [OriginalSpaceLaws] [Digit]
 
 
 attribute [local instance] Run.fin Run.dec
+
+/-- A single replica pays for both products of the ordered path. It must
+work for every price and every pair of markings at each vertex. -/
+def ScalarPathPayment (ε : ℝ) (w : Fin (n + 1) → s.Code) (i : Fin (n + 1) → s.Q)
+    (pc : GL s.Wire (ZMod N) →* Equiv.Perm X) (v : Fin (n + 2) → ℕ → s.Q → ℂ)
+    (orders : SharedOrders k P) (μ : AbsoluteValue ℂ ℝ) (t : ℕ)
+    (y : Fin (n + 2) → Dome g.fuel.C g.fuel.Bin (g.fuel.page t X)) : Prop :=
+  ∀ m, t = m + 3 →
+    ∀ {price : ∀ j, ThermalPrice.Thermal (g.pod.W.t j)},
+    (∀ᶠ j in g.pod.W.U, g.pod.W.price j = price j) →
+    GHZ.System (modify g.pod.W price) →
+    ∀ b r : ∀ a j, Endpoint N (point (v a j)),
+    let act := pageAction g.fuel t pc
+    let Y := (g.fuel.page t X).post
+    let V := (transportModes g orders m 0).post
+    let z := fun arc a =>
+      run (R := ThermalReg g.pod.W.thermalScale)
+        (turn act (v a) (fun j => roots arc (vertex v b r j a))) (y a).val.cell
+    ∃ raw : Bool → Fin (n + 1) → (V ◇ Y ⇝ V ◇ Y),
+      (∀ arc l, dist (run (raw arc l) (basePt V ⊠ z arc l.succ))
+        (basePt V ⊠ z arc l.castSucc) ≤ ε / ((n + 1 : ℕ) : ℝ) * signal k m ∧
+        ArchDecay.Within (W := g.pod.W) (raw arc l) (ε / ((n + 1 : ℕ) : ℝ) * signal k m)) ∧
+      (∀ arc, let G := gate g orders m Y (raw arc) id
+        let base := basePt (transportModes g orders m n).post
+        dist (run G (base ⊠ z arc (Fin.last (n + 1)))) (base ⊠ z arc 0) ≤ ε * signal k m ∧
+        ArchDecay.Within (W := g.pod.W) G (ε * signal k m)) ∧
+      ∀ᶠ j in g.pod.W.thermalScale.U,
+        ∃ h : ∀ l : Fin (n + 1), Admissible μ
+            (vertex v b r j l.succ) (vertex v b r j l.castSucc) (i l) (w l),
+        let pair := ofSteps (Calendar.width orders m j) (vertex v b r j) i w h id
+        let e := labels g orders m j (act j) pair.2
+        ∀ arc, Marked g orders m j Y (act j) (raw arc) arc pair.2 ∧
+          (gate g orders m Y (raw arc) id).mat j = Matrix.reindex e e
+            (if arc then (pair.1.products (act j)).arc.val
+             else (pair.1.products (act j)).common.val)
+
+omit [Fact (FlagTests.FlagTemplateLaws g.fuel.C)] [AddCommGroup X] in
+/-- Compose the single-step payments on the same representatives. The
+given markings at an intermediate vertex serve both of its incident steps. -/
+theorem scalar_path_of_payments (ε : ℝ) (w : Fin (n + 1) → s.Code) (i : Fin (n + 1) → s.Q)
+    (pc : GL s.Wire (ZMod N) →* Equiv.Perm X) (v : Fin (n + 2) → ℕ → s.Q → ℂ)
+    (orders : SharedOrders k P) (μ : AbsoluteValue ℂ ℝ) (t : ℕ)
+    (y : Fin (n + 2) → Dome g.fuel.C g.fuel.Bin (g.fuel.page t X))
+    (steps : ∀ l, ScalarPayment g (ε / ((n + 1 : ℕ) : ℝ)) (w l) (i l) pc
+      (v ∘ stepVertex l) orders μ t (y ∘ stepVertex l)) :
+    ScalarPathPayment g ε w i pc v orders μ t y := by
+  intro m hm price h U b r
+  have raw (arc : Bool) (l : Fin (n + 1)) := steps l m hm h U
+    (fun a j => roots arc (vertex v b r j (stepVertex l a)))
+  choose e he using raw
+  intro act Y V z
+  refine ⟨e, fun a l => (he a l).2, ?_, ?_⟩
+  · intro arc G base
+    let fee := fun _ : Fin (n + 1) => ε / ((n + 1 : ℕ) : ℝ) * signal k m
+    have sum : (∑ l, fee l) = ε * signal k m := by
+      have pos : 0 < ((n + 1 : ℕ) : ℝ) := by positivity
+      unfold fee
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+        ← mul_assoc, mul_div_cancel₀ _ pos.ne']
+    rw [← sum]
+    exact ⟨gate_dist g orders m _ (e arc) id (z arc) fee (fun l => (he arc l).2.1),
+      gate_within g orders m _ (e arc) id fee (fun l => (he arc l).2.2)⟩
+  · filter_upwards [eventually_all.mpr fun arc => eventually_ordered i w id g orders m Y
+      act (e arc) arc v b r (fun l => (he arc l).1)] with j hj
+    obtain ⟨hadm, _⟩ := hj false
+    refine ⟨hadm, ?_⟩
+    intro pair labels arc
+    obtain ⟨_, hArc⟩ := hj arc
+    exact hArc
 
 /-- Keep the same plays at consecutive steps. Choose both systems of markings
 after the cast. Splitting the tolerance equally among the steps gives the
@@ -113,29 +189,8 @@ theorem played_scalar_path (q : FlagReading pc read H K L δ β)
     (fun a b => (fixed l).mono fun j hj => step_agree (u := fun t => v t j) hj a b)
     (add l) (x ∘ stepVertex l) (fun a => cap _) (near l)
     (y ∘ stepVertex l) (fun a => hy _) orders μ hμ
-  filter_upwards [eventually_all.mpr step] with c hc m hm price h U b r
-  have raw (arc : Bool) (l : Fin (n + 1)) := hc l m hm h U
-    (fun a j => roots arc (vertex v b r j (stepVertex l a)))
-  choose e he using raw
-  intro act Y V z
-  refine ⟨e, fun a l => (he a l).2, ?_, ?_⟩
-  · intro arc G base
-    let fee := fun _ : Fin (n + 1) => ε / ((n + 1 : ℕ) : ℝ) * signal k m
-    have sum : (∑ l, fee l) = ε * signal k m := by
-      have pos : 0 < ((n + 1 : ℕ) : ℝ) := by positivity
-      unfold fee
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-        ← mul_assoc, mul_div_cancel₀ _ pos.ne']
-    rw [← sum]
-    exact ⟨gate_dist g orders m _ (e arc) id (z arc) fee (fun l => (he arc l).2.1),
-      gate_within g orders m _ (e arc) id fee (fun l => (he arc l).2.2)⟩
-  · filter_upwards [eventually_all.mpr fun arc => eventually_ordered i w id g orders m Y
-      act (e arc) arc v b r (fun l => (he arc l).1)] with j hj
-    obtain ⟨hadm, _⟩ := hj false
-    refine ⟨hadm, ?_⟩
-    intro pair labels arc
-    obtain ⟨_, hArc⟩ := hj arc
-    exact hArc
+  filter_upwards [eventually_all.mpr step] with c hc
+  exact scalar_path_of_payments g ε w i pc v orders μ c.n (fun a => y a c) hc
 
 end
 end SectionConjecture.LogBound.PriceChange
