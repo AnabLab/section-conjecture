@@ -348,21 +348,27 @@ def PlanReference (g₀ : R.lines.VertexChanges R.frames levels)
   s.plan.readEdges L₀ false (planTicketAt V σ g₀ o₀ u₀).frames = s.plan.integralWords L₀ ∧
     (planTicketAt V σ g₀ o₀ u₀).last = DigitWindows.dropZ L₀ a.coldEdge.cleared.val
 
+/-! The three results below are `def`s rather than `theorem`s: writing the `.olean` in Lean 4.34.1
+scans the type of every public theorem (`symbolFrequency`, `sineQuaNon`), and over this long
+context that took more than half an hour; definitions are not scanned. -/
+
+set_option linter.defProp false in
 set_option linter.unusedSectionVars false in
 /-- **(S1), the edges.** If the changes `g` normalize the ticket `u` to `u₀` (`PlanNormal`), the
 edges of the ticket diagram at `u` in the changed frames are the raw edges at `u₀`. Only the
 arrows of the plan are used. -/
-theorem planTicketAt_inside (g g₀ : R.lines.VertexChanges R.frames levels)
+def planTicketAt_inside (g g₀ : R.lines.VertexChanges R.frames levels)
     (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
     (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar)
     (hδ : PlanNormal V σ g u u₀) : PlanInside V σ g g₀ o o₀ u u₀ :=
   s.plan.readEdges_framesOf L₀ _ _ _ _ (s.plan.normal_of L₀ _ o _ _ fun e =>
     (TraceCharts.frameChange_eq_mul_inv _ _ _ _ _).symm.trans (hδ (.inl e)))
 
+set_option linter.defProp false in
 set_option linter.unusedSectionVars false in
 /-- **(S1), the last arrow.** Under the same changes, the last arrow at `u` in the changed frames
 is the raw last arrow at `u₀`. -/
-theorem planTicketAt_last (g g₀ : R.lines.VertexChanges R.frames levels)
+def planTicketAt_last (g g₀ : R.lines.VertexChanges R.frames levels)
     (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
     (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar)
     (hδ : PlanNormal V σ g u u₀) : PlanLast V σ g g₀ o o₀ u u₀ := by
@@ -421,11 +427,12 @@ private theorem planColdRead_registered {m₀ : D.1.Mark}
     (fun u v r => Arrow.cleared_route a.cold.agrees s.sourceVertex a.outputVertex u v r) H
   exact key.trans (TraceCharts.map_toZModPow_intCast _ _)
 
+set_option linter.defProp false in
 set_option linter.unusedSectionVars false in
 /-- **(S2), the root clause.** At a ticket registered at one mark, the raw edges of the ticket
 diagram are the integral words of the plan and the last arrow is the cleared cold arrow, for any
 changes `g₀` and openings `o₀`. -/
-theorem planTicketAt_reference (g₀ : R.lines.VertexChanges R.frames levels)
+def planTicketAt_reference (g₀ : R.lines.VertexChanges R.frames levels)
     (o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n)) {m₀ : D.1.Mark}
     {u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
     (hreg : PlanRegistered V σ m₀ u₀) : PlanReference V σ g₀ o₀ u₀ := by
