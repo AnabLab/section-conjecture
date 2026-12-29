@@ -567,8 +567,9 @@ theorem infinity_forms {κ : Type} [Fintype κ] (Z : Numerators (r.face e) κ)
       (∀ k, Column.restrictForm D.a (U.differential (Z.P k) (Z.Q k)) -
         Column.restrictForm D.b (v k) = (rd (Sp.adj D.W.π)).dx₁ (f k)) ∧
       ∀ k ∈ Z.low, f k = 0 := by
-  obtain ⟨v, f, eq, low⟩ := D.exists_forms W.hd (chosenSplits W.hd (r.p.ψ ∘ W.a) r.inf)
-    (⇑e) Z.W (numerator_identity r e Z)
+  have h := D.exists_forms W.hd (chosenSplits W.hd (r.p.ψ ∘ W.a) r.inf) (⇑e) Z.W
+    (numerator_identity r e Z)
+  obtain ⟨v, f, eq, low⟩ := h
   exact ⟨v, f, eq, fun k hk => low k fun l i hl => high_weight r e Z hk hl⟩
 
 end PlaneSpread.Source
