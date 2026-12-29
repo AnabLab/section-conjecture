@@ -120,6 +120,15 @@ private theorem eval_joined_chart {A : Type} [CommRing A] (f : K →+* A) {N : �
   rw [one_pow, mul_one]
   ring
 
+/-- In the finite chart the joined equation is the product of the ordinate
+with the original curve equation after applying the chosen embedding. -/
+theorem joinedForm_eval_chart {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]}
+    (hc : ChartDegrees m H G) (s r : ℂ) :
+    MvPolynomial.eval ![s, 1, r] (form (σ ∘ joinedForm H (m + 1))) =
+      (X * H).eval₂ (eval₂RingHom σ r) s := by
+  rw [← map_form, ← MvPolynomial.eval₂_eq_eval_map]
+  exact eval_joined_chart σ hc.attach s r
+
 private theorem eval_joined_infinity {A : Type} [CommRing A] (f : K →+* A) {N : ℕ}
     {H G : K[X][X]} (hc : ChartDegrees N (X * H) (X * G)) (s : A) :
     MvPolynomial.eval₂ f ![s, 0, 1] (form (joinedForm H N)) =
@@ -157,6 +166,21 @@ private theorem eval_joined_corner {A : Type} [CommRing A] (f : K →+* A) {N : 
     · rw [zero_pow hj.ne', mul_zero, mul_zero]
   · intro h
     exact absurd (Finset.mem_range.mpr (by omega)) h
+
+/-- On the line at infinity the joined form is `1` at the projection centre
+and restricts to `y * G(y, 0)` on the chart `x = 1` after applying `σ`. -/
+theorem joinedForm_at_infinity (σ : K →+* ℂ) {m : ℕ} {H G : K[X][X]} (hc : ChartDegrees m H G) :
+    MvPolynomial.eval ![1, 0, 0] (form (σ ∘ joinedForm H (m + 1))) = 1 ∧
+    ∀ y : ℂ, MvPolynomial.eval ![y, 0, 1] (form (σ ∘ joinedForm H (m + 1))) =
+      ((X * G.map (evalRingHom 0)).map σ).eval y := by
+  rw [← map_form]
+  constructor
+  · rw [MvPolynomial.eval_map, eval_joined_corner σ hc.attach]
+  · intro y
+    have hσ : eval₂RingHom σ 0 = σ.comp (evalRingHom 0) :=
+      RingHom.ext fun p => (eval₂_at_zero σ).trans (congrArg σ (coeff_zero_eq_eval_zero p))
+    rw [MvPolynomial.eval_map, eval_joined_infinity σ hc.attach, Polynomial.eval_map]
+    simp only [eval₂_mul, eval₂_X, eval₂_map, hσ]
 
 private theorem eval_joined_line {A : Type} [CommRing A] (f : K →+* A) (H : K[X][X]) (N : ℕ)
     (v : Fin 3 → A) (h0 : v 0 = 0) : MvPolynomial.eval₂ f v (form (joinedForm H N)) = 0 := by

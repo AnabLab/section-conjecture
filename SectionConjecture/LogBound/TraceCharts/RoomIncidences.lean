@@ -158,6 +158,7 @@ def JointDiagram.ofIncidences {Λ : Type} [Fintype Λ]
 
 variable {a F levels e₀ he₀}
 
+omit [Fintype S] [∀ i, Fintype (J i)] in
 /-- **Incidences read on descents are readable.** The idempotents of the descent that cut out
 the coordinate are carried into the readable subring. -/
 theorem JointDiagram.ofIncidences_readable {Λ : Type} [Fintype Λ]
@@ -184,11 +185,13 @@ def roomMap (v : Σ t, J t) :
     (A := AtOrder.sheet a F levels e₀ he₀) v).toRingHom.comp
       ((a.line v.1).seedRes (he₀ v.1) v.2)
 
+omit [Fintype S] [∀ i, Fintype (J i)] in
 /-- Every function of the room of a vertex is readable. -/
 theorem roomMap_readable (v : Σ t, J t) (x : (AtOrder.room a F levels e₀ he₀ v).E) :
     a.roomMap F levels e₀ he₀ v x ∈ a.readable F levels e₀ he₀ :=
   Subring.subset_closure (Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨v, x, rfl⟩))
 
+omit [Fintype S] [∀ i, Fintype (J i)] in
 /-- Every function of the base of a seed is readable. -/
 theorem coverBase_readable (t : S) (x : (a.line t).M.D.R) :
     algebraMap (C.P.Cover B.ring) (AtOrder.joint a F levels e₀ he₀) (a.coverBase t x) ∈
@@ -215,7 +218,7 @@ def ReadIncidence.ofRoom (v : Σ t, J t) (kind : DiagramKind)
   coord := coord
   invariant := invariant
   act g := act (g v.1 v.2)
-  act_local g g' h := congrArg act (h v (Set.mem_singleton _))
+  act_local _ _ h := congrArg act (h v (Set.mem_singleton _))
 
 end SeedLines
 
@@ -226,8 +229,7 @@ theorem Subring.productMap_mem {R₀ A₁ A₂ T : Type} [CommRing R₀] [CommRi
     [CommRing T] [Algebra R₀ A₁] [Algebra R₀ A₂] [Algebra R₀ T] (Q : Subring T)
     (f : A₁ →ₐ[R₀] T) (g : A₂ →ₐ[R₀] T) (hf : ∀ x, f x ∈ Q) (hg : ∀ x, g x ∈ Q)
     (x : TensorProduct R₀ A₁ A₂) : Algebra.TensorProduct.productMap f g x ∈ Q := by
-  induction x using TensorProduct.induction_on with
-  | zero => rw [map_zero]; exact Q.zero_mem
+  induction x with
   | tmul x y =>
     rw [Algebra.TensorProduct.productMap_apply_tmul]
     exact Q.mul_mem (hf x) (hg y)
