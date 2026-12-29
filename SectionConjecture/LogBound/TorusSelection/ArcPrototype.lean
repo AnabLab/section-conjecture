@@ -212,7 +212,9 @@ an ordinal all refer to the same mark as in the planted order. -/
 def SameArc (l : P.Label) : Prop :=
   let A := b₁.lead l
   let A₀ := root.belts.lead l
-  A.Y = A₀.Y ∧ HEq A.φ A₀.φ ∧ HEq A.depth A₀.depth ∧ HEq A.S A₀.S ∧
+  A.Y = A₀.Y ∧ HEq A.vars A₀.vars ∧
+  A.L = A₀.L ∧ HEq A.field A₀.field ∧ HEq A.number A₀.number ∧
+  HEq A.φ A₀.φ ∧ HEq A.depth A₀.depth ∧ HEq A.S A₀.S ∧
   HEq A.ax A₀.ax ∧ HEq A.ξ A₀.ξ ∧ HEq A.slot A₀.slot ∧
   HEq A.wind A₀.wind ∧ HEq A.shift A₀.shift ∧
   HEq (b₁.arc l).order (root.belts.arc l).order ∧
@@ -230,6 +232,7 @@ digit fields of `OccurrenceFormat` need not coincide. -/
 def Restricts : Prop :=
   b₁.J₀ = root.belts.J₀ ∧ b₁.α₀ = root.belts.α₀ ∧
   b₁.η = root.belts.η ∧ b₁.η' = root.belts.η' ∧
+  b₁.B₀ = root.belts.B₀ ∧ HEq b₁.finiteB root.belts.finiteB ∧ HEq b₁.ι₁ root.belts.ι₁ ∧
   HEq b₁.v root.belts.v ∧ HEq b₁.s₀ root.belts.s₀ ∧
   b₁.axes = root.belts.axes ∧ HEq rc.sources root.receipt.sources ∧
   ∀ l, SameArc m₀ ins ξc Ce pts b₁ refs root rc ac l
@@ -238,7 +241,8 @@ set_option maxHeartbeats 400000 in
 /-- The plan-specific comparison. At the application this identifies
 the prescribed diagrams at `refs.reference j i rc.late rc.ready`, the
 prepared reference word, its hot openings and single-frame incidences
-with the plan and `Moving.ofPage` used on both tables of `rc`. It is an
+with the plan and `Moving.ofPage` used on both tables of `rc`. Check the
+actual reset of the same `ArcActions` at each original ordinal. This is an
 input to the reduction and remains available to the measured consumer. -/
 abbrev PageTest :=
   ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
@@ -251,7 +255,7 @@ abbrev PageTest :=
       (SeedFrames.bottomProduct F.frames 1).val)
     {T η n j₀ ν alt} (bs : IssuedBelts b hi P T η Δ₁ ins.r₀
       (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt),
-      Receipt m₀ ins ξc Ce pts bs refs → Prop
+      Receipt m₀ ins ξc Ce pts bs refs → ArcActions m₀ ins bs → Prop
 
 variable (install : PageTest m₀ ins ξc refs)
 
@@ -262,7 +266,7 @@ as at each later restriction. -/
 structure Prototypes (pl : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime)
     (hi : pl.plan.threshold ≤ i) where
   arc : ∀ ν alt, ArcPrototype m₀ ins ξc (pl := pl) (hi := hi) Ce pts refs ν alt
-  page : ∀ ν alt, install Ce pts (arc ν alt).belts (arc ν alt).receipt
+  page : ∀ ν alt, install Ce pts (arc ν alt).belts (arc ν alt).receipt (arc ν alt).actions
 
 set_option maxHeartbeats 400000 in
 /-- Each day retains its own fit, deadline and two physical windows. On
@@ -274,12 +278,13 @@ def recordOrder (arcs : Prototypes m₀ ins ξc Ce pts refs install pl hi)
   ∃ (bs : IssuedBelts pl hi P T η Δ₁ ins.r₀
         (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
       (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
-    bs.day = day ∧ install Ce pts bs rc ∧
+    bs.day = day ∧ install Ce pts bs rc ac ∧
       Restricts m₀ ins ξc Ce pts bs refs (arcs.arc ν alt) rc ac
 
 set_option maxHeartbeats 400000 in
 /-- One family witnesses all indices of the actual registered H blocks. -/
-def recordedOrder (lifts : ℕ+) (V₀ : IntermediateField ℚ qbar) [FiniteDimensional ℚ V₀] (j : ℕ) (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) (i : ℕ)
+def recordedOrder (lifts : ℕ+) (V₀ : IntermediateField ℚ qbar) [FiniteDimensional ℚ V₀]
+    (j : ℕ) (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) (i : ℕ)
     (hi : b.plan.threshold ≤ i) (P : Packet a.r q.E q.D z.B
       (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
     (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)

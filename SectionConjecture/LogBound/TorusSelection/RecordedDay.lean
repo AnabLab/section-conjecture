@@ -253,6 +253,10 @@ structure Receipt where
   originalCommon : ∀ l m, (registered.common l m).Original
   sources : ∀ j, Ls.BeltSource F.frames (fun _ => ins.top i) 1
     (SeedEstimates.band b₁.ι₁ b₁.v.p j)
+  /-- The original line of each occupied bin is the issue source at
+  every one of its occurrences in the plan. -/
+  lineArc : ∀ l m (t : b₁.B₀ × Fin b₁.v.N), (registered.arc l m).line t.1 = (sources t).i
+  lineCommon : ∀ l m (t : b₁.B₀ × Fin b₁.v.N), (registered.common l m).line t.1 = (sources t).i
   start : ∀ j, (sources j).g ((sources j).pr 0) = 1
   rows : Rows m₀ ins ξc Ce pts b₁ order (refs.reference j i late ready).instruction.rule sources
 

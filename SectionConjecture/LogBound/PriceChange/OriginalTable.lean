@@ -30,6 +30,8 @@ variable {frames : ∀ s, SeedFrames (hall s)} {levels : Sd → ℕ}
 the precision of the bin. At issue use `BeltSource.table_of_word_full`
 and `IssuedBins.register` with that same family of points. -/
 def HRead.Registered.Original (r : HRead.Registered frames levels row) : Prop :=
+  let _ := r.decEq
+  let _ := r.fintype
   ∀ b g h,
     let t := (r.table.point b g h).table
     (∀ x, HEq (t.base x) x) ∧ (∀ x, HEq (t.line x) x) ∧

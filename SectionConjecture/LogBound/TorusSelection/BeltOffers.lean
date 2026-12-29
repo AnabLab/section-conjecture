@@ -211,7 +211,7 @@ def OffersAt (install : PageTest m₀ ins ξc refs) (j i : ℕ) : Prop :=
           ∃ (bs : IssuedBelts b hi P T (z.δ / 100) (Division.Slots e.Y e.Y f.π.a) ins.r₀
               (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
             (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
-            install Ce pts bs rc ∧ Restricts m₀ ins ξc Ce pts bs refs (arcs.arc ν alt) rc ac ∧
+            install Ce pts bs rc ac ∧ Restricts m₀ ins ξc Ce pts bs refs (arcs.arc ν alt) rc ac ∧
             Controlled m₀ ins ξc refs Ce pts bs rc d ∧
             ∀ ℓ, Nonempty (bs.Charges hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))
 
