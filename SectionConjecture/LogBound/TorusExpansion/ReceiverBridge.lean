@@ -124,74 +124,53 @@ local notation "tower₁" => joint lines (F rq alt) (levels rq alt) (e rq alt) (
 
 section
 
+/-- Read a relation at each pair picked by this receiver, retaining
+the full positions before either list is projected to a mark. -/
+def AtForwardPositions {m : ℕ} (w : SuccessWitness p m) (P : Fin m → Fin m → Prop) : Prop :=
+  ∀ i, P i (w.lists.forward i)
+
 set_option maxHeartbeats 400000 in
 /-- **The paired tickets have the same raw shift.** At a common position `idx`, take the arc
 ticket at `forward idx` and the common ticket at `idx`, both ordered sheets of the issued joint
 algebra read through `φ`. Every ticket instruction gives them the same raw shift. -/
 def PairedRaw : Prop :=
-  ∀ (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (idx : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows))
-    (instr : SeedLines.TicketInstruction lines (F rq alt) (levels rq alt) (e rq alt)
-      (he rq alt)),
-    let za := (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseA)
-      (finCongr hs ((received).lists.forward idx))
-    let zc := (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseB)
-      (finCongr hs idx)
-    instr.shift.raw (orderedSheet (D := tower₁) (N := cover) _ φ
-        (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseA) za.1) =
+  ∀ (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁)),
+    AtForwardPositions (received) fun idx j₀ =>
+      ∀ instr : SeedLines.TicketInstruction lines (F rq alt) (levels rq alt) (e rq alt)
+        (he rq alt),
+      let za := (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseA)
+        (finCongr hs j₀)
+      let zc := (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseB)
+        (finCongr hs idx)
       instr.shift.raw (orderedSheet (D := tower₁) (N := cover) _ φ
-        (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB) zc.1)
+          (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseA) za.1) =
+        instr.shift.raw (orderedSheet (D := tower₁) (N := cover) _ φ
+          (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB) zc.1)
 
 /-- At an element of the common list, the matched arc element is the one read at `forward`. -/
 private theorem ρ_forward {m : ℕ} (w : SuccessWitness p m) (i : Fin m) :
     w.ρ (w.ob (w.lists.forward i)).1 = (w.oa i).1 :=
   w.forward_eq (fun q => w.ρ q.1) Prod.fst (fun _ _ => rfl) i
 
--- Read both ordered lists at the same embedding of the issued joint algebra.
-local notation "rA" => SeedLines.AtOrder.receiverOrder lines F levels e he five ξc rq alt Z delay
-  hk iz windows lifts hlifts mq baseA (fun o => pair.symm (pair o)) pair.symm_apply_apply
-set_option quotPrecheck false in
-local notation "TA[" hs ", " j "]" => orderedSheet (D := tower₁) (N := cover) _ φ
-  (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseA)
-  (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseA (finCongr hs j)).1
-set_option quotPrecheck false in
-local notation "TB[" hs ", " j "]" => orderedSheet (D := tower₁) (N := cover) _ φ
-  (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB)
-  (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseB (finCongr hs j)).1
-set_option quotPrecheck false in
-local notation "VX[" x ", " sd ", " j "]" => ((lines.line sd).seedSampledVertex (he rq alt sd) j
-  (h₀ sd) (hb sd) (SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x)
-  (SeedLines.AtOrder.point lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x ⟨sd, j⟩)).1
 
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem arc_sheet_read (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (j₀ : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows)) (sd : Sd) (j : Jᵣ sd) :
-    VX[TA[hs, j₀], sd, j] = (((received).level ((received).pair ((received).ob j₀).1.1) sd).Fa j).γ
-      (((received).ob j₀).1.2 sd j) 0 :=
-  (receiver_readings lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq baseA
-    (fun o => pair.symm (pair o)) pair.symm_apply_apply hs j₀ φ).2.2.2 sd j (h₀ sd) (hb sd)
-    (q₀ sd)
+private theorem at_forward {m : ℕ} {w : SuccessWitness p m} {P : Fin m → Fin m → Prop}
+    (read : ∀ i j, w.ρ (w.ob j).1 = (w.oa i).1 → P i j) :
+    AtForwardPositions w P :=
+  fun i => read i _ (ρ_forward w i)
 
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem common_sheet_read (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (i : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows))
-    (uc : (received).Common) (hu : ((received).oa i).1 = uc) (sd : Sd) (j : Jᵣ sd) :
-    VX[TB[hs, i], sd, j] = (((received).level uc.1 sd).Fb j).γ (uc.2 sd j) 0 := by
-  subst hu
-  exact (receiver_readings lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
-    baseB (fun o => pair (pair.symm o)) pair.apply_symm_apply hs i φ).2.2.2 sd j (h₀ sd) (hb sd)
-    (q₀ sd)
-
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem arc_sheet_base (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (j₀ : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows)) :
-    SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) (TA[hs, j₀]) =
-      φ.comp (pair.symm (pair ((rA) j₀).1.1)).toRingHom :=
-  (receiver_readings lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq baseA
-    (fun o => pair.symm (pair o)) pair.symm_apply_apply hs j₀ φ).2.2.1
+-- Compare markings in one level before substituting the full receiver data.
+private theorem rays_agree {R : RootData p} (w : LevelWitness R) (v : w.V) (x : w.La v)
+    (a b : w.M.F.A →+* Puiseux w.U.Var qbar)
+    (ha : a = (w.Fa v).γ x 0)
+    (hb : b = (w.Fb v).γ (w.ρ v x) 0) :
+    (∀ f, RunConv w.s R.σ (Sum.elim R.a w.b₀) (a f)) ∧
+    (∀ f, spec R.σ R.a (w.s.run (a f)) = up R.σ (w.s'.run (b f))) := by
+  subst a
+  subst b
+  refine ⟨w.hconv₀ v x 0, fun f => ?_⟩
+  have h := w.spec_ρ v x 0 f
+  rw [substMarking_apply, substMarking_apply] at h
+  exact h
 
 set_option linter.unusedSectionVars false in
 set_option maxHeartbeats 400000 in
@@ -206,88 +185,6 @@ private theorem cut_cover_read (a₀ : arcSol) :
   exact TraceCharts.RightFace.exists_cut _
     (fun y => (arcLift (B := B) het φ a₀).read_nonneg _ _)
 
-set_option quotPrecheck false in
-local notation "UA[" idx "]" => ((received).ob ((received).lists.forward idx)).1
-set_option quotPrecheck false in
-local notation "A₀[" idx "]" => pair.symm (pair ((rA) ((received).lists.forward idx)).1.1)
-
-set_option quotPrecheck false in
-local notation "LV[" idx ", " sd "]" => (received).level ((received).pair (UA[idx]).1) sd
-set_option quotPrecheck false in
-local notation "WJ[" j₀ ", " sd "]" => (received).level ((received).pair ((received).ob j₀).1.1) sd
-
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem common_sheet_at_arc (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (i : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows))
-    (x : (received).Arc) (hx : (received).ρ x = ((received).oa i).1) (sd : Sd) (j : Jᵣ sd) :
-    VX[TB[hs, i], sd, j] = ((((received).level ((received).pair x.1) sd).Fb j).γ
-      (((received).level ((received).pair x.1) sd).ρ j (x.2 sd j)) 0) :=
-  common_sheet_read (hs := hs) (i := i) (hu := hx.symm) (sd := sd) (j := j) ..
-
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem arc_sheet_converges (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (j₀ : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows)) (sd : Sd) (j : Jᵣ sd)
-    (f : ((WJ[j₀, sd]).M.F.A)) :
-    RunConv (WJ[j₀, sd]).s ω (Sum.elim z' (WJ[j₀, sd]).b₀) (VX[TA[hs, j₀], sd, j] f) := by
-  have hc := (WJ[j₀, sd]).hconv₀ j (((received).ob j₀).1.2 sd j) 0 f
-  rw [← arc_sheet_read (hs := hs) (j₀ := j₀) (sd := sd) (j := j) ..] at hc
-  exact hc
-
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
--- The common element is the image of this particular arc element under ρ.
-private theorem matched_sheet_reads (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (idx : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows)) (sd : Sd) (j : Jᵣ sd)
-    (f : (LV[idx, sd]).M.F.A) :
-    spec ω z' ((LV[idx, sd]).s.run (VX[TA[hs, (received).lists.forward idx], sd, j] f)) =
-      up ω ((LV[idx, sd]).s'.run (VX[TB[hs, idx], sd, j] f)) := by
-  have hc := (LV[idx, sd]).spec_ρ j ((UA[idx]).2 sd j) 0 f
-  have hb := common_sheet_at_arc (hs := hs) (i := idx) (x := UA[idx]) (hx := ρ_forward (received) idx) (sd := sd)
-    (j := j) ..
-  rw [substMarking_apply, substMarking_apply, ← arc_sheet_read (hs := hs)
-    (j₀ := (received).lists.forward idx) (sd := sd) (j := j) ..,
-    ← hb] at hc
-  exact hc
-
-set_option linter.unusedSectionVars false in
-set_option maxHeartbeats 400000 in
-private theorem cover_cut_on_base (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (j₀ : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows))
-    (Φ : cover →+* Puiseux (J ⊕ L) qbar)
-    (hΦ : letI := coverAlgebra B cover right
-      ∀ y (i : J ⊕ L → ℤ), (Φ y).coeff i = if ∀ j : L, i (.inr j) = 0 then
-        (((arcLift (B := B) het φ (pair.symm (pair ((rA) j₀).1.1))).read
-          ((arcInputs Y n h hE eJ eL t err Δ hd).transport g)).comp
-            (fromCover B.plus.toRingHom cover) y).coeff i else 0)
-    (sd : Sd) (c : (lines.line sd).M.D.R) (m : J → ℤ) :
-    (Φ (lines.coverBase sd c)).coeff (Sum.elim m 0) =
-      ((WJ[j₀, sd]).s.run (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).baseSeries
-        ((SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt)
-          (TA[hs, j₀])).comp (lines.coverBase sd)) c)).coeff (Sum.elim m 0) := by
-  letI := coverAlgebra B cover right
-  have hz : ∀ j : L, (Sum.elim m 0 : J ⊕ L → ℤ) (.inr j) = 0 := fun _ => rfl
-  refine ((hΦ (lines.coverBase sd c) (Sum.elim m 0)).trans (if_pos hz)).trans ?_
-  have hb₀ := congrArg (fun a : cover →+* qbar => a.comp (lines.coverBase sd))
-    (arc_sheet_base (lines := lines) (F := F) (levels := levels) (e := e) (he := he)
-      (five := five) (ξc := ξc) (rq := rq) (alt := alt) (Z := Z) (delay := delay)
-      (hk := hk) (iz := iz) (windows := windows) (lifts := lifts) (hlifts := hlifts)
-      (mq := mq) (baseA := baseA) (pair := pair) (φ := φ) (hs := hs) (j₀ := j₀) ..)
-  have hbase := hb₀.trans (Pullback.origin_comp B.plus.toRingHom B.atOrigin φ
-    (lines.coverBase sd) (OverSpread.pair_zero (C := C) B) (pair.symm (pair ((rA) j₀).1.1))).symm
-  refine Eq.trans ?_ (congrArg (fun a =>
-    ((WJ[j₀, sd]).s.run (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).baseSeries
-      a c)).coeff (Sum.elim m 0)) hbase.symm)
-  have hπ : (bottomMap B cover (lines.coverBase sd))
-      (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).u 0) = 0 := by
-    rw [bottomMap, RingHom.comp_apply, seed_base_sigma, map_zero]
-  exact (congrArg (fun P => (sliceAt 0 P).coeff m)
-    (slice_base ((lines.line sd).seedCoords (F rq alt sd) (b₀ sd))
-      (arcLift (B := B) het φ (pair.symm (pair ((rA) j₀).1.1)))
-      ((arcInputs Y n h hE eJ eL t err Δ hd).transport g)
-      (bottomMap B cover (lines.coverBase sd)) hπ c)).symm
-
 set_option linter.unusedSectionVars false in
 set_option maxHeartbeats 400000 in
 /-- If every seed has a vertex, the paired tickets have the same raw shift: the bridge of
@@ -298,20 +195,87 @@ theorem paired_raw (hJ : ∀ sd, Nonempty (Jᵣ sd)) :
     PairedRaw lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq baseA
       baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error g φ hφ ω hω het
       hopen := by
-  intro hs idx instr
+  intro hs
+  refine at_forward ?_
+  intro idx j₀ paired instr za zc
+  let wit := received
+  let u₁ := (wit.ob j₀).1
+  let lvl := wit.level (wit.pair u₁.1)
+  let arc := orderedSheet (D := tower₁) (N := cover) C.P.zeroPoint φ
+    (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseA) za.1
+  let inside := orderedSheet (D := tower₁) (N := cover)
+    (AlgHom.toRingHom (Fractions.lift C.P.d v hdv)) φ
+    (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB) zc.1
+  let vertex := fun (x : tower₁ →+* qbar) (sd : Sd) (j : Jᵣ sd) =>
+    ((lines.line sd).seedSampledVertex (he rq alt sd) j (h₀ sd) (hb sd)
+      (SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x)
+      (SeedLines.AtOrder.point lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x ⟨sd, j⟩)).1
+  have hr := receiver_readings lines F levels e he five ξc rq alt Z delay hk iz windows
+    lifts hlifts mq baseA (fun o => pair.symm (pair o)) pair.symm_apply_apply hs j₀ φ
+  have arcWalk := arc_ticket_walks lines F levels e he five ξc rq alt Z delay hk iz windows
+    lifts hlifts mq baseA baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error
+    g φ hφ ω hω het hopen hs j₀
+  have commonWalk := common_ticket_walks lines F levels e he five ξc rq alt Z delay hk iz windows
+    lifts hlifts mq baseA baseB b₀ h₀ hb q₀ pair href inputs θ actual trunc pow_time pow_error
+    g φ hφ ω hω het hopen hs idx
+  -- Move the entire common element once, before projecting any of its vertices.
+  have right_at (uc : wit.Common) (hu : (wit.oa idx).1 = uc) (sd : Sd) (j : Jᵣ sd) :
+      (vertex inside sd j) = ((wit.level uc.1 sd).Fb j).γ (uc.2 sd j) 0 := by
+    subst uc
+    have h₁ := (commonWalk.2 sd).2 (fun _ : Fin (0 + 1) => j) (fun _ => 1)
+      (fun _ => Equiv.refl Unit) 0
+    let T := (lines.line sd).seedLevel (F rq alt sd) (levels rq alt sd)
+    have end₁ := Torsor.push_one (wit.level (wit.oa idx).1.1 sd).M.F
+      (((wit.level (wit.oa idx).1.1 sd).Fb j).γ ((wit.oa idx).1.2 sd j) 0)
+    exact (Torsor.push_one T (vertex inside sd j)).symm.trans (h₁.trans end₁)
+  have right_match := right_at _ paired.symm
+  have agree (sd : Sd) (j : Jᵣ sd) :
+      (∀ f, RunConv (lvl sd).s ω (Sum.elim z' (lvl sd).b₀) ((vertex arc sd j) f)) ∧
+      (∀ f, spec ω z' ((lvl sd).s.run ((vertex arc sd j) f)) =
+        up ω ((lvl sd).s'.run ((vertex inside sd j) f))) := by
+    have h₂ := (arcWalk.2 sd).2 (fun _ : Fin (0 + 1) => j) (fun _ => 1)
+      (fun _ => Equiv.refl Unit) 0
+    let T := (lines.line sd).seedLevel (F rq alt sd) (levels rq alt sd)
+    have end₂ := Torsor.push_one (lvl sd).M.F (((lvl sd).Fa j).γ (u₁.2 sd j) 0)
+    have left₀ := (Torsor.push_one T (vertex arc sd j)).symm
+    have left₁ := h₂.trans end₂
+    have ha := left₀.trans left₁
+    have hb' := right_match sd j
+    exact rays_agree (lvl sd) j (u₁.2 sd j) (vertex arc sd j) (vertex inside sd j) ha hb'
+  let opening := pair.symm (pair u₁.1)
   have hcut := cut_cover_read (Y := Y) (n := n) (h := h) (hE := hE) (eJ := eJ) (eL := eL) (t := t)
-    (err := err) (Δ := Δ) (hd := hd) (g := g) (φ := φ) (het := het) (a₀ := A₀[idx])
+    (err := err) (Δ := Δ) (hd := hd) (g := g) (φ := φ) (het := het) (a₀ := opening)
   obtain ⟨ΦN, hΦN⟩ := hcut
-  exact SeedLines.raw_eq_of_reads lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt)
-    (pl := some ⟨p, Fact.out⟩) ω z' TA[hs, (received).lists.forward idx] TB[hs, idx]
-    b₀ h₀ hb (fun sd => (LV[idx, sd]).s) (fun sd => (LV[idx, sd]).s')
-    (fun sd => (LV[idx, sd]).b₀) hJ (fun sd => (LV[idx, sd]).hb₀) (fun sd => (LV[idx, sd]).hm)
-    (fun sd => (LV[idx, sd]).hι) (fun sd => (LV[idx, sd]).hnone)
-    (fun sd j f => arc_sheet_converges (hs := hs) (j₀ := (received).lists.forward idx) (sd := sd) (j := j) (f := f) ..)
-    (fun sd j f => matched_sheet_reads (hs := hs) (idx := idx) (sd := sd) (j := j) (f := f) ..) ΦN
-    (fun y i hi => TraceCharts.RightFace.coeff_cut_eq_zero (hΦN y i) hi)
-    (fun sd c m => cover_cut_on_base (hs := hs) (j₀ := (received).lists.forward idx) (Φ := ΦN) (hΦ := hΦN)
-      (sd := sd) (c := c) (m := m) ..) instr
+  refine SeedLines.raw_eq_of_reads lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt)
+    (pl := some ⟨p, Fact.out⟩) ω z' arc inside
+    b₀ h₀ hb (fun sd => (lvl sd).s) (fun sd => (lvl sd).s')
+    (fun sd => (lvl sd).b₀) hJ (fun sd => (lvl sd).hb₀) (fun sd => (lvl sd).hm)
+    (fun sd => (lvl sd).hι) (fun sd => (lvl sd).hnone)
+    (fun sd j => (agree sd j).1) (fun sd j => (agree sd j).2) ΦN
+    (fun y i hi => TraceCharts.RightFace.coeff_cut_eq_zero (hΦN y i) hi) ?_ instr
+  intro sd c m
+  letI := coverAlgebra B cover right
+  have hz : ∀ j : L, (Sum.elim m 0 : J ⊕ L → ℤ) (.inr j) = 0 := fun _ => rfl
+  refine ((hΦN (lines.coverBase sd c) (Sum.elim m 0)).trans (if_pos hz)).trans ?_
+  have ha : SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt)
+      (he rq alt) arc = φ.comp opening.toRingHom := hr.2.2.1
+  have hb₀ := congrArg (fun a : cover →+* qbar => a.comp (lines.coverBase sd)) ha
+  have hbase := hb₀.trans (Pullback.origin_comp B.plus.toRingHom B.atOrigin φ
+    (lines.coverBase sd) (OverSpread.pair_zero (C := C) B) opening).symm
+  refine Eq.trans ?_ (congrArg (fun a =>
+    ((lvl sd).s.run (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).baseSeries
+      a c)).coeff (Sum.elim m 0)) hbase.symm)
+  have hπ : (bottomMap B cover (lines.coverBase sd))
+      (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).u 0) = 0 := by
+    have lifted := congrArg (fromCover B.plus.toRingHom cover)
+      (seed_base_sigma lines (F rq alt) sd (b₀ sd))
+    exact lifted.trans (map_zero _)
+  have slice :=
+    (slice_base ((lines.line sd).seedCoords (F rq alt sd) (b₀ sd))
+      (arcLift (B := B) het φ opening)
+      ((arcInputs Y n h hE eJ eL t err Δ hd).transport g)
+      (bottomMap B cover (lines.coverBase sd)) hπ c)
+  exact congrArg (fun P : Puiseux J qbar => P.coeff m) slice.symm
 
 end
 
