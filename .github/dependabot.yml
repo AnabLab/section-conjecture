@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/publish-main"
+    schedule:
+      interval: monthly
+    groups:
+      action-pins:
+        patterns:
+          - "*"
