@@ -351,34 +351,30 @@ theorem paidSlot_of_issues :
       (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen := by
   intro Sd hall frames levels reserved entries atH issue consts grid i adm smp meas
     s valid hday ν j hj x₀ b
-  letI := (y.V i).c.fuel.regular
-  letI := (y.V i).laws
+  let regular := (y.V i).c.fuel.regular
+  let laws := (y.V i).laws
   let l := (address s.layout.choose ν j 0).symm (x₀, b)
   refine fun hB hι => ?_
-  have tag : raw i ν (s.alt ν) j l = entry i ν j x₀ b := by
-    have seat := (valid.seats.2 ν j l).1
-    have slot_eq : address s.layout.choose ν j 0 l = (x₀, b) :=
-      Equiv.apply_symm_apply _ _
-    simp only [slot_eq] at seat
-    exact seat.symm
+  have tag : raw i ν (s.alt ν) j l = entry i ν j x₀ b :=
+    (s.layout.choose_spec ν j x₀ b).symm
   have one := hday.1 ν j hj
   let iss := issue i ν (s.alt ν) j hj (Fin.cast one.choose l)
-  obtain ⟨data, σ, same, phases, programs⟩ :=
-    ReadingOrder.at_mark one.choose_spec l (s.read ν j l) (valid.phases ν j hj l)
-  obtain ⟨rd, hψ, hW, hphase, read⟩ := iss.exists_read σ phases (base₀ i).2.2.1
-  have measured := meas s valid hday ν j hj x₀ b one.choose rfl rfl σ same rd hψ hW hphase
-  have blocks := iss.blocks_eq.symm.trans ((congrArg EntryPrograms.B data.symm).trans hB)
-  have columns := iss.columns_heq.symm.trans ((congr_arg_heq EntryPrograms.ι data.symm).trans hι)
+  have mark := ReadingOrder.at_mark one.choose_spec l (s.read ν j l) (valid.phases ν j hj l)
+  have blocks := iss.blocks_eq.symm.trans ((congrArg EntryPrograms.B mark.1.symm).trans hB)
+  have columns := iss.columns_heq.symm.trans ((congr_arg_heq EntryPrograms.ι mark.1.symm).trans hι)
+  refine mark.2.elim fun σ obs => ?_
+  refine (iss.exists_read σ obs.2.1 (base₀ i).2.2.1).elim fun rd read => ?_
+  refine (meas s valid hday ν j hj x₀ b one.choose rfl rfl σ obs.1 rd read.1 read.2.1
+    read.2.2.1).elim fun measured => ?_
   have pr := BandCharts.of_issue (a := q.lists) (ha := ha) (hc := q.costs) (u := u₀)
     (Y := y) (q := v) (W := systems) (width := width) (P := radius) (i := i)
     (J := J) (ε := acc) (ρ := PassiveWindows.allowance (δ / 100) Bc)
     (η := η i) (H := H₁) (B' := A₁ (entry i ν j x₀ b)) (ι' := ι (entry i ν j x₀ b))
     fr.common (left i x₀) iss (consts i ν (s.alt ν) j hj l)
     (congrArg size tag) (grid i) (rd := rd) (adm ν (s.alt ν) j hj l one.choose)
-    (smp ν (s.alt ν) j hj l one.choose) measured.some blocks columns
-  refine ⟨pr.choose, pr.choose_spec.1.trans
-    (read.symm.trans (programs (base₀ i).2.2.1).1.symm), ?_⟩
-  convert pr.choose_spec.2 using 2 <;> rfl
+    (smp ν (s.alt ν) j hj l one.choose) measured blocks columns
+  refine pr.elim fun p hp => ?_
+  exact ⟨p, hp.1.trans (read.2.2.2.symm.trans (obs.2.2 (base₀ i).2.2.1).1.symm), hp.2⟩
 
 set_option maxHeartbeats 400000 in
 /-- The issue, admission, sample and measured data shared by the two conclusions about
