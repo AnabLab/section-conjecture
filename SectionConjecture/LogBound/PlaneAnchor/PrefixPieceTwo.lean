@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPencil
 import SectionConjecture.LogBound.PlaneAnchor.EdgeSections
 import SectionConjecture.LogBound.PlaneAnchor.IncidenceMove
+import SectionConjecture.LogBound.PlaneAnchor.NodeBound
 import SectionConjecture.LogBound.PlaneAnchor.CentralContinuation
 
 /-!
@@ -41,15 +42,29 @@ variable [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision]
 
 include hq hb in
 /-- C2.5–6 of #2721 for trperiod, Lemma `lem:gen`.
-Cut exteriors at the labelled nodes on the central section
-and identify the two normalization branches with the axes of the same node charts.
-Use the tree edge at P, `Smoothing.projective_marking` and the basis of the component
-to mark the smooth fibre. Only the row type and the integral marking are fixed here.
-This needs further decomposition. -/
+Every integral marking of the smooth fibre has `(d - 1)(d - 2)` columns, by its adjoint frame.
+By `node_bound` there is room for two rows at every node label other than `P`. The remaining
+rows are `B`. Only the row type and the integral marking are fixed here. -/
 theorem pencil_lattice [DecidableEq S.o] [DecidableEq S.a] :
     ∃ (B : Type) (_ : Fintype B) (_ : DecidableEq B)
       (m : Marking L.P.star.U.H (Rows S B) (single (model L.coeffsAt).sft) 1), m.Lattice := by
-  sorry
+  have parts (T : Type) [Fintype T] {k : ℕ} (h : 2 * Fintype.card T ≤ k) :
+      Nonempty (Fin k ≃ T ⊕ Fin (k - 2 * Fintype.card T) ⊕ T) := by
+    refine ⟨Fintype.equivOfCardEq ?_⟩
+    simp only [Fintype.card_sum, Fintype.card_fin]
+    omega
+  obtain ⟨k, m, lat⟩ : ∃ (k : ℕ)
+      (m : Marking L.P.star.U.H (Fin k) (single (model L.coeffsAt).sft) 1), m.Lattice :=
+    BettiMarkingLaws.lattice L.P.star.U.H (BettiMarkingLaws.solid L.compat) 1
+  obtain ⟨u⟩ := L.adjoints W.hd m lat
+  have size : Fintype.card (Fin k) = Fintype.card (Terms (d - 3) ⊕ Terms (d - 3)) :=
+    Fintype.card_congr u.e
+  rw [Fintype.card_fin, Fintype.card_sum, ← two_mul, twice_card_adjoints d W.hd] at size
+  obtain ⟨e⟩ := parts ((S.o ⊕ S.a) ⊕ Unit) (W.node_bound.trans_eq size.symm)
+  refine ⟨Fin (k - 2 * Fintype.card ((S.o ⊕ S.a) ⊕ Unit)), inferInstance, inferInstance,
+    ⟨fun s => (m.b s).reindex e, fun a j => ?_⟩, fun s => (lat s).reindex e⟩
+  obtain ⟨z, hz⟩ := m.flat a (e.symm j)
+  exact ⟨z, fun t => (hz t).trans (Module.Basis.reindex_apply (m.b (a t)) e j).symm⟩
 
 omit [Current] [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision] [ArtinKit]
   [ConnectingMapLaws] [Geo.Comparison] [TopSite.LocalSlice.{0,0}] in
@@ -238,7 +253,8 @@ theorem prefix_piece_two (W : S.Source d) (gen : Function.Injective (H.eval s₀
   have hu (x) : IsUnit (U x) := by
     obtain ⟨s, eq⟩ := J.mark_properties.2.1 x
     exact eq ▸ (raw s).2
-  have hs : V.Sound := GriffithsVariation.sound L.compat real.frame
+  have hs : V.Sound :=
+    GriffithsVariation.sound (L.measured W.hd m lat u).compat real.frame
   have hgrade (i) : 0 ≤ X.grade i ∧ X.grade i ≤ 1 := by
     have e : X.grade i = if i ∈ regularSet u.e then 1 else 0 := congrFun grade i
     rw [e]

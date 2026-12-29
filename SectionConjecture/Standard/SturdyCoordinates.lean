@@ -14,7 +14,11 @@ The proof of Theorem 27 in Pop and Stix, *Arithmetic in the fundamental group of
 arXiv:1111.1354v1, §5.2, pp. 18–20, uses the following about the finite étale covers of a curve
 of genus at least `2` over a finite extension `k` of `ℚ_p`.
 
-* `exists_sturdyModel` (Lemmas 11 and 28): some cover above a given one has a sturdy model.
+* `exists_sturdyModel` (Lemmas 11 and 28): some cover above a given one has a sturdy model. It is
+  proved from three steps: a semistable model over the constants of a cover
+  (`exists_semistableModel_over_constants`), components of genus at least `2` (Lemma 28,
+  `exists_semistableModel_two_le_genus`), and distinct components meeting at most once
+  (Lemma 11, `exists_sturdyModel_of_two_le_genus`).
 * `exists_component_character` (§2, sequence (2.6), and Proposition 4): the inertia groups of
   the components of a sturdy model are independent in the kernel of specialization, so each
   component has its own coordinate.
@@ -124,6 +128,124 @@ section Covers
 variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
 
+/-- **Semistable models over the constants of a cover** (Pop–Stix, arXiv:1111.1354v1, §5.2,
+proof of Theorem 27, p. 19). Let `E/F` be finite Galois and unramified over the curve, and suppose
+that the curve of `E` over its constants has potentially semistable reduction. Then extending the
+constants of `E` by a finite Galois extension of `k` inside `Ω` gives a finite Galois extension
+`E₁/F`, unramified over the curve, whose curve has a semistable model over the valuation ring of
+its own constants. Pop and Stix get a stable model over the constants by passing to a
+characteristic cover; here the model given by `hE` is moved to a constant extension instead.
+
+`hE` gives a finite separable extension `L` of the constants `K` of `E`, a valuation ring `O'` of
+`L` over `O = constantRing k E W`, and a semistable model over `O'` of the curve with function
+field `N = E·L`. As `K` is a finite extension of `ℚ_p`, `O` is henselian
+(`henselianLocalRing_of_comap_eq`), so `O'` is its only extension and every `K`-embedding
+`ι : L → k̄` has `ι⁻¹ W = O'` (`ValuationSubring.eq_of_comap_eq_of_henselian`); and
+`N ≅ E ⊗_K L`, because `K` is algebraically closed in `E`. Take `k₁ ⊆ k̄` finite Galois over `k`
+with `ι(L) ⊆ k₁`, and `E₁ = E·k₁`. It is Galois over `F`, and unramified over the curve because
+`inertiaKernel` fixes `k̄` (`inertiaKernel_le_ker_res`). The constants `K₁` of `E₁` contain `ι(L)`,
+and `K₁/ι(L)` may be ramified. The base change of the model to the valuation ring of `K₁` is still
+a normal model (`NormalModel.baseChange`, `NormalModel.isIntegral_stalkwiseNormal_baseChange`;
+the components have ramification index `1` because the geometric special fibre is reduced), and
+it is semistable because the geometric fibres do not change. This needs further
+decomposition. -/
+theorem exists_semistableModel_over_constants (hF : IsCurveFunctionField k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W)
+    (hE : HasPotentiallySemistableReduction (algebraicClosure k E) E (constantRing k E W)) :
+    ∃ E₁ : IntermediateField F (Ω F), E ≤ E₁ ∧ FiniteDimensional F E₁ ∧ IsGalois F E₁ ∧
+      E₁ ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      ∃ (X : SmoothProjCurve (algebraicClosure k E₁))
+        (η : SAV.spec (algebraicClosure k E₁) E₁ ⟶ X.toOver)
+        (𝒳 : X.NormalModel (constantRing k E₁ W)),
+        AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left ∧ 𝒳.IsSemistable := by
+  sorry
+
+/-- **Covers whose semistable models have components of genus at least `2`** (Pop–Stix,
+arXiv:1111.1354v1, Lemma 28, p. 18, and condition (i) in the proof of Theorem 27, p. 19, after
+S. Mochizuki, *The profinite Grothendieck conjecture for closed hyperbolic curves over number
+fields*, J. Math. Sci. Univ. Tokyo 3 (1996), 571–627, Lemma 2.9, p. 585). Let `F/k` be the
+function field of a curve of genus at least `2`, and `E/F` finite Galois and unramified over the
+curve, whose curve has a semistable model over the valuation ring of its constants. Then `E` lies
+in a finite Galois extension `E₁/F`, unramified over the curve, whose curve has a semistable model
+over the valuation ring of its constants all of whose components have genus at least `2`. The
+genus of a component is that of its normalization, as in Mochizuki's definition of sturdy curves
+(Definition 1.1, p. 575).
+
+By the Hurwitz formula the curve of `E` has genus at least `2`, so it has a stable model. After a
+tame extension of the constants, the covers of the geometric curve given by quotients of order
+prime to `p` of its fundamental group are admissible over that model (Mochizuki, Definition 2.1
+and Corollary 2.8), so their stable models lie over it component by component. By Lemma 2.9 one
+of them is sturdy, and an admissible cover of a sturdy curve is sturdy (Mochizuki, after
+Lemma 2.9), so a small enough characteristic subgroup of index prime to `p` works. No abelian
+quotient is enough: abelian covers are unramified at the separating nodes, so an elliptic tail
+keeps genus `1`. A characteristic subgroup of the geometric fundamental group of `E` is normal in
+the fundamental group of the curve of `F` (Pop–Stix pass to a characteristic cover on p. 19), and
+`exists_openNormalSubgroup_inf_eq` gives an open normal subgroup with that trace. A finite Galois
+extension of the constants makes the stable model of the cover semistable over its constants.
+This needs further decomposition. -/
+theorem exists_semistableModel_two_le_genus (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) (X : SmoothProjCurve (algebraicClosure k E))
+    (η : SAV.spec (algebraicClosure k E) E ⟶ X.toOver)
+    (hη : AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left)
+    (𝒳 : X.NormalModel (constantRing k E W)) (h𝒳 : 𝒳.IsSemistable) :
+    ∃ E₁ : IntermediateField F (Ω F), E ≤ E₁ ∧ FiniteDimensional F E₁ ∧ IsGalois F E₁ ∧
+      E₁ ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      ∃ (X₁ : SmoothProjCurve (algebraicClosure k E₁))
+        (η₁ : SAV.spec (algebraicClosure k E₁) E₁ ⟶ X₁.toOver)
+        (𝒳₁ : X₁.NormalModel (constantRing k E₁ W)),
+        AlgebraicGeometry.Flat η₁.left ∧ CategoryTheory.Mono η₁.left ∧ 𝒳₁.IsSemistable ∧
+        ∀ (v : ValuationSubring E₁)
+          (hv : v.comap (algebraMap (algebraicClosure k E₁) E₁) = constantRing k E₁ W),
+          (∃ ξ, 𝒳₁.IsComponentValuation η₁ v ξ) →
+            letI := FundamentalInequality.residueAlgebra hv
+            2 ≤ genus (algebraicClosure (IsLocalRing.ResidueField (constantRing k E₁ W))
+              (IsLocalRing.ResidueField v)) (IsLocalRing.ResidueField v) := by
+  sorry
+
+/-- **Graph covers: distinct components meet at most once** (Pop–Stix, arXiv:1111.1354v1,
+Lemma 11, p. 12, applied twice, and condition (ii) in the proof of Theorem 27, p. 19). Let `E/F` be
+finite Galois and unramified over the curve, whose curve has a semistable model over the valuation
+ring of its constants all of whose components have genus at least `2`, so that it is the stable
+model. Then `E` lies in a finite Galois extension `E'/F`, unramified over the curve, whose curve
+has a sturdy model over the valuation ring of its constants.
+
+After a finite Galois extension of the constants, the components are geometrically irreducible
+and the nodes and their branches are rational. The cover given by the maximal quotient of exponent
+`2` of the homology of the dual graph is completely split over the normalization of each
+component. It lifts to a finite étale cover of the model
+(`exists_finiteEtale_isPullback_of_closedFiber`), whose special fibre is geometrically connected
+and reduced, so the constants do not grow and the components keep their genus. The new dual graph
+has no loops, and after a second such cover no two distinct components meet twice. Lemma 11 as
+printed takes one cover, which is not enough when the dual graph has a loop: for an irreducible
+special fibre with one node, the cover is two copies of the normalization glued crosswise, which
+meet twice. The automorphisms of `Ω/F` permute the valuations of the components
+(`NormalModel.exists_isComponentValuation_of_genus_ne_zero`, as in `SturdyModel.comap_mem_comp`),
+so the normal closure over `F` is still completely split over the components. Its dual graph
+covers one without loops or multiple edges, so it has none either, and a sturdy model whose
+components, nodes and branches are rational stays sturdy under extension of the constants. This
+needs further decomposition. -/
+theorem exists_sturdyModel_of_two_le_genus (hF : IsCurveFunctionField k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) (X : SmoothProjCurve (algebraicClosure k E))
+    (η : SAV.spec (algebraicClosure k E) E ⟶ X.toOver)
+    (hη : AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left)
+    (𝒳 : X.NormalModel (constantRing k E W)) (h𝒳 : 𝒳.IsSemistable)
+    (hgenus : ∀ (v : ValuationSubring E)
+      (hv : v.comap (algebraMap (algebraicClosure k E) E) = constantRing k E W),
+      (∃ ξ, 𝒳.IsComponentValuation η v ξ) →
+        letI := FundamentalInequality.residueAlgebra hv
+        2 ≤ genus (algebraicClosure (IsLocalRing.ResidueField (constantRing k E W))
+          (IsLocalRing.ResidueField v)) (IsLocalRing.ResidueField v)) :
+    ∃ E' : IntermediateField F (Ω F), E ≤ E' ∧ FiniteDimensional F E' ∧ IsGalois F E' ∧
+      E' ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      Nonempty (SturdyModel (algebraicClosure k E') E' (constantRing k E' W)) := by
+  sorry
+
 /-- **Sturdy covers** (Pop–Stix, arXiv:1111.1354v1, Lemma 11, p. 12, and Lemma 28, p. 18, after
 S. Mochizuki, *The profinite Grothendieck conjecture for closed hyperbolic curves over number
 fields*, Lemma 2.9; used on p. 19, conditions (i) and (ii)). Let `F/k` be the function field of a
@@ -145,7 +267,9 @@ the graph covers are attached to the stable model, which is unique, so they are 
 automorphisms of the geometric curve over the curve of `F`. Hence all of them are normal in the
 fundamental group of the curve of `F`. An open normal subgroup of the latter meets the geometric
 fundamental group in the given one, and a finite Galois extension of the constants makes the
-components, the nodes and the model rational. This needs further decomposition. -/
+components, the nodes and the model rational. The three steps are
+`exists_semistableModel_over_constants`, `exists_semistableModel_two_le_genus` and
+`exists_sturdyModel_of_two_le_genus`. -/
 theorem exists_sturdyModel (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F)
     (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
     (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
@@ -154,7 +278,13 @@ theorem exists_sturdyModel (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F
     ∃ E' : IntermediateField F (Ω F), E ≤ E' ∧ FiniteDimensional F E' ∧ IsGalois F E' ∧
       E' ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
       Nonempty (SturdyModel (algebraicClosure k E') E' (constantRing k E' W)) := by
-  sorry
+  obtain ⟨E₀, hE₀, _, _, het₀, X₀, η₀, 𝒳₀, hf₀, hm₀, hs₀⟩ :=
+    exists_semistableModel_over_constants p k F hF E het hW hE
+  obtain ⟨E₁, hE₁, _, _, het₁, X₁, η₁, 𝒳₁, hf₁, hm₁, hs₁, hgenus⟩ :=
+    exists_semistableModel_two_le_genus p k F hF hg E₀ het₀ hW X₀ η₀ ⟨hf₀, hm₀⟩ 𝒳₀ hs₀
+  obtain ⟨E', hE', hfin, hgal, het', h𝒳⟩ :=
+    exists_sturdyModel_of_two_le_genus p k F hF E₁ het₁ hW X₁ η₁ ⟨hf₁, hm₁⟩ 𝒳₁ hs₁ hgenus
+  exact ⟨E', hE₀.trans (hE₁.trans hE'), hfin, hgal, het', h𝒳⟩
 
 variable {p k F}
 variable (hF : IsCurveFunctionField k F) {E : IntermediateField F (Ω F)} [FiniteDimensional F E]

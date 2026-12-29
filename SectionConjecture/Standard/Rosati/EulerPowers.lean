@@ -46,6 +46,34 @@ private theorem euler_powers_of_sq {k : Type} [Field k] {X : Scheme.{0}} [Nonemp
   rw [hpow, mul_pos_iff_of_pos_left (show 0 < (m : ℚ) ^ d by positivity)] at h
   exact_mod_cast h
 
+/-- Pass to a positive tensor power before using any Euler characteristic
+formula. The associated homomorphism is multiplication followed by the
+original polarization, and the Tate determinant gives its degree. -/
+theorem polar_power {k : Type} [Field k] [IsAlgClosed k] {A D : AGp (Sp k)} {P : AGp.Bi A D}
+    (hP : AGp.IsDual A D P) (L : A.alg.X.Line) {l : A ⟶ D} (hi : AGp.Isogeny l)
+    (hl : AGp.PolarEquation P (A.alg.X.pic L) l)
+    {d : ℕ} (hd : ∀ x, A.alg.π.rdim x = d) (n : ℕ) (hn : 0 < n) :
+    AGp.Isogeny ((n : A.End) ≫ l) ∧
+      AGp.PolarEquation P (A.alg.X.pic (L ^ n)) ((n : A.End) ≫ l) ∧
+      ((n : A.End) ≫ l).degree = n ^ (2 * d) * l.degree := by
+  have hA := hP.left
+  have hln : AGp.PolarEquation P (A.alg.X.pic (L ^ n)) ((n : A.End) ≫ l) := by
+    intro X s x y
+    rw [AGp.end_natCast, Sec.map_comp, Sec.map_nsmulHom, Sec.map_id, map_nsmul,
+      hP.bi.nsmul_right, hl, Scheme.pic_pow]
+    simp only [map_nsmul, smul_sub]
+  have hn' : AGp.Isogeny (n : A.End) := by
+    rw [AGp.end_natCast]
+    exact AGp.DualTheory.mul hA n hn.ne'
+  have hmul : AGp.Hom.degree (n : A.End) = n ^ (2 * d) := by
+    obtain ⟨ℓ, _, hℓ⟩ := FFPoly.exists_ell k
+    have h := TateDegree.det_rationalTate_of_isogeny hℓ hA (n : A.End) hn'
+    rw [AGp.natCast_pt, map_nsmul, Tate.map_id, ← Nat.cast_smul_eq_nsmul ℚ_[ℓ],
+      LinearMap.det_smul, TateDegree.finrank_rationalTate hℓ hA hd, LinearMap.det_id, mul_one] at h
+    exact_mod_cast h.symm
+  refine ⟨hn'.comp hi, hln, ?_⟩
+  rw [AGp.IsogenyTheory.degree_comp hA hA hP.right hn' hi, hmul]
+
 /-- The Euler characteristic of an ample line bundle is positive and scales with the
 dimension under tensor powers, given Milne, *Abelian Varieties*, Theorem 13.3(a). -/
 theorem euler_powers {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA : A.AbVar)
@@ -64,21 +92,8 @@ theorem euler_powers {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA :
   obtain ⟨D, P, l, hP, -, hl⟩ := Theta.exists_polar hA (A.alg.X.pic L)
   have hi := AGp.IsogenyTheory.of_finite hP.left hP.right l
     (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
-  have hln : AGp.PolarEquation P (A.alg.X.pic (L ^ n)) ((n : A.End) ≫ l) := by
-    intro X s x y
-    rw [AGp.end_natCast, Sec.map_comp, Sec.map_nsmulHom, Sec.map_id, map_nsmul,
-      hP.bi.nsmul_right, hl, Scheme.pic_pow]
-    simp only [map_nsmul, smul_sub]
-  have hn' : AGp.Isogeny (n : A.End) := by
-    rw [AGp.end_natCast]
-    exact AGp.DualTheory.mul hA n hn.ne'
-  have hmul : AGp.Hom.degree (n : A.End) = n ^ (2 * d) := by
-    obtain ⟨ℓ, _, hℓ⟩ := FFPoly.exists_ell k
-    have h := TateDegree.det_rationalTate_of_isogeny hℓ hA (n : A.End) hn'
-    rw [AGp.natCast_pt, map_nsmul, Tate.map_id, ← Nat.cast_smul_eq_nsmul ℚ_[ℓ],
-      LinearMap.det_smul, TateDegree.finrank_rationalTate hℓ hA hd, LinearMap.det_id, mul_one] at h
-    exact_mod_cast h.symm
-  rw [← hdeg hP _ (hL.pow hn) _ hln, AGp.IsogenyTheory.degree_comp hA hA hP.right hn' hi,
-    hmul, Nat.cast_mul, Nat.cast_pow, hdeg hP L hL l hl, mul_pow, ← pow_mul, Nat.mul_comm d 2]
+  obtain ⟨-, hln, hmul⟩ := polar_power hP L hi hl hd n hn
+  rw [← hdeg hP _ (hL.pow hn) _ hln, hmul, Nat.cast_mul, Nat.cast_pow,
+    hdeg hP L hL l hl, mul_pow, ← pow_mul, Nat.mul_comm d 2]
 
 end SectionConjecture.Standard.Rosati
