@@ -83,7 +83,7 @@ theorem ChartMatch.at_private (order : Q.e = w.M.e) (share : e = Q.e * r)
   have root : arg (τ / w.M.e.val) = Q.tint S' (pair 1 (θ ^ r.val)) ∘ cuspSlot := by
     funext j
     cases j
-    change MarkedSystems.Puiseux.q (τ / w.M.e.val) = vertical Q.e S' (θ ^ r.val)
+    change MarkedSystems.Puiseux.q (τ / w.M.e.val) = MovingGates.Vertical.vertical Q.e S' (θ ^ r.val)
     rw [← order]
     exact private_root (S := S) (S' := S') share depth θ
   have conv : Converges w σ (τ / w.M.e.val) := by

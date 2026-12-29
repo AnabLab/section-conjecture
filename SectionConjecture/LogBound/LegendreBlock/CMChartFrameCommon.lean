@@ -117,7 +117,7 @@ theorem Markings.common [Finite J] (pitch : FibreChart.Pitch ρ C δ R κ)
         let v := logAt τ
         ∃ small : ‖MarkedSystems.Puiseux.q τ‖ < min 1 ρ,
           (∀ j, MarkedSystems.Puiseux.q (τ / (e j).val) =
-            vertical (e j) Δ (θ ^ (proj j).val)) ∧
+            MovingGates.Vertical.vertical (e j) Δ (θ ^ (proj j).val)) ∧
           ∀ x : B.Fibre, let t := (D.chart x).mark v
             ((F.shaft x).ray small).lift 1 = W.placement.mark t ∧
             ((F.shaft x).ray small).ray.z 1 = τ ∧

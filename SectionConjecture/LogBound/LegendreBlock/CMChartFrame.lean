@@ -35,7 +35,7 @@ theorem samplePhase_eq (ℓ : PrescribedBranch ℂ) (θ : Spin) :
     samplePhase ℓ.d ℓ.S (θ false) = M5.cuspLog ℓ (M5.rootAngle ℓ θ) := rfl
 
 theorem sample_root (E : ℕ+) (S : Bool → ℝ) (θ : Circle) :
-    q (samplePhase E S θ / E.val) = vertical E S θ := by
+    q (samplePhase E S θ / E.val) = MovingGates.Vertical.vertical E S θ := by
   let ℓ : PrescribedBranch ℂ :=
     ⟨E, _, Complex.isPrimitiveRoot_exp E.val E.pos.ne', S⟩
   have h := M5.phase_root ℓ (fun _ => θ)
@@ -43,7 +43,7 @@ theorem sample_root (E : ℕ+) (S : Bool → ℝ) (θ : Circle) :
   exact h
 
 theorem sample_point (E : ℕ+) (S : Bool → ℝ) (θ : Circle) :
-    q (samplePhase E S θ) = vertical E S θ ^ E.val := by
+    q (samplePhase E S θ) = MovingGates.Vertical.vertical E S θ ^ E.val := by
   rw [← q_div_pow (samplePhase E S θ) E, sample_root]
 
 theorem sample_size (E : ℕ+) (S : Bool → ℝ) (θ : Circle) :
@@ -54,14 +54,14 @@ theorem sample_size (E : ℕ+) (S : Bool → ℝ) (θ : Circle) :
 The unused depth and the unused angle do not enter the comparison. -/
 theorem private_root {E e b : ℕ+} (divides : E = e * b)
     {S S' : Bool → ℝ} (depth : S' false = S false) (θ : Circle) :
-    q (samplePhase E S θ / e.val) = vertical e S' (θ ^ b.val) := by
+    q (samplePhase E S θ / e.val) = MovingGates.Vertical.vertical e S' (θ ^ b.val) := by
   have scale (τ : ℂ) : τ / e.val = τ / E.val * b.val := by
     have nz : (b.val : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr b.pos.ne'
     rw [divides]
     change τ / e.val = τ / ((e.val * b.val : ℕ) : ℂ) * b.val
     rw [Nat.cast_mul, ← div_div, div_mul_cancel₀ _ nz]
   rw [scale, q_mul_nat, sample_root, divides, vertical_project]
-  rw [vertical, vertical, depth]
+  rw [MovingGates.Vertical.vertical, MovingGates.Vertical.vertical, depth]
 
 variable {H : Hall} {C : Cage H} {T : Type} [TopologicalSpace T]
     {P : MarkedLines T} {π : T → H.Pt} {t : T} {ρ : ℝ} {w : ℂ} {y : P.Y}
