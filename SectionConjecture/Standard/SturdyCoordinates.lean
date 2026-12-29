@@ -1458,6 +1458,82 @@ theorem exists_compatible_kummerCharacters_of_local {E : IntermediateField F (Ω
       rw [hχW m hW' n hn (β := 1) (by rw [one_pow, hgo W' hW' hWC hWv]), map_one, div_one,
         Units.val_one])
 
+omit hF het hW hℓ in
+/-- **Local equations of a vertical divisor.** `f` is a local equation at the point `y` of the
+model of the Weil divisor formed by the part of `div a` along the component of `v`: at every
+prime divisor through `y`, `f` has the valuation of `a` along `v`, valuation `1` along the other
+components, and is a unit at the horizontal ones (the valuation rings of `M` containing `K`).
+These are the valuation rings centred at the height-one primes of the local ring at `y`, so on the
+normal model `f` then generates the ideal of the divisor there (H. Matsumura, *Commutative Ring
+Theory*, Thm. 11.5). For `a = p ^ c` the divisor is `c e D_v`, with `e` the valuation of `p` along
+`v`, as the special fibre is reduced. -/
+def SturdyModel.IsLocalEquation {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) (v : ValuationSubring M) (a f : M)
+    (y : 𝒳.model.sch.left) : Prop :=
+  ∀ (w : ValuationSubring M) (y' : 𝒳.model.sch.left), 𝒳.model.IsCentre 𝒳.η w y' → y' ⤳ y →
+    (w = v → w.valuation f = w.valuation a) ∧ (w ∈ 𝒳.comp → w ≠ v → w.valuation f = 1) ∧
+      (w.comap (algebraMap K M) = ⊤ → w.valuation f = 1)
+
+omit het hℓ in
+/-- **`c e D_v` is a Cartier divisor** (Pop–Stix, arXiv:1111.1354v1, §2.2, p. 6: the map
+`⊕_α ℤ/n → Pic(𝒳) ⊗ ℤ/n` sending `(n_α)` to `𝒪_𝒳(Σ n_α Y_α)`, there on a regular model). Let `v`
+be a component of the sturdy model `𝒳` of `E`. For some `c > 0`, the part of `c · div p` along the
+component `D_v` of `v` has a local equation at every point of `𝒳`.
+
+Write `p = π ^ e u` with `π` a uniformizer of the constants of `E`; the special fibre is reduced,
+so the divisor is `c e D_v`. Where `v` is the only component through the point, `p ^ c` is a local
+equation, and where `D_v` does not pass, `1` is one. A point on `D_v` and another component `D_w`
+is a node. In the local ring `A` there, `D_v` and `D_w` are the prime ideals `(π, s)` and
+`(π, t)` with `s t = π ^ r u'` for a unit `u'`: this holds in the completed strict henselization by
+Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Corollary 10.3.22, with `r` the thickness of
+the node, and descends to `A` (cf. `NodeInvariantValuation.IsNode`). So `s` has valuation `r`
+along `D_v` and is a unit along `D_w`, and `r D_v` is the divisor of `s`. A common multiple `c` of
+the finitely many thicknesses makes `s ^ (c e / r)` a local equation at every such node. -/
+theorem exists_localEquation_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
+    ∃ c : ℕ, 0 < c ∧ ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y := by
+  sorry
+
+/-- **The pullback of `c e D_v` to an étale cover is `div x + ℓ ^ m H`** (Pop–Stix,
+arXiv:1111.1354v1, §2.2–§2.6, pp. 5–7: the map `ρ_n` of §2.2 sends `(n_α)` to
+`i^* c_1 𝒪_𝒳(Σ n_α Y_α)`; by the sequence of §2.3 its kernel on the degrees is
+`H¹(𝔽, H¹(Ȳ, μ_n))`, the `Pic⁰` part; and by §2.6, p. 7, components of positive genus are
+dominated by components of degree any power of `ℓ`). Let `v` be a component of the sturdy model
+`𝒳` of `E`, `ℓ ≠ p` a prime and `M ⊆ Ω` the fixed field of the kernel of specialization of `E`.
+Suppose that `c e D_v`, the part of `c · div p` along `D_v`, has a local equation at every point
+of `𝒳`. Then for every `m` some nonzero `x ∈ M` is, up to an `ℓ ^ m`-th power of `M`, a unit at
+every place of `Ω` over a place of `F`, and at every valuation ring `W'` over `ℤ_p` a local
+equation of `c e D_v` at the centre of `W' ∩ E` times a unit.
+
+Every component has genus at least `2`, so after a finite extension of the residue field it has a
+geometrically connected étale cover of degree `ℓ ^ m`. Glued at the nodes these give an étale
+cover of the special fibre, which lifts to an étale cover `𝒳'` of the model
+(`exists_finiteEtale_isPullback_of_closedFiber`). After an unramified extension of the constants
+its function field lies in `M`: the inertia groups over `E` of the valuation rings over `ℤ_p` and
+over the places of `F` (as `E` lies in the fixed field of `inertiaKernel`) fix the function field
+of an étale cover of the model at its centre. The pullback `D'` of `c e D_v` has multidegree
+divisible by `ℓ ^ m` on the special fibre. Dividing by the `ℓ ^ m`-th power of a line bundle of
+`ℓ ^ (-m)` times that multidegree leaves a class in `Pic⁰` of the special fibre, a semiabelian
+variety, which becomes divisible by `ℓ ^ m` after a finite extension of the residue field. The
+Picard group of `𝒳'` maps onto that of the special fibre with a pro-`p` kernel (Grothendieck
+existence, EGA III₁, Thm. 5.1.4, and `H² = 0` for coherent sheaves on a curve), on which `ℓ ^ m`
+is invertible. So `D' = div x + ℓ ^ m H` with `H` Cartier. At the centre of `W'` on `𝒳'` write
+`H = div h`; a local equation `f` of `c e D_v` pulls back to one of `D'`, so `x h ^ ℓ ^ m / f` is a
+unit of the local ring there, hence of `W'`. At a place of `F` the centre lies on the generic
+fibre, where `D' = 0`. This needs further decomposition. -/
+theorem exists_divisor_element_of_localEquation {v : ValuationSubring E} (hv : v ∈ 𝒳.comp)
+    {c : ℕ} (hc : ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y)
+    (m : ℕ) :
+    ∃ x ∈ IntermediateField.fixedField (specializationKernel p k E), x ≠ 0 ∧
+      (∀ (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ V.valuation (x * y ^ ℓ ^ m) = 1) ∧
+      ∀ (W' : ValuationSubring (Ω F)) (f : E), LiesOverPadic p k W' →
+        (∀ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z →
+          𝒳.IsLocalEquation v ((p : E) ^ c) f z) →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x * y ^ ℓ ^ m / (f : Ω F)) = 1 := by
+  sorry
+
 /-- **The pullbacks of the Cartier divisor `c e D_v` are divisible by `ℓ ^ m` up to a principal
 divisor** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6, sequences (2.3)–(2.5), pp. 6–7: the residues
 `c e` along `v`, `0` along the other components and affine along the chains over the nodes are
@@ -1500,7 +1576,76 @@ theorem exists_divisor_elements_of_component {v : ValuationSubring E} (hv : v �
         ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
           ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
             y ≠ 0 ∧ W'.valuation (x * y ^ ℓ ^ m / g W') = 1 := by
-  sorry
+  classical
+  obtain ⟨c, hc, hloc⟩ := exists_localEquation_of_component hF hW 𝒳 hv
+  choose f hf using hloc
+  -- two components whose centres specialize to each other are equal
+  have hcomp {w w₁ : ValuationSubring E} {z z' : 𝒳.model.sch.left} (hw : w ∈ 𝒳.comp)
+      (hw₁ : w₁ ∈ 𝒳.comp) (hz : 𝒳.model.IsCentre 𝒳.η w₁ z)
+      (hz' : 𝒳.model.IsCentre 𝒳.η w z') (hzz : z' ⤳ z) : w = w₁ := by
+    obtain ⟨ξ₁, hξ₁⟩ := (𝒳.mem_comp w₁).mp hw₁
+    obtain ⟨ξ, ⟨hξO, -⟩, φ, hφ, hφξ, -⟩ := (𝒳.mem_comp w).mp hw
+    obtain rfl := 𝒳.isCentre_unique hz' ⟨φ, hφ, hφξ⟩
+    obtain ⟨-, φ₁, hφ₁, hφξ₁, -⟩ := id hξ₁
+    obtain rfl := 𝒳.isCentre_unique hz ⟨φ₁, hφ₁, hφξ₁⟩
+    exact hξ₁.eq_of_center _ φ hφ (hφξ.trans (hξ₁.1.2 _ hξO hzz))
+  have hp : ((p : E) : Ω F) = p := map_natCast (algebraMap E (Ω F)) p
+  have hp0 : (p : E) ≠ 0 := fun h => hW.2 (by rw [← hp, h]; simp)
+  -- `p` is a unit at the horizontal valuation rings
+  have hpw (w : ValuationSubring E) (hw : w.comap (algebraMap (algebraicClosure k E) E) = ⊤) :
+      w.valuation ((p : E) ^ c) = 1 := by
+    have hmem (a : algebraicClosure k E) : algebraMap (algebraicClosure k E) E a ∈ w := by
+      have h : a ∈ w.comap (algebraMap (algebraicClosure k E) E) := by
+        rw [hw]
+        exact ValuationSubring.mem_top a
+      exact ValuationSubring.mem_comap.mp h
+    have h1 : (p : E) ∈ w := by simpa using hmem (p : algebraicClosure k E)
+    have h2 : (p : E)⁻¹ ∈ w := by simpa using hmem (p : algebraicClosure k E)⁻¹
+    have hu : IsUnit (⟨p, h1⟩ : w) :=
+      isUnit_of_mul_eq_one _ ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ hp0))
+    have hv1 : w.valuation (p : E) = 1 := (w.valuation_eq_one_iff ⟨p, h1⟩).mp hu
+    rw [map_pow, hv1, one_pow]
+  obtain ⟨G, hGv, hGo, hGz⟩ : ∃ G : ValuationSubring (Ω F) → E,
+      (∀ W', W'.comap (algebraMap E (Ω F)) = v → G W' = (p : E) ^ c) ∧
+      (∀ W', W'.comap (algebraMap E (Ω F)) ≠ v → W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp →
+        G W' = 1) ∧
+      ∀ W' z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z →
+        W'.comap (algebraMap E (Ω F)) ∉ 𝒳.comp → G W' = f z := by
+    refine ⟨fun W' => if W'.comap (algebraMap E (Ω F)) = v then (p : E) ^ c
+      else if W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp then 1
+      else if h : ∃ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z then f h.choose
+      else 1, fun W' h => if_pos h, fun W' h h' => ?_, fun W' z hz h => ?_⟩
+    · simp only [if_neg h, if_pos h']
+    · have hne : W'.comap (algebraMap E (Ω F)) ≠ v := fun h' => h (h' ▸ hv)
+      have hex : ∃ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z := ⟨z, hz⟩
+      simp only [if_neg hne, if_neg h, dif_pos hex]
+      rw [𝒳.isCentre_unique hex.choose_spec hz]
+  -- `G W'` is a local equation of `c e D_v` at the centre of `W' ∩ E`
+  have hG (W' : ValuationSubring (Ω F)) (z : 𝒳.model.sch.left)
+      (hz : 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z) :
+      𝒳.IsLocalEquation v ((p : E) ^ c) (G W') z := by
+    by_cases h₁ : W'.comap (algebraMap E (Ω F)) = v
+    · rw [hGv W' h₁]
+      intro w z' hz' hzz
+      exact ⟨fun _ => rfl,
+        fun hw hwv => absurd (hcomp hw hv (by rw [← h₁]; exact hz) hz' hzz) hwv, hpw w⟩
+    · by_cases h₂ : W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp
+      · rw [hGo W' h₁ h₂]
+        intro w z' hz' hzz
+        refine ⟨?_, fun _ _ => map_one _, fun _ => map_one _⟩
+        rintro rfl
+        exact absurd (hcomp hv h₂ hz hz' hzz).symm h₁
+      · rw [hGz W' z hz h₂]
+        exact hf z
+  refine ⟨c, fun W' => (G W' : Ω F), hc, fun W' => (G W').2, fun W' _ h => ?_,
+    fun W' _ h h' => ?_, fun m => ?_⟩
+  · change ((G W' : E) : Ω F) = _
+    rw [hGv W' h, IntermediateField.coe_pow, hp]
+  · change ((G W' : E) : Ω F) = _
+    rw [hGo W' h' h, IntermediateField.coe_one]
+  · obtain ⟨x, hxM, hx0, hplace, hloc⟩ :=
+      exists_divisor_element_of_localEquation hF het hW 𝒳 hℓ hv (fun z => ⟨f z, hf z⟩) m
+    exact ⟨x, hxM, hx0, hplace, fun W' hW' => hloc W' (G W') hW' (hG W')⟩
 
 /-- **Compatible Kummer characters for a component** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6,
 sequences (2.3)–(2.5), pp. 6–7). Let `v` be a component of a sturdy model `𝒳` of the cover `E`,
