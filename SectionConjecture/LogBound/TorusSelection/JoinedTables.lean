@@ -87,7 +87,8 @@ variable {H : Horizontal B} {ι : Type} [Finite ι] (P : ι → H.Desk)
     (Y : SeedSystems T H.emb)
 
 /-- Record of the preliminary tour with its original chart. -/
-def record (t : S.Seed) {V : Type} (v : V → A.J t) : LineRecord V B.ring :=
+def record {σ : k →+* ℂ} {S : SeedBase B σ} (A : S.Tables e)
+    (t : S.Seed) {V : Type} (v : V → A.J t) : LineRecord V B.ring :=
   ⟨(A.line t).hall, (A.line t).cage, (S.frames t).pull (A.pass t),
     (A.line t).M.D.toSpread, (A.line t).M.cusp,
     fun j => A.coord t (v j)⟩
