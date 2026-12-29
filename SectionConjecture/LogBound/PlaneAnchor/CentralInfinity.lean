@@ -1,4 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
+import SectionConjecture.LogBound.PlaneAnchor.AdjointRestriction
+import SectionConjecture.LogBound.PlaneAnchor.InfinityOverlap
 import SectionConjecture.LogBound.PlaneAnchor.OpenLifts
 
 /-!
@@ -18,6 +20,55 @@ namespace SectionConjecture.LogBound.PlaneAnchor.Relative
 open AlgebraicGeometry CategoryTheory MvPolynomial PlaneEquation PlaneTest
 open OAI.NumberTheory.Transcendence Cell PeriodBounds MarkedSystems Geo LogFam
 open IncidenceSpread
+
+section Pullback
+
+variable {H : Hall} {V W : SchFT H.A}
+
+/-- Restriction of functions along a map over the base is a map of algebras over the base. -/
+private theorem appTop_comp_adj (a : W ⟶ V) :
+    a.hom.appTop.hom.comp (Sp.adj V.π) = Sp.adj W.π := by
+  ext r
+  change a.hom.appTop (Sp.adj V.π r) = _
+  rw [← Sp.adj_comp, a.over]
+
+/-- A polynomial in the coordinates restricts to the polynomial in the restricted ones. -/
+private theorem appTop_planeEval (a : W ⟶ V) (x y : Γ(V.X, ⊤))
+    (P : MvPolynomial (Fin 2) H.A) :
+    a.hom.appTop.hom (planeEval V x y P) =
+      planeEval W (a.hom.appTop.hom x) (a.hom.appTop.hom y) P := by
+  unfold planeEval
+  rw [map_eval₂Hom, appTop_comp_adj]
+  apply eval₂Hom_congr rfl _ rfl
+  funext k
+  fin_cases k <;> rfl
+
+/-- Restriction of a form P dx + Q dy. -/
+private theorem restrictForm_differential (a : W ⟶ V) (x y : Γ(V.X, ⊤))
+    (P Q : MvPolynomial (Fin 2) H.A) :
+    Column.restrictForm a (planeEval V x y P • (rd (Sp.adj V.π)).dx₁ x +
+        planeEval V x y Q • (rd (Sp.adj V.π)).dx₁ y) =
+      planeEval W (a.hom.appTop.hom x) (a.hom.appTop.hom y) P •
+          (rd (Sp.adj W.π)).dx₁ (a.hom.appTop.hom x) +
+        planeEval W (a.hom.appTop.hom x) (a.hom.appTop.hom y) Q •
+          (rd (Sp.adj W.π)).dx₁ (a.hom.appTop.hom y) := by
+  have piece (z : Γ(V.X, ⊤)) (F : MvPolynomial (Fin 2) H.A) :
+      Column.restrictForm a (planeEval V x y F • (rd (Sp.adj V.π)).dx₁ z) =
+        planeEval W (a.hom.appTop.hom x) (a.hom.appTop.hom y) F •
+          (rd (Sp.adj W.π)).dx₁ (a.hom.appTop.hom z) := by
+    rw [PlaneEquation.pull_multiple, PlaneEquation.pull_dx, appTop_planeEval]
+  unfold Column.restrictForm
+  erw [map_add]
+  exact congrArg₂ (· + ·) (piece x P) (piece y Q)
+
+/-- Polynomials over the base ring agree if they agree at every mark. -/
+private theorem eq_of_marks {σ : Type} {P Q : MvPolynomial σ H.A}
+    (h : ∀ s, MvPolynomial.map (H.eval s) P = MvPolynomial.map (H.eval s) Q) : P = Q := by
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  refine MvPolynomial.ext _ _ fun m => Hall.eval_ext fun s => ?_
+  rw [← MvPolynomial.coeff_map, h, MvPolynomial.coeff_map]
+
+end Pullback
 
 namespace IncidenceSpread.AffinePart
 
@@ -54,6 +105,39 @@ structure Infinity {d : ℕ} (c : Terms d → H.A) where
 
 attribute [instance] Infinity.smooth Infinity.smoothW
 
+variable {U} in
+/-- Forms on U whose numerators are combinations of the frame columns with constant weights
+extend past infinity up to an exact form on the overlap. The primitive vanishes if all weights
+of high columns vanish. -/
+private theorem Infinity.exists_forms {d : ℕ} {c : Terms d → H.A} (D : U.Infinity c)
+    (hd : 3 ≤ d) (N : Splits (form c) d) {ι κ : Type} [Fintype ι] (e : ι → FrameLabels d)
+    (w : ι → κ → H.A) {P Q S : κ → MvPolynomial (Fin 2) H.A}
+    (eqn : ∀ k, (∑ l, MvPolynomial.C (w l k) * frameColumn N (e l)) =
+      P k * pderiv 1 (dehom (form c)) - Q k * pderiv 0 (dehom (form c)) +
+        S k * dehom (form c)) :
+    ∃ (v : κ → (rd (Sp.adj D.V.π)).cdga.Piece 1) (f : κ → Γ(D.W.X, ⊤)),
+      (∀ k, Column.restrictForm D.a (U.differential (P k) (Q k)) -
+        Column.restrictForm D.b (v k) = (rd (Sp.adj D.W.π)).dx₁ (f k)) ∧
+      ∀ k, (∀ l i, e l = Sum.inr i → w l k = 0) → f k = 0 := by
+  obtain ⟨η, ht, hr⟩ := Adjoint.opposite_generator (Sp.adj D.V.π) D.second D.unit
+  have ht := congrArg (Column.restrictForm D.b) ht
+  have hr := congrArg (Column.restrictForm D.b) hr
+  rw [PlaneEquation.pull_dx, PlaneEquation.pull_multiple] at ht hr
+  have xt : D.a.hom.appTop.hom U.x * D.b.hom.appTop.hom D.t = 1 := D.xt
+  have ty : D.b.hom.appTop.hom D.t * D.a.hom.appTop.hom U.y = D.b.hom.appTop.hom D.r := D.ty
+  have zero : planeEval D.W (D.a.hom.appTop.hom U.x) (D.a.hom.appTop.hom U.y)
+      (dehom (form c)) = 0 := by
+    rw [← appTop_planeEval D.a U.x U.y, D.first, map_zero]
+  obtain ⟨q, f, eq, low⟩ := Adjoint.overlap_forms (φ := Sp.adj D.W.π) (ψ := Sp.adj D.V.π)
+    (β := D.b.hom.appTop.hom) (appTop_comp_adj D.b) hd (PlaneEquation.homogeneous c)
+    xt ty zero D.unit ht hr N e w eqn
+  refine ⟨fun k => q k • η, f, fun k => ?_, low⟩
+  change Column.restrictForm D.a (planeEval U.V U.x U.y (P k) • (rd (Sp.adj U.V.π)).dx₁ U.x +
+    planeEval U.V U.x U.y (Q k) • (rd (Sp.adj U.V.π)).dx₁ U.y) -
+      Column.restrictForm D.b (q k • η) = _
+  rw [restrictForm_differential D.a U.x U.y (P k) (Q k), PlaneEquation.pull_multiple]
+  exact eq k
+
 end IncidenceSpread.AffinePart
 
 namespace PlaneSpread.Source
@@ -67,7 +151,7 @@ variable {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHo
 /-- A nonempty locally closed set of points of a scheme of finite type over a Hall contains
 the support of a complex point over some mark, since the marks cover all complex points of
 the base. -/
-private lemma exists_marked_point (X : SchFT J.A) {Z : Set X.X} (hne : Z.Nonempty)
+theorem exists_marked_point (X : SchFT J.A) {Z : Set X.X} (hne : Z.Nonempty)
     (hc : IsLocallyClosed Z) :
     ∃ (s : J.Mark) (u : X.pt (J.seat (J.loc s))), u.val.support ∈ Z := by
   have : LocallyOfFiniteType (Sp.map (algebraMap J.E J.A)) :=
@@ -210,7 +294,7 @@ omit [DecidableEq S.o] [DecidableEq S.a] in
 fibre it is read from the pointed model, as in `curve_origin`. The locus of a given dimension
 is open and closed, so its image under the smooth proper projection is all of the connected
 base, and it meets the distinguished fibre in a complex point. -/
-private lemma curve_rdim (x : r.I.C.X) : r.I.C.π.rdim x = 1 := by
+theorem curve_rdim (x : r.I.C.X) : r.I.C.π.rdim x = 1 := by
   obtain ⟨K, _, _, _, _, _, _, M, _, _, _, _, _, _, DC, cD, bD, _, _⟩ := W.projection
   have hS : ∀ y : S.C.X.pt ℂ, S.C.π.pt y = Sp.pt (H.loc s₀).toRingHom →
       S.C.π.rdim y.support = 1 := by
@@ -431,6 +515,44 @@ theorem infinity_chart :
     rw [map_sub, map_mul, ← Scheme.pt.evalΓ_pt, ← Scheme.pt.evalΓ_pt, ← Scheme.pt.evalΓ_pt,
       (cross s w).2, sub_self]
 
+/-- The identity of `Numerators.eqn` over the coefficient ring itself, tested at all marks. -/
+private theorem numerator_identity {κ : Type} [Fintype κ] (Z : Numerators (r.face e) κ)
+    (k : κ) :
+    (∑ l, MvPolynomial.C (Z.W l k) *
+        frameColumn (chosenSplits W.hd (r.p.ψ ∘ W.a) r.inf) (e l)) =
+      Z.P k * pderiv 1 (dehom (form (r.p.ψ ∘ W.a))) -
+        Z.Q k * pderiv 0 (dehom (form (r.p.ψ ∘ W.a))) +
+          Z.D k * dehom (form (r.p.ψ ∘ W.a)) := by
+  refine eq_of_marks fun s => ?_
+  have f : (r.face e).f s = MvPolynomial.map (J.eval s) (dehom (form (r.p.ψ ∘ W.a))) := by
+    rw [map_dehom, map_form]
+    rfl
+  have h := Z.eqn s k
+  rw [f, pderiv_map, pderiv_map] at h
+  simp only [map_sum, map_mul, map_add, map_sub, MvPolynomial.map_C]
+  exact h
+
+/-- The weights of the high columns vanish in a low column: at every mark by `adapted` on the
+basis vector, hence over the coefficient ring. -/
+private theorem high_weight {κ : Type} [Fintype κ] (Z : Numerators (r.face e) κ) {k : κ}
+    (hk : k ∈ Z.low) {l : Rows S B} {i : Terms (d - 3)} (hl : e l = Sum.inr i) :
+    Z.W l k = 0 := by
+  classical
+  let : GeometricPeriods.Tin := GeometricPeriods.Tin.holds
+  have hn : l ∉ (r.face e).low := by
+    intro h
+    obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp (show l ∈ regularSet e from h)
+    change e (e.symm (Sum.inl j)) = Sum.inr i at hl
+    rw [e.apply_symm_apply] at hl
+    exact Sum.inl_ne_inr hl
+  refine Hall.eval_ext fun s => ?_
+  have h := PeriodBounds.FlagInterpolation.mem_std.mp
+    ((Z.adapted s (Pi.single k 1)).mpr fun j hj =>
+      Pi.single_eq_of_ne (ne_of_mem_of_not_mem hk hj).symm 1) l
+    (by simp [LimitWeight.regularDegrees, hn])
+  rw [Matrix.mulVec_single_one] at h
+  exact h.trans (map_zero _).symm
+
 /-- On the overlap t is a unit. By homogeneity the y-partial is
 therefore a unit there too. Use the plane relation to write P dx + Q dy
 as its numerator times dx/F_y. The coefficient identity Z.eqn holds
@@ -445,7 +567,10 @@ theorem infinity_forms {κ : Type} [Fintype κ] (Z : Numerators (r.face e) κ)
       (∀ k, Column.restrictForm D.a (U.differential (Z.P k) (Z.Q k)) -
         Column.restrictForm D.b (v k) = (rd (Sp.adj D.W.π)).dx₁ (f k)) ∧
       ∀ k ∈ Z.low, f k = 0 := by
-  sorry
+  have h := D.exists_forms W.hd (chosenSplits W.hd (r.p.ψ ∘ W.a) r.inf) (⇑e) Z.W
+    (numerator_identity r e Z)
+  obtain ⟨v, f, eq, low⟩ := h
+  exact ⟨v, f, eq, fun k hk => low k fun l i hl => high_weight r e Z hk hl⟩
 
 end PlaneSpread.Source
 end SectionConjecture.LogBound.PlaneAnchor.Relative
