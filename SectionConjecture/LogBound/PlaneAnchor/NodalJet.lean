@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.NodeChart
+import SectionConjecture.LogBound.PlaneAnchor.NodalForm
 import SectionConjecture.LogBound.PlaneAnchor.PlanePartials
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
@@ -110,5 +111,18 @@ theorem nodal_jet (F : MvPolynomial (Fin 3) ℂ) (x y : ℂ)
     have hsymm := (hf.contDiffAt (x := (x, y))).isSymmSndFDerivAt_of_omega.eq (1, 0) (0, 1)
     rw [Node.ordinary, hH, hsymm, entryXX, entryYY, entryYX, ← pow_two, mul_comm]
     exact ⟨hyy, hdet⟩
+
+/-- At every finite point outside the labelled nodes the vertical
+analytic derivative is nonzero. This is the smoothness test for
+subdividing the exterior legs in trperiod, Lemma `lem:gen`. -/
+theorem NodalForm.regular_off {d : ℕ} {N : Type} {a : Terms d → ℂ} {v : N → Fin 3 → ℂ}
+    (h : NodalForm a v) (z : ℂ × ℂ) (hz : eval ![z.2, 1, z.1] (form a) = 0)
+    (hoff : z ∉ Set.range (fun i => (v i 2, v i 0))) :
+    fderiv ℂ (fun u : ℂ × ℂ => eval ![u.2, 1, u.1] (form a)) z ≠ 0 := by
+  intro zero
+  obtain ⟨dx, dy⟩ := affineEval_partials (form a) z
+  rw [zero, ContinuousLinearMap.zero_apply] at dx dy
+  obtain ⟨i, hi⟩ := h.off _ _ hz dy.symm dx.symm
+  exact hoff ⟨i, by rw [hi]; rfl⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneEquation
