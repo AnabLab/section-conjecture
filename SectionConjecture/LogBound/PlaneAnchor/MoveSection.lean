@@ -32,8 +32,7 @@ private theorem move_graph {B V : Type} [TopologicalSpace B] [AddCommGroup V]
   · have c : ContinuousAt (fun q : (B × V) × B => v q.1.1) p :=
       h₁.comp (f := fun q : (B × V) × B => q.1.1) continuousAt_fst.fst
     exact continuousAt_snd.prodMk ((continuousAt_fst.snd.sub c).add h₂.snd'')
-  · change p.1.2 - v p.1.1 + v p.2 = v p.2 ↔ p.1.2 = v p.1.1
-    rw [add_eq_right, sub_eq_zero]
+  · rw [add_eq_right, sub_eq_zero]
   · intro he
     refine Prod.ext he ?_
     change p.1.2 - v p.1.1 + v p.2 = p.1.2
@@ -65,7 +64,6 @@ private theorem move_chart {X B V : Type} [TopologicalSpace X] [TopologicalSpace
     exact ⟨f y, e.injOn hσ hy (Prod.ext fst eq.symm)⟩
   · rintro ⟨b, rfl⟩
     rw [hs]
-    rfl
 
 /-- Move points of a smooth family between nearby complex fibres. -/
 theorem move_smooth {X S : Scheme.{0}} (f : X ⟶ S) [Smooth f] (x : X.pt ℂ) :

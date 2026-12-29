@@ -100,7 +100,7 @@ private lemma move_near_finite (f : X → B) (τ : E → Bool → B → X)
       by_contra ne
       exact Set.disjoint_left.mp (disj e.choose_spec.1 hx ne) e.choose_spec.2 hp
     unfold M
-    rw [dif_pos e, he]
+    rw [dite_eq_left e, he]
   filter_upwards [hm x, eventually_eventually_nhds.mpr agree] with p hp he
   refine ⟨hp.1.congr (he.mono fun _ e => e.symm), ?_⟩
   rw [he.self_of_nhds]
@@ -148,7 +148,7 @@ theorem descend_moves (q : X → Y) (g : Y → B) (f : X → B)
     intro p hp
     have base : Q p = Q (s t) := hp.trans (hs t).symm
     have he : q p.1 = q (s t).1 := congrArg Prod.fst base
-    have hb : p.2 = (s t).2 := congrArg Prod.snd base
+    have hb : p.2 = (s t).2 := congrArg (fun t : Y × B => t.2) base
     rcases rel _ _ he with e | ⟨i, b, e, e'⟩
     · exact congrArg (fun a => q (m a)) (Prod.ext e hb)
     · have h : f p.1 = f (s t).1 := (eq _).symm.trans ((congrArg g he).trans (eq _))
