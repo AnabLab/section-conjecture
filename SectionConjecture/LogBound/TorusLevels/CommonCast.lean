@@ -102,6 +102,30 @@ variable (ok : ∀ m, Positions (w := z) (k := κ) (Γ := Γ)
 local notation "RQ" => Request (2 * f.π.a) d
 
 set_option maxHeartbeats 400000 in
+/-- Give the common cast condition for the trial. After fixing a successful
+replica it applies to every prepared chart satisfying the condition, with
+one set of receiver lists and all requests available together. -/
+theorem Entries.RequestTrials.simultaneous
+    (h : Entries.RequestTrials v (hr := hr) (κ := κ) (i₀ := i₀) (Γ := Γ) (u := u)
+      hsel hsq alt I tails hη herr ht ψ R P₀ t₀ ok) :
+  ∃ (tests : ∀ ν j x y, {t : Physical.CentreTest (p₀.seed ν j x y) (allowance η B₀) (X ν j x) //
+        t.y = R.target ν j x y})
+    (receivers : ∀ m, Hubs.Lists p (2 * f.π.a) d u.cloud (u.ok m)),
+    ∃ extra : (fest p₀.I p₀.M).Cast → Prop, (∀ᶠ b in p₀.I.season.L, extra b) ∧
+      ∀ᶠ m in atTop, u.success m → ∀ (s : Positions (w := z) (k := κ) (Γ := Γ)
+          (n := n) (a := sam) (u := u) (e := depth) m alt (fun l => v.programs.len l m))
+        (b₁ : Charts (p₀ := p₀) (m := m)), ok m s → extra b₁.cast →
+        Prepared (R.usingTests tests) s b₁ → ∀ ν,
+          Entries.AtRequest v (hr := hr) hsel hsq alt I tails hη herr ht ψ R P₀ t₀ m s b₁
+            (receivers m) ν := by
+  obtain ⟨tests, receivers, all⟩ := h
+  choose extra large on_replica using all
+  refine ⟨tests, receivers, fun b => ∀ ν, extra ν b, Filter.eventually_all.2 large, ?_⟩
+  filter_upwards [Filter.eventually_all.2 on_replica] with m family
+  intro good s b ready restrictions full ν
+  exact family ν good s b ready (restrictions ν) full
+
+set_option maxHeartbeats 400000 in
 /-- Choose the cast at the successful replica before taking positions or
 phases. Every copied ordinal still has the paid installation with the
 same physical reference and targets, with no good-lift restriction. -/
@@ -132,21 +156,19 @@ theorem Entries.RequestTrials.one_cast
             z.z = (fest p₀.I seed.M').target seed.d' seed.J' b.cast seed.y') ∧
       (ok m s → ∀ ν, Entries.AtRequest v (hr := hr) hsel hsq alt I tails hη herr ht
         ψ R P₀ t₀ m s b (receivers m) ν) := by
-  obtain ⟨tests, receivers, all⟩ := h
-  choose extra large on_replica using all
-  have season : ∀ᶠ b in p₀.I.season.L, ∀ ν, extra ν b :=
-    Filter.eventually_all.2 large
+  obtain ⟨tests, receivers, extra, season, all⟩ :=
+    Entries.RequestTrials.simultaneous v (hr := hr) hsel hsq alt I tails hη herr ht ψ R P₀ t₀ ok h
   have cast := Plant.Readings.prepare (Y := a.plan.Active) (Γ := Γ) (i := i₀)
     (k := κ) (a := sam) (u := u) (R.usingTests tests) season
   refine ⟨tests, receivers, ?_⟩
-  filter_upwards [cast, Filter.eventually_all.2 on_replica] with m paid readAt
+  filter_upwards [cast, all] with m paid readAt
   intro successful
   obtain ⟨b, restrictions, installed⟩ := paid
   refine ⟨b, b.height, ?_⟩
   intro s V
   have full : Prepared V s b := installed alt _ s
   exact ⟨full, fun φ c j => Prepared.on_copy V s b φ full c j,
-    fun good ν => readAt ν successful s b good (restrictions ν) full⟩
+    fun good => readAt successful s b good restrictions full⟩
 
 end PreparedPlan
 end

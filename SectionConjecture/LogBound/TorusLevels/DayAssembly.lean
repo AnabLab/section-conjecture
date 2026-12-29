@@ -237,16 +237,35 @@ def RegisteredOrder
 local notation "order₀" => RegisteredOrder design₀ φ₀ q u₀ M y book mode refineAtIndex
   raw v (entry := entry) (η := η) pB chosen
 
+/-- An extension at the original marking remains an extension when the same
+number is written as the total number of planted slots. The order of the
+points within each window stays unchanged. -/
+theorem extension_at_count {k J α : ℝ} {a b c d L W m n : ℕ}
+    [NeZero W] {sizes : ℕ → ℕ} [∀ z, NeZero (sizes z)]
+    (size : L = d * W) (zero : a = c) (now : d = c) (issued : d = b)
+    {x : Σ F : OccurrenceFormat, Σ u : Fin a → F.Entry k J α, DayRoute F u}
+    {y : Σ F : OccurrenceFormat, Σ u : Fin b → F.Entry k J α, DayRoute F u}
+    (hx : HEq x y)
+    (u : ResetExtension (Equiv.refl _) y.2.1 y.2.2 m n W sizes
+      (Plant.Readings.packetOrder size issued)) :
+    ∃ v : ResetExtension (finCongr zero.symm) x.2.1 x.2.2 m n W sizes
+        (Plant.Readings.packetOrder size now), HEq u.bank v.bank := by
+  subst a
+  subst c
+  subst b
+  cases eq_of_heq hx
+  exact ⟨u, HEq.rfl⟩
+
 set_option maxHeartbeats 400000 in
 /-- Retain the selected bank on the cloud of each successful replica
-(reserved: worker-2)
 (trchoice 407–416, trcal 82–94, trsync 100–131). Apply `retained_cloud`
 at a fixed replica. Then use `entries.ext` and `entries.bank` at that day,
 label and alternative. Transport the entire dependent reading order using
 the mark count and `RegisteredOrder`, and reindex the extension by the inverse
 count equality from `s.layout`. Both packet orders preserve the ordinal and
-the same window. A useful intermediate lemma eliminates these count equalities
-for arbitrary finite ordinals before specializing to the retained packet.
+the same window. Use `extension_at_count` above with the two marked orders and
+`entries.ext`. Compose the resulting bank comparison with `entries.bank`.
+It helps to prove the pointwise implication at a fixed day first.
 This supplies the extensions field in `day_of_plan`. -/
 theorem retained_extensions
     {Sd : Type} {hall : Sd → MarkedSystems.Hall}

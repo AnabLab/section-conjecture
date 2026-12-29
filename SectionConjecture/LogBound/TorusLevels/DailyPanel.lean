@@ -171,10 +171,10 @@ inductive OrderPanel (systems : MarkedWires.Systems) (width : ℝ) (R₀ t₀ : 
           PaidOrder design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v
             (ι := ι) (entry := entry) (η := η) pB radius left right chosen
             (fun i => (atIssue design₀ origin φ₀ q u₀ M book issue i).entries) (D₁ := D₁) hday p)
-      (ordinary : OrdinaryPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h
+      (ordinary : Admissible.OrdinaryPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h
         (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc) (ι := ι) (H₁ := H₁)
         (η := η) (size := size) (pB := pB) radius left right chosen hday)
-      (inside : HPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h
+      (inside : Admissible.HPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h
         (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc) (ι := ι) (H₁ := H₁)
         (η := η) (size := size) (pB := pB) radius left right chosen hday)
       (hh : Ranks.Hodge (2 * f.π.a) d R₀)
@@ -223,7 +223,7 @@ theorem OrderPanel.sample (mode : ℕ → ℕ)
         SameDay (ha := ha) (sel := sel) (z₀ := z₀) (prices₀) (tables₀) q u₀ M y
           v.α v.σ mode n R i hi := by
   obtain ⟨book, refineAtIndex, Z, raw, fr, radius, D₁, A₁,
-    finite, ι, columns, H₁, η, size, n, entry,
+    ι, H₁, η, size, n, entry,
     h, left, right, chosen, hday, paid, ordinary, inside,
     hh, weight, room, common, arc, centres, run⟩ := panel
   exact Admissible.trials_of_picks design₀ origin φ₀ q u₀ M y book mode
