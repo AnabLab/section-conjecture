@@ -360,22 +360,22 @@ issue agree with its axes at every label (`IssuePair.Roles`,
 
 How to start. `pairPhysical` (`TorusSelection/IssuePair.lean`) and `physical`
 (`TorusSelection/PhysicalList.lean`) build the two lists of the issue from
-`s.root.belts`: the arc list of a label is `s.root.belts.lead l` with
-`order := (s.root.belts.arc l).order`, read at the ordinal
-`(s.root.receipt.order.arc l).symm h`; the common list likewise from
-`inside`, `common` and `order.common`. The axes are `s.root.belts.axes`.
+`c.root.belts`: the arc list of a label is `c.root.belts.lead l` with
+`order := (c.root.belts.arc l).order`, read at the ordinal
+`(c.root.receipt.order.arc l).symm h`; the common list likewise from
+`inside`, `common` and `order.common`. The axes are `c.root.belts.axes`.
 * The fields `aMoving` … `bPhase` are the fields of the placements
-  `s.root.belts.arc l` and `s.root.belts.common l` (`BeltRows.Position`,
+  `c.root.belts.arc l` and `c.root.belts.common l` (`BeltRows.Position`,
   `PriceChange/BeltPosition.lean`), with `σ = alt.1.exponent`.
 * `aAxis`, `aOrder`, `aRoutes`, `aInputs`, `aCover`, `aMesh` (and the `b`
   versions) are the fields `axis`, `order_eq`, `routes`, `inputs`, `cover`,
   `mesh` of `BeltRows` (`PriceChange/BeltForms.lean`) at the reindexed ordinal.
 * `arcMesh` and `arcPitch` compare the scalar axes of the arc list with the
-  reading `ℓ` of the scalar program `s.root.belts.s₀`. -/
+  reading `ℓ` of the scalar program `c.root.belts.s₀`. -/
 theorem positions_of_issue
-    (s : StageIssue m₀ ins columns ξc refs origin atEntry (pb := pb) (hi := hi)
+    (c : RootChoice m₀ ins columns ξc refs origin (pb := pb) (hi := hi)
       (Ce := Ce) (pts := pts) (ν := ν) (alt := alt)) :
-    (issueOf m₀ ins columns ξc refs s.page s.root).Positions := by
+    (issueOf m₀ ins columns ξc refs c.page c.root).Positions := by
   sorry
 
 set_option maxHeartbeats 400000 in
@@ -384,19 +384,19 @@ set_option maxHeartbeats 400000 in
 
 How to start. The docstring of `IssuePair.Limits` lists where each bound comes
 from. The moving program, scalar program, amplitude and axes of the issue are
-those of `s.root.belts` (see `physical`, `PhysicalList.lean`).
-* The two menu equalities are `s.menus` with `IssuedBelts.hm`, `hm'`.
+those of `c.root.belts` (see `physical`, `PhysicalList.lean`).
+* The two menu equalities are `c.menus` with `IssuedBelts.hm`, `hm'`.
 * The amplitude, `ord.em`, `Sm`, `delta`, `error`, the scalar depth bound,
   `Ready`, the scalar cusp family and the source lengths and jets are clauses
-  of `s.controlled` (`Controlled`, `TorusSelection/BeltOffers.lean`), with
-  `length := s.before.length` and `jets := s.before.jets`.
-* The letters of `Controlled` are those of the root's table; `s.design`
+  of `c.controlled` (`Controlled`, `TorusSelection/BeltOffers.lean`), with
+  `length := c.before.length` and `jets := c.before.jets`.
+* The letters of `Controlled` are those of the root's table; `c.design`
   identifies them with the letters of the entry used in `Limits`. The row
   bound is the last clause of `Controlled`. -/
 theorem limits_of_issue
-    (s : StageIssue m₀ ins columns ξc refs origin atEntry (pb := pb) (hi := hi)
+    (c : RootChoice m₀ ins columns ξc refs origin (pb := pb) (hi := hi)
       (Ce := Ce) (pts := pts) (ν := ν) (alt := alt)) :
-    ∃ length jets, (issueOf m₀ ins columns ξc refs s.page s.root).Limits length jets := by
+    ∃ length jets, (issueOf m₀ ins columns ξc refs c.page c.root).Limits length jets := by
   sorry
 
 end
@@ -409,8 +409,8 @@ theorem can_issue_of_stage {j i : ℕ} (h : StageIssues m₀ ins columns ξc ref
   intro w₀ G₁ b packet prepared hi active accurate P Ce pts ν alt
   refine (h w₀ G₁ b packet prepared hi active accurate P Ce pts ν alt).elim fun s => ?_
   have record := record_of_receipt m₀ ins columns ξc refs s.page s.root
-    (positions_of_issue m₀ ins columns ξc refs s)
-  refine (limits_of_issue m₀ ins columns ξc refs s).elim
+    (positions_of_issue m₀ ins columns ξc refs s.toRootChoice)
+  refine (limits_of_issue m₀ ins columns ξc refs s.toRootChoice).elim
     fun length hl => hl.elim fun jets limits => ?_
   refine ⟨⟨issueOf m₀ ins columns ξc refs s.page s.root, s.basis.stamp⟩,
     registered_of_issue m₀ ins columns ξc refs s, ?_⟩

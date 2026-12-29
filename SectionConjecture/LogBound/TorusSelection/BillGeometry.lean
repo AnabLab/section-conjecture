@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.TorusSelection.IssuePair
 import SectionConjecture.LogBound.TorusSelection.InvoicePayment
-import SectionConjecture.LogBound.TorusLevels.LastInvoice
+import SectionConjecture.LogBound.TorusLevels.ReindexedInvoice
 
 /-!
 # H charges of a fixed pair of lists and its replay
@@ -167,40 +167,15 @@ def fares : OriginalFares scale where
   frame := t.frame
   fin := t.fin
 
-set_option genInjectivity false in
-set_option genSizeOfSpec false in
-/-- Geometric hypotheses on the original pair at this label. The actual
-rates and height parameters belong to the packet. Only the visible
-entries on each of the two lists need the substitution bounds. -/
-structure Costs (rates : PacketRates) (heightA heightB room : ℝ) where
-  same : rates = t.tariff.table.rates
-  hk : 1 ≤ (scale : ℝ)
-  dep : pair.axes.dep = RoleSlots.Depths.atPitch t.tariff.cusp t.tariff.delta t.tariff.time
-    scale pair.axes.dep.a t.tariff.hc t.tariff.hd t.tariff.ht (zero_lt_one.trans_le hk)
-  card : (Fintype.card (RoleSlots.Arc Δ) : ℝ) ≤ room
-  depth : ℕ
-  charged : pair.scalar.P.Charged depth (1 + log scale) t.tariff.pool
-  arcHeight : 1 + log scale ≤ heightA
-  commonHeightBound : 1 + log scale ≤ heightB
-  geom : 0 ≤ t.tariff.geom
-  inverse : 0 ≤ t.tariff.inverse
-  invCost : Emb.Budget t.inv.val t.tariff.inverse
-  amount : t.tariff.lifts → ℝ
-  positive : ∀ z, 0 ≤ amount z
-  total : ∀ z, amount z + t.tariff.pool +
-    (Radial.archRate t.tariff.prime t.tariff.coeff t.tariff.L + 4) + t.tariff.geom + 4 ≤
-      t.tariff.amount z
-  /-- Reserve the full origin term once for the time direction of
-  the regular terminal budget. The common bound stays at every lift. -/
-  origin : ∃ z : t.tariff.lifts, t.tariff.inverse + (t.tariff.pool : ℝ) +
-    (Radial.archRate t.tariff.prime t.tariff.coeff t.tariff.L + 4) + t.tariff.geom + 4 ≤
-      t.tariff.amount z
-  moved : t.tariff.lifts → HodgeBounds.CompositeHeights.Airy qbar
-  movedCost : ∀ z, Emb.Budget (moved z).val (amount z * (1 + log scale) * heightB)
-  arcAxes : ∀ wa, t.tariff.ArcBound scale pair.scalar.P t.inv wa →
-    ∀ z x, SeedLines.AxisBound pair.moving z wa ⟨(pair.list l).p x, (pair.list l).b x⟩
-  commonAxes : ∀ wb, t.tariff.InsideBound scale pair.scalar.P moved wb →
-    ∀ z x, SeedLines.AxisBound pair.moving z wb ⟨(pair.common l).p x, (pair.common l).b x⟩
+/-- The geometric estimates for this list use precisely the axes and
+charts at the recorded ordinals of each of the two orders. -/
+abbrev Costs (rates : PacketRates) (heightA heightB room : ℝ) :=
+  ListEstimates scale t pair.axes.dep (Fintype.card (RoleSlots.Arc Δ)) pair.scalar.P
+    (fun wa => ∀ z x, SeedLines.AxisBound pair.moving z wa
+      ⟨(pair.list l).p x, (pair.list l).b x⟩)
+    (fun wb => ∀ z x, SeedLines.AxisBound pair.moving z wb
+      ⟨(pair.common l).p x, (pair.common l).b x⟩)
+    rates heightA heightB room
 
 end PhysicalPair
 
@@ -220,25 +195,6 @@ def IssuePair.geometryWith (extra : ℕ) (t : P.Label → LabelTerms) (_length _
     (pr.pair.Costs l (t l) (ins.rates j) (height₁) (commonHeight (q.w j).w P) pl.plan.env.F)
 
 
-omit [Tangent.Current] in
-/-- Both local ranges are unchanged by the inverse ordering of a receipt.
-This includes an empty day because the two orders are equivalent. -/
-private theorem listed_ranges {B₀ : Type} [Fintype B₀] {ι₀ : B₀ → Type} [∀ z, Finite (ι₀ z)]
-    {k₀ J₀ α₀ η₀ : ℝ} {v₀ : Moving ι₀ k₀ J₀ α₀} {I₀ D₀ : Type}
-    (x : I₀ → HRead v₀) (s : SeedEstimates.Program k₀ η₀ J₀ α₀) (e₀ : I₀ ≃ D₀) :
-    Set.range (BeltRows.pointFares x) =
-      Set.range (BeltRows.pointFares (fun h => x (e₀.symm h))) ∧
-    Set.range (BeltRows.seedFares s I₀) = Set.range (BeltRows.seedFares s D₀) := by
-  refine ⟨BeltRows.original_range _ _ e₀ e₀.surjective ?_,
-    BeltRows.original_range _ _ e₀ e₀.surjective (fun _ => rfl)⟩
-  exact fun h => congrArg (BeltRows.pointFares x) (e₀.symm_apply_apply h).symm
-
-omit [Tangent.Current] in
-/-- Pull back the estimate using the exact order, including repeated entries. -/
-private theorem all_rows {I D : Type} (e : I ≃ D) (Q : I → Prop)
-    (h : ∀ j, Q (e.symm j)) (i : I) : Q i :=
-  Eq.mp (congrArg Q (e.symm_apply_apply i)) (h (e i))
-
 variable (rc : Receipt m₀ ins ξc Ce pts b₁ refs) (ac : ArcActions m₀ ins b₁)
     (hn : rawStart pl hi P T₀ j₀ ≤ n) (ℓ : P.Label) (t₁ : LabelTerms)
 
@@ -251,50 +207,8 @@ theorem invoice_of_bills (hm₂ : (2 : ℝ) ^ alt.1.val.val.2.2 ≤ scale₁)
     (cost : (pair₀).Costs ℓ t₁ (ins.rates j) (height₁) (commonHeight (q.w j).w P) pl.plan.env.F)
     (last : b₁.LastInvoice hn ℓ t₁) :
     Nonempty (b₁.Invoice hn ℓ (ins.rates j) ((pair₀).fares ℓ t₁)) :=
-  ⟨{ tariff := t₁.tariff
-     plan := t₁.plan
-     same := cost.same
-     hk := cost.hk
-     dep := cost.dep
-     card := cost.card
-     lead := listed_ranges (b₁.lead ℓ).p b₁.s₀ (rc.order.arc ℓ)
-     inside := listed_ranges (b₁.inside ℓ).p b₁.s₀ (rc.order.common ℓ)
-     depth := cost.depth
-     charged := cost.charged
-     arcHeight := cost.arcHeight
-     commonHeightBound := cost.commonHeightBound
-     geom := cost.geom
-     inverse := cost.inverse
-     inv := t₁.inv
-     invCost := cost.invCost
-     amount := cost.amount
-     positive := cost.positive
-     total := cost.total
-     moved := cost.moved
-     movedCost := cost.movedCost
-     arcAxes := fun wa ha z => all_rows (rc.order.arc ℓ)
-       (fun x => SeedLines.AxisBound b₁.v z wa ⟨(b₁.lead ℓ).p x, (b₁.lead ℓ).b x⟩)
-       (cost.arcAxes wa ha z)
-     commonAxes := fun wb hb z => all_rows (rc.order.common ℓ)
-       (fun x => SeedLines.AxisBound b₁.v z wb ⟨(b₁.inside ℓ).p x, (b₁.inside ℓ).b x⟩)
-       (cost.commonAxes wb hb z)
-     hm₂ := hm₂
-     x := last.bill.x
-     y := last.bill.y
-     l₀ := last.bill.l₀
-     u := last.bill.u
-     regular := last.bill.regular
-     hx := last.bill.hx
-     hy := last.bill.hy
-     hu := last.bill.hu
-     meshX := last.bill.meshX
-     meshY := last.bill.meshY
-     offset := last.bill.offset
-     lastA := last.lastA
-     lastB := last.lastB
-     clock := last.bill.clock
-     shared := last.bill.shared
-     pure := last.bill.pure }⟩
+  b₁.ordered_invoice hn ℓ t₁ (rc.order.arc ℓ) (rc.order.common ℓ)
+    (ins.rates j) hm₂ cost last
 
 variable {pr hn}
 
@@ -311,14 +225,13 @@ The prices in the conclusion only refer to the original pair. -/
 theorem IssuePackage.invoice_of_last
     (pk : IssuePackage m₀ ins columns ξc refs (pl := pl) (hi := hi)
       (rq := rq) (alt := alt) Ce pts pr T₀ η n j₀)
-    (hn : rawStart pl hi P T₀ j₀ ≤ n) (d : BeforeLength (scale₁ : ℝ))
+    (hn : rawStart pl hi P T₀ j₀ ≤ n) (_d : BeforeLength (scale₁ : ℝ))
     (hm₂ : (2 : ℝ) ^ alt.1.val.val.2.2 ≤ scale₁)
     (terms : P.Label → LabelTerms)
     (static : ∀ l, Nonempty
       (pr.pair.Costs l (terms l) (ins.rates j) (height₁) (commonHeight (q.w j).w P) pl.plan.env.F))
     (last : ∀ l, Nonempty (pk.bs.LastInvoice hn l (terms l))) :
-    @(invoiceAt m₀ ins ξc refs) j pl i hi P Ce pts T₀ η n j₀ rq alt pk.bs pk.rc pk.ac hn d
-      (fun l => pr.pair.fares l (terms l)) := by
+    ∀ l, Nonempty (pk.bs.Invoice hn l (ins.rates j) (pr.pair.fares l (terms l))) := by
   intro l
   exact charge_at_pair pk.same
     (fun u => u.Costs l (terms l) (ins.rates j) (height₁) (commonHeight (q.w j).w P)
