@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedBridge.CalibratedPrefix
 import SectionConjecture.LogBound.SeedBridge.PrefixPieceOne
 import SectionConjecture.LogBound.SeedBridge.MarkedDisplays
 import SectionConjecture.LogBound.PlaneAnchor.NodalRestriction
@@ -108,14 +109,7 @@ theorem incidence_marked_span {H : Hall} {G : AGp (Sp H.E)} {ι : Type} [Fintype
   exact ⟨⟨sm⟩, u, hu⟩
 
 set_option maxHeartbeats 400000 in
-/-- **The inputs of the displays on one chart** (trperiod 1145–1157, trmark 95–119). On a
-chart `S` with the abelian data `P` of piece IV: a panel `Y` with the spanning maps `m` of
-piece I (`incidence_marked_span`), its weights and Hodge filtration (piece II), and a level-four
-cover `f` with the injective map from the Tate panel and the anchor of `Y` (piece III,
-`joint_level_anchor_of_smoothing`) are, with the Kummer anchors of the coordinates
-(`AbelianPrefix.anchors`), all inputs of `marked_sector_displays`, at `H := S := S.H` and
-`p := Pass.id S.H`. -/
-theorem sector_inputs_of_level [Tangent.Current]
+private theorem sector_inputs_preserve [Tangent.Current]
     {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
     {E₀ : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E₀] {S : Jacobi.AffineChart E₀}
     {G : AGp (Sp S.H.E)} {Ev : G.VecExt} {ι₀ : Sp k ⟶ Sp S.H.E} {cartG : Cart ι₀ (model Gav) G}
@@ -131,7 +125,7 @@ theorem sector_inputs_of_level [Tangent.Current]
     (fourY : Period.LevelFour (Y.pull f).toArithmeticSystem)
     (u : (Panel.tate 2 J 0).Map (Y.pull f)) (hu : u.Mono)
     (ay : CurveDetection.Anchor (Y.pull f)) :
-    Nonempty (SectorInputs U hh hinj) := by
+    ∃ X : SectorInputs U hh hinj, P.A.Calibrated P.abVar → X.A.Calibrated X.abVar := by
   obtain ⟨z, hz, ak⟩ := P.anchors hi
   have m' : SpanMaps C₀ Y R (P.A.F.P.pull (Pass.id S.H)) := by
     rw [Panel.pull_id]
@@ -195,19 +189,45 @@ theorem sector_inputs_of_level [Tangent.Current]
     fourY := fourY
     u := u
     hu := hu
-    ay := ay }⟩
+    ay := ay }, fun h => h⟩
 
 set_option maxHeartbeats 400000 in
-/-- **The inputs of the displays from pieces I–IV** (#3672, #2920; trperiod 1092–1157,
-trmark 95–119). From the scalar open `U` with a point `o`, the generic field `K` and positive
-dimension (`hdim`, see #5215 for the recipe in the seed source), all inputs of
-`marked_sector_displays`, chosen before any order. The pieces are put together in the order of
-the module docstring; the last step is `sector_inputs_of_level`. -/
-theorem prefix_inputs [Tangent.Current]
+/-- **The inputs of the displays on one chart** (trperiod 1145–1157, trmark 95–119). On a
+chart `S` with the abelian data `P` of piece IV: a panel `Y` with the spanning maps `m` of
+piece I (`incidence_marked_span`), its weights and Hodge filtration (piece II), and a level-four
+cover `f` with the injective map from the Tate panel and the anchor of `Y` (piece III,
+`joint_level_anchor_of_smoothing`) are, with the Kummer anchors of the coordinates
+(`AbelianPrefix.anchors`), all inputs of `marked_sector_displays`, at `H := S := S.H` and
+`p := Pass.id S.H`. -/
+theorem sector_inputs_of_level [Tangent.Current]
+    {hh : U.h ≠ 0} {hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K)}
+    {E₀ : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E₀] {S : Jacobi.AffineChart E₀}
+    {G : AGp (Sp S.H.E)} {Ev : G.VecExt} {ι₀ : Sp k ⟶ Sp S.H.E} {cartG : Cart ι₀ (model Gav) G}
+    {cart : Cart ι₀ V.E.total Ev.total}
+    (P : AbelianPrefix U hh hinj S G Ev ι₀ cartG cart) (hi : Complex.I ∈ E₀)
+    {N : FI} {c r : Type} [DecidableEq c] [Fintype c] [DecidableEq r] [Fintype r]
+    {Y : Panel 2 S.H N} {C₀ : Panel 2 S.H c} {R : Panel 2 S.H r}
+    (m : SpanMaps C₀ Y R P.A.F.P) (sound : Y.Sound) (growth : Coefficients.Moderate Y.P)
+    {w d : N → ℤ} (W : ∀ s j, (Y.fiber s).W j = std (-w) (-j))
+    (Fil : ∀ s, (Y.fiber s).F = push (Y.P s).val (std d))
+    {J : Hall} (f : Pass J S.H) (he : f.ψ.Etale) (hf : f.ψ.Finite)
+    (fourA : Period.LevelFour ((P.A.F.P.pull (Pass.id S.H)).pull f).toArithmeticSystem)
+    (fourY : Period.LevelFour (Y.pull f).toArithmeticSystem)
+    (u : (Panel.tate 2 J 0).Map (Y.pull f)) (hu : u.Mono)
+    (ay : CurveDetection.Anchor (Y.pull f)) :
+    Nonempty (SectorInputs U hh hinj) := by
+  obtain ⟨X, -⟩ := sector_inputs_preserve P hi m sound growth W Fil f he hf fourA fourY u hu ay
+  exact ⟨X⟩
+
+set_option maxHeartbeats 400000 in
+/-- Produce the sector inputs with an integral marking. After the common
+principal shrink, choose the integral panel before computing the spanning
+maps. The section then gives the very same incidence at the two anchors. -/
+theorem prefix_inputs_integral [Tangent.Current]
     [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o : U.At T)
     (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
     (hdim : 0 < AGp.dim (model Gav)) :
-    Nonempty (SectorInputs U hh hinj) := by
+    ∃ X : SectorInputs U hh hinj, X.A.Calibrated X.abVar := by
   classical
   have := GeometricPeriods.Tin.holds
   have := BettiExcision.assembled
@@ -244,8 +264,9 @@ theorem prefix_inputs [Tangent.Current]
   obtain ⟨u12, ua⟩ := IsUnit.mul_iff.mp unit
   obtain ⟨ur, ur₁⟩ := IsUnit.mul_iff.mp u12
   -- IV on `J`
-  obtain ⟨P', hy', hι', hZ'⟩ := P.away ⟨J, p.toHom, inlet⟩
-  obtain ⟨z', hz', ak⟩ := P'.anchors hi
+  obtain ⟨P₀, -, -, hZ₀⟩ := P.away ⟨J, p.toHom, inlet⟩
+  obtain ⟨P', eZ, ready⟩ := P₀.integralize
+  have hZ' := eZ.trans hZ₀
   -- I on `J`
   obtain ⟨I, c, l, z, eo, ea, j, links, hP, hQ, injH, frames⟩ := one J p lift ur
   have hQ' : I.Q ≫ j = sectionOf (H := J.H) G (Ev.p.pt _ P'.Z) := by
@@ -272,7 +293,23 @@ theorem prefix_inputs [Tangent.Current]
   obtain ⟨J₂, f, -, et, fin₂, fourA, fourY, v₂, hv₂, -, -, ay⟩ :=
     FermatAnchor.joint_level_anchor_of_smoothing (P'.A.F.P.pull (Pass.id J.H)) unit₁ hunit₁ hi
       eY Fil L.charted L.face M₀ L.poly
-  exact sector_inputs_of_level P' hi sm sound growth Wt Fil f et fin₂ fourA fourY v₂ hv₂ ay
+  obtain ⟨X, hX⟩ :=
+    sector_inputs_preserve P' hi sm sound growth Wt Fil f et fin₂ fourA fourY v₂ hv₂ ay
+  exact ⟨X, hX ready⟩
+
+set_option maxHeartbeats 400000 in
+/-- **The inputs of the displays from pieces I–IV** (#3672, #2920; trperiod 1092–1157,
+trmark 95–119). From the scalar open `U` with a point `o`, the generic field `K` and positive
+dimension (`hdim`, see #5215 for the recipe in the seed source), all inputs of
+`marked_sector_displays`, chosen before any order. The pieces are put together in the order of
+the module docstring; the last step is `sector_inputs_of_level`. -/
+theorem prefix_inputs [Tangent.Current]
+    [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o : U.At T)
+    (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
+    (hdim : 0 < AGp.dim (model Gav)) :
+    Nonempty (SectorInputs U hh hinj) := by
+  obtain ⟨X, -⟩ := prefix_inputs_integral o hh hinj hdim
+  exact ⟨X⟩
 
 set_option maxHeartbeats 400000 in
 /-- **The desk of the prefix** (#3672, #2920; trperiod 1129–1157, trmark 95–119). From the
