@@ -195,7 +195,7 @@ theorem booked_of_table (A : GL b.n (Word b.R))
   intro r τ
   exact booked_excursion r wet E m rep action count initial base c f x fibre sings start
     o pos centres size rows fun i =>
-      read_column (w := w) a m A rep action i (c.name i) _ (by
+      read_column (w := w) a m A rep action i (c.name i) (markedAt wet 1 (a.pos i).succ) (by
         rw [markedAt_aux wet 1 (zero i)]
         exact sample i)
 
