@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
-import SectionConjecture.LogBound.PlaneAnchor.ResidueFrame
+import SectionConjecture.LogBound.PlaneAnchor.KernelSpread
 import SectionConjecture.LogBound.PlaneAnchor.NodalNumerator
 import SectionConjecture.LogBound.PlaneAnchor.JoinedAdjoints
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
@@ -85,7 +85,90 @@ theorem generic_representative {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A
     ∃ P Q D, W.Representative (algebraMap H.A K) top v P Q D := by
   sorry
 
-/-- Reserved for oai-miner. Clear one denominator for the coefficients of W, T, Z, P, Q and D
+section Transfer
+
+variable {σ u} {T : Type} [CommRing T] [Algebra ℚ T]
+  {τ : H.A →+* T}
+  {w : IsUnit (infinityTest (τ ∘ W.a))}
+  {m : ℕ}
+
+/-- Node evaluations use the same universal split along both maps. -/
+private theorem map_nodes (f : R →+* T) (h : f.comp σ = τ) :
+    (W.nodeMatrix σ u).map f = W.nodeMatrix τ w := by
+  have eq : ∀ x, f (σ x) = τ x := DFunLike.congr_fun h
+  ext i j
+  rw [Matrix.map_apply, nodeMatrix, MvPolynomial.map_eval, nodeMatrix,
+    frameColumn_natural W.hd _ u _ w f (fun k => eq (W.a k))]
+  congr 2
+  funext k
+  fin_cases k <;> exact eq _
+
+omit [Algebra ℚ R] [Algebra ℚ T] in
+private theorem map_joining (f : R →+* T) (P : MvPolynomial (Fin 2) R) :
+    Polynomial.map f (onJoining P) = onJoining (MvPolynomial.map f P) := by
+  change Polynomial.mapRingHom f (onJoining P) = _
+  unfold onJoining
+  rw [map_eval₂Hom, eval₂Hom_map_hom]
+  apply eval₂Hom_congr _ _ rfl
+  · ext x
+    simp
+  · funext i
+    fin_cases i <;> simp
+
+/-- Transport the two polynomial identities before testing injectivity. -/
+private theorem map_equation (f : R →+* T) (h : f.comp σ = τ)
+    (v : FrameLabels d → R) (P Q D : MvPolynomial (Fin 2) R) :
+    W.Representative τ w (f ∘ v) (MvPolynomial.map f P)
+      (MvPolynomial.map f Q) (MvPolynomial.map f D) ↔
+    let F := dehom (form (σ ∘ W.a))
+    MvPolynomial.map f (∑ i, MvPolynomial.C (v i) *
+      frameColumn (chosenSplits W.hd (σ ∘ W.a) u) i) =
+      MvPolynomial.map f (P * pderiv 1 F - Q * pderiv 0 F + D * F) ∧
+    Polynomial.map f (onJoining P) = Polynomial.map f 0 := by
+  have eq : f ∘ σ ∘ W.a = τ ∘ W.a := funext fun i => DFunLike.congr_fun h (W.a i)
+  unfold Representative
+  simp only [map_sum, map_mul, MvPolynomial.map_C, map_sub, map_add, ← pderiv_map,
+    map_dehom, map_form, eq, map_joining, Polynomial.map_zero,
+    frameColumn_natural W.hd _ u _ w f (congrFun eq), Function.comp_apply]
+
+private def KernelData.push (b : W.KernelData σ u m) (f : R →+* T)
+    (h : f.comp σ = τ) : W.KernelData τ w m where
+  basis := b.basis.specialize f (W.map_nodes f h)
+  P j := MvPolynomial.map f (b.P j)
+  Q j := MvPolynomial.map f (b.Q j)
+  D j := MvPolynomial.map f (b.D j)
+  eqn j := by
+    apply (W.map_equation (u := u) f h (b.basis.W.col j) _ _ _).mpr
+    exact ⟨congrArg _ (b.eqn j).1, congrArg _ (b.eqn j).2⟩
+
+private theorem kernel_down (b : W.KernelData τ w m)
+    (f : R →+* T) (hf : Function.Injective f) (h : f.comp σ = τ)
+    (hw : ∀ i j, b.basis.W i j ∈ Set.range f)
+    (ht : ∀ i j, b.basis.T i j ∈ Set.range f)
+    (hz : ∀ i j, b.basis.Z i j ∈ Set.range f)
+    (hp : ∀ j, b.P j ∈ Set.range (MvPolynomial.map f))
+    (hq : ∀ j, b.Q j ∈ Set.range (MvPolynomial.map f))
+    (hd : ∀ j, b.D j ∈ Set.range (MvPolynomial.map f)) :
+    Nonempty (W.KernelData σ u m) := by
+  choose A ha using hw
+  choose B hb using ht
+  choose C₀ hc using hz
+  choose P hP using hp
+  choose Q hQ using hq
+  choose D hD using hd
+  let split := b.basis.reflect f hf (W.map_nodes (u := u) (w := w) f h)
+    (Matrix.of A) (Matrix.of B) (Matrix.of C₀)
+    (Matrix.ext ha) (Matrix.ext hb) (Matrix.ext hc)
+  refine ⟨split, P, Q, D, fun j => ?_⟩
+  have eq : f ∘ split.W.col j = b.basis.W.col j := funext fun i => ha i j
+  have hj := b.eqn j
+  rw [← eq, ← hP j, ← hQ j, ← hD j] at hj
+  have mapped := (W.map_equation (u := u) (w := w) f h _ _ _ _).mp hj
+  exact ⟨MvPolynomial.map_injective f hf mapped.1, Polynomial.map_injective f hf mapped.2⟩
+
+end Transfer
+
+/-- Clear one denominator for the coefficients of W, T, Z, P, Q and D
 and the infinity test. Over the corresponding localization the identities
 hold by injection into the fraction field. Specialize along each pass.
 Use frameColumn_natural for the actual universal choice of columns.
@@ -97,7 +180,39 @@ theorem kernel_away {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A K]
     ∃ a : H.A, H.eval s₀ a ≠ 0 ∧
       ∀ {J : Hall} (r : W.Restriction J), IsUnit (r.p.ψ a) →
         Nonempty (W.KernelData r.p.ψ r.inf m) := by
-  sorry
+  classical
+  let : IsDomain H.A := Function.Injective.isDomain (H.eval s₀) gen
+  let coeffs (P : Fin m → MvPolynomial (Fin 2) K) :=
+    Finset.univ.biUnion fun j => (P j).coeffs
+  let s := Finset.univ.image (fun ij : FrameLabels d × Fin m => b.basis.W ij.1 ij.2) ∪
+    Finset.univ.image (fun ij : Fin m × FrameLabels d => b.basis.T ij.1 ij.2) ∪
+    Finset.univ.image (fun ij : FrameLabels d × ((S.o ⊕ S.a) ⊕ Unit) => b.basis.Z ij.1 ij.2) ∪
+    coeffs b.P ∪ coeffs b.Q ∪ coeffs b.D
+  have ne : algebraMap H.A K (infinityTest W.a) ≠ 0 := by
+    rw [map_infinityTest]
+    exact top.ne_zero
+  obtain ⟨a, ha, unit, f, inj, hf, hs⟩ := denominator_for _ ne s
+  let L := Localization.Away a
+  let φ := algebraMap H.A L
+  have u : IsUnit (infinityTest (φ ∘ W.a)) := by
+    rw [← map_infinityTest]
+    exact unit
+  have lift (P : Fin m → MvPolynomial (Fin 2) K) (incl : (coeffs P : Set K) ⊆ Set.range f)
+      (j : Fin m) : P j ∈ Set.range (MvPolynomial.map f) := by
+    apply MvPolynomial.mem_range_map_iff_coeffs_subset.mpr
+    intro x hx
+    exact incl (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, hx⟩)
+  simp only [s, Finset.coe_union, Set.union_subset_iff] at hs
+  obtain ⟨⟨⟨⟨⟨hw, ht⟩, hz⟩, hp⟩, hq⟩, hd⟩ := hs
+  obtain ⟨c⟩ := W.kernel_down (u := u) b f inj hf
+    (fun i j => hw (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (fun i j => ht (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (fun i j => hz (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (lift _ hp) (lift _ hq) (lift _ hd)
+  refine ⟨a, fun e => ha (gen (e.trans (map_zero _).symm)), ?_⟩
+  intro J r h
+  exact ⟨KernelData.push W c (IsLocalization.Away.lift a h)
+    (IsLocalization.Away.lift_comp a h)⟩
 
 /-- Read the splitting after evaluation at a complex mark. The coordinate
 map T gives the inverse on the kernel and its zero entries give the
