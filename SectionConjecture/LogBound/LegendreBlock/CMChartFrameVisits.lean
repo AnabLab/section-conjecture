@@ -166,7 +166,8 @@ theorem Prescribed.at_mark
     rw [visitGrade_labels (b := b) (w := w) F level size E s o.pos col, one_mul]
   have trip := pick wet cl θ s (m := p.mark s.atMark) (C.W.dock rfl) shift dock
     f x ht sings start centres det red
-  simp only [one, one_mul, lab] at trip
+  dsimp only at trip
+  rw [one, one_mul, lab] at trip
   obtain ⟨v, names, frame, last, ref, same, lifts, eq⟩ := trip
   exact ⟨⟨visitGrade_regular (b := b) E s plays 1 shift, lab, hit, last, v, names,
     frame, ref, same, lifts, eq⟩⟩
