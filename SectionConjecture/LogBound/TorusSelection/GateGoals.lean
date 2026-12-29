@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.TorusSelection.PriceWithInk
 import SectionConjecture.LogBound.TorusSelection.JointNonempty
 import SectionConjecture.LogBound.TorusSelection.StagePlan
 import SectionConjecture.LogBound.TorusSelection.StagePlanOK
+import SectionConjecture.LogBound.TorusSelection.OriginalAt
 import SectionConjecture.LogBound.TorusSelection.StageRegister
 import SectionConjecture.LogBound.SeedBridge.MarkedOrigin
 import SectionConjecture.LogBound.AbelianPanel.IntegralChoice
@@ -18,13 +19,15 @@ all before `Local` and the model. `Certificates.target_of_stages` and `seed_gate
 (`GateStages`, #5463) prove `Target l` from `SeedGateInputsAt` at every stage. Here:
 
 * `StagePlan σ ε a n` (`StagePlan.lean`) records the plan data at the stage `a`
-  (section-manager #542427), and `StagePlanOK` says they are those of the shared source;
+  (section-manager #542427), and `OriginalPlanOK` says they are those of a stage order of the
+  shared source whose own display has the jet equation and the rank tests (`OriginalAt`);
 * `StagePlan.RulesWith`: on the realization of worker-3's `with_tables` for those data, the
   register calibration and rules priced by the menus with their banks and trials at `a`
   (`StageRules`);
 * the open goal, `calibrated_rules` (reserved): the rules hold for the plan of a stage order of
-  the marked origin, with the calibration of all its actual reference windows (`IssuedPrefix`);
-* `stage_rules` (from `calibrated_rules`) and `stage_plan` (worker-3's `stage_plan_ok`): the
+  the marked origin with `OriginalAt`, with the calibration of all its actual reference windows
+  (`IssuedPrefix`);
+* `stage_rules` (from `calibrated_rules`) and `stage_plan` (worker-3's `original_plan_ok`): the
   rules hold for plan data of the shared source, and there are such data at every stage;
 * `seed_gate_inputs_of_stage_rules` gives `SeedGateInputsAt` from `StageRules`, with
   `good := ModelCert.CompactAt`: the opens from `SeedSite.opens_compact` (#5371), `pay` from
@@ -390,8 +393,9 @@ variable {L : Type} [Field L] [CharZero L] [Algebra k L]
 
 include overK algK constK chartK chartL in
 /-- **Goal 1: the rules at one stage** (reserved: logbound-helper-3, who assembles it from its
-owners). For plan data `D` of the shared source at the stage `a` (`StagePlanOK`), the rules hold
-at the stage (`StagePlan.Rules`):
+owners). For the plan of a stage order `w` of the shared source at the stage `a` whose own
+display has the jet equation and the rank tests (`w.OriginalAt`, needed for the calibration at
+the original reference; worker-3 #5678, oai-miner #580451), the rules hold at the stage:
 * the register calibration: worker-3 (`StageOrder.prefix_at`);
 * `menu`, `floor`, `probe`: worker-3 (#5360, #5429);
 * `Ru.ordOk` and the ordinary banks: logbound-helper-2 and section-worker-2;
@@ -405,7 +409,8 @@ theorem calibrated_rules {a : StageAt e}
     (O : MarkedOrigin A) (integral : A.A.Calibrated A.abVar)
     (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
     (hε : 0 < ε)
-    (w : StageOrder (U := U) (K := K) (algebraMap k ℂ) ε O.tests O.source O.closed a n) :
+    (w : StageOrder (U := U) (K := K) (algebraMap k ℂ) ε O.tests O.source O.closed a n)
+    (original : w.OriginalAt) :
     w.toPlan.RulesWith w.IssuedPrefix := by
   sorry
 
@@ -418,12 +423,12 @@ theorem stage_rules {a : StageAt e}
     (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
     (hε : 0 < ε)
     (D : StagePlan (algebraMap k ℂ) ε (d := initialDesk O.D) (Bt := O.tests)
-      (U := U) (K := K) a n) (hD : StagePlanOK O.source O.closed D) :
+      (U := U) (K := K) a n) (hD : OriginalPlanOK O.source O.closed D) :
     D.Rules := by
-  obtain ⟨w, rfl⟩ := hD
+  obtain ⟨w, rfl, original⟩ := hD
   intro r hr R C keep tours readings inhabited u₀
   obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, ok, -⟩ :=
-    calibrated_rules O integral a₀ one hε w r hr R C keep tours readings u₀
+    calibrated_rules O integral a₀ one hε w original r hr R C keep tours readings u₀
   exact ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, ok, trivial⟩
 
 set_option maxHeartbeats 400000 in
@@ -434,8 +439,9 @@ theorem stage_plan (O : MarkedOrigin A) (a₀ : U.At 0)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) (hε : 0 < ε)
     (a : StageAt e) :
     ∃ D : StagePlan (algebraMap k ℂ) ε (d := initialDesk O.D) (Bt := O.tests)
-      (U := U) (K := K) a n, StagePlanOK O.source O.closed D := by
-  refine stage_plan_ok O.offers O.closed (fun w => (O.alg w).restrictScalars K) ?_ a₀ n hε a
+      (U := U) (K := K) a n, OriginalPlanOK O.source O.closed D := by
+  refine original_plan_ok O.offers O.closed O.fixed (fun w => (O.alg w).restrictScalars K) ?_ a₀ n
+    hε a
   rw [← IsScalarTower.algebraMap_eq k _ K, ← IsScalarTower.algebraMap_eq k K ℂ]
 
 set_option maxHeartbeats 400000 in
