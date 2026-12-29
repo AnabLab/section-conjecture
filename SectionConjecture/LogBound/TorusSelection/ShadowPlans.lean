@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.TorusSelection.DisplayTowers
-import SectionConjecture.LogBound.SeedEstimates.TowerShadow
+import SectionConjecture.LogBound.SeedEstimates.SectionShadow
 
 /-!
 # Shadowed towers of the displayed equations
@@ -49,13 +49,14 @@ variable {K₁ : Type} [Field K₁] [Algebra K K₁]
     (δ : Ed.1.A →+* B₀.ring) (e : K₁ →+* ℂ)
     (hz : ∀ x : k, (e.comp B₀.M.genericPoint) (B₀.spreadChart (MvPolynomial.C x)) = σ x)
 set_option maxHeartbeats 400000 in
-/-- Retain the systems of loops at the desk selected by the common
+/-- Retain the sections, arithmetic turns and systems of loops at the desk selected by the common
 generic point. The list is finite before any extra origins are chosen.
 Use `display_towers_for` with the origins of these very plans. -/
-theorem display_shadow_plans
+theorem display_section_plans
     (hd : (e.comp B₀.M.genericPoint).comp δ = (Ed.1 : Hall).a.toRingHom) :
     ∃ (M : ℕ) (plans : ∀ j, DisplayTower s B₀ δ e hz M j),
-      (∀ j, (displayAssembly s j).fee ≤ M) ∧ ∀ j, (plans j).Shadowed := by
+      (∀ j, (displayAssembly s j).fee ≤ M) ∧ (∀ j, (plans j).Shadowed) ∧
+        ∀ j, (plans j).HasSections := by
   classical
   obtain ⟨M, cost⟩ := (Set.finite_range (fun j => (displayAssembly s j).fee)).bddAbove
   have fee (j) : (displayAssembly s j).fee ≤ M := cost ⟨j, rfl⟩
@@ -63,15 +64,69 @@ theorem display_shadow_plans
     rw [hd]
     exact congrArg (fun x => Sol.toRingHom x) (Ed.1 : Hall).loc_zero
   have := B₀.M.domain
-  have pick (j : DisplayCode s) : ∃ t : DisplayTower s B₀ δ e hz M j, t.Shadowed := by
-    let q := Ordinary.requests.{0,0} (s j.1).plan (s j.1).allowed j.2
-    obtain ⟨v⟩ := (displayAssembly s j).chart q.template
-    obtain ⟨t, _, ht⟩ := (displayAssembly s j).tower_shadow σ hz δ v (fee j)
+  have pick (j : DisplayCode s) : ∃ t : DisplayTower s B₀ δ e hz M j,
+      t.Shadowed ∧ t.HasSections :=
+    (displayAssembly s j).section_shadow σ hz δ (fee j)
       B₀.spreadChart_etale
       (RingHom.Etale.of_bijective (f := RingHom.id B₀.ring[X]) Function.bijective_id)
       (RingHom.comp_id _) _ hd₀
-    exact ⟨t, ht⟩
-  exact ⟨M, fun j => (pick j).choose, fee, fun j => (pick j).choose_spec⟩
+  exact ⟨M, fun j => (pick j).choose, fee, fun j => (pick j).choose_spec.1,
+    fun j => (pick j).choose_spec.2⟩
+
+set_option maxHeartbeats 400000 in
+/-- Retain the systems of loops at the desk selected by the common
+generic point. The list is finite before any extra origins are chosen.
+Use `display_towers_for` with the origins of these very plans. -/
+theorem display_shadow_plans
+    (hd : (e.comp B₀.M.genericPoint).comp δ = (Ed.1 : Hall).a.toRingHom) :
+    ∃ (M : ℕ) (plans : ∀ j, DisplayTower s B₀ δ e hz M j),
+      (∀ j, (displayAssembly s j).fee ≤ M) ∧ ∀ j, (plans j).Shadowed := by
+  obtain ⟨M, plans, fee, shadow, _⟩ := display_section_plans s B₀ δ e hz hd
+  exact ⟨M, plans, fee, shadow⟩
+
+variable [Algebra K ℂ]
+
+set_option maxHeartbeats 400000 in
+/-- Use the prescribed equations of the marked sections on the same
+centre as all the individual slot seeds. The comparison identifies
+the desk map on which the turn and the face are both read. -/
+theorem display_section_towers [FiniteDimensional K K₁] (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ) :
+    let q := fun j => Ordinary.requests.{0, 0} (s j).plan (s j).allowed
+    ∃ (L : IntermediateField K ℂ) (_ : Algebra K₁ L) (_ : IsScalarTower K K₁ L)
+      (H : Centre U (2 * p) K L) (δ' : Ed.1.A →+* H.ring),
+      FiniteDimensional K L ∧ Nonempty H.Fibre ∧ Nat.card H.Fibre = Module.finrank K L ∧
+      IsUnit ((H.chart.y i).val - 1) ∧
+      H.M.e.comp δ' = (algebraMap K₁ L).comp δ₀ ∧
+      Function.Injective δ' ∧ (∀ x, IsUnit (δ x) → IsUnit (δ' x)) ∧
+      (∃ (M : ℕ) (plans : ∀ j, DisplayTower s B₀ δ e hz M j),
+        (∀ j, (displayAssembly s j).fee ≤ M) ∧
+        (∀ j, (plans j).Shadowed) ∧ (∀ j, (plans j).HasSections) ∧
+        ∃ cmp : TupleOrigin.Comparisons B₀ e (fun j => (plans j).origin) H,
+          cmp.incl.comp δ = δ') ∧
+      ∃ S : SeedSpread H σ, letI : TopologicalSpace H.Fibre := ⊥;
+        ∃ (A : S.Actual) (occ : S.Λ ≃ Σ j, Σ c, (q j c).Slot),
+          let req := fun x => (q (occ x).1 (occ x).2.1).ask (occ x).2.2
+          ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x))
+            (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
+            (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j) (req x).Y.V
+              (carr x).left (carr x).right)
+            (m : H.Fibre → (Ed.1 : Hall).Mark),
+            Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
+            S.Central req carr δ' ∧ S.DeskMarked req carr δ' m := by
+  intro q
+  have hd : (e.comp B₀.M.genericPoint).comp δ = (Ed.1 : Hall).a.toRingHom := by
+    rw [RingHom.comp_assoc, hB₀, hδ₀]
+  obtain ⟨M, plans, fee, shadow, sections⟩ := display_section_plans s B₀ δ e hz hd
+  obtain ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units, ⟨cmp, desk⟩, slots⟩ :=
+    display_towers_for s B₀ δ e a i δ₀ hB₀ he hδ₀ hK (fun j => (plans j).origin)
+  exact ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units,
+    ⟨M, plans, fee, shadow, sections, cmp, desk⟩, slots⟩
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
