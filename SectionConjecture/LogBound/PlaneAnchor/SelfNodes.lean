@@ -86,13 +86,13 @@ private theorem curve_congr (W : S.Source d) {s t : (Sp H.A).pt ℂ} {y : S.C.pt
   rw [Subtype.ext h]
 
 /-- A point of the plane image is determined by its plane coordinates. -/
-private theorem plane_injective (W : S.Source d) (s : (Sp H.A).pt ℂ) :
+theorem plane_injective (W : S.Source d) (s : (Sp H.A).pt ℂ) :
     Function.Injective fun z : S.Z.pt s => (model W.a).incl ((W.m.hom.an s) z) := by
   apply ((model W.a).injective_incl s).comp
   exact W.m.hom.pt_bijective.1
 
 /-- At the generic mark, the node with label `i` is represented by the complex vector `ν i`. -/
-private theorem node_rep (W : S.Source d) (i : ((S.o ⊕ S.a) ⊕ Unit) ⊕ Unit)
+theorem node_rep (W : S.Source d) (i : ((S.o ⊕ S.a) ⊕ Unit) ⊕ Unit)
     (w : (SFT.base (Sp H.A)).pt (Sp.pt (H.loc s₀).toRingHom)) :
     PSpace.Rep ((model W.a).incl ((W.m.hom.an _)
       (planeNode S.φ S.ℓ S.r S.b S.k S.Q S.P S.jQ S.jP i w)))
