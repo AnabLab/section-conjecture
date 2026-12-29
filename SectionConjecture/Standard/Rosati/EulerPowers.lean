@@ -65,22 +65,19 @@ theorem polar_power {k : Type} [Field k] [IsAlgClosed k] {A D : AGp (Sp k)} {P :
   have hn' : AGp.Isogeny (n : A.End) := by
     rw [AGp.end_natCast]
     exact AGp.DualTheory.mul hA n hn.ne'
-  have hmul : AGp.Hom.degree (n : A.End) = n ^ (2 * d) := by
-    obtain ⟨ℓ, _, hℓ⟩ := FFPoly.exists_ell k
-    have h := TateDegree.det_rationalTate_of_isogeny hℓ hA (n : A.End) hn'
-    rw [AGp.natCast_pt, map_nsmul, Tate.map_id, ← Nat.cast_smul_eq_nsmul ℚ_[ℓ],
-      LinearMap.det_smul, TateDegree.finrank_rationalTate hℓ hA hd, LinearMap.det_id, mul_one] at h
-    exact_mod_cast h.symm
+  obtain ⟨ℓ, _, hℓ⟩ := FFPoly.exists_ell k
+  have hmul := TateDegree.degree_natCast hℓ hA hd n hn'
   refine ⟨hn'.comp hi, hln, ?_⟩
   rw [AGp.IsogenyTheory.degree_comp hA hA hP.right hn' hi, hmul]
 
 /-- The Euler characteristic of an ample line bundle is positive and scales with the
-dimension under tensor powers, given Milne, *Abelian Varieties*, Theorem 13.3(a). -/
-theorem euler_powers {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA : A.AbVar)
+dimension under tensor powers. It suffices to know the square formula up to a
+constant depending only on the chosen dual pair. -/
+theorem euler_powers_of_scaled_degree {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA : A.AbVar)
     {d : ℕ} (hd : ∀ x, A.alg.π.rdim x = d)
     (hdeg : ∀ {D : AGp (Sp k)} {P : AGp.Bi A D}, AGp.IsDual A D P →
-      ∀ (L : A.alg.X.Line), L.IsAmple → ∀ (l : A ⟶ D), AGp.PolarEquation P (A.alg.X.pic L) l →
-        (l.degree : ℤ) = (L.euler A.alg.π) ^ 2)
+      ∃ c : ℤ, ∀ (L : A.alg.X.Line), L.IsAmple → ∀ (l : A ⟶ D), AGp.PolarEquation P (A.alg.X.pic L) l →
+        (l.degree : ℤ) * c = (L.euler A.alg.π) ^ 2)
     (L : A.alg.X.Line) (hL : L.IsAmple) :
     0 < L.euler A.alg.π ∧ ∀ m : ℕ, 0 < m →
       ((L ^ m).euler A.alg.π : ℚ) = (m : ℚ) ^ d * (L.euler A.alg.π : ℚ) := by
@@ -93,7 +90,22 @@ theorem euler_powers {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA :
   have hi := AGp.IsogenyTheory.of_finite hP.left hP.right l
     (hl.finite hP.bi hP.left hL) (AGp.DualTheory.dim hP).le
   obtain ⟨-, hln, hmul⟩ := polar_power hP L hi hl hd n hn
-  rw [← hdeg hP _ (hL.pow hn) _ hln, hmul, Nat.cast_mul, Nat.cast_pow,
-    hdeg hP L hL l hl, mul_pow, ← pow_mul, Nat.mul_comm d 2]
+  obtain ⟨c, hc⟩ := hdeg hP
+  rw [← hc _ (hL.pow hn) _ hln, hmul, Nat.cast_mul, Nat.cast_pow, mul_assoc,
+    hc L hL l hl, mul_pow, ← pow_mul, Nat.mul_comm d 2]
+
+/-- The Euler characteristic of an ample line bundle is positive and scales with the
+dimension under tensor powers, given Milne, *Abelian Varieties*, Theorem 13.3(a). -/
+theorem euler_powers {k : Type} [Field k] [IsAlgClosed k] {A : AGp (Sp k)} (hA : A.AbVar)
+    {d : ℕ} (hd : ∀ x, A.alg.π.rdim x = d)
+    (hdeg : ∀ {D : AGp (Sp k)} {P : AGp.Bi A D}, AGp.IsDual A D P →
+      ∀ (L : A.alg.X.Line), L.IsAmple → ∀ (l : A ⟶ D), AGp.PolarEquation P (A.alg.X.pic L) l →
+        (l.degree : ℤ) = (L.euler A.alg.π) ^ 2)
+    (L : A.alg.X.Line) (hL : L.IsAmple) :
+    0 < L.euler A.alg.π ∧ ∀ m : ℕ, 0 < m →
+      ((L ^ m).euler A.alg.π : ℚ) = (m : ℚ) ^ d * (L.euler A.alg.π : ℚ) := by
+  apply euler_powers_of_scaled_degree hA hd _ L hL
+  intro D P hP
+  exact ⟨1, fun M hM l hl => (mul_one _).trans (hdeg hP M hM l hl)⟩
 
 end SectionConjecture.Standard.Rosati

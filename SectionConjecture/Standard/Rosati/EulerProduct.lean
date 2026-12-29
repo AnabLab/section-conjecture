@@ -47,6 +47,22 @@ private theorem eval_neg_one_euler (Q : Polynomial ℚ)
   rw [← shift, eval_comp, eval_add, eval_X, eval_one, neg_add_cancel]
   simpa only [Nat.cast_zero, pow_zero, mul_one] using hT 0
 
+private theorem euler_product_polynomial {a : ℤ} {d : ℕ}
+    (h : ∀ n : ℕ, 0 < n →
+      (L ^ n).euler π * ((L ^ n)⁻¹).euler π = (n : ℤ) ^ d * a) :
+    ∃ Q R : Polynomial ℚ, (∀ n : ℕ, Q.eval (n : ℚ) = ((L ^ n).euler π : ℚ)) ∧
+      (∀ n : ℕ, R.eval (n : ℚ) = (((L⁻¹) ^ n).euler π : ℚ)) ∧
+      Q * R = X ^ d * C (a : ℚ) := by
+  obtain ⟨Q, hQ⟩ := exists_twist_euler_polynomial π 1 L
+  obtain ⟨R, hR⟩ := exists_twist_euler_polynomial π 1 L⁻¹
+  simp only [one_mul] at hQ
+  simp only [one_mul] at hR
+  refine ⟨Q, R, hQ, hR, ?_⟩
+  apply Polynomial.eq_of_eventually_eval_natCast_eq
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [eval_mul, hQ, hR, inv_pow, eval_mul, eval_pow, eval_X, eval_C]
+  exact_mod_cast h n hn
+
 /-- It suffices to compute the product of the two Euler characteristics on
 positive tensor powers. The absolute value absorbs the sign from the
 cohomological degree of the Poincaré bundle. -/
@@ -54,15 +70,7 @@ theorem sq_of_euler_inverse_product {a : ℤ} {d : ℕ} (ha : a ≠ 0)
     (h : ∀ n : ℕ, 0 < n →
       (L ^ n).euler π * ((L ^ n)⁻¹).euler π = (n : ℤ) ^ d * a) :
     |a| = (L.euler π) ^ 2 := by
-  obtain ⟨Q, hQ⟩ := exists_twist_euler_polynomial π 1 L
-  obtain ⟨R, hR⟩ := exists_twist_euler_polynomial π 1 L⁻¹
-  simp only [one_mul] at hQ
-  simp only [one_mul, inv_pow] at hR
-  have prod : Q * R = X ^ d * C (a : ℚ) := by
-    apply Polynomial.eq_of_eventually_eval_natCast_eq
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    rw [eval_mul, hQ, hR, eval_mul, eval_pow, eval_X, eval_C]
-    exact_mod_cast h n hn
+  obtain ⟨Q, R, hQ, -, prod⟩ := euler_product_polynomial π L h
   have hs := eval_sq_of_monomial (by exact_mod_cast ha) prod
   have h₁ := hQ 1
   rw [Nat.cast_one, pow_one] at h₁
@@ -71,5 +79,22 @@ theorem sq_of_euler_inverse_product {a : ℤ} {d : ℕ} (ha : a ≠ 0)
   have eq := h 1 zero_lt_one
   rw [Nat.cast_one, one_pow, one_mul, pow_one] at eq
   rw [← eq, abs_mul, ← (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq, ← sq, sq_abs]
+
+/-- The same comparison without a nonvanishing assumption. If either
+polynomial vanishes, evaluation at one or minus one gives `χ(L) = 0`. -/
+theorem sq_of_euler_product {a : ℤ} {d : ℕ}
+    (h : ∀ n : ℕ, 0 < n →
+      (L ^ n).euler π * ((L ^ n)⁻¹).euler π = (n : ℤ) ^ d * a) :
+    |a| = (L.euler π) ^ 2 := by
+  by_cases ha : a = 0
+  · obtain ⟨Q, R, hQ, hR, prod⟩ := euler_product_polynomial π L h
+    have hz : (L.euler π : ℚ) = 0 := by
+      rw [ha, Int.cast_zero, map_zero, mul_zero, mul_eq_zero] at prod
+      rcases prod with h | h
+      · simpa only [h, eval_zero, pow_one] using (hQ 1).symm
+      · simpa only [h, eval_zero, inv_inv] using (eval_neg_one_euler π L⁻¹ R hR).symm
+    have hL : L.euler π = 0 := by exact_mod_cast hz
+    simp [ha, hL]
+  exact sq_of_euler_inverse_product π L ha h
 
 end SectionConjecture.Standard.Rosati
