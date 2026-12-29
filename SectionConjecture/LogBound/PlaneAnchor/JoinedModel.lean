@@ -412,4 +412,58 @@ theorem joinedForm_lift [Algebra K ℂ] [Smooth V.π] [IsProjective V.π]
   obtain ⟨ℓ, hℓ⟩ := lift_of_eval _ _ _ hline
   exact ⟨φ, ℓ, hφ, hℓ⟩
 
+open scoped DualNumber
+
+private theorem eval_chart_dual (t : Fin 3 → ℂ[ε]) (ht : (t 1).snd = 0)
+    (F : MvPolynomial (Fin 3) ℂ) :
+    let E := MvPolynomial.eval₂Hom (algebraMap ℂ ℂ[ε]) t
+    let e := MvPolynomial.eval fun i => (t i).fst
+    (E F).fst = e F ∧
+      (E F).snd = (t 0).snd * e (MvPolynomial.pderiv 0 F) +
+        (t 2).snd * e (MvPolynomial.pderiv 2 F) := by
+  induction F using MvPolynomial.induction_on with
+  | C a =>
+    simp [TrivSqZeroExt.algebraMap_eq_inl]
+  | add p q hp hq =>
+    dsimp only at hp hq ⊢
+    constructor
+    · simp only [map_add, TrivSqZeroExt.fst_add, hp.1, hq.1]
+    · simp only [map_add, TrivSqZeroExt.snd_add, hp.2, hq.2]
+      ring
+  | mul_X p i hp =>
+    dsimp only at hp ⊢
+    have hXi : MvPolynomial.eval₂Hom (algebraMap ℂ ℂ[ε]) t (MvPolynomial.X i) = t i :=
+      MvPolynomial.eval₂_X _ _ _
+    rw [map_mul, hXi, TrivSqZeroExt.fst_mul, DualNumber.snd_mul, hp.1, hp.2]
+    constructor
+    · simp only [map_mul, MvPolynomial.eval_X]
+    · simp only [MvPolynomial.pderiv_mul, map_add, map_mul, MvPolynomial.eval_X]
+      fin_cases i <;> simp [MvPolynomial.pderiv_X, ht] <;> ring
+
+/-- At a critical zero on the affine chart, the joined equation vanishes on every
+first-order variation of the two affine coordinates. -/
+theorem joinedForm_jet {σ : K →+* ℂ} {m : ℕ} {H G : K[X][X]} (hc : ChartDegrees m H G)
+    (x y : ℂ)
+    (h0 : MvPolynomial.eval ![y, 1, x] (form (σ ∘ joinedForm H (m + 1))) = 0)
+    (h1 : MvPolynomial.eval ![y, 1, x]
+      (MvPolynomial.pderiv 0 (form (σ ∘ joinedForm H (m + 1)))) = 0)
+    (h2 : MvPolynomial.eval ![y, 1, x]
+      (MvPolynomial.pderiv 2 (form (σ ∘ joinedForm H (m + 1)))) = 0)
+    (u v : ℂ) :
+    (X * H).eval₂ (eval₂RingHom ((algebraMap ℂ ℂ[ε]).comp σ) (⟨x, u⟩ : ℂ[ε]))
+      (⟨y, v⟩ : ℂ[ε]) = 0 := by
+  let t : Fin 3 → ℂ[ε] := ![⟨y, v⟩, 1, ⟨x, u⟩]
+  have e : (fun i => (t i).fst) = ![y, 1, x] := by
+    funext i
+    fin_cases i <;> rfl
+  have he := eval_chart_dual t rfl (form (σ ∘ joinedForm H (m + 1)))
+  dsimp only at he
+  rw [e, h0, h1, h2, mul_zero, mul_zero, add_zero] at he
+  calc
+    _ = MvPolynomial.eval₂ ((algebraMap ℂ ℂ[ε]).comp σ) t (form (joinedForm H (m + 1))) :=
+      (eval_joined_chart _ hc.attach _ _).symm
+    _ = MvPolynomial.eval₂ (algebraMap ℂ ℂ[ε]) t (form (σ ∘ joinedForm H (m + 1))) := by
+      rw [← MvPolynomial.eval₂_map, map_form]
+    _ = 0 := TrivSqZeroExt.ext he.1 he.2
+
 end SectionConjecture.LogBound.PlaneAnchor.JoiningSection
