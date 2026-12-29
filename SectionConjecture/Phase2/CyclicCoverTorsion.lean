@@ -3,6 +3,7 @@ import SectionConjecture.Curves.Pi1
 import SectionConjecture.Phase2.NodeAnnulusDetection
 import SectionConjecture.Phase2.NodeAnnulusLifting
 import SectionConjecture.Phase2.NodeAnnulusNormClass
+import SectionConjecture.Phase2.OuterNorm.Existence
 import SectionConjecture.Phase2.NodeAnnulusTwo
 import SectionConjecture.Phase2.NodeAnnulusSlope
 
@@ -32,17 +33,29 @@ Write `L = 1 + X^ℓ`, take two distinct roots `a = η` and `b`, and put
 `P = J P₁ + u^(q-1)e` and `H = J H₁ + u c` for affine polynomials `e,c`.
 In the reduction take `P = (X-b)(X-a)^(q-1)Q^q` and
 `P+LB = (X-a)(X-b)^(q-1)R^q`. Interpolate so they agree at the other
-roots of `L`. The remaining steps are to isolate this solution after
-fixing evaluations, and lift the square system, dividing the norm equation
-and its first derivative at the two roots by `u^q` and `u^(q-1)`,
-respectively. This needs further decomposition. -/
+roots of `L`. Fixing evaluations isolates this solution. To lift it we
+divide the norm equation and its first derivative at the two roots by
+`u^q` and `u^(q-1)`, respectively. The resulting system is square, and
+isolation suffices even when the Jacobian matrix is singular. -/
 theorem exists_outer_norm [CharZero k] (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
     (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
     (ho : Odd ℓ) (hne : ℓ ≠ p) (q : ℕ) (hq : q.Prime) (hq₂ : q ≠ 2) (hqt : q ≠ ℓ)
     (α : Kbar k F) (hα : α ≠ 0) (hα1 : W.valuation (α : Ω F) < 1)
     (η : Kbar k F) (hη : η ^ ℓ = -1) : NodeAnnulus.HasOuterNorm W α η ℓ q := by
-  sorry
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let : Algebra ℚ_[p] (Kbar k F) := ((algebraMap k (Kbar k F)).comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k (Kbar k F) := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic ℚ_[p] (Kbar k F) := Algebra.IsAlgebraic.trans ℚ_[p] k (Kbar k F)
+  have hℓ1 : W.valuation (ℓ : Ω F) = 1 :=
+    Standard.CyclicNorm.valuation_natCast_eq_one W (p := p) (W.mem_nonunits_iff_or.mpr (.inr hp))
+      fun h ↦ hne ((Nat.prime_dvd_prime_iff_eq Fact.out hℓ).mp h).symm
+  have hℓ2 : 2 < ℓ := by
+    obtain ⟨m, hm⟩ := ho
+    have := hℓ.two_le
+    omega
+  exact OuterNorm.exists_norm (K := Kbar k F) (p := p) W hW hp hℓ2 hℓ1
+    (lt_of_le_of_ne hq.two_le (Ne.symm hq₂)) hα1 hη
 
 /-- **Detect a prime on the chosen branch.** In §5 of *The p-adic section
 conjecture* (6 October 2026), proof of `prop:arbitrary-roots`, choose a single
