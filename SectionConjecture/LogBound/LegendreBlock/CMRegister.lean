@@ -40,6 +40,21 @@ variable {b : TensorBand} {w : CuspRoute Unit}
 
 local notation "deck" => onLevel (b := b) (w := w) F level
 
+private theorem carries_factor (q : C.W.Route (C.W.loc s) (C.W.loc t))
+    (u v g : w.M.G)
+    (factor : g = v * level.deck (ArithmeticSystem.toDigitRing n (I.trZ s t q)) * u⁻¹) :
+    Carries (b := b) (w := w) F level q u v g := by
+  have eq : level.deck.symm g = level.deck.symm v *
+      ArithmeticSystem.toDigitRing n (I.trZ s t q) * (level.deck.symm u)⁻¹ := by
+    rw [factor, map_mul, map_mul, map_inv, level.deck.symm_apply_apply]
+  have carry : (F.T n).pushSol (level.deck.symm g)
+      (q.sol ((F.T n).pushSol (level.deck.symm u) (F.frame n s))) =
+      (F.T n).pushSol (level.deck.symm v) (F.frame n t) := by
+    exact (LevelTorsors.edge_discrepancy (F.T n) q _ _
+      (ArithmeticSystem.toDigitRing n (I.trZ s t q)) _ _ _ (F.tr_frame n s t q)).mpr eq
+  unfold Carries
+  rw [← level.deck.apply_symm_apply g, level.push, ← Torsor.pushSol_toRingHom, carry]
+
 /-- Compare the two full frames before restricting any labels. Both
 dock transports cancel, including on a repeated visit with a different
 mark over the same point. Only the two issued shifts remain. -/
@@ -66,17 +81,7 @@ theorem carries_between (D D' : GL b.n ℤ_[2]) :
       group
     unfold g u v
     rw [inv_inv, ← map_inv, ← map_mul, ← map_mul, eq]
-  have carry : (F.T n).pushSol (level.deck.symm g)
-      (q.sol ((F.T n).pushSol (level.deck.symm u) (F.frame n s))) =
-      (F.T n).pushSol (level.deck.symm v) (F.frame n t) := by
-    apply (LevelTorsors.edge_discrepancy (F.T n) q _ _
-      (ArithmeticSystem.toDigitRing n (I.trZ s t q)) _ _ _ (F.tr_frame n s t q)).mpr
-    rw [factor, map_mul, map_mul, map_inv]
-    exact congrArg (fun z => level.deck.symm v * z * (level.deck.symm u)⁻¹)
-      (level.deck.symm_apply_apply _)
-  change w.M.F.push g ((q.sol ((F.T n).pushSol (level.deck.symm u)
-    (F.frame n s))).toRingHom.comp level.read.toRingHom) = _
-  rw [← level.deck.apply_symm_apply g, level.push, ← Torsor.pushSol_toRingHom, carry]
+  exact carries_factor (b := b) (w := w) F level q u v g factor
 
 end SeedEstimates.CuspRoute
 
