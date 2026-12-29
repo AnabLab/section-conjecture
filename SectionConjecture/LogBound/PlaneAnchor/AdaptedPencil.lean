@@ -5,6 +5,9 @@ import SectionConjecture.LogBound.PlaneAnchor.NestedTurn
 import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
+import SectionConjecture.LogBound.PlaneAnchor.TubeTest
+import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
+import SectionConjecture.LogBound.PlaneAnchor.FibreTube
 import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
 import SectionConjecture.LogBound.PlaneAnchor.PencilTrials
 import SectionConjecture.LogBound.PlaneAnchor.PairedSubdivisions
@@ -279,6 +282,156 @@ theorem adapted_cycles :
 
 end Cuts
 
+/-- The labelled affine point is a singular point of the same equation
+that occurs in the numerator identity. -/
+private theorem zero_at_node (s : J.Mark) (i : G) :
+    let z := (r.face u.e).node s i
+    let f := (r.face u.e).f s
+    eval z f = 0 ∧ eval z (pderiv 1 f) = 0 ∧ eval z (pderiv 0 f) = 0 := by
+  intro z f
+  let F := form ((J.eval s).comp r.p.ψ ∘ W.a)
+  let v := (J.eval s).comp r.p.ψ ∘ W.ν (.inl i)
+  have h := r.nodal (J.eval s)
+  have hn : ordinaryAt F v := h.node (.inl i)
+  have hv : ![z 1, 1, z 0] = v := by
+    funext k
+    fin_cases k
+    · rfl
+    · exact (h.affine (.inl i)).symm
+    · rfl
+  have ev : (eval z).comp dehom = eval ![z 1, 1, z 0] := by
+    ext k
+    · simp [dehom]
+    · fin_cases k <;> simp [dehom]
+  rw [hv] at ev
+  have read (P : MvPolynomial (Fin 3) ℂ) : eval z (dehom P) = eval v P :=
+    DFunLike.congr_fun ev P
+  have hy : pderiv 1 f = dehom (pderiv 0 F) :=
+    Adjoint.affine_partial F ![X 1, 1, X 0] 0 1 (by intro k; fin_cases k <;> simp [pderiv_X])
+  have hx : pderiv 0 f = dehom (pderiv 2 F) :=
+    Adjoint.affine_partial F ![X 1, 1, X 0] 2 0 (by intro k; fin_cases k <;> simp [pderiv_X])
+  rw [hy, hx]
+  exact ⟨(read F).trans hn.1, (read _).trans hn.2.1, (read _).trans hn.2.2.1⟩
+
+private theorem return_of_collapse {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark) (t : B ⊕ G) (row : N → ℚ)
+    (hq : ∀ k, (∑ j, row j * c.A s j k) = c.A s (.inr t) k) :
+    ∀ w : N → ℂ, (∀ i : G, w (.inl i) = 0) →
+      (∑ j, φ (row j) * w j) = w (.inr t) := by
+  have same : row ᵥ* c.A s = c.A s (.inr t) := funext hq
+  have coord (j : B ⊕ G) : row (.inr j) = if t = j then 1 else 0 := by
+    have mem : Pi.single (.inr j : N) (1 : ℚ) ∈ LinearMap.range (c.A s).mulVecLin := by
+      rw [(c.paths s).exactRows, ← (Smoothing.logRows_spec (J := B) p).2.2]
+      refine ⟨Pi.single j 1, ?_⟩
+      rw [Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
+      ext (i | i) <;> simp [Smoothing.collapseRows, Matrix.one_apply, Pi.single_apply]
+    obtain ⟨v, hv⟩ := mem
+    rw [Matrix.mulVecLin_apply] at hv
+    have hit : row ⬝ᵥ (c.A s *ᵥ v) = (c.A s *ᵥ v) (.inr t) :=
+      (Matrix.dotProduct_mulVec row (c.A s) v).trans (congrArg (fun u => u ⬝ᵥ v) same)
+    rw [hv, dotProduct_single_one] at hit
+    simpa [Pi.single_apply] using hit
+  intro w hw
+  rw [Fintype.sum_sum_type]
+  simp only [hw, mul_zero, Finset.sum_const_zero, zero_add]
+  rw [Finset.sum_eq_single t]
+  · simp [coord]
+  · intro j _ hj
+    simp [coord, Ne.symm hj]
+  · simp
+
+set_option maxHeartbeats 400000 in
+include hq in
+/-- Extend each central cohomology class just once. All marked loops in
+sufficiently small tubes then read one common vector on each nearby fibre. -/
+private theorem trace_test {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1) :
+    ∃ h : I → N → ℚ, ∀ {x : r.I.Z.pt (J.seat (J.loc s))} (γ : Path x x) (row : N → ℚ),
+      (∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+        (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+        ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) row O) →
+      ∀ᶠ l in 𝓝[>] (0 : I), row ⬝ᵥ h l = loopValue γ w := by
+  let X := fun t => (model L.coeffsAt).sft.pt
+    (L.P.star.U.H.seat (L.P.star.U.H.loc ((a.ray s).lift t)))
+  let proj (t : I) : C(X t, (PSpace (Fin 3)).pt ℂ) :=
+    ⟨(model L.coeffsAt).incl, (model L.coeffsAt).j.continuous_pt.comp continuous_subtype_val⟩
+  let basis (t : I) : Module.Basis N ℚ (cohom ℚ (X t) 1) :=
+    (m.b ((a.ray s).lift t)).map (Cell.singleB _ ℚ 1 _)
+  obtain ⟨hz, hy, he⟩ := r.central_regular u.e s
+  obtain ⟨h, hh⟩ := Smoothing.tube_test (l := 𝓝[>] (0 : I))
+    hy hz (r.planeView (J.loc s)) he.isEmbedding w proj basis
+    (fun _ ho hv => fibre_tube r L hq u.e s (a.ray s) ho hv)
+  refine ⟨h, ?_⟩
+  intro x γ row hr
+  exact hh γ row hr
+
+set_option maxHeartbeats 400000 in
+include hq in
+private theorem trace_rows {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark) (t : B ⊕ G)
+    {z : r.I.Z.pt (J.seat (J.loc s))} (γ : Path z z) (row : N → ℚ)
+    (same : ∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1,
+      loopValue γ w = loopValue ((c.paths s).γ t) w)
+    (carried : ∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+      (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+      ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) :
+    ∀ k, (∑ j, row j * c.A s j k) = c.A s (.inr t) k := by
+  intro k
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  let w := Cell.singleB (J.seat (J.loc s)) ℚ 1 r.I.Z ((c.paths s).m₀ k)
+  obtain ⟨h, test⟩ := trace_test r L hq m u V a s w
+  have allRows : ∀ᶠ l in 𝓝[>] (0 : I), ∀ j : N,
+      ((a.change s).val *ᵥ h l) j = c.A s j k := by
+    refine eventually_all.mpr ?_
+    rintro (i | j)
+    · obtain ⟨x, rep⟩ := node_image r u.e s i
+      have e := test (Path.refl x) ((a.change s).val (.inl i)) (by
+        intro O ho near
+        apply c.waist s i O ho
+        intro j y hy
+        rw [← rep.unique hy]
+        exact near j)
+      filter_upwards [e] with l hl
+      rw [(c.paths s).waist]
+      exact hl.trans (loopValue_refl _ _)
+    · filter_upwards [test ((c.paths s).γ j) _ (c.returns s j)] with l hl
+      exact hl.trans ((c.paths s).read j k).symm
+  obtain ⟨l, hl, eq⟩ := (allRows.and (test γ _ carried)).exists
+  change row ⬝ᵥ (c.A s).col k = _
+  have col : (a.change s).val *ᵥ h l = (c.A s).col k := funext hl
+  rw [← col, Matrix.dotProduct_mulVec]
+  exact eq.trans ((same w).trans ((c.paths s).read t k).symm)
+
+set_option maxHeartbeats 400000 in
+include hq hb per in
+/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Compute the integral
+on *one* controlled lift of a representative of the return class. The
+representative can be straightened on the normalization, and on the joining
+line one may replace the closing arc by a finite one. Keep its rational
+row fixed in the positive radial marking. In each collar use the regular
+branch primitives and the logarithmic term of the shrinking neck. The
+numerator identity kills the residue at time zero and the line contributes
+zero. The waist ambiguity of this choice is handled separately.
+This needs further decomposition. -/
+theorem controlled_return {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark)
+    (v : N → ℂ) (P Q D : FormPoly)
+    (eq : (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) =
+      P * pderiv 1 ((r.face u.e).f s) - Q * pderiv 0 ((r.face u.e).f s) +
+        D * (r.face u.e).f s)
+    (line : ∀ z : ℂ, eval ![z, 0] P = 0) (t : B ⊕ G) :
+    ∃ (z : r.I.Z.pt (J.seat (J.loc s))) (γ : Path z z) (row : N → ℚ),
+      (∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1,
+        loopValue γ w = loopValue ((c.paths s).γ t) w) ∧
+      (∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+        (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+        ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) ∧
+      Tendsto (fun l => (φ ∘ row) ⬝ᵥ
+        (((1 - (a.ray s).ray.z l • (Smoothing.logRows B p).map φ) *
+          ((a.change s).val.map φ * (V.P ((a.ray s).lift l)).val)) *ᵥ v))
+        (𝓝[>] (0 : I)) (𝓝 (((c.paths s).ret t).integral P Q)) := by
+  sorry
+
 local notation "par" => ((ι → ℂ) × (Terms d → ℂ) × ℂ)
 
 /-- The base, all free coefficients and the time, in that order. -/
@@ -365,6 +518,7 @@ theorem waist_values {p : G → ℤ} (a : PencilRays r L V p)
         (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) := by
   sorry
 
+set_option maxHeartbeats 400000 in
 include hq hb per in
 /-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`.
 Lift the normalization return in a thin tube. Use controlled lifts of the
@@ -385,7 +539,19 @@ theorem return_values {p : G → ℤ} (a : PencilRays r L V p)
         D * (r.face u.e).f s)
     (line : ∀ z : ℂ, eval ![z, 0] P = 0) (t : B ⊕ G) :
     (U (J.loc s) *ᵥ v) (.inr t) = ((c.paths s).ret t).integral P Q := by
-  sorry
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  obtain ⟨z, γ, row, same, carried, integral⟩ :=
+    controlled_return r L hq hb M m lat u m₀ V per a c s v P Q D eq line t
+  have collapse := trace_rows r L hq M m u m₀ V a c s t γ row same carried
+  have vanish (i : G) : (U (J.loc s) *ᵥ v) (.inl i) = 0 := by
+    obtain ⟨d, _, hd⟩ := waist_values r L hq hb M m lat u m₀ V per a c U lim s i
+    obtain ⟨hf, hy, hx⟩ := zero_at_node r L m u s i
+    rw [hd v, eq, map_add, map_sub, map_mul, map_mul, map_mul, hy, hx, hf]
+    simp
+  rw [← return_of_collapse r L M m u m₀ V a c s t row collapse _ vanish]
+  have cont : Continuous (fun T : Matrix N N ℂ => (φ ∘ row) ⬝ᵥ (T *ᵥ v)) :=
+    continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)
+  exact tendsto_nhds_unique (cont.continuousAt.tendsto.comp (lim s)) integral
 
 set_option maxHeartbeats 400000 in
 include hq hb agree per in
