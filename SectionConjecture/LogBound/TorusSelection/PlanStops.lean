@@ -113,9 +113,11 @@ neighbourhood in `TowerStops.neighbourhoods`. -/
 abbrev raw :=
   F.cover cov (fun j : H.Fibre => {P.base (u.y j)})
 
+/-- Choose a compact neighbourhood of the original marked point at this lift. -/
 def window (j : H.Fibre) :=
   ((raw u cov).compact_window j isCompact_singleton).choose
 
+/-- The marked point lies in the interior of its chosen window. -/
 lemma near (j : H.Fibre) : window u cov j ∈ 𝓝 (P.base (u.y j)) :=
   mem_nhdsSet_iff_forall.mp
     ((raw u cov).compact_window j isCompact_singleton).choose_spec.2 _ (Set.mem_singleton _)
@@ -168,6 +170,7 @@ def ofPlans : DeskFrames where
   cover z c := (t z c).cover
   compact z c := (t z c).compact
 
+/-- Retain the design, names and excursion count of each ordered column. -/
 def stopsOfPlans (weight : ∀ z, (s z).plan.tree.Code → ℕ)
     (grade : Z → ℕ) : DeskStops (ofPlans s t).pages where
   y z j := (t z j.1).y j.2
@@ -223,6 +226,7 @@ theorem length_bound (v : Z) (c : (s v).plan.tree.Code) :
     (t v c).length ≤ (m₀).menu.list.length :=
   ((DeskFrames.lengths s t).choose_spec v c).trans (le_max_right _ _)
 
+/-- The two selected plans use a single scalar format. -/
 theorem choices (ν : Request (2 * f.π.a) a.d) :
     (m₀).choose ν = (((which ν).1, ()), ((which ν).2, ())) := rfl
 
