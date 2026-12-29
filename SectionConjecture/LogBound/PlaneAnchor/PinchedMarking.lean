@@ -73,6 +73,7 @@ theorem pinched_relation [Cell.HBFinite] [BettiMarkingLaws] [TracePurity] [Purit
     (phase : K.d = fun _ => 1) : K.Relation := by
   sorry
 
+set_option maxHeartbeats 400000 in
 /-- Large task for trperiod.tex 1145–1151, #2721 C2.5 and C2.16.
 Apply `ComponentBasis.with_cuts` to `M.M` and the
 given returns. Use `CutLabels.bound` via `F.index` and `Loops.cut_marking`
@@ -88,7 +89,38 @@ theorem pinched_marking [Cell.HBFinite] [BettiMarkingLaws] [TracePurity] [Purity
       (K : Loops B F.near F.neck waistTime F.curve F.line (fun i => pencilSigns S i = 1) z),
       K.d = (fun _ => 1) → K.Relation) :
     Nonempty (RayLoops r L B D) := by
-  sorry
+  let V := (model L.coeffsAt).sft
+  have : Smooth V.π := L.smooth
+  have : IsProjective V.π := inferInstanceAs (IsProjective (model L.coeffsAt).π)
+  have : GeometricallyConnected V.π := L.connected
+  have : PathConnectedSpace Y :=
+    (projective_curve_data V L.dimension
+      (L.P.star.U.H.seat (L.P.star.U.H.loc (D.ray.lift 1)))).2.2.1
+  obtain ⟨K, γ, phase, arc, same, proj⟩ := M.M.with_cuts
+    (near := F.near) (neck := F.neck) (c := F.curve) (j := F.line)
+    (join := fun i => pencilSigns S i = 1) F.paths.base F.paths.components
+    waistTime (F.neck (none, waistTime, 1)) F.lo F.hi F.crossing_eq
+    (fun i {_} p => Projects (B := B) r x (.inr i) (p.map D.f.continuous)) returns
+  obtain ⟨⟨norm⟩, finite, bound⟩ := CutLabels.bound r x F.labels size
+  have nodes : F.node = ⟨fun i => r.I.i.an (J.seat x) (F.labels.nodes i),
+      continuous_of_discreteTopology⟩ := ContinuousMap.ext F.index
+  rw [← nodes] at norm
+  have marking := Loops.cut_marking (H := L.P.star.U.H) (V := V)
+    (s := D.ray.lift 1) (r := D.last) K L.dimension F.collars F.pinch norm bound
+    F.curve_eq M.M arc (relation K phase) D.path D.closes F.turn
+  rw [F.same] at marking
+  refine RayCut.marked r L D (node := F.node) K marking.some ?_ ?_ ?_
+    ⟨M.M.α, M.M.x, Set.notMem_empty _, M.M.q, fun _ _ => Set.notMem_empty _, M.M.read⟩
+    size arc M.projects ?_ γ same proj
+  · intro i
+    rw [F.index]
+    exact F.labels.reps (some i)
+  · intro a
+    rw [← F.same, F.pinch.outside, F.curve_eq]
+  · intro i z
+    rw [← F.same, F.pinch.centre]
+  · funext i
+    rcases i with (i | i) | i <;> simp [Loops.incidence, pencilSigns]
 
 /-- Construct the pinch at the component's own rank. Apply this both
 to an auxiliary enumeration and to the actual component indices. -/
