@@ -84,8 +84,8 @@ open HodgeBounds Transport PeriodCalibration ArchSlice Wire.Letters
 open TourFormats CircleSeed OrdinaryTree RootedSweep Construction
 open scoped Grid Alphabet
 
-local instance instFloorScalarLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
-local instance instFloorScalarFacts : Arena.Facts := Arena.Facts.holds
+local instance instFinalPriceLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance instFinalPriceFacts : Arena.Facts := Arena.Facts.holds
 
 open MarkedSystems PuiseuxBounds MarkedCharts Arith
 open AffinePackets.Graph.Extensions TorusExpansion.Interpolation
@@ -119,7 +119,9 @@ affects the mesh term in the actual rate table. -/
 theorem BothLists.mesh_eq (pay : M.BothLists menu floor probe d) (j : ℕ) :
     d.r₀ = 0 ∧ (d.rates j).mesh = max (0 : ℝ) (menu.list.band j) * Real.log 2 := by
   cases pay
-  exact ⟨rfl, by rw [← Nat.cast_zero (R := ℝ)]; rfl⟩
+  exact ⟨rfl, congrArg (fun t : ℝ => max t (menu.list.band j) * Real.log 2) Nat.cast_zero⟩
+
+variable [Tangent.Current]
 
 /-- Carry a price on a seed menu through both changes of the amount. -/
 theorem PricedMenu.seed_charges {w : SeedMenu q}
