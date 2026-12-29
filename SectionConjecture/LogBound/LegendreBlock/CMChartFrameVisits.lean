@@ -121,23 +121,22 @@ variable {B : MarkedBlock P b.n} (E : ArchChart B) (size : b.R.len ≤ n)
 local notation "paidTable" => sheetTable (b := b) (w := w) F level size o.pos col
 local notation "paidRows" => Rows.ofTable (w := w) paidTable o.inside
 local notation "grade" => visitGrade (b := b) E s 1 shift
-local notation "label" => (paidTable).main (deck shift)
 
 /-- The visit and its reference retain the same interior lifts,
 ordered names and permutation. The grade has trivial dock transport. -/
 structure ChartVisit where
   regular : (grade).Regular
-  labels : (HodgeState.labels grade b.R).toEquiv = label
+  labels : (HodgeState.labels grade b.R).toEquiv = (paidTable).main (deck shift)
   first : w.M.F.push (deck shift) (markedAt wet θ 0) =
     (F.frame n (p.mark s.atMark)).toRingHom.comp level.read.toRingHom
   last : w.M.F.push (deck shift) (markedAt wet θ (Fin.last w.r.n)) =
     (F.frame n (p.mark s.atMark)).toRingHom.comp level.read.toRingHom
-  visit : Visit paidRows wet E s label θ
+  visit : Visit paidRows wet E s ((paidTable).main (deck shift)) θ
   names : visit.name = c.name
   frame : ∀ z, w.M.F.push (deck shift) (visit.m.β z) =
     (F.frame n (p.mark (s.loft.mark z))).toRingHom.comp level.read.toRingHom
   ref : Reference paidRows wet d
-  same : ref.τ = label
+  same : ref.τ = (paidTable).main (deck shift)
   lifts : ref.y = visit.y
   det : ref.A.det.natAbs = c.mat.det.natAbs
 
@@ -163,7 +162,7 @@ theorem Prescribed.at_mark
   have one : I.trZ (p.mark s.atMark) (p.mark s.atMark) (C.W.dock rfl) = 1 := by
     apply ArithmeticSystem.Integral.up_injective
     rw [I.up_trZ, Hall.dock_rfl, X.tr_refl, map_one]
-  have lab : (HodgeState.labels grade b.R).toEquiv = label := by
+  have lab : (HodgeState.labels grade b.R).toEquiv = (paidTable).main (deck shift) := by
     rw [visitGrade_labels (b := b) (w := w) F level size E s o.pos col, one_mul]
   have trip := pick wet cl θ s (m := p.mark s.atMark) (C.W.dock rfl) shift dock
     f x ht sings start centres det red
