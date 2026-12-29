@@ -136,7 +136,11 @@ theorem point_on_line {z : B.ring →+* ℂ} (hz : ∀ i : k,
     (g : Hom (M.D.orderedHall σ z hz) a.J) (hg : M.D.incl.comp g.ψ = a.ψ) :
     ∃ y : (M.D.orderedHall σ z hz).Pt, g.pt y = a.J.a := by
   have anchor : (a.point.comp M.D.toSpread).comp g.ψ = a.J.a.toRingHom := by
-    rw [M.D.toSpread_eq, RingHom.comp_assoc, RingHom.comp_assoc, hg, a.anchor]
+    refine RingHom.ext fun t => ?_
+    have section_eq : M.D.toSpread (g.ψ t) = a.spec (a.ψ t) :=
+      (RingHom.congr_fun M.D.toSpread_eq (g.ψ t)).trans
+        (congrArg a.spec (RingHom.congr_fun hg t))
+    exact (congrArg a.point section_eq).trans (RingHom.congr_fun a.anchor t).symm
   exact ⟨(M.D.orderedHall σ a.point a.coeff).a, Sol.ext (RingHom.congr_fun anchor)⟩
 
 variable {Λ : Type} [Finite Λ] {O : Λ → VariationTuple} {I : Λ → Type}
