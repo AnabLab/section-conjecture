@@ -18,7 +18,7 @@ noncomputable section
 namespace SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source
 
 open AlgebraicGeometry CategoryTheory Filter Topology Metric Set Smoothing PlaneEquation
-open OAI.NumberTheory.Transcendence Analytic PeriodBounds MarkedSystems GeometricFamilies
+open OAI.NumberTheory.Transcendence Analytic Betti PeriodBounds MarkedSystems GeometricFamilies
 open OAI.AlgebraicGeometry.ZilberPink Tangent
 
 variable [Current] {H J : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHom}
@@ -80,8 +80,8 @@ theorem prepared_exterior [Cell.HBFinite] [BettiMarkingLaws] [TracePurity]
     T2Space.of_injective_continuous (r.planeView_injective x) (r.planeView x).continuous
   obtain ⟨pc, dc⟩ := r.component_dimension x
   obtain ⟨pj, dj, _⟩ := r.joining_dimension x
-  letI := pc
-  letI := pj
+  have := pc
+  have := pj
   have hol (a : J.A) : AnalyticAt ℂ (fun _ : ι → ℂ => x.toRingHom a) 0 :=
     analyticAt_const
   obtain ⟨axes⟩ := family_axes r x e 0 b rfl hol hb
@@ -102,14 +102,32 @@ theorem prepared_exterior [Cell.HBFinite] [BettiMarkingLaws] [TracePurity]
   obtain ⟨K', cuts', completion, _, _, compact, V, openV, contains, product, _, _⟩ :=
     local_exterior hol (ordered_nodal r e 0) (lt_of_lt_of_le (by decide : 0 < 3) W.hd)
       (fun i => (axes.chart i).valid 0) window nh cuts
-  letI : CompactSpace (Smoothing.Exterior.fibreAt
+  let : CompactSpace (Smoothing.Exterior.fibreAt
       (fun t : total window.U fam => t.val.1)
       (cuts'.exterior (fun t : total window.U fam => t.val.1) completion.j) centre) :=
     isCompact_iff_compactSpace.mp (compact.inter_right
       (isClosed_eq continuous_subtype_val.fst continuous_const))
   obtain ⟨central, slice, image, comparison, ⟨exteriors⟩⟩ :=
     A.placed_disks L product hq rfl contains paths.positive reads
-  exact ⟨⟨axes, A, u, paths, reads, window, K', cuts', completion, V, openV, contains,
-    _, inferInstance, inferInstance, product, central, slice, image, comparison, exteriors⟩⟩
+  exact ⟨{
+    axes := axes
+    domains := A
+    radius := u
+    paths := paths
+    reads := reads
+    window := window
+    K := K'
+    cuts := cuts'
+    completion := completion
+    V := V
+    isOpen := openV
+    contains := contains
+    O := _
+    product := product
+    central := central
+    slice := slice
+    image := image
+    comparison := comparison
+    exteriors := exteriors }⟩
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source
