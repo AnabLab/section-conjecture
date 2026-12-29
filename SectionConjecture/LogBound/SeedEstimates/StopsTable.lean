@@ -51,7 +51,7 @@ structure StopsTable (n₀ : ℕ) where
   table : TableLevel M C (F.levels level)
   origin : β.comp table.base.toRingHom = M.q
   fixed : ∀ r, table.base r = r
-  degree : M.e.val = Nat.card (GL I (ZMod (2 ^ level)))
+  degree : Nat.card (GL I (ZMod (2 ^ level))) ∣ M.e.val
   axis : table.base ((D.coords C 0 (F.levels n₀)).u 0) = D.ψ Polynomial.X
   horiz : ∀ j : Fin (g + (model G).dim), table.base ((D.coords C 0 (F.levels n₀)).u j.succ) =
     D.ψ (Polynomial.C (A.chart (MvPolynomial.X j)))
@@ -60,8 +60,33 @@ structure StopsTable (n₀ : ℕ) where
 def stops_table (pos : 1 ≤ n₀) (le : n₀ ≤ level) : StopsTable D F level β n₀ :=
   let a := frame_table D C F.cusp F.full pos le β
   let b := a.2.choose_spec.choose_spec
-  ⟨a.1, a.2.choose, a.2.choose_spec.choose, b.1, b.2.1, b.2.2.1,
+  ⟨a.1, a.2.choose, a.2.choose_spec.choose, b.1, b.2.1, dvd_of_eq b.2.2.1.symm,
     b.2.2.2.1, b.2.2.2.2.1⟩
+
+omit [Nonempty I] in
+/-- At the order chosen for a single frame the exact degree is retained. -/
+theorem stops_table_degree (pos : 1 ≤ n₀) (le : n₀ ≤ level) :
+    (stops_table D F level β pos le).M.e.val = Nat.card (GL I (ZMod (2 ^ level))) :=
+  (frame_table D C F.cusp F.full pos le β).2.choose_spec.choose_spec.2.2.1
+
+/-- Keep the actual table of a marked seed. Its order can be shared
+with other systems. The cusp and deck already ensure divisibility. -/
+def StopsTable.ofLevel (M : MarkedChart (D.bottom C 0 (F.levels n₀)))
+    (table : TableLevel M C (F.levels level)) (base : β = M.q)
+    (fixed : ∀ r, table.base r = r) : StopsTable D F level β n₀ where
+  adapted := D.adapted C 0 _
+  M := M
+  table := table
+  origin := by
+    apply RingHom.ext
+    intro x
+    exact (congrArg β (fixed x)).trans (RingHom.congr_fun base x)
+  fixed := fixed
+  degree := by
+    rw [Nat.card_congr table.deck.toEquiv]
+    exact M.pitch F.cusp
+  axis := fixed _
+  horiz _ := fixed _
 
 variable {D F level β} {aux : C.aux = 1}
     (u : TowerStops σ r₀ z₀ D F n₀ aux) (a : StopsTable D F level β n₀)

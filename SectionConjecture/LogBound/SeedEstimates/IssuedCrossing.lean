@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.CrossingTrace
 import SectionConjecture.LogBound.SeedEstimates.VisitWindow
 
 /-!
@@ -100,11 +101,7 @@ variable (a : StopsTable D F level β n₀)
 open HodgeBounds.DiagramBounds Specialize Transport.PeriodCalibration Wire.Letters HodgeState
 open scoped Grid Alphabet
 
-set_option maxHeartbeats 400000 in
-/-- Start strictly inside the common margin. The terminal point stays
-in the chart and in the visit neighbourhood. The foot comparison is
-applied to the actual motion of this table. -/
-theorem TowerStops.crossing_at [Tangent.Current]
+variable [Tangent.Current]
     (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
     (cover : IsCoveringMap (id : (D.orderedHall σ z hσ).Pt → (D.orderedHall σ z hσ).Pt))
     (wet : (issuedWire (L := ⟨FI.of I, K₁⟩) u.X (word u.tour.order) hr g₀
@@ -160,11 +157,22 @@ theorem TowerStops.crossing_at [Tangent.Current]
     (sample : Real.exp (-(k₁ ^ t₀)) ≤ δ j) (cut : 4 * Real.exp (-(u₀ * k₁)) ≤ r)
     (large : D₀ ≤ H₁) (price : radius (FI.of I) temp.width M ≤ H₁)
     (columns : ∀ i, BandColumns ⟨FI.of I, K₁⟩ F.chart
-      (routes (u.design (ρ i)) u.tour.m) (V₁ i) M) :
+      (routes (u.design (ρ i)) u.tour.m) (V₁ i) M)
+
+include vis inside le fits cont coords fixed base margin budget move step small foot
+  tuple read home rank hits grid paid rate time rad clear sample cut large price columns
+
+set_option maxHeartbeats 400000 in
+/-- Start strictly inside the common margin. The terminal point stays
+in the chart and in the visit neighbourhood. The foot comparison is
+applied to the actual motion of this table. -/
+theorem TowerStops.crossing_along :
     ∃ x : FrameCover.Crossing (F := F.cover cover V₁)
       (u.issue a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets present size)
       wet W H₁ direct,
-        Real.exp (-(k₁ ^ t₀)) ≤ x.atEnd.δ ∧ 4 * Real.exp (-(u₀ * k₁)) ≤ x.r₀ := by
+        Real.exp (-(k₁ ^ t₀)) ≤ x.atEnd.δ ∧ 4 * Real.exp (-(u₀ * k₁)) ≤ x.r₀ ∧
+          x.Follows α ((χ j x₀).comp D.ev) ((χ j x₁).comp D.ev)
+            (fun t => (χ j ((1 - (t : ℝ)) • x₀ + (t : ℝ) • x₁)).comp D.ev) := by
   have h₀ : x₀ ∈ closedBall 0 (R₀ j) := by
     rw [mem_closedBall, dist_zero_right]
     exact margin.le.trans ((div_le_div_of_nonneg_right fits (by norm_num)).trans
@@ -206,6 +214,19 @@ theorem TowerStops.crossing_at [Tangent.Current]
     vis inside le j ⟨x₁, h₁⟩ h (fixed x₁ h₁) small cusp
     (foot μ D.zero (disk j ⟨x₁, h₁⟩) (small.le.trans (inside j).1))
   exact ⟨⟨endpt, μ, speed, ε₁, ng, grid, cost, paid, rate, time, rad, clear,
-    D₀, r, visits, large, M, price, columns⟩, sample, cut⟩
+    D₀, r, visits, large, M, price, columns⟩, sample, cut, rfl, rfl, rfl, fun _ => rfl⟩
+
+set_option maxHeartbeats 400000 in
+/-- The two bounds used for payment, forgetting the comparison of paths. -/
+theorem TowerStops.crossing_at :
+    ∃ x : FrameCover.Crossing (F := F.cover cover V₁)
+      (u.issue a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets present size)
+      wet W H₁ direct,
+        Real.exp (-(k₁ ^ t₀)) ≤ x.atEnd.δ ∧ 4 * Real.exp (-(u₀ * k₁)) ≤ x.r₀ := by
+  obtain ⟨x, paid₀, paid₁, _⟩ := u.crossing_along ρ V₁ pos χ disk a hr g₀ w lit v f' e c B l Z hf
+    τ hd depth hs hc phase jets present size cover wet vis inside le j fits cont coords fixed
+    base margin budget θ move step small foot α tuple read home rank hits grid paid rate time rad clear
+    sample cut large price columns
+  exact ⟨x, paid₀, paid₁⟩
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.ReferenceFeet

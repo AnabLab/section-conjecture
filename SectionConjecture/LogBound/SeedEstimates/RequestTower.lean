@@ -96,19 +96,30 @@ set_option maxHeartbeats 400000 in
 /-- Fix the loop determinant before the finite descent requests and
 the chart placement. The two systems of loops are provided by the
 same line, even for a repeated request or the unit expression. -/
-theorem Assembly.tower_early {M₀ : ℕ} (cost : u.fee ≤ M₀)
+theorem Assembly.tower_for_equations
+    (v : GradePresentation.Equations (E := E) (A₀) (Y₀)) {M₀ : ℕ} (cost : u.fee ≤ M₀)
     (hf : f.Etale) (hp : p.Etale) (he : e.comp p = evalRingHom 0)
     (y : E.1.Mark) (hy : E.1.eval y = z₀.comp h) :
-    Nonempty (TowerPlan (p := p) (e := e) u σ hz h M₀) := by
+    ∃ plan : TowerPlan (p := p) (e := e) u σ hz h M₀, plan.eqs = v := by
   obtain ⟨hn, _, _, bright, anti, _⟩ := u.template_data cost
-  obtain ⟨v, F, hF, c, hc, l, r, Q, o, realize⟩ :=
-    u.model_early q.template σ hz h hf hp he y hy
-  refine ⟨⟨v, F, hF, c, hc, l.M.det.natAbs, ?_, Q, o, ?_⟩⟩
+  obtain ⟨F, hF, c, hc, l, r, Q, o, realize⟩ :=
+    tuple_model_early (V₀) σ hz (fun j => h ∘ v.base j) (fun j => h ∘ v.slope j)
+      bright.1 bright.2 hf hp he (by have hy₀ := v.good y; rwa [hy] at hy₀)
+  refine ⟨⟨v, F, hF, c, hc, l.M.det.natAbs, ?_, Q, o, ?_⟩, rfl⟩
   · exact Int.natAbs_ne_zero.mpr l.det
   dsimp only
   intro H J inst w s hs t ht extra hextra
   obtain ⟨A, loops⟩ := realize H w s hs t ht extra hextra
   exact ⟨A, fun a => frame_on_line A.tuple hc l r anti cost bright.1 loops a⟩
+
+/-- Use any available chart when the sections need not be prescribed. -/
+theorem Assembly.tower_early {M₀ : ℕ} (cost : u.fee ≤ M₀)
+    (hf : f.Etale) (hp : p.Etale) (he : e.comp p = evalRingHom 0)
+    (y : E.1.Mark) (hy : E.1.eval y = z₀.comp h) :
+    Nonempty (TowerPlan (p := p) (e := e) u σ hz h M₀) := by
+  obtain ⟨v⟩ := u.chart q.template
+  obtain ⟨plan, _⟩ := u.tower_for_equations σ hz h v cost hf hp he y hy
+  exact ⟨plan⟩
 
 set_option maxHeartbeats 400000 in
 /-- Use the same tower on the original ordered base. -/
