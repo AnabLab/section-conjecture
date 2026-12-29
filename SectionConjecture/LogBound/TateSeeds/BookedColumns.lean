@@ -159,17 +159,22 @@ theorem placed_line (s : HyperbolicMarking P t)
     apply RingHom.ext
     intro f
     change F.frame n (p.mark (s.loft.mark z)) (level.read (Jet.origin w.S.C w.M.F f)) = _
-    rw [level.origin, Sol.commutes, p.base, s.loft.base]
+    rw [level.origin]
+    refine ((F.frame n (p.mark (s.loft.mark z))).commutes
+      (algebraMap H.A C.B (level.base f))).trans ((p.base _ _).trans ?_)
+    rw [s.loft.base]
     exact RingHom.congr_fun base f
   have hw (z : ℍ) : fr z (Jet.coord w.S.C w.M.F) = (s.p z).val := by
     change F.frame n (p.mark (s.loft.mark z)) (level.read (Jet.coord w.S.C w.M.F)) = _
-    rw [level.axis, Sol.commutes, p.val, s.loft.coord]
+    rw [level.axis]
+    exact ((F.frame n (p.mark (s.loft.mark z))).commutes C.w).trans
+      ((p.val _).trans (s.loft.coord z))
   obtain ⟨u, hu, -⟩ := PadicMatch.existsUnique_push_eq w.M (y := δ) (z := fr s.start)
     (fun f => RingHom.congr_fun (fixed.trans (hb s.start).symm) f)
     (start.trans (hw s.start).symm)
   let turn : GL b.n ℤ →* w.M.G :=
     level.deck.toMonoidHom.comp (GeneralLinearGroup.map (Int.castRingHom _))
-  have move (γ : deck s.p) (z : ℍ) :
+  have move (γ : SurfaceMetric.deck s.p) (z : ℍ) :
       w.M.F.push (turn (s.mon B γ)) (fr z) = fr (γ.val z) := by
     rw [s.mon_eq B γ z]
     change w.M.F.push (level.deck (GeneralLinearGroup.map (Int.castRingHom _)
@@ -190,7 +195,9 @@ theorem placed_line (s : HyperbolicMarking P t)
     fixed := by
       intro z
       ext f
-      rw [RingHom.comp_apply, Torsor.push_apply, Jet.origin, RingHom.comp_apply, AlgEquiv.commutes]
+      change fr z (w.M.F.act (u⁻¹)⁻¹
+        (algebraMap w.S.C.B w.M.F.A (algebraMap w.S.A w.S.C.B f))) = _
+      rw [AlgEquiv.commutes]
       exact RingHom.congr_fun (hb z) f
     coord := by
       intro z
