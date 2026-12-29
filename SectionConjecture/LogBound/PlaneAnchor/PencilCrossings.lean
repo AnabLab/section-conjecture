@@ -51,12 +51,13 @@ theorem common_shift :
   classical
   let s (z : ℂ × ℂ) : ℂ := if h : z ∈ range a then
     (M h.choose).localData.shift (M h.choose).aux z else 0
-  refine ⟨s, fun z h => by simp [s, h], fun i z uniq => ?_⟩
+  refine ⟨s, fun z h => dite_eq_right h, fun i z uniq => ?_⟩
   by_cases h : z ∈ range a
   · unfold s
     rw [dite_eq_left h, uniq _ h.choose_spec]
   · rw [(M i).localData.shift_of_ne _ (show z ≠ a i from fun e => h ⟨i, e.symm⟩)]
-    simp [s, h]
+    unfold s
+    rw [dite_eq_right h]
 
 /-- Subdivide a path using the prescribed sites. On each node interval
 the same correction function measures the endpoint displacement.
