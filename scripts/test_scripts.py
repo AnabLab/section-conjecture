@@ -2502,7 +2502,7 @@ class ContributorLoop(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.checkout, env=self.env, text=True).strip()
 
-    def loop(self, active=True):
+    def loop(self, active=True, reload_test=False):
         # Run main with a stub session, clock, work list and final re-exec.
         stub = """
 source scripts/contributor-loop.sh
@@ -2510,14 +2510,20 @@ codex() {
     echo "agent $1 ${2%%Read AGENTS*}"
     if [[ -e .git/started ]]; then exit 0; fi
     touch .git/started
+    if [[ $RELOAD_TEST == True ]]; then git commit -qm local --allow-empty; fi
 }
 idle() { [[ $ACTIVE == False ]]; }
 sleep() { echo "wait $1"; if [[ ! -e .git/started ]]; then exit 0; fi; }
-exec() { echo "reload $2"; exit 0; }
+exec() {
+    echo "reload $2"
+    if [[ $RELOAD_TEST == True ]]; then main "$2"; fi
+    exit 0
+}
 main codex
 """
         proc = subprocess.run(["bash", "-c", stub], cwd=self.checkout, text=True, timeout=10,
-                              capture_output=True, env=dict(self.env, ACTIVE=str(active)))
+                              capture_output=True, env=dict(self.env, ACTIVE=str(active),
+                                                            RELOAD_TEST=str(reload_test)))
         self.assertEqual(proc.returncode, 0, proc.stderr)
         (self.checkout / ".git/started").unlink(missing_ok=True)
         return proc.stdout
@@ -2525,7 +2531,7 @@ main codex
     def test_fork_and_fetch(self):
         start = self.git("rev-parse", "HEAD")
         self.git("update-ref", "refs/remotes/origin/main", start)
-        self.git("remote", "add", "upstream", "git@github.com:AnabLab/section-conjecture.git")
+        self.git("remote", "add", "upstream", "git@github-work:AnabLab/section-conjecture.git/")
         self.git("config", "--unset", f"url.{self.root / 'project'}.insteadOf")
         self.assertEqual(self.loop().strip(), "wait 300")
         self.assertEqual(self.git("rev-parse", "HEAD"), start)
@@ -2536,6 +2542,21 @@ main codex
         self.assertEqual(self.git("rev-parse", "HEAD"), self.target)
         self.assertEqual(self.git("rev-parse", "origin/main"), start)
         self.assertEqual(self.git("rev-parse", "upstream/main"), self.target)
+
+    def test_locked_fetch_starts_session(self):
+        ref = self.checkout / ".git/refs/contributor-loop/main.lock"
+        ref.parent.mkdir()
+        ref.touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_backup_survives_reload(self):
+        output = self.loop(reload_test=True)
+        branch = self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)")
+        self.assertEqual(len(branch.splitlines()), 1)
+        self.assertIn(branch, output.split("reload codex")[1])
+        self.git("switch", "-qC", "main", branch)
+        self.assertIn(branch, self.loop())
+        self.assertEqual(self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)"), branch)
 
     def test_keep_local_history(self):
         self.git("branch", "backup")

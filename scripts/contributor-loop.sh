@@ -48,8 +48,9 @@ switch_to_main() {
   for remote in origin upstream; do
     url=$(git config --get "remote.$remote.url") || continue
     url=$(printf '%s' "$url" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+    url=${url%/}
     case "${url%.git}" in
-      https://github.com/anablab/section-conjecture|git@github.com:anablab/section-conjecture|ssh://git@github.com/anablab/section-conjecture)
+      *[:/]anablab/section-conjecture)
         git update-ref --no-deref "refs/remotes/$remote/main" "$commit" || return 1 ;;
     esac
   done
@@ -80,9 +81,11 @@ update_main() {
     resume=true
     return 0
   fi
-  # Only a failed fetch waits. Leave local checkout problems to a session.
-  git -c http.followRedirects=false fetch -q --no-tags --no-write-fetch-head \
-    "$project" "+refs/heads/main:$ref" || return 1
+  # Wait only when the project is unreachable. A local ref may be locked.
+  if ! git fetch -q --no-tags "$project" "+refs/heads/main:$ref"; then
+    git ls-remote "$project" refs/heads/main >/dev/null 2>&1 && return 0
+    return 1
+  fi
   commit=$(git rev-parse --verify "$ref^{commit}") || return 0
   if switch_to_main "$commit"; then resume=false; fi
 }
