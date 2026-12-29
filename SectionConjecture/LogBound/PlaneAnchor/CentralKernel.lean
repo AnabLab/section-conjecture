@@ -3,6 +3,7 @@ import SectionConjecture.LogBound.PlaneAnchor.ResidueFrame
 import SectionConjecture.LogBound.PlaneAnchor.NodalNumerator
 import SectionConjecture.LogBound.PlaneAnchor.JoinedAdjoints
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
+import SectionConjecture.LogBound.PlaneAnchor.AttachmentCount
 
 /-!
 # Polynomial representatives for the simultaneous residue kernel
@@ -42,7 +43,43 @@ and onLine for P. Drop that root and transport the resulting tests
 back by injectivity of evaluation.
 See trperiod, Lemma `lem:gen`. -/
 theorem enough_attachments (gen : Function.Injective (H.eval s₀)) : W.EnoughAttachments := by
-  sorry
+  classical
+  let x := Sp.pt (H.loc s₀).toRingHom
+  have rep (e) := W.reps x e (SFT.basePt x)
+  simp only [x, Sp.toRingHom_pt] at rep
+  -- Distinct labels have distinct coordinates.
+  have inj : Function.Injective fun e => H.eval s₀ ∘ W.ν e := by
+    intro e e' h
+    refine S.node₀ e e' (SFT.basePt x) (W.m.hom.pt_bijective.1 ((model W.a).injective_incl _ ?_))
+    exact (rep e).unique (h ▸ rep e')
+  -- The tree attachment P is on the joining line.
+  have tree : H.eval s₀ (W.ν (.inr ()) 0) = 0 := by
+    obtain ⟨e, he⟩ := W.onLine
+    have h : planeNode S.φ S.ℓ S.r S.b S.k S.Q S.P S.jQ S.jP (.inr ()) (SFT.basePt x) =
+        S.ℓ.an x (S.jP.an x (SFT.basePt x)) := by
+      have h := DFunLike.congr_fun (congrArg (fun f => f.an x) S.hP) (SFT.basePt x)
+      rwa [SFT.comp_an, SFT.comp_an] at h
+    have r := rep (.inr ())
+    rw [h, he] at r
+    exact (PSpace.relEmb_pt_range (Fin.succEmb 2) r).mp ⟨_, rfl⟩ 0
+      (by simp [Fin.coe_succEmb, Fin.range_succ])
+  -- Count the labels on the line and drop P.
+  have card : Fintype.card {i : G // H.eval s₀ (W.ν (.inl i) 0) = 0} = d - 2 := by
+    have h := NodalForm.card_line W.node inj fun t ht => by
+      rw [Function.comp_apply, W.line t ht, map_zero]
+    have one : Fintype.card {u : Unit // H.eval s₀ (W.ν (.inr u) 0) = 0} = 1 :=
+      Fintype.card_eq_one_iff.mpr ⟨⟨(), tree⟩, fun _ => rfl⟩
+    rw [Fintype.card_congr (Equiv.subtypeSum (p := fun e => H.eval s₀ (W.ν e 0) = 0)),
+      Fintype.card_sum, one] at h
+    omega
+  let i := (Fintype.equivFinOfCardEq card).symm
+  refine ⟨gen (tree.trans (map_zero _).symm), fun j => (i j).val,
+    fun j => gen ((i j).property.trans (map_zero _).symm), fun j k h => ?_⟩
+  refine i.injective (Subtype.ext (Sum.inl_injective (inj (funext fun l => ?_))))
+  fin_cases l
+  · exact (i j).property.trans (i k).property.symm
+  · exact (W.node.affine _).trans (W.node.affine _).symm
+  · exact congrArg (H.eval s₀) h
 
 variable {R : Type} [CommRing R] [Algebra ℚ R]
   (σ : H.A →+* R) (u : IsUnit (infinityTest (σ ∘ W.a)))
