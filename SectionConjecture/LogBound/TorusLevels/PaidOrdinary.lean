@@ -262,7 +262,24 @@ set_option maxHeartbeats 400000 in
 /-- **The paid charts at one slot, from its issue** (trchoice 348–425 and 407–421, trmark
 189–220 and 298–318, trcal 114–189): the step of `paidCharts_of_issues` at the slot
 `(ν, j, x₀, b)` of a day `s` of `IssuedDayCondition`, with the hypotheses of
-`paidCharts_of_issues` at the index `i`. -/
+`paidCharts_of_issues` at the index `i`.
+
+Route of the proof (an attempt checked up to the last step):
+* from `hday.1 ν j hj`, the count equation `h` and the equality `same` of the reading orders;
+  then `ReadingOrder.at_mark same l (s.read ν j l) (valid.phases ν j hj l)` gives the data
+  equality and a reading `σ` of the issued occurrence `Fin.cast h l`;
+* `raw i ν (s.alt ν) j l = entry i ν j x₀ b` from `valid.seats` and `address … l = (x₀, b)`;
+* `(issue …).exists_read` at `σ` gives `rd`, and `meas … h rfl rfl σ …` the measured inputs;
+* `PhysicalLayer.BandCharts.of_issue` at the issue, `consts`, `adm`, `smp` and the measured
+  inputs gives the pair `pr`, with blocks and columns from `blocks_eq` and `columns_heq`;
+* the programs equality is `pr`'s, through `rd` and `σ` (`Read.prepared_eq`, `at_mark`).
+
+Notes: the band charts of `pr` and of the goal are the abbreviation `BandCharts` at five
+arguments written differently (the lists `a`, two proofs, `ε` and `ρ`). Each pair is quickly
+defeq, but `exact` compares the unfolded abbreviations and does not finish; compare the
+arguments instead (`convert … using 2 <;> rfl`). As a separate declaration,
+`obtain ⟨h, same⟩ := hday.1 ν j hj` reached the heartbeat limit; `have one := hday.1 ν j hj`
+with `one.choose_spec`, keeping `one.choose` implicit, avoids eliminating the day. -/
 theorem paidSlot_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
     {reserved : ∀ _ : ℕ, _}
