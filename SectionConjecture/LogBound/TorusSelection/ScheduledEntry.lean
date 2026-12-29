@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.ScalarRegistration
 import SectionConjecture.LogBound.TorusSelection.AtEntry
 import SectionConjecture.LogBound.TorusSelection.InkPaid
 import SectionConjecture.LogBound.TorusSelection.ScalarSupport
@@ -11,6 +12,42 @@ replica from the same marked table by the inverse order on the receipt.
 -/
 
 set_option autoImplicit false
+
+noncomputable section
+namespace SectionConjecture.LogBound.SeedEstimates
+open OAI.Analysis.Harmonic OAI.AlgebraicGeometry.ZilberPink
+open OAI.NumberTheory.Transcendence PeriodBounds Schanuel Filter
+open Presentation CAT Circuit VolumeComparison HodgeBounds
+open HodgeBounds.DiagramBounds HodgeBounds.FourierGates
+open Seating Arena SeedCompilation Transport Adapter ShiftedLattice DigitWindows LimitStates
+open Construction BoundaryCosts Schanuel.ThermalPrice HodgeState Transport.PeriodCalibration
+open CircleSeed OrdinaryTree LeafSeat MarkedWires Grid Groups JointPlan.DiskCentre
+open Nonstandard Matrix MarkedCharts MovingGates MumfordTate.Spec ArchSlice Wire.Letters
+open RootedSweep PassiveWindows ProductDisks TourFormats
+open scoped Grid Alphabet UpperHalfPlane
+open Arith
+
+variable {k η J ε : ℝ}
+
+variable {v : TourFormats} {h d : ℕ} {b : Scales.Band} {δ Bc L : ℝ}
+    {hδ : 0 < δ} {hB : 0 ≤ Bc} {s : ScalarFormats}
+    {R : v.Reservation h d b hδ hB L} (inv : TourFormats.ScalarBills R s)
+
+local notation "acc₁" => Book.accuracy (PassiveWindows.allowance (δ / 100) Bc / 4 / 2)
+  (5 * Request.count h d)
+
+
+/-- The issued scalar program has the booked format. The chosen pool
+and the depth of the program determine which numerical upper bounds
+can be supplied by the price menu. -/
+def TourFormats.ScalarBills.IssuedProgram (z : s.Z) (v₀ : Program k η J ε)
+    (height C power limit : ℝ) : Prop :=
+  J = R.J ∧ ε = (acc₁) ∧ ∃ x : Program k η R.J (acc₁), HEq v₀ x ∧
+    ∀ jets depth : ℕ, v₀.P.tax ≤ 10 * (jets + 1) → v₀.d ≤ depth →
+      inv.Registered z x height C power limit jets depth
+
+end SectionConjecture.LogBound.SeedEstimates
+end
 
 namespace SectionConjecture.LogBound.TorusSelection
 
@@ -177,12 +214,20 @@ structure IssuePair.ReplayBasis.Booking where
   movingForm : pr.pair.moving.prep.anc.form = (cert.bills.input (menu₁).index).left
   scalarForm : pr.pair.scalar.prep.anc.form = (cert.bills.input (menu₁).index).right
   width : pr.pair.J = cert.quote.reservation.J
+  probes : pr.pair.moving.t ≤ 0 ∧ pr.pair.scalar.t ≤ 0
   ink : pr.pair.toPhysicalIssue.InkPaid
   reserved : pr.pair.toPhysicalIssue.ReservedBills
     (cert.bills.recipes (.inl (menu₁).index.1)) (cert.bills.recipes (.inr (menu₁).index.2))
     (cert.bills.fees (.inl (menu₁).index.1)) (cert.bills.fees (.inr (menu₁).index.2))
   stops : S.Sources pr.pair.scalar
   support : stops.Support
+  /-- Compare the program at the very scalar tag selected for the H entry. -/
+  issued : cert.bills.IssuedProgram (menu₁).index.2 pr.pair.scalar
+    (Flags.Amplitude.dyadic alt.1.val.val.2.2) v.regime.C alt.1.exponent ins.limits.D
+  frame : pr.pair.scalar.ℓ.S false = v.regime.C * (a.r.round.k i : ℝ)
+  order : ∀ z, pr.pair.scalar.P.e = (stops.source z).route.M.e
+  converges : ∀ σ W, pr.pair.scalar.P.Aired σ W → ∀ z,
+    SeedEstimates.MarkedPath.Converges (SeedEstimates.CuspPath.paths (stops.paths z)) σ W
   source : pr.pair.B × Fin pr.pair.moving.N → S.Moving
   visits : ∀ x, (pr.pair.sources x).l ≤ S.length (source x) ∧
     (pr.pair.sources x).jets ≤ S.jets (source x) ∧ 1 ≤ S.level (source x)
