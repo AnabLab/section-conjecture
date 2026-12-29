@@ -71,7 +71,7 @@ structure Charts (ρ : ℝ) where
   agree : ∀ i, (f i).toHom = (M.holes.common E).toChart (H := M.hall) le i ∧
     (∀ t, (l i).mark t = (f i).lift (W.placement.mark t)) ∧
     (∀ x, (l i).y x = σ (x (y i)))
-  over : ∀ x, W.lines.co (start x) = (x, w)
+  start_co : ∀ x, W.lines.co (start x) = (x, w)
   ends : ∀ x j, let t := liftEnd W.lines (start x) ((S.paths.interpolated b r).γ x j)
     t = liftEnd W.lines (start x) (S.paths.γ x j) ∧ t ∈ W.lines.landing ∧
     (line M.hall.E).H.loc W.scalar.s =
@@ -86,7 +86,7 @@ variable {S b r W}
 
 theorem Placed.charts (h : S.Placed b r W) (room : CMRoom B P σ ρ)
     (hw : ‖w‖ < ρ) (hw₀ : w ≠ 0) : Nonempty (S.Charts b r W ρ) := by
-  obtain ⟨le, f, frames, l, start, agree, over, ends, gen⟩ := h
+  obtain ⟨le, f, frames, l, start, agree, start_co, ends, gen⟩ := h
   let d := H.common E
   let F := fun x : B.Fibre => σ.comp x.toRingHom
   have same (x : B.Fibre) (u : ℂ) : u ∈ W.lines.U x ↔ u ∈ (d.lines F cont).U x := by
@@ -96,9 +96,9 @@ theorem Placed.charts (h : S.Placed b r W) (room : CMRoom B P σ ρ)
   have punctured : W.lines.Punctured := by
     obtain ⟨D, finite, many, g, cg, inj, mem⟩ := d.punctured F cont
     exact ⟨D, finite, many, g, cg, inj, fun x u => (same x u).trans (mem x u)⟩
-  refine ⟨⟨le, f, frames, l, start, agree, over, ends, gen, punctured, fun x => ?_⟩⟩
+  refine ⟨⟨le, f, frames, l, start, agree, start_co, ends, gen, punctured, fun x => ?_⟩⟩
   exact (FibreChart.exists_of_start punctured (fun u hu hn =>
-    (same x u).mpr ((d.mem F cont x u).mpr (room x u hu hn))) hw hw₀ (over x)).some
+    (same x u).mpr ((d.mem F cont x u).mpr (room x u hu hn))) hw hw₀ (start_co x)).some
 
 namespace Charts
 
@@ -106,7 +106,7 @@ variable (D : S.Charts b r W ρ)
 
 include D in
 theorem placed : S.Placed b r W :=
-  ⟨D.le, D.f, D.frames, D.l, D.start, D.agree, D.over, D.ends, D.generates⟩
+  ⟨D.le, D.f, D.frames, D.l, D.start, D.agree, D.start_co, D.ends, D.generates⟩
 
 /-- The scalar block and its dual can both start at the original
 working marks. This assertion supplies paths on the fixed line,
@@ -128,7 +128,7 @@ theorem additional {I : Type} [Fintype I] [DecidableEq I]
     rw [W.aux, H.aux, map_one, map_one]
   · intro x
     change W.lines.co (D.start x) = (x, σ (x (0 : B.ring)) + w)
-    rw [D.over, map_zero, map_zero, zero_add]
+    rw [D.start_co, map_zero, map_zero, zero_add]
 
 end Charts
 
