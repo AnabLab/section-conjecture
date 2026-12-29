@@ -94,9 +94,11 @@ local notation "Pol" => MvPolynomial (ListIndex h d r J (Index h)) A
 /-- Add the two signs of a polynomial lifting a chosen scalar root. -/
 def cmListed (u : Pol) : Finset Pol := insert u (insert (-u) (listed h d r J A))
 
+/-- The extra tests still form a finite set. -/
 theorem cm_tests_finite (u : Pol) : (lineTests (cmListed u) 1).Finite :=
   lineTests_finite _ _
 
+/-- Every old test occurs on the enlarged list. -/
 theorem cm_sub (u : Pol) (sub : lineTests (cmListed u) 1 ⊆ τ) :
     lineTests (listed h d r J A) 1 ⊆ τ := by
   have inc : ∀ z ∈ listed h d r J A, z ∈ cmListed u := fun _ hz =>
@@ -130,6 +132,7 @@ theorem cm_request {k : Type} [Field k] [IsAlgClosed k] (c : k →+* A)
     cm_constant ρ T σ xb (c i) (by rw [← map_pow, hi, map_neg, map_one]),
     ht.union (cm_tests_finite u), Set.subset_union_left, Set.subset_union_right⟩
 
+/-- The auxiliary section 1 avoids both signs and all the old holes. -/
 theorem cm_clear (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1) :
     generic ρ (entries T σ xb) 1 ∉
       generic ρ (entries T σ xb) '' (cmListed u : Set Pol) := by
@@ -140,9 +143,11 @@ theorem cm_clear (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1) :
   rintro ⟨x, hx, eq⟩
   change x ∈ cmListed u at hx
   simp only [cmListed, Finset.mem_insert] at hx
-  rcases hx with rfl | rfl | hx
-  · exact bad u hu eq
-  · exact bad (-u) (by rw [map_neg, neg_sq]; exact hu) eq
+  rcases hx with hp | hn | hx
+  · subst x
+    exact bad u hu eq
+  · subst x
+    exact bad (-u) (by rw [map_neg, neg_sq]; exact hu) eq
   · exact clear T σ xb ρ ⟨x, hx, eq⟩
 
 /-- The enlarged central punctured line uses precisely the same reading. -/
@@ -151,14 +156,18 @@ def cmLine (v : Reading ρ (entries T σ xb) base e τ)
     (sub : lineTests (cmListed u) 1 ⊆ τ) : PuncturedLineData B :=
   v.line (cmListed u) 1 (cm_clear u hu) sub
 
+/-- The chosen root in the central spread. -/
 def cmRoot (v : Reading ρ (entries T σ xb) base e τ) (u : Pol) : B := MvPolynomial.eval₂Hom base v.coord u
 
+omit [CharZero Ω] in
+/-- Specialization preserves the square of the chosen root. -/
 theorem cmRoot_sq (v : Reading ρ (entries T σ xb) base e τ)
     (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1) : cmRoot v u ^ 2 = -1 := by
   apply v.ambient_injective
   rw [map_pow, cmRoot, v.ambient_eval, map_neg, map_one]
   exact hu
 
+/-- The central hole set is enlarged by exactly the two signs. -/
 theorem cm_holes_eq (v : Reading ρ (entries T σ xb) base e τ)
     (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
     (sub : lineTests (cmListed u) 1 ⊆ τ) :
