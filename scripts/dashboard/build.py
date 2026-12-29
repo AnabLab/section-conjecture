@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
@@ -240,20 +241,39 @@ def collect_ci():
     return {"last": pick(done[0] if done else None), "running": len(running)}
 
 
-def collect_release(attempts=4):
-    """Read goals and declarations from one verified revision."""
+def release_files():
+    """Prefer a verified revision, with the public copies available during migration."""
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import main_bundle
+    try:
+        files = main_bundle.current()
+        if files is not None:
+            return files
+    except Exception:
+        print("Could not read the main bundle, trying the compatibility links", file=sys.stderr)
+    with tempfile.TemporaryDirectory() as d:
+        main_bundle.gh("release", "download", "check-main", "--repo", REPO,
+                       "--pattern", "sorries.json", "--pattern", "check.tar.gz", "--dir", d)
+        with tarfile.open(os.path.join(d, "check.tar.gz")) as tar:
+            files = {name: tar.extractfile(name).read() for name in ("decls.lock", "main.sha")}
+            if "sorries.json" in tar.getnames():
+                files["sorries.json"] = tar.extractfile("sorries.json").read()
+            else:
+                with open(os.path.join(d, "sorries.json"), "rb") as goals:
+                    files["sorries.json"] = goals.read()
+            return files
+
+
+def collect_release(attempts=4):
+    """Retry when a compatibility link is temporarily missing during an update."""
     for attempt in range(attempts):
         try:
-            files = main_bundle.current()
-            if files is None:
-                raise ValueError("Waiting for the main bundle")
+            files = release_files()
             goals = json.loads(files["sorries.json"])
             decls = files["decls.lock"].decode()
             sha = files["main.sha"].decode().strip()
             break
-        except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError):
+        except (OSError, ValueError, EOFError, KeyError, tarfile.TarError, subprocess.SubprocessError):
             if attempt == attempts - 1:
                 raise
             time.sleep(15)

@@ -524,7 +524,10 @@ jobs:
           run-id: ${{ github.run_id }}
 
   promote-full:
-    needs: publish
+    needs: [publish, promote-queue]
+    if: >-
+      !cancelled() &&
+      (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')
     runs-on: ubuntu-latest
     concurrency: *promotion
     permissions: *promote-permissions

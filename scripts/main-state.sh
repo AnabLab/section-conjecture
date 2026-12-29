@@ -27,10 +27,9 @@ if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ -n "${GH_TOKEN:-}" ]; then
   if python3 "$(dirname "$0")/main_bundle.py" read "$tmp/state"; then
     mv "$tmp/state" "$dir"
     exit 0
-  else
-    [[ $? == 3 ]] || fail
-    rmdir "$tmp/state"
   fi
+  # The public archive is also available during API outages and rate limits.
+  rm -rf -- "$tmp/state"
 fi
 if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
   base="$(git rev-parse HEAD^1)"

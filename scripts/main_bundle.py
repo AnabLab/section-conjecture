@@ -3,7 +3,6 @@
 The two producers stage independent snapshots. Only the serialized job edits
 the release description. It selects by first-parent history, not job order.
 """
-import datetime as dt
 import hashlib
 import io
 import json
@@ -25,7 +24,7 @@ LIMIT = 64 << 20
 
 
 def gh(*args):
-    return subprocess.check_output(["gh", *args])
+    return subprocess.check_output(["gh", *args], timeout=90)
 
 
 def api(path):
@@ -78,22 +77,39 @@ def current():
     for entry in entries:
         try:
             return download(*entry)[1]
-        except (subprocess.CalledProcessError, ValueError, OSError, EOFError, tarfile.TarError):
+        except (subprocess.SubprocessError, ValueError, OSError, EOFError, tarfile.TarError):
             print(f"Unavailable main bundle {entry[0]}", file=sys.stderr)
     if entries:
         raise ValueError("No verified main bundle available")
 
 
-def catalog():
+def catalog(*, starters=False):
     release = api(f"releases/tags/{TAG}")
     files = {}
     page = 1
     while True:
         batch = api(f"releases/{release['id']}/assets?per_page=100&page={page}")
-        files.update((a["name"], a) for a in batch if a["state"] == "uploaded")
+        files.update((a["name"], a) for a in batch
+                     if a["state"] == "uploaded" or (starters and a["state"] == "starter"))
         if len(batch) < 100:
             return release["body"], files
         page += 1
+
+
+def ensure_release():
+    try:
+        gh("release", "view", TAG, "--repo", REPO, "--json", "id")
+    except subprocess.CalledProcessError:
+        try:
+            gh("release", "create", TAG, "--repo", REPO, "--prerelease",
+               "--title", "Open goals on main", "--notes", "pending")
+        except subprocess.CalledProcessError:
+            # Another staging job may have created it first.
+            gh("release", "view", TAG, "--repo", REPO, "--json", "id")
+
+
+def delete_asset(asset_id):
+    gh("api", "--method", "DELETE", f"repos/{REPO}/releases/assets/{asset_id}")
 
 
 def stage(folder, sha):
@@ -115,18 +131,30 @@ def stage(folder, sha):
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
         expected = unpack(path.read_bytes(), sha)
+        ensure_release()
+        upload = ("release", "upload", TAG, "--repo", REPO, f"{path}#{LABEL}")
         try:
-            gh("release", "upload", TAG, "--repo", REPO, f"{path}#{LABEL}")
+            gh(*upload)
         except subprocess.CalledProcessError:
-            existing = catalog()[1].get(path.name)
-            if not existing or existing["label"] != LABEL:
+            existing = catalog(starters=True)[1].get(path.name)
+            if not existing:
+                raise
+            if existing["state"] == "starter":
+                # GitHub can leave an empty asset after an interrupted upload.
+                delete_asset(existing["id"])
+                gh(*upload)
+                return
+            if existing["label"] != LABEL:
                 raise
             if download(sha, existing["digest"].removeprefix("sha256:"))[1] != expected:
                 raise ValueError("Conflicting results for one commit")
 
 
 def select(history, files, old):
-    """Newest staged commit on main. Reject rollbacks even if an asset disappeared."""
+    """Select by first-parent order. Only a matching staged asset backs a pointer."""
+    old = [(sha, checksum) for sha, checksum in old
+           if (item := files.get(f"check-{sha}.tar.gz")) and item["label"] == LABEL
+           and item["digest"] == "sha256:" + checksum]
     entries = []
     for sha in history:
         item = files.get(f"check-{sha}.tar.gz")
@@ -139,15 +167,14 @@ def select(history, files, old):
                 break
     if not entries:
         raise ValueError("No staged bundle on main")
-    for sha, checksum in old:
-        if sha not in history:
-            raise ValueError("Published revision outside main history")
-        if any(s == sha and h != checksum for s, h in entries):
-            raise ValueError("Published digest changed")
-    if old and history.index(old[0][0]) < history.index(entries[0][0]):
-        raise ValueError("Refusing to move the publication backwards")
     if old:
-        return old if entries[0] == old[0] else [entries[0], old[0]]
+        # An older checkout must not roll back a newer, staged publication.
+        if old[0][0] not in history:
+            raise ValueError("Published revision outside main history")
+        if entries[0] != old[0]:
+            return [entries[0], old[0]]
+        if len(old) == 2 and old[1][0] in history and old[1] != old[0]:
+            return old
     return entries
 
 
@@ -163,12 +190,11 @@ def keep_copies(files, archive, data):
             gh("release", "upload", TAG, "--repo", REPO, str(path), "--clobber")
 
 
-def expired(files, entries, now):
+def expired(files, entries):
     protected = {sha for sha, _ in entries}
     bundles = [v for name, v in files.items() if NAME.fullmatch(name)]
-    for item in sorted(bundles, key=lambda v: v["created_at"], reverse=True)[5:]:
-        created = dt.datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
-        if now - created > dt.timedelta(days=1) and NAME.fullmatch(item["name"])[1] not in protected:
+    for item in sorted(bundles, key=lambda v: v["created_at"], reverse=True)[100:]:
+        if NAME.fullmatch(item["name"])[1] not in protected:
             yield item["id"]
 
 
@@ -178,30 +204,37 @@ def promote(history):
     entries = select(history, files, old)
     sha = entries[0][0]
     archive, data = download(*entries[0])
-    if entries != old:
-        if not old and len(entries) == 2:
+    if description(entries) != body:
+        if len(entries) == 2 and entries[1] not in old:
             download(*entries[1])  # rebuilding a missing description
         # One final pointer write after validation. All later work is retryable.
         gh("release", "edit", TAG, "--repo", REPO, "--notes", description(entries))
     keep_copies(files, archive, data)
-    for asset_id in expired(files, entries, dt.datetime.now(dt.timezone.utc)):
-        gh("api", "--method", "DELETE", f"repos/{REPO}/releases/assets/{asset_id}")
-    return sha, data
+    return sha, data, expired(files, entries)
+
+
+def publish_main():
+    history = subprocess.check_output(["git", "rev-list", "--first-parent", "HEAD"], text=True).split()
+    sha, data, obsolete = promote(history)
+    # Sync with the sources at the chosen revision, keeping main's scripts.
+    subprocess.run(["git", "restore", "--source", sha, "--worktree", "--",
+                    "SectionConjecture", "SectionConjecture.lean"], check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp, "sorries.json")
+        path.write_bytes(data["sorries.json"])
+        subprocess.run([sys.executable, "scripts/sync-issues.py", path, sha], check=True)
+    for asset_id in obsolete:
+        try:
+            delete_asset(asset_id)
+        except (subprocess.SubprocessError, OSError):
+            print(f"::warning::Could not remove old check-main asset {asset_id}", file=sys.stderr)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["stage"]:
         stage(Path(".lake/check"), os.environ["GITHUB_SHA"])
     elif sys.argv[1:] == ["promote"]:
-        history = subprocess.check_output(["git", "rev-list", "--first-parent", "HEAD"], text=True).split()
-        sha, data = promote(history)
-        # Sync with the sources at the chosen revision, keeping main's scripts.
-        subprocess.run(["git", "restore", "--source", sha, "--worktree", "--",
-                        "SectionConjecture", "SectionConjecture.lean"], check=True)
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp, "sorries.json")
-            path.write_bytes(data["sorries.json"])
-            subprocess.run([sys.executable, "scripts/sync-issues.py", path, sha], check=True)
+        publish_main()
     elif len(sys.argv) == 3 and sys.argv[1] == "read":
         files = current()
         if files is None:
