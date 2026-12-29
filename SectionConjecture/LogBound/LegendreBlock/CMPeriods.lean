@@ -85,7 +85,7 @@ private lemma at_ratio (P : GL Ix ℂ) (m : GL Ix ℚ)
       funext i
       fin_cases i <;> simp [R, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
         rel, ← mul_assoc, Complex.I_mul_I]
-    apply Matrix.mulVec_injective_of_isUnit _ ((GeneralLinearGroup.map ι m).isUnit)
+    apply Matrix.mulVec_injective_of_isUnit ((GeneralLinearGroup.map ι m).isUnit)
     change m.val.map ι *ᵥ (J.map ι *ᵥ w) = m.val.map ι *ᵥ (Complex.I • w)
     rw [mulVec_mulVec, comm, ← mulVec_mulVec, mulVec_smul, eigen]
 
@@ -98,7 +98,7 @@ theorem CMAt.comparison {P : GL Ix ℂ} {J : Square ℚ} (h : CMAt P.val J) :
     unfold D
     rw [← Matrix.mul_assoc, P.val_inv, one_mul]
   have col : (fun i => D i 0) = Complex.I • Pi.single (0 : Ix) (1 : ℂ) := by
-    apply Matrix.mulVec_injective_of_isUnit _ P.isUnit
+    apply Matrix.mulVec_injective_of_isUnit P.isUnit
     change (fun i => (P.val * D) i 0) = _
     rw [← eq, mulVec_smul, mulVec_single_one]
     exact h

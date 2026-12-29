@@ -65,7 +65,7 @@ theorem det_of_same_color (good : V.Good) (weight : V.w = 1)
   obtain ⟨db, cb⟩ := geometric_det good weight v t b hb
   have eq : r = (a.trans q).trans b := (Site.FPath.trans_symm_assoc (a.trans q) r).symm
   rw [eq, V.tr_trans s v t, V.tr_trans s u v, Units.val_mul, Units.val_mul, Matrix.det_mul,
-    Matrix.det_mul, da, db, Hall.chi_trans, Hall.chi_trans, ca, cb]
+    Matrix.det_mul, da, db, Hall.chi_trans, cb, Hall.chi_trans, ca]
   simp
 
 end Determinant
@@ -158,7 +158,8 @@ theorem cmPair_from_cusp (spec : LegendreFamily.Spec V)
       (V.tr (f.lift P.mark) (f.lift P.mark) (f.sendLift _ _ (P.a.up P.a p))).val :=
     congrArg Units.val ((spec.good.integral.pull f).up_trZ _ _ (P.a.up P.a p))
   change (V.tr (f.lift P.mark) (f.lift P.mark) (f.sendLift _ _ (P.a.up P.a p))).val.det = _
-  rw [← lift, ← RingHom.map_det, I.det, PadicInt.algebraMap_apply]
+  rw [← lift, ← RingHom.map_det]
+  exact (congrArg (algebraMap ℤ_[2] ℚ_[2]) (I.det p)).trans (PadicInt.algebraMap_apply _)
 
 end SectionConjecture.LogBound.LegendreBlock
 end
