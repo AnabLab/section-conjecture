@@ -282,6 +282,47 @@ private theorem day_order
   exact ((reading.2 ν j).trans (issued ν j hj).2).trans same
 
 set_option maxHeartbeats 400000 in
+/-- Transport just one issued extension. The retention and cost conditions
+are independent of this comparison of two ways to index the same bank. -/
+private theorem transport_issued
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    {i : ℕ} (s : Day i) (m rawDay : ℕ) (hn : (original i).counts.start m ≤ rawDay)
+    (ν : RQ) (j : Test) (hj : j ≠ .H)
+    (eq : let issued := (entries i).reading ν (s.alt ν) j hj (base₀ i).2.1
+      HEq (⟨s.form ν j, s.occ ν j, s.route ν j⟩ :
+        Σ F : OccurrenceFormat, Σ x : Fin ((keys i).marks 0 ν (s.alt ν)) →
+          F.Entry (level₀ i) J acc, DayRoute F x)
+        (⟨issued.form, issued.occ, issued.route⟩ :
+        Σ F : OccurrenceFormat, Σ x : Fin ((original i).table.marks 0 ν (s.alt ν)) →
+          F.Entry (level₀ i) J acc, DayRoute F x)) :
+    let alt := s.alt ν
+    let cal := ((calendar₀ i) alt.1).raw m
+    let order := Plant.Readings.packetOrder
+      (L := (original i).counts.len rawDay m ν alt)
+      (W := (cal.window rawDay : ℕ)) rfl (s.layout.choose.2.2.2 m ν j)
+    let indexed := finCongr ((s.layout.choose.2.2.2 0 ν j).symm)
+    ∃ u : ResetExtension indexed (s.occ ν j) (s.route ν j) m rawDay (cal.window rawDay : ℕ)
+        (fun t => (cal.size t : ℕ)) order,
+      HEq ((entries i).actual rawDay m ν alt j hj (base₀ i).2.1) u.bank := by
+  intro alt cal order indexed
+  let lab := (base₀ i).2.1
+  let z := (entries i).reading ν alt j hj lab
+  obtain ⟨u, hu⟩ := extension_at_count
+    (k := level₀ i) (J := J) (α := acc) (m := m) (n := rawDay)
+    (a := (keys i).marks 0 ν alt) (b := (original i).table.marks 0 ν alt)
+    (c := Fintype.card (fr.Γ i) * (n i ν (decide (j = .H)) : ℕ))
+    (d := (keys i).marks m ν alt)
+    (L := (original i).counts.len rawDay m ν alt) (W := (cal.window rawDay : ℕ))
+    (sizes := fun t => (cal.size t : ℕ))
+    (x := ⟨s.form ν j, s.occ ν j, s.route ν j⟩) (y := ⟨z.form, z.occ, z.route⟩)
+    rfl (s.layout.choose.2.2.2 0 ν j) (s.layout.choose.2.2.2 m ν j)
+    (z.marks m) eq ((entries i).ext rawDay m hn ν alt j hj lab)
+  exact ⟨u, ((entries i).bank rawDay m hn ν alt j hj lab).trans hu⟩
+
+set_option maxHeartbeats 400000 in
 private theorem extension_at_day
     {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
@@ -303,18 +344,12 @@ private theorem extension_at_day
   refine ⟨hn, ?_⟩
   intro ν j hj alt cal order indexed
   let rawDay := (date₀ i) l₁
-  let lab := (base₀ i).2.1
   have eq := day_order design₀ φ₀ q u₀ M y book mode refineAtIndex raw v pB chosen
     entries p s reading issued ν j hj
-  obtain ⟨u, hu⟩ := extension_at_count
-    (L := (original i).counts.len rawDay m ν alt) (W := (cal.window rawDay : ℕ))
-    (sizes := fun t => (cal.size t : ℕ)) rfl
-    (s.layout.choose.2.2.2 0 ν j) (s.layout.choose.2.2.2 m ν j)
-    (((entries i).reading ν alt j hj lab).marks m) eq
-    ((entries i).ext rawDay m hn ν alt j hj lab)
-  have hb := (entries i).bank rawDay m hn ν alt j hj lab
-  rw [← banks] at hb
-  exact ⟨u, kept ν j hj, hb.trans hu⟩
+  obtain ⟨u, hu⟩ := transport_issued design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
+    (entry := entry) (η := η) (pB := pB) entries s m rawDay hn ν j hj eq
+  rw [← banks] at hu
+  exact ⟨u, kept ν j hj, hu⟩
 
 set_option maxHeartbeats 400000 in
 /-- Retain the selected bank on the cloud of each successful replica
