@@ -2,6 +2,7 @@
 """Fetch the project's own modules, compiled, from the merge queue's builds.
 
     python3 scripts/project-cache.py
+    python3 scripts/project-cache.py --check-age  # report a stale release to the queue monitor
 
 CI stores the build of each commit that lands on main in the release
 `project-builds` (job `queue-run` in .github/workflows/ci.yml). This takes the
@@ -14,6 +15,7 @@ The publishing job runs this with --publish COMMIT ARCHIVE. Each release asset
 must be smaller than 2 GiB. Upload the numbered parts first, then the manifest
 (a list of sizes and SHA-256 digests in part order) as the completion marker.
 """
+import datetime as dt
 import hashlib
 import importlib.util
 import json
@@ -50,18 +52,61 @@ def api(path):
             return json.load(r)
 
 
-def assets():
+def release_assets():
     # The release response embeds only the first 30 assets.
     path = f"repos/{REPO}/releases"
     release = api(f"{path}/tags/{RELEASE}")["id"]
-    sizes = {}
+    files = {}
     page = 1
     while True:
         batch = api(f"{path}/{release}/assets?per_page=100&page={page}")
-        sizes.update((a["name"], a["size"]) for a in batch if a["state"] == "uploaded")
+        files.update((a["name"], a) for a in batch if a["state"] == "uploaded")
         if len(batch) < 100:
-            return sizes
+            return files
         page += 1
+
+
+def assets():
+    return {name: a["size"] for name, a in release_assets().items()}
+
+
+def builds(files):
+    # Only a single archive or a final manifest marks a published commit.
+    markers = (name for name in files if re.fullmatch(r"[0-9a-f]{40}\.tar\.zst(?:\.parts)?", name))
+    return sorted(markers, key=lambda name: files[name]["created_at"], reverse=True)
+
+
+def prune(keep=100):
+    """Keep the latest multipart builds. Never touch the old single archives."""
+    files = release_assets()
+    manifests = [name for name in builds(files) if name.endswith(".parts")]
+    for marker in manifests[keep:]:
+        # Hide this build before removing any of its parts. Use IDs so a
+        # replacement cannot be deleted, even if another job prunes too.
+        part = re.escape(marker.removesuffix(".parts")) + r"\.part[0-9]{2}"
+        for name in [marker] + [n for n in files if re.fullmatch(part, n)]:
+            asset = files[name]["id"]
+            try:
+                subprocess.run(["gh", "api", "--include", "--method", "DELETE",
+                                f"repos/{REPO}/releases/assets/{asset}"],
+                               check=True, capture_output=True, text=True)
+            except subprocess.CalledProcessError as e:
+                # Another publisher may have removed this asset first.
+                if not re.match(r"HTTP/\S+ 404(?:\s|$)", e.stdout or ""):
+                    if e.stderr:
+                        sys.stderr.write(e.stderr)
+                    raise
+
+
+def check_age(now):
+    files = release_assets()
+    names = builds(files)
+    if not names:
+        sys.exit("No published project builds found")
+    latest = names[0]
+    stamp = files[latest]["created_at"]
+    if now - dt.datetime.fromisoformat(stamp.replace("Z", "+00:00")) > dt.timedelta(hours=3):
+        sys.exit(f"Latest project build {latest[:12]} is over three hours old ({stamp})")
 
 
 def digest(path):
@@ -205,6 +250,9 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--publish" and re.fullmatch("[0-9a-f]{40}", sys.argv[2]):
         publish(sys.argv[2], sys.argv[3])
+        prune()
+    elif sys.argv[1:] == ["--check-age"]:
+        check_age(dt.datetime.now(dt.timezone.utc))
     elif len(sys.argv) == 1:
         main()
     else:
