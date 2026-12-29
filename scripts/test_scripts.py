@@ -2759,6 +2759,31 @@ exit "$c"
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
+class ObserveCompilation(unittest.TestCase):
+    def test_selection(self):
+        observer = load("observe-compilation")
+        graph = {"A": ["Lean"], "B": ["A"], "C": [], "D": []}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {name: pathlib.Path(tmp, name + ".lean") for name in graph}
+            for name, path in paths.items():
+                path.write_text("local notation" if name == "A" else "")
+            chosen = observer.select(graph, paths, "sample", 1)
+            self.assertIn(paths["A"], chosen)
+            self.assertNotIn(paths["B"], chosen)
+            self.assertEqual(len(chosen), 2)
+            self.assertEqual(chosen, observer.select(graph, dict(reversed(list(paths.items()))), "sample", 1))
+
+    def test_outcomes(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(observer, "check", side_effect=[
+                "error", "passed", "passed", "passed", "timeout", "passed", "no plugin", "passed", "error"]):
+            groups = observer.compare("ABCDE", "plugin")
+        self.assertEqual(groups["ordinary check failed"], ["A"])
+        self.assertEqual(groups["both passed"], ["B"])
+        self.assertEqual(groups["inconclusive"], ["C", "D"])
+        self.assertEqual(groups["observed error"], ["E"])
+
+
 class MetaCode(unittest.TestCase):
     def found(self, diff):
         with mock.patch.object(gate, "gh", return_value=diff), mock.patch.dict(gate._meta, clear=True):
