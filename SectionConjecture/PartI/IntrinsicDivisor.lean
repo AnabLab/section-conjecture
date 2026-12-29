@@ -109,18 +109,15 @@ theorem isCurve_geometric_cover_adjoin {K F : Type} [Field K] [Field F] [Algebra
   rw [← hf]
   exact isCurve_adjoin_of_algebraic_constants hE f
 
-/-- If the values of a function on all prolongations are powers of values attained in
-the geometric cover field, then the order at every place of that field is divisible
-by the same exponent. This is the order comparison for draft Lemma 9.3 (`lem:fibre`). -/
-theorem dvd_ord_of_ambient_geometric_value [CharZero K]
-    (hF : IsCurveFunctionField K F) (E : IntermediateField F (Ω F)) {n : ℕ} (hn : 0 < n) :
-    let B := IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))
-    ∀ (_ : IsCurveFunctionField (Kbar K F) B) (c : Bˣ),
-      (∀ (P : Place K F) (W : ValuationSubring (Ω F)), LiesOver K F W P →
-        ∃ y ∈ E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F)),
-          W.valuation (algebraMap B (Ω F) (c : B)) = W.valuation y ^ n) →
-      ∀ P : Place (Kbar K F) B, (n : ℤ) ∣ P.ord (c : B) := by
-  intro B hB c hP P
+/-- Compare a horizontal value with the order on any geometric curve subfield
+of the algebraic closure. The subfield need not contain the original function
+field, as in the cyclic cover of §5 of *The p-adic section conjecture*. -/
+theorem dvd_ord_of_ambient_value [CharZero K]
+    (hF : IsCurveFunctionField K F) {B : IntermediateField (Kbar K F) (Ω F)}
+    {n : ℕ} (hn : 0 < n) (hB : IsCurveFunctionField (Kbar K F) B) (c : Bˣ)
+    (hP : ∀ (P : Place K F) (W : ValuationSubring (Ω F)), LiesOver K F W P →
+      ∃ y ∈ B, W.valuation (algebraMap B (Ω F) (c : B)) = W.valuation y ^ n)
+    (P : Place (Kbar K F) B) : (n : ℤ) ∣ P.ord (c : B) := by
   let : WeilCurves.FunctionField.IsFunctionField (Kbar K F) B := hB.isFunctionField
   let : WeilCurves.FunctionField.IsFunctionField K F := hF.isFunctionField
   obtain ⟨W, hW⟩ := OAI.NumberTheory.Transcendence.RZ.exists_extension
@@ -151,10 +148,7 @@ theorem dvd_ord_of_ambient_geometric_value [CharZero K]
       exact hconst (algebraMap K (Kbar K F) a)⟩
   have hQ : LiesOver K F W (Place.ofWC Q) := fun x ↦ Q.mem_iff_ord_nonneg (f := x)
   obtain ⟨y, hy, hv⟩ := hP (Place.ofWC Q) W hQ
-  let b : B := ⟨y, by
-    change y ∈ B.toSubfield
-    rw [geometric_cover_adjoin_toSubfield_eq E]
-    exact hy⟩
+  let b : B := ⟨y, hy⟩
   have hb : b ≠ 0 := by
     intro h
     have hy0 : y = 0 := congrArg Subtype.val h
@@ -182,6 +176,26 @@ theorem dvd_ord_of_ambient_geometric_value [CharZero K]
   rw [div_eq_mul_inv, P.ord_mul c.ne_zero (inv_ne_zero (pow_ne_zero _ hb)),
     P.ord_inv (pow_ne_zero _ hb), hpow] at hzero
   exact ⟨P.ord b, by omega⟩
+
+/-- If the values of a function on all prolongations are powers of values attained in
+the geometric cover field, then the order at every place of that field is divisible
+by the same exponent. This is the order comparison for draft Lemma 9.3 (`lem:fibre`). -/
+theorem dvd_ord_of_ambient_geometric_value [CharZero K]
+    (hF : IsCurveFunctionField K F) (E : IntermediateField F (Ω F)) {n : ℕ} (hn : 0 < n) :
+    let B := IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))
+    ∀ (_ : IsCurveFunctionField (Kbar K F) B) (c : Bˣ),
+      (∀ (P : Place K F) (W : ValuationSubring (Ω F)), LiesOver K F W P →
+        ∃ y ∈ E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F)),
+          W.valuation (algebraMap B (Ω F) (c : B)) = W.valuation y ^ n) →
+      ∀ P : Place (Kbar K F) B, (n : ℤ) ∣ P.ord (c : B) := by
+  intro B hB c hP P
+  refine dvd_ord_of_ambient_value hF hn hB c ?_ P
+  intro Q W hW
+  obtain ⟨y, hy, hv⟩ := hP Q W hW
+  refine ⟨y, ?_, hv⟩
+  change y ∈ B.toSubfield
+  rw [geometric_cover_adjoin_toSubfield_eq E]
+  exact hy
 
 namespace Divisor
 
@@ -212,6 +226,31 @@ theorem deg_principalOfCurve {k L : Type} [Field k] [PerfectField k] [Field L] [
 
 end Divisor
 
+/-- Pointwise divisibility of the orders of a function gives a degree-zero
+divisor after division by the common positive integer. -/
+theorem exists_degZero_of_dvd_ord {k B : Type} [Field k] [PerfectField k] [Field B] [Algebra k B]
+    (hB : IsCurveFunctionField k B) {n : ℕ} (hn : 0 < n) (c : Bˣ)
+    (hdvd : ∀ P : Place k B, (n : ℤ) ∣ P.ord (c : B)) :
+    ∃ D : Divisor.degZero k B, Divisor.principalOfCurve hB (c : B) = n • D.val := by
+  let A := Divisor.principalOfCurve hB (c : B)
+  let D := A.mapRange (fun z : ℤ => z / n) (Int.zero_ediv _)
+  have he : A = n • D := by
+    apply Finsupp.ext
+    intro P
+    change A P = (n • D) P
+    rw [Finsupp.smul_apply, nsmul_eq_mul]
+    change A P = (n : ℤ) * (A P / n)
+    have hd : (n : ℤ) ∣ A P := by
+      dsimp only [A]
+      rw [Divisor.principalOfCurve_apply]
+      exact hdvd P
+    rw [Int.mul_ediv_cancel' hd]
+  have hzero : A.deg = 0 := Divisor.deg_principalOfCurve hB (c : B)
+  have hdeg := congrArg (Divisor.degHom k B) he
+  rw [map_nsmul, Divisor.degHom_apply, Divisor.degHom_apply, hzero, nsmul_eq_mul] at hdeg
+  have hn0 : (n : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  exact ⟨⟨D, (mul_eq_zero.mp hdeg.symm).resolve_left hn0⟩, he⟩
+
 /-- The ambient value condition for the division cover in draft Lemma 9.3 (`lem:fibre`)
 gives divisibility of the principal divisor on the geometric curve by a degree-zero divisor. -/
 theorem exists_geometric_divisor_of_ambient_value [CharZero K]
@@ -224,23 +263,6 @@ theorem exists_geometric_divisor_of_ambient_value [CharZero K]
           W.valuation (algebraMap B (Ω F) (c : B)) = W.valuation y ^ n) →
       ∃ D : Divisor.degZero (Kbar K F) B, Divisor.principalOfCurve hB (c : B) = n • D.val := by
   intro B _ hB c hP
-  let A := Divisor.principalOfCurve hB (c : B)
-  let D := A.mapRange (fun z : ℤ => z / n) (Int.zero_ediv _)
-  have he : A = n • D := by
-    apply Finsupp.ext
-    intro P
-    change A P = (n • D) P
-    rw [Finsupp.smul_apply, nsmul_eq_mul]
-    change A P = (n : ℤ) * (A P / n)
-    have hd : (n : ℤ) ∣ A P := by
-      dsimp only [A]
-      rw [Divisor.principalOfCurve_apply]
-      exact dvd_ord_of_ambient_geometric_value hF E hn hB c hP P
-    rw [Int.mul_ediv_cancel' hd]
-  have hzero : A.deg = 0 := Divisor.deg_principalOfCurve hB (c : B)
-  have hdeg := congrArg (Divisor.degHom (Kbar K F) B) he
-  rw [map_nsmul, Divisor.degHom_apply, Divisor.degHom_apply, hzero, nsmul_eq_mul] at hdeg
-  have hn0 : (n : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  exact ⟨⟨D, (mul_eq_zero.mp hdeg.symm).resolve_left hn0⟩, he⟩
+  exact exists_degZero_of_dvd_ord hB hn c (dvd_ord_of_ambient_geometric_value hF E hn hB c hP)
 
 end SectionConjecture

@@ -110,6 +110,7 @@ theorem exists_constants_norm (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] k] [Fini
   have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
   let : Algebra ℚ_[p] (Kbar k F) := ((algebraMap k (Kbar k F)).comp (algebraMap ℚ_[p] k)).toAlgebra
   have : IsScalarTower ℚ_[p] k (Kbar k F) := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic ℚ_[p] k := Algebra.IsAlgebraic.of_finite ℚ_[p] k
   have : Algebra.IsAlgebraic ℚ_[p] (Kbar k F) := Algebra.IsAlgebraic.trans ℚ_[p] k (Kbar k F)
   obtain ⟨κ, h1, h2, h3⟩ := exists_constants_embedding (p := p)
     (W.comap (algebraMap (Kbar k F) (Ω F))) hW fun h ↦ hp (by

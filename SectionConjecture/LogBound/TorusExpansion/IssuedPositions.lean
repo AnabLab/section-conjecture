@@ -170,18 +170,26 @@ def IssuedPositions
       (commonLift (B := B) het (g.comp (href.choose o))) incl
       (Axes.common E₁ eL Δ hd) (ψc) ω yC ⟨cRead, qc⟩ tag page rep
 
+/-- The number of issued positions: the marks of the issued terms at `mq`, `rq` and `alt`,
+times the number of windows. An abbreviation, so that the binder types of `MatchedPositions`
+and `IssuedAtPairs` stay short: writing the `.olean` scans the type of every public theorem,
+projections included, and this count is very large once unfolded. -/
+abbrev issuedCount : ℕ := (((issued).terms delay hk).marks mq rq alt : ℕ) * windows
+
+local notation "count₁" =>
+  issuedCount lines F levels e he five ξc rq alt delay hk windows lifts mq
+
 set_option maxHeartbeats 400000 in
-/-- Producer for the receiver. Specialize the recorded arc and common
-orders by `OrderedReading.onTicket` at every paired index, using the
-common roots from the reception. The idempotent comparison on the matched
-tickets supplies equality of the instructions. The port choices, inputs,
-page and representative are fixed across the list and all moving tags. -/
-structure MatchedPositions
-    (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
-    (arc common : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) → HRead program)
+/-- The proposition of `MatchedPositions.at_pair`: at every paired index, and for every
+moving tag, both positions read the issued rows, at the index and at its forward position in
+the lists of the reception. It is a definition so that the type of the projection stays short:
+writing the `.olean` scans the type of every public theorem, projections included. -/
+def IssuedAtPairs
+    (hs : (count₁) = (cnt₁))
+    (arc common : Fin (count₁) → HRead program)
     (qa : ∀ j, (arc j).moving.Chart (Arc Ports))
-    (qc : ∀ j, (common j).moving.Chart (Common Ports)) : Prop where
-  at_pair : ∀ idx,
+    (qc : ∀ j, (common j).moving.Chart (Common Ports)) : Prop :=
+  ∀ idx,
     let pos := (received).lists.forward idx
     ∀ tag, IssuedPositions (Y := Y) (n := n) (h := h) (hE := hE) (eJ := eJ) (eL := eL)
       (t := t) (err := err) (Δ := Δ) (hd := hd) (E₁ := E₁)
@@ -190,18 +198,45 @@ structure MatchedPositions
       (arc pos) (common idx) (qa pos) (qc idx) tag f₁ δ hs idx pos
 
 set_option maxHeartbeats 400000 in
-/-- The receiver visits the two gates of the given tag in the matched
-positions. Both visits use the very same projected walk and shears. -/
-theorem presents_of_positions
-    (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
+/-- Producer for the receiver. Specialize the recorded arc and common
+orders by `OrderedReading.onTicket` at every paired index, using the
+common roots from the reception. The idempotent comparison on the matched
+tickets supplies equality of the instructions. The port choices, inputs,
+page and representative are fixed across the list and all moving tags. -/
+structure MatchedPositions
+    (hs : (count₁) = (cnt₁))
+    (arc common : Fin (count₁) → HRead program)
+    (qa : ∀ j, (arc j).moving.Chart (Arc Ports))
+    (qc : ∀ j, (common j).moving.Chart (Common Ports)) : Prop where
+  at_pair : IssuedAtPairs lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
+    baseA baseB positive hb q₀ pair href inputs θ actual trunc pow_time pow_error g φ hφ ω hω het
+    hopen program page rep aa bb yA yC f₁ δ hs arc common qa qc
+
+set_option linter.unusedVariables false in
+set_option maxHeartbeats 400000 in
+/-- The statement of `presents_of_positions`: the receiver visits the two gates of the given
+tag in the matched positions. It is a definition so that the type of the theorem stays short:
+writing the `.olean` scans the type of every public theorem. The hypotheses `hp` and `rows`
+are used only by the proof. -/
+def PresentsOfPositions : Prop :=
+  ∀ (hs : ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows) = (cnt₁))
     (idx apos : Fin ((((issued).terms delay hk).marks mq rq alt : ℕ) * windows))
     (hp : apos = (received).lists.forward idx)
     (rows : IssuedPositions (Y := Y) (n := n) (h := h) (hE := hE) (eJ := eJ) (eL := eL)
       (t := t) (err := err) (Δ := Δ) (hd := hd) (E₁ := E₁)
       lines F levels e he five ξc rq alt Z delay hk iz windows lifts mq
       baseA baseB positive href g φ ω het program page rep aa bb yA yC aRead cRead qa qc
-      tag f₁ δ hs idx apos) :
-    PresentsTicket program gap page rep (received) aa bb yA yC aRead cRead qa qc tag idx := by
+      tag f₁ δ hs idx apos),
+    PresentsTicket program gap page rep (received) aa bb yA yC aRead cRead qa qc tag idx
+
+set_option maxHeartbeats 400000 in
+/-- The receiver visits the two gates of the given tag in the matched
+positions. Both visits use the very same projected walk and shears. -/
+theorem presents_of_positions :
+    PresentsOfPositions lines F levels e he five ξc rq alt Z delay hk iz windows lifts hlifts mq
+      baseA baseB positive hb q₀ pair href inputs θ actual trunc pow_time pow_error g φ hφ ω hω
+      het hopen program gap page rep aa bb yA yC aRead cRead qa qc tag f₁ δ := by
+  intro hs idx apos hp rows
   have use := paired_ticket_at lines F levels e he five ξc rq alt Z delay hk iz windows
     lifts hlifts mq baseA baseB (fun _ => lower) (fun _ => positive) hb q₀ pair href inputs
     θ actual trunc pow_time pow_error g φ hφ ω hω het hopen

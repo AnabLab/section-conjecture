@@ -229,11 +229,13 @@ Following van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of Theor
 equations (8)–(12), `degree_of_polar_isogeny` computes the Euler characteristic of
 `(1 × l)^*P ⊗ p₂^*L` on `A × A` twice. Poincaré cohomology gives `(-1)^dim A * deg(l)`.
 By `PolarEquation` the same bundle is the external product of `L` and `L⁻¹` for the
-projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth and Serre duality give
-`χ(L) χ(L⁻¹) = (-1)^dim A * χ(L)²`, so the signs cancel.
+projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth gives the product of the two Euler characteristics.
+Apply this calculation to every positive tensor power. The product of the two twist
+polynomials is a nonzero monomial, so the Euler characteristics of the bundle and
+its inverse have equal absolute value. This yields the square formula.
 
-The three cohomological inputs still open are `h_poincare_isogeny`, `h_external_product`
-and `h_inv_of_abVar`. The degree formula enters the Rosati positivity argument for §2,
+The absolute formula uses `h_poincare_isogeny`. The relative formula
+`scaled_degree_of_polar_isogeny` suffices for the Rosati argument for §2,
 `lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
 theorem degree_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D P)
     (L : A.alg.X.Line) (hL : L.IsAmple) (l : A ⟶ D) (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
@@ -294,7 +296,7 @@ characteristic of `L ⊗ (f^*H)^n` is a rational polynomial with positive consta
 terms. Milne, *Abelian Varieties* (in *Arithmetic Geometry*, revised notes), Theorem 13.3(b)
 and the positivity argument in Theorem 17.3.
 
-Finite differences give polynomiality. The polarization degree formula and positivity
+Finite differences give polynomiality. The relative degree formula and positivity
 for high powers give the scaling law for ample bundles. A section of a power of `H`
 cuts a nonempty divisor on pullback by `f`. Comparing ample twists on this divisor
 bounds the slopes of the polynomial at every natural number by multiples of its slope
@@ -312,7 +314,10 @@ theorem exists_euler_polynomial {A : AGp (Sp k)} (hA : A.AbVar)
   obtain ⟨r, s, hr, hs, hne, hn⟩ := exists_pullback_section hA H hH f hf
   exact exists_positive_twist_polynomial A.alg.π L (f.alg.hom.lineMap H) d hL
     (ample_mul_pullback_pow L H hL hH f)
-    (euler_powers hA hd (fun hP => degree_polarization hP)) r s hr hs hne hn
+    (euler_powers_of_scaled_degree hA hd (fun {D P} hP =>
+      ⟨|P.euler (A.prod D).alg.π|, fun M hM _ hl =>
+        scaled_degree_of_polar_isogeny hP M (isogeny_polarization hP hM hl) hl⟩))
+    r s hr hs hne hn
 
 /-- For `g = m f†`, the polarization of `L ⊗ (f^*(L^m))^n` equals `l ∘ (1 + n g f)`. -/
 private theorem degree_one_add_adjoint_mul {A D : AGp (Sp k)} {P : AGp.Bi A D}
@@ -346,9 +351,11 @@ private theorem degree_one_add_adjoint_mul {A D : AGp (Sp k)} {P : AGp.Bi A D}
     exact hj.finite
   have hi := AGp.IsogenyTheory.of_finite hP.left hP.left b (IsFinite.of_comp _ l.alg.hom) le_rfl
   refine ⟨hi, ?_⟩
-  have he := degree_polarization hP M ha _ hb
-  rw [AGp.IsogenyTheory.degree_comp hP.left hP.left hP.right hi (isogeny_polarization hP hL hl),
-    Nat.cast_mul, degree_polarization hP L hL l hl] at he
+  -- Use the same Poincaré factor on both sides, without dividing by it.
+  have hiL := isogeny_polarization hP hL hl
+  have he := scaled_degree_of_polar_isogeny hP M hj hb
+  rw [AGp.IsogenyTheory.degree_comp hP.left hP.left hP.right hi hiL,
+    Nat.cast_mul, mul_assoc, scaled_degree_of_polar_isogeny hP L hiL hl] at he
   exact he
 
 end Rosati
