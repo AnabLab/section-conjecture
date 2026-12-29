@@ -2473,69 +2473,107 @@ class QueueCache(unittest.TestCase):
 
 
 class ContributorLoop(unittest.TestCase):
-    def test_project_update(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            (root / "scripts").mkdir()
-            shutil.copy(pathlib.Path(HERE, "contributor-loop.sh"), root / "scripts")
-            env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
-                       GIT_CONFIG_GLOBAL=os.devnull)
+    project = "https://github.com/AnabLab/section-conjecture.git"
 
-            def git(*args):
-                return subprocess.check_output(["git", *args], cwd=tmp, env=env, text=True).strip()
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL=os.devnull, AGENT_FLAGS="")
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        (self.checkout / "scripts").mkdir()
+        shutil.copy(pathlib.Path(HERE, "contributor-loop.sh"), self.checkout / "scripts")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "author@example.org")
+        self.git("config", "user.name", "Test")
+        self.git("add", "scripts")
+        self.git("commit", "-qm", "original")
+        self.git("remote", "add", "origin", "https://github.com/contributor/section-conjecture")
+        self.git("clone", "-q", ".", self.root / "project")
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        (self.root / "project/new").write_text("published")
+        self.git("-C", "../project", "add", "new")
+        self.git("-C", "../project", "-c", "user.email=test@example.org", "-c", "user.name=Test",
+                 "commit", "-qm", "next")
+        self.target = self.git("-C", "../project", "rev-parse", "HEAD")
 
-            def update(ok=True, network="online"):
-                # Intercept the transfer only. Exercise Git's URL rewriting,
-                # history, branch preservation and checkout in a local repo.
-                proc = subprocess.run(["bash", "-c", """
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.checkout, env=self.env, text=True).strip()
+
+    def loop(self, active=True):
+        # Run main with a stub session, clock, work list and final re-exec.
+        stub = """
 source scripts/contributor-loop.sh
-git() {
-    if [[ $1 == -c && $3 == fetch ]]; then
-        [[ $6 == https://github.com/AnabLab/section-conjecture.git ]] || return 7
-        [[ $NETWORK == online ]] || return 8
-        command git fetch -q --no-tags . refs/heads/published
-    else
-        command git "$@"
-    fi
+codex() {
+    echo "agent $1 ${2%%Read AGENTS*}"
+    if [[ -e .git/started ]]; then exit 0; fi
+    touch .git/started
 }
-update_main || exit 1
-echo "resume=$resume"
-"""], cwd=tmp, env=dict(env, NETWORK=network), text=True, capture_output=True)
-                self.assertEqual(proc.returncode == 0, ok, proc.stderr)
-                return proc.stdout.strip()
+idle() { [[ $ACTIVE == False ]]; }
+sleep() { echo "wait $1"; if [[ ! -e .git/started ]]; then exit 0; fi; }
+exec() { echo "reload $2"; exit 0; }
+main codex
+"""
+        proc = subprocess.run(["bash", "-c", stub], cwd=self.checkout, text=True, timeout=10,
+                              capture_output=True, env=dict(self.env, ACTIVE=str(active)))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        (self.checkout / ".git/started").unlink(missing_ok=True)
+        return proc.stdout
 
-            git("init", "-q", "-b", "main")
-            git("config", "user.email", "author@example.org")
-            git("config", "user.name", "Test")
-            git("add", "scripts")
-            git("commit", "-qm", "original")
-            start = git("rev-parse", "HEAD")
-            git("remote", "add", "my-fork", "https://github.com/contributor/section-conjecture")
-            git("switch", "-qc", "published")
-            git("commit", "-qm", "next", "--allow-empty")
-            git("switch", "-q", "main")
-            update(False, "offline")
-            self.assertEqual(git("rev-parse", "HEAD"), start)
-            git("config", "url.file:///offline/.insteadOf", "https://github.com/")
-            update(False)
-            git("config", "--unset", "url.file:///offline/.insteadOf")
-            self.assertEqual(update(), "resume=false")
-            self.assertEqual(git("rev-parse", "HEAD"), git("rev-parse", "published"))
-            git("commit", "-qm", "local", "--allow-empty")
-            head = git("rev-parse", "HEAD")
-            git("switch", "-q", "published")
-            git("commit", "-qm", "later", "--allow-empty")
-            git("switch", "-q", "main")
-            self.assertEqual(update(), "resume=false")
-            self.assertEqual(git("rev-parse", "main"), git("rev-parse", "published"))
-            backup = git("branch", "--list", "backup/main-*", "--format=%(refname)")
-            self.assertEqual(git("rev-parse", backup), head)
-            git("switch", "-qc", "task")
-            with (root / "scripts/contributor-loop.sh").open("a") as f:
-                f.write("# unfinished\n")
-            self.assertEqual(update(network="offline"), "resume=true")
-            self.assertEqual(git("branch", "--show-current"), "task")
-            self.assertIn("contributor-loop.sh", git("status", "--porcelain"))
+    def test_fork_and_fetch(self):
+        start = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", start)
+        self.git("remote", "add", "upstream", "git@github.com:AnabLab/section-conjecture.git")
+        self.git("config", "--unset", f"url.{self.root / 'project'}.insteadOf")
+        self.assertEqual(self.loop().strip(), "wait 300")
+        self.assertEqual(self.git("rev-parse", "HEAD"), start)
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        output = self.loop()
+        self.assertIn("agent exec The loop already synced", output)
+        self.assertIn("wait 60\nreload codex", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.target)
+        self.assertEqual(self.git("rev-parse", "origin/main"), start)
+        self.assertEqual(self.git("rev-parse", "upstream/main"), self.target)
+
+    def test_keep_local_history(self):
+        self.git("branch", "backup")
+        self.git("commit", "-qm", "local", "--allow-empty")
+        main = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "--detach")
+        self.git("commit", "-qm", "detached", "--allow-empty")
+        detached = self.git("rev-parse", "HEAD")
+        output = self.loop()
+        for kind, sha in [("main", main), ("detached", detached)]:
+            branch = self.git("branch", "--list", kind + "-backup-*", "--format=%(refname:short)")
+            self.assertEqual(self.git("rev-parse", branch), sha)
+            self.assertIn(branch, output)
+        self.assertEqual(self.git("rev-parse", "main"), self.target)
+
+    def test_obstruction_starts_repair_session(self):
+        self.git("commit", "-qm", "local", "--allow-empty")
+        obstruction = self.checkout / "new"
+        obstruction.write_text("mine")
+        output = self.loop()
+        self.assertIn("agent exec Could not switch", output)
+        self.assertNotIn("reload", output)
+        self.assertEqual(obstruction.read_text(), "mine")
+        self.assertEqual(len(self.git("branch", "--list", "main-backup-*").splitlines()), 1)
+        obstruction.unlink()
+        (self.checkout / ".git/index.lock").touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_resume_and_pause(self):
+        self.git("switch", "-qc", "task")
+        with (self.checkout / "scripts/contributor-loop.sh").open("a") as f:
+            f.write("# unfinished\n")
+        output = self.loop(active=False)
+        self.assertEqual(output.count("agent exec There are unfinished edits"), 2)
+        self.assertEqual(output.count("wait 300"), 6)
+        self.assertNotIn("reload", output)
+        self.assertEqual(self.git("branch", "--show-current"), "task")
+        self.assertIn("contributor-loop.sh", self.git("status", "--porcelain"))
 
 
 class Contributors(unittest.TestCase):
