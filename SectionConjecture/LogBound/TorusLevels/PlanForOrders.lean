@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TorusLevels.NominatedSeats
 import SectionConjecture.LogBound.TorusLevels.OrderCondition
 
 
@@ -322,6 +323,160 @@ theorem register_orders
   · intro ν
     refine ⟨count ν, (cast_reading (issue ν .H) (count ν)).trans ?_, seats ν⟩
     exact heq_of_eq (dite_eq_left rfl)
+
+local notation "scale₀" => Flags.Survey.Schedule.scale (Register.schedule u₀ r.round)
+local notation "slope₀" => (fun j => (v.σ j : ℝ))
+local notation "bothSlots" => AtSlots design₀ φ₀ q u₀ y (width := width) v radius left right chosen
+
+set_option maxHeartbeats 400000 in
+/-- Trwindow 92–122 and trrank 293–360. Apply the simultaneous original
+products to every address of the day. The two ingress maps must use the
+central views of this frame, even when a lift has several marked seats. -/
+theorem slots_of_nominated
+    (nom : y.NominatedFrame (Z := systems) fr radius width slope₀ R₀ left right)
+    (ordinary : OrdinaryData D₁ δ Bc) (hh : Ranks.Hodge (2 * f.π.a) d R₀)
+    (gr : y.g.Readings (Register.retained u₀ r.round) r.window.toBand systems.shape
+      (2 * f.π.a) d R₀ t₀ width r.window.lambda₀ slope₀)
+    (views : ∀ᶠ i in y.L.toFilter, ∀ ν j x b,
+      ((chosen i).common ν j x b).R.central = fr.common.view (scale₀ i) ∧
+      ((chosen i).arc ν j x b).R.central = fr.arc.view (scale₀ i)) :
+    ∀ᶠ i in y.L.toFilter, NearSplit v D₁ radius left right δ Bc i ∧ bothSlots i := by
+  filter_upwards [nom.near_original (q := v) ordinary hh gr, views] with i hi hv
+  refine ⟨hi.1, ?_⟩
+  intro ν j x b
+  exact hi.2 x ((chosen i).common ν j x b) ((chosen i).arc ν j x b)
+    (hv ν j x b).1 (hv ν j x b).2
+
+/-- The marks of the selected register come from precisely this table. -/
+theorem original_count (i : ℕ) (ν : RQ)
+    (a : (design₀.lists (u₀.depth (i + 2))).plan.Active) :
+    ((keys i).marks 0 ν a : ℕ) = (original i).table.marks 0 ν a := rfl
+
+private theorem data_at_count {k J α : ℝ} {m n : ℕ}
+    (a : ReadingOrder k J α m) (b : ReadingOrder k J α n)
+    (e : m = n) (same : HEq a b) (l : Fin m) :
+    (a.2.1 l).data = (b.2.1 (Fin.cast e l)).data := by
+  subst n
+  cases eq_of_heq same
+  rfl
+
+local notation "count₀" i:max ν:max a:max =>
+  original_count design₀ φ₀ q u₀ M book i ν a
+
+set_option maxHeartbeats 400000 in
+/-- Trchoice 407–421 and trsync 100–131. Prices and formats are read at
+the original ordinal on the issued entries and on the H order. This
+predicate precedes the choice of a plan, phases and successful replicas. -/
+def PricedOrdersAt
+    {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    (orders : ∀ i ν a, (retained u₀ i).pkt.Label →
+      ArcOrder frames (levels i ν a) (level₀ i) J acc ((original i).table.marks 0 ν a) (seat₀ i))
+    (i : ℕ) : Prop :=
+  ∃ alt : RQ → (design₀.lists (u₀.depth (i + 2))).plan.Active,
+    rows₀ i alt ∧
+    (∀ ν j hj, let e := (entries i).reading ν (alt ν) j hj (base₀ i).2.1
+      Nonempty (OrderPrice pB (⟨e.form, e.occ, e.route⟩ :
+        ReadingOrder (level₀ i) J acc ((original i).table.marks 0 ν (alt ν)))
+        (η i) (retained u₀ i).params.ordinary (branch₀ i ν j) ((chosen i).bill ν j)) ∧
+      ∀ l, let z := raw i ν (alt ν) j l
+        let x := e.occ (Fin.cast (count₀ i ν (alt ν)) l)
+        x.data.B = A₁ z ∧ HEq x.data.ι (ι z)) ∧
+    (∀ ν, let o := orders i ν (alt ν) (base₀ i).2.1
+      Nonempty (OrderPrice pB o.issued (η i) (retained u₀ i).params.ordinary
+        (branch₀ i ν .H) ((chosen i).bill ν .H)) ∧
+      ∀ l, let z := raw i ν (alt ν) .H l
+        let x := o.issued.2.1 (Fin.cast (count₀ i ν (alt ν)) l)
+        x.data.B = A₁ z ∧ HEq x.data.ι (ι z)) ∧
+    (∀ ν (e : ((keys i).marks 0 ν (alt ν) : ℕ) =
+        Fintype.card (fr.Γ i) * (n i ν (decide (Test.H = .H)) : ℕ)) l,
+      let z := Plant.index (fr.Γ i) (n i ν (decide (Test.H = .H))) (Fin.cast e l)
+      (chosen i).arc ν .H z.1 z.2 =
+        (orders i ν (alt ν) (base₀ i).2.1).seat (Fin.cast (count₀ i ν (alt ν)) l)) ∧
+    (original i).CommonOnTail (source₀ i).actual (source₀ i).offsets ∧
+    ∀ᶠ m in atTop, (result u₀ i).success m →
+      (original i).ObservedCosts (source₀ i).actual m (base₀ i).2.1 alt
+        (result u₀ i).cloud (date₀ i)
+
+local notation "priced₀" => PricedOrdersAt design₀ origin φ₀ q u₀ M y book mode refineAtIndex
+  raw v (ι := ι) (entry := entry) (η := η) pB chosen
+
+omit [∀ j, Fintype (A₁ j)] [∀ j b, Finite (ι j b)] in
+set_option maxHeartbeats 400000 in
+/-- At one retained index use the registered orders for all five tests.
+The day filter already comes with the thermal sample. The two format
+comparisons use the same equality of counts as the seat comparison. -/
+theorem paid_of_priced_orders
+    {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    (orders : ∀ i ν a, (retained u₀ i).pkt.Label →
+      ArcOrder frames (levels i ν a) (level₀ i) J acc ((original i).table.marks 0 ν a) (seat₀ i))
+    {i : ℕ} (priced : priced₀ entries orders i)
+    (near : NearSplit v D₁ radius left right δ Bc i)
+    (full : bothSlots i) :
+    ∃ p : PlanAt i, PaidOrder design₀ origin φ₀ q u₀ M y book mode refineAtIndex
+      raw v (ι := ι) (entry := entry) (η := η) pB radius left right chosen entries (D₁ := D₁)
+      (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+        chosen entries (IssuedArcReadings design₀ φ₀ q u₀ M y book mode refineAtIndex
+          raw v (entry := entry) (η := η) (pB := pB) orders)) p := by
+  obtain ⟨alt, layout, ordinary, arc, seats, common, costs⟩ := priced
+  obtain ⟨p, rfl, issued, registered⟩ :=
+    register_orders design₀ φ₀ q u₀ M y book mode refineAtIndex raw v pB chosen
+      entries orders layout (fun ν => count₀ i ν (alt ν))
+      (fun ν j hj => Classical.choice (ordinary ν j hj).1)
+      (fun ν => Classical.choice (arc ν).1) seats
+  have days : Tendsto (date₀ i) (result u₀ i).cloud atTop := by
+    have free := (y.V i).c.free
+    rw [(y.V i).filter] at free
+    exact free
+  refine ⟨p, paid_of_registered design₀ origin φ₀ q u₀ M y book mode refineAtIndex
+    raw v pB radius left right chosen entries orders p issued registered
+    common days costs near full ?_⟩
+  intro ν j l
+  by_cases hj : j = .H
+  · subst j
+    let a := (orders i ν (p.alt ν) (base₀ i).2.1).issued
+    have hd : (p.occ ν .H l).data = (a.2.1 (Fin.cast (count₀ i ν (p.alt ν)) l)).data :=
+      data_at_count ⟨p.form ν .H, p.occ ν .H, p.route ν .H⟩ a
+        (count₀ i ν (p.alt ν)) (registered ν).choose_spec.1 l
+    rw [hd]
+    exact (arc ν).2 l
+  · let e := (entries i).reading ν (p.alt ν) j hj (base₀ i).2.1
+    have hd : (p.occ ν j l).data = (e.occ (Fin.cast (count₀ i ν (p.alt ν)) l)).data :=
+      data_at_count ⟨p.form ν j, p.occ ν j, p.route ν j⟩ ⟨e.form, e.occ, e.route⟩
+        (count₀ i ν (p.alt ν)) (issued ν j hj).2 l
+    rw [hd]
+    exact (ordinary ν j hj).2 l
+
+omit [∀ j, Fintype (A₁ j)] [∀ j b, Finite (ι j b)] in
+set_option maxHeartbeats 400000 in
+/-- Trchoice 407–421 and trsync 100–131. The paid-order field of the daily
+panel on one nominated frame. The ordinary and arc original products are
+selected on the same retained set as the charges and original formats. -/
+theorem paid_of_nominated
+    {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    (orders : ∀ i ν a, (retained u₀ i).pkt.Label →
+      ArcOrder frames (levels i ν a) (level₀ i) J acc ((original i).table.marks 0 ν a) (seat₀ i))
+    (nom : y.NominatedFrame (Z := systems) fr radius width slope₀ R₀ left right)
+    (ordinary : OrdinaryData D₁ δ Bc) (hh : Ranks.Hodge (2 * f.π.a) d R₀)
+    (gr : y.g.Readings (Register.retained u₀ r.round) r.window.toBand systems.shape
+      (2 * f.π.a) d R₀ t₀ width r.window.lambda₀ slope₀)
+    (views : ∀ᶠ i in y.L.toFilter, ∀ ν j x b,
+      ((chosen i).common ν j x b).R.central = fr.common.view (scale₀ i) ∧
+      ((chosen i).arc ν j x b).R.central = fr.arc.view (scale₀ i))
+    (prices : ∀ᶠ i in y.L.toFilter, priced₀ entries orders i) :
+    ∀ᶠ i in y.L.toFilter, ∃ p : PlanAt i,
+      PaidOrder design₀ origin φ₀ q u₀ M y book mode refineAtIndex
+        raw v (ι := ι) (entry := entry) (η := η) pB radius left right chosen entries (D₁ := D₁)
+        (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+          chosen entries (IssuedArcReadings design₀ φ₀ q u₀ M y book mode refineAtIndex
+            raw v (entry := entry) (η := η) (pB := pB) orders)) p := by
+  have slots := slots_of_nominated design₀ φ₀ q u₀ y v radius left right chosen
+    nom ordinary hh gr views
+  filter_upwards [slots, prices] with i hi hprice
+  exact paid_of_priced_orders design₀ origin φ₀ q u₀ M y book mode refineAtIndex
+    raw v pB radius left right chosen entries orders hprice hi.1 hi.2
 
 end Admissible
 end PriceSequence

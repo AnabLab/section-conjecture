@@ -4,6 +4,7 @@ import SectionConjecture.Standard.ChartInertia
 import SectionConjecture.Standard.ComponentInertia
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.DVRInertia
+import SectionConjecture.Standard.InertiaCharacterLine
 import SectionConjecture.Standard.LocalInertia
 import SectionConjecture.Standard.SemistableBaseChange
 import SectionConjecture.Standard.SemistableGalois
@@ -25,7 +26,11 @@ of genus at least `2` over a finite extension `k` of `ℚ_p`.
   (Lemma 11, `exists_sturdyModel_of_two_le_genus`).
 * `exists_component_character` (§2, sequence (2.6), and Proposition 4): the inertia groups of
   the components of a sturdy model are independent in the kernel of specialization, so each
-  component has its own coordinate.
+  component has its own coordinate. It is proved from a family of functions whose Kummer classes
+  have the residue of `p^c` along the component and `0` along the others (sequences (2.3)–(2.5),
+  `exists_compatible_family_of_component`), the description of residues by restriction to
+  inertia and the tame character ((2.2) and §3.1, `exists_kummerCharacter_of_compatible`), and
+  Lemma 30 (`exists_eq_mul_of_ne_zero`).
 * `eq_zero_of_component_inertia` (Corollary 10 and Proposition 17): up to finite index, the
   inertia group of a valuation comes from the components through its centre.
 
@@ -507,12 +512,585 @@ theorem exists_sturdyModel (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F
   exact ⟨E', hE₀.trans (hE₁.trans hE'), hfin, hgal, het', h𝒳⟩
 
 variable {p k F}
+
+namespace LadicKummer
+
+variable {L : Type*} [Field L] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
+
+/-- Compatible primitive roots of unity of `ℓ`-power order. -/
+theorem exists_compatible_roots [IsAlgClosed L] (h : (ℓ : L) ≠ 0) :
+    ∃ ζ : ℕ → L, (∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) ∧ ∀ n, ζ (n + 1) ^ ℓ = ζ n := by
+  have : NeZero (ℓ : L) := ⟨h⟩
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot L ℓ
+  let g : ℕ → L := fun n => Nat.rec z (fun _ w => (IsAlgClosed.exists_pow_nat_eq w
+    hℓ.out.pos).choose) n
+  have hg (n : ℕ) : g (n + 1) ^ ℓ = g n :=
+    (IsAlgClosed.exists_pow_nat_eq (g n) hℓ.out.pos).choose_spec
+  have hgp (n : ℕ) : IsPrimitiveRoot (g n) (ℓ ^ (n + 1)) := by
+    induction n with
+    | zero => show IsPrimitiveRoot z (ℓ ^ (0 + 1)); simpa using hz
+    | succ n ih =>
+      rw [IsPrimitiveRoot.iff_orderOf]
+      refine orderOf_eq_prime_pow ?_ ?_
+      · rw [pow_succ, pow_mul', hg, ih.pow_eq_one_iff_dvd]
+        exact fun hd => absurd (Nat.le_of_dvd (pow_pos hℓ.out.pos _) hd)
+          (not_le.mpr (pow_lt_pow_right₀ hℓ.out.one_lt (Nat.lt_succ_self n)))
+      · rw [pow_succ, pow_mul', hg, ih.pow_eq_one]
+  refine ⟨fun n => Nat.casesOn n 1 g, fun n => ?_, fun n => ?_⟩
+  · cases n with
+    | zero => simp
+    | succ n => exact hgp n
+  · cases n with
+    | zero => simpa using (hgp 0).pow_eq_one
+    | succ n => exact hg n
+
+variable {ζ : ℕ → L}
+
+/-- The discrete logarithm to the base `ζ n` is well defined modulo `ℓ ^ n`. -/
+theorem pow_val_inj (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {n : ℕ} {a b : ZMod (ℓ ^ n)}
+    (h : ζ n ^ a.val = ζ n ^ b.val) : a = b := by
+  have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+  exact ZMod.val_injective _ ((hζ n).pow_inj (ZMod.val_lt a) (ZMod.val_lt b) h)
+
+omit hℓ in
+/-- Powers of `ζ n` only depend on the exponent modulo `ℓ ^ n`. -/
+theorem pow_mod_eq (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) (n j : ℕ) :
+    ζ n ^ (j % ℓ ^ n) = ζ n ^ j := by
+  conv_rhs => rw [← Nat.mod_add_div j (ℓ ^ n), pow_add, pow_mul, (hζ n).pow_eq_one, one_pow,
+    mul_one]
+
+omit hℓ in
+/-- `ζ n ^ ℓ ^ (n - m) = ζ m` for compatible roots. -/
+theorem pow_sub_eq (hζc : ∀ n, ζ (n + 1) ^ ℓ = ζ n) {m n : ℕ} (h : m ≤ n) :
+    ζ n ^ ℓ ^ (n - m) = ζ m := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n hmn ih => rw [Nat.sub_add_comm hmn, pow_succ', pow_mul, hζc, ih]
+
+/-- **The `ℓ`-adic character of a compatible family of characters with values in the
+`ℓ ^ n`-th roots of unity**, for compatible primitive roots `ζ n`: its reduction modulo `ℓ ^ n` is
+the discrete logarithm of the `n`-th character. -/
+theorem exists_padicHom (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n))
+    (hζc : ∀ n, ζ (n + 1) ^ ℓ = ζ n) {G : Type*} [Group G] (r : ℕ → G → L)
+    (hmul : ∀ n g h, r n (g * h) = r n g * r n h)
+    (hpow : ∀ n g, r n g ^ ℓ ^ n = 1) (hc : ∀ n g, r (n + 1) g ^ ℓ = r n g) :
+    ∃ φ : G →* Multiplicative ℤ_[ℓ],
+      ∀ n g, ζ n ^ (PadicInt.toZModPow n (φ g).toAdd).val = r n g := by
+  have hex (n : ℕ) (g : G) : ∃ j : ZMod (ℓ ^ n), ζ n ^ j.val = r n g := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    obtain ⟨i, -, hi⟩ := (hζ n).eq_pow_of_pow_eq_one (hpow n g)
+    exact ⟨i, by rw [ZMod.val_natCast, pow_mod_eq hζ, hi]⟩
+  choose d hd using hex
+  have hdmul (n : ℕ) (g h : G) : d n (g * h) = d n g + d n h := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    refine pow_val_inj hζ ?_
+    rw [hd, ZMod.val_add, pow_mod_eq hζ, pow_add, hd, hd, hmul]
+  have hrc (g : G) {m n : ℕ} (h : m ≤ n) : r n g ^ ℓ ^ (n - m) = r m g := by
+    induction n, h using Nat.le_induction with
+    | base => simp
+    | succ n hmn ih => rw [Nat.sub_add_comm hmn, pow_succ', pow_mul, hc, ih]
+  have hdc (g : G) {m n : ℕ} (h : m ≤ n) : ((d n g).val : ZMod (ℓ ^ m)) = d m g := by
+    refine pow_val_inj hζ ?_
+    rw [ZMod.val_natCast, pow_mod_eq hζ, hd, ← pow_sub_eq hζc h, ← pow_mul, mul_comm,
+      pow_mul, hd, hrc g h]
+  have hcast {m n : ℕ} (h : m ≤ n) (a : ZMod (ℓ ^ n)) :
+      ZMod.castHom (pow_dvd_pow ℓ h) (ZMod (ℓ ^ m)) a = (a.val : ZMod (ℓ ^ m)) := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    rw [ZMod.castHom_apply, ZMod.cast_eq_val]
+  let R : Subring (∀ n : ℕ, ZMod (ℓ ^ n)) :=
+    { carrier := {s | ∀ m n (h : m ≤ n), ((s n).val : ZMod (ℓ ^ m)) = s m}
+      mul_mem' := fun {a b} ha hb m n h => by
+        rw [← hcast h, Pi.mul_apply, map_mul, hcast h, hcast h, ha m n h, hb m n h]; rfl
+      one_mem' := fun m n h => by rw [← hcast h, Pi.one_apply, map_one]; rfl
+      add_mem' := fun {a b} ha hb m n h => by
+        rw [← hcast h, Pi.add_apply, map_add, hcast h, hcast h, ha m n h, hb m n h]; rfl
+      zero_mem' := fun m n h => by rw [← hcast h, Pi.zero_apply, map_zero]; rfl
+      neg_mem' := fun {a} ha m n h => by
+        rw [← hcast h, Pi.neg_apply, map_neg, hcast h, ha m n h]; rfl }
+  let f (n : ℕ) : R →+* ZMod (ℓ ^ n) := (Pi.evalRingHom _ n).comp R.subtype
+  have f_compat : ∀ (k1 k2) (hk : k1 ≤ k2),
+      (ZMod.castHom (pow_dvd_pow ℓ hk) _).comp (f k2) = f k1 := by
+    intro k1 k2 hk
+    ext s
+    change ZMod.castHom (pow_dvd_pow ℓ hk) _ (s.1 k2) = s.1 k1
+    rw [hcast hk]
+    exact s.2 k1 k2 hk
+  let seq (g : G) : R := ⟨fun n => d n g, fun m n h => hdc g h⟩
+  let φ : G →* Multiplicative ℤ_[ℓ] :=
+    MonoidHom.mk' (fun g => Multiplicative.ofAdd (PadicInt.lift f_compat (seq g))) fun g h => by
+      rw [← ofAdd_add, ← map_add]
+      congr 2
+      exact Subtype.ext (funext fun n => hdmul n g h)
+  refine ⟨φ, fun n g => ?_⟩
+  have h := congrArg (fun F => F (seq g)) (PadicInt.lift_spec f_compat n)
+  change PadicInt.toZModPow n (PadicInt.lift f_compat (seq g)) = d n g at h
+  change ζ n ^ (PadicInt.toZModPow n (PadicInt.lift f_compat (seq g))).val = r n g
+  rw [h, hd]
+
+/-- A map to `ℤ_ℓ` whose reductions are locally constant is continuous. -/
+theorem continuous_of_isLocallyConstant {X : Type*} [TopologicalSpace X] (f : X → ℤ_[ℓ])
+    (hf : ∀ n, IsLocallyConstant fun x => PadicInt.toZModPow n (f x)) : Continuous f := by
+  refine continuous_iff_continuousAt.mpr fun x₀ => Metric.tendsto_nhds.mpr fun ε hε => ?_
+  have hl : (ℓ : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hℓ.out.one_lt)
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hl
+  have hU : IsOpen {x | PadicInt.toZModPow n (f x) = PadicInt.toZModPow n (f x₀)} :=
+    (hf n).isOpen_fiber _
+  filter_upwards [hU.mem_nhds rfl] with x hx
+  have hmem : f x - f x₀ ∈ RingHom.ker (PadicInt.toZModPow (p := ℓ) n) := by
+    rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact hx
+  rw [PadicInt.ker_toZModPow, ← PadicInt.norm_le_pow_iff_mem_span_pow] at hmem
+  rw [dist_eq_norm]
+  refine lt_of_le_of_lt hmem ?_
+  rwa [zpow_neg, zpow_natCast, ← inv_pow]
+
+/-- A reduction of an `ℓ`-adic character vanishes where the level is trivial. -/
+theorem toZModPow_eq_zero (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {φ : ℤ_[ℓ]} {n : ℕ}
+    (h : ζ n ^ (PadicInt.toZModPow n φ).val = 1) : PadicInt.toZModPow n φ = 0 :=
+  pow_val_inj hζ (by rw [h, ZMod.val_zero, pow_zero])
+
+/-- The reductions of an `ℓ`-adic character are locally constant where its levels are. -/
+theorem isLocallyConstant_toZModPow (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {X : Type*}
+    [TopologicalSpace X] (φ : X → ℤ_[ℓ]) (r : X → L) {n : ℕ}
+    (hspec : ∀ x, ζ n ^ (PadicInt.toZModPow n (φ x)).val = r x) (hr : IsLocallyConstant r) :
+    IsLocallyConstant fun x => PadicInt.toZModPow n (φ x) := by
+  refine IsLocallyConstant.iff_isOpen_fiber.mpr fun c => ?_
+  have h : (fun x => PadicInt.toZModPow n (φ x)) ⁻¹' {c} = r ⁻¹' {ζ n ^ c.val} := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, ← hspec]
+    exact ⟨fun h => h ▸ rfl, fun h => pow_val_inj hζ h⟩
+  rw [h]
+  exact hr.isOpen_fiber _
+
+omit hℓ in
+/-- `ζ ^ (x a).val = (ζ ^ x.val) ^ a`. -/
+theorem pow_val_mul_natCast (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {n : ℕ}
+    (x : ZMod (ℓ ^ n)) (a : ℕ) : ζ n ^ (x * (a : ZMod (ℓ ^ n))).val = (ζ n ^ x.val) ^ a := by
+  rw [← pow_mul, ← pow_mod_eq hζ n (x.val * a), ← pow_mod_eq hζ n (x * (a : ZMod (ℓ ^ n))).val]
+  congr 1
+  simp [ZMod.val_mul, ZMod.val_natCast, Nat.mul_mod]
+
+end LadicKummer
+
+omit [FiniteDimensional ℚ_[p] k] in
+/-- `ℓ ^ n` is a unit at a valuation ring over `ℤ_p`, for a prime `ℓ ≠ p`. -/
+theorem LiesOverPadic.valuation_pow_prime {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) (n : ℕ) :
+    W.valuation ((ℓ ^ n : ℕ) : Ω F) = 1 :=
+  CyclicNorm.valuation_natCast_eq_one W (W.mem_nonunits_iff_or.mpr (Or.inr hW.2)) fun h =>
+    hℓ ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).mp
+      ((Fact.out : p.Prime).dvd_of_dvd_pow h)).symm
+
+/-- A nonzero integer is a unit at a valuation ring over a place of `F/k`. -/
+theorem valuation_natCast_of_liesOver [CharZero k] {V : ValuationSubring (Ω F)}
+    {P : Place k F} (hV : LiesOver k F V P) {c : ℕ} (hc : c ≠ 0) :
+    V.valuation (c : Ω F) = 1 := by
+  have hc' : (c : Ω F) ≠ 0 := by
+    have : CharZero (Ω F) := charZero_of_injective_algebraMap
+      ((algebraMap k (Ω F)).injective)
+    exact_mod_cast hc
+  have h1 : (c : Ω F) ∈ V := coe_mem_of_liesOver hV ⟨c, natCast_mem _ c⟩
+  have h2 : (c : Ω F)⁻¹ ∈ V := coe_mem_of_liesOver hV ⟨(c : Ω F)⁻¹, inv_mem (natCast_mem _ c)⟩
+  refine le_antisymm ((V.valuation_le_one_iff _).mpr h1) ?_
+  have h3 := (V.valuation_le_one_iff _).mpr h2
+  rw [map_inv₀] at h3
+  exact (inv_le_one₀ ((Valuation.pos_iff _).mpr hc')).mp h3
+
+/-- An element of the inertia group of `w` fixes `γ` when it fixes `γ ^ N`, `γ` is a unit and
+`N` is a unit. -/
+theorem apply_eq_of_valuation_pow_eq_one {w : ValuationSubring (Ω F)} {N : ℕ} (hN0 : 0 < N)
+    (hN : w.valuation (N : Ω F) = 1) {σ : Gal(Ω F / F)} (hσ : σ ∈ inertiaIn F w) {γ : Ω F}
+    (hγ0 : γ ≠ 0) (hfix : σ (γ ^ N) = γ ^ N) (hu : w.valuation (γ ^ N) = 1) : σ γ = γ := by
+  have hv : w.valuation γ = 1 :=
+    (pow_eq_one_iff_of_nonneg zero_le hN0.ne').mp (by rw [← map_pow]; exact hu)
+  have hγw : γ ∈ w := (w.valuation_le_one_iff _).mp hv.le
+  have hsub := (mem_inertiaIn_iff.mp hσ).2 γ hγw
+  have hq : (σ γ / γ) ^ N = 1 := by
+    rw [div_pow, ← map_pow, hfix, div_self (pow_ne_zero _ hγ0)]
+  have hq1 : σ γ / γ - 1 ∈ w.nonunits := by
+    rw [w.mem_nonunits_iff, div_sub_one hγ0, map_div₀, hv, div_one]
+    exact w.mem_nonunits_iff.mp hsub
+  exact (div_eq_one_iff_eq hγ0).mp (CyclicNorm.eq_one_of_pow_eq_one w hN hq hq1)
+
+omit [FiniteDimensional ℚ_[p] k] in
+/-- The kernel of specialization fixes the roots of unity of order prime to `p`. -/
+theorem apply_eq_of_mem_specializationKernel (E : IntermediateField F (Ω F)) {ℓ : ℕ}
+    [Fact ℓ.Prime] (hℓ : ℓ ≠ p) {n : ℕ} {z : Ω F} (hz : z ^ ℓ ^ n = 1) {σ : Gal(Ω F / F)}
+    (hσ : σ ∈ specializationKernel p k E) : σ z = z := by
+  have hpos : 0 < ℓ ^ n := pow_pos (Fact.out : ℓ.Prime).pos n
+  have : NeZero (ℓ ^ n) := ⟨hpos.ne'⟩
+  let S := MulAction.stabilizer Gal(Ω F / F) z
+  have hc : IsClosed (S : Set Gal(Ω F / F)) := (isLocallyConstant_apply z).isClosed_fiber z
+  have hle : specializationKernel p k E ≤ S := by
+    refine Subgroup.topologicalClosure_minimal _ ((Subgroup.closure_le _).mpr ?_) hc
+    rintro τ (⟨-, W, hW, hτ⟩ | hτ)
+    · have hzW : z ∈ W := (W.valuation_le_one_iff _).mp
+        (CyclicNorm.valuation_eq_one_of_pow_eq_one W hpos hz).le
+      exact CyclicNorm.smul_eq_of_sub_mem W hpos (hW.valuation_pow_prime hℓ n) hz τ
+        ((mem_inertiaIn_iff.mp hτ).2 z hzW)
+    · exact (mem_ker_res_iff k F τ).mp (inertiaKernel_le_ker_res hτ) z
+        (mem_algebraicClosure_iff.mp (KummerCharacters.mem_Kbar_of_pow_eq_one (K := k) hz))
+  exact MulAction.mem_stabilizer_iff.mp (hle hσ)
+
+/-- **Inertia of `k` moves a root of `p` of `ℓ`-power order** (J.-P. Serre, *Local Fields*,
+Chapter IV, §2, Proposition 7 and its corollaries). Write `p = ϖ ^ e u` with `ϖ` a uniformizer of
+`k`, `u` a unit and `e ≠ 0`, and take `ℓ ^ n ∤ e`. At level `ℓ ^ n` the Kummer character of `ϖ` on
+inertia is onto (`TauCeti.inertiaKummerCharacter_surjective`) and that of `u` is trivial, so that
+of `p` is not. Inertia is transported along `k̄ ≃ AlgebraicClosure k`
+(`mem_inertiaSubgroup_of_forall_pow_eq_one`). -/
+theorem exists_baseInertia_apply_root_ne {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W)
+    {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) :
+    ∃ (n : ℕ) (g : GK k F) (π : Kbar k F), g ∈ baseInertia k W ∧ π ^ ℓ ^ n = (p : Kbar k F) ∧
+      g π ≠ π := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have := TauCeti.finiteExtension_valuativeExtension ℚ_[p] k
+  have hchar := ringChar_residueField_of_padic p k
+  have hp0 : (p : k) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  let R := W.comap (algebraMap (Kbar k F) (Ω F))
+  have hpR : (p : Kbar k F)⁻¹ ∉ R := by
+    change algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∉ W
+    simpa only [map_inv₀, map_natCast] using hW.2
+  have hR := algebraMap_mem_iff_valuation_le_one p k R hW.1 hpR
+  obtain ⟨ϖ, hϖ⟩ := TauCeti.exists_isUniformizer (K := k)
+  let pk : kˣ := Units.mk0 (p : k) hp0
+  obtain ⟨⟨e, u⟩, he, -⟩ :=
+    TauCeti.existsUnique_eq_zpow_mul ((TauCeti.isUniformizer_def ϖ).mp hϖ) pk
+  have he0 : e ≠ 0 := by
+    rintro rfl
+    have hu := (TauCeti.mem_unitFiltration_zero (u : kˣ)).mp u.2
+    have h1 : (p : k) = ((u : kˣ) : k) := by simpa [pk] using congrArg Units.val he
+    refine hpR ?_
+    have h2 := (hR (p : k)⁻¹).mpr (by rw [map_inv₀, h1, hu, inv_one])
+    simpa only [map_inv₀, map_natCast] using h2
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ¬ ((ℓ ^ n : ℕ) : ℤ) ∣ e := by
+    refine ⟨e.natAbs, fun h => ?_⟩
+    have h1 := Nat.le_of_dvd (Int.natAbs_pos.mpr he0) (Int.natCast_dvd.mp h)
+    exact absurd h1 (not_le.mpr (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt))
+  have hm : (ℓ ^ n).Coprime (ringChar 𝓀[k]) := by
+    rw [hchar]
+    exact Nat.Coprime.pow_left n ((Nat.coprime_primes Fact.out Fact.out).mpr hℓ)
+  have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero⟩
+  have : CharZero (AlgebraicClosure k) :=
+    charZero_of_injective_algebraMap (algebraMap k (AlgebraicClosure k)).injective
+  have : NeZero ((ℓ ^ n : ℕ) : AlgebraicClosure k) :=
+    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero)⟩
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (AlgebraicClosure k) (ℓ ^ n)
+  let zr := hz.toRootsOfUnity
+  have hzr : IsPrimitiveRoot zr (ℓ ^ n) :=
+    IsPrimitiveRoot.coe_submonoidClass_iff.mp (IsPrimitiveRoot.coe_units_iff.mp (by simpa [zr]))
+  obtain ⟨⟨σ₀, hσ⟩, hσz⟩ := TauCeti.inertiaKummerCharacter_surjective hϖ (ℓ ^ n) hm zr
+  let σ : Gal(AlgebraicClosure k / k) := σ₀
+  let ψ : kˣ →* rootsOfUnity (ℓ ^ n) (AlgebraicClosure k) :=
+    MonoidHom.mk' (fun a => TauCeti.inertiaKummerCharacter k (ℓ ^ n) hm a ⟨σ, hσ⟩) fun a b => by
+      simp only [TauCeti.inertiaKummerCharacter_mul, MonoidHom.mul_apply]
+  have hψu : ψ (u : kˣ) = 1 := by
+    change TauCeti.inertiaKummerCharacter k (ℓ ^ n) hm (u : kˣ) ⟨σ, hσ⟩ = 1
+    rw [TauCeti.inertiaKummerCharacter_eq_one_of_mem_unitFiltration_zero (ℓ ^ n) hm u.2,
+      MonoidHom.one_apply]
+  have hψ : ψ pk ≠ 1 := by
+    have h1 : ψ ϖ = zr := hσz
+    rw [he, map_mul, map_zpow, hψu, mul_one, h1]
+    show zr ^ e ≠ 1
+    rw [Ne, hzr.zpow_eq_one_iff_dvd]
+    exact_mod_cast hn
+  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k (AlgebraicClosure k) (pk : k))
+    (pow_pos (Fact.out : ℓ.Prime).pos n)
+  have hσβ : σ β ≠ β := fun h => hψ
+    ((TauCeti.inertiaKummerCharacter_apply_eq_one_iff (hm := hm) hσ hβ).mpr h)
+  let φ := IsAlgClosure.equiv k (Kbar k F) (AlgebraicClosure k)
+  let g : GK k F := AlgEquiv.autCongr φ.symm σ
+  have hg (y : Kbar k F) : g y = φ.symm (σ (φ y)) := rfl
+  refine ⟨n, g, φ.symm β, ?_, ?_, ?_⟩
+  · refine mem_inertiaSubgroup_of_forall_pow_eq_one R hR g fun ζ m hm' hζ => ?_
+    rw [hg, TauCeti.apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one hσ hm'
+      (by rw [← map_pow, hζ, map_one]), AlgEquiv.symm_apply_apply]
+  · rw [← map_pow, hβ, AlgEquiv.commutes]
+    simp [pk]
+  · rw [hg, AlgEquiv.apply_symm_apply]
+    exact fun h => hσβ (φ.symm.injective h)
+
+/-- **The Kummer character of a compatible family** (Pop–Stix, arXiv:1111.1354v1, §2.2, diagram
+(2.2), and §3.1, pp. 6 and 8: the residue of a Kummer class along a component is its restriction
+to the inertia group composed with the tame character). Let `M ⊆ Ω` be the fixed field of the
+kernel of specialization `N` of `E`, and `ℓ ≠ p` a prime. Let `x m ∈ M`, `m : ℕ`, be nonzero,
+with `x (m + 1) ∈ x m · (M^×)^(ℓ^m)`, and such that at every place of `Ω` over a place of `F` the
+element `x m` is a unit times an `ℓ^m`-th power of `M`. Then the Kummer characters of the `x m`
+form a continuous character `φ` of `N` with values in `ℚ_ℓ`, trivial on `inertiaKernel k F`. Let
+`θ` be the Kummer character of `p` on the inertia group of `k`, for the same identification of
+`ℤ_ℓ(1)` with `ℤ_ℓ`; it is continuous and not zero. If at a valuation ring `W'` over `ℤ_p` every
+`x m` is `p^a` times a unit times an `ℓ^m`-th power of `M`, then `φ = a · θ ∘ res` on the inertia
+group of `W'` in `N`.
+
+The group `N` fixes the roots of unity of `ℓ`-power order. It is topologically generated by
+`inertiaKernel k F`, which fixes `k̄`, and by elements of the inertia groups of valuation rings
+over `ℤ_p`, at which these roots of unity are units with distinct residues
+(`CyclicNorm.smul_eq_of_sub_mem`). So for `α^(ℓ^m) = x m` the value `n α / α` is a homomorphism
+on `N`: `KummerFixing.kummerChar` for the field `M`, whose fixing subgroup is `N` as `N` is
+closed. It does not depend on the choice of `α`, and it is locally constant in `n`
+(`KummerFixing.isOpen_ker_kummerChar`). The hypothesis on `x (m + 1)` makes these values
+compatible, which defines `φ` once compatible roots of unity identify `ℤ_ℓ(1)` with `ℤ_ℓ`. An
+element of the inertia group of a valuation ring that fixes a unit also fixes its `ℓ^m`-th roots,
+since `ℓ` is prime to the residue characteristic. Hence `φ` vanishes on the inertia groups over
+the places of `F` (`KummerCharacters.inertia_apply_root`), so on the closed normal subgroup that
+they generate (`KummerCharacters.fixes_of_inertiaSet`). At `W'`, write `x m · y^(ℓ^m) = p^a u`
+with `u` a unit; as `n` fixes `y`, `u`, the roots of unity and the `ℓ^m`-th roots of `u`, we get
+`n α / α = (n π / π)^a` for `π^(ℓ^m) = p`. Finally `θ ≠ 0`: if the inertia group of `k` fixed an
+`ℓ^m`-th root of `p` with `ℓ^m` greater than the ramification index of `k` over `ℚ_p`, this root
+would lie in the maximal unramified extension of `k`, whose value group is that of `k`
+(alternatively, `TauCeti.inertiaKummerCharacter_surjective`). Kummer theory: S. Lang, *Algebra*,
+Chapter VI, §8; the local facts: J.-P. Serre, *Local Fields*, Chapter IV. This needs further
+decomposition: the `ℓ`-adic character of a compatible family and its vanishing on
+`inertiaKernel k F`, the computation at `W'`, and `θ`. -/
+theorem exists_kummerCharacter_of_compatible (E : IntermediateField F (Ω F))
+    {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p)
+    (x : ℕ → Ω F) (hx0 : ∀ m, x m ≠ 0)
+    (hxN : ∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E))
+    (hcompat : ∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+      y ≠ 0 ∧ x (m + 1) = x m * y ^ ℓ ^ m)
+    (hplace : ∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+      ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1) :
+    ∃ (θ : baseInertia k W →* Multiplicative ℚ_[ℓ])
+      (φ : specializationKernel p k E →* Multiplicative ℚ_[ℓ]),
+      Continuous (fun g => (θ g).toAdd) ∧ (∃ g, (θ g).toAdd ≠ 0) ∧
+      Continuous (fun n => (φ n).toAdd) ∧
+      (∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaKernel k F →
+        (φ n).toAdd = 0) ∧
+      ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' → ∀ a : ℕ,
+        (∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / (p : Ω F) ^ a) = 1) →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' →
+          ∀ h : res k F n ∈ baseInertia k W, (φ n).toAdd = a * (θ ⟨res k F n, h⟩).toAdd := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap k (Ω F)).injective
+  have hne (n : ℕ) : ℓ ^ n ≠ 0 := pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero
+  have hpos (n : ℕ) : 0 < ℓ ^ n := Nat.pos_of_ne_zero (hne n)
+  set N := specializationKernel p k E with hNdef
+  set M := IntermediateField.fixedField N
+  have hNM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) : σ ∈ M.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun y hy =>
+      (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hfixM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) {y : Ω F} (hy : y ∈ M) : σ y = y :=
+    (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hμ (n : ℕ) : ∀ z : Ω F, z ^ ℓ ^ n = 1 → z ∈ M := fun z hz =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ =>
+      apply_eq_of_mem_specializationKernel E hℓ hz hσ
+  obtain ⟨ζ, hζ, hζc⟩ := LadicKummer.exists_compatible_roots (L := Ω F) (ℓ := ℓ)
+    (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero)
+  -- the character `φ`
+  let α (n : ℕ) : Ω F := KummerFixing.root (hne n) (x n)
+  have hαpow (n : ℕ) : α n ^ ℓ ^ n = x n := KummerFixing.root_pow (hne n) (x n)
+  have hα0 (n : ℕ) : α n ≠ 0 := KummerFixing.root_ne_zero (hne n) (hx0 n)
+  let r (n : ℕ) (σ : N) : Ω F := (σ : Gal(Ω F / F)) (α n) / α n
+  have hrmul (n : ℕ) (σ τ : N) : r n (σ * τ) = r n σ * r n τ :=
+    KummerFixing.mul_apply_div (hμ n) (hNM σ.2) (hNM τ.2) (hα0 n)
+      (by rw [hαpow]; exact hxN n)
+  have hrpow (n : ℕ) (σ : N) : r n σ ^ ℓ ^ n = 1 :=
+    KummerFixing.div_pow_eq_one (hNM σ.2) (hα0 n) (by rw [hαpow]; exact hxN n)
+  have hrc (n : ℕ) (σ : N) : r (n + 1) σ ^ ℓ = r n σ := by
+    obtain ⟨y, hyM, hy0, hy⟩ := hcompat n
+    have hβ : (α (n + 1) ^ ℓ / y) ^ ℓ ^ n = α n ^ ℓ ^ n := by
+      rw [div_pow, ← pow_mul, ← pow_succ', hαpow, hαpow, hy, mul_div_cancel_right₀ _
+        (pow_ne_zero _ hy0)]
+    have h := KummerFixing.apply_div_eq_of_pow_eq (hμ n) (hne n) (hNM σ.2) (hα0 n) hβ
+    have hσy := hfixM σ.2 hyM
+    change ((σ : Gal(Ω F / F)) (α (n + 1)) / α (n + 1)) ^ ℓ =
+      (σ : Gal(Ω F / F)) (α n) / α n
+    rw [← h, map_div₀, map_pow, hσy, div_pow]
+    have := hα0 (n + 1)
+    field_simp
+  obtain ⟨φℤ, hφℤ⟩ := LadicKummer.exists_padicHom hζ hζc r hrmul hrpow hrc
+  -- the character `θ`
+  have hpK : ((p : Kbar k F)⁻¹) ∉ W.comap (algebraMap (Kbar k F) (Ω F)) := by
+    change algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∉ W
+    simpa only [map_inv₀, map_natCast] using hW.2
+  have hμK (n : ℕ) {g : GK k F} (hg : g ∈ baseInertia k W) {z : Kbar k F}
+      (hz : z ^ ℓ ^ n = 1) : g z = z := by
+    let R := W.comap (algebraMap (Kbar k F) (Ω F))
+    have hzR : z ∈ R := (R.valuation_le_one_iff _).mp
+      (CyclicNorm.valuation_eq_one_of_pow_eq_one R (hpos n) hz).le
+    have hR : R.valuation ((ℓ ^ n : ℕ) : Kbar k F) = 1 :=
+      CyclicNorm.valuation_natCast_eq_one R (R.mem_nonunits_iff_or.mpr (Or.inr hpK)) fun h =>
+        hℓ ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).mp
+          ((Fact.out : p.Prime).dvd_of_dvd_pow h)).symm
+    exact CyclicNorm.smul_eq_of_sub_mem R (hpos n) hR hz g ((mem_inertiaIn_iff.mp hg).2 z hzR)
+  let LK := IntermediateField.fixedField (baseInertia k W)
+  have hIL {g : GK k F} (hg : g ∈ baseInertia k W) : g ∈ LK.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun y hy =>
+      (IntermediateField.mem_fixedField_iff _ _).mp hy g hg
+  have hμL (n : ℕ) : ∀ z : Kbar k F, z ^ ℓ ^ n = 1 → z ∈ LK := fun z hz =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun g hg => hμK n hg hz
+  have hpL : ((p : Kbar k F)) ∈ LK := natCast_mem _ p
+  have hπmem (n : ℕ) : KummerFixing.root (hne n) (p : Ω F) ∈ Kbar k F := by
+    refine mem_algebraicClosure_iff.mpr ⟨Polynomial.X ^ ℓ ^ n - Polynomial.C (p : k),
+      Polynomial.X_pow_sub_C_ne_zero (hpos n) _, ?_⟩
+    simp [KummerFixing.root_pow]
+  let π (n : ℕ) : Kbar k F := ⟨KummerFixing.root (hne n) (p : Ω F), hπmem n⟩
+  have hπpow (n : ℕ) : π n ^ ℓ ^ n = (p : Kbar k F) :=
+    Subtype.ext (by simpa using KummerFixing.root_pow (hne n) (p : Ω F))
+  have hπ0 (n : ℕ) : π n ≠ 0 := fun h => by
+    have := hπpow n
+    rw [h, zero_pow (hne n)] at this
+    exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) this.symm
+  let r' (n : ℕ) (g : baseInertia k W) : Ω F := (((g : GK k F) (π n) / π n : Kbar k F) : Ω F)
+  have hr'mul (n : ℕ) (g h : baseInertia k W) : r' n (g * h) = r' n g * r' n h := by
+    change (((g * h : GK k F) (π n) / π n : Kbar k F) : Ω F) = _
+    rw [KummerFixing.mul_apply_div (hμL n) (hIL g.2) (hIL h.2) (hπ0 n)
+      (by rw [hπpow]; exact hpL)]
+    rfl
+  have hr'pow (n : ℕ) (g : baseInertia k W) : r' n g ^ ℓ ^ n = 1 := by
+    change ((((g : GK k F) (π n) / π n) ^ ℓ ^ n : Kbar k F) : Ω F) = 1
+    rw [KummerFixing.div_pow_eq_one (hIL g.2) (hπ0 n) (by rw [hπpow]; exact hpL)]
+    rfl
+  have hr'c (n : ℕ) (g : baseInertia k W) : r' (n + 1) g ^ ℓ = r' n g := by
+    have hβ : (π (n + 1) ^ ℓ) ^ ℓ ^ n = π n ^ ℓ ^ n := by
+      rw [← pow_mul, ← pow_succ', hπpow, hπpow]
+    have h := KummerFixing.apply_div_eq_of_pow_eq (hμL n) (hne n) (hIL g.2) (hπ0 n) hβ
+    change ((((g : GK k F) (π (n + 1)) / π (n + 1)) ^ ℓ : Kbar k F) : Ω F) = _
+    rw [div_pow, ← map_pow, h]
+  obtain ⟨θℤ, hθℤ⟩ := LadicKummer.exists_padicHom hζ hζc r' hr'mul hr'pow hr'c
+  let ι : Multiplicative ℤ_[ℓ] →* Multiplicative ℚ_[ℓ] :=
+    AddMonoidHom.toMultiplicative PadicInt.Coe.ringHom.toAddMonoidHom
+  refine ⟨ι.comp θℤ, ι.comp φℤ, ?_, ?_, ?_, ?_, ?_⟩
+  · refine continuous_subtype_val.comp (LadicKummer.continuous_of_isLocallyConstant _ fun n =>
+      LadicKummer.isLocallyConstant_toZModPow hζ _ (r' n) (hθℤ n) ?_)
+    have h1 := ((ValuationConjugate.isLocallyConstant_apply (K := k) (π n)).comp_continuous
+      (continuous_subtype_val (p := fun g => g ∈ baseInertia k W)))
+    exact h1.comp fun z => ((z / π n : Kbar k F) : Ω F)
+  · obtain ⟨n, g, π', hg, hπ', hgπ⟩ := exists_baseInertia_apply_root_ne hW hℓ
+    refine ⟨⟨g, hg⟩, fun h0 => hgπ ?_⟩
+    have h0' : (θℤ ⟨g, hg⟩).toAdd = 0 := Subtype.ext h0
+    have h := hθℤ n ⟨g, hg⟩
+    rw [h0', map_zero, ZMod.val_zero, pow_zero] at h
+    have hπ'0 : π' ≠ 0 := fun h => by
+      rw [h, zero_pow (hne n)] at hπ'
+      exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hπ'.symm
+    have h2 := KummerFixing.apply_div_eq_of_pow_eq (hμL n) (hne n) (hIL hg) (hπ0 n)
+      (hπ'.trans (hπpow n).symm)
+    have h3 : (g (π n) / π n : Kbar k F) = 1 := Subtype.ext h.symm
+    rw [h3] at h2
+    exact (div_eq_one_iff_eq hπ'0).mp h2
+  · refine continuous_subtype_val.comp (LadicKummer.continuous_of_isLocallyConstant _ fun n =>
+      LadicKummer.isLocallyConstant_toZModPow hζ _ (r n) (hφℤ n) ?_)
+    exact ((isLocallyConstant_apply (α n)).comp_continuous continuous_subtype_val).comp
+      fun z => z / α n
+  · intro σ hσ
+    have hfix (n : ℕ) : (σ : Gal(Ω F / F)) (α n) = α n := by
+      refine KummerCharacters.fixes_of_inertiaSet (K := k) (fun τ hτ => ?_) _ hσ
+      obtain ⟨V, P, hVP, τ', hτ', rfl⟩ := hτ
+      have hτN : (τ' : Gal(Ω F / F)) ∈ N := inertiaKernel_le_specializationKernel p E
+        (Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure ⟨V, P, hVP, τ', hτ', rfl⟩))
+      obtain ⟨y, hyM, hy0, hval⟩ := hplace n V P hVP
+      have hγ : (τ' : Gal(Ω F / F)) (α n * y) = α n * y := by
+        refine apply_eq_of_valuation_pow_eq_one (σ := (τ' : Gal(Ω F / F))) (hpos n)
+          (valuation_natCast_of_liesOver hVP (hne n)) ⟨τ', hτ', rfl⟩
+          (mul_ne_zero (hα0 n) hy0) ?_ (by rwa [mul_pow, hαpow])
+        rw [mul_pow, hαpow, map_mul, map_pow, hfixM hτN (hxN n), hfixM hτN hyM]
+      rw [map_mul, hfixM hτN hyM] at hγ
+      exact mul_right_cancel₀ hy0 hγ
+    have h0 : (φℤ σ).toAdd = 0 := by
+      refine PadicInt.ext_of_toZModPow.mp fun n => ?_
+      rw [map_zero]
+      refine LadicKummer.toZModPow_eq_zero hζ ?_
+      rw [hφℤ n σ]
+      change (σ : Gal(Ω F / F)) (α n) / α n = 1
+      rw [hfix, div_self (hα0 n)]
+    change ((φℤ σ).toAdd : ℚ_[ℓ]) = 0
+    rw [h0, PadicInt.coe_zero]
+  · intro W' hW' a ha σ hσ h
+    have hlev (n : ℕ) : r n σ = r' n ⟨res k F σ, h⟩ ^ a := by
+      obtain ⟨y, hyM, hy0, hval⟩ := ha n
+      have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+      have hπΩ : ((π n : Kbar k F) : Ω F) ≠ 0 := fun h0 => hπ0 n (Subtype.ext h0)
+      have hπΩpow : ((π n : Kbar k F) : Ω F) ^ ℓ ^ n = p := by
+        rw [← IntermediateField.coe_pow, hπpow]; rfl
+      have hγ : (σ : Gal(Ω F / F)) (α n * y / (π n : Ω F) ^ a) = α n * y / (π n : Ω F) ^ a := by
+        refine apply_eq_of_valuation_pow_eq_one (hpos n) (hW'.valuation_pow_prime hℓ n) hσ
+          (div_ne_zero (mul_ne_zero (hα0 n) hy0) (pow_ne_zero _ hπΩ)) ?_ ?_
+        · rw [div_pow, mul_pow, hαpow, ← pow_mul, mul_comm a, pow_mul, hπΩpow, map_div₀,
+            map_mul, map_pow, map_pow, map_natCast, hfixM σ.2 (hxN n), hfixM σ.2 hyM]
+        · rwa [div_pow, mul_pow, hαpow, ← pow_mul, mul_comm a, pow_mul, hπΩpow]
+      have hres : ((res k F σ (π n) : Kbar k F) : Ω F) = (σ : Gal(Ω F / F)) (π n) :=
+        res_apply_coe k F σ (π n)
+      change (σ : Gal(Ω F / F)) (α n) / α n =
+        (((res k F σ (π n) / π n : Kbar k F) : Ω F)) ^ a
+      rw [IntermediateField.coe_div, hres]
+      rw [map_div₀, map_mul, map_pow, hfixM σ.2 hyM] at hγ
+      have hσπ : (σ : Gal(Ω F / F)) (π n) ≠ 0 := (map_ne_zero _).mpr hπΩ
+      have := hα0 n
+      field_simp at hγ
+      rw [div_pow, div_eq_div_iff (hα0 n) (pow_ne_zero _ hπΩ)]
+      exact hγ
+    have hz : (φℤ σ).toAdd = a * (θℤ ⟨res k F σ, h⟩).toAdd := by
+      refine PadicInt.ext_of_toZModPow.mp fun n => LadicKummer.pow_val_inj hζ ?_
+      rw [map_mul, map_natCast, mul_comm, LadicKummer.pow_val_mul_natCast hζ, hφℤ, hθℤ, hlev]
+    change ((φℤ σ).toAdd : ℚ_[ℓ]) = a * ((θℤ ⟨res k F σ, h⟩).toAdd : ℚ_[ℓ])
+    rw [hz, PadicInt.coe_mul, PadicInt.coe_natCast]
+
 variable (hF : IsCurveFunctionField k F) {E : IntermediateField F (Ω F)} [FiniteDimensional F E]
   (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
   (hW : LiesOverPadic p k W)
   (𝒳 : SturdyModel (algebraicClosure k E) E (constantRing k E W)) {ℓ : ℕ} [Fact ℓ.Prime]
   (hℓ : ℓ ≠ p)
 include hF het hW hℓ
+
+/-- **A Kummer family for a component** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6, sequences
+(2.3)–(2.5), pp. 6–7). Let `v` be a component of a sturdy model `𝒳` of the cover `E`, `ℓ ≠ p` a
+prime and `M ⊆ Ω` the fixed field of the kernel of specialization of `E`. There are `c > 0` and
+nonzero `x m ∈ M`, `m : ℕ`, with `x (m + 1) ∈ x m · (M^×)^(ℓ^m)`, such that up to a unit and an
+`ℓ^m`-th power of `M`, the element `x m` is `1` at every place of `Ω` over a place of `F` and at
+every valuation ring over `ℤ_p` above another component, and `p^c` at every valuation ring over
+`ℤ_p` above `v`. If `v` is the only component, `x m = p` and `c = 1` will do.
+
+Let `p = π^e u` with `π` a uniformizer of the constants of `E` and `u` a unit. In the terms of
+Pop–Stix, the Kummer classes of the `x m` lie in `H¹(X' ×_k k^nr, μ_ℓ^m)` for étale covers `X'` of
+the model, and their residues in (2.3) are `c e` on the components over `v`, `0` on those over the
+other components of `𝒳`, and affine on the chains of projective lines over the nodes of a regular
+model. By (2.4)–(2.5), in the limit over étale covers, a function on the components that the
+intersection matrix sends to zero at the components of genus `0` comes from such classes; `c` is a
+common multiple of the thicknesses of the nodes, so that the function is integral on the chains.
+Pop–Stix state (2.3)–(2.5) for regular models whose special fibre has strict normal crossings
+(Appendix A.1.1, p. 25), with `ℚ_ℓ/ℤ_ℓ` coefficients; the following direct argument avoids both.
+
+At a node of thickness `r`, where the model is `x y = π^r`, `r` times the component `D` of `v` is
+the divisor of `x`, so `c D` is a Cartier divisor (at a node of `D` with itself, `D` is the
+divisor of `π`). Every component has genus at least `2`, so after a finite extension of the
+residue field it has geometrically connected étale covers of degree `ℓ^m`. Glued at the nodes,
+they give an étale cover of the special fibre on whose components the pullback of `O(c e D)` has
+degree divisible by `ℓ^m`. The cover lifts to the model, as the constants are complete, and its
+function field lies in `M`: the inertia group of a valuation ring over `ℤ_p` or over a place of
+`F` fixes the function field of an étale cover of the model at its centre. Divide the pullback of
+`O(c e D)` by the `ℓ^m`-th power of a line bundle of the same multidegree divided by `ℓ^m`. The
+rest is a class in `Pic⁰` of the special fibre, which is divisible over an algebraic closure of
+the residue field, so the class becomes divisible by `ℓ^m` after a finite extension. The Picard
+group of the model maps onto that of the special fibre with a pro-`p` kernel, so the pullback of
+`c e D` is `div (x m) + ℓ^m H` with `H` Cartier. The functions at the levels `m` and `m + 1`
+differ by a function `z` with divisor `ℓ^m G`, `G` Cartier; `(O(G), z)` defines an étale
+`μ_ℓ^m`-torsor on which `z` is an `ℓ^m`-th power, and its function field lies in `M`. This gives
+the compatibility; for a Weil divisor `G` at a node whose thickness is divisible by `ℓ` it would
+fail. Alternatively, `KummerFixing.exists_kummerChar_eq` (Hilbert 90) turns compatible characters
+of the kernel of specialization with values in `μ_ℓ^m`, as given by (2.5), into the `x m`. This
+needs further decomposition. -/
+theorem exists_compatible_family_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
+    ∃ (c : ℕ) (x : ℕ → Ω F), 0 < c ∧ (∀ m, x m ≠ 0) ∧
+      (∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E)) ∧
+      (∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ x (m + 1) = x m * y ^ ℓ ^ m) ∧
+      (∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1) ∧
+      (∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / (p : Ω F) ^ c) = 1) ∧
+      ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m) = 1 := by
+  sorry
 
 /-- **The coordinate of a component** (Pop–Stix, arXiv:1111.1354v1, §2.6, sequence (2.6), and
 Proposition 4, pp. 7–8). Let `v` be a component of a sturdy model of the finite étale cover `E`,
@@ -536,7 +1114,12 @@ then have multiplicity one, so the map from the tame inertia of a component to t
 of the constants of `E` is an isomorphism (Proposition 8 (3)). Its composite with the restriction
 to the inertia of `k` is the same for all components, and the value on a component is measured
 by `χ` composed with it; `χ` factors through the `ℓ`-part of tame inertia.
-This needs further decomposition. -/
+
+In the proof, `exists_compatible_family_of_component` gives functions `x m` whose Kummer classes
+have the residue of `p^c` along `v` and `0` along the other components, and
+`exists_kummerCharacter_of_compatible` turns them into a character `φ` with `φ = c · θ ∘ res` on
+the inertia groups over `v`, `θ ≠ 0` the Kummer character of `p`. By Lemma 30 (p. 19,
+`exists_eq_mul_of_ne_zero`), `χ = a · θ`, and `f = (a / c) · φ`. -/
 theorem exists_component_character
     (χ : baseInertia k W →* Multiplicative ℚ_[ℓ]) (hχ : Continuous fun x => (χ x).toAdd)
     {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
@@ -550,7 +1133,23 @@ theorem exists_component_character
             (f n).toAdd = (χ ⟨res k F n, h⟩).toAdd) ∧
           (W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
             (f n).toAdd = 0) := by
-  sorry
+  obtain ⟨c, x, hc, hx0, hxN, hcompat, hplace, hxv, hxo⟩ :=
+    exists_compatible_family_of_component hF het hW 𝒳 hℓ hv
+  obtain ⟨θ, φ, hθ, ⟨g₀, hg₀⟩, hφ, hφker, hφW⟩ :=
+    exists_kummerCharacter_of_compatible E hW hℓ x hx0 hxN hcompat hplace
+  obtain ⟨a, ha⟩ := exists_eq_mul_of_ne_zero hW hℓ θ χ hθ hχ hg₀
+  have hc0 : (c : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
+  refine ⟨(AddMonoidHom.toMultiplicative (AddMonoidHom.mulLeft (a / c))).comp φ,
+    continuous_const.mul hφ, fun n hn => ?_, fun W' hW' n hn => ⟨fun hWv h => ?_,
+      fun hWc hWv => ?_⟩⟩
+  · change a / c * (φ n).toAdd = 0
+    rw [hφker n hn, mul_zero]
+  · change a / c * (φ n).toAdd = (χ ⟨res k F n, h⟩).toAdd
+    rw [hφW W' hW' c (fun m => hxv m W' hW' hWv) n hn h, ha, ← mul_assoc,
+      div_mul_cancel₀ a hc0]
+  · change a / c * (φ n).toAdd = 0
+    rw [hφW W' hW' 0 (fun m => by simpa only [pow_zero, div_one] using hxo m W' hW' hWc hWv) n
+      hn (res_mem_of_mem_specializationKernel p E hW n.2), Nat.cast_zero, zero_mul, mul_zero]
 
 set_option linter.unusedSectionVars false in
 /-- **Inertia comes from the components through the centre** (Pop–Stix, arXiv:1111.1354v1,
