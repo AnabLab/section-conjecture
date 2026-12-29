@@ -92,6 +92,69 @@ def displayRestriction {L : IntermediateField K ℂ} {H : Centre U (2 * p) K L}
   lift_point j := m.lift_point (f₀ j)
 
 set_option maxHeartbeats 400000 in
+/-- Before any common descent, each slot gives ordered data at every comparison.
+The formulas and the lifts of individual pairs stay inside this proof. -/
+private theorem display_slot_origins
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    {Λ : Type} (req : Λ → Ordinary.PairRequest Bt Ed) :
+    ∃ orig : Λ → DisplayOrigin B₀ e,
+      ∀ {L : IntermediateField K ℂ} (H : Centre U (2 * p) K L)
+        (slots : TupleOrigin.Comparisons B₀ e orig H),
+        Nonempty (∀ x, OrderedSeed σ H.spreadChart (slots.incl.comp δ) (req x)) := by
+  classical
+  obtain ⟨_, F, finite, le, P, orig, pairs⟩ := first_origins B₀ δ₀ δ hB₀ e he hδ₀ req
+  refine ⟨orig, ?_⟩
+  intro L H slots
+  have chosen := fun x => pairs x (TupleOrigin.onCentre slots x)
+    (Empty.elim : Empty → B₀.ring) ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
+  choose ds hev using chosen
+  exact ⟨fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x)
+    (TupleOrigin.onCentre_chart slots x)⟩
+
+set_option maxHeartbeats 400000 in
+/-- The marked data over a fixed centre, indexed by the actual finite request list. -/
+private def DisplaySeedResult {L' : Type} [Field L'] [Algebra K L']
+    (H : Centre U (2 * p) K L') (δ' : Ed.1.A →+* H.ring)
+    {Λ : Type} (requests : Λ → Ordinary.PairRequest Bt Ed) (σ : k →+* ℂ) : Prop :=
+  ∃ S : SeedSpread H σ, letI : TopologicalSpace H.Fibre := ⊥;
+    ∃ (A : S.Actual) (occ : S.Λ ≃ Λ),
+      let req := fun x => requests (occ x)
+      ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x))
+        (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
+        (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j) (req x).Y.V
+          (carr x).left (carr x).right)
+        (m : H.Fibre → (Ed.1 : Hall).Mark),
+        Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
+        S.Central req carr δ' ∧ S.DeskMarked req carr δ' m
+
+set_option maxHeartbeats 400000 in
+/-- Make the paths at a fixed centre with an abstract coefficient field. -/
+private theorem display_ordered_result {L' : Type} [Field L'] [Algebra K L']
+    [Algebra K₁ L'] [IsScalarTower K K₁ L']
+    (H : Centre U (2 * p) K L') (δ' : Ed.1.A →+* H.ring)
+    {Λ : Type} [Finite Λ] (req : Λ → Ordinary.PairRequest Bt Ed)
+    (δ₀ : Ed.1.A →+* K₁)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (comp : H.M.e.comp δ' = (algebraMap K₁ L').comp δ₀)
+    (nonempty : Nonempty H.Fibre)
+    (ρ : H.ring →+* ℂ) (hinj : Function.Injective ρ)
+    (hc : ∀ x, ρ (H.spreadChart (MvPolynomial.C x)) = σ x)
+    (hd : ρ.comp δ' = (Ed.1 : Hall).a.toRingHom)
+    (ordered : Nonempty (∀ x, OrderedSeed σ H.spreadChart δ' (req x))) :
+    DisplaySeedResult H δ' req σ := by
+  obtain ⟨D⟩ := ordered
+  obtain ⟨S, occ, carr, bij, central, geo⟩ :=
+    SeedBase.of_ordered_lines (B := H) req δ' ρ hinj hc hd D
+  obtain ⟨paths, A, mk, diag, marked⟩ := S.exists_marked (req ∘ occ) carr geo nonempty bij
+  obtain ⟨m, desk⟩ := S.exists_deskMarked (req ∘ occ) carr δ' δ₀ e he hδ₀ comp central
+  exact ⟨S.complete paths, A, occ, carr, mk, diag, m, bij, marked, central, desk⟩
+
+set_option maxHeartbeats 400000 in
 /-- Make the finite descent before taking marked paths. The extra origins
 are indexed independently of the detector requests. -/
 private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
@@ -111,13 +174,10 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
       Function.Injective δ' ∧ (∀ x, IsUnit (δ x) → IsUnit (δ' x)) ∧
       (∃ cmp : TupleOrigin.Comparisons B₀ e extra H,
         cmp.incl.comp δ = δ') ∧
-      ∃ (S : SeedBase H σ) (occ : S.Λ ≃ Λ),
-        let ask := req ∘ occ
-        ∃ carr : ∀ x, S.Carrying (S.kind x) (ask x),
-          Function.Bijective S.kind ∧ S.Central ask carr δ' ∧ S.Geo ask carr := by
+      DisplaySeedResult H δ' req σ := by
   classical
   have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
-  obtain ⟨_, F, finite, le, P, orig, pairs⟩ := first_origins B₀ δ₀ δ hB₀ e he hδ₀ req
+  obtain ⟨orig, ready⟩ := display_slot_origins B₀ δ e δ₀ hB₀ he hδ₀ req
   -- Order the two indexed families together, even when some codes have no slots.
   let allOrigins : Λ ⊕ I → DisplayOrigin B₀ e := Sum.elim orig extra
   obtain ⟨L, fd, take⟩ :=
@@ -141,15 +201,10 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
     rw [← RingHom.comp_assoc]
     change (algebraMap K ℂ).comp _ = σ
     rw [← hK, RingHom.comp_assoc, he]
-  have chosen := fun x => pairs x (TupleOrigin.onCentre slots x)
-    (Empty.elim : Empty → B₀.ring) ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
-  choose ds hev using chosen
-  have D : ∀ x, OrderedSeed σ H.spreadChart δ' (req x) :=
-    fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x) (TupleOrigin.onCentre_chart slots x)
-  obtain ⟨S, occ, carr, bij, central, geo⟩ := SeedBase.of_ordered_lines (B := H) req δ'
-    H.M.genericPoint H.M.generic_injective hc hd D
-  exact ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj,
-    fun _ hx => hx.map cmp.incl, ⟨codes, rfl⟩, S, occ, carr, bij, central, geo⟩
+  refine ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj,
+    fun _ hx => hx.map cmp.incl, ⟨codes, rfl⟩, ?_⟩
+  exact display_ordered_result e H δ' req δ₀ he hδ₀ comp nonempty
+    H.M.genericPoint H.M.generic_injective hc hd (ready H slots)
 
 set_option maxHeartbeats 400000 in
 /-- The same comparison with the full list of tower plans prescribed.
@@ -193,13 +248,7 @@ theorem display_towers_for [FiniteDimensional K K₁] (a : U.At 0)
   intro q
   let Λ := Σ j, Σ c, (q j c).Slot
   let req : Λ → Ordinary.PairRequest Bt Ed := fun x => (q x.1 x.2.1).ask x.2.2
-  obtain ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj, units, codes,
-      S, occ, carr, bij, central, geo⟩ :=
-    common_display_origins B₀ δ e a i δ₀ hB₀ he hδ₀ hK req extra
-  obtain ⟨paths, A, mk, diag, marked⟩ := S.exists_marked (req ∘ occ) carr geo nonempty bij
-  obtain ⟨m, desk⟩ := S.exists_deskMarked (req ∘ occ) carr δ' δ₀ e he hδ₀ comp central
-  exact ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj, units, codes,
-    S.complete paths, A, occ, carr, mk, diag, m, bij, marked, central, desk⟩
+  exact common_display_origins B₀ δ e a i δ₀ hB₀ he hδ₀ hK req extra
 
 set_option maxHeartbeats 400000 in
 /-- Start at the first centre of `pair_requests_algebraic`. For each
