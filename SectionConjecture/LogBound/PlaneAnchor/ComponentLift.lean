@@ -39,6 +39,15 @@ private theorem cone_zero_label {S T : Scheme.{0}} {A C : Cell (SFT S)} {B D : C
   exact eq.symm
 
 
+private theorem pull_zero_label {S T : Scheme.{0}} {A C : Cell (SFT S)} {B D : Cell (SFT T)}
+    {u : S ⟶ T} {a : A ⟶ C} {b : B ⟶ D} {g : Along C D u}
+    (e : (0 : Along A B u).Comm g a b) (h : a ≫ 𝟙 C = 0)
+    {s : S.pt ℂ} {t : T.pt ℂ} (hu : u.pt s = t) (v : (Cell.cone b).HB t ℚ 1) :
+    (Along.cone _ _ _ _ e).pullB ℚ 1 hu v =
+      pullB s ℚ 1 (coneDesc a (𝟙 C) h)
+        (g.pullB ℚ 1 hu (pullB t ℚ 1 (inCone b) v)) := by
+  rw [cone_zero_label e h, Along.pullB_lcomp, Along.pullB_rcomp]
+
 variable {H : Hall} {I : IncidenceSpread H} {o a B : Type}
   [Fintype o] [Fintype a] [Fintype B]
   {Y : I.Face o a B} {s : H.Mark} {U : AffinePart Y} {R : I.Return s (Y.view s)}
@@ -139,8 +148,10 @@ theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z
       pullB seat₀ ℚ 1 (singleMap U.j) (pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w) := by
     rw [← hw.on_component, ← Cell.pullS_comp_apply, ← Cell.pullS_comp_apply,
       show inCone U.g ≫ f = singleMap U.j ≫ inCone I.cone from inCone_coneMap ..]
-  have key := component_closed L γ ends proj hz w
-  erw [key, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
-    Along.pullB_lcomp, Along.pullB_rcomp, abs]
+  refine (component_closed L γ ends proj hz w).trans ?_
+  symm
+  change -read L.x pt₀ ℚ L.p ((Along.cone _ _ _ _ e).pullB ℚ 1 R.seat_eq
+    (pullB seat₀ ℚ 1 f a)) = _
+  rw [pull_zero_label e hz R.seat_eq, abs]
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread
