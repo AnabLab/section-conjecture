@@ -1391,6 +1391,114 @@ def OnCircuit (D : IntermediateField K₀ (Ω F)) (U : ValuationSubring (Ω F)) 
     (∀ s, ∀ y : D, (y : Ω F) ∈ Kbar k F → φ s y = φ 0 y) ∧
     ∀ y : D, φ 0 y ≤ 1 ↔ (y : Ω F) ∈ U
 
+open scoped NNReal in
+/-- Regard a nonnegative real valuation as a multiplicative seminorm.
+Both parametrizing a circuit and changing its marked point use this map. -/
+def valuationSeminorm {M : Type} [Field M] (v : Valuation M ℝ≥0) :
+    MulRingSeminorm M where
+  toFun a := v a
+  map_zero' := by simp
+  map_one' := by simp
+  map_mul' a b := by simp
+  add_le' a b := by
+    exact_mod_cast (v.map_add a b).trans (max_le (by simp) (by simp))
+  neg' a := by rw [v.map_neg]
+
+open scoped Pointwise NNReal in
+variable {p k F} in
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- Conjugation preserves the intermediate Galois field, the horizontal
+value groups, and the normalization of the seminorms on the circuit. -/
+theorem exists_conjugate_circuit [CharZero k]
+    {E D : IntermediateField K₀ (Ω F)}
+    (hE : IsGalois K₀ E) (hED : E ≤ D) (hd : FiniteDimensional K₀ D)
+    (het : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ D, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    {U U' : ValuationSubring (Ω F)}
+    (v : AddCircle (1 : ℝ) → Valuation D ℝ≥0) (hv : Function.Injective v)
+    (hcont : ∀ y : D, Continuous fun s ↦ v s y)
+    (hnorm : ∀ s, (v s (p : D) : ℝ) = (p : ℝ)⁻¹)
+    (s : AddCircle (1 : ℝ))
+    (hconst : ∀ t, ∀ y : D, (y : Ω F) ∈ Kbar k F → v t y = v s y)
+    (hmem : ∀ y : D, v s y ≤ 1 ↔ (y : Ω F) ∈ U')
+    (hc : U'.comap (algebraMap K₀ (Ω F)) = U.comap (algebraMap K₀ (Ω F))) :
+    ∃ D' : IntermediateField K₀ (Ω F), E ≤ D' ∧ FiniteDimensional K₀ D' ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ D', ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      OnCircuit p D' U := by
+  let := hE
+  let := hd
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have : IsGalois F (Ω F) := IsAlgClosure.isGalois F (Ω F)
+  obtain ⟨g, hg⟩ := Standard.exists_smul_eq_of_comap_eq (K := K₀) hc
+  let D' := D.map g.toAlgHom
+  let e : D ≃ₐ[K₀] D' := D.equivMap g.toAlgHom
+  have he (x : D') : (e.symm x : Ω F) = g.symm (x : Ω F) := by
+    apply g.injective
+    rw [g.apply_symm_apply]
+    exact congrArg (fun z : D' ↦ (z : Ω F)) (e.apply_symm_apply x)
+  refine ⟨D', ?_, inferInstance, ?_, ?_⟩
+  · intro x hx
+    refine ⟨g.symm x, hED ?_, g.apply_symm_apply x⟩
+    let y : E := ⟨x, hx⟩
+    rw [← g.symm.restrictNormal_apply E y]
+    exact (g.symm.restrictNormal E y).property
+  · rintro P V hV _ ⟨y, hy, rfl⟩
+    have hV' : LiesOver k F (g⁻¹ • V) P := by
+      intro x
+      have hfix : g (algebraMap F (Ω F) x) = algebraMap F (Ω F) x :=
+        (g.restrictScalars F).commutes x
+      rw [ValuationSubring.mem_inv_pointwise_smul_iff, AlgEquiv.smul_def, hfix]
+      exact hV x
+    obtain ⟨a, ha⟩ := het P _ hV' y hy
+    have hfix : g (a : Ω F) = (a : Ω F) := g.commutes a
+    have heq : (g⁻¹ • V).valuation.IsEquiv (V.valuation.comap g.toRingEquiv.toRingHom) := by
+      apply Valuation.isEquiv_of_val_le_one
+      intro z
+      rw [ValuationSubring.valuation_le_one_iff, ValuationSubring.mem_inv_pointwise_smul_iff,
+        AlgEquiv.smul_def, Valuation.comap_apply, ValuationSubring.valuation_le_one_iff]
+      rfl
+    have cmp (x z : Ω F) :
+        (g⁻¹ • V).valuation x ≤ (g⁻¹ • V).valuation z ↔ V.valuation (g x) ≤ V.valuation (g z) :=
+      heq x z
+    refine ⟨a, ?_⟩
+    have he' := le_antisymm ((cmp y a).mp ha.le) ((cmp a y).mp ha.ge)
+    rw [hfix] at he'
+    exact he'
+  · let f : D' →+* D := e.symm.toRingEquiv.toRingHom
+    refine ⟨fun t ↦ valuationSeminorm ((v (t + s)).comap f), ?_, ?_, ?_, ?_, ?_⟩
+    · intro t t' h
+      refine add_right_cancel (show t + s = t' + s from ?_)
+      apply hv
+      apply DFunLike.ext
+      intro y
+      have heq : v (t + s) (e.symm (e y)) = v (t' + s) (e.symm (e y)) :=
+        NNReal.eq (DFunLike.congr_fun h (e y))
+      simpa only [AlgEquiv.symm_apply_apply] using heq
+    · intro y
+      exact NNReal.continuous_coe.comp
+        ((hcont (e.symm y)).comp (continuous_id.add continuous_const))
+    · intro t
+      constructor
+      · intro x y
+        change (((v (t + s)).comap f) (x + y) : ℝ) ≤
+          max (((v (t + s)).comap f) x : ℝ) (((v (t + s)).comap f) y : ℝ)
+        exact_mod_cast ((v (t + s)).comap f).map_add x y
+      · change (v (t + s) (f (p : D')) : ℝ) = _
+        rw [map_natCast]
+        exact hnorm _
+    · intro t y hy
+      dsimp only
+      rw [zero_add]
+      have hfix : g.symm (y : Ω F) = (y : Ω F) :=
+        g.symm.commutes ⟨y, IntermediateField.subset_adjoin F _ hy⟩
+      exact congrArg ((↑) : ℝ≥0 → ℝ) (hconst (t + s) (e.symm y) (by rwa [he, hfix]))
+    · intro y
+      change (v (0 + s) (e.symm y) : ℝ) ≤ 1 ↔ (y : Ω F) ∈ U
+      rw [zero_add, ← hg, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
+        AlgEquiv.smul_def, AlgEquiv.aut_inv, ← he]
+      exact_mod_cast hmem (e.symm y)
+
 /-- The preliminary cover of *The p-adic section conjecture* (6 October 2026), §4,
 `lem:stable-edge-root` (lines 145–178 of `04-tame-roots.tex`), at the irrational level of
 `lem:etale-collars`. As in `exists_etale_expansion_of_genus_on_both_sides` below, the genus

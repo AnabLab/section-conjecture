@@ -14,16 +14,6 @@ namespace SectionConjecture.Phase2
 open Standard.ArcCycle
 open scoped NNReal unitInterval
 
-private def valuationSeminorm {M : Type} [Field M] (v : Valuation M ℝ≥0) :
-    MulRingSeminorm M where
-  toFun a := v a
-  map_zero' := by simp
-  map_one' := by simp
-  map_mul' a b := by simp
-  add_le' a b := by
-    exact_mod_cast (v.map_add a b).trans (max_le (by simp) (by simp))
-  neg' a := by rw [v.map_neg]
-
 variable {k F : Type} [Field k] [Field F] [Algebra k F] {p : ℕ}
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
