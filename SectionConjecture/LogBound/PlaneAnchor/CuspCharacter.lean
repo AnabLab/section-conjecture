@@ -161,6 +161,20 @@ theorem over_one (C : Coordinate e f) (hC : e.base C.u = 1) (le : E ≤ D.E)
     exact Edge.tide_up (H := D) (J := U) (x := x) (y := x) (u := U.loc (a.lift 1))
       (v := U.loc (a.lift 1)) a.runs a.runs p
 
+omit [Current] in
+/-- A map that is constant on points sends the route of a topological path to the constant route. -/
+private lemma send_sail_const {H J : Hall} {y : J.Pt} (b : Hom H J) (hb : ∀ u, b.pt u = y)
+    {u v : H.Pt} (p : Path.Homotopic.Quotient u v) :
+    b.send (hb u) (hb v) (H.sail p) = .refl _ := by
+  have := etaleAnFacts
+  have h : p.map (.const _ y) = .refl y := by
+    induction p using Path.Homotopic.Quotient.ind
+    rfl
+  refine (Curves.Paths.mapEtalePath_arch (g := H.seat) (i := J.seat.comp (.const _ y)) _
+    (fun z => b.seatOfEq (hb z)) p).trans ?_
+  rw [← Arch.path_map, h]
+  exact J.sail_refl
+
 /-- Multiply the arithmetic transport by the scalar of the inverse
 character using scalarPadic. This action commutes with all matrices.
 A constant map on points kills sails and sends docks to identities,
@@ -176,7 +190,41 @@ theorem twist (br : BettiBranches Z) (leg : IsLegendre Z) (spec : LegendreFamily
       R'.omega = R.omega ∧ R'.J = R.J ∧ R'.B = R.B ∧ R'.c = R.c ∧
       ∀ s t p, (R'.tr s t p).val =
         (χ.scalar (j.send (hj _) (hj _) p))⁻¹ • (Z.tr s t p).val := by
-  sorry
+  obtain ⟨V, w, grade, P, B, J, c, ω⟩ := R
+  obtain rfl : V = Z.toArithmeticSystem := ar
+  let u {s t : (line E).H.Mark} (p : (line E).H.Route ((line E).H.loc s) ((line E).H.loc t)) :=
+    (χ.val (j.send (hj _) (hj _) p))⁻¹
+  let A : ArithmeticSystem 2 (line E).H Ix :=
+    { shift := Z.shift
+      tr := fun s t p => scalarPadic Ix (u p) * Z.tr s t p
+      continuous_tr := fun s t => (continuous_scalarPadic.comp
+        (χ.cont.comp (j.continuous_send _ _)).inv).mul (Z.continuous_tr s t)
+      tr_sail := fun s t q => by
+        simp only [u, send_sail_const, χ.one, inv_one, map_one, one_mul, Z.tr_sail]
+      tr_dock := fun s t e => by
+        simp only [u, j.send_dock, Hall.dock_rfl, χ.one, inv_one, map_one, one_mul, Z.tr_dock]
+      tr_trans := fun s t v p q => by
+        have hu : u (p.trans q) = u q * u p := by
+          simp only [u, j.send_trans _ (hj _), χ.trans, mul_inv]
+        have comm : scalarPadic Ix (u p) * Z.tr t v q = Z.tr t v q * scalarPadic Ix (u p) := by
+          apply Units.ext
+          rw [Units.val_mul, Units.val_mul, scalarPadic_val, Matrix.smul_mul, Matrix.mul_smul,
+            one_mul, mul_one]
+        rw [Z.tr_trans s t, hu, map_mul, mul_assoc, ← mul_assoc _ (Z.tr t v q), comm, mul_assoc,
+          ← mul_assoc] }
+  have integral : A.Integral := fun s t p => by
+    obtain ⟨g, hg⟩ := leg.integral s t p
+    exact ⟨GeneralLinearGroup.scalar Ix (u p) * g, by rw [map_mul, hg]; rfl⟩
+  refine ⟨{ Z with toArithmeticSystem := A }, ⟨A, w, grade, P, B, J, c, ω⟩, br,
+    { leg with
+      sound := ⟨leg.sound.cont, leg.sound.fits, fun i => (leg.sound.alg i).imp fun _ h =>
+        ⟨h.idem, h.flag⟩, leg.sound.griff⟩
+      integral := integral },
+    { spec with good := { spec.good with integral := integral } },
+    per, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun s t p => ?_⟩
+  change (scalarPadic Ix (u p) * Z.tr s t p).val = _
+  rw [Units.val_mul, scalarPadic_val, Matrix.smul_mul, one_mul, map_units_inv]
+  rfl
 
 /-- Undo the one change of marking Q.B. The loop becomes 1 - N₂ and
 the character cancels on every up route. Both equations use Q.a. -/
