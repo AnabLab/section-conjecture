@@ -959,7 +959,7 @@ class Gate(unittest.TestCase):
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
                   mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
                   mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
-                  mock.patch.dict(gate._change, clear=True)):
+                  mock.patch.dict(gate._change, clear=True), mock.patch.object(gate, "TEAM_REVIEW", False)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -993,6 +993,19 @@ class Gate(unittest.TestCase):
         for value, state in [("na", "success"), ("n/a", "success"), ("red", "pending"), ("", "pending")]:
             msg["body"] = original.replace('"green"', json.dumps(value), 1)
             self.assertEqual(self.state(), state)
+
+    def test_team_review(self):
+        self.files = ["SectionConjecture/A.lean"]
+        gate.TEAM_REVIEW = True
+        self.verdict("bob", "approve")
+        with mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "adamtopaz")):
+            self.assertEqual(gate.gate(1)[2], "awaiting an additional review by the maintainer's team")
+            with mock.patch.object(gate, "proof_only", return_value="r"):
+                self.assertEqual(self.state(), "success")
+            self.verdict("adamtopaz", "approve", "2")
+            self.assertEqual(self.state(), "success")
+            self.verdict("adamtopaz", "block", "3")
+            self.assertEqual(self.state(), "failure")
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
