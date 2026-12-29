@@ -282,7 +282,31 @@ theorem retained_extensions
         (result u₀ i).cloud (date₀ i)) :
     ∀ᶠ m in atTop, (result u₀ i).success m →
       ∀ᶠ l₁ in (result u₀ i).cloud, atRep s m l₁ := by
-  sorry
+  filter_upwards [costs] with m hm success
+  have keep := (original i).retained_cloud common m (base₀ i).2.1 p.alt days (hm success)
+  rw [← reading.1] at keep
+  filter_upwards [keep] with l₁ hl
+  obtain ⟨hn, retained⟩ := hl
+  refine ⟨hn, ?_⟩
+  intro ν j hj alt cal order indexed
+  let rawDay := date₀ i l₁
+  let lab := (base₀ i).2.1
+  -- Keep the format, list of occurrences and route together when changing the alternative.
+  let pack := fun a =>
+    let z := (entries i).reading ν a j hj lab
+    (⟨z.form, z.occ, z.route⟩ : Σ F : OccurrenceFormat,
+      Σ u : Fin ((original i).table.marks 0 ν a) → F.Entry (level₀ i) J acc, DayRoute F u)
+  have same : HEq (pack (p.alt ν)) (pack (s.alt ν)) := by rw [reading.1]
+  have eq := ((reading.2 ν j).trans (issued ν j hj).2).trans same
+  obtain ⟨u, hu⟩ := extension_at_count
+    (L := (original i).counts.len rawDay m ν alt) (W := (cal.window rawDay : ℕ))
+    (sizes := fun t => (cal.size t : ℕ)) rfl
+    (s.layout.choose.2.2.2 0 ν j) (s.layout.choose.2.2.2 m ν j)
+    (((entries i).reading ν alt j hj lab).marks m) eq
+    ((entries i).ext rawDay m hn ν alt j hj lab)
+  have hb := (entries i).bank rawDay m hn ν alt j hj lab
+  rw [← banks] at hb
+  exact ⟨u, retained ν j hj, hb.trans hu⟩
 
 local notation "seats₀" => OriginalSeats design₀ φ₀ q u₀ M y book mode refineAtIndex
   raw v (entry := entry) (η := η) (J := J) (δ := δ) (Bc := Bc) (pB := pB)
