@@ -213,6 +213,25 @@ theorem adapted_lattice {t : ℂ} (U : GL Ix ℂ)
     ext k; by_cases hk : k = i <;> simp [hk], single_one_vecMul] at h
   exact h
 
+/-- If countably many analytic equations cover a half-plane, one of them holds identically. -/
+private theorem one_equation {ι : Type} [Countable ι] {T : ℝ} {F G : ι → ℂ → ℂ}
+    (hF : ∀ i, AnalyticOnNhd ℂ (F i) {z | T < z.im})
+    (hG : ∀ i, AnalyticOnNhd ℂ (G i) {z | T < z.im})
+    (cover : ∀ z : ℂ, T < z.im → ∃ i, F i z = G i z) :
+    ∃ i, Set.EqOn (F i) (G i) {z | T < z.im} := by
+  have hU : IsOpen {z : ℂ | T < z.im} := isOpen_lt continuous_const Complex.continuous_im
+  have : BaireSpace {z : ℂ | T < z.im} := hU.baireSpace
+  have : Nonempty {z : ℂ | T < z.im} := ⟨⟨((T + 1 : ℝ) : ℂ) * Complex.I, by simp⟩⟩
+  obtain ⟨i, x, hx⟩ := nonempty_interior_of_iUnion_of_closed
+    (f := fun i => {z : {z : ℂ | T < z.im} | F i z = G i z})
+    (fun i => isClosed_eq (hF i).continuousOn.domRestrict (hG i).continuousOn.domRestrict)
+    (Set.eq_univ_of_forall fun z => Set.mem_iUnion.mpr (cover z z.2))
+  have near : ∀ᶠ z in 𝓝 (x : ℂ), F i z = G i z := by
+    rw [← hU.isOpenEmbedding_subtypeVal.map_nhds_eq x]
+    exact mem_interior_iff_mem_nhds.mp hx
+  exact ⟨i, (hF i).eqOn_of_preconnected_of_eventuallyEq (hG i)
+    (convex_halfSpace_im_gt T).isPreconnected x.2 near⟩
+
 /-- Recover the Tate scale in the given ground field. On a high open
 half-plane the imaginary part of the ratio is positive. For each
 rational triple the equation in `AdaptedLattice` is analytic there by
@@ -226,7 +245,94 @@ theorem lattice_limit (hi : Complex.I ∈ E) (b r : ℂ → ℂ) {B : ℂ} (ne :
     (hol : ∀ᶠ z in high, AnalyticAt ℂ b z ∧ AnalyticAt ℂ r z)
     (lattice : ∀ᶠ z in high, AdaptedLattice (Puiseux.q z ^ 2) (b z) (r z)) :
     ∃ c : E, c ≠ 0 ∧ B = tatePeriod * algebraMap E ℂ c := by
-  sorry
+  obtain ⟨T, -, hT⟩ := IteratedPeriods.BoundaryDisk.high_basis.eventually_iff.mp
+    (hol.and (lattice.and (top.eventually_gt_atTop 0)))
+  let ι := {p : ℚ × ℚ × ℚ // p.1 ≠ 0 ∧ 0 < p.2.1}
+  let u (p : ι) (z : ℂ) : ℂ := p.val.2.1 * r z + p.val.2.2
+  let F (p : ι) (z : ℂ) : ℂ :=
+    IteratedPeriods.Legendre.g₂ (Puiseux.q z ^ 2) * ((p.val.1 : ℂ) * b z) ^ 4
+  let G (p : ι) (z : ℂ) : ℂ :=
+    tatePeriod ^ 4 * ModularForm.E₄ (UpperHalfPlane.ofComplex (u p z)) / 12
+  have im (p : ι) (z : ℂ) : (u p z).im = p.val.2.1 * (r z).im := by
+    simp [u, Complex.add_im, Complex.mul_im]
+  -- All the equations are analytic on the half-plane, and one of them holds at each point.
+  obtain ⟨p, hp⟩ : ∃ p, Set.EqOn (F p) (G p) {z | T < z.im} := by
+    refine one_equation (fun p z hz => ?_) (fun p z hz => ?_) fun z hz => ?_
+    · have hb := (hT hz).1.1
+      have hq : AnalyticAt ℂ Puiseux.q z := by
+        unfold Puiseux.q
+        fun_prop
+      unfold F IteratedPeriods.Legendre.g₂ IteratedPeriods.Legendre.a
+      fun_prop
+    · have hr := (hT hz).1.2
+      have pos : 0 < (u p z).im := by
+        rw [im]
+        exact mul_pos (by exact_mod_cast p.property.2) (hT hz).2.2
+      have hE : AnalyticAt ℂ (ModularForm.E₄ ∘ UpperHalfPlane.ofComplex) (u p z) :=
+        (UpperHalfPlane.mdifferentiable_iff.mp ModularForm.E₄.holo').analyticAt
+          (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds pos)
+      have hu : AnalyticAt ℂ (u p) z := by
+        unfold u
+        fun_prop
+      have h := hE.comp hu
+      exact (analyticAt_const.mul h).div_const
+    · obtain ⟨a, d, e, ha, hd, τ, hτ, eq⟩ := (hT hz).2.1
+      refine ⟨⟨(a, d, e), ha, hd⟩, eq.trans ?_⟩
+      rw [std_g₂]
+      change _ = tatePeriod ^ 4 * ModularForm.E₄ (UpperHalfPlane.ofComplex (d * r z + e)) / 12
+      rw [← hτ, UpperHalfPlane.ofComplex_apply]
+  -- Take the limit at infinity.
+  have pos : (0 : ℝ) < p.val.2.1 := by exact_mod_cast p.property.2
+  have limq : Tendsto (fun z => Puiseux.q z ^ 2) high (𝓝 0) := by
+    have h : Tendsto Puiseux.q high (𝓝 0) := by
+      rw [Puiseux.q_eq]
+      exact (Function.Periodic.qParam_tendsto one_pos).mono_right nhdsWithin_le_nhds
+    simpa using h.pow 2
+  have limF : Tendsto (F p) high (𝓝 (4 / 3 * ((p.val.1 : ℂ) * B) ^ 4)) := by
+    have h : Continuous (IteratedPeriods.Legendre.g₂ (K := ℂ)) := by
+      unfold IteratedPeriods.Legendre.g₂ IteratedPeriods.Legendre.a
+      fun_prop
+    have h₀ : IteratedPeriods.Legendre.g₂ (0 : ℂ) = 4 / 3 := by
+      norm_num [IteratedPeriods.Legendre.g₂, IteratedPeriods.Legendre.a]
+    rw [← h₀]
+    exact ((h.tendsto 0).comp limq).mul ((lim.const_mul _).pow 4)
+  have limG : Tendsto (G p) high (𝓝 (tatePeriod ^ 4 * 1 / 12)) := by
+    have h : Tendsto (fun z => UpperHalfPlane.ofComplex (u p z)) high
+        UpperHalfPlane.atImInfty := by
+      refine tendsto_comap_iff.mpr ((top.const_mul_atTop pos).congr' ?_)
+      filter_upwards [top.eventually_gt_atTop 0] with z hz
+      have h : 0 < (u p z).im := by
+        rw [im]
+        exact mul_pos pos hz
+      rw [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos h]
+      exact (im p z).symm
+    exact ((limit_E₄.comp h).const_mul _).div_const _
+  have eq := tendsto_nhds_unique (limF.congr'
+    (IteratedPeriods.BoundaryDisk.high_basis.eventually_iff.mpr ⟨T, trivial, hp⟩)) limG
+  -- The scale is a rational multiple of a fourth root of unity.
+  have ha : (p.val.1 : ℂ) ≠ 0 := by exact_mod_cast p.property.1
+  let v := 2 * (p.val.1 : ℂ) * B / tatePeriod
+  have hv : v ^ 4 = 1 := by
+    unfold v
+    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero 4 tatePeriod_ne_zero)]
+    linear_combination 12 * eq
+  have root : v ∈ E := by
+    have h : (v - 1) * (v + 1) * ((v - Complex.I) * (v + Complex.I)) = 0 := by
+      linear_combination hv + (v ^ 2 - 1) * (-Complex.I_sq)
+    rcases mul_eq_zero.mp h with h | h <;> rcases mul_eq_zero.mp h with h | h
+    · exact sub_eq_zero.mp h ▸ E.one_mem
+    · exact eq_neg_of_add_eq_zero_left h ▸ E.neg_mem E.one_mem
+    · exact sub_eq_zero.mp h ▸ hi
+    · exact eq_neg_of_add_eq_zero_left h ▸ E.neg_mem hi
+  have h₂ : (2 * (p.val.1 : ℂ)) ∈ E := by
+    exact_mod_cast E.algebraMap_mem (2 * p.val.1)
+  have hv₀ : v ≠ 0 := fun h => by simp [h] at hv
+  refine ⟨⟨v / (2 * p.val.1), E.div_mem root h₂⟩, fun h =>
+    div_ne_zero hv₀ (mul_ne_zero two_ne_zero ha) (congrArg Subtype.val h), ?_⟩
+  change B = tatePeriod * (v / (2 * p.val.1))
+  have := tatePeriod_ne_zero
+  unfold v
+  field_simp
 
 private theorem top_inverse (m : ℂ → GL Ix ℂ) (z : ℂ)
     (ha : ∀ i j, AnalyticAt ℂ (fun x => ((m x)⁻¹).val i j) z) (i : Ix) :
