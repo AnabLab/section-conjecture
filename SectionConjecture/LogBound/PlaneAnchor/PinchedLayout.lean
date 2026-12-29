@@ -55,7 +55,31 @@ The consumer uses these projected loops in `RayLoops.detects_of_projection`. -/
 theorem ray_basis [Cell.HBFinite] [BettiMarkingLaws] (x : J.Pt)
     (size : finrank ℚ ((single r.I.C).HB (J.seat x) ℚ 1) = Fintype.card B) :
     Nonempty (RayBasis r B x) := by
-  sorry
+  obtain ⟨conn, dim⟩ := r.component_dimension x
+  obtain ⟨ends, poles, -⟩ := branch_avoidance r x
+  have : ConnectedSpace (r.I.C.pt (Sp.pt x.toRingHom)) :=
+    inferInstanceAs (ConnectedSpace (r.I.C.pt (J.seat x)))
+  obtain ⟨Y, _, c, hs, n, hn, A, paths⟩ :=
+    component_fibre r.I.C x.toRingHom dim (ends.union poles)
+  let e := Fintype.equivFinOfCardEq (size.symm.trans hn)
+  obtain ⟨F, -, path, -⟩ := carry_component (T := branchEnds r x ∪ atInfinity r x)
+    (c.ptHomeo hs) e (fun _ h => h) A
+  refine ⟨F, ?_⟩
+  intro i z γ hγ s he
+  have ha (t : I) : F.q i t ∉ atInfinity r x := fun h => F.avoids i t (.inr h)
+  subst x
+  obtain ⟨g, smooth, hg⟩ := paths (e i)
+  have h (t : I) : F.q i t = c.ptEquiv' hs (g t) := by
+    rw [path, hg]
+    rfl
+  obtain ⟨u, hu⟩ := r.I.normalized_return s
+    (fun z => (model W.a).incl ((W.m.hom.an _) (r.z.pt z))) c hs g smooth
+    (fun t => by erw [← h t]; exact not_not.mp (ha t))
+  have read (t : I) : u.atCurve t = F.q i t := (hu t).trans (h t).symm
+  refine ⟨u, ?_⟩
+  change u.atCurve 0 = u.atCurve 1 ∧ ∀ t, γ t = u.atZ t
+  exact ⟨(read 0).trans ((F.q i).source.trans ((F.q i).target.symm.trans (read 1).symm)),
+    fun t => (hγ t).trans (congrArg _ (read t).symm)⟩
 
 variable [Fintype ι] [TopologicalSpace (Option ((S.o ⊕ S.a) ⊕ Unit))] (D : RayCut r L x)
     (M : RayBasis r B x)
