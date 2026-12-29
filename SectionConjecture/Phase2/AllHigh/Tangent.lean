@@ -1,3 +1,5 @@
+import SectionConjecture.Phase2.AllHigh.AxFibre
+import SectionConjecture.Phase2.AllHigh.AxApply
 import SectionConjecture.Phase2.AllHigh.EndomorphismRank
 import SectionConjecture.Phase2.AllHigh.CountableOpens
 import SectionConjecture.Phase2.AllHigh.RankTest
@@ -205,26 +207,18 @@ theorem exists_very_general_point {s : ℕ} {E : Type*} [AddCommGroup E] [Module
 
 /-- The theorem of Ax at a smooth complex point where `g` has maximal rank, §3 of *The Abelian
 Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`,
-`eq:ax-tangent-before-degeneration` (`03-tangent.tex`, lines 223–258 and 390–396). This needs
-further decomposition.
+`eq:ax-tangent-before-degeneration` (`03-tangent.tex`, lines 223–258 and 390–396).
 
-By `hmax` and lower semicontinuity, the rank of `g` on the tangent spaces is constant near `w`.
-So the points of `∏ Z l` near `w` where `g` vanishes on a local logarithm centred at `w` form a
-complex manifold germ `J`, of dimension `dim ∏ Z l` minus that rank. By `hw` and `hker` it has
-positive dimension. Let `V` be the Zariski closure of `J` and `w + C` the smallest coset of an
-abelian subvariety containing `V`. The theorem of Ax gives `dim V ≥ rank (g on Lie C) + dim J`.
-Since `V ⊆ ∏ Z l ∩ (w + C)` contains `w`, the tangent space at `w` meets `Lie C` in dimension at
-least `dim V`. By complete reducibility `C` is the image of an endomorphism `φ` of `A ^ s`, and
-`Lie C` is the column space of the matrix `X i l = pr_l ∘ φ ∘ ι_i`.
+It suffices to take an immersed holomorphic disk through the marked point in the local
+logarithmic fibre. Translate the point to zero. The disk and the defect inequality for it
+are isolated in `exists_log_disk_in_fibre` and `ax_defect_lt_of_log_disk`. The latter uses
+Habegger–Pila, *O-minimality and certain atypical intersections*, Theorem 5.3.
 
-The theorem of Ax is used in the form of Habegger–Pila, *O-minimality and certain atypical
-intersections*, Theorem 5.3, after J. Ax, *Some topics in differential algebraic geometry I*,
-Amer. J. Math. 94 (1972). Let `U` be a complex subspace of the Lie algebra, `K` an irreducible
-analytic subset of an open neighbourhood of `z` in `z + U`, and `B` the Zariski closure of
-`exp K`. Then `B` is irreducible and `dim ⟨B⟩ - dim B ≤ dim U - dim K`, where `⟨B⟩` is the
-smallest coset of an abelian subvariety containing `B`. No dependency has it. When this lemma is
-decomposed it should become a `**Standard result.**` under `SectionConjecture/Standard/`; that
-needs the exponential map of a complex abelian variety, which the project does not have yet. -/
+Writing `V` for the Zariski closure of the disk in the smallest abelian subvariety `B`
+containing it, the defect bound gives `rank (g on Lie B) < dim V`. The tangent space to `V`
+at zero has dimension at least `dim V` even if zero is singular. Its projections land in
+the translated tangent spaces of the factors. By complete reducibility, the image of
+`Lie B` in the direct sum is the column space of a matrix of endomorphisms. -/
 theorem exists_ax_direction {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
     {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
     (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) (w : Fin s → A.Point ℂ)
@@ -237,7 +231,8 @@ theorem exists_ax_direction {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E
       let S := columnSpace (differentialAction A) X
       finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ
         (fun l => tangentSpaceAt (Z l) (w l)) : Submodule ℂ (Fin s → LieC A)) := by
-  sorry
+  obtain ⟨r, a, v, hd, hg, ha⟩ := exists_log_disk_in_fibre Z hZ hZi g w hw hmax hker
+  exact exists_column_direction_of_disk Z hZ g w hd hg ha
 
 noncomputable section
 
