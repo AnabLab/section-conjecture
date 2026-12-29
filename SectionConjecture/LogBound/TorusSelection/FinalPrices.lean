@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.TorusSelection.ScalarFloor
 import SectionConjecture.LogBound.TorusSelection.SeedBounds
 import SectionConjecture.LogBound.PriceChange.IssuedMesh
+import SectionConjecture.LogBound.WireDecay.Gates
 
 /-!
 # Prices at the chosen cut and the two desk indices
@@ -9,6 +10,15 @@ Trchoice 348–425 and trsync 99–146. Apply the bounds at the certificate
 actually used by the rules. In particular the count of seats and the
 extra ink term do not change the receiver allowance or select a new
 pair of desks.
+
+The schedule supplies `ScheduleBounds` before the budget. The moving
+and scalar tours supply the edge, jet and probe bounds. The installed
+ordinary schedule supplies the degree and terminal comparison, with
+terminal allowance one from `rates_terminal`. The H source supplies
+the two non-clock band exponents to `seed_mesh`. The price construction
+still owes the bound on the three receiver gates in `seed_receiver`
+uniformly over the actual issued programs. The bound is measured in
+units of the signal and is fixed before choosing the price certificate.
 -/
 
 set_option autoImplicit false
@@ -147,6 +157,36 @@ theorem PricedMenu.seed_mesh {w : SeedMenu q}
   have h := issued_mesh em es 0 ord hk hH hb hM
   rw [Nat.cast_zero] at h
   exact h
+
+section Receiver
+
+open Schanuel.Presentation Schanuel.ShiftedLattice
+open PadicSchanuel.LocalWeights PadicSchanuel.LocalWeights.UltrametricAbsoluteValue
+open PadicSchanuel.LatticeGeometry ValuedAction
+
+/-- Use the product of the installed left gate and reset as `first`.
+The last gate and transfer act on the same active register. The missing
+input `gates` is the schedule price bound for those three actual gates,
+at the receiver coefficient already fixed in `ScheduleBounds`. Its
+conclusion supplies the gate premise of `LeafRows.shared_cover` or
+`LeafRows.frozen_cover` at the price used by `ListTerms.plan`. -/
+theorem PricedMenu.seed_receiver {w : SeedMenu q}
+    (pay : M.PricedMenu w.menu w.floor w.probe d) (j : ℕ)
+    [HasFullValueGroup] {W : ValuedEnvironment ℕ} {Z : Type} {R S : Z → Reg ℕ}
+    (first : ∀ t, ValuedAction.Gate W (R t))
+    (last transfer : ∀ t, ValuedAction.Gate W (S t)) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (gates : ∀ t, ∃ a b c : ℝ,
+      WireDecay.Within (first t) a ∧ WireDecay.Within (last t) b ∧
+      WireDecay.Within (transfer t) c ∧ a + (c + b) ≤ ρ * w.bounds.receiver j) :
+    ∀ t, ∃ a b c : ℝ,
+      WireDecay.Within (first t) a ∧ WireDecay.Within (last t) b ∧
+      WireDecay.Within (transfer t) c ∧ a + (c + b) ≤ ρ * (d.w j).K := by
+  intro t
+  obtain ⟨a, b, c, ha, hb, hc, cost⟩ := gates t
+  exact ⟨a, b, c, ha, hb, hc, cost.trans
+    (mul_le_mul_of_nonneg_left (pay.seed_charges j).2.2 hρ)⟩
+
+end Receiver
 
 /-- Both invoice indices can be read before any replica, on the very
 books used on the admitted packet. -/

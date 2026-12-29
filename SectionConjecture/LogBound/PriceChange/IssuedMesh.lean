@@ -35,7 +35,7 @@ theorem band_charge (hk : 1 ≤ k) (hH : ordinary B k ≤ H) {n : ℕ}
   rcases hn with e | e
   · have hl : 0 < Real.log 2 := Real.log_pos one_lt_two
     have h := (Real.log_le_log (by positivity) e).trans
-      (Real.log_le_rpow_div (zero_lt_one.trans_le hk) hp)
+      (Real.log_le_rpow_div (zero_le_one.trans hk) hp)
     rw [Real.log_pow] at h
     refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right (1 : ℝ) _) h₀)
     rw [one_div, inv_mul_eq_div, div_mul_eq_div_div]
