@@ -23,7 +23,11 @@ realization of `Horizontal.Sources.on_spread`:
   field `V₀` and the menus are not fixed yet. Once they are one definition, it splits into
   three goals.
 
-`target_of_seed_source` proves `Target l` from these on the data of `on_spread`.
+The seed data at the refined desk are one record, `DeskSeeds` (from the seed source,
+`nonempty_deskSeeds`), so that further entries of the seed source change only that structure.
+The glue from the seed source is one goal, `seed_source_sources` (reserved), which also chooses
+the centre. `target_of_desk` proves `Target l` from the two goals and the inputs of the seed
+source.
 -/
 
 set_option autoImplicit false
@@ -239,17 +243,66 @@ section OnSpread
 
 open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration FlagRealization
 open FormalFlags Transport Matrix AlgebraicGeometry EtalePathAction
-open SeedEstimates.CircleSeed.GeometricTree.Ordinary
+open SeedEstimates.CircleSeed.GeometricTree
 
 attribute [local instance] Clarity.holds
 
 variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {Pd : MarkedSystems.Desk K₀ → Prop}
-  {ok : Inputs Pd} {D : Subtype Pd} {ι : Type} [Finite ι]
+  {ι : Type} [Finite ι] {d Ed : Subtype Pd} {Nd : Ordinary.Generators d}
+  {Bt : Ordinary.Tests Nd}
+
+/-- **The seed data at the refined desk** for the live plan `s`, as one record: the centre `B`
+on a finite extension of `K`, with a point in its fibre and the unit coordinate `n`, the seed
+spread `S` with the slots `occ` of the requests of `s`, the carriers, the central desk
+evaluation `δ` and the desk marks `m`, with the conditions of the seed source
+(`ordinary_seed_at_desk`). Further entries of the seed source (the composite line of each
+moving code, oai-miner #544567, worker-3) change only this structure. The propositional fields
+are wrapped in `PLift` so that their projections are definitions. -/
+structure DeskSeeds (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) where
+  /-- The field of the centre. -/
+  L : Type
+  [field : Field L]
+  [algebra : Algebra K L]
+  /-- The centre. -/
+  B : Centre U (2 * p) K L
+  /-- A point in the fibre of the centre. -/
+  fibre : PLift (Nonempty B.Fibre)
+  /-- The coordinate `n` minus one is a unit on the centre. -/
+  unit : PLift (IsUnit ((B.chart.y n).val - 1))
+  /-- The seed spread. -/
+  S : SeedSpread B σ
+  /-- The returns of the spread are the slots of the requests of `s`. -/
+  occ : S.Λ ≃ Σ c, (Ordinary.requests.{0, 0} s.plan s.allowed c).Slot
+  /-- Each seed carries the paired system of the request of its return. -/
+  carr : ∀ x, S.Carrying (S.kind x)
+    ((Ordinary.requests.{0, 0} s.plan s.allowed (occ x).1).ask (occ x).2)
+  /-- The central desk evaluation. -/
+  δ : Ed.1.A →+* B.ring
+  /-- The desk marks of the fibre points. -/
+  m : B.Fibre → (Ed.1 : Hall).Mark
+  /-- The actual paths and markings of the seeds (`SeedSpread.Marked`). -/
+  marked : PLift (letI : TopologicalSpace B.Fibre := ⊥
+    ∃ (A : S.Actual) (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
+      (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j)
+        ((Ordinary.requests.{0, 0} s.plan s.allowed (occ x).1).ask (occ x).2).Y.V
+        (carr x).left (carr x).right),
+      S.Marked A (fun x => (Ordinary.requests.{0, 0} s.plan s.allowed (occ x).1).ask (occ x).2)
+        carr mk diag)
+  /-- The central comparison with the requests (`SeedSpread.Central`). -/
+  central : PLift (S.Central
+    (fun x => (Ordinary.requests.{0, 0} s.plan s.allowed (occ x).1).ask (occ x).2) carr δ)
+  /-- The desk marks (`SeedBase.DeskMarked`). -/
+  desk : PLift (S.DeskMarked
+    (fun x => (Ordinary.requests.{0, 0} s.plan s.allowed (occ x).1).ask (occ x).2) carr δ m)
+
+attribute [instance] DeskSeeds.field DeskSeeds.algebra
+
 
 set_option maxHeartbeats 400000 in
 /-- **Goal: the seed rules with their banks and trials**, on the realization of `on_spread`
-(reserved: logbound-helper-3, who assembles it from its owners). Rules priced by the menus
-(`PricedRules`) whose banks and trials hold (`SeedRuleBanks`):
+for the seed data `Dk` (reserved: logbound-helper-3, who assembles it from its owners). Rules
+priced by the menus (`PricedRules`) whose banks and trials hold (`SeedRuleBanks`):
 * `menu`, `floor`, `probe`: worker-3;
 * `Ru.ordOk` and the ordinary banks: logbound-helper-2, with the panel-from-issue form of the
   schedule agreements (section-manager #539122), and section-worker-2;
@@ -260,36 +313,37 @@ set_option maxHeartbeats 400000 in
   `hreads` of `on_spread`.
 One goal while these choices are open (section-manager #541551), since for choices nobody has
 fixed the three inputs could be false. Once the choices are one definition, it splits into
-`ordinary`, `hbanks` and `run`.
+`ordinary`, `hbanks` and `run`. What the owners need of the seeds is added to `DeskSeeds`.
 
 **Open point** (section-manager #542229): the goal is stated for every family `A` of horizontal
-sources. Whether `run` and the H banks need real horizontal copies is asked of section-worker,
-whose H arrows live in `Horizontal.Sources`. If they do, this statement is false for an empty
-family, and it gets as a hypothesis the named property of `A` that `seed_source_sources`
-produces. -/
-theorem seed_rules_on_spread (A : Horizontal.Sources ok D ι)
+sources. section-worker (#543027): the H arrows need the middle frames `planFrames a` over
+`s.plan.Node ⊕ Unit` as further factors of the joint input (`systemsWith`, `exists_jointWith`,
+draft #5332). Once that lands, this goal moves to that realization, with the plan data as
+hypotheses. -/
+theorem seed_rules_on_spread (A : Horizontal.Sources (Ordinary.admissible d Bt.selection) Ed ι)
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (seeds : SeedSpread B σ) (hB : Nonempty B.Fibre) (δ : D.1.A →+* B.ring)
-    (marks : B.Fibre → D.1.Mark) (hm : ∀ u, D.1.eval (marks u) = σ.comp (u.toRingHom.comp δ))
-    (depth : seeds.Seed → ℕ)
-    (boxes : ∀ t, PathBoxes (seeds.routes t).path (seeds.routes t).patches ε (depth t + 2)) :
-    let input := (seeds.input depth boxes).withDesks (Horizontal.atDesk σ D.1 δ) ι
-    let place := Horizontal.placement (J := D.1) δ hB.some (D.1.loc (marks hB.some)) (hm _)
-    let baseSystems := seeds.systems depth boxes
+    {s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed}
+    (Dk : DeskSeeds (U := U) (K := K) (σ := σ) n s)
+    (depth : Dk.S.Seed → ℕ)
+    (boxes : ∀ t, PathBoxes (Dk.S.routes t).path (Dk.S.routes t).patches ε (depth t + 2)) :
+    let input := (Dk.S.input depth boxes).withDesks (Horizontal.atDesk σ Ed.1 Dk.δ) ι
+    let place := Horizontal.placement (J := Ed.1) Dk.δ Dk.fibre.down.some
+      (Ed.1.loc (Dk.m Dk.fibre.down.some)) (Dk.desk.down.1 _)
+    let baseSystems := Dk.S.systems depth boxes
     ∀ r : input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ, input.Translated σ n r →
     ∀ (R : (A.systems place baseSystems).Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
     (∀ g : k ≃+* k, A.Fixed place baseSystems R g →
       ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp σ = σ.comp g.toRingHom ∧
-        A.Reads place baseSystems R g marks φ) →
+        A.Reads place baseSystems R g Dk.m φ) →
     ∀ [∀ t, Nonempty (input.E t)] [Nonempty input.Seed]
-      (u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring)),
+      (u₀ : Sol r.P.zeroPoint (r.P.Cover Dk.B.ring)),
     letI := e.g.number
     letI := e.g.arch
-    letI : IsDomain B.ring := B.M.domain
-    letI := r.P.finite B.ring
-    letI := r.P.etale B.ring
+    letI : IsDomain Dk.B.ring := Dk.B.M.domain
+    letI := r.P.finite Dk.B.ring
+    letI := r.P.etale Dk.B.ring
     letI := TraceCharts.free_cover r
-    letI : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
+    letI : Nontrivial (r.P.Cover Dk.B.ring) := u₀.toRingHom.domain_nontrivial
     ∃ (Ru : SeedRules r C R.lines R.family
         (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val))
       (menu : MenuChoice (r := r) (C := C) (R := R))
@@ -299,96 +353,93 @@ theorem seed_rules_on_spread (A : Horizontal.Sources ok D ι)
         SeedRuleBanks (r := r) (C := C) (R := R) Ru := by
   sorry
 
-include base P energy bound extra in
-set_option maxHeartbeats 400000 in
-/-- **`gate_lists` on the seed source**, from the goal `seed_rules_on_spread`. On the
-horizontal sources `A`, the seed spread `seeds` with the desk marks `marks`, a separated
-unit coordinate `n` and a nonempty fibre, `on_spread` gives the cover, the realization and the
-arc chart. The endpoints, lift and coefficients are nonempty (`JointNonempty`), and so are the
-seeds of the joint input, given a seed or a horizontal copy (`hseed`). The inputs of
-`gate_lists_on_spread` are those of the goals, with `pay` and `extra` from the priced menus. -/
-theorem target_of_seed_source (A : Horizontal.Sources ok D ι)
-    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (seeds : SeedSpread B σ) (hseed : Nonempty seeds.Seed ∨ Nonempty ι)
-    (hi : IsUnit ((B.chart.y n).val - 1))
-    (hB : Nonempty B.Fibre) (hε : 0 < ε) (δ : D.1.A →+* B.ring) (marks : B.Fibre → D.1.Mark)
-    (hm : ∀ u, D.1.eval (marks u) = σ.comp (u.toRingHom.comp δ)) :
-    Target l := by
-  obtain ⟨depth, boxes, r, hr, R, C, hreads, h⟩ := gate_lists_on_spread (σ := σ) (base := base)
-    (P := P) (energy := energy) (bound := bound) (extra := extra) A seeds hi hB hε δ marks hm
-  have := seeds.nonempty_ends depth boxes (Horizontal.atDesk σ D.1 δ) ι
-  have : Nonempty ((seeds.input depth boxes).withDesks (Horizontal.atDesk σ D.1 δ) ι).Seed := by
-    rcases hseed with hs | hs
-    · have : Nonempty (seeds.input depth boxes).Seed := hs
-      exact SeedInput.nonempty_withDesks_of_seed _ _ ι
-    · exact SeedInput.nonempty_withDesks_of_copy _ _ ι
-  obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r hB
-  obtain ⟨Ru, menu, floor, probe, hpr, ho, hh, hrun⟩ :=
-    seed_rules_on_spread A seeds hB δ marks hm depth boxes r hr R C hreads u₀
-  let := e.g.number
-  let := e.g.arch
-  let : IsDomain B.ring := B.M.domain
-  let := r.P.finite B.ring
-  let := r.P.etale B.ring
-  let := TraceCharts.free_cover r
-  let : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
-  exact h u₀ Ru ⟨seed_pay (r := r) (C := C) (R := R) (i := n) (base := base) (P := P)
-    (energy := energy) (bound := bound) (extra := extra) Ru hpr,
-    seed_extra (r := r) (C := C) (R := R) Ru hpr, nonempty_coefficients, ⟨u₀⟩, ho, hh,
-    seed_packet_pairing (r := r), hrun⟩
-
-omit [Tangent.Current] in
+omit [Tangent.Current] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
 /-- A slot of the requests gives a seed: the kind of its return (`occ` as in
-`ordinary_seed_at_desk`). Part of `seed_source_sources` on both of its routes. -/
+`ordinary_seed_at_desk`). For the seed part of `seed_source_sources`. -/
 theorem SeedSpread.nonempty_seed_of_slot (S : SeedSpread B σ) {T : Type} (occ : S.Λ ≃ T)
     (x : T) : Nonempty S.Seed :=
   ⟨S.kind (occ.symm x)⟩
 
-open SeedEstimates.CircleSeed.GeometricTree
-
 variable [CharZero K] [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K]
-  {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-/-- **Goal (e): the horizontal sources and a seed at the desk of the seed source** (reserved:
-logbound-helper-3). For the seed spread `S` that `ordinary_seed_at_desk` builds for the live
-plan `s`, with the slots `occ` of its requests: a finite family of horizontal sources on the
-same desk and condition, and either a seed of `S` or a horizontal copy, so that the joint input
-of `on_spread` has a seed. Nothing on main builds `Horizontal.Sources` yet; `Target l` follows
-for every family (`target_of_seed_source`).
+set_option maxHeartbeats 400000 in
+/-- The seed source gives the seed data at the refined desk (`ordinary_seed_at_desk`, with no
+further units). -/
+theorem nonempty_deskSeeds [Algebra K ℂ] (alg : ∀ w : K₀, IsAlgebraic K w.val)
+    (he : (algebraMap K ℂ).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (a : U.At 0) (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
+    (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) :
+    Nonempty (DeskSeeds (U := U) (K := K) (σ := σ) n s) := by
+  obtain ⟨_, _, _, -, -, -, h⟩ := ordinary_seed_at_desk (Ed := Ed) (Bt := Bt) alg he
+  obtain ⟨L, _, _, _, _, B, hB, -, hi, S, A, occ, carr, δ, mk, diag, m, -, -, -, marked, central,
+    desk⟩ := h a one n s ∅ (fun _ h => absurd h (Finset.notMem_empty _))
+  exact ⟨⟨L, B, ⟨hB⟩, ⟨hi⟩, S, occ, carr, δ, m, ⟨A, mk, diag, marked⟩, ⟨central⟩, ⟨desk⟩⟩⟩
 
-**Open point** (section-manager #542229): do not prove this with `ι = Empty` yet. If `run` and
-the H banks need no horizontal copies (section-worker answers), the family is empty and the
-seed comes from a slot of a request of `s` (`SeedSpread.nonempty_seed_of_slot`). A live plan
-whose inputs are all units has no slots, so that slot is a property of `s`. If copies are
-needed, this goal produces a family containing them, as a named property that
-`seed_rules_on_spread` assumes. -/
-theorem seed_source_sources {L : Type} [Field L] [Algebra K L] {B : Centre U (2 * p) K L}
-    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) (S : SeedSpread B σ)
-    (occ : S.Λ ≃ Σ c, (Ordinary.requests.{0, 0} s.plan s.allowed c).Slot) :
-    ∃ (ι : Type) (_ : Finite ι),
+set_option maxHeartbeats 400000 in
+/-- **Goal (e): the seed data, the horizontal sources and a seed at the refined desk**
+(reserved: logbound-helper-3). From the inputs of the seed source: seed data `Dk` for the live
+plan `s` (`DeskSeeds`), a finite family of horizontal sources on the same desk and condition,
+and either a seed of `Dk.S` or a horizontal copy, so that the joint input of `on_spread` has a
+seed. The choice of the centre stays inside this goal, so that it can follow the towers chosen
+per order (worker-3, section-manager #544076); `nonempty_deskSeeds` gives seed data from the
+present seed source. Nothing on main builds `Horizontal.Sources` yet.
+
+**Open point** (section-manager #542229): do not prove this with `ι = Empty`. section-worker
+(#543027): the H arrows need further factors (the middle frames over `s.plan.Node ⊕ Unit`,
+draft #5332), and their output factor is then a seed of the joint input. Without them the seed
+comes from a slot of a request of `s` (`SeedSpread.nonempty_seed_of_slot`), a property of `s`:
+a live plan whose inputs are all units has no slots. -/
+theorem seed_source_sources [Algebra K ℂ] (alg : ∀ w : K₀, IsAlgebraic K w.val)
+    (he : (algebraMap K ℂ).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+    (a : U.At 0) (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
+    (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) :
+    ∃ (Dk : DeskSeeds (U := U) (K := K) (σ := σ) n s) (ι : Type) (_ : Finite ι),
       Nonempty (Horizontal.Sources (Ordinary.admissible d Bt.selection) Ed ι) ∧
-        (Nonempty S.Seed ∨ Nonempty ι) := by
+        (Nonempty Dk.S.Seed ∨ Nonempty ι) := by
   sorry
 
 include base P energy bound extra in
 set_option maxHeartbeats 400000 in
-/-- **`gate_lists` from the ordinary seed source** on the field of the refined desk, from the
-goals `seed_source_sources` and `seed_rules_on_spread`. `ordinary_seed_at_desk` (with no
-further units, `ts = ∅`) gives the centre `B`, the spread `S`, the evaluation `δ` and the desk
-marks `m`; the first condition of `S.DeskMarked` is the evaluation of the marks used by
-`on_spread`, and the parameter of the path boxes is `1`. -/
+/-- **`gate_lists` from the seed source** on the field of the refined desk, from the goals
+`seed_source_sources` and `seed_rules_on_spread`. The seed data give the inputs of
+`gate_lists_on_spread` (the first condition of `DeskMarked` is the evaluation of the marks, and
+the parameter of the path boxes is `1`). The endpoints, lift and coefficients are nonempty
+(`JointNonempty`), and so are the seeds of the joint input. The inputs of
+`gate_lists_on_spread` are those of the goals, with `pay` and `extra` from the priced menus. -/
 theorem target_of_desk [Algebra K ℂ] (alg : ∀ w : K₀, IsAlgebraic K w.val)
     (he : (algebraMap K ℂ).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
       (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
     (a : U.At 0) (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
     (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) : Target l := by
-  obtain ⟨_, _, _, -, -, -, h⟩ := ordinary_seed_at_desk (Ed := Ed) (Bt := Bt) alg he
-  obtain ⟨L, _, _, _, _, B, hB, -, hi, S, _, occ, _, δ, _, _, m, -, -, -, -, -, desk⟩ :=
-    h a one n s ∅ (fun _ h => absurd h (Finset.notMem_empty _))
-  obtain ⟨ι, _, ⟨Hs⟩, hseed⟩ := seed_source_sources s S occ
-  exact target_of_seed_source (ε := 1) (base := base) (P := P) (energy := energy)
-    (bound := bound) (extra := extra) Hs S hseed hi hB one_pos δ m desk.1
+  obtain ⟨Dk, ι, _, ⟨A⟩, hseed⟩ := seed_source_sources alg he a one n s
+  obtain ⟨depth, boxes, r, hr, R, C, hreads, h⟩ := gate_lists_on_spread (σ := σ) (ε := 1)
+    (base := base) (P := P) (energy := energy) (bound := bound) (extra := extra) A Dk.S
+    Dk.unit.down Dk.fibre.down one_pos Dk.δ Dk.m Dk.desk.down.1
+  have := Dk.S.nonempty_ends depth boxes (Horizontal.atDesk σ Ed.1 Dk.δ) ι
+  have : Nonempty ((Dk.S.input depth boxes).withDesks (Horizontal.atDesk σ Ed.1 Dk.δ) ι).Seed := by
+    rcases hseed with hs | hs
+    · have : Nonempty (Dk.S.input depth boxes).Seed := hs
+      exact SeedInput.nonempty_withDesks_of_seed _ _ ι
+    · exact SeedInput.nonempty_withDesks_of_copy _ _ ι
+  obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r Dk.fibre.down
+  obtain ⟨Ru, menu, floor, probe, hpr, ho, hh, hrun⟩ :=
+    seed_rules_on_spread A Dk depth boxes r hr R C hreads u₀
+  let := e.g.number
+  let := e.g.arch
+  let : IsDomain Dk.B.ring := Dk.B.M.domain
+  let := r.P.finite Dk.B.ring
+  let := r.P.etale Dk.B.ring
+  let := TraceCharts.free_cover r
+  let : Nontrivial (r.P.Cover Dk.B.ring) := u₀.toRingHom.domain_nontrivial
+  exact h u₀ Ru ⟨seed_pay (r := r) (C := C) (R := R) (i := n) (base := base) (P := P)
+    (energy := energy) (bound := bound) (extra := extra) Ru hpr,
+    seed_extra (r := r) (C := C) (R := R) Ru hpr, nonempty_coefficients, ⟨u₀⟩, ho, hh,
+    seed_packet_pairing (r := r), hrun⟩
 
 end OnSpread
 
