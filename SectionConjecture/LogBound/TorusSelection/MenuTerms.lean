@@ -138,11 +138,16 @@ namespace SeedMenu
 
 variable (w : SeedMenu q)
 
-local notation "systems₀" => e.gateSystems u.W a.d a.R₀
-
-/-- The count includes the second copy of each shared scalar line. -/
+/-- The rank counts the complete integral panels on both copies of
+the scalar register, before the quotient to one line per label. -/
 def scalarRank (u : RegisterAt a) : ℕ :=
-  Fintype.card (ActiveRegister.scalar (e.gateSystems u.W a.d a.R₀)).α
+  (registerFormats u Unit).rankBound ()
+
+/-- Each power contributes all its columns to the rank charged on the grid. -/
+theorem scalarRank_eq (u : RegisterAt a) :
+    scalarRank u = ∑ j, (2 * JointPlan.Centres.FactorialColumns.scalarPower
+      e.gatePoints e.gateGenerators u.W (2 * f.π.a) a.d a.R₀ j + 1) :=
+  ScalarColumns.full_rank Unit (e.gateSystems u.W a.d a.R₀) _ ()
 
 /-- Number of independent coordinates in the larger of the two
 substitutions, also allowing for the original parameter space. -/
@@ -180,7 +185,7 @@ def floor (_ : w.menu.scalar.Z) : ℝ :=
 
 /-- The probe bounds the rank of each scalar format on the full register. -/
 theorem probe_covers (i : w.menu.scalar.Z) : w.menu.scalar.rankBound i ≤ w.probe := by
-  exact (ScalarColumns.line_rank (fun _ : Unit => systems₀) i).trans_le (le_max_left _ _)
+  exact le_max_left (scalarRank u) w.bounds.scalarWeight
 
 /-- Every alternative of the packet uses the two desks selected for its request. -/
 theorem pick (j : ℕ) (g : PricePlan a.r q.E z.B q.t (q.w j)) (i : ℕ)
