@@ -175,7 +175,7 @@ private lemma label_square (x : Option Unit → (T ⟶ I.C)) (y : Option Unit �
   rw [e, ← Category.assoc, hl, Category.comp_id]
   change (singleMap (y (some ())) - singleMap (y none)) ≫ singleMap U.j =
     singleMap (x (some ())) - singleMap (x none)
-  rw [Preadditive.sub_comp, singleMap_comp, singleMap_comp, hx, hx]
+  rw [Preadditive.sub_comp, ← singleMap_comp, ← singleMap_comp, hx, hx]
 
 variable {R : I.Return s (Y.view s)} {z : I.Z.pt (H.seat (H.loc s))}
 

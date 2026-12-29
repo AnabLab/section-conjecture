@@ -72,7 +72,45 @@ private theorem coincident_marks {X : SchFT ℂ}
     exact ends
 
 
-set_option maxHeartbeats 700000 in
+set_option maxHeartbeats 400000 in
+private theorem component_closed (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z)
+    (ends : L.p.symm 0 = L.p.symm 1)
+    (proj : ∀ t, γ t = R.atZ t)
+    (hz : diff L.x ≫ 𝟙 (single L.X) = 0) (w : (single I.Z).HB seat₀ ℚ 1) :
+    loopValue γ (singleB seat₀ ℚ 1 I.Z w) =
+      -read L.x pt₀ ℚ L.p (pullB pt₀ ℚ 1 (coneDesc (diff L.x) (𝟙 _) hz)
+        ((Along.singleCart L.c).pullB ℚ 1 R.seat_eq
+          (pullB seat₀ ℚ 1 (singleMap U.j) (pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w)))) := by
+  have hx := coincident_marks L.x L.p ends
+  let b := (Along.singleCart L.c).pullB ℚ 1 R.seat_eq
+    (pullB seat₀ ℚ 1 (singleMap U.j) (pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w))
+  let δ := L.p.symm.cast rfl (L.p.symm.source.symm.trans (ends.trans L.p.symm.target))
+  have key : loopValue γ (singleB seat₀ ℚ 1 I.Z w) =
+      loopValue δ (singleB pt₀ ℚ 1 L.X b) := by
+    dsimp only [b]
+    rw [Along.singleB_pullB_cart, singleB_pullB, singleB_pullB, pullH_apply, pullH_apply,
+      pullH_apply, loopValue_pull, loopValue_pull, loopValue_pull]
+    have eq (t : unitInterval) : γ t =
+        ((δ.map (L.c.an R.seat_eq).continuous).map (U.j.an seat₀).continuous).map
+          ((I.c ≫ I.π).an seat₀).continuous t := by
+      rw [proj, Return.atZ, ← L.liesOver t, L.path t]
+      rfl
+    exact congrFun (congrArg DFunLike.coe (loopValue_congr eq)) _
+  have zero : diff L.x ≫ singleMap (𝟙 L.X) = 0 := by rw [singleMap_id]; exact hz
+  have closed := closed_row_value L.x (𝟙 L.X) (L.x none)
+    (fun i => (Category.comp_id _).trans (hx i)) zero pt₀ L.p δ
+    (fun t => by rw [SFT.id_an]; rfl) ℚ b
+  have eq : coneDesc (diff L.x) (singleMap (𝟙 L.X)) zero =
+      coneDesc (diff L.x) (𝟙 (single L.X)) hz := by
+    have aux (g : single L.X ⟶ single L.X) (z : diff L.x ≫ g = 0)
+        (hg : g = 𝟙 _) : coneDesc (diff L.x) g z = coneDesc (diff L.x) (𝟙 _) hz := by
+      subst g
+      rfl
+    exact aux _ zero (singleMap_id L.X)
+  rw [eq] at closed
+  exact key.trans closed
+
+set_option maxHeartbeats 400000 in
 /-- A component loop has no label part. Pull the absolute class back to
 the actual fibre of the affine open and use the coincident ordered ends. -/
 theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z)
@@ -101,33 +139,8 @@ theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z
       pullB seat₀ ℚ 1 (singleMap U.j) (pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w) := by
     rw [← hw.on_component, ← Cell.pullS_comp_apply, ← Cell.pullS_comp_apply,
       show inCone U.g ≫ f = singleMap U.j ≫ inCone I.cone from inCone_coneMap ..]
-  let b := (Along.singleCart L.c).pullB ℚ 1 R.seat_eq
-    (pullB seat₀ ℚ 1 (singleMap U.j) (pullB seat₀ ℚ 1 (singleMap (I.c ≫ I.π)) w))
-  let δ := L.p.symm.cast rfl (L.p.symm.source.symm.trans (ends.trans L.p.symm.target))
-  have key : loopValue γ (singleB seat₀ ℚ 1 I.Z w) =
-      loopValue δ (singleB pt₀ ℚ 1 L.X b) := by
-    dsimp only [b]
-    rw [Along.singleB_pullB_cart, singleB_pullB, singleB_pullB, pullH_apply, pullH_apply,
-      pullH_apply, loopValue_pull, loopValue_pull, loopValue_pull]
-    have eq (t : unitInterval) : γ t =
-        ((δ.map (L.c.an R.seat_eq).continuous).map (U.j.an seat₀).continuous).map
-          ((I.c ≫ I.π).an seat₀).continuous t := by
-      rw [proj, Return.atZ, ← L.liesOver t, L.path t]
-      rfl
-    exact congrFun (congrArg DFunLike.coe (loopValue_congr eq)) _
-  have zero : diff L.x ≫ singleMap (𝟙 L.X) = 0 := by rw [hd, Limits.zero_comp]
-  have closed := closed_row_value L.x (𝟙 L.X) (L.x none)
-    (fun i => (Category.comp_id _).trans (hx i)) zero pt₀ L.p δ
-    (fun t => by rw [SFT.id_an]; rfl) ℚ b
-  have eq : coneDesc (diff L.x) (singleMap (𝟙 L.X)) zero =
-      coneDesc (diff L.x) (𝟙 (single L.X)) hz := by
-    have aux (g : single L.X ⟶ single L.X) (z : diff L.x ≫ g = 0)
-        (hg : g = 𝟙 _) : coneDesc (diff L.x) g z = coneDesc (diff L.x) (𝟙 _) hz := by
-      subst g
-      rfl
-    exact aux _ zero (singleMap_id L.X)
-  rw [eq] at closed
-  erw [key, closed, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
+  have key := component_closed L γ ends proj hz w
+  erw [key, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
     Along.pullB_lcomp, Along.pullB_rcomp, abs]
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative.IncidenceSpread
