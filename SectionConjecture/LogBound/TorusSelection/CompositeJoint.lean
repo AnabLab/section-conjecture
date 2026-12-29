@@ -60,11 +60,11 @@ def Display.Names (d : a.Display e n det) (entry : Σ J, SeedFrames J) : Prop :=
     (⟨(d.frame.cover d.cov W).C.W, (d.frame.cover d.cov W).toSeedFrames⟩ :
       Σ J, SeedFrames J) = entry
 
-/-- The cover used for the price and the centres of the displayed tour. -/
+/-- The cover, specialization to the spread, and the centres of the displayed tour. -/
 def Display.record (d : a.Display e n det) {Tag : Type}
-    (W : Tag → Set (a.hallAt d.M d.fibre).Pt) : LineRecord (Vertex I₀ d.u.tour.m) :=
+    (W : Tag → Set (a.hallAt d.M d.fibre).Pt) : LineRecord (Vertex I₀ d.u.tour.m) B.ring :=
   ⟨a.hallAt d.M d.fibre, a.cageAt d.M d.fibre, (d.frame.cover d.cov W).toSeedFrames,
-    0, d.u.X.centre⟩
+    d.M.D.toSpread, 0, d.u.X.centre⟩
 
 /-- The displayed tour on the actual pullback. The point, names,
 order, raw functions, lifts and centres are the original ones. -/

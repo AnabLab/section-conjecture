@@ -87,7 +87,34 @@ in the first coefficient request, as in `atCentre_kept`. Use
 the normalized auxiliary point. -/
 theorem chart_for_stops (aux : a.Q.aux = 1) (present : Nonempty B.Fibre) :
     ∃ M : a.EmptyModel, Nonempty (a.OnChart M present) := by
-  sorry
+  classical
+  obtain ⟨s, hs⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra a.J.E a.J.A).FG)
+  let F₀ := a.J.E.comap σ.toRatAlgHom
+  have hF₀ (x : k) : x ∈ F₀ ↔ σ x ∈ a.J.E := Iff.rfl
+  have : FiniteDimensional ℚ F₀ :=
+    FiniteDimensional.of_injective
+      ({ toFun := fun x => (⟨σ (x : k), (hF₀ x).1 x.2⟩ : a.J.E)
+         map_add' := fun x y => Subtype.ext (map_add σ (x : k) y)
+         map_smul' := fun c x => Subtype.ext (map_rat_smul σ c (x : k)) } :
+        F₀ →ₗ[ℚ] a.J.E)
+      (fun x y h => Subtype.ext (σ.injective (congrArg Subtype.val h)))
+  let req := chart_request (H := B) σ (endpoints B.ring)
+  obtain ⟨M, hF, extra, hD⟩ := exists_lineModel_over F₀ B.spreadChart_etale
+    a.etale a.fixed a.Q 0 (Empty.elim : Empty → B.ring) req.choose req.choose_spec.1
+    (a.ψ '' (s : Set a.J.A)) (s.finite_toSet.image _)
+  have hc : ∀ x : a.J.E, ∃ b : M.A.F, σ b = x ∧
+      a.ψ (algebraMap a.J.E a.J.A x) =
+        a.lift (Polynomial.C (B.spreadChart (MvPolynomial.C (b : k)))) := by
+    intro x
+    obtain ⟨b, hb, hψ⟩ := a.const x
+    exact ⟨⟨b, hF ((hF₀ b).2 (by rw [hb]; exact x.2))⟩, hb, hψ⟩
+  obtain ⟨g₀, hg₀, hle, hcomm⟩ := M.D.exists_descend σ a.J a.ψ s hs hD hc
+  let g : Hom (a.hallAt M present) a.J := ⟨g₀, hle, hcomm⟩
+  have cage : a.cageAt M present = a.C.pull g :=
+    M.line_eq_map a.C a.ψ g₀ hg₀ a.line_eq
+  obtain ⟨r, base, par⟩ := exists_pass_of_eq_pull a.C (a.cageAt M present) g cage
+  refine ⟨M, ⟨⟨g, hg₀, cage, r, base, par, ?_, extra⟩⟩⟩
+  exact M.D.inj (M.aux_eq.trans (aux.trans (map_one M.D.incl).symm))
 
 variable {a M present} (h : a.OnChart M present)
     {e : Setup l} {n d det : ℕ}
@@ -132,7 +159,14 @@ theorem frame_for_stops [Nonempty I₀] (p₀ : a.Loops n det) :
     h.g pt.choose pt.choose_spec h.r h.cage h.base h.par (π := id)
     (canonical (H := a.hallAt M present) M.line) p₀.front p₀.back p₀.clear p₀.shadow
     p₀.anti p₀.cost p₀.bright
-  exact p₀.value ▸ mark
+  let fits (c : ℕ) : Prop :=
+    ∃ G : Frame h n c,
+      ∀ (cov : IsCoveringMap (id : (a.hallAt M present).Pt → _))
+        {Tag : Type} (W : Tag → Set (a.hallAt M present).Pt),
+        (⟨(G.cover cov W).C.W, (G.cover cov W).toSeedFrames⟩ : Σ J, SeedFrames J) =
+          ⟨(a.cageAt M present).W,
+            (SeedFrames.ofIntegral (composite_integral V₀ a.legs.arm)).pull h.r⟩
+  exact (congrArg fits p₀.value).mp mark
 
 end CodeSeed
 end

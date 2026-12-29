@@ -41,18 +41,25 @@ def SeedSystems.Realization.entry {S : SeedInput B ε} {σ : k →+* ℂ} {Y : S
     {r : S.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ} (R : Y.Realization r)
     (t : S.Seed) : Σ J, SeedFrames J := ⟨(R.line t).cage.W, R.frames t⟩
 
-/-- Store the cusp and ordered centres with the hall, its punctured
+/-- Store the specialization map, cusp and ordered centres with the hall, its punctured
 line and the chosen levels. Equality of records transports the
 punctures and the ring operations together with every coordinate. -/
-abbrev LineRecord (V : Type) :=
-  Σ J : Hall, Σ C : Cage J, Σ _F : SeedFrames C.W, J.A × (V → J.A)
+abbrev LineRecord (V R : Type) [CommRing R] :=
+  Σ J : Hall, Σ C : Cage J, Σ _F : SeedFrames C.W, (J.A →+* R) × J.A × (V → J.A)
+
+/-- The original table comparison needs only the marked line. The
+hot comparison uses the specialization map of the full record. -/
+def LineRecord.marked {V R : Type} [CommRing R] (r : LineRecord V R) :
+    Σ J : Hall, Σ C : Cage J, Σ _F : SeedFrames C.W, J.A × (V → J.A) :=
+  ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.2⟩
 
 /-- Read the chart at an entire list of vertices in one operation. -/
 def SeedSystems.Realization.record {S : SeedInput B ε} {σ : k →+* ℂ} {Y : SeedSystems S σ}
     {r : S.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ} (R : Y.Realization r)
     (t : S.Seed) {V : Type} (v : V → Routes.Vertex (S.E t) (S.A t) (S.depth t)) :
-    LineRecord V :=
-  ⟨(R.line t).hall, (R.line t).cage, R.frames t, (R.line t).M.cusp,
+    LineRecord V B.ring :=
+  ⟨(R.line t).hall, (R.line t).cage, R.frames t, (R.line t).M.D.toSpread,
+    (R.line t).M.cusp,
     fun j => (R.line t).M.centre (v j)⟩
 
 open Matrix
@@ -80,8 +87,9 @@ variable {H : Horizontal B} {ι : Type} [Finite ι] (P : ι → H.Desk)
     (Y : SeedSystems T H.emb)
 
 /-- Record of the preliminary tour with its original chart. -/
-def record (t : S.Seed) {V : Type} (v : V → A.J t) : LineRecord V :=
-  ⟨(A.line t).hall, (A.line t).cage, (S.frames t).pull (A.pass t), (A.line t).M.cusp,
+def record (t : S.Seed) {V : Type} (v : V → A.J t) : LineRecord V B.ring :=
+  ⟨(A.line t).hall, (A.line t).cage, (S.frames t).pull (A.pass t),
+    (A.line t).M.D.toSpread, (A.line t).M.cusp,
     fun j => A.coord t (v j)⟩
 
 abbrev diagram := (T.join (A.pinned ε)).withDesks H ι
@@ -184,7 +192,7 @@ theorem realize_record (hr : (A.diagram (T := T) (ι := ι)).Translated H.emb i 
   intro t V v
   exact congrArg (fun coords : V → (A.line t).hall.A =>
     (⟨(A.line t).hall, (A.line t).cage, (S.frames t).pull (A.pass t),
-      (A.line t).M.cusp, coords⟩ : LineRecord V)) (funext fun j => hc t (v j))
+      (A.line t).M.D.toSpread, (A.line t).M.cusp, coords⟩ : LineRecord V B.ring)) (funext fun j => hc t (v j))
 
 /-- At the `inr (inr t)` indices reuse the actual
 line of `A.line t` with its lift of each old section, reindexed via

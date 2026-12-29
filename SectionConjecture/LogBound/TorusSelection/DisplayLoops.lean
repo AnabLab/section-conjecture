@@ -69,7 +69,13 @@ theorem CodeSeed.ofTuple_loops {E : Type} [CommRing E] {g : ℕ} {f₀ : MvPolyn
     (value : det = p₁.M.det.natAbs) :
     (CodeSeed.ofTuple V hc d₀ hf).Q.aux = 1 ∧
       Nonempty ((CodeSeed.ofTuple V hc d₀ hf).Loops n det) := by
-  sorry
+  constructor
+  · change (o₀.order.line.map lft.incl).aux = 1
+    rw [← d₀.M.map_line]
+    change d₀.M.D.incl d₀.M.line.aux = 1
+    rw [d₀.aux, map_one]
+  · rw [← d₀.tuple.anchor] at shadow
+    exact ⟨⟨d, p₁, p₂, δ, clear, shadow, anti, cost, bright, value.symm⟩⟩
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
