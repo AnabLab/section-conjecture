@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralInfinity
-import SectionConjecture.LogBound.PlaneAnchor.IncidenceLift
+import SectionConjecture.LogBound.PlaneAnchor.SignedRestriction
 import SectionConjecture.LogBound.PlaneAnchor.AdjointGlue
+import SectionConjecture.LogBound.PlaneAnchor.ProperDimension
 import OAI.NumberTheory.Transcendence.Geo.QC.DirectImage
 
 /-!
@@ -54,7 +55,18 @@ connected base. The connected fibre at zero and the section P on U
 then give dimension one throughout. -/
 theorem label_geometry (part : AffinePart (r.face e)) :
     Etale r.I.O.π ∧ Etale r.I.A.π ∧ ∀ x, r.I.C.π.rdim x = 1 := by
-  sorry
+  have := IsProjective.isProper r.I.O.π
+  have := IsProjective.isProper r.I.A.π
+  have := IsProjective.isProper r.I.C.π
+  have := part.opn
+  let t := J.seat (J.loc J.zero)
+  refine ⟨etale_of_discrete r.I.O t, etale_of_discrete r.I.A t,
+    rdim_eq_of_fibre r.I.C t fun y => ?_⟩
+  let p := part.P.an t (SFT.basePt t)
+  have hp : (part.j.an t p).val.support = part.j.hom p.val.support := Scheme.pt.support_pt _ _
+  rw [rdim_eq_of_connected r.I.C y (part.j.an t p), hp, ← zero_add (r.I.C.π.rdim _),
+    ← Scheme.Hom.rdim_of_etale part.j.hom p.val.support, ← Scheme.Hom.rdim_comp, part.j.over]
+  exact part.dim _
 
 /-- The affine differential with zero cochain represents a relative
 class. Use NΓ_subsingleton_high on the three étale source summands
@@ -62,13 +74,12 @@ and the smooth affine curve. Under cohConeIso the cochain is
 fiber.mk with second component zero. Restricting along inCone thus
 recovers precisely the indicated ring class, as in
 AbelianPanel.restrict_relativeClass. Apply incidence_lift with
-the very same signed source and U.sq to correct the boundary.
-Reserved for oai-miner. -/
+the very same signed source and U.sq to correct the boundary. -/
 theorem lift_signed [Etale r.I.O.π] [Etale r.I.A.π]
     (b : (single r.I.C).HN 1)
     (hb : pullN 1 (singleMap U.j) b = Column.ringClass U.V (U.differential P Q)) :
     ∃ z, U.Represents P Q z := by
-  sorry
+  exact U.represent_of_extension P Q b hb
 
 /-- The period of a class in the prescribed frame belongs to F¹. -/
 def First (z : (Cell.cone r.I.cone).HN 1) : Prop :=
