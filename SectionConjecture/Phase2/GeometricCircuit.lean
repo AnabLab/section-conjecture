@@ -28,8 +28,8 @@ private theorem lift_ring {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalo
     rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff, hw.restrict,
       ValuationSubring.mem_comap]
     exact hu a
-  obtain ⟨σ, hσ⟩ := Standard.exists_smul_eq_of_comap_eq h
-  rw [← hσ]
+  obtain ⟨g, hg⟩ := Standard.exists_smul_eq_of_comap_eq h
+  rw [← hg]
   ext a
   rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
     Valuation.mem_valuationSubring_iff, Valuation.mem_valuationSubring_iff,
