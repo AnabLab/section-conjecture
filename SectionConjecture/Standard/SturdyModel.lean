@@ -3,9 +3,11 @@ import SectionConjecture.Standard.NormalModelComponents
 import SectionConjecture.Standard.NormalModelNode
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.PositiveGenusComponents
+import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -137,6 +139,123 @@ private theorem exists_two_minimal {κ S : Type} [Field κ] [CommRing S]
       exact zero_mem _
     rcases p.2.mem_or_mem h0 with h | h
     exacts [⟨1, hle 1 0 (by decide) h⟩, ⟨0, hle 0 1 (by decide) h⟩]
+
+section Reduced
+
+private theorem isReduced_node (κ : Type) [Field κ] :
+    _root_.IsReduced (MvPowerSeries (Fin 2) κ ⧸
+      Ideal.span {(MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) κ)}) := by
+  let I := Ideal.span {(MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) κ)}
+  change _root_.IsReduced (MvPowerSeries (Fin 2) κ ⧸ I)
+  have vanishes (i j : Fin 2) (hj : j ≠ i) : nodeBranch κ i (MvPowerSeries.X j) = 0 := by
+    ext n
+    simp only [nodeBranch, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+      PowerSeries.coeff_mk, MvPowerSeries.coeff_X, map_zero]
+    rw [ite_eq_right]
+    intro h
+    have := DFunLike.congr_fun h j
+    rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hj] at this
+    exact zero_ne_one this
+  have kills (i : Fin 2) : ∀ a ∈ I, nodeBranch κ i a = 0 := by
+    have hz : nodeBranch κ i (MvPowerSeries.X 0 * MvPowerSeries.X 1) = 0 := by
+      rw [map_mul]
+      have hi : i = 0 ∨ i = 1 := by omega
+      rcases hi with rfl | rfl
+      · rw [vanishes 0 1 (by decide), mul_zero]
+      · rw [vanishes 1 0 (by decide), zero_mul]
+    intro a ha
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp ha
+    rw [map_mul, hz, zero_mul]
+  constructor
+  intro a ha
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨n, hn⟩ := ha
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem] at hn
+  have br (i : Fin 2) : f ∈ RingHom.ker (nodeBranch κ i) := by
+    have h := kills i _ hn
+    rw [map_pow] at h
+    exact eq_zero_of_pow_eq_zero h
+  obtain ⟨g, hg⟩ := mem_ker_nodeBranch (by decide : (1 : Fin 2) ≠ 0) (br 1)
+  have hf : MvPowerSeries.X 1 ∣ f := mem_ker_nodeBranch (by decide : (0 : Fin 2) ≠ 1) (br 0)
+  have hg' : MvPowerSeries.X 1 ∣ g := by
+    rw [MvPowerSeries.X_dvd_iff]
+    intro m hm
+    have hz := MvPowerSeries.X_dvd_iff.mp hf (Finsupp.single 0 1 + m) (by simp [hm])
+    rw [hg, MvPowerSeries.X, MvPowerSeries.coeff_add_monomial_mul, one_mul] at hz
+    exact hz
+  obtain ⟨q, rfl⟩ := hg'
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr
+    (Ideal.mem_span_singleton.mpr ⟨q, by simpa [mul_assoc] using hg⟩)
+
+private theorem injective_flat_stalkMap {V W : Scheme} (f : V ⟶ W) [Flat f] (x : V) :
+    Function.Injective (f.stalkMap x).hom := by
+  algebraize [(f.stalkMap x).hom]
+  have : Module.FaithfullyFlat (W.presheaf.stalk (f x)) (V.presheaf.stalk x) :=
+    @Module.FaithfullyFlat.of_flat_of_isLocalHom _ _ _ _ _ _ _
+      (Flat.stalkMap f x) (f.toLRSHom.prop x)
+  exact ‹RingHom.FaithfullyFlat _›.injective
+
+variable {𝒳}
+
+private theorem IsSemistable.isReduced_geometric_fibre (h : 𝒳.IsSemistable)
+    {κ : Type} [Field κ] [IsAlgClosed κ] (φ : O →+* κ)
+    (hφ : RingHom.ker φ = maximalIdeal O) : IsReduced (𝒳.fibre φ).X := by
+  let V := (𝒳.fibre φ).X
+  have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (𝒳.fibre φ).π
+  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian (𝒳.fibre φ).π
+  have reducedAtClosed (x : V) (hx : IsClosed {x}) : _root_.IsReduced (V.presheaf.stalk x) := by
+    let R := V.presheaf.stalk x
+    let S := AdicCompletion (maximalIdeal R) R
+    have hinj : Function.Injective (algebraMap R S) := by
+      intro a b hab
+      apply AdicCompletion.of_injective (maximalIdeal R) R
+      exact hab
+    have : _root_.IsReduced S := by
+      rcases h κ φ hφ x hx with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+      · exact isReduced_of_injective e.toRingHom e.injective
+      · have := isReduced_node κ
+        exact isReduced_of_injective e.toRingHom e.injective
+    exact isReduced_of_injective (algebraMap R S) hinj
+  apply +allowSynthFailures @isReduced_of_isReduced_stalk V
+  intro x
+  obtain ⟨y, hy, hyc⟩ := IsClosed.exists_closed_singleton (S := closure {x}) isClosed_closure
+    ⟨x, subset_closure rfl⟩
+  have : _root_.IsReduced (V.presheaf.stalk y) := reducedAtClosed y hyc
+  have hxy : x ⤳ y := specializes_iff_mem_closure.mpr hy
+  obtain ⟨z, rfl⟩ : x ∈ Set.range (V.fromSpecStalk y) := by
+    rwa [Scheme.range_fromSpecStalk]
+  exact isReduced_of_injective (V.fromSpecStalk y |>.stalkMap z).hom
+    (injective_flat_stalkMap (V.fromSpecStalk y) z)
+
+/-- Every special fibre of a semistable normal model is reduced over any extension of the
+residue field. -/
+theorem IsSemistable.isReduced_fibre (h : 𝒳.IsSemistable) {κ : Type} [Field κ]
+    (φ : O →+* κ) (hφ : RingHom.ker φ = maximalIdeal O) :
+    IsReduced (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ))) := by
+  let L := AlgebraicClosure κ
+  let ψ : O →+* L := (algebraMap κ L).comp φ
+  have hψ : RingHom.ker ψ = maximalIdeal O := by
+    rw [← hφ]
+    ext x
+    exact map_eq_zero (algebraMap κ L)
+  let s : Spec (.of κ) ⟶ Spec (.of O) := Spec.map (CommRingCat.ofHom φ)
+  let t : Spec (.of L) ⟶ Spec (.of κ) := Spec.map (CommRingCat.ofHom (algebraMap κ L))
+  have ht : t ≫ s = Spec.map (CommRingCat.ofHom ψ) := by
+    rw [← Spec.map_comp]
+    rfl
+  let Y := pullback 𝒳.sch.hom s
+  let p : Y ⟶ Spec (.of κ) := pullback.snd 𝒳.sch.hom s
+  let e : pullback p t ≅ (𝒳.fibre ψ).X :=
+    pullbackLeftPullbackSndIso _ _ _ ≪≫ pullback.congrHom rfl ht
+  have : IsReduced (𝒳.fibre ψ).X := h.isReduced_geometric_fibre ψ hψ
+  have : IsReduced (pullback p t) := isReduced_of_isOpenImmersion e.hom
+  have : Surjective t := by
+    refine ⟨fun x ↦ ?_⟩
+    exact ⟨closedPoint L, Subsingleton.elim (α := PrimeSpectrum κ) _ _⟩
+  have : IsSchemeTheoreticallyDominant t := IsSchemeTheoreticallyDominant.of_isDominant t
+  exact IsSchemeTheoreticallyDominant.isReduced (pullback.fst p t)
+
+end Reduced
 
 /-- **At most two components pass through a point of the special fibre of a semistable model**
 (for the two branches at a node see Stacks Project, Tag 0C4D). -/
