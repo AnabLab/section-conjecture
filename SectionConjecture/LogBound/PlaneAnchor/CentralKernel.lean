@@ -1,0 +1,353 @@
+import SectionConjecture.LogBound.PlaneAnchor.CentralForms
+import SectionConjecture.LogBound.PlaneAnchor.KernelSpread
+import SectionConjecture.LogBound.PlaneAnchor.NodalNumerator
+import SectionConjecture.LogBound.PlaneAnchor.JoinedAdjoints
+import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
+
+/-!
+# Polynomial representatives for the simultaneous residue kernel
+
+Use the intrinsic labels of the adjoint frame until the final change
+of indices. All the finite data are chosen before the restriction of
+the coefficient ring.
+-/
+
+set_option autoImplicit false
+noncomputable section
+
+namespace SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source
+
+open AlgebraicGeometry CategoryTheory Matrix PlaneEquation PlaneTest Adjoint MvPolynomial
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems GeometricFamilies
+open IncidenceSpread
+
+variable {H : Hall} {s₀ : H.Mark} {S : PlaneSpread H.A (H.loc s₀).toRingHom}
+  {d : ℕ} (W : S.Source d)
+
+local notation "G" => ((S.o ⊕ S.a) ⊕ Unit)
+
+/-- At least d − 2 distinct non-tree attachments, and the tree
+attachment itself, are on the joining line. -/
+def EnoughAttachments : Prop :=
+  W.ν (.inr ()) 0 = 0 ∧
+    ∃ i : Fin (d - 2) → G,
+      (∀ j, W.ν (.inl (i j)) 0 = 0) ∧
+      Function.Injective fun j => W.ν (.inl (i j)) 2
+
+/-- On the generic fibre write the plane equation as Y times a form
+of degree d − 1. Its restriction to Y = 0 has degree d − 1 on the
+affine chart by transversality at infinity. Its roots are simple by
+the Hessian condition and all are named by NodalForm.off. Use reps
+and onLine for P. Drop that root and transport the resulting tests
+back by injectivity of evaluation.
+See trperiod, Lemma `lem:gen`. -/
+theorem enough_attachments (gen : Function.Injective (H.eval s₀)) : W.EnoughAttachments := by
+  sorry
+
+variable {R : Type} [CommRing R] [Algebra ℚ R]
+  (σ : H.A →+* R) (u : IsUnit (infinityTest (σ ∘ W.a)))
+
+/-- Both the rows and the columns are on the original labels, before
+the order used for the periods has been chosen. -/
+def nodeMatrix : Matrix G (FrameLabels d) R :=
+  fun i j => eval ![σ (W.ν (.inl i) 2), σ (W.ν (.inl i) 0)]
+    (frameColumn (chosenSplits W.hd (σ ∘ W.a) u) j)
+
+def lowLabels (d : ℕ) : Set (FrameLabels d) := Set.range Sum.inl
+
+/-- A polynomial identity in the Jacobian ideal with the differential
+zero on the joining line. -/
+def Representative (v : FrameLabels d → R) (P Q D : MvPolynomial (Fin 2) R) : Prop :=
+  let f := dehom (form (σ ∘ W.a))
+  (∑ i, MvPolynomial.C (v i) * frameColumn (chosenSplits W.hd (σ ∘ W.a) u) i) =
+      P * pderiv 1 f - Q * pderiv 0 f + D * f ∧ onJoining P = 0
+
+/-- Split all the rows at once and keep the witnesses for every
+polynomial identity. -/
+structure KernelData (m : ℕ) where
+  basis : ResidueFrame (W.nodeMatrix σ u) (lowLabels d) m
+  P : Fin m → MvPolynomial (Fin 2) R
+  Q : Fin m → MvPolynomial (Fin 2) R
+  D : Fin m → MvPolynomial (Fin 2) R
+  eqn : ∀ k, W.Representative σ u (basis.W.col k) (P k) (Q k) (D k)
+
+/-- Apply joining_zero to the restricted column to obtain vanishing
+also at the omitted node. Use nodal_numerator over the fraction field,
+tested in ℂ at the injective generic mark. The Hessian and the list
+of common zeros are given by W.node in coordinates [y,1,x]. Finish
+by joining_differential.
+See trperiod, Lemma `lem:gen`. -/
+theorem generic_representative {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A K]
+    [IsFractionRing H.A K] (gen : Function.Injective (H.eval s₀))
+    (enough : W.EnoughAttachments)
+    (top : IsUnit (infinityTest (algebraMap H.A K ∘ W.a)))
+    (v : FrameLabels d → K) (hv : W.nodeMatrix (algebraMap H.A K) top *ᵥ v = 0) :
+    ∃ P Q D, W.Representative (algebraMap H.A K) top v P Q D := by
+  sorry
+
+section Transfer
+
+variable {σ u} {T : Type} [CommRing T] [Algebra ℚ T]
+  {τ : H.A →+* T}
+  {w : IsUnit (infinityTest (τ ∘ W.a))}
+  {m : ℕ}
+
+/-- Node evaluations use the same universal split along both maps. -/
+private theorem map_nodes (f : R →+* T) (h : f.comp σ = τ) :
+    (W.nodeMatrix σ u).map f = W.nodeMatrix τ w := by
+  have eq : ∀ x, f (σ x) = τ x := DFunLike.congr_fun h
+  ext i j
+  rw [Matrix.map_apply, nodeMatrix, MvPolynomial.map_eval, nodeMatrix,
+    frameColumn_natural W.hd _ u _ w f (fun k => eq (W.a k))]
+  congr 2
+  funext k
+  fin_cases k <;> exact eq _
+
+omit [Algebra ℚ R] [Algebra ℚ T] in
+private theorem map_joining (f : R →+* T) (P : MvPolynomial (Fin 2) R) :
+    Polynomial.map f (onJoining P) = onJoining (MvPolynomial.map f P) := by
+  change Polynomial.mapRingHom f (onJoining P) = _
+  unfold onJoining
+  rw [map_eval₂Hom, eval₂Hom_map_hom]
+  apply eval₂Hom_congr _ _ rfl
+  · ext x
+    simp
+  · funext i
+    fin_cases i <;> simp
+
+/-- Transport the two polynomial identities before testing injectivity. -/
+private theorem map_equation (f : R →+* T) (h : f.comp σ = τ)
+    (v : FrameLabels d → R) (P Q D : MvPolynomial (Fin 2) R) :
+    W.Representative τ w (f ∘ v) (MvPolynomial.map f P)
+      (MvPolynomial.map f Q) (MvPolynomial.map f D) ↔
+    let F := dehom (form (σ ∘ W.a))
+    MvPolynomial.map f (∑ i, MvPolynomial.C (v i) *
+      frameColumn (chosenSplits W.hd (σ ∘ W.a) u) i) =
+      MvPolynomial.map f (P * pderiv 1 F - Q * pderiv 0 F + D * F) ∧
+    Polynomial.map f (onJoining P) = Polynomial.map f 0 := by
+  have eq : f ∘ σ ∘ W.a = τ ∘ W.a := funext fun i => DFunLike.congr_fun h (W.a i)
+  unfold Representative
+  simp only [map_sum, map_mul, MvPolynomial.map_C, map_sub, map_add, ← pderiv_map,
+    map_dehom, map_form, eq, map_joining, Polynomial.map_zero,
+    frameColumn_natural W.hd _ u _ w f (congrFun eq), Function.comp_apply]
+
+private def KernelData.push (b : W.KernelData σ u m) (f : R →+* T)
+    (h : f.comp σ = τ) : W.KernelData τ w m where
+  basis := b.basis.specialize f (W.map_nodes f h)
+  P j := MvPolynomial.map f (b.P j)
+  Q j := MvPolynomial.map f (b.Q j)
+  D j := MvPolynomial.map f (b.D j)
+  eqn j := by
+    apply (W.map_equation (u := u) f h (b.basis.W.col j) _ _ _).mpr
+    exact ⟨congrArg _ (b.eqn j).1, congrArg _ (b.eqn j).2⟩
+
+private theorem kernel_down (b : W.KernelData τ w m)
+    (f : R →+* T) (hf : Function.Injective f) (h : f.comp σ = τ)
+    (hw : ∀ i j, b.basis.W i j ∈ Set.range f)
+    (ht : ∀ i j, b.basis.T i j ∈ Set.range f)
+    (hz : ∀ i j, b.basis.Z i j ∈ Set.range f)
+    (hp : ∀ j, b.P j ∈ Set.range (MvPolynomial.map f))
+    (hq : ∀ j, b.Q j ∈ Set.range (MvPolynomial.map f))
+    (hd : ∀ j, b.D j ∈ Set.range (MvPolynomial.map f)) :
+    Nonempty (W.KernelData σ u m) := by
+  choose A ha using hw
+  choose B hb using ht
+  choose C₀ hc using hz
+  choose P hP using hp
+  choose Q hQ using hq
+  choose D hD using hd
+  let split := b.basis.reflect f hf (W.map_nodes (u := u) (w := w) f h)
+    (Matrix.of A) (Matrix.of B) (Matrix.of C₀)
+    (Matrix.ext ha) (Matrix.ext hb) (Matrix.ext hc)
+  refine ⟨split, P, Q, D, fun j => ?_⟩
+  have eq : f ∘ split.W.col j = b.basis.W.col j := funext fun i => ha i j
+  have hj := b.eqn j
+  rw [← eq, ← hP j, ← hQ j, ← hD j] at hj
+  have mapped := (W.map_equation (u := u) (w := w) f h _ _ _ _).mp hj
+  exact ⟨MvPolynomial.map_injective f hf mapped.1, Polynomial.map_injective f hf mapped.2⟩
+
+end Transfer
+
+/-- Clear one denominator for the coefficients of W, T, Z, P, Q and D
+and the infinity test. Over the corresponding localization the identities
+hold by injection into the fraction field. Specialize along each pass.
+Use frameColumn_natural for the actual universal choice of columns.
+See trperiod, Lemma `lem:gen`. -/
+theorem kernel_away {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A K]
+    [IsFractionRing H.A K] (gen : Function.Injective (H.eval s₀))
+    {top : IsUnit (infinityTest (algebraMap H.A K ∘ W.a))}
+    {m : ℕ} (b : W.KernelData (algebraMap H.A K) top m) :
+    ∃ a : H.A, H.eval s₀ a ≠ 0 ∧
+      ∀ {J : Hall} (r : W.Restriction J), IsUnit (r.p.ψ a) →
+        Nonempty (W.KernelData r.p.ψ r.inf m) := by
+  classical
+  let : IsDomain H.A := Function.Injective.isDomain (H.eval s₀) gen
+  let coeffs (P : Fin m → MvPolynomial (Fin 2) K) :=
+    Finset.univ.biUnion fun j => (P j).coeffs
+  let s := Finset.univ.image (fun ij : FrameLabels d × Fin m => b.basis.W ij.1 ij.2) ∪
+    Finset.univ.image (fun ij : Fin m × FrameLabels d => b.basis.T ij.1 ij.2) ∪
+    Finset.univ.image (fun ij : FrameLabels d × ((S.o ⊕ S.a) ⊕ Unit) => b.basis.Z ij.1 ij.2) ∪
+    coeffs b.P ∪ coeffs b.Q ∪ coeffs b.D
+  have ne : algebraMap H.A K (infinityTest W.a) ≠ 0 := by
+    rw [map_infinityTest]
+    exact top.ne_zero
+  obtain ⟨a, ha, unit, f, inj, hf, hs⟩ := denominator_for _ ne s
+  let L := Localization.Away a
+  let φ := algebraMap H.A L
+  have u : IsUnit (infinityTest (φ ∘ W.a)) := by
+    rw [← map_infinityTest]
+    exact unit
+  have lift (P : Fin m → MvPolynomial (Fin 2) K) (incl : (coeffs P : Set K) ⊆ Set.range f)
+      (j : Fin m) : P j ∈ Set.range (MvPolynomial.map f) := by
+    apply MvPolynomial.mem_range_map_iff_coeffs_subset.mpr
+    intro x hx
+    exact incl (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, hx⟩)
+  simp only [s, Finset.coe_union, Set.union_subset_iff] at hs
+  obtain ⟨⟨⟨⟨⟨hw, ht⟩, hz⟩, hp⟩, hq⟩, hd⟩ := hs
+  obtain ⟨c⟩ := W.kernel_down (u := u) b f inj hf
+    (fun i j => hw (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (fun i j => ht (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (fun i j => hz (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))
+    (lift _ hp) (lift _ hq) (lift _ hd)
+  refine ⟨a, fun e => ha (gen (e.trans (map_zero _).symm)), ?_⟩
+  intro J r h
+  exact ⟨KernelData.push W c (IsLocalization.Away.lift a h)
+    (IsLocalization.Away.lift_comp a h)⟩
+
+section Frame
+
+variable {κ n A K : Type} [Fintype κ] [Fintype n] [DecidableEq n] [CommRing A] [CommRing K]
+  {M : Matrix κ n A} {low : Set n} {m : ℕ} (f : A →+* K)
+
+/-- The splitting after a change of coefficients, on vectors. -/
+private theorem frame_map (b : ResidueFrame M low m) :
+    (∀ v, M.map f *ᵥ (b.W.map f *ᵥ v) = 0) ∧
+    (∀ v, b.T.map f *ᵥ (b.W.map f *ᵥ v) = v) ∧
+    ∀ v, M.map f *ᵥ v = 0 → b.W.map f *ᵥ (b.T.map f *ᵥ v) = v := by
+  refine ⟨fun v => ?_, fun v => ?_, fun v hv => ?_⟩
+  · rw [mulVec_mulVec, ← Matrix.map_mul, b.vanish, Matrix.map_zero _ (map_zero f), zero_mulVec]
+  · rw [mulVec_mulVec, ← Matrix.map_mul, b.left, Matrix.map_one _ (map_zero f) (map_one f),
+      one_mulVec]
+  · have h := congrArg (fun A => A.map f *ᵥ v) b.span
+    simpa only [Matrix.map_add _ (map_add f), Matrix.map_mul, add_mulVec, ← mulVec_mulVec, hv,
+      mulVec_zero, add_zero, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec] using h
+
+/-- After a change of coefficients the first columns still span the part of the kernel
+inside the low coordinates. -/
+private theorem frame_low (b : ResidueFrame M low m) (v : Fin m → K) :
+    (∀ i ∉ low, (b.W.map f *ᵥ v) i = 0) ↔ ∀ k ∉ b.first, v k = 0 := by
+  constructor
+  · intro h k hk
+    rw [← (frame_map f b).2.1 v, mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases hi : i ∈ low
+    · rw [Matrix.map_apply, b.backward k hk i hi, map_zero, zero_mul]
+    · rw [h i hi, mul_zero]
+  · intro h i hi
+    rw [mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    by_cases hk : k ∈ b.first
+    · rw [Matrix.map_apply, b.forward k hk i hi, map_zero, zero_mul]
+    · rw [h k hk, mul_zero]
+
+omit [DecidableEq n] in
+/-- Test a combination of columns at a labelled point after a change of coefficients. -/
+private theorem eval_combination {n' : Type} [Fintype n'] (col : n → MvPolynomial (Fin 2) A)
+    (e : n' ≃ n) (x y : A) (v : n' → K) :
+    eval ![f x, f y] (∑ k, MvPolynomial.C (v k) * MvPolynomial.map f (col (e k))) =
+      ∑ j, f (eval ![x, y] (col j)) * v (e.symm j) := by
+  have h (p : MvPolynomial (Fin 2) A) :
+      eval ![f x, f y] (MvPolynomial.map f p) = f (eval ![x, y] p) := by
+    rw [eval_map, ← eval₂_id, eval₂_comp_left]
+    congr 1
+    funext i
+    fin_cases i <;> rfl
+  rw [map_sum, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul, eval_C, h, mul_comm, Equiv.symm_apply_apply]
+
+/-- A polynomial vanishing on the joining line vanishes there after a change of coefficients. -/
+private theorem eval_joining {P : MvPolynomial (Fin 2) A} (hP : onJoining P = 0) (z : K) :
+    eval ![z, 0] (MvPolynomial.map f P) = 0 := by
+  have h : (Polynomial.eval₂RingHom f z).comp onJoining =
+      (eval ![z, 0]).comp (MvPolynomial.map f) := by
+    ext i
+    · simp [onJoining]
+    · fin_cases i <;> simp [onJoining]
+  have h := DFunLike.congr_fun h P
+  rw [RingHom.comp_apply, hP, map_zero] at h
+  exact h.symm
+
+end Frame
+
+/-- Read the splitting after evaluation at a complex mark. The coordinate
+map T gives the inverse on the kernel and its zero entries give the
+reverse filtration implication. Reindex the rows by e and transport
+the polynomial identities with the very same permutation.
+See trperiod, Lemma `lem:gen`. -/
+theorem kernel_numerators {J : Hall} (r : W.Restriction J)
+    {m : ℕ} (b : W.KernelData r.p.ψ r.inf m)
+    {B : Type} [Fintype B] [DecidableEq B] [DecidableEq S.o] [DecidableEq S.a]
+    (e : Rows S B ≃ FrameLabels d) : Nonempty (Numerators (r.face e) (Fin m)) := by
+  have residue (s : J.Mark) (i : G) (v : Rows S B → ℂ) : (r.face e).residue s i v =
+      ((W.nodeMatrix r.p.ψ r.inf).map (J.eval s) *ᵥ (v ∘ e.symm)) i :=
+    eval_combination (J.eval s) _ e _ _ v
+  have sub (s : J.Mark) (y : Fin m → ℂ) : (b.basis.W.submatrix e id).map (J.eval s) *ᵥ y =
+      (b.basis.W.map (J.eval s) *ᵥ y) ∘ e := rfl
+  have test (s : J.Mark) := frame_map (J.eval s) b.basis
+  have hf (s : J.Mark) : (r.face e).f s =
+      MvPolynomial.map (J.eval s) (dehom (form (r.p.ψ ∘ W.a))) := by
+    rw [map_dehom, map_form]
+    rfl
+  exact ⟨{
+    W := b.basis.W.submatrix e id
+    P := b.P
+    Q := b.Q
+    D := b.D
+    low := b.basis.first
+    vanish := fun s i k => by
+      rw [residue, ← mulVec_single_one, sub, Function.comp_assoc, e.self_comp_symm,
+        Function.comp_id, (test s).1, Pi.zero_apply]
+    span := fun s v hv => by
+      refine ⟨b.basis.T.map (J.eval s) *ᵥ (v ∘ e.symm), ?_⟩
+      rw [sub, (test s).2.2 _ (funext fun i => (residue s i v).symm.trans (hv i)),
+        Function.comp_assoc, e.symm_comp_self, Function.comp_id]
+    inj := fun s y y' h => by
+      rw [sub, sub] at h
+      rw [← (test s).2.1 y, e.surjective.injective_comp_right h, (test s).2.1]
+    adapted := fun s v => by
+      have low (i : Rows S B) :
+          LimitWeight.regularDegrees (regularSet e) i < 1 ↔ e i ∉ lowLabels d := by
+        have h : i ∈ regularSet e ↔ e i ∈ lowLabels d := by
+          simp only [regularSet, lowLabels, Finset.mem_map, Finset.mem_univ, true_and,
+            Set.mem_range]
+          exact exists_congr fun t => e.symm_apply_eq
+        rw [← h, LimitWeight.regularDegrees]
+        split <;> simp_all
+      rw [← frame_low (J.eval s) b.basis v, e.surjective.forall]
+      simp only [FlagInterpolation.std, Submodule.mem_pi, Set.mem_ofPred_eq, Pi.bot_apply,
+        Submodule.mem_bot]
+      exact forall_congr' fun i => imp_congr (low i) Iff.rfl
+    eqn := fun s k => by
+      have h := congrArg (MvPolynomial.map (J.eval s)) (b.eqn k).1
+      simp only [map_sum, map_sub, map_add, map_mul, map_C, ← pderiv_map] at h
+      rw [← e.sum_comp] at h
+      rw [hf]
+      exact h
+    line := fun s k z => eval_joining (J.eval s) (b.eqn k).2 z
+  }⟩
+
+/-- Take the inverse image of the finite chart on the proper curve,
+using the labelled projection. Lift all finite sections through this
+open immersion, then form the same signed differences on the affine
+part. Use the projection and smoothness to check the dimension and
+finiteness over the affine part of the plane.
+See trperiod, Lemma `lem:gen`. -/
+theorem finite_chart (gen : Function.Injective (H.eval s₀)) :
+    ∃ a : H.A, H.eval s₀ a ≠ 0 ∧
+      ∀ {J : Hall} (r : W.Restriction J), IsUnit (r.p.ψ a) →
+      ∀ {B : Type} [Fintype B] [DecidableEq B] [DecidableEq S.o] [DecidableEq S.a]
+        (e : Rows S B ≃ FrameLabels d), Nonempty (AffinePart (r.face e)) := by
+  sorry
+
+end SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source
