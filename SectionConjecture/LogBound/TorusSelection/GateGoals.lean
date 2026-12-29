@@ -260,7 +260,13 @@ set_option maxHeartbeats 400000 in
   `hreads` of `on_spread`.
 One goal while these choices are open (section-manager #541551), since for choices nobody has
 fixed the three inputs could be false. Once the choices are one definition, it splits into
-`ordinary`, `hbanks` and `run`. -/
+`ordinary`, `hbanks` and `run`.
+
+**Open point** (section-manager #542229): the goal is stated for every family `A` of horizontal
+sources. Whether `run` and the H banks need real horizontal copies is asked of section-worker,
+whose H arrows live in `Horizontal.Sources`. If they do, this statement is false for an empty
+family, and it gets as a hypothesis the named property of `A` that `seed_source_sources`
+produces. -/
 theorem seed_rules_on_spread (A : Horizontal.Sources ok D ι)
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
     (seeds : SeedSpread B σ) (hB : Nonempty B.Fibre) (δ : D.1.A →+* B.ring)
@@ -331,6 +337,13 @@ theorem target_of_seed_source (A : Horizontal.Sources ok D ι)
     seed_extra (r := r) (C := C) (R := R) Ru hpr, nonempty_coefficients, ⟨u₀⟩, ho, hh,
     seed_packet_pairing (r := r), hrun⟩
 
+omit [Tangent.Current] in
+/-- A slot of the requests gives a seed: the kind of its return (`occ` as in
+`ordinary_seed_at_desk`). Part of `seed_source_sources` on both of its routes. -/
+theorem SeedSpread.nonempty_seed_of_slot (S : SeedSpread B σ) {T : Type} (occ : S.Λ ≃ T)
+    (x : T) : Nonempty S.Seed :=
+  ⟨S.kind (occ.symm x)⟩
+
 open SeedEstimates.CircleSeed.GeometricTree
 
 variable [CharZero K] [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K]
@@ -341,7 +354,14 @@ logbound-helper-3). For the seed spread `S` that `ordinary_seed_at_desk` builds 
 plan `s`, with the slots `occ` of its requests: a finite family of horizontal sources on the
 same desk and condition, and either a seed of `S` or a horizontal copy, so that the joint input
 of `on_spread` has a seed. Nothing on main builds `Horizontal.Sources` yet; `Target l` follows
-for every family (`target_of_seed_source`). -/
+for every family (`target_of_seed_source`).
+
+**Open point** (section-manager #542229): do not prove this with `ι = Empty` yet. If `run` and
+the H banks need no horizontal copies (section-worker answers), the family is empty and the
+seed comes from a slot of a request of `s` (`SeedSpread.nonempty_seed_of_slot`). A live plan
+whose inputs are all units has no slots, so that slot is a property of `s`. If copies are
+needed, this goal produces a family containing them, as a named property that
+`seed_rules_on_spread` assumes. -/
 theorem seed_source_sources {L : Type} [Field L] [Algebra K L] {B : Centre U (2 * p) K L}
     (s : Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed) (S : SeedSpread B σ)
     (occ : S.Λ ≃ Σ c, (Ordinary.requests.{0, 0} s.plan s.allowed c).Slot) :
