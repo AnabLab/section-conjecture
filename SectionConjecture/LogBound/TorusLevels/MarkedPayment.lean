@@ -228,15 +228,31 @@ local notation "fixed" K:max i:max tag:max =>
 
 attribute [local instance] OAI.AlgebraicGeometry.ZilberPink.Tangent.Edge.current
 
+set_option linter.unusedSectionVars false in
+set_option maxHeartbeats 400000 in
+/-- At a valid day, the entry at an arc block of an original H seat is the raw tag of
+the ordinal of that seat. -/
+theorem entry_eq_raw {i : ℕ} (dd : Day i) (hvd : ValidDay (chosen i) dd) (νd : RQ)
+    (xd : fr.Γ i) (bq : Fin (n i νd true)) :
+    entry i νd .H xd bq =
+      raw i νd (dd.alt νd) .H ((address dd.layout.choose νd .H 0).symm (xd, bq)) := by
+  have e₀ := (hvd.seats.2 νd .H ((address dd.layout.choose νd .H 0).symm (xd, bq))).1
+  have hz : address dd.layout.choose νd .H 0 ((address dd.layout.choose νd .H 0).symm
+      (xd, bq)) = (xd, bq) := Equiv.apply_symm_apply _ _
+  rw [hz] at e₀
+  exact e₀
+
+set_option linter.unusedSectionVars false in
 set_option maxHeartbeats 400000 in
 /-- **The marked payment from the issues of the H occurrences** (trchoice 348–425 and
 371–425, trmark 189–220 and 298–332, trcal 114–189). For every H row `j` of the issued
 order `orders i ν alt`, assume its issue `issue` (prepared page, ticket table, chart and
 both band maps of the arc family), constants `consts`, issue-time bounds `adm` and sample
-estimates `smp` at the grid `grid`, and, at the original seat of every admissible day, the
-measured inputs `meas` of each reading of that row at the nominated point of the arc
-blocks `right i x`. Then `MarkedArcPayment` holds. The chart change of the payment is the
-band map of the issue preceded by the inverse chart change of the marking. -/
+estimates `smp` at the grid `grid` (stated for every tag equal to the raw tag of the
+row), and, at the original seat of every admissible day, the measured inputs `meas` of each
+reading of that row at the nominated point of the arc blocks `right i x`. Then
+`MarkedArcPayment` holds. The chart change of the payment is the band map of the issue
+preceded by the inverse chart change of the marking. -/
 theorem markedArcPayment_of_issues
     {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
@@ -254,15 +270,14 @@ theorem markedArcPayment_of_issues
       OAI.AlgebraicGeometry.ZilberPink.Transport.PeriodCalibration.GridW
         (SeedEstimates.retained (y.V i)) GridInputs.cap)
     (adm : ∀ᶠ i in y.L.toFilter, ∀ ν alt (j : Fin ((original i).table.marks 0 ν alt))
-      (l₁ : Fin ((keys i).marks 0 ν alt)), j.val = l₁.val →
-      SeedEstimates.M5.PairAdmission (issue i ν alt j) z₀
-        (fixed (consts i ν alt j) i (raw i ν alt .H l₁)))
+      (l₁ : Fin ((keys i).marks 0 ν alt)) tag, j.val = l₁.val → tag = raw i ν alt .H l₁ →
+      SeedEstimates.M5.PairAdmission (issue i ν alt j) z₀ (fixed (consts i ν alt j) i tag))
     (smp : ∀ᶠ i in y.L.toFilter, letI := (y.V i).c.fuel.regular
       letI := (y.V i).laws
       ∀ ν alt (j : Fin ((original i).table.marks 0 ν alt))
-        (l₁ : Fin ((keys i).marks 0 ν alt)), j.val = l₁.val →
+        (l₁ : Fin ((keys i).marks 0 ν alt)) tag, j.val = l₁.val → tag = raw i ν alt .H l₁ →
         SeedEstimates.M5.PairSample (issue i ν alt j) (y.V i) (grid i)
-          (fixed (consts i ν alt j) i (raw i ν alt .H l₁)))
+          (fixed (consts i ν alt j) i tag))
     (meas : ∀ᶠ i in y.L.toFilter, ∀ (s : Day i), ValidDay (chosen i) s → hday i s →
       seedDomain (u := u₀) (z := z₀) i → ∀ (ν : RQ) (x : fr.Γ i) (b : Fin (n i ν true)),
         letI := (y.V i).c.fuel.regular
@@ -283,35 +298,45 @@ theorem markedArcPayment_of_issues
               rd.ψ = ρ.ψ → HEq rd.W ρ.W → HEq rd.phase ρ.phase →
               Nonempty (SeedEstimates.M5.PairMeasured (issue i ν (s.alt ν) j)
                 (y.V i) (y.V i).c.fuel.ink (grid i)
-                (fixed (consts i ν (s.alt ν) j) i (raw i ν (s.alt ν) .H l)) rd
+                (fixed (consts i ν (s.alt ν) j) i (entry i ν .H x b)) rd
                 (nominated i (right i x)))) :
     MarkedArcPayment design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v
       (pB := pB) (D₁ := D₁) (ι := ι) (entry := entry) (H₁ := H₁) (η := η) (size := size)
       radius left right chosen orders hday := by
-  filter_upwards [adm, smp, meas] with i adm smp meas
-  intro s valid hs dom ν x b _ _ l
-  have hent : entry i ν .H x b = raw i ν (s.alt ν) .H l := by
-    have e₀ := (valid.seats.2 ν .H l).1
-    have hz : address s.layout.choose ν .H 0 l = (x, b) := Equiv.apply_symm_apply _ _
-    rw [hz] at e₀
-    exact e₀
-  rw [hent]
-  intro tag a τ ℓ j hj row m hseat horig hB hι ρ hρ phases _
-  obtain ⟨rd, hψ, hW, hph, hprog⟩ := (issue i ν (s.alt ν) j).exists_read ρ phases τ
-  obtain ⟨mm⟩ := meas s valid hs dom ν x b j hj hseat horig ρ hρ phases rd hψ hW hph
-  obtain ⟨p, hp, eM₀, eA₀, -, -, hmw, haw, hd⟩ :=
-    SeedEstimates.M5.PreparedIssue.pair (adm ν (s.alt ν) j l hj) (smp ν (s.alt ν) j l hj) mm
+  refine (adm.and (smp.and meas)).mono fun i h => ?_
+  intro s valid hs dom ν x b
+  refine fun j hj hseat horig hB hι ρ hρ phases _ => ?_
+  have hent : entry i ν .H x b =
+      raw i ν (s.alt ν) .H ((address s.layout.choose ν .H 0).symm (x, b)) :=
+    entry_eq_raw (A₁ := A₁) (ι := ι) (dd := s) (hvd := valid) (νd := ν) (xd := x) (bq := b) ..
+  have adm' := h.1 ν (s.alt ν) j _ _ hj hent
+  have smp' := h.2.1 ν (s.alt ν) j _ _ hj hent
+  refine ((issue i ν (s.alt ν) j).exists_read ρ phases (base₀ i).2.2.1).elim
+    fun rd hrd => ?_
+  refine (h.2.2 s valid hs dom ν x b j hj hseat horig ρ hρ phases rd hrd.1 hrd.2.1
+    hrd.2.2.1).elim fun mm => ?_
+  letI := (y.V i).c.fuel.regular
+  letI := (y.V i).laws
+  refine (SeedEstimates.M5.PreparedIssue.pair adm' smp' mm
       ((issue i ν (s.alt ν) j).blocks_eq.symm.trans hB)
-      ((issue i ν (s.alt ν) j).columns_heq.symm.trans hι)
-  refine ⟨p, hp.trans (hprog.symm.trans
-      ((a.belt.ticket j).original_programs ρ τ (a.belt.fixed j) phases).symm),
-    (m.marking.moving m.ω).symm.trans eM₀, (m.marking.scalarChange m.ω).symm.trans eA₀,
-    hmw, haw, ?_⟩
+      ((issue i ν (s.alt ν) j).columns_heq.symm.trans hι)).elim fun p hp => ?_
+  refine hp.2.elim fun eM₀ hM => hM.elim fun eA₀ hA => ?_
+  refine ⟨p, hp.1.trans (hrd.2.2.2.symm.trans
+      (((orders i ν (s.alt ν) (base₀ i).2.1).belt.ticket j).original_programs ρ
+        (base₀ i).2.2.1 ((orders i ν (s.alt ν) (base₀ i).2.1).belt.fixed j) phases).symm),
+    (((orders i ν (s.alt ν) (base₀ i).2.1).seat j).marking.moving
+      ((orders i ν (s.alt ν) (base₀ i).2.1).seat j).ω).symm.trans eM₀,
+    (((orders i ν (s.alt ν) (base₀ i).2.1).seat j).marking.scalarChange
+      ((orders i ν (s.alt ν) (base₀ i).2.1).seat j).ω).symm.trans eA₀,
+    hA.2.2.1, hA.2.2.2.1, ?_⟩
   intro e
   have he : e.1 = eM₀ :=
-    AddEquiv.ext fun z => congrArg eM₀ ((m.marking.moving m.ω).symm_apply_apply z)
+    AddEquiv.ext fun z => congrArg eM₀
+      ((((orders i ν (s.alt ν) (base₀ i).2.1).seat j).marking.moving
+        ((orders i ν (s.alt ν) (base₀ i).2.1).seat j).ω).symm_apply_apply z)
   exact (congrArg (fun f => dist (p.y 0)
-    (Schanuel.Circuit.run (AddEquiv.toEquiv f) (nominated i (right i x)))) he).le.trans hd
+    (Schanuel.Circuit.run (AddEquiv.toEquiv f) (nominated i (right i x)))) he).le.trans
+      hA.2.2.2.2
 
 end Admissible
 end PriceSequence
