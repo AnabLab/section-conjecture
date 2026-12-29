@@ -141,7 +141,8 @@ structure OriginInk (i : ℕ) (χ : k →+* qbar) where
     min (PriceBounds.ordinary a.r.window.toBand (a.r.round.k i))
       (1 + Real.log (a.r.round.k i)) ≤ X → pool.Charged depth X A.pool
   origin : ∀ t ξ, PairPriced M.site.patch cover p₀ (OverSpread.pair_zero (C := r.atSeed t) M.site.patch)
-    (M.site.right.r ∘ M.site.right.coord) χ ξ M.site.R₀' (min z.δ (M.site.S.b.uniform_eq e.gen ℂ_[p]).choose)
+    (M.site.right.r ∘ M.site.right.coord) χ ξ M.site.R₀'
+    (min z.δ (M.site.S.b.uniform_eq e.gen ℂ_[p]).choose)
     (W₀ t) (Ls.coverBase t) (ink t)
   anchor : ∀ t x ξ, (ink t x).s ξ ≤ pool.w.z ξ
   routes : ∀ t,
@@ -191,7 +192,7 @@ theorem BothLists.issue_ink (h : M.BothLists menu floor probe d) :
         Nonempty (M.OriginInk B menu.depth d i χ) := by
   cases h with
   | book c clock T paid large ranks width covered =>
-    exact ⟨c, clock, ⟨T, rfl⟩, rfl, fun _ => rfl, PaidPool.at_origin covered⟩
+    exact ⟨c, clock, ⟨T, rfl⟩, rfl, fun _ => rfl, PaidPool.at_origin c covered⟩
 
 end ModelCert
 end Coverage

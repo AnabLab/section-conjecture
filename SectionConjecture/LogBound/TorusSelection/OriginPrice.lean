@@ -58,7 +58,7 @@ open CostedLists SeedEstimates PricePlan PriceChange
 open TourFormats.ScalarBills MarkedDraws JointPlan.Centres OperandLetters
 attribute [local instance] ListTerms.finite ListTerms.tails
 
-variable [Fintype ϑ] {q : WorkingAt z}
+variable [Fintype ϑ] [NumberField f.π.F] {q : WorkingAt z}
 
 open OAI.AlgebraicGeometry.ZilberPink Schanuel Presentation CAT Circuit
 open HodgeBounds Transport PeriodCalibration ArchSlice Wire.Letters
@@ -99,7 +99,7 @@ tariff covers a common entry at each original lift and one arc entry.
 Use the same clock in the tariff and in the pool witness. -/
 theorem issued_amounts (c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar)
     (N : ℕ) (count : c.quote.reservation.count = N)
-    (clock : ClockBound (F := F) c menu.list)
+    (clock : ClockBound (F := F) c (M.atBoth menu v N (M.commonCoeff menu)).list)
     (j : ℕ) (ne : Nonempty (ϑ × arcSol)) :
     let B := M.onProduct c (M.atBoth menu v N (M.commonCoeff menu)).list menu.depth clock
       M.seed_discs.choose M.seed_discs.choose_spec.1
@@ -113,7 +113,7 @@ theorem issued_amounts (c : PriceCert v (SourceTerms.of_frames z menu.frames 6) 
   subst N
   refine ⟨le_max_left _ _, M.site.clock_inverse.choose_spec.1, fun x =>
     add_nonneg ((M.site.common_inverse q).choose_spec.1 x.1)
-      ((M.site.common_ink q _ menu.list.bottom.val).choose_spec.1 x.1),
+      ((M.site.common_ink q c.quote.reservation.count menu.list.bottom.val).choose_spec.1 x.1),
     fun x => add_ink (M.atBoth_cost menu c (M.commonCoeff menu) x),
     M.atBoth_origin menu c (M.commonCoeff menu) ne⟩
 
