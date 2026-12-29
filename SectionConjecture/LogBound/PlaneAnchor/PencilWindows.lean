@@ -52,7 +52,9 @@ coefficient comes from `L.infinity_star` as in `PencilFamily.adjoints`. -/
 theorem sheet_coordinates
     (a : Marking L.P.star.U.H N (single (model L.coeffsAt).sft) 1) (h : a.Lattice) :
     ∃ c : (L.measured W.hd m lat u).LoopCoordinates, c.m = a := by
-  sorry
+  have top : IsUnit (eval ![1, 0, 0] (form L.coeffsAt)) := (IsUnit.mul_iff.mp L.infinity_star).1
+  choose γ cart t j read using plane_loops L.coeffsAt a h L.smooth L.connected L.dimension top
+  exact ⟨⟨a, h, γ, cart, fun s => (read s).1⟩, rfl⟩
 
 include hq hb in
 /-- Large task for trperiod.tex 1145–1151, #2721 C2.12–15. Reserved for worker-4.
