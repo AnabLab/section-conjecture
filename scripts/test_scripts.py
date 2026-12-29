@@ -1350,7 +1350,8 @@ class Enqueue(unittest.TestCase):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                    {}, {"name": "build", "conclusion": "SUCCESS",
+                    {"context": "review", "state": "SUCCESS", "createdAt": build},
+                    {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
@@ -1372,6 +1373,26 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_required_results(self):
+        with mock.patch.object(gate, "trusted", return_value=True):
+            for state in ("UNSTABLE", "CLEAN"):
+                pr = self.pr(mergeStateStatus=state)
+                nodes = enqueue.checks(pr)
+                nodes.append({"name": "optional", "conclusion": "FAILURE"})
+                self.assertIsNone(enqueue.skip_reason(pr))
+                nodes[0]["state"] = "PENDING"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes[0]["state"] = "SUCCESS"
+                nodes[1]["conclusion"] = None
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "FAILURE"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "SUCCESS"
+                nodes.pop(0)
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes.clear()
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
 
     def test_older_removals(self):
         def page(reason, before=None, at="12:30", count=1):

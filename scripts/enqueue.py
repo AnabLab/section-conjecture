@@ -317,9 +317,14 @@ def skip_reason(pr, retry=()):
         return f"already queued at position {pr['mergeQueueEntry']['position']}"
     if rejected(pr):
         return "a reviewer asked for changes"
-    # UNSTABLE: every required check passed, some optional one did not.
+    # The merge state depends on the reader. Check both required results directly.
     if pr["mergeStateStatus"] not in ("CLEAN", "UNSTABLE"):
         return f"not ready ({pr['mergeStateStatus'].lower()})"
+    contexts = checks(pr)
+    for name, key, result in (("build", "name", "conclusion"), ("review", "context", "state")):
+        states = [c.get(result) for c in contexts if c.get(key) == name]
+        if not states or any(state != "SUCCESS" for state in states):
+            return f"waiting for {name}"
     if was_removed(pr) and pr["number"] not in retry:
         return "the queue removed it at this commit; needs a fix or --retry"
     author = pr["author"] or {"login": "ghost", "__typename": "User"}

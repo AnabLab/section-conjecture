@@ -104,3 +104,9 @@ jobs:
       - name: Requests left for the workflows' token
         if: always()
         run: gh api rate_limit --jq '.resources.core | "\(.remaining) of \(.limit), reset at \(.reset | todate)"'
+
+      - name: Check queue authentication
+        if: always() && env.HAS_APP == 'true' && steps.app.outputs.token == ''
+        run: |
+          echo "::error::Could not obtain a token for the configured queue App."
+          exit 1
