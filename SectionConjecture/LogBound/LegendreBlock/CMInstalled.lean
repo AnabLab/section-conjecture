@@ -53,7 +53,8 @@ private theorem radial {ι : Type} [Finite ι] (B : BoundaryPair E ι) (x : B.D.
     continuous_const
   have good (i : I) : splice b (w i) ∈ B.good := by
     apply small
-    rw [Metric.mem_ball, dist_zero_right, w, norm_mul, Complex.norm_real,
+    change dist ((i : ℝ) * Puiseux.q z) 0 < ε
+    rw [dist_zero_right, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg i.property.1]
     exact (mul_le_of_le_one_left (norm_nonneg _) i.property.2).trans_lt hz
   let p : C(I, B.edge.A →+* ℂ) := ⟨fun i => (B.point _ (good i)).toRingHom, by
@@ -82,7 +83,7 @@ private theorem radial {ι : Type} [Finite ι] (B : BoundaryPair E ι) (x : B.D.
       apply B.injective_coord
       rw [B.coord_point, B.coord_loc, B.open.coord_point]
     exact congrArg (forget B.H) e
-  obtain ⟨v, hv⟩ := B.U.surjective (u ⟨1, zero_lt_one⟩)
+  obtain ⟨v, hv⟩ := B.U.surjective (u ⟨1, (zero_lt_one : (0 : I) < 1)⟩)
   obtain ⟨a, -⟩ := PlaneAnchor.Transport.marked_segment B.edge x.toRingHom p h0 z ht u hu v hv
   exact ⟨a⟩
 
