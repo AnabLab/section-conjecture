@@ -165,4 +165,26 @@ theorem IssueAtSeat.prepared_seated {x : F₀.Entry ((w ^ 2 : ℕ) : ℝ) res.J 
     (s.prepared eM eA).Seated P res z large ↔ s.Seated P res z large :=
   Iff.rfl
 
+/-- **The record of an ordinary seat at issue** (trchoice 6–28 and 348–425): the issue of the
+occurrence `x` before its band is read, seated at the format reserved for the tag `z`, with the
+bounds of the issued programs that only the seat can give. Its page has as many source blocks as
+the reserved recipe of `z`, its scalar program is issued at the grid cap, and the written wires
+of its ticket table have at most `hmax` holes and carry the first jets. The constants of the
+pair (rank, exponent, disk constants, cost) are not part of the seat. -/
+structure SeatRecord (z : P.Z) {N det : ℕ} (large : ∀ j, P.N z j ≤ N ∧ P.bound z j ≤ det)
+    (hmax : ℕ) (x : F₀.Entry ((w ^ 2 : ℕ) : ℝ) res.J acc) where
+  /-- The issue of the occurrence, before its band is read. -/
+  issue : IssueAtSeat x
+  /-- Its price record is the format reserved for `z`. -/
+  seated : issue.Seated P res z large
+  /-- The page has as many source blocks as the reserved recipe of `z`. -/
+  blocks : Nat.card (issue.recipe.shape (fun l => LeafSeat.shape (issue.n l))).J =
+    Nat.card ((P.formats.recipe z).shape (P.formats.shape z)).J
+  /-- The scalar program is issued at the grid cap. -/
+  temp : issue.scalar.temp = GridInputs.cap
+  /-- The written wires of the issued table have at most `hmax` holes. -/
+  holes : ∀ j l occ, (issue.table.written j l occ).S.C.holes.card ≤ hmax
+  /-- The written wires of the issued table carry the first jets. -/
+  deep : ∀ j l occ, Moving.firstJets ≤ (issue.table.written j l occ).C
+
 end SectionConjecture.LogBound.SeedEstimates.M5
