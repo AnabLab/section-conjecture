@@ -88,6 +88,7 @@ structure DeskFrames where
 
 attribute [instance] DeskFrames.finite DeskFrames.tags
 
+/-- Use the given frame covers and their compact sets for all the live plans. -/
 abbrev DeskFrames.pages (w : DeskFrames) :=
   LivePlan.pages w.s w.N w.det w.cover w.compact
 
@@ -177,9 +178,11 @@ That coefficient is bounded by the moving floor on every format. -/
 def floor (_ : w.menu.scalar.Z) : ℝ :=
   max w.bounds.scalarRadius (w.menu.list.jets : ℝ)
 
+/-- The probe bounds the rank of each scalar format on the full register. -/
 theorem probe_covers (i : w.menu.scalar.Z) : w.menu.scalar.rankBound i ≤ w.probe := by
   exact (ScalarColumns.line_rank (fun _ : Unit => systems₀) i).trans_le (le_max_left _ _)
 
+/-- Every alternative of the packet uses the two desks selected for its request. -/
 theorem pick (j : ℕ) (g : PricePlan a.r q.E z.B q.t (q.w j)) (i : ℕ)
     (hi : g.threshold ≤ i)
     (packet : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W

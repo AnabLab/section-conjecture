@@ -2170,6 +2170,67 @@ class CiDeps(unittest.TestCase):
 
 
 class ProjectCache(unittest.TestCase):
+    def test_prune_builds(self):
+        old, new, legacy = (c * 40 + ".tar.zst" for c in "abc")
+        names = [legacy, old + ".part00", old + ".part01", old + ".parts",
+                 old + ".part001", new + ".part00", new + ".parts", "other.parts"]
+        files = {n: {"id": i, "created_at": f"2026-12-01T00:00:0{i}Z"}
+                 for i, n in reversed(list(enumerate(names)))}
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run") as run:
+            project_cache.prune(keep=1)
+            self.assertEqual([c.args[0][-1].split("/")[-1] for c in run.call_args_list],
+                             ["3", "2", "1"])
+            run.reset_mock()
+            run.side_effect = subprocess.CalledProcessError(1, "gh")
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.prune(keep=1)
+            run.assert_called_once()
+            self.assertTrue(run.call_args.args[0][-1].endswith("/3"))
+
+    def test_prune_concurrent_delete(self):
+        base = "a" * 40 + ".tar.zst"
+        files = {base + ext: {"id": i, "created_at": "2026-12-01T00:00:00Z"}
+                 for i, ext in enumerate([".parts", ".part00", ".part01"])}
+        removed = subprocess.CalledProcessError(1, "gh", output="HTTP/2.0 404 Not Found\n")
+        denied = subprocess.CalledProcessError(1, "gh", output="HTTP/1.1 403 Forbidden\n\n404")
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run", side_effect=[removed, removed, None]) as run:
+            project_cache.prune(keep=0)
+            self.assertEqual([c.args[0][-1].split("/")[-1] for c in run.call_args_list],
+                             ["0", "1", "2"])
+            self.assertIn("--include", run.call_args.args[0])
+            run.reset_mock()
+            run.side_effect = denied
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.prune(keep=0)
+            run.assert_called_once()
+
+    def test_prune_retains_100_builds(self):
+        start = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        files = {f"{i:040x}.tar.zst.parts": {
+            "id": i, "created_at": (start + dt.timedelta(minutes=i)).isoformat()}
+            for i in range(101)}
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run") as run:
+            project_cache.prune()
+            run.assert_called_once()
+            self.assertTrue(run.call_args.args[0][-1].endswith("/0"))
+
+    def test_build_age(self):
+        now = dt.datetime(2026, 12, 1, 12, tzinfo=dt.timezone.utc)
+        stale = {"created_at": "2026-12-01T08:59:59Z"}
+        fresh = {"created_at": "2026-12-01T09:00:00Z"}
+        files = {"a" * 40 + ".tar.zst": stale, "b" * 40 + ".tar.zst.part00": fresh}
+        with mock.patch.object(project_cache, "release_assets", return_value=files):
+            with self.assertRaisesRegex(SystemExit, "three hours"):
+                project_cache.check_age(now)
+            files["b" * 40 + ".tar.zst.parts"] = fresh
+            project_cache.check_age(now)
+            files.clear()
+            with self.assertRaisesRegex(SystemExit, "No published"):
+                project_cache.check_age(now)
+
     def test_parts_round_trip(self):
         cache = project_cache
         commit = "a" * 40
