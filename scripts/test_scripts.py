@@ -154,6 +154,77 @@ class FirstFile(unittest.TestCase):
             self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
 
 
+class ElanInstaller(unittest.TestCase):
+    def test_download_and_verify(self):
+        import hashlib
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            init = d / "elan-init"
+            init.write_text('#!/bin/sh\necho "$@" > "$TEST_DIR/arguments"\n')
+            init.chmod(0o755)
+            with tarfile.open(d / "fixture", "w:gz") as archive:
+                archive.add(init, arcname=init.name)
+            sha = hashlib.sha256((d / "fixture").read_bytes()).hexdigest()
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + sha, install)
+            curl = d / "curl"
+            curl.write_text("""#!/usr/bin/env bash
+echo fetch >> "$TEST_DIR/attempts"
+[[ $MODE == offline ]] && exit 22
+[[ $MODE == retry && $(wc -l < "$TEST_DIR/attempts") == 1 ]] && exit 22
+while [[ $# -gt 0 && $1 != -o ]]; do shift; done
+cp "$TEST_DIR/fixture" "$2"
+""")
+            curl.chmod(0o755)
+            pause = d / "sleep"
+            pause.write_text('#!/bin/sh\necho "$1" >> "$TEST_DIR/delays"\n')
+            pause.chmod(0o755)
+            for mode, expected in (("offline", 2), ("bad-hash", 1), ("retry", 2), ("ok", 1)):
+                with self.subTest(mode=mode):
+                    (d / "attempts").write_text("")
+                    (d / "delays").write_text("")
+                    (d / "arguments").unlink(missing_ok=True)
+                    env = dict(os.environ, MODE=mode, TEST_DIR=tmp, PATH=tmp + ":" + os.environ["PATH"])
+                    result = subprocess.run(["bash", "-c", install if mode == "bad-hash" else script],
+                                            env=env, capture_output=True)
+                    self.assertEqual(len((d / "attempts").read_text().splitlines()), expected, result.stderr)
+                    self.assertEqual((d / "delays").read_text().splitlines(), ["10"] * (expected - 1))
+                    success = mode in ("ok", "retry")
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    self.assertEqual((d / "arguments").exists(), success)
+                    if success:
+                        self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
+
+
+    def test_windows_without_unzip(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            for tool in ("mktemp", "sha256sum", "mv", "rm", "chmod"):
+                (d / tool).symlink_to(shutil.which(tool))
+            for name, body in {
+                "uname": 'if [ "$1" = -s ]; then echo MINGW64_NT; else echo x86_64; fi',
+                "curl": 'while [ "$1" != -o ]; do shift; done; printf fixture > "$2"',
+                "powershell": """test -f archive.zip || exit 1
+echo "$@" > "$TEST_DIR/command"
+printf '#!/bin/sh\\necho "$@" > "$TEST_DIR/arguments"\\n' > elan-init.exe
+chmod +x elan-init.exe""",
+            }.items():
+                (d / name).write_text("#!/bin/sh\n" + body + "\n")
+                (d / name).chmod(0o755)
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + hashlib.sha256(b"fixture").hexdigest(), install)
+            subprocess.run([shutil.which("bash"), "-c", script], check=True, capture_output=True,
+                           env=dict(os.environ, PATH=tmp, TEST_DIR=tmp))
+            self.assertEqual((d / "command").read_text().strip(),
+                             "-NoProfile -NonInteractive -Command Expand-Archive -Path archive.zip "
+                             "-DestinationPath . -Force")
+            self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
+
+
 class CacheGet(unittest.TestCase):
     def test_unpack_legacy_dependency_archive(self):
         with tempfile.TemporaryDirectory() as tmp:

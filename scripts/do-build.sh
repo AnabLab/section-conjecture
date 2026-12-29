@@ -132,9 +132,8 @@ remote true
 echo ">> provisioning"
 remote 'cloud-init status --wait >/dev/null 2>&1 || true
   export DEBIAN_FRONTEND=noninteractive
-  apt-get -qq update && apt-get -qq install -y git curl rsync python3 zstd >/dev/null
-  curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-    | sh -s -- -y --default-toolchain none >/dev/null'
+  apt-get -qq update && apt-get -qq install -y git curl rsync python3 zstd >/dev/null'
+remote 'bash -s' < "$root/scripts/install-elan.sh"
 
 echo ">> copying sources to $root"
 printf -v quoted_root '%q' "$root"
