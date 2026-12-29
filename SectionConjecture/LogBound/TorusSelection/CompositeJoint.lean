@@ -120,34 +120,6 @@ or replacement by an isomorphic frame suffices. -/
 theorem tables (B : Centre U N K L') (σ : k →+* ℂ) (e : Setup l) : Installs B σ e := by
   sorry
 
-variable {ε : ℝ}
-variable {H : Horizontal B} {ι : Type} [Finite ι] (P : ι → H.Desk)
-    {T : SeedInput B ε} (Y : SeedSystems T H.emb)
-    {D₀ : ∀ j, CodeSeed H.emb B.spreadChart (V j)}
-    (G₀ : ∀ j, (D₀ j).Display e (N₀ j) (det₀ j))
-
-/-- Keep the unmodified table data and the record and tour comparisons
-from the realization on this same joint diagram. The witness on the right
-of the final conjunction is the one consumed by `TableAt` for `Reads`. -/
-def JointTables
-    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) : Prop :=
-  ∃ A : (base D₀).Tables e, (∀ t, TableAt G₀ A t) ∧
-    ∃ r : (A.diagram (T := T) (ι := ι)).joint.OnCover l.sectionAtZero
-        (fun g : e.Y => g.val) H.emb,
-      (A.diagram (T := T) (ι := ι)).Translated H.emb i r ∧
-      ∃ R : (A.allSystems P Y).Realization r, A.KeepsRecord P Y r R ∧
-        ∀ t : Λ, (∀ j, (r.atSeed (.inr (.inr t))).w (.inl j) = (A.tour t).w j) ∧
-          ∃ W : (A.D t).OnCover l.sectionAtZero (fun g : e.Y => g.val) H.emb,
-            W.P = r.P ∧ W.w = (A.tour t).w
-
-/-- The actual slots, displayed tables and desks are realized together. -/
-theorem composite_joint
-    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
-    (hi : IsUnit ((B.chart.y i).val - 1)) (present : Nonempty B.Fibre) :
-    JointTables P Y G₀ i := by
-  obtain ⟨A, hA⟩ := tables B H.emb e G₀
-  exact ⟨A, hA, A.on_joint_record P Y i hi present⟩
-
 end CodeSeed
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
