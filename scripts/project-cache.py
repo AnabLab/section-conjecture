@@ -76,18 +76,26 @@ def builds(files):
     return sorted(markers, key=lambda name: files[name]["created_at"], reverse=True)
 
 
-def prune(keep=30):
+def prune(keep=100):
     """Keep the latest multipart builds. Never touch the old single archives."""
     files = release_assets()
     manifests = [name for name in builds(files) if name.endswith(".parts")]
     for marker in manifests[keep:]:
-        # Hide this build before removing any of its parts. A failed DELETE
-        # must stop the cleanup. Use IDs so a replacement cannot be deleted.
+        # Hide this build before removing any of its parts. Use IDs so a
+        # replacement cannot be deleted, even if another job prunes too.
         part = re.escape(marker.removesuffix(".parts")) + r"\.part[0-9]{2}"
         for name in [marker] + [n for n in files if re.fullmatch(part, n)]:
             asset = files[name]["id"]
-            subprocess.run(["gh", "api", "--method", "DELETE",
-                            f"repos/{REPO}/releases/assets/{asset}"], check=True)
+            try:
+                subprocess.run(["gh", "api", "--include", "--method", "DELETE",
+                                f"repos/{REPO}/releases/assets/{asset}"],
+                               check=True, capture_output=True, text=True)
+            except subprocess.CalledProcessError as e:
+                # Another publisher may have removed this asset first.
+                if not re.match(r"HTTP/\S+ 404(?:\s|$)", e.stdout or ""):
+                    if e.stderr:
+                        sys.stderr.write(e.stderr)
+                    raise
 
 
 def check_age(now):

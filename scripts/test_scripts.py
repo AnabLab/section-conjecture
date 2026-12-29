@@ -2188,6 +2188,35 @@ class ProjectCache(unittest.TestCase):
             run.assert_called_once()
             self.assertTrue(run.call_args.args[0][-1].endswith("/3"))
 
+    def test_prune_concurrent_delete(self):
+        base = "a" * 40 + ".tar.zst"
+        files = {base + ext: {"id": i, "created_at": "2026-12-01T00:00:00Z"}
+                 for i, ext in enumerate([".parts", ".part00", ".part01"])}
+        removed = subprocess.CalledProcessError(1, "gh", output="HTTP/2.0 404 Not Found\n")
+        denied = subprocess.CalledProcessError(1, "gh", output="HTTP/1.1 403 Forbidden\n\n404")
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run", side_effect=[removed, removed, None]) as run:
+            project_cache.prune(keep=0)
+            self.assertEqual([c.args[0][-1].split("/")[-1] for c in run.call_args_list],
+                             ["0", "1", "2"])
+            self.assertIn("--include", run.call_args.args[0])
+            run.reset_mock()
+            run.side_effect = denied
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.prune(keep=0)
+            run.assert_called_once()
+
+    def test_prune_retains_100_builds(self):
+        start = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        files = {f"{i:040x}.tar.zst.parts": {
+            "id": i, "created_at": (start + dt.timedelta(minutes=i)).isoformat()}
+            for i in range(101)}
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run") as run:
+            project_cache.prune()
+            run.assert_called_once()
+            self.assertTrue(run.call_args.args[0][-1].endswith("/0"))
+
     def test_build_age(self):
         now = dt.datetime(2026, 12, 1, 12, tzinfo=dt.timezone.utc)
         stale = {"created_at": "2026-12-01T08:59:59Z"}
