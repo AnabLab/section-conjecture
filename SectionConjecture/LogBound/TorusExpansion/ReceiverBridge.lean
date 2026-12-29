@@ -150,12 +150,15 @@ private theorem ρ_forward {m : ℕ} (w : SuccessWitness p m) (i : Fin m) :
 -- Read both ordered lists at the same embedding of the issued joint algebra.
 local notation "rA" => SeedLines.AtOrder.receiverOrder lines F levels e he five ξc rq alt Z delay
   hk iz windows lifts hlifts mq baseA (fun o => pair.symm (pair o)) pair.symm_apply_apply
+set_option quotPrecheck false in
 local notation "TA[" hs ", " j "]" => orderedSheet (D := tower₁) (N := cover) _ φ
   (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseA)
   (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseA (finCongr hs j)).1
+set_option quotPrecheck false in
 local notation "TB[" hs ", " j "]" => orderedSheet (D := tower₁) (N := cover) _ φ
   (issueOrder lines F levels e he five ξc rq alt Z delay hk iz baseB)
   (issueWindows lines F levels e he five ξc rq alt Z delay hk iz windows baseB (finCongr hs j)).1
+set_option quotPrecheck false in
 local notation "VX[" x ", " sd ", " j "]" => ((lines.line sd).seedSampledVertex (he rq alt sd) j
   (h₀ sd) (hb sd) (SeedLines.AtOrder.base lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x)
   (SeedLines.AtOrder.point lines (F rq alt) (levels rq alt) (e rq alt) (he rq alt) x ⟨sd, j⟩)).1
@@ -203,10 +206,14 @@ private theorem cut_cover_read (a₀ : arcSol) :
   exact TraceCharts.RightFace.exists_cut _
     (fun y => (arcLift (B := B) het φ a₀).read_nonneg _ _)
 
+set_option quotPrecheck false in
 local notation "UA[" idx "]" => ((received).ob ((received).lists.forward idx)).1
+set_option quotPrecheck false in
 local notation "A₀[" idx "]" => pair.symm (pair ((rA) ((received).lists.forward idx)).1.1)
 
+set_option quotPrecheck false in
 local notation "LV[" idx ", " sd "]" => (received).level ((received).pair (UA[idx]).1) sd
+set_option quotPrecheck false in
 local notation "WJ[" j₀ ", " sd "]" => (received).level ((received).pair ((received).ob j₀).1.1) sd
 
 set_option linter.unusedSectionVars false in
@@ -261,8 +268,17 @@ private theorem cover_cut_on_base (hs : ((((issued).terms delay hk).marks mq rq 
           (TA[hs, j₀])).comp (lines.coverBase sd)) c)).coeff (Sum.elim m 0) := by
   letI := coverAlgebra B cover right
   have hz : ∀ j : L, (Sum.elim m 0 : J ⊕ L → ℤ) (.inr j) = 0 := fun _ => rfl
-  rw [hΦ, if_pos hz, arc_sheet_base (hs := hs) (j₀ := j₀) .., ← Pullback.origin_comp B.plus.toRingHom B.atOrigin φ
-    (lines.coverBase sd) (OverSpread.pair_zero (C := C) B) (pair.symm (pair ((rA) j₀).1.1))]
+  refine ((hΦ (lines.coverBase sd c) (Sum.elim m 0)).trans (if_pos hz)).trans ?_
+  have hb₀ := congrArg (fun a : cover →+* qbar => a.comp (lines.coverBase sd))
+    (arc_sheet_base (lines := lines) (F := F) (levels := levels) (e := e) (he := he)
+      (five := five) (ξc := ξc) (rq := rq) (alt := alt) (Z := Z) (delay := delay)
+      (hk := hk) (iz := iz) (windows := windows) (lifts := lifts) (hlifts := hlifts)
+      (mq := mq) (baseA := baseA) (pair := pair) (φ := φ) (hs := hs) (j₀ := j₀) ..)
+  have hbase := hb₀.trans (Pullback.origin_comp B.plus.toRingHom B.atOrigin φ
+    (lines.coverBase sd) (OverSpread.pair_zero (C := C) B) (pair.symm (pair ((rA) j₀).1.1))).symm
+  refine Eq.trans ?_ (congrArg (fun a =>
+    ((WJ[j₀, sd]).s.run (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).baseSeries
+      a c)).coeff (Sum.elim m 0)) hbase.symm)
   have hπ : (bottomMap B cover (lines.coverBase sd))
       (((lines.line sd).seedCoords (F rq alt sd) (b₀ sd)).u 0) = 0 := by
     rw [bottomMap, RingHom.comp_apply, seed_base_sigma, map_zero]
