@@ -1,3 +1,5 @@
+import OAI.NumberTheory.Transcendence.Geo.An.SFTPlots
+import OAI.NumberTheory.Transcendence.Geo.Point.Section
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
 import SectionConjecture.LogBound.PlaneAnchor.CentralWitness
 import SectionConjecture.LogBound.PlaneAnchor.PlaneEvaluation
@@ -45,6 +47,55 @@ structure Return.Lift (U : AffinePart Y) (r : Return I s (Y.view s)) where
 
 attribute [instance] Return.Lift.smoothX
 
+/-- The inverse of the open immersion is smooth wherever the original
+path is in its image. This includes open neighbourhoods of the endpoints,
+even though the image condition is only imposed on the closed interval. -/
+private theorem smooth_preimage {S : Scheme.{0}} {V C : SFT S} {b : S.pt ℂ}
+    (j : V ⟶ C) [IsOpenImmersion j.hom] (f : ℝ → C.pt b)
+    (hf : SmoothOn f (Set.Icc 0 1)) (h : ∀ t : unitInterval, ∃ v, j.an b v = f t) :
+    ∃ g : ℝ → V.pt b, SmoothOn g (Set.Icc 0 1) ∧ ∀ t : unitInterval, j.an b (g t) = f t := by
+  classical
+  have : Nonempty (V.pt b) := ⟨(h 0).choose⟩
+  let g (t : ℝ) := Function.invFun j.pt (f t)
+  have hg (t : ℝ) (ht : f t ∈ Set.range j.pt) : j.pt (g t) = f t := Function.invFun_eq ht
+  refine ⟨g, ?_, fun t => hg t (h t)⟩
+  intro t ht
+  apply j.regAt_pt_comp_iff.mp
+  apply (hf t ht).congr
+  have h₀ : f t ∈ Set.range j.pt := h ⟨t, ht⟩
+  exact ((hf t ht).continuousAt.eventually
+    ((j.isOpenEmbedding_pt b).isOpen_range.eventually_mem h₀)).mono fun z hz => (hg z hz).symm
+
+/-- A route points from the first marked section to the second, in reverse
+order to the given parametrization of the return. -/
+private theorem reversed_route {X : SchFT ℂ} (F : ℝ → X.ratPt)
+    (smooth : SmoothOn F (Set.Icc 0 1)) :
+    ∃ (x : Option Unit → (SFT.base (Sp ℂ) ⟶ X)) (p : Route x pt₀),
+      ∀ t : unitInterval, F t = p.symm t := by
+  let x : Option Unit → (SFT.base (Sp ℂ) ⟶ X) :=
+    fun i => X.sectionEquiv (i.elim (F 1) fun _ => F 0)
+  have e (i : Option Unit) :
+      (SFT.markMap x).an pt₀ (SFT.markPt pt₀ (Option Unit) i) =
+        i.elim (F 1) fun _ => F 0 := by
+    rw [SFT.Hom.an_apply, SFT.markMap_pt, SFT.pt_sectionEquiv]
+  let q : Path (F 0) (F 1) :=
+    { toFun := fun t => F t
+      continuous_toFun :=
+        smooth.continuousOn.comp_continuous continuous_subtype_val fun t => t.2
+      source' := rfl
+      target' := rfl }
+  refine ⟨x, q.symm.cast (e none) (e (some ())), fun t => ?_⟩
+  change F t = F (unitInterval.symm (unitInterval.symm t))
+  rw [unitInterval.symm_symm]
+
+private theorem read_middle {p : (PSpace (Fin 3)).pt ℂ} {x y X Y : ℂ}
+    (hx : PSpace.Rep p ![y, 1, x]) (hX : PSpace.Rep p ![Y, 1, X]) :
+    x = X ∧ y = Y := by
+  have h : PSpace.InChart p 1 := hx.inChart_iff.mpr (by simp)
+  have e (j : Fin 3) : ![y, (1 : ℂ), x] j = ![Y, (1 : ℂ), X] j := by
+    simpa using (hx.mul_normVec h j).symm.trans (hX.mul_normVec h j)
+  exact ⟨e 2, e 0⟩
+
 /-- Use the cartesian fibre of U.V. The inverse of the open immersion
 is smooth on its image, which contains the path by cover. Lift on an
 open neighborhood of the closed interval. Take the two complex sections
@@ -53,7 +104,35 @@ coordinate 1 in the two representatives gives xval and yval.
 See trperiod, Lemma `lem:gen`. -/
 theorem Return.lift_affine (U : AffinePart Y) (r : Return I s (Y.view s)) :
     Nonempty (r.Lift U) := by
-  sorry
+  let X := U.V.baseChange (Sp.map (H.eval s))
+  let c := U.V.cart (Sp.map (H.eval s))
+  have : Smooth X.π := MorphismProperty.of_isPullback (P := @Smooth) c.pb U.smooth
+  have : IsOpenImmersion U.j.hom := U.opn
+  let f : ℝ → I.C.pt (H.seat (H.loc s)) := r.c.pb.anHomeomorph r.seat_eq ∘ r.F
+  have hf : SmoothOn f (Set.Icc 0 1) := by
+    intro t ht
+    exact (r.c.pb.regAt_anHomeomorph (k := .hol) r.seat_eq _).smoothAt.comp (r.smooth t ht)
+  obtain ⟨g, hg, over⟩ := smooth_preimage U.j f hf
+    (fun t => U.cover s (r.atCurve t) (r.xy t) (r.affine t))
+  let e := c.pb.anHomeomorph r.seat_eq
+  let F : ℝ → X.ratPt := e.symm ∘ g
+  have sm : SmoothOn F (Set.Icc 0 1) := by
+    intro t ht
+    exact (c.pb.regAt_anHomeomorph_symm (k := .hol) r.seat_eq _).smoothAt.comp (hg t ht)
+  have lies (t : unitInterval) : U.j.an (H.seat (H.loc s)) (c.ptEquiv' r.seat_eq (F t)) =
+      r.atCurve t := by
+    change U.j.an _ (e (e.symm (g t))) = _
+    rw [e.apply_symm_apply]
+    exact over t
+  have coords (t : unitInterval) :
+      (F t).val.evalΓ (c.hom.appTop.hom U.x) = r.xy t 0 ∧
+      (F t).val.evalΓ (c.hom.appTop.hom U.y) = r.xy t 1 := by
+    have h := U.chart s (c.ptEquiv' r.seat_eq (F t))
+    rw [SFT.comp_an, ContinuousMap.comp_apply, lies t] at h
+    exact read_middle h (r.affine t)
+  obtain ⟨x, p, path⟩ := reversed_route (X := X) F sm
+  exact ⟨{ X := X, c := c, x := x, p := p, F := F, smooth := sm, path := path,
+    liesOver := lies, xval := fun t => (coords t).1, yval := fun t => (coords t).2 }⟩
 
 /-- Use the pullbacks of the two original coefficients, prior to
 evaluating them on the analytic path. -/
@@ -63,6 +142,52 @@ def Return.Lift.form (L : r.Lift U) (P Q : MvPolynomial (Fin 2) H.A) : L.X.AlgFo
   (toNΓ L.X).f 1 (f (planeEval U.V U.x U.y P) • D.dx₁ (f U.x) +
     f (planeEval U.V U.x U.y Q) • D.dx₁ (f U.y))
 
+section
+
+open Opposite LogSch
+open SectionConjecture.LogBound.AbelianPanel
+
+attribute [local implicit_reducible] SFT.baseChangeFunctor
+
+/-- Specialization of a single term a dx along the given cartesian square. -/
+private theorem cartesian_term {R : Type} [CommRing R] {σ : R →+* ℂ}
+    {V : SchFT R} {X : SchFT ℂ} (c : SFT.Cart (Sp.map σ) X V) (a x : Γ(V.X, ⊤)) :
+    (((ofSFT _).map (c.iso (V.cart (Sp.map σ))).hom).globalAllows.pieceMap 1)
+      ((((naiveCart σ).app V).globalAllows.pieceMap 1)
+        (a • (rd (Sp.adj V.π)).dx₁ x)) =
+      c.hom.appTop.hom a • (rd (Sp.adj X.π)).dx₁ (c.hom.appTop.hom x) := by
+  have eq (z : Γ(V.X, ⊤)) :
+      (c.iso (V.cart (Sp.map σ))).hom.hom.appTop ((V.cart (Sp.map σ)).hom.appTop z) =
+        c.hom.appTop z := by
+    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, SFT.Cart.iso_hom]
+  erw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ,
+    Diff.Allows.pieceMap_dx₁, Diff.Allows.pieceMap_dx₁]
+  exact congrArg₂ (fun b y : Γ(X.X, ⊤) => b • (rd (Sp.adj X.π)).dx₁ y) (eq a) (eq x)
+
+set_option maxHeartbeats 400000 in
+/-- In single-cell coordinates the pullback is the lifted form itself. -/
+private theorem Return.Lift.pull_form (L : r.Lift U) (P Q : MvPolynomial (Fin 2) H.A) :
+    let w := planeEval U.V U.x U.y P • (rd (Sp.adj U.V.π)).dx₁ U.x +
+      planeEval U.V U.x U.y Q • (rd (Sp.adj U.V.π)).dx₁ U.y
+    ((Along.singleCart L.c).pull (NΓbase (H.eval s))).f 1
+      ((cohSingleIso (NΓ H.A) U.V).inv.f 1 ((toNΓ U.V).f 1 w)) =
+      (cohSingleIso (NΓ ℂ) L.X).inv.f 1 (L.form P Q) := by
+  intro w
+  apply (Cx.iso_bijective (cohSingleIso (NΓ ℂ) L.X) 1).1
+  rw [Cx.square_f_apply (Along.pull_singleCart (NΓbase (H.eval s)) L.c),
+    Cx.iso_inv_hom_apply, Cx.iso_inv_hom_apply]
+  change ((NΓ ℂ).map (L.c.iso (U.V.cart (Sp.map (H.eval s)))).hom.op).f 1
+    (((NΓbase (H.eval s)).app (op U.V)).f 1 ((toNΓ U.V).f 1 w)) = L.form P Q
+  rw [NΓbase_toNΓ]
+  refine (map_toNΓ (L.c.iso (U.V.cart (Sp.map (H.eval s)))).hom 1
+    ((((naiveCart (H.eval s)).app U.V).globalAllows.pieceMap 1) w)).trans ?_
+  dsimp only [Return.Lift.form, w]
+  refine congrArg ((toNΓ L.X).f 1) ?_
+  erw [map_add, map_add]
+  exact congrArg₂ (· + ·) (cartesian_term L.c (planeEval U.V U.x U.y P) U.x)
+    (cartesian_term L.c (planeEval U.V U.x U.y Q) U.y)
+
+set_option maxHeartbeats 400000 in
 /-- Specialize the actual zero-boundary representative via Along.pull_cone
 and the one-form computation of SpecializedIntegral.lean. On the two
 marks use pullD_pairForm_zero. Work with the cycle in Represents itself,
@@ -81,7 +206,39 @@ theorem AffinePart.Represents.on_lift [Geo.Comparison]
     PairFormCycle (i := 1) (markMap L.x) (L.form P Q) 0 ∧
     (cell L.x).fromN 1 (g.pullN 1 (pullN 1 f z)) =
       pullD 1 (toMarks L.x) (pairForm (markMap L.x) 1 (L.form P Q) 0) := by
-  sorry
+  intro V f g
+  let w := planeEval U.V U.x U.y P • (rd (Sp.adj U.V.π)).dx₁ U.x +
+    planeEval U.V U.x U.y Q • (rd (Sp.adj U.V.π)).dx₁ U.y
+  let α := (cohSingleIso (NΓ H.A) U.V).inv.f 1 ((toNΓ U.V).f 1 w)
+  let a₀ := (cohConeIso (NΓ H.A) U.g).inv.f 1 (Cx.fiber.mk α 0)
+  let β := (cohSingleIso (NΓ ℂ) L.X).inv.f 1 (L.form P Q)
+  change (V.coh (NΓ H.A)).Cycle a₀ ∧
+    pullN 1 f z = intoN V ((V.coh (NΓ H.A)).cl a₀) at h
+  have ev : (cohConeIso (NΓ ℂ) (diff L.x)).hom.f 1
+      ((g.pull (NΓbase (H.eval s))).f 1 a₀) = Cx.fiber.mk β 0 := by
+    dsimp only [g, a₀]
+    rw [Cx.square_f_apply (Along.pull_cone (NΓbase (H.eval s)) e), Cx.iso_inv_hom_apply]
+    apply Cx.fiber.ext
+    · simp only [Cx.fiber.fst_map, Cx.fiber.fst_mk]
+      exact L.pull_form P Q
+    · simp only [Cx.fiber.snd_map, Cx.fiber.snd_mk, map_zero]
+  have hc := h.1.map (g.pull (NΓbase (H.eval s)))
+  have cyc : PairFormCycle (i := 1) (markMap L.x) (L.form P Q) 0 := by
+    apply pairFormCycle_one
+    have hc' := hc.map (cohConeIso (NΓ ℂ) (diff L.x)).hom
+    rw [ev, Cx.fiber.cycle_mk] at hc'
+    have hβ := hc'.1.map (cohSingleIso (NΓ ℂ) L.X).hom
+    dsimp only [β] at hβ
+    rwa [Cx.iso_inv_hom_apply] at hβ
+  have key : (g.pull (NΓbase (H.eval s))).H 1 ((V.coh (NΓ H.A)).cl a₀) =
+      relativeClass (NΓ ℂ) (diff L.x) β := by
+    apply (Cx.iso_qiso (cohConeIso (NΓ ℂ) (diff L.x)) 1).1
+    rw [relativeClass, Cx.iso_inv_hom_H_apply, Cx.Hom.H_cl _ h.1, Cx.Hom.H_cl _ hc, ev]
+  refine ⟨cyc, ?_⟩
+  rw [h.2, intoN_pull, key]
+  exact (pullD_pairForm_zero (TwoMarks.square L.x) cyc).symm
+
+end
 
 
 /-- Evaluate each pulled coefficient by eval_plane_cart and the two
