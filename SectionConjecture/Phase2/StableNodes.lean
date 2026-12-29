@@ -1392,7 +1392,7 @@ def OnCircuit (D : IntermediateField K₀ (Ω F)) (U : ValuationSubring (Ω F)) 
     ∀ y : D, φ 0 y ≤ 1 ↔ (y : Ω F) ∈ U
 
 /-- The preliminary cover of *The p-adic section conjecture* (6 October 2026), §4,
-`lem:stable-edge-root` (lines 135–178 of `04-tame-roots.tex`), at the irrational level of
+`lem:stable-edge-root` (lines 145–178 of `04-tame-roots.tex`), at the irrational level of
 `lem:etale-collars`. As in `exists_etale_expansion_of_genus_on_both_sides` below, the genus
 bounds put the restriction of `U` on an edge. For a nonseparating edge take `D = E`.
 For a bridge, take a connected unramified cover of each side of the same prime degree
@@ -1425,19 +1425,24 @@ theorem exists_etale_circuit_of_genus_on_both_sides [CharZero k]
       OnCircuit p D U := by
   sorry
 
-/-- The cyclic construction on a circuit in *The p-adic section conjecture* (6 October
-2026), §4, `lem:stable-edge-root` (lines 96–134 of `04-tame-roots.tex`), in Kummer form.
-The horizontal orders of the function are multiples of `ℓ`, while its slope on the edge
-through the irrational point is prime to `ℓ`. Thus its value is not an `ℓ`-th power in the
-value group of `D`, by `lem:annular-unit`.
+/-- An alternative to the nonseparating construction in *The p-adic section conjecture*
+(6 October 2026), §4, `lem:stable-edge-root` (lines 101–144 of `04-tame-roots.tex`).
+The manuscript lifts a cover of metrized complexes. Here we seek a Kummer class on
+`D` itself. The horizontal orders of the function are multiples of `ℓ`, while its slope
+on the edge through the irrational point is prime to `ℓ`. Thus its value is not an
+`ℓ`-th power in the value group of `D`, by `lem:annular-unit`.
 
-One construction on a split regular semistable model is to subdivide each oriented
-circuit edge into `ℓ` equal parts and label successive vertices by `0, 1, …, ℓ - 1, 0`,
-using zero off the circuit. The vertical divisor with these coefficients has component
-degrees divisible by `ℓ` by the graph Laplacian formula. After base change to the valuation
-ring of the algebraic closure of the constants, its class is divisible by `ℓ` by Kummer
-theory and proper base change. Trivializing at the generic point gives the function,
-whose slope is the difference of adjacent labels modulo `ℓ`.
+On a split regular semistable model subdivide each oriented circuit edge into `ℓ`
+equal parts and label successive vertices by `0, 1, …, ℓ - 1, 0`, using zero off
+the circuit. The vertical divisor has component degrees divisible by `ℓ` by the graph
+Laplacian formula. After base change to the valuation ring of the algebraic closure of
+the constants, test divisibility of its class by the Kummer boundary (`Mu.c1_zero_iff`)
+and proper base change (`EtProperBaseChange.qiso`). On the closed fibre, excision
+reduces the test to the smooth components, where the boundary is degree modulo `ℓ`
+(`Mu.Curves.prime`, equivalently use divisibility of Pic⁰ as in Milne, *Abelian
+Varieties*, Theorem 8.2). See `Standard/PicardDivisibility.lean` for the Lean proofs.
+Trivializing at the generic point gives the function, whose slope is the difference
+of adjacent labels modulo `ℓ`.
 
 This needs further decomposition. -/
 theorem exists_detected_class_on_circuit [CharZero k]
