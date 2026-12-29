@@ -319,16 +319,43 @@ def planTicketAt (g : R.lines.VertexChanges R.frames levels)
   output := planOutChange V g
   last := planColdRead V σ u * s.plan.colBlk L₀ (s.plan.readingsOf L₀ (planEdgeReads V σ u))
 
+/-- **Normalization at a ticket.** The changes `g` carry the raw matrix of every arrow of the plan
+on the ticket `u` to that on `u₀`. -/
+def PlanNormal (g : R.lines.VertexChanges R.frames levels)
+    (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar) : Prop :=
+  ∀ α, (planInc V σ α).act g ((planInc V σ α).read u) = (planInc V σ α).read u₀
+
+/-- The edges of the ticket diagram at `u` in the changed frames are the raw edges at `u₀`. -/
+def PlanInside (g g₀ : R.lines.VertexChanges R.frames levels)
+    (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
+    (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar) : Prop :=
+  s.plan.readEdges L₀ true (planTicketAt V σ g o u).frames =
+    s.plan.readEdges L₀ false (planTicketAt V σ g₀ o₀ u₀).frames
+
+/-- The last arrow at `u` in the changed frames is the raw last arrow at `u₀`. -/
+def PlanLast (g g₀ : R.lines.VertexChanges R.frames levels)
+    (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
+    (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar) : Prop :=
+  inFrames (planTicketAt V σ g o u).output (planTicketAt V σ g o u).last
+      (s.plan.topChange L₀ (planTicketAt V σ g o u).frames) =
+    (planTicketAt V σ g₀ o₀ u₀).last
+
+/-- The raw edges of the ticket diagram at `u₀` are the integral words of the plan and its last
+arrow is the cleared cold arrow. -/
+def PlanReference (g₀ : R.lines.VertexChanges R.frames levels)
+    (o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
+    (u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar) : Prop :=
+  s.plan.readEdges L₀ false (planTicketAt V σ g₀ o₀ u₀).frames = s.plan.integralWords L₀ ∧
+    (planTicketAt V σ g₀ o₀ u₀).last = DigitWindows.dropZ L₀ a.coldEdge.cleared.val
+
 set_option linter.unusedSectionVars false in
-/-- **(S1), the edges.** If the changes `g` carry the raw matrix of every arrow on the ticket `u`
-to that on `u₀`, the edges of the ticket diagram at `u` in the changed frames are the raw edges
-at `u₀`. Only the arrows of the plan are used. -/
+/-- **(S1), the edges.** If the changes `g` normalize the ticket `u` to `u₀` (`PlanNormal`), the
+edges of the ticket diagram at `u` in the changed frames are the raw edges at `u₀`. Only the
+arrows of the plan are used. -/
 theorem planTicketAt_inside (g g₀ : R.lines.VertexChanges R.frames levels)
     (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
     (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar)
-    (hδ : ∀ α, (planInc V σ α).act g ((planInc V σ α).read u) = (planInc V σ α).read u₀) :
-    s.plan.readEdges L₀ true (planTicketAt V σ g o u).frames =
-      s.plan.readEdges L₀ false (planTicketAt V σ g₀ o₀ u₀).frames :=
+    (hδ : PlanNormal V σ g u u₀) : PlanInside V σ g g₀ o o₀ u u₀ :=
   s.plan.readEdges_framesOf L₀ _ _ _ _ (s.plan.normal_of L₀ _ o _ _ fun e =>
     (TraceCharts.frameChange_eq_mul_inv _ _ _ _ _).symm.trans (hδ (.inl e)))
 
@@ -338,10 +365,7 @@ is the raw last arrow at `u₀`. -/
 theorem planTicketAt_last (g g₀ : R.lines.VertexChanges R.frames levels)
     (o o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n))
     (u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar)
-    (hδ : ∀ α, (planInc V σ α).act g ((planInc V σ α).read u) = (planInc V σ α).read u₀) :
-    inFrames (planTicketAt V σ g o u).output (planTicketAt V σ g o u).last
-        (s.plan.topChange L₀ (planTicketAt V σ g o u).frames) =
-      (planTicketAt V σ g₀ o₀ u₀).last := by
+    (hδ : PlanNormal V σ g u u₀) : PlanLast V σ g g₀ o o₀ u u₀ := by
   refine s.plan.last_inFrames L₀ _ _ _ _ _ _ ?_ (s.plan.normal_of L₀ _ o _ _ fun e =>
     (TraceCharts.frameChange_eq_mul_inv _ _ _ _ _).symm.trans (hδ (.inl e)))
   rw [s.plan.own_changesOf]
@@ -360,33 +384,39 @@ def PlanRegistered (m₀ : D.1.Mark)
 
 set_option linter.unusedSectionVars false in
 /-- At a registered ticket, every edge of the plan reads its integral matrix. -/
-theorem planEdgeReads_registered {m₀ : D.1.Mark}
+private theorem planEdgeReads_registered {m₀ : D.1.Mark}
     {u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
     (hreg : PlanRegistered V σ m₀ u₀) (e : s.plan.Edge) :
     planEdgeReads V σ u₀ e = DigitWindows.dropZ L₀ (s.plan.edgeInt e) := by
   have H := hreg (.inl e)
   have key := (σ (.inl e)).read_registered
-    (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeSrc e)))).integral (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeTgt e)))).integral
-    (A.deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e)))) (A.deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeTgt e))))
+    (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeSrc e)))).integral
+    (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeTgt e)))).integral
+    (A.deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e))))
+    (A.deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeTgt e))))
     (A.frames_system_deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e))))
     (A.frames_system_deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeTgt e))))
-    (A.deskPass_common E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e))) (.inr (.inl (s.plan.edgeTgt e))) (V.hc _) (V.hc _)) (V.le _) (V.le _)
+    (A.deskPass_common E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e)))
+      (.inr (.inl (s.plan.edgeTgt e))) (V.hc _) (V.hc _)) (V.le _) (V.le _)
     ((s.plan.edgeInt e).map (Int.castRingHom ℤ_[2])) (s.plan.edge_route planInputs e) H
   exact key.trans (TraceCharts.map_toZModPow_intCast _ _)
 
 set_option linter.unusedSectionVars false in
 /-- At a registered ticket, the last arrow reads the cleared cold arrow. -/
-theorem planColdRead_registered {m₀ : D.1.Mark}
+private theorem planColdRead_registered {m₀ : D.1.Mark}
     {u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
     (hreg : PlanRegistered V σ m₀ u₀) :
     planColdRead V σ u₀ = DigitWindows.dropZ L₀ a.coldEdge.cleared.val := by
   have H := hreg (.inr ())
   have key := (σ (.inr ())).read_registered
-    (A.framesWith (planFrames a) (.inr (.inl (.inl ())))).integral (A.framesWith (planFrames a) (.inr (.inr ()))).integral
-    (A.deskPass E (planFrames a) Y R (.inr (.inl (.inl ())))) (A.deskPass E (planFrames a) Y R (.inr (.inr ())))
+    (A.framesWith (planFrames a) (.inr (.inl (.inl ())))).integral
+    (A.framesWith (planFrames a) (.inr (.inr ()))).integral
+    (A.deskPass E (planFrames a) Y R (.inr (.inl (.inl ()))))
+    (A.deskPass E (planFrames a) Y R (.inr (.inr ())))
     (A.frames_system_deskPass E (planFrames a) Y R (.inr (.inl (.inl ()))))
     (A.frames_system_deskPass E (planFrames a) Y R (.inr (.inr ())))
-    (A.deskPass_common E (planFrames a) Y R (.inr (.inl (.inl ()))) (.inr (.inr ())) (V.hc _) (V.hc _)) (V.le _) (V.le _)
+    (A.deskPass_common E (planFrames a) Y R (.inr (.inl (.inl ()))) (.inr (.inr ()))
+      (V.hc _) (V.hc _)) (V.le _) (V.le _)
     (a.coldEdge.cleared.val.map (Int.castRingHom ℤ_[2]))
     (fun u v r => Arrow.cleared_route a.cold.agrees s.sourceVertex a.outputVertex u v r) H
   exact key.trans (TraceCharts.map_toZModPow_intCast _ _)
@@ -398,13 +428,11 @@ changes `g₀` and openings `o₀`. -/
 theorem planTicketAt_reference (g₀ : R.lines.VertexChanges R.frames levels)
     (o₀ : ∀ n : s.plan.Node, OpeningFrames L₀ (s.plan.nodeIx n)) {m₀ : D.1.Mark}
     {u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
-    (hreg : PlanRegistered V σ m₀ u₀) :
-    s.plan.readEdges L₀ false (planTicketAt V σ g₀ o₀ u₀).frames = s.plan.integralWords L₀ ∧
-      (planTicketAt V σ g₀ o₀ u₀).last = DigitWindows.dropZ L₀ a.coldEdge.cleared.val := by
+    (hreg : PlanRegistered V σ m₀ u₀) : PlanReference V σ g₀ o₀ u₀ := by
   have hx : s.plan.readingsOf L₀ (planEdgeReads V σ u₀) = s.plan.integralReadings L₀ :=
     (congrArg (s.plan.readingsOf L₀) (funext (planEdgeReads_registered V σ hreg))).trans
       (s.plan.readingsOf_edgeInt L₀)
-  refine ⟨?_, ?_⟩
+  refine And.intro ?_ ?_
   · change s.plan.readEdges L₀ false (s.plan.framesOf L₀ _ (s.plan.readingsOf L₀
       (planEdgeReads V σ u₀))) = _
     rw [hx]
