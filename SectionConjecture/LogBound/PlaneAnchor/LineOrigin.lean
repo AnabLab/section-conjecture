@@ -47,13 +47,16 @@ theorem nonempty_homeomorph_of_line {X : Type} [TopologicalSpace X] [CompactSpac
 component at the marked origin of the restricted family. -/
 theorem line_origin (r : W.Restriction J) :
     Nonempty (r.I.J.pt (J.seat (J.loc J.zero)) ≃ₜ CP (Fin 2)) := by
+  -- `s₀` occurs in the type of `r`, so `r.atZero` cannot be rewritten backwards in place.
+  have key : ∀ t : H.Mark, r.p.lift J.zero = t →
+      (J.loc J.zero).toRingHom.comp r.p.ψ = (H.loc t).toRingHom := by
+    rintro t rfl
+    ext a
+    rw [r.p.loc_lift]
+    rfl
   have hseat : (Sp.map r.p.ψ).pt (J.seat (J.loc J.zero)) = Sp.pt (H.loc s₀).toRingHom := by
     change (Sp.map r.p.ψ).pt (Sp.pt (J.loc J.zero).toRingHom) = _
-    rw [Sp.map_pt, Sp.toRingHom_pt]
-    congr 1
-    ext a
-    rw [← r.atZero, r.p.loc_lift]
-    rfl
+    rw [Sp.map_pt, Sp.toRingHom_pt, key s₀ r.atZero]
   obtain ⟨e, he⟩ := W.onLine
   have : IsProper S.L.π := IsProjective.isProper _
   have : CompactSpace (S.L.pt (Sp.pt (H.loc s₀).toRingHom)) := S.L.π.compactSpace_an _
