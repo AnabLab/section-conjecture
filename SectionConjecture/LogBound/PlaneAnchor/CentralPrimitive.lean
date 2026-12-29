@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.FibrePatch
 import SectionConjecture.LogBound.PlaneAnchor.JoinedPrimitive
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
 
@@ -107,13 +108,28 @@ theorem joining_image (z : Fin 2 → ℂ) :
       z 1 = 0 := by
   sorry
 
-/-- Reserved for oai-miner. The affine restriction of the projective map
+set_option maxHeartbeats 400000 in
+/-- The affine restriction of the projective map
 to the plane is proper. Identify it with the affine fibre using chart and
 cover on complex points, then use that an affine proper morphism is finite. -/
 theorem finite_coords :
     letI := U.ring s
     (U.coords s).Finite := by
-  sorry
+  have : IsNoetherianRing H.A := Algebra.FiniteType.isNoetherianRing H.E H.A
+  let := U.aff
+  let := U.smooth
+  let := U.opn
+  let t := (r.z.comp (SFT.Cart.ofIso W.m)).cast (Category.comp_id _)
+  have hα : (Sp.map (J.eval s)).pt (Sp.pt (RingHom.id ℂ)) = J.seat (J.loc s) := by
+    rw [Sp.map_pt, Sp.toRingHom_pt, RingHom.id_comp]
+    rfl
+  have eq (w : r.I.Z.pt (J.seat (J.loc s))) :
+      (model W.a).j.pt (t.hom.pt w.val) = (r.face e).view s w := by
+    dsimp only [t, SFT.Cart.cast_hom, SFT.Cart.comp_hom]
+    rw [Scheme.pt.pt_comp]
+    rfl
+  exact finite_fibre_chart W.a t (r.I.c ≫ r.I.π) U.j U.x U.y hα
+    ((r.face e).view s) eq (U.chart s) (U.cover s)
 
 /-- Pass from labelled points to all points of the affine chart. Apply
 hN, offNodes and onNodes, using hE to distinguish the two kinds of nodes,
