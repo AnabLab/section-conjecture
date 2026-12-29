@@ -94,14 +94,14 @@ set_option maxHeartbeats 400000 in
 /-- The readings needed at the supplied price. Both equalities are
 retained when the original abstract price is unpacked into its two lists.
 For each draw the readings must hold on the orders carrying its receipts. -/
-def GuardedReadings (ins : PriceInputs q cert) : Prop :=
+def GuardedReadings (count : ℕ) (ins : PriceInputs q cert) : Prop :=
   ∀ (c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar)
-    (clock : ClockBound (F := F) c menu.list) (T₀ : ℕ → ℝ),
-    let A := M.onProduct c menu.list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
+    (clock : ClockBound (F := F) c (M.atBoth menu v count (M.commonCoeff menu)).list) (T₀ : ℕ → ℝ),
+    let A := M.onProduct c (M.atBoth menu v count (M.commonCoeff menu)).list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
     let d := M.listed A c T₀
     HEq cert c → HEq ins d →
     ∀ (funded : menu.Funded floor probe d),
-      (∀ j, menu.list.lower j ≤ T₀ j) →
+      (∀ j, (M.atBoth menu v count (M.commonCoeff menu)).list.lower j ≤ T₀ j) →
       M.PaidPool c A menu.depth d →
       ∀ hin : R.inputs M d,
         ∀ (D : R.Draws M d hin) (orders : R.FixedOrders M d D),
@@ -116,8 +116,7 @@ theorem paid_of_guarded (ins : PriceInputs q cert) (hin : R.inputs M ins)
       (d : PriceInputs q c), R.inputs M d →
       R.ordOk M d = OrdinaryReceipt.backedSeat menu floor probe R.ξc R.lifts M test d)
     (priced : M.PricedMenu menu floor probe ins)
-    (read : R.GuardedReadings M (M.atBoth menu v cert.quote.reservation.count (M.commonCoeff menu))
-      floor probe test ins) : R.paid M ins hin := by
+    (read : R.GuardedReadings M menu floor probe test cert.quote.reservation.count ins) : R.paid M ins hin := by
   apply R.paid_at_price M menu floor probe test ins hin record priced
   intro c clock T₀ A d hc hd funded large paid ok D ord keeps
   exact ord.onSchedule.reads_of_guarded funded.reserve.book funded.reserve.rates

@@ -180,9 +180,11 @@ theorem fixed_physical (rule : R.ordOk m₀ d =
     ∃ orders : R.FixedOrders m₀ d D, R.KeepsPhysical test fund D orders := by
   have recs : R.Receipts menu.frames m₀ d fund.large fund.holeBound D := by
     intro j i hi hw P Ce
-    have h := (D.packet j i hi hw P Ce).ordOk.down
-    unfold seatedOk at h
-    rw [rule] at h
+    let row := D.packet j i hi hw P Ce
+    have applied := congrArg (fun policy => policy j (D.b j) i hi P
+      ⟨R.pages m₀, ⟨R.terms m₀ d hin⟩, Ce, D.points j i hi P Ce⟩
+      row.common row.ordinary row.origin) rule
+    have h := applied.mp row.ordOk.down
     have seated :=  backedSeat.atSeat menu floor probe R.ξc R.lifts m₀ test d j _ i hi P _ _ _ _ h
     obtain ⟨pages, c', d', hc, hd, _, received⟩ := seated
     have ec := eq_of_heq hc
@@ -198,9 +200,11 @@ theorem fixed_physical (rule : R.ordOk m₀ d =
   apply fixed_with_seats (D := D) (seated := fun j i hi hw P Ce _ _ packet =>
     BackedOrder test fund Ce (D.points j i hi P Ce) (D.packet j i hi hw P Ce).common R.ξc packet)
   intro j i hi hw P Ce
-  have h := (D.packet j i hi hw P Ce).ordOk.down
-  unfold seatedOk at h
-  rw [rule] at h
+  let row := D.packet j i hi hw P Ce
+  have applied := congrArg (fun policy => policy j (D.b j) i hi P
+    ⟨R.pages m₀, ⟨R.terms m₀ d hin⟩, Ce, D.points j i hi P Ce⟩
+    row.common row.ordinary row.origin) rule
+  have h := applied.mp row.ordOk.down
   obtain ⟨p, same, plan, read⟩ := backed_at_scale test fund _ _ h _ rfl
   exact ⟨p.reserved, p.entries, same, plan, read⟩
 

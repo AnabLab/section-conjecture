@@ -176,9 +176,8 @@ def Readings : Prop :=
     ∀ (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
       {cert : PriceCert v st tf} (ins : PriceInputs q cert),
       StageAdmitted a menu₀ floor₀ probe₀ m ins →
-      (ru).GuardedReadings m
-        (m.atBoth (menu₀ m) v cert.quote.reservation.count (m.commonCoeff (menu₀ m)))
-        (floor₀ m) (probe₀ m) (test₀ m v) ins
+      (ru).GuardedReadings m (menu₀ m) (floor₀ m) (probe₀ m) (test₀ m v)
+        cert.quote.reservation.count ins
 
 set_option maxHeartbeats 400000 in
 /-- Supply the payment argument of stageRules_of_choices for the actual

@@ -95,14 +95,14 @@ set_option maxHeartbeats 400000 in
 /-- The readings needed at the supplied price. Both equalities are
 retained when the original abstract price is unpacked into its two lists.
 For each draw the readings must hold on the orders carrying its receipts. -/
-def PriceReads (ins : PriceInputs q cert) : Prop :=
+def PriceReads (count : ℕ) (ins : PriceInputs q cert) : Prop :=
   ∀ (c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar)
-    (clock : ClockBound (F := F) c menu.list) (T₀ : ℕ → ℝ),
-    let A := M.onProduct c menu.list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
+    (clock : ClockBound (F := F) c (M.atBoth menu v count (M.commonCoeff menu)).list) (T₀ : ℕ → ℝ),
+    let A := M.onProduct c (M.atBoth menu v count (M.commonCoeff menu)).list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
     let d := M.listed A c T₀
     HEq cert c → HEq ins d →
     ∀ (funded : menu.Funded floor probe d),
-      (∀ j, menu.list.lower j ≤ T₀ j) →
+      (∀ j, (M.atBoth menu v count (M.commonCoeff menu)).list.lower j ≤ T₀ j) →
       M.PaidPool c A menu.depth d →
       ∀ hin : R.inputs M d,
         ∀ (D : R.Draws M d hin) (orders : R.FixedOrders M d D),
@@ -112,15 +112,15 @@ def PriceReads (ins : PriceInputs q cert) : Prop :=
 set_option maxHeartbeats 400000 in
 /-- Keep the chosen book and rates throughout the reduction. In particular,
 the orders are selected from the records before any successful trial. -/
-theorem paid_of_records (ins : PriceInputs q cert) (hin : R.inputs M ins)
+theorem paid_of_records (count : ℕ) (ins : PriceInputs q cert) (hin : R.inputs M ins)
     (record : ∀ {c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar}
       (d : PriceInputs q c), R.inputs M d →
       R.ordOk M d = OrdinaryReceipt.backedSeat menu floor probe R.ξc R.lifts M test d)
-    (both : M.BothLists menu floor probe ins)
-    (read : R.PriceReads M menu floor probe test ins) : R.paid M ins hin := by
+    (both : M.BothLists (M.atBoth menu v count (M.commonCoeff menu)) floor probe ins)
+    (read : R.PriceReads M menu floor probe test count ins) : R.paid M ins hin := by
   cases both with
   | book c clock T₀ paid large ranks width covered =>
-    let A := M.onProduct c menu.list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
+    let A := M.onProduct c (M.atBoth menu v count (M.commonCoeff menu)).list menu.depth clock M.seed_discs.choose M.seed_discs.choose_spec.1
     let d := M.listed A c T₀
     have funded : menu.Funded floor probe d := ⟨paid, ranks, width⟩
     have use := read c clock T₀ HEq.rfl HEq.rfl funded large covered hin
@@ -137,10 +137,8 @@ theorem paid_at_price (ins : PriceInputs q cert) (hin : R.inputs M ins)
       (d : PriceInputs q c), R.inputs M d →
       R.ordOk M d = OrdinaryReceipt.backedSeat menu floor probe R.ξc R.lifts M test d)
     (priced : M.PricedMenu menu floor probe ins)
-    (read : R.PriceReads M (M.atBoth menu v cert.quote.reservation.count (M.commonCoeff menu))
-      floor probe test ins) : R.paid M ins hin :=
-  R.paid_of_records M (M.atBoth menu v cert.quote.reservation.count (M.commonCoeff menu))
-    floor probe test ins hin (fun d h => record d h) priced read
+    (read : R.PriceReads M menu floor probe test cert.quote.reservation.count ins) : R.paid M ins hin :=
+  R.paid_of_records M menu floor probe test cert.quote.reservation.count ins hin record priced read
 
 end SeedRules
 end Coverage
