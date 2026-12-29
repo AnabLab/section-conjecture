@@ -25,7 +25,7 @@ url="https://github.com/leanprover/elan/releases/download/$version/elan-$asset"
 fetch() {
   curl -q -fsSL --proto '=https' --connect-timeout 30 --max-time 180 -o "$tmp/archive" "$url"
 }
-fetch || fetch
+fetch || { sleep 10; fetch; }
 (
   cd "$tmp"
   if command -v sha256sum >/dev/null; then
@@ -34,7 +34,13 @@ fetch || fetch
     echo "$hash  archive" | shasum -a 256 -c -
   fi
   if [[ $asset == *.zip ]]; then
-    unzip -q archive elan-init.exe
+    mv archive archive.zip
+    if command -v unzip >/dev/null; then
+      unzip -q archive.zip elan-init.exe
+    else
+      powershell -NoProfile -NonInteractive -Command \
+        "Expand-Archive -Path archive.zip -DestinationPath . -Force"
+    fi
     ./elan-init.exe -y --default-toolchain none
   else
     tar -xzf archive elan-init
