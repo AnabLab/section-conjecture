@@ -246,56 +246,125 @@ variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {Pd : MarkedSystem
   [CharZero K] [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K ℂ]
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
-/-- Every seed of a joint input with desk copies has an endpoint: the vertex of a copy, or the
-added endpoint of an original seed. -/
+/-- The seeds of an input with desk copies have endpoints if the original seeds have: the
+vertex of a copy, or an endpoint of the original seed. -/
 theorem SeedInput.nonempty_ends_withDesks (S : SeedInput B ε) (H : Horizontal B) (ι : Type)
-    [Finite ι] : ∀ t, Nonempty ((S.withDesks H ι).E t) := by
-  rintro (_ | _)
+    [Finite ι] (hS : ∀ t, Nonempty (S.E t)) : ∀ t, Nonempty ((S.withDesks H ι).E t) := by
+  rintro (_ | t)
   · exact ⟨()⟩
-  · exact ⟨none⟩
+  · exact hS t
 
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] in
+/-- The seeds of a joined input have endpoints if those of both parts have. -/
+theorem SeedInput.nonempty_ends_join (S T : SeedInput B ε) (hS : ∀ t, Nonempty (S.E t))
+    (hT : ∀ t, Nonempty (T.E t)) : ∀ t, Nonempty ((S.join T).E t) := by
+  rintro (t | t)
+  · exact hS t
+  · exact hT t
+
+/-- Every composite of plan data has a vertex: the image of a vertex of its display under the
+vertex equivalence of the table (`Display.vertices`, kept by `D.table.matched`). -/
+theorem StagePlan.nonempty_vertex {a : StageAt e}
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) :
+    ∀ t, Nonempty (D.T.J t) := fun t => by
+  obtain ⟨-, ⟨v, -⟩, -⟩ := D.table.matched.down t
+  exact ⟨v (Sum.inl none)⟩
+
+namespace Horizontal.Sources
+
+variable {ok : Inputs Pd} {Dk : Subtype Pd} {ι : Type} [Finite ι] {μ : Type} [Finite μ]
+  (A : Sources ok Dk ι) {H : Horizontal B} (E : H.Placement Dk.1)
+  (Fm : μ → SeedFrames Dk.1) {S : SeedInput B ε} (Y : SeedSystems S H.emb)
+  {S₀ : SeedBase B H.emb} (T : S₀.Tables e) (marks : B.Fibre → Dk.1.Mark)
+  (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
 
 set_option maxHeartbeats 400000 in
-/-- **The rules at the stage of the plan data** `D` (the conclusion of goal 1). On every
-translated graph `r` of the joint input, with a realization `R` retaining the composite records
-(`KeepsRecord`) and the composite tours on `r.P`, an arc chart `C` and the reading property (all
-from `with_tables`), and with a lift `u₀`: there are the register calibration at the stage
-(`base`, `P`, `energy`, `bound`, `extra` of `PrefixChart`, from the reference windows on the final
-pullback, so after `r`: worker-3 #560459) and rules priced by the menus, with their banks and
-trials at `a` (`StageRules`). -/
-def StagePlan.RulesWith {a : StageAt e}
-    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
+/-- **The rules at one stage on the joined input**, at the binders of `with_tables` (the generic
+form of `StagePlan.RulesWith`; oai-miner #575647). On every translated graph `r` of the slots
+`S`, the composites of `T` and the desk copies, with a realization `R` retaining the composite
+records (`KeepsRecord`) and the composite tours on `r.P`, an arc chart `C` and the reading
+property (all from `with_tables`), and with a lift `u₀`: there are the register calibration at
+the stage (`base`, `P`, `energy`, `bound`, `extra` of `PrefixChart`, satisfying `register`) and
+rules priced by the menus, with their banks and trials at `a` (`StageRules`). -/
+def RulesOn (a : StageAt e)
     (register : (StageAt e → FI) → (StageAt e → ℕ) → (StageAt e → ℝ) →
       (StageAt e → ℝ) → (StageAt e → ℝ) → Prop) : Prop :=
-  ∀ r : D.input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
-    D.input.Translated σ n r →
-    ∀ (R : D.systems.Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
-    D.T.KeepsRecord (D.sources.desksWith D.placement D.middle) D.slotSystems r R →
-    (∀ t, ∃ W : (D.T.D t).OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
-      W.P = r.P ∧ W.w = (D.T.tour t).w) →
-    (∀ g : k ≃+* k,
-      D.sources.FixedWith D.placement D.middle (D.slotSystems.join (D.T.systems ε)) R g →
-      ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp σ = σ.comp g.toRingHom ∧
-        D.sources.ReadsWith D.placement D.middle (D.slotSystems.join (D.T.systems ε)) R g D.m
-          φ) →
-    ∀ [Nonempty D.input.Seed] (u₀ : Sol r.P.zeroPoint (r.P.Cover D.B.ring)),
+  ∀ r : ((S.join (T.pinned ε)).withDesks H (ι ⊕ μ)).joint.OnCover l.sectionAtZero
+      (fun g : e.Y => g.val) H.emb,
+    ((S.join (T.pinned ε)).withDesks H (ι ⊕ μ)).Translated H.emb n r →
+    ∀ (R : (A.systemsWith E Fm (Y.join (T.systems ε))).Realization r)
+      (C : ArcChart l (fun g : e.Y => g.val)),
+    T.KeepsRecord (A.desksWith E Fm) Y r R →
+    (∀ t, ∃ W : (T.D t).OnCover l.sectionAtZero (fun g : e.Y => g.val) H.emb,
+      W.P = r.P ∧ W.w = (T.tour t).w) →
+    (∀ g : k ≃+* k, A.FixedWith E Fm (Y.join (T.systems ε)) R g →
+      ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp H.emb = H.emb.comp g.toRingHom ∧
+        A.ReadsWith E Fm (Y.join (T.systems ε)) R g marks φ) →
+    ∀ [Nonempty ((S.join (T.pinned ε)).withDesks H (ι ⊕ μ)).Seed]
+      (u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring)),
     letI := e.g.number
     letI := e.g.arch
-    letI : IsDomain D.B.ring := D.B.M.domain
-    letI := r.P.finite D.B.ring
-    letI := r.P.etale D.B.ring
+    letI : IsDomain B.ring := B.M.domain
+    letI := r.P.finite B.ring
+    letI := r.P.etale B.ring
     letI := TraceCharts.free_cover r
-    letI : Nontrivial (r.P.Cover D.B.ring) := u₀.toRingHom.domain_nontrivial
+    letI : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
     ∃ (base : StageAt e → FI) (P : StageAt e → ℕ) (energy bound extra : StageAt e → ℝ)
       (Ru : SeedRules r C R.lines R.family
         (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val))
       (menu : MenuChoice (r := r) (C := C) (R := R))
       (floor : FloorChoice (r := r) (C := C) (R := R) menu)
       (probe : ProbeChoice (r := r) (C := C) (R := R)),
-      StageRules (S := D.input) (σ := σ) (i := n) (Y := D.systems) (r := r) (C := C) (R := R)
+      StageRules (S := (S.join (T.pinned ε)).withDesks H (ι ⊕ μ)) (σ := H.emb) (i := n)
+        (Y := A.systemsWith E Fm (Y.join (T.systems ε))) (r := r) (C := C) (R := R)
         base P energy bound extra Ru menu floor probe a ∧
         register base P energy bound extra
+
+set_option maxHeartbeats 400000 in
+/-- **The tasks at one stage from the rules on the joined input.** `with_tables` gives the
+translated graph, the realization retaining the composite records, the arc chart and the
+reading property; the rules give `SeedGateInputsAt` for `good := ModelCert.CompactAt`
+(`seed_gate_inputs_of_stage_rules`), so the tasks hold at `a` (`seed_gate_tasks_at`). -/
+theorem tasks_of_rulesOn [Nonempty μ] (hi : IsUnit ((B.chart.y n).val - 1))
+    (hB : Nonempty B.Fibre) (δ : Dk.1.A →+* B.ring) (hd : H.spec.comp E.ψ = δ)
+    (hm : ∀ u, Dk.1.eval (marks u) = H.emb.comp (u.toRingHom.comp δ))
+    (hS : ∀ t, Nonempty (S.E t)) (hT : ∀ t, Nonempty (T.J t)) {a : StageAt e}
+    {register : (StageAt e → FI) → (StageAt e → ℕ) → (StageAt e → ℝ) →
+      (StageAt e → ℝ) → (StageAt e → ℝ) → Prop}
+    (h : A.RulesOn E Fm Y T marks n a register) :
+    letI := e.g.number
+    letI := e.g.arch
+    ∃ K : Certificates e, K.TasksAt a := by
+  let := e.g.number
+  let := e.g.arch
+  obtain ⟨r, hr, R, C, keep, tours, -, hreads⟩ := A.with_tables E Fm Y T hi hB δ hd marks hm
+  have := SeedInput.nonempty_ends_withDesks _ H (ι ⊕ μ)
+    (SeedInput.nonempty_ends_join S (T.pinned ε) hS hT)
+  have : Nonempty ((S.join (T.pinned ε)).withDesks H (ι ⊕ μ)).Seed :=
+    SeedInput.nonempty_withDesks_of_copy _ _ _
+  obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r hB
+  obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, h, -⟩ :=
+    h r hr R C keep tours hreads u₀
+  let : IsDomain B.ring := B.M.domain
+  let := r.P.finite B.ring
+  let := r.P.etale B.ring
+  let := TraceCharts.free_cover r
+  let : Nontrivial (r.P.Cover B.ring) := u₀.toRingHom.domain_nontrivial
+  exact ⟨_, seed_gate_tasks_at _ H.emb n _ r C R base P energy bound extra hr _ Ru a
+    (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
+
+end Horizontal.Sources
+
+/-- **The rules at the stage of the plan data** `D` (the conclusion of goal 1): the rules on the
+joined input of its slots, composites and desk copies (`Horizontal.Sources.RulesOn` at the
+sources, placement, middle frames, slot systems, composite tables and desk marks of `D`). -/
+def StagePlan.RulesWith {a : StageAt e}
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
+    (register : (StageAt e → FI) → (StageAt e → ℕ) → (StageAt e → ℝ) →
+      (StageAt e → ℝ) → (StageAt e → ℝ) → Prop) : Prop :=
+  D.sources.RulesOn D.placement D.middle D.slotSystems D.T D.m n a register
 
 /-- Forget the register witness once the particular stage rules are proved. -/
 def StagePlan.Rules {a : StageAt e}
@@ -385,22 +454,9 @@ theorem target_of_plan_rules
   let := e.g.arch
   refine Certificates.target_of_stages e fun a => ?_
   obtain ⟨D, hD⟩ := h a
-  obtain ⟨r, hr, R, C, keep, tours, -, hreads⟩ :=
-    D.sources.with_tables D.placement D.middle D.slotSystems D.T D.unit.down D.fibre.down D.δ
-      (Horizontal.placement_spec _ _ _ _) D.m D.desk.down.1
-  have := SeedInput.nonempty_ends_withDesks (D.slots.join (D.T.pinned ε)) D.horizontal
-    (D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit))
-  have : Nonempty D.input.Seed := SeedInput.nonempty_withDesks_of_copy _ _ _
-  obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r D.fibre.down
-  obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, h, -⟩ :=
-    hD r hr R C keep tours hreads u₀
-  let : IsDomain D.B.ring := D.B.M.domain
-  let := r.P.finite D.B.ring
-  let := r.P.etale D.B.ring
-  let := TraceCharts.free_cover r
-  let : Nontrivial (r.P.Cover D.B.ring) := u₀.toRingHom.domain_nontrivial
-  exact ⟨_, seed_gate_tasks_at _ σ n _ r C R base P energy bound extra hr _ Ru a
-    (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
+  exact D.sources.tasks_of_rulesOn D.placement D.middle D.slotSystems D.T D.m n D.unit.down
+    D.fibre.down D.δ (Horizontal.placement_spec _ _ _ _) D.desk.down.1 (fun _ => ⟨none⟩)
+    D.nonempty_vertex hD
 
 include overK algK constK chartK chartL in
 /-- Apply the prefix once, then take its own marked plan at each stage. -/
