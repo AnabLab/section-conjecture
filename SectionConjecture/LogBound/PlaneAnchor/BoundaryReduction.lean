@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
+import SectionConjecture.LogBound.PlaneAnchor.PlaneEndpoints
 
 /-!
 # Reduction of the full face link to marked boundary comparisons
@@ -94,13 +95,53 @@ include good per arith sound in
 /-- C2.8 and C2.12 for trperiod, Lemma `lem:gen`. Compare the corrected rows
 on a single lifted strip over each path. Read the two positive turns before
 identifying inertia. Uniqueness of the untwisted unit limit fixes the
-correction on each prescribed section ray. Use `cal.paths` on the same path.
-This needs further decomposition. -/
+correction on each prescribed section ray. Use `cal.paths` on the same path. -/
 theorem compare_boundary :
     ∃ H : Family (D.M.edge P.chart.smooth_t D.h0) (X.pull D.l)
         (cal.R.pull (g.comp D.l)) (cal.frames h.square hu C),
       ∀ s, let w := sectionRay D.square v.ray s
         (H.M (D.s.lift s) w).B = v.change s ∧ (H.M (D.s.lift s) w).C = cal.C _ w := by
-  sorry
+  have first (s : (polyChart S τ).H.Mark)
+      (a : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval s)) :
+      ∃ B, Ends.Reads D X N U a B := by
+    obtain ⟨B, _, _, ok, _⟩ := Ends.crossing h hu sound per arith D a a (.refl _)
+    exact ⟨B, ok⟩
+  choose B hB using first
+  have turn (s) (a) := Ends.inertia h.square C
+    (fun _ _ _ _ p _ _ ha hb => Ends.move h hu sound per arith ha hb p) (hB s a)
+  have log (s) : (cal.frames h.square hu C s).D.val - 1 = N := by
+    change 1 + N - 1 = N
+    rw [add_sub_cancel_left]
+  let M (s : (polyChart S τ).H.Mark)
+      (a : MarkedRay D.M.star.U.H (D.M.edge P.chart.smooth_t D.h0) ((polyChart S τ).H.eval s)) :
+      (cal.frames h.square hu C s).Lift (X.pull D.l) (cal.R.pull (g.comp D.l)) a := {
+    B := B s a
+    C := cal.C s a
+    z := a.ray.z
+    u := fun i => (1 - a.ray.z i • N.map φ) *
+      ((B s a).val.map φ * ((X.pull D.l).P (a.lift i)).val)
+    v := fun i => (1 - a.ray.z i • (cal.T.val - 1).map φ) *
+      ((cal.C s a).val.map φ * ((cal.R.pull (g.comp D.l)).P (a.lift i)).val)
+    left := by
+      rw [log]
+      exact Eventually.of_forall fun i => Ends.restore h.square _ _
+    right := Eventually.of_forall fun i => Ends.restore (N := cal.T.val - 1) (by rw [← pow_two]; exact cal.sq) _ _
+    limU := by
+      change Tendsto _ _ (𝓝 (U (S.H.loc (D.π.lift s))))
+      rw [D.π.loc_lift]
+      exact hB s a
+    limV := cal.limit s a
+    plane := turn s a
+    legendre := cal.inertia s a }
+  have path (s t) (a b) (p : Path ((polyChart S τ).H.loc s) ((polyChart S τ).H.loc t)) :
+      ∃ q, p.Homotopic q ∧ Nonempty (PathLift (cal.frames h.square hu C) (M s a) (M t b) q) := by
+    obtain ⟨q, hq, R, G, cont, reg, tr⟩ := Ends.move h hu sound per arith (hB s a) (hB t b) p
+    refine ⟨q, hq, ⟨⟨R, cont, G, ?_, tr, cal.paths s t a b q⟩⟩⟩
+    intro i m hm
+    change _ = U (S.H.loc (D.π.lift m))
+    rw [D.π.loc_lift, hm]
+    exact reg i
+  refine ⟨⟨M, cal.W, fun _ => rfl, path⟩, fun s => ⟨?_, rfl⟩⟩
+  exact Ends.unique h.square hu (hB _ _) (Ends.section_reads per v s)
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneChart
