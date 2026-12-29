@@ -83,6 +83,15 @@ theorem cage_coordinate (C : Cage H) (hi : Complex.I ∈ H.E) (hc : C.cusp)
 
 variable {T : Type} [TopologicalSpace T] {P : MarkedLines T} {π : T → H.Pt}
 
+/-- Retain the marked CM action, location and loop condition. -/
+def Calibration (p : Placement C P (fun t => (π t).toRingHom))
+    (V : Coeff (line H.E).H Ix) (f : Pass C.W (line H.E).H)
+    (s : (line H.E).H.Mark) (J : LegendreFamily.Square ℚ) : Prop :=
+  coord s = Complex.I ∧ f.ψ ((line H.E).X () ^ 2) = -(C.w ^ 2) ∧
+    (∀ x ∈ P.landing, (line H.E).H.loc s = (line H.E).H.loc (f.lift (p.mark x))) ∧
+    CoversLoops (project (placed p) f) ∧
+    J ^ 2 = -1 ∧ CMAt (V.P s).val J ∧ Returns V s J
+
 /-- The panel, coefficient and pass are fixed before choosing an
 exponent, an arithmetic route or a marked radial lift. -/
 structure Actual (hi : Complex.I ∈ H.E)
@@ -90,24 +99,14 @@ structure Actual (hi : Complex.I ∈ H.E)
   V : Coeff (line H.E).H Ix
   spec : LegendreFamily.Spec V
   det : Determinant V
-  Z : Panel 2 (line H.E).H Ix
-  branches : BettiBranches Z
-  leg : IsLegendre Z
-  per : V.P = Z.P
-  ar : V.toArithmeticSystem = Z.toArithmeticSystem
+  aligned : Aligned V
   f : Pass C.W (line H.E).H
   projection : f.ψ ((line H.E).X ()) = algebraMap H.E C.B ⟨Complex.I,hi⟩ * C.w
-  square : f.ψ ((line H.E).X () ^ 2) = -(C.w ^ 2)
   coordinate : CurveAnchor.Legendre.Coordinate (CuspLine.edge C hc) f
   face : (CuspLine.edge C hc).base coordinate.u = algebraMap H.E H.A ⟨Complex.I,hi⟩
   s : (line H.E).H.Mark
-  point : coord s = Complex.I
-  anchor : ∀ x ∈ P.landing, (line H.E).H.loc s = (line H.E).H.loc (f.lift (p.mark x))
-  loops : CoversLoops (project (placed p) f)
   J : LegendreFamily.Square ℚ
-  complex : J ^ 2 = -1
-  sign : CMAt (V.P s).val J
-  stable : Returns V s J
+  calibration : Calibration p V f s J
   powers : ∀ a : ℕ, Installed p f V s J a
 
 /-- Use the projection of the CM block itself on the filled cage. -/
@@ -117,11 +116,11 @@ theorem actual (C : Cage H) (hi : Complex.I ∈ H.E)
     (pos : algebraMap H.E H.A ⟨Complex.I,hi⟩ ∈ C.holes)
     (neg : -algebraMap H.E H.A ⟨Complex.I,hi⟩ ∈ C.holes) :
     Nonempty (Actual hi p hc) := by
-  obtain ⟨V, f, s, J, spec, det, ⟨Z, br, leg, per, ar⟩, point, X, square, -, anchor,
+  obtain ⟨V, f, s, J, spec, det, aligned, point, X, square, -, anchor,
     loops, root, sign, stable, powers⟩ := installed C hi p hc aux pos neg
   obtain ⟨L, face⟩ := cage_coordinate C hi hc pos neg f X
-  exact ⟨⟨V, spec, det, Z, br, leg, per, ar, f, X, square, L, face, s, point, anchor,
-    loops, J, root, sign, stable, powers⟩⟩
+  exact ⟨⟨V, spec, det, aligned, f, X, L, face, s, J,
+    ⟨point, square, anchor, loops, root, sign, stable⟩, powers⟩⟩
 
 namespace Actual
 
@@ -136,7 +135,7 @@ theorem integral :
       (⟨ray, B⟩ : CurveAnchor.Corrected (CuspLine.edge C hc) Ix x)
       (A.spec.good.integral.pull A.f)) := by
   obtain ⟨⟨b, B⟩, eq, cusp⟩ := actual_integral A.spec A.det
-    ⟨A.Z, A.branches, A.leg, A.per, A.ar⟩ A.coordinate x ray
+    A.aligned A.coordinate x ray
   change b = ray at eq
   subst b
   exact ⟨B, cusp⟩
