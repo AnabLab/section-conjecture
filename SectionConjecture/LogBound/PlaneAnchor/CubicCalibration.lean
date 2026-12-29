@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.CuspCharacter
 import SectionConjecture.LogBound.PlaneAnchor.PencilBoundary
 import SectionConjecture.LogBound.PlaneAnchor.LegendreColumn
 import SectionConjecture.LogBound.CurveAnchor.MultiplierCoordinate
@@ -8,9 +9,10 @@ import SectionConjecture.LogBound.CurveAnchor.Endpoint
 
 At the strict section of the pencil there are two comparisons to make.
 A rational vanishing cycle gives a period in the ground field times the
-Tate period. The split node gives a rational cohomology class on every
-marked ray, fixed by transport on the arithmetic base. Both calculations
-use the geometric markings supplied by `calibrated_marked`.
+Tate period. For the second comparison we choose
+an auxiliary coefficient with an arithmetic invariant, twisting the
+panel and the coefficient by a common character. This keeps the
+geometric periods and Betti shifts of the calibrated family.
 -/
 set_option autoImplicit false
 noncomputable section
@@ -99,16 +101,10 @@ theorem correct_ray (F : CurveAnchor.Legendre.Frame X) (per : R.P = X.P)
         (𝓝[>] (0 : I)) (𝓝 F.A.C.val) := by
   sorry
 
-/-- Choose the sector panel and retain its split class at the original
-ray. Use `LegendreScale.calibrated_marked E`, retaining the geometric
-marking, the lattice and its arithmetic law. Only discard these witnesses
-after finding the class. In the special cubic the two branches have
-slopes ±i. Read the graph class by winding along the split neck with
-the two branches ordered. Compare the compatible dyadic covers on the
-tube to the finite probes on the same marked fibre. At each level the
-class pairs to one with a crossing and is fixed under inertia and under
-every arithmetic loop of the base.
-This needs further decomposition. -/
+/-- Choose the auxiliary panel and its coefficient at the original ray.
+The time coordinate has face unit one. Project the ray to the common
+chart and cancel the arithmetic action on the kernel by a character.
+The resulting class is rational in the original ray marking. -/
 theorem split_class [BettiMarkingLaws] [MarkedGeneratorLaws] [GriffithsVariation]
     [Cell.Frames.PeriodBC] [Cell.HBFinite] (hi : Complex.I ∈ E)
     (time : ∀ t, coord (g.lift t) = P.star.U.H.eval t (P.star.loc.ψ (P.p (MvPolynomial.X none)))) :
@@ -122,7 +118,20 @@ theorem split_class [BettiMarkingLaws] [MarkedGeneratorLaws] [GriffithsVariation
       (Y.tr _ _ a.inertia).val *ᵥ (ψ ∘ v) = ψ ∘ v ∧
       ∀ p, ((Y.toArithmeticSystem.pull D.k).tr _ _ ((r s).up (r s) p)).val *ᵥ
         (ψ ∘ v) = ψ ∘ v := by
-  sorry
+  obtain ⟨Z,R,hb,hz,hs,per,ar⟩ := LegendreScale.calibrated E
+  obtain ⟨F⟩ := CurveAnchor.Legendre.frame hz
+  obtain ⟨H,hH⟩ := time_coordinate D g time
+  let u := D.s.lift S.H.zero
+  let a := sectionRay D.square r S.H.zero
+  obtain ⟨B,change,_⟩ := correct_ray D g F per H hH u a
+  let Q : CurveAnchor.Legendre.Endpoint H F ((polyChart S τ).H.loc u) :=
+    { a := a, B := B, log := 0, exp := by rw [hH, map_one, Complex.exp_zero]
+      changes := change }
+  obtain ⟨Z',R',hb',hz',hs',per',ar',v,hv,fix,loops⟩ :=
+    normalized hb hz hs per ar Q hH (le_refl E)
+  refine ⟨Z',R',hb',hz',hs',per',ar',v,hv,fix,fun p => ?_⟩
+  exact (congrArg (fun A : GL Ix ℚ_[2] => A.val *ᵥ (ψ ∘ v))
+    (section_tr D.square r (R'.pull (g.comp D.l)).toArithmeticSystem S.H.zero S.H.zero p)).trans (loops _)
 
 /-- Propagate from one mark. Take `j = C₀ v` and `line s = (C s)⁻¹ j`
 using the pushed section rays. For any path from the base mark, apply
