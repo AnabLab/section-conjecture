@@ -1174,6 +1174,142 @@ theorem HasAnnularApproximants.of_pow_bound {p ℓ : ℕ} {W : ValuationSubring 
 
 end AnnularApproximants
 
+section LocalDegree
+
+open scoped Pointwise in
+/-- **Roots of values divide the local degree**, the last step of
+`exists_local_degree_of_genus_on_both_sides`: on passing to a Galois closure, the expansion
+factor divides the local degree (*The p-adic section conjecture* (6 October 2026), §4,
+`lem:stable-edge-root`). Let `Z` be a finite Galois extension of `K₀`, and `U` a rank-one
+valuation that is nontrivial on `K₀`. Suppose that the value of some `y ∈ Z` is not the value of
+an element of an intermediate field `Y`, while its `ℓ`-th power is the value of `b ∈ Y`. Then
+`ℓ` divides the order of the decomposition group of `U` on `Z`.
+
+Otherwise, let `d` be that order and `N` the product of the conjugates of `y` under the
+decomposition group. Its elements preserve the values on `Z`, so `U(N) = U(y) ^ d`, which is
+nonzero as `y ≠ 0` by `hnot` at `0`. Every automorphism of `Ω/K₀` that preserves `U` fixes `N`,
+so `N` lies in the closure of `K₀` (`mem_closure_of_decomposition_fixed`) and has the value of
+some `a ∈ K₀`. Writing `1 = s d + t ℓ` gives `U(y) = U(a ^ s b ^ t)`, with `a ^ s b ^ t ∈ Y`. -/
+theorem dvd_card_decompositionSubgroup_of_value_root [CharZero k] {U : ValuationSubring (Ω F)}
+    (hrU : IsCoatom U) (hn : ∃ a : K₀, (a : Ω F) ∉ U) {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (Z : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ Z] [IsGalois K₀ Z]
+    (Y : IntermediateField K₀ (Ω F)) {y b : Ω F} (hy : y ∈ Z) (hb : b ∈ Y)
+    (hpow : U.valuation y ^ ℓ = U.valuation b) (hnot : ∀ c ∈ Y, U.valuation y ≠ U.valuation c) :
+    ℓ ∣ Nat.card ((U.comap (algebraMap Z (Ω F))).decompositionSubgroup K₀) := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let : CharZero K₀ := charZero_of_injective_algebraMap (algebraMap F K₀).injective
+  let : Algebra.IsAlgebraic K₀ (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) K₀
+  let : IsAlgClosure K₀ (Ω F) := ⟨inferInstance, inferInstance⟩
+  let W := U.comap (algebraMap Z (Ω F))
+  let D := W.decompositionSubgroup K₀
+  let : Fintype D := Fintype.ofFinite D
+  let v := U.valuation
+  by_contra hdvd
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact hnot 0 Y.zero_mem rfl
+  -- The decomposition group preserves the values on `Z`.
+  have hpres (γ : D) (z : Z) (hz : z ∈ W) : γ.val z ∈ W := by
+    have he := ValuationSubring.smul_mem_pointwise_smul_iff (g := γ.val) (S := W) (x := z)
+    rw [MulAction.mem_stabilizer_iff.mp γ.property] at he
+    exact he.mpr hz
+  have hval (γ : D) (z : Z) :
+      v (algebraMap Z (Ω F) (γ.val z)) = v (algebraMap Z (Ω F) z) :=
+    (Standard.valuation_map_eq_iff (algebraMap Z (Ω F)) U (γ.val z) z).mpr
+      (Standard.valuation_apply_eq γ.val (hpres γ) (hpres γ⁻¹) z)
+  -- The product of the conjugates of `y` under the decomposition group.
+  let yZ : Z := ⟨y, hy⟩
+  let N : Z := ∏ γ : D, γ.val yZ
+  let n : Ω F := algebraMap Z (Ω F) N
+  have hN : v n = v y ^ Nat.card D := by
+    have hc : n = ∏ γ : D, algebraMap Z (Ω F) (γ.val yZ) := map_prod _ _ _
+    rw [hc, map_prod, Finset.prod_congr rfl fun γ _ ↦ hval γ yZ, Finset.prod_const,
+      Finset.card_univ, Nat.card_eq_fintype_card]
+    rfl
+  have hn0 : n ≠ 0 := by
+    intro h0
+    have h := hN
+    rw [h0, map_zero] at h
+    exact pow_ne_zero _ ((map_ne_zero v).mpr hy0) h.symm
+  -- It is fixed by every automorphism of `Ω/K₀` preserving `U`.
+  have hfix : ∀ σ : Gal(Ω F / K₀), σ • U = U → σ n = n := by
+    intro σ hσ
+    let δ : Z ≃ₐ[K₀] Z := σ.restrictNormal Z
+    have hU (x : Ω F) : x ∈ U ↔ σ⁻¹ x ∈ U := by
+      conv_lhs => rw [← hσ]
+      rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def]
+    have hδ : δ ∈ D := by
+      refine MulAction.mem_stabilizer_iff.mpr (SetLike.ext fun z ↦ ?_)
+      rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def,
+        ValuationSubring.mem_comap, ValuationSubring.mem_comap, hU (algebraMap Z (Ω F) z),
+        ← AlgEquiv.restrictNormal_commutes]
+      have hinv : δ⁻¹ = σ⁻¹.restrictNormal Z :=
+        (map_inv (AlgEquiv.restrictNormalHom (F := K₀) (K₁ := Ω F) Z) σ).symm
+      rw [hinv]
+    change σ (algebraMap Z (Ω F) N) = algebraMap Z (Ω F) N
+    rw [← AlgEquiv.restrictNormal_commutes]
+    congr 1
+    change δ (∏ γ : D, γ.val yZ) = ∏ γ : D, γ.val yZ
+    rw [map_prod]
+    exact Equiv.prod_comp (Equiv.mulLeft (⟨δ, hδ⟩ : D)) fun γ : D ↦ γ.val yZ
+  -- So it has the value of an element of `K₀`.
+  let := Valued.mk' U.valuation
+  have hcl : n ∈ closure (Set.range (algebraMap K₀ (Ω F))) :=
+    mem_closure_of_decomposition_fixed U hrU hn n hfix
+  let B : Set (Ω F) := {z | v.restrict (z - n) < v.restrict n}
+  have hB : IsOpen B :=
+    (Valued.isOpen_ball (Ω F) (v.restrict n)).preimage (continuous_id.sub continuous_const)
+  have hnB : n ∈ B := by
+    change v.restrict (n - n) < v.restrict n
+    rw [v.restrict_lt_iff, sub_self, map_zero]
+    exact (Valuation.pos_iff _).mpr hn0
+  obtain ⟨_, ha, a, rfl⟩ := (mem_closure_iff.mp hcl) B hB hnB
+  have haN : v (algebraMap K₀ (Ω F) a) = v n := v.map_eq_of_sub_lt (v.restrict_lt_iff.mp ha)
+  -- Bézout.
+  obtain ⟨s, t, hst⟩ : IsCoprime (Nat.card D : ℤ) (ℓ : ℤ) :=
+    Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd hℓ).mpr hdvd).symm
+  apply hnot (algebraMap K₀ (Ω F) a ^ s * b ^ t)
+    (mul_mem (zpow_mem (Y.algebraMap_mem a) s) (zpow_mem hb t))
+  have hvy : v y ≠ 0 := (map_ne_zero v).mpr hy0
+  calc v y = v y ^ (s * (Nat.card D : ℤ) + t * ℓ) := by rw [hst, zpow_one]
+    _ = (v y ^ Nat.card D) ^ s * (v y ^ ℓ) ^ t := by
+      rw [zpow_add₀ hvy, mul_comm s, mul_comm t, zpow_mul, zpow_mul, zpow_natCast,
+        zpow_natCast]
+    _ = v (algebraMap K₀ (Ω F) a ^ s * b ^ t) := by
+      rw [map_mul, map_zpow₀, map_zpow₀, hpow, ← hN, ← haN]
+
+/-- **Residue genus in finite extensions.** For `Y ≤ Y'` finite over `K₀` and any valuation `V`,
+the residue curve of `V` on `Y'` has genus at least that on `Y`. This is the step "its residue
+curve at the restriction of `V₁` dominates that of `Y₁`" in
+`exists_etale_root_of_genus_on_both_sides`, for `lem:etale-collars` in §4 of *The p-adic section
+conjecture* (6 October 2026).
+
+The residue field of the constants `k̄` is algebraically closed, and the residue field of `V` on
+`Y'` is finite over that on `Y`. If the residue field on `Y` is algebraic over that of the
+constants, the two agree and the genus is `0`. Otherwise both residue fields are function fields
+of one variable over it (Abhyankar's inequality in the case of equality: Bourbaki, *Commutative
+Algebra*, VI, §10, no. 3, Corollary 1). In the application `V` restricts to the `p`-adic
+valuation of `k̄`, so they have characteristic `p`, and `genus_le_genus` (characteristic `0`)
+does not apply. The genus does not decrease in finite extensions of function fields over a
+perfect field: by the Hurwitz genus formula for separable extensions (Stichtenoth, *Algebraic
+Function Fields and Codes*, Theorem 3.4.13; `WeilCurves.FunctionField.riemannHurwitz`), and as a
+finite purely inseparable extension of a function field over a perfect field is a Frobenius
+twist `K^{1/p^m}`, of the same genus (ibid., §3.10; `Curves.genus_eq_of_isFrobeniusTwist`). If
+`V` is trivial on `Y`, this is `genus_le_genus`. Finiteness of `Y'` is needed: `genus` takes junk
+values on infinite algebraic extensions.
+
+This needs further decomposition. Its standard inputs, the monotonicity of the genus over a
+perfect field and the dichotomy for the residue fields of the valuations of a function field of
+one variable, belong under `SectionConjecture/Standard/` in their usual form. -/
+theorem residueGenus_le_of_le [CharZero k] (hF : IsCurveFunctionField k F)
+    {Y Y' : IntermediateField K₀ (Ω F)} (hYY' : Y ≤ Y') [FiniteDimensional K₀ Y']
+    (V : ValuationSubring (Ω F)) :
+    residueGenus (constantsHom Y) (V.comap (algebraMap Y (Ω F))) ≤
+      residueGenus (constantsHom Y') (V.comap (algebraMap Y' (Ω F))) := by
+  sorry
+
+end LocalDegree
+
 end SectionConjecture.Phase2
 
 namespace SectionConjecture.Phase2
@@ -1233,6 +1369,58 @@ theorem exists_value_root_of_decomposition_order [CharZero k]
   obtain ⟨y, hy⟩ := exists_value_root_of_local_action ι v σ hℓ hσ hσne hunit hv hc _ hgen a
   exact ⟨y, y.property, hy⟩
 
+/-- **Expansion factors on a stable node annulus**, *The p-adic section conjecture* (6 October
+2026), §4, `lem:stable-edge-root` (lines 69–188 of `04-tame-roots.tex`) with
+`lem:annular-unit`, at the irrational level of `lem:etale-collars`. Let `E` be a finite Galois
+étale cover of `X_k̄` whose residue curves at the restrictions of `V₁` and `V₂`, on the levels
+`x₁ < x < x₂`, have genus at least `2`. Then a finite étale cover `Y` contains an element `y`
+whose value at `U` is an `ℓ`-th root of the value of an element `b` of `E`, but is not the value
+of an element of `E`. So on the compositum `Y E`, the ramification index of `U` over `E` is
+divisible by `ℓ`.
+
+As explained for `exists_etale_root_of_genus_on_both_sides`: by `huniq` the level `v(u) = x` is a
+single point `ξ`, so its two sides `v(u) < x` and `v(u) > x` are connected. By conjugation, every
+point of `E` above the restrictions of `V₁` and `V₂` to `K₀` has positive genus, and the
+component of the inverse image of each side through a branch of the restriction `ξ'` of `U` to
+`E` maps onto that side. So `ξ'` lies on an open edge of the stable skeleton of `E`, in a node
+annulus with coordinate `S`. By `lem:stable-edge-root`, a finite étale cover extracts an `ℓ`-th
+root `R` of `S` on the whole inverse image of that annulus, and it descends to `k̄` (SGA 1,
+Exposé X, Corollary 1.8). By `lem:annular-unit`, near `ξ'` every function of `E` is a constant
+times a power of `S` times a principal unit, and the value of `S` at `ξ'` is not the value of a
+constant, as `ξ'` has type three. So the values of `E` at `ξ'` are the values of constants times
+powers of the value of `S`, and the value of `R` is not among them. The function fields are dense
+in the completed residue fields, so `b ∈ E` and `y ∈ Y` can be taken with the values of `S` and
+`R`.
+
+This needs further decomposition, for example into: the value groups at an irrational level (for
+`D` finite over `K₀`, those of the constants and one more generator); the skeleton step;
+`lem:stable-edge-root` as a cover with expansion factor `ℓ` above the edge (O. Amini, M. Baker,
+E. Brugallé, J. Rabinoff, *Lifting harmonic morphisms I*, Res. Math. Sci. 2 (2015), Theorem 7.7);
+and the descent to `k̄`. -/
+theorem exists_etale_expansion_of_genus_on_both_sides [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (u : K₀) (hu : (u : Ω F) ∉ Kbar k F)
+    (x : ℝ) (hxi : Irrational x)
+    (huniq : ∀ V V', AtCollarLevel p W u x V → IsCoatom V → AtCollarLevel p W u x V' →
+      IsCoatom V' → V.comap (algebraMap K₀ (Ω F)) = V'.comap (algebraMap K₀ (Ω F)))
+    (x₁ x₂ : ℝ) (hx₁ : 0 < x₁) (hx₁x : x₁ < x) (hxx₂ : x < x₂)
+    (V₁ V₂ : ValuationSubring (Ω F)) (hV₁ : AtCollarLevel p W u x₁ V₁) (hr₁ : IsCoatom V₁)
+    (hV₂ : AtCollarLevel p W u x₂ V₂) (hr₂ : IsCoatom V₂)
+    (E : IntermediateField K₀ (Ω F)) (hE : FiniteDimensional K₀ E) (hgal : IsGalois K₀ E)
+    (het : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ E, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom E) (V₁.comap (algebraMap E (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom E) (V₂.comap (algebraMap E (Ω F))))
+    (U : ValuationSubring (Ω F)) (hU : AtCollarLevel p W u x U) (hrU : IsCoatom U) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∃ y ∈ Y, ∃ b ∈ E, U.valuation y ^ ℓ = U.valuation b ∧
+        ∀ c ∈ E, U.valuation y ≠ U.valuation c := by
+  sorry
+
 /-- **Local degree on a stable edge**, *The p-adic section conjecture*
 (6 October 2026), §4, `lem:stable-edge-root` (lines 69–190 of
 `04-tame-roots.tex`), at the irrational level of `lem:etale-collars`.
@@ -1247,7 +1435,10 @@ metrized complex in `lem:stable-edge-root` has expansion factor `ℓ` there
 closure, the expansion factor divides the local degree, the order of the
 decomposition group. One such factor at the chosen point suffices.
 
-This needs further decomposition. -/
+The three steps are `residueGenus_le_of_le` (the residue curves of the Galois closure),
+`exists_etale_expansion_of_genus_on_both_sides` (the stable edge and its cover) and
+`dvd_card_decompositionSubgroup_of_value_root` (the expansion factor divides the local
+degree). -/
 theorem exists_local_degree_of_genus_on_both_sides [CharZero k]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -1272,7 +1463,36 @@ theorem exists_local_degree_of_genus_on_both_sides [CharZero k]
       (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
         ∀ y ∈ Y, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
       ℓ ∣ Nat.card ((U.comap (algebraMap Y (Ω F))).decompositionSubgroup K₀) := by
-  sorry
+  have := hY₁
+  have := hY₂
+  let Y₀ : Bool → IntermediateField K₀ (Ω F) := fun i ↦ cond i Y₁ Y₂
+  have hY₀ : ∀ i, FiniteDimensional K₀ (Y₀ i) := fun i ↦ by cases i <;> assumption
+  have het₀ : ∀ i, ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ Y₀ i, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F) := fun i ↦ by
+    cases i <;> assumption
+  obtain ⟨_, hCfix⟩ := finite_compositum_fixed_by_inertia_powers Y₀ 1 hY₀ fun i ↦
+    have := hY₀ i
+    inertia_pow_fixes_of_index hF fun P V hV y hy ↦ by simpa using het₀ i P V hV y hy
+  obtain ⟨E, hCE, hEfin, hEgal, hEfix⟩ := exists_galois_fixed_by_inertia_powers _ 1 hCfix
+  have hEet : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ E, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F) := fun P V hV y hy ↦ by
+    simpa using horizontal_index_of_inertia_pow_fixes hF hEfix P V hV y hy
+  have h₁ : Y₁ ≤ E := (le_iSup Y₀ true).trans hCE
+  have h₂ : Y₂ ≤ E := (le_iSup Y₀ false).trans hCE
+  obtain ⟨Y', hY', hY'et, y, hy, b, hb, hpow, hnot⟩ :=
+    exists_etale_expansion_of_genus_on_both_sides p k F hF hg W hW hp hr ℓ hℓ ho hne u hu x hxi
+      huniq x₁ x₂ hx₁ hx₁x hxx₂ V₁ V₂ hV₁ hr₁ hV₂ hr₂ E hEfin hEgal hEet
+      (hg₁.trans (residueGenus_le_of_le hF h₁ V₁)) (hg₂.trans (residueGenus_le_of_le hF h₂ V₂))
+      U hU hrU
+  have := hY'
+  obtain ⟨Z, hYZ, hZfin, hZgal, hZfix⟩ := exists_galois_fixed_by_inertia_powers Y' 1
+    (inertia_pow_fixes_of_index hF fun P V hV y hy ↦ by simpa using hY'et P V hV y hy)
+  have hn : ∃ a : K₀, (a : Ω F) ∉ U :=
+    ⟨⟨_, IntermediateField.subset_adjoin F _ ((p : Kbar k F)⁻¹).2⟩, fun h ↦
+      hp (by simpa using (hU.1 ((p : Kbar k F)⁻¹)).mp h)⟩
+  exact ⟨Z, hZfin, fun P V hV z hz ↦ by
+      simpa using horizontal_index_of_inertia_pow_fixes hF hZfix P V hV z hz,
+    dvd_card_decompositionSubgroup_of_value_root hrU hn hℓ Z E (hYZ hy) hb hpow hnot⟩
 
 /-- **Roots on stable node annuli**, *The p-adic section conjecture* (6 October 2026), §4,
 `lem:stable-edge-root`, with `lem:annular-unit`, for the annulus around an irrational level.
