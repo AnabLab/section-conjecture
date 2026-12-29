@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusLevels.RequestTrials
+import SectionConjecture.LogBound.TorusLevels.CommonCast
 import SectionConjecture.LogBound.TorusLevels.GateTrial
 
 /-!
@@ -176,7 +177,11 @@ with the original alternative and reading to `trials_of_picks`. -/
 theorem trials_of_requests (hi : i ∈ R.domain)
     (live : RequestTrialsAt b φ q u₀ M y book σ R hi alt) :
     TrialsAt b φ q u₀ M y book σ R hi alt := by
-  sorry
+  let := place.valuation
+  intro thin₁ out hm hsq matched K η mult eq et eu T sam _ _ p₀ A es ea
+  obtain ⟨I, tails, hη, herr, ht, run⟩ := live thin₁ out hm hsq matched eq et eu sam A es ea
+  exact ⟨I, tails, hη, herr, ht,
+    PreparedPlan.Entries.RequestTrials.live _ hm hsq alt I tails hη herr ht _ A _ _ _ run⟩
 
 end GateSequence
 end

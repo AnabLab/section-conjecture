@@ -106,7 +106,39 @@ theorem read_issued_spins
         (m.toRegisterModel.recast diskCap width).Rep (v.at z α)
           (untwist (dyGL T) ((Active.measure m hβ).run B₀
             ((Y θ).shift ☆(-b₀.move (j₀ ^ 2))))) := by
-  sorry
+  eventually M =>
+  intro _ _ _ _ i c β m hβ width p _ F G H T arena b₀ j₀ B₀ K k Y onto chart valid measured
+    ν θ z α v
+  obtain ⟨U, out, s, emit, reset, good, read⟩ := measured ν
+  obtain ⟨K', v', e', page, hx⟩ := emit
+  have cap : diskCap.width = ☆(GridInputs.cap.width) := by
+    rw [‡diskCap_width_eq]
+    transfer
+    exact GridInputs.width.symm
+  have scale : k = ☆((j₀ ^ 2 : ℕ) : ℝ) := by
+    unfold k j₀
+    transfer +merge
+    rfl
+  have low : Limited (level (sLog k) ☆(-b₀.move (j₀ ^ 2))) := by
+    rw [‡(level_move b) j₀ scale m.huge_k]
+    exact Limited.map_real realEmbed _
+  have notes : (fun l : ★Spin => out (spinSong (A := fun i => (a i).c.fuel.A) W g ℓ i (ν, l))) =
+      fun l : ★Spin => inputs (a := ☆((a i).c.fuel.A)) v' e' ☆(GridInputs.cap.width)
+        ☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
+          ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) := by
+    funext l
+    rw [hx, cap]
+    refine congrArg (inputs (a := ☆((a i).c.fuel.A)) v' e' ☆(GridInputs.cap.width)) ?_
+    unfold spinSong atSong
+    transfer +merge
+    rfl
+  rw [notes] at read
+  have h := ‡(marked_reading r pages b w D W g d₀ φ C q j graph rel) i v' e' page onto chart ν
+    (r₀ := m.toRegisterModel.recast diskCap width) (Active.measure m hβ)
+    (fun l : ★Spin => ☆(swirl ((ℓ i).S true) l)) (fun l : ★Spin => ☆(rootAngle (ℓ i) l))
+    Y (fun _ => 1) T s valid good (fun _ => Both.one) low reset read θ
+  rw [one_mul] at h
+  exact h
 
 variable (C' : ℕ → ℝ) (ε κ : ℝ)
     (Pt : ∀ i, (a i).c.fuel.A (Band.regionWire (b.band (w i)) D).X)
