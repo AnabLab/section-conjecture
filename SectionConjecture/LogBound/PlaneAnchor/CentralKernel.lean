@@ -51,6 +51,7 @@ theorem enough_attachments (gen : Function.Injective (H.eval s₀)) : W.EnoughAt
   have inj : Function.Injective fun e => H.eval s₀ ∘ W.ν e := by
     intro e e' h
     refine S.node₀ e e' (SFT.basePt x) (W.m.hom.pt_bijective.1 ((model W.a).injective_incl _ ?_))
+    have h : (H.loc s₀).toRingHom ∘ W.ν e = (H.loc s₀).toRingHom ∘ W.ν e' := h
     exact (rep e).unique (h ▸ rep e')
   -- The tree attachment P is on the joining line.
   have tree : H.eval s₀ (W.ν (.inr ()) 0) = 0 := by
@@ -65,8 +66,9 @@ theorem enough_attachments (gen : Function.Injective (H.eval s₀)) : W.EnoughAt
       (by simp [Fin.coe_succEmb, Fin.range_succ])
   -- Count the labels on the line and drop P.
   have card : Fintype.card {i : G // H.eval s₀ (W.ν (.inl i) 0) = 0} = d - 2 := by
-    have h := NodalForm.card_line W.node inj fun t ht => by
-      rw [Function.comp_apply, W.line t ht, map_zero]
+    have h : Fintype.card {e // H.eval s₀ (W.ν e 0) = 0} = d - 1 :=
+      NodalForm.card_line (v := fun e => H.eval s₀ ∘ W.ν e) W.node inj fun t ht => by
+        rw [Function.comp_apply, W.line t ht, map_zero]
     have one : Fintype.card {u : Unit // H.eval s₀ (W.ν (.inr u) 0) = 0} = 1 :=
       Fintype.card_eq_one_iff.mpr ⟨⟨(), tree⟩, fun _ => rfl⟩
     rw [Fintype.card_congr (Equiv.subtypeSum (p := fun e => H.eval s₀ (W.ν e 0) = 0)),
