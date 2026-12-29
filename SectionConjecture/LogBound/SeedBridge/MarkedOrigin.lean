@@ -65,8 +65,8 @@ structure MarkedOrigin (X : SectorInputs U hh hinj) where
   logs : ∀ j, let v := (rescale (X.hz j)).comp (unitMap (X.hz j));
     DetectedBox (n := FI.of (Fin 2)) ((fourPanel (X.hz j)).pull (X.p.comp (X.f.comp g)))
       v.β (v.dR.map (X.p.comp (X.f.comp g)).ψ)
-  tests : Tests (Listed D curve.system (.id D) (fun j => (logs j).system) (fun _ => .id D))
-  share : SharedReturns (Listed D curve.system (.id D) (fun j => (logs j).system)
+  tests : Tests (show Generators (initialDesk D) from Listed D curve.system (.id D) (fun j => (logs j).system) (fun _ => .id D))
+  share : SharedReturns (show Generators (initialDesk D) from Listed D curve.system (.id D) (fun j => (logs j).system)
     (fun _ => .id D)) curve.system (.id D)
   Q : Panel 2 D (Unit ⊕ Fin h₀)
   boundary : let q := X.p.comp (X.f.comp g);
@@ -100,7 +100,7 @@ set_option maxHeartbeats 400000 in
 theorem SectorInputs.origin (X : SectorInputs U hh hinj) (positive : 0 < h₀) :
     Nonempty (MarkedOrigin X) := by
   obtain ⟨b, x, hb, hx, same, M, D, field, g, inlet, unit, mark, read, alg,
-    ⟨i, T, jet, coord, row⟩, curve, logs, _, _, tests, share, rest⟩ :=
+    i, T, jet, coord, row, curve, logs, _, _, tests, share, rest⟩ :=
     marked_sector_displays.{0, 0, 0} U X.A X.hL X.D₀ X.p₀ X.bij X.frac₀ X.cart X.e X.hgen hh
     hinj X.orig X.hσ X.α X.φ X.hφ X.y X.hy X.ht X.p X.hp X.Y X.C₀ X.R X.m X.sound X.growth X.w X.d
     X.W X.Fil X.hz X.hi X.ak X.f X.he X.hf X.fourA X.fourY X.u X.hu X.ay

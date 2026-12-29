@@ -175,7 +175,7 @@ theorem stage_tables (alg : ∀ w : Kd, IsAlgebraic K w.val)
       (IsScalarTower.algebraMap_eq K K₁ ℂ).symm
   obtain ⟨depth, ⟨boxes⟩⟩ := S.exists_boxes hε
   obtain ⟨G₀⟩ := displays_at_centre plans cmp e fibre fee shadow
-  obtain ⟨T, hT⟩ := CodeSeed.tables G₀
+  obtain ⟨T, hT⟩ := CodeSeed.tables B σ e G₀
   refine ⟨{
     K₁ := K₁, fieldK₁ := inferInstance, algK₁ := inferInstance, finK₁ := fd
     B₀ := B₀, δ₀ := δ₀, e₁ := e₁, hz := ⟨hz⟩
