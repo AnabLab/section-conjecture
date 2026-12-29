@@ -50,6 +50,53 @@ def RoutedCM (H : Holes P y) (s : V.family.Normalized O) (z : ι → O.R)
             ∀ (F₀ : IntermediateField ℚ k) [FiniteDimensional ℚ F₀]
               (Z : A → Polynomial B.ring), S.Descended boxes r F₀ Z
 
+section Interpolation
+
+open PeriodFlags TorusCharts.GenericData LegendreBlock.Sections
+
+variable [Algebra.IsAlgebraic ℚ k] [DiscreteTopology B.Fibre]
+    {F Ω K' R J : Type} [Field F] [CharZero F] [Field Ω] [CharZero Ω]
+    [Field K'] [Algebra K' Ω] [CommRing R] {h d r : ℕ} {S : FlagData F h}
+    {T : FrameData S d r} {θ : F →+* Ω} {xb : J → Ω}
+    {ρ : R →+* K'} {base : R →+* B.ring}
+    {e : B.ring →+* markingField K' (entries T θ xb)}
+    {τ : Set (MvPolynomial (ListIndex h d r J (Index h)) R)}
+    (v : TorusCharts.GenericData.Reading ρ (entries T θ xb) base e τ)
+    (u : MvPolynomial (ListIndex h d r J (Index h)) R)
+    (hu : generic ρ (entries T θ xb) u ^ 2 = -1)
+    (sub : MarkedCharts.lineTests (cmListed u) 1 ⊆ τ)
+
+/-- Once the centre is fixed, only interpolation on its enlarged
+punctured line is needed to install the two families of generators. -/
+private theorem routedCM_of_interpolation (hB : Nonempty B.Fibre)
+    (H : Holes (cmLine v u hu sub) (LegendreBlock.Sections.coord v))
+    (s : V.family.Normalized O) (z : ι → O.R) (i : Fin (n + (model G).dim))
+    (routes : ∀ (σ : k →+* ℂ) {w : ℂ} {target : Fin h × Bool × CMNames → Unit}
+      (P : (LineData.ofPunctured (B := B) (cmLine v u hu sub) H.cusp).Paths σ w target)
+      {ε : ℝ}, 0 < ε →
+      let paths := P.routes
+      ∃ (m : ℕ) (boxes : PathBoxes paths.path paths.patches ε (m + 2))
+        (r : (paths.diagram boxes).OnCover s z σ),
+        (∀ q : Option Unit,
+          r.w (.inl q) = v.atMap (RingHom.id _) (LineData.cuspAux q) ∧
+          r.w (.inl q) = q.elim 0 (fun _ => 1)) ∧
+        IsUnit ((r.P.values.coord i).val - 1) ∧ r.P.values.atOrigin i ≠ 1 ∧
+        ∃ δ > 0, paths.Follows boxes r δ) :
+    RoutedCM (B := B) H s z i := by
+  intro σ E _ pair
+  let cont : ∀ t : B.ring, Continuous (fun x : B.Fibre => σ (x t)) :=
+    fun _ => continuous_of_discreteTopology
+  refine ⟨cont, ?_⟩
+  filter_upwards [Centre.eventually_avoids_holes (B := B) (cmLine v u hu sub) σ] with w hw
+  obtain ⟨S₀⟩ := ChosenCM.exists_of_clear H σ cont pair (w : ℂ) hw
+  refine ⟨S₀, fun ε hε => ?_⟩
+  obtain ⟨m₀, boxes, cover, fixed, unit', ne, δ, hδ, follows⟩ := routes σ S₀.paths hε
+  refine ⟨m₀, boxes, cover, fun t => (fixed t).2, unit', ne, ⟨δ, hδ, follows⟩, ?_⟩
+  intro F₀ _ Z
+  exact cm_install v u hu sub hB S₀ boxes cover (fixed none).2 F₀ Z
+
+end Interpolation
+
 end TraceCharts.BlockModel
 
 namespace LegendreBlock.Sections
@@ -157,19 +204,9 @@ theorem Setup.cm_routed_spread (e : Setup l) (a : U.At 0)
   have flag := spreadFlag v (Set.subset_union_right.trans keep)
   refine ⟨u, τ, hu, sub, B, v, H, finite, Set.subset_union_left.trans keep, flag,
     fun x _ h => v.zero_iff x.toRingHom h, hT, unit, hB, card, pos, neg, sq, ?_⟩
-  change RoutedCM (B := B) H l.sectionAtZero (fun g : e.Y => g.val) i
-  intro σ E _ pair
-  let cont : ∀ t : B.ring, Continuous (fun x : B.Fibre => σ (x t)) :=
-    fun _ => continuous_of_discreteTopology
-  refine ⟨cont, ?_⟩
-  filter_upwards [Centre.eventually_avoids_holes (B := B) (cmLine v u hu sub) σ] with w hw
-  obtain ⟨S₀⟩ := ChosenCM.exists_of_clear H σ cont pair (w : ℂ) hw
-  refine ⟨S₀, fun ε hε => ?_⟩
-  obtain ⟨m₀, boxes, cover, fixed, unit', ne, δ, hδ, follows⟩ :=
-    routes (cmLine v u hu sub) H.cusp H.aux σ S₀.paths hε
-  refine ⟨m₀, boxes, cover, fun t => (fixed t).2, unit', ne, ⟨δ, hδ, follows⟩, ?_⟩
-  intro F₀ _ Z
-  exact cm_install v u hu sub hB S₀ boxes cover (fixed none).2 F₀ Z
+  exact routedCM_of_interpolation (B := B) v u hu sub hB H l.sectionAtZero
+    (fun g : e.Y => g.val) i
+    (routes (A := Fin h × Bool × CMNames) (cmLine v u hu sub) H.cusp H.aux)
 
 end TorusSelection
 end SectionConjecture.LogBound
