@@ -1,3 +1,5 @@
+import SectionConjecture.Standard.KunnethDimension
+import SectionConjecture.Standard.LineBundleGluing
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.EulerBasic
 import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Basic
 
@@ -16,25 +18,24 @@ namespace SectionConjecture.Standard.Rosati
 variable {k : Type} [Field k] {X Y Z : Scheme.{0}}
   {f : X ⟶ Sp k} {g : Y ⟶ Sp k} [IsProper f] [IsProper g] {p : Z ⟶ X} {q : Z ⟶ Y}
 
-/-- **Standard result.** Numerical Künneth formula for line bundles on proper schemes
+/-- Numerical Künneth formula for line bundles on proper schemes
 over a field, Stacks Project, Lemma 33.29.1 (Tag 0BED). This gives the product calculation
 in van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of Theorem (9.11),
 used for Rosati positivity in §2, `lemma:real-calculus`, of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026).
 
-The pullback identifies `Z` with the product over `k`. By Künneth, the degree `n`
-cohomology of the external product is the direct sum of `Hⁱ(X, L) ⊗ₖ Hʲ(Y, M)`
-over `i + j = n`. Properness makes these spaces finite dimensional, so taking
-dimensions gives the sum of products.
-
-Searched Mathlib, TauCeti, openai/math, Stacks and this project. In openai/math,
-`Scheme.OKunneth.qcqs` in `FunctionFieldBSD.InfinitesimalLifting.Kun` treats the
-structure sheaf. `StacksFrontier.AlgebraicGeometry.Cohomology.CechKunneth.KunnethFormula`
-uses a different sheaf cohomology model from `ModSh.h`. This needs further decomposition. -/
+On affine opens of `X` with a frame of `L`, flat base change gives the Künneth
+isomorphism. Mayer–Vietoris glues these isomorphisms over `X`. Properness makes
+the cohomology of each factor finite dimensional, so counting the finite tensor
+basis in total degree `n` gives the sum of products. -/
 theorem h_external_product (hp : IsPullback p q f g) (L : X.Line) (M : Y.Line) (n : ℕ) :
     (p.lineMap L * q.lineMap M).toMod.h (p ≫ f) n =
       ∑ ij ∈ Finset.antidiagonal n, L.toMod.h f ij.1 * M.toMod.h g ij.2 := by
-  sorry
+  have := f.noetherian_dom
+  have := g.noetherian_dom
+  exact h_of_kunneth (f := f) (g := g) (t := p ≫ f)
+    (P := (p.lineMap L * q.lineMap M).toMod) (pair := LineCross.cross p q L M)
+    L.fp M.fp (LineCross.qcqs hp rfl L M) n
 
 /-- Multiplicativity of the Euler characteristic for the external product, as used
 for `L` and its inverse in van der Geer–Moonen, *Abelian Varieties*, proof of (9.11). -/
