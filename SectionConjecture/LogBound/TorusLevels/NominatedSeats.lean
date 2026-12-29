@@ -67,7 +67,7 @@ variable {L q P C A}
 open JointPlan.Centres MarkedWires TorusLevels.PriceSequence
 
 local notation "scale₀" => Flags.Survey.Schedule.scale (Register.schedule u r.round)
-local notation "rounded" => (Register.retained u r.round).k
+local notation "rounded" => Scales.Rounded.k (Register.retained u r.round)
 local notation "slope₀" => (fun j => (q.σ j : ℝ))
 
 /-- Trwindow 92–122 and trrank 293–360, with the simultaneous markings of
@@ -97,7 +97,8 @@ theorem NominatedFrame.near_original {R₀ : ℕ}
     ordinary.nearSplit H gr nom.room nom.ranged nom.full nom.reads
   filter_upwards [near, nom.full, nom.reads] with i hi full read
   refine ⟨hi, ?_⟩
-  intro x mc ma hc₀ ha₀ levels
+  intro x mc ma hc₀ ha₀
+  let levels := (W.shape.format width).levels r.window.lambda₀
   have flags := read x (Set.eq_univ_iff_forall.mp full x)
   exact ⟨FullLift.original_of_split Y.g frame.common levels P rounded slope₀ i
       _ _ mc.marking mc.ω hc₀ flags.1,
