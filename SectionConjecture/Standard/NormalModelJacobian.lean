@@ -22,9 +22,11 @@ variable {K : Type} [Field K]
 
 /-- The Albanese property at a rational point over the original field, after removing
 the two identity base changes in the Abel–Jacobi system. -/
-private theorem exists_ground_albanese (C : SmoothProjCurve K) (𝒥 : C.AbelJacobiSystem)
+theorem SmoothProjCurve.isAlbanese_ground (C : SmoothProjCurve K) (𝒥 : C.AbelJacobiSystem)
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver) :
-    ∃ a : C.toOver ⟶ 𝒥.J.toOver, AbelianVariety.IsAlbanese x a := by
+    AbelianVariety.IsAlbanese x ((baseChangeSelfIso C.toOver).inv ≫
+      𝒥.abelJacobi K (x ≫ (baseChangeSelfIso C.toOver).inv) ≫
+      (baseChangeSelfIso 𝒥.J.toOver).hom) := by
   let eC : C.toOver ≅ C.baseChange K := (baseChangeSelfIso C.toOver).symm
   let eJ : (𝒥.J.baseChange K).toOver ≅ 𝒥.J.toOver := baseChangeSelfIso 𝒥.J.toOver
   have heJ : η[(𝒥.J.baseChange K).toOver] ≫ eJ.hom = η[𝒥.J.toOver] := by
@@ -43,19 +45,25 @@ private theorem exists_ground_albanese (C : SmoothProjCurve K) (𝒥 : C.AbelJac
         rw [Hom.toOverHom_comp, Hom.toOverHom_equivPointed_symm_apply,
           Hom.toOverHom_equivPointed_symm_apply, Hom.toOverHom_id]
         exact eJ.inv_hom_id) }
-  exact ⟨_, isAlbanese_iso_comp eC (x₀' := x) rfl
-    ((𝒥.isAlbanese K (x ≫ eC.hom)).of_iso E)⟩
+  exact isAlbanese_iso_comp eC (x₀' := x) rfl
+    ((𝒥.isAlbanese K (x ≫ eC.hom)).of_iso E)
+
+private theorem exists_ground_albanese (C : SmoothProjCurve K) (𝒥 : C.AbelJacobiSystem)
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver) :
+    ∃ a : C.toOver ⟶ 𝒥.J.toOver, AbelianVariety.IsAlbanese x a := by
+  exact ⟨_, C.isAlbanese_ground 𝒥 x⟩
 
 open JacobianExistence
 
-/-- Identify a pointed Picard representative with the given Jacobian by uniqueness of
-the Albanese variety. The model of the curve may differ by an isomorphism. -/
-theorem SmoothProjCurve.exists_picZeroIso_of_iso (C : SmoothProjCurve K)
-    (𝒥 : C.AbelJacobiSystem) (Y : SchFT K) [Smooth Y.π] [IsProper Y.π]
-    [GeometricallyConnected Y.π] (hd : ∀ z, Y.π.rdim z = 1) (e : Over.mk Y.π ≅ C.toOver)
-    {q : PicCore.star K ⟶ Y} {D : AGp (Sp K)} (hD : D.AbVar)
-    {P : PicCore.Lines Y (PicCore.over D.alg)} (r : PicCore.RepresentsZero Y q D P) :
-    ∃ θ : D.over ≅ (ofTC 𝒥.J).sch, IsMonHom θ.hom := by
+/-- The isomorphism from a pointed Albanese variety to the Picard representative
+identifies the given map with the one classifying the normalized Abel family. -/
+theorem exists_abel_iso {Y : SchFT K} [Smooth Y.π] [IsProper Y.π] [GeometricallyConnected Y.π]
+    (hd : ∀ z, Y.π.rdim z = 1) {q : PicCore.star K ⟶ Y} {D : AGp (Sp K)} (hD : D.AbVar)
+    {P : PicCore.Lines Y (PicCore.over D.alg)} (r : PicCore.RepresentsZero Y q D P)
+    {J : AbelianVariety K} {j : PicCore.over Y ⟶ J.toOver}
+    (hj : AbelianVariety.IsAlbanese (Over.homMk q.hom q.over : 𝟙_ (Over (Sp K)) ⟶ PicCore.over Y) j) :
+    ∃ e : J.toOver ≅ D.over, IsMonHom e.hom ∧
+      PicCore.specializeLine Y (j ≫ e.hom) P = abelFamily Y q := by
   have hn : PicCore.Neutral Y (abelFamily Y q) := by
     apply PicCore.neutral_of_conn (y := q)
     rw [← PicCore.fiberEquiv_specialize, specializeLine_abelFamily, map_zero]
@@ -68,10 +76,23 @@ theorem SmoothProjCurve.exists_picZeroIso_of_iso (C : SmoothProjCurve K)
   obtain ⟨a, ha, -⟩ := r.universal _ hn hb
   let α : Y ⟶ D.alg := ⟨a.left, Over.w a⟩
   have tc := isAlbanese_asTC (isAlbanese_of_abelFamily Y hd hD r (α := α) ha)
+  let i := hj.uniqueUpToIso tc
+  refine ⟨AbelianVariety.isoToOver i, inferInstanceAs (IsMonHom (Hom.toOverHom i.hom)), ?_⟩
+  have hi : j ≫ Hom.toOverHom i.hom = PicCore.toOver α := hj.comp_uniqueUpToIso_hom tc
+  exact (congrArg (fun f ↦ PicCore.specializeLine Y f P) hi).trans ha
+
+/-- Identify a pointed Picard representative with the given Jacobian by uniqueness of
+the Albanese variety. The model of the curve may differ by an isomorphism. -/
+theorem SmoothProjCurve.exists_picZeroIso_of_iso (C : SmoothProjCurve K)
+    (𝒥 : C.AbelJacobiSystem) (Y : SchFT K) [Smooth Y.π] [IsProper Y.π]
+    [GeometricallyConnected Y.π] (hd : ∀ z, Y.π.rdim z = 1) (e : Over.mk Y.π ≅ C.toOver)
+    {q : PicCore.star K ⟶ Y} {D : AGp (Sp K)} (hD : D.AbVar)
+    {P : PicCore.Lines Y (PicCore.over D.alg)} (r : PicCore.RepresentsZero Y q D P) :
+    ∃ θ : D.over ≅ (ofTC 𝒥.J).sch, IsMonHom θ.hom := by
   let x : 𝟙_ (Over (Spec (.of K))) ⟶ PicCore.over Y := Over.homMk q.hom q.over
   obtain ⟨f, hf⟩ := exists_ground_albanese C 𝒥 (x ≫ e.hom)
-  let i := tc.uniqueUpToIso (isAlbanese_iso_comp e (x₀' := x) rfl hf)
-  exact ⟨AbelianVariety.isoToOver i, inferInstanceAs (IsMonHom (Hom.toOverHom i.hom))⟩
+  obtain ⟨i, hi, -⟩ := exists_abel_iso hd hD r (isAlbanese_iso_comp e (x₀' := x) rfl hf)
+  exact ⟨i.symm, inferInstanceAs (IsMonHom i.inv)⟩
 
 end SectionConjecture
 
@@ -129,6 +150,19 @@ private def pullbackAGpCart {S T : Scheme.{0}} (J : AGp T) (u : S ⟶ T) :
       (a.prod a).hom ≫ (SFT.snd J.alg J.alg).hom
     rw [← Over.comp_left, lift_snd, he]
     exact (a.prod_snd a).symm
+
+/-- On a field fibre the bundle obtained from the two cartesian squares represents
+the Picard functor for the actual pullback in the slice category. -/
+theorem representsZero_pullback {S : Scheme.{0}} {k : Type} [Field k] {u : Sp k ⟶ S}
+    {Z : SFT S} {s : SFT.base S ⟶ Z} {J : AGp S}
+    {P : RelPic.Lines Z (RelPic.over J.alg)} (r : RelPic.RepresentsZero Z s J P)
+    {Y : SchFT k} (c : SFT.Cart u Y Z) {y : PicCore.star k ⟶ Y}
+    (hy : y.hom ≫ c.hom = u ≫ s.hom) :
+    letI : IsSFT ((Over.pullback u).obj J.over).hom :=
+      inferInstanceAs (IsSFT (pullback.snd J.alg.π u))
+    PicCore.RepresentsZero Y y (AGp.fromCommOver ((Over.pullback u).obj J.over))
+      (RelPic.baseLine c (J.alg.cart u) P) :=
+  r.baseChange s c (pullbackAGpCart J u) hy
 
 variable {K : Type} [Field K] {O : ValuationSubring K} {X : SmoothProjCurve K}
 

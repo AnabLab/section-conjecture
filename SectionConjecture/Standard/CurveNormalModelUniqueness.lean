@@ -2,7 +2,6 @@ import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
 import SectionConjecture.PartI.SpecialFibrePoints
 import SectionConjecture.Standard.NormalModelComponents
-import SectionConjecture.Standard.CurveNormalModelJoin
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.NormalModelExtension
 
@@ -39,48 +38,6 @@ namespace NormalModel
 variable (𝒳 : X.NormalModel O)
 
 /-! ### Valuations and points -/
-
-omit [Algebra K F] in
-/-- `𝒪_{𝒳,ξ} → v` is bijective, for the map `φ` of `IsComponentValuation`. -/
-theorem bijective_stalkClosedPointTo {v : ValuationSubring F} (φ : Spec (.of v) ⟶ 𝒳.sch.left)
-    (hφ : IsIso (φ.stalkMap (closedPoint v))) :
-    Function.Bijective (Scheme.stalkClosedPointTo φ).hom := by
-  have : IsIso (Scheme.stalkClosedPointTo φ) := by
-    unfold Scheme.stalkClosedPointTo
-    infer_instance
-  exact ConcreteCategory.bijective_of_isIso _
-
-/-- A valuation with the same centre as a component valuation is that component valuation
-(Rüth, *Models of curves and valuations*, Chapter 3, Proposition 3.9).
-Both valuation rings induce the same embedding of the stalk into the function field. -/
-theorem IsComponentValuation.eq_of_center
-    {η : SAV.spec K F ⟶ X.toOver} {v w : ValuationSubring F} {ξ : 𝒳.sch.left}
-    (hv : 𝒳.IsComponentValuation η v ξ) (l : Spec (.of w) ⟶ 𝒳.sch.left)
-    (hl : Spec.map (CommRingCat.ofHom w.subtype) ≫ l = 𝒳.genericPoint η)
-    (hlξ : l (closedPoint w) = ξ) : w = v := by
-  obtain ⟨-, φ, hφ, hφξ, hφi⟩ := hv
-  change Spec.map (CommRingCat.ofHom (algebraMap w F)) ≫ l = 𝒳.genericPoint η at hl
-  have h : l (closedPoint w) = φ (closedPoint v) := hlξ.trans hφξ.symm
-  let b := Scheme.stalkTo l (specializes_of_eq h)
-  have hb : IsLocalHom b.hom := Scheme.isLocalHom_stalkTo l h
-  have key (g : v) :
-      ∃ t, (Scheme.stalkClosedPointTo φ).hom t = g ∧ ((b.hom t : w) : F) = g := by
-    obtain ⟨t, rfl⟩ := (bijective_stalkClosedPointTo 𝒳 φ hφi).2 g
-    have e := Scheme.stalkTo_comp_eq_of_comp_eq (hl.trans hφ.symm) (specializes_of_eq h)
-      specializes_rfl
-    rw [Scheme.stalkTo_rfl] at e
-    exact ⟨t, rfl, congrArg (fun g => g.hom t) e⟩
-  have hle : v.toSubring ≤ w.toSubring := fun g hg => by
-    obtain ⟨t, -, ht⟩ := key ⟨g, hg⟩
-    change ((b.hom t : w) : F) = g at ht
-    exact ht ▸ (b.hom t).2
-  have hdom : v.toLocalSubring ≤ w.toLocalSubring := by
-    refine ⟨hle, ⟨fun g hg => ?_⟩⟩
-    obtain ⟨t, rfl, ht⟩ := key g
-    have hg' : IsUnit (b.hom t) := (Subtype.ext ht : b.hom t = Subring.inclusion hle _) ▸ hg
-    exact (isUnit_of_map_unit b.hom t hg').map _
-  exact ValuationSubring.toLocalSubring_injective
-    ((ValuationSubring.isMax_toLocalSubring v).eq_of_le hdom).symm
 
 /-- **A point is the centre of at most one component valuation**: a valuation ring of `F` that
 dominates the valuation ring `𝒪_{𝒳,ξ} = v` is `v`. -/
@@ -249,6 +206,16 @@ theorem isClosed_center [IsDiscreteValuationRing O] (𝒳 𝒴 : X.NormalModel O
   have hclosed : IsClosed ({ζ} : Set 𝒳.sch.left) := by
     simpa only [ea, hφζ] using hc
   exact (𝒳.isComponentPoint_iff_not_isClosed _ hζ.1).mp hζ hclosed
+
+/-- The generic point `Spec F → 𝒳` of a normal model is flat if `η` is. -/
+theorem flat_genericPoint (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
+    (hη : Flat η.left) : Flat (𝒳.genericPoint η) := by
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr
+      (IsLocalization.flat K (nonZeroDivisors O)))
+  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  unfold genericPoint
+  infer_instance
 
 private theorem mono_spec_fraction (O : ValuationSubring K) :
     Mono (Spec.map (CommRingCat.ofHom (algebraMap O K))) := by

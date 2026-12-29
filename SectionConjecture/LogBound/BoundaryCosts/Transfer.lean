@@ -72,16 +72,21 @@ theorem Install.boundary (h : Install v a u j) :
 
 /-- The small disk and centre estimates are pointwise on the
 same factor. Supply the scalar bound on its own marginal. -/
-theorem Install.estimates (h : Install v a u j)
+theorem Install.paid (h : Install v a u j)
     (fixed : Excess (law n) (Cost.fixed v) 0 ε) :
-    Nonempty (v.Estimates ε) := by
-  apply Cost.estimates
+    Cost.Paid v ε := by
   refine ⟨h.boundary, fixed, ?_, ?_⟩
   · intro x hx
     rw [h.disk, h.disk, h.iso.dist_eq, h.signal]
     exact a.near x (by simpa only [neg_mul] using hx)
   · rw [h.disk, h.centre, h.iso.dist_eq, h.signal]
     exact a.centre
+
+/-- The normalized estimates on that same paid chart. -/
+theorem Install.estimates (h : Install v a u j)
+    (fixed : Excess (law n) (Cost.fixed v) 0 ε) :
+    Nonempty (v.Estimates ε) :=
+  Cost.estimates _ (h.paid fixed)
 
 end
 end SectionConjecture.LogBound.BoundaryCosts

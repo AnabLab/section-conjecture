@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.GoodReductionValuations
+import SectionConjecture.Standard.EppBridge
 
 /-!
 # Elimination of ramification for points of type II (Epp)
@@ -68,6 +69,129 @@ theorem exists_weakSolution_valuation {k : Type} [Field k] [Algebra k ℂ_[p]]
       ∀ E'' : IntermediateField k ℂ_[p], FiniteDimensional k E'' → E' ≤ E'' →
         ∀ y ∈ Subfield.closure (Set.range (algebraMap FE F) ∪ algebraMap ℂ_[p] F '' E''),
           y ≠ 0 → ∃ c ∈ E'', w.valuation y = w.valuation (algebraMap ℂ_[p] F c) := by
-  sorry
+  classical
+  -- `algebraMap E F` factors through `ℂ_p`.
+  have hEF : ∀ a : E, algebraMap FE F (algebraMap E FE a) = algebraMap ℂ_[p] F (a : ℂ_[p]) :=
+    fun a => (IsScalarTower.algebraMap_apply E FE F a).symm
+  let A := CpExt.intSubring p E
+  let B := w.comap (algebraMap FE F)
+  have hA : ∀ a : E, a ∈ A ↔ algebraMap FE F (algebraMap E FE a) ∈ w := by
+    intro a
+    rw [hEF, ← ValuationSubring.mem_comap, hw]
+    rfl
+  have : IsDiscreteValuationRing A := CpExt.isDiscreteValuationRing_intSubring hk E
+  have : IsDiscreteValuationRing B :=
+    isDiscreteValuationRing_comap_funField hk E hFE hF hgen w hw hκ
+  let f : A →+* B := ((algebraMap E FE).comp A.subtype).codRestrict B fun a =>
+    ValuationSubring.mem_comap.2 ((hA a).1 a.2)
+  let : Algebra A B := f.toAlgebra
+  let : Algebra A FE := ((algebraMap E FE).comp (algebraMap A E)).toAlgebra
+  have : IsScalarTower A B FE := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A E FE := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have hfinj : Function.Injective f := fun a b h =>
+    Subtype.ext ((algebraMap E FE).injective (congrArg Subtype.val h))
+  have : IsLocalHom (algebraMap A B) := by
+    refine ⟨fun a ha => ?_⟩
+    obtain ⟨u, hu⟩ := ha
+    have ha0 : (a : E) ≠ 0 := by
+      rintro h0
+      have : (u : B) = 0 := by
+        rw [hu]; exact Subtype.ext (by simp [f, RingHom.algebraMap_toAlgebra, h0])
+      exact u.ne_zero this
+    have hinv : ((a : E))⁻¹ ∈ A := by
+      rw [hA, map_inv₀, map_inv₀]
+      have : ((u⁻¹ : Bˣ) : B) * (u : B) = 1 := u.inv_mul
+      have h2 : ((↑((u⁻¹ : Bˣ) : B) : FE)) = (algebraMap E FE a)⁻¹ := by
+        refine eq_inv_of_mul_eq_one_left ?_
+        have := congrArg (fun z : B => (z : FE)) this
+        simpa [hu, f, RingHom.algebraMap_toAlgebra] using this
+      have hm := ((u⁻¹ : Bˣ) : B).2
+      rw [ValuationSubring.mem_comap, h2, map_inv₀] at hm
+      exact hm
+    exact isUnit_iff_exists_inv.2 ⟨⟨_, hinv⟩, Subtype.ext (mul_inv_cancel₀ ha0)⟩
+  have : IsDiscreteValuationRing.IsExtension A B :=
+    { toFaithfulSMul := (faithfulSMul_iff_algebraMap_injective A B).2 hfinj }
+  have hEpp : ∀ q : ℕ, q.Prime → CharP (IsLocalRing.ResidueField A) q →
+      ∀ [ExpChar (IsLocalRing.ResidueField B) q], Stacks.EppTheorem.EppCondition A B q := by
+    -- `⋂ κ_B^{q^n}` maps into `⋂ κ(w)^{q^n}`, which is algebraic over `κ = 𝔽̄_p`.
+    intro q hq _ _ x hx
+    rw [mem_perfectCore_iff] at hx
+    let := residueAlgebra hw
+    let g : B →+* w := (algebraMap FE F).restrict B w fun _ => id
+    have : IsLocalHom g := Inertia.isLocalHom_restrict_comap w (algebraMap FE F)
+    let ι := IsLocalRing.ResidueField.map g
+    have halg : IsAlgebraic (IsLocalRing.ResidueField (PadicComplexInt p)) (ι x) :=
+      isAlgebraic_of_forall_exists_pow_eq hκ hq.two_le fun n => by
+        obtain ⟨y, hy⟩ := hx n
+        exact ⟨ι y, by rw [← map_pow, hy]⟩
+    have : CharP (IsLocalRing.ResidueField (PadicComplexInt p)) p :=
+      MetroLevels.charP_residueField
+    have : CharP (IsLocalRing.ResidueField w) p :=
+      charP_of_injective_algebraMap
+        (algebraMap (IsLocalRing.ResidueField (PadicComplexInt p)) _).injective p
+    have : CharP (IsLocalRing.ResidueField B) p := ι.charP ι.injective p
+    have : CharP (IsLocalRing.ResidueField A) p :=
+      (algebraMap (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B)).charP
+        (algebraMap (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B)).injective p
+    let := (ZMod.castHom (dvd_refl p) (IsLocalRing.ResidueField (PadicComplexInt p))).toAlgebra
+    let := (ZMod.castHom (dvd_refl p) (IsLocalRing.ResidueField w)).toAlgebra
+    let := (ZMod.castHom (dvd_refl p) (IsLocalRing.ResidueField B)).toAlgebra
+    let := (ZMod.castHom (dvd_refl p) (IsLocalRing.ResidueField A)).toAlgebra
+    have := isAlgebraic_padicComplexResidue p
+    have : IsScalarTower (ZMod p) (IsLocalRing.ResidueField (PadicComplexInt p))
+        (IsLocalRing.ResidueField w) :=
+      IsScalarTower.of_algebraMap_eq fun r => by
+        rw [← RingHom.comp_apply]; exact RingHom.congr_fun (Subsingleton.elim _ _) r
+    have : IsScalarTower (ZMod p) (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B) :=
+      IsScalarTower.of_algebraMap_eq fun r => by
+        rw [← RingHom.comp_apply]; exact RingHom.congr_fun (Subsingleton.elim _ _) r
+    let ιZ : IsLocalRing.ResidueField B →ₐ[ZMod p] IsLocalRing.ResidueField w :=
+      { ι with
+        commutes' := fun r => RingHom.congr_fun (Subsingleton.elim
+          (ι.comp (algebraMap (ZMod p) _)) (algebraMap (ZMod p) _)) r }
+    have h2 : IsAlgebraic (ZMod p) x :=
+      (isAlgebraic_algHom_iff ιZ ι.injective).1 (halg.restrictScalars (ZMod p))
+    have h3 : IsSeparable (ZMod p) x :=
+      PerfectField.separable_of_irreducible (minpoly.irreducible h2.isIntegral)
+    exact h3.tower_top (IsLocalRing.ResidueField A)
+  obtain ⟨K₁, _, _, _, _, _, D, hD⟩ :=
+    Stacks.EppTheorem.exists_finite_extension_isWeakSolution A B E FE hEpp
+  have : Algebra.IsAlgebraic E K₁ := Algebra.IsAlgebraic.of_finite E K₁
+  have : Module.IsTorsionFree E ℂ_[p] := .of_smul_eq_zero fun r m h => by
+    rw [Algebra.smul_def, mul_eq_zero, map_eq_zero] at h; exact h
+  have : Module.IsTorsionFree E K₁ := .of_smul_eq_zero fun r m h => by
+    rw [Algebra.smul_def, mul_eq_zero, map_eq_zero] at h; exact h
+  let σ₀ : K₁ →ₐ[E] ℂ_[p] := IsAlgClosed.lift
+  let : Algebra k K₁ := ((algebraMap E K₁).comp (algebraMap k E)).toAlgebra
+  have : IsScalarTower k E K₁ := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let E' : IntermediateField k ℂ_[p] := (σ₀.restrictScalars k).fieldRange
+  have : FiniteDimensional k K₁ := Module.Finite.trans E K₁
+  have : FiniteDimensional k E' :=
+    (AlgEquiv.ofInjectiveField (σ₀.restrictScalars k)).toLinearEquiv.finiteDimensional
+  have hE' : ∀ y ∈ Subfield.closure (Set.range (algebraMap FE F) ∪ algebraMap ℂ_[p] F '' E'),
+      y ≠ 0 → ∃ c ∈ E', w.valuation y = w.valuation (algebraMap ℂ_[p] F c) := by
+    let τ : FE →ₐ[E] F := IsScalarTower.toAlgHom E FE F
+    let σ : K₁ →ₐ[E] F := (IsScalarTower.toAlgHom E ℂ_[p] F).comp σ₀
+    have hset : Set.range τ ∪ Set.range σ =
+        Set.range (algebraMap FE F) ∪ algebraMap ℂ_[p] F '' E' := by
+      congr 1
+      ext y
+      simp only [Set.mem_range, Set.mem_image, SetLike.mem_coe, E', AlgHom.mem_fieldRange,
+        AlgHom.coe_restrictScalars']
+      constructor
+      · rintro ⟨c, rfl⟩
+        exact ⟨σ₀ c, ⟨c, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨c, rfl⟩, rfl⟩
+        exact ⟨c, rfl⟩
+    have key := exists_valuation_eq_of_isWeakSolution D hD τ σ w fun x => by
+      change algebraMap FE F x ∈ w ↔ _
+      rw [← ValuationSubring.mem_comap]
+      exact ⟨fun h => ⟨⟨x, h⟩, rfl⟩, by rintro ⟨b, rfl⟩; exact b.2⟩
+    intro y hy hy0
+    rw [← hset] at hy
+    obtain ⟨c, hc⟩ := key y hy hy0
+    exact ⟨σ₀ c, ⟨c, rfl⟩, hc⟩
+  refine ⟨E', inferInstance, fun E'' _ hle => ?_⟩
+  exact valuation_mem_of_le hk E hFE hF hgen w hw hκ E' hE' E'' hle
 
 end SectionConjecture.Standard

@@ -58,9 +58,16 @@ private theorem homEquiv_symm_left {W : Over (Spec (.of Ω))} {V : Over (Spec (.
   simp [Over.mapPullbackAdj]
 
 variable (Ω) in
+/-- The structure morphism of `SAV.spec Ω Ω` is the identity: the condition for `unitSpecΩ`. It is
+stated with `Spec Ω` as source, so that checking it does not make the kernel compare the unit of
+`Over (Spec Ω)` with `SAV.spec Ω Ω`, which is slow. -/
+private theorem unitSpecΩ_w : 𝟙 (Spec (.of Ω)) ≫ (SAV.spec Ω Ω).hom = 𝟙 (Spec (.of Ω)) :=
+  (Category.id_comp _).trans (Spec.map_id _)
+
+variable (Ω) in
 /-- The unit over `Ω`, as `Spec Ω` over `Ω`. -/
 private def unitSpecΩ : 𝟙_ (Over (Spec (.of Ω))) ⟶ SAV.spec Ω Ω :=
-  Over.homMk (𝟙 _) (by simp)
+  Over.homMk (𝟙 _) (unitSpecΩ_w Ω)
 
 private theorem toUnit_unitSpecΩ : toUnit (SAV.spec Ω Ω) ≫ unitSpecΩ Ω = 𝟙 _ := by
   ext

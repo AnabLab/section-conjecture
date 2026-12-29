@@ -1,0 +1,182 @@
+import SectionConjecture.LogBound.TorusSelection.SeedProducer
+import SectionConjecture.LogBound.SeedEstimates.CommonTowers
+
+/-!
+# Ordered towers of the displays on the centre of the actual seed lines
+
+Trmark 95–119 and 155–220. At fixed order first take the evaluation
+of the common desk on the initial centre. Include both the detector
+origins and the ordered composite origins in the finite descent.
+The comparison on the original base is literally the same map.
+The slot and composite indices differ, even for a code with no slots.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.TorusSelection.Coverage
+
+open SAV AV Vertical TorusCharts TorusCharts.Centre MarkedCharts MvPolynomial GenericData
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds
+open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration GeometricDetection
+open Counterexample Counterexample.Coordinates Counterexample.Coordinates.Prepared
+open SeedEstimates.CircleSeed.GeometricTree
+
+attribute [local instance] Counterexample.Coordinates.completedAlgebra
+
+noncomputable section
+
+variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
+  {G : AbVar k} {X : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
+  {c₀ : Counterexample G X m y} {c : c₀.Coordinates} {o : c₀.Original}
+  {b : c.Prepared o.I.u} {f : b.Fixed} {l : o.Charts f.π.toProjector}
+  {U : ScalarOpen l.φ.W.family}
+  {K : Type} [Field K]
+  [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K]
+  {σ : k →+* ℂ}
+
+variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
+  [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K]
+  [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
+  {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
+
+open SeedEstimates.GeneratingLine
+
+open Ordinary.Requests
+open scoped Polynomial
+
+variable {K₁ : Type} [Field K₁] [Algebra K K₁]
+    {J : Type} [Finite J]
+    (s : J → Ordinary.LivePlan (Ordinary.admissible d Bt.selection) Ed)
+    (B₀ : Centre U (2 * p) K (⊤ : IntermediateField K K₁))
+    (δ : Ed.1.A →+* B₀.ring) (e : K₁ →+* ℂ)
+    (hz : ∀ x : k, (e.comp B₀.M.genericPoint) (B₀.spreadChart (MvPolynomial.C x)) = σ x)
+
+abbrev DisplayCode := Σ j, (s j).plan.tree.Code
+
+abbrev displayAssembly (j : DisplayCode s) :=
+  (at_code.{0,0} (s j.1).plan (s j.1).allowed j.2).2
+
+abbrev DisplayOrigin :=
+  TupleOrigin B₀.spreadChart (RingHom.id B₀.ring[X]) (Polynomial.evalRingHom 0)
+    (e.comp B₀.M.genericPoint)
+
+abbrev DisplayTower (M : ℕ) (j : DisplayCode s) :=
+  TowerPlan (p := RingHom.id B₀.ring[X]) (e := Polynomial.evalRingHom 0)
+    (displayAssembly s j) σ hz δ M
+
+variable [Algebra K ℂ]
+
+set_option maxHeartbeats 400000 in
+/-- All the interpolation requests can still be made on this very
+centre. At level one use `stopsAtCentre plans cmp`, retaining the
+chosen `frameAtCentre` for every higher level. -/
+def DisplayTowers {L : IntermediateField K ℂ} (H : Centre U (2 * p) K L)
+    (δ' : Ed.1.A →+* H.ring) : Prop :=
+  ∃ (M : ℕ) (_ : ∀ j, (displayAssembly s j).fee ≤ M)
+    (plans : ∀ j, DisplayTower s B₀ δ e hz M j)
+    (cmp : TupleOrigin.Comparisons B₀ e (fun j => (plans j).origin) H),
+    cmp.incl.comp δ = δ'
+
+/-- Restrict the ordered comparisons, without changing the map on the desk. -/
+def displayRestriction {L : IntermediateField K ℂ} {H : Centre U (2 * p) K L}
+    {I I' : Type} {o₀ : I → DisplayOrigin B₀ e}
+    (m : TupleOrigin.Comparisons B₀ e o₀ H) (f₀ : I' → I) :
+    TupleOrigin.Comparisons B₀ e (o₀ ∘ f₀) H where
+  incl := m.incl
+  etale := m.etale
+  base := m.base
+  point := m.point
+  lift j := m.lift (f₀ j)
+  lift_etale j := m.lift_etale (f₀ j)
+  under j := m.under (f₀ j)
+  lift_point j := m.lift_point (f₀ j)
+
+set_option maxHeartbeats 400000 in
+/-- The same comparison with the full list of tower plans prescribed.
+Use this form to retain the two loop systems or the selected levels
+alongside the plans supplied to the common descent.
+
+Follow `pair_requests_algebraic` through the choice of the slot origins.
+Apply `TupleOrigin.common_centre_separated` once to the sum of those
+origins and `extra`. Restrict its comparisons with `displayRestrict`
+(the map `incl` stays fixed), then apply `exists_marked` and
+`exists_deskMarked` to the slot summand. This is the joint descent
+in trmark 95–119, before any translated graph is fixed. -/
+theorem display_towers_for [FiniteDimensional K K₁] (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ)
+    (extra : DisplayCode s → DisplayOrigin B₀ e) :
+    let q := fun j => Ordinary.requests.{0, 0} (s j).plan (s j).allowed
+    ∃ (L : IntermediateField K ℂ) (_ : Algebra K₁ L) (_ : IsScalarTower K K₁ L)
+      (H : Centre U (2 * p) K L) (δ' : Ed.1.A →+* H.ring),
+      FiniteDimensional K L ∧ Nonempty H.Fibre ∧ Nat.card H.Fibre = Module.finrank K L ∧
+      IsUnit ((H.chart.y i).val - 1) ∧
+      H.M.e.comp δ' = (algebraMap K₁ L).comp δ₀ ∧
+      Function.Injective δ' ∧ (∀ x, IsUnit (δ x) → IsUnit (δ' x)) ∧
+      (∃ cmp : TupleOrigin.Comparisons B₀ e extra H,
+        cmp.incl.comp δ = δ') ∧
+      ∃ S : SeedSpread H σ, letI : TopologicalSpace H.Fibre := ⊥;
+        ∃ (A : S.Actual) (occ : S.Λ ≃ Σ j, Σ c, (q j c).Slot),
+          let req := fun x => (q (occ x).1 (occ x).2.1).ask (occ x).2.2
+          ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x))
+            (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
+            (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j) (req x).Y.V
+              (carr x).left (carr x).right)
+            (m : H.Fibre → (Ed.1 : Hall).Mark),
+            Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
+            S.Central req carr δ' ∧ S.DeskMarked req carr δ' m := by
+  sorry
+
+set_option maxHeartbeats 400000 in
+/-- Start at the first centre of `pair_requests_algebraic`. For each
+code keep its ordered tower on the same centre as the lines of all
+its slots, the original desk evaluation, and the separated coordinate.
+The presentation and tower precede any grid, region or sampled point. -/
+theorem display_towers [FiniteDimensional K K₁] (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ) :
+    let q := fun j => Ordinary.requests.{0, 0} (s j).plan (s j).allowed
+    ∃ (L : IntermediateField K ℂ) (_ : Algebra K₁ L) (_ : IsScalarTower K K₁ L)
+      (H : Centre U (2 * p) K L) (δ' : Ed.1.A →+* H.ring),
+      FiniteDimensional K L ∧ Nonempty H.Fibre ∧ Nat.card H.Fibre = Module.finrank K L ∧
+      IsUnit ((H.chart.y i).val - 1) ∧
+      H.M.e.comp δ' = (algebraMap K₁ L).comp δ₀ ∧
+      Function.Injective δ' ∧ (∀ x, IsUnit (δ x) → IsUnit (δ' x)) ∧
+      DisplayTowers s B₀ δ e hz H δ' ∧
+      ∃ S : SeedSpread H σ, letI : TopologicalSpace H.Fibre := ⊥;
+        ∃ (A : S.Actual) (occ : S.Λ ≃ Σ j, Σ c, (q j c).Slot),
+          let req := fun x => (q (occ x).1 (occ x).2.1).ask (occ x).2.2
+          ∃ (carr : ∀ x, S.Carrying (S.kind x) (req x))
+            (mk : ∀ t j, LegendreBlock.Marking (A.P t j) (S.C₀ t).W)
+            (diag : ∀ x j, SeedEstimates.GeneratingLine.Diagonal (mk (S.kind x) j) (req x).Y.V
+              (carr x).left (carr x).right)
+            (m : H.Fibre → (Ed.1 : Hall).Mark),
+            Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
+            S.Central req carr δ' ∧ S.DeskMarked req carr δ' m := by
+  classical
+  intro q
+  obtain ⟨M, cost⟩ := (Set.finite_range (fun j => (displayAssembly s j).fee)).bddAbove
+  have fee (j) : (displayAssembly s j).fee ≤ M := cost ⟨j, rfl⟩
+  have hd₀ : (Ed.1 : Hall).eval (Ed.1 : Hall).zero = (e.comp B₀.M.genericPoint).comp δ := by
+    rw [RingHom.comp_assoc, hB₀, hδ₀]
+    exact congrArg (fun x => Sol.toRingHom x) (Ed.1 : Hall).loc_zero
+  have := B₀.M.domain
+  let plans : ∀ j, DisplayTower s B₀ δ e hz M j := fun j =>
+    ((displayAssembly s j).tower_early σ hz δ (fee j) B₀.spreadChart_etale
+      (RingHom.Etale.of_bijective (f := RingHom.id B₀.ring[X]) Function.bijective_id)
+      (RingHom.comp_id _) _ hd₀).some
+  obtain ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units, ⟨cmp, desk⟩, slots⟩ :=
+    display_towers_for s B₀ δ e a i δ₀ hB₀ he hδ₀ hK (fun j => (plans j).origin)
+  exact ⟨L, alg, tower, H, δ', fd, ne, card, sep, comp, inj, units,
+    ⟨M, fee, plans, cmp, desk⟩, slots⟩
+
+end
+end SectionConjecture.LogBound.TorusSelection.Coverage

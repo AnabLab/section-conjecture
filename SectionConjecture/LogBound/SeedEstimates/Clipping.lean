@@ -47,22 +47,30 @@ structure Disk (ℓ : PrescribedBranch K) (σ : K →+* ℂ)
     dist (f s) (f 0) / uMac k b.n ≤ ε
   centre : dist (f 0) ((fest I M).target d J b (y 0)) / uMac k b.n ≤ ε
 
-/-- Use the clipped realization at the same sample as the
-unclipped comparison. The estimate at zero is in distance to the
-point itself, so no choice of probe is involved in the conclusion. -/
-theorem pad (hS : 0 ≤ S) (hJ : 0 ≤ J) (he : 0 < ε)
+/-- One geometric choice at a cast, before any ancillary layout or marking. -/
+def ClippedAt (M : ℕ → Reg ℕ) (I : c.fuel.SynchronizedShift c.fuel.A) (J S₀ L ε : ℝ)
+    (y : ℂ → c.fuel.A Y) (b : (fest I M).Cast)
+    (f : ℂ → AuxiliaryCompletion c.fuel.C c.fuel.Bin (c.fuel.page b.n Y)) : Prop :=
+  WHolo f (specDom S₀) ∧
+    (∃ z, ∀ s ∈ specDom S₀, Strip (f s) z (L * signal k b.n)) ∧
+    (∀ s ∈ specDom S₀, dist (b.act (thaw I.G J (y s))).val (f s) / uMac k b.n ≤ ε/4)
+
+/-- The geometric disk may be supplied after the marking-specific estimates.
+Every permitted choice works, so the very same disk can be used for all markings. -/
+theorem pad_to_clip (hS : 0 ≤ S) (hJ : 0 ≤ J) (he : 0 < ε)
     (inner : ∀ s : ℂ, ‖s‖ ≤ Real.exp (-C' * k) → s ∈ specDom S)
     (hy : DiskAt T S y)
     (near : ∀ s : ℂ, ‖s‖ ≤ Real.exp (-C' * k) →
       dist (y s) (y 0) ≤ (ε/16) * √(Real.log k))
-    (sh : Shade I J S L (ε/4) y)
     (hp : ∀ᶠ b in I.season.L, Excess (hue Bool)
       (charge ℓ σ g d q J t I y b) (ε/2) (ε/4)) :
-    ∀ᶠ b in I.season.L, Nonempty (Disk ℓ σ g d q J t I y L C' ε b) := by
+    ∀ᶠ b in I.season.L, ∀ f, ClippedAt M I J S L ε y b f →
+      ∃ D : Disk ℓ σ g d q J t I y L C' ε b, D.f = fun z => (r).adorn d b.n (f z) := by
   have hk : 1 < k := lt_of_lt_of_le (by norm_num) c.large
-  filter_upwards [sh, hp, hy.target_uniform I hJ d M hk (show 0 < ε/4 by positivity)]
-    with b hs hx hu
-  obtain ⟨f, hw, ⟨z, hz⟩, ha⟩ := hs
+  filter_upwards [hp, hy.target_uniform I hJ d M hk (show 0 < ε/4 by positivity)]
+    with b hx hu
+  intro f hs
+  obtain ⟨hw, ⟨z, hz⟩, ha⟩ := hs
   let x s := (r).target d J b (y s)
   let v s := (r).adorn d b.n (f s)
   have hv (s) (hs : s ∈ specDom S) : dist (x s) (v s) / uMac k b.n ≤ ε/4 := by
@@ -72,7 +80,7 @@ theorem pad (hS : 0 ≤ S) (hJ : 0 ≤ J) (he : 0 < ε)
   have hm := uMac_pos hk b.n
   have hz₀ := hv 0 (specDom_zero _)
   refine ⟨⟨v, adorn_wholo I d M hw, ⟨_, fun _ h => adorn_strip I d M (hz _ h)⟩,
-    ?_, ?_, ?_⟩⟩
+    ?_, ?_, ?_⟩, rfl⟩
   · have hc := hx.add (Excess.const (hue Bool) (ε / 4))
     refine (hc.zero (by positivity)).mono ?_ le_rfl (by linarith)
     intro θ
@@ -88,5 +96,18 @@ theorem pad (hS : 0 ≤ S) (hJ : 0 ≤ J) (he : 0 < ε)
   · rw [dist_comm]
     exact hz₀.trans (by linarith)
 
-end
-end SectionConjecture.LogBound.SeedEstimates
+/-- Use the clipped realization at the same sample as the
+unclipped comparison. The estimate at zero is in distance to the
+point itself, so no choice of probe is involved in the conclusion. -/
+theorem pad (hS : 0 ≤ S) (hJ : 0 ≤ J) (he : 0 < ε)
+    (inner : ∀ s : ℂ, ‖s‖ ≤ Real.exp (-C' * k) → s ∈ specDom S)
+    (hy : DiskAt T S y)
+    (near : ∀ s : ℂ, ‖s‖ ≤ Real.exp (-C' * k) →
+      dist (y s) (y 0) ≤ (ε/16) * √(Real.log k))
+    (sh : Shade I J S L (ε/4) y)
+    (hp : ∀ᶠ b in I.season.L, Excess (hue Bool)
+      (charge ℓ σ g d q J t I y b) (ε/2) (ε/4)) :
+    ∀ᶠ b in I.season.L, Nonempty (Disk ℓ σ g d q J t I y L C' ε b) := by
+  filter_upwards [sh, pad_to_clip hS hJ he inner hy near hp] with b hs hall
+  obtain ⟨f, hf⟩ := hs
+  exact ⟨(hall f hf).choose⟩

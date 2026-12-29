@@ -15,12 +15,15 @@ it out. After a new approval it goes back in.
 
 If a pull request fails its test in the queue, everything behind it is tested together with it
 and fails too, but GitHub takes it out only when it has reached the front, up to an hour later.
-This script takes it out at once and says so in a comment.
+This script takes it out after a compiler error if the preceding test has passed or the
+failing file and its imports isolate the change to this entry. It says so in a comment.
 
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
 more can go first: phase 1 (an issue with the label `priority`) and upkeep go
-before phase 2, and then the one that has been ready for longest. After PATIENCE
+before phase 2. The log bound is the project's priority, so its pull requests
+and upkeep go first alongside those ready for more than three hours.
+Within each group the oldest ready pull request goes first. After PATIENCE
 hours, phase 2 counts as much as phase 1. A pull request also waits
 
 - while another one that is ready or queued contains all its commits: a stack
@@ -28,9 +31,14 @@ hours, phase 2 counts as much as phase 1. A pull request also waits
   this script closes the one that waited and the issues that it closes;
 - while it contains one that is still in the queue: GitHub refuses it with the reason
   "invalid_merge_commit" until that one has landed;
+- after such a refusal, while it shares commits outside main with one ahead of it.
+  Two branches can build on the same unmerged work without either containing the other.
+  After three refusals since the last successful build, allow an hour between attempts;
 - while it contains one that failed in the queue and hasn't been fixed;
 - while it conflicts with one that is ahead of it: the queue would only remove it,
   and test everything behind it again;
+- while a proof-only result no longer covers the declarations it changes. A file can be
+  new at the time of CI but already present by the time the pull request reaches the queue;
 - while it has more than one merge base with main. That happens if a branch merges main and
   then a pull request that it contains lands. GitHub then sees conflicts that aren't there, or
   leaves a changed theorem in the file twice. This script asks the author to merge main again.
@@ -39,8 +47,11 @@ Auto-merge turned on by a workflow does not put a pull request into the queue,
 hence this script. It fetches the commits of pull requests to compare them, but
 never runs code from them.
 """
-import importlib.util
+import contextlib
 import datetime
+import functools
+import importlib.util
+import io
 import json
 import os
 import re
@@ -48,14 +59,24 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE, "review-gate.py"))
-gate = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(gate)
 
-QUEUE_LENGTH = 34  # GitHub tests the first 25 at once; the others are ready to move up
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(HERE, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+gate = load("review-gate")
+classify = load("classify-pr")
+
+QUEUE_LENGTH = 34  # GitHub tests up to 35 at once
 PATIENCE = 6  # hours
+LOGBOUND_PATIENCE = 3  # hours
 
 QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
@@ -64,11 +85,19 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
   mergeQueueEntry{position state baseCommit{oid} headCommit{oid statusCheckRollup{state}}}
   closingIssuesReferences(first:20){nodes{number}}
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
-   ... on CheckRun{name conclusion completedAt}
-   ... on StatusContext{context state createdAt}}}}}}}
+   ... on CheckRun{name conclusion completedAt detailsUrl}
+   ... on StatusContext{context state createdAt description}}}}}}}
   timelineItems(last:3,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+   pageInfo{hasPreviousPage startCursor}
    nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  }}}}"""
+OLDER = """
+query($id:ID!,$cursor:String!){node(id:$id){... on PullRequest{
+ headRefOid
+ timelineItems(last:30,before:$cursor,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+  pageInfo{hasPreviousPage startCursor}
+  nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
+}}}"""
 MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
  mergeQueueEntry{position}}}"""
@@ -100,22 +129,126 @@ def rejected(pr):
     return any(c.get("context") == "review" and c["state"] == "FAILURE" for c in checks(pr))
 
 
-def culprit(prs):
-    """The first pull request in the queue whose test failed, if the ones ahead of it are fine.
-    GitHub tests each entry on top of the one ahead of it. After a removal the entries behind
-    keep their old result for a moment; then their base isn't the entry ahead of them, and
-    nothing is certain. GitHub itself handles the entry at the front."""
-    ahead = None
-    for pr in sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"]):
+def compile_error(log):
+    """A located Lean error in the failing round, not a previous deferral or a runner failure."""
+    last = log.rsplit("##[group]Run scripts/queue-build.sh", 1)
+    if len(last) != 2:
+        return None
+    lines = [s.partition("Z ")[2] for s in last[1].splitlines()]
+    if "##[error]Process completed with exit code 1." not in lines:
+        return None
+    if not any(s in (">> compilation failed", "error: build failed") for s in lines):
+        return None
+    for line in lines:
+        if m := re.match(r"error: (SectionConjecture/[\w/]+\.lean):\d+:\d+: (.*)", line):
+            if re.search(r"timeout|timed out|out of memory|resource exhausted|no space left", m[2], re.I):
+                return None
+            return m[1]
+
+
+def failed_file(head):
+    path = f"repos/{gate.REPO}/actions"
+    runs = json.loads(gate.gh("api", f"{path}/workflows/ci.yml/runs?event=merge_group&head_sha={head}"))
+    run = next(iter(runs["workflow_runs"]), None)
+    if not run or run["head_sha"] != head or run["conclusion"] != "failure":
+        return None
+    jobs = json.loads(gate.gh("api", f"{path}/runs/{run['id']}/jobs"))["jobs"]
+    for job in jobs:
+        if job["name"] != "build" or job["conclusion"] != "failure" or job["head_sha"] != head:
+            continue
+        if any(s["name"] == "Build, one round" and s["conclusion"] == "failure" for s in job["steps"]):
+            # Logs contain ANSI colour sequences. Capture them, never relay them to the terminal.
+            url = f"{path}/jobs/{job['id']}/logs"
+            try:
+                log = gate.gh("api", url)
+            except RuntimeError as e:
+                if "--allow-escape-sequences" not in str(e):
+                    raise
+                log = gate.gh("api", "--allow-escape-sequences", url)
+            return compile_error(log)
+
+
+def attributable(folder, start, base, head, tip, file):
+    """Check the actual merge group, not the PR diff against today's main.
+    Walk the imports at the failing head, including new files and imports.
+    This entry must change something in that closure and no unverified
+    predecessor may have changed anything in it.
+    Read source as data only. Never check out or execute queue code."""
+    def git(*args):
+        return subprocess.run(["git", "-C", folder, *args], check=True, timeout=60, capture_output=True).stdout
+
+    if git("show", "-s", "--format=%P", head).decode().split() != [base, tip]:
+        return False
+
+    def changed(a, b):
+        return set(git("diff", "--no-renames", "--name-only", "-z", a, b).decode().split("\0")[:-1])
+
+    ahead, own = changed(start, base), changed(base, head)
+    if any(not re.fullmatch(r"SectionConjecture/[\w/]+\.lean|blueprint/[\w-]+\.md", p) for p in ahead | own):
+        return False
+    spec = importlib.util.spec_from_file_location("extra_cache", os.path.join(HERE, "extra-cache.py"))
+    extra = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(extra)
+    seen, todo = set(), [file]
+    # The archive is read in memory, including when the script runs outside a checkout.
+    with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", "-0", head, "SectionConjecture"))) as src:
+        while todo:
+            path = todo.pop()
+            if path in seen:
+                continue
+            if path in ahead:
+                return False
+            seen.add(path)
+            todo.extend(m.replace(".", "/") + ".lean" for m in extra.imports(src.read(path).decode())
+                        if m.startswith("SectionConjecture."))
+    return bool(own & seen)
+
+
+def first_failure(prs):
+    """Only a contiguous queue prefix can identify the entry that introduced an error."""
+    ahead = start = None
+    queued = sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"])
+    for pos, pr in enumerate(queued, 1):
         entry = pr["mergeQueueEntry"]
-        base, head = entry.get("baseCommit") or {}, entry.get("headCommit") or {}
-        if ahead and (not base or base["oid"] != ahead.get("oid")):
+        base = (entry.get("baseCommit") or {}).get("oid")
+        head = entry.get("headCommit") or {}
+        if entry["position"] != pos or not base or not head.get("oid") or (ahead and base != ahead):
             return None
-        if entry.get("state") == "UNMERGEABLE":
-            failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
-            return pr if ahead and failed else None
-        ahead = head
-    return None
+        failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
+        if failed or entry.get("state") == "UNMERGEABLE":
+            if ahead and failed and entry.get("state") == "UNMERGEABLE":
+                return pr, start, base, head["oid"]
+            return None
+        if entry["state"] == "MERGEABLE":
+            start = head["oid"]
+        elif not start:
+            start = base
+        ahead = head["oid"]
+
+
+def culprit(prs):
+    candidate = first_failure(prs)
+    if not candidate:
+        return None
+    pr, start, base, head = candidate
+    try:
+        file = failed_file(head)
+        if not file:
+            return None
+        if start != base:
+            with tempfile.TemporaryDirectory() as folder:
+                subprocess.run(["git", "init", "--bare", "-q", folder], check=True)
+                subprocess.run(["git", "-C", folder, "fetch", "--quiet", "--no-tags", "--depth=2",
+                                f"https://github.com/{gate.REPO}.git", head, start], check=True, timeout=90)
+                if not attributable(folder, start, base, head, pr["headRefOid"], file):
+                    return None
+        # Another removal or a new commit can invalidate the evidence while we collect it.
+        fresh = first_failure(pulls())
+        if fresh and fresh[1:] == candidate[1:] and fresh[0]["id"] == pr["id"]:
+            if fresh[0]["headRefOid"] == pr["headRefOid"]:
+                return pr
+    except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
+        print(f"#{pr['number']}: could not confirm queue failure ({type(e).__name__}), waiting")
 
 
 def report_failure(pr):
@@ -132,20 +265,50 @@ def report_failure(pr):
             "this pull request, a maintainer can queue it again.")
 
 
-def was_removed(pr):
-    """The queue removed the pull request after its current head passed CI. (A
-    removal before that was about an older commit.) GitHub's "invalid_merge_commit"
-    says nothing about the changes, so it only counts after three in a row. A removal by
-    hand or because of a review ("manual") counts until the review succeeds again."""
+def last_build(pr):
+    return max((c["completedAt"] for c in checks(pr)
+                if c.get("name") == "build" and c["conclusion"] == "SUCCESS"), default="")
+
+
+def removals(pr):
+    """Removals before the latest successful build concern an older attempt.
+    A manual removal counts until the review succeeds again."""
     approved = max((c["createdAt"] for c in checks(pr)
                     if c.get("context") == "review" and c["state"] == "SUCCESS"), default="")
-    events = [e for e in pr["timelineItems"]["nodes"]
-              if e.get("reason") != "manual" or e["createdAt"] > approved]
-    others = [e for e in events if e.get("reason") != "invalid_merge_commit"]
-    removed = [e["createdAt"] for e in (others if others or len(events) < 3 else events)]
-    passed = [c["completedAt"] for c in checks(pr)
-              if c.get("name") == "build" and c["conclusion"] == "SUCCESS"]
-    return bool(removed) and (not passed or removed[-1] > max(passed))
+    passed = last_build(pr)
+    return [e for e in pr["timelineItems"]["nodes"]
+            if e["createdAt"] > passed and (e.get("reason") != "manual" or e["createdAt"] > approved)]
+
+
+def was_removed(pr):
+    """Even repeated invalid_merge_commit refusals say nothing about CI."""
+    return any(e.get("reason") != "invalid_merge_commit" for e in removals(pr))
+
+
+def complete_history(pr):
+    """A real failure may precede all three visible refusals. Look back only as far
+    as needed. If a page is unavailable, stop before enqueueing anything."""
+    page = pr["timelineItems"]
+    seen = set()
+    while page["pageInfo"]["hasPreviousPage"] and not was_removed(pr):
+        if page["nodes"] and page["nodes"][0]["createdAt"] <= last_build(pr):
+            break
+        cursor = page["pageInfo"]["startCursor"]
+        if not cursor or cursor in seen:
+            raise RuntimeError(f"cannot read earlier removals for #{pr['number']}")
+        seen.add(cursor)
+        reply = json.loads(gate.gh("api", "graphql", "-f", f"query={OLDER}",
+                                   "-f", f"id={pr['id']}", "-f", f"cursor={cursor}"))
+        if reply.get("errors") or reply["data"]["node"]["headRefOid"] != pr["headRefOid"]:
+            raise RuntimeError(f"cannot verify removal history for #{pr['number']}")
+        page = reply["data"]["node"]["timelineItems"]
+        pr["timelineItems"]["nodes"][:0] = page["nodes"]
+
+
+def cooldown(pr, now):
+    times = [e["createdAt"] for e in removals(pr) if e.get("reason") == "invalid_merge_commit"]
+    return len(times) >= 3 and now - datetime.datetime.fromisoformat(
+        max(times).replace("Z", "+00:00")) < datetime.timedelta(hours=1)
 
 
 def skip_reason(pr, retry=()):
@@ -207,10 +370,136 @@ def rank(pr, labels, now):
     since = ready_since(pr)
     known = [labels[n] for n in issues(pr) if n in labels]
     later = bool(known) and not any("priority" in names for names in known)
-    if later and since:
+    behind_logbound = bool(known) and not any("area:logbound" in names for names in known)
+    if since:
         waited = now - datetime.datetime.fromisoformat(since.replace("Z", "+00:00"))
-        later = waited < datetime.timedelta(hours=PATIENCE)
-    return later, since, pr["number"]
+        later = later and waited < datetime.timedelta(hours=PATIENCE)
+        behind_logbound = behind_logbound and waited <= datetime.timedelta(hours=LOGBOUND_PATIENCE)
+    return later, behind_logbound, since, pr["number"]
+
+
+@functools.cache
+def published():
+    """One snapshot per invocation. Only use it for files unchanged in the replay."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = os.path.join(tmp, "main")
+        env = dict(os.environ, GITHUB_REPOSITORY=gate.REPO)
+        env.setdefault("GITHUB_EVENT_NAME", "")
+        subprocess.run([os.path.join(HERE, "main-state.sh"), folder], env=env, timeout=120, check=True)
+        with open(os.path.join(folder, "main.sha")) as f:
+            return f.read().strip(), classify.read_decls(os.path.join(folder, "decls.lock"))
+
+
+def declarations(pr):
+    """Read only decls.lock from the successful check for this head. Never extract a PR archive."""
+    runs = {m[1] for c in checks(pr) if c.get("name") == "proof-only" and c["conclusion"] == "SUCCESS"
+            and (m := re.fullmatch(r"https://github[.]com/" + re.escape(gate.REPO) + r"/actions/runs/(\d+)/job/\d+",
+                                   c.get("detailsUrl") or ""))}
+    if len(runs) != 1:
+        raise ValueError("ambiguous proof-only run")
+    path = f"repos/{gate.REPO}/actions"
+    limit = 64 * 1024**2
+    run = runs.pop()
+    data = json.loads(gate.gh("api", f"{path}/runs/{run}/artifacts?name=check"))
+    artifact, = [a for a in data["artifacts"] if a["name"] == "check" and not a["expired"]
+                 and a["workflow_run"]["id"] == int(run) and a["workflow_run"]["head_sha"] == pr["headRefOid"]
+                 and a["size_in_bytes"] <= limit]
+    url = f"{path}/artifacts/{artifact['id']}/zip"
+    raw = subprocess.run(["gh", "api", "--allow-escape-sequences", url], stdout=subprocess.PIPE,
+                         timeout=30, check=True).stdout
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive, tempfile.TemporaryDirectory() as tmp:
+        if archive.namelist().count("decls.lock") != 1 or archive.getinfo("decls.lock").file_size > limit:
+            raise ValueError("bad declaration file")
+        lock = os.path.join(tmp, "decls.lock")
+        with open(lock, "wb") as f:
+            f.write(archive.read("decls.lock"))
+        return classify.read_decls(lock)
+
+
+@contextlib.contextmanager
+def ci_token():
+    """Use the job's permissions for this check. Queue mutations still use the App."""
+    if not os.getenv("PREFLIGHT_TOKEN"):
+        yield
+        return
+    app = os.environ["GH_TOKEN"]
+    try:
+        os.environ["GH_TOKEN"] = os.environ["PREFLIGHT_TOKEN"]
+        yield
+    finally:
+        os.environ["GH_TOKEN"] = app
+
+
+def request_review(pr, found):
+    """One request per head. Refresh the required status even after a partial failure."""
+    n, head = pr["number"], pr["headRefOid"]
+    key = f"preflight_{head}"
+    if not any(gate.request_id(c) == key for c in gate.comments_of(n)):
+        changes = "\n".join(found[:50]).replace("~", "")[:9000]
+        body = f"""**This pull request needs a review after all.** Before admission, the queue replay found
+these changes to existing declarations in files touched by {head}:
+
+~~~
+{changes}
+~~~
+
+A file can have been new when CI tested the pull request and already be on main now.
+Please explain the changes for a reviewer, or push a correction. Reviewers, please check
+the list and post a verdict after this comment. The full build still checks other files.
+<!-- sc-needs-review:v1 {key} -->"""
+        gate.gh("api", f"repos/{gate.REPO}/issues/{n}/comments", "-f", f"body={body}")
+    gate.post(*gate.gate(n))
+
+
+@ci_token()
+def preflight(pr, replay, before, publish=False):
+    """Hold a confirmed change. Missing evidence leaves the decision to the full build."""
+    n, head = pr["number"], pr["headRefOid"]
+    if replay.head(n) != head:
+        return "head changed during replay"
+    if any(c.get("context") == "review" and c["state"] == "SUCCESS"
+           and (c.get("description") or "").startswith("approved by ") for c in checks(pr)):
+        return None
+
+    def changed(base, tip, *flags):
+        return {f for f in replay.git("diff", "--name-only", "--no-renames", *flags, base, tip,
+                                     "--", "SectionConjecture").stdout.splitlines() if f.endswith(".lean")}
+
+    files = changed(before, replay.main, "--diff-filter=MDT")
+    if not files:
+        return None
+    try:
+        sha, old = published()
+        uncertain = files & (changed(sha, before) | changed(head, replay.main))
+        if uncertain:
+            print(f"#{n}: leaving {len(uncertain)} files with combined edits or stale sources to the full build")
+        modules = {classify.module(f) for f in files - uncertain}
+        old = {k: v for k, v in old.items() if v[0] in modules}
+        if not old:
+            return None
+        now = declarations(pr)
+        missing = {v[0] for v in old.values()} - {v[0] for v in now.values()}
+        if missing:
+            print(f"#{n}: leaving {len(missing)} modules absent from the archive to the full build")
+            old = {k: v for k, v in old.items() if v[0] not in missing}
+        found = classify.reasons([], set(), old, now, set(), set(), [])
+    except (RuntimeError, ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
+        print(f"#{n}: CI declarations unavailable ({type(e).__name__}); leaving comparison to the full build")
+        return None
+    if not found:
+        return None
+    # A verdict can arrive while the status still says proof-only.
+    try:
+        current, state, text, _ = gate.gate(n, head)
+        if current["head"]["sha"] != head:
+            return "head changed during preflight"
+        if state == "success" and text.startswith("approved by "):
+            return None
+        if publish:
+            request_review(pr, found)
+    except RuntimeError:
+        return f"could not confirm the review request for {found[0]}"
+    return f"needs review on this base: {found[0]}"
 
 
 class Replay:
@@ -247,6 +536,16 @@ class Replay:
         """How many merge bases the pull request has with `main`, as the queue will find it."""
         return len(self.git("merge-base", "--all", main or self.main, f"refs/pr/{number}",
                             ok=(0, 1)).stdout.split())
+
+    def shares_unmerged(self, number, ahead):
+        """Does this head share a commit outside main with any of the heads ahead?
+        Git compares the first head to a hypothetical merge of all the others."""
+        if not ahead:
+            return False
+        bases = self.git("merge-base", "--all", f"refs/pr/{number}",
+                         *(f"refs/pr/{n}" for n in ahead), ok=(0, 1)).stdout.split()
+        return any(self.git("merge-base", "--is-ancestor", base, "refs/heads/main",
+                            ok=(0, 1)).returncode == 1 for base in bases)
 
     def landed(self, number):
         """Whether `main` has all changes of the pull request already."""
@@ -287,12 +586,20 @@ def ask_for_merge(pr):
             f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
 
 
-def plan(ready, queued, replay, room, broken=()):
+def plan(ready, queued, replay, room, broken=(), refused=(), cooling=(), screen=None):
     """(pull request, why it waits or None) for each of `ready`, which is sorted by
-    rank. `queued` are the numbers in the queue, in order; `broken` failed there."""
+    rank. `queued` are the numbers in the queue, in order. `broken` failed there.
+    GitHub refused to form a merge commit for `refused`."""
     for number in queued:
         replay.add(number)
-    numbers = queued + [pr["number"] for pr in ready]
+    ahead = list(queued)
+    # A top that cannot enter the queue must not hold back a clean lower branch.
+    blocked = {}
+    for pr in ready:
+        n = pr["number"]
+        if failed := next((m for m in broken if m != n and replay.contains(n, m)), None):
+            blocked[n] = failed
+    numbers = queued + [p["number"] for p in ready if p["number"] not in blocked and p["number"] not in cooling]
     for pr in ready:
         n = pr["number"]
         outer = next((m for m in numbers if m != n and replay.contains(m, n)), None)
@@ -301,16 +608,27 @@ def plan(ready, queued, replay, room, broken=()):
             yield pr, f"waits: #{outer} contains it"
         elif inner:
             yield pr, f"waits: it contains #{inner}, which has to land first"
-        elif failed := next((m for m in broken if m != n and replay.contains(n, m)), None):
-            yield pr, f"waits: it contains #{failed}, which failed in the queue"
+        elif n in blocked:
+            yield pr, f"waits: it contains #{blocked[n]}, which failed in the queue"
         elif room <= 0:
             yield pr, "waits: the queue is long enough"
+        elif n in refused and replay.shares_unmerged(n, ahead):
+            yield pr, "waits: shares unmerged commits with an entry ahead (invalid_merge_commit)"
+        elif n in cooling:
+            yield pr, "waits: less than an hour since repeated invalid_merge_commit refusals"
         elif replay.bases(n) > 1:
             yield pr, SEVERAL_BASES
-        elif not replay.add(n):
-            yield pr, "waits: it conflicts with a pull request that is ahead of it in the queue"
         else:
+            before = replay.main if screen else None
+            if not replay.add(n):
+                yield pr, "waits: it conflicts with a pull request that is ahead of it in the queue"
+                continue
+            if screen and (reason := screen(pr, replay, before)):
+                replay.main = before
+                yield pr, f"waits: {reason}"
+                continue
             room -= 1
+            ahead.append(n)
             yield pr, None
 
 
@@ -356,6 +674,9 @@ def main(argv):
             failed = True
             print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)
         prs.remove(pr)
+    for p in prs:
+        if not p["mergeQueueEntry"]:
+            complete_history(p)
     broken = [p["number"] for p in [*([pr] if pr else []), *prs]
               if p is pr or not p["mergeQueueEntry"] and p["number"] not in retry and was_removed(p)]
     ready = []
@@ -382,7 +703,10 @@ def main(argv):
             except RuntimeError as e:
                 failed = True
                 print(f"#{pr['number']}: could not close: {e}", file=sys.stderr)
-        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken):
+        refused = {p["number"] for p in ready if any(e.get("reason") == "invalid_merge_commit" for e in removals(p))}
+        cooling = {p["number"] for p in ready if cooldown(p, now)}
+        screen = functools.partial(preflight, publish=not dry)
+        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken, refused, cooling, screen):
             if why or dry:
                 print(f"#{pr['number']}: {why or 'would enqueue'}")
                 try:  # If the other pull request is still in the queue, merging main doesn't help yet.

@@ -1,7 +1,7 @@
 import SectionConjecture.PartI.GeomCharacters
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.AbelianCovers
-import SectionConjecture.PartI.SplittingDescent
+import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.PartI.GammaTopology
 import SectionConjecture.Standard.CoverInvariants
 

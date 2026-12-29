@@ -1,7 +1,7 @@
 import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.InertiaFieldRing
 import SectionConjecture.Standard.GoodReductionDescent.FixedField
-import SectionConjecture.Standard.RelativeJacobian
+import SectionConjecture.Standard.RelativeJacobianHenselian
 import SectionConjecture.AbelianVarieties.GoodModelBaseChange
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
@@ -14,14 +14,16 @@ Let `X` be a curve over `k` with a good model `𝒳` over a discrete valuation r
 
 * `SmoothProjCurve.GoodModel.nonempty_point_of_henselian`: if `O` is henselian with separably
   closed residue field, `X` has a rational point.
-* `SmoothProjCurve.GoodModel.hasGoodReduction_of_isAlbanese`: if `X` has a rational point, its
-  Albanese variety has good reduction; it is the generic fibre of the relative Jacobian of `𝒳`.
+* `SmoothProjCurve.GoodModel.hasGoodReduction_of_isAlbanese`: over a henselian DVR with
+  algebraically closed residue field, the Albanese variety of a pointed curve with good
+  reduction is the generic fibre of the relative Jacobian of its good model.
 * `Standard.hasGoodReduction_of_baseChange_le_fixedField`: good reduction descends from an
   extension fixed by inertia (`Standard/GoodReductionDescent/`).
 * `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`: an abelian variety that is
-  an Albanese variety of `X` over every extension with a point has good reduction. Over the
-  inertia field of `O` (`Standard.inertiaField`), whose valuation ring is a strictly henselian
-  discrete valuation ring, `X` has a point; the three results above then apply.
+  an Albanese variety of `X` over every extension with a point has good reduction if the
+  residue field is perfect. Over the inertia field, `X` has a point and the residue field is
+  algebraically closed. Apply the preceding construction there and descend good reduction
+  by `Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`.
 -/
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
@@ -74,16 +76,18 @@ theorem nonempty_point_of_henselian (𝒳 : X.GoodModel O) [HenselianLocalRing O
   exact ⟨y ≫ 𝒳.generic.hom⟩
 
 /-- **The Albanese variety of a curve with a good model and a rational point has good
-reduction.** Let `X` have a good model `𝒳` over a discrete valuation ring `O` and a rational
-point `x`. Then an Albanese variety `J` of `(X, x)` has good reduction over `O`. The generic
-fibre of the relative Jacobian `𝒥` of `𝒳` (`exists_relativeJacobian`) is isomorphic, as a
+reduction.** Let `X` have a good model `𝒳` over a henselian discrete valuation ring `O` with
+algebraically closed residue field, and a rational point `x`. Then an Albanese variety `J` of
+`(X, x)` has good reduction over `O`. The generic fibre of the relative Jacobian `𝒥` of `𝒳`
+(`exists_relativeJacobian_of_henselian`) is isomorphic, as a
 scheme, to an Albanese variety `P` of `(X, x)`. After a translation this isomorphism preserves
 the identities, so it is an isomorphism of group schemes by rigidity (`isMonHom_of_one_hom`),
 and `P ≅ J` by the uniqueness of Albanese varieties. -/
-theorem hasGoodReduction_of_isAlbanese [IsDiscreteValuationRing O] (𝒳 : X.GoodModel O)
+theorem hasGoodReduction_of_isAlbanese [IsDiscreteValuationRing O] [HenselianLocalRing O]
+    [IsAlgClosed (IsLocalRing.ResidueField O)] (𝒳 : X.GoodModel O)
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) {J : AbelianVariety k} {a : X.toOver ⟶ J.toOver}
     (ha : AbelianVariety.IsAlbanese x a) : (ofTC J).HasGoodReduction O := by
-  obtain ⟨𝒥, _, _, _, _, _, b, P, i, -, -, hgen, -⟩ := 𝒳.exists_relativeJacobian x
+  obtain ⟨𝒥, _, _, _, _, _, b, P, i, -, -, hgen, -⟩ := 𝒳.exists_relativeJacobian_of_henselian x
   have hP := isAlbanese_iso_comp 𝒳.generic.symm rfl (hgen (x ≫ 𝒳.generic.inv))
   -- The translate of `i` preserving identities is a homomorphism, by rigidity.
   let c : 𝟙_ (Over (Spec (.of k))) ⟶ P.toOver := η[(genericFibre O).obj 𝒥] ≫ i.hom
@@ -112,8 +116,14 @@ henselian discrete valuation ring with separably closed residue field
 (`Standard.henselianLocalRing_inertiaField`, `Standard.isDiscreteValuationRing_inertiaField`).
 So `X` has a `T`-point (`nonempty_point_of_henselian`), `J_T` has good reduction over `W ∩ T`
 (`hasGoodReduction_of_isAlbanese`), and good reduction descends to `O`
-(`Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`). -/
-theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O] (𝒳 : X.GoodModel O)
+(`Standard.GoodReductionDescent.hasGoodReduction_of_inertiaField`).
+
+The residue field of `O` is assumed perfect. Then the residue field of `W ∩ T` is algebraically
+closed (`Standard.isAlgClosed_residueField_inertiaField`), which the construction of the relative
+Picard scheme over `W ∩ T` from the special fibre needs. Where this is used, the residue fields
+are finite. -/
+theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)] (𝒳 : X.GoodModel O)
     {J : AbelianVariety k} (hJ : ∀ (L : Type) [Field L] [Algebra k L] (x : X.Point L),
       ∃ a : X.baseChange L ⟶ (J.baseChange L).toOver, AbelianVariety.IsAlbanese x a) :
     (ofTC J).HasGoodReduction O := by
@@ -125,6 +135,10 @@ theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O] (𝒳 
   let T := Standard.inertiaField k W
   have := Standard.isDiscreteValuationRing_inertiaField k W
   obtain ⟨_, _⟩ := Standard.henselianLocalRing_inertiaField k W
+  have : PerfectField (IsLocalRing.ResidueField (W.comap (algebraMap k Ω))) := by
+    rw [hW]
+    infer_instance
+  have := Standard.isAlgClosed_residueField_inertiaField k W
   have hT : (W.comap (algebraMap T Ω)).comap (algebraMap k T) = O := by
     rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq, hW]
   let 𝒳' := 𝒳.baseChange (algebraMap k T) hT (X.baseChangeCurve T) (Iso.refl _)

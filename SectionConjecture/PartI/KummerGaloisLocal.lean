@@ -12,7 +12,8 @@ does, such as an element of `Π_v` over the decomposition group.
   forms of `conj_mem_geomPreimage`, `stabValue_smul` and `HasShapiroKummer.map` for such `y`.
 * `levelCoverFieldConj`: if `γ` fixes `F_n` and normalises the preimage of `U`, it restricts to
   an automorphism of `B = L_U ∩ K̄ · F_n`, and `divisorRestrict_transport`: the norm of divisors
-  to `B` commutes with the transport along `γ`.
+  to `B` commutes with the transport along `γ`, a case of `divisorRestrict_transport_semilinear`
+  (transport along compatible automorphisms of `K̄`, `K̄ · F_n` and `B`).
 * `degree_divisorRestrict`: the norm of divisors to `B` preserves degrees.
 -/
 
@@ -158,6 +159,33 @@ theorem apply_mem_levelField {γ : Gal(Ω F/F)}
         rw [← AlgEquiv.mul_apply γ γ⁻¹, mul_inv_cancel, AlgEquiv.one_apply]
     _ = γ z := by rw [h]
 
+variable {U} in
+/-- **The norm of divisors to `B` commutes with semilinear transport**: for ring automorphisms `σ`
+of `K̄`, `τ` of `K̄ · F_n` and `τ_B` of `B = L_U ∩ K̄ · F_n` that are compatible with the inclusions
+`K̄ ⊆ B ⊆ K̄ · F_n`, `N(τ D) = τ_B N(D)` (`place_restrict_equivOfRingEquiv`). -/
+theorem divisorRestrict_transport_semilinear (σ : Kbar K F ≃+* Kbar K F)
+    (τ : coverGeomField f p n ≃+* coverGeomField f p n)
+    (τB : levelCoverField f p n U ≃+* levelCoverField f p n U)
+    (hτ : ∀ c, τ (algebraMap (Kbar K F) (coverGeomField f p n) c) =
+      algebraMap (Kbar K F) (coverGeomField f p n) (σ c))
+    (hτB : ∀ c, τB (algebraMap (Kbar K F) (levelCoverField f p n U) c) =
+      algebraMap (Kbar K F) (levelCoverField f p n U) (σ c))
+    (hcomp : ∀ z, τ (algebraMap (levelCoverField f p n U) (coverGeomField f p n) z) =
+      algebraMap (levelCoverField f p n U) (coverGeomField f p n) (τB z))
+    (D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) :
+    divisorRestrict f p n U (AbelKummer.transport σ τ hτ D) =
+      AbelKummer.transport σ τB hτB (divisorRestrict f p n U D) := by
+  induction D using Finsupp.induction_linear with
+  | zero => simp only [map_zero, divisorRestrict, Finsupp.mapDomain_zero]
+  | add D E hD hE =>
+    rw [map_add]
+    simp only [divisorRestrict, Finsupp.mapDomain_add] at hD hE ⊢
+    rw [hD, hE, map_add]
+  | single P m =>
+    rw [AbelKummer.transport_single, divisorRestrict, Finsupp.mapDomain_single, divisorRestrict,
+      Finsupp.mapDomain_single, AbelKummer.transport_single,
+      place_restrict_equivOfRingEquiv σ τB τ hτB hτ hcomp P]
+
 variable [CharZero K]
 
 /-- An element of `Gal(Ω/F)` that fixes `F_n` and normalises the preimage of `U` preserves
@@ -232,7 +260,7 @@ theorem extendConstants_algebraMap_levelCoverField
 open ConstantExtension in
 variable {U} in
 /-- **The norm of divisors to `B` commutes with `γ`**: `N(γ D) = γ N(D)`
-(`Place.restrict_equivOfRingEquiv`). -/
+(`divisorRestrict_transport_semilinear`). -/
 theorem divisorRestrict_transport (hE : IsCurveFunctionField K (coverField f p n))
     (γ : Gal(Ω F/F)) (hγ : ∀ σ ∈ geomPreimage K F p U, γ⁻¹ * σ * γ ∈ geomPreimage K F p U)
     (hγ' : ∀ σ ∈ geomPreimage K F p U, γ * σ * γ⁻¹ ∈ geomPreimage K F p U)
@@ -245,17 +273,8 @@ theorem divisorRestrict_transport (hE : IsCurveFunctionField K (coverField f p n
       AbelKummer.transport (res K F γ).toRingEquiv (levelCoverFieldConj U hE γ hγ hγ' hfix)
         (levelCoverFieldConj_algebraMap hE γ hγ hγ' hfix) (divisorRestrict f p n U D) := by
   have := isFractionRing_coverGeomField hE
-  have hadd (D E : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) :
-      divisorRestrict f p n U (D + E) = divisorRestrict f p n U D + divisorRestrict f p n U E :=
-    Finsupp.mapDomain_add
-  induction D using Finsupp.induction_linear with
-  | zero => simp [divisorRestrict]
-  | add D E hD hE' => rw [map_add, hadd, hD, hE', hadd, map_add]
-  | single P c =>
-    rw [AbelKummer.transport_single, divisorRestrict, Finsupp.mapDomain_single,
-      divisorRestrict, Finsupp.mapDomain_single, AbelKummer.transport_single,
-      place_restrict_equivOfRingEquiv _ _ _ _ _
-        (extendConstants_algebraMap_levelCoverField hE γ hγ hγ' hfix)]
+  exact divisorRestrict_transport_semilinear _ _ _ _ _
+    (extendConstants_algebraMap_levelCoverField hE γ hγ hγ' hfix) D
 
 /-- **The norm of divisors to `B = L_U ∩ K̄ · F_n` preserves degrees**: over the algebraically
 closed `K̄` every place has degree one. -/

@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.MetroComparison
 import SectionConjecture.PartI.RetainedComparison
 import SectionConjecture.PartI.MetroComparisonLocal
+import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction

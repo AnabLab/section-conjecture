@@ -57,12 +57,14 @@ private lemma restrictLine_twist (f : Y ⟶ X) (N : T.left.Pic) :
     restrictLine f (twist X N) = twist Y N := by
   simp only [restrictLine, twist, Scheme.Hom.picMap_picMap, restrictObj_snd]
 
-private lemma normalize_restrictLine_normalize (y : star k ⟶ Y) (x : star k ⟶ X) (f : Y ⟶ X)
+/-- Normalizing after restriction removes any earlier twist from the parameter scheme. -/
+lemma normalize_restrictLine_normalize (y : star k ⟶ Y) (x : star k ⟶ X) (f : Y ⟶ X)
     (L : Lines X T) :
     normalize y (restrictLine f (normalize x L)) = normalize y (restrictLine f L) := by
   rw [normalize_apply x, map_sub, restrictLine_twist, map_sub, normalize_twist, sub_zero]
 
-private lemma normalize_normalize (x x' : star k ⟶ X) (L : Lines X T) :
+/-- Only the last choice of normalization point matters. -/
+lemma normalize_normalize (x x' : star k ⟶ X) (L : Lines X T) :
     normalize x (normalize x' L) = normalize x L := by
   rw [normalize_apply x', map_sub, normalize_twist, sub_zero]
 

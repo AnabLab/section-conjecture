@@ -1,7 +1,11 @@
 import SectionConjecture.AbelianVarieties.GoodModelBaseChangeAV
+import SectionConjecture.PartI.BaseChangeGenericPoint
 import SectionConjecture.PartI.SplitIsogeny
+import SectionConjecture.PartI.SplitKummer
 import SectionConjecture.PartI.SplitNear.EtaleTower
+import SectionConjecture.PartI.EtaleGeneratorPullback
 import SectionConjecture.PartI.SplitPullback
+import SectionConjecture.PartI.FibreProductFunctionField
 import SectionConjecture.Standard.CurveFunctionFieldBaseChange
 import SectionConjecture.Standard.EtaleUnramified
 import SectionConjecture.Standard.SpecialFibreGenus
@@ -12,15 +16,17 @@ import SectionConjecture.Standard.SpecialFibreGenus
 The reduction of `SplitPieces.exists_residueValuations_of_isPullback` (`SplitResidueData.lean`,
 steps (b), (b′), (c) of #1977) to D3 (`exists_residueCurves_kummer`), D4
 (`exists_residueCurves_pullback`) and the following open steps (plan on #2208):
-* (b) `SplitPieces.exists_kummer_of_isSelected`: the Kummer function of a selected row;
+* the pieces of (b) in `SplitKummer.lean`: the Galois group of `D_χ → X`
+  (`LocalCover.CoverQuotient.isGalois_functionField`) and the residue of a Kummer function of a
+  selected row (`SplitPieces.pow_ne_residue_of_isSelected`);
 * `SplitPieces.finrank_eq_of_isPullback`: the function fields of `D_{χ,n} = D_χ ×_X Y_n`;
 * `SplitPieces.exists_etaleGenerator_of_isPullback`: D4's input `het`, étale generators from the
   finite étale cover `𝒴_n → 𝒳` over `𝒪_K`;
 * `Standard.ramIndex_eq_one_of_etale` (`Standard/EtaleUnramified.lean`), for Riemann–Hurwitz.
 
 Proved here:
-* base change of good models to `𝒪_{ℂ_p}` respects generic points
-  (`SmoothProjCurve.GoodModel.toPadicComplexInt_genericPoint_comp`);
+* (b) `SplitPieces.exists_kummer_of_isSelected`, the Kummer function of a selected row, from the
+  pieces in `SplitKummer.lean`;
 * morphisms of curves and their function fields (`SmoothProjCurve.exists_algHom_of_surjective`,
   `SmoothProjCurve.exists_baseField`), and Riemann–Hurwitz for étale maps
   (`SmoothProjCurve.genus_sub_one_eq_of_etale`);
@@ -30,6 +36,9 @@ Proved here:
 * the deck clause (`SplitPieces.exists_deck_algEquiv`,
   `SplitPieces.comap_eq_and_valuation_lt_one`);
 * the assembly at one level `n` (`SplitPieces.exists_residueValuations_of_level`).
+
+Base change of good models to `𝒪_{ℂ_p}` respects generic points
+(`SmoothProjCurve.GoodModel.toPadicComplexInt_genericPoint_comp`, `BaseChangeGenericPoint.lean`).
 -/
 
 noncomputable section
@@ -38,238 +47,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing TauCeti.
 open scoped Pointwise
 
 namespace SectionConjecture
-
-/-! ### Base change of good models and generic points -/
-
-namespace SmoothProjCurve.GoodModel
-
-/-- The isomorphism `(Over.pullbackComp f g).hom : (f ≫ g)^* Y ≅ f^* g^* Y` commutes with the
-projections to `Y`. -/
-private theorem pullbackComp_hom_fst_fst {T U S : Scheme} (f : T ⟶ U) (g : U ⟶ S)
-    (Y : Over S) :
-    ((Over.pullbackComp f g).hom.app Y).left ≫
-        pullback.fst (pullback.snd Y.hom g) f ≫ pullback.fst Y.hom g =
-      pullback.fst Y.hom (f ≫ g) := by
-  have h := conjugateEquiv_counit (Over.mapPullbackAdj (f ≫ g))
-    ((Over.mapPullbackAdj f).comp (Over.mapPullbackAdj g)) (Over.mapComp f g).inv Y
-  rw [Adjunction.comp_counit_app] at h
-  have hl := congrArg CommaMorphism.left h
-  change ((Over.pullbackComp f g).hom.app Y).left ≫
-      (pullback.fst (pullback.snd Y.hom g) f ≫ pullback.fst Y.hom g) =
-    𝟙 _ ≫ pullback.fst Y.hom (f ≫ g) at hl
-  simpa only [Category.id_comp] using hl
-
-/-- The inverse of `Over.pullbackComp f g` commutes with the projections to `Y`. -/
-private theorem pullbackComp_inv_fst {T U S : Scheme} (f : T ⟶ U) (g : U ⟶ S)
-    (Y : Over S) :
-    ((Over.pullbackComp f g).inv.app Y).left ≫ pullback.fst Y.hom (f ≫ g) =
-      pullback.fst (pullback.snd Y.hom g) f ≫ pullback.fst Y.hom g := by
-  rw [← pullbackComp_hom_fst_fst f g Y, ← Category.assoc, ← Over.comp_left]
-  simp
-
-/-- The identification `f^* Y = g^* Y` for `f = g` commutes with the projections to `Y`. -/
-private theorem eqToHom_pullback_fst {T S : Scheme} {f g : T ⟶ S} (h : f = g) (Y : Over S) :
-    (eqToHom (pullback_obj_congr h Y)).left ≫ pullback.fst Y.hom g = pullback.fst Y.hom f := by
-  subst g
-  change 𝟙 _ ≫ _ = _
-  exact Category.id_comp _
-
-section Square
-
-variable {S U T R : Scheme} (baseO : U ⟶ S) (baseF : T ⟶ U) (genF : T ⟶ R) (intF : R ⟶ S)
-  (h : genF ≫ intF = baseF ≫ baseO) (Y : Over S) (Z : Over U)
-  (e : (Over.pullback baseO).obj Y ≅ Z)
-
-/-- The projection to `Y` of the isomorphism `squareIso`, followed by `u⁻¹`, the projection to
-`Z`, `e⁻¹` and the projection to `Y`, is the projection of `genF^* intF^* Y` to `Y`. -/
-private theorem square_projection {B : Over T} (u : (Over.pullback baseF).obj Z ≅ B) :
-    (((Over.pullbackComp genF intF).inv.app Y).left ≫
-      (eqToHom (pullback_obj_congr h Y)).left ≫
-      ((Over.pullbackComp baseF baseO).hom.app Y).left ≫
-      ((Over.pullback baseF).map e.hom).left ≫ u.hom.left) ≫
-      u.inv.left ≫ pullback.fst Z.hom baseF ≫ e.inv.left ≫ pullback.fst Y.hom baseO =
-    pullback.fst (pullback.snd Y.hom intF) genF ≫ pullback.fst Y.hom intF := by
-  have hmap : ((Over.pullback baseF).map e.hom).left ≫ pullback.fst Z.hom baseF =
-      pullback.fst (pullback.snd Y.hom baseO) baseF ≫ e.hom.left :=
-    pullback.lift_fst _ _ _
-  have hgen : e.hom.left ≫ e.inv.left = 𝟙 _ := congrArg CommaMorphism.left e.hom_inv_id
-  have hu : u.hom.left ≫ u.inv.left = 𝟙 _ := congrArg CommaMorphism.left u.hom_inv_id
-  have hcomp := pullbackComp_hom_fst_fst baseF baseO Y
-  have hcongr := eqToHom_pullback_fst h Y
-  have hinv := pullbackComp_inv_fst genF intF Y
-  simp only [Category.assoc]
-  rw [← Category.assoc u.hom.left u.inv.left, hu, Category.id_comp,
-    ← Category.assoc ((Over.pullback baseF).map e.hom).left, hmap, Category.assoc,
-    ← Category.assoc e.hom.left e.inv.left, hgen, Category.id_comp, hcomp, hcongr, hinv]
-
-/-- The isomorphism `genF^* intF^* Y ≅ B` of a commutative square `genF ≫ intF = baseF ≫ baseO`,
-through `baseF^* baseO^* Y`, `e : baseO^* Y ≅ Z` and `u : baseF^* Z ≅ B`. The generic isomorphism
-of `GoodModel.baseChange` has this form. -/
-private def squareIso {B : Over T} (u : (Over.pullback baseF).obj Z ≅ B) :
-    (Over.pullback genF).obj ((Over.pullback intF).obj Y) ≅ B :=
-  (((Over.pullbackComp genF intF).app Y).symm ≪≫ eqToIso (pullback_obj_congr h Y) ≪≫
-    (Over.pullbackComp baseF baseO).app Y) ≪≫ (Over.pullback baseF).mapIso e ≪≫ u
-
-/-- The underlying morphism of `squareIso`. -/
-private theorem squareIso_hom_left {B : Over T} (u : (Over.pullback baseF).obj Z ≅ B) :
-    (squareIso baseO baseF genF intF h Y Z e u).hom.left =
-      ((Over.pullbackComp genF intF).inv.app Y).left ≫
-        (eqToHom (pullback_obj_congr h Y)).left ≫
-        ((Over.pullbackComp baseF baseO).hom.app Y).left ≫
-        ((Over.pullback baseF).map e.hom).left ≫ u.hom.left :=
-  rfl
-
-end Square
-
-variable {k Ω : Type} [Field k] [Field Ω] {X : SmoothProjCurve k} {O : ValuationSubring k}
-
-/-- The generic isomorphism of the base change of a good model, on underlying schemes. -/
-private theorem baseChange_generic_hom_left (𝒳 : X.GoodModel O) (φ : k →+* Ω)
-    {W : ValuationSubring Ω} (hW : W.comap φ = O) (Y : SmoothProjCurve Ω)
-    (e : (Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj X.toOver ≅ Y.toOver) :
-    (𝒳.baseChange φ hW Y e).generic.hom.left =
-      ((Over.pullbackComp (Spec.map (CommRingCat.ofHom (algebraMap W Ω)))
-        (Spec.map (CommRingCat.ofHom (comapRingHom φ hW)))).inv.app 𝒳.sch).left ≫
-      (eqToHom (pullback_obj_congr (spec_map_comp_comapRingHom φ hW) 𝒳.sch)).left ≫
-      ((Over.pullbackComp (Spec.map (CommRingCat.ofHom φ))
-        (Spec.map (CommRingCat.ofHom (algebraMap O k)))).hom.app 𝒳.sch).left ≫
-      ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).map 𝒳.generic.hom).left ≫ e.hom.left :=
-  squareIso_hom_left _ _ _ _ (spec_map_comp_comapRingHom φ hW) 𝒳.sch X.toOver 𝒳.generic e
-
-/-- **The generic isomorphism of the base change of a good model, projected to the model.** Let
-`𝒳` be a good model of `X` over `O`, and `𝒳_W` its base change along `φ : k → Ω` with `W ∩ k = O`,
-with generic fibre `Y ≅ X_Ω` (`e`). Going from `Y` to the generic fibre of `𝒳_W` and on to `𝒳` is
-going from `Y` to `X_Ω`, on to `X`, to the generic fibre of `𝒳` and on to `𝒳`. -/
-theorem baseChange_generic_inv_fst (𝒳 : X.GoodModel O) (φ : k →+* Ω)
-    {W : ValuationSubring Ω} (hW : W.comap φ = O) (Y : SmoothProjCurve Ω)
-    (e : (Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj X.toOver ≅ Y.toOver) :
-    (𝒳.baseChange φ hW Y e).generic.inv.left ≫
-        pullback.fst _ (Spec.map (CommRingCat.ofHom (algebraMap W Ω))) ≫
-          pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom φ hW))) =
-      e.inv.left ≫ pullback.fst X.toOver.hom (Spec.map (CommRingCat.ofHom φ)) ≫
-        𝒳.generic.inv.left ≫
-          pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O k))) := by
-  have h1 := baseChange_generic_hom_left 𝒳 φ hW Y e
-  have h2 := square_projection (Spec.map (CommRingCat.ofHom (algebraMap O k)))
-    (Spec.map (CommRingCat.ofHom φ)) (Spec.map (CommRingCat.ofHom (algebraMap W Ω)))
-    (Spec.map (CommRingCat.ofHom (comapRingHom φ hW))) (spec_map_comp_comapRingHom φ hW)
-    𝒳.sch X.toOver 𝒳.generic e
-  rw [← h1] at h2
-  let Gl : ((genericFibre W).obj (𝒳.baseChange φ hW Y e).sch).left ≅ Y.toOver.left :=
-    (Over.forget _).mapIso (𝒳.baseChange φ hW Y e).generic
-  have h2' : Gl.hom ≫ (e.inv.left ≫ pullback.fst X.toOver.hom (Spec.map (CommRingCat.ofHom φ)) ≫
-      𝒳.generic.inv.left ≫ pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O k)))) =
-      pullback.fst (𝒳.baseChange φ hW Y e).sch.hom
-          (Spec.map (CommRingCat.ofHom (algebraMap W Ω))) ≫
-        pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom φ hW))) := h2
-  change Gl.inv ≫ _ = _
-  rw [Iso.inv_comp_eq, h2']
-
-section Padic
-
-variable {p : ℕ} [Fact p.Prime] {K : Type} [Field K] {σ : K →+* ℂ_[p]}
-
-/-- The generic point `Spec F → 𝒳_{𝒪_{ℂ_p}}` of the base change of a good model `𝒳` over
-`𝒪_K = placeSubring p σ`, followed by the projection to `𝒳`, is `η : Spec F → Y` followed by
-`Y ≅ X_{ℂ_p} → X ≅ 𝒳_K → 𝒳`. -/
-theorem genericPoint_toPadicComplexInt_fst {X : SmoothProjCurve K}
-    (𝒳 : X.GoodModel (placeSubring p σ)) (Y : SmoothProjCurve ℂ_[p])
-    (e : (Over.pullback (Spec.map (CommRingCat.ofHom σ))).obj X.toOver ≅ Y.toOver)
-    {F : Type} [Field F] [Algebra ℂ_[p] F] (η : SAV.spec ℂ_[p] F ⟶ Y.toOver) :
-    (𝒳.toPadicComplexInt Y e).genericPoint η ≫
-        pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl))) =
-      η.left ≫ e.inv.left ≫ pullback.fst X.toOver.hom (Spec.map (CommRingCat.ofHom σ)) ≫
-        𝒳.generic.inv.left ≫ pullback.fst 𝒳.sch.hom
-          (Spec.map (CommRingCat.ofHom (algebraMap (placeSubring p σ) K))) := by
-  have h := baseChange_generic_inv_fst 𝒳 σ (W := PadicComplexInt p) rfl Y e
-  rw [GoodModel.genericPoint]
-  exact (Category.assoc _ _ _).trans (congrArg (η.left ≫ ·) ((Category.assoc _ _ _).trans h))
-
-/-- The generic point `Spec F → 𝒳` of a good model over `𝒪_{ℂ_p}` lies over
-`Spec F → Spec ℂ_p → Spec 𝒪_{ℂ_p}`. -/
-theorem genericPoint_hom {X : SmoothProjCurve ℂ_[p]} (𝒳 : X.GoodModel (PadicComplexInt p))
-    {F : Type} [Field F] [Algebra ℂ_[p] F] (η : SAV.spec ℂ_[p] F ⟶ X.toOver) :
-    𝒳.genericPoint η ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap ℂ_[p] F)) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p])) := by
-  have hw : 𝒳.generic.inv.left ≫ pullback.snd 𝒳.sch.hom
-      (Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p]))) = X.toOver.hom :=
-    Over.w 𝒳.generic.inv
-  rw [GoodModel.genericPoint, Category.assoc, Category.assoc, pullback.condition,
-    ← Category.assoc 𝒳.generic.inv.left, hw, ← Category.assoc, Over.w η]
-  rfl
-
-set_option maxHeartbeats 400000 in
-/-- **Base change to `𝒪_{ℂ_p}` respects generic points.** Let `f : 𝒴 → 𝒳` be a morphism of good
-models over `𝒪_K = placeSubring p σ` which is `g : Y → X` on generic fibres (`hfg`), and let `ηX`
-and `ηY` be generic points of `X' ≅ X_{ℂ_p}` and `Y' ≅ Y_{ℂ_p}`, compatible with `g` and with
-`F_X → F_Y` (`hη`). Then the base change of `f` to `𝒪_{ℂ_p}` is compatible with the generic points
-of the base changes of `𝒴` and `𝒳`. This is the input `hπ` of D4 (`exists_residueCurves_pullback`)
-for `𝒴_n → 𝒳`. -/
-theorem toPadicComplexInt_genericPoint_comp {X Y : SmoothProjCurve K}
-    (𝒳 : X.GoodModel (placeSubring p σ)) (𝒴 : Y.GoodModel (placeSubring p σ))
-    (f : 𝒴.sch ⟶ 𝒳.sch) (g : Y.toOver ⟶ X.toOver)
-    (hfg : (genericFibre _).map f ≫ 𝒳.generic.hom = 𝒴.generic.hom ≫ g)
-    (X' Y' : SmoothProjCurve ℂ_[p])
-    (eX : (Over.pullback (Spec.map (CommRingCat.ofHom σ))).obj X.toOver ≅ X'.toOver)
-    (eY : (Over.pullback (Spec.map (CommRingCat.ofHom σ))).obj Y.toOver ≅ Y'.toOver)
-    {FX FY : Type} [Field FX] [Field FY] [Algebra ℂ_[p] FX] [Algebra ℂ_[p] FY] [Algebra FX FY]
-    [IsScalarTower ℂ_[p] FX FY] (ηX : SAV.spec ℂ_[p] FX ⟶ X'.toOver)
-    (ηY : SAV.spec ℂ_[p] FY ⟶ Y'.toOver)
-    (hη : ηY ≫ eY.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom σ))).map g ≫ eX.hom =
-      SAV.specMap (IsScalarTower.toAlgHom ℂ_[p] FX FY) ≫ ηX) :
-    (𝒴.toPadicComplexInt Y' eY).genericPoint ηY ≫
-        ((Over.pullback (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl)))).map f).left =
-      Spec.map (CommRingCat.ofHom (algebraMap FX FY)) ≫
-        (𝒳.toPadicComplexInt X' eX).genericPoint ηX := by
-  apply pullback.hom_ext
-  · have h1 : ((Over.pullback (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl)))).map f).left ≫
-        pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl))) =
-        pullback.fst 𝒴.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl))) ≫ f.left :=
-      pullback.lift_fst _ _ _
-    have h2 : ((genericFibre (placeSubring p σ)).map f).left ≫ pullback.fst 𝒳.sch.hom
-        (Spec.map (CommRingCat.ofHom (algebraMap (placeSubring p σ) K))) =
-        pullback.fst 𝒴.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap (placeSubring p σ) K))) ≫
-          f.left :=
-      pullback.lift_fst _ _ _
-    have h3 : 𝒴.generic.inv.left ≫ ((genericFibre _).map f).left =
-        g.left ≫ 𝒳.generic.inv.left := by
-      have h : 𝒴.generic.inv ≫ (genericFibre _).map f = g ≫ 𝒳.generic.inv := by
-        rw [Iso.inv_comp_eq, ← Category.assoc, ← hfg, Category.assoc, Iso.hom_inv_id,
-          Category.comp_id]
-      exact congrArg CommaMorphism.left h
-    have h4 : ((Over.pullback (Spec.map (CommRingCat.ofHom σ))).map g).left ≫
-        pullback.fst X.toOver.hom (Spec.map (CommRingCat.ofHom σ)) =
-        pullback.fst Y.toOver.hom (Spec.map (CommRingCat.ofHom σ)) ≫ g.left :=
-      pullback.lift_fst _ _ _
-    have h5 : ηY.left ≫ eY.inv.left ≫
-        ((Over.pullback (Spec.map (CommRingCat.ofHom σ))).map g).left =
-        Spec.map (CommRingCat.ofHom (algebraMap FX FY)) ≫ ηX.left ≫ eX.inv.left := by
-      have h : ηY ≫ eY.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom σ))).map g =
-          SAV.specMap (IsScalarTower.toAlgHom ℂ_[p] FX FY) ≫ ηX ≫ eX.inv := by
-        rw [← Category.assoc, ← Category.assoc, ← Iso.eq_comp_inv] at hη
-        rw [← Category.assoc, hη, Category.assoc]
-      exact congrArg CommaMorphism.left h
-    have hY := genericPoint_toPadicComplexInt_fst 𝒴 Y' eY ηY
-    have hX := genericPoint_toPadicComplexInt_fst 𝒳 X' eX ηX
-    erw [Category.assoc, h1, ← Category.assoc, hY, Category.assoc, Category.assoc,
-      Category.assoc (pullback.fst Y.toOver.hom (Spec.map (CommRingCat.ofHom σ))),
-      Category.assoc 𝒴.generic.inv.left, ← h2, reassoc_of% h3, ← reassoc_of% h4,
-      reassoc_of% h5, Category.assoc (Spec.map (CommRingCat.ofHom (algebraMap FX FY))), hX]
-  · have h6 : ((Over.pullback (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl)))).map f).left ≫
-        pullback.snd 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl))) =
-        pullback.snd 𝒴.sch.hom (Spec.map (CommRingCat.ofHom (comapRingHom σ rfl))) :=
-      pullback.lift_snd _ _ _
-    erw [Category.assoc, h6, genericPoint_hom (𝒴.toPadicComplexInt Y' eY) ηY, Category.assoc,
-      genericPoint_hom (𝒳.toPadicComplexInt X' eX) ηX]
-    have hsc : Spec.map (CommRingCat.ofHom (algebraMap FX FY)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap ℂ_[p] FX)) =
-        Spec.map (CommRingCat.ofHom (algebraMap ℂ_[p] FY)) := by
-      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
-    rw [← Category.assoc (Spec.map (CommRingCat.ofHom (algebraMap FX FY))), hsc]
-
-end Padic
-
-end SmoothProjCurve.GoodModel
 
 /-! ### Morphisms of curves and their function fields -/
 
@@ -476,8 +253,15 @@ integral unit `a` whose special differential `dā/ā` is nonzero (`metrodisks.te
 so `ā` is not a `p`-th power. Kummer theory gives `a = f^j c^{p^b}` with `j` prime to `p`, so
 neither is `f̄`.
 
-This needs further decomposition. -/
-theorem exists_kummer_of_isSelected (K : IntermediateField k ℂ_[p]) {X : SmoothProjCurve K}
+Proof: from `LocalCover.CoverQuotient.isGalois_functionField`,
+`LocalCover.CoverQuotient.isFinite_etale_toCurve`, `ramificationIdx_eq_one_of_ramIndex_eq_one`,
+`exists_principal_eq_smul_of_pow_eq`, `OverInt.exists_valuation_eq_algebraMap`,
+`surjective_of_isSelected`, `pow_ne_residue_of_isSelected` (`SplitKummer.lean`) and
+`Standard.ramIndex_eq_one_of_etale`.
+
+Finiteness of `K/k` ensures that the inertia definition of `multTate` gives `L^⊥` (#2518). -/
+theorem exists_kummer_of_isSelected (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K}
     {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
     {b : ℕ} (hb : 1 ≤ b)
@@ -510,7 +294,99 @@ theorem exists_kummer_of_isSelected (K : IntermediateField k ℂ_[p]) {X : Smoot
       (∀ c : ResidueField OX.1,
         c ^ p ≠ residue OX.1 ⟨f, (OX.1.valuation_le_one_iff _).mp hfX.le⟩) ∧
       ∃ pb : PowerBasis FX FDχ, pb.gen ^ (p ^ b) = algebraMap FX FDχ f ∧ pb.dim = p ^ b := by
-  sorry
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have hp : p.Prime := Fact.out
+  have hpb : 0 < p ^ b := pow_pos hp.pos b
+  -- `χ'` is onto, so `F_{D_χ}/F_X` is cyclic of degree `p^b`
+  have hFD : TauCeti.IsFunctionField ℂ_[p] FDχ :=
+    (qχ.curve.baseChangeCurve ℂ_[p]).isFunctionField_of_flat_mono ηχ hηχ
+  obtain ⟨hfin, hgal, ⟨e⟩⟩ := qχ.isGalois_functionField hpb ηX hηX ηχ hηχ hχX
+  let e' : (FDχ ≃ₐ[FX] FDχ) ≃* Multiplicative (ZMod (p ^ b)) :=
+    e.trans (AddEquiv.toMultiplicative
+      (QuotientAddGroup.quotientKerEquivOfSurjective χ' (surjective_of_isSelected hχ' hsel)))
+  have : IsCyclic (FDχ ≃ₐ[FX] FDχ) := isCyclic_of_surjective e'.symm e'.symm.surjective
+  have hdeg : Module.finrank FX FDχ = p ^ b := by
+    rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr e'.toEquiv]
+    exact (Nat.card_congr Multiplicative.toAdd).trans (Nat.card_zmod _)
+  -- a Kummer generator `α`, with `α^{p^b} = f₀ ∈ F_X`, as `F_X ⊇ ℂ_p` has the roots of unity
+  have hζ : (primitiveRoots (Module.finrank FX FDχ) FX).Nonempty := by
+    rw [hdeg]
+    have : NeZero ((p ^ b : ℕ) : ℂ_[p]) := ⟨by exact_mod_cast hpb.ne'⟩
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot ℂ_[p] (p ^ b)
+    exact ⟨algebraMap ℂ_[p] FX ζ,
+      (mem_primitiveRoots hpb).mpr (hζ.map_of_injective (algebraMap ℂ_[p] FX).injective)⟩
+  obtain ⟨α, ⟨f₀, hf₀⟩, hαtop⟩ := exists_root_adjoin_eq_top_of_isCyclic FX FDχ hζ
+  rw [hdeg] at hf₀
+  have hα0 : α ≠ 0 := by
+    rintro rfl
+    rw [IntermediateField.adjoin_zero] at hαtop
+    have h1 := congrArg (fun L : IntermediateField FX FDχ ↦ Module.finrank FX L) hαtop
+    simp only [IntermediateField.finrank_bot, IntermediateField.finrank_top', hdeg] at h1
+    exact (Nat.one_lt_pow (by omega) hp.one_lt).ne h1
+  have hf₀0 : f₀ ≠ 0 := by
+    rintro rfl
+    rw [map_zero, eq_comm, pow_eq_zero_iff hpb.ne'] at hf₀
+    exact hα0 hf₀
+  -- normalise: `f = f₀ / c` with `v(c) = v(f₀)` is a unit at `O_X`, with the root `α d`
+  have hκ : TauCeti.IsFunctionField (κ p) (ResidueField OX.1) := by
+    obtain ⟨ζ, hζ1, hζ2⟩ := hOX.exists_generic
+    exact SmoothProjCurve.isFunctionField_of_flat_mono _ ζ ⟨hζ1, hζ2⟩
+  obtain ⟨c, hc⟩ := OverInt.exists_valuation_eq_algebraMap OX.2 hFX.trdeg_eq_one hκ hf₀0
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [map_zero, map_zero, Valuation.zero_iff] at hc
+    exact hf₀0 hc
+  obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq c⁻¹ hpb
+  have hd0 : d ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hpb.ne', eq_comm, inv_eq_zero] at hd
+    exact hc0 hd
+  set f : FX := f₀ * algebraMap ℂ_[p] FX c⁻¹ with hfdef
+  have hf0 : f ≠ 0 := mul_ne_zero hf₀0 (by simpa using hc0)
+  have hvf : OX.1.valuation f = 1 := by
+    rw [hfdef, map_mul, hc, ← map_mul, ← map_mul, mul_inv_cancel₀ hc0, _root_.map_one,
+      _root_.map_one]
+  set u : FDχ := α * algebraMap ℂ_[p] FDχ d with hudef
+  have hu : u ^ (p ^ b) = algebraMap FX FDχ f := by
+    rw [hudef, mul_pow, ← map_pow, hd, ← hf₀, hfdef, map_mul,
+      ← IsScalarTower.algebraMap_apply ℂ_[p] FX FDχ]
+  have hutop : IntermediateField.adjoin FX {u} = ⊤ := by
+    rw [eq_top_iff, ← hαtop, IntermediateField.adjoin_simple_le_iff]
+    have hα : α = u * algebraMap FX FDχ (algebraMap ℂ_[p] FX d⁻¹) := by
+      rw [hudef, ← IsScalarTower.algebraMap_apply ℂ_[p] FX FDχ, mul_assoc, ← map_mul,
+        mul_inv_cancel₀ hd0, _root_.map_one, mul_one]
+    rw [hα]
+    exact mul_mem (IntermediateField.mem_adjoin_simple_self FX u)
+      (IntermediateField.algebraMap_mem _ _)
+  have hint : IsIntegral FX u := Algebra.IsIntegral.isIntegral u
+  let pb : PowerBasis FX FDχ := PowerBasis.ofAdjoinEqTop hint
+    ((IntermediateField.adjoin_simple_eq_top_iff_of_isAlgebraic hint.isAlgebraic).mp hutop)
+  have hpbu : pb.gen = u := PowerBasis.ofAdjoinEqTop_gen _ _
+  have hpbdim : pb.dim = p ^ b := by rw [← pb.finrank, hdeg]
+  -- `div f ∈ p^b Div(F_X)`, as `D_χ → X` is finite étale
+  obtain ⟨_, _⟩ := qχ.isFinite_etale_toCurve hpb
+  have : IsIso (curveSelfIso (X := X)).hom.left :=
+    inferInstanceAs (IsIso ((Over.forget _).map (curveSelfIso (X := X)).hom))
+  let gχ : (qχ.curve.baseChangeCurve ℂ_[p]).toOver ⟶ (X.baseChangeCurve ℂ_[p]).toOver :=
+    (baseChangeOver K ℂ_[p]).map (qχ.toCurve ≫ (curveSelfIso (X := X)).hom)
+  have : IsFinite gχ.left := by
+    have : IsFinite (qχ.toCurve ≫ (curveSelfIso (X := X)).hom).left := by
+      rw [Over.comp_left]; infer_instance
+    exact MorphismProperty.of_isPullback (isPullback_overPullback_map _ _) this
+  have : Etale gχ.left := by
+    have : Etale (qχ.toCurve ≫ (curveSelfIso (X := X)).hom).left := by
+      rw [Over.comp_left]; infer_instance
+    exact MorphismProperty.of_isPullback (isPullback_overPullback_map _ _) this
+  have hNX := KummerGenus.isCurveFunctionField hFX
+  have hNχ := KummerGenus.isCurveFunctionField hFD
+  have hram := Standard.ramIndex_eq_one_of_etale gχ hNχ hNX ηχ hηχ ηX hηX hχX
+  have := hNX.isFunctionField
+  have := hNχ.isFunctionField
+  obtain ⟨D, hD⟩ := exists_principal_eq_smul_of_pow_eq hFX hFD
+    (ramificationIdx_eq_one_of_ramIndex_eq_one hram) (f := Units.mk0 f hf0) hu
+  refine ⟨Units.mk0 f hf0, hvf, ⟨D, hD⟩, ?_, pb, by rw [hpbu]; exact hu, hpbdim⟩
+  exact pow_ne_residue_of_isSelected p K 𝒢 χ₀ χ' hχ' qχ hsel ηX hηX OX hOX ηχ hηχ hχX hvf pb
+    (by rw [hpbu]; exact hu)
 
 /-- **The function fields of `D_{χ,n} = D_χ ×_X Y_n`** (`splitlocal.tex` l.106–113). Let
 `D_{χ,n}` be the fibre product of `Y_n → X` and `D_χ → X`, as curves over `K` (`hpb`), and let
@@ -521,9 +397,9 @@ inputs `hFDn` and `hdeg` of D4 (`exists_residueCurves_pullback`).
 
 Why: `Y_n → X` is finite étale, and so is its base change `D_{χ,n} → D_χ`, of the same degree. The
 generic fibre of `D_{χ,n} → D_χ` is `Spec (F_{D_χ} ⊗_{F_X} F_Y)`, a localisation of the integral
-curve `D_{χ,n}` that is finite over `F_{D_χ}`, so `F = F_{D_χ} ⊗_{F_X} F_Y`.
-
-This needs further decomposition. -/
+curve `D_{χ,n}` that is finite over `F_{D_χ}`, so `F = F_{D_χ} ⊗_{F_X} F_Y`. The proof for any
+fibre product of curves is in `PartI/FibreProductFunctionField.lean`; it only needs that the maps
+to `X` are surjective, hence finite. -/
 theorem finrank_eq_of_isPullback (K : IntermediateField k ℂ_[p])
     {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     {𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))} {b n : ℕ} (hn : b ≤ n)
@@ -551,7 +427,34 @@ theorem finrank_eq_of_isPullback (K : IntermediateField k ℂ_[p])
       SAV.specMap (IsScalarTower.toAlgHom ℂ_[p] FDχ F) ≫ ηχ) :
     FiniteDimensional FX FY ∧ IntermediateField.adjoin FDχ (Set.range (algebraMap FY F)) = ⊤ ∧
       Module.finrank FDχ F = Module.finrank FX FY := by
-  sorry
+  have hpos (m : ℕ) : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
+  -- the maps `Y_n → X` and `D_χ → X` over `ℂ_p` are surjective
+  have hsurj {C : SmoothProjCurve K} (t : C.toOver ⟶ X.baseChange K) (ht : Surjective t.left) :
+      Surjective ((baseChangeOver K ℂ_[p]).map (t ≫ (curveSelfIso (X := X)).hom)).left := by
+    have : IsIso (curveSelfIso (X := X)).hom.left :=
+      inferInstanceAs (IsIso ((Over.forget _).map (curveSelfIso (X := X)).hom))
+    have : Surjective (t ≫ (curveSelfIso (X := X)).hom).left := by
+      rw [Over.comp_left]
+      infer_instance
+    exact MorphismProperty.of_isPullback (isPullback_overPullback_map _ _) this
+  have hsY := hsurj qY.toCurve (qY.surjective_toCurve (hpos n))
+  have hsχ := hsurj qχ.toCurve (qχ.surjective_toCurve (hpos b))
+  -- the map `F_X → F_{D_χ}`
+  obtain ⟨φ, hφ⟩ := SmoothProjCurve.exists_algHom_of_surjective
+    (Y := qχ.curve.baseChangeCurve ℂ_[p]) (Y' := X.baseChangeCurve ℂ_[p])
+    ((baseChangeOver K ℂ_[p]).map (qχ.toCurve ≫ (curveSelfIso (X := X)).hom)) ηχ hηχ ηX hηX
+  let : Algebra FX FDχ := φ.toRingHom.toAlgebra
+  have : IsScalarTower ℂ_[p] FX FDχ := IsScalarTower.of_algebraMap_eq fun c ↦ (φ.commutes c).symm
+  -- the square over `ℂ_p`
+  have hpbX : IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁)
+      (qD.map qχ (pow_mul_pow_sub p hn).symm h₂) (qY.toCurve ≫ (curveSelfIso (X := X)).hom)
+      (qχ.toCurve ≫ (curveSelfIso (X := X)).hom) :=
+    hpb.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (curveSelfIso (X := X))
+      (by simp) (by simp) (by simp) (by simp)
+  have hpb' := (hpbX.map (baseChangeOver K ℂ_[p])).map (Over.forget _)
+  exact FibreProductFunctionField.finrank_eq (X := X.baseChangeCurve ℂ_[p])
+    (Y := qY.curve.baseChangeCurve ℂ_[p]) (D := qχ.curve.baseChangeCurve ℂ_[p])
+    (Z := qD.curve.baseChangeCurve ℂ_[p]) hpb' hηX hηY hηχ hηΩ hYX hφ hDY hDχ
 
 /-- **D4's input `het`: étale generators** (`splitlocal.tex` l.136–141: "Pull back the regular
 model along the finite étale map `𝒴_n → 𝒳` over `E'`"; plan on #2208). Setting of
@@ -570,7 +473,8 @@ pulled back to `A = w ∩ F_{D_χ,E}`, is a finite étale `A`-algebra `C` with
 lift `θ ∈ C` generates `C` (Nakayama), and its characteristic polynomial is monic with separable
 reduction. Its degree `[F_E : F_{D_χ,E}] = [F : F_{D_χ}]` is the degree of `D_{χ,n} → D_χ`.
 
-This needs further decomposition. -/
+Proved here by pulling `𝒴_n → 𝒳` back along the extension `Spec A → 𝒳` of the generic point, over
+`𝒪_K` instead of `𝒪_E`, with the lemmas of `PartI/EtaleGeneratorPullback.lean`. -/
 theorem exists_etaleGenerator_of_isPullback (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem} {z : X.Point K}
     {𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))} {b n : ℕ} (hn : b ≤ n)
@@ -611,7 +515,104 @@ theorem exists_etaleGenerator_of_isPullback (K : IntermediateField k ℂ_[p])
     ∃ d : EtaleGenerator (w.1.comap (algebraMap FDE FDχ)) FE,
       IntermediateField.adjoin FDχ {algebraMap FE F d.pb.gen} = ⊤ ∧
       Module.finrank FDχ F = d.pb.dim := by
-  sorry
+  -- the finite morphism `D_{χ,n} → D_χ` over `K`, and its generic fibre `Spec F_K`
+  set r := qD.map qχ (pow_mul_pow_sub p hn).symm h₂
+  have hpbL : IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁).left r.left qY.toCurve.left
+      qχ.toCurve.left := hpb.map (Over.forget _)
+  have hsY := qY.surjective_toCurve (pow_pos (Fact.out : p.Prime).pos n)
+  have hsr : Surjective r.left := MorphismProperty.of_isPullback hpbL hsY
+  have hfr : IsFinite r.left := FibreProductFunctionField.isFinite_of_surjective r
+  obtain ⟨φ, hφ⟩ := SmoothProjCurve.exists_algHom_of_surjective r ηK hηK ηKχ hηKχ
+  let : Algebra FKχ FK := φ.toRingHom.toAlgebra
+  have : IsScalarTower K FKχ FK := .of_algebraMap_eq fun c ↦ (φ.commutes c).symm
+  have hgenK := Standard.isPullback_generic_of_isFinite qχ.curve qD.curve ηKχ hηKχ ηK hηK r hφ
+  have : Module.Finite FKχ FK := by
+    have h : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap FKχ FK))) :=
+      MorphismProperty.of_isPullback hgenK hfr
+    rw [IsFinite.SpecMap_iff] at h
+    exact RingHom.finite_algebraMap.mp h
+  -- the generic fibre over `ℂ_p`: `Spec F = Spec F_{D_χ} ×_{D_χ} D_{χ,n}`
+  have hbc := isPullback_overPullback_map
+    (Spec.map (CommRingCat.ofHom (algebraMap K ℂ_[p]))) r
+  have : IsFinite ((baseChangeOver K ℂ_[p]).map r).left := MorphismProperty.of_isPullback hbc hfr
+  have hgenC := (Standard.isPullback_generic_of_isFinite (qχ.curve.baseChangeCurve ℂ_[p])
+    (qD.curve.baseChangeCurve ℂ_[p]) ηχ hηχ ηΩ hηΩ ((baseChangeOver K ℂ_[p]).map r)
+    hDχ).paste_horiz hbc
+  rw [hΩK, hχK] at hgenC
+  have hφ' : ηK.left ≫ r.left = Spec.map (CommRingCat.ofHom (algebraMap FKχ FK)) ≫ ηKχ.left :=
+    congr($(hφ).left)
+  -- hence `F = F_{D_χ} ⊗_{F_{D_χ,K}} F_K`
+  have hw₁ : CommRingCat.ofHom (algebraMap FKχ FK) ≫ CommRingCat.ofHom (algebraMap FK F) =
+      CommRingCat.ofHom (algebraMap FKχ FDχ) ≫ CommRingCat.ofHom (algebraMap FDχ F) := by
+    have := hηKχ.2
+    refine Spec.map_injective ?_
+    rw [Spec.map_comp, Spec.map_comp, ← cancel_mono ηKχ.left, Category.assoc, ← hφ',
+      ← Category.assoc, hgenC.w, Category.assoc]
+  let : Algebra FKχ F := ((algebraMap FDχ F).comp (algebraMap FKχ FDχ)).toAlgebra
+  have : IsScalarTower FKχ FDχ F := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower FKχ FK F := .of_algebraMap_eq fun x ↦
+    (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hw₁) x).symm
+  have hpC : Algebra.IsPushout FKχ FDχ FK F := by
+    have hsq := IsPullback.of_right hgenC (by rw [← Spec.map_comp, ← Spec.map_comp, hw₁]) hgenK
+    rw [← CommRingCat.isPushout_iff_isPushout]
+    exact (IsPullback.of_map Scheme.Spec (congrArg Quiver.Hom.op hw₁) hsq).unop
+  -- the maps `F_{D_χ,K} → F_{D_χ,E}` and `F_K → F_E`
+  obtain ⟨ψ, hψ⟩ := EtaleGeneratorPullback.exists_ringHom_comp_eq (algebraMap FKχ FDχ)
+    (algebraMap FDE FDχ) fun a ↦ hFDE ▸ Subfield.subset_closure (Or.inl ⟨a, rfl⟩)
+  obtain ⟨ψ', hψ'⟩ := EtaleGeneratorPullback.exists_ringHom_comp_eq (algebraMap FK F)
+    (algebraMap FE F) fun a ↦ hFE ▸ Subfield.subset_closure (Or.inl ⟨a, rfl⟩)
+  let : Algebra FKχ FDE := ψ.toAlgebra
+  let : Algebra FK FE := ψ'.toAlgebra
+  let : Algebra FKχ FE := ((algebraMap FDE FE).comp ψ).toAlgebra
+  have : IsScalarTower FKχ FDE FDχ := .of_algebraMap_eq fun x ↦ (DFunLike.congr_fun hψ x).symm
+  have : IsScalarTower FK FE F := .of_algebraMap_eq fun x ↦ (DFunLike.congr_fun hψ' x).symm
+  have : IsScalarTower FKχ FDE FE := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower FKχ FK FE := .of_algebraMap_eq fun x ↦ (algebraMap FE F).injective (by
+    change algebraMap FE F (algebraMap FDE FE (algebraMap FKχ FDE x)) = _
+    rw [← IsScalarTower.algebraMap_apply FDE FE F, IsScalarTower.algebraMap_apply FDE FDχ F,
+      ← IsScalarTower.algebraMap_apply FKχ FDE FDχ, ← IsScalarTower.algebraMap_apply FK FE F,
+      ← IsScalarTower.algebraMap_apply FKχ FK F, ← IsScalarTower.algebraMap_apply FKχ FDχ F])
+  -- `F_E = F_{D_χ,E} ⊗_{F_{D_χ,K}} F_K`
+  have hpE : Algebra.IsPushout FKχ FDE FK FE := by
+    refine EtaleGeneratorPullback.isPushout_of_isPushout (L := FDχ) (M := F) ?_
+    rw [hFE]
+    refine Subfield.closure_le.mpr ?_
+    rintro _ (⟨a, rfl⟩ | ⟨c, rfl⟩)
+    · exact Subfield.subset_closure (Or.inr ⟨a, rfl⟩)
+    · refine Subfield.subset_closure (Or.inl ⟨algebraMap E FDE c, ?_⟩)
+      rw [IsScalarTower.algebraMap_apply FDE FDχ F, ← IsScalarTower.algebraMap_apply E FDE FDχ]
+      exact (IsScalarTower.algebraMap_apply ℂ_[p] FDχ F c).symm
+  -- so `Spec F_E = Spec F_{D_χ,E} ×_𝒳 𝒴_n` for the finite étale `𝒴_n → 𝒳` over `𝒪_K`
+  obtain ⟨𝒴, f, v, x, hf, hfe, hcov, hx⟩ :=
+    EtaleGeneratorPullback.exists_cover_isPullback p K 𝒥 z 𝒢 qY
+  have hsqE := (((isPullback_SpecMap_of_isPushout _ _ _ _
+    (CommRingCat.isPushout_iff_isPushout.mpr hpE)).flip.paste_horiz hgenK).paste_horiz
+      hpbL).paste_horiz hcov
+  -- the generic point of `D_χ` extends to `Spec A → 𝒳`, for `A = w ∩ F_{D_χ,E}`
+  let A := w.1.comap (algebraMap FDE FDχ)
+  have hA (c : placeSubring p (algebraMap K ℂ_[p])) :
+      algebraMap FKχ FDE (algebraMap K FKχ c) ∈ A := by
+    change algebraMap FDE FDχ _ ∈ w.1
+    rw [← IsScalarTower.algebraMap_apply FKχ FDE FDχ, ← IsScalarTower.algebraMap_apply K FKχ FDχ]
+    have hc : algebraMap K ℂ_[p] c ∈ w.1.comap (algebraMap ℂ_[p] FDχ) := by
+      rw [w.2]
+      exact c.2
+    exact hc
+  let φA : placeSubring p (algebraMap K ℂ_[p]) →+* A :=
+    (((algebraMap FKχ FDE).comp (algebraMap K FKχ)).comp (algebraMap _ K)).codRestrict
+      A.toSubring hA
+  obtain ⟨l, hl⟩ := EtaleGeneratorPullback.exists_extends_of_isProper A φA 𝒢.curve.sch.hom
+    (((Spec.map (CommRingCat.ofHom (algebraMap FKχ FDE)) ≫ ηKχ.left) ≫ qχ.toCurve.left) ≫ x) (by
+      have h₁ : qχ.toCurve.left ≫ (X.baseChange K).hom = qχ.curve.toOver.hom := Over.w _
+      have h₂ : ηKχ.left ≫ qχ.curve.toOver.hom =
+        Spec.map (CommRingCat.ofHom (algebraMap K FKχ)) := Over.w ηKχ
+      simp only [Category.assoc]
+      rw [hx, reassoc_of% h₁, reassoc_of% h₂, ← Spec.map_comp, ← Spec.map_comp]
+      rfl)
+  have := EtaleGeneratorPullback.infinite_residueField_comap w hw hdef
+  rw [← hl] at hsqE
+  obtain ⟨d⟩ := EtaleGeneratorPullback.exists_etaleGenerator_of_isPullback_spec A f l _ hsqE
+  exact ⟨d, EtaleGeneratorPullback.adjoin_eq_top_and_finrank_eq (k := FKχ) (K₁ := FK) d.pb⟩
 
 /-- The norms in `ℂ_p` of the nonzero elements of `ℚ_p` are powers of `p`: the hypothesis `hk` of
 D3.9 (`exists_isDefinedOver`) for `k = ℚ_p`. -/

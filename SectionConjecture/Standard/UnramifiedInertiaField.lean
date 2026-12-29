@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.FundamentalInequality
+import SectionConjecture.Standard.UnramifiedInertiaFinite
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.Valuation.RamificationGroup
@@ -55,7 +56,8 @@ for function fields (`ramIndex_eq_one_of_le_fixedField_inertiaKernel`) and the u
 the inertia field (`Standard.isDiscreteValuationRing_inertiaField`). None has the passage from a
 valuation subring of an infinite normal extension to finite Galois extensions of Dedekind
 domains, nor the statement for a discrete valuation ring.
-This needs further decomposition. -/
+Proof: from `UnramifiedInertia.le_fixedField_inertiaSubgroup` and
+`UnramifiedInertia.isSeparable_residue_algebraMap`. -/
 theorem fieldRange_le_fixedField_inertia_of_unramified {K L Ω : Type*} [Field K] [Field L]
     [Field Ω] [Algebra K L] [Algebra L Ω] [Algebra K Ω] [IsScalarTower K L Ω] [Normal K Ω]
     {O : ValuationSubring K} [IsDiscreteValuationRing O] {OL : ValuationSubring L}
@@ -67,6 +69,22 @@ theorem fieldRange_le_fixedField_inertia_of_unramified {K L Ω : Type*} [Field K
     (IsScalarTower.toAlgHom K L Ω).fieldRange ≤
       IntermediateField.fixedField
         ((W.inertiaSubgroup K).map (W.decompositionSubgroup K).subtype) := by
-  sorry
+  have hWO : W.comap (algebraMap K Ω) = O := by
+    rw [IsScalarTower.algebraMap_eq K L Ω, ← ValuationSubring.comap_comap, hW, hO]
+  refine UnramifiedInertia.le_fixedField_inertiaSubgroup W hWO _ (fun z hz hz0 ↦ ?_)
+    fun z hz hzW ↦ ?_
+  · obtain ⟨x, rfl⟩ := AlgHom.mem_fieldRange.mp hz
+    have hx0 : x ≠ 0 := fun h ↦ hz0 (by rw [h, map_zero])
+    obtain ⟨c, hc⟩ := hval x hx0
+    -- `W` restricts to `O_L` on `L`, so their valuations are equivalent on `L`
+    have hequiv : (W.valuation.comap (algebraMap L Ω)).IsEquiv OL.valuation :=
+      Valuation.isEquiv_of_val_le_one fun y ↦ by
+        rw [Valuation.comap_apply, W.valuation_le_one_iff, OL.valuation_le_one_iff, ← hW]
+        rfl
+    refine ⟨c, ?_⟩
+    rw [IsScalarTower.algebraMap_apply K L Ω]
+    exact hequiv.eq_iff.mpr hc
+  · obtain ⟨x, rfl⟩ := AlgHom.mem_fieldRange.mp hz
+    exact UnramifiedInertia.isSeparable_residue_algebraMap hO hsep hW hWO hzW
 
 end SectionConjecture.Standard

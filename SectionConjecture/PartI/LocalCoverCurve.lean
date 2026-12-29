@@ -45,8 +45,11 @@ theorem toCurve_left_comp (N : ℕ) :
     (toCurve 𝒥 z N).left ≫ (X.baseChange k).hom = (cover 𝒥 z N).hom :=
   Over.w (toCurve 𝒥 z N)
 
-/-- An étale morphism is locally quasi-finite. -/
-private theorem locallyQuasiFinite_of_etale {X Y : Scheme} (f : X ⟶ Y)
+/-- An étale morphism is locally quasi-finite. openai/math proves this as
+`etale_locallyQuasiFinite` in
+`OAI.AlgebraicGeometry.IntersectionTheory.ProjectionFormula.Proper.EtaleRestriction`, whose
+imports include four openai/math modules that no dependency cache holds. -/
+theorem locallyQuasiFinite_of_etale {X Y : Scheme} (f : X ⟶ Y)
     [Etale f] : LocallyQuasiFinite f := by
   refine ⟨fun {U} hU {V} hV e => ?_⟩
   let := (f.appLE U V e).hom.toAlgebra

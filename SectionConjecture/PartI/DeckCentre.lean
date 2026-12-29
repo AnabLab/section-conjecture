@@ -163,6 +163,25 @@ open scoped TensorProduct
 variable {K E k L : Type} [Field K] [Field E] [Algebra K E] [Field k] [Algebra K k]
   [Field L] [Algebra k L] [Algebra (k ⊗[K] E) L] [IsScalarTower k (k ⊗[K] E) L]
 
+/-- `rationalPointOfSpec_tensorCentre_left` for `baseChangePoint`, whose source is `Spec k` itself.
+Stated this way, it does not make the kernel compare the unit of `Over (Spec k)` with
+`SAV.spec k k`, which is slow. -/
+private theorem baseChangePoint_tensorCentre [IsAlgClosed k] {X : SmoothProjCurve K}
+    (η : SAV.spec K E ⟶ X.toOver) (hL : TauCeti.IsFunctionField k L) (R : TauCeti.Place k L)
+    (l : SAV.spec k R.integers ⟶ X.baseChange k)
+    (hl : SAV.specMap (IsScalarTower.toAlgHom k R.integers L) ≫ l = tensorGenericPoint η)
+    (r : R.integers →ₐ[k] k) (hr : IsLocalHom r.toRingHom) :
+    baseChangePoint (AlgHom.id K k) (tensorCentre η hL R) = (SAV.specMap r).left ≫ l.left := by
+  refine bc_ext ?_ ?_
+  · rw [Category.assoc]
+    simp only [baseChangePoint, pullback.lift_fst]
+    exact tensorCentre_left_eq η hL R l hl r hr
+  · rw [Category.assoc, Over.w l, Over.w (SAV.specMap r)]
+    simp only [baseChangePoint]
+    erw [pullback.lift_snd]
+    rw [SAV.specMap_id, Over.id_left]
+    exact (Spec.map_id _).symm
+
 /-- **The centre of a place, as a point of `X_k`, is read off any lift of the generic point**:
 for a lift `l : Spec O_R → X_k` of the generic point and a local `k`-algebra map `r : O_R → k`,
 it is `Spec k → Spec O_R → X_k` (`tensorCentre_left_eq`). -/
@@ -171,14 +190,9 @@ theorem rationalPointOfSpec_tensorCentre_left [IsAlgClosed k] {X : SmoothProjCur
     (l : SAV.spec k R.integers ⟶ X.baseChange k)
     (hl : SAV.specMap (IsScalarTower.toAlgHom k R.integers L) ≫ l = tensorGenericPoint η)
     (r : R.integers →ₐ[k] k) (hr : IsLocalHom r.toRingHom) :
-    (X.rationalPointOfSpec (tensorCentre η hL R)).left = (SAV.specMap r).left ≫ l.left := by
-  refine bc_ext ?_ ?_
-  · rw [SmoothProjCurve.rationalPointOfSpec_left, Category.assoc]
-    simp only [baseChangePoint, pullback.lift_fst]
-    exact tensorCentre_left_eq η hL R l hl r hr
-  · rw [Over.w (X.rationalPointOfSpec _), Category.assoc, Over.w l, Over.w (SAV.specMap r)]
-    simp only [SAV.spec, Over.mk_hom, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-    rfl
+    (X.rationalPointOfSpec (tensorCentre η hL R)).left = (SAV.specMap r).left ≫ l.left :=
+  (SmoothProjCurve.rationalPointOfSpec_left _ _).trans
+    (baseChangePoint_tensorCentre η hL R l hl r hr)
 
 /-- **Automorphisms of `X_k` move the centres of places** (R. Hartshorne, *Algebraic geometry*,
 GTM 52, Springer, 1977, Chapter I, Corollary 6.12). Let `φ` be a `k`-automorphism of `L` and `g`
@@ -214,11 +228,17 @@ theorem rationalPointOfSpec_tensorCentre_equiv [IsAlgClosed k] {X : SmoothProjCu
     simpa using h1.map e⟩
   have hre : (r.comp e.symm.toAlgHom).comp e.toAlgHom = r :=
     AlgHom.ext fun a ↦ congrArg r (e.symm_apply_apply a)
+  -- The same over `Spec k` itself (`baseChangePoint_tensorCentre`).
+  have key : baseChangePoint (AlgHom.id K k) (tensorCentre η hL R') =
+      baseChangePoint (AlgHom.id K k) (tensorCentre η hL R) ≫ g.left := by
+    rw [baseChangePoint_tensorCentre η hL R' _ hl' _ hr',
+      baseChangePoint_tensorCentre η hL R l hl r hr]
+    simp only [Over.comp_left, Category.assoc]
+    rw [← Category.assoc, ← Over.comp_left, ← SAV.specMap_comp, hre]
   ext1
-  rw [Over.comp_left, rationalPointOfSpec_tensorCentre_left η hL R' _ hl' _ hr',
-    rationalPointOfSpec_tensorCentre_left η hL R l hl r hr]
-  simp only [Over.comp_left, Category.assoc]
-  rw [← Category.assoc, ← Over.comp_left, ← SAV.specMap_comp, hre]
+  rw [Over.comp_left, SmoothProjCurve.rationalPointOfSpec_left,
+    SmoothProjCurve.rationalPointOfSpec_left]
+  exact key
 
 end ConstantExtension
 

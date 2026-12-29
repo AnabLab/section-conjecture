@@ -1,0 +1,90 @@
+import SectionConjecture.LogBound.LeafLinks.All
+import SectionConjecture.LogBound.LeafLinks.Moving
+import SectionConjecture.LogBound.LeafLinks.Reference
+import SectionConjecture.LogBound.LeafColumns.Realized
+
+/-!
+# Joint choice of physical inputs on both trees
+
+Trmean 53–58 and trwindow 209–221. The two trees use one design
+and one temperature. Only the reference inputs remain to be chosen.
+-/
+
+set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.LeafLinks
+
+noncomputable section
+
+open OAI.Analysis.Harmonic OAI.AlgebraicGeometry.ZilberPink
+open OAI.NumberTheory.Transcendence PeriodBounds Schanuel Filter
+open Presentation CAT Circuit VolumeComparison HodgeBounds
+open HodgeBounds.DiagramBounds HodgeBounds.FourierGates
+open Seating Arena SeedCompilation Transport Adapter ShiftedLattice
+open Construction BoundaryCosts Schanuel.ThermalPrice
+open scoped Grid Alphabet
+
+local instance : InterpolationSystem := recovery.sky
+
+open SeedEstimates
+
+variable [OriginalSpaceLaws] [Arena.Facts] {k η J ε e : ℝ} {w : Regime}
+    {U : Ultrafilter ℕ} {τ : ℕ → ℕ} {T : ∀ i, Thermal (VolumeComparison.tick (τ i))}
+    {a : ThermalSamples.Sample k U τ T} [a.c.fuel.Policy]
+    [laws : Fact (FlagTests.FlagTemplateLaws a.c.fuel.C)]
+    {I : a.c.fuel.SynchronizedShift a.c.fuel.A} (v : Paired a I w η J ε e)
+    (he : 0 < ε)
+    (inner : ∀ β ≤ w.βmax, ∀ z : ℂ, ‖z‖ ≤ Real.exp (-w.C * k) → z ∈ specDom (k ^ β))
+
+open PriceBounds FinitePanels BoundaryCosts.Physical LeafPlacement
+open SurfaceEnergy.JetCost JointPlan Flags ProductDisks
+
+variable {r n : ℕ} (cal : WindowCalendar w k e)
+    {b : (fest I (melodies k η)).Cast} (hb : b.n = r + 3)
+    (φ : Phases n) {m : Menu} (h : v.moving.prep.meal.menu = m)
+    (D : (v.seed he inner).Disk b)
+
+local notation "mark" => SamplingData.sample (Paired.sampling v he inner) cal r b hb φ
+
+open LeafTemplates ArchProducts LeafGates
+
+local notation "occ" => Slot (LeafPlacement.layout m)
+
+variable {R : Type} {t C ζ : ℝ} {u : R → List ℝ}
+    (hf : Fits (Sum.elim (sites k m) u) t)
+    (E : SignalTerms.Tree R) (q : ℕ) (hc : 0 < C) (K : ℝ) (hz : 0 < ζ)
+
+local notation "design₀" => padMoving (design hf E q hc K hz)
+
+include D in
+/-- Choose the reference points in the same hall as the moving leaves.
+Together they give the digit charts required by `all_links`, for the
+actual sources of `LeafColumns.physical`. -/
+theorem inputs (G : GHZ.System (mark).v.F.W) (hs : a.c.pod.b.step = a.c.pod.b.eps)
+    (DR : ∀ l, Fin (u l).length → ThermalReg (mark).v.F.W.thermalScale)
+    (hR : ∀ l j, (DR l j).Warm)
+    (πR : ∀ l i, (mark).v.X.post i ≃ ∀ j, DR l j i) :
+    ∃ x : R → Hall (mark).v.F.C (mark).v.X,
+      let src : occ ⊕ R → LeafColumns.Source (mark).v.F (mark).v.X := Sum.elim
+        (fun l => LeafColumns.moving (c := a.c) (L := v.moving.K) (g := v.moving.gates)
+          (rates v he inner b.n) (v.moving.mesh.modulus (retained a) v.move.field)
+          (atSlot v.moving.prep.meal (same v.moving.prep.meal h) l))
+        (fun j => LeafColumns.Source.fixed (x j))
+      ∀ l, ∃ (A : Fin ((design₀).g l) → ThermalReg (mark).v.F.W.thermalScale)
+        (_cf : ∀ j i, GHZ.Config (A j i)) (π : ∀ i, (mark).v.X.post i ≃ ∀ j, A j i),
+        (∀ j, (A j).Warm) ∧
+          (src l).x.toCell =
+            run (MatrixIso.perm (X := row A) (Y := (mark).v.X.post) fun i => (π i).symm)
+              (templates G A fun j => ((design₀).θ l j : ℝ) * t) := by
+  choose x hx using fun l => exists_reference (X := (mark).v.X) laws.out G hs
+    (DR l) (hR l) (πR l) (fun j => ((design₀).θ (.inr l) j : ℝ) * t)
+    (fun j => mul_nonneg ((design₀).θ (.inr l) j).2.1 hf.1.le)
+  refine ⟨x, ?_⟩
+  intro src
+  rintro (l | l)
+  · exact moving (Paired.sampling v he inner) cal hb φ h D hf E q hc K hz G hs l
+  · exact ⟨DR l, fun j i => Classical.choice ((hR l j).dyadic.nonempty_config i),
+      πR l, hR l, hx l⟩
+
+end
+end SectionConjecture.LogBound.LeafLinks

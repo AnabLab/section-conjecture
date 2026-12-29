@@ -1,6 +1,6 @@
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.MetroComparisonCompat
-import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroClassesCore
 
 /-!
 # Restriction and push-forward of the classes at finite level

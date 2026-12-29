@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreTop.Assembly
 
 /-!
 # The top corner of the Hochschild–Serre spectral sequence, rationally
@@ -12,12 +13,16 @@ degree four, so `H⁴(G, M) ≅ H²(Q, H²(N, M))`
 The draft uses this for `1 → Δ_U → U → G_L → 1`, `U` open in the local group `Π_v` (draft §5,
 splitglobal.tex l.331–334, "Only bidegree `(2,2)` occurs"), in `nonempty_linearEquiv_H4_twistOpen`
 (`PartI/LocalPDOpen.lean`).
+
+The proof shifts dimensions with the coinduced modules `C(G, -)` instead of using the spectral
+sequence (`HochschildSerreTop/Assembly.lean`).
 -/
 
 namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti
 
+set_option linter.unusedVariables false in
 /-- **Standard result.** The top corner of the Hochschild–Serre spectral sequence, for
 `ℚ_p`-coefficients, when `cd_p Q ≤ 2` and `cd_p N ≤ 2`. Let `1 → N → G → Q → 1` be an extension
 of profinite groups, given by a continuous surjection `f : G → Q` and an injective continuous
@@ -43,12 +48,13 @@ the limit of the cohomology of the `T/p^m` when these groups are finite); U. Jan
 étale cohomology*, Math. Ann. 280 (1988), 207–245, §2–3 (the Hochschild–Serre spectral sequence
 for continuous cohomology).
 
-Searched Mathlib, TauCeti and openai/math for a Lean proof: Mathlib has no spectral sequence for
-group cohomology; TauCeti has the five-term exact sequence for discrete modules; the project
-proves `cd_p G ≤ cd_p N + cd_p Q` by dimension shifting
-(`Foundations.CohomologicalDimensionLE.of_normal`), which gives no information on `H⁴` itself
-for `ℚ_p`-coefficients; the Hochschild–Serre material of openai/math is about étale cohomology
-of schemes. This needs further decomposition. -/
+The proof here (`TopCorner.nonempty_linearEquiv_top`) uses neither the spectral sequence nor a
+lattice of `M`. For `M₁ = C(G, M) ⧸ M` and `M₂ = C(G, M₁) ⧸ M₁`, the acyclicity of `C(G, -)` for `G`
+and `N` gives `H⁴(G, M) ≅ H²(G, M₂)` and `Hᵇ(N, M₂) = 0` for `b ≥ 1`, so `H²(G, M₂) ≅ H²(Q, M₂ᴺ)`;
+and the kernel `K` of the edge map `M₂ᴺ → H²(N, M)` has `H²(Q, K) = H³(Q, K) = 0`, by the vanishing
+of the cohomology of `ℚ_p`-Banach representations above the cohomological dimension
+(`subsingleton_continuousCohomology_of_banach`). The finiteness hypotheses `hNfin` and `hQfin` and
+the continuity `hWc` are not needed for this argument. -/
 theorem nonempty_linearEquiv_continuousCohomology_two_add_two
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -71,7 +77,7 @@ theorem nonempty_linearEquiv_continuousCohomology_two_add_two
     (he : ∀ (g : G) (α : N →ₜ* N) (hα : ∀ n, j (α n) = g⁻¹ * j n * g)
       (x : continuousCohomology 2 (TopRep.res (j : N →* G) M)),
       e ((conjAction j M g α hα 2).hom x) = W.ρ (f g) (e x)) :
-    Nonempty (continuousCohomology (2 + 2) M ≃ₗ[ℚ_[p]] continuousCohomology 2 W) := by
-  sorry
+    Nonempty (continuousCohomology (2 + 2) M ≃ₗ[ℚ_[p]] continuousCohomology 2 W) :=
+  TopCorner.nonempty_linearEquiv_top f hf j hj hjf hcdQ hcdN M hM W e he
 
 end SectionConjecture.Standard

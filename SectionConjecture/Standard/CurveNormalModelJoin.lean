@@ -1,5 +1,7 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.CurveNormalModelUniqueness
+import TauCeti.RingTheory.Valuation.Approximation
 
 /-!
 # A normal model dominating finitely many (the split of N1j)
@@ -27,6 +29,104 @@ open AlgebraicGeometry CategoryTheory IsLocalRing
 variable {K : Type} [Field K] {O : ValuationSubring K} {X : SmoothProjCurve K}
   {F : Type} [Field F] [Algebra K F]
 
+/-- Weak approximation realizes prescribed residues at a finite set of discrete valuation
+subrings of a field. We apply `Valuation.exists_forall_sub_lt` to the normalized valuations,
+with error strictly less than one at every place. -/
+theorem exists_residue_eq_of_finite {F : Type} [Field F] {s : Set (ValuationSubring F)}
+    (hs : s.Finite) (hd : ∀ v ∈ s, IsDiscreteValuationRing v)
+    (a : ∀ v : s, ResidueField v.val) :
+    ∃ f : F, ∀ v : s, ∃ hfv : f ∈ v.val, residue v.val ⟨f, hfv⟩ = a v := by
+  let : Finite s := hs.to_subtype
+  let : ∀ v : s, IsDiscreteValuationRing ↥v.val := fun v ↦ hd v.val v.prop
+  let w (v : s) := (IsDiscreteValuationRing.maximalIdeal ↥v.val).valuation F
+  have hw (v : s) : (w v).valuationSubring = v.val := by
+    ext x
+    change w v x ≤ 1 ↔ x ∈ v.val
+    constructor
+    · intro hx
+      obtain ⟨y, rfl⟩ :=
+        IsDiscreteValuationRing.exists_lift_of_le_one (A := ↥v.val) (K := F) hx
+      exact y.prop
+    · intro hx
+      exact (IsDiscreteValuationRing.maximalIdeal ↥v.val).valuation_le_one (K := F) ⟨x, hx⟩
+  have hnon (v : s) : (w v).IsNontrivial := by
+    change ((IsDiscreteValuationRing.maximalIdeal ↥v.val).valuation F).IsNontrivial
+    infer_instance
+  have hinequiv : Pairwise fun i j ↦ ¬(w i).IsEquiv (w j) := by
+    intro i j hij he
+    have e := (Valuation.isEquiv_iff_valuationSubring (w i) (w j)).mp he
+    rw [hw i, hw j] at e
+    exact hij (Subtype.ext e)
+  choose b hb using fun v : s ↦ residue_surjective (a v)
+  obtain ⟨f, hf⟩ :=
+    Valuation.exists_forall_sub_lt w hnon hinequiv (fun v ↦ (b v : F)) (fun _ ↦ 1)
+      (fun _ ↦ one_ne_zero)
+  refine ⟨f, fun v ↦ ?_⟩
+  obtain ⟨z, hz⟩ := IsDiscreteValuationRing.exists_lift_of_le_one (A := ↥v.val) (K := F)
+    (hf v).le
+  have hzM : z ∈ maximalIdeal ↥v.val := by
+    apply ((IsDiscreteValuationRing.maximalIdeal ↥v.val).valuation_lt_one_iff_mem (K := F) z).mp
+    change w v (algebraMap ↥v.val F z) < 1
+    rw [hz]
+    exact hf v
+  have hzf : ((z + b v : ↥v.val) : F) = f := by
+    change algebraMap ↥v.val F (z + b v) = f
+    rw [map_add, hz, ValuationSubring.algebraMap_apply, sub_add_cancel]
+  have hfv : f ∈ v.val := hzf ▸ (z + b v).prop
+  refine ⟨hfv, ?_⟩
+  rw [show (⟨f, hfv⟩ : ↥v.val) = z + b v from Subtype.ext hzf.symm,
+    map_add, (residue_eq_zero_iff z).mpr hzM, zero_add, hb]
+
+/-- A finite family of divisorial valuations occurs among the components of a single normal
+model (the common-model step N1j.1, cf. Rüth, *Models of Curves and Valuations*, Chapter 3).
+Weak approximation gives a single function with transcendental residue at every chosen
+valuation. Normalizing the projective line in the curve through this function realizes
+each valuation in the same affine chart. -/
+theorem exists_normalModel_of_finite_valuations [CharZero K] [IsDiscreteValuationRing O]
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
+    (hF : IsCurveFunctionField K F) {s : Set (ValuationSubring F)} (hs : s.Finite)
+    (hv : ∀ v ∈ s, v.comap (algebraMap K F) = O)
+    (hκ : ∀ v (h : v ∈ s), letI := FundamentalInequality.residueAlgebra (hv v h)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField v)) :
+    ∃ 𝒴 : X.NormalModel O, ∀ v ∈ s, ∃ ξ, 𝒴.IsComponentValuation η v ξ := by
+  classical
+  let _ : Algebra O F := ((algebraMap K F).comp (algebraMap O K)).toAlgebra
+  have : IsScalarTower O K F := .of_algebraMap_eq fun _ => rfl
+  by_cases hne : s.Nonempty
+  swap
+  · obtain ⟨f, hf, _⟩ := hF.isFunctionField.exists_finite
+    obtain ⟨𝒴, _, _, _⟩ := exists_normalModel_integralClosure (O := O) η hη hF f hf
+    exact ⟨𝒴, fun v hvs => (hne ⟨v, hvs⟩).elim⟩
+  have hchoice (v : s) : ∃ x : ResidueField v.val,
+      letI := FundamentalInequality.residueAlgebra (hv v.val v.property)
+      Transcendental (ResidueField O) x := by
+    let _ := FundamentalInequality.residueAlgebra (hv v.val v.property)
+    exact (hκ v.val v.property).exists_transcendental
+  choose a ha using hchoice
+  have hd (v : ValuationSubring F) (hvs : v ∈ s) : IsDiscreteValuationRing v := by
+    obtain ⟨⟨t, htv⟩, ht⟩ := residue_surjective (a ⟨v, hvs⟩)
+    have htr := ha ⟨v, hvs⟩
+    rw [← ht] at htr
+    exact (ValuationSubring.eq_localization_integralClosure hF v (hv v hvs) t htv htr).2.1
+  obtain ⟨f, hres⟩ := exists_residue_eq_of_finite hs hd a
+  have htrans (v : s) : ∃ hfv : f ∈ v.val,
+      letI := FundamentalInequality.residueAlgebra (hv v.val v.property)
+      Transcendental (ResidueField O) (residue v.val ⟨f, hfv⟩) := by
+    obtain ⟨hfv, hresv⟩ := hres v
+    refine ⟨hfv, ?_⟩
+    rw [hresv]
+    exact ha v
+  choose hfv htr using htrans
+  have hloc (v : s) := ValuationSubring.eq_localization_integralClosure hF v.val
+    (hv v.val v.property) f (hfv v) (htr v)
+  obtain ⟨v, hvs⟩ := hne
+  obtain ⟨𝒴, ι, _, hι⟩ :=
+    exists_normalModel_integralClosure (O := O) η hη hF f (hloc ⟨v, hvs⟩).1
+  refine ⟨𝒴, fun w hws => ?_⟩
+  obtain ⟨_, _, hA, hlocw⟩ := hloc ⟨w, hws⟩
+  exact 𝒴.isComponentValuation_of_chart η w (hv w hws)
+    (integralClosure (Algebra.adjoin O {f}) F).toSubring ι hι hA hlocw
+
 /-- **Standard result.** (N1j.1 of the split of S1, #1977.) Let `O` be a discrete valuation ring
 of a field `K` of characteristic `0` and `X` a smooth projective curve over `K` with function
 field `F` (through the flat monomorphism `η`). Finitely many normal models `𝒳_i` of `X` over `O`
@@ -47,33 +147,32 @@ for `𝒵` the closure in `ℙⁿ_O` of `X ⊆ ℙⁿ_K`. See Q. Liu, *Algebraic
 Curves*, Oxford, 2002, §8.3, Proposition 3.4 and Exercise 3.4; J. Rüth, *Models of curves and
 valuations*, PhD thesis, Ulm, 2014, Chapter 3.
 
-Searched Mathlib, TauCeti and openai/math. Mathlib has fibre products and the relative
-normalization `Scheme.Hom.normalization` (`Mathlib/AlgebraicGeometry/Normalization.lean`), which is
-integral over the base but not shown to be finite over it; openai/math proves that normalizations
-are finite over a field of characteristic `0`
-(`AlgebraicGeometry.Scheme.Hom.finite_fromNormalization`,
-`NumberTheory/Transcendence/Geo/Scheme/Normalize.lean`), not over a discrete valuation ring. None
-has excellent rings, or models dominating others.
-
-This needs further decomposition. -/
+Here we use the valuation description (Rüth, Chapter 3). The union of the sets of component
+valuations is finite. We realize it on one normal model by weak approximation and normalization
+of the projective line, and apply `NormalModel.exists_hom_of_isComponentValuation` to each
+model in the family. -/
 theorem NormalModel.exists_dominating [CharZero K] [IsDiscreteValuationRing O]
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) {ι : Type} [Finite ι] (𝒳 : ι → X.NormalModel O) :
     ∃ (𝒴 : X.NormalModel O) (p : ∀ i, 𝒴.sch ⟶ (𝒳 i).sch),
       ∀ i, 𝒴.genericPoint η ≫ (p i).left = (𝒳 i).genericPoint η := by
-  sorry
+  let s := ⋃ i, {v : ValuationSubring F | ∃ ξ, (𝒳 i).IsComponentValuation η v ξ}
+  have hs : s.Finite :=
+    Set.finite_iUnion fun i ↦ (𝒳 i).finite_setOf_isComponentValuation η
+  have hv (v) (h : v ∈ s) : v.comap (algebraMap K F) = O := by
+    obtain ⟨i, ξ, hξ⟩ := Set.mem_iUnion.mp h
+    obtain ⟨w, hw, hwξ⟩ := (𝒳 i).exists_isComponentValuation η hη ξ hξ.1
+    rw [hwξ.eq (𝒳 i) hξ, hw]
+  have hκ (v) (h : v ∈ s) : letI := FundamentalInequality.residueAlgebra (hv v h)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField v) := by
+    obtain ⟨i, ξ, hξ⟩ := Set.mem_iUnion.mp h
+    exact (𝒳 i).isFunctionField_residueField η hη (hv v h) hξ
+  obtain ⟨𝒴, h𝒴⟩ := exists_normalModel_of_finite_valuations η hη hF hs hv hκ
+  choose p hp using fun i ↦ 𝒴.exists_hom_of_isComponentValuation (𝒳 i) η hη
+    (fun v h ↦ h𝒴 v (Set.mem_iUnion.mpr ⟨i, h⟩))
+  exact ⟨𝒴, p, hp⟩
 
 namespace NormalModel
-
-/-- The generic point `Spec F → 𝒳` of a normal model is flat if `η` is. -/
-theorem flat_genericPoint (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
-    (hη : Flat η.left) : Flat (𝒳.genericPoint η) := by
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr
-      (IsLocalization.flat K (nonZeroDivisors O)))
-  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
-  unfold genericPoint
-  infer_instance
 
 /-- If `η` is flat, the generic point `Spec F → 𝒳` of a normal model maps the point of `Spec F`
 to the generic point of `𝒳`. -/
