@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
+import SectionConjecture.LogBound.PlaneAnchor.GrowthTest
 import SectionConjecture.LogBound.PlaneAnchor.PlaneEndpoints
 
 /-!
@@ -61,12 +62,21 @@ theorem continue_base : Nonempty (Continued S.H N U) := by
 variable (C : Continued S.H N U)
 
 include h C good per sound in
-/-- C2.14 for trperiod, Lemma `lem:gen`. Apply `Face.moderate_center` on
-the transverse disc for the zero section. On the marked contour compare
-the analytic continuations by a single constant rational change of basis.
-This needs further decomposition. -/
+/-- C2.14 for trperiod, Lemma `lem:gen`. Apply the smooth growth test
+on a lifted contour in one constant change of Betti marking. -/
 theorem moderate_limit : Moderate C.value := by
-  sorry
+  obtain ⟨c⟩ := Face.exists_contour
+  obtain ⟨D, ⟨L⟩⟩ := CircleTest.on_disc P c
+  obtain ⟨A, Y, base, analytic, read⟩ := CircleTest.global_change h C good per sound L
+  have hV : Moderate V.P := per ▸ good.moderate
+  have hA : Moderate (fun s => A * V.P s) := by
+    intro J _ _ _ x hx ha g hg
+    exact (Growth.pair_const A).mul (hV x hx ha g hg)
+  have nil : IsNilpotent (N.map φ) :=
+    ⟨2, by rw [sq, ← Matrix.map_mul, h.square, Matrix.map_zero _ (map_zero _)]⟩
+  rw [← (show (fun s => Y s 0) = C.value from funext base)]
+  intro J _ _ _ x hx ha g hg
+  exact Face.moderate_center D L.arc (R := fun s => A * V.P s) hA _ nil Y analytic read x hx ha g hg
 
 include h C good per sound in
 /-- C2.13 for trperiod, Lemma `lem:gen`. Use transverse Euler differentiation
