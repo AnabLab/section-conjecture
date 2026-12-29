@@ -77,7 +77,7 @@ private theorem pullQ_natCast (hl : (ℓ : k) ≠ 0) (a : G.AbVar) (n : ℕ) :
 
 /-- If multiplication by `n` is an isogeny, then its degree is `n ^ (2 dim G)`. The prime `ℓ`
 provides the cohomology. -/
-private theorem degree_natCast (hl : (ℓ : k) ≠ 0) (a : G.AbVar) {d : ℕ}
+public theorem degree_natCast (hl : (ℓ : k) ≠ 0) (a : G.AbVar) {d : ℕ}
     (hd : ∀ x, G.alg.π.rdim x = d) (n : ℕ) (h : AGp.Isogeny (n : G.End)) :
     AGp.Hom.degree (n : G.End) = n ^ (2 * d) := by
   have e := det_pullQ hl a (n : G.End) h
