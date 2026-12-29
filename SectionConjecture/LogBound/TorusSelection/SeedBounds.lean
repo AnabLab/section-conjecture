@@ -127,10 +127,12 @@ def menuBounds : MenuBounds where
   scalarWeight := b₀.scalarWeight
   scalarRadius := b₀.scalarRadius
 
+/-- The common bottom covers the dyadic loss of every numerator and denominator pair. -/
 theorem menu_precision (j : ι) :
     (↑(num j * den j) : ℤ_[2]).valuation ≤ (M.menuBounds b₀ num den).bottom.val :=
   (precision_floor num den b₀.order).choose_spec.2 j
 
+/-- The sum reserved at the origin dominates the charge of each seed. -/
 theorem menu_origin (i : ϑ) :
     M.site.pR i ≤ (M.menuBounds b₀ num den).origin :=
   (Finset.single_le_sum (f := M.site.pR) (fun j _ => M.site.hpR j)
@@ -179,10 +181,12 @@ def displayedMenu : SeedMenu q :=
   M.seedMenu b₀ (fun i => (cols i).m) (fun i => (cols i).n)
     (fun i => (cols i).cold.live) t which
 
+/-- The menu preserves the recipe at the last cold vertex of this display. -/
 theorem displayed_recipe (i : Z) :
     (M.displayedMenu b₀ which cols t).menu.frames.recipe i =
       (cols i).cold.live.plan.tree.recipe := rfl
 
+/-- The issued bottom covers the dyadic loss of this display’s actual multipliers. -/
 theorem displayed_precision (i : Z) :
     (↑((cols i).m * (cols i).n) : ℤ_[2]).valuation ≤
       (M.displayedMenu b₀ which cols t).menu.list.bottom.val :=

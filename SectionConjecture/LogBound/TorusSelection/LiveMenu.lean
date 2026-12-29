@@ -72,8 +72,10 @@ variable [Tangent.Current] {Z : Type} [Finite Z]
 def feeAt (z : Z) (c : (s z).plan.tree.Code) :=
   (at_code.{0,0} (s z).plan (s z).allowed c).2.fee
 
+/-- A single variation bound for every code on this live plan. -/
 def gradeAt (z : Z) := (uniform_variation.{0,0} (s z).plan (s z).allowed).choose
 
+/-- Each occurrence costs at most the variation bound of its plan. -/
 theorem fee_le (z : Z) (c : (s z).plan.tree.Code) : feeAt s z c ≤ gradeAt s z :=
   ((uniform_variation.{0,0} (s z).plan (s z).allowed).choose_spec c).1
 
@@ -81,6 +83,7 @@ theorem fee_le (z : Z) (c : (s z).plan.tree.Code) : feeAt s z c ≤ gradeAt s z 
 The rank of a page and the doubles of the fees enter the same cutoff. -/
 def ofLive : SeedMenu q := ofPlans q s t (feeAt s) (gradeAt s) b which
 
+/-- The common threshold covers both copies of each fee, the scalar probe and every grade. -/
 theorem cutoff_at {n : ℕ} (enough : (ofLive q s t b which).menu.list.frames.threshold ≤ n) :
     (∀ z c, feeAt s z c + feeAt s z c < n) ∧
     (ofLive q s t b which).probe < n ∧ ∀ z, gradeAt s z ≤ n := by
