@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.TorusSelection.PlanDiagram
 import SectionConjecture.LogBound.TraceCharts.RegisteredReference
+import SectionConjecture.LogBound.TraceCharts.HotOpening
 
 /-!
 # The registered frames of a live plan
@@ -196,6 +197,104 @@ def planRegistered (origin : Sol r.P.zeroPoint (r.P.Cover B.ring)) (embedding : 
     R.lines.RegisteredFrames R.frames levels e₀ he₀ :=
   SeedLines.RegisteredFrames.ofKinds (planDiagram V σ hot aux roots)
     (planMatrix V σ hot aux roots) origin embedding vertex hotVal singleVal arrows hots singles
+
+set_option linter.defProp false in
+set_option linter.unusedSectionVars false in
+/-- **Every auxiliary column is a coordinate of the registered frames** with its value: the
+incidence of the column `x` is the one at the index `x` of the diagram (the reading that
+`RegisteredFrames.ColumnAt` of #5391 asks for). -/
+def planRegistered_column (origin : Sol r.P.zeroPoint (r.P.Cover B.ring))
+    (embedding : k →+* qbar)
+    (vertex : ∀ v, Sol ((SeedLines.markAtFibre R.lines R.frames levels origin).comp
+      ((SeedLines.AtSpread.jointSpread R.lines R.frames levels e₀ he₀).centre v))
+      (SeedLines.AtOrder.room R.lines R.frames levels e₀ he₀ v).E)
+    (hotVal : ∀ c, ((planDiagram V σ hot aux roots).hot c).inc.Value)
+    (singleVal : ∀ x, ((planDiagram V σ hot aux roots).single x).inc.Value)
+    (arrows hots singles) (x : Aux) :
+    let p := planRegistered V σ hot aux roots origin embedding vertex hotVal singleVal arrows
+      hots singles
+    ∃ i : p.code.Index, (p.code.inc i).inc =
+        (SeedLines.SpreadIncidence.ofTipColumn R.lines R.frames levels e₀ he₀ (aux x).1
+          (aux x).2.hc (aux x).2.hs₀ (aux x).2.w (aux x).2.hw).inc ∧
+      HEq (p.code.targets p.matrix p.hot p.single i) (singleVal (.inl x)) :=
+  ⟨.inr (.inr (.inl x)), rfl, HEq.rfl⟩
+
+set_option linter.defProp false in
+set_option linter.unusedSectionVars false in
+/-- **Every cusp root is a coordinate of the registered frames** with its value (the reading
+that `RegisteredFrames.RootAt` of #5391 asks for). -/
+def planRegistered_root (origin : Sol r.P.zeroPoint (r.P.Cover B.ring))
+    (embedding : k →+* qbar)
+    (vertex : ∀ v, Sol ((SeedLines.markAtFibre R.lines R.frames levels origin).comp
+      ((SeedLines.AtSpread.jointSpread R.lines R.frames levels e₀ he₀).centre v))
+      (SeedLines.AtOrder.room R.lines R.frames levels e₀ he₀ v).E)
+    (hotVal : ∀ c, ((planDiagram V σ hot aux roots).hot c).inc.Value)
+    (singleVal : ∀ x, ((planDiagram V σ hot aux roots).single x).inc.Value)
+    (arrows hots singles) (x : Roots) :
+    let p := planRegistered V σ hot aux roots origin embedding vertex hotVal singleVal arrows
+      hots singles
+    ∃ i : p.code.Index, (p.code.inc i).inc =
+        (SeedLines.SpreadIncidence.ofCuspRoot R.lines R.frames levels e₀ he₀ (roots x).1
+          (roots x).2).inc ∧
+      HEq (p.code.targets p.matrix p.hot p.single i) (singleVal (.inr x)) :=
+  ⟨.inr (.inr (.inr x)), rfl, HEq.rfl⟩
+
+variable (dh : ∀ c : s.plan.tree.Code, Σ v₂, R.lines.DisplayedHot R.frames levels e₀ he₀
+    (V.vertex (.inl (s.plan.fuelNode c))) v₂ L₀.len)
+  (o : ∀ c, SeedLines.HotOpening (dh c).2)
+  (b : ∀ c : s.plan.tree.Code, GL (R.frames (V.vertex (.inl (s.plan.fuelNode c))).1).I
+    (ZMod (2 ^ levels (V.vertex (.inl (s.plan.fuelNode c))).1)))
+
+/-- **The hot arrows of displayed hot blocks** (#5504): at each fuel occurrence `c`, the actual
+arrow `HotOpening.arrow` of an opening of a displayed hot block from the vertex of the plan at
+`c` to its cusp vertex, at the precision `L₀.len`. -/
+def displayedArrows : ∀ c : s.plan.tree.Code,
+    Σ v₂, R.lines.CentralArrow R.frames levels e₀ he₀ (V.vertex (.inl (s.plan.fuelNode c))) v₂ :=
+  fun c => ⟨(dh c).1, (o c).arrow⟩
+
+/-- **The restored opening matrices** at the precision `L₀.len`: at each fuel occurrence `c`, the
+opening matrix of `B₀`, reindexed by the identification of the frames of the two ends, times the
+frame comparison `b c` at the vertex of the plan (the `RoomFramed` comparison at the mark of the
+hot block, with the dock of its edge), reduced to `L₀.len`. The exact reference of #5615 makes the
+comparison at the cusp end trivial; the one at the plan end is kept (oai-miner #571858,
+section-manager-codex #572118). This is the value that the hot block of the registered frames
+reads at the mark. -/
+def restoredOpenings :
+    ∀ c, ((planDiagram V σ (displayedArrows V dh o) aux roots).hot c).inc.Value :=
+  fun c => openingMatrix (o c).B₀ (Equiv.cast (o c).ix) L₀.len *
+    (reduce (dh c).2.le₁ (b c)).val
+
+set_option linter.defProp false in
+set_option linter.unusedSectionVars false in
+/-- **The displayed hot blocks use one ticket** `u₀`: the original ticket of every displayed hot
+block is `u₀`. The registered frames of the plan have to be built on the ticket of their own
+instruction, which is chosen before the diagram (worker-1). -/
+def HotTickets (u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar) : Prop :=
+  ∀ c, (dh c).2.ticket = u₀
+
+/-- **The registered frames of a live plan with displayed hot blocks**: `planRegistered` with
+the hot arrows of the openings `o` of the displayed hot blocks `dh` (`displayedArrows`), whose
+blocks read the restored opening matrices times the comparison `b` at the plan end at the mark
+(`restoredOpenings`, named input `hots`), at the precision `L₀.len`. It is used with the ticket of
+`markedInstruction` (#5615), which fixes the sheets as well (`HotTickets`). The arrows of the
+plan and the single-frame data are as in `planRegistered`. -/
+def planRegisteredDisplayed (origin : Sol r.P.zeroPoint (r.P.Cover B.ring))
+    (embedding : k →+* qbar)
+    (vertex : ∀ v, Sol ((SeedLines.markAtFibre R.lines R.frames levels origin).comp
+      ((SeedLines.AtSpread.jointSpread R.lines R.frames levels e₀ he₀).centre v))
+      (SeedLines.AtOrder.room R.lines R.frames levels e₀ he₀ v).E)
+    (singleVal : ∀ x, ((planDiagram V σ (displayedArrows V dh o) aux roots).single x).inc.Value)
+    (arrows : ∀ α, SeedLines.ReadsAtMark R.lines R.frames levels e₀ he₀ origin vertex
+      (SeedLines.SpreadIncidence.ofCentralArrow R.lines R.frames levels e₀ he₀ (planArrow V σ α))
+      (planMatrix V σ (displayedArrows V dh o) aux roots α))
+    (hots : ∀ c, SeedLines.ReadsAtMark R.lines R.frames levels e₀ he₀ origin vertex
+      (SeedLines.SpreadIncidence.ofCentralArrow R.lines R.frames levels e₀ he₀ (o c).arrow)
+      (openingMatrix (o c).B₀ (Equiv.cast (o c).ix) L₀.len * (reduce (dh c).2.le₁ (b c)).val))
+    (singles : ∀ x, SeedLines.ReadsAtMark R.lines R.frames levels e₀ he₀ origin vertex
+      ((planDiagram V σ (displayedArrows V dh o) aux roots).single x) (singleVal x)) :
+    R.lines.RegisteredFrames R.frames levels e₀ he₀ :=
+  planRegistered V σ (displayedArrows V dh o) aux roots origin embedding vertex
+    (restoredOpenings V σ aux roots dh o b) singleVal arrows hots singles
 
 end Horizontal.Sources
 end
