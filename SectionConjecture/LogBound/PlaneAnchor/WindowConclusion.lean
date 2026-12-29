@@ -39,7 +39,8 @@ theorem window_readings :
       ∀ h : (y, v) ∈ W.W,
         Nonempty ((a.plane Z).AffineSheet W.R W.comp W.curve W.line
           W.Z W.L W.loops ⟨(y, v), h⟩ (mark y v)) := by
-  sorry
+  exact (a.plane Z).window_rows W.R W.comp W.curve W.line W.Z W.L W.loops
+    W.h W.hc W.hr W.hl mark W.placements (W.read a) (W.inc a)
 
 /-- Medium task for trperiod.tex 1145–1151, #2721 C2.12–15.
 In `MarkedPlane.uniform_sheets` use `W.dual` after replacing
@@ -51,6 +52,10 @@ theorem window_on_sheets (ha : a.m = W.basis)
         Nonempty ((a.plane Z).AffineSheet W.R W.comp W.curve W.line
           W.Z W.L W.loops ⟨(y, v), h⟩ (mark y v))) :
     P.OnSheets Z a (logRows B (Necks.Loops.incidence join)) A.row mark := by
-  sorry
+  have dual := W.dual
+  rw [← ha] at dual
+  rw [← W.same]
+  exact (a.plane Z).uniform_sheets W.R W.comp W.curve W.line W.Z W.L W.loops
+    W.base W.phase W.relation dual mark W.route readings W.turns
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneChart
