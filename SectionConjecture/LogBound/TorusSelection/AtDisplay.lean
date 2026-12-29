@@ -1,15 +1,11 @@
+import SectionConjecture.LogBound.TorusSelection.CentreDisplay
 import SectionConjecture.LogBound.TorusSelection.DisplayPrices
-import SectionConjecture.LogBound.TorusSelection.DisplayLoops
-import SectionConjecture.LogBound.TorusSelection.DisplayTowers
-import SectionConjecture.LogBound.SeedEstimates.TowerOn
-import SectionConjecture.LogBound.SeedEstimates.TowerShadow
 
 /-!
-# The actual request tensors at the common centre
+# Stop columns of the displayed request tensors
 
-Trmark 95–119 and 155–220. Select one ordered presentation of every
-code before the common descent. The comparison for the actual list
-is the restriction of that descent to those prescribed origins.
+The column uses the frame chosen on the common centre. Keep the original
+request indices so the price menu can recover the same tower at issue.
 -/
 
 set_option autoImplicit false
@@ -40,9 +36,7 @@ variable [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] [CharZero K]
   [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
   {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
 
-open SeedEstimates.GeneratingLine
-
-open Ordinary.Requests
+open SeedEstimates.GeneratingLine Ordinary.Requests
 open scoped Polynomial
 
 variable {K₁ : Type} [Field K₁] [Algebra K K₁]
@@ -59,51 +53,8 @@ variable [Algebra K ℂ] {M : ℕ}
   {L : IntermediateField K ℂ} {H : Centre U (2 * p) K L}
   (plans : ∀ j, DisplayTower s B₀ δ e hz M j)
   (cmp : TupleOrigin.Comparisons B₀ e (fun j => (plans j).origin) H)
-  (j : DisplayCode s)
-
-/-- Tensor of the displayed code with the original order of its slots. -/
-abbrev displayTensor :=
-  Ordinary.GradePresentation.V ((displayAssembly s j).atArcs
-    (Ordinary.requests.{0,0} (s j.1).plan (s j.1).allowed j.2).template)
 
 variable {s B₀ δ e hz}
-
-set_option maxHeartbeats 400000 in
-/-- Use the descended tuple indexed by this code, keeping the original
-directions on its arms. The chart retains all interpolation requests. -/
-abbrev atDisplay : CodeSeed σ H.spreadChart (displayTensor s j) :=
-  CodeSeed.ofTuple (displayTensor s j) (plans j).centre
-    (atCentre plans cmp j (Empty.elim : Empty → B₀.ring)
-      Set.finite_empty Set.finite_empty Set.finite_empty)
-    (TupleOrigin.onCentre_chart cmp j)
-
-set_option maxHeartbeats 400000 in
-/-- Preserve both systems of loops and the determinant of the first
-system on the actual chart of each prescribed origin. -/
-theorem atDisplay_loops
-    (cost : (displayAssembly s j).fee ≤ M)
-    (shadow : (plans j).Shadowed) :
-    (atDisplay plans cmp j).Q.aux = 1 ∧
-      Nonempty ((atDisplay plans cmp j).Loops M (plans j).det) := by
-  obtain ⟨_, _, _, bright, anti, _⟩ := (displayAssembly s j).template_data cost
-  obtain ⟨front, back, η, _, det, clear, seen⟩ := shadow
-  exact CodeSeed.ofTuple_loops (displayTensor s j) (plans j).centre
-    (atCentre plans cmp j (Empty.elim : Empty → B₀.ring)
-      Set.finite_empty Set.finite_empty Set.finite_empty)
-    (TupleOrigin.onCentre_chart cmp j) front back clear seen anti cost bright.1 det
-
-set_option maxHeartbeats 400000 in
-/-- Make the table before selecting the translated graph. The input is
-the full tensor index, which is inhabited even for the unit code. -/
-theorem displays_at_centre (setup : Setup l)
-    (present : Nonempty H.Fibre) (cost : ∀ j, (displayAssembly s j).fee ≤ M)
-    (shadow : ∀ j, (plans j).Shadowed) :
-    Nonempty (∀ j, (atDisplay plans cmp j).Display setup M (plans j).det) := by
-  refine ⟨fun j => Classical.choice ?_⟩
-  haveI := (displayAssembly s j).nonempty
-  obtain ⟨aux, ⟨paths⟩⟩ := atDisplay_loops plans cmp j (cost j) (shadow j)
-  exact (atDisplay plans cmp j).display setup paths aux present
-
 variable {setup : Setup l} [Finite H.Fibre]
 
 /-- Use the original desk and code indices, without an extra choice of ordering. -/

@@ -87,16 +87,12 @@ theorem display_shadow_plans
 variable [Algebra K ℂ]
 
 set_option maxHeartbeats 400000 in
-/-- Use the prescribed equations of the marked sections on the same
-centre as all the individual slot seeds. The comparison identifies
-the desk map on which the turn and the face are both read. -/
-theorem display_section_towers [FiniteDimensional K K₁] (a : U.At 0)
+/-- One descent for the displayed towers and all their slots (trmark 95–119 and 155–220).
+The comparison uses the origins of the plans that retain the sections and both loop systems.
+The desk map on the final centre is also the one used to mark the slots. -/
+def SectionTowerDescent
     (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
-    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
-    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
-      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
-    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
-    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ) :
+    (δ₀ : Ed.1.A →+* K₁) : Prop :=
     let q := fun j => Ordinary.requests.{0, 0} (s j).plan (s j).allowed
     ∃ (L : IntermediateField K ℂ) (_ : Algebra K₁ L) (_ : IsScalarTower K K₁ L)
       (H : Centre U (2 * p) K L) (δ' : Ed.1.A →+* H.ring),
@@ -118,8 +114,22 @@ theorem display_section_towers [FiniteDimensional K K₁] (a : U.At 0)
               (carr x).left (carr x).right)
             (m : H.Fibre → (Ed.1 : Hall).Mark),
             Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
-            S.Central req carr δ' ∧ S.DeskMarked req carr δ' m := by
+            S.Central req carr δ' ∧ S.DeskMarked req carr δ' m
+
+set_option maxHeartbeats 400000 in
+/-- Use the prescribed equations of the marked sections on the same
+centre as all the individual slot seeds. The comparison identifies
+the desk map on which the turn and the face are both read. -/
+theorem display_section_towers [FiniteDimensional K K₁] (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ) :
+    SectionTowerDescent s B₀ δ e hz i δ₀ := by
   classical
+  unfold SectionTowerDescent
   intro q
   have hd : (e.comp B₀.M.genericPoint).comp δ = (Ed.1 : Hall).a.toRingHom := by
     rw [RingHom.comp_assoc, hB₀, hδ₀]
