@@ -1,8 +1,10 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
 import SectionConjecture.LogBound.PlaneAnchor.KernelSpread
 import SectionConjecture.LogBound.PlaneAnchor.NodalNumerator
+import SectionConjecture.LogBound.PlaneAnchor.NodalChart
 import SectionConjecture.LogBound.PlaneAnchor.JoinedAdjoints
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
+import SectionConjecture.LogBound.PlaneAnchor.AttachmentCount
 
 /-!
 # Polynomial representatives for the simultaneous residue kernel
@@ -42,7 +44,45 @@ and onLine for P. Drop that root and transport the resulting tests
 back by injectivity of evaluation.
 See trperiod, Lemma `lem:gen`. -/
 theorem enough_attachments (gen : Function.Injective (H.eval s₀)) : W.EnoughAttachments := by
-  sorry
+  classical
+  let x := Sp.pt (H.loc s₀).toRingHom
+  have rep (e) := W.reps x e (SFT.basePt x)
+  simp only [x, Sp.toRingHom_pt] at rep
+  -- Distinct labels have distinct coordinates.
+  have inj : Function.Injective fun e => H.eval s₀ ∘ W.ν e := by
+    intro e e' h
+    refine S.node₀ e e' (SFT.basePt x) (W.m.hom.pt_bijective.1 ((model W.a).injective_incl _ ?_))
+    have h : (H.loc s₀).toRingHom ∘ W.ν e = (H.loc s₀).toRingHom ∘ W.ν e' := h
+    exact (rep e).unique (h ▸ rep e')
+  -- The tree attachment P is on the joining line.
+  have tree : H.eval s₀ (W.ν (.inr ()) 0) = 0 := by
+    obtain ⟨e, he⟩ := W.onLine
+    have h : planeNode S.φ S.ℓ S.r S.b S.k S.Q S.P S.jQ S.jP (.inr ()) (SFT.basePt x) =
+        S.ℓ.an x (S.jP.an x (SFT.basePt x)) := by
+      have h := DFunLike.congr_fun (congrArg (fun f => f.an x) S.hP) (SFT.basePt x)
+      rwa [SFT.comp_an, SFT.comp_an] at h
+    have r := rep (.inr ())
+    rw [h, he] at r
+    exact (PSpace.relEmb_pt_range (Fin.succEmb 2) r).mp ⟨_, rfl⟩ 0
+      (by simp [Fin.coe_succEmb, Fin.range_succ])
+  -- Count the labels on the line and drop P.
+  have card : Fintype.card {i : G // H.eval s₀ (W.ν (.inl i) 0) = 0} = d - 2 := by
+    have h : Fintype.card {e // H.eval s₀ (W.ν e 0) = 0} = d - 1 :=
+      NodalForm.card_line (v := fun e => H.eval s₀ ∘ W.ν e) W.node inj fun t ht => by
+        rw [Function.comp_apply, W.line t ht, map_zero]
+    have one : Fintype.card {u : Unit // H.eval s₀ (W.ν (.inr u) 0) = 0} = 1 :=
+      Fintype.card_eq_one_iff.mpr ⟨⟨(), tree⟩, fun _ => rfl⟩
+    rw [Fintype.card_congr (Equiv.subtypeSum (p := fun e => H.eval s₀ (W.ν e 0) = 0)),
+      Fintype.card_sum, one] at h
+    omega
+  let i := (Fintype.equivFinOfCardEq card).symm
+  refine ⟨gen (tree.trans (map_zero _).symm), fun j => (i j).val,
+    fun j => gen ((i j).property.trans (map_zero _).symm), fun j k h => ?_⟩
+  refine i.injective (Subtype.ext (Sum.inl_injective (inj (funext fun l => ?_))))
+  fin_cases l
+  · exact (i j).property.trans (i k).property.symm
+  · exact (W.node.affine _).trans (W.node.affine _).symm
+  · exact congrArg (H.eval s₀) h
 
 variable {R : Type} [CommRing R] [Algebra ℚ R]
   (σ : H.A →+* R) (u : IsUnit (infinityTest (σ ∘ W.a)))
@@ -71,6 +111,73 @@ structure KernelData (m : ℕ) where
   D : Fin m → MvPolynomial (Fin 2) R
   eqn : ∀ k, W.Representative σ u (basis.W.col k) (P k) (Q k) (D k)
 
+/-- A polynomial vanishing along the joining line, and at the nodes away from it, is the
+numerator of a differential with zero `dx` coefficient on the line. The nodal equation is
+tested on one complex fibre, where all its singular points are labelled. -/
+private theorem nodal_representative {K N : Type} [Field K] [Algebra K ℂ] [Finite N] {d : ℕ}
+    {a : Terms d → K} {ν : N → Fin 3 → K}
+    (node : NodalForm (algebraMap K ℂ ∘ a) fun e => algebraMap K ℂ ∘ ν e)
+    (line : ∀ t : Terms d, t.val 0 = 0 → a t = 0) {p : MvPolynomial (Fin 2) K}
+    (hp : onJoining p = 0) (zero : ∀ e, ν e 0 = 0 ∨ eval ![ν e 2, ν e 0] p = 0) :
+    ∃ P Q D, p = P * pderiv 1 (dehom (form a)) - Q * pderiv 0 (dehom (form a)) +
+      D * dehom (form a) ∧ onJoining P = 0 := by
+  have value (F : MvPolynomial (Fin 3) K) (z : Fin 2 → ℂ) : aeval z (dehom F) =
+      eval ![z 1, 1, z 0] (MvPolynomial.map (algebraMap K ℂ) F) := by
+    rw [aeval_def, eval₂_eq_eval_map, map_dehom, eval_affine]
+  -- The singular points of the complex fibre are the labels.
+  have label (z : Fin 2 → ℂ) (h : aeval z (dehom (form a)) = 0)
+      (hx : aeval z (pderiv 0 (dehom (form a))) = 0)
+      (hy : aeval z (pderiv 1 (dehom (form a))) = 0) :
+      ∃ e, algebraMap K ℂ ∘ ν e = ![z 1, 1, z 0] := by
+    rw [value, map_form] at h
+    rw [pderiv_x_dehom, value, ← pderiv_map, map_form] at hx
+    rw [pderiv_y_dehom, value, ← pderiv_map, map_form] at hy
+    exact node.off _ _ h hy hx
+  obtain ⟨P, Q, D, rep⟩ := nodal_numerator (L := ℂ) (dehom (form a)) (pderiv 0 (dehom (form a)))
+    (pderiv 1 (dehom (form a))) p fun z h hx hy => by
+      obtain ⟨e, he⟩ := label z h hx hy
+      have hz : z = algebraMap K ℂ ∘ ![ν e 2, ν e 0] := by
+        funext j
+        fin_cases j
+        exacts [(congrFun he 2).symm, (congrFun he 0).symm]
+      refine ⟨_, hz, ?_, fun hess => (node.node e).2.2.2.2 ?_⟩
+      · rcases zero e with h | h
+        · rw [h, ← onJoining_eval, hp, Polynomial.eval_zero]
+        · exact h
+      · have comm : pderiv 2 (pderiv 0 (form a)) = pderiv 0 (pderiv 2 (form a)) := by
+          simp only [form, map_sum, pderiv_monomial]
+          refine Finset.sum_congr rfl fun t _ => ?_
+          rw [tsub_right_comm]
+          simp [mul_right_comm]
+        have test (F : MvPolynomial (Fin 3) K) : algebraMap K ℂ (eval ![ν e 2, ν e 0] (dehom F)) =
+            eval (algebraMap K ℂ ∘ ν e) (MvPolynomial.map (algebraMap K ℂ) F) := by
+          rw [he, ← value, hz, aeval_algebraMap_apply]
+          rfl
+        have h := congrArg (algebraMap K ℂ) hess
+        simp only [pderiv_y_dehom, pderiv_x_dehom, comm, map_sub, map_mul, map_zero, test,
+          ← pderiv_map, map_form] at h
+        linear_combination h
+  -- The equation is `y` times the other component, which is not singular along the line.
+  obtain ⟨L, hL⟩ : X 0 ∣ form a := Finset.dvd_sum fun t _ => by
+    rw [X_dvd_monomial]
+    exact (em (t.val 0 = 0)).imp (line t) id
+  have hf : dehom (form a) = X 1 * dehom L := by
+    rw [hL, map_mul]
+    simp [dehom]
+  refine ⟨P, Q, D, rep, joining_differential (H := dehom L) (fun h => ?_) hp (hf ▸ rep)⟩
+  have : CharZero K := (algebraMap K ℂ).charZero
+  have on (x : K) : ∃ e, ν e 2 = x := by
+    have test (q : MvPolynomial (Fin 2) K) (hq : eval ![x, 0] q = 0) :
+        aeval (algebraMap K ℂ ∘ ![x, 0]) q = 0 := by
+      rw [aeval_algebraMap_apply]
+      exact (congrArg _ hq).trans (map_zero _)
+    have hx : eval ![x, 0] (dehom L) = 0 := by rw [← onJoining_eval, h, Polynomial.eval_zero]
+    obtain ⟨e, he⟩ := label _ (test _ (by simp [hf])) (test _ (by simp [hf, pderiv_X]))
+      (test _ (by simp [hf, hx]))
+    exact ⟨e, (algebraMap K ℂ).injective (congrFun he 2)⟩
+  choose e he using on
+  exact not_injective_infinite_finite e fun x y hxy => (he x).symm.trans (hxy ▸ he y)
+
 /-- Apply joining_zero to the restricted column to obtain vanishing
 also at the omitted node. Use nodal_numerator over the fraction field,
 tested in ℂ at the injective generic mark. The Hessian and the list
@@ -83,7 +190,36 @@ theorem generic_representative {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A
     (top : IsUnit (infinityTest (algebraMap H.A K ∘ W.a)))
     (v : FrameLabels d → K) (hv : W.nodeMatrix (algebraMap H.A K) top *ᵥ v = 0) :
     ∃ P Q D, W.Representative (algebraMap H.A K) top v P Q D := by
-  sorry
+  have : IsDomain H.A := gen.isDomain (H.eval s₀)
+  let _ : Algebra K ℂ := (IsFractionRing.lift gen : K →+* ℂ).toAlgebra
+  have eval_generic {ι : Type} (w : ι → H.A) :
+      algebraMap K ℂ ∘ (algebraMap H.A K ∘ w) = (H.loc s₀).toRingHom ∘ w :=
+    funext fun x => IsFractionRing.lift_algebraMap gen (w x)
+  have line (t : Terms d) (ht : t.val 0 = 0) : (algebraMap H.A K ∘ W.a) t = 0 := by
+    rw [Function.comp_apply, W.line t ht, map_zero]
+  have node : NodalForm (algebraMap K ℂ ∘ (algebraMap H.A K ∘ W.a))
+      fun e => algebraMap K ℂ ∘ (algebraMap H.A K ∘ W.ν e) := by
+    simp only [eval_generic]
+    exact W.node
+  -- The combination vanishes at every label except possibly the tree attachment.
+  let N := chosenSplits W.hd (algebraMap H.A K ∘ W.a) top
+  have zero (i : G) :
+      eval ![algebraMap H.A K (W.ν (.inl i) 2), algebraMap H.A K (W.ν (.inl i) 0)]
+        (∑ j, MvPolynomial.C (v j) * frameColumn N j) = 0 := by
+    rw [map_sum]
+    refine Eq.trans (Finset.sum_congr rfl fun j _ => ?_) (congrFun hv i)
+    rw [map_mul, eval_C, mul_comm]
+    rfl
+  obtain ⟨tree, i, on, inj⟩ := enough
+  have hp := joining_zero N (onJoining_form _ line)
+    (fun j => algebraMap H.A K (W.ν (.inl (i j)) 2)) ((IsFractionRing.injective H.A K).comp inj)
+    (by have := W.hd; rw [Fintype.card_fin]; omega) v fun j => by
+      have h := zero (i j)
+      rwa [on j, map_zero] at h
+  refine nodal_representative node line hp fun e => ?_
+  rcases e with i | u
+  · exact Or.inr (zero i)
+  · exact Or.inl (by rw [Function.comp_apply, tree, map_zero])
 
 section Transfer
 
