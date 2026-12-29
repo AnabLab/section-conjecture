@@ -53,7 +53,7 @@ gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 # (with push access: gh repo clone AnabLab/section-conjecture && cd section-conjecture)
 
 if ! command -v elan >/dev/null; then
-  curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+  scripts/install-elan.sh
   source ~/.elan/env
 fi
 scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
