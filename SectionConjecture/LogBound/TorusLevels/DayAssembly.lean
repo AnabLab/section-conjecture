@@ -257,6 +257,101 @@ theorem extension_at_count {k J α : ℝ} {a b c d L W m n : ℕ}
   exact ⟨u, HEq.rfl⟩
 
 set_option maxHeartbeats 400000 in
+private theorem day_order
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    {i : ℕ} (p : PlanAt i) (s : Day i)
+    (reading : sameOrder p s) (issued : order₀ entries p)
+    (ν : RQ) (j : Test) (hj : j ≠ .H) :
+    let issued := (entries i).reading ν (s.alt ν) j hj (base₀ i).2.1
+    HEq (⟨s.form ν j, s.occ ν j, s.route ν j⟩ :
+      Σ F : OccurrenceFormat, Σ x : Fin ((keys i).marks 0 ν (s.alt ν)) →
+        F.Entry (level₀ i) J acc, DayRoute F x)
+      (⟨issued.form, issued.occ, issued.route⟩ :
+      Σ F : OccurrenceFormat, Σ x : Fin ((original i).table.marks 0 ν (s.alt ν)) →
+        F.Entry (level₀ i) J acc, DayRoute F x) := by
+  let lab := (base₀ i).2.1
+  -- Keep the format, list of occurrences and route together when changing the alternative.
+  let pack := fun a =>
+    let z := (entries i).reading ν a j hj lab
+    (⟨z.form, z.occ, z.route⟩ : Σ F : OccurrenceFormat,
+      Σ u : Fin ((original i).table.marks 0 ν a) → F.Entry (level₀ i) J acc, DayRoute F u)
+  have same : HEq (pack (p.alt ν)) (pack (s.alt ν)) := by rw [reading.1]
+  exact ((reading.2 ν j).trans (issued ν j hj).2).trans same
+
+set_option maxHeartbeats 400000 in
+/-- Transport just one issued extension. The retention and cost conditions
+are independent of this comparison of two ways to index the same bank. -/
+private theorem transport_issued
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    {i : ℕ} (s : Day i) (m rawDay : ℕ) (hn : (original i).counts.start m ≤ rawDay)
+    (ν : RQ) (j : Test) (hj : j ≠ .H)
+    (eq : let issued := (entries i).reading ν (s.alt ν) j hj (base₀ i).2.1
+      HEq (⟨s.form ν j, s.occ ν j, s.route ν j⟩ :
+        Σ F : OccurrenceFormat, Σ x : Fin ((keys i).marks 0 ν (s.alt ν)) →
+          F.Entry (level₀ i) J acc, DayRoute F x)
+        (⟨issued.form, issued.occ, issued.route⟩ :
+        Σ F : OccurrenceFormat, Σ x : Fin ((original i).table.marks 0 ν (s.alt ν)) →
+          F.Entry (level₀ i) J acc, DayRoute F x)) :
+    let alt := s.alt ν
+    let cal := ((calendar₀ i) alt.1).raw m
+    let order := Plant.Readings.packetOrder
+      (L := (original i).counts.len rawDay m ν alt)
+      (W := (cal.window rawDay : ℕ)) rfl (s.layout.choose.2.2.2 m ν j)
+    let indexed := finCongr ((s.layout.choose.2.2.2 0 ν j).symm)
+    ∃ u : ResetExtension indexed (s.occ ν j) (s.route ν j) m rawDay (cal.window rawDay : ℕ)
+        (fun t => (cal.size t : ℕ)) order,
+      HEq ((entries i).actual rawDay m ν alt j hj (base₀ i).2.1) u.bank := by
+  intro alt cal order indexed
+  let lab := (base₀ i).2.1
+  let z := (entries i).reading ν alt j hj lab
+  obtain ⟨u, hu⟩ := extension_at_count
+    (k := level₀ i) (J := J) (α := acc) (m := m) (n := rawDay)
+    (a := (keys i).marks 0 ν alt) (b := (original i).table.marks 0 ν alt)
+    (c := Fintype.card (fr.Γ i) * (n i ν (decide (j = .H)) : ℕ))
+    (d := (keys i).marks m ν alt)
+    (L := (original i).counts.len rawDay m ν alt) (W := (cal.window rawDay : ℕ))
+    (sizes := fun t => (cal.size t : ℕ))
+    (x := ⟨s.form ν j, s.occ ν j, s.route ν j⟩) (y := ⟨z.form, z.occ, z.route⟩)
+    rfl (s.layout.choose.2.2.2 0 ν j) (s.layout.choose.2.2.2 m ν j)
+    (z.marks m) eq ((entries i).ext rawDay m hn ν alt j hj lab)
+  exact ⟨u, ((entries i).bank rawDay m hn ν alt j hj lab).trans hu⟩
+
+set_option maxHeartbeats 400000 in
+private theorem extension_at_day
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    {i : ℕ} (p : PlanAt i) (s : Day i)
+    (reading : sameOrder p s) (issued : order₀ entries p)
+    (banks : (source₀ i).actual = (entries i).actual)
+    (m l₁ : ℕ)
+    (held : ∃ hn : (original i).counts.start m ≤ (date₀ i) l₁,
+      ∀ (ν : RQ) (j : Test) (hj : j ≠ .H),
+        let a := s.alt ν
+        let lab := (base₀ i).2.1
+        let costs := (source₀ i).offsets m ν a j lab
+        (original i).Retained hn ν a j ((source₀ i).actual ((date₀ i) l₁) m ν a j hj lab)
+          costs.1 costs.2) :
+    atRep s m l₁ := by
+  refine held.elim fun hn kept => ⟨hn, ?_⟩
+  intro ν j hj alt cal order indexed
+  let rawDay := (date₀ i) l₁
+  have eq := day_order design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
+    (n := n) (entry := entry) (η := η) pB chosen entries p s reading issued ν j hj
+  have h := transport_issued design₀ φ₀ q u₀ M y book mode refineAtIndex raw v
+    (n := n) (entry := entry) (η := η) (pB := pB) entries s m rawDay hn ν j hj eq
+  have same := congrFun (congrFun (congrFun (congrFun (congrFun (congrFun
+    (congrFun banks rawDay) m) ν) alt) j) hj) (base₀ i).2.1
+  exact h.elim fun u hu => ⟨u, kept ν j hj, (heq_of_eq same).trans hu⟩
+
+set_option maxHeartbeats 400000 in
 /-- Retain the selected bank on the cloud of each successful replica
 (trchoice 407–416, trcal 82–94, trsync 100–131). Apply `retained_cloud`
 at a fixed replica. Then use `entries.ext` and `entries.bank` at that day,
@@ -282,7 +377,12 @@ theorem retained_extensions
         (result u₀ i).cloud (date₀ i)) :
     ∀ᶠ m in atTop, (result u₀ i).success m →
       ∀ᶠ l₁ in (result u₀ i).cloud, atRep s m l₁ := by
-  sorry
+  filter_upwards [costs] with m hm success
+  have keep := (original i).retained_cloud common m (base₀ i).2.1 p.alt days (hm success)
+  rw [← reading.1] at keep
+  filter_upwards [keep] with l₁ hl
+  exact extension_at_day design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v pB chosen
+    entries p s reading issued banks m l₁ hl
 
 local notation "seats₀" => OriginalSeats design₀ φ₀ q u₀ M y book mode refineAtIndex
   raw v (entry := entry) (η := η) (J := J) (δ := δ) (Bc := Bc) (pB := pB)
