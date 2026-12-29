@@ -150,7 +150,7 @@ theorem landing_columns (move : LandsNaturally X a B) {K : Type} [Field K] [Coun
     choose col hc using all
     exact ⟨col, hc⟩
   intro m p
-  by_cases seen : ∃ (σ : K →+* ℂ) x, x ∈ P.landing ∧
+  by_cases seen : ∃ (σ : K →+* ℂ) (x : P.Y), x ∈ P.landing ∧
       ∃ b, (F.T m).push b (σ.comp p) = (F.frame m (a x)).toRingHom
   · obtain ⟨σ,x,hx,b,hb⟩ := seen
     refine ⟨fun i => (b⁻¹).val *ᵥ (fun k => (B.gen.note i x k : DigitRing m)), ?_⟩
