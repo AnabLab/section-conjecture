@@ -1,6 +1,9 @@
 import SectionConjecture.Standard.PoincareIsogenyCohomology
 import SectionConjecture.Standard.LineBundleKunneth
-import SectionConjecture.Standard.AbelianLineDuality
+import SectionConjecture.Standard.Rosati.EulerProduct
+import SectionConjecture.Standard.Rosati.EulerPowers
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Degree
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Rdim
 
 /-!
 # The degree of an isogeny defined by a line bundle
@@ -44,17 +47,34 @@ private theorem isPullback_add_fst (A : AGp (Sp k)) :
   rw [hz] at h
   exact h
 
+/-- The computation on the product gives an Euler characteristic times that of
+the inverse bundle, with the sign of the Poincaré cohomology. -/
+private theorem euler_product_of_polar_isogeny [IsAlgClosed k] {A D : AGp (Sp k)} {P : AGp.Bi A D}
+    (hP : AGp.IsDual A D P) (L : A.alg.X.Line) {l : A ⟶ D} (hi : AGp.Isogeny l)
+    (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
+    L.euler A.alg.π * (L⁻¹).euler A.alg.π = (-1 : ℤ) ^ A.dim * (l.degree : ℤ) := by
+  have := hP.left.proper
+  have hprod := euler_external_product (isPullback_add_fst A) L L⁻¹
+  rw [(AGp.fst A A + AGp.snd A A).alg.over] at hprod
+  rw [← euler_poincare_isogeny hP hP.left hi L, polar_pull_twist L hl, hprod]
+
 /-- An isogeny defined by `L` has degree `χ(L)²`. Compare Milne, *Abelian Varieties*,
 Theorem 13.3(a), and van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of
-Theorem (9.11), equations (8)–(12). Both Euler calculations carry the sign `(-1)^dim A`. -/
+Theorem (9.11), equations (8)–(12). Apply the product calculation to
+every positive tensor power and factor the resulting Euler polynomial. -/
 theorem degree_of_polar_isogeny [IsAlgClosed k] {A D : AGp (Sp k)} {P : AGp.Bi A D}
     (hP : AGp.IsDual A D P) (L : A.alg.X.Line) {l : A ⟶ D} (hi : AGp.Isogeny l)
     (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
     (l.degree : ℤ) = (L.euler A.alg.π) ^ 2 := by
   have := hP.left.proper
-  have hprod := euler_external_product (isPullback_add_fst A) L L⁻¹
-  rw [(AGp.fst A A + AGp.snd A A).alg.over, euler_inv_of_abVar hP.left] at hprod
-  apply mul_left_cancel₀ (show (-1 : ℤ) ^ A.dim ≠ 0 by simp)
-  rw [← euler_poincare_isogeny hP hP.left hi L, polar_pull_twist L hl, hprod, sq, mul_left_comm]
+  have pos : 0 < (l.degree : ℤ) := by exact_mod_cast hi.degree_pos
+  have nz : (-1 : ℤ) ^ A.dim * (l.degree : ℤ) ≠ 0 :=
+    mul_ne_zero (by simp) pos.ne'
+  have h := sq_of_euler_inverse_product A.alg.π L (d := 2 * A.dim) nz (by
+    intro n hn
+    obtain ⟨hnl, hln, hdeg⟩ := polar_power hP L hi hl hP.left.toGood.rdim_eq n hn
+    rw [euler_product_of_polar_isogeny hP _ hnl hln, hdeg, Nat.cast_mul, Nat.cast_pow,
+      mul_left_comm])
+  simpa only [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_pos pos] using h
 
 end SectionConjecture.Standard.Rosati

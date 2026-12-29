@@ -229,11 +229,13 @@ Following van der Geer–Moonen, *Abelian Varieties*, Chapter IX, proof of Theor
 equations (8)–(12), `degree_of_polar_isogeny` computes the Euler characteristic of
 `(1 × l)^*P ⊗ p₂^*L` on `A × A` twice. Poincaré cohomology gives `(-1)^dim A * deg(l)`.
 By `PolarEquation` the same bundle is the external product of `L` and `L⁻¹` for the
-projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth and Serre duality give
-`χ(L) χ(L⁻¹) = (-1)^dim A * χ(L)²`, so the signs cancel.
+projections `(x, y) ↦ x + y` and `(x, y) ↦ x`. Künneth gives the product of the two Euler characteristics.
+Apply this calculation to every positive tensor power. The product of the two twist
+polynomials is a nonzero monomial, so the Euler characteristics of the bundle and
+its inverse have equal absolute value. This yields the square formula.
 
-The three cohomological inputs still open are `h_poincare_isogeny`, `h_external_product`
-and `h_inv_of_abVar`. The degree formula enters the Rosati positivity argument for §2,
+The Poincaré calculation uses `h_poincare_isogeny`.
+The degree formula enters the Rosati positivity argument for §2,
 `lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026). -/
 theorem degree_polarization {A D : AGp (Sp k)} {P : AGp.Bi A D} (hP : AGp.IsDual A D P)
     (L : A.alg.X.Line) (hL : L.IsAmple) (l : A ⟶ D) (hl : AGp.PolarEquation P (A.alg.X.pic L) l) :
