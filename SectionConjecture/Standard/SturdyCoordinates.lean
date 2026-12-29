@@ -1617,11 +1617,10 @@ theorem exists_divisor_elements_of_component {v : ValuationSubring E} (hv : v �
       else 1, fun W' h => by simp [h], fun W' h h' => by simp [h, h'], fun W' z hz h => ?_⟩
     have hne : W'.comap (algebraMap E (Ω F)) ≠ v := fun h' => h (h' ▸ hv)
     beta_reduce
-    split_ifs with h₁ h₂ h₃
+    split_ifs with h₁ h₂
     · exact absurd h₁ hne
-    · exact absurd h₂ h
-    · rw [𝒳.isCentre_unique h₃.choose_spec hz]
-    · exact absurd ⟨z, hz⟩ h₃
+    · rw [𝒳.isCentre_unique h₂.choose_spec hz]
+    · exact absurd ⟨z, hz⟩ h₂
   -- `G W'` is a local equation of `c e D_v` at the centre of `W' ∩ E`
   have hG (W' : ValuationSubring (Ω F)) (z : 𝒳.model.sch.left)
       (hz : 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z) :
