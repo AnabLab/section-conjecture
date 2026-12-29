@@ -18,7 +18,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       HEAD_REF: ${{ github.event.merge_group.head_ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
       - name: Re-verify the review of the queued pull request
