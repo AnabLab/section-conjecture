@@ -71,38 +71,5 @@ theorem StageCentres.facts {x : Ed.1.A}
     rw [← slots.desk.down.1 u]
     exact fun y => (Ed.1.loc (slots.m u)).commutes y
 
-private def requirements {C : Type*} {T : C → ℕ → Type*} {Bound : ℕ → Prop}
-    {Shadow Sections : ∀ c m, T c m → Prop} {Comparison : ∀ c m, T c m → Type*}
-    {Agrees : ∀ c m t, Comparison c m t → Prop}
-    {Slots : C → Type*} {F : ∀ c m t, Comparison c m t → DisplayFamily}
-    (a : descentTables C T Bound Shadow Sections Comparison Agrees Slots F)
-    (P : ∀ c, Slots c → Prop) : Prop := P a.towers.centres a.slots
-
-omit [Tangent.Current] in
-private theorem by_comparison {C : Type*} {T : C → ℕ → Type*} {Bound : ℕ → Prop}
-    {Shadow Sections : ∀ c m, T c m → Prop} {Comparison : ∀ c m, T c m → Type*}
-    {Agrees : ∀ c m t, Comparison c m t → Prop}
-    {Slots : C → Type*} {F : ∀ c m t, Comparison c m t → DisplayFamily}
-    (a : descentTables C T Bound Shadow Sections Comparison Agrees Slots F)
-    (P : ∀ c, Slots c → Prop)
-    (keep : ∀ c m t (cmp : Comparison c m t), Agrees c m t cmp → ∀ slots, P c slots) :
-    requirements a P :=
-  keep _ _ _ a.towers.cmp a.towers.hcmp.down a.slots
-
-set_option maxHeartbeats 400000 in
-/-- Read the hypotheses on the same centre as the slot seed family. -/
-def TableDesk {x : Ed.1.A}
-    (u : StageTables (e := e) (U := U) (K := K) s σ ε n {x}) : Prop :=
-  requirements u (fun c slots => DeskFacts (B := c.B) Ed.1 σ x c.δ slots.m)
-
-set_option maxHeartbeats 400000 in
-/-- The tables supply the same inclusion for every slot. -/
-theorem facts_of_tables {x : Ed.1.A}
-    (u : StageTables (e := e) (U := U) (K := K) s σ ε n {x}) :
-    TableDesk (e := e) (U := U) (K := K) (σ := σ) (ε := ε) (n := n) (x := x) s u :=
-  by_comparison u (fun c slots => DeskFacts (B := c.B) Ed.1 σ x c.δ slots.m)
-    (fun c _ _ cmp hcmp slots =>
-      StageCentres.facts s c cmp.incl cmp.point hcmp slots)
-
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage

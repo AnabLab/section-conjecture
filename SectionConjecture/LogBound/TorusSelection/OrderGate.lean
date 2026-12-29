@@ -41,20 +41,9 @@ variable {closed : src.Closed} {a : StageAt e} {n : Fin (f.π.a + (model (Projec
 
 namespace StageOrder
 
-variable (w : StageOrder (U := U) (K := K) σ ε Bt src closed a n)
-
 open SeedCategory FormalFlags FlagInterpolation KummerPanel PlaneAnchor
 
 attribute [local instance] Clarity.holds
-
-set_option maxHeartbeats 400000 in
-/-- The coordinate and centre of the selected plan are the ones
-retained by the table on the reserved singleton. -/
-theorem deskFacts :
-    TableDesk (e := e) (U := U) (K := K) (σ := σ) (ε := ε)
-      (n := n) (x := w.x) (fun _ : Unit => w.display.s) w.table :=
-  facts_of_tables (e := e) (U := U) (K := K) (σ := σ) (ε := ε)
-    (n := n) (x := w.x) (fun _ : Unit => w.display.s) w.table
 
 section
 variable (d : SectorDisplay Bt src a.d a.R₀)
