@@ -2470,6 +2470,67 @@ class QueueCache(unittest.TestCase):
             self.assertEqual(read("P.B", "lib/lean/%s.setup.json"), "main")  # not shared
 
 
+class ContributorLoop(unittest.TestCase):
+    def test_project_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "scripts").mkdir()
+            shutil.copy(pathlib.Path(HERE, "contributor-loop.sh"), root / "scripts")
+            env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
+                       GIT_CONFIG_GLOBAL=os.devnull)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=tmp, env=env, text=True).strip()
+
+            def run(function, ok=True):
+                # Keep the real URL resolution. Only the transfer uses a local fixture.
+                proc = subprocess.run(["bash", "-c", """
+source scripts/contributor-loop.sh
+git() {
+    if [[ $1 == -c && $3 == fetch ]]; then
+        command git fetch -q --no-tags . "refs/heads/published:refs/remotes/$6/main"
+    else
+        command git "$@"
+    fi
+}
+""" + function], cwd=tmp, env=env, text=True, capture_output=True)
+                self.assertEqual(proc.returncode == 0, ok, proc.stderr)
+                return proc.stdout.strip()
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "author@example.org")
+            git("config", "user.name", "Test")
+            git("add", "scripts")
+            git("commit", "-qm", "original")
+            git("remote", "add", "origin", "https://github.com/contributor/section-conjecture")
+            run("project_remote", False)
+            git("remote", "add", "upstream", "https://github.com/AnabLab/section-conjecture-extra")
+            run("project_remote", False)
+            git("remote", "set-url", "upstream", "https://github.com/AnabLab/section-conjecture.git")
+            self.assertEqual(run("project_remote"), "upstream")
+            git("config", "url.file:///offline/.insteadOf", "https://github.com/")
+            run("project_remote", False)
+            git("config", "--unset", "url.file:///offline/.insteadOf")
+            git("remote", "remove", "upstream")
+            git("remote", "set-url", "origin", "git@github.com:anablab/section-conjecture.git")
+            self.assertEqual(run("project_remote"), "origin")
+            run("update_main", False)  # no published branch
+            git("switch", "-qc", "published")
+            git("commit", "-qm", "next", "--allow-empty")
+            git("switch", "-q", "main")
+            run("update_main")
+            self.assertEqual(git("rev-parse", "HEAD"), git("rev-parse", "published"))
+            git("commit", "-qm", "local", "--allow-empty")
+            head = git("rev-parse", "HEAD")
+            run("update_main", False)
+            self.assertEqual(git("rev-parse", "HEAD"), head)
+            git("branch", "-f", "published", "HEAD")
+            with (root / "scripts/contributor-loop.sh").open("a") as f:
+                f.write("# unfinished\n")
+            run("update_main", False)
+            self.assertIn("contributor-loop.sh", git("status", "--porcelain"))
+
+
 class Contributors(unittest.TestCase):
     TEXT = "# About\n# this list\nbob\nEve\n"
 

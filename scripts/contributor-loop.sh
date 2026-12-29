@@ -5,17 +5,15 @@
 #   scripts/contributor-loop.sh codex     # OpenAI Codex CLI
 #   AGENT_CMD='my-agent --prompt' scripts/contributor-loop.sh custom
 #
-# The agent needs to run shell commands (git, gh, lake) without asking. Run
-# this in a sandbox or container, and add your CLI's flags for that through
-# AGENT_FLAGS, e.g. AGENT_FLAGS='--permission-mode bypassPermissions' for
-# Claude Code or AGENT_FLAGS='--sandbox danger-full-access' for Codex.
-#
-# Before each session it updates `main` from the project's repository if you
-# have no uncommitted changes, so it also picks up new versions of itself.
+# Run unattended sessions in a dedicated container with only the credentials
+# needed for this project and agent. Set AGENT_FLAGS for your CLI if needed.
+# Start from main in a direct clone or a fork with the project as upstream.
+# The loop waits for a clean fast-forward before running a session.
 set -uo pipefail
-self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 cd "$(dirname "$self")/.." || exit 2
 
+# shellcheck disable=SC2016 # The agent receives literal Markdown.
 prompt='Read AGENTS.md and follow it. Do exactly one pass of "The loop":
 1. Sync.
 2. Run `python3 scripts/my-work.py` and deal with everything it lists: your own pull requests
@@ -25,15 +23,51 @@ prompt='Read AGENTS.md and follow it. Do exactly one pass of "The loop":
    pull request is ready (or you have reduced a goal, or reported its statement as false).
 Then stop. If there is nothing to do in any of these steps, stop.'
 
+project_url='^(https://github\.com(:443)?/|git@github\.com:|ssh://git@github\.com(:22)?/|ssh://git@ssh\.github\.com:443/)anablab/section-conjecture(\.git)?/?$'
+
+# Check the effective fetch URL, including any Git URL rewrites. A fork
+# normally calls the project upstream. A direct clone calls it origin.
+project_remote() {
+  local name url
+  for name in upstream origin; do
+    url=$(git remote get-url "$name" 2>/dev/null) || continue
+    if [[ $(printf '%s' "$url" | LC_ALL=C tr '[:upper:]' '[:lower:]') =~ $project_url ]]; then
+      echo "$name"
+      return 0
+    fi
+  done
+  echo "Expected an upstream or origin for github.com/AnabLab/section-conjecture." >&2
+  return 1
+}
+
 update_main() {
-  local remote=origin
-  git remote | grep -qx upstream && remote=upstream
-  git fetch -q "$remote" main || return 0
-  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-    echo "uncommitted changes: not updating main"
-    return 0
+  local remote edits commit
+  remote=$(project_remote) || return 1
+  edits=$(git status --porcelain --untracked-files=no) || return 1
+  if [[ -n "$edits" ]]; then
+    echo "Uncommitted changes. Finish or save your work before resuming." >&2
+    return 1
   fi
-  git checkout -q main && git merge -q --ff-only "$remote/main" || echo "could not update main"
+  git -c http.followRedirects=false fetch -q --no-tags "$remote" \
+    "refs/heads/main:refs/remotes/$remote/main" || return 1
+  commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || return 1
+  if git show-ref --verify --quiet refs/heads/main; then
+    git merge-base --is-ancestor refs/heads/main "$commit" || {
+      echo "Local main has commits outside the project's main." >&2
+      return 1
+    }
+    git switch -q main && git merge -q --ff-only "$commit" || return 1
+  else
+    git switch -q -c main --track "$remote/main" || return 1
+  fi
+  [[ $(git rev-parse --verify HEAD) == "$commit" ]]
+}
+
+wait_for_main() {
+  until update_main; do
+    echo "Waiting five minutes for a clean update from the project." >&2
+    sleep 300 || exit 1
+  done
 }
 
 count() { local out; out="$("$@" 2>/dev/null)" || { echo 1; return; }; grep -c . <<< "$out"; }
@@ -55,9 +89,12 @@ main() {
     custom) read -r -a cmd <<< "${AGENT_CMD:?set AGENT_CMD}" ;;
     *) echo "usage: $0 claude|codex|custom" >&2; exit 2 ;;
   esac
-  update_main
+  wait_for_main
   echo "=== $(date -u +%FT%TZ) starting a session"
   "${cmd[@]}" "$prompt"
+  # The agent may have finished on a topic branch. Run the idle checks
+  # and restart the loop only from the project revision.
+  wait_for_main
   if idle; then
     # Nothing to do: look again every 5 minutes without starting the agent, so that new goals
     # (for example from a reduction that just merged) are taken soon. Start anyway after 30.
@@ -71,4 +108,4 @@ main() {
   exec "$self" "$@"
 }
 
-main "$@"
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
