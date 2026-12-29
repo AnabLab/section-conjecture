@@ -214,23 +214,18 @@ local notation "date₀" i:max => (thin u₀ i ∘ (result u₀ i).index)
 local notation "atRep" => AtReplica design₀ origin φ₀ q u₀ M y book mode refineAtIndex
   raw v (entry := entry) (η := η) (J := J) (δ := δ) (Bc := Bc) (pB := pB)
 
-variable {Sd : Type} {hall : Sd → MarkedSystems.Hall}
-  {frames : ∀ t, MarkedCharts.SeedFrames (hall t)}
-  {levels : ∀ i, RQ → ((prices₀).plans (u₀.depth (i + 2))).Active → Sd → ℕ}
-  {reserved : ∀ i, RQ → ((prices₀).plans (u₀.depth (i + 2))).Active →
-    ∀ j : Test, j ≠ .H → (retained u₀ i).pkt.Label → EntryPrograms (level₀ i) J acc → Prop}
-  (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
-
 set_option maxHeartbeats 400000 in
 /-- Keep the original input of the ordinary reset compilation at the actual
 alternative and label. The single heterogeneous equality compares all the data
 of one reading order, including the chart route on the given occurrences. -/
 def RegisteredOrder
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
     (source : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
     {i : ℕ} (p : PlanAt i) : Prop :=
   ∀ (ν : RQ) (j : Test) (hj : j ≠ .H),
-    let issued : (original i).IssuedReading (level₀ i) J acc ν (p.alt ν) :=
-      (source i).reading ν (p.alt ν) j hj (base₀ i).2.1
+    let issued := (source i).reading ν (p.alt ν) j hj (base₀ i).2.1
     ((keys i).marks 0 ν (p.alt ν) : ℕ) = (original i).table.marks 0 ν (p.alt ν) ∧
     HEq (⟨p.form ν j, p.occ ν j, p.route ν j⟩ :
       Σ F : OccurrenceFormat, Σ x : Fin ((keys i).marks 0 ν (p.alt ν)) →
@@ -240,7 +235,7 @@ def RegisteredOrder
         F.Entry (level₀ i) J acc, DayRoute F x)
 
 local notation "order₀" => RegisteredOrder design₀ φ₀ q u₀ M y book mode refineAtIndex
-  raw v (entry := entry) (η := η) pB chosen entries
+  raw v (entry := entry) (η := η) pB chosen
 
 set_option maxHeartbeats 400000 in
 /-- Retain the selected bank on the cloud of each successful replica
@@ -253,8 +248,13 @@ count equality from `s.layout`. Both packet orders preserve the ordinal and
 the same window. A useful intermediate lemma eliminates these count equalities
 for arbitrary finite ordinals before specializing to the retained packet.
 This supplies the extensions field in `day_of_plan`. -/
-theorem retained_extensions {i : ℕ} (p : PlanAt i) (s : Day i)
-    (reading : sameOrder p s) (issued : order₀ p)
+theorem retained_extensions
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    {i : ℕ} (p : PlanAt i) (s : Day i)
+    (reading : sameOrder p s) (issued : order₀ entries p)
     (banks : (source₀ i).actual = (entries i).actual)
     (common : (original i).CommonOnTail (source₀ i).actual (source₀ i).offsets)
     (days : Tendsto (date₀ i) (result u₀ i).cloud atTop)
@@ -273,8 +273,13 @@ set_option maxHeartbeats 400000 in
 /-- The original seats, the format of each marked wire and the H normalization
 are verified on this order before choosing any planted pair. The ordinary banks
 are priced on the cloud for each successful replica separately. -/
-structure PaidOrder (hday : ∀ i, Day i → Prop) {i : ℕ} (p : PlanAt i) : Prop where
-  issued : order₀ p
+structure PaidOrder
+    {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}
+    {levels : ∀ _ : ℕ, _} {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (level₀ i) J acc frames (levels i) (reserved i))
+    (hday : ∀ i, Day i → Prop) {i : ℕ} (p : PlanAt i) : Prop where
+  issued : order₀ entries p
   common : (original i).CommonOnTail (source₀ i).actual (source₀ i).offsets
   days : Tendsto (date₀ i) (result u₀ i).cloud atTop
   costs : ∀ᶠ m in atTop, (result u₀ i).success m →
