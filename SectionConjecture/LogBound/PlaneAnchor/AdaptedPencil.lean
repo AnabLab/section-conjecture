@@ -2,6 +2,8 @@ import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
 import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
 import SectionConjecture.LogBound.PlaneAnchor.PencilTrials
+import SectionConjecture.LogBound.PlaneAnchor.PairedSubdivisions
+import SectionConjecture.LogBound.CurveAnchor.Ray
 import SectionConjecture.LogBound.PlaneAnchor.PlaneBoundaryLink
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveMarking
 import SectionConjecture.LogBound.PlaneAnchor.SweepCollapse
@@ -147,7 +149,38 @@ theorem adapted_cycles :
     ∃ (p : G → ℤ) (a : PencilRays r L V p), Nonempty (PencilCycles r L M m u m₀ V a) := by
   sorry
 
+local notation "par" => ((ι → ℂ) × (Terms d → ℂ) × ℂ)
+
+/-- The base, all free coefficients and the time, in that order. -/
+def parameter (x : L.P.Y.Pt) : par :=
+  (L.P.x.pt x ∘ y, fun j => x (L.P.p (X (some j))), x (L.P.p (X none)))
+
+local notation "zeroTime" => fun (s : J.Mark) (t : ℂ) =>
+  ((J.loc s ∘ y), (0 : Terms d → ℂ), t)
+
+include hq hb in
+/-- C2.12–15, trperiod Lemma `lem:gen`. Subdivide the adapted geometric
+loops on two small analytic charts above the same central curve. Match
+the exterior chains and the branch coordinates at time zero. Choose one
+logarithm of each first variation for both charts. On the reference
+chart use the continuation of the actual positive ray, with the full
+turn starting at the given lift. Reserved for worker-4.
+This needs further decomposition. -/
+theorem pencil_sheets {p : G → ℤ} (a : PencilRays r L V p)
+    (s : J.Mark) (x : L.P.Y.Pt)
+    (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s) :
+    letI := Fintype.ofFinite ι
+    Nonempty (L.P.PairedSubdivisions (L.measured W.hd m lat u) x
+      (a.ray s).ray.z (a.ray s).lift
+      (fun i t => ∃ γ : Path ((a.ray s).lift i) t, ∀ j,
+        L.P.coords (L.P.star.U.H.loc (γ j)) =
+          eval₂Hom (J.eval s) (axis₀ (Puiseux.q ((a.ray s).ray.z i + (j : ℂ)))))
+      (fun t : par => t.2.2) (parameter r L) (zeroTime s 0)
+      (fun i => zeroTime s ((a.ray s).ray.point i (L.P.p (X none))))) := by
+  sorry
+
 include hq hb per in
+set_option maxHeartbeats 400000 in
 /-- C2.12–15 of #2721 for trperiod, Lemma `lem:gen`.
 Develop the measured periods on local marked plots
 of the nodal pencil. The logarithm coefficient is the difference under one
@@ -158,7 +191,34 @@ ray, using the same rational matrix over the whole germ and all logarithms.
 This needs further decomposition. -/
 theorem full_face_periods {p : G → ℤ} (a : PencilRays r L V p) :
     ∃ U : J.Pt → Matrix N N ℂ, L.P.Boundary V (Smoothing.logRows B p) U ∧ a.Limit r L V U := by
-  sorry
+  let := Fintype.ofFinite ι
+  refine PlaneChart.PairedTurns.boundary (P := L.P) (V := V)
+    (Smoothing.logRows_spec (J := B) p).1
+    (fun s => (a.ray s).ray.z)
+    (fun s i => (a.change s).val.map φ * (V.P ((a.ray s).lift i)).val) ?_ ?_ ?_
+  · intro s t h
+    obtain ⟨hc, hl, hz⟩ := a.same s t h
+    exact ⟨hz, funext fun i => by rw [hc, hl]⟩
+  · intro s i
+    exact (GeneralLinearGroup.map (algebraMap ℚ ℂ) (a.change s)).isUnit.mul
+      (V.P ((a.ray s).lift i)).isUnit
+  · intro s x hx he
+    obtain ⟨d⟩ := pencil_sheets r L hq hb m lat u V a s x hx he
+    have hc : Continuous (parameter r L) :=
+      (continuous_pi fun i =>
+        (Sol.continuous_apply (y i)).comp L.P.x.pt.continuous).prodMk
+        ((continuous_pi fun j => Sol.continuous_apply (L.P.p (X (some j)))).prodMk
+          (Sol.continuous_apply (L.P.p (X none))))
+    let c₀ := fun i => zeroTime s ((a.ray s).ray.point i (L.P.p (X none)))
+    have lim : Tendsto c₀ (𝓝[>] (0 : I)) (𝓝 (zeroTime s 0)) :=
+      tendsto_const_nhds.prodMk_nhds
+        (tendsto_const_nhds.prodMk_nhds (ray_zero (a.ray s)))
+    have log : ∀ᶠ i in 𝓝[>] (0 : I), Puiseux.q ((a.ray s).ray.z i) = (c₀ i).2.2 := by
+      filter_upwards [self_mem_nhdsWithin] with i hi
+      exact (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+    obtain ⟨b⟩ := d.blocks V per (a.change s) (Smoothing.logRows B p)
+      ((a.turn s).mono fun _ ⟨t, γ, path, act⟩ => ⟨t, ⟨γ, path⟩, act⟩) hc lim log
+    exact b.pair hc (fun _ => rfl) lim log
 
 include hq hb per in
 /-- C2.13 of #2721 for trperiod, Lemma `lem:gen`.
