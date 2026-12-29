@@ -38,6 +38,8 @@ structure Chart.Crossings (C : Chart S G) (F : Pencil S G) (p : S) (o : ℂ × �
   sub : O ⊆ primitive.O
   inverse : ∀ z ∈ O, C.xy ((p, 0, 0), C.faceUV p 0 z) = z
   axes : ∀ z ∈ O, F.central (p, z) = 0 → z ≠ o → AxisCut r (C.faceUV p 0 z)
+  face : ∀ x : ℂ × ℂ, ‖x‖ < r → ∀ᶠ t in 𝓝 (p, (0 : G)),
+    C.xy ((t.1, t.2, 0), x) = C.xy ((t.1, 0, 0), x)
   read : ∀ u v : ℂ, u ≠ 0 → v ≠ 0 → ‖u‖ < r → ‖v‖ < r →
     ∃ c, Nonempty (Reading C p 0 B u v c)
 
@@ -46,6 +48,8 @@ set_option maxHeartbeats 400000 in
 local logarithms before taking the subdivision of the central path. -/
 theorem Chart.At.crossings [FiniteDimensional ℂ S] [FiniteDimensional ℂ G]
     (hc : C.At F p a 0) (hf : F.Nodal p a)
+    (sync : ∀ᶠ t in 𝓝 ((p, (0 : G)), (0 : ℂ × ℂ)),
+      C.xy ((t.1.1, t.1.2, 0), t.2) = C.xy ((t.1.1, 0, 0), t.2))
     (ha : ∀ j, AnalyticAt ℂ (B j) ((p, (0 : G), 0), a p))
     (he : ∀ z : ℂ × ℂ, F.central (p, z) = eval ![z.1, z.2] f)
     (hb : ∀ z : ℂ × ℂ, (∑ j, B j ((p, 0, 0), z) * w j) =
@@ -56,13 +60,16 @@ theorem Chart.At.crossings [FiniteDimensional ℂ S] [FiniteDimensional ℂ G]
     (analyticAt_snd.comp analyticAt_snd) rfl hc.unit
   obtain ⟨M⟩ := hc.central_primitive hf (fun z => (F.equation_face p 0 z).trans (he z)) hb d
   obtain ⟨t, ht, boxes⟩ := hc.box hf M.isOpen M.centre
-  let r := min M.r (min t s)
-  have hr : 0 < r := lt_min M.pos (lt_min ht hs)
-  have rt : r ≤ t := (min_le_right _ _).trans (min_le_left t s)
-  have rs : r ≤ s := (min_le_right _ _).trans (min_le_right t s)
+  obtain ⟨A, hA, U, hU, agree⟩ := mem_nhds_prod_iff.mp sync
+  obtain ⟨ε, hε, small⟩ := Metric.mem_nhds_iff.mp hU
+  let r := min M.r (min t (min s ε))
+  have hr : 0 < r := lt_min M.pos (lt_min ht (lt_min hs hε))
+  have rt : r ≤ t := (min_le_right _ _).trans (min_le_left t _)
+  have bound : r ≤ min s ε := (min_le_right _ _).trans (min_le_right t _)
+  have rs : r ≤ s := bound.trans (min_le_left _ _)
   obtain ⟨V, hV, h₀, _, h⟩ := hc.central_patch hr
   refine ⟨⟨M, r, hr, min_le_left _ _, ?_, V ∩ M.O, hV.inter M.isOpen,
-    ⟨h₀, M.centre⟩, inter_subset_right, fun z hz => (h z hz.1).2.2.1, ?_, ?_⟩⟩
+    ⟨h₀, M.centre⟩, inter_subset_right, fun z hz => (h z hz.1).2.2.1, ?_, ?_, ?_⟩⟩
   · filter_upwards [boxes] with y b
     exact ⟨⟨fun z hz => b.inverse z (hz.trans rt), fun z hz => b.right z (hz.trans rt),
       fun z hz => b.equation z (hz.trans rt)⟩, fun z hz => b.inside z (hz.trans rt),
@@ -73,6 +80,10 @@ theorem Chart.At.crossings [FiniteDimensional ℂ S] [FiniteDimensional ℂ G]
     intro zero
     rw [zero] at inv
     exact ne (inv.symm.trans hc.face.self_of_nhds.1)
+  · intro x hx
+    have h : ‖x‖ < ε := hx.trans_le (bound.trans (min_le_right _ _))
+    filter_upwards [hA] with y hy
+    exact agree (a := (y, x)) ⟨hy, small (by simpa [Metric.mem_ball] using h)⟩
   · intro u v eu ev hu hv
     let c := Complex.log (C.h (p, 0, 0) / (u * v))
     have ec : Complex.exp c = C.h (p, 0, 0) / (u * v) :=

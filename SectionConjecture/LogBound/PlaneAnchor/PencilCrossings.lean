@@ -51,11 +51,12 @@ theorem common_shift :
   classical
   let s (z : ℂ × ℂ) : ℂ := if h : z ∈ range a then
     (M h.choose).localData.shift (M h.choose).aux z else 0
-  refine ⟨s, fun z h => dif_neg h, fun i z uniq => ?_⟩
+  refine ⟨s, fun z h => by simp [s, h], fun i z uniq => ?_⟩
   by_cases h : z ∈ range a
   · unfold s
-    rw [dif_pos h, uniq _ h.choose_spec]
-  · exact ((M i).localData.shift_of_ne _ (fun e => h ⟨i, e.symm⟩)).trans (dif_neg h).symm
+    rw [dite_eq_left h, uniq _ h.choose_spec]
+  · rw [(M i).localData.shift_of_ne _ (show z ≠ a i from fun e => h ⟨i, e.symm⟩)]
+    simp [s, h]
 
 /-- Subdivide a path using the prescribed sites. On each node interval
 the same correction function measures the endpoint displacement.
@@ -79,7 +80,7 @@ namespace PlaneEquation
 /-- Read the weighted numerator identity simultaneously at all labelled
 nodes of the analytic pencil over a fixed complex mark. -/
 theorem labelled_crossings {d : ℕ} {R ι : Type} [CommRing R]
-    (σ : R →+* ℂ) (a b : Terms d → R) (ν : ι → Fin 3 → R)
+    (emb : R →+* ℂ) (a b : Terms d → R) (ν : ι → Fin 3 → R)
     (h : ∀ τ : R →+* ℂ, NodalForm (τ ∘ a) (fun i => τ ∘ ν i))
     (hb : ∀ i, IsUnit (eval (ν i) (form b)))
     {B : J → (ℂ × (Terms d → ℂ) × ℂ) × ℂ × ℂ → ℂ}
@@ -87,16 +88,16 @@ theorem labelled_crossings {d : ℕ} {R ι : Type} [CommRing R]
     {col : J → MvPolynomial (Fin 2) ℂ}
     (hcol : ∀ j (z : ℂ × ℂ), B j ((0, 0, 0), z) = eval ![z.1, z.2] (col j))
     {f P Q D : MvPolynomial (Fin 2) ℂ} (w : J → ℂ)
-    (he : ∀ z : ℂ × ℂ, eval ![z.2, 1, z.1] (form (σ ∘ a)) = eval ![z.1, z.2] f)
+    (he : ∀ z : ℂ × ℂ, eval ![z.2, 1, z.1] (form (emb ∘ a)) = eval ![z.1, z.2] f)
     (eq : (∑ j, MvPolynomial.C (w j) * col j) =
       P * pderiv 1 f - Q * pderiv 0 f + D * f) :
-    Nonempty (∀ i, Node.CrossingSite (analyticPencil (fun _ : ℂ => σ) a b) 0
-      (σ (ν i 2), σ (ν i 0)) B w P Q) := by
+    Nonempty (∀ i, Node.CrossingSite (analyticPencil (fun _ : ℂ => emb) a b) 0
+      (emb (ν i 2), emb (ν i 0)) B w P Q) := by
   classical
   refine ⟨fun i => Classical.choice ?_⟩
-  obtain ⟨nodal, ⟨C⟩⟩ := analytic_nodes (p := (0 : ℂ)) (fun _ => σ)
+  obtain ⟨nodal, ⟨C⟩⟩ := analytic_nodes (p := (0 : ℂ)) (fun _ => emb)
     (fun _ => analyticAt_const) a b ν h hb i
-  obtain ⟨M⟩ := (C.valid 0).crossings (B := B) nodal (fun j => ha j _) he
+  obtain ⟨M⟩ := (C.valid 0).crossings (B := B) nodal (C.inverse 0) (fun j => ha j _) he
     (weighted_columns w (A := fun j z => B j ((0, 0, 0), z)) hcol eq)
   obtain ⟨x, hx⟩ := Node.exists_axisCut M.pos
   exact ⟨⟨C.chart 0, C.valid 0, M, x, hx⟩⟩

@@ -93,7 +93,6 @@ theorem shifted_leg (ha : AxisCut M.r a) {l b : ℝ} {xy : ℝ → Fin 2 → ℂ
     (fun t ht => (F.equation_face p 0 _).trans (he t (uIoo_subset_uIcc_self ht)))
   refine ⟨hint, E, path, (path.value M.primitive M.radius).trans ?_⟩
   unfold shift
-  change _ = (∫ t in l..b, H t) + _
   have h : (∫ t in l..b, H t) =
       M.primitive.value (C.faceUV p 0 (z b)) - M.primitive.value (C.faceUV p 0 (z l)) := eq
   rw [h]
