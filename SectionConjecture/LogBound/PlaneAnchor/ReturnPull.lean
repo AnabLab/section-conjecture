@@ -131,8 +131,17 @@ theorem Return.lift_affine (U : AffinePart Y) (r : Return I s (Y.view s)) :
     rw [SFT.comp_an, ContinuousMap.comp_apply, lies t] at h
     exact read_middle h (r.affine t)
   obtain ⟨x, p, path⟩ := reversed_route (X := X) F sm
-  exact ⟨{ X := X, c := c, x := x, p := p, F := F, smooth := sm, path := path,
-    liesOver := lies, xval := fun t => (coords t).1, yval := fun t => (coords t).2 }⟩
+  exact ⟨{
+    X := X
+    c := c
+    x := x
+    p := p
+    F := F
+    smooth := sm
+    path := path
+    liesOver := lies
+    xval := fun t => (coords t).1
+    yval := fun t => (coords t).2 }⟩
 
 /-- Use the pullbacks of the two original coefficients, prior to
 evaluating them on the analytic path. -/
