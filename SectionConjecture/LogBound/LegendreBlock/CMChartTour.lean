@@ -42,7 +42,7 @@ theorem word_coord {T : Type} [TopologicalSpace T] {P : MarkedLines T} {y : P.Y}
     obtain ⟨i, t⟩ := e
     change f (label m i t.succ) =
       Stop.read (f ∘ Sum.inr) (P.z y) (P.aux (P.base y)) ((itinerary m i).stop t.succ)
-    rw [read_label, start, aux]
+    rw [read_label f i t.succ, start, aux]
 
 end SeedEstimates.ArchSlice.Wire.ReferenceFeet
 
@@ -78,9 +78,9 @@ structure ScalarTour where
     (B := fun _ => β) (y := t) a
   lift : Vertex I tour.m → M.M.A.R
   incl : ∀ j, M.M.A.incl (lift j) = tour.R.w j
-  zero : M.M.D.ψ (Polynomial.C (lift cusp)) = 0
-  ordinary : M.M.D.ψ (Polynomial.C (lift origin)) = 1
-  endpt : M.M.D.ψ (Polynomial.C (lift tip)) = M.M.line.aux
+  zero : M.M.D.ψ (Polynomial.C (lift ReferenceFeet.cusp)) = 0
+  ordinary : M.M.D.ψ (Polynomial.C (lift ReferenceFeet.origin)) = 1
+  endpt : M.M.D.ψ (Polynomial.C (lift ReferenceFeet.tip)) = M.M.line.aux
 
 variable {Γ : Type} [Group Γ] [Finite Γ]
 
@@ -146,8 +146,10 @@ theorem middle (x : B.Fibre) (j : Fin (U₀.tour.n + 1)) (nz : j ≠ 0)
       ExcursionOrder.coord (c := routes (a x) U₀.tour.m) U₀.tour.order
         (W.lines.z (t x)) (W.lines.aux (W.lines.base (t x))) (U₀.values x) j := by
   refine word_coord (a x) U₀.tour.order (fun i => M.cmPoint x (U₀.centre i)) ?_ ?_ j nz last
-  · rw [centre, U₀.ordinary, map_one, U₀.start]
-  · rw [centre, U₀.endpt, M.holes.aux, map_one, W.aux]
+  · rw [centre, U₀.ordinary, U₀.start]
+    exact map_one (M.cmPoint x)
+  · rw [centre, U₀.endpt, M.holes.aux, W.aux]
+    exact map_one (M.cmPoint x)
 
 /-- A determinant bound for every actual column matrix on this tour. -/
 theorem bounded : ∃ N₀ : ℕ, ∀ x : B.Fibre, (routes (a x) U₀.tour.m).mat.det.natAbs ≤ N₀ := by

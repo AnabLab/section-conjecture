@@ -45,7 +45,7 @@ variable {W β t a} (U₀ : W.ScalarTour β t a)
     (e : ℕ+) (he : Nat.card (GL I (ZMod (2 ^ b))) ∣ e.val)
 
 local notation "X₀" => U₀.spread F₀
-local notation "lift₀" => (U₀.tour.R.P.fibreEquiv B.ring).symm x
+local notation "lift₀" => Equiv.symm (U₀.tour.R.P.fibreEquiv B.ring) x
 local notation "positions" => word U₀.tour.order
 local notation "shears" => fun _ => Equiv.refl Unit
 local notation "base₀" => M.M.D.bottom M.M.line 0 F₀
