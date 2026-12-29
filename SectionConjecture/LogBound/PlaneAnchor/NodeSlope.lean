@@ -137,4 +137,47 @@ theorem double_slopes [Smooth C.π] (hd : ∀ z, C.π.rdim z = 1) (z : Double h)
     ((u y).raw (J.movingRatio c d))⁻¹ * (u y).raw (J.affineRow d) * ec -
     ((u y).raw (J.movingRatio c d))⁻¹ * (u y).raw (J.affineRow c) * ed
 
+omit h T V in
+/-- Off the joining line the moving coordinates detect a nonzero tangent on the curve.
+The tangent map is injective, and its image cannot contain both coordinate directions. -/
+theorem off_immersion [Smooth C.π] (hd : ∀ z, C.π.rdim z = 1)
+    (H : Tests J c d) (x : C.ratPt) (hx : x.val.support ∈ J.movingChart c)
+    (hy : x.val.eval (J.ordinate c) ≠ 0) :
+    (∃ v : C.π.Tangent x.val, v.raw (J.movingRatio c d) ≠ 0 ∨ v.raw (J.ordinate c) ≠ 0) ∧
+      (∀ v : C.π.Tangent x.val, v.raw (J.movingRatio c d) = 0 →
+        v.raw (J.ordinate c) = 0 → v = 0) ∧
+      ¬ ((∃ v : C.π.Tangent x.val, v.raw (J.movingRatio c d) = 1 ∧ v.raw (J.ordinate c) = 0) ∧
+        (∃ v : C.π.Tangent x.val, v.raw (J.movingRatio c d) = 0 ∧ v.raw (J.ordinate c) = 1)) := by
+  have hchart : x.val.support ∈ J.chart := by
+    refine J.regular.mem_unitOpen.mpr ((isUnit_map_iff x.val.evalOs _).mp
+      (isUnit_iff_ne_zero.mpr ?_))
+    change x.val.eval J.coord ≠ 0
+    intro hz
+    apply hy
+    rw [ordinate, map_mul, hz, zero_mul]
+  obtain ⟨u, hu⟩ := H.away
+  have cancel (b : (Fin n → J.ι) → ℂ) (hb : (u x).raw (J.movingRatio c b) = 0)
+      (hs : (u x).raw (J.ordinate c) = 0) : (u x).raw (J.affineRow b) = 0 := by
+    have e : (u x).raw (J.affineRow b * J.ordinate c) = 0 :=
+      (congrArg (fun t => u x t) (change_row (c := c) b x hchart)).trans hb
+    rw [(u x).raw_mul, hs, mul_zero, zero_add, mul_eq_zero] at e
+    exact e.resolve_left hy
+  have nonzero : (u x).raw (J.movingRatio c d) ≠ 0 ∨ (u x).raw (J.ordinate c) ≠ 0 := by
+    by_cases hb : (u x).raw (J.movingRatio c d) = 0
+    · exact Or.inr fun hs => hu.tangent x hchart
+        (Prod.ext (cancel c (diagonal hx (u x)) hs) (cancel d hb hs))
+    · exact Or.inl hb
+  have ker (f : C.X.Raw) {v : C.π.Tangent x.val} (hv : v.raw f ≠ 0)
+      (w : C.π.Tangent x.val) (hw : w.raw f = 0) : w = 0 := by
+    have coord := ((C.π.smoothAt x.val.support).coord_unit_iff x.val f).mpr
+      (fun hc => hv (hc v))
+    exact (coord.chart (by simp [hd])).ext_tangent (fun _ : Unit => f) (p := x.val) (fun _ => hw)
+  refine ⟨⟨u x, nonzero⟩, ?_, ?_⟩
+  · rcases nonzero with hb | hs
+    · exact fun v hv _ => ker _ hb v hv
+    · exact fun v _ hv => ker _ hs v hv
+  · rintro ⟨⟨v, hv, _⟩, ⟨w, hw, hs⟩⟩
+    have e : w = 0 := ker _ (hv.trans_ne one_ne_zero) w hw
+    simp [e] at hs
+
 end SectionConjecture.LogBound.PlaneAnchor.JoiningSection.Nodes
