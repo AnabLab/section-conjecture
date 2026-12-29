@@ -72,6 +72,8 @@ jobs:
         if: steps.app.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          # The App can enqueue, but reading CI artifacts and posting statuses require the job token.
+          PREFLIGHT_TOKEN: ${{ github.token }}
         run: sleep 10; python3 scripts/enqueue.py || true
 
       - name: Rerun CI on main if needed
