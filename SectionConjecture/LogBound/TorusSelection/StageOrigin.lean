@@ -44,7 +44,7 @@ variable {a : StageAt e}
   (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
 
 open SeedEstimates SeedEstimates.ArchSlice.Wire SeedEstimates.ArchSlice.Wire.ReferenceFeet
-open HodgeBounds.DiagramBounds HodgeState Schanuel Presentation Circuit Seating Arena
+open HodgeBounds HodgeBounds.DiagramBounds HodgeState Schanuel Presentation Circuit Seating Arena
 open scoped Grid
 
 open Horizontal.Sources SeedEstimates.CircleSeed.GeometricTree.Ordinary.DisplayColumns

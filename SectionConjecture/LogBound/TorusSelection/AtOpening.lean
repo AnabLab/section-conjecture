@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TraceCharts.FullDisplay
 import SectionConjecture.LogBound.TorusSelection.StageWord
 import SectionConjecture.LogBound.TorusSelection.PageReference
 import SectionConjecture.LogBound.TraceCharts.OpeningAt
@@ -6,6 +7,57 @@ import SectionConjecture.LogBound.TorusSelection.PageAssignment
 /-! # Installed reference on the displayed plan at one stage -/
 
 set_option autoImplicit false
+
+namespace SectionConjecture.LogBound.TorusSelection.Coverage
+
+open SAV AV Vertical TorusCharts TorusCharts.Centre MarkedCharts MvPolynomial GenericData
+open OAI.NumberTheory.Transcendence PeriodBounds MarkedSystems HodgeBounds
+open OAI.AlgebraicGeometry.ZilberPink Availability FlagGeneration GeometricDetection
+open Counterexample Counterexample.Coordinates Counterexample.Coordinates.Prepared
+open SeedEstimates.CircleSeed.GeometricTree
+
+attribute [local instance] Counterexample.Coordinates.completedAlgebra
+
+noncomputable section
+
+variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
+  {G : AbVar k} {X : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
+  {c₀ : Counterexample G X m y} {c : c₀.Coordinates} {o : c₀.Original}
+  {b : c.Prepared o.I.u} {f : b.Fixed} {l : o.Charts f.π.toProjector}
+  {U : ScalarOpen l.φ.W.family}
+  {N : ℕ} {K L' : Type} [Field K] [Field L']
+  [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K L']
+  {B : Centre U N K L'} {σ : k →+* ℂ}
+
+open SeedEstimates.GeneratingLine
+open scoped Polynomial
+
+open SeedEstimates SeedEstimates.RootedSweep MarkedCharts.HallFrames
+open Transport
+open SectionConjecture.LogBound.LegendreBlock
+
+variable [CharZero k] [IsAlgClosed k]
+
+namespace CodeSeed
+
+variable {I₀ : Type} [Fintype I₀] [DecidableEq I₀] {O₀ : VariationTuple}
+    {V₀ : TensorPresentation O₀ I₀} (a : CodeSeed σ B.spreadChart V₀)
+
+open Matrix Polynomial ArchSlice.Wire.ReferenceFeet
+local instance stageDisplayedDigit : Digit := ⟨2, Nat.prime_two⟩
+
+variable [Algebra.IsAlgebraic ℚ k]
+
+variable {a} {e : Setup l} {n det : ℕ}
+
+/-- The exact frame of a display for one choice of price windows. -/
+def Display.HasCover (d : a.Display e n det) {Ω : Type*} (Q : Ω) : Prop :=
+  ∃ (Tag : Type) (W : Tag → Set (a.hallAt d.M d.fibre).Pt),
+    HEq Q (d.frame.cover d.cov W)
+
+end CodeSeed
+end
+end SectionConjecture.LogBound.TorusSelection.Coverage
 
 namespace SectionConjecture.LogBound.TorusSelection.Coverage
 
@@ -41,7 +93,7 @@ variable {a : StageAt e}
   (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
 
 open SeedEstimates SeedEstimates.ArchSlice.Wire SeedEstimates.ArchSlice.Wire.ReferenceFeet
-open HodgeBounds.DiagramBounds HodgeState Schanuel Presentation Circuit Seating Arena
+open HodgeBounds HodgeBounds.DiagramBounds HodgeState Schanuel Presentation Circuit Seating Arena
 open scoped Grid
 
 open Horizontal.Sources SeedEstimates.CircleSeed.GeometricTree.Ordinary.DisplayColumns
@@ -86,8 +138,7 @@ def AtOpening
     (op : HotOpening d₀),
       p₀.OpensAt rp.σ₀ rp.hσ (rp.dock left)
         ((plan₀).openingAt (region₀) page.raw.frames c) op ∧
-      (∃ (Tag : Type) (W : Tag → Set ((D.D₀ t).hallAt (D.G₀ t).M (D.G₀ t).fibre).Pt),
-        HEq d₀.Fc ((D.G₀ t).frame.cover (D.G₀ t).cov W)) ∧
+      (D.G₀ t).HasCover d₀.Fc ∧
       ∃ order : ExcursionOrder (fun _ : D.I t => (D.G₀ t).u.tour.m + 2) d₀.length,
         HEq d₀.tp.pos order.pos ∧ ∀ j, d₀.pr j = D.compositeFoot t (word order j)
 
@@ -103,7 +154,7 @@ def FromPlan {M : Type} [Fintype M] {ι : M → Type} [∀ j, Finite (ι j)]
     (∀ c, AtOpening R p₀ page addr hot rp c) ∧
     ∃ code : M → (codes),
       (∀ c, ∃ b, code b = c ∧ HEq b (page.seats c).block) ∧
-      ∀ z, Spells (R := R) (addr (code z.1)) (src z)
+      ∀ z, D.Spells (addr (code z.1)) (src z).i (src z).pr
 
 end StagePlan
 end
