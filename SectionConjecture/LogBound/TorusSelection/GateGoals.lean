@@ -2,6 +2,10 @@ import SectionConjecture.LogBound.TorusSelection.GateStages
 import SectionConjecture.LogBound.TorusSelection.PriceWithInk
 import SectionConjecture.LogBound.TorusSelection.JointNonempty
 import SectionConjecture.LogBound.TorusSelection.StagePlan
+import SectionConjecture.LogBound.TorusSelection.StagePlanOK
+import SectionConjecture.LogBound.TorusSelection.StageRegister
+import SectionConjecture.LogBound.SeedBridge.MarkedOrigin
+import SectionConjecture.LogBound.AbelianPanel.IntegralChoice
 import SectionConjecture.LogBound.TorusSelection.TraceNeighbourhood
 
 /-!
@@ -252,9 +256,11 @@ from `with_tables`), and with a lift `u₀`: there are the register calibration 
 (`base`, `P`, `energy`, `bound`, `extra` of `PrefixChart`, from the reference windows on the final
 pullback, so after `r`: worker-3 #560459) and rules priced by the menus, with their banks and
 trials at `a` (`StageRules`). -/
-def StagePlan.Rules {a : StageAt e}
+def StagePlan.RulesWith {a : StageAt e}
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) : Prop :=
+    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
+    (register : (StageAt e → FI) → (StageAt e → ℕ) → (StageAt e → ℝ) →
+      (StageAt e → ℝ) → (StageAt e → ℝ) → Prop) : Prop :=
   ∀ r : D.input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
     D.input.Translated σ n r →
     ∀ (R : D.systems.Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
@@ -281,20 +287,32 @@ def StagePlan.Rules {a : StageAt e}
       (floor : FloorChoice (r := r) (C := C) (R := R) menu)
       (probe : ProbeChoice (r := r) (C := C) (R := R)),
       StageRules (S := D.input) (σ := σ) (i := n) (Y := D.systems) (r := r) (C := C) (R := R)
-        base P energy bound extra Ru menu floor probe a
+        base P energy bound extra Ru menu floor probe a ∧
+        register base P energy bound extra
 
-/-- **The plan data are those of the shared source** (oai-miner #557574 point 3 and #557586,
-section-manager #557574): one explicit predicate, so that both goals speak only about the actual
-plan data. Owned by worker-3 (#558322, #560459): the plan data are those of a stage order of
-the marked source (`∃ w, w.toPlan = D`), which fixes the displays of `marked_sector_displays`
-(one moving family, oai-miner #557749), the composites `Λ = DisplayCode s` with
-`D₀ = atDisplay plans cmp` and their tables (`CodeSeed.tables`), and worker-1's common arc order
-(#5391). For now it says that there is a display. -/
-def StagePlanOK {a : StageAt e}
+/-- Forget the register witness once the particular stage rules are proved. -/
+def StagePlan.Rules {a : StageAt e}
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
     (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) : Prop :=
-  Nonempty D.ι
+  D.RulesWith (fun _ _ _ _ _ => True)
 
+open SeedBridge
+
+variable {L : Type} [Field L] [CharZero L] [Algebra k L]
+    [Algebra L ℂ] [Algebra k ℂ] [IsScalarTower k L ℂ]
+    [Algebra (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [IsScalarTower k (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [Algebra.IsAlgebraic (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [Algebra k K] [Algebra K L]
+    [overK : IsScalarTower K L ℂ] [algK : Algebra.IsAlgebraic K L]
+    [constK : IsScalarTower k K ℂ]
+    [chartK : IsScalarTower k (MvPolynomial (Fin f.π.a) U.C.R) K]
+    [chartL : IsScalarTower (MvPolynomial (Fin f.π.a) U.C.R) K L]
+    {hh : U.h ≠ 0}
+    {hinj : Function.Injective (algebraMap (MvPolynomial (Fin f.π.a) U.C.R) L)}
+    {A : SectorInputs U hh hinj}
+
+include overK algK constK chartK chartL in
 /-- **Goal 1: the rules at one stage** (reserved: logbound-helper-3, who assembles it from its
 owners). For plan data `D` of the shared source at the stage `a` (`StagePlanOK`), the rules hold
 at the stage (`StagePlan.Rules`):
@@ -306,28 +324,43 @@ at the stage (`StagePlan.Rules`):
 * `Ru.ξc`, `Ru.V₀`: free for the H reduction;
 * `run`: worker-2, who may use the chart and the reading property.
 Once the choices are one definition, it splits into `ordinary`, `hbanks` and `run`. -/
-theorem stage_rules {a : StageAt e}
+theorem calibrated_rules {a : StageAt e}
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) (hD : StagePlanOK D) :
-    D.Rules := by
+    (O : MarkedOrigin A) (integral : A.A.Calibrated A.abVar)
+    (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
+    (hε : 0 < ε)
+    (w : StageOrder (U := U) (K := K) (algebraMap k ℂ) ε O.tests O.source O.closed a n) :
+    w.toPlan.RulesWith w.IssuedPrefix := by
   sorry
 
+include overK algK constK chartK chartL in
 set_option maxHeartbeats 400000 in
-/-- **Goal 2: the plan data at every stage** (reserved: logbound-helper-3, glue; the hypotheses on
-the marked source come with `StagePlanOK`, worker-3). From the inputs of the seed source on the
-centre, for every stage `a` there are plan data `StagePlan` at `a` of the shared source
-(`StagePlanOK`): the live plans and the H display at the degree and order of `a`, the horizontal
-displays (`marked_sector_displays`, logbound-helper's pieces I–IV), the display towers with
-sections, the centre and the slot seeds (`display_section_towers`), and the composites
-(`displays_at_centre`, `CodeSeed.tables`). -/
-theorem stage_plan (alg : ∀ w : K₀, IsAlgebraic K w.val)
-    (he : (algebraMap K ℂ).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
-      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+/-- Apply the rules for the actual register and keep all the priced data. -/
+theorem stage_rules {a : StageAt e}
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (O : MarkedOrigin A) (integral : A.A.Calibrated A.abVar)
     (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
+    (hε : 0 < ε)
+    (D : StagePlan (algebraMap k ℂ) ε (d := initialDesk O.D) (Bt := O.tests)
+      (U := U) (K := K) a n) (hD : StagePlanOK O.source O.closed D) :
+    D.Rules := by
+  obtain ⟨w, rfl⟩ := hD
+  intro r hr R C keep tours readings inhabited u₀
+  obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, ok, -⟩ :=
+    calibrated_rules O integral a₀ one hε w r hr R C keep tours readings u₀
+  exact ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, ok, trivial⟩
+
+set_option maxHeartbeats 400000 in
+/-- The actual plan at this degree and order. Algebraicity passes from
+the field of the marked source to the fraction field of the chart.
+All stages use the same generators and the same initial desk. -/
+theorem stage_plan (O : MarkedOrigin A) (a₀ : U.At 0)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) (hε : 0 < ε)
     (a : StageAt e) :
-    ∃ D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n, StagePlanOK D := by
-  sorry
+    ∃ D : StagePlan (algebraMap k ℂ) ε (d := initialDesk O.D) (Bt := O.tests)
+      (U := U) (K := K) a n, StagePlanOK O.source O.closed D := by
+  refine stage_plan_ok O.offers O.closed (fun w => (O.alg w).restrictScalars K) ?_ a₀ n hε a
+  rw [← IsScalarTower.algebraMap_eq k _ K, ← IsScalarTower.algebraMap_eq k K ℂ]
 
 set_option maxHeartbeats 400000 in
 /-- **`gate_lists` from plan data with their rules at every stage.** At each stage `a`,
@@ -352,7 +385,7 @@ theorem target_of_plan_rules
     (D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit))
   have : Nonempty D.input.Seed := SeedInput.nonempty_withDesks_of_copy _ _ _
   obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r D.fibre.down
-  obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, h⟩ :=
+  obtain ⟨base, P, energy, bound, extra, Ru, menu, floor, probe, h, -⟩ :=
     hD r hr R C keep tours hreads u₀
   let : IsDomain D.B.ring := D.B.M.domain
   let := r.P.finite D.B.ring
@@ -362,17 +395,16 @@ theorem target_of_plan_rules
   exact ⟨_, seed_gate_tasks_at _ σ n _ r C R base P energy bound extra hr _ Ru a
     (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
 
-variable (d Bt) in
-/-- **`gate_lists` from the two goals**: the plan data at every stage (goal 2) with their rules
-(goal 1). -/
-theorem target_of_stage_goals (alg : ∀ w : K₀, IsAlgebraic K w.val)
-    (he : (algebraMap K ℂ).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
-      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
+/-- Apply the prefix once, then take its own marked plan at each stage. -/
+theorem target_of_stage_goals (e : Setup l) (A : SectorInputs U hh hinj)
+    (integral : A.A.Calibrated A.abVar)
     (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) (hε : 0 < ε) :
-    Target l :=
-  target_of_plan_rules (d := d) (Bt := Bt) n fun a =>
-    (stage_plan alg he a₀ one n hε a).imp fun D hD => stage_rules D hD
+    Target l := by
+  obtain ⟨O⟩ := A.origin n.pos
+  exact target_of_plan_rules (d := initialDesk O.D) (Bt := O.tests)
+    (K := K) (U := U) (e := e) (σ := algebraMap k ℂ) (ε := ε) n fun a =>
+    (stage_plan O a₀ n hε a).imp fun D hD => stage_rules O integral a₀ one hε D hD
 
 end OnStage
 
