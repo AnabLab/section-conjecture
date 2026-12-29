@@ -51,8 +51,8 @@ theorem analytic_splice {R X τ : Type} [CommRing R] [CommRing X]
       (∀ᶠ t in 𝓝 (0 : ℂ), (v t).comp p = eval₂Hom σ (splice 0 t)) ∧
       ∀ x : X, AnalyticAt ℂ (fun t => v t x) 0 := by
   classical
-  letI := p.toAlgebra
-  letI : IsLocalization.Away F X := h
+  let := p.toAlgebra
+  let : IsLocalization.Away F X := h
   let g (t : ℂ) := eval₂Hom σ (splice (0 : τ → ℂ) t)
   have hg (Q : MvPolynomial (Option τ) R) : AnalyticAt ℂ (fun t => g t Q) 0 := by
     refine analytic_moving_eval (b := fun _ : ℂ => σ)
@@ -70,7 +70,7 @@ theorem analytic_splice {R X τ : Type} [CommRing R] [CommRing X]
     if ht : g t F ≠ 0 then IsLocalization.Away.lift F (g := g t) ht.isUnit else v₀
   have hv (t : ℂ) (ht : g t F ≠ 0) : (v t).comp p = g t := by
     dsimp only [v]
-    rw [dif_pos ht]
+    rw [dite_eq_left ht]
     exact IsLocalization.Away.lift_comp F (g := g t) ht.isUnit
   have near : ∀ᶠ t in 𝓝 (0 : ℂ), g t F ≠ 0 := (hg F).continuousAt.eventually_ne h₀
   refine ⟨v, IsLocalization.ringHom_ext (Submonoid.powers F) ((hv 0 h₀).trans hv₀.symm),

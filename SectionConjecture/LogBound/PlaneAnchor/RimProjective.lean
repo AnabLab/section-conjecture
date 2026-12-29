@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.PlanePatchPoints
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveReading
 import SectionConjecture.LogBound.PlaneAnchor.NeckLifts
 import SectionConjecture.LogBound.PlaneAnchor.WaistWinding
@@ -19,12 +20,12 @@ open OAI.NumberTheory.Transcendence Betti
 open scoped unitInterval
 
 variable {R : Type} [CommRing R] [IsNoetherianRing R] {d : ℕ} {a : Terms d → R}
-  {σ : R →+* ℂ} {S G : Type} {F : Pencil S G} {y : S × G × ℂ}
+  {χ : R →+* ℂ} {S G : Type} {F : Pencil S G} {y : S × G × ℂ}
   {C : Chart S G} {u v L : ℂ}
 
 /-- Normalizing the middle coordinate recovers the affine coordinates
 used in the readings on this sheet. -/
-theorem patch_rep (z : (patch a 1).pt (Sp.pt σ)) :
+theorem patch_rep (z : (patch a 1).pt (Sp.pt χ)) :
     PSpace.Rep ((model a).incl ((incl a 1).an _ z))
       ![z.val.evalΓ (ratio a 1 0), 1, z.val.evalΓ (ratio a 1 2)] := by
   have hi := inChart_patch a z.val
@@ -38,7 +39,7 @@ theorem patch_rep (z : (patch a 1).pt (Sp.pt σ)) :
   rw [hv]
   exact hi.rep
 
-variable (k : C(F.fibre y, (model a).sft.pt (Sp.pt σ)))
+variable (k : C(F.fibre y, (model a).sft.pt (Sp.pt χ)))
   (rep : ∀ z, PSpace.Rep ((model a).incl (k z)) ![z.val.2, 1, z.val.1])
 
 include rep in
@@ -58,22 +59,23 @@ include rep in
 class evaluations at once, regardless of its base point. -/
 theorem rim_multiple (m : C.Cylinder F y u v (neck u v L)) (hu : u ≠ 0) (hl : L.re < 0)
     (chart : ∀ z : ℂ × ℂ, F.equation (y,z) =
-      eval₂ σ ![z.1,z.2] (affineEquation a))
+      eval₂ χ ![z.1,z.2] (affineEquation a))
     {O : Set ((PSpace (Fin 3)).pt ℂ)}
     (aff : ∀ q ∈ O, PSpace.InChart q 1)
     (patches : ∀ q ∈ O, ∀ z : F.fibre y, PSpace.Rep q ![z.val.2, 1, z.val.1] →
       z.val ∈ C.patch F y u v)
-    {x : (model a).sft.pt (Sp.pt σ)} (γ : Path x x)
+    {x : (model a).sft.pt (Sp.pt χ)} (γ : Path x x)
     (inside : ∀ t, (model a).incl (γ t) ∈ O) :
-    ∃ n : ℤ, ∀ w : cohom ℚ ((model a).sft.pt (Sp.pt σ)) 1,
+    ∃ n : ℤ, ∀ w : cohom ℚ ((model a).sft.pt (Sp.pt χ)) 1,
       loopValue γ w = n • loopValue (m.rimLoop.map k.continuous) w := by
   let e := k.comp m.lift
   have he : Topology.IsEmbedding e := by
-    have ci : Continuous ((model a).incl (s := Sp.pt σ)) :=
+    have ci : Continuous ((model a).incl (s := Sp.pt χ)) :=
       (model a).j.continuous_pt.comp continuous_subtype_val
     refine Topology.IsEmbedding.of_comp e.continuous ci ?_
     refine (ci.comp e.continuous).isClosedEmbedding (fun t t' h => ?_) |>.isEmbedding
-    exact (m.embedding hu hl).injective (congrArg Subtype.val (rim_injective k rep h))
+    have hx : m.lift t = m.lift t' := rim_injective k rep h
+    exact (m.embedding hu hl).injective (congrArg Subtype.val hx)
   have tube (t) : γ t ∈ Set.range e := by
     let q := (model a).incl (γ t)
     have hi : PSpace.InChart q 1 := aff _ (inside t)
@@ -83,10 +85,10 @@ theorem rim_multiple (m : C.Cylinder F y u v (neck u v L)) (hu : u ≠ 0) (hl : 
       funext j
       fin_cases j <;> simp [z, hi.normVec_self]
     have hz : F.equation (y,z) = 0 := by
-      have hit := (point_iff a (Sp.pt σ) hq).mp ⟨γ t, rfl⟩
+      have hit := (point_iff a (Sp.pt χ) hq).mp ⟨γ t, rfl⟩
       rw [Sp.toRingHom_pt] at hit
       rw [chart]
-      exact (chart_eval a σ ![z.1, z.2]).trans hit
+      exact (chart_eval a χ ![z.1, z.2]).trans hit
     let z' : F.fibre y := ⟨z, hz⟩
     have mem : z' ∈ Set.range m.lift := by
       rw [m.lift_range]

@@ -81,7 +81,6 @@ theorem rim_integral [Comparison] [IsAffine (P.loops s).Y.X]
     obtain ⟨w, hw, he⟩ := Cx.cl_surj (Cell.singleB _ ℚ 1 P.X (P.m.b s i))
     erw [← he, ← loopValue_pull (P.toFull s), Cx.Hom.H_cl _ hw,
       Clock.loop_value R.edge hn closed (hw.map _), loopValue_cl _ hw]
-    simp only [pathEval_pull]
     exact read w hw
   have h := P.integral_on_loop s δ (Clock.join R.edge)
     (R.coords.smooth hn gen R.analytic) (Clock.loop_apply R.edge hn closed) k

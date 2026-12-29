@@ -70,8 +70,10 @@ theorem ray_numerators (σ : J.A →+* ℂ) :
   · intro j z
     have hg : g.comp C = σ := RingHom.ext fun r => eval₂Hom_C _ _ r
     change eval₂ (v 0) ![z.1, z.2] (L.numerator hd m u j) = _
-    rw [hv, ← eval₂_map, L.numerator_face, eval₂_map, hg, eval₂_eq_eval_map]
-  · letI := L.P.p.toRingHom.toAlgebra
+    rw [hv]
+    erw [← eval₂_map L.D.ρ ![z.1, z.2] g, L.numerator_face, eval₂_map, hg,
+      eval₂_eq_eval_map]
+  · let := L.P.p.toRingHom.toAlgebra
     have := L.P.away
     filter_upwards [axis] with w hw
     intro t ht j z

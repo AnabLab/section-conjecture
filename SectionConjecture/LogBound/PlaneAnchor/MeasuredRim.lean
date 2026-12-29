@@ -72,7 +72,7 @@ theorem measured_rim [Comparison] (D : R.Realization F y τ) (W : C.Window F y r
       (P.cart t).an (P.loops t).h (e w)
     have hx : h.val.evalΓ (ratio L.coeffsAt 1 2) = w.val.1 := congrArg Prod.fst (coords w)
     have hy : h.val.evalΓ (ratio L.coeffsAt 1 0) = w.val.2 := congrArg Prod.snd (coords w)
-    have hr := patch_rep (a := L.coeffsAt) (σ := L.P.star.U.H.eval t) h
+    have hr := patch_rep (a := L.coeffsAt) (χ := L.P.star.U.H.eval t) h
     rw [hx, hy] at hr
     exact hr
   obtain ⟨d', wind⟩ := rim_multiple k rep D.cylinder hu₀ D.negative he aff patches γ inside
