@@ -93,20 +93,22 @@ local notation "inc" => algebraMap s.patch.A ringC
 
 variable [Fintype ϑ]
 
-set_option maxHeartbeats 400000 in
-/-- There is one ink and one inverse for each seed and common point.
-All tickets over a given point use the same two entries, even when
-the diagram visits a vertex more than once. -/
-theorem SeedSite.common_pair (N bottom : ℕ)
+set_option linter.unusedVariables false in
+/-- The part of the statement of `SeedSite.common_pair` after `χ`: for points `pt` that meet `χ`
+on the left and on the right of the patch, there is one ink and one inverse for each seed and
+common point. It is a definition so that the type of the theorem stays short: writing the
+`.olean` scans the type of every public theorem, and this part took minutes there. -/
+def SeedSite.CommonPair (N bottom : ℕ)
     {Ω : Type} (pair : arcSol ≃ Ω)
     {j i : ℕ} (P : Packet a.r q.E q.D z.B
       (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
     {b : P.Label} (d : MarkedCentres.Centre P b q.Hl)
-    (χ : k →+* qbar) (pt : Ω → ringC →+* qbar)
+    (χ : k →+* qbar) : Prop :=
+  ∀ (pt : Ω → ringC →+* qbar)
     (left : ∀ o, (pt o).comp ((inc).comp s.patch.left.toRingHom) =
       χ.comp (d.g.q (a.r.level i)).toRingHom)
     (right : ∀ o, (pt o).comp ((inc).comp s.patch.right.toRingHom) =
-      χ.comp l.T.origin.toRingHom) :
+      χ.comp l.T.origin.toRingHom),
     let := coverAlgebra s.patch cover (argsR)
     have := r.P.etale Bᵣ.ring
     have := Pullback.cover_etale s.patch.plus.toRingHom cover (args) s.right.etale
@@ -131,8 +133,20 @@ theorem SeedSite.common_pair (N bottom : ℕ)
                 ((g.comp (pt o)).comp
                   ((Pullback.fromCover s.patch.plus.toRingHom cover).comp (Ls.coverBase t))))
               (W₀ t)),
-            Lit (w t o) ((X₀ t).route js sh) γ := by
-  intro alg het he' g L levels hl e₀ he horder
+            Lit (w t o) ((X₀ t).route js sh) γ
+
+set_option maxHeartbeats 400000 in
+/-- There is one ink and one inverse for each seed and common point.
+All tickets over a given point use the same two entries, even when
+the diagram visits a vertex more than once. -/
+theorem SeedSite.common_pair (N bottom : ℕ)
+    {Ω : Type} (pair : arcSol ≃ Ω)
+    {j i : ℕ} (P : Packet a.r q.E q.D z.B
+      (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
+    {b : P.Label} (d : MarkedCentres.Centre P b q.Hl)
+    (χ : k →+* qbar) :
+    s.CommonPair q N bottom pair P d χ := by
+  intro pt left right alg het he' g L levels hl e₀ he horder
   let full (o : Ω) := Classical.choice
     (exists_lift (k := k) (g.comp (pt o)) (some : (vars) → Option (vars)))
   let inv := fun x : ϑ × arcSol =>
