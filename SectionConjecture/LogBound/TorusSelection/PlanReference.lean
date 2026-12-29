@@ -277,7 +277,10 @@ the hot arrows of the openings `o` of the displayed hot blocks `dh` (`displayedA
 blocks read the restored opening matrices times the comparison `b` at the plan end at the mark
 (`restoredOpenings`, named input `hots`), at the precision `L₀.len`. It is used with the ticket of
 `markedInstruction` (#5615), which fixes the sheets as well (`HotTickets`). The arrows of the
-plan and the single-frame data are as in `planRegistered`. -/
+plan and the single-frame data are as in `planRegistered`. By definition the hot incidence at `c`
+is `SpreadIncidence.ofCentralArrow (o c).arrow` and its value is
+`openingMatrix (o c).B₀ (Equiv.cast (o c).ix) L₀.len * (reduce (dh c).2.le₁ (b c)).val`; `hots` is
+stated in the form of the diagram, because unifying the two forms here is expensive. -/
 def planRegisteredDisplayed (origin : Sol r.P.zeroPoint (r.P.Cover B.ring))
     (embedding : k →+* qbar)
     (vertex : ∀ v, Sol ((SeedLines.markAtFibre R.lines R.frames levels origin).comp
@@ -288,8 +291,8 @@ def planRegisteredDisplayed (origin : Sol r.P.zeroPoint (r.P.Cover B.ring))
       (SeedLines.SpreadIncidence.ofCentralArrow R.lines R.frames levels e₀ he₀ (planArrow V σ α))
       (planMatrix V σ (displayedArrows V dh o) aux roots α))
     (hots : ∀ c, SeedLines.ReadsAtMark R.lines R.frames levels e₀ he₀ origin vertex
-      (SeedLines.SpreadIncidence.ofCentralArrow R.lines R.frames levels e₀ he₀ (o c).arrow)
-      (openingMatrix (o c).B₀ (Equiv.cast (o c).ix) L₀.len * (reduce (dh c).2.le₁ (b c)).val))
+      ((planDiagram V σ (displayedArrows V dh o) aux roots).hot c)
+      (restoredOpenings V σ aux roots dh o b c))
     (singles : ∀ x, SeedLines.ReadsAtMark R.lines R.frames levels e₀ he₀ origin vertex
       ((planDiagram V σ (displayedArrows V dh o) aux roots).single x) (singleVal x)) :
     R.lines.RegisteredFrames R.frames levels e₀ he₀ :=
