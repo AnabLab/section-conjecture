@@ -61,9 +61,9 @@ private theorem smooth_preimage {S : Scheme.{0}} {V C : SFT S} {b : S.pt ℂ}
   refine ⟨g, ?_, fun t => hg t (h t)⟩
   intro t ht
   apply j.regAt_pt_comp_iff.mp
-  apply (hf t ht).congr
+  apply (hf ht).congr
   have h₀ : f t ∈ Set.range j.pt := h ⟨t, ht⟩
-  exact ((hf t ht).continuousAt.eventually
+  exact ((hf ht).continuousAt.eventually
     ((j.isOpenEmbedding_pt b).isOpen_range.eventually_mem h₀)).mono fun z hz => (hg z hz).symm
 
 /-- A route points from the first marked section to the second, in reverse
@@ -111,19 +111,19 @@ theorem Return.lift_affine (U : AffinePart Y) (r : Return I s (Y.view s)) :
   let f : ℝ → I.C.pt (H.seat (H.loc s)) := r.c.pb.anHomeomorph r.seat_eq ∘ r.F
   have hf : SmoothOn f (Set.Icc 0 1) := by
     intro t ht
-    exact (r.c.pb.regAt_anHomeomorph (k := .hol) r.seat_eq _).smoothAt.comp (r.smooth t ht)
-  obtain ⟨g, hg, over⟩ := smooth_preimage U.j f hf
+    exact (r.c.pb.regAt_anHomeomorph (k := .hol) r.seat_eq _).smoothAt.comp (r.smooth ht)
+  obtain ⟨g, hg, hOver⟩ := smooth_preimage U.j f hf
     (fun t => U.cover s (r.atCurve t) (r.xy t) (r.affine t))
   let e := c.pb.anHomeomorph r.seat_eq
   let F : ℝ → X.ratPt := e.symm ∘ g
   have sm : SmoothOn F (Set.Icc 0 1) := by
     intro t ht
-    exact (c.pb.regAt_anHomeomorph_symm (k := .hol) r.seat_eq _).smoothAt.comp (hg t ht)
+    exact (c.pb.regAt_anHomeomorph_symm (k := .hol) r.seat_eq _).smoothAt.comp (hg ht)
   have lies (t : unitInterval) : U.j.an (H.seat (H.loc s)) (c.ptEquiv' r.seat_eq (F t)) =
       r.atCurve t := by
     change U.j.an _ (e (e.symm (g t))) = _
     rw [e.apply_symm_apply]
-    exact over t
+    exact hOver t
   have coords (t : unitInterval) :
       (F t).val.evalΓ (c.hom.appTop.hom U.x) = r.xy t 0 ∧
       (F t).val.evalΓ (c.hom.appTop.hom U.y) = r.xy t 1 := by
@@ -165,6 +165,7 @@ private theorem cartesian_term {R : Type} [CommRing R] {σ : R →+* ℂ}
   exact congrArg₂ (fun b y : Γ(X.X, ⊤) => b • (rd (Sp.adj X.π)).dx₁ y) (eq a) (eq x)
 
 set_option maxHeartbeats 400000 in
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
 /-- In single-cell coordinates the pullback is the lifted form itself. -/
 private theorem Return.Lift.pull_form (L : r.Lift U) (P Q : MvPolynomial (Fin 2) H.A) :
     let w := planeEval U.V U.x U.y P • (rd (Sp.adj U.V.π)).dx₁ U.x +
@@ -186,6 +187,36 @@ private theorem Return.Lift.pull_form (L : r.Lift U) (P Q : MvPolynomial (Fin 2)
   erw [map_add, map_add]
   exact congrArg₂ (· + ·) (cartesian_term L.c (planeEval U.V U.x U.y P) U.x)
     (cartesian_term L.c (planeEval U.V U.x U.y Q) U.y)
+
+/-- Pull back a zero-boundary cochain which is already known to be a
+cycle in the cone. This uses no vanishing assumption on the labels. -/
+private theorem pull_zero_cycle
+    {S T : Scheme.{0}} {u : S ⟶ T} {P : (SFT S)ᵒᵖ ⥤ Cx.{0}} {Q : (SFT T)ᵒᵖ ⥤ Cx.{0}}
+    {A X : Cell (SFT S)} {B Y : Cell (SFT T)} {f : A ⟶ X} {g : B ⟶ Y}
+    {i : Along A B u} {j : Along X Y u}
+    (ρ : Cx.NatX Q ((SFT.baseChangeFunctor u).op ⋙ P)) (e : i.Comm j f g)
+    (x : (Y.coh Q).E 1) (y : (X.coh P).E 1) (hy : (j.pull ρ).f 1 x = y)
+    (hx : ((Cell.cone g).coh Q).Cycle ((cohConeIso Q g).inv.f 1 (Cx.fiber.mk x 0))) :
+    (X.coh P).Cycle y ∧
+      ((Along.cone f g i j e).pull ρ).H 1
+        (((Cell.cone g).coh Q).cl ((cohConeIso Q g).inv.f 1 (Cx.fiber.mk x 0))) =
+        relativeClass P f y := by
+  have ev : (cohConeIso P f).hom.f 1 (((Along.cone f g i j e).pull ρ).f 1
+      ((cohConeIso Q g).inv.f 1 (Cx.fiber.mk x 0))) = Cx.fiber.mk y 0 := by
+    rw [Cx.square_f_apply (Along.pull_cone ρ e), Cx.iso_inv_hom_apply]
+    apply Cx.fiber.ext
+    · exact hy
+    · rw [Cx.fiber.snd_map, Cx.fiber.snd_mk, Cx.fiber.snd_mk, map_zero]
+  have hc := hx.map ((Along.cone f g i j e).pull ρ)
+  constructor
+  · have h := hc.map (cohConeIso P f).hom
+    rw [ev, Cx.fiber.cycle_mk] at h
+    exact h.1
+  · apply (Cx.iso_qiso (cohConeIso P f) 1).1
+    rw [relativeClass, Cx.iso_inv_hom_H_apply, Cx.Hom.H_cl _ hx, Cx.Hom.H_cl _ hc, ev]
+
+attribute [local irreducible] DiffSpace.derived DiffSpace.sections DiffSpace.into
+  LogFam.space LogFam.Map.space LogFam.spaceScalar
 
 set_option maxHeartbeats 400000 in
 /-- Specialize the actual zero-boundary representative via Along.pull_cone
@@ -214,29 +245,20 @@ theorem AffinePart.Represents.on_lift [Geo.Comparison]
   let β := (cohSingleIso (NΓ ℂ) L.X).inv.f 1 (L.form P Q)
   change (V.coh (NΓ H.A)).Cycle a₀ ∧
     pullN 1 f z = intoN V ((V.coh (NΓ H.A)).cl a₀) at h
-  have ev : (cohConeIso (NΓ ℂ) (diff L.x)).hom.f 1
-      ((g.pull (NΓbase (H.eval s))).f 1 a₀) = Cx.fiber.mk β 0 := by
-    dsimp only [g, a₀]
-    rw [Cx.square_f_apply (Along.pull_cone (NΓbase (H.eval s)) e), Cx.iso_inv_hom_apply]
-    apply Cx.fiber.ext
-    · simp only [Cx.fiber.fst_map, Cx.fiber.fst_mk]
-      exact L.pull_form P Q
-    · simp only [Cx.fiber.snd_map, Cx.fiber.snd_mk, map_zero]
-  have hc := h.1.map (g.pull (NΓbase (H.eval s)))
+  obtain ⟨hc, key⟩ := pull_zero_cycle (NΓbase (H.eval s)) e α β (L.pull_form P Q) h.1
   have cyc : PairFormCycle (i := 1) (markMap L.x) (L.form P Q) 0 := by
     apply pairFormCycle_one
-    have hc' := hc.map (cohConeIso (NΓ ℂ) (diff L.x)).hom
-    rw [ev, Cx.fiber.cycle_mk] at hc'
-    have hβ := hc'.1.map (cohSingleIso (NΓ ℂ) L.X).hom
+    have hβ := hc.map (cohSingleIso (NΓ ℂ) L.X).hom
     dsimp only [β] at hβ
     rwa [Cx.iso_inv_hom_apply] at hβ
-  have key : (g.pull (NΓbase (H.eval s))).H 1 ((V.coh (NΓ H.A)).cl a₀) =
-      relativeClass (NΓ ℂ) (diff L.x) β := by
-    apply (Cx.iso_qiso (cohConeIso (NΓ ℂ) (diff L.x)) 1).1
-    rw [relativeClass, Cx.iso_inv_hom_H_apply, Cx.Hom.H_cl _ h.1, Cx.Hom.H_cl _ hc, ev]
   refine ⟨cyc, ?_⟩
-  rw [h.2, intoN_pull, key]
-  exact (pullD_pairForm_zero (TwoMarks.square L.x) cyc).symm
+  rw [h.2, intoN_pull]
+  change (Cell.cone (diff L.x)).fromN 1
+    (intoN _ (((Along.cone _ _ _ _ e).pull (NΓbase (H.eval s))).H 1
+      (((Cell.cone U.g).coh (NΓ H.A)).cl a₀))) = _
+  rw [key]
+  exact (pullD_pairForm_zero (X := L.X) (x := L.form P Q)
+    (TwoMarks.square (X := L.X) L.x) cyc).symm
 
 end
 
