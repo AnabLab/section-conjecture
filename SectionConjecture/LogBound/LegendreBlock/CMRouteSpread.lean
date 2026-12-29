@@ -131,7 +131,7 @@ the section at zero of the original chart. -/
 theorem Setup.cm_routed_spread (e : Setup l) (a : U.At 0)
     (one : ∀ j, evaluate a.χ (U.t.values 0) (U.z j) = 1)
     (hθ : ∀ x, IsAlgebraic K (θ x)) (hb : ∀ j, IsAlgebraic K (xb j))
-    (tests : Set Pol) (ht : tests.Finite) (i : Fin (f.π.a + (model G).dim)) :
+    (tests : Set Pol) (ht : tests.Finite) (i : _) :
     ∃ (u : Pol) (τ : Set Pol) (hu : generic ρ ListValues u ^ 2 = -1)
       (sub : lineTests (cmListed u) 1 ⊆ τ)
       (B : Centre U (2 * p) K FieldOfValues)
