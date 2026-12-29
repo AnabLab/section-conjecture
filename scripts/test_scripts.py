@@ -2170,6 +2170,38 @@ class CiDeps(unittest.TestCase):
 
 
 class ProjectCache(unittest.TestCase):
+    def test_prune_builds(self):
+        old, new, legacy = (c * 40 + ".tar.zst" for c in "abc")
+        names = [legacy, old + ".part00", old + ".part01", old + ".parts",
+                 old + ".part001", new + ".part00", new + ".parts", "other.parts"]
+        files = {n: {"id": i, "created_at": f"2026-12-01T00:00:0{i}Z"}
+                 for i, n in reversed(list(enumerate(names)))}
+        with mock.patch.object(project_cache, "release_assets", return_value=files), \
+                mock.patch.object(subprocess, "run") as run:
+            project_cache.prune(keep=1)
+            self.assertEqual([c.args[0][-1].split("/")[-1] for c in run.call_args_list],
+                             ["3", "2", "1"])
+            run.reset_mock()
+            run.side_effect = subprocess.CalledProcessError(1, "gh")
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.prune(keep=1)
+            run.assert_called_once()
+            self.assertTrue(run.call_args.args[0][-1].endswith("/3"))
+
+    def test_build_age(self):
+        now = dt.datetime(2026, 12, 1, 12, tzinfo=dt.timezone.utc)
+        stale = {"created_at": "2026-12-01T08:59:59Z"}
+        fresh = {"created_at": "2026-12-01T09:00:00Z"}
+        files = {"a" * 40 + ".tar.zst": stale, "b" * 40 + ".tar.zst.part00": fresh}
+        with mock.patch.object(project_cache, "release_assets", return_value=files):
+            with self.assertRaisesRegex(SystemExit, "three hours"):
+                project_cache.check_age(now)
+            files["b" * 40 + ".tar.zst.parts"] = fresh
+            project_cache.check_age(now)
+            files.clear()
+            with self.assertRaisesRegex(SystemExit, "No published"):
+                project_cache.check_age(now)
+
     def test_parts_round_trip(self):
         cache = project_cache
         commit = "a" * 40
