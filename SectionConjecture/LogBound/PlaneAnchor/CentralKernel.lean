@@ -99,6 +99,72 @@ theorem kernel_away {K : Type} [Field K] [Algebra ℚ K] [Algebra H.A K]
         Nonempty (W.KernelData r.p.ψ r.inf m) := by
   sorry
 
+section Frame
+
+variable {κ n A K : Type} [Fintype κ] [Fintype n] [DecidableEq n] [CommRing A] [CommRing K]
+  {M : Matrix κ n A} {low : Set n} {m : ℕ} (f : A →+* K)
+
+/-- The splitting after a change of coefficients, on vectors. -/
+private theorem frame_map (b : ResidueFrame M low m) :
+    (∀ v, M.map f *ᵥ (b.W.map f *ᵥ v) = 0) ∧
+    (∀ v, b.T.map f *ᵥ (b.W.map f *ᵥ v) = v) ∧
+    ∀ v, M.map f *ᵥ v = 0 → b.W.map f *ᵥ (b.T.map f *ᵥ v) = v := by
+  refine ⟨fun v => ?_, fun v => ?_, fun v hv => ?_⟩
+  · rw [mulVec_mulVec, ← Matrix.map_mul, b.vanish, Matrix.map_zero _ (map_zero f), zero_mulVec]
+  · rw [mulVec_mulVec, ← Matrix.map_mul, b.left, Matrix.map_one _ (map_zero f) (map_one f),
+      one_mulVec]
+  · have h := congrArg (fun A => A.map f *ᵥ v) b.span
+    simpa only [Matrix.map_add _ (map_add f), Matrix.map_mul, add_mulVec, ← mulVec_mulVec, hv,
+      mulVec_zero, add_zero, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec] using h
+
+/-- After a change of coefficients the first columns still span the part of the kernel
+inside the low coordinates. -/
+private theorem frame_low (b : ResidueFrame M low m) (v : Fin m → K) :
+    (∀ i ∉ low, (b.W.map f *ᵥ v) i = 0) ↔ ∀ k ∉ b.first, v k = 0 := by
+  constructor
+  · intro h k hk
+    rw [← (frame_map f b).2.1 v, mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases hi : i ∈ low
+    · rw [Matrix.map_apply, b.backward k hk i hi, map_zero, zero_mul]
+    · rw [h i hi, mul_zero]
+  · intro h i hi
+    rw [mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    by_cases hk : k ∈ b.first
+    · rw [Matrix.map_apply, b.forward k hk i hi, map_zero, zero_mul]
+    · rw [h k hk, mul_zero]
+
+omit [DecidableEq n] in
+/-- Test a combination of columns at a labelled point after a change of coefficients. -/
+private theorem eval_combination {n' : Type} [Fintype n'] (col : n → MvPolynomial (Fin 2) A)
+    (e : n' ≃ n) (x y : A) (v : n' → K) :
+    eval ![f x, f y] (∑ k, MvPolynomial.C (v k) * MvPolynomial.map f (col (e k))) =
+      ∑ j, f (eval ![x, y] (col j)) * v (e.symm j) := by
+  have h (p : MvPolynomial (Fin 2) A) :
+      eval ![f x, f y] (MvPolynomial.map f p) = f (eval ![x, y] p) := by
+    rw [eval_map, ← eval₂_id, eval₂_comp_left]
+    congr 1
+    funext i
+    fin_cases i <;> rfl
+  rw [map_sum, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul, eval_C, h, mul_comm, Equiv.symm_apply_apply]
+
+/-- A polynomial vanishing on the joining line vanishes there after a change of coefficients. -/
+private theorem eval_joining {P : MvPolynomial (Fin 2) A} (hP : onJoining P = 0) (z : K) :
+    eval ![z, 0] (MvPolynomial.map f P) = 0 := by
+  have h : (Polynomial.eval₂RingHom f z).comp onJoining =
+      (eval ![z, 0]).comp (MvPolynomial.map f) := by
+    ext i
+    · simp [onJoining]
+    · fin_cases i <;> simp [onJoining]
+  have h := DFunLike.congr_fun h P
+  rw [RingHom.comp_apply, hP, map_zero] at h
+  exact h.symm
+
+end Frame
+
 /-- Read the splitting after evaluation at a complex mark. The coordinate
 map T gives the inverse on the kernel and its zero entries give the
 reverse filtration implication. Reindex the rows by e and transport
@@ -108,7 +174,53 @@ theorem kernel_numerators {J : Hall} (r : W.Restriction J)
     {m : ℕ} (b : W.KernelData r.p.ψ r.inf m)
     {B : Type} [Fintype B] [DecidableEq B] [DecidableEq S.o] [DecidableEq S.a]
     (e : Rows S B ≃ FrameLabels d) : Nonempty (Numerators (r.face e) (Fin m)) := by
-  sorry
+  have residue (s : J.Mark) (i : G) (v : Rows S B → ℂ) : (r.face e).residue s i v =
+      ((W.nodeMatrix r.p.ψ r.inf).map (J.eval s) *ᵥ (v ∘ e.symm)) i :=
+    eval_combination (J.eval s) _ e _ _ v
+  have sub (s : J.Mark) (y : Fin m → ℂ) : (b.basis.W.submatrix e id).map (J.eval s) *ᵥ y =
+      (b.basis.W.map (J.eval s) *ᵥ y) ∘ e := rfl
+  have test (s : J.Mark) := frame_map (J.eval s) b.basis
+  have hf (s : J.Mark) : (r.face e).f s =
+      MvPolynomial.map (J.eval s) (dehom (form (r.p.ψ ∘ W.a))) := by
+    rw [map_dehom, map_form]
+    rfl
+  exact ⟨{
+    W := b.basis.W.submatrix e id
+    P := b.P
+    Q := b.Q
+    D := b.D
+    low := b.basis.first
+    vanish := fun s i k => by
+      rw [residue, ← mulVec_single_one, sub, Function.comp_assoc, e.self_comp_symm,
+        Function.comp_id, (test s).1, Pi.zero_apply]
+    span := fun s v hv => by
+      refine ⟨b.basis.T.map (J.eval s) *ᵥ (v ∘ e.symm), ?_⟩
+      rw [sub, (test s).2.2 _ (funext fun i => (residue s i v).symm.trans (hv i)),
+        Function.comp_assoc, e.symm_comp_self, Function.comp_id]
+    inj := fun s y y' h => by
+      rw [sub, sub] at h
+      rw [← (test s).2.1 y, e.surjective.injective_comp_right h, (test s).2.1]
+    adapted := fun s v => by
+      have low (i : Rows S B) :
+          LimitWeight.regularDegrees (regularSet e) i < 1 ↔ e i ∉ lowLabels d := by
+        have h : i ∈ regularSet e ↔ e i ∈ lowLabels d := by
+          simp only [regularSet, lowLabels, Finset.mem_map, Finset.mem_univ, true_and,
+            Set.mem_range]
+          exact exists_congr fun t => e.symm_apply_eq
+        rw [← h, LimitWeight.regularDegrees]
+        split <;> simp_all
+      rw [← frame_low (J.eval s) b.basis v, e.surjective.forall]
+      simp only [FlagInterpolation.std, Submodule.mem_pi, Set.mem_ofPred_eq, Pi.bot_apply,
+        Submodule.mem_bot]
+      exact forall_congr' fun i => imp_congr (low i) Iff.rfl
+    eqn := fun s k => by
+      have h := congrArg (MvPolynomial.map (J.eval s)) (b.eqn k).1
+      simp only [map_sum, map_sub, map_add, map_mul, map_C, ← pderiv_map] at h
+      rw [← e.sum_comp] at h
+      rw [hf]
+      exact h
+    line := fun s k z => eval_joining (J.eval s) (b.eqn k).2 z
+  }⟩
 
 /-- Take the inverse image of the finite chart on the proper curve,
 using the labelled projection. Lift all finite sections through this
