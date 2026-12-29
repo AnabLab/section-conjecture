@@ -1,6 +1,8 @@
 import SectionConjecture.LogBound.PlaneAnchor.CubicCalibration
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
+import SectionConjecture.LogBound.PlaneAnchor.BaseEquation
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
+import SectionConjecture.LogBound.PlaneAnchor.GrowthTest
 
 /-!
 # Reduction of the full face link to marked boundary comparisons
@@ -79,12 +81,21 @@ theorem continue_base : Nonempty (Continued S.H N U) := by
 variable (C : Continued S.H N U)
 
 include h C good per sound in
-/-- C2.14 for trperiod, Lemma `lem:gen`. Apply `Face.moderate_center` on
-the transverse disc for the zero section. On the marked contour compare
-the analytic continuations by a single constant rational change of basis.
-This needs further decomposition. -/
+/-- C2.14 for trperiod, Lemma `lem:gen`. Apply the smooth growth test
+on a lifted contour in one constant change of Betti marking. -/
 theorem moderate_limit : Moderate C.value := by
-  sorry
+  obtain ⟨c⟩ := Face.exists_contour
+  obtain ⟨D, ⟨L⟩⟩ := CircleTest.on_disc P c
+  obtain ⟨A, Y, base, analytic, read⟩ := CircleTest.global_change h C good per sound L
+  have hV : Moderate V.P := per ▸ good.moderate
+  have hA : Moderate (fun s => A * V.P s) := by
+    intro J _ _ _ x hx ha g hg
+    exact (Growth.pair_const A).mul (hV x hx ha g hg)
+  have nil : IsNilpotent (N.map φ) :=
+    ⟨2, by rw [sq, ← Matrix.map_mul, h.square, Matrix.map_zero _ (map_zero _)]⟩
+  rw [← (show (fun s => Y s 0) = C.value from funext base)]
+  intro J _ _ _ x hx ha g hg
+  exact Face.moderate_center D L.arc (R := fun s => A * V.P s) hA _ nil Y analytic read x hx ha g hg
 
 include h C good per sound in
 /-- C2.13 for trperiod, Lemma `lem:gen`. Use transverse Euler differentiation
@@ -97,14 +108,27 @@ theorem transverse_limit (D : P.ZeroSection) :
   sorry
 
 include h C good per sound in
-/-- C2.13 for trperiod, Lemma `lem:gen`. Vary the base on a plot with
-all free coefficients zero, clear the poles of the algebraic connection
-and restrict its tangential part. A constant second factor has zero
-tangential derivative. This needs further decomposition. -/
+/-- C2.13 for trperiod, Lemma `lem:gen`. Restrict the algebraic connection
+to the zero section. The second factor is constant along every plot. -/
 theorem horizontal_limit (W : GL (Fin 2) ℂ) :
     ∃ ω : Matrix n n Ω[S.A⁄ℚ], LimitConnection.Tangential
       (fun s => (C.value s).val ⊗ₖ W.invᵀ) ω := by
-  sorry
+  choose ω hω using fun i j => BaseSlice.hit P (X.omega i j)
+  refine ⟨Matrix.of ω, fun g => ?_⟩
+  obtain ⟨T, B, loc, change⟩ := BaseSlice.strip h C g
+  obtain ⟨hol, der⟩ := BaseSlice.parallel good per sound g T loc
+  obtain ⟨G, cont, h₀, uniq⟩ := BaseSlice.removable T.U T.regular T.unit hol
+  have eq : G 0 = (Matrix.of ω).map g.hit := by
+    ext i j
+    refine hω i j g (fun r => G r i j) (cont i j) ?_
+    filter_upwards [der, uniq] with r hr unique
+    obtain ⟨p, hp, hd⟩ := hr
+    exact ⟨p, hp, congrArg (fun M : Matrix n n ℂ => M i j) (unique _ hd)⟩
+  rw [eq] at h₀
+  apply LimitConnection.TangentTensor.hasDeriv_kronecker
+    (U := fun t => (C.value (g.pt t)).val) (g := g)
+  refine ((IteratedPeriods.HasMatrixDerivAtZero.const (B.val.map φ)).mul h₀).congr change ?_
+  rw [change.self_of_nhds, Matrix.zero_mul, zero_add, Matrix.mul_assoc]
 
 variable (v : SectionValues D V N U A) {g : Pass P.star.U.H (LegendreFamily.line E).H}
     (cal : Calibration D g v.ray)
