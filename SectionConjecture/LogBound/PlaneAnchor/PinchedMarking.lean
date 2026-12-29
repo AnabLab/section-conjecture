@@ -47,6 +47,43 @@ theorem pinched_product [Cell.HBFinite] [BettiMarkingLaws] [TracePurity] [Purity
     ∃ D : RayCut r L x, Nonempty (RayMotion r L D) ∧ Nonempty (PinchedLayout r L D M) := by
   sorry
 
+open Analytic in
+/-- Match the radial endpoints on the smooth side by comparing their images
+on the pinched side. This works in either direction at the tree neck. -/
+private theorem through_rims {E O X Y D : Type} [TopologicalSpace E] [TopologicalSpace O]
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace D] [Plots D]
+    {old : C(O, X)} {near : C(O, Y)} {cone : C(E × I × Circle, X)}
+    {neck : C(E × I × Circle, Y)} {node : C(E, X)} {t : I} {f : C(Y, X)}
+    (H : CollarInputs old near cone neck node t) (P : Pinch old near cone neck node t)
+    (same : P.f = f) {k : C(D, X)} {S F : Set D} {b : S → ℂ → D} {r : ℝ}
+    (R : RadiusArcs b F r)
+    {c : C(↥((⋃ i, b i '' Metric.ball 0 r)ᶜ), O)}
+    (outside : ∀ z, old (c z) = k z.val)
+    (i j : S) {a d : D} (src : i.val = a) (dst : j.val = d)
+    {l m : E} {u v : I × Circle} {x y : Y}
+    {p : Path x (Necks.collar neck l u)} {q : Path (Necks.collar neck m v) y}
+    (out : AffineArc f k F p i.val (b i r)) (back : AffineArc f k F q (b j r) j.val) :
+    ∃ g : Leg near c (Necks.collar neck l u) (Necks.collar neck m v),
+      Nonempty (AffineArc f k F ((p.trans g.path).trans q) a d) := by
+  subst a d
+  have on_ext (z) : f (near (c z)) = k z.val := by
+    rw [← same, P.outside, outside]
+  have first := out.read 1
+  have last := back.read 0
+  rw [p.target, out.path.target, ← same] at first
+  rw [q.source, back.path.source, ← same] at last
+  have start (z : ↥((⋃ i, b i '' Metric.ball 0 r)ᶜ)) (hz : z.val = b i r) : near (c z) = Necks.collar neck l u := by
+    apply (H.seam _ (l, u)).mpr
+    rw [outside, hz]
+    exact first.symm.trans (P.inside (l, u))
+  have finish (z : ↥((⋃ i, b i '' Metric.ball 0 r)ᶜ)) (hz : z.val = b j r) : near (c z) = Necks.collar neck m v := by
+    apply (H.seam _ (m, v)).mpr
+    rw [outside, hz]
+    exact last.symm.trans (P.inside (m, v))
+  obtain ⟨g, ⟨mid⟩⟩ := R.exterior c near
+    (fun _ h ha => (Set.mem_iUnion.mp ha).elim fun e he => h e he) on_ext i j start finish
+  exact ⟨g, ⟨(out.trans mid).trans back⟩⟩
+
 variable {D : RayCut r L x} {M : RayBasis r B x} (F : PinchedLayout r L D M)
 
 local notation "Y" => SFT.pt (PSpace.Embedded.sft (model L.coeffsAt))
@@ -66,20 +103,6 @@ theorem pinched_returns (i : G) :
   let j := (r.I.l ≫ r.I.π).an (J.seat x)
   have inside (v : Option G × I × Circle) : D.f (F.neck v) = F.cone v := by
     rw [← F.same, F.pinch.inside]
-  have curve (a : ↥((F.A.curveDisks F.u)ᶜ)) : D.f (F.near (F.curve a)) = k a.val := by
-    rw [← F.same, F.pinch.outside]
-    exact F.curve_eq a
-  have away (a) (h : ∀ e, a ∉ (F.A.c e).map '' Metric.ball 0 F.u) :
-      a ∈ (F.A.curveDisks F.u)ᶜ :=
-    fun ha => (Set.mem_iUnion.mp ha).elim fun e he => h e he
-  have upper (e : Option G) (a : ↥((F.A.curveDisks F.u)ᶜ))
-      (ha : a.val = (F.A.c (F.A.curve (.inl e))).map F.u) :
-      F.near (F.curve a) = Necks.collar F.neck e (1, 1) := by
-    apply (F.collars.seam _ (e, 1, 1)).mpr
-    rw [F.curve_eq, ha]
-    have h := F.high e 1
-    rw [Path.target, show ((1 : I) : ℝ) = 1 from rfl, Clock.one, Complex.ofReal_one, mul_one] at h
-    exact h.symm
   let out (e : Option G) := F.paths.curve.outgoing (f := D.f) (k := k)
     (F.A.curve (.inl e)) (F.hi.map (Necks.collar F.neck e).continuous)
     (fun t => (inside (e, F.hi t)).trans (F.high e t))
@@ -87,49 +110,23 @@ theorem pinched_returns (i : G) :
     (j := F.line) (f := D.f) (lo := F.lo) (hi := F.hi) ?_ ?_ ?_ i
   · intro a
     let e : {e : G // pencilSigns S e ≠ 1} := ⟨.inl (.inl a), zero_ne_one⟩
-    have lower (z : ↥((F.A.curveDisks F.u)ᶜ))
-        (hz : z.val = (F.A.c (F.A.curve (.inr e))).map F.u) :
-        F.near (F.curve z) = Necks.collar F.neck (some e.val) (0, 1) := by
-      apply (F.collars.seam _ (some e.val, 0, 1)).mpr
-      rw [F.curve_eq, hz]
-      have h := F.lowSelf e 0
-      rw [Path.source, show ((0 : I) : ℝ) = 0 from rfl, sub_zero, Clock.one,
-        Complex.ofReal_one, mul_one] at h
-      exact h.symm
-    obtain ⟨l, ⟨mid⟩⟩ := F.paths.curve.exterior F.curve F.near away curve
-      (F.A.curve (.inl (some e.val))) (F.A.curve (.inr e)) (upper (some e.val)) lower
     let back := F.paths.curve.incoming (f := D.f) (k := k) (F.A.curve (.inr e))
       (F.lo.map (Necks.collar F.neck (some e.val)).continuous)
       (fun t => (inside (some e.val, F.lo t)).trans (F.lowSelf e t))
-    have h := ((out (some e.val)).trans mid).trans back
-    rw [(F.A.upper _).1, (F.A.lower _).1] at h
-    exact ⟨l, ⟨h⟩⟩
+    exact through_rims F.collars F.pinch F.same (k := k) F.paths.curve (c := F.curve) F.curve_eq
+      (F.A.curve (.inl (some e.val))) (F.A.curve (.inr e))
+      (F.A.upper (some e.val)).1 (F.A.lower e).1 (out (some e.val)) back
   · intro a
-    obtain ⟨l, ⟨mid⟩⟩ := F.paths.curve.exterior F.curve F.near away curve
-      (F.A.curve (.inl (some (attachment S a)))) (F.A.curve (.inl none))
-      (upper (some (attachment S a))) (upper none)
     let back := F.paths.curve.incoming (f := D.f) (k := k) (F.A.curve (.inl none))
       (F.hi.map (Necks.collar F.neck none).continuous).symm
       (fun t => (inside (none, F.hi (unitInterval.symm t))).trans
         (F.high none (unitInterval.symm t)))
-    have h := ((out (some (attachment S a))).trans mid).trans back
-    rw [(F.A.upper _).1, (F.A.upper _).1] at h
-    refine ⟨l, ⟨?_⟩⟩
-    cases a <;> exact h
+    refine through_rims F.collars F.pinch F.same (k := k) F.paths.curve (c := F.curve) F.curve_eq
+      (F.A.curve (.inl (some (attachment S a)))) (F.A.curve (.inl none))
+      ?_ (F.A.upper none).1 (out (some (attachment S a))) back
+    exact (F.A.upper (some (attachment S a))).1.trans (by cases a <;> rfl)
   · intro a
     let e : {e : G // pencilSigns S e = 1} := ⟨attachment S a, by cases a <;> rfl⟩
-    have line (z : ↥((F.A.lineDisks F.u)ᶜ)) : D.f (F.near (F.line z)) = j z.val := by
-      rw [← F.same, F.pinch.outside]
-      exact F.line_eq z
-    have lower (b : Option {e : G // pencilSigns S e = 1}) (z : ↥((F.A.lineDisks F.u)ᶜ))
-        (hz : z.val = (F.A.k (F.A.line b)).map F.u) :
-        F.near (F.line z) = Necks.collar F.neck (b.map Subtype.val) (0, 1) := by
-      apply F.rim b 1 z
-      rw [hz]
-      simp
-    obtain ⟨l, ⟨mid⟩⟩ := F.paths.line.exterior F.line F.near
-      (fun _ h ha => (Set.mem_iUnion.mp ha).elim fun b hb => h b hb) line
-      (F.A.line none) (F.A.line (some e)) (lower none) (lower (some e))
     let start := F.paths.line.outgoing (f := D.f) (k := j) (F.A.line none)
       (F.lo.map (Necks.collar F.neck none).continuous).symm (fun t => by
         have h := F.lowLine none (unitInterval.symm t)
@@ -138,10 +135,14 @@ theorem pinched_returns (i : G) :
     let back := F.paths.line.incoming (f := D.f) (k := j) (F.A.line (some e))
       (F.lo.map (Necks.collar F.neck (some e.val)).continuous)
       (fun t => (inside (some e.val, F.lo t)).trans (F.lowLine (some e) t))
-    have h := ((start.trans mid).trans back).toTraceArc
-    rw [(F.A.attach _).1, (F.A.attach _).1] at h
-    refine ⟨l, ⟨?_⟩⟩
-    cases a <;> exact h
+    have dst : (F.A.line (some e)).val =
+        (a.elim (fun b => r.ea b ≫ r.I.k) (fun _ => r.I.jQ)).an (J.seat x)
+          (SFT.basePt (J.seat x)) :=
+      (F.A.attach (some e)).1.trans (by cases a <;> rfl)
+    obtain ⟨l, ⟨h⟩⟩ := through_rims F.collars F.pinch F.same (k := j) F.paths.line
+      (c := F.line) F.line_eq (F.A.line none) (F.A.line (some e))
+      (F.A.attach none).1 dst start back
+    exact ⟨l, ⟨h.toTraceArc⟩⟩
 
 /-- Medium task for trperiod.tex 1145–1151, #2721 C2.5.
 Use `Restriction.joining_dimension` and `Loops.relation_of_full_rims`
