@@ -101,6 +101,69 @@ private theorem frame_conjugate [Countable K]
 
 end Frames
 
+section Landings
+
+variable {H : Hall} {X : ArithmeticSystem 2 H I} {h : X.Integral}
+    {T : Type} [TopologicalSpace T] {P : MarkedLines T}
+    (F : ArithmeticSystem.TorsorFrame h) (a : P.Y → H.Mark) (B : MarkedBlock P I)
+
+/-- Arithmetic transport of the integral notes on the auxiliary section.
+Only the field maps taking one landed point to another are needed. -/
+def LandsNaturally (X : ArithmeticSystem 2 H I) (a : P.Y → H.Mark) (B : MarkedBlock P I) : Prop :=
+  ∀ x, x ∈ P.landing → ∀ y, y ∈ P.landing → ∀ (φ : ℂ →+* ℂ)
+    (q : ∀ d, φ (H.loc (a x) d) = H.loc (a y) d) (i : B.gen.Name),
+      (X.tr (a x) (a y) (H.via φ q)).val *ᵥ
+        (fun k => (B.gen.note i x k : ℚ_[2])) = fun k => (B.gen.note i y k : ℚ_[2])
+
+private theorem integral_note {s t : H.Mark} {r : H.Route (H.loc s) (H.loc t)}
+    (h : X.Integral) (x y : I → ℤ)
+    (move : (X.tr s t r).val *ᵥ (fun k => (x k : ℚ_[2])) = fun k => (y k : ℚ_[2]))
+    (m : ℕ) :
+    (ArithmeticSystem.toDigitRing m (h.trZ s t r)).val *ᵥ
+      (fun k => (x k : DigitRing m)) = fun k => (y k : DigitRing m) := by
+  let up := algebraMap ℤ_[2] ℚ_[2]
+  have hz : (h.trZ s t r).val *ᵥ (fun k => (x k : ℤ_[2])) = fun k => (y k : ℤ_[2]) := by
+    funext k
+    apply IsFractionRing.injective ℤ_[2] ℚ_[2]
+    rw [RingHom.map_mulVec, map_intCast]
+    rw [← h.up_trZ] at move
+    simpa only [Function.comp_def, map_intCast] using!
+      (congrFun move k : ((h.trZ s t r).val.map up *ᵥ _) k = _)
+  funext k
+  have he := congrArg (PadicInt.toZModPow m) (congrFun hz k)
+  rw [RingHom.map_mulVec] at he
+  simpa only [Function.comp_def, map_intCast] using! he
+
+/-- Trmark 164–220. A single arithmetic column for each name and
+algebraic point of the full cover, before any embedding, landing, choice
+of lift, or finite change of frame. The notes can vary with the landing. -/
+theorem landing_columns (move : LandsNaturally X a B) {K : Type} [Field K] [Countable K] :
+    ∃ col : ∀ m, (F.T m →+* K) → B.gen.Name → I → DigitRing m,
+      ∀ m p (σ : K →+* ℂ) x, x ∈ P.landing →
+      ∀ b, (F.T m).push b (σ.comp p) = (F.frame m (a x)).toRingHom →
+      ∀ i, b.val *ᵥ col m p i = fun k => (B.gen.note i x k : DigitRing m) := by
+  classical
+  suffices all : ∀ m (p : F.T m →+* K), ∃ col : B.gen.Name → I → DigitRing m,
+      ∀ (σ : K →+* ℂ) x, x ∈ P.landing →
+      ∀ b, (F.T m).push b (σ.comp p) = (F.frame m (a x)).toRingHom →
+      ∀ i, b.val *ᵥ col i = fun k => (B.gen.note i x k : DigitRing m) by
+    choose col hc using all
+    exact ⟨col, hc⟩
+  intro m p
+  by_cases seen : ∃ (σ : K →+* ℂ) x, x ∈ P.landing ∧
+      ∃ b, (F.T m).push b (σ.comp p) = (F.frame m (a x)).toRingHom
+  · obtain ⟨σ,x,hx,b,hb⟩ := seen
+    refine ⟨fun i => (b⁻¹).val *ᵥ (fun k => (B.gen.note i x k : DigitRing m)), ?_⟩
+    intro τ y hy c hc i
+    obtain ⟨φ,q,eq⟩ := frame_conjugate F hb hc
+    rw [eq, Matrix.mulVec_mulVec, ← Units.val_mul, mul_inv_cancel_right]
+    exact integral_note h (B.gen.note i x) (B.gen.note i y) (move x hx y hy φ q i) m
+  · refine ⟨0, ?_⟩
+    intro σ x hx b hb
+    exact (seen ⟨σ,x,hx,b,hb⟩).elim
+
+end Landings
+
 /-- Choose the full set of columns for each algebraic frame. The choice
 works simultaneously for all embeddings and all marks over the centre. -/
 theorem composite_columns {H : Hall} (a : ∀ j, Pass H (O.U j))
