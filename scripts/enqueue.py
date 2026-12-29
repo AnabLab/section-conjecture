@@ -47,7 +47,6 @@ Auto-merge turned on by a workflow does not put a pull request into the queue,
 hence this script. It fetches the commits of pull requests to compare them, but
 never runs code from them.
 """
-import contextlib
 import datetime
 import functools
 import importlib.util
@@ -416,20 +415,6 @@ def declarations(pr):
         return classify.read_decls(lock)
 
 
-@contextlib.contextmanager
-def ci_token():
-    """Use the job's permissions for this check. Queue mutations still use the App."""
-    if not os.getenv("PREFLIGHT_TOKEN"):
-        yield
-        return
-    app = os.environ["GH_TOKEN"]
-    try:
-        os.environ["GH_TOKEN"] = os.environ["PREFLIGHT_TOKEN"]
-        yield
-    finally:
-        os.environ["GH_TOKEN"] = app
-
-
 def request_review(pr, found):
     """One request per head. Refresh the required status even after a partial failure."""
     n, head = pr["number"], pr["headRefOid"]
@@ -451,7 +436,6 @@ the list and post a verdict after this comment. The full build still checks othe
     gate.post(*gate.gate(n))
 
 
-@ci_token()
 def preflight(pr, replay, before, publish=False):
     """Hold a confirmed change. Missing evidence leaves the decision to the full build."""
     n, head = pr["number"], pr["headRefOid"]
@@ -642,7 +626,23 @@ def close(pr):
         gate.gh("api", "-X", "PATCH", f"{path}/issues/{issue['number']}", "-f", "state=closed")
 
 
+def change_queue(pr, token, *, add):
+    """Use the installation token only for this one queue mutation."""
+    mutation = MUTATION if add else DEQUEUE
+    args = ["api", "graphql", "-f", f"query={mutation}", "-f", f"id={pr['id']}"]
+    if add:
+        args.extend(["-f", f"head={pr['headRefOid']}"])
+    if token:
+        gate.gh(*args, env=dict(os.environ, GH_TOKEN=token))
+    else:  # Local maintenance with the operator's existing gh login.
+        gate.gh(*args)
+
+
 def main(argv):
+    # Other gh calls and subprocesses use only the normal job credential.
+    token = os.environ.pop("QUEUE_TOKEN", None)
+    if token == "":
+        raise RuntimeError("Queue token was requested but not supplied")
     dry = "--dry-run" in argv
     retry = {int(a) for a in argv if a.isdigit()} if "--retry" in argv else set()
     failed = False
@@ -658,7 +658,7 @@ def main(argv):
             what = "would take" if dry else "taking"
             print(f"#{pr['number']}: a reviewer asked for changes; {what} it out of the queue")
             try:
-                dry or gate.gh("api", "graphql", "-f", f"query={DEQUEUE}", "-f", f"id={pr['id']}")
+                dry or change_queue(pr, token, add=False)
                 pr["mergeQueueEntry"] = None
             except RuntimeError as e:
                 failed = True
@@ -668,7 +668,7 @@ def main(argv):
         print(f"#{pr['number']}: its test in the queue failed; {'would take' if dry else 'taking'} it out")
         try:
             if not dry:
-                gate.gh("api", "graphql", "-f", f"query={DEQUEUE}", "-f", f"id={pr['id']}")
+                change_queue(pr, token, add=False)
                 report_failure(pr)
         except RuntimeError as e:
             failed = True
@@ -716,8 +716,7 @@ def main(argv):
                     print(f"#{pr['number']}: could not ask for a merge: {e}", file=sys.stderr)
                 continue
             try:
-                gate.gh("api", "graphql", "-f", f"query={MUTATION}", "-f", f"id={pr['id']}",
-                        "-f", f"head={pr['headRefOid']}")
+                change_queue(pr, token, add=True)
                 print(f"#{pr['number']}: enqueued")
             except RuntimeError as e:
                 failed = True

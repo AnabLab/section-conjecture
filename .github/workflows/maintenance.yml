@@ -20,7 +20,8 @@ on:
 
 permissions:
   actions: write
-  contents: write
+  contents: read
+  checks: read
   issues: write
   pull-requests: write
   statuses: write
@@ -48,6 +49,15 @@ jobs:
         with:
           ref: main
 
+      # Looking at every pull request that waits for a review takes about six requests
+      # each, and the token has an hourly limit. So that happens only now and then.
+      - name: Refresh review statuses
+        env:
+          WHICH: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--pending' || '--changed' }}
+        run: |
+          python3 scripts/review-gate.py "$WHICH" || true
+          if [[ "$HAS_APP" == true ]]; then sleep 10; fi
+
       # Events caused by the workflow's own token start no workflows, so a pull
       # request queued with it gets no checks and blocks the queue (checks started
       # by workflow_dispatch do not count). The App's token has no such limit.
@@ -56,25 +66,20 @@ jobs:
         id: app
         if: env.HAS_APP == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           app-id: ${{ secrets.QUEUE_APP_ID }} # App ID or Client ID
           private-key: ${{ secrets.QUEUE_APP_PRIVATE_KEY }}
-
-      # Looking at every pull request that waits for a review takes about six requests
-      # each, and the token has an hourly limit. So that happens only now and then.
-      - name: Refresh review statuses
-        env:
-          WHICH: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--pending' || '--changed' }}
-        run: python3 scripts/review-gate.py "$WHICH" || true
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-merge-queues: write
 
       - name: Queue ready pull requests from trusted contributors
         if: steps.app.outputs.token != ''
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          # The App can enqueue, but reading CI artifacts and posting statuses require the job token.
-          PREFLIGHT_TOKEN: ${{ github.token }}
-        run: sleep 10; python3 scripts/enqueue.py || true
+          QUEUE_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 scripts/enqueue.py || echo "::warning::Queue update incomplete"
 
       - name: Rerun CI on main if needed
         run: |

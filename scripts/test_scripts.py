@@ -1742,12 +1742,31 @@ class Enqueue(unittest.TestCase):
                 self.assertIn("changes definition d", comments[0]["body"])
                 status.assert_called_with(pr, "pending", "awaiting a review", "url")
 
-    def test_queue_token_restored(self):
-        with mock.patch.dict(os.environ, {"GH_TOKEN": "app", "PREFLIGHT_TOKEN": "ci"}):
-            with self.assertRaises(RuntimeError), enqueue.ci_token():
-                self.assertEqual(os.environ["GH_TOKEN"], "ci")
-                raise RuntimeError()
-            self.assertEqual(os.environ["GH_TOKEN"], "app")
+    def test_queue_credentials(self):
+        pr = {"id": "id1", "headRefOid": "a" * 40}
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "job", "QUEUE_TOKEN": "app"}):
+            def read_pulls():
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                return []
+
+            with mock.patch.object(enqueue, "pulls", side_effect=read_pulls), \
+                    mock.patch.object(enqueue, "culprit", return_value=None):
+                self.assertEqual(enqueue.main([]), 0)
+            with mock.patch.object(gate, "gh") as call:
+                enqueue.change_queue(pr, "app", add=True)
+                self.assertEqual(call.call_args.kwargs["env"]["GH_TOKEN"], "app")
+                self.assertIn("head=" + pr["headRefOid"], call.call_args.args)
+                call.side_effect = RuntimeError()
+                with self.assertRaises(RuntimeError):
+                    enqueue.change_queue(pr, "app", add=False)
+                self.assertIn("query=" + enqueue.DEQUEUE, call.call_args.args)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+
+    def test_empty_queue_credential(self):
+        with mock.patch.dict(os.environ, {"QUEUE_TOKEN": ""}), self.assertRaises(RuntimeError):
+            enqueue.main([])
 
     def test_preflight_does_not_spend_a_slot(self):
         r = mock.Mock(main="main")
