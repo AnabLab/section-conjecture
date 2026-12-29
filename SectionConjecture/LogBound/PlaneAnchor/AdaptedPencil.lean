@@ -1,3 +1,8 @@
+import SectionConjecture.LogBound.PlaneAnchor.RayGeometry
+import SectionConjecture.LogBound.PlaneAnchor.PinchReading
+import SectionConjecture.LogBound.PlaneAnchor.MarkedBasisTurn
+import SectionConjecture.LogBound.PlaneAnchor.NestedTurn
+import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
 import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
@@ -134,6 +139,77 @@ def PencilRays.Limit {p : G → ℤ} (a : PencilRays r L V p) (U : J.Pt → Matr
       ((a.change s).val.map φ * (V.P ((a.ray s).lift i)).val))
     (𝓝[>] (0 : I)) (𝓝 (U (J.loc s)))
 
+section Cuts
+
+open Smoothing Smoothing.Necks
+
+variable {x : J.Pt}
+
+/-- The component rows of the same pinched loops detect restriction to
+the normalization in every marking above this point. -/
+def RayLoops.Detects (D : RayCut r L x) (F : RayLoops r L B D) : Prop :=
+  ∀ (s : J.Mark) (e : x = J.loc s),
+    ∃ u : (single r.I.C).HB (J.seat (J.loc s)) ℚ 1 →ₗ[ℚ] B → ℚ,
+    Function.Injective u ∧ ∀ (α : (Cell.cone r.I.cone).HB (J.seat (J.loc s)) ℚ 1)
+      (β : (single r.I.Z).HB (J.seat (J.loc s)) ℚ 1), r.I.SameClass s α β →
+      ∀ i, loopValue (movePath r e ((F.γ (.inr (.inl i))).map D.f.continuous))
+        (singleB (J.seat (J.loc s)) ℚ 1 r.I.Z β) =
+          u (pullB (J.seat (J.loc s)) ℚ 1 (inCone r.I.cone) α) i
+
+/-- The auxiliary marking descends the component and graph rows. Use the
+given central marking to read them and retain the original component
+functionals. -/
+theorem RayLoops.paths (s : J.Mark) (D : RayCut r L (J.loc s)) (F : RayLoops r L B D)
+    (det : F.Detects r L D)
+    (same : ∀ k, r.I.SameClass s (M.m.b s k) (m₀.b s k)) :
+    ∃ paths : Paths (B := B) M r.eo r.ea s ((r.face u.e).view s) (pencilSigns S)
+      (pinchMatrix D.f (m₀.b s) (F.w.b (D.ray.lift 1))),
+      ∀ i j, paths.γ i j = D.f (F.γ (.inr i) j) := by
+  let q (i : B ⊕ G) := (F.γ (.inr i)).map D.f.continuous
+  have dual (i k : B ⊕ G) : loopValue (q i) (F.descent.c k) = if k = i then 1 else 0 := by
+    unfold q
+    rw [← loopValue_pull, F.descent.rational]
+    simpa using F.dual (.inr i) (.inr k)
+  obtain ⟨inj, im, zero, read⟩ := pinchMatrix_read D.f (m₀.b s) (F.w.b (D.ray.lift 1))
+    F.descent (pencilSigns S) q dual
+  obtain ⟨U, detects, restriction⟩ := det s rfl
+  choose ret trace using fun i => F.returns i s rfl
+  refine ⟨⟨ret, fun i => D.f (F.base (.inr i)), q, trace, m₀.b s, same,
+    inj, im, zero, read, U, detects, ?_⟩, fun _ _ => rfl⟩
+  exact fun i k => (read (.inl i) k).trans (restriction _ _ (same k) i)
+
+/-- A transported unbased loop reads a row of the same change of basis
+at every cut. Apply this first to a waist, then to a full return. -/
+theorem RayLoops.tube (D : RayCut r L x) (F : RayLoops r L B D) (motion : RayMotion r L D)
+    (i : N) (row : N → ℚ)
+    (read : ∀ k, loopValue (F.γ i) (singleB _ ℚ 1 _ (m.b (D.ray.lift 1) k)) = row k)
+    (O : Set (I × (PSpace (Fin 3)).pt ℂ)) (ho : IsOpen O)
+    (hg : ∀ j, (j, (model W.a).incl ((W.m.hom.an _) (r.z.pt (D.f (F.γ i j))))) ∈ O) :
+    ∀ᶠ t in 𝓝[>] (0 : I), InTube r L m (D.ray.lift t) row O := by
+  have atZero : ∀ j, (j, motion.project (0, F.γ i j)) ∈ O := by
+    intro j
+    rw [motion.atZero]
+    exact hg j
+  filter_upwards [carried_tube (model L.coeffsAt).sft m D.ray.lift D.ray.cont
+    (model L.coeffsAt).j.pt motion.move motion.covers motion.start motion.project motion.onStar
+    (F.γ i) O ho atZero] with t ht
+  obtain ⟨y, δ, hδ, keep⟩ := ht
+  exact ⟨y, δ, hδ, fun k => (keep k).trans (read k)⟩
+
+include hq hb m in
+/-- The outermost geometric construction. Use one labelled pencil over
+x and orient the two axes at each ordered branch before cutting the discs.
+On the positive ray use the exterior product and logarithmic cylinders,
+then identify the two normalized pieces and choose the tree at P.
+The bijection e fixes the component rank. For detection apply
+component_projection to the component loops in the same marked
+normalization after substituting the equality of base points.
+C2.5 and C2.16 of trperiod, Lemma `lem:gen`. Reserved for worker-4. -/
+theorem ray_geometry (e : N ≃ FrameLabels d) (x : J.Pt) :
+    ∃ D : RayCut r L x, Nonempty (RayMotion r L D) ∧
+      ∃ F : RayLoops r L B D, F.Detects r L D := by
+  sorry
+
 include hq hb agree per in
 /-- C2.5 and C2.16 of #2721 for trperiod, Lemma `lem:gen`.
 Reserved: worker-4. Choose the same small
@@ -145,7 +221,61 @@ and pinch comparisons to these cycles. Shrinking the collars gives the tube
 conditions and the radial sweeps on cuts. This needs further decomposition. -/
 theorem adapted_cycles :
     ∃ (p : G → ℤ) (a : PencilRays r L V p), Nonempty (PencilCycles r L M m u m₀ V a) := by
-  sorry
+  classical
+  choose D motion loops using ray_geometry r L hq hb m u.e
+  choose F det using loops
+  let Q (x) := Classical.choice (motion x)
+  let P := L.measured W.hd m lat u
+  choose T basis dual turn using fun x => marked_basis_turn P (F x).w
+  let a : PencilRays r L V (pencilSigns S) :=
+    { ray := fun s => (D (J.loc s)).ray
+      change := fun s => T (J.loc s)
+      same := fun _ _ h => ⟨congrArg T h, congrArg (fun x => (D x).ray.lift) h,
+        congrArg (fun x => (D x).ray.ray.z) h⟩
+      straight := fun s => ⟨_, (D (J.loc s)).pos, (D (J.loc s)).coord, (D (J.loc s)).log⟩
+      turn := by
+        intro s
+        let x := J.loc s
+        filter_upwards [self_mem_nhdsWithin] with i hi
+        obtain ⟨t, γ, h, points, shift⟩ := L.D.nested_turn x (D x).ray (F x).w L.compat
+          (1 + Smoothing.logRows B (pencilSigns S))
+          (D x).logs (D x).star (D x).circles (D x).path (D x).winds
+          (D x).closes (F x).shift i hi
+        refine ⟨t, γ, points, ?_⟩
+        rw [per, per]
+        simpa only [Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _)] using
+          turn x h (1 + Smoothing.logRows B (pencilSigns S)) shift }
+  let A (s : J.Mark) := pinchMatrix (D (J.loc s)).f (m₀.b s)
+    ((F (J.loc s)).w.b ((D (J.loc s)).ray.lift 1))
+  let C (s : J.Mark) := pinchMatrix (D (J.loc s)).f (m₀.b s) (m.b ((D (J.loc s)).ray.lift 1))
+  choose paths trace using fun s =>
+    RayLoops.paths r L M m u m₀ s (D (J.loc s)) (F (J.loc s)) (det (J.loc s)) (agree s)
+  have read (x : J.Pt) (i k : N) :
+      loopValue ((F x).γ i) (singleB _ ℚ 1 _ (m.b ((D x).ray.lift 1) k)) =
+        (T x).val i k := by
+    let f := (loopValue (A := ℚ) ((F x).γ i)).toRatLinearMap.comp
+      (singleB _ ℚ 1 (model L.coeffsAt).sft).toLinearMap
+    exact dual x ((D x).ray.lift 1) f i ((F x).dual i) k
+  refine ⟨pencilSigns S, a, ⟨⟨A, C, ?_, paths, fun s => (D (J.loc s)).f,
+    fun s => pinchMatrix_expresses _ _ _, fun s => (D (J.loc s)).sweeps, ?_, ?_⟩⟩⟩
+  · intro s
+    let x := J.loc s
+    exact ((pinchMatrix_expresses (D x).f (m₀.b s) (m.b ((D x).ray.lift 1))).trans
+      (basis x ((D x).ray.lift 1))).unique (pinchMatrix_expresses _ _ _)
+        ((F x).w.b ((D x).ray.lift 1)).linearIndependent
+  · intro s i O ho focus
+    let x := J.loc s
+    exact RayLoops.tube r L m (D x) (F x) (Q x) (.inl i) _ (read x _) O ho
+      (fun j => focus j _ ((F x).waist i j))
+  · intro s i O ho follow
+    let x := J.loc s
+    apply RayLoops.tube r L m (D x) (F x) (Q x) (.inr i) _ (read x _) O ho
+    intro j
+    specialize follow j
+    rw [trace] at follow
+    exact follow
+
+end Cuts
 
 include hq hb per in
 /-- C2.12–15 of #2721 for trperiod, Lemma `lem:gen`.
