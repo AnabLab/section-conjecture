@@ -170,6 +170,34 @@ def proof_only(head, author, files, rules, asked):
     return runs[-1]["html_url"] if runs[-1]["started_at"] > asked else None
 
 
+# Lean syntax that can define or run code while a file compiles (adam, 29 Dec 2026). A pull request
+# that adds such a line needs a review even if the `proof-only` check passes. Plain `notation` and
+# `infix` are left out: they only abbreviate terms. Matched anywhere in an added line, so comments and
+# docstrings can match too; that only costs a review.
+META = re.compile(r"\b(macro|macro_rules|elab|elab_rules|syntax|declare_syntax_cat|"
+                  r"initialize|builtin_initialize|run_cmd|run_elab|run_meta|run_tac|by_elab|simproc|dsimproc|"
+                  r"unsafe|implemented_by|extern|native_decide|unsafeIO|unsafeCast|ofReduceBool|"
+                  r"skipKernelTC|addDecl|addDeclWithoutChecking)\b|#(eval|exit|guard|reduce|synth)\b|"
+                  r"^import\s+Lean\b|\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
+_meta = {}
+
+
+def meta_code(number, head):
+    """Does the pull request's change (as GitHub shows it for `head`) add a line to a Lean file that
+    matches META? Also True if the change can't be read, so that only a review can clear it."""
+    if head not in _meta:
+        out = gh("api", "-H", "Accept: application/vnd.github.diff", f"repos/{REPO}/pulls/{number}", check=False)
+        lean, found = False, out is None
+        for line in (out or "").splitlines():
+            if line.startswith("+++ "):
+                lean = line.endswith(".lean")
+            elif lean and line.startswith("+") and META.search(line[1:]):
+                found = True
+                break
+        _meta[head] = found
+    return _meta[head]
+
+
 def upkeep(author, files, rules):
     """A maintainer's change of documentation, scripts or CI. It needs no review, so that
     maintainers can use the merge queue instead of pushing to main, which would restart it."""
@@ -310,6 +338,8 @@ def gate(number, head=None):
         return pr, "success", f"approved by {', '.join(u for u, _ in enough)}", enough[0][1]
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
+    if url and meta_code(number, pr["head"]["sha"]):
+        return pr, "pending", "awaiting a review: it adds syntax or code that may run while compiling", pr["html_url"]
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files, rules):
