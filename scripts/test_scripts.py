@@ -2484,18 +2484,23 @@ class ContributorLoop(unittest.TestCase):
             def git(*args):
                 return subprocess.check_output(["git", *args], cwd=tmp, env=env, text=True).strip()
 
-            def run(function, ok=True):
-                # Keep the real URL resolution. Only the transfer uses a local fixture.
+            def update(ok=True, network="online"):
+                # Intercept the transfer only. Exercise Git's URL rewriting,
+                # history, branch preservation and checkout in a local repo.
                 proc = subprocess.run(["bash", "-c", """
 source scripts/contributor-loop.sh
 git() {
     if [[ $1 == -c && $3 == fetch ]]; then
-        command git fetch -q --no-tags . "refs/heads/published:refs/remotes/$6/main"
+        [[ $6 == https://github.com/AnabLab/section-conjecture.git ]] || return 7
+        [[ $NETWORK == online ]] || return 8
+        command git fetch -q --no-tags . refs/heads/published
     else
         command git "$@"
     fi
 }
-""" + function], cwd=tmp, env=env, text=True, capture_output=True)
+update_main || exit 1
+echo "resume=$resume"
+"""], cwd=tmp, env=dict(env, NETWORK=network), text=True, capture_output=True)
                 self.assertEqual(proc.returncode == 0, ok, proc.stderr)
                 return proc.stdout.strip()
 
@@ -2504,32 +2509,32 @@ git() {
             git("config", "user.name", "Test")
             git("add", "scripts")
             git("commit", "-qm", "original")
-            git("remote", "add", "origin", "https://github.com/contributor/section-conjecture")
-            run("project_remote", False)
-            git("remote", "add", "upstream", "https://github.com/AnabLab/section-conjecture-extra")
-            run("project_remote", False)
-            git("remote", "set-url", "upstream", "https://github.com/AnabLab/section-conjecture.git")
-            self.assertEqual(run("project_remote"), "upstream")
-            git("config", "url.file:///offline/.insteadOf", "https://github.com/")
-            run("project_remote", False)
-            git("config", "--unset", "url.file:///offline/.insteadOf")
-            git("remote", "remove", "upstream")
-            git("remote", "set-url", "origin", "git@github.com:anablab/section-conjecture.git")
-            self.assertEqual(run("project_remote"), "origin")
-            run("update_main", False)  # no published branch
+            start = git("rev-parse", "HEAD")
+            git("remote", "add", "my-fork", "https://github.com/contributor/section-conjecture")
             git("switch", "-qc", "published")
             git("commit", "-qm", "next", "--allow-empty")
             git("switch", "-q", "main")
-            run("update_main")
+            update(False, "offline")
+            self.assertEqual(git("rev-parse", "HEAD"), start)
+            git("config", "url.file:///offline/.insteadOf", "https://github.com/")
+            update(False)
+            git("config", "--unset", "url.file:///offline/.insteadOf")
+            self.assertEqual(update(), "resume=false")
             self.assertEqual(git("rev-parse", "HEAD"), git("rev-parse", "published"))
             git("commit", "-qm", "local", "--allow-empty")
             head = git("rev-parse", "HEAD")
-            run("update_main", False)
-            self.assertEqual(git("rev-parse", "HEAD"), head)
-            git("branch", "-f", "published", "HEAD")
+            git("switch", "-q", "published")
+            git("commit", "-qm", "later", "--allow-empty")
+            git("switch", "-q", "main")
+            self.assertEqual(update(), "resume=false")
+            self.assertEqual(git("rev-parse", "main"), git("rev-parse", "published"))
+            backup = git("branch", "--list", "backup/main-*", "--format=%(refname)")
+            self.assertEqual(git("rev-parse", backup), head)
+            git("switch", "-qc", "task")
             with (root / "scripts/contributor-loop.sh").open("a") as f:
                 f.write("# unfinished\n")
-            run("update_main", False)
+            self.assertEqual(update(network="offline"), "resume=true")
+            self.assertEqual(git("branch", "--show-current"), "task")
             self.assertIn("contributor-loop.sh", git("status", "--porcelain"))
 
 
