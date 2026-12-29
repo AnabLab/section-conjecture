@@ -1,3 +1,6 @@
+import SectionConjecture.LogBound.PlaneAnchor.PinchedMarking
+import SectionConjecture.LogBound.PlaneAnchor.ComponentRestrictionLoops
+import OAI.NumberTheory.Transcendence.Proofs.GeometricPeriodFields
 import SectionConjecture.LogBound.PlaneAnchor.RayGeometry
 import SectionConjecture.LogBound.PlaneAnchor.PinchReading
 import SectionConjecture.LogBound.PlaneAnchor.MarkedBasisTurn
@@ -163,17 +166,6 @@ open Smoothing Smoothing.Necks
 
 variable {x : J.Pt}
 
-/-- The component rows of the same pinched loops detect restriction to
-the normalization in every marking above this point. -/
-def RayLoops.Detects (D : RayCut r L x) (F : RayLoops r L B D) : Prop :=
-  ∀ (s : J.Mark) (e : x = J.loc s),
-    ∃ u : (single r.I.C).HB (J.seat (J.loc s)) ℚ 1 →ₗ[ℚ] B → ℚ,
-    Function.Injective u ∧ ∀ (α : (Cell.cone r.I.cone).HB (J.seat (J.loc s)) ℚ 1)
-      (β : (single r.I.Z).HB (J.seat (J.loc s)) ℚ 1), r.I.SameClass s α β →
-      ∀ i, loopValue (movePath r e ((F.γ (.inr (.inl i))).map D.f.continuous))
-        (singleB (J.seat (J.loc s)) ℚ 1 r.I.Z β) =
-          u (pullB (J.seat (J.loc s)) ℚ 1 (inCone r.I.cone) α) i
-
 /-- The auxiliary marking descends the component and graph rows. Use the
 given central marking to read them and retain the original component
 functionals. -/
@@ -219,14 +211,23 @@ include hq hb m in
 x and orient the two axes at each ordered branch before cutting the discs.
 On the positive ray use the exterior product and logarithmic cylinders,
 then identify the two normalized pieces and choose the tree at P.
-The bijection e fixes the component rank. For detection apply
-component_projection to the component loops in the same marked
-normalization after substituting the equality of base points.
-C2.5 and C2.16 of trperiod, Lemma `lem:gen`. Reserved for worker-4. -/
+Compare the given marking to one indexed by the component's own
+rank via `component_rank`. Detection uses precisely the resulting
+component loops via `RayLoops.detects_of_projection`.
+C2.5 and C2.16 of trperiod, Lemma `lem:gen`. -/
 theorem ray_geometry (e : N ≃ FrameLabels d) (x : J.Pt) :
     ∃ D : RayCut r L x, Nonempty (RayMotion r L D) ∧
       ∃ F : RayLoops r L B D, F.Detects r L D := by
-  sorry
+  letI := Cell.HBFinite.assembled
+  letI := Fintype.ofFinite ι
+  letI : TopologicalSpace (Option G) := ⊥
+  letI : DiscreteTopology (Option G) := ⟨rfl⟩
+  have rank := component_rank r L m x (by
+    intro I fI dI h
+    obtain ⟨D, _, F⟩ := pinch_at_rank r L hq hb x h
+    exact ⟨D, F⟩)
+  obtain ⟨D, motion, ⟨F⟩⟩ := pinch_at_rank r L hq hb x rank
+  exact ⟨D, motion, F, F.detects_of_projection r L D⟩
 
 include hq hb agree per in
 /-- C2.5 and C2.16 of #2721 for trperiod, Lemma `lem:gen`.
