@@ -268,7 +268,37 @@ theorem arc_charts
     PaidArcCharts design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
       (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
       (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen hday := by
-  sorry
+  filter_upwards [pay] with i paid s valid actual hs ν x b
+  letI := (y.V i).c.fuel.regular
+  letI := (y.V i).laws
+  let l := (address s.layout.choose ν .H 0).symm (x, b)
+  let a := orders i ν (s.alt ν) (base₀ i).2.1
+  have slot_eq : address s.layout.choose ν .H 0 l = (x, b) :=
+    Equiv.apply_symm_apply _ _
+  refine fun hB hι => ?_
+  obtain ⟨j, hj, seat, data, ρ, same, phase, atMark⟩ := (reads i s actual ν).at_slot l
+  have issued : (chosen i).arc ν .H x b = a.seat j := by
+    change (chosen i).arc ν .H ((address s.layout.choose ν .H 0) l).1
+      ((address s.layout.choose ν .H 0) l).2 = a.seat j at seat
+    rw [slot_eq] at seat
+    exact seat
+  have lift : FullLift.Original y.g fr.arc steps radius rounded slope₀ i (fr.arcFlags i x)
+      (right i x) (a.seat j).marking (a.seat j).ω
+      (fr.splitArc y.g radius rounded slope₀ width r.window.lambda₀ right i x) := by
+    rw [← issued]
+    have h := (valid.seats.2 ν .H l).2.2.2
+    simp only [slot_eq] at h
+    exact h
+  have row : (a.issued.2.1 j).data = (s.occ ν .H l).data :=
+    (a.belt.programs j).trans data.symm
+  obtain ⟨programs, chart⟩ := atMark (base₀ i).2.2.1
+  obtain ⟨p, ticket, eM, eA, moving, scalar, close⟩ :=
+    paid s valid actual hs ν x b j hj issued lift
+      (by rw [row]; exact hB) (by rw [row]; exact hι) ρ same phase chart
+  exact ⟨p, ticket.trans programs,
+    ⟨BandCharts.of_mark (Y := y) (q := v) (W := systems) (width := width) (P := radius)
+      (i := i) fr.arc (right i x) p tol₀ (a.seat j).marking (a.seat j).ω
+      eM eA moving scalar close⟩⟩
 
 set_option maxHeartbeats 400000 in
 /-- Use exactly the day condition of the ordinary pick, conjoined there
