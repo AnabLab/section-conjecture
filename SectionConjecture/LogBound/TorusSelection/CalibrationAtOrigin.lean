@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.TorusSelection.DeskView
 import SectionConjecture.LogBound.TorusSelection.CalibrationCentre
 
 /-!
@@ -74,28 +75,26 @@ def OnMarkedCentre (tests : Set w.display.Ed.1.A) (q : ℕ) (room : ℝ) : Prop 
     (u₀ : Sol P.zeroPoint (P.Cover B.ring)),
     CoveredFamily O w B δ marks₀ P u₀ tests q room
 
-private def atSlots {C : Type*} {T : C → ℕ → Type*} {Bound : ℕ → Prop}
-    {Shadow Sections : ∀ c m, T c m → Prop} {Comparison : ∀ c m, T c m → Type*}
-    {Agrees : ∀ c m t, Comparison c m t → Prop}
-    {Slots : C → Type*} {F : ∀ c m t, Comparison c m t → DisplayFamily}
-    (a : descentTables C T Bound Shadow Sections Comparison Agrees Slots F)
-    (P : ∀ c, Slots c → Prop) : Prop := P a.towers.centres a.slots
+set_option maxHeartbeats 400000 in
+include overK algK constK chartK chartL in
+private theorem on_centre_of_marks (original : w.OriginalAt)
+    (chosen : A.A.Calibrated A.abVar)
+    (facts : DeskFacts (B := B) w.display.Ed.1 (algebraMap k ℂ) w.x δ marks₀)
+    (ne : Nonempty B.Fibre) (tests : Set w.display.Ed.1.A) (fin : tests.Finite)
+    (q : ℕ) (room : ℝ) :
+    OnMarkedCentre O w B δ marks₀ tests q room := by
+  intro P _ _ _ u₀
+  exact calibration_on_centre O w B δ marks₀ P u₀ original chosen facts ne tests fin q room
 
-omit [Tangent.Current] in
-private theorem from_slots {C : Type*} {T : C → ℕ → Type*} {Bound : ℕ → Prop}
-    {Shadow Sections : ∀ c m, T c m → Prop} {Comparison : ∀ c m, T c m → Type*}
-    {Agrees : ∀ c m t, Comparison c m t → Prop}
-    {Slots : C → Type*} {F : ∀ c m t, Comparison c m t → DisplayFamily}
-    (a : descentTables C T Bound Shadow Sections Comparison Agrees Slots F)
-    (P : ∀ c, Slots c → Prop)
-    (keep : ∀ c m t (cmp : Comparison c m t), Agrees c m t cmp → ∀ slots, P c slots) :
-    atSlots a P :=
-  keep _ _ _ a.towers.cmp a.towers.hcmp.down a.slots
+set_option maxHeartbeats 400000 in
+private def selectedDesk :=
+  deskAtSlots (e := e) (ε := ε) (U := U) (n := n) (K := K)
+    (σ := algebraMap k ℂ) (x := w.x) (fun _ : Unit => w.display.s) w.table
 
 set_option maxHeartbeats 400000 in
 /-- Specialize to the very centre, desk and marks of the plan. -/
 def CalibratedOrder (tests : Set w.display.Ed.1.A) (q : ℕ) (room : ℝ) : Prop :=
-  atSlots w.table (fun c slots => OnMarkedCentre O w c.B c.δ slots.m tests q room)
+  (selectedDesk O w).AtCentre (fun B δ m => OnMarkedCentre O w B δ m tests q room)
 
 set_option maxHeartbeats 400000 in
 include overK algK constK chartK chartL in
@@ -103,12 +102,9 @@ include overK algK constK chartK chartL in
 theorem calibration_at_origin (original : w.OriginalAt) (chosen : A.A.Calibrated A.abVar)
     (tests : Set w.display.Ed.1.A) (fin : tests.Finite) (q : ℕ) (room : ℝ) :
     CalibratedOrder O w tests q room :=
-  from_slots w.table (fun c slots => OnMarkedCentre O w c.B c.δ slots.m tests q room)
-    (fun c _ _ cmp hcmp slots => by
-      intro P _ _ _ u₀
-      exact calibration_on_centre O w c.B c.δ slots.m P u₀ original chosen
-        (StageCentres.facts (fun _ : Unit => w.display.s) c cmp.incl cmp.point hcmp slots)
-        c.fibre.down tests fin q room)
+  (selectedDesk O w).at_centre (fun B δ m => OnMarkedCentre O w B δ m tests q room)
+    (fun B δ m facts ne =>
+      on_centre_of_marks O w B δ m original chosen facts ne tests fin q room)
 
 end
 end SectionConjecture.LogBound.TorusSelection.Coverage
