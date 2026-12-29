@@ -32,7 +32,10 @@ theorem word_coord {T : Type} [TopologicalSpace T] {P : MarkedLines T} {y : P.Y}
     (j : Fin (n + 1)) (nz : j ≠ 0) (last : j ≠ Fin.last n) :
     f (word o j) =
       ExcursionOrder.coord (c := routes a m) o (P.z y) (P.aux (P.base y)) (f ∘ Sum.inr) j := by
-  rw [word, ite_eq_right (not_or.mpr ⟨nz, last⟩), ExcursionOrder.coord]
+  rw [word, ite_eq_right (not_or.mpr ⟨nz, last⟩)]
+  change _ = ExcursionOrder.read (d := fun _ : I => m + 2) (P.z y)
+    (fun i k => Stop.read (f ∘ Sum.inr) (P.z y) (P.aux (P.base y))
+      ((itinerary m i).stop k)) (o.atStep j)
   cases o.atStep j with
   | none => exact start
   | some e =>
@@ -62,16 +65,16 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
     (t : B.Fibre → W.lines.Y) (a : ∀ x, PathDesign β.gen (t x))
 
 local notation "stops" => endpoints B.ring
-local notation "puncture" => fun i : M.M.line.holes => M.M.D.toSpread i.val
-local notation "zeroHole" => (⟨0, M.holes.cusp⟩ : M.M.line.holes)
+local notation "puncture" => fun i : M.M.line.holes => M.M.D.toSpread (Subtype.val i)
 
 /-- The vertices are lifted functions of the rational base of the
 installed model. The tower and the choice of level are absent. -/
 structure ScalarTour where
   base : ∀ x, W.lines.base (t x) = x
   start : ∀ x, W.lines.z (t x) = 1
-  sep : ∀ x : B.Fibre, ∀ e q, e ≠ none ∨ q ≠ zeroHole → x (stops e) ≠ x ((puncture) q)
-  tour : SelectedTour (H := B) (stops) (puncture) zeroHole sep σ s z
+  sep : ∀ x : B.Fibre, ∀ e q, e ≠ none ∨ q ≠ (⟨0, M.holes.cusp⟩ : M.M.line.holes) →
+    x (stops e) ≠ x ((puncture) q)
+  tour : SelectedTour (H := B) (stops) (puncture) (⟨0, M.holes.cusp⟩ : M.M.line.holes) sep σ s z
     (B := fun _ => β) (y := t) a
   lift : Vertex I tour.m → M.M.A.R
   incl : ∀ j, M.M.A.incl (lift j) = tour.R.w j
@@ -90,7 +93,7 @@ theorem scalar_tour [Nonempty I] (F₀ : Torsor M.M.line.B Γ)
   let sep := separated_stops (S := M.M.D.bottom M.M.line 0 F₀) (H := B)
     M.M.D.toSpread rfl M.holes.aux M.holes.cusp
   obtain ⟨u, lift, reads⟩ :=
-    chart_tour (H := B) σ (stops) (puncture) zeroHole sep s z M.M.D (RingHom.id _)
+    chart_tour (H := B) σ (stops) (puncture) (⟨0, M.holes.cusp⟩ : M.M.line.holes) sep s z M.M.D (RingHom.id _)
       (T := fun _ => B.Fibre) (P := fun _ => W.lines) (B := fun _ => β) (y := t) a
       (fun h hh => extra h hh) hz
       (fun x => by rw [start, endpoints, map_one, map_one])
@@ -110,7 +113,8 @@ def centre (j : Vertex I U₀.tour.m) : M.M.D.R := M.M.D.ψ (Polynomial.C (U₀.
 
 theorem restrict (j : Vertex I U₀.tour.m) :
     M.M.D.toSpread (U₀.centre j) = U₀.tour.R.w j := by
-  rw [centre, M.M.D.toSpread_ψ, Polynomial.eval_C, U₀.incl]
+  change M.M.D.toSpread (M.M.D.ψ (Polynomial.C (U₀.lift j))) = _
+  rw [M.M.D.toSpread_ψ, Polynomial.eval_C, U₀.incl]
 
 /-- Reuse exactly the same tour on any arithmetic level. In particular
 the list of punctures here is the list of the CM cage itself. -/
