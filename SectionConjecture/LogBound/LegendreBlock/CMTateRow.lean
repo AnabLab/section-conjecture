@@ -1,3 +1,7 @@
+import SectionConjecture.LogBound.PlaneAnchor.FermatGlue
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import SectionConjecture.LogBound.LegendreBlock.TateVariation
 import OAI.AlgebraicGeometry.ZilberPink.Coefficients.BinaryPairing
 import Mathlib.Algebra.Polynomial.Eval.Coeff
@@ -82,7 +86,7 @@ private lemma quadratic_power (a : ℕ) (w : DP.Col 2 R) :
 private lemma coeff_pure_X {m : ℕ} (u : DP.Col m R) (i : Fin (m+1)) :
     ((C ∘ u) ⬝ᵥ DP.pure m ![1, X]).coeff i.val = u i := by
   simp [dotProduct, DP.pure, finsetSum_coeff, coeff_C_mul, coeff_X_pow,
-    Fin.val_inj, mul_ite, eq_comm]
+    Fin.val_inj, mul_ite]
 
 /-- Evaluation on any pure tensor, including those with first coordinate zero. -/
 theorem cmRow_pure (a : ℕ) (J : DP.Mat R) (f : R →+* S) (v : Fin 2 → S) :
@@ -92,13 +96,15 @@ theorem cmRow_pure (a : ℕ) (J : DP.Mat R) (f : R →+* S) (v : Fin 2 → S) :
   obtain ⟨u, hu⟩ := quadratic_power a w
   have chart : (C ∘ w) ⬝ᵥ DP.pure 2 ![1, X] =
       C (J 1 0) + C (J 1 1 - J 0 0) * X - C (J 0 1) * X^2 := by
-    simp [w, dotProduct, Fin.sum_univ_succ, DP.pure] <;> ring
+    simp [w, dotProduct, Fin.sum_univ_succ, DP.pure]
+    ring
   have eq : cmRow a J = u := by
     funext i
     rw [cmRow, ← chart, ← hu C ![1, X], coeff_pure_X]
   rw [eq, hu]
   apply congrArg (fun x : S => x ^ a)
-  simp [w, mulVec, dotProduct, Fin.sum_univ_succ, DP.pure] <;> ring
+  simp [w, mulVec, dotProduct, Fin.sum_univ_succ, DP.pure]
+  ring
 
 private lemma cm_wedge (J K A : DP.Mat R) (h : K * A = A * J) (v : Fin 2 → R) :
     (A *ᵥ v) 0 * (K *ᵥ (A *ᵥ v)) 1 - (A *ᵥ v) 1 * (K *ᵥ (A *ᵥ v)) 0 =
@@ -149,7 +155,7 @@ theorem cmRow_of_lt (a : ℕ) (J : DP.Mat R) (upper : J 1 0 = 0)
       (C (J 1 1 - J 0 0) - C (J 0 1) * X) * X := by
     rw [upper, map_zero]
     ring
-  rw [cmRow, e, mul_pow, coeff_mul_X_pow', if_neg (not_le_of_gt lt)]
+  rw [cmRow, e, mul_pow, coeff_mul_X_pow', ite_eq_right (not_le_of_gt lt)]
 
 end Binary
 
@@ -163,6 +169,19 @@ with one common factor, independent of the mark. This works integrally
 even when the factorials are not units at the digit prime. -/
 def cmColumn (a : ℕ) (J : DP.Mat R) : DP.Col (2*a) R := fun i =>
   (∏ j ∈ univ.erase i, (multiplicity j : R)) * cmRow a Jᵀ i
+
+open Polynomial in
+/-- The transpose of an endomorphism preserving the first basis
+line eliminates the quadratic term in the chart. -/
+theorem cmColumn_of_gt (a : ℕ) (J : DP.Mat R) (upper : J 1 0 = 0)
+    (i : Fin (2*a+1)) (gt : a < i.val) : cmColumn a J i = 0 := by
+  have deg : (C (J 0 1) + C (J 1 1 - J 0 0) * X).natDegree ≤ 1 := by
+    exact (natDegree_add_le _ _).trans (max_le (by simp)
+      ((natDegree_C_mul_le _ _).trans natDegree_X_le))
+  rw [cmColumn, cmRow]
+  simp only [Matrix.transpose_apply, upper, map_zero, zero_mul, sub_zero]
+  exact mul_eq_zero_of_right _ (coeff_eq_zero_of_natDegree_lt
+    ((natDegree_pow_le_of_le a deg).trans_lt (by simpa only [Nat.mul_one] using gt)))
 
 theorem cmColumn_map (a : ℕ) (J : DP.Mat R) (f : R →+* S) :
     f ∘ cmColumn a J = cmColumn a (J.map f) := by
@@ -225,20 +244,42 @@ theorem cm_transport (a : ℕ) (J K A : DP.Mat R) (h : K * A = A * J)
 
 end Column
 
+private lemma skew_two (Q A : Matrix (Fin 2) (Fin 2) ℂ) (sk : Qᵀ = -Q) :
+    Aᵀ * Q * A = A.det • Q := by
+  have skew (i j : Fin 2) : Q j i = -Q i j := congrFun (congrFun sk i) j
+  have diag (i : Fin 2) : Q i i = 0 := by
+    have e := skew i i
+    linear_combination e / 2
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, det_fin_two, diag, skew 0 1] <;> ring
+
+/-- Changes of marking preserve the determinant line of a polarized
+weight-one coefficient of rank two. -/
+theorem shift_det_one {H : Hall} {V : Coeff H (Fin 2)} (good : V.Good) (weight : V.w = 1)
+    (s t : H.Mark) (e : H.loc s = H.loc t) : (V.shift s t e).val.det = 1 := by
+  have sk : V.B.Qᵀ = -V.B.Q := by
+    simpa only [weight, zpow_one, neg_one_smul] using good.sign
+  have pres := PlaneAnchor.FermatGlue.shift_isom V good s t e
+  rw [skew_two _ _ sk] at pres
+  apply (algebraMap ℚ ℂ).injective
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, map_one]
+  exact smul_left_injective ℂ V.B.isUnit.ne_zero (pres.trans (one_smul ℂ V.B.Q).symm)
+
 section Legendre
 
 variable {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
     {V : Coeff (LegendreFamily.line E).H (Fin 2)}
 
-local notation "L" => (LegendreFamily.line E).H
-
 /-- The simultaneous arithmetic transport of the weight-zero Legendre block
 in two Betti markings, given the rank-two CM square and determinant. -/
 theorem cmPair_tr (spec : LegendreFamily.Spec V) (a : ℕ)
-    (s t : (L).Mark) (r : (L).Route ((L).loc s) ((L).loc t)) (J K : DP.Mat ℚ)
+    (s t : (LegendreFamily.line E).H.Mark)
+    (r : (LegendreFamily.line E).H.Route ((LegendreFamily.line E).H.loc s)
+      ((LegendreFamily.line E).H.loc t)) (J K : DP.Mat ℚ)
     (square : K.map (algebraMap ℚ ℚ_[2]) * (V.tr s t r).val =
       (V.tr s t r).val * J.map (algebraMap ℚ ℚ_[2]))
-    (det : algebraMap ℤ_[2] ℚ_[2] ((L).chi 2 r).val * (V.tr s t r).val.det = 1) :
+    (det : algebraMap ℤ_[2] ℚ_[2] ((LegendreFamily.line E).H.chi 2 r).val * (V.tr s t r).val.det = 1) :
     let W := (Coeff.plus^[a]) (V.sym (2*a))
     (W.tr s t r).val *ᵥ (algebraMap ℚ ℚ_[2] ∘ cmColumn a J) =
       algebraMap ℚ ℚ_[2] ∘ cmColumn a K ∧
@@ -250,15 +291,16 @@ theorem cmPair_tr (spec : LegendreFamily.Spec V) (a : ℕ)
 
 /-- Changes of marking with determinant one require no Tate factor. -/
 theorem cmPair_shift (spec : LegendreFamily.Spec V) (a : ℕ)
-    (s t : (L).Mark) (e : (L).loc s = (L).loc t) (J K : DP.Mat ℚ)
-    (square : K * (V.shift s t e).val = (V.shift s t e).val * J)
-    (det : (V.shift s t e).val.det = 1) :
+    (s t : (LegendreFamily.line E).H.Mark)
+    (e : (LegendreFamily.line E).H.loc s = (LegendreFamily.line E).H.loc t) (J K : DP.Mat ℚ)
+    (square : K * (V.shift s t e).val = (V.shift s t e).val * J) :
     let W := (Coeff.plus^[a]) (V.sym (2*a))
     (W.shift s t e).val *ᵥ cmColumn a J = cmColumn a K ∧
     (W.toArithmeticSystem.dual.shift s t e).val *ᵥ cmRow a J = cmRow a K := by
   dsimp only
   rw [ArithmeticSystem.dual_shift]
-  refine cm_transport a J K _ square 1 (by rw [one_mul, det]) _ ?_
+  refine cm_transport a J K _ square 1
+    (by rw [one_mul, shift_det_one spec.good spec.weight s t e]) _ ?_
   rw [one_pow, one_smul]
   exact (tate_variation spec a).2.2.2.2.2.1 s t e
 
@@ -274,7 +316,7 @@ private lemma cm_period_scale {H : Hall} {n : Type} [DecidableEq n] [Fintype n]
 
 /-- The dual Hodge condition follows from preservation of the holomorphic
 line by the de Rham endomorphism in the comparison square. -/
-theorem cmRow_flag (spec : LegendreFamily.Spec V) (a : ℕ) (s : (L).Mark)
+theorem cmRow_flag (spec : LegendreFamily.Spec V) (a : ℕ) (s : (LegendreFamily.line E).H.Mark)
     (J : DP.Mat ℚ) (D : DP.Mat ℂ)
     (square : J.map (algebraMap ℚ ℂ) * (V.P s).val = (V.P s).val * D)
     (upper : D 1 0 = 0) :
@@ -295,6 +337,29 @@ theorem cmRow_flag (spec : LegendreFamily.Spec V) (a : ℕ) (s : (L).Mark)
         omega)
       rw [z, mul_zero]
   rw [hz, smul_zero, smul_zero]
+
+/-- The CM vector lies in step zero for the same comparison square.
+The Tate periods rescale the preimage by a nonzero scalar. -/
+theorem cmColumn_flag (spec : LegendreFamily.Spec V) (a : ℕ) (s : (LegendreFamily.line E).H.Mark)
+    (J : DP.Mat ℚ) (D : DP.Mat ℂ)
+    (square : J.map (algebraMap ℚ ℂ) * (V.P s).val = (V.P s).val * D)
+    (upper : D 1 0 = 0) :
+    let W := (Coeff.plus^[a]) (V.sym (2*a))
+    (algebraMap ℚ ℂ ∘ cmColumn a J) ∈ W.flag s 0 := by
+  dsimp only
+  obtain ⟨c, hc⟩ := cm_period_scale (V.sym (2*a)) a s
+  have cn : c ≠ 0 := by
+    intro z
+    rw [z, zero_smul] at hc
+    exact (((Coeff.plus^[a]) (V.sym (2*a))).P s).ne_zero hc
+  have dn : (V.P s).val.det ≠ 0 := ((isUnit_iff_isUnit_det _).mp (V.P s).isUnit).ne_zero
+  refine ⟨(c * (V.P s).val.det ^ a)⁻¹ • cmColumn a D, ?_, ?_⟩
+  · intro i hi
+    rw [(tate_variation spec a).2.2.2.1 i] at hi
+    rw [Pi.smul_apply, cmColumn_of_gt a D upper i (by omega), smul_zero]
+  · rw [Matrix.mulVecLin_apply, hc, Coeff.sym_P, BinarySym.gl_val, mulVec_smul,
+      smul_mulVec, cmColumn_natural a D _ _ square, smul_smul c, smul_smul,
+      inv_mul_cancel₀ (mul_ne_zero cn (pow_ne_zero a dn)), one_smul, cmColumn_map]
 
 end Legendre
 end SectionConjecture.LogBound.LegendreBlock
