@@ -170,13 +170,17 @@ def main(check_dir, main_dir):
         # After a quota reset, recheck even the review: it may have changed in the meantime.
         nonlocal text
         text = ""
-        text = patient(review, number, classify.git("rev-parse", "HEAD^2").strip())
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                base = before(classify.git("rev-parse", "HEAD^1").strip(), main_dir, os.path.join(tmp, "check"), deadline)
+                files = classify.git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
+                found = changes(base, check_dir, files, classify.owned_patterns(".github/CODEOWNERS"))
+                other, fingerprint = elsewhere(base, check_dir, files)
+        finally:
+            # An approval may arrive during the wait for the preceding entry. Even if
+            # that wait failed, we need the current verdict for the maintenance exception.
+            text = patient(review, number, classify.git("rev-parse", "HEAD^2").strip())
         listed = patient(gate.asked_for_review, number)[1]
-        with tempfile.TemporaryDirectory() as tmp:
-            base = before(classify.git("rev-parse", "HEAD^1").strip(), main_dir, os.path.join(tmp, "check"), deadline)
-            files = classify.git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
-            found = changes(base, check_dir, files, classify.owned_patterns(".github/CODEOWNERS"))
-            other, fingerprint = elsewhere(base, check_dir, files)
         return listed, found, other, fingerprint
 
     try:
