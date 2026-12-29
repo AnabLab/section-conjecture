@@ -3,7 +3,6 @@ import SectionConjecture.LogBound.TorusSelection.PriceWithInk
 import SectionConjecture.LogBound.TorusSelection.JointNonempty
 import SectionConjecture.LogBound.TorusSelection.JointPlacement
 import SectionConjecture.LogBound.TorusSelection.AtDisplay
-import SectionConjecture.LogBound.TorusSelection.CompositeJoint
 import SectionConjecture.LogBound.TorusSelection.ShadowPlans
 import SectionConjecture.LogBound.TorusSelection.TraceNeighbourhood
 
@@ -261,12 +260,15 @@ Goal 2 (`stage_plan`) produces it; goal 1 (`stage_rules`) takes it.
 * the slot seeds: the spread `S` with the slots `occ` of the requests of `s`, the carriers, the
   desk marks `m` and their conditions (`display_section_towers`), with path boxes;
 * the composites: the displays `G₀` of the codes on the centre (`displays_at_centre`) and their
-  tables `T` with the names and readings of `CodeSeed.tables` (worker-3, #5404, #5430);
+  tables `T` (`CodeSeed.tables`, worker-3, #5404, #5430);
 * the H display at the stage: a central plan `pl` of `s jH` at the flags of degree `a.d` and
   order `a.R₀`, with its columns `cH`; the middle frames are `planFrames cH` (`middle`);
 * the displays of the horizontal sources: central plans `dplan` of the `s (ds t)` with their
-  columns `cols` (`Horizontal.Sources.ofColumns`, from `marked_sector_displays`).
-The propositional fields are wrapped in `PLift`, so that their projections are definitions. -/
+  columns `cols` (`Horizontal.Sources.ofColumns`, from `marked_sector_displays`);
+* the register calibration at the stage: `base₀`, `P₀`, `energy₀`, `bound₀`, `extra₀`, the values
+  at `a` of the parameters of `PrefixChart`.
+What makes these the data of the shared source is `StagePlanOK`. The propositional fields
+are wrapped in `PLift`, so that their projections are definitions. -/
 structure StagePlan (a : StageAt e)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) where
   /-- The refined desk. -/
@@ -341,11 +343,6 @@ structure StagePlan (a : StageAt e)
   G₀ : ∀ j, (atDisplay plans cmp j).Display e M (plans j).det
   /-- The tables of the composites. -/
   T : (CodeSeed.base (atDisplay plans cmp)).Tables e
-  /-- Each display names the ledger of its composite (`CodeSeed.tables`). -/
-  names : PLift (∀ t, (G₀ t).Names (T.ledger t))
-  /-- Each display reads the composite tour on every cover of it (`CodeSeed.tables`). -/
-  reads : PLift (∀ t (W : (T.D t).OnCover l.sectionAtZero (fun g : e.Y => g.val) σ),
-    W.w = (T.tour t).w → (G₀ t).Reads W.P)
   /-- The live plan of the H diagram. -/
   jH : J
   /-- The height of the H display. -/
@@ -377,6 +374,16 @@ structure StagePlan (a : StageAt e)
   dplan : ∀ t, Ordinary.CentralPlan (Ordinary.admissible d Bt.selection) Ed (dZ t) (dF t) (s (ds t))
   /-- Their columns. -/
   cols : ∀ t, Ordinary.DisplayColumns (dplan t)
+  /-- The base of the register at the stage (`base a` of `PrefixChart`), from the display. -/
+  base₀ : FI
+  /-- The budget of the register at the stage (`P a` of `PrefixChart`). -/
+  P₀ : ℕ
+  /-- The energy at the stage. -/
+  energy₀ : ℝ
+  /-- The bound at the stage. -/
+  bound₀ : ℝ
+  /-- The extra term at the stage. -/
+  extra₀ : ℝ
 
 attribute [instance] StagePlan.finJ StagePlan.fieldK₁ StagePlan.algK₁ StagePlan.finK₁
   StagePlan.algL StagePlan.towerL StagePlan.finι
@@ -421,15 +428,38 @@ abbrev input : SeedInput D.B ε :=
 abbrev systems : SeedSystems D.input σ :=
   D.sources.systemsWith D.placement D.middle (D.slotSystems.join (D.T.systems ε))
 
+/-- The prefix chart of the stage, with the register calibration of the plan data. -/
+abbrev prefixChart (r : D.input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ)
+    (C : ArcChart l (fun g : e.Y => g.val)) (u : RegisterAt a) : Prop :=
+  PrefixChart D.input σ n D.systems r C (fun _ => D.base₀) (fun _ => D.P₀) (fun _ => D.energy₀)
+    (fun _ => D.bound₀) (fun _ => D.extra₀) a u
+
 end StagePlan
 
-include base P energy bound extra in
+/-- **The plan data are those of the shared source** (oai-miner #557574 point 3 and #557586,
+section-manager #557574): one explicit predicate, so that both goals speak only about the actual
+plan data. Being completed with worker-3, from `marked_sector_displays` and #5430:
+* the dependent witness of `marked_sector_displays` for the displays (`Exhibits`,
+  `IdentityDisplay`, `JetChart`, the particular `shiftedFlag`, `PreparedTilt.hn`, onto), with
+  the actual indices of the displays used and the same `s` and `cH` for H;
+* the middle conjunct of `CodeSeed.tables` for `T` (vertex bijection, records, coordinates),
+  with the names and readings;
+* the register calibration: `base₀`, `P₀`, `energy₀`, `bound₀`, `extra₀` are those of the
+  actual display;
+* worker-1's common arc order (#5391), as a named hypothesis until its form is there.
+For now it says that there is a display. -/
+def StagePlanOK {a : StageAt e}
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) : Prop :=
+  Nonempty D.ι
+
 set_option maxHeartbeats 400000 in
 /-- **Goal 1: the rules at one stage** (reserved: logbound-helper-3, who assembles it from its
-owners). For the plan data `D` at the stage `a`, on every translated graph `r` of its joint input
-with a realization `R` retaining the composite records (`KeepsRecord`, from `with_tables`), an
-arc chart `C` and the reading property, there are rules priced by the menus with their banks
-and trials at `a` (`StageRules`):
+owners). For plan data `D` of the shared source at the stage `a` (`StagePlanOK`), on every
+translated graph `r` of its joint input with a realization `R` retaining the composite records
+(`KeepsRecord`) and the composite tours on `r.P`, an arc chart `C` and the reading property (all
+from `with_tables`), with the register calibration of `D`, there are rules priced by the menus
+with their banks and trials at `a` (`StageRules`):
 * `menu`, `floor`, `probe`: worker-3 (#5360, #5429);
 * `Ru.ordOk` and the ordinary banks: logbound-helper-2 and section-worker-2;
 * `Ru.hOk` and the H banks: worker-1 and section-worker-3, with the H diagram of `D.middle`
@@ -439,11 +469,13 @@ and trials at `a` (`StageRules`):
 Once the choices are one definition, it splits into `ordinary`, `hbanks` and `run`. -/
 theorem stage_rules {a : StageAt e}
     {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
-    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) :
+    (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) (hD : StagePlanOK D) :
     ∀ r : D.input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
     D.input.Translated σ n r →
     ∀ (R : D.systems.Realization r) (C : ArcChart l (fun g : e.Y => g.val)),
     D.T.KeepsRecord (D.sources.desksWith D.placement D.middle) D.slotSystems r R →
+    (∀ t, ∃ W : (D.T.D t).OnCover l.sectionAtZero (fun g : e.Y => g.val) σ,
+      W.P = r.P ∧ W.w = (D.T.tour t).w) →
     (∀ g : k ≃+* k,
       D.sources.FixedWith D.placement D.middle (D.slotSystems.join (D.T.systems ε)) R g →
       ∃ φ : ℂ ≃+* ℂ, φ.toRingHom.comp σ = σ.comp g.toRingHom ∧
@@ -463,12 +495,14 @@ theorem stage_rules {a : StageAt e}
       (floor : FloorChoice (r := r) (C := C) (R := R) menu)
       (probe : ProbeChoice (r := r) (C := C) (R := R)),
       StageRules (S := D.input) (σ := σ) (i := n) (Y := D.systems) (r := r) (C := C) (R := R)
-        base P energy bound extra Ru menu floor probe a := by
+        (fun _ => D.base₀) (fun _ => D.P₀) (fun _ => D.energy₀) (fun _ => D.bound₀)
+        (fun _ => D.extra₀) Ru menu floor probe a := by
   sorry
 
 set_option maxHeartbeats 400000 in
 /-- **Goal 2: the plan data at every stage** (reserved: logbound-helper-3, glue). From the inputs
-of the seed source on the centre, for every stage `a` there are plan data `StagePlan` at `a`:
+of the seed source on the centre, for every stage `a` there are plan data `StagePlan` at `a`
+of the shared source (`StagePlanOK`):
 the live plans and the H display at the degree and order of `a`, the horizontal displays
 (`marked_sector_displays`, logbound-helper's pieces I–IV), the display towers with sections, the
 centre and the slot seeds (`display_section_towers`), and the composites
@@ -478,10 +512,10 @@ theorem stage_plan (alg : ∀ w : K₀, IsAlgebraic K w.val)
       (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R))) = σ)
     (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)) (hε : 0 < ε)
-    (a : StageAt e) : Nonempty (StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n) := by
+    (a : StageAt e) :
+    ∃ D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n, StagePlanOK D := by
   sorry
 
-include base P energy bound extra in
 set_option maxHeartbeats 400000 in
 /-- **`gate_lists` from the plan data at every stage.** At each stage `a`, worker-3's
 `with_tables` gives the translated graph, the realization retaining the composite records, the
@@ -491,28 +525,28 @@ arc chart and the reading property on the plan data; goal 1 gives the rules; the
 `Certificates.target_of_stages` assembles the stages. -/
 theorem target_of_stage_plans
     (n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
-    (plans : ∀ a : StageAt e, Nonempty (StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)) :
+    (plans : ∀ a : StageAt e,
+      ∃ D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n, StagePlanOK D) :
     Target l := by
   let := e.g.number
   let := e.g.arch
   refine Certificates.target_of_stages e fun a => ?_
-  obtain ⟨D⟩ := plans a
-  obtain ⟨r, hr, R, C, keep, -, -, hreads⟩ :=
+  obtain ⟨D, hD⟩ := plans a
+  obtain ⟨r, hr, R, C, keep, tours, -, hreads⟩ :=
     D.sources.with_tables D.placement D.middle D.slotSystems D.T D.unit.down D.fibre.down D.δ
       (Horizontal.placement_spec _ _ _ _) D.m D.desk.down.1
   have := SeedInput.nonempty_ends_withDesks (D.slots.join (D.T.pinned ε)) D.horizontal
     (D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit))
   have : Nonempty D.input.Seed := SeedInput.nonempty_withDesks_of_copy _ _ _
   obtain ⟨u₀⟩ := SeedInput.nonempty_lift _ r D.fibre.down
-  obtain ⟨Ru, menu, floor, probe, h⟩ := stage_rules base P energy bound extra D r hr R C keep
-    hreads u₀
+  obtain ⟨Ru, menu, floor, probe, h⟩ := stage_rules D hD r hr R C keep tours hreads u₀
   let : IsDomain D.B.ring := D.B.M.domain
   let := r.P.finite D.B.ring
   let := r.P.etale D.B.ring
   let := TraceCharts.free_cover r
   let : Nontrivial (r.P.Cover D.B.ring) := u₀.toRingHom.domain_nontrivial
-  exact ⟨_, seed_gate_tasks_at _ σ n _ r C R base P energy bound extra hr _ Ru a
-    (seed_gate_inputs_of_stage_rules base P energy bound extra Ru u₀ h)⟩
+  exact ⟨_, seed_gate_tasks_at _ σ n _ r C R _ _ _ _ _ hr _ Ru a
+    (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
 
 end OnStage
 
