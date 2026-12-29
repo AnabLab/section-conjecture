@@ -168,6 +168,7 @@ local notation "T" => SFT.base (Sp H.A)
 local notation "K" => Cell.plus (Cell.plus (single I.O) (single I.A)) (single T)
 local notation "seat₀" => H.seat (H.loc s)
 
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
 private lemma label_square (x : Option Unit → (T ⟶ I.C)) (y : Option Unit → (T ⟶ U.V))
     (hx : ∀ i, y i ≫ U.j = x i) (l : single T ⟶ K) (hl : l ≫ U.g = diff y) :
     l ≫ I.cone = diff x ≫ 𝟙 _ := by
@@ -197,8 +198,7 @@ private lemma self_row (L : R.Lift U) (γ : Path z z) (i : T ⟶ I.O)
       diff x ≫ Cell.plus.inl (single I.C) (single I.J) := by
     apply Cell.plus.hom_ext
     · simp only [l, IncidenceSpread.map, Category.assoc, Cell.plus.inl_desc_assoc,
-        Cell.plus.lift_fst, Cell.plus.inl_fst, Category.comp_id, Preadditive.comp_sub,
-        singleMap_comp]
+        Cell.plus.lift_fst, Cell.plus.inl_fst, Category.comp_id, Preadditive.comp_sub]
       rfl
     · simp [l, IncidenceSpread.map]
   have same (j : Option Unit) : x j ≫ I.c ≫ I.π = i ≫ I.o ≫ I.i := by
@@ -207,7 +207,8 @@ private lemma self_row (L : R.Lift U) (γ : Path z z) (i : T ⟶ I.O)
   refine ⟨j, e, ?_⟩
   intro a w hw
   obtain ⟨zero, key⟩ := hw.on_closed x l row sq
-  rw [read, key]
+  refine Eq.trans ?_ (congrArg Neg.neg (read a).symm)
+  rw [key]
   exact closed_row_value x (I.c ≫ I.π) _ same zero seat₀ p γ
     (fun t => by rw [hp]; exact proj t) ℚ w
 
@@ -237,7 +238,7 @@ private lemma joining_row (joined : JoiningPathValue) (L : R.Lift U) (γ : Path 
   refine ⟨j, e, ?_⟩
   intro a w hw
   obtain ⟨_, _, sq₂, zero, key⟩ := hw.on_join x y l rfl rfl row
-  rw [read]
+  refine Eq.trans ?_ (congrArg Neg.neg (read a).symm)
   exact joined.actual x y (I.c ≫ I.π) (I.l ≫ I.π) ends seat₀ p q u v
     (fun t => by rw [hp]; exact hu t) hv _ w sq₂ zero key
 
@@ -253,8 +254,10 @@ private lemma labelled_lift (joined : JoiningPathValue)
       (by rw [Category.assoc, U.hb]) l ?_ ?_ ?_ h
     · have e : Y.ea i ≫ I.k ≫ I.t = 𝟙 _ :=
         (SFT.hom_base _).trans (SFT.hom_base _).symm
+      have eq : singleMap (Y.ea i) ≫ singleMap I.k ≫ singleMap I.t = 𝟙 _ := by
+        rw [← singleMap_comp, ← singleMap_comp, e, singleMap_id]
       simp only [l, U.signed, Category.assoc, Cell.plus.inl_desc, Cell.plus.inr_desc,
-        Preadditive.comp_sub, singleMap_comp, reassoc_of% e, Category.id_comp]
+        Preadditive.comp_sub, singleMap_comp, reassoc_of% eq, Category.id_comp]
     · apply Cell.plus.hom_ext <;> simp [l, IncidenceSpread.map, Preadditive.comp_neg]
     · rw [Category.assoc, ← Category.assoc I.b, ← I.haC, Category.assoc I.attach,
         I.branch_π, Category.assoc (Y.ea i) I.k, ← Category.assoc I.k, ← I.haJ,
