@@ -304,26 +304,12 @@ structure IssuePackage (pr : IssuePair m₀ ins columns ξc Ce pts (rq := rq) (a
   /-- Both physical lists are those of the issue. -/
   same : pairPhysical m₀ ins ξc refs Ce pts bs rc ac = pr.pair
 
-set_option maxHeartbeats 400000 in
-/-- The page assignment read from a family of issues. -/
-def bookOf (pairs : ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
-      {i : ℕ} {hi : b.plan.threshold ≤ i}
-      {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-        q.t i (q.w j).w.q}
-      (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
-      (pts : SeedPoints Ls m₀.site.patch m₀.site.right m₀.site.Y a.r P Ce m₀.site.R₀'
-        m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
-        (SeedFrames.bottomProduct F.frames 1).val)
-      (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active),
-      IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt)) :
-    Assignments m₀ ins columns ξc :=
-  fun Ce pts ν alt => some ((pairs Ce pts ν alt).page, (pairs Ce pts ν alt).pair.toPhysicalIssue)
-
 variable (lifts : ℕ+) {Fare : ℝ → Type 1} (invoice : PaymentTest m₀ ins ξc refs Fare)
     (origin : PageOrigin (F := F) ins columns)
 
 set_option quotPrecheck false in
-/- The type of a family of issues, one for each packet, request and alternative. -/
+/- The type of a family of issues: an issue at some packets, requests and alternatives
+(those of the admitted stages), and none at the others. -/
 local notation "Pairs" => ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
       {i : ℕ} {hi : b.plan.threshold ≤ i}
       {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
@@ -333,13 +319,53 @@ local notation "Pairs" => ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j
         m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
         (SeedFrames.bottomProduct F.frames 1).val)
       (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active),
-      IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt)
+      Option (IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt))
 
 set_option maxHeartbeats 400000 in
-/-- **The replay of the issues at every length.** For every request and alternative,
-the bound and the prices are chosen before the length. From some length on there is a
-day package of the issue that is controlled by the bound and carries the invoice. -/
-def IssueReplay (pairs : Pairs) (j i : ℕ) : Prop :=
+/-- The page assignment read from a family of issues: the page and the physical issue of
+the issue, where there is one. -/
+def bookOf (pairs : Pairs) : Assignments m₀ ins columns ξc :=
+  fun {_ _ _ hi _} Ce pts ν alt =>
+    (pairs (hi := hi) Ce pts ν alt).map fun pr => (pr.page, pr.pair.toPhysicalIssue)
+
+variable (Inputs : ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
+      {i : ℕ} {hi : b.plan.threshold ≤ i}
+      {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+        q.t i (q.w j).w.q}
+      {Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl}
+      {pts : SeedPoints Ls m₀.site.patch m₀.site.right m₀.site.Y a.r P Ce m₀.site.R₀'
+        m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
+        (SeedFrames.bottomProduct F.frames 1).val}
+      {ν : Request (2 * f.π.a) a.d} {alt : b.plan.Active},
+      IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt) → Prop)
+
+set_option maxHeartbeats 400000 in
+/-- **The issues at the admitted stages.** At every admitted stage, packet, request and
+alternative the family has an issue; its lists are registered at every reference of the
+stage, and it satisfies the inputs `Inputs` of the replay. -/
+def IssueAdmitted (pairs : Pairs) (j i : ℕ) : Prop :=
+  ∀ w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
+    w₀.OnPacket (ins.books j) G₁ b → ins.Prepared j w₀ G₁ b →
+    ∀ (hi : b.plan.threshold ≤ i), m₀.site.Ready q j i ∧ ins.InDiscs m₀.seed_discs.choose i →
+    MarkedLimits.Accurate a.r q.D b.plan.watch i →
+    ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+      q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (pts : SeedPoints Ls m₀.site.patch m₀.site.right m₀.site.Y a.r P Ce m₀.site.R₀'
+        m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
+        (SeedFrames.bottomProduct F.frames 1).val),
+    ∀ (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active),
+      ∃ pr : IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt),
+        pairs (hi := hi) Ce pts ν alt = some pr ∧
+        (∀ (late : refs.start j ≤ i) (ready : m₀.site.Ready q j i),
+          pr.Registered origin (refs.reference j i late ready)) ∧
+        Inputs pr
+
+set_option maxHeartbeats 400000 in
+/-- **The replay of an issue at every length.** For every request and alternative and
+every issue with the inputs `Inputs`, the bound and the prices are chosen before the
+length. From some length on there is a day package of the issue that is controlled by
+the bound and carries the invoice. -/
+def IssueReplay (j i : ℕ) : Prop :=
   ∀ w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
     w₀.OnPacket (ins.books j) G₁ b → ins.Prepared j w₀ G₁ b →
     ∀ (hi : b.plan.threshold ≤ i), m₀.site.Ready q j i ∧ ins.InDiscs m₀.seed_discs.choose i →
@@ -352,54 +378,50 @@ def IssueReplay (pairs : Pairs) (j i : ℕ) : Prop :=
       let spread := seedSpreadFrames F b (ins.books j) (ins.pick j b.plan i hi P)
         (fun _ _ _ => ins.top i) (ins.top i) (fun _ _ _ => le_rfl) ξc
       let T := (spread.generic.table lifts).prescription
-      ∀ j₀ ν alt, ∃ (d : BeforeLength (a.r.round.k i : ℝ))
-        (prices : P.Label → Fare (a.r.round.k i : ℝ)),
-        ∀ᶠ n in atTop, ∀ hn : rawStart b hi P T j₀ ≤ n,
-          ∃ pk : IssuePackage m₀ ins columns ξc refs Ce pts (pairs Ce pts ν alt) T
-              (z.δ / 100) n j₀,
-            Controlled m₀ ins ξc refs Ce pts pk.bs pk.rc d ∧
-            invoice Ce pts pk.bs pk.rc pk.ac hn d prices
+      ∀ j₀ (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active)
+        (pr : IssuePair m₀ ins columns ξc (pl := b) (hi := hi) Ce pts (rq := ν) (alt := alt)),
+        Inputs pr →
+        ∃ (d : BeforeLength (a.r.round.k i : ℝ))
+          (prices : P.Label → Fare (a.r.round.k i : ℝ)),
+          ∀ᶠ n in atTop, ∀ hn : rawStart b hi P T j₀ ≤ n,
+            ∃ pk : IssuePackage m₀ ins columns ξc refs Ce pts pr T (z.δ / 100) n j₀,
+              Controlled m₀ ins ξc refs Ce pts pk.bs pk.rc d ∧
+              invoice Ce pts pk.bs pk.rc pk.ac hn d prices
 
 set_option maxHeartbeats 400000 in
 /-- **The H issue from the issues and their replay** (trchoice 371–425, trmark
-298–332). Take a family of issues whose lists are registered at every reference of
-the stage, and their replay at every length. Then `IssueAt` holds for the page
-assignment read from the issues, with the physical issue of each issue. -/
+298–332). Take a family of issues which has a registered issue with the inputs `Inputs`
+at every admitted stage, and the replay of every issue with these inputs. Then `IssueAt`
+holds for the page assignment read from the issues, with the physical issue of each
+issue. -/
 theorem issueAt_of_pairs (pairs : Pairs) {j i : ℕ}
-    (registered : ∀ {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
-      {hi : b.plan.threshold ≤ i}
-      {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-        q.t i (q.w j).w.q}
-      (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
-      (pts : SeedPoints Ls m₀.site.patch m₀.site.right m₀.site.Y a.r P Ce m₀.site.R₀'
-        m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
-        (SeedFrames.bottomProduct F.frames 1).val)
-      (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active)
-      (late : refs.start j ≤ i) (ready : m₀.site.Ready q j i),
-      (pairs Ce pts ν alt).Registered origin (refs.reference j i late ready))
-    (replay : IssueReplay m₀ ins columns ξc refs lifts invoice pairs j i) :
+    (admitted : IssueAdmitted m₀ ins columns ξc refs origin Inputs pairs j i)
+    (replay : IssueReplay m₀ ins columns ξc refs lifts invoice Inputs j i) :
     IssueAt m₀ ins ξc refs lifts
       (checkAssignment m₀ ins columns ξc refs (bookOf m₀ ins columns ξc pairs) origin)
       invoice j i := by
   intro w₀ G₁ b packet prepared hi stage accurate P Ce pts spread T
-  refine ⟨fun ν alt => (pairs Ce pts ν alt).pair.toPhysicalIssue, ?_⟩
+  choose pr hpr reg inp using admitted w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  refine ⟨fun ν alt => (pr ν alt).pair.toPhysicalIssue, ?_⟩
   intro j₀ ν alt
   obtain ⟨d, prices, tail⟩ :=
-    replay w₀ G₁ b packet prepared hi stage accurate P Ce pts j₀ ν alt
+    replay w₀ G₁ b packet prepared hi stage accurate P Ce pts j₀ ν alt (pr ν alt) (inp ν alt)
   refine ⟨d, prices, ?_⟩
   filter_upwards [tail] with n day hn
   obtain ⟨pk, ctrl, bill⟩ := day hn
   have phys : physical m₀ ins ξc Ce pts pk.bs refs pk.rc pk.ac =
-      (pairs Ce pts ν alt).pair.toPhysicalIssue :=
+      (pr ν alt).pair.toPhysicalIssue :=
     congrArg PhysicalPair.toPhysicalIssue pk.same
   refine ⟨?_, phys, ctrl, bill⟩
-  have reg := registered Ce pts ν alt pk.rc.late pk.rc.ready
-  unfold IssuePair.Registered at reg
-  rw [← pk.same] at reg
-  obtain ⟨names, orig, arcT, comT⟩ := reg
+  have r := reg ν alt pk.rc.late pk.rc.ready
+  unfold IssuePair.Registered at r
+  rw [← pk.same] at r
+  obtain ⟨names, orig, arcT, comT⟩ := r
   unfold checkAssignment
-  refine ⟨(pairs Ce pts ν alt).page, ?_, names, orig, ?_, ?_⟩
+  refine ⟨(pr ν alt).page, ?_, names, orig, ?_, ?_⟩
   · rw [phys]
+    unfold bookOf
+    rw [hpr ν alt]
     rfl
   · intro l m
     have h : (refs.reference j i pk.rc.late pk.rc.ready).TableAt (v := pk.bs.v)
