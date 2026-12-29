@@ -83,7 +83,9 @@ def path (i : I) : Path D.sheet.atMark (d.tip i) :=
 
 theorem inside (i : I) (j : unitInterval) :
     P.base (A.path d i j) = P.base D.sheet.atMark := by
-  rw [show P.base D.sheet.atMark = t from D.sheet.loft.base _, path, Path.trans_apply]
+  rw [show P.base D.sheet.atMark = t from D.sheet.loft.base _]
+  refine (congrArg P.base
+    (Path.trans_apply (A.stem.map D.sheet.loft.continuous) (d.path i) j)).trans ?_
   split_ifs
   · exact D.sheet.loft.base _
   · exact (d.inside i _).trans A.base
