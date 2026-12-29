@@ -7,6 +7,7 @@ import SectionConjecture.LogBound.PlaneAnchor.MarkInjective
 import SectionConjecture.LogBound.PlaneAnchor.CentralCone
 import SectionConjecture.LogBound.PeriodFlags.GenericOffOrigin
 import SectionConjecture.LogBound.PlaneAnchor.IncidenceFramesPass
+import SectionConjecture.LogBound.PlaneAnchor.CentralSource
 import OAI.NumberTheory.Transcendence.Geo.Point.LocalYoneda
 import OAI.NumberTheory.Transcendence.MixedTate.AV.XPath
 import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageDimension
@@ -31,11 +32,11 @@ re-anchored at the generic mark of the abelian data of piece IV.
    incidence spread over every `J` inverting one function (`PlaneSpread.incidence_pass`), with
    the abelian map into `G`, its two sections and its injectivity on `H¹`
    (`PointedModel.mark_injective`, I.4), and the frames of the three cells (I.5).
-5. For piece II the output keeps the descended configuration itself: its plane model, the
-   affine node coordinates with their nodal form at the generic mark, and the cartesian squares
-   of the incidence spread over it.
-
-The inputs that are not yet in Lean are hypotheses here: see `prefix_piece_one`.
+5. For piece II the output keeps the descended configuration itself, as a
+   `PlaneSpread.Source`: its plane model, the affine node coordinates with their nodal form at
+   the generic mark, the joining line `y = 0` and the projection of the pointed model, read on
+   the common complex fibre of the descent; and the cartesian squares of the incidence spread
+   over it.
 -/
 
 set_option autoImplicit false
@@ -119,15 +120,40 @@ variable {k K : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
 local notation "h₀" => n + AGp.dim (model Gav)
 
+/-- The plane model reads a point of a configuration through its plane map. -/
+theorem incl_an_eq {R : Type} [CommRing R] {d : ℕ} {a : PlaneEquation.Terms d → R}
+    {X Z : SchFT R} (f : X ⟶ Z) (m : Z ≅ (PlaneEquation.model a).sft) {t : (Sp R).pt ℂ}
+    (w : X.pt t) :
+    (PlaneEquation.model a).incl ((m.hom.an t) (f.an t w)) =
+      (f.hom ≫ m.hom.hom ≫ (PlaneEquation.model a).j).pt w.val := by
+  rw [Scheme.pt.pt_comp, Scheme.pt.pt_comp]
+  rfl
+
+/-- Two plane maps that agree after `c` and `c'` read the images of one point as the same point
+of the plane. -/
+theorem incl_eq_of_comp {R R' : Type} [CommRing R] [CommRing R'] {d : ℕ}
+    {a : PlaneEquation.Terms d → R} {a' : PlaneEquation.Terms d → R'} {X Z : SchFT R}
+    {X' Z' : SchFT R'} (φ : X ⟶ Z) (m : Z ≅ (PlaneEquation.model a).sft) (φ' : X' ⟶ Z')
+    (m' : Z' ≅ (PlaneEquation.model a').sft) {T : Scheme.{0}} (c : T ⟶ X.X) (c' : T ⟶ X'.X)
+    (h : c ≫ φ.hom ≫ m.hom.hom ≫ (PlaneEquation.model a).j =
+      c' ≫ φ'.hom ≫ m'.hom.hom ≫ (PlaneEquation.model a').j)
+    {t : (Sp R).pt ℂ} {t' : (Sp R').pt ℂ} (w : X.pt t) (w' : X'.pt t') (y : T.pt ℂ)
+    (hw : w.val = c.pt y) (hw' : w'.val = c'.pt y) :
+    (PlaneEquation.model a).incl ((m.hom.an t) (φ.an t w)) =
+      (PlaneEquation.model a').incl ((m'.hom.an t') (φ'.an t' w')) := by
+  rw [incl_an_eq, incl_an_eq, hw, hw', ← Scheme.pt.pt_comp, ← Scheme.pt.pt_comp, h]
+
 set_option maxHeartbeats 400000 in
 /-- **The assembly of piece I** (C2.16 of #2721; trperiod 1098–1102 and 1145–1155, trmark
 95–107). Let `K` be algebraically closed (the algebraic closure of `k(U)` in `ℂ`), so that the
 node field of the plane projection is `K` itself and the cover of piece IV keeps the generic
 field. Then there are a chart `S` with the abelian data `P` of the prefix and, at the generic
 mark `s` of `P`:
-* a plane configuration `S₂` over `S` (C2.16) with its plane model `a` of degree `d ≥ 3`, the
-  affine coordinates `ν` of its labelled nodes, and the nodal form of `a` and `ν` at `s`
-  (the inputs of piece II);
+* a plane configuration `S₂` over `S` (C2.16) with its `PlaneSpread.Source`: the plane model
+  `a` of degree `d ≥ 3`, the affine coordinates `ν` of its labelled nodes, the nodal form of `a`
+  and `ν` at `s`, the joining line and the projection of the pointed model (the inputs of
+  piece II);
+* the injectivity of the evaluation at `s` (`s` is a generic mark);
 * a function `r` on `S` not vanishing at `s`,
 such that over every chart `J` with a pass `p` to `S` sending its base mark to `s` and inverting
 `r` there are:
@@ -153,14 +179,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
       (P : AbelianPrefix U hh hinj S G Ev ι₀ cartG cart),
       Complex.I ∈ E₀ ∧
       ∃ (S₂ : PlaneSpread S.H.A (S.H.loc (P.p₀.lift P.D₀.zero)).toRingHom) (d : ℕ)
-        (a : PlaneEquation.Terms d → S.H.A) (m : S₂.Z ≅ (PlaneEquation.model a).sft)
-        (ν : ((S₂.o ⊕ S₂.a) ⊕ Unit) ⊕ Unit → Fin 3 → S.H.A),
-        3 ≤ d ∧
-        PlaneEquation.NodalForm ((S.H.loc (P.p₀.lift P.D₀.zero)).toRingHom ∘ a)
-          (fun e => (S.H.loc (P.p₀.lift P.D₀.zero)).toRingHom ∘ ν e) ∧
-        (∀ (t : (Sp S.H.A).pt ℂ) e w, PSpace.Rep ((PlaneEquation.model a).incl ((m.hom.an t)
-          (planeNode S₂.φ S₂.ℓ S₂.r S₂.b S₂.k S₂.Q S₂.P S₂.jQ S₂.jP e w)))
-          (fun i => t.toRingHom (ν e i))) ∧
+        (_ : S₂.Source d),
+        Function.Injective (S.H.eval (P.p₀.lift P.D₀.zero)) ∧
         ∃ r : S.H.A, S.H.loc (P.p₀.lift P.D₀.zero) r ≠ 0 ∧
           ∀ (J : Jacobi.AffineChart E₀) (p : Pass J.H S.H),
             p.lift J.H.zero = P.p₀.lift P.D₀.zero → IsUnit (p.ψ r) →
@@ -222,7 +242,7 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     (((model Gav).rawEquiv _).injective (cXk.ratEquiv.symm.injective h)).symm
   have hm : ∀ x, X.π.rdim x = AGp.dim (model Gav) := fun x => (cXk.rdim_π x).trans (rdim _)
   obtain ⟨M, E, finE, S₀, cM, cX, j₀, d, a₀, m₀, ν₀, hcomm, hXc, hPM, hQM, hν, hν1, hd, hN,
-      hline₀, eL₀, hL₀⟩ :=
+      hline₀, ⟨eL₀, hL₀⟩, cP, eP, hPP, fPP, TP, VP, hΦP⟩ :=
     PlaneSpread.of_field (E₀ := F₂) Y₂.alg X bX (AGp.dim (model Gav)) hm hdim hpq (n := 7) le_rfl
   let _ : Algebra F₂ E := ((algebraMap K E).comp (algebraMap F₂ K)).toAlgebra
   obtain ⟨Fs, hdesc⟩ := PlaneSpread.descend S₀ Y₂.alg j₀ a₀ m₀ ν₀ hν
@@ -351,7 +371,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     rw [hx₂, hx₂] at e
     exact P₂.inj ((algebraMap K ℂ).injective e)
   obtain ⟨S₂, eo, ea, j₂', a₂', m₂', ν₂, D, DY, cD, bD, cY, bY, kD, PD, QD, hcD, hbD, hYc, hPD₁,
-    hPD₂, hQD₁, hQD₂, ha₂', hν₂, hrep₂⟩ := hdesc₁ W.U.A gW x₂ hcomp hunit hx₂inj
+    hPD₂, hQD₁, hQD₂, ha₂', hν₂, hEC, ⟨DL, cL₂, bL₂, hEL⟩, hrep₂⟩ :=
+    hdesc₁ W.U.A gW x₂ hcomp hunit hx₂inj
   -- 7. The data of piece II: affine node coordinates over the chart.
   have hδx : x₂ (gW δ) = x₁ δ := by rw [← hcomp]; rfl
   let u₀ := hunit.unit
@@ -376,12 +397,33 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     funext i
     change t.toRingHom (gW (ν₂ e i) * ↑u₀⁻¹) = t.toRingHom ↑u₀⁻¹ * t.toRingHom (gW (ν₂ e i))
     rw [map_mul, mul_comm]
-  -- 8. The two sections of the descended configuration, read in `Y₂` (by the generic point).
-  let Yw := Y₂.alg.cart (Sp.map (algebraMap F₂ W.U.A))
-  have : IsProper Y₂.alg.π := hY₂.proper
+  -- The joining line and the projection, read on the common complex fibres of the descent.
+  have hlineW : ∀ t : PlaneEquation.Terms d, t.val 0 = 0 → a₂' t = 0 := fun t ht =>
+    hx₂inj (by rw [ha₂', hline₀ t ht, map_zero, map_zero])
   have eσ : Sp.map E.val.toRingHom ≫ Sp.map (algebraMap K E) = Sp.map (algebraMap K ℂ) := by
     rw [← Sp.map_comp]
     rfl
+  have honW : ∃ e : S₂.L.pt (Sp.pt x₂) ≃ JoiningSection.Nodes.Line, ∀ w,
+      (PlaneEquation.model a₂').incl ((m₂'.hom.an _) (S₂.ℓ.an _ w)) =
+        PSpace.relPt (JoiningSection.Nodes.line (e w)) := by
+    refine ⟨cL₂.ratEquiv.symm.trans (bL₂.ratEquiv.trans eL₀), fun w => ?_⟩
+    obtain ⟨y, rfl⟩ := cL₂.ratEquiv.surjective w
+    rw [Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.trans_apply, ← hL₀]
+    exact incl_eq_of_comp S₂.ℓ m₂' S₀.ℓ m₀ cL₂.hom bL₂.hom hEL _ _ y.val rfl rfl
+  have hprojW : PlaneSpread.Projection (H := W.U.H) (s₀ := s₂) S₂ a₂' m₂' := by
+    have eq : (Sp.map (algebraMap K ℂ)).pt (Sp.pt (RingHom.id ℂ)) = Sp.pt (algebraMap K ℂ) := by
+      rw [Sp.map_pt, Sp.toRingHom_pt, RingHom.id_comp]
+    refine ⟨K, inferInstance, inferInstance, inferInstance, X, p₀, q₀, M, cP, eP, hPP, fPP, TP,
+      VP, _, cD, (bD.comp cM).cast eσ, eq, fun y => ?_⟩
+    have hpt : cM.ptEquiv' (seat_over E) (bD.ratEquiv y) =
+        ((bD.comp cM).cast eσ).ptEquiv' eq y := Subtype.ext (by
+      change cM.hom.pt (bD.hom.pt y.val) = (bD.hom ≫ cM.hom).pt y.val
+      rw [Scheme.pt.pt_comp])
+    rw [← hpt, ← hΦP]
+    exact incl_eq_of_comp S₂.φ m₂' S₀.φ m₀ cD.hom bD.hom hEC _ _ y.val rfl rfl
+  -- 8. The two sections of the descended configuration, read in `Y₂` (by the generic point).
+  let Yw := Y₂.alg.cart (Sp.map (algebraMap F₂ W.U.A))
+  have : IsProper Y₂.alg.π := hY₂.proper
   have hF₂ : x₂.comp (algebraMap F₂ W.U.A) = (algebraMap K ℂ).comp (algebraMap F₂ K) :=
     RingHom.ext fun c => by
       change x₂ (algebraMap F₂ W.U.A c) = _
@@ -449,8 +491,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
     rw [← P₂.comm.alg.eq_assoc]
   -- 9. The incidence spread with its frames over every `J` (C2.16, I.3, I.5).
   obtain ⟨r, hr, hfr⟩ := PlaneSpread.incidence_frames_pass (H := W.U.H) (s := s₂) S₂
-  refine ⟨E₀, finE₀, W.U, G, Ev, ι₀, cartG, cart, P₂, hI, S₂, d, a₂', m₂', ν, hd, hNW, hrepν,
-    r, hr, ?_⟩
+  refine ⟨E₀, finE₀, W.U, G, Ev, ι₀, cartG, cart, P₂, hI, S₂, d,
+    ⟨hd, a₂', m₂', ν, hNW, hrepν, hlineW, honW, hprojW⟩, hx₂inj, r, hr, ?_⟩
   intro J p hps hpu
   obtain ⟨I, cIC, lI, zI, eoI, eaI, hL, hFr⟩ := hfr J.H p hps hpu
   -- 10. The abelian map: the curve of `I` and `G` over `J` are cartesian over those over `W`.
