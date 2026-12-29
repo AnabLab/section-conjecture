@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
+import SectionConjecture.LogBound.PlaneAnchor.BaseEquation
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
 
 /-!
@@ -78,14 +79,27 @@ theorem transverse_limit (D : P.ZeroSection) :
   sorry
 
 include h C good per sound in
-/-- C2.13 for trperiod, Lemma `lem:gen`. Vary the base on a plot with
-all free coefficients zero, clear the poles of the algebraic connection
-and restrict its tangential part. A constant second factor has zero
-tangential derivative. This needs further decomposition. -/
+/-- C2.13 for trperiod, Lemma `lem:gen`. Restrict the algebraic connection
+to the zero section. The second factor is constant along every plot. -/
 theorem horizontal_limit (W : GL (Fin 2) ℂ) :
     ∃ ω : Matrix n n Ω[S.A⁄ℚ], LimitConnection.Tangential
       (fun s => (C.value s).val ⊗ₖ W.invᵀ) ω := by
-  sorry
+  choose ω hω using fun i j => BaseSlice.hit P (X.omega i j)
+  refine ⟨Matrix.of ω, fun g => ?_⟩
+  obtain ⟨T, B, loc, change⟩ := BaseSlice.strip h C g
+  obtain ⟨hol, der⟩ := BaseSlice.parallel good per sound g T loc
+  obtain ⟨G, cont, h₀, uniq⟩ := BaseSlice.removable T.U T.regular T.unit hol
+  have eq : G 0 = (Matrix.of ω).map g.hit := by
+    ext i j
+    refine hω i j g (fun r => G r i j) (cont i j) ?_
+    filter_upwards [der, uniq] with r hr unique
+    obtain ⟨p, hp, hd⟩ := hr
+    exact ⟨p, hp, congrArg (fun M : Matrix n n ℂ => M i j) (unique _ hd)⟩
+  rw [eq] at h₀
+  apply LimitConnection.TangentTensor.hasDeriv_kronecker
+    (U := fun t => (C.value (g.pt t)).val) (g := g)
+  refine ((IteratedPeriods.HasMatrixDerivAtZero.const (B.val.map φ)).mul h₀).congr change ?_
+  rw [change.self_of_nhds, Matrix.zero_mul, zero_add, Matrix.mul_assoc]
 
 variable (v : SectionValues D V N U A) {g : Pass P.star.U.H (LegendreFamily.line E).H}
     (cal : Calibration D g v.ray)
