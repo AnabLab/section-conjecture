@@ -120,21 +120,25 @@ abbrev family (K : J.α → Region) (j : J.α) :=
 
 local notation "A" => PairedData.pi (family a K)
 local notation "B" => Band.regionWire r J
-local notation "ρ" => fun j : J.α => PadicInt.toZModPow (p := 2) (K j).len
+
+private abbrev reduction (W : Region) : ℤ_[2] →+* Word W := PadicInt.toZModPow W.len
 
 /-- Read on the prescribed preimage bands, relabelling to the common band. -/
 def project : (A).W →+ (B).W :=
   collect (family a K) fun j =>
-    TateRow.read (len j) (2*a j) (TateRow.row ((ρ) j) S.q (marking spec f (l j)))
+    TateRow.read (len j) (2*a j) (TateRow.row (reduction (K j)) S.q (marking spec f (l j)))
 
 /-- A simultaneous section, using the one primitive vector on the cusp. -/
 def restore : (B).W →+ (A).W :=
   expand (family a K) fun j =>
-    TateRow.lift (len j) (2*a j) (TateRow.vector ((ρ) j) S.v (marking spec f (l j)))
+    TateRow.lift (len j) (2*a j) (TateRow.vector (reduction (K j)) S.v (marking spec f (l j)))
 
 theorem project_restore :
-    (project spec f S a len l).comp (restore spec f S a len l) = AddMonoidHom.id _ :=
-  collect_expand _ _ _ fun j => S.split (len j) (2*a j) (marking spec f (l j))
+    (project spec f S a len l).comp (restore spec f S a len l) = AddMonoidHom.id _ := by
+  unfold project restore
+  apply collect_expand
+  intro j
+  exact S.split (len j) (2*a j) (marking spec f (l j))
 
 theorem project_onto : Function.Surjective (project spec f S a len l) :=
   fun y => ⟨restore spec f S a len l y, DFunLike.congr_fun (project_restore spec f S a len l) y⟩
@@ -174,6 +178,7 @@ theorem project_turn (w : (A).W) :
 def weights (z : ℤ_[2]) (y : (B).X) : (B).X := fun k =>
   PadicInt.toZModPow r.len z ^ a k.1 * y k
 
+set_option maxHeartbeats 400000 in
 /-- Every lifted route acts on the one issued projection, by the inverse
 powers on the output and by the positive powers on the included labels. -/
 theorem project_up (p : D.Route x x) :
@@ -182,7 +187,7 @@ theorem project_up (p : D.Route x x) :
     let inc := (A).tr (B)
     (∀ w, project spec f S a len h (move spec f a s t u w) =
       weights a ((D.chi 2 p)⁻¹).val (project spec f S a len l w)) ∧
-    ∀ y j, ccontra (Word (K j)) (GeneralLinearGroup.map ((ρ) j) (T j))
+    ∀ y j, ccontra (Word (K j)) (GeneralLinearGroup.map (reduction (K j)) (T j))
         (inc (project spec f S a len l) y j) =
       inc (project spec f S a len h) (weights a (D.chi 2 p).val y) j := by
   intro u T inc
