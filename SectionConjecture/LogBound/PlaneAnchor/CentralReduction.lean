@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.CentralKernel
 import SectionConjecture.LogBound.PlaneAnchor.CentralIndependence
 import SectionConjecture.LogBound.PlaneAnchor.CentralFormsLift
 
@@ -40,7 +41,36 @@ identities before the final restriction. -/
 theorem prepare (W : S.Source d) (gen : Function.Injective (H.eval s₀)) :
     ∃ a : H.A, H.eval s₀ a ≠ 0 ∧
       ∀ {J : Hall} (r : W.Restriction J), IsUnit (r.p.ψ a) → Prepared r := by
-  sorry
+  classical
+  let : IsDomain H.A := Function.Injective.isDomain (H.eval s₀) gen
+  let K := FractionRing H.A
+  let φ := algebraMap H.A K
+  have htop : IsUnit (infinityTest (φ ∘ W.a)) := by
+    rw [← map_infinityTest, isUnit_iff_ne_zero]
+    have ne : H.eval s₀ (infinityTest W.a) ≠ 0 := by
+      rw [map_infinityTest]
+      exact (infinity_cut W.hd _ (homogeneous _)).mpr
+        ⟨W.node.monic.trans_ne one_ne_zero, W.node.infinity⟩
+    exact fun h => ne (by
+      rw [IsFractionRing.injective H.A K (h.trans (map_zero φ).symm), map_zero])
+  obtain ⟨m, ⟨F⟩⟩ := Adjoint.residue_frame (W.nodeMatrix φ htop) (lowLabels d)
+  have hrep (k : Fin m) := W.generic_representative gen (W.enough_attachments gen)
+    htop (F.W.col k) (by
+      ext i
+      change (W.nodeMatrix φ htop * F.W) i k = 0
+      rw [F.vanish]
+      rfl)
+  choose P Q D eqn using hrep
+  let b : W.KernelData φ htop m := ⟨F, P, Q, D, eqn⟩
+  obtain ⟨u, hu, hu'⟩ := W.kernel_away gen b
+  obtain ⟨v, hv, hv'⟩ := W.finite_chart gen
+  refine ⟨u * v, by rw [map_mul]; exact mul_ne_zero hu hv, ?_⟩
+  intro J r h
+  rw [map_mul, IsUnit.mul_iff] at h
+  obtain ⟨Z⟩ := hu' r h.1
+  intro B _ _ _ _ e
+  obtain ⟨U⟩ := hv' r h.2 e
+  exact ⟨U, Fin m, inferInstance, W.kernel_numerators r Z e⟩
 
 variable (r : W.Restriction J) {B : Type} [Fintype B] [DecidableEq B]
   [DecidableEq S.o] [DecidableEq S.a] (e : Rows S B ≃ FrameLabels d)
