@@ -82,8 +82,8 @@ theorem actions_of_fibre {Y : Cell (SchFT K)} {z : Geometry.R →+* K}
     have ha := (integral_iff (Geometry.F.cell.isCart_bc (Sp.map d)) (hu s)
       (b.b s) (m.b s) (hb s)).mpr (lat s)
     have hlat := (integral_iff hL (w s hs) (b.b s) (B s hs) hB).mp ha
-    have fits := CMGeometric.fibre_fits (K := K) (Y := Y) (z := z) (V := L)
-      x e (x := u s) (b.b s) (w s hs) (B s hs) hB d₀ hd₀ (V.P s) (hp s)
+    have fits : FitsPeriod (Sp.pt x) (B s hs) d₀ (V.P s) :=
+      @fibre_fits K _ Y z L x e (u s) (b.b s) (w s hs) (B s hs) hB d₀ hd₀ (V.P s) (hp s)
     obtain ⟨Q, eq, square, cmp⟩ := integral_comparison x D (B s hs) d₀ sq hlat (V.P s) fits
     rw [eq] at square cmp
     exact ⟨⟨Q, eq⟩, square, cmp⟩
