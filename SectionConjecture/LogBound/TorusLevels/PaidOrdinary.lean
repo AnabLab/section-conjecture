@@ -259,6 +259,74 @@ local notation "fixed" K:max i:max tag:max =>
 attribute [local instance] OAI.AlgebraicGeometry.ZilberPink.Tangent.Edge.current
 
 set_option maxHeartbeats 400000 in
+/-- **The paid charts at one slot, from its issue** (trchoice 348–425 and 407–421, trmark
+189–220 and 298–318, trcal 114–189): the step of `paidCharts_of_issues` at the slot
+`(ν, j, x₀, b)` of a day `s` of `IssuedDayCondition`, with the hypotheses of
+`paidCharts_of_issues` at the index `i`. -/
+theorem paidSlot_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
+    {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (k₀ i) J acc frames (levels i) (reserved i))
+    (atH : ∀ i, DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF i → Day i → Prop)
+    (issue : ∀ i ν alt (j : Test) (hj : j ≠ .H) l,
+      SeedEstimates.M5.PreparedIssue (((entries i).reading ν alt j hj (base₀ i).2.1).occ l)
+        (bandX i) (scalarX i))
+    (consts : ∀ i (ν : RQ) alt (j : Test), j ≠ .H →
+      Fin ((keys i).marks 0 ν alt) → SeedEstimates.M5.PairConstants)
+    (grid : ∀ i, letI := (y.V i).c.fuel.regular
+      letI := (y.V i).laws
+      OAI.AlgebraicGeometry.ZilberPink.Transport.PeriodCalibration.GridW
+        (SeedEstimates.retained (y.V i)) GridInputs.cap)
+    (i : ℕ)
+    (adm : ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
+      (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
+      SeedEstimates.M5.PairAdmission (issue i ν alt j hj (Fin.cast h l₁)) z₀
+        (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
+    (smp : letI := (y.V i).c.fuel.regular
+      letI := (y.V i).laws
+      ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
+        (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
+        SeedEstimates.M5.PairSample (issue i ν alt j hj (Fin.cast h l₁)) (y.V i) (grid i)
+          (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
+    (meas : ∀ s : Day i, ValidDay (chosen i) s →
+      IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
+        entries atH i s →
+      ∀ ν (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))),
+        letI := (y.V i).c.fuel.regular
+        letI := (y.V i).laws
+        let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
+        ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
+          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
+          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
+            (k₀ i) (v.σ i) →
+          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
+          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
+            (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
+          HEq σ (s.read ν j l₁) →
+          ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
+            rd.ψ = σ.ψ → HEq rd.W σ.W → HEq rd.phase σ.phase →
+            Nonempty (SeedEstimates.M5.PairMeasured (issue i ν (s.alt ν) j hj (Fin.cast h l₁))
+              (y.V i) (y.V i).c.fuel.ink (grid i)
+              (fixed (consts i ν (s.alt ν) j hj l₁) i (raw i ν (s.alt ν) j l₁)) rd
+              (nominated i (left i x₀))))
+    (s : Day i) (valid : ValidDay (chosen i) s)
+    (hday : IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+      chosen entries atH i s)
+    (ν : RQ) (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))) :
+    letI := (y.V i).c.fuel.regular
+    letI := (y.V i).laws
+    let l := (address s.layout.choose ν j 0).symm (x₀, b)
+    let t := (s.occ ν j l).data
+    t.B = A₁ (entry i ν j x₀ b) → HEq t.ι (ι (entry i ν j x₀ b)) →
+    ∃ p : SeedEstimates.ArchSlice.Paired (y.V i) (ι (entry i ν j x₀ b))
+        (y.V i).c.fuel.ink z₀ (η i)
+        J acc (v.σ i) H₁ (size (entry i ν j x₀ b)),
+      entryPrograms p.moving p.scalar = (s.read ν j l).programs (base₀ i).2.2.1 ∧
+      Nonempty (BandCharts y v systems width radius i fr.common (left i x₀) p
+        (PassiveWindows.allowance (δ / 100) Bc)) := by
+  sorry
+
+set_option maxHeartbeats 400000 in
 /-- **The paid charts from the issues of the ordinary occurrences** (trchoice 348–425 and
 407–421, trmark 189–220 and 298–318, trcal 114–189). For the day of
 `IssuedDayCondition`, assume for every ordinary issued occurrence its issue `issue`
@@ -318,37 +386,8 @@ theorem paidCharts_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
         entries atH) := by
   filter_upwards [adm, smp, meas] with i adm smp meas
   intro s valid hday _ ν j hj x₀ b
-  let regular := (y.V i).c.fuel.regular
-  let laws := (y.V i).laws
-  intro l t tB tι
-  obtain ⟨h, same⟩ := hday.1 ν j hj
-  have mk := SeedEstimates.ArchSlice.ReadingOrder.at_mark same l (s.read ν j l)
-    (valid.phases ν j hj l)
-  have hdat := mk.1
-  have σex := mk.2
-  have hz : address s.layout.choose ν j 0 l = (x₀, b) := Equiv.apply_symm_apply _ _
-  have hent : raw i ν (s.alt ν) j l = entry i ν j x₀ b := by
-    have e₀ := (valid.seats.2 ν j l).1
-    rw [hz] at e₀
-    exact e₀.symm
-  have hι : ∀ {e₁ e₂ : EntryPrograms (k₀ i) J acc}, e₁ = e₂ → HEq e₁.ι e₂.ι := by
-    rintro _ _ rfl
-    rfl
-  have rex := (issue i ν (s.alt ν) j hj (Fin.cast h l)).exists_read
-    σex.choose σex.choose_spec.2.1 (base₀ i).2.2.1
-  have m := Classical.choice (meas s valid hday ν j hj x₀ b h rfl rfl σex.choose σex.choose_spec.1
-    rex.choose rex.choose_spec.1 rex.choose_spec.2.1 rex.choose_spec.2.2.1)
-  have pr := PhysicalLayer.BandCharts.of_issue v fr.common (left i x₀) (P := radius)
-    (issue i ν (s.alt ν) j hj (Fin.cast h l)) (consts i ν (s.alt ν) j hj l)
-    (congrArg size hent) (grid i) (adm ν (s.alt ν) j hj l h) (smp ν (s.alt ν) j hj l h) m
-    ((issue i ν (s.alt ν) j hj (Fin.cast h l)).blocks_eq.symm.trans
-      ((congrArg EntryPrograms.B hdat).symm.trans tB))
-    ((issue i ν (s.alt ν) j hj (Fin.cast h l)).columns_heq.symm.trans
-      ((hι hdat).symm.trans tι))
-  refine ⟨pr.choose,
-    pr.choose_spec.1.trans (rex.choose_spec.2.2.2.symm.trans (σex.choose_spec.2.2 _).1.symm), ?_⟩
-  -- WIP: `exact pr.choose_spec.2` is correct but its elaboration hangs (being fixed).
-  sorry
+  exact paidSlot_of_issues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+    radius left right chosen entries atH issue consts grid i adm smp meas s valid hday ν j hj x₀ b
 
 set_option maxHeartbeats 400000 in
 /-- **The ordinary pick for the day of `IssuedDayCondition`** (trchoice 348–425 and 407–421,
