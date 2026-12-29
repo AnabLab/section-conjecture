@@ -6,6 +6,8 @@ updates:
       - "/.github/actions/publish-main"
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 14
     groups:
       action-pins:
         patterns:
