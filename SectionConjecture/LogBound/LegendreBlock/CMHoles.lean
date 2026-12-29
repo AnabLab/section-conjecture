@@ -130,12 +130,7 @@ theorem cm_request {k : Type} [Field k] [IsAlgClosed k] (c : k →+* A)
     cm_constant ρ T σ xb (c i) (by rw [← map_pow, hi, map_neg, map_one]),
     ht.union (cm_tests_finite u), Set.subset_union_left, Set.subset_union_right⟩
 
-variable (v : Reading ρ (entries T σ xb) base e τ)
-    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
-    (sub : lineTests (cmListed u) 1 ⊆ τ)
-
-include hu in
-theorem cm_clear :
+theorem cm_clear (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1) :
     generic ρ (entries T σ xb) 1 ∉
       generic ρ (entries T σ xb) '' (cmListed u : Set Pol) := by
   let g := generic ρ (entries T σ xb)
@@ -151,18 +146,22 @@ theorem cm_clear :
   · exact clear T σ xb ρ ⟨x, hx, eq⟩
 
 /-- The enlarged central punctured line uses precisely the same reading. -/
-def cmLine : PuncturedLineData B :=
+def cmLine (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
+    (sub : lineTests (cmListed u) 1 ⊆ τ) : PuncturedLineData B :=
   v.line (cmListed u) 1 (cm_clear u hu) sub
 
-def cmRoot : B := MvPolynomial.eval₂Hom base v.coord u
+def cmRoot (v : Reading ρ (entries T σ xb) base e τ) (u : Pol) : B := MvPolynomial.eval₂Hom base v.coord u
 
-include hu in
-theorem cmRoot_sq : cmRoot v u ^ 2 = -1 := by
+theorem cmRoot_sq (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1) : cmRoot v u ^ 2 = -1 := by
   apply v.ambient_injective
   rw [map_pow, cmRoot, v.ambient_eval, map_neg, map_one]
   exact hu
 
-theorem cm_holes_eq :
+theorem cm_holes_eq (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
+    (sub : lineTests (cmListed u) 1 ⊆ τ) :
     ((cmLine v u hu sub).holes : Set B) =
       insert (cmRoot v u) (insert (-cmRoot v u) ((line v (cm_sub u sub)).holes : Set B)) := by
   change (↑((cmListed u).image (MvPolynomial.eval₂Hom base v.coord)) : Set B) =
@@ -174,7 +173,8 @@ theorem cm_holes_eq :
 
 /-- The three original constant labels and all moving labels on the
 central line differ from either extra section. -/
-theorem old_not_cm (ht : lineTests (listed h d r J A) 1 ⊆ τ)
+theorem old_not_cm (v : Reading ρ (entries T σ xb) base e τ)
+    (ht : lineTests (listed h d r J A) 1 ⊆ τ)
     (a : B) (ha : a ∈ (line v ht).holes) : a ^ 2 ≠ -1 := by
   have hm : a ∈ Set.range (value (hole v)) := by rw [label_range v ht]; exact ha
   obtain ⟨l, rfl⟩ := hm
@@ -182,16 +182,18 @@ theorem old_not_cm (ht : lineTests (listed h d r J A) 1 ⊆ τ)
   have he := congrArg (Reading.ambient e) eq
   rw [map_pow, map_neg, map_one] at he
   rcases l with _ | ⟨(_ | _) | p⟩
-  · norm_num [value] at he
-  · norm_num [value] at he
-  · norm_num [value] at he
+  · norm_num [value, map_ofNat] at he
+  · norm_num [value, map_ofNat] at he
+  · norm_num [value, map_ofNat] at he
   · change Reading.ambient e (hole v p) ^ 2 = -1 at he
     rw [hole_eq] at he
     exact pole_not_cm S p (σ.injective (by rw [map_pow, map_neg, map_one]; exact he))
 
 /-- Both CM sections and the original Legendre holes are on the same
 central line before choosing any of the marked paths. -/
-theorem cm_holes [Nontrivial B] :
+theorem cm_holes [Nontrivial B] (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
+    (sub : lineTests (cmListed u) 1 ⊆ τ) :
     Holes (cmLine v u hu sub) (coord v) ∧
     cmRoot v u ∈ (cmLine v u hu sub).holes ∧ -cmRoot v u ∈ (cmLine v u hu sub).holes ∧
     cmRoot v u ^ 2 = -1 := by
@@ -211,10 +213,12 @@ theorem cm_holes [Nontrivial B] :
   exact ⟨(holes v (cm_sub u sub)).map_into (RingHom.id B) _ aux add, pos, neg,
     cmRoot_sq v u hu⟩
 
-include hu in
 /-- The old sections and the two scalar punctures do not collide on
 any complex fibre of the test spread. -/
-theorem cm_old_clear [Nontrivial B] (f : B →+* ℂ) (a : B)
+theorem cm_old_clear [Nontrivial B] (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
+    (sub : lineTests (cmListed u) 1 ⊆ τ)
+    (f : B →+* ℂ) (a : B)
     (ha : a ∈ (line v (cm_sub u sub)).holes) : f a ^ 2 ≠ -1 := by
   obtain ⟨_, pos, neg, sq⟩ := cm_holes v u hu sub
   have hm : a ∈ ((cmLine v u hu sub).holes : Set B) := by
@@ -274,7 +278,10 @@ private theorem moving_pair {R : Type} [CommRing R] [IsDomain B]
 /-- Enlarge both lines on the original zero section. The output maps
 still read each moving coordinate as before, and the new hole pair is
 present on the same domain as all those coordinates. -/
-theorem cm_domain_line {N k : Type} [CommRing N] [Field k] {g : ℕ} [IsDomain B]
+theorem cm_domain_line (v : Reading ρ (entries T σ xb) base e τ)
+    (u : Pol) (hu : generic ρ (entries T σ xb) u ^ 2 = -1)
+    (sub : lineTests (cmListed u) 1 ⊆ τ)
+    {N k : Type} [CommRing N] [Field k] {g : ℕ} [IsDomain B]
     (a : MvPolynomial (Fin g) k →+* B) (ha : a.Etale)
     (p : B[X] →+* N) (hp : p.Etale) (q : N →+* B) (hq : q.comp p = evalRingHom 0)
     (Y : Fin h → N) (eq : ∀ i, q (Y i) = coord v i) :
