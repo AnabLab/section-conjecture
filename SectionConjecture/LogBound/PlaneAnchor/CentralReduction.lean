@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.PlaneAnchor.CentralForms
+import SectionConjecture.LogBound.PlaneAnchor.CentralIndependence
 
 /-!
 # The central de Rham comparison for the labelled pencil
@@ -55,16 +55,16 @@ theorem realize [Geo.Comparison] :
     ∃ T : Matrix M.c κ J.A, Realizes M U Z T := by
   sorry
 
-/-- Reserved: oai-miner. An exact affine form yields a primitive with
+/-- An exact affine form yields a primitive with
 equal values on the two branches of each self-node, and a common
 value at every attachment. Extend it constantly to the line and
-descend through the finite plane projection by the first jet test.
+descend through the finite plane projection.
 The tangent derivative of the descended polynomial is the numerator
 modulo the plane equation, so adjoint independence kills the vector. -/
 theorem independent [Geo.Comparison] (T : Matrix M.c κ J.A)
     (h : Realizes M U Z T) (s : J.Mark) :
-    Function.Injective (T.map (J.eval s)).mulVec := by
-  sorry
+    Function.Injective (T.map (J.eval s)).mulVec :=
+  independent_of_affine r e M U Z T h s
 
 end PlaneSpread.Source
 
