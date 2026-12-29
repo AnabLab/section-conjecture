@@ -115,6 +115,20 @@ theorem atBoth_cost (c' : PriceCert v (movingTerms) menu.scalar) (V : ℕ → ϑ
       A.geom + 4 + V N x.1 ≤ A.amount x :=
   add_le_add (M.atCount_cost menu c' x) (le_max_right _ _)
 
+/-- Reserve the origin contribution once on a nonempty original
+fibre. Adding the moved ink to the table preserves that reservation. -/
+theorem atBoth_origin (c' : PriceCert v (movingTerms) menu.scalar) (V : ℕ → ϑ → ℝ)
+    (h : Nonempty (ϑ × Sol r.P.zeroPoint (r.P.Cover Bᵣ.ring))) :
+    let N := c'.quote.reservation.count
+    let A := M.onProduct c' (M.atBoth menu v N V).list menu.depth
+      (F.clock_order N menu.list.bottom.val)
+      M.seed_discs.choose M.seed_discs.choose_spec.1
+    ∃ x, A.inverse + (A.pool : ℝ) +
+      (Radial.archRate ⟨p, Fact.out⟩ A.coeff (A.expansion + M.site.Q.rule.D) + 4) +
+      A.geom + 4 ≤ A.amount x := by
+  obtain ⟨x, hx⟩ := M.atCount_origin menu c' h
+  exact ⟨x, hx.trans (le_add_of_nonneg_right (le_max_left 0 (V c'.quote.reservation.count x.1)))⟩
+
 /-- The prepared price with a common rank for the two lists.
 The scalar probe order is bounded before a point is observed. -/
 inductive BothLists : ∀ {st : SourceTerms} {tf : ScalarFormats}

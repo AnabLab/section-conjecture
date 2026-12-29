@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.InfinityCut
+import SectionConjecture.LogBound.PlaneAnchor.NodalForm
 import Mathlib.FieldTheory.Separable
 
 /-!
@@ -142,5 +143,45 @@ theorem attachment_count {d : ℕ} (F : MvPolynomial (Fin 3) ℂ)
   apply node z hz
   rw [h22, hd]
   ring
+
+/-- A form in which every monomial contains `y` vanishes on the joining line, and so does its
+derivative along the line. -/
+private theorem vanish_on_line {d : ℕ} {a : Terms d → ℂ}
+    (line : ∀ t : Terms d, t.val 0 = 0 → a t = 0) (v : Fin 3 → ℂ) (hv : v 0 = 0) :
+    eval v (form a) = 0 ∧ eval v (pderiv 2 (form a)) = 0 := by
+  simp only [form, map_sum]
+  constructor <;> refine Finset.sum_eq_zero fun t _ => ?_
+  · by_cases ht : t.val 0 = 0
+    · simp [line t ht]
+    · simp [eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_three, hv, zero_pow ht]
+  · by_cases ht : t.val 0 = 0
+    · simp [line t ht]
+    · simp [pderiv_monomial, eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_three, hv,
+        zero_pow ht]
+
+/-- The labels on the joining line `y = 0`, which is a component of the curve, are the `d - 1`
+points where the line meets the other component. -/
+theorem NodalForm.card_line {d : ℕ} {N : Type} {a : Terms d → ℂ} {v : N → Fin 3 → ℂ}
+    (h : NodalForm a v) (hv : Function.Injective v)
+    (line : ∀ t : Terms d, t.val 0 = 0 → a t = 0) [Fintype {e // v e 0 = 0}] :
+    Fintype.card {e // v e 0 = 0} = d - 1 := by
+  have vec (e : {e // v e 0 = 0}) : v e = ![0, 1, v e 2] := by
+    funext i
+    fin_cases i
+    exacts [e.2, h.affine e, rfl]
+  have off (z : ℂ) (hz : eval ![0, 1, z] (pderiv 0 (form a)) = 0) : ∃ e, v e = ![0, 1, z] :=
+    h.off z 0 (vanish_on_line line _ rfl).1 hz (vanish_on_line line _ rfl).2
+  refine attachment_count (form a) (homogeneous a) (fun z => (vanish_on_line line _ rfl).1)
+    (h.infinity 0 (vanish_on_line line _ rfl).1) (fun z hz => ?_) (fun e => v e 2) ?_ fun z => ?_
+  · obtain ⟨e, he⟩ := off z hz
+    exact he ▸ (h.node e).2.2.2.2
+  · intro e e' eq
+    exact Subtype.ext (hv ((vec e).trans ((congrArg (fun z => ![0, 1, z]) eq).trans (vec e').symm)))
+  · constructor
+    · intro hz
+      obtain ⟨e, he⟩ := off z hz
+      exact ⟨⟨e, congrFun he 0⟩, congrFun he 2⟩
+    · rintro ⟨e, rfl⟩
+      exact vec e ▸ (h.node e).2.1
 
 end SectionConjecture.LogBound.PlaneAnchor.PlaneEquation
