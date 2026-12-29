@@ -304,7 +304,7 @@ structure IssuePackage (pr : IssuePair m₀ ins columns ξc Ce pts (rq := rq) (a
   same : pairPhysical m₀ ins ξc refs Ce pts bs rc ac = pr.pair
 
 variable (lifts : ℕ+) {Fare : ℝ → Type 1} (invoice : PaymentTest m₀ ins ξc refs Fare)
-    (origin : PageOrigin (F := F) ins columns)
+    (origin : PageOrigin (F := F) ins columns) (trial : PageTest m₀ ins ξc refs)
 
 set_option quotPrecheck false in
 /- The type of a family of issues: an issue at some packets, requests and alternatives
@@ -326,6 +326,14 @@ the issue, where there is one. -/
 def bookOf (pairs : Pairs) : Assignments m₀ ins columns ξc :=
   fun {_ _ _ hi _} Ce pts ν alt =>
     (pairs (hi := hi) Ce pts ν alt).map fun pr => (pr.page, pr.pair.toPhysicalIssue)
+
+set_option maxHeartbeats 400000 in
+/-- **The installation test of the issues**: the page assignment read from the issues,
+and the trial test `trial` on the replayed day. -/
+def checkedAssignment (pairs : Pairs) : PageTest m₀ ins ξc refs :=
+  fun {_ _ _ _ _} Ce pts {_ _ _ _ _ _} bs rc ac =>
+    checkAssignment m₀ ins columns ξc refs (bookOf m₀ ins columns ξc pairs) origin
+      Ce pts bs rc ac ∧ trial Ce pts bs rc ac
 
 variable (Inputs : ∀ {j : ℕ} {b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
       {i : ℕ} {hi : b.plan.threshold ≤ i}
@@ -363,7 +371,7 @@ set_option maxHeartbeats 400000 in
 /-- **The replay of an issue at every length.** For every request and alternative and
 every issue with the inputs `Inputs`, the bound and the prices are chosen before the
 length. From some length on there is a day package of the issue that is controlled by
-the bound and carries the invoice. -/
+the bound, carries the invoice and passes the trial test. -/
 def IssueReplay (j i : ℕ) : Prop :=
   ∀ w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
     w₀.OnPacket (ins.books j) G₁ b → ins.Prepared j w₀ G₁ b →
@@ -385,19 +393,18 @@ def IssueReplay (j i : ℕ) : Prop :=
           ∀ᶠ n in atTop, ∀ hn : rawStart b hi P T j₀ ≤ n,
             ∃ pk : IssuePackage m₀ ins columns ξc refs Ce pts pr T (z.δ / 100) n j₀,
               Controlled m₀ ins ξc refs Ce pts pk.bs pk.rc d ∧
-              invoice Ce pts pk.bs pk.rc pk.ac hn d prices
+              invoice Ce pts pk.bs pk.rc pk.ac hn d prices ∧ trial Ce pts pk.bs pk.rc pk.ac
 
 set_option maxHeartbeats 400000 in
 /-- **The H issue from the issues and their replay** (trchoice 371–425, trmark
 298–332). Take a family of issues which has a registered issue with the inputs `Inputs`
 at every admitted stage, and the replay of every issue with these inputs. Then `IssueAt`
 holds for the page assignment read from the issues, with the physical issue of each
-issue. -/
+issue, and the installation test is the page assignment together with the trial test. -/
 theorem issueAt_of_pairs (pairs : Pairs) {j i : ℕ}
     (admitted : IssueAdmitted m₀ ins columns ξc refs origin Inputs pairs j i)
-    (replay : IssueReplay m₀ ins columns ξc refs lifts invoice Inputs j i) :
-    IssueAt m₀ ins ξc refs lifts
-      (checkAssignment m₀ ins columns ξc refs (bookOf m₀ ins columns ξc pairs) origin)
+    (replay : IssueReplay m₀ ins columns ξc refs lifts invoice trial Inputs j i) :
+    IssueAt m₀ ins ξc refs lifts (checkedAssignment m₀ ins columns ξc refs origin trial pairs)
       invoice j i := by
   intro w₀ G₁ b packet prepared hi stage accurate P Ce pts spread T
   choose pr hpr reg inp using admitted w₀ G₁ b packet prepared hi stage accurate P Ce pts
@@ -407,11 +414,11 @@ theorem issueAt_of_pairs (pairs : Pairs) {j i : ℕ}
     replay w₀ G₁ b packet prepared hi stage accurate P Ce pts j₀ ν alt (pr ν alt) (inp ν alt)
   refine ⟨d, prices, ?_⟩
   filter_upwards [tail] with n day hn
-  obtain ⟨pk, ctrl, bill⟩ := day hn
+  obtain ⟨pk, ctrl, bill, tri⟩ := day hn
   have phys : physical m₀ ins ξc Ce pts pk.bs refs pk.rc pk.ac =
       (pr ν alt).pair.toPhysicalIssue :=
     congrArg PhysicalPair.toPhysicalIssue pk.same
-  refine ⟨?_, phys, ctrl, bill⟩
+  refine ⟨⟨?_, tri⟩, phys, ctrl, bill⟩
   have r := reg ν alt pk.rc.late pk.rc.ready
   unfold IssuePair.Registered at r
   rw [← pk.same] at r
