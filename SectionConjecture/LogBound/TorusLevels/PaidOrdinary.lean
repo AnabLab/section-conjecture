@@ -259,28 +259,9 @@ local notation "fixed" K:max i:max tag:max =>
 attribute [local instance] OAI.AlgebraicGeometry.ZilberPink.Tangent.Edge.current
 
 set_option maxHeartbeats 400000 in
-/-- **The paid charts at one slot, from its issue** (trchoice 348–425 and 407–421, trmark
-189–220 and 298–318, trcal 114–189): the step of `paidCharts_of_issues` at the slot
-`(ν, j, x₀, b)` of a day `s` of `IssuedDayCondition`, with the hypotheses of
-`paidCharts_of_issues` at the index `i`.
-
-Route of the proof (an attempt checked up to the last step):
-* from `hday.1 ν j hj`, the count equation `h` and the equality `same` of the reading orders;
-  then `ReadingOrder.at_mark same l (s.read ν j l) (valid.phases ν j hj l)` gives the data
-  equality and a reading `σ` of the issued occurrence `Fin.cast h l`;
-* `raw i ν (s.alt ν) j l = entry i ν j x₀ b` from `valid.seats` and `address … l = (x₀, b)`;
-* `(issue …).exists_read` at `σ` gives `rd`, and `meas … h rfl rfl σ …` the measured inputs;
-* `PhysicalLayer.BandCharts.of_issue` at the issue, `consts`, `adm`, `smp` and the measured
-  inputs gives the pair `pr`, with blocks and columns from `blocks_eq` and `columns_heq`;
-* the programs equality is `pr`'s, through `rd` and `σ` (`Read.prepared_eq`, `at_mark`).
-
-Notes: the band charts of `pr` and of the goal are the abbreviation `BandCharts` at five
-arguments written differently (the lists `a`, two proofs, `ε` and `ρ`). Each pair is quickly
-defeq, but `exact` compares the unfolded abbreviations and does not finish; compare the
-arguments instead (`convert … using 2 <;> rfl`). As a separate declaration,
-`obtain ⟨h, same⟩ := hday.1 ν j hj` reached the heartbeat limit; `have one := hday.1 ν j hj`
-with `one.choose_spec`, keeping `one.choose` implicit, avoids eliminating the day. -/
-theorem paidSlot_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+/-- The ordinary slot at its issued address, with both charts on the original split. -/
+def PaidSlotFromIssues : Prop :=
+  ∀ {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
     {reserved : ∀ _ : ℕ, _}
     (entries : ∀ i, (original i).IssuedEntries (k₀ i) J acc frames (levels i) (reserved i))
@@ -329,7 +310,7 @@ theorem paidSlot_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     (s : Day i) (valid : ValidDay (chosen i) s)
     (hday : IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
       chosen entries atH i s)
-    (ν : RQ) (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))) :
+    (ν : RQ) (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))),
     letI := (y.V i).c.fuel.regular
     letI := (y.V i).laws
     let l := (address s.layout.choose ν j 0).symm (x₀, b)
@@ -340,8 +321,88 @@ theorem paidSlot_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
         J acc (v.σ i) H₁ (size (entry i ν j x₀ b)),
       entryPrograms p.moving p.scalar = (s.read ν j l).programs (base₀ i).2.2.1 ∧
       Nonempty (BandCharts y v systems width radius i fr.common (left i x₀) p
-        (PassiveWindows.allowance (δ / 100) Bc)) := by
+        (PassiveWindows.allowance (δ / 100) Bc))
+
+set_option maxHeartbeats 400000 in
+/-- **The paid charts at one slot, from its issue** (trchoice 348–425 and 407–421, trmark
+189–220 and 298–318, trcal 114–189): the step of `paidCharts_of_issues` at the slot
+`(ν, j, x₀, b)` of a day `s` of `IssuedDayCondition`, with the hypotheses of
+`paidCharts_of_issues` at the index `i`.
+
+Route of the proof (an attempt checked up to the last step):
+* from `hday.1 ν j hj`, the count equation `h` and the equality `same` of the reading orders;
+  then `ReadingOrder.at_mark same l (s.read ν j l) (valid.phases ν j hj l)` gives the data
+  equality and a reading `σ` of the issued occurrence `Fin.cast h l`;
+* `raw i ν (s.alt ν) j l = entry i ν j x₀ b` from `valid.seats` and `address … l = (x₀, b)`;
+* `(issue …).exists_read` at `σ` gives `rd`, and `meas … h rfl rfl σ …` the measured inputs;
+* `PhysicalLayer.BandCharts.of_issue` at the issue, `consts`, `adm`, `smp` and the measured
+  inputs gives the pair `pr`, with blocks and columns from `blocks_eq` and `columns_heq`;
+* the programs equality is `pr`'s, through `rd` and `σ` (`Read.prepared_eq`, `at_mark`).
+
+Notes: the band charts of `pr` and of the goal are the abbreviation `BandCharts` at five
+arguments written differently (the lists `a`, two proofs, `ε` and `ρ`). Each pair is quickly
+defeq, but `exact` compares the unfolded abbreviations and does not finish; compare the
+arguments instead (`convert … using 2 <;> rfl`). As a separate declaration,
+`obtain ⟨h, same⟩ := hday.1 ν j hj` reached the heartbeat limit; `have one := hday.1 ν j hj`
+with `one.choose_spec`, keeping `one.choose` implicit, avoids eliminating the day. -/
+theorem paidSlot_of_issues :
+    PaidSlotFromIssues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+      (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+      (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen := by
   sorry
+
+set_option maxHeartbeats 400000 in
+/-- The issue, admission, sample and measured data shared by the two conclusions about
+an ordinary day. Both conclusions use the same entries and the same H condition. -/
+def FromOrdinaryIssues (goal : (∀ i, Day i → Prop) → Prop) : Prop :=
+  ∀ {Sd : Type} {hall : Sd → MarkedSystems.Hall}
+    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
+    {reserved : ∀ _ : ℕ, _}
+    (entries : ∀ i, (original i).IssuedEntries (k₀ i) J acc frames (levels i) (reserved i))
+    (atH : ∀ i, DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF i → Day i → Prop)
+    (issue : ∀ i ν alt (j : Test) (hj : j ≠ .H) l,
+      SeedEstimates.M5.PreparedIssue (((entries i).reading ν alt j hj (base₀ i).2.1).occ l)
+        (bandX i) (scalarX i))
+    (consts : ∀ i (ν : RQ) alt (j : Test), j ≠ .H →
+      Fin ((keys i).marks 0 ν alt) → SeedEstimates.M5.PairConstants)
+    (grid : ∀ i, letI := (y.V i).c.fuel.regular
+      letI := (y.V i).laws
+      OAI.AlgebraicGeometry.ZilberPink.Transport.PeriodCalibration.GridW
+        (SeedEstimates.retained (y.V i)) GridInputs.cap)
+    (adm : ∀ᶠ i in y.L.toFilter, ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
+      (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
+      SeedEstimates.M5.PairAdmission (issue i ν alt j hj (Fin.cast h l₁)) z₀
+        (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
+    (smp : ∀ᶠ i in y.L.toFilter, letI := (y.V i).c.fuel.regular
+      letI := (y.V i).laws
+      ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
+        (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
+        SeedEstimates.M5.PairSample (issue i ν alt j hj (Fin.cast h l₁)) (y.V i) (grid i)
+          (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
+    (meas : ∀ᶠ i in y.L.toFilter, ∀ s : Day i, ValidDay (chosen i) s →
+      IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
+        entries atH i s →
+      ∀ ν (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))),
+        letI := (y.V i).c.fuel.regular
+        letI := (y.V i).laws
+        let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
+        ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
+          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
+          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
+            (k₀ i) (v.σ i) →
+          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
+          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
+            (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
+          HEq σ (s.read ν j l₁) →
+          ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
+            rd.ψ = σ.ψ → HEq rd.W σ.W → HEq rd.phase σ.phase →
+            Nonempty (SeedEstimates.M5.PairMeasured (issue i ν (s.alt ν) j hj (Fin.cast h l₁))
+              (y.V i) (y.V i).c.fuel.ink (grid i)
+              (fixed (consts i ν (s.alt ν) j hj l₁) i (raw i ν (s.alt ν) j l₁)) rd
+              (nominated i (left i x₀)))),
+    goal
+      (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
+        entries atH)
 
 set_option maxHeartbeats 400000 in
 /-- **The paid charts from the issues of the ordinary occurrences** (trchoice 348–425 and
@@ -351,120 +412,47 @@ set_option maxHeartbeats 400000 in
 bounds `adm` and sample estimates `smp` at the grid `grid`, and, at every slot of an
 admissible day, the measured inputs `meas` of the reading of the issued occurrence that is
 the day's reading, at the nominated point of the slot. Then the paid charts hold. -/
-theorem paidCharts_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
-    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
-    {reserved : ∀ _ : ℕ, _}
-    (entries : ∀ i, (original i).IssuedEntries (k₀ i) J acc frames (levels i) (reserved i))
-    (atH : ∀ i, DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF i → Day i → Prop)
-    (issue : ∀ i ν alt (j : Test) (hj : j ≠ .H) l,
-      SeedEstimates.M5.PreparedIssue (((entries i).reading ν alt j hj (base₀ i).2.1).occ l)
-        (bandX i) (scalarX i))
-    (consts : ∀ i (ν : RQ) alt (j : Test), j ≠ .H →
-      Fin ((keys i).marks 0 ν alt) → SeedEstimates.M5.PairConstants)
-    (grid : ∀ i, letI := (y.V i).c.fuel.regular
-      letI := (y.V i).laws
-      OAI.AlgebraicGeometry.ZilberPink.Transport.PeriodCalibration.GridW
-        (SeedEstimates.retained (y.V i)) GridInputs.cap)
-    (adm : ∀ᶠ i in y.L.toFilter, ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
-      (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
-      SeedEstimates.M5.PairAdmission (issue i ν alt j hj (Fin.cast h l₁)) z₀
-        (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
-    (smp : ∀ᶠ i in y.L.toFilter, letI := (y.V i).c.fuel.regular
-      letI := (y.V i).laws
-      ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
-        (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
-        SeedEstimates.M5.PairSample (issue i ν alt j hj (Fin.cast h l₁)) (y.V i) (grid i)
-          (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
-    (meas : ∀ᶠ i in y.L.toFilter, ∀ s : Day i, ValidDay (chosen i) s →
-      IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
-        entries atH i s →
-      ∀ ν (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))),
-        letI := (y.V i).c.fuel.regular
-        letI := (y.V i).laws
-        let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
-        ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
-          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
-          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
-            (k₀ i) (v.σ i) →
-          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
-          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
-            (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
-          HEq σ (s.read ν j l₁) →
-          ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
-            rd.ψ = σ.ψ → HEq rd.W σ.W → HEq rd.phase σ.phase →
-            Nonempty (SeedEstimates.M5.PairMeasured (issue i ν (s.alt ν) j hj (Fin.cast h l₁))
-              (y.V i) (y.V i).c.fuel.ink (grid i)
-              (fixed (consts i ν (s.alt ν) j hj l₁) i (raw i ν (s.alt ν) j l₁)) rd
-              (nominated i (left i x₀)))) :
-    PaidCharts design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+theorem paidCharts_of_issues :
+    FromOrdinaryIssues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
       (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
       (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen
-      (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
-        entries atH) := by
-  filter_upwards [adm, smp, meas] with i adm smp meas
-  intro s valid hday _ ν j hj x₀ b
-  exact paidSlot_of_issues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
-    radius left right chosen entries atH issue consts grid i adm smp meas s valid hday ν j hj x₀ b
+      (PaidCharts design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+        (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+        (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen) := by
+  intro Sd hall frames levels reserved entries atH issue consts grid adm smp meas
+  have pay := paidSlot_of_issues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+    (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+    (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen
+    (Sd := Sd) (hall := hall) (frames := frames) (levels := levels) (reserved := reserved)
+    entries atH issue consts grid
+  unfold PaidCharts
+  exact (adm.and (smp.and meas)).mono fun i ok s valid hday _ =>
+    pay i ok.1 ok.2.1 ok.2.2 s valid hday
 
 set_option maxHeartbeats 400000 in
 /-- **The ordinary pick for the day of `IssuedDayCondition`** (trchoice 348–425 and 407–421,
 trmark 189–220): from the issues of the ordinary occurrences, as in `paidCharts_of_issues`,
 the chosen ordinary seat of every slot carries a moving entry with the exact program
 equality. -/
-theorem ordinaryPick_of_issues {Sd : Type} {hall : Sd → MarkedSystems.Hall}
-    {frames : ∀ s, MarkedCharts.SeedFrames (hall s)} {levels : ∀ _ : ℕ, _}
-    {reserved : ∀ _ : ℕ, _}
-    (entries : ∀ i, (original i).IssuedEntries (k₀ i) J acc frames (levels i) (reserved i))
-    (atH : ∀ i, DayChoice design₀ φ₀ q u₀ (fr := fr) (n := n) vT sF i → Day i → Prop)
-    (issue : ∀ i ν alt (j : Test) (hj : j ≠ .H) l,
-      SeedEstimates.M5.PreparedIssue (((entries i).reading ν alt j hj (base₀ i).2.1).occ l)
-        (bandX i) (scalarX i))
-    (consts : ∀ i (ν : RQ) alt (j : Test), j ≠ .H →
-      Fin ((keys i).marks 0 ν alt) → SeedEstimates.M5.PairConstants)
-    (grid : ∀ i, letI := (y.V i).c.fuel.regular
-      letI := (y.V i).laws
-      OAI.AlgebraicGeometry.ZilberPink.Transport.PeriodCalibration.GridW
-        (SeedEstimates.retained (y.V i)) GridInputs.cap)
-    (adm : ∀ᶠ i in y.L.toFilter, ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
-      (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
-      SeedEstimates.M5.PairAdmission (issue i ν alt j hj (Fin.cast h l₁)) z₀
-        (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
-    (smp : ∀ᶠ i in y.L.toFilter, letI := (y.V i).c.fuel.regular
-      letI := (y.V i).laws
-      ∀ ν alt (j : Test) (hj : j ≠ .H) l₁
-        (h : ((keys i).marks 0 ν alt : ℕ) = (original i).table.marks 0 ν alt),
-        SeedEstimates.M5.PairSample (issue i ν alt j hj (Fin.cast h l₁)) (y.V i) (grid i)
-          (fixed (consts i ν alt j hj l₁) i (raw i ν alt j l₁)))
-    (meas : ∀ᶠ i in y.L.toFilter, ∀ s : Day i, ValidDay (chosen i) s →
-      IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
-        entries atH i s →
-      ∀ ν (j : Test) (hj : j ≠ .H) (x₀ : fr.Γ i) (b : Fin (n i ν (decide (j = .H)))),
-        letI := (y.V i).c.fuel.regular
-        letI := (y.V i).laws
-        let l₁ := (address s.layout.choose ν j 0).symm (x₀, b)
-        ∀ (h : ((keys i).marks 0 ν (s.alt ν) : ℕ) = (original i).table.marks 0 ν (s.alt ν))
-          {ℓ' : HodgeBounds.FourierGates.PrescribedBranch ℂ} {S},
-          ℓ' = SeedEstimates.ArchSlice.issuedBranch (base₀ i).2.2.1 (s.orders ν j) s.depths
-            (k₀ i) (v.σ i) →
-          S = ((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).route.S →
-          ∀ (σ : SeedEstimates.ArchSlice.ReadAt
-            (((entries i).reading ν (s.alt ν) j hj (base₀ i).2.1).occ (Fin.cast h l₁)) ℓ' S),
-          HEq σ (s.read ν j l₁) →
-          ∀ rd : (issue i ν (s.alt ν) j hj (Fin.cast h l₁)).Read ℓ' (base₀ i).2.2.1 S,
-            rd.ψ = σ.ψ → HEq rd.W σ.W → HEq rd.phase σ.phase →
-            Nonempty (SeedEstimates.M5.PairMeasured (issue i ν (s.alt ν) j hj (Fin.cast h l₁))
-              (y.V i) (y.V i).c.fuel.ink (grid i)
-              (fixed (consts i ν (s.alt ν) j hj l₁) i (raw i ν (s.alt ν) j l₁)) rd
-              (nominated i (left i x₀)))) :
-    OrdinaryPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h (pB := pB)
-      (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+theorem ordinaryPick_of_issues :
+    FromOrdinaryIssues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
+      (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
       (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen
-      (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
-        entries atH) :=
-  ordinary_of_charts design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h (pB := pB)
-    radius left right chosen _
-    (paidCharts_of_issues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB)
-      radius left right chosen entries atH issue consts grid adm smp meas)
+      (OrdinaryPick design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h (pB := pB)
+        (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+        (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen) := by
+  intro Sd hall frames levels reserved entries atH issue consts grid adm smp meas
+  have paid := paidCharts_of_issues design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v
+    (pB := pB)
+    (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+    (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen
+    (Sd := Sd) (hall := hall) (frames := frames) (levels := levels) (reserved := reserved)
+    entries atH issue consts grid adm smp meas
+  exact ordinary_of_charts design₀ origin φ₀ q u₀ M y book mode refineAtIndex raw v h (pB := pB)
+    (D₁ := D₁) (n := n) (entry := entry) (J := J) (δ := δ) (Bc := Bc)
+    (ι := ι) (H₁ := H₁) (η := η) (size := size) radius left right chosen
+    (IssuedDayCondition design₀ φ₀ q u₀ M y book mode refineAtIndex raw v (pB := pB) chosen
+      entries atH) paid
 
 end Admissible
 end PriceSequence
