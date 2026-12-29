@@ -30,7 +30,7 @@ private theorem rim_density_continuous (W : C.Window F y r) (hu : ‖u‖ ≤ r)
     {A : (S × G × ℂ) × ℂ × ℂ → ℂ} (hA : Continuous fun z => A (y, z)) :
     ContinuousOn (fun t => spin * C.density A (y, traverse u v spin t)) (Set.Icc 0 1) := by
   let q := fun t : ℝ => (y, traverse u v spin t)
-  have hq : Continuous q := by unfold q traverse; fun_prop
+  have hq : Continuous q := by unfold q Node.traverse; fun_prop
   simp only [Chart.density, Node.density, div_one]
   intro t ht
   obtain ⟨_, hx, hy⟩ := traverse_bounds u v spin (by simp [spin]) ht

@@ -43,6 +43,7 @@ variable (k : C(F.fibre y, (model a).sft.pt (Sp.pt χ)))
   (rep : ∀ z, PSpace.Rep ((model a).incl (k z)) ![z.val.2, 1, z.val.1])
 
 include rep in
+omit [IsNoetherianRing R] in
 private theorem rim_injective : Function.Injective (fun z => (model a).incl (k z)) := by
   have norm (z : F.fibre y) (j : Fin 3) :
       PSpace.normVec 1 ((model a).incl (k z)) j = ![z.val.2, 1, z.val.1] j := by

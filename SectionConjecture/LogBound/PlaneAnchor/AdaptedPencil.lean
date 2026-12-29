@@ -433,7 +433,9 @@ private theorem waist_comparison {p : G → ℤ} (a : PencilRays r L V p)
     refine ⟨n, fun hn => waist_nonzero (a.change s) (.inl i)
       (fun k => (row k).symm.trans (zero hn k)), fun k => ?_⟩
     rw [per, Matrix.mul_apply]
-    simpa only [row, Matrix.map_apply] using read k
+    refine Eq.trans ?_ (read k)
+    exact Finset.sum_congr rfl fun j _ => congrArg
+      (fun x : ℚ => φ x * (L.measured W.hd m lat u).matrix ((a.ray s).lift t) j k) (row j).symm
 
 set_option maxHeartbeats 400000 in
 include hq hb per in

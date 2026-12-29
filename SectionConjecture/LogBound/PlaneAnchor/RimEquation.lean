@@ -21,6 +21,29 @@ open OAI.AlgebraicGeometry.ZilberPink.Transport (splice)
 
 variable {d : ℕ}
 
+private theorem differentiable_polynomial {T : Type} [NormedAddCommGroup T] [NormedSpace ℂ T]
+    (c : T → Terms d → ℂ) (y : T) (z : ℂ × ℂ)
+    (hc : ∀ i, AnalyticAt ℂ (fun t => c t i) y) :
+    DifferentiableAt ℂ (fun t : T × ℂ × ℂ =>
+      eval ![t.2.2, 1, t.2.1] (form (c t.1))) (y, z) :=
+  (analytic_form (c := fun t : T × ℂ × ℂ => c t.1)
+    (p := (y, z)) (x := fun t => t.2.1) (y := fun t => t.2.2)
+    (fun i => (hc i).comp_of_eq analyticAt_fst rfl)
+    (analyticAt_fst.comp analyticAt_snd) (analyticAt_snd.comp analyticAt_snd)).differentiableAt
+
+set_option maxHeartbeats 400000 in
+private theorem rim_coefficient {A : Type} [CommRing A] (σ : A →+* ℂ) (a b : Terms d → A)
+    (y : ℂ × (Terms d → ℂ) × ℂ) (i : Terms d) :
+    AnalyticAt ℂ (fun t => localForm (fun _ : ℂ => σ) a b t i) y := by
+  have h (r : A) : AnalyticAt ℂ (fun _ : ℂ × (Terms d → ℂ) × ℂ => σ r) y :=
+    analyticAt_const
+  have w : AnalyticAt ℂ (fun t : ℂ × (Terms d → ℂ) × ℂ => t.2.2) y :=
+    analyticAt_snd.comp analyticAt_snd
+  have v : AnalyticAt ℂ (fun t : ℂ × (Terms d → ℂ) × ℂ => t.2.1 i) y :=
+    ((ContinuousLinearMap.proj i : (Terms d → ℂ) →L[ℂ] ℂ).analyticAt _).comp
+      (analyticAt_fst.comp analyticAt_snd)
+  exact ((h (a i)).add (w.mul (h (b i)))).add ((w.pow 2).mul v)
+
 set_option maxHeartbeats 400000 in
 /-- With the base fixed, the equation is analytic at every point, including
 the smooth fibres on which we read the rim. -/
@@ -28,26 +51,12 @@ theorem rim_differentiable {A : Type} [CommRing A] (σ : A →+* ℂ) (a b : Ter
     (y : ℂ × (Terms d → ℂ) × ℂ) (z : ℂ × ℂ) :
     DifferentiableAt ℂ (analyticPencil (fun _ : ℂ => σ) a b).equation (y, z) := by
   let e := fun _ : ℂ => σ
-  have coeff (i : Terms d) : AnalyticAt ℂ (fun t => localForm e a b t i) y := by
-    have h (r : A) : AnalyticAt ℂ (fun t : ℂ × (Terms d → ℂ) × ℂ => e t.1 r) y :=
-      by
-        change AnalyticAt ℂ (fun _ : ℂ × (Terms d → ℂ) × ℂ => σ r) y
-        exact analyticAt_const
-    have w : AnalyticAt ℂ (fun t : ℂ × (Terms d → ℂ) × ℂ => t.2.2) y :=
-      analyticAt_snd.comp analyticAt_snd
-    have v : AnalyticAt ℂ (fun t : ℂ × (Terms d → ℂ) × ℂ => t.2.1 i) y :=
-      ((ContinuousLinearMap.proj i : (Terms d → ℂ) →L[ℂ] ℂ).analyticAt _).comp
-        (analyticAt_fst.comp analyticAt_snd)
-    exact ((h (a i)).add (w.mul (h (b i)))).add ((w.pow 2).mul v)
   have eq : (analyticPencil e a b).equation =
       fun t => eval ![t.2.2, 1, t.2.1] (form (localForm e a b t.1)) :=
     funext (fun t => localForm_chart (e := e) (a := a) (b := b) t)
   change DifferentiableAt ℂ (analyticPencil e a b).equation (y, z)
   rw [eq]
-  exact (analytic_form (p := (y, z)) (c := fun t => localForm e a b t.1)
-    (x := fun t => t.2.1) (y := fun t => t.2.2)
-    (fun i => (coeff i).comp_of_eq analyticAt_fst rfl)
-    (analyticAt_fst.comp analyticAt_snd) (analyticAt_snd.comp analyticAt_snd)).differentiableAt
+  exact differentiable_polynomial (localForm e a b) y z (rim_coefficient σ a b y)
 
 variable {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E] {ι : Type}
     {H : AffineChart E} {coords : ι → H.A} {F : MvPolynomial (Option (Terms d)) H.A}
