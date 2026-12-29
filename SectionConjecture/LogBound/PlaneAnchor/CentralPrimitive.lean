@@ -67,6 +67,55 @@ def combineAt (v : κ → ℂ) (P : κ → MvPolynomial (Fin 2) J.A) :=
 
 variable {U s Z} {M : I.Marked} {T : Matrix M.c κ J.A}
 
+/-- Two maps to a curve that agree on a function, read as a form of degree
+zero, give the same value of it at every rational point. -/
+private lemma eval_eq_of_forms {Y V : SchFT ℂ} (f g : Y ⟶ V) (u : Γ(V.X, ⊤))
+    (h : (ZArrow.act (NΓ ℂ) (FreeAbelianGroup.of f - FreeAbelianGroup.of g)).f 0
+      ((toNΓ V).f 0 ((LogFam.rd (Sp.adj V.π)).base u)) = 0) (y : Y.ratPt) :
+    (f.pt y).val.evalΓ u = (g.pt y).val.evalΓ u := by
+  have h' : ((NΓ ℂ).map f.op).f 0 ((toNΓ V).f 0 ((LogFam.rd (Sp.adj V.π)).base u)) =
+      ((NΓ ℂ).map g.op).f 0 ((toNΓ V).f 0 ((LogFam.rd (Sp.adj V.π)).base u)) := by
+    rw [← sub_eq_zero, ← h, map_sub, ZArrow.act_of, ZArrow.act_of]
+    rfl
+  have read (k : Y ⟶ V) : ((NΓ ℂ).map (Y.sectionEquiv y).op).f 0
+      (((NΓ ℂ).map k.op).f 0 ((toNΓ V).f 0 ((LogFam.rd (Sp.adj V.π)).base u))) =
+        (toNΓ (SFT.base (Sp ℂ))).f 0
+          ((LogFam.rd (Sp.adj (𝟙 (Sp ℂ)))).base ((k.pt y).val.hom.appTop.hom u)) :=
+    (congrArg _ (map_toNΓ k 0 _)).trans ((map_toNΓ (Y.sectionEquiv y) 0 _).trans
+      (congrArg _ ((congrArg _ (Diff.Allows.pieceMap_base _ u)).trans
+        (Diff.Allows.pieceMap_base _ _))))
+  have e := (read f).symm.trans ((congrArg _ h').trans (read g))
+  exact congrArg Sp.global.symm
+    ((LogFam.rd _).base.injective ((toNΓ_bijective (SFT.base (Sp ℂ)) 0).injective e))
+
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
+/-- Read a function on the fibre through a map from another family. -/
+private lemma AffinePart.value_an (u : U.sections s) {X : SchFT J.A} (f : X ⟶ U.V)
+    (w : X.pt (J.seat (J.loc s))) :
+    U.value s u (f.an _ w) = ((f.baseChange (Sp.map (J.eval s))).pt
+      ((X.cart (Sp.map (J.eval s))).ratEquiv.symm w)).val.evalΓ u := by
+  have e := (SFT.comm_baseChange f (Sp.map (J.eval s))).rat_pt
+    ((X.cart (Sp.map (J.eval s))).ratEquiv.symm w)
+  exact congrArg (fun z => z.val.evalΓ u) ((Equiv.symm_apply_eq _).mpr
+    (e.trans (congrArg f.pt (Equiv.apply_symm_apply _ w))).symm)
+
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
+/-- A signed row on the fibre is the base change of the original row. -/
+private lemma AffinePart.fibreRows_f (i : (labels I).ι) :
+    (U.fibreRows s).f i () =
+      ZArrow.mapZ (SFT.baseChangeFunctor (Sp.map (J.eval s))) (U.g.f i ()) := by
+  have h : (Along.singleCart (U.V.cart (Sp.map (J.eval s)))).hom =
+      (mapSingleIso (SFT.baseChangeFunctor (Sp.map (J.eval s))) U.V).inv := by
+    rw [Along.singleCart_bc, Along.lcomp_hom, bc_hom, Category.comp_id]
+  have e := congrArg Along.hom ((Along.isCart_singleCart
+    (U.V.cart (Sp.map (J.eval s)))).lcomp_vertLift
+      (((labels I).bc (Sp.map (J.eval s))).rcomp U.g))
+  rw [Along.lcomp_hom, h, Along.rcomp_hom, bc_hom, Category.id_comp] at e
+  rw [AffinePart.fibreRows, (Iso.comp_inv_eq _).mp e, comp_f]
+  refine (Fintype.sum_unique (ι := Unit) _).trans ?_
+  rw [mapSingleIso_hom_f]
+  exact ZArrow.comp_id _
+
 /-- On every signed row, equality of functions gives equality at the
 specified points. Precompose with the base changes of the two left
 inclusions and the last right inclusion of the source. Use U.signed
@@ -77,7 +126,25 @@ value, in particular k followed by t. -/
 theorem AffinePart.boundary_of_rows (U : AffinePart Y) (s : J.Mark)
     (u : U.sections s) (h : SignedForms.ZeroRows (U.fibreRows s) u) :
     ∃ c, U.Boundary s u c := by
-  sorry
+  have row (i : (labels I).ι) (f g : (labels I).X i ⟶ U.V)
+      (e : U.g.f i () = FreeAbelianGroup.of f - FreeAbelianGroup.of g)
+      (w : ((labels I).X i).pt (J.seat (J.loc s))) :
+      U.value s u (f.an _ w) = U.value s u (g.an _ w) := by
+    rw [value_an, value_an]
+    refine eval_eq_of_forms _ _ u ?_ _
+    have hi := (Fintype.sum_unique (ι := Unit) _).symm.trans (congrArg (fun x => x.val i 0) h)
+    rw [cohSingleIso_inv_apply] at hi
+    change (ZArrow.act (NΓ ℂ) ((U.fibreRows s).f i ())).f 0 _ = 0 at hi
+    rwa [fibreRows_f, e, ZArrow.mapZ_sub, ZArrow.mapZ_of, ZArrow.mapZ_of] at hi
+  have hb := row (.inl (.inr ())) U.b (I.k ≫ I.t ≫ U.P) (by rw [U.signed]; rfl)
+  have hQ := row (.inr ()) U.Q U.P (by rw [U.signed]; rfl)
+  refine ⟨U.value s u (U.P.an _ (SFT.basePt _)),
+    row (.inl (.inl ())) (U.r true) (U.r false) (by rw [U.signed]; rfl),
+    fun w => (hb w).trans ?_, fun w => (hQ w).trans ?_, fun w => ?_⟩
+  · rw [SFT.comp_an, SFT.comp_an]
+    exact congrArg (fun z => U.value s u (U.P.an _ z)) (Subsingleton.elim _ _)
+  · rw [Subsingleton.elim w (SFT.basePt _)]
+  · rw [Subsingleton.elim w (SFT.basePt _)]
 
 open LogFam
 
