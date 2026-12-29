@@ -82,14 +82,15 @@ theorem spec_ext_of_injective {R : Type} [CommRing R] {Y B : Scheme.{0}} (π : Y
   exact ext_of_dense π w (Sp.map x) e
 
 /-- The zero of a group scheme moves along every map of points. -/
-theorem AGp.zero_hom_map {S : Scheme.{0}} (G : AGp S) {R R' : Type} [CommRing R] [CommRing R']
+theorem agp_zero_hom_map {S : Scheme.{0}} (G : AGp S) {R R' : Type} [CommRing R] [CommRing R']
     {s : S.pt R} {s' : S.pt R'} (φ : R →+* R') (h : s.map φ = s') :
     Sp.map φ ≫ (0 : G.pt s).val.hom = (0 : G.pt s').val.hom := by
   have := congrArg (fun y : G.pt s' => y.val.hom) (map_zero (G.map φ h))
   rw [← this]
   rfl
 
-theorem AGp.zero_hom_congr {S : Scheme.{0}} (G : AGp S) {R : Type} [CommRing R]
+/-- The zero of a group scheme at equal points. -/
+theorem agp_zero_hom_congr {S : Scheme.{0}} (G : AGp S) {R : Type} [CommRing R]
     {s s' : S.pt R} (h : s = s') : (0 : G.pt s).val.hom = (0 : G.pt s').val.hom := by
   subst h
   rfl
@@ -171,7 +172,6 @@ pointed curve, the origin and the generic point, coincide. The frames of the thr
 `PlaneSpread.incidence_frames_pass`. -/
 theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o : U.At T)
     (hh : U.h ≠ 0) (hinj : Function.Injective (algebraMap (MvPolynomial (Fin n) U.C.R) K))
-    (hp : 0 < h₀)
     (hdim : 0 < AGp.dim (model Gav)) :
     ∃ (E₀ : IntermediateField ℚ ℂ) (_ : FiniteDimensional ℚ E₀) (S : Jacobi.AffineChart E₀)
       (G : AGp (Sp S.H.E)) (Ev : G.VecExt) (ι₀ : Sp k ⟶ Sp S.H.E)
@@ -196,7 +196,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
               I.HasFrames := by
   classical
   -- 1. Piece IV fixes the abelian model `Y₂` over `F₂` before the chart.
-  obtain ⟨F₂, hF₂, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, hIV⟩ := exists_abelianPrefix (K := K) o hh hinj hp
+  obtain ⟨F₂, hF₂, u₂, Y₂, E₂, a₂, b₂, hu₂, hY₂, hIV⟩ :=
+    exists_abelianPrefix (K := K) o hh hinj (by omega)
   -- 2. The pointed abelian variety over the generic field, as a base change of `Y₂`.
   let j₂ : F₂ →+* k := Sp.pre u₂
   let _ : Algebra F₂ K := ((algebraMap k K).comp j₂).toAlgebra
@@ -254,7 +255,8 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
   let tF := U.toField hh hinj
   have htF : Function.Injective tF := U.toField_injective_of_injective hh hinj
   have : IsDomain (Localization.Away U.h) := htF.isDomain _
-  have halg : ∀ f, ∃ q : Polynomial (Localization.Away U.h), q ≠ 0 ∧ (q.map tF).eval (cF f) = 0 := by
+  have halg : ∀ f, ∃ q : Polynomial (Localization.Away U.h),
+      q ≠ 0 ∧ (q.map tF).eval (cF f) = 0 := by
     intro f
     obtain ⟨q', hq', hq'0⟩ := Algebra.IsAlgebraic.isAlgebraic (R := R₀) (cF f)
     have hloc : Function.Injective (algebraMap R₀ (Localization.Away U.h)) :=
@@ -465,9 +467,9 @@ theorem prefix_piece_one [IsAlgClosed k] [IsAlgClosed K] {T : V.family.B k} (o :
       ← Category.assoc (M.C.sectionEquiv M.P).hom,
       show (M.C.sectionEquiv M.P).hom ≫ M.f.hom = p₀.val.hom from
         congrArg (fun z => z.val.hom) M.left,
-      hsec₀, haz, AGp.zero_hom_map Y₂ (algebraMap K ℂ) rfl, ← Category.assoc,
-      AGp.zero_hom_map G x₂ rfl, hcz]
-    refine AGp.zero_hom_congr Y₂ (Scheme.pt.ext ?_)
+      hsec₀, haz, agp_zero_hom_map Y₂ (algebraMap K ℂ) rfl, ← Category.assoc,
+      agp_zero_hom_map G x₂ rfl, hcz]
+    refine agp_zero_hom_congr Y₂ (Scheme.pt.ext ?_)
     change Sp.map (algebraMap K ℂ) ≫ Sp.map (algebraMap k K) ≫ u₂ =
       (Sp.map x₂ ≫ Sp.map (algebraMap E₀ W.U.A)) ≫ Sp.map _
     rw [hu, ← Sp.map_comp, Category.assoc, ← Sp.map_comp, ← Sp.map_comp]
