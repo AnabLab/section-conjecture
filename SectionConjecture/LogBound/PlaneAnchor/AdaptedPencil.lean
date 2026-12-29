@@ -5,6 +5,7 @@ import SectionConjecture.LogBound.PlaneAnchor.NestedTurn
 import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
+import SectionConjecture.LogBound.PlaneAnchor.ReturnTurn
 import SectionConjecture.LogBound.PlaneAnchor.TubeTest
 import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
 import SectionConjecture.LogBound.PlaneAnchor.FibreTube
@@ -402,14 +403,50 @@ private theorem trace_rows {p : G → ℤ} (a : PencilRays r L V p)
   rw [← col, Matrix.dotProduct_mulVec]
   exact eq.trans ((same w).trans ((c.paths s).read t k).symm)
 
+/-- Read the same ordered pieces on the original lift and at the far end
+of its marked turn. The initial and terminal points of the turn lie over
+the same smooth fibre. -/
+def PencilRays.ReadsReturn {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (row : N → ℚ) (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) : Prop :=
+  ∀ᶠ i in 𝓝[>] (0 : I), ∀ t, ∀ γ : Path ((a.ray s).lift i) t,
+    (∀ j, L.P.coords (L.P.star.U.H.loc (γ j)) =
+      eval₂Hom (J.eval s) (axis₀ (Puiseux.q ((a.ray s).ray.z i + (j : ℂ))))) →
+    let w := (a.ray s).ray.point i (L.P.p (X none))
+    let z := (a.ray s).ray.z i
+    (φ ∘ row) ᵥ* ((a.change s).val.map φ * (V.P ((a.ray s).lift i)).val) =
+      D.integrated w z ∧
+    (φ ∘ row) ᵥ* ((a.change s).val.map φ * (V.P t).val) = D.integrated w (z + 1)
+
+set_option maxHeartbeats 400000 in
+private theorem return_finite_part {p : G → ℤ} (a : PencilRays r L V p)
+    (U : J.Pt → Matrix N N ℂ) (lim : a.Limit r L V U) (s : J.Mark)
+    (row : N → ℚ) (D : PeriodBlock N (0 : ℂ) id (0 : ℂ))
+    (h : a.ReadsReturn r L V s row D) :
+    (φ ∘ row) ᵥ* U (J.loc s) = fun k => D.total k 0 := by
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  let w := fun i => (a.ray s).ray.point i (L.P.p (X none))
+  have log : ∀ᶠ i in 𝓝[>] (0 : I), Puiseux.q ((a.ray s).ray.z i) = id (w i) := by
+    filter_upwards [self_mem_nhdsWithin] with i hi
+    exact (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have cont : Continuous (fun T : Matrix N N ℂ => (φ ∘ row) ᵥ* T) :=
+    continuous_const.matrix_vecMul continuous_id
+  refine tendsto_nhds_unique (cont.continuousAt.tendsto.comp (lim s))
+    (D.finite_row (c := w) (z := (a.ray s).ray.z) (ray_zero (a.ray s)) log
+      (φ ∘ row) ((Smoothing.logRows B p).map φ)
+      (fun i => (a.change s).val.map φ * (V.P ((a.ray s).lift i)).val) ?_)
+  filter_upwards [a.turn s, h] with i hi read
+  obtain ⟨t, γ, ht, action⟩ := hi
+  rw [← action]
+  exact read t γ ht
+
 set_option maxHeartbeats 400000 in
 include hq hb per in
-/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Compute the integral
-on *one* controlled lift of a representative of the return class. The
+/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Subdivide one
+controlled lift of a representative of the return class on both sheets. The
 representative can be straightened on the normalization, and on the joining
 line one may replace the closing arc by a finite one. Keep its rational
-row fixed in the positive radial marking. In each collar use the regular
-branch primitives and the logarithmic term of the shrinking neck. The
+row fixed in the positive radial marking. For each collar use the two
+branch primitives to identify the finite part of its crossing. The
 numerator identity kills the residue at time zero and the line contributes
 zero. The waist ambiguity of this choice is handled separately.
 This needs further decomposition. -/
@@ -426,10 +463,8 @@ theorem controlled_return {p : G → ℤ} (a : PencilRays r L V p)
       (∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
         (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
         ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) ∧
-      Tendsto (fun l => (φ ∘ row) ⬝ᵥ
-        (((1 - (a.ray s).ray.z l • (Smoothing.logRows B p).map φ) *
-          ((a.change s).val.map φ * (V.P ((a.ray s).lift l)).val)) *ᵥ v))
-        (𝓝[>] (0 : I)) (𝓝 (((c.paths s).ret t).integral P Q)) := by
+      ∃ E : PeriodBlock N (0 : ℂ) id (0 : ℂ), a.ReadsReturn r L V s row E ∧
+        (fun k => E.total k 0) ⬝ᵥ v = ((c.paths s).ret t).integral P Q := by
   sorry
 
 local notation "par" => ((ι → ℂ) × (Terms d → ℂ) × ℂ)
@@ -540,7 +575,7 @@ theorem return_values {p : G → ℤ} (a : PencilRays r L V p)
     (line : ∀ z : ℂ, eval ![z, 0] P = 0) (t : B ⊕ G) :
     (U (J.loc s) *ᵥ v) (.inr t) = ((c.paths s).ret t).integral P Q := by
   have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
-  obtain ⟨z, γ, row, same, carried, integral⟩ :=
+  obtain ⟨z, γ, row, same, carried, E, read, integral⟩ :=
     controlled_return r L hq hb M m lat u m₀ V per a c s v P Q D eq line t
   have collapse := trace_rows r L hq M m u m₀ V a c s t γ row same carried
   have vanish (i : G) : (U (J.loc s) *ᵥ v) (.inl i) = 0 := by
@@ -549,9 +584,9 @@ theorem return_values {p : G → ℤ} (a : PencilRays r L V p)
     rw [hd v, eq, map_add, map_sub, map_mul, map_mul, map_mul, hy, hx, hf]
     simp
   rw [← return_of_collapse r L M m u m₀ V a c s t row collapse _ vanish]
-  have cont : Continuous (fun T : Matrix N N ℂ => (φ ∘ row) ⬝ᵥ (T *ᵥ v)) :=
-    continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)
-  exact tendsto_nhds_unique (cont.continuousAt.tendsto.comp (lim s)) integral
+  change (φ ∘ row) ⬝ᵥ (U (J.loc s) *ᵥ v) = _
+  rw [Matrix.dotProduct_mulVec, return_finite_part r L V a U lim s row E read]
+  exact integral
 
 set_option maxHeartbeats 400000 in
 include hq hb agree per in

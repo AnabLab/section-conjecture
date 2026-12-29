@@ -92,7 +92,8 @@ theorem extend_loop_tube {Z : Type} [TopologicalSpace Z]
     intro j
     obtain ⟨p, hp, eq⟩ := hδ j
     have h : p = (j, δ j) :=
-      Prod.ext (congrArg Prod.fst eq) (Subtype.ext (congrArg Prod.snd eq))
+      Prod.ext (congrArg (Prod.fst : I × Y → I) eq)
+        (Subtype.ext (congrArg (Prod.snd : I × Y → Y) eq))
     exact h ▸ hp
 
 end SectionConjecture.LogBound.PlaneAnchor.Smoothing
