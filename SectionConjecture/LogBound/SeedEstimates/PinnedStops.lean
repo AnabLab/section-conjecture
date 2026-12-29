@@ -64,6 +64,7 @@ structure SameStops (v : TowerStops σ r₀ z₀ D F n₀ aux) : Prop where
   lift : HEq v.lift u.lift
   centres : HEq v.X.centre u.X.centre
 
+set_option linter.unusedSectionVars false in
 /-- Replace only the proof-carrying cover in the original tour.
 Use the equality of functions to transport `fixed`, `sings` and
 `centre_eq`. The vertex type and the chart of the lifts stay fixed.
@@ -75,7 +76,16 @@ theorem change_cover
       (fun j => sample (u.design j) u.tour.t) u.tour.pos).OnCover r₀ z₀ σ)
     (hw : W.w = u.tour.R.w) :
     ∃ v : TowerStops σ r₀ z₀ D F n₀ aux, v.tour.R.P = W.P ∧ u.SameStops v := by
-  sorry
+  obtain ⟨y₁, design₁, ⟨m₁, t₁, first₁, last₁, mono₁, δ₁, pos₁, R₁, start₁, fixed₁, sings₁, n₁,
+    order₁⟩, X₁, lift₁, read₁, name₁, det₁, size₁, spread₁, cusp₁, origin₁, tip₁, sections₁⟩ := u
+  obtain ⟨w₂, P₂, pres₂, end₂, int₂, edge₂, punc₂⟩ := W
+  change w₂ = R₁.w at hw
+  subst hw
+  exact ⟨⟨y₁, design₁, ⟨m₁, t₁, first₁, last₁, mono₁, δ₁, pos₁, ⟨R₁.w, P₂, pres₂, end₂, int₂,
+    edge₂, punc₂⟩, start₁, fixed₁, sings₁, n₁, order₁⟩, ⟨X₁.toSpread, X₁.sigma, X₁.centre,
+    X₁.centre_eq, X₁.vertex, X₁.avoid⟩, lift₁, read₁, name₁, det₁, size₁, spread₁, cusp₁,
+    origin₁, tip₁, sections₁⟩, rfl, rfl, HEq.rfl, rfl, HEq.rfl, rfl, HEq.rfl, HEq.rfl, HEq.rfl,
+    HEq.rfl⟩
 
 /-- The single tour used at the composite seed is over the very
 pullback of the translated graph. Neither the names nor the readings

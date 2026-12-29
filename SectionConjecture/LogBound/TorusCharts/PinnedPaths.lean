@@ -105,7 +105,20 @@ theorem restore
     (R : (C.pinned.diagram (C.pinnedBoxes ε)).OnCover s z σ)
     (fixed : ∀ j, R.w (.inl j) = C.w j) :
     ∃ R' : D.OnCover s z σ, R'.P = R.P ∧ R'.w = C.w := by
-  sorry
+  have lift_end (x : B.Fibre) (j : J) (hj : j ∉ D.move) : x (C.w j) = D.fixed x j := by
+    obtain ⟨y, rfl⟩ := (C.P.fibreEquiv B.ring).surjective x
+    exact C.endpoint y j hj
+  have lift_int (x : B.Fibre) (j : J) (hj : j ∈ D.move) : σ (x (C.w j)) ∈ D.region x j := by
+    obtain ⟨y, rfl⟩ := (C.P.fibreEquiv B.ring).surjective x
+    exact C.interior y j hj
+  have test (j : J) (t : I ⊕ H) (ht : (C.constraints t).1 = j) :
+      IsUnit (R.P.fromSpread B.ring (C.w j - (C.constraints t).2)) := by
+    rw [← fixed j]
+    exact R.puncture (.inr ⟨(j, t), ht⟩)
+  exact ⟨⟨C.w, R.P, R.presentation, fun x j hj => lift_end (R.P.fibreEquiv B.ring x) j hj,
+    fun x j hj => lift_int (R.P.fibreEquiv B.ring x) j hj,
+    fun i => test (D.edge i).1 (.inl i) rfl, fun h => test (D.puncture h).1 (.inr h) rfl⟩,
+    rfl, rfl⟩
 
 end OnCover
 end SectionConjecture.LogBound.TorusCharts.Centre.Paths
