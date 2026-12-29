@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.TorusSelection.StagePlan
-import SectionConjecture.LogBound.TraceCharts.FullDisplay
+import SectionConjecture.LogBound.SeedEstimates.TourWord
 
 /-! # The displayed word at its original address -/
 
@@ -29,6 +29,40 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [CharZero k] [IsAlgClosed
   {U : ScalarOpen l.φ.W.family} {e : Setup l}
   {K : Type} [Field K] [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] {ε : ℝ} {σ : k →+* ℂ}
 
+section
+open SeedEstimates SeedEstimates.GeneratingLine SeedEstimates.ArchSlice.Wire
+open SeedEstimates.ArchSlice.Wire.ReferenceFeet
+
+variable {N : ℕ} {L : Type} [Field L] [Algebra K L] {B : Centre U N K L}
+  {I : Type} [Fintype I] [DecidableEq I] {O : VariationTuple}
+  {V : TensorPresentation O I} {Q : CodeSeed σ B.spreadChart V}
+  {n det : ℕ} (d : Q.Display e n det) {S : SeedBase B σ} {A : S.Tables e} {t : S.Seed}
+
+/-- The equivalence of the original stops with the recorded vertex set. -/
+def CodeSeed.Display.indexAt (h : d.atSeed A t) : Vertex I d.u.tour.m ≃ A.J t :=
+  h.2.1.choose
+
+variable (Y : SeedInput B ε) (H : Horizontal B) (κ : Type) [Finite κ]
+
+set_option quotPrecheck false in
+local notation "joint₀" => (Y.join (A.pinned ε)).withDesks H κ
+
+/-- A pinned composite is the third summand of the full input. -/
+def CodeSeed.Display.visitAt (h : d.atSeed A t) :
+    Vertex I d.u.tour.m →
+      Routes.Vertex ((joint₀).E (.inr (.inr t))) ((joint₀).A (.inr (.inr t)))
+        ((joint₀).depth (.inr (.inr t))) :=
+  fun j => Sum.inl (d.indexAt h j)
+
+/-- Read one excursion order in the full input before any specialization. -/
+def CodeSeed.Display.visitsWord (h : d.atSeed A t) (i : (joint₀).Seed) {l : ℕ}
+    (pr : Fin (l + 1) → Routes.Vertex ((joint₀).E i) ((joint₀).A i) ((joint₀).depth i)) : Prop :=
+  ∃ o : ExcursionOrder (fun _ : I => d.u.tour.m + 2) l,
+    ∀ j, (⟨i, pr j⟩ : Σ y, Routes.Vertex ((joint₀).E y) ((joint₀).A y) ((joint₀).depth y)) =
+      ⟨.inr (.inr t), d.visitAt Y H κ h (word o j)⟩
+
+end
+
 variable [Tangent.Current] {K₀ : IntermediateField ℚ ℂ} {Pd : MarkedSystems.Desk K₀ → Prop}
   {d : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
   [CharZero K] [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K ℂ]
@@ -39,8 +73,7 @@ variable {a : StageAt e}
   (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
 
 open SeedEstimates SeedEstimates.ArchSlice.Wire SeedEstimates.ArchSlice.Wire.ReferenceFeet
-open HodgeBounds.DiagramBounds HodgeState Schanuel Presentation Circuit Seating Arena
-open scoped Grid
+open HodgeBounds
 
 /-- The original plan and code index the composite on the descent. -/
 abbrev Λ := DisplayCode D.s
@@ -48,45 +81,30 @@ abbrev Λ := DisplayCode D.s
 /-- The input of this code fixes the indices of its tensor presentation. -/
 abbrev I (t : D.Λ) := ((D.s t.1).plan.tree.input t.2).2.n.α
 
-/-- Use the displayed line of the actual tower and its comparison. -/
-abbrev D₀ (t : D.Λ) := atDisplay D.table.towers.plans D.table.towers.cmp t
-
+/-- The displayed frame on the actual tower of the stage. -/
 abbrev G₀ (t : D.Λ) := D.table.G₀ t
 
 /-- The one permutation supplied by the plan, before the window
 family and before the choice of a joint point. -/
-noncomputable def displayIndex (t : D.Λ) :
-    Vertex (D.I t) (D.G₀ t).u.tour.m ≃ D.T.J t :=
-  (D.table.matched.down t).2.1.choose
+def displayIndex (t : D.Λ) :=
+  (D.G₀ t).indexAt (A := D.T) (t := t) (D.table.matched.down t)
 
 abbrev CompositeVertex (t : D.Λ) :=
   Routes.Vertex (D.input.E (.inr (.inr t))) (D.input.A (.inr (.inr t)))
     (D.input.depth (.inr (.inr t)))
 
+set_option quotPrecheck false in
+local notation "desks₁" => D.ι ⊕ ((D.s D.jH).plan.Node ⊕ Unit)
+
 /-- Every visit is to a fixed vertex of the composite on this cover. -/
-def compositeFoot (t : D.Λ) (j : Vertex (D.I t) (D.G₀ t).u.tour.m) :
-    D.CompositeVertex t :=
-  .inl (D.displayIndex t j)
+def compositeFoot (t : D.Λ) :=
+  (D.G₀ t).visitAt D.slots D.horizontal (desks₁) (A := D.T) (t := t) (D.table.matched.down t)
 
-variable {D} {r : D.input.joint.OnCover l.sectionAtZero (fun g : e.Y => g.val) σ}
-    (R : D.systems.Realization r)
-
-variable {R} {levels : D.input.Seed → ℕ} {band : Transport.TensorBand}
-
-/-- A word has the same named vertex at every occurrence, including
-the two visits to the cusp and all intermediate returns. The order can
-depend on the allotted number of steps. -/
-def Spells (t : D.Λ) (x : R.lines.BeltSource R.frames levels 1 band) : Prop :=
-  ∃ o : ExcursionOrder (fun _ : D.I t => (D.G₀ t).u.tour.m + 2) x.l,
-    ∀ j, (⟨x.i, x.pr j⟩ : Σ y, Routes.Vertex (D.input.E y) (D.input.A y) (D.input.depth y)) =
-      ⟨.inr (.inr t), D.compositeFoot t (word o j)⟩
-
-theorem Spells.zero {t : D.Λ} {x : R.lines.BeltSource R.frames levels 1 band}
-    (h : Spells (R := R) t x) :
-    (⟨x.i, x.pr 0⟩ : Σ y, Routes.Vertex (D.input.E y) (D.input.A y) (D.input.depth y)) =
-      ⟨.inr (.inr t), D.compositeFoot t cusp⟩ := by
-  obtain ⟨o, visits⟩ := h
-  simpa only [word_start] using visits 0
+/-- Record the original seed and all visits without depending on a choice
+of marked realization. The consumer supplies the projections of the
+same issued source on both sides of the comparison. -/
+def Spells (t : D.Λ) :=
+  (D.G₀ t).visitsWord D.slots D.horizontal (desks₁) (A := D.T) (t := t) (D.table.matched.down t)
 
 end StagePlan
 end
