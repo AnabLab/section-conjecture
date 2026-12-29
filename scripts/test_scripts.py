@@ -2170,9 +2170,76 @@ class CiDeps(unittest.TestCase):
 
 
 class ProjectCache(unittest.TestCase):
-    def test_newest(self):
-        self.assertEqual(project_cache.newest(["mine", "c", "b", "a"], {"a", "b"}), "b")
-        self.assertIsNone(project_cache.newest(["mine"], {"a"}))
+    def test_parts_round_trip(self):
+        cache = project_cache
+        commit = "a" * 40
+        base = commit + cache.SUFFIX
+        release = {}
+        run = subprocess.run
+
+        def upload(args, **kw):
+            if args[0] == "split":
+                return run(args, **kw)
+            self.assertEqual(args[:3], ["gh", "release", "upload"])
+            for arg in args[args.index("--clobber") + 1:]:
+                p = pathlib.Path(arg)
+                release[p.name] = p.read_bytes()
+
+        def fetch(name, path):
+            pathlib.Path(path).write_bytes(release[name])
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(cache, "fetch", fetch):
+            archive = os.path.join(tmp, "project")
+            pathlib.Path(archive).write_bytes(b"abcdefg")
+            with mock.patch.object(subprocess, "run", upload):
+                cache.publish(commit, archive, part_size="4")
+            self.assertEqual(list(release), [base + ".part00", base + ".part01", base + ".parts"])
+            sizes = {name: len(data) for name, data in release.items()}
+            cache.download(commit, sizes, archive)
+            self.assertEqual(pathlib.Path(archive).read_bytes(), b"abcdefg")
+            for bad in [b"", b"ef", b"ef!"]:
+                release[base + ".part01"] = bad
+                with self.assertRaises(ValueError):
+                    cache.download(commit, sizes, archive)
+            del sizes[base + ".part01"]
+            with self.assertRaises(ValueError):
+                cache.download(commit, sizes, archive)
+
+    def test_parts_compatibility(self):
+        cache = project_cache
+        old, new, partial = ("a" * 40, "b" * 40, "c" * 40)
+        sizes = {old + ".tar.zst": 3, new + ".tar.zst.parts": 42,
+                 new + ".tar.zst.part00": 2, partial + ".tar.zst.part00": 3}
+        history = [partial, new, "mine", old]
+        self.assertEqual(list(cache.candidates(history, sizes)), [new, old])
+        # The previous reader considered only names ending exactly in .tar.zst.
+        legacy = {n.removesuffix(".tar.zst") for n in sizes if n.endswith(".tar.zst")}
+        self.assertEqual([c for c in history if c in legacy], [old])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(cache, "fetch") as fetch:
+            cache.download(old, sizes, os.path.join(tmp, "archive"))
+            self.assertEqual(fetch.call_args.args[0], old + ".tar.zst")
+
+    def test_incomplete_build(self):
+        cache = project_cache
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(cache, "assets", return_value={"new.tar.zst.parts": 7, "old.tar.zst": 7}), \
+                mock.patch.object(cache, "git", return_value="new old") as git, \
+                mock.patch.object(cache.extra, "project", return_value={}), \
+                mock.patch.object(cache, "changed_modules", return_value=set()), \
+                mock.patch.object(cache, "STAMP", os.path.join(tmp, "stamp")), \
+                mock.patch.object(cache, "download", side_effect=[ValueError(), None]), \
+                mock.patch.object(cache, "install", return_value=1) as install:
+            cache.main()
+            git.assert_called_with("rev-list", "--max-count=5000", "HEAD")
+            install.assert_called_once()
+            self.assertEqual(pathlib.Path(cache.STAMP).read_text(), "old\n")
+
+    def test_asset_pages(self):
+        cache = project_cache
+        assets = [{"state": "uploaded", "name": f"a{i}", "size": i} for i in range(101)]
+        assets.append({"state": "starter", "name": "partial", "size": 0})
+        with mock.patch.object(cache, "api", side_effect=[{"id": 1}, assets[:100], assets[100:]]):
+            self.assertEqual(cache.assets(), {f"a{i}": i for i in range(101)})
 
     def test_affected(self):
         imports = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"], "P": ["P.C", "P.D"]}
