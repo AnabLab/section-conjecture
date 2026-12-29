@@ -376,15 +376,15 @@ def PricedOrdersAt
   ∃ alt : RQ → (design₀.lists (u₀.depth (i + 2))).plan.Active,
     rows₀ i alt ∧
     (∀ ν j hj, let e := (entries i).reading ν (alt ν) j hj (base₀ i).2.1
-      OrderPrice pB (⟨e.form, e.occ, e.route⟩ :
+      Nonempty (OrderPrice pB (⟨e.form, e.occ, e.route⟩ :
         ReadingOrder (level₀ i) J acc ((original i).table.marks 0 ν (alt ν)))
-        (η i) (retained u₀ i).params.ordinary (branch₀ i ν j) ((chosen i).bill ν j) ∧
+        (η i) (retained u₀ i).params.ordinary (branch₀ i ν j) ((chosen i).bill ν j)) ∧
       ∀ l, let z := raw i ν (alt ν) j l
         let x := e.occ (Fin.cast (count₀ i ν (alt ν)) l)
         x.data.B = A₁ z ∧ HEq x.data.ι (ι z)) ∧
     (∀ ν, let o := orders i ν (alt ν) (base₀ i).2.1
-      OrderPrice pB o.issued (η i) (retained u₀ i).params.ordinary
-        (branch₀ i ν .H) ((chosen i).bill ν .H) ∧
+      Nonempty (OrderPrice pB o.issued (η i) (retained u₀ i).params.ordinary
+        (branch₀ i ν .H) ((chosen i).bill ν .H)) ∧
       ∀ l, let z := raw i ν (alt ν) .H l
         let x := o.issued.2.1 (Fin.cast (count₀ i ν (alt ν)) l)
         x.data.B = A₁ z ∧ HEq x.data.ι (ι z)) ∧
@@ -423,7 +423,8 @@ theorem paid_of_priced_orders
   obtain ⟨p, rfl, issued, registered⟩ :=
     register_orders design₀ φ₀ q u₀ M y book mode refineAtIndex raw v pB chosen
       entries orders layout (fun ν => count₀ i ν (alt ν))
-      (fun ν j hj => (ordinary ν j hj).1) (fun ν => (arc ν).1) seats
+      (fun ν j hj => Classical.choice (ordinary ν j hj).1)
+      (fun ν => Classical.choice (arc ν).1) seats
   have days : Tendsto (date₀ i) (result u₀ i).cloud atTop := by
     have free := (y.V i).c.free
     rw [(y.V i).filter] at free
