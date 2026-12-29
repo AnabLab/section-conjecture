@@ -4,7 +4,9 @@ import SectionConjecture.LogBound.PlaneAnchor.LogPencil
 import SectionConjecture.LogBound.PlaneAnchor.PlaneLoops
 import SectionConjecture.LogBound.PlaneAnchor.MatchingRows
 import SectionConjecture.LogBound.PlaneAnchor.MarkedExterior
+import SectionConjecture.LogBound.PlaneAnchor.PairedCentral
 import SectionConjecture.LogBound.PlaneAnchor.PairedExterior
+import SectionConjecture.LogBound.PlaneAnchor.PairedWindow
 import SectionConjecture.LogBound.PlaneAnchor.TwinSlices
 import SectionConjecture.LogBound.PlaneAnchor.PlacedFibre
 import SectionConjecture.LogBound.PlaneAnchor.ProjectiveMarking
@@ -58,14 +60,9 @@ theorem sheet_coordinates
   exact ⟨⟨a, h, γ, cart, fun s => (read s).1⟩, rfl⟩
 
 set_option maxHeartbeats 400000 in
-/-- The remaining path construction for trperiod, Lemma `lem:gen`,
-C2.12–15, after both marked products and their common cuts are fixed.
-Choose the component and graph legs in `F.paths`, subdivide each central
-path once by `exterior_subdivision`, and realize the resulting blocks
-using `moving_closed`, `reference_closed`, `moving_leg` and `reference_leg`.
-Use the separate initial placements for `Loops.cut_marking` and
-`CutBasis.based_dual`; they need not have the same initial mark.
-This simultaneous loop and subdivision construction needs further decomposition. -/
+/-- For trperiod, Lemma `lem:gen`, C2.12–15. Subdivide each path once on
+the central fibre and realize both sets of tests using the two lifts of
+the same path. The two lattices can use different initial markings. -/
 theorem PairedExterior.subdivided_windows [Cell.HBFinite] [BettiMarkingLaws]
     [TracePurity] [Purity] [Fintype ι]
     [TopologicalSpace (Option G)] [DiscreteTopology (Option G)]
@@ -86,7 +83,23 @@ theorem PairedExterior.subdivided_windows [Cell.HBFinite] [BettiMarkingLaws]
         (fun i => (curve i).paired.referenceBlock) (fun i h => (line i h).paired.referenceBlock)
       Nonempty ((L.measured W.hd m lat u).SheetWindow moving mark) ∧
         Nonempty ((L.measured W.hd m lat u).SheetWindow reference ref) := by
-  sorry
+  have : T2Space (r.I.Z.pt (J.seat (J.loc s))) :=
+    T2Space.of_injective_continuous (r.planeView_injective _) (r.planeView _).continuous
+  obtain ⟨A⟩ := F.centered hq F.moving F.moving_reads
+  obtain ⟨A₀⟩ := F.centered hq F.reference F.reference_reads
+  choose comp hc hc₀ using F.component_tests A A₀
+  choose curve hr hr₀ using F.curve_tests A A₀
+  choose line hl hl₀ using F.line_tests A A₀
+  have radius : (F.radius : ℂ) ∈ Metric.closedBall (0 : ℂ) F.radius := by
+    simp [Metric.mem_closedBall, abs_of_pos F.paths.positive]
+  refine ⟨comp, curve, line, ?_, ?_⟩
+  · exact F.window_of_tests F.moving_sheet F.moving F.cuts.agree (F.moving_reads _ radius)
+      A.Z A.image A.E (fun i => (comp i).paired.block)
+      (fun i => (curve i).paired.block) (fun i h => (line i h).paired.block) hc hr hl
+  · exact F.window_of_tests F.reference_sheet F.reference (fun _ _ => ⟨rfl, rfl⟩)
+      (F.reference_reads _ radius) A₀.Z A₀.image A₀.E (fun i => (comp i).paired.referenceBlock)
+      (fun i => (curve i).paired.referenceBlock) (fun i h => (line i h).paired.referenceBlock)
+      hc₀ hr₀ hl₀
 
 include hq hb in
 /-- Large task for trperiod.tex 1145–1151, #2721 C2.12–15. Reserved for worker-4.
