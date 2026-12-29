@@ -90,39 +90,46 @@ def Wire.Vertical (w : Wire L ℓ σ) (wet : w.Wet) (r : ℕ) : Prop :=
           (fun d => Transit.stamp L l i d (placedIdeal L A τ false)) (w.shear l i)
           (fun θ => evalMarkings σ (w.palette (pair x θ)) (wet _))
 
-/-- One jet threshold before all wire choices. The centre error is
-bounded on every page, with no completion of the moving signal. -/
-theorem Wire.vertical_slices : ∀ᶠ C : ℕ in atTop,
-    ∀ {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
-      (w : Wire L ℓ σ) (_ : w.C = C) (wet : w.Wet)
-      (r : ℕ) (_ : w.Vertical wet r),
-    Transit.UniformSlices w.S.C.holes.card (100 * w.C) r ℓ.S w.actual := by
+/-- The comparison needs a short path on every page of the actual
+signal, with one sheet and length bound across that vertical circle.
+This applies both to a moving wire and to a restricted cusp route. -/
+theorem Wire.slices_of_pages : ∀ᶠ C : ℕ in atTop,
+    ∀ {S : Bottom} {L : TensorBand} (M : MarkedChart S) (σ : qbar →+* ℂ)
+      (R : Bool → ℝ) (w : L.Signal) (r : ℕ)
+      (a : Circle → S.A →+* ℂ) (c p : Circle → ℂ) (halo : CircleQuotient),
+    (∀ x, ‖p x‖ = exp (-R false)) → 4 * exp (-R false) ≤ 1 →
+    (∀ x, ∀ i ∈ S.C.holes, a x i = c x ∨ 4 * ‖p x‖ ≤ ‖a x i - c x‖) →
+    (∀ x, ∀ i ∈ S.C.holes, 4 * ‖p x‖ ≤ ‖a x i - c x - 1‖) →
+    (∀ x, ∃ (A : Matrix L.n L.n ℤ) (τ : Equiv.Perm L.X),
+      A.det ≠ 0 ∧ (∀ i j, (A i j).natAbs ≤ r) ∧
+      ∃ (F : Patches M (a x)) (N : ℕ), ∀ l i d,
+        ShortPage F N (c x) (p x) halo σ C (L.row l i) d
+          (Transit.stamp L l i d (placedIdeal L A τ false))
+          (fun θ => w (pair x θ) l i d)) →
+    Transit.UniformSlices S.C.holes.card (100 * C) r R w := by
   filter_upwards [exists_marked_step_close, eventually_ge_atTop 1] with C estimate hC
-  intro L ℓ σ w hj wet r hv x
-  rw [← hj] at estimate hC
-  obtain ⟨a, c, p, halo, hp, hs, hc, hu, h⟩ := hv
+  intro S L M σ R w r a c p halo hp hs hc hu h x
   obtain ⟨B, he, hh, dark, nz, free⟩ :=
-    exists_disk w.S.C (a x) (c x) (p x) halo (ℓ.S false) (hp x)
+    exists_disk S.C (a x) (c x) (p x) halo (R false) (hp x)
       (by rw [hp x]; exact hs) (hc x) (hu x)
-  obtain ⟨A, τ, hdet, hsize, F, samples⟩ := h x
+  obtain ⟨A, τ, hdet, hsize, F, N, samples⟩ := h x
   obtain ⟨K, hK, bound⟩ := estimate F σ
-  obtain ⟨H, accurate⟩ := page_accuracy_of_flip K hK (w.r.n + (w.r.n + 1))
-  obtain ⟨W, ends⟩ := exists_ends w.M (a x) w.C hC
+  obtain ⟨H, accurate⟩ := page_accuracy_of_flip K hK (N + (N + 1))
+  obtain ⟨W, ends⟩ := exists_ends M (a x) C hC
   have page (l : ℕ → ℕ) (i d : ℕ) :
       ∃ u : GL (L.box l i d) ℂ,
-        Sky B (L.row l i) (L.row l i) (Bool × Fin d) (6 * (100 * w.C) * d + (6 * W + 3))
-          u.val (fun θ => w.actual (pair x θ) l i d) ∧
+        Sky B (L.row l i) (L.row l i) (Bool × Fin d) (6 * (100 * C) * d + (6 * W + 3))
+          u.val (fun θ => w (pair x θ) l i d) ∧
         ‖u.val - (pm ℂ (pageSector l (Fin d) (placedIdeal L A τ) i)).val‖ ≤
           exp (H - d) := by
     obtain ⟨ρ, m, shear, v, γ, δ, g, hρ, base, first, last, hγ, hδ, h0, rim, len, along,
-      perm, hrim⟩ := (samples l i).short σ w.C d
-    refine ⟨gate σ ρ d (w.C * d) shear γ, ?_, ?_⟩
-    · simp_rw [w.reads wet]
-      rw [hrim]
+      perm, hrim⟩ := samples l i d
+    refine ⟨gate σ ρ d (C * d) shear γ, ?_, ?_⟩
+    · rw [hrim]
       exact sky_gate σ ρ _ _ v shear first last
         (ends σ ρ _ v B (c x) hρ base nz free) γ δ hγ hδ h0 (by rw [he, hh]; exact rim)
     · have E j := bound ρ d (along j)
-      obtain ⟨f, b⟩ := forward_backward_trail σ ρ d (w.C * d) shear γ
+      obtain ⟨f, b⟩ := forward_backward_trail σ ρ d (C * d) shear γ
         (fun j => modeAction ρ d (g j)) hK (fun j => (E j).1) (fun j => (E j).2)
       exact accurate _ (placedIdeal_flip A τ) l i d perm
         (f.mono (by omega)) (b.mono (by omega))
@@ -135,6 +142,24 @@ theorem Wire.vertical_slices : ∀ᶠ C : ℕ in atTop,
   · intro l i d
     rw [div_one]
     exact (hc l i d).2
+
+/-- One jet threshold before all wire choices. The centre error is
+bounded on every page, with no completion of the moving signal. -/
+theorem Wire.vertical_slices : ∀ᶠ C : ℕ in atTop,
+    ∀ {L : TensorBand} {ℓ : PrescribedBranch ℂ} {σ : qbar →+* ℂ}
+      (w : Wire L ℓ σ) (_ : w.C = C) (wet : w.Wet)
+      (r : ℕ) (_ : w.Vertical wet r),
+    Transit.UniformSlices w.S.C.holes.card (100 * w.C) r ℓ.S w.actual := by
+  filter_upwards [Wire.slices_of_pages] with C compare
+  intro L ℓ σ w hj wet r hv
+  subst C
+  obtain ⟨a, c, p, halo, hp, hs, hc, hu, h⟩ := hv
+  refine compare w.M σ ℓ.S w.actual r a c p halo hp hs hc hu ?_
+  intro x
+  obtain ⟨A, τ, hdet, hsize, F, samples⟩ := h x
+  refine ⟨A, τ, hdet, hsize, F, w.r.n, fun l i d => ?_⟩
+  simp_rw [w.reads wet]
+  exact (samples l i).short σ w.C d
 
 /-- Feed the vertical comparison at the cusp depth to the uniform loss
 estimate for the very same signal as in the circuit comparison. -/
