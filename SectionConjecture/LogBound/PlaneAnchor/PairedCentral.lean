@@ -81,8 +81,6 @@ theorem centered [T2Space (r.I.Z.pt pt)]
 
 variable (A : F.Centered F.moving) (A₀ : F.Centered F.reference)
 
-local notation "v₁" => (Subtype.mk (p, g, (0 : ℂ)) (mem_of_mem_nhds F.moving.nh) : ↥F.moving.V)
-local notation "v₀" => (Subtype.mk (p, 0, (0 : ℂ)) (mem_of_mem_nhds F.reference.nh) : ↥F.reference.V)
 local notation "family" => (fun t => Sol.toRingHom (e t))
 local notation "leg" => AxisDomains.NormalizedPaths.legEnd S
 
@@ -90,9 +88,9 @@ set_option maxHeartbeats 400000 in
 /-- Subdivide a prescribed component loop once and use its closed lifts in both products. -/
 theorem component_tests (j : B) :
     ∃ D : Arc.Subdivision eqn F.N p g,
-      (∀ᶠ v in 𝓝 v₁, F.moving.T.ClosedTest F.N D.paired.block v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, g, (0 : ℂ)) (mem_of_mem_nhds F.moving.nh) : ↥F.moving.V), F.moving.T.ClosedTest F.N D.paired.block v
         (A.E.curve.comp (F.paths.component j).toContinuousMap)) ∧
-      (∀ᶠ v in 𝓝 v₀, F.reference.T.ClosedTest F.N D.paired.referenceBlock v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, 0, (0 : ℂ)) (mem_of_mem_nhds F.reference.nh) : ↥F.reference.V), F.reference.T.ClosedTest F.N D.paired.referenceBlock v
         (A₀.E.curve.comp (F.paths.component j).toContinuousMap)) := by
   let α := (F.paths.component j).toContinuousMap
   let γ : C(I, r.I.Z.pt pt) := ⟨fun t => (r.I.c ≫ r.I.π).an pt (α t).val,
@@ -118,9 +116,9 @@ set_option maxHeartbeats 400000 in
 /-- Read the same directed curve leg in both central products. -/
 theorem curve_tests [T2Space (r.I.Z.pt pt)] (j : G) :
     ∃ D : Arc.Subdivision eqn F.N p g,
-      (∀ᶠ v in 𝓝 v₁, F.moving.T.LegTest F.N D.paired.block v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, g, (0 : ℂ)) (mem_of_mem_nhds F.moving.nh) : ↥F.moving.V), F.moving.T.LegTest F.N D.paired.block v
         (A.E.curve.comp (F.paths.curveArc j (leg j)))) ∧
-      (∀ᶠ v in 𝓝 v₀, F.reference.T.LegTest F.N D.paired.referenceBlock v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, 0, (0 : ℂ)) (mem_of_mem_nhds F.reference.nh) : ↥F.reference.V), F.reference.T.LegTest F.N D.paired.referenceBlock v
         (A₀.E.curve.comp (F.paths.curveArc j (leg j)))) := by
   let α := F.paths.curveArc j (leg j)
   let γ : C(I, r.I.Z.pt pt) := ⟨fun t => (r.I.c ≫ r.I.π).an pt (α t).val,
@@ -147,9 +145,9 @@ set_option maxHeartbeats 400000 in
 /-- Use the two lower rims for the return on the joining line. -/
 theorem line_tests (j : G) (hj : pencilSigns S j = 1) :
     ∃ D : Arc.Subdivision eqn F.N p g,
-      (∀ᶠ v in 𝓝 v₁, F.moving.T.LegTest F.N D.paired.block v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, g, (0 : ℂ)) (mem_of_mem_nhds F.moving.nh) : ↥F.moving.V), F.moving.T.LegTest F.N D.paired.block v
         (A.E.line.comp (F.paths.lineArc ⟨j, hj⟩))) ∧
-      (∀ᶠ v in 𝓝 v₀, F.reference.T.LegTest F.N D.paired.referenceBlock v
+      (∀ᶠ v in 𝓝 (Subtype.mk (p, 0, (0 : ℂ)) (mem_of_mem_nhds F.reference.nh) : ↥F.reference.V), F.reference.T.LegTest F.N D.paired.referenceBlock v
         (A₀.E.line.comp (F.paths.lineArc ⟨j, hj⟩))) := by
   let α := F.paths.lineArc ⟨j, hj⟩
   let γ : C(I, r.I.Z.pt pt) := ⟨fun t => (r.I.l ≫ r.I.π).an pt (α t).val,

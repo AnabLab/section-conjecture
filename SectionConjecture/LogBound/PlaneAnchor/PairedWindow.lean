@@ -64,6 +64,9 @@ variable {k : Terms d → ℂ} {μ : ((ι → ℂ) × (Terms d → ℂ) × ℂ) 
 local notation "centre" => (p, k, (0 : ℂ))
 local notation "join" => (fun i : G => pencilSigns S i = 1)
 
+private theorem test_congr {α : Type} {a b : α} (h : a = b) (P : α → Prop)
+    (hb : P b) : P a := h.symm ▸ hb
+
 set_option maxHeartbeats 400000 in
 /-- Realize one set of period blocks. The lattice is chosen at this
 product's own initial lift, independently of the other logarithmic sheet. -/
@@ -140,24 +143,21 @@ theorem window_of_tests [Cell.HBFinite] [BettiMarkingLaws] [TracePurity] [Purity
     basis := K.basis
     lattice := K.lattice
     dual := K.dual
-    hc := ?_
-    hr := ?_
-    hl := ?_
+    hc := fun j => test_congr (K.component j)
+      (fun δ => ∀ᶠ v in 𝓝 (⟨centre, h⟩ : ↥M.V),
+        M.T.ClosedTest F.N (comp j) v (E.curve.comp δ)) (hc j)
+    hr := fun j => test_congr (K.curve j)
+      (fun δ => ∀ᶠ v in 𝓝 (⟨centre, h⟩ : ↥M.V),
+        M.T.LegTest F.N (curve j) v (E.curve.comp δ)) (hr j)
+    hl := fun j hj δ hδ => test_congr (Option.some.inj (hδ.symm.trans (K.line j hj)))
+      (fun α => ∀ᶠ v in 𝓝 (⟨centre, h⟩ : ↥M.V),
+        M.T.LegTest F.N (line j hj) v (E.line.comp α)) (hl j hj)
     route := M.paths
     placements := M.placements
     turns := M.turns
     read := ?_
     inc := ?_
   }⟩
-  · intro j
-    rw [K.component]
-    exact hc j
-  · intro j
-    rw [K.curve]
-    exact hr j
-  · intro j hj δ hδ
-    rw [← Option.some.inj ((K.line j hj).symm.trans hδ)]
-    exact hl j hj
   · intro a
     obtain ⟨U, hU, -, coord⟩ := sheet
     filter_upwards [F.slices k, hU] with t slices ht τ hτ
