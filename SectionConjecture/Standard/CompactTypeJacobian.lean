@@ -49,6 +49,60 @@ open scoped MonObj CategoryTheory.Obj
 
 variable {p : ℕ} [Fact p.Prime]
 
+
+/-- The canonical splitting of a composite pullback respects monoids and all endomorphisms. -/
+private theorem residue_comparison {S T U : Scheme.{0}} {a : U ⟶ T} {b : T ⟶ S}
+    {c : U ⟶ S} (h : c = a ≫ b) (Y : Over S) [MonObj Y] :
+    ∃ e : (Over.pullback c).obj Y ≅ (Over.pullback a).obj ((Over.pullback b).obj Y),
+      IsMonHom e.hom ∧ ∀ N : Y ⟶ Y,
+        (Over.pullback c).map N ≫ e.hom =
+          e.hom ≫ (Over.pullback a).map ((Over.pullback b).map N) := by
+  refine ⟨SAVGoodModel.pullbackCompIso h Y (Iso.refl _), ?_, fun N ↦ ?_⟩
+  · exact @SAVGoodModel.isMonHom_pullbackCompIso _ _ _ _ _ _ h Y _ _ _ (Iso.refl _)
+      (inferInstanceAs (IsMonHom (𝟙 ((Over.pullback b).obj Y))))
+  · exact SAVGoodModel.pullbackCompIso_naturality h (Iso.refl _) (Iso.refl _) N _
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- Map a splitting through a monoidal functor and transport each end along a
+monoid isomorphism. Intertwining an endomorphism on either side is preserved. -/
+private theorem map_splitting {C D : Type*} [Category C] [CartesianMonoidalCategory C]
+    [BraidedCategory C] [Category D] [CartesianMonoidalCategory D] [BraidedCategory D]
+    (F : C ⥤ D) [F.Monoidal] {X : C} [MonObj X] [IsCommMonObj X]
+    {Y : D} [MonObj Y] [IsCommMonObj Y] [IsCommMonObj (F.obj X)]
+    {V : Type} [Fintype V] {A : V → C} [∀ i, MonObj (A i)]
+    {B : V → D} [∀ i, MonObj (B i)]
+    (e : Y ≅ F.obj X) [IsMonHom e.hom]
+    (d : ∀ i, F.obj (A i) ≅ B i) [∀ i, IsMonHom (d i).hom] [∀ i, IsMonHom (d i).inv]
+    (f : ∀ i, X ⟶ A i) (g : ∀ i, A i ⟶ X)
+    [∀ i, IsMonHom (f i)] [∀ i, IsMonHom (g i)] (hfg : ∏ i, (f i ≫ g i) = 𝟙 X) :
+    ∃ (u : ∀ i, Y ⟶ B i) (v : ∀ i, B i ⟶ Y),
+      (∀ i, IsMonHom (u i)) ∧ (∀ i, IsMonHom (v i)) ∧ ∏ i, (u i ≫ v i) = 𝟙 Y ∧
+      ∀ (a : Y ⟶ Y) (b : X ⟶ X), a ≫ e.hom = e.hom ≫ F.map b →
+        ∀ i n, (b ≫ f i = f i ^ (n : ℕ) → a ≫ u i = u i ^ n) ∧
+          (g i ≫ b = g i ^ n → v i ≫ a = v i ^ n) := by
+  have hpow {P Q : C} [MonObj Q] (k : P ⟶ Q) (n : ℕ) :
+      F.map (k ^ n) = F.map k ^ n := map_pow F.homMonoidHom k n
+  refine ⟨fun i ↦ e.hom ≫ F.map (f i) ≫ (d i).hom,
+    fun i ↦ ((d i).inv ≫ F.map (g i)) ≫ e.inv, fun _ ↦ inferInstance, fun _ ↦ inferInstance,
+    ?_, fun a b h i n ↦ ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩⟩
+  · refine finsetProd_conj_eq_id e (fun i ↦ F.map (f i) ≫ (d i).hom)
+      (fun i ↦ (d i).inv ≫ F.map (g i)) ?_
+    have eq : ∀ i, (F.map (f i) ≫ (d i).hom) ≫ (d i).inv ≫ F.map (g i) =
+        F.homMonoidHom (f i ≫ g i) := fun i ↦ by
+      simp only [Category.assoc, Iso.hom_inv_id_assoc, Functor.homMonoidHom_apply,
+        Functor.map_comp]
+    simp only [eq]
+    rw [← map_prod, hfg, Functor.homMonoidHom_apply, F.map_id X]
+  · rw [← Category.assoc, h, Category.assoc, ← Functor.map_comp_assoc, h₁, hpow,
+      MonObj.pow_comp, MonObj.comp_pow]
+  · have he : e.inv ≫ a = F.map b ≫ e.inv := by
+      rw [Iso.inv_comp_eq, ← Category.assoc, ← h, Category.assoc, Iso.hom_inv_id,
+        Category.comp_id]
+    have hg : ((d i).inv ≫ F.map (g i)) ≫ F.map b = ((d i).inv ≫ F.map (g i)) ^ n := by
+      rw [Category.assoc, ← Functor.map_comp, h₂, hpow, MonObj.comp_pow]
+    rw [Category.assoc ((d i).inv ≫ F.map (g i)), he,
+      ← Category.assoc ((d i).inv ≫ F.map (g i)), hg, MonObj.pow_comp]
+
 /-- (Transport for #2313.) **A splitting of the special fibre transports along an isomorphism of
 residue fields.** Let `R` be a local ring, `σ : κ(R) ≃ κ'` an isomorphism of fields, `G` a
 commutative group object over `R`, and `A_i` abelian varieties over `κ'`. Homomorphisms
@@ -83,7 +137,7 @@ theorem transport_splitting_residue {R : Type} [CommRing R] [IsLocalRing R] {κ'
             ψ i ≫ (Over.pullback (Spec.map
               (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).map Ν = ψ i ^ n) := by
   intro φ' ψ' hφ' hψ' hprod
-  letI : Algebra κ' (ResidueField R) := σ.symm.toRingHom.toAlgebra
+  let : Algebra κ' (ResidueField R) := σ.symm.toRingHom.toAlgebra
   let s := Spec.map (CommRingCat.ofHom σ.toRingHom)
   let r := Spec.map (CommRingCat.ofHom (residue R))
   let t := Spec.map (CommRingCat.ofHom (algebraMap κ' (ResidueField R)))
@@ -96,15 +150,7 @@ theorem transport_splitting_residue {R : Type} [CommRing R] [IsLocalRing R] {κ'
     exact (σ.apply_symm_apply x).symm
   let F := Over.pullback s
   -- `G_ρ ≅ (G_{κ(R)})_{κ'}`
-  haveI : IsMonHom (Iso.refl ((Over.pullback r).obj G)).hom :=
-    inferInstanceAs (IsMonHom (𝟙 _))
-  let θG := SAVGoodModel.pullbackCompIso hc G (Iso.refl ((Over.pullback r).obj G))
-  haveI : IsMonHom θG.hom := SAVGoodModel.isMonHom_pullbackCompIso hc G _
-  have hcN : ∀ Ν : G ⟶ G, (Over.pullback (Spec.map
-      (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).map Ν ≫ θG.hom =
-        θG.hom ≫ F.map ((Over.pullback r).map Ν) := fun Ν ↦
-    SAVGoodModel.pullbackCompIso_naturality hc _ _ Ν _
-      ((Category.comp_id _).trans (Category.id_comp _).symm)
+  obtain ⟨θG, hθ, hcN⟩ := residue_comparison hc G
   -- `((A_i)_{κ(R)})_{κ'} ≅ A_i`, as group objects
   let θM : ∀ i, F.mapMon.obj ((Over.pullback t).mapMon.obj (Mon.mk (ofTC (A i)).sch)) ≅
       Mon.mk (ofTC (A i)).sch := fun i ↦
@@ -114,34 +160,13 @@ theorem transport_splitting_residue {R : Type} [CommRing R] [IsLocalRing R] {κ'
       (Functor.mapMonNatIso Over.pullbackId).app _ ≪≫ Functor.mapMonIdIso.app _
   let θA : ∀ i, F.obj (ofTC ((A i).baseChange (ResidueField R))).sch ≅ (ofTC (A i)).sch :=
     fun i ↦ (Mon.forget _).mapIso (θM i)
-  haveI : ∀ i, IsMonHom (θA i).hom := fun i ↦ (θM i).hom.isMonHom_hom
-  haveI : ∀ i, IsMonHom (θA i).inv := fun i ↦ (θM i).inv.isMonHom_hom
-  have hpow : ∀ {X Y : Over (Spec (.of (ResidueField R)))} [MonObj Y] (f : X ⟶ Y) (n : ℕ),
-      F.map (f ^ n) = F.map f ^ n := fun f n ↦ map_pow F.homMonoidHom f n
-  haveI := hφ'
-  haveI := hψ'
-  refine ⟨fun i ↦ θG.hom ≫ F.map (φ' i) ≫ (θA i).hom,
-    fun i ↦ ((θA i).inv ≫ F.map (ψ' i)) ≫ θG.inv, fun i ↦ inferInstance, fun i ↦ inferInstance,
-    ?_, fun Ν _ i n ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
-  · refine SectionConjecture.Standard.finsetProd_conj_eq_id θG _ _ ?_
-    have e : ∀ i, (F.map (φ' i) ≫ (θA i).hom) ≫ (θA i).inv ≫ F.map (ψ' i) =
-        F.homMonoidHom (φ' i ≫ ψ' i) := fun i ↦ by
-      simp only [Category.assoc, Iso.hom_inv_id_assoc, Functor.homMonoidHom_apply,
-        Functor.map_comp]
-    simp only [e]
-    rw [← map_prod, hprod, Functor.homMonoidHom_apply, Functor.map_id]
-  · rw [reassoc_of% (hcN Ν), ← Functor.map_comp_assoc, h, hpow, MonObj.pow_comp,
-      MonObj.comp_pow]
-  · have hc' : θG.inv ≫ (Over.pullback (Spec.map
-        (CommRingCat.ofHom (σ.toRingHom.comp (residue R))))).map Ν =
-          F.map ((Over.pullback r).map Ν) ≫ θG.inv := by
-      rw [Iso.inv_comp_eq, ← Category.assoc, ← hcN, Category.assoc, Iso.hom_inv_id,
-        Category.comp_id]
-    have h' : ((θA i).inv ≫ F.map (ψ' i)) ≫ F.map ((Over.pullback r).map Ν) =
-        ((θA i).inv ≫ F.map (ψ' i)) ^ n := by
-      rw [Category.assoc, ← Functor.map_comp, h, hpow, MonObj.comp_pow]
-    rw [Category.assoc ((θA i).inv ≫ F.map (ψ' i)), hc',
-      ← Category.assoc ((θA i).inv ≫ F.map (ψ' i)), h', MonObj.pow_comp]
+  have : ∀ i, IsMonHom (θA i).hom := fun i ↦ (θM i).hom.isMonHom_hom
+  have : ∀ i, IsMonHom (θA i).inv := fun i ↦ (θM i).inv.isMonHom_hom
+  have := hφ'
+  have := hψ'
+  obtain ⟨φ, ψ, hφ, hψ, hprod', h⟩ :=
+    map_splitting F θG θA φ' ψ' hprod
+  exact ⟨φ, ψ, hφ, hψ, hprod', fun Ν _ ↦ h _ _ (hcN Ν)⟩
 
 section CompactType
 
@@ -418,6 +443,7 @@ theorem exists_genericPoint_residueCurve
           ((C i).baseChangeCurve (ResidueField (intSubring p T))).toOver,
       Flat ηC'.left ∧ Mono ηC'.left := by
   intro _
+  letI := FundamentalInequality.residueAlgebra hv
   let _ := residueAlgebra (hw i)
   let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E))) (ResidueField (w i)) :=
     ((algebraMap (ResidueField (PadicComplexInt p)) (ResidueField (w i))).comp j).toAlgebra
@@ -434,10 +460,10 @@ theorem exists_genericPoint_residueCurve
     have h := RingHom.congr_fun hjρ t
     rw [RingHom.comp_apply] at h
     rw [show σ (residue _ t) = ρ t from RingHom.congr_fun hσ t, h]
-    exact congrArg (residue (w i)) (Subtype.ext (IsScalarTower.algebraMap_apply T FT F t).symm)
+    apply congrArg (residue (w i))
+    apply Subtype.ext
+    exact (IsScalarTower.algebraMap_apply T FT F t).symm
   -- `r` is onto: its image contains `κ` and the residues of `F_E`, which generate `κ(w_i)`
-  have := isSeparable_residueField_padicComplexInt p
-    (κ := AlgebraicClosure (ResidueField (intSubring p E)))
   have hjb : Function.Bijective j := by
     let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
       (ResidueField (PadicComplexInt p)) := j.toAlgebra
@@ -469,7 +495,7 @@ theorem exists_genericPoint_residueCurve
     exact RingHom.mem_fieldRange.mp hz
   let rE := RingEquiv.ofBijective r ⟨r.injective, hsurj⟩
   -- `r⁻¹` intertwines the constants `κ̄_E → κ(w_i)` and `κ̄_E → κ(O_T) → κ(v_i)`
-  have hcomp : (rE.symm : ResidueField (w i) →+* _).comp
+  have hcomp : rE.symm.toRingHom.comp
       (algebraMap (AlgebraicClosure (ResidueField (intSubring p E))) (ResidueField (w i))) =
         (algebraMap (ResidueField (intSubring p T)) _).comp
           (algebraMap (AlgebraicClosure (ResidueField (intSubring p E))) _) := by
@@ -477,13 +503,13 @@ theorem exists_genericPoint_residueCurve
     obtain ⟨y, rfl⟩ := σ.surjective a
     obtain ⟨t, rfl⟩ := residue_surjective y
     apply rE.injective
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply]
+    refine (rE.apply_symm_apply _).trans ?_
     exact (key t).symm.trans (congrArg r (congrArg (algebraMap (ResidueField (intSubring p T))
       (ResidueField ((w i).comap (algebraMap FT F)))) (σ.symm_apply_apply (residue _ t)).symm))
   have hη := Over.w (ηC i)
   let f : Spec (.of (ResidueField ((w i).comap (algebraMap FT F)))) ⟶
       ((C i).baseChangeCurve (ResidueField (intSubring p T))).toOver.left :=
-    pullback.lift (Spec.map (CommRingCat.ofHom (rE.symm : ResidueField (w i) →+* _)) ≫
+    pullback.lift (Spec.map (CommRingCat.ofHom rE.symm.toRingHom) ≫
       (ηC i).left) (Spec.map (CommRingCat.ofHom (algebraMap (ResidueField (intSubring p T))
         (ResidueField ((w i).comap (algebraMap FT F)))))) (by
       rw [Category.assoc, hη]
@@ -496,9 +522,9 @@ theorem exists_genericPoint_residueCurve
   -- `f` is `Spec κ(v_i) ≅ Spec κ(w_i) → C_i`, read on `(C_i)_{κ(O_T)} ≅ C_i`
   have : IsIso (CommRingCat.ofHom (algebraMap (AlgebraicClosure (ResidueField (intSubring p E)))
       (ResidueField (intSubring p T)))) := σ.symm.toCommRingCatIso.isIso_hom
-  have : IsIso (CommRingCat.ofHom (rE.symm : ResidueField (w i) →+* _)) :=
+  have : IsIso (CommRingCat.ofHom rE.symm.toRingHom) :=
     rE.symm.toCommRingCatIso.isIso_hom
-  have hf : f = (Spec.map (CommRingCat.ofHom (rE.symm : ResidueField (w i) →+* _)) ≫
+  have hf : f = (Spec.map (CommRingCat.ofHom rE.symm.toRingHom) ≫
       (ηC i).left) ≫ inv (pullback.fst _ _) := by
     rw [IsIso.eq_comp_inv]
     exact pullback.lift_fst _ _ _
@@ -524,38 +550,13 @@ theorem exists_trivial_splitting_of_genus_eq_zero (i : I)
     ∃ (φ0 : Y ⟶ (ofTC (𝒥C i).J).sch) (ψ0 : (ofTC (𝒥C i).J).sch ⟶ Y),
       IsMonHom φ0 ∧ IsMonHom ψ0 ∧ φ0 ≫ ψ0 = 1 ∧
         ∀ (Ν : Y ⟶ Y) [IsMonHom Ν] (n : ℕ), Ν ≫ φ0 = φ0 ^ n ∧ ψ0 ≫ Ν = ψ0 ^ n := by
-  let _ := residueAlgebra (hw i)
-  let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E))) (ResidueField (w i)) :=
-    ((algebraMap (ResidueField (PadicComplexInt p)) (ResidueField (w i))).comp j).toAlgebra
-  let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
-    (ResidueField (PadicComplexInt p)) := j.toAlgebra
-  have : IsScalarTower (AlgebraicClosure (ResidueField (intSubring p E)))
-      (ResidueField (PadicComplexInt p)) (ResidueField (w i)) :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have := isSeparable_residueField_padicComplexInt p
-    (κ := AlgebraicClosure (ResidueField (intSubring p E)))
-  -- `κ(w_i)` is the function field of `C_i`, of genus `0` over `κ̄_E` as over `κ`
-  have hF := (C i).isFunctionField_of_flat_mono (ηC i) (hηC i)
-  have hE := KummerGenus.isCurveFunctionField hF
-  have hex : IsIntegrallyClosedIn (AlgebraicClosure (ResidueField (intSubring p E)))
-      (ResidueField (w i)) :=
-    TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic.mpr hE.algClosed
-  have htop : TauCeti.constantCompositum (ResidueField (w i)) (ResidueField (PadicComplexInt p))
-      (ResidueField (w i)) = ⊤ :=
-    eq_top_iff.mpr fun x _ ↦ IntermediateField.algebraMap_mem _ x
-  have hg := TauCeti.genus_eq_genus_of_constantCompositum_eq_top
-    (k := AlgebraicClosure (ResidueField (intSubring p E))) (k' := ResidueField (PadicComplexInt p))
-    (F := ResidueField (w i)) (F' := ResidueField (w i)) hF hex htop
-  -- so `J(C_i)` has dimension `0`, and all morphisms into it agree
-  have hd := dimNat_eq_zero_of_genus_eq_zero hE (C i) (𝒥C i) (ηC i) (hηC i) (hg.symm.trans h0)
-  have : IsIso (ofTC (𝒥C i).J).sch.hom := isIso_sch_hom_of_dimNat_eq_zero _ hd
-  have hext : ∀ {Z : Over (Spec (.of (AlgebraicClosure (ResidueField (intSubring p E)))))}
-      (f g : Z ⟶ (ofTC (𝒥C i).J).sch), f = g := fun f g ↦ by
-    ext1
-    rw [← cancel_mono (ofTC (𝒥C i).J).sch.hom, Over.w f, Over.w g]
-  refine ⟨1, 1, ⟨hext _ _, hext _ _⟩, ?_, MonObj.comp_one _, fun Ν _ n ↦ ⟨hext _ _, ?_⟩⟩
-  · exact (inferInstance : IsMonHom (toUnit _ ≫ η[Y]))
-  · rw [MonObj.one_comp, one_pow]
+  refine ⟨1, 1, ?_, ?_, MonObj.comp_one _, ?_⟩
+  · rw [CategoryTheory.Hom.one_def]
+    infer_instance
+  · rw [CategoryTheory.Hom.one_def]
+    infer_instance
+  · intro Ν _ n
+    simp only [MonObj.comp_one, MonObj.one_comp, one_pow, and_self]
 
 /-- (Transport for #2313.) **The action hypotheses over `D_T`.** Automorphisms `τ_s` of `D_{ℂ_p}`
 compatible with `η_Ω` give automorphisms `τ'_s` of `(D_T)_{ℂ_p}`, conjugate through
@@ -602,26 +603,25 @@ theorem exists_aut_strictHenselian (M : Type) (τ : M → Aut (D.baseChange ℂ_
       ((𝒥.baseChange E).baseChange T).J ℂ_[p] (AbelianVariety.End.ofHom
         (AbelianVariety.Hom.baseChange (AbelianVariety.Hom.baseChange
           (AbelianVariety.End.toHom ν) E) T))) = AbelianVariety.End.baseChange 𝒥.J ℂ_[p] ν := by
-    rw [key, AbelianVariety.End.toHom_baseChange, AbelianVariety.End.toHom_baseChange,
-      AbelianVariety.End.toHom_ofHom]
-    simp only [i, Iso.trans_hom, Category.assoc]
-    rw [reassoc_of% (hom_baseChange_baseChange_comp_avTowerIso_hom (K := T) (Ω := ℂ_[p])
-        (A := (𝒥.baseChange E).J)
-        (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E)),
-      hom_baseChange_baseChange_comp_avTowerIso_hom]
+    rw [key]
+    have hT := CommSq.mk (hom_baseChange_baseChange_comp_avTowerIso_hom (K := T) (Ω := ℂ_[p])
+      (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E))
+    have hE := CommSq.mk (hom_baseChange_baseChange_comp_avTowerIso_hom (K := E) (Ω := ℂ_[p])
+      (AbelianVariety.End.toHom ν))
+    exact (hT.vert_comp hE).w
   have h2 : ∀ s, AbelianVariety.End.congr i
       (((𝒥.baseChange E).baseChange T).autAction ℂ_[p] (y₀ ≫ c₁.inv ≫ c₂.inv) (τ' s)) =
         𝒥.autAction ℂ_[p] y₀ (τ s) := fun s ↦ by
     rw [key]
-    simp only [i, Iso.trans_hom, Category.assoc]
-    rw [reassoc_of% (SmoothProjCurve.AbelJacobiSystem.autAction_baseChange_avTowerIso
-        (𝒥.baseChange E) T ℂ_[p] _ (y₀ ≫ c₁.inv) (τ' s) (τE s) (by
-          rw [e']
-          simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])),
-      SmoothProjCurve.AbelJacobiSystem.autAction_baseChange_avTowerIso 𝒥 E ℂ_[p] _ y₀ (τE s)
-        (τ s) (by
-          rw [eE]
-          simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])]
+    have hT := CommSq.mk (SmoothProjCurve.AbelJacobiSystem.autAction_baseChange_avTowerIso
+      (𝒥.baseChange E) T ℂ_[p] (y₀ ≫ c₁.inv ≫ c₂.inv) (y₀ ≫ c₁.inv) (τ' s) (τE s) (by
+        rw [e']
+        simp only [c₂, Category.assoc, Iso.inv_hom_id, Category.comp_id]))
+    have hE := CommSq.mk (SmoothProjCurve.AbelJacobiSystem.autAction_baseChange_avTowerIso
+      𝒥 E ℂ_[p] (y₀ ≫ c₁.inv) y₀ (τE s) (τ s) (by
+        rw [eE]
+        simp only [c₁, Category.assoc, Iso.inv_hom_id, Category.comp_id]))
+    exact (hT.vert_comp hE).w
   apply (AbelianVariety.End.congr i).injective
   rw [h1, hν, AddEquivClass.map_finsum (AbelianVariety.End.congr i)]
   exact finsum_congr fun s ↦ (h2 s).symm
