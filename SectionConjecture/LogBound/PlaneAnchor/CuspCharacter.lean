@@ -59,6 +59,69 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
     {F : CurveAnchor.Legendre.Frame Z}
     {e : Edge D.A U.A} {f : Pass U (line E).H} {C : Coordinate e f}
 
+omit [Current] in
+/-- Two vectors in the image of a square-zero matrix of size two are
+proportional, since its determinant vanishes. -/
+private lemma square_zero_parallel {N : Matrix Ix Ix ℚ_[2]} (hN : N * N = 0)
+    (y z : Ix → ℚ_[2]) (i l : Ix) :
+    (N *ᵥ y) i * (N *ᵥ z) l = (N *ᵥ y) l * (N *ᵥ z) i := by
+  have hdet : N.det = 0 := by
+    have h := congrArg Matrix.det hN
+    rw [Matrix.det_mul, Matrix.det_zero] at h
+    exact mul_self_eq_zero.mp h
+  rw [Matrix.det_fin_two] at hdet
+  fin_cases i <;> fin_cases l <;>
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, Fin.zero_eta, Fin.mk_one]
+  · linear_combination (y 0 * z 1 - y 1 * z 0) * hdet
+  · linear_combination (y 1 * z 0 - y 0 * z 1) * hdet
+
+omit [Current] in
+/-- A matrix with entries of norm at most one does not increase the
+maximum norm of a vector. -/
+private lemma integral_mulVec_le {M : Matrix Ix Ix ℚ_[2]} (hM : ∀ i l, ‖M i l‖ ≤ 1)
+    (v : Ix → ℚ_[2]) : ‖M *ᵥ v‖ ≤ ‖v‖ := by
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg v)).mpr fun i => ?_
+  change ‖∑ l, M i l * v l‖ ≤ ‖v‖
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg v) fun l _ => ?_
+  rw [norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (hM i l)).trans (norm_le_pi_norm v l)
+
+omit [Current] in
+private lemma integral_entry_le (g : GL Ix ℤ_[2]) (i l : Ix) :
+    ‖(GeneralLinearGroup.map (algebraMap ℤ_[2] ℚ_[2]) g).val i l‖ ≤ 1 := by
+  rw [GeneralLinearGroup.map_apply, PadicInt.algebraMap_apply]
+  exact PadicInt.norm_le_one _
+
+omit [Current] in
+/-- An eigenvalue of a conjugate of an integral matrix with integral
+inverse is a dyadic unit, since both preserve the maximum norm. -/
+private lemma norm_eigenvalue_eq_one {G : GL Ix ℚ_[2]}
+    (hG : ∃ g : GL Ix ℤ_[2], GeneralLinearGroup.map (algebraMap ℤ_[2] ℚ_[2]) g = G)
+    (B : GL Ix ℚ_[2]) {w : Ix → ℚ_[2]} (hw : w ≠ 0) {c : ℚ_[2]}
+    (h : (B * G * B⁻¹).val *ᵥ w = c • w) : ‖c‖ = 1 := by
+  obtain ⟨g, rfl⟩ := hG
+  set v := B⁻¹.val *ᵥ w with hv
+  have hv0 : v ≠ 0 := by
+    intro eq
+    apply hw
+    simpa only [hv, mulVec_mulVec, Units.mul_inv, one_mulVec, mulVec_zero] using
+      congrArg (B.val *ᵥ ·) eq
+  have hGv : (GeneralLinearGroup.map (algebraMap ℤ_[2] ℚ_[2]) g).val *ᵥ v = c • v := by
+    have h' := congrArg (B⁻¹.val *ᵥ ·) h
+    simp only [Units.val_mul, mulVec_mulVec, ← Matrix.mul_assoc, Units.inv_mul,
+      Matrix.one_mul, mulVec_smul] at h'
+    rw [hv, mulVec_mulVec]
+    exact h'
+  have up : ‖c‖ * ‖v‖ ≤ ‖v‖ := by
+    rw [← norm_smul, ← hGv]
+    exact integral_mulVec_le (integral_entry_le g) v
+  have down : ‖v‖ ≤ ‖c‖ * ‖v‖ := by
+    rw [← norm_smul, ← hGv]
+    have hinv := integral_mulVec_le (integral_entry_le g⁻¹)
+      ((GeneralLinearGroup.map (algebraMap ℤ_[2] ℚ_[2]) g).val *ᵥ v)
+    rwa [map_inv, mulVec_mulVec, Units.inv_mul, one_mulVec] at hinv
+  exact (mul_eq_right₀ (norm_pos_iff.mpr hv0).ne').mp (le_antisymm up down)
+
 /-- Choose a nonzero column of F.N, using Frame.ne_zero. Since F.N has
 square zero in dimension two this column spans the kernel also over ℚ₂.
 Endpoint.cyclo preserves this line. Read the eigenvalue in one nonzero
@@ -68,7 +131,57 @@ matrix and its integral inverse preserve the maximum norm. -/
 theorem kernel_character (integral : Z.Integral) (Q : Endpoint C F x) :
     ∃ (j : Ix → ℚ) (χ : CuspChar x), j ≠ 0 ∧ F.N *ᵥ j = 0 ∧
       ∀ p, (Q.tr Q p).val *ᵥ (ψ ∘ j) = χ.scalar p • (ψ ∘ j) := by
-  sorry
+  obtain ⟨i₀, k, hk⟩ : ∃ i k, F.N i k ≠ 0 := by
+    by_contra h
+    exact F.ne_zero (Matrix.ext fun i k => not_not.mp fun hne => h ⟨i, k, hne⟩)
+  let j : Ix → ℚ := fun i => F.N i k
+  have hj : j = F.N *ᵥ Pi.single k 1 := (mulVec_single_one F.N k).symm
+  have hw : ψ ∘ j = F.N₂ *ᵥ Pi.single k 1 := (mulVec_single_one F.N₂ k).symm
+  have hw₀ : (ψ ∘ j) i₀ ≠ 0 := (map_ne_zero ψ).mpr hk
+  have hw_ne : ψ ∘ j ≠ 0 := fun h => hw₀ (congrFun h i₀)
+  -- Every transport maps the column into the image of N₂, which is its line.
+  have par (p : D.Route x x) (i : Ix) : ((Q.tr Q p).val *ᵥ (ψ ∘ j)) i * (ψ ∘ j) i₀ =
+      ((Q.tr Q p).val *ᵥ (ψ ∘ j)) i₀ * (ψ ∘ j) i := by
+    have h : (Q.tr Q p).val *ᵥ (ψ ∘ j) =
+        F.N₂ *ᵥ (((D.chi 2 p).val : ℚ_[2]) • ((Q.tr Q p).val *ᵥ Pi.single k 1)) := by
+      rw [hw, mulVec_mulVec, Q.cyclo, smul_mulVec, ← mulVec_mulVec, mulVec_smul]
+    rw [h, hw]
+    exact square_zero_parallel F.square_N₂ _ _ i i₀
+  let lam : D.Route x x → ℚ_[2] := fun p => ((Q.tr Q p).val *ᵥ (ψ ∘ j)) i₀ / (ψ ∘ j) i₀
+  have eig (p : D.Route x x) : (Q.tr Q p).val *ᵥ (ψ ∘ j) = lam p • (ψ ∘ j) := by
+    funext i
+    change _ = ((Q.tr Q p).val *ᵥ (ψ ∘ j)) i₀ / (ψ ∘ j) i₀ * (ψ ∘ j) i
+    rw [div_mul_eq_mul_div, eq_div_iff hw₀, par p i]
+  have uniq {a b : ℚ_[2]} (h : a • (ψ ∘ j) = b • (ψ ∘ j)) : a = b :=
+    mul_right_cancel₀ hw₀ (congrFun h i₀)
+  have lam_trans (p q : D.Route x x) : lam (p.trans q) = lam q * lam p := by
+    have htr : Q.tr Q (p.trans q) = Q.tr Q q * Q.tr Q p := Corrected.tr_trans _ _ _ _ _ _
+    apply uniq
+    rw [← eig, htr, Units.val_mul, ← mulVec_mulVec, eig, mulVec_smul, eig, smul_smul,
+      mul_comm (lam p)]
+  have lam_norm (p : D.Route x x) : ‖lam p‖ = 1 :=
+    norm_eigenvalue_eq_one
+      (integral (f.lift Q.mark) (f.lift Q.mark) (f.sendLift _ _ (Q.a.up Q.a p)))
+      (GeneralLinearGroup.map ψ Q.B) hw_ne (eig p)
+  let val : D.Route x x → ℤ_[2]ˣ := fun p => PadicInt.mkUnits (lam_norm p)
+  have val_trans (p q : D.Route x x) : val (p.trans q) = val q * val p := by
+    apply Units.ext
+    apply PadicInt.ext
+    rw [Units.val_mul, PadicInt.coe_mul]
+    exact lam_trans p q
+  have val_one : val (.refl _) = 1 := by
+    have h := val_trans (.refl _) (.refl _)
+    rw [Site.FPath.refl_trans] at h
+    exact mul_eq_left.mp h.symm
+  have lam_cont : Continuous lam := by
+    have hT : Continuous fun p : D.Route x x => (Q.tr Q p).val :=
+      Units.continuous_val.comp (Corrected.continuous_tr _ _ _)
+    exact ((continuous_apply i₀).comp (hT.matrix_mulVec continuous_const)).div_const _
+  have val_cont : Continuous val := by
+    refine Units.isOpenEmbedding_val.isInducing.continuous_iff.mpr ?_
+    exact PadicInt.isOpenEmbedding_coe.isInducing.continuous_iff.mpr lam_cont
+  refine ⟨j, ⟨val, val_cont, val_one, val_trans⟩, fun h => hk (congrFun h i₀), ?_, eig⟩
+  rw [hj, mulVec_mulVec, F.square_N, zero_mulVec]
 
 omit [Current] in
 /-- Evaluate the unit torus at its rational point one, before applying
