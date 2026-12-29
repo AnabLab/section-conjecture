@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.CuspCharacter
 import SectionConjecture.LogBound.PlaneAnchor.PencilBoundary
 import SectionConjecture.LogBound.PlaneAnchor.LegendreColumn
+import SectionConjecture.LogBound.PlaneAnchor.BoundedPeriod
 import SectionConjecture.LogBound.CurveAnchor.MultiplierCoordinate
 import SectionConjecture.LogBound.CurveAnchor.Endpoint
 
@@ -54,7 +55,7 @@ theorem real_cycle (h : BettiBranches X) (F : CurveAnchor.Legendre.Frame X)
       Tendsto (fun y : ℝ =>
         ((φ ∘ l) ᵥ* (X.P (F.A.mark (y * Complex.I))).val) 0)
         atTop (𝓝 (tatePeriod * algebraMap E ℂ c)) := by
-  sorry
+  exact LegendreScale.bounded_period h F hi
 
 /-- Read the rational Jordan basis and the scale from the same period.
 In the limit the row annihilates the logarithmic term. The first column
