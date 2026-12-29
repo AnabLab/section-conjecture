@@ -133,6 +133,55 @@ theorem split_class [BettiMarkingLaws] [MarkedGeneratorLaws] [GriffithsVariation
   exact (congrArg (fun A : GL Ix ℚ_[2] => A.val *ᵥ (ψ ∘ v))
     (section_tr D.square r (R'.pull (g.comp D.l)).toArithmeticSystem S.H.zero S.H.zero p)).trans (loops _)
 
+/-- A section transported along the marking paths from one point is
+horizontal for all arithmetic routes if its initial value is fixed by
+the loops at that point. -/
+private theorem along_rays {H U : Hall} {E₀ : Edge H.A U.A}
+    (a : ∀ s, MarkedRay U E₀ (H.eval s)) (V : ArithmeticSystem 2 U Ix)
+    (v : Ix → ℚ_[2]) (w : H.Mark → Ix → ℚ_[2])
+    (base : ∀ s, (V.tr _ _ ((a H.zero).up (a s) (H.rope s))).val *ᵥ v = w s)
+    (closed : ∀ p, (V.tr _ _ ((a H.zero).up (a H.zero) p)).val *ᵥ v = v) :
+    ∀ s t p, (V.tr _ _ ((a s).up (a t) p)).val *ᵥ w s = w t := by
+  intro s t p
+  let z := H.zero
+  have split (i j k : H.Mark) (u : H.Route (H.loc i) (H.loc j))
+      (q : H.Route (H.loc j) (H.loc k)) :
+      V.tr _ _ ((a i).up (a k) (u.trans q)) =
+        V.tr _ _ ((a j).up (a k) q) * V.tr _ _ ((a i).up (a j) u) := by
+    have eq : (a i).up (a k) (u.trans q) =
+        ((a i).up (a j) u).trans ((a j).up (a k) q) :=
+      E₀.up_trans (a i).runs (a j).runs (a k).runs u q
+    rw [eq, V.tr_trans _ ((a j).lift 1)]
+  have back : (a t).up (a z) (H.rope t).symm = ((a z).up (a t) (H.rope t)).symm :=
+    E₀.up_symm (a z).runs (a t).runs (H.rope t)
+  have fix := closed (((H.rope s).trans p).trans (H.rope t).symm)
+  erw [split z t z ((H.rope s).trans p) (H.rope t).symm, split z s t (H.rope s) p,
+    back, V.tr_symm, Units.val_mul,
+    Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, base] at fix
+  rw [← base t, ← fix, mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+omit [Current] in
+private theorem inertia_kernel (F : CurveAnchor.Legendre.Frame X) (B : GL Ix ℚ)
+    (T : GL Ix ℚ_[2]) (v : Ix → ℚ)
+    (comm : GeneralLinearGroup.map ψ B * T =
+      GeneralLinearGroup.map ψ F.T⁻¹ * GeneralLinearGroup.map ψ B)
+    (fixed : T.val *ᵥ (ψ ∘ v) = ψ ∘ v) :
+    F.N *ᵥ B.val *ᵥ v = 0 := by
+  let j := B.val *ᵥ v
+  have eq := congrArg (fun A : GL Ix ℚ_[2] => A.val *ᵥ (ψ ∘ v)) comm
+  have mapped : ψ ∘ j = (GeneralLinearGroup.map ψ B).val *ᵥ (ψ ∘ v) :=
+    funext ((ψ).map_mulVec B.val v)
+  change (GeneralLinearGroup.map ψ B * T).val *ᵥ (ψ ∘ v) =
+    (GeneralLinearGroup.map ψ F.T⁻¹ * GeneralLinearGroup.map ψ B).val *ᵥ (ψ ∘ v) at eq
+  rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, fixed,
+    ← mapped] at eq
+  have h : j = F.T⁻¹.val *ᵥ j := by
+    funext i
+    exact (ψ).injective ((congrFun eq i).trans ((ψ).map_mulVec F.T⁻¹.val j i).symm)
+  change F.N *ᵥ j = 0
+  rw [CurveAnchor.Legendre.Frame.N, sub_mulVec, one_mulVec, sub_eq_zero]
+  exact (congrArg (F.T.val *ᵥ ·) h).trans (by rw [mulVec_mulVec, Units.mul_inv, one_mulVec])
+
 /-- Propagate from one mark. Take `j = C₀ v` and `line s = (C s)⁻¹ j`
 using the pushed section rays. For any path from the base mark, apply
 `section_tr` and the sail equation. Close an arbitrary arithmetic route
@@ -158,7 +207,33 @@ theorem propagate (F : CurveAnchor.Legendre.Frame X)
       (∀ s, (C (D.s.lift s) (sectionRay D.square r s)).val *ᵥ line s = j) ∧
       ∀ s t p, (((R.pull (g.comp D.l)).toArithmeticSystem.pull D.k).tr _ _
         ((r s).up (r t) p)).val *ᵥ (ψ ∘ line s) = ψ ∘ line t := by
-  sorry
+  let B := fun s => C (D.s.lift s) (sectionRay D.square r s)
+  let j := (B S.H.zero).val *ᵥ v
+  let w := fun s => (B s)⁻¹.val *ᵥ j
+  have nj : j ≠ 0 := by
+    intro e
+    apply hv
+    apply Matrix.mulVec_injective_of_isUnit (B S.H.zero).isUnit
+    exact e.trans (mulVec_zero _).symm
+  have hw (s) : (B s).val *ᵥ w s = j := by
+    rw [show w s = (B s)⁻¹.val *ᵥ j from rfl, mulVec_mulVec, Units.mul_inv, one_mulVec]
+  refine ⟨j, w, nj, inertia_kernel F _ _ v (inertia _ _) fix, ?_, hw, ?_⟩
+  · intro s e
+    exact nj ((hw s).symm.trans (by rw [e, mulVec_zero]))
+  let V := (R.pull (g.comp D.l)).toArithmeticSystem
+  refine along_rays (H := S.H) r (V.pull D.k) (ψ ∘ v) (fun s => ψ ∘ w s) ?_ loops
+  intro s
+  erw [section_tr D.square r V S.H.zero s (S.H.rope s)]
+  have eq : GeneralLinearGroup.map ψ (B s) *
+      V.tr _ _ ((sectionRay D.square r S.H.zero).up (sectionRay D.square r s)
+        (D.s.sendLift S.H.zero s (S.H.rope s))) = GeneralLinearGroup.map ψ (B S.H.zero) := by
+    unfold Hall.rope
+    erw [D.s.sendLift_sail]
+    exact paths _ _ _ _ _
+  apply Matrix.mulVec_injective_of_isUnit (GeneralLinearGroup.map ψ (B s)).isUnit
+  rw [mulVec_mulVec, ← Units.val_mul, eq]
+  exact (funext ((ψ).map_mulVec (B S.H.zero).val v)).symm.trans
+    ((congrArg (fun x => ψ ∘ x) (hw s).symm).trans (funext ((ψ).map_mulVec (B s).val (w s))))
 
 
 /-- Read both transports with the very same shift used in the limit. -/
