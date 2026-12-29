@@ -49,7 +49,7 @@ def leafBin (l : iss.Λ) : Σ b, Bin iss.R b :=
 
 /-- Exactly the occupied bins where the central input enters the page.
 Different leaves reading the same bin therefore use one reset. -/
-def Seated (b : iss.B) (g : Bin iss.R b) : Prop :=
+def HasIssuedLeaf (b : iss.B) (g : Bin iss.R b) : Prop :=
   Occupied iss.plan b g ∧ ∃ l, iss.leafBin l = ⟨b, g⟩
 
 /-- Fields consumed together by the measured pair. The paid marks use
@@ -95,13 +95,13 @@ theorem marked_rows {reg : Regime}
     (jets : ∀ b g h, 1 ≤ (rd.observed.wire b g h).C)
     {H : Hall} {q : EmbeddingReturn H} {σ₀ : qbar →+* ℂ}
     (ext : q.φ.comp σ₀ = σ') {y : H.Mark} (ψ : Path q.y y)
-    (ports : ∀ b g, iss.Seated b g → SectionPorts H (iss.cover b).O)
-    (shot : ∀ b g, iss.Seated b g → EmbeddingReturn H → PointComparison (cols iss.I b))
-    (turn opening change : ∀ b g, iss.Seated b g → GL (cols iss.I b) ℤ_[2])
+    (ports : ∀ b g, iss.HasIssuedLeaf b g → SectionPorts H (iss.cover b).O)
+    (shot : ∀ b g, iss.HasIssuedLeaf b g → EmbeddingReturn H → PointComparison (cols iss.I b))
+    (turn opening change : ∀ b g, iss.HasIssuedLeaf b g → GL (cols iss.I b) ℤ_[2])
     (start : ∀ b g h s, SectionPorts.SeatReturn (F := iss.cover b) (ports b g s) q σ₀
       (iss.table.point b g h) (iss.table.ticket b g h) (shot b g s) (turn b g s) (opening b g s) (change b g s))
     (central : ∀ z : ℂ, ‖z‖ = Real.exp (-ℓ'.S true) → ∀ α ∈ Set.range (rootAngle ℓ'),
-      ∀ b (g : Bin iss.R b) (s : iss.Seated b g),
+      ∀ b (g : Bin iss.R b) (s : iss.HasIssuedLeaf b g),
         iss.central iss.request b g.r g.g z α =
           placed (turn b g s * (change b g s * opening b g s)⁻¹) (iss.home iss.request b g.r g.g z α))
     (travel : ∀ b g h, (rd.observed.wire b g h).Room → ∀ wet : (rd.observed.wire b g h).Wet,
@@ -109,20 +109,20 @@ theorem marked_rows {reg : Regime}
           (fun θ => diag₀ θ b g.r g.g),
         Real.exp (-(((w ^ 2 : ℕ) : ℝ) ^ K.t₀)) ≤ c.atEnd.δ ∧
         4 * Real.exp (-(K.u₀ * ((w ^ 2 : ℕ) : ℝ))) ≤ c.r₀ ∧
-        ∀ s : iss.Seated b g, c.Tracks q σ₀ (ports b g s) ψ) :
+        ∀ s : iss.HasIssuedLeaf b g, c.Tracks q σ₀ (ports b g s) ψ) :
     Nonempty (iss.RowPayment a W K rd) := by
   let r : WireLimits := ⟨K.D₀, K.H₀, K.u₀, K.t₀, K.C₀, K.m₀, K.n₀, K.jets,
     height, route, cost, lower, sampling, upper⟩
   obtain ⟨d₀, d, paid, rows, same⟩ := paid_marked_rows iss.plan iss.cover
     rd.observed.wire rd.observed.point rd.observed.ticket W K.H K.L diag₀ r
-    smp.price issue adm.holes jets charge size len small ext ψ iss.Seated ports shot turn opening change
+    smp.price issue adm.holes jets charge size len small ext ψ iss.HasIssuedLeaf ports shot turn opening change
     (fun b g h s => FrameCover.observedSeat (start b g h s) ℓ' σ' rd.hd (S ∘ iss.onChart.wire b g h)
       (iss.onChart.axis ℓ' S rd.W rd.hW rd.hS b g h) (rd.ψ ∘ iss.onChart.wire b g h)) travel
   refine ⟨⟨d₀, d, paid, rows, ?_, fun j l occ => LetterTable.issued _ _ (issue j l occ),
     adm.holes, adm.deep⟩⟩
   intro z hz α hα l j h
   let g : Bin iss.R j := ⟨iss.band.preimage w, iss.pick j⟩
-  have s : iss.Seated j g := by
+  have s : iss.HasIssuedLeaf j g := by
     refine ⟨h, l, ?_⟩
     unfold leafBin
     rw [iss.picked l]
