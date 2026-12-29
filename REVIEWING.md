@@ -1,6 +1,6 @@
 # Reviewing pull requests
 
-**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). The merge queue looks at this again with the whole project compiled. If a statement in another file now means something else, for example through a new instance, it asks for a review after all. `scripts/review-queue.py` doesn't list those.
+**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). The merge queue looks at this again with the whole project compiled. If a statement in another file now means something else, for example through a new instance, it asks for a review after all. `scripts/review-queue.py` doesn't list those. A pull request that adds syntax or code that may run while a file compiles (macros, elaborators, `#eval` and the like; plain `notation` is fine) always needs a review (`META` in `scripts/review-gate.py`).
 
 The same goes for pull requests that you have approved: CI often compiles only the changed files, and then its summary says nothing about others. If the merge queue lists changes in other files in a comment, check that list. Only an approval from after the comment counts, and it covers exactly that list.
 
@@ -15,6 +15,8 @@ Review guards what CI cannot see:
 - **above all, whether each new `sorry` lemma is true** and faithful to the manuscript;
 - whether a pull request games the checks.
 
+**Review adversarially.** Assume that the pull request is wrong until you have checked it yourself. Look for a reason why a new statement is false, vacuous or weaker than the manuscript needs, and for a way in which the change could pass the checks without doing what it says. A convincing text, written by a person or by a model, is not evidence. Approve only what you have checked.
+
 Be quick. Don't request changes for matters of style alone: mention them, and approve.
 
 ## Who may review
@@ -22,6 +24,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
 - **One exception: the maintainer's team.** Several agents work from the account `adamtopaz`. One of them may review what another one wrote, if it had no part in that work and starts fresh from the pull request, the issue and the manuscript. Its marker line names both, for example `"reviewer":"worker-2","author":"worker-3"`; without the two names the verdict is ignored. This holds only for pull requests from `adamtopaz`. All others need a trusted reviewer with a different account.
+- **The maintainer's team reviews as well.** A contributor's pull request that needs a review also needs an approval from the maintainer's team (`TEAM_REVIEW` in `scripts/review-gate.py`). Your review still counts: it is read first, and it makes ours quicker.
 - **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
