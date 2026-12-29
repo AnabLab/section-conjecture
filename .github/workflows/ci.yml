@@ -17,6 +17,34 @@ permissions:
   contents: read
 
 jobs:
+  # Both sources stage immutable bundles. Only the short promotion jobs
+  # share a lock. Either can promote all the snapshots staged so far.
+  queue-state:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: &stage-permissions
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      id: ${{ steps.find.outputs.id }}
+    steps:
+      - &find-queue-run
+        id: find
+        run: |
+          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
+            --jq '.workflow_runs[0].id // empty')"
+          echo "merge queue run: ${id:-none}"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.find.outputs.id != ''
+      - uses: ./.github/actions/publish-main
+        if: steps.find.outputs.id != ''
+        with:
+          run-id: ${{ steps.find.outputs.id }}
+
   # Start the compiled-file transfer immediately, independent of goal publication.
   # Only the latest waiting project build needs to be saved.
   queue-run:
@@ -31,16 +59,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - &find-queue-run
-        id: find
-        run: |
-          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
-            --jq '.workflow_runs[0].id // empty')"
-          echo "merge queue run: ${id:-none}"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
+      - *find-queue-run
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.find.outputs.id != ''
+        with:
+          persist-credentials: false
       - id: project-build
         if: steps.find.outputs.id != ''
         continue-on-error: true
@@ -461,29 +484,6 @@ jobs:
           pr="$(sed -nE 's#.*/pr-([0-9]+)-[0-9a-f]+$#\1#p' <<< "$GITHUB_REF")"
           gh pr comment "$pr" --body-file /tmp/comment
           python3 scripts/review-gate.py "$pr"
-
-  # Both sources stage immutable bundles. Only the short promotion jobs
-  # share a lock. Either can promote all the snapshots staged so far.
-  queue-state:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions: &stage-permissions
-      actions: read
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    outputs:
-      id: ${{ steps.find.outputs.id }}
-    steps:
-      - *find-queue-run
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: steps.find.outputs.id != ''
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/publish-main
-        if: steps.find.outputs.id != ''
-        with:
-          run-id: ${{ steps.find.outputs.id }}
 
   promote-queue:
     needs: queue-state
