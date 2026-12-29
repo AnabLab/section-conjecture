@@ -25,6 +25,50 @@ attribute [local instance] Counterexample.Coordinates.completedAlgebra
 
 noncomputable section
 
+section
+
+open SeedEstimates.GeneratingLine
+open scoped Polynomial
+
+variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+    {G : AbVar k} {n N : ℕ} {V : Universal G n} {U : ScalarOpen V.family}
+    {σ : k →+* ℂ}
+    [Tangent.Current] {Kd : IntermediateField ℚ ℂ} {Pd : Desk Kd → Prop}
+    {d Ed : Subtype Pd} {Nd : Ordinary.Generators d} {Bt : Ordinary.Tests Nd}
+    {K : Type} [Field K] [Algebra (MvPolynomial (Fin n) U.C.R) K]
+    {K₁ : Type} [Field K₁] [Algebra K K₁]
+
+set_option maxHeartbeats 400000 in
+/-- A slot supplies ordered data at any comparison, before making any
+choice of the centre or of the other family of origins. -/
+private theorem display_slot_origins [Algebra K ℂ]
+    (B₀ : Centre U N K (⊤ : IntermediateField K K₁))
+    (δ : Ed.1.A →+* B₀.ring) (e : K₁ →+* ℂ)
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin n) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin n) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    {Λ : Type} (req : Λ → Ordinary.PairRequest Bt Ed) :
+    ∃ orig : Λ → TupleOrigin B₀.spreadChart (RingHom.id B₀.ring[X])
+        (Polynomial.evalRingHom 0) (e.comp B₀.M.genericPoint),
+      ∀ {L : IntermediateField K ℂ} (H : Centre U N K L)
+        (slots : TupleOrigin.Comparisons B₀ e orig H),
+        Nonempty (∀ x, OrderedSeed σ H.spreadChart (slots.incl.comp δ) (req x)) := by
+  classical
+  refine (first_origins B₀ δ₀ δ hB₀ e he hδ₀ req).2.elim fun F hF => ?_
+  refine hF.elim fun finite hle => ?_
+  refine hle.elim fun le hP => ?_
+  refine hP.elim fun P ho => ?_
+  refine ho.elim fun orig pairs => ⟨orig, ?_⟩
+  intro L H slots
+  have chosen := fun x => pairs x (TupleOrigin.onCentre slots x)
+    (Empty.elim : Empty → B₀.ring) ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
+  choose ds hev using chosen
+  exact ⟨fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x)
+    (TupleOrigin.onCentre_chart slots x)⟩
+
+end
+
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
   {G : AbVar k} {X : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
   {c₀ : Counterexample G X m y} {c : c₀.Coordinates} {o : c₀.Original}
@@ -92,27 +136,26 @@ def displayRestriction {L : IntermediateField K ℂ} {H : Centre U (2 * p) K L}
   lift_point j := m.lift_point (f₀ j)
 
 set_option maxHeartbeats 400000 in
-/-- Before any common descent, each slot gives ordered data at every comparison.
-The formulas and the lifts of individual pairs stay inside this proof. -/
-private theorem display_slot_origins
-    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
-    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin f.π.a) U.C.R) K).comp
-      (algebraMap k (MvPolynomial (Fin f.π.a) U.C.R)))) = σ)
-    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
-    {Λ : Type} (req : Λ → Ordinary.PairRequest Bt Ed) :
-    ∃ orig : Λ → DisplayOrigin B₀ e,
-      ∀ {L : IntermediateField K ℂ} (H : Centre U (2 * p) K L)
-        (slots : TupleOrigin.Comparisons B₀ e orig H),
-        Nonempty (∀ x, OrderedSeed σ H.spreadChart (slots.incl.comp δ) (req x)) := by
+/-- The disjoint sum allows empty slot families. The two restrictions
+of the comparison have literally the same inclusion of the old ring. -/
+private theorem paired_display_centre [FiniteDimensional K K₁] (a : U.At 0)
+    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ)
+    {Λ I : Type} [Finite Λ] [Finite I] (orig : Λ → DisplayOrigin B₀ e)
+    (extra : I → DisplayOrigin B₀ e) :
+    ∃ (L : IntermediateField K ℂ) (H : Centre U (2 * p) K L)
+        (slots : TupleOrigin.Comparisons B₀ e orig H)
+        (codes : TupleOrigin.Comparisons B₀ e extra H),
+      slots.incl = codes.incl ∧ FiniteDimensional K L ∧ Nonempty H.Fibre ∧
+      Nat.card H.Fibre = Module.finrank K L ∧ IsUnit ((H.chart.y i).val - 1) := by
   classical
-  obtain ⟨_, F, finite, le, P, orig, pairs⟩ := first_origins B₀ δ₀ δ hB₀ e he hδ₀ req
-  refine ⟨orig, ?_⟩
-  intro L H slots
-  have chosen := fun x => pairs x (TupleOrigin.onCentre slots x)
-    (Empty.elim : Empty → B₀.ring) ∅ Set.finite_empty ∅ Set.finite_empty ∅ Set.finite_empty
-  choose ds hev using chosen
-  exact ⟨fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x)
-    (TupleOrigin.onCentre_chart slots x)⟩
+  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
+  let allOrigins : Λ ⊕ I → DisplayOrigin B₀ e := Sum.elim orig extra
+  obtain ⟨L, fd, take⟩ :=
+    TupleOrigin.common_centre_separated B₀ e allOrigins a hN hK i
+  obtain ⟨H, ⟨cmp⟩, _, _, nonempty, card, sep⟩ := take ∅ Set.finite_empty
+  exact ⟨L, H, displayRestriction B₀ e cmp (Sum.inl : Λ → Λ ⊕ I),
+    displayRestriction B₀ e cmp (Sum.inr : I → Λ ⊕ I), rfl, fd, nonempty, card, sep⟩
 
 set_option maxHeartbeats 400000 in
 /-- The marked data over a fixed centre, indexed by the actual finite request list. -/
@@ -130,6 +173,8 @@ private def DisplaySeedResult {L' : Type} [Field L'] [Algebra K L']
         Function.Bijective S.kind ∧ S.Marked A req carr mk diag ∧
         S.Central req carr δ' ∧ S.DeskMarked req carr δ' m
 
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [CharZero K] [Algebra K ℂ]
+    [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] in
 set_option maxHeartbeats 400000 in
 /-- Make the paths at a fixed centre with an abstract coefficient field. -/
 private theorem display_ordered_result {L' : Type} [Field L'] [Algebra K L']
@@ -176,20 +221,12 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
         cmp.incl.comp δ = δ') ∧
       DisplaySeedResult H δ' req σ := by
   classical
-  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
   obtain ⟨orig, ready⟩ := display_slot_origins B₀ δ e δ₀ hB₀ he hδ₀ req
-  -- Order the two indexed families together, even when some codes have no slots.
-  let allOrigins : Λ ⊕ I → DisplayOrigin B₀ e := Sum.elim orig extra
-  obtain ⟨L, fd, take⟩ :=
-    TupleOrigin.common_centre_separated B₀ e allOrigins a hN hK i
-  obtain ⟨H, ⟨cmp⟩, _, _, nonempty, card, sep⟩ := take ∅ Set.finite_empty
-  let slots : TupleOrigin.Comparisons B₀ e orig H :=
-    displayRestriction B₀ e cmp (Sum.inl : Λ → Λ ⊕ I)
-  let codes : TupleOrigin.Comparisons B₀ e extra H :=
-    displayRestriction B₀ e cmp (Sum.inr : I → Λ ⊕ I)
+  obtain ⟨L, H, slots, codes, same, fd, nonempty, card, sep⟩ :=
+    paired_display_centre B₀ e a i hK orig extra
   obtain ⟨alg, tower, comp, pt⟩ :=
-    B₀.M.compare_top H.M e hK cmp.incl cmp.point δ δ₀ hB₀
-  let δ' := cmp.incl.comp δ
+    B₀.M.compare_top H.M e hK slots.incl slots.point δ δ₀ hB₀
+  let δ' := slots.incl.comp δ
   have hd : H.M.genericPoint.comp δ' = (Ed.1 : Hall).a.toRingHom := pt.trans hδ₀
   have inj : Function.Injective δ' := by
     intro x y hxy
@@ -202,7 +239,8 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
     change (algebraMap K ℂ).comp _ = σ
     rw [← hK, RingHom.comp_assoc, he]
   refine ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj,
-    fun _ hx => hx.map cmp.incl, ⟨codes, rfl⟩, ?_⟩
+    fun _ hx => hx.map slots.incl,
+    ⟨codes, congrArg (fun m : B₀.ring →+* H.ring => m.comp δ) same.symm⟩, ?_⟩
   exact display_ordered_result e H δ' req δ₀ he hδ₀ comp nonempty
     H.M.genericPoint H.M.generic_injective hc hd (ready H slots)
 
