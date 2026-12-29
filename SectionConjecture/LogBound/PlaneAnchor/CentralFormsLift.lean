@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralInfinity
-import SectionConjecture.LogBound.PlaneAnchor.IncidenceLift
+import SectionConjecture.LogBound.PlaneAnchor.SignedRestriction
 import SectionConjecture.LogBound.PlaneAnchor.AdjointGlue
 import OAI.NumberTheory.Transcendence.Geo.QC.DirectImage
 
@@ -62,13 +62,12 @@ and the smooth affine curve. Under cohConeIso the cochain is
 fiber.mk with second component zero. Restricting along inCone thus
 recovers precisely the indicated ring class, as in
 AbelianPanel.restrict_relativeClass. Apply incidence_lift with
-the very same signed source and U.sq to correct the boundary.
-Reserved for oai-miner. -/
+the very same signed source and U.sq to correct the boundary. -/
 theorem lift_signed [Etale r.I.O.π] [Etale r.I.A.π]
     (b : (single r.I.C).HN 1)
     (hb : pullN 1 (singleMap U.j) b = Column.ringClass U.V (U.differential P Q)) :
     ∃ z, U.Represents P Q z := by
-  sorry
+  exact U.represent_of_extension P Q b hb
 
 /-- The period of a class in the prescribed frame belongs to F¹. -/
 def First (z : (Cell.cone r.I.cone).HN 1) : Prop :=
