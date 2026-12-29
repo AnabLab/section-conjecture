@@ -180,8 +180,9 @@ theorem placed_line (s : HyperbolicMarking P t)
     change w.M.F.push (level.deck (GeneralLinearGroup.map (Int.castRingHom _)
       (B.change _ _ (s.co_deck γ z))))
         ((F.frame n (p.mark (s.loft.mark z))).toRingHom.comp level.read.toRingHom) = _
-    rw [level.push,
-      HallFrames.change F n _ _ _ _ (betti _ _ (s.co_deck γ z))]
+    rw [level.push]
+    exact congrArg (fun y : (F.T n).A →+* ℂ => y.comp level.read.toRingHom)
+      (HallFrames.change F n _ _ _ _ (betti _ _ (s.co_deck γ z)))
   let m : MarkedLine w.M s.p b := {
     cover := s.fleet
     base := σ.comp w.M.q
