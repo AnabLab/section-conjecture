@@ -67,6 +67,44 @@ private theorem display_slot_origins [Algebra K ℂ]
   exact ⟨fun x => OrderedSeed.ofPair (req x) δ (ds x) (hev x)
     (TupleOrigin.onCentre_chart slots x)⟩
 
+set_option maxHeartbeats 400000 in
+/-- Take the centre of the sum, keeping the extra comparisons and
+the ordered slots over its single inclusion. No plans enter the descent. -/
+private theorem centre_with_slots [Algebra K ℂ] [CharZero K]
+    [IsFractionRing (MvPolynomial (Fin n) U.C.R) K]
+    (B₀ : Centre U N K (⊤ : IntermediateField K K₁))
+    (δ : Ed.1.A →+* B₀.ring) (e : K₁ →+* ℂ)
+    {x : V.family.B k} (a : U.At x) (hN : 0 < N) (i : Fin (n + (model G).dim))
+    (δ₀ : Ed.1.A →+* K₁) (hB₀ : B₀.M.genericPoint.comp δ = δ₀)
+    (he : e.comp ((algebraMap K K₁).comp ((algebraMap (MvPolynomial (Fin n) U.C.R) K).comp
+      (algebraMap k (MvPolynomial (Fin n) U.C.R)))) = σ)
+    (hδ₀ : e.comp δ₀ = (Ed.1 : Hall).a.toRingHom)
+    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ)
+    {Λ I : Type} [Finite Λ] [Finite I] (req : Λ → Ordinary.PairRequest Bt Ed)
+    (extra : I → TupleOrigin B₀.spreadChart (RingHom.id B₀.ring[X])
+        (Polynomial.evalRingHom 0) (e.comp B₀.M.genericPoint)) :
+    ∃ (L : IntermediateField K ℂ) (H : Centre U N K L)
+        (codes : TupleOrigin.Comparisons B₀ e extra H),
+      FiniteDimensional K L ∧ Nonempty H.Fibre ∧ Nat.card H.Fibre = Module.finrank K L ∧
+      IsUnit ((H.chart.y i).val - 1) ∧
+      Nonempty (∀ j, OrderedSeed σ H.spreadChart (codes.incl.comp δ) (req j)) := by
+  classical
+  refine (display_slot_origins B₀ δ e δ₀ hB₀ he hδ₀ req).elim fun orig ready => ?_
+  let allOrigins := Sum.elim orig extra
+  refine (TupleOrigin.common_centre_separated B₀ e allOrigins a hN hK i).elim fun L hL => ?_
+  refine (hL.2 ∅ Set.finite_empty).elim fun H hH => ?_
+  let cmp := Classical.choice hH.1
+  let restrict {J : Type} (u : J → Λ ⊕ I) :
+      TupleOrigin.Comparisons B₀ e (allOrigins ∘ u) H :=
+    ⟨cmp.incl, cmp.etale, cmp.base, cmp.point, fun j => cmp.lift (u j),
+      fun j => cmp.lift_etale (u j), fun j => cmp.under (u j), fun j => cmp.lift_point (u j)⟩
+  let slots : TupleOrigin.Comparisons B₀ e orig H :=
+    restrict (Sum.inl : Λ → Λ ⊕ I)
+  let codes : TupleOrigin.Comparisons B₀ e extra H :=
+    restrict (Sum.inr : I → Λ ⊕ I)
+  have rest := hH.2.2.2
+  exact ⟨L, H, codes, hL.1, rest.1, rest.2.1, rest.2.2, ready H slots⟩
+
 end
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
@@ -136,28 +174,6 @@ def displayRestriction {L : IntermediateField K ℂ} {H : Centre U (2 * p) K L}
   lift_point j := m.lift_point (f₀ j)
 
 set_option maxHeartbeats 400000 in
-/-- The disjoint sum allows empty slot families. The two restrictions
-of the comparison have literally the same inclusion of the old ring. -/
-private theorem paired_display_centre [FiniteDimensional K K₁] (a : U.At 0)
-    (i : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim))
-    (hK : e.comp (algebraMap K K₁) = algebraMap K ℂ)
-    {Λ I : Type} [Finite Λ] [Finite I] (orig : Λ → DisplayOrigin B₀ e)
-    (extra : I → DisplayOrigin B₀ e) :
-    ∃ (L : IntermediateField K ℂ) (H : Centre U (2 * p) K L)
-        (slots : TupleOrigin.Comparisons B₀ e orig H)
-        (codes : TupleOrigin.Comparisons B₀ e extra H),
-      slots.incl = codes.incl ∧ FiniteDimensional K L ∧ Nonempty H.Fibre ∧
-      Nat.card H.Fibre = Module.finrank K L ∧ IsUnit ((H.chart.y i).val - 1) := by
-  classical
-  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
-  let allOrigins : Λ ⊕ I → DisplayOrigin B₀ e := Sum.elim orig extra
-  obtain ⟨L, fd, take⟩ :=
-    TupleOrigin.common_centre_separated B₀ e allOrigins a hN hK i
-  obtain ⟨H, ⟨cmp⟩, _, _, nonempty, card, sep⟩ := take ∅ Set.finite_empty
-  exact ⟨L, H, displayRestriction B₀ e cmp (Sum.inl : Λ → Λ ⊕ I),
-    displayRestriction B₀ e cmp (Sum.inr : I → Λ ⊕ I), rfl, fd, nonempty, card, sep⟩
-
-set_option maxHeartbeats 400000 in
 /-- The marked data over a fixed centre, indexed by the actual finite request list. -/
 private def DisplaySeedResult {L' : Type} [Field L'] [Algebra K L']
     (H : Centre U (2 * p) K L') (δ' : Ed.1.A →+* H.ring)
@@ -221,13 +237,14 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
         cmp.incl.comp δ = δ') ∧
       DisplaySeedResult H δ' req σ := by
   classical
-  obtain ⟨orig, ready⟩ := display_slot_origins B₀ δ e δ₀ hB₀ he hδ₀ req
-  obtain ⟨L, H, slots, codes, same, fd, nonempty, card, sep⟩ :=
-    paired_display_centre B₀ e a i hK orig extra
-  obtain ⟨alg, tower, comp, pt⟩ :=
-    B₀.M.compare_top H.M e hK slots.incl slots.point δ δ₀ hB₀
-  let δ' := slots.incl.comp δ
-  have hd : H.M.genericPoint.comp δ' = (Ed.1 : Hall).a.toRingHom := pt.trans hδ₀
+  have hN : 0 < 2 * p := Nat.mul_pos (by decide) (Fact.out : p.Prime).pos
+  refine (centre_with_slots B₀ δ e a hN i δ₀ hB₀ he hδ₀ hK req extra).elim fun L hL => ?_
+  refine hL.elim fun H hH => ?_
+  refine hH.elim fun codes data => ?_
+  refine (B₀.M.compare_top H.M e hK codes.incl codes.point δ δ₀ hB₀).elim fun alg hA => ?_
+  refine hA.elim fun tower hT => ?_
+  let δ' := codes.incl.comp δ
+  have hd : H.M.genericPoint.comp δ' = (Ed.1 : Hall).a.toRingHom := hT.2.trans hδ₀
   have inj : Function.Injective δ' := by
     intro x y hxy
     apply Ed.1.generic
@@ -238,11 +255,10 @@ private theorem common_display_origins [FiniteDimensional K K₁] (a : U.At 0)
     rw [← RingHom.comp_assoc]
     change (algebraMap K ℂ).comp _ = σ
     rw [← hK, RingHom.comp_assoc, he]
-  refine ⟨L, alg, tower, H, δ', fd, nonempty, card, sep, comp, inj,
-    fun _ hx => hx.map slots.incl,
-    ⟨codes, congrArg (fun m : B₀.ring →+* H.ring => m.comp δ) same.symm⟩, ?_⟩
-  exact display_ordered_result e H δ' req δ₀ he hδ₀ comp nonempty
-    H.M.genericPoint H.M.generic_injective hc hd (ready H slots)
+  refine ⟨L, alg, tower, H, δ', data.1, data.2.1, data.2.2.1, data.2.2.2.1,
+    hT.1, inj, fun _ hx => hx.map codes.incl, ⟨codes, rfl⟩, ?_⟩
+  exact display_ordered_result e H δ' req δ₀ he hδ₀ hT.1 data.2.1
+    H.M.genericPoint H.M.generic_injective hc hd data.2.2.2.2
 
 set_option maxHeartbeats 400000 in
 /-- The same comparison with the full list of tower plans prescribed.
