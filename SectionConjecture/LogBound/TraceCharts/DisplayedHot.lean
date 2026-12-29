@@ -47,13 +47,27 @@ variable {S : Type} {J I H : S → Type} {D : ∀ t, B.Paths (J t) (I t) (H t)}
   [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)]
   [Nontrivial (C.P.Cover B.ring)]
 
+/-- The actual lift and all its prescribed arms at the original point. -/
+def DisplayedDisk {i : Type} [Fintype i] [DecidableEq i] {nc bound : ℕ}
+    (Fc : FrameCover i nc bound) {Hl : Hall} (dp : SectionPorts Hl Fc.O)
+    (mark : Hl.Mark) (x : Fc.J.A →+* ℂ) : Prop :=
+  ∃ (R : Type) (_ring : CommRing R) (_alg : Algebra (Polynomial R) Fc.J.A)
+    (ev : Fc.J.A →+* R) (b : TupleIndex Fc.O → Fc.J.A) (χ : R →+* ℂ),
+    χ.comp ev = x ∧
+    (χ.comp ev).comp (algebraMap Fc.J.E Fc.J.A) = algebraMap Fc.J.E ℂ ∧
+    ReadsTuple (J := Fc.J) (withArcs Fc.O (dp.arcs mark)) b χ ∧
+    ∃ (Z : Set (TupleIndex Fc.O → ℂ)) (ρ η : ℝ), 0 < ρ ∧ 0 < η ∧
+      Nonempty (DiskLift (J := Fc.J) ev Fc.C b χ Z η) ∧
+      ∀ e, Nonempty (TupleDisk (O := withArcs Fc.O (dp.arcs mark)) (J := Fc.J)
+        b Fc.f Fc.G.cusp ev Z ρ η e)
+
+set_option maxHeartbeats 400000 in
 set_option genInjectivity false in
 set_option genSizeOf false in
+set_option genSizeOfSpec false in
 variable (a F levels e₀ he₀) in
-/-- One occupied occurrence, its two endpoints and the ordered
-section data. The disk hypothesis is the conclusion of
-`OrderedTuple.display_disk`, evaluated at the original lift. -/
-structure DisplayedHot (v₁ v₂ : Σ t, J t) (K' : ℕ) [Tangent.Current] where
+/-- The two positions, the original ticket and its table on the displayed line. -/
+structure DisplayedRow (v₁ v₂ : Σ t, J t) (K' : ℕ) [Tangent.Current] where
   /-- This is the zero of the row in the same displayed ordering. -/
   length : ℕ
   pr : Fin (length + 1) → J v₂.1
@@ -97,36 +111,64 @@ structure DisplayedHot (v₁ v₂ : Σ t, J t) (K' : ℕ) [Tangent.Current] wher
     (∀ x, HEq (tp.table.read x) x) ∧ (∀ g, HEq (tp.table.deck.symm g) g)
   /-- The base of this table point, as in `BeltSource.tablePoint`. -/
   origin : tp.β = w.M.q.comp tp.table.base.symm.toRingHom
-  {Hl : Hall}
-  dp : SectionPorts Hl Fc.O
+
+set_option maxHeartbeats 400000 in
+set_option genInjectivity false in
+set_option genSizeOf false in
+set_option genSizeOfSpec false in
+/-- Section and disk for one fixed row, sharing the same horizontal lift. -/
+structure DisplayedSection {v₁ v₂ : Σ t, J t} {K' : ℕ} [Tangent.Current]
+    (r : a.DisplayedRow F levels e₀ he₀ v₁ v₂ K') (Hl : Hall) where
+  dp : SectionPorts Hl r.Fc.O
   f : Pass (a.line v₁.1).cage.W Hl
   left : Hl.A →+* (a.line v₁.1).M.D.R
-  pass : f.ψ = (a.line v₁.1).cage.baseHom.ψ.comp left
-  /-- The zero section in the common spread, for the actual lifted arms. -/
-  sections : ∀ i (arm : Arm (rooted Fc.C Fc.G.cusp ℓ.d) (Fc.O.B i) ℓ.d),
-    (projection Fc.C Fc.G.cusp ℓ.d).comp (Fc.f i).ψ = arm.sq.openMap →
-    spread.comp arm.sq.face = ((a.line v₁.1).M.D.toSpread.comp left).comp (dp.face i).ψ
   X : ArithmeticSystem 2 Hl (F v₁.1).I
-  hX : X.Integral
-  hX₁ : (F v₁.1).system = X.pull f
-  reads : ∀ q : EmbeddingReturn Hl, Motion.liftTurn (Fc.A.tr (dp.route q)) = q.move X
-  le₁ : K' ≤ levels v₁.1
-  le₂ : K' ≤ levels v₂.1
-  /-- The table must read the same precision even before reindexing. -/
-  hK : K' ≤ tp.n
-  {R : Type}
-  [ring : CommRing R]
-  [algebra : Algebra (Polynomial R) Fc.J.A]
-  ev : Fc.J.A →+* R
-  b : TupleIndex Fc.O → Fc.J.A
-  χ : R →+* ℂ
-  disk : χ.comp ev = σ₀.comp tp.β ∧
-    (χ.comp ev).comp (algebraMap Fc.J.E Fc.J.A) = algebraMap Fc.J.E ℂ ∧
-    ReadsTuple (J := Fc.J) (withArcs Fc.O (dp.arcs (f.lift s₁))) b χ ∧
-    ∃ (Z : Set (TupleIndex Fc.O → ℂ)) (ρ η : ℝ), 0 < ρ ∧ 0 < η ∧
-      Nonempty (DiskLift (J := Fc.J) ev Fc.C b χ Z η) ∧
-      ∀ e, Nonempty (TupleDisk (O := withArcs Fc.O (dp.arcs (f.lift s₁))) (J := Fc.J)
-        b Fc.f Fc.G.cusp ev Z ρ η e)
 
+/-- The face maps and the arithmetic return are those of the same sections.
+The bounds include the precision read on the original table. -/
+def DisplayedSection.Valid {v₁ v₂ : Σ t, J t} {K' : ℕ} [Tangent.Current]
+    {r : a.DisplayedRow F levels e₀ he₀ v₁ v₂ K'} {Hl : Hall}
+    (b : DisplayedSection r Hl) : Prop :=
+  b.f.ψ = (a.line v₁.1).cage.baseHom.ψ.comp b.left ∧
+  (∀ i (arm : Arm (rooted r.Fc.C r.Fc.G.cusp r.ℓ.d) (r.Fc.O.B i) r.ℓ.d),
+    (projection r.Fc.C r.Fc.G.cusp r.ℓ.d).comp (r.Fc.f i).ψ = arm.sq.openMap →
+    r.spread.comp arm.sq.face = ((a.line v₁.1).M.D.toSpread.comp b.left).comp (b.dp.face i).ψ) ∧
+  b.X.Integral ∧ (F v₁.1).system = b.X.pull b.f ∧
+  (∀ q : EmbeddingReturn Hl, Motion.liftTurn (r.Fc.A.tr (b.dp.route q)) = q.move b.X) ∧
+  K' ≤ levels v₁.1 ∧ K' ≤ levels v₂.1 ∧ K' ≤ r.tp.n ∧
+  DisplayedDisk r.Fc b.dp (b.f.lift r.s₁) (r.σ₀.comp r.tp.β)
+
+set_option maxHeartbeats 400000 in
+set_option genInjectivity false in
+set_option genSizeOf false in
+set_option genSizeOfSpec false in
+variable (a F levels e₀ he₀) in
+/-- The installed row together with the section at its ordinary endpoint.
+The same section is used for the transport and on the disk. -/
+structure DisplayedHot (v₁ v₂ : Σ t, J t) (K' : ℕ) [Tangent.Current]
+    extends a.DisplayedRow F levels e₀ he₀ v₁ v₂ K' where
+  {Hl : Hall}
+  data : DisplayedSection toDisplayedRow Hl
+  valid : data.Valid
+
+namespace DisplayedHot
+
+variable {v₁ v₂ : Σ t, J t} {K' : ℕ} [Tangent.Current] (x : a.DisplayedHot F levels e₀ he₀ v₁ v₂ K')
+
+abbrev dp := x.data.dp
+abbrev f := x.data.f
+abbrev left := x.data.left
+abbrev X := x.data.X
+
+omit [Fintype S] [∀ i, Fintype (J i)] in
+include x in
+theorem le₁ : K' ≤ levels v₁.1 := x.valid.2.2.2.2.2.1
+omit [Fintype S] [∀ i, Fintype (J i)] in
+include x in
+theorem le₂ : K' ≤ levels v₂.1 := x.valid.2.2.2.2.2.2.1
+omit [Fintype S] [∀ i, Fintype (J i)] in
+theorem hK : K' ≤ x.tp.n := x.valid.2.2.2.2.2.2.2.1
+
+end DisplayedHot
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts

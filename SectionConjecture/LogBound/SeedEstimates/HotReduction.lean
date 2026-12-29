@@ -203,8 +203,38 @@ theorem desk_hot_along (full : FullRoom r) (hr : RoomCap.Reads r)
     ArithmeticSystem.toDigitRing a.n B' *
       ArithmeticSystem.toDigitRing a.n (hX.trZ p p' (send hot hotPt hotPt' γ)) =
         a.table.deck.symm Q * M := by
-  sorry
-
+  have atFace (k) : (H.loc p).toRingHom.comp (d.face k).ψ = (d.arcs p k).base.toRingHom := by
+    rw [← hotPt, RingHom.comp_assoc, ← face k, ← RingHom.comp_assoc, seedPt]
+    exact hs.face k
+  have atFace' (k) : (H.loc p').toRingHom.comp (d.face k).ψ = (d.arcs p' k).base.toRingHom := by
+    rw [← hotPt', RingHom.comp_assoc, ← face k, ← RingHom.comp_assoc, seedPt']
+    exact hs'.face k
+  have leg (k) : send (d.face k).ψ (atFace k) (atFace' k) (send hot hotPt hotPt' γ) =
+      send (sq k).face (hs.face k) (hs'.face k) (send seed seedPt seedPt' γ) := by
+    rw [send_send, send_send]
+    exact send_congr (face k).symm _ _ _ _ γ
+  have endpt : u₀.comp room = (x.comp (edge₀).base).comp j := by
+    rw [← closed, ← seedPt]
+    rfl
+  have endpt' : u₁.comp room = (y.comp (edge₀).base).comp j := by
+    rw [← closed, ← seedPt']
+    rfl
+  have through : send ((edge₀).base.comp j) rfl rfl (send seed seedPt seedPt' γ) =
+      send room endpt endpt' γ := by
+    rw [send_send]
+    exact send_congr closed _ _ _ _ γ
+  have turn : hX.trZ p p' (send hot hotPt hotPt' γ) =
+      F.A.tr (x := d.home p) (y := d.home p') (fun k =>
+        (F.O.B k).edge.up (d.arcs p k).runs (d.arcs p' k).runs
+          (send (d.face k).ψ (atFace k) (atFace' k) (send hot hotPt hotPt' γ))) :=
+    d.reads_hot_route F.A hX reads p p' (send hot hotPt hotPt' γ)
+  simp only [leg] at turn
+  rw [turn]
+  apply hot_along a d p r full hr sq maps h i s hs sx j hj e B initial
+    h' i' s' hs' sx' e' B' last
+    (send seed seedPt seedPt' γ) Q
+  rw [through]
+  exact lim
 /-- The desk loop acts on both frames through the same central ring.
 The opening on the selected sheet fixes the comparison before the loop. -/
 theorem desk_hot_transport (full : FullRoom r) (hr : RoomCap.Reads r)
@@ -238,26 +268,8 @@ theorem desk_hot_transport (full : FullRoom r) (hr : RoomCap.Reads r)
       (sol (send room pt pt γ) e).comp (full.deck Q).choose = e) :
     let M := ArithmeticSystem.toDigitRing a.n B
     M * ArithmeticSystem.toDigitRing a.n (hX.trZ p p (send hot hotPt hotPt γ)) = a.table.deck.symm Q * M := by
-  have atFace (k) : (H.loc p).toRingHom.comp (d.face k).ψ = (d.arcs p k).base.toRingHom := by
-    rw [← hotPt, RingHom.comp_assoc, ← face k, ← RingHom.comp_assoc, seedPt]
-    exact hs.face k
-  have leg (k) : send (d.face k).ψ (atFace k) (atFace k) (send hot hotPt hotPt γ) =
-      send (sq k).face (hs.face k) (hs.face k) (send seed seedPt seedPt γ) := by
-    rw [send_send, send_send]
-    exact send_congr (face k).symm _ _ _ _ γ
-  have endpt : u₀.comp room = (x.comp (edge₀).base).comp j := by
-    rw [← closed, ← seedPt]
-    rfl
-  have through : send ((edge₀).base.comp j) rfl rfl (send seed seedPt seedPt γ) =
-      send room endpt endpt γ := by
-    rw [send_send]
-    exact send_congr closed _ _ _ _ γ
-  have turn := reads_hot_loop (F := F) d p hX reads atFace (send hot hotPt hotPt γ)
-  simp only [leg] at turn
-  rw [turn]
-  apply hot_transport a d p r full hr sq maps h i s hs sx j hj e B initial
-    (send seed seedPt seedPt γ) Q
-  rw [through]
-  exact lim
+  exact desk_hot_along a d p r full hr sq maps h i s hs sx j hj e B initial
+    h i s hs sx e B initial u₀ u₀ seed hot room seedPt hotPt seedPt hotPt
+    face closed hX reads γ Q lim
 
 end SectionConjecture.LogBound.SeedEstimates.CircleSeed.GeometricTree.Ordinary.SectionPorts

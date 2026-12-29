@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.TraceCharts.TipFrames
-import SectionConjecture.LogBound.TraceCharts.SeedRoute
+import SectionConjecture.LogBound.TraceCharts.SeedLists
 
 /-!
 # Recover the transported cusp marking over the original base
@@ -51,6 +51,7 @@ theorem cuspIndex_restore :
   rw [h, inv_inv, cuspIndex_spec]
 
 
+set_option maxHeartbeats 400000 in
 omit [Fintype S] [DecidableEq S] [∀ i, Fintype (J i)] [∀ i, DecidableEq (J i)] in
 /-- The same sheet over the same algebraic point, after transport.
 The full frame transformation is determined before any reduction. -/
@@ -62,7 +63,14 @@ theorem cusp_sheet_transport {b₀ : ℕ} (h₀ : 1 ≤ b₀) (hb : b₀ ≤ lev
       ((a.line v.1).seedSampledVertex (he₀ v.1) v.2 h₀ hb χ y).1 =
         ((a.line v.1).seedLevel (F v.1) (levels v.1)).push (cuspIndex v e s')⁻¹
           ((a.line v.1).seedSampledVertex (he₀ v.1) v.2 h₀ hb χ δ).1 := by
-  sorry
+  let g := (cuspIndex v e s')⁻¹
+  let φ := a.roomDeck F levels e₀ he₀ v g
+  obtain ⟨η, hφ, ht⟩ := roomDeck_spec (a := a) (F := F) (levels := levels) (e₀ := e₀)
+    (he₀ := he₀) v g
+  refine ((a.line v.1).seedSampledVertex_deck (he₀ v.1) v.2 h₀ hb χ δ g φ η hφ ht).imp ?_
+  intro y hy
+  refine ⟨fun z => (congrArg σ₀ (hy.1 z)).trans ((he (φ z)).trans ?_), hy.2⟩
+  exact DFunLike.congr_fun (cuspIndex_restore v e s') z
 
 end SeedLines
 end SectionConjecture.LogBound.TraceCharts
