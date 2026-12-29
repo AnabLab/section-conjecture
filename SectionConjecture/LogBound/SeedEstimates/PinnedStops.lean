@@ -49,7 +49,22 @@ omitted pair is exactly the cusp, by `u.tour.fixed`. -/
 theorem lists_line {W : PuncturedLineData H.ring}
     (central : D.toSpread '' (C.holes : Set (D.orderedHall σ z hσ).A) = W.holes) :
     u.tour.R.Listed W 0 := by
-  sorry
+  classical
+  intro j y hy
+  have mem : y ∈ D.toSpread '' (C.holes : Set (D.orderedHall σ z hσ).A) := by
+    rw [central]
+    exact hy
+  obtain ⟨i, hi, rfl⟩ := mem
+  by_cases hj : j = cusp
+  · by_cases h0 : i = 0
+    · refine Or.inl ⟨?_, ?_⟩
+      · rw [h0, map_zero]
+      · rw [hj]
+        exact u.tour.fixed none
+    · have ne : (⟨i, hi⟩ : C.holes) ≠ ⟨0, F.cusp⟩ :=
+        fun h => h0 (congrArg Subtype.val h)
+      exact Or.inr ⟨⟨(j, ⟨i, hi⟩), Or.inr ne⟩, rfl⟩
+  · exact Or.inr ⟨⟨(j, ⟨i, hi⟩), Or.inl hj⟩, rfl⟩
 
 /-- Compare every item consumed by the price table or a ticket.
 The cover component of the tour is allowed to change. -/

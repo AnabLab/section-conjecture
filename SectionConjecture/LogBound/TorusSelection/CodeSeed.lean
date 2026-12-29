@@ -135,7 +135,9 @@ theorem point_on_line {z : B.ring →+* ℂ} (hz : ∀ i : k,
     z (B.spreadChart (MvPolynomial.C i)) = σ i)
     (g : Hom (M.D.orderedHall σ z hz) a.J) (hg : M.D.incl.comp g.ψ = a.ψ) :
     ∃ y : (M.D.orderedHall σ z hz).Pt, g.pt y = a.J.a := by
-  sorry
+  have anchor : (a.point.comp M.D.toSpread).comp g.ψ = a.J.a.toRingHom := by
+    rw [M.D.toSpread_eq, RingHom.comp_assoc, RingHom.comp_assoc, hg, a.anchor]
+  exact ⟨(M.D.orderedHall σ a.point a.coeff).a, Sol.ext (RingHom.congr_fun anchor)⟩
 
 variable {Λ : Type} [Finite Λ] {O : Λ → VariationTuple} {I : Λ → Type}
     [∀ j, Fintype (I j)] [∀ j, DecidableEq (I j)] {V : ∀ j, TensorPresentation (O j) (I j)}
