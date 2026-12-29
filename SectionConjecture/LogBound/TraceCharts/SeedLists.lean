@@ -54,22 +54,33 @@ theorem seedSampledVertex_injective : Function.Injective (fun δ => (δ₀ δ).1
     (R.seedRoom_full he j) (R.seedSheet_over he j h₀ hb χ δ) (R.seedSheet_over he j h₀ hb χ δ') h
   exact Sol.ext (fun x => RingHom.congr_fun eqs x)
 
+/-- Keep the restriction of the changed sheet on every function of
+the original room, together with its action on the marking. -/
+theorem seedSampledVertex_deck (δ : Sol χ (R.seedSheet he j)) (g : (M₀).G)
+    (φ : (room₀).E →ₐ[(room₀).D] (room₀).E) (η : (room₀).M →+* (room₀).M)
+    (hφ : ∀ x, η (algebraMap _ _ x) = algebraMap _ _ (φ x))
+    (ht : ∀ y, η ((room₀).take y) = (room₀).take ((M₀).F.act g⁻¹ y)) :
+    ∃ δ' : Sol χ (R.seedSheet he j),
+      (∀ x, δ' (R.seedRes he j x) = δ (R.seedRes he j (φ x))) ∧
+      (δ₀ δ').1 = (M₀).F.push g (δ₀ δ).1 := by
+  let sol := SheetAlgebras.solEquiv room₀ (R.seedClear F b j) χ
+  let δ' := sol.symm ((sol δ).comp φ)
+  have read (x : (room₀).E) : δ' (R.seedRes he j x) = δ (R.seedRes he j (φ x)) :=
+    DFunLike.congr_fun (sol.apply_symm_apply ((sol δ).comp φ)) x
+  refine ⟨δ', read, ?_⟩
+  let L := R.seedRoomLift he j h₀ hb χ δ
+  let L' := R.seedRoomLift he j h₀ hb χ δ'
+  exact EndpointBase.vertexMarking_push V₀ ((U₀).withVertex (R.M.centre j))
+    room₀ L.δ L'.δ L.lift L'.lift g φ η hφ ht fun x =>
+      (R.seedRoomLift_constant he j h₀ hb χ δ' x).trans
+        ((read x).trans (R.seedRoomLift_constant he j h₀ hb χ δ (φ x)).symm)
+
+set_option maxHeartbeats 400000 in
 /-- A change of frame comes from a change of the central sheet in the same room. -/
 theorem seedSampledVertex_closed (δ : Sol χ (R.seedSheet he j)) (g : (M₀).G) :
     ∃ δ', (δ₀ δ').1 = (M₀).F.push g (δ₀ δ).1 := by
   obtain ⟨φ, η, hφ, ht⟩ := (R.seedRoom_full he j).deck g
-  let sol := SheetAlgebras.solEquiv room₀ (R.seedClear F b j) χ
-  let δ' := sol.symm ((sol δ).comp φ)
-  refine ⟨δ', ?_⟩
-  let L := R.seedRoomLift he j h₀ hb χ δ
-  let L' := R.seedRoomLift he j h₀ hb χ δ'
-  have hc (x : (room₀).E) : MvPowerSeries.constantCoeff (L'.δ x) =
-      MvPowerSeries.constantCoeff (L.δ (φ x)) := by
-    exact (R.seedRoomLift_constant he j h₀ hb χ δ' x).trans
-      ((DFunLike.congr_fun (sol.apply_symm_apply ((sol δ).comp φ)) x).trans
-        (R.seedRoomLift_constant he j h₀ hb χ δ (φ x)).symm)
-  exact EndpointBase.vertexMarking_push V₀ ((U₀).withVertex (R.M.centre j))
-    room₀ L.δ L'.δ L.lift L'.lift g φ η hφ ht hc
+  exact (R.seedSampledVertex_deck he j h₀ hb χ δ g φ η hφ ht).imp fun _ h => h.2
 
 variable (q₀ : R.M.D.R →+* qbar)
 

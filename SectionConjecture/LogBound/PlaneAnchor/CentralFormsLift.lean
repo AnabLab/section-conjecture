@@ -85,6 +85,134 @@ theorem lift_signed [Etale r.I.O.π] [Etale r.I.A.π]
 def First (z : (Cell.cone r.I.cone).HN 1) : Prop :=
   ∀ s, (M.C₀.P s).val *ᵥ (J.eval s ∘ M.D.equivFun z) ∈ (M.C₀.fiber s).F 1
 
+/-- A coproduct of two étale schemes is étale. -/
+private theorem etale_coprod {K : Type} [CommRing K] (X Y : SchFT K) [Etale X.π] [Etale Y.π] :
+    Etale (X ⨿ Y).π := by
+  have : IsZariskiLocalAtSource (@Etale.{0}) :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  exact (SFT.sigma_local_iff (P := @Etale) (Limits.pairFunction X Y)).mpr
+    (by rintro (_ | _) <;> assumption)
+
+/-- A signed map out of three étale label schemes factors through an étale
+scheme: take two copies of their coproduct and the difference of the two
+inclusions. -/
+private theorem signed_factor {K : Type} [CommRing K] {O A T V : SchFT K}
+    [Etale O.π] [Etale A.π] [Etale T.π]
+    (p q : O ⟶ V) (b c : A ⟶ V) (x y : T ⟶ V) :
+    ∃ (D : SchFT K) (_ : Etale D.π) (g : D ⟶ V)
+      (i : ((single O).plus (single A)).plus (single T) ⟶ single D),
+      i ≫ singleMap g = plus.desc (plus.desc (singleMap p - singleMap q)
+        (singleMap b - singleMap c)) (singleMap x - singleMap y) := by
+  have : Etale (O ⨿ A).π := etale_coprod O A
+  have : Etale ((O ⨿ A) ⨿ T).π := etale_coprod _ T
+  let ιO : O ⟶ (O ⨿ A) ⨿ T := Limits.coprod.inl ≫ Limits.coprod.inl
+  let ιA : A ⟶ (O ⨿ A) ⨿ T := Limits.coprod.inr ≫ Limits.coprod.inl
+  let ιT : T ⟶ (O ⨿ A) ⨿ T := Limits.coprod.inr
+  let lab : ((single O).plus (single A)).plus (single T) ⟶ single ((O ⨿ A) ⨿ T) :=
+    plus.desc (plus.desc (singleMap ιO) (singleMap ιA)) (singleMap ιT)
+  have h (k : (O ⨿ A) ⨿ T ⟶ V) : lab ≫ singleMap k =
+      plus.desc (plus.desc (singleMap (ιO ≫ k)) (singleMap (ιA ≫ k))) (singleMap (ιT ≫ k)) := by
+    apply plus.hom_ext'
+    · apply plus.hom_ext' <;> simp [lab]
+    · simp [lab]
+  refine ⟨((O ⨿ A) ⨿ T) ⨿ ((O ⨿ A) ⨿ T), etale_coprod _ _,
+    Limits.coprod.desc (Limits.coprod.desc (Limits.coprod.desc p b) x)
+      (Limits.coprod.desc (Limits.coprod.desc q c) y),
+    lab ≫ (singleMap Limits.coprod.inl - singleMap Limits.coprod.inr), ?_⟩
+  rw [Category.assoc, Preadditive.sub_comp, ← singleMap_comp, ← singleMap_comp,
+    Limits.coprod.inl_desc, Limits.coprod.inr_desc, Preadditive.comp_sub, h, h]
+  apply plus.hom_ext'
+  · apply plus.hom_ext' <;> simp [ιO, ιA]
+  · simp [ιT]
+
+/-- The relative class with zero boundary component is natural for maps of
+cones. -/
+private theorem pull_coneMap_relativeClass {C : Type*} [Category* C] (F : Cᵒᵖ ⥤ Cx.{0})
+    {A B A' B' : Cell C} (f : A ⟶ B) (g : A' ⟶ B') (a : A ⟶ A') (b : B ⟶ B')
+    (w : a ≫ g = f ≫ b) [Subsingleton ((A'.coh F).E 1)]
+    {x : (B'.coh F).E 1} (hx : (B'.coh F).Cycle x) :
+    (pull F (coneMap f g a b w)).H 1 (AbelianPanel.relativeClass F g x) =
+      AbelianPanel.relativeClass F f ((pull F b).f 1 x) := by
+  apply (Cx.iso_qiso (cohConeIso F f) 1).1
+  rw [AbelianPanel.relativeClass, AbelianPanel.relativeClass,
+    Cx.square_H_apply (cohConeIso_naturality F f g a b w), Cx.iso_inv_hom_H_apply,
+    Cx.iso_inv_hom_H_apply, Cx.Hom.H_cl _ (AbelianPanel.relativeClass_cycle F g hx)]
+  apply congrArg
+  apply Cx.fiber.ext
+  · rfl
+  · rw [Cx.fiber.snd_map, Cx.fiber.snd_mk, Cx.fiber.snd_mk, map_zero]
+
+/-- Restriction of a form, in the coordinates of a single cell. -/
+private theorem pull_single_inv {C : Type*} [Category* C] (F : Cᵒᵖ ⥤ Cx.{0}) {X Y : C}
+    (f : X ⟶ Y) (x : (F.obj (op Y)).E 1) :
+    (pull F (singleMap f)).f 1 ((cohSingleIso F Y).inv.f 1 x) =
+      (cohSingleIso F X).inv.f 1 ((F.map f.op).f 1 x) := by
+  apply (Cx.iso_bijective (cohSingleIso F X) 1).1
+  rw [Cx.iso_inv_hom_apply, Cx.square_f_apply (cohSingleIso_naturality F f),
+    Cx.iso_inv_hom_apply]
+
+attribute [local irreducible] DiffSpace.derived DiffSpace.sections DiffSpace.into
+  LogFam.space LogFam.Map.space LogFam.spaceScalar in
+open AbelianPanel GeometricFamilies in
+/-- If the attaching map factors through an étale scheme, the zero-boundary lift
+of a closed form on a projective curve has period vector in `F¹` on each marked
+fibre. Base change to the fibre, apply `projective_relativeClass_mem_FD` there and
+transport by the period frame. -/
+private theorem fibre_first [Geo.Comparison] {L : Hall} {n : Type} [Fintype n] [DecidableEq n]
+    {C D : SchFT L.A} {Z : Cell (SchFT L.A)} [IsProjective C.π] [Etale D.π]
+    [Subsingleton ((Z.coh (NΓ L.A)).E 1)]
+    {f : Z ⟶ single C} {g : D ⟶ C} {i : Z ⟶ single D} (he : i ≫ singleMap g = f)
+    {m : Marking L n (cone f) 1} {b : Module.Basis n L.A ((cone f).HN 1)}
+    {C₀ : Panel 2 L n} (h : m.DefinesPeriodFrame b C₀)
+    {ω : ((NΓ L.A).obj (op C)).E 1} (hω : ((NΓ L.A).obj (op C)).Cycle ω) (s : L.Mark) :
+    (C₀.P s).val *ᵥ (L.eval s ∘ b.equivFun
+      (intoN _ (relativeClass (NΓ L.A) f ((cohSingleIso (NΓ L.A) C).inv.f 1 ω)))) ∈
+      (C₀.fiber s).F 1 := by
+  have : IsProjective (C.baseChange (Sp.map (L.eval s))).π :=
+    MorphismProperty.of_isPullback (C.cart _).pb inferInstance
+  have : Etale (D.baseChange (Sp.map (L.eval s))).π :=
+    MorphismProperty.of_isPullback (D.cart _).pb inferInstance
+  have hD := Along.isCart_singleCart (D.cart (Sp.map (L.eval s)))
+  have cm : (Z.bc _).Comm (Along.singleCart (C.cart _))
+      (hD.vertLift ((Z.bc _).rcomp i) ≫ singleMap (g.baseChange _)) f := by
+    have := (hD.comm_vertLift_rcomp (Z.bc _) i).comp
+      (Along.comm_singleCart (SFT.comm_baseChange g (Sp.map (L.eval s))))
+    rwa [he] at this
+  have hF := (isCart_bc Z (Sp.map (L.eval s))).cone (Along.isCart_singleCart (C.cart _)) cm
+  have hFD := projective_relativeClass_mem_FD (RingHom.id ℂ)
+    (f := hD.vertLift ((Z.bc _).rcomp i) ≫ singleMap (g.baseChange _))
+    (Category.comp_id _).symm
+    (hω.map (Along.pullObj (NΓbase (L.eval s)) _ (C.cart (Sp.map (L.eval s))).over))
+  rw [← pullN_relative_single _ _ cm hω] at hFD
+  have hp := FitsPeriod.expresses (s := L.eval s) (h.period s)
+  have hx : betti (pt := Sp.pt (L.eval s)) (m.b s) ((C₀.P s).val *ᵥ (L.eval s ∘ b.equivFun
+      (intoN _ (relativeClass (NΓ L.A) f ((cohSingleIso (NΓ L.A) C).inv.f 1 ω))))) =
+      (cone f).periodN (L.eval s) 1
+        (intoN _ (relativeClass (NΓ L.A) f ((cohSingleIso (NΓ L.A) C).inv.f 1 ω))) := by
+    refine (hp.mulVec _).symm.trans ?_
+    simpa only [map_sum, LinearMap.map_smulₛₗ, Function.comp_apply,
+      Module.Basis.equivFun_apply] using congrArg ((cone f).periodN (L.eval s) 1)
+        (b.sum_repr (intoN _ (relativeClass (NΓ L.A) f ((cohSingleIso (NΓ L.A) C).inv.f 1 ω))))
+  have hm : FitsMHS (Sp.pt (L.eval s)) (m.b s) (C₀.fiber s) := h.mhs s
+  rw [(hm (RingHom.id ℂ) _ (hol_pt_comp (RingHom.id_comp (L.eval s))) hF).2 1,
+    Submodule.mem_comap, LinearMap.comp_apply, hx, Along.pullB_periodN_complex]
+  exact period_mem_F _ _ _ hFD
+
+/-- The three summands of the signed source are étale, so its first
+de Rham cochains vanish. -/
+private theorem source_degree_one {K : Type} [CommRing K] (O A : SchFT K)
+    [Etale O.π] [Etale A.π] :
+    Subsingleton ((((single O).plus (single A)).plus
+      (single (SFT.base (Sp K)))).coh (NΓ K) |>.E 1) := by
+  have : Etale (SFT.base (Sp K)).π := by change Etale (𝟙 _); infer_instance
+  refine ⟨fun x y => (cohEEquiv _ (NΓ K) 1).injective ?_⟩
+  funext i
+  rcases i with ((i | i) | i)
+  · exact (NΓ_subsingleton_high O (i := 1) (fun _ => by simp [O.π.rdim_of_etale])).allEq _ _
+  · exact (NΓ_subsingleton_high A (i := 1) (fun _ => by simp [A.π.rdim_of_etale])).allEq _ _
+  · exact (NΓ_subsingleton_high (SFT.base (Sp K)) (i := 1)
+      (fun _ => by simp [(SFT.base (Sp K)).π.rdim_of_etale])).allEq _ _
+
 /-- Use the global form itself with boundary cochain zero. Pull
 this representative to the affine chart and to each marked fibre.
 On a fibre take the coproduct of the two copies of each label
@@ -98,7 +226,32 @@ theorem lift_regular [Geo.Comparison] [Etale r.I.O.π] [Etale r.I.A.π]
     (ω : ((NΓ J.A).obj (op r.I.C)).E 1)
     (res : ((NΓ J.A).map U.j.op).f 1 ω = (toNΓ U.V).f 1 (U.differential P Q)) :
     ∃ z, U.Represents P Q z ∧ First r M z := by
-  sorry
+  have : Etale (SFT.base (Sp J.A)).π := by change Etale (𝟙 _); infer_instance
+  have := source_degree_one r.I.O r.I.A
+  have := U.smooth
+  have hω : ((NΓ J.A).obj (op r.I.C)).Cycle ω :=
+    (NΓ_subsingleton_high r.I.C (i := 1 + 1) (fun x => by rw [dim]; decide)).allEq _ _
+  obtain ⟨D, _, g, i, hgi⟩ := signed_factor (U.r true) (U.r false) U.b
+    (r.I.k ≫ r.I.t ≫ U.P) U.Q U.P
+  have hcone : i ≫ singleMap (g ≫ U.j) = r.I.cone := by
+    rw [singleMap_comp, ← Category.assoc, hgi, ← U.signed, ← U.sq, Category.id_comp]
+  have hα : ((single U.V).coh (NΓ J.A)).Cycle
+      ((cohSingleIso (NΓ J.A) U.V).inv.f 1 ((toNΓ U.V).f 1 (U.differential P Q))) := by
+    apply Cx.Cycle.map
+    exact (NΓ_subsingleton_high U.V (i := 1 + 1) (fun x => by rw [U.dim]; decide)).allEq _ _
+  have hc := AbelianPanel.relativeClass_cycle (NΓ J.A) U.g hα
+  have h1 := pull_coneMap_relativeClass (NΓ J.A) U.g r.I.cone (𝟙 _) (singleMap U.j) U.sq
+    (hω.map (cohSingleIso (NΓ J.A) r.I.C).inv)
+  have h2 := (pull_single_inv (NΓ J.A) U.j ω).trans
+    (congrArg ((cohSingleIso (NΓ J.A) U.V).inv.f 1) res)
+  have h3 := Cx.Hom.H_cl (cohConeIso (NΓ J.A) U.g).inv hc
+  refine ⟨AbelianPanel.intoN _ (AbelianPanel.relativeClass (NΓ J.A) r.I.cone
+    ((cohSingleIso (NΓ J.A) r.I.C).inv.f 1 ω)), ⟨hc.map (cohConeIso (NΓ J.A) U.g).inv, ?_⟩,
+    fibre_first hcone M.frame hω⟩
+  refine (AbelianPanel.intoN_restrict _ _).trans ?_
+  refine (congrArg (AbelianPanel.intoN _) (h1.trans
+    ((congrArg (AbelianPanel.relativeClass (NΓ J.A) U.g) h2).trans h3))).trans ?_
+  rfl
 
 set_option maxHeartbeats 400000 in
 /-- Lift all columns, using the same de Rham basis and the same
