@@ -204,8 +204,10 @@ local notation "input₀" => ThermalSamples.input u₀ y.V y.free
 
 set_option maxHeartbeats 400000 in
 /-- Payment at the original physical seat of a registered arc ticket.
-The calibration uses both chart changes at that marking. The two
-programs are prescribed before choosing either chart change. -/
+The producer applies the prepared moving and scalar comparison on the
+ticket from `IssuedArcReadings`, then calibrates that pair at the marked
+target. It keeps the original chart and both programs before choosing
+either chart change. -/
 def MarkedArcPayment
     {Sd : Type} {hall : Sd → MarkedSystems.Hall}
     {frames : ∀ s, MarkedCharts.SeedFrames (hall s)}

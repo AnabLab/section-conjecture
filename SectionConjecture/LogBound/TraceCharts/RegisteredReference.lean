@@ -107,7 +107,13 @@ end HDiagram
 /-- The joint mark uses a single family of vertex frames. Its prescribed
 values include the hot block with its opening and the single-frame data
 of that very mark. The distinguished vertices of an arrow carry enough
-precision by `CentralArrow`. -/
+precision by `CentralArrow`.
+
+The plan producer supplies the common mark, the room frames and both
+dock comparisons of each edge using `arrowOfHall_at_mark`. The opening
+producer restores the hot prefix at that mark. The single-frame readings
+are the auxiliary columns and roots on the same family of frames. The
+term `at_mark` uses one transport of both endpoints of each incidence. -/
 structure RegisteredFrames (a : SeedLines C)
     (F : ∀ t, SeedFrames (a.line t).cage.W) (levels : S → ℕ) (e₀ : ℕ+)
     (he₀ : ∀ i, Nat.card (GL (F i).I (ZMod (2 ^ levels i))) ∣ e₀.val) where
