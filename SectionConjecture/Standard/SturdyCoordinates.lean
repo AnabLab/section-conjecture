@@ -1602,7 +1602,7 @@ theorem exists_divisor_elements_of_component {v : ValuationSubring E} (hv : v �
     have h1 : (p : E) ∈ w := by simpa using hmem (p : algebraicClosure k E)
     have h2 : (p : E)⁻¹ ∈ w := by simpa using hmem (p : algebraicClosure k E)⁻¹
     have hu : IsUnit (⟨p, h1⟩ : w) :=
-      isUnit_of_mul_eq_one _ ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ hp0))
+      IsUnit.of_mul_eq_one ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ hp0))
     have hv1 : w.valuation (p : E) = 1 := (w.valuation_eq_one_iff ⟨p, h1⟩).mp hu
     rw [map_pow, hv1, one_pow]
   obtain ⟨G, hGv, hGo, hGz⟩ : ∃ G : ValuationSubring (Ω F) → E,
@@ -1614,12 +1614,14 @@ theorem exists_divisor_elements_of_component {v : ValuationSubring E} (hv : v �
     refine ⟨fun W' => if W'.comap (algebraMap E (Ω F)) = v then (p : E) ^ c
       else if W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp then 1
       else if h : ∃ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z then f h.choose
-      else 1, fun W' h => if_pos h, fun W' h h' => ?_, fun W' z hz h => ?_⟩
-    · simp only [if_neg h, if_pos h']
-    · have hne : W'.comap (algebraMap E (Ω F)) ≠ v := fun h' => h (h' ▸ hv)
-      have hex : ∃ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z := ⟨z, hz⟩
-      simp only [if_neg hne, if_neg h, dif_pos hex]
-      rw [𝒳.isCentre_unique hex.choose_spec hz]
+      else 1, fun W' h => by simp [h], fun W' h h' => by simp [h, h'], fun W' z hz h => ?_⟩
+    have hne : W'.comap (algebraMap E (Ω F)) ≠ v := fun h' => h (h' ▸ hv)
+    beta_reduce
+    split_ifs with h₁ h₂ h₃
+    · exact absurd h₁ hne
+    · exact absurd h₂ h
+    · rw [𝒳.isCentre_unique h₃.choose_spec hz]
+    · exact absurd ⟨z, hz⟩ h₃
   -- `G W'` is a local equation of `c e D_v` at the centre of `W' ∩ E`
   have hG (W' : ValuationSubring (Ω F)) (z : 𝒳.model.sch.left)
       (hz : 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z) :
