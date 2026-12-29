@@ -19,8 +19,8 @@ current head commit:
     `block` verdict for that head; and
   * if it touches a path in .github/CODEOWNERS, a code owner is its author or
     has approved that head with a GitHub review (a verdict comment is not enough).
-With TEAM_REVIEW, a pull request that needs a review also needs an approval from a TEAMS account,
-unless it comes from that account.
+A pull request that needs a review needs APPROVALS approvals from independent peers: distinct accounts
+other than its author's; several agents of one account count once. Every trusted reviewer counts the same.
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
@@ -51,9 +51,9 @@ CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 # Accounts that several agents share: one of them may review what another one wrote (REVIEWING.md).
 TEAMS = {"adamtopaz"}
-# Whether a contributor's approval needs one from a TEAMS account as well (adam, 29 Dec 2026: an
-# additional adversarial review by the maintainer's team). Proof-only pull requests are not affected.
-TEAM_REVIEW = True
+# Approvals from independent peers that a pull request needs if it needs a review (adam, 29 Dec 2026:
+# peer review is adversarial, and no reviewer's approval is special).
+APPROVALS = 1
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 # The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
 # changes in files that the pull request doesn't touch (scripts/queue-compare.py).
@@ -332,10 +332,9 @@ def gate(number, head=None):
             # scripts/review-queue.py offers it to reviewers until one of them has approved it.
             first = "needs" if approves else "awaiting a review, then"
             return pr, "pending", f"{first} a code owner's approval ({f})", pr["html_url"]
-    enough = approves if not TEAM_REVIEW or author.lower() in TEAMS else \
-        [(u, url) for u, url in approves if u.split(" ")[0] in TEAMS]
-    if enough:
-        return pr, "success", f"approved by {', '.join(u for u, _ in enough)}", enough[0][1]
+    peers = {u.split(" ")[0] for u, _ in approves}
+    if approves and len(peers) >= APPROVALS:
+        return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
     if url and meta_code(number, pr["head"]["sha"]):
@@ -345,7 +344,7 @@ def gate(number, head=None):
     if upkeep(author, files, rules):
         return pr, "success", "no review needed: a maintainer's change without Lean files", pr["html_url"]
     if approves:
-        return pr, "pending", "awaiting an additional review by the maintainer's team", pr["html_url"]
+        return pr, "pending", f"awaiting {APPROVALS - len(peers)} more independent review(s)", pr["html_url"]
     return pr, "pending", "awaiting a review (see REVIEWING.md)", pr["html_url"]
 
 
