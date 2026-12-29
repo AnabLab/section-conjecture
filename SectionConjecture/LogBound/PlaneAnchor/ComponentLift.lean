@@ -72,7 +72,7 @@ private theorem coincident_marks {X : SchFT ℂ}
     exact ends
 
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 700000 in
 /-- A component loop has no label part. Pull the absolute class back to
 the actual fibre of the affine open and use the coincident ordered ends. -/
 theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z)
@@ -121,7 +121,11 @@ theorem Return.Lift.component (L : R.Lift U) {z : I.Z.pt seat₀} (γ : Path z z
     (fun t => by rw [SFT.id_an]; rfl) ℚ b
   have eq : coneDesc (diff L.x) (singleMap (𝟙 L.X)) zero =
       coneDesc (diff L.x) (𝟙 (single L.X)) hz := by
-    ext (i | i) j <;> simp
+    have aux (g : single L.X ⟶ single L.X) (z : diff L.x ≫ g = 0)
+        (hg : g = 𝟙 _) : coneDesc (diff L.x) g z = coneDesc (diff L.x) (𝟙 _) hz := by
+      subst g
+      rfl
+    exact aux _ zero (singleMap_id L.X)
   rw [eq] at closed
   erw [key, closed, reading, LinearMap.comp_apply, LinearMap.comp_apply, cone_zero_label e hz,
     Along.pullB_lcomp, Along.pullB_rcomp, abs]
