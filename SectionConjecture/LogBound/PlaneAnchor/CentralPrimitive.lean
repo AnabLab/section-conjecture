@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.FibrePatch
 import SectionConjecture.LogBound.PlaneAnchor.JoinedPrimitive
 import SectionConjecture.LogBound.PlaneAnchor.CentralForms
-import SectionConjecture.LogBound.PlaneAnchor.FibreIncidence
+import SectionConjecture.LogBound.PlaneAnchor.SignedPull
 
 /-!
 # Specializing a relation in the incidence cone
@@ -81,15 +81,41 @@ theorem AffinePart.boundary_of_rows (U : AffinePart Y) (s : J.Mark)
 
 open LogFam
 
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
+/-- Keep the pull on the signed cone on the left of the representing equality. -/
+private lemma AffinePart.has_value {P Q : MvPolynomial (Fin 2) J.A}
+    {z : (Cell.cone I.cone).HN 1} (hz : U.Represents P Q z) :
+    SignedForms.HasValue U.g (SignedForms.oneForm U.V U.x U.y P Q)
+      (pullN 1 (coneMap U.g I.cone (𝟙 _) (singleMap U.j) U.sq) z) :=
+  hz
+
+omit [DecidableEq o] [DecidableEq a] [DecidableEq B] in
+private lemma AffinePart.vanishes_at {P Q : MvPolynomial (Fin 2) ℂ}
+    (hz : SignedForms.HasValue (U.fibreRows s)
+      (SignedForms.oneForm (U.patch s)
+        ((U.V.cart (Sp.map (J.eval s))).hom.appTop.hom U.x)
+        ((U.V.cart (Sp.map (J.eval s))).hom.appTop.hom U.y) P Q) 0) :
+    letI := U.ring s
+    let π := U.coords s
+    let D := rd (Sp.adj (U.patch s).π)
+    SignedForms.Vanishes (U.fibreRows s) (π P • D.dx₁ (π (X 0)) + π Q • D.dx₁ (π (X 1))) := by
+  let := U.ring s
+  let τ := (U.V.cart (Sp.map (J.eval s))).hom.appTop.hom
+  dsimp only
+  have hx : U.coords s (X 0) = τ U.x := by rw [AffinePart.coords, aeval_X]; rfl
+  have hy : U.coords s (X 1) = τ U.y := by rw [AffinePart.coords, aeval_X]; rfl
+  have ev (p : MvPolynomial (Fin 2) ℂ) :
+      U.coords s p = planeEval (U.patch s) (τ U.x) (τ U.y) p := rfl
+  rw [hx, hy, ev, ev]
+  exact ⟨hz.1, hz.2.symm⟩
+
 /-- The specialized relation on the original cone, before exactness.
 Use along the cone the base change of the signed source and the
 cartesian square for V. The pullback of each column has the indicated
 form and zero source component by pull_cone and NΓbase_toNΓ. Sum in
 the complex of cycles. The semilinear map from the proper cone
 sends the basis combination to zero by hv. No independence of the
-specialized basis is needed.
-
-Reserved for oai-miner. -/
+specialized basis is needed. -/
 theorem Realizes.zero_rows [Geo.Comparison] (h : Realizes M U Z T)
     (v : κ → ℂ) (hv : (T.map (J.eval s)) *ᵥ v = 0) :
     letI := U.ring s
@@ -98,7 +124,15 @@ theorem Realizes.zero_rows [Geo.Comparison] (h : Realizes M U Z T)
     SignedForms.Vanishes (U.fibreRows s)
       (π (combineAt s v Z.P) • D.dx₁ (π (X 0)) +
         π (combineAt s v Z.Q) • D.dx₁ (π (X 1))) := by
-  sorry
+  let c := U.V.cart (Sp.map (J.eval s))
+  let l := (labels I).bc (Sp.map (J.eval s))
+  have comm : l.Comm (Along.singleCart c) (U.fibreRows s) U.g :=
+    (Along.isCart_singleCart c).lcomp_vertLift _
+  let ρ := pullN 1 (coneMap U.g I.cone (𝟙 _) (singleMap U.j) U.sq)
+  exact AffinePart.vanishes_at (U := U) (s := s)
+    (P := combineAt s v Z.P) (Q := combineAt s v Z.Q)
+    (SignedForms.relation U.g (J.eval s) comm M.D ρ (x := U.x) (y := U.y)
+      (P := Z.P) (Q := Z.Q) (fun k => AffinePart.has_value (h.rep k)) hv)
 
 
 /-- Specialize at s, retaining the boundary cochain. Pull each affine
