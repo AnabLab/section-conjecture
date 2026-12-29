@@ -238,7 +238,8 @@ theorem prefix_piece_two (W : S.Source d) (gen : Function.Injective (H.eval s₀
   have hu (x) : IsUnit (U x) := by
     obtain ⟨s, eq⟩ := J.mark_properties.2.1 x
     exact eq ▸ (raw s).2
-  have hs : V.Sound := GriffithsVariation.sound L.compat real.frame
+  have hs : V.Sound :=
+    GriffithsVariation.sound (L.measured W.hd m lat u).compat real.frame
   have hgrade (i) : 0 ≤ X.grade i ∧ X.grade i ≤ 1 := by
     have e : X.grade i = if i ∈ regularSet u.e then 1 else 0 := congrFun grade i
     rw [e]
