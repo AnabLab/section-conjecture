@@ -182,27 +182,31 @@ theorem deRham_square :
   rw [← pullD_comp_apply, onCell_square]
   exact pullD_neg_one _ s x
 
-variable (b : Basis (Fin 2) ℚ ((X).HB (Sp.pt s) ℚ 1))
-    (d : Basis (Fin 2) K ((X).HN 1))
+end Cohomology
+
+section Comparison
+
+variable {K : Type} [Field K] {Y : Cell (SchFT K)} (s : K →+* ℂ) (u : Y ⟶ Y)
+    (b : Basis (Fin 2) ℚ (Y.HB (Sp.pt s) ℚ 1))
+    (d : Basis (Fin 2) K (Y.HN 1))
 
 set_option maxHeartbeats 400000 in
 /-- The integral matrix is read in the given Betti marking. Its
 comparison uses the same morphism on naive de Rham cohomology. -/
-theorem integral_comparison (lat : (X).IntegralBasis (Sp.pt s) 1 b)
+theorem integral_comparison (sq : (pullB (Sp.pt s) ℚ 1 u) ^ 2 = -1)
+    (lat : Y.IntegralBasis (Sp.pt s) 1 b)
     (P : Matrix.GL (Fin 2) ℂ) (fits : FitsPeriod (Sp.pt s) b d P) :
-    let u := onCell σ hs i hi
     let D := (LinearMap.toMatrix d d (pullN 1 u)).map s
     ∃ J : Matrix (Fin 2) (Fin 2) ℤ,
       J.map (algebraMap ℤ ℚ) = LinearMap.toMatrix b b (pullB (Sp.pt s) ℚ 1 u) ∧
       (J.map (algebraMap ℤ ℚ)) ^ 2 = -1 ∧
       (J.map (algebraMap ℤ ℚ)).map (algebraMap ℚ ℂ) * P.val = P.val * D := by
   have := Geo.Comparison.assembled
-  intro u D
+  intro D
   obtain ⟨J, eq⟩ := lat.exists_matrix lat (pullB (Sp.pt s) ℤ 1 u) (pullB (Sp.pt s) ℚ 1 u)
     (fun x => postS_pullS _ _ (algebraMap ℤ ℚ).toAddMonoidHom u x)
   refine ⟨J, eq, ?_, ?_⟩
-  · rw [eq, LinearMap.toMatrix_pow, show (pullB (Sp.pt s) ℚ 1 u)^2 = -1 from
-      betti_square σ hs i hi s ℚ, map_neg, LinearMap.toMatrix_one]
+  · rw [eq, LinearMap.toMatrix_pow, sq, map_neg, LinearMap.toMatrix_one]
   · rw [eq]
     exact (FitsPeriod.square (s := s) (t := s) fits fits
       (g := pullB (Sp.pt s) ℚ 1 u) (f := pullN 1 u)
@@ -213,14 +217,13 @@ theorem integral_comparison (lat : (X).IntegralBasis (Sp.pt s) 1 b)
 
 /-- A basis adapted to the actual Hodge line gives the triangular
 comparison needed for both symmetric-power generators. -/
-theorem upper (first : (X).periodN s 1 (d 0) ∈ (X).F s 1 1)
-    (second : (X).periodN s 1 (d 1) ∉ (X).F s 1 1) :
-    ((LinearMap.toMatrix d d (pullN 1 (onCell σ hs i hi))).map s) 1 0 = 0 := by
+theorem upper (first : Y.periodN s 1 (d 0) ∈ Y.F s 1 1)
+    (second : Y.periodN s 1 (d 1) ∉ Y.F s 1 1) :
+    ((LinearMap.toMatrix d d (pullN 1 u)).map s) 1 0 = 0 := by
   have := Geo.Comparison.assembled
-  let u := onCell σ hs i hi
   let D := LinearMap.toMatrix d d (pullN 1 u)
-  let F := (X).F s 1 1
-  have m : (X).periodN s 1 (pullN 1 u (d 0)) ∈ F := by
+  let F := Y.F s 1 1
+  have m : Y.periodN s 1 (pullN 1 u (d 0)) ∈ F := by
     rw [period_pull]
     exact pullB_mem_F u first
   have e : pullN 1 u (d 0) = D 0 0 • d 0 + D 1 0 • d 1 := by
@@ -232,6 +235,6 @@ theorem upper (first : (X).periodN s 1 (d 0) ∈ (X).F s 1 1)
   by_contra nz
   exact second ((F.smul_mem_iff_of_isUnit (isUnit_iff_ne_zero.mpr nz)).mp tail)
 
-end Cohomology
+end Comparison
 end SectionConjecture.LogBound.LegendreBlock.CMGeometric
 end
