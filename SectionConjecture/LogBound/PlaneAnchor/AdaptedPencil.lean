@@ -11,7 +11,9 @@ import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
 import SectionConjecture.LogBound.PlaneAnchor.FibreTube
 import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
 import SectionConjecture.LogBound.PlaneAnchor.PencilTrials
-import SectionConjecture.LogBound.PlaneAnchor.PairedSubdivisions
+import SectionConjecture.LogBound.PlaneAnchor.LogPencil
+import SectionConjecture.LogBound.PlaneAnchor.MatchedSheets
+import SectionConjecture.LogBound.PlaneAnchor.MatchingRows
 import SectionConjecture.LogBound.CurveAnchor.Ray
 import SectionConjecture.LogBound.PlaneAnchor.MeasuredRim
 import SectionConjecture.LogBound.PlaneAnchor.RayNumerators
@@ -483,13 +485,38 @@ local notation "zeroTime" => fun (s : J.Mark) (t : ℂ) =>
   ((J.loc s ∘ y), (0 : Terms d → ℂ), t)
 
 include hq hb in
+/-- C2.12–15, trperiod Lemma `lem:gen`. Keep the same central paths,
+the same branch coordinates and one logarithm of each first variation
+for the two charts. The two logarithmic lifts come with independent
+marks. Read the labelled cycles in each lattice, with the common
+monodromy matrix in this labelled order. Reserved for worker-4.
+This needs further decomposition. -/
+theorem compatible_cycles [Fintype ι] (s : J.Mark) (x : L.P.Y.Pt)
+    (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s)
+    (e : (ι → ℂ) → J.Pt) (he : HolAt e (J.loc s ∘ y))
+    (left : ∀ᶠ t : J.Pt in 𝓝 (J.loc s), e (t ∘ y) = t)
+    (right : ∀ᶠ t in 𝓝 (J.loc s ∘ y), e t ∘ y = t)
+    (mark ref : par → ℂ → L.P.star.U.H.Mark)
+    (hm : L.P.LogSheet e (J.loc s ∘ y) (fun i => x (L.P.p (X (some i)))) mark)
+    (hr : L.P.LogSheet e (J.loc s ∘ y) 0 ref) :
+    let Z := L.measured W.hd m lat u
+    let join : G → Prop := fun i => pencilSigns S i = 1
+    letI : DecidablePred join := fun i => inferInstanceAs (Decidable (pencilSigns S i = 1))
+    let D := Smoothing.logRows B (pencilSigns S)
+    ∃ (A : CycleBlocks B join (parameter r L x) (fun t : par => t.2.2) (zeroTime s 0))
+      (A₀ : CycleBlocks B join (zeroTime s 0) (fun t : par => t.2.2) (zeroTime s 0))
+      (c c₀ : Z.LoopCoordinates), A.SamePieces A₀ ∧
+        L.P.OnSheets Z c D A.row mark ∧ L.P.OnSheets Z c₀ D A₀.row ref := by
+  sorry
+
+include hq hb in
+set_option maxHeartbeats 400000 in
 /-- C2.12–15, trperiod Lemma `lem:gen`. Subdivide the adapted geometric
 loops on two small analytic charts above the same central curve. Match
 the exterior chains and the branch coordinates at time zero. Choose one
 logarithm of each first variation for both charts. On the reference
 chart use the continuation of the actual positive ray, with the full
-turn starting at the given lift. Reserved for worker-4.
-This needs further decomposition. -/
+turn starting at the given lift. -/
 theorem pencil_sheets {p : G → ℤ} (a : PencilRays r L V p)
     (s : J.Mark) (x : L.P.Y.Pt)
     (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s) :
@@ -501,7 +528,53 @@ theorem pencil_sheets {p : G → ℤ} (a : PencilRays r L V p)
           eval₂Hom (J.eval s) (axis₀ (Puiseux.q ((a.ray s).ray.z i + (j : ℂ)))))
       (fun t : par => t.2.2) (parameter r L) (zeroTime s 0)
       (fun i => zeroTime s ((a.ray s).ray.point i (L.P.p (X none))))) := by
-  sorry
+  let := Fintype.ofFinite ι
+  obtain ⟨e, he, left, right⟩ := (L.charted.iso (J.loc s)).exists_inverse
+  have heq : e (J.loc s ∘ y) = J.loc s := left.self_of_nhds
+  obtain ⟨mark, hm⟩ := (L.P.through_window L.face (J.loc s ∘ y)
+    (fun i => x (L.P.p (X (some i)))) e he).1
+  have log : ∀ i : I, 0 < i → Puiseux.q ((a.ray s).ray.z i) =
+      (a.ray s).ray.point i (L.P.p (X none)) :=
+    fun i hi => (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have lim : Tendsto (fun i => Puiseux.q ((a.ray s).ray.z i)) (𝓝[>] 0) (𝓝 0) := by
+    refine (ray_zero (a.ray s)).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with i hi
+    exact (log i hi).symm
+  have ray : ∀ i : I, 0 < i → L.P.coords (L.P.star.U.H.loc ((a.ray s).lift i)) =
+      eval₂Hom (e (J.loc s ∘ y)).toRingHom (axis₀ (Puiseux.q ((a.ray s).ray.z i))) := by
+    obtain ⟨w, _, straight, _⟩ := a.straight s
+    intro i hi
+    have time : (a.ray s).ray.point i (L.P.p (X none)) = (i : ℂ) * w :=
+      (RingHom.congr_fun (straight i) (X none)).trans (eval₂Hom_X' _ _ _)
+    rw [heq, log i hi, time]
+    refine Eq.trans ?_ (straight i)
+    rw [(a.ray s).loc i hi]
+    exact RingHom.ext fun _ => rfl
+  obtain ⟨ref, hr, align⟩ := (L.P.through_window L.face (J.loc s ∘ y) 0 e he).on_section
+    (a.ray s).ray.z (a.ray s).lift ((a.ray s).runs.arg.mono fun i hi => ray_ne (a.ray s) hi)
+    (a.ray s).cont lim ray
+  obtain ⟨A, A₀, c, c₀, same, h, h₀⟩ :=
+    compatible_cycles r L hq hb m lat u s x hx base e he left right mark ref hm hr
+  have hc : Continuous (parameter r L) :=
+    (continuous_pi fun i =>
+      (Sol.continuous_apply (y i)).comp L.P.x.pt.continuous).prodMk
+      ((continuous_pi fun j => Sol.continuous_apply (L.P.p (X (some j)))).prodMk
+        (Sol.continuous_apply (L.P.p (X none))))
+  let : DecidablePred (fun i => pencilSigns S i = 1) := fun i => inferInstance
+  refine PlaneChart.PairedSubdivisions.of_sheets (Smoothing.logRows B (pencilSigns S))
+    (Smoothing.logRows_spec (J := B) (pencilSigns S)).1 A.row A₀.row same.rows c c₀
+    mark ref h h₀ hc.continuousAt ?_ ?_ ?_
+  · exact hm.projects x (by rw [base]) (fun _ => rfl) hx (by rw [base]; exact left)
+  · exact tendsto_const_nhds.prodMk_nhds
+      (tendsto_const_nhds.prodMk_nhds (ray_zero (a.ray s)))
+  · filter_upwards [align, self_mem_nhdsWithin] with i hi pos
+    refine ⟨log i pos, ?_, ?_⟩
+    · rw [log i pos] at hi
+      exact hi.1
+    · rintro t ⟨γ, path⟩
+      have hturn := hi.2 t γ (by rw [heq]; exact path)
+      rw [log i pos] at hturn
+      exact hturn
 
 include hq hb per in
 set_option maxHeartbeats 400000 in
