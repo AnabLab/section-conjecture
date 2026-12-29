@@ -1,4 +1,6 @@
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPencil
+import SectionConjecture.LogBound.PlaneAnchor.EdgeSections
+import SectionConjecture.LogBound.PlaneAnchor.IncidenceMove
 import SectionConjecture.LogBound.PlaneAnchor.CentralContinuation
 
 /-!
@@ -53,19 +55,20 @@ omit [Current] [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision] [ArtinK
   [ConnectingMapLaws] [Geo.Comparison] [TopSite.LocalSlice.{0,0}] in
 /-- C2.16 of #2721 for trperiod, Lemma `lem:gen`; point 1 of the central comparison (#3475).
 The central curve `Z` of the restricted incidence spread is Betti stiff over the whole base.
-By `Restriction.nodal` the plane curve is nodal at every complex point of the base `Sp J.A`,
-with the same labelled nodes, so the family is equisingular. Its normalization is `C ⊔ J`
-(`hN`), both smooth and projective over the base (`J` by base change of `S.L` along `l`).
-Over the nodes lie the branch sections `r.eo e ≫ r.I.r z`, `r.ea e ≫ r.I.b`,
-`r.ea e ≫ r.I.k`, `Q`, `P`, `jQ` and `jP` (`links`, `hE`). They are pairwise disjoint,
-since `i` is injective and `onNodes` separates the two branches of a node.
-Ehresmann's theorem with these sections trivializes the normalization locally on the base,
-and `Z` is its quotient by the identifications `branch true e ∼ branch false e`
-(`offNodes`, `onNodes`, `π` proper). These local products are the charts of
-`stiff_of_normalization_products` in `CentralStiff.lean`, which gives the stiffness.
-This needs further decomposition. -/
+The incidence data label the two preimages of every node by sections
+of the smooth components. Move the two branches locally over the base,
+preserving the sections through them. The resulting maps agree after
+projection, so the proper quotient inherits local movement. -/
 theorem central_stiff : BettiStiff (Cell.single r.I.Z) := by
-  sorry
+  let q := (r.z.comp (SFT.Cart.ofIso W.m)).cast (Category.comp_id _)
+  have : IsProper r.I.Z.π := MorphismProperty.of_isPullback (P := @IsProper) q.pb
+    (inferInstanceAs (IsProper (model W.a).π))
+  have : IsProper r.I.J.π := MorphismProperty.of_isPullback (P := @IsProper) r.l.pb
+    (show IsProper S.L.π from IsProjective.isProper _)
+  have : Smooth r.I.J.π := MorphismProperty.of_isPullback (P := @Smooth) r.l.pb
+    (inferInstanceAs (Smooth S.L.π))
+  obtain ⟨t, e, bij, lift⟩ := r.edge_sections
+  exact r.I.stiff_of_sections t e bij lift
 
 omit [Current] [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision] [ArtinKit]
   [ConnectingMapLaws] [Geo.Comparison] [TopSite.LocalSlice.{0,0}] in
