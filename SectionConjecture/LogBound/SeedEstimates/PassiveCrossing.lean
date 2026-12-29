@@ -78,10 +78,7 @@ open HodgeBounds.DiagramBounds Specialize Transport.PeriodCalibration Wire.Lette
 open scoped Grid Alphabet
 open LocalSplitting Arith
 
-set_option maxHeartbeats 400000 in
-/-- The price applies to the retained roots at the current spin.
-Use the same palette in the displacement, the disk and the crossing. -/
-theorem TowerStops.retained_crossing [Tangent.Current]
+variable [Tangent.Current]
     (present : Nonempty H.Fibre) (size : K₁.len ≤ level)
     (cover : IsCoveringMap (id : (D.orderedHall σ z hσ).Pt → (D.orderedHall σ z hσ).Pt))
     (room : (issuedWire (L := ⟨FI.of I, K₁⟩) u.X (word u.tour.order) hr g₀
@@ -134,17 +131,40 @@ theorem TowerStops.retained_crossing [Tangent.Current]
     (sample : Real.exp (-(k₁ ^ t₀)) ≤ δ j) (cut : 4 * Real.exp (-(u₀ * k₁)) ≤ r)
     (large : D₀ ≤ H₁) (price : radius (FI.of I) temp.width M ≤ H₁)
     (columns : ∀ i, BandColumns ⟨FI.of I, K₁⟩ F.chart
-      (routes (u.design (ρ i)) u.tour.m) (V₁ i) M) :
+      (routes (u.design (ρ i)) u.tour.m) (V₁ i) M)
+
+include room vis inside le fits cont coords fixed base margin budget move nonneg passive small
+  tuple read home rank hits grid paid rate time rad clear sample cut large price columns
+
+set_option maxHeartbeats 400000 in
+/-- The price applies to the retained roots at the current spin.
+Use the same palette in the displacement, the disk and the crossing. -/
+theorem TowerStops.retained_along :
+    ∃ x : FrameCover.Crossing (F := F.cover cover V₁)
+      (u.issue a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets present size)
+      wet W H₁ direct,
+        Real.exp (-(k₁ ^ t₀)) ≤ x.atEnd.δ ∧ 4 * Real.exp (-(u₀ * k₁)) ≤ x.r₀ ∧
+          x.Follows α ((χ j x₀).comp D.ev) ((χ j x₁).comp D.ev)
+            (fun t => (χ j ((1 - (t : ℝ)) • x₀ + (t : ℝ) • x₁)).comp D.ev) := by
+  obtain ⟨hf', held⟩ := passive
+  have step := (held (Function.update (Function.update phase d.sigma (θ true))
+    d.cusp (θ false))).passive_step nonneg f' (hf'.bound _) x₀ x₁ move
+  exact u.crossing_along ρ V₁ pos χ disk a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets
+    present size cover wet vis inside le j fits cont coords fixed base margin budget θ move step small
+    (fun μ zero d₁ h => μ.disk_foot zero d₁ room wet h) α tuple read home rank hits
+    grid paid rate time rad clear sample cut large price columns
+
+set_option maxHeartbeats 400000 in
+/-- The two bounds used for payment, forgetting the comparison of paths. -/
+theorem TowerStops.retained_crossing :
     ∃ x : FrameCover.Crossing (F := F.cover cover V₁)
       (u.issue a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets present size)
       wet W H₁ direct,
         Real.exp (-(k₁ ^ t₀)) ≤ x.atEnd.δ ∧ 4 * Real.exp (-(u₀ * k₁)) ≤ x.r₀ := by
-  obtain ⟨hf', held⟩ := passive
-  have step := (held (Function.update (Function.update phase d.sigma (θ true))
-    d.cusp (θ false))).passive_step nonneg f' (hf'.bound _) x₀ x₁ move
-  exact u.crossing_at ρ V₁ pos χ disk a hr g₀ w lit v f' e c B l Z hf τ hd depth hs hc phase jets
-    present size cover wet vis inside le j fits cont coords fixed base margin budget θ move step small
-    (fun μ zero d₁ h => μ.disk_foot zero d₁ room wet h) α tuple read home rank hits
-    grid paid rate time rad clear sample cut large price columns
+  obtain ⟨x, paid₀, paid₁, _⟩ := u.retained_along ρ V₁ pos χ disk a hr g₀ w lit v f' e c B l Z hf
+    τ hd depth hs hc phase jets present size cover room wet vis inside le j fits cont coords fixed
+    base margin budget θ move nonneg passive small α tuple read home rank hits grid paid rate time rad clear
+    sample cut large price columns
+  exact ⟨x, paid₀, paid₁⟩
 
 end SectionConjecture.LogBound.SeedEstimates.ArchSlice.Wire.ReferenceFeet

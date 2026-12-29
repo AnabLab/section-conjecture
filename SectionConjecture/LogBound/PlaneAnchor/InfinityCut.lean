@@ -68,6 +68,18 @@ private theorem derivative_infinity_chart (F : MvPolynomial (Fin 3) ℂ) :
     simp only [pderiv_mul, map_add, map_mul, Polynomial.derivative_mul, hP, he]
     fin_cases i <;> simp [e, pderiv_X, mul_comm, add_comm]
 
+/-- If the restriction to `z = 0`, `x = 1` is separable, the ordinate derivative
+is nonzero at each zero in this chart. -/
+theorem simple_infinity_of_separable (F : MvPolynomial (Fin 3) ℂ) (p : Polynomial ℂ)
+    (hp : p.Separable) (he : ∀ y : ℂ, eval ![y, 0, 1] F = p.eval y)
+    (y : ℂ) (hy : eval ![y, 0, 1] F = 0) :
+    eval ![y, 0, 1] (pderiv 0 F) ≠ 0 := by
+  have h : eval₂ Polynomial.C ![Polynomial.X, 0, 1] F = p :=
+    Polynomial.funext fun t => (eval_infinity_chart t F).trans (he t)
+  rw [← eval_infinity_chart, ← derivative_infinity_chart, h]
+  rw [he] at hy
+  exact hp.eval₂_derivative_ne_zero (RingHom.id ℂ) hy
+
 /-- The leading coefficient and derivative resultant test simple
 intersection with the line at infinity. Coordinates are [Y,Z,X]. -/
 theorem infinity_cut {d : ℕ} (hd : 3 ≤ d) (F : MvPolynomial (Fin 3) ℂ)

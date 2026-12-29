@@ -75,24 +75,28 @@ theorem diagonalAt_across (X : ComparisonFamily S.diagram I) (H : GL I (★ℂ))
 def diagonalNode {Tag : Type u} (ν : FuelNode S Tag) (H : GL ν.J (★ℂ)) : FuelNode S Tag :=
   { ν with Y := diagonalAt ν.Y H }
 
-private theorem centre_cost {pk : Ctr → S.Pick} {Φ : NodeFrames S Ctr} {m : ℕ}
+/-- The displaced dormant flag retains the same cost exponent. -/
+theorem centre_cost {pk : Ctr → S.Pick} {Φ : NodeFrames S Ctr} {m : ℕ}
     {Z : CentreMatrix S Ctr} (co : FramedCosts pk Φ X F D m)
     (b : ∀ c, Casts (Z c X) m ∧ Both (Poly S.k) (Z c X)) : centreCosts pk Φ Z X F D m := by
   intro c β w u
   exact ⟨(co c w u).active, (b c).1.fits.push (Units.isUnit _), (co c w u).gauge⟩
 
-private theorem centre_node {H : GL I (★ℂ)} {m : ℕ} {p : S.Pick}
+/-- Change the dormant grading while keeping the spin and measured transports. -/
+theorem centre_node {H : GL I (★ℂ)} {m : ℕ} {p : S.Pick}
     (a : BettiNode X p) (b : Casts H m ∧ Both (Poly S.k) H) : BettiNode (atCentre X H) p :=
   ⟨⟨_, b.1⟩, b.2, a.spin, a.across⟩
 
-private theorem centre_edge {J : Type} [Fintype J] [DecidableEq J]
+/-- A displaced square with the same Betti arrow gives the required edge. -/
+theorem centre_edge {J : Type} [Fintype J] [DecidableEq J]
     {Y : ComparisonFamily S.diagram J} {H : GL I (★ℂ)} {H' : GL J (★ℂ)}
     {g : Matrix J I ℚ} {p : S.Pick} (e : BettiEdge X Y p g)
     (hh : g.map (Rat.castHom (★ℂ)) * H.val = H'.val * g.map (Rat.castHom (★ℂ))) :
     BettiEdge (atCentre X H) (atCentre Y H') p g :=
   ⟨hh, e.spin, e.across⟩
 
-private theorem centre_sum {J : Type} [Fintype J] [DecidableEq J]
+/-- The case of the displaced sum is the ordered sum of the two displaced cases. -/
+theorem centre_sum {J : Type} [Fintype J] [DecidableEq J]
     {Y : ComparisonFamily S.diagram J} {E : S.Pick → GL J (★ℝ)}
     {H : GL I (★ℂ)} {H' : GL J (★ℂ)} {m : ℕ} (s : Casts H m) (r : Casts H' m)
     (q : S.Visitor) (A : ModuleFlag (★ℂ) I) (B : ModuleFlag (★ℂ) J) :
