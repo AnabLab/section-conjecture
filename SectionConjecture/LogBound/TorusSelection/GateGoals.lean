@@ -402,6 +402,7 @@ theorem target_of_plan_rules
   exact ⟨_, seed_gate_tasks_at _ σ n _ r C R base P energy bound extra hr _ Ru a
     (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
 
+include overK algK constK chartK chartL in
 /-- Apply the prefix once, then take its own marked plan at each stage. -/
 theorem target_of_stage_goals (e : Setup l) (A : SectorInputs U hh hinj)
     (integral : A.A.Calibrated A.abVar)
