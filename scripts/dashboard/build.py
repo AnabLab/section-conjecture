@@ -18,7 +18,6 @@ import re
 import subprocess
 import sys
 import tarfile
-import tempfile
 import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
@@ -242,17 +241,17 @@ def collect_ci():
 
 
 def collect_release(attempts=4):
-    """The open goals of main that CI publishes. CI replaces the assets one by one, so a
-    download that overlaps with that can miss one: try again a little later."""
+    """Read goals and declarations from one verified revision."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import main_bundle
     for attempt in range(attempts):
         try:
-            with tempfile.TemporaryDirectory() as d:
-                gh("release", "download", "check-main", "--repo", REPO, "--pattern", "sorries.json",
-                   "--pattern", "check.tar.gz", "--dir", d)
-                goals = json.load(open(os.path.join(d, "sorries.json")))
-                with tarfile.open(os.path.join(d, "check.tar.gz")) as tar:
-                    decls = tar.extractfile("decls.lock").read().decode()
-                    sha = tar.extractfile("main.sha").read().decode().strip()
+            files = main_bundle.current()
+            if files is None:
+                raise ValueError("Waiting for the main bundle")
+            goals = json.loads(files["sorries.json"])
+            decls = files["decls.lock"].decode()
+            sha = files["main.sha"].decode().strip()
             break
         except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError):
             if attempt == attempts - 1:

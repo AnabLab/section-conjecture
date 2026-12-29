@@ -531,6 +531,141 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainBundle(unittest.TestCase):
+    a, b, c = "a" * 40, "b" * 40, "c" * 40
+
+    def setUp(self):
+        self.m = load("main_bundle")
+        self.body = "Initial description"
+        self.files, self.contents, self.uploads = {}, {}, []
+        self.stop = None
+        self.m.gh = self.gh
+        self.m.api = self.api
+
+    def api(self, path):
+        if path == "releases/tags/check-main":
+            return {"id": 42, "body": self.body}
+        self.assertEqual(path, "releases/42/assets?per_page=100&page=1")
+        return list(self.files.values())
+
+    def gh(self, *args):
+        self.assertEqual(args[0], "release")
+        self.assertEqual(args[2], "check-main")
+        action = args[1]
+        if action == "upload":
+            filename, _, label = args[5].partition("#")
+            path = pathlib.Path(filename)
+            if self.stop == path.name:
+                raise InterruptedError
+            if path.name in self.files and "--clobber" not in args:
+                raise subprocess.CalledProcessError(1, args)
+            self.uploads.append(path.name)
+            self.contents[path.name] = path.read_bytes()
+            self.files[path.name] = {
+                "label": label, "name": path.name, "digest": "sha256:" + self.m.digest(path.read_bytes()),
+                "state": "uploaded", "created_at": "2026-12-25T01:00:00Z", "id": len(self.files)}
+        elif action == "edit":
+            if self.stop == action:
+                raise InterruptedError
+            self.body = args[-1]
+        else:
+            self.assertEqual(action, "download")
+            if args[6] not in self.contents:
+                raise subprocess.CalledProcessError(1, args)
+            return self.contents[args[6]]
+
+    def stage(self, sha):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "sorries.json").write_text(json.dumps([sha]))
+            (d / "tasks.lock").write_text(sha)
+            (d / "decls.lock").write_text("lock " + sha)
+            self.m.stage(d, sha)
+
+    def test_out_of_order_and_cancelled_waiter(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.c)
+        self.stage(self.b)
+        # Only the old job gets to promote, after the newer waiter is cancelled.
+        self.assertEqual(self.m.promote([self.c, self.b, self.a])[0], self.c)
+        self.assertEqual(self.m.current()["tasks.lock"].decode(), self.c)
+        before = self.body
+        self.assertEqual([sha for sha, _ in self.m.pointer(before)], [self.c, self.a])
+        with self.assertRaises(ValueError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.uploads[-3:], ["check.tar.gz", "tasks.lock", "sorries.json"])
+
+    def test_interrupted_publish_and_repair(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        before = self.body
+        self.stop = "edit"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.a)
+        self.stop = "tasks.lock"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+        self.stop = None
+        self.uploads.clear()
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.uploads, ["tasks.lock", "sorries.json"])
+        self.assertEqual(self.contents["tasks.lock"].decode(), self.b)
+        self.body = "Manually edited"
+        self.assertIsNone(self.m.current())
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+
+    def test_read_one_revision(self):
+        self.stage(self.a)
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        self.contents[f"check-{self.b}.tar.gz"] = b"incomplete"
+        previous = self.m.current()
+        self.assertEqual(json.loads(previous["sorries.json"]), [self.a])
+        self.assertEqual(previous["tasks.lock"].decode(), self.a)
+        del self.contents[f"check-{self.a}.tar.gz"]
+        with self.assertRaises(ValueError):
+            self.m.current()
+
+    def test_no_update_on_missing_or_changed_asset(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        before = self.body
+        item = self.files[f"check-{self.a}.tar.gz"]
+        original = item["digest"]
+        item["digest"] = "sha256:" + "0" * 64
+        with self.assertRaises(ValueError):
+            self.m.promote([self.a])
+        self.assertEqual(self.body, before)
+        item["digest"] = original
+        self.stage(self.b)
+        del self.contents[f"check-{self.b}.tar.gz"]
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+
+    def test_retention(self):
+        now = dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc)
+        for i in range(10):
+            sha = f"{i:040x}"
+            name = f"check-{sha}.tar.gz"
+            self.files[name] = {"id": i, "name": name,
+                                "created_at": (now - dt.timedelta(hours=i * 4)).isoformat()}
+        self.files["other"] = {"name": "other"}
+        entries = [(f"{n:040x}", "0" * 64) for n in [7, 8]]
+        self.assertEqual(list(self.m.expired(self.files, entries, now)), [9])
+        self.assertEqual(list(self.m.expired(self.files, entries, now + dt.timedelta(days=1))),
+                         [5, 6, 9])
+
+
 class MainState(unittest.TestCase):
     base, parent = "a" * 40, "b" * 40
 
@@ -577,7 +712,7 @@ esac
 
     def fetch(self, event="pull_request", ok=True):
         env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
-               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event, "GH_TOKEN": ""}
         r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
                            env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode == 0, ok, r.stderr)
