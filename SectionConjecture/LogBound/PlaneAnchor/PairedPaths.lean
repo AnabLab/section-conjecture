@@ -71,14 +71,18 @@ theorem curveArc_labels [CompactSpace O] [T2Space (r.I.Z.pt pt)]
       P.label (if pencilSigns S j = 1 then (none, true) else (some j, false)) 1 := by
   have hu : A.Reads g u := read u (by simp [mem_closedBall, abs_of_pos T.positive])
   simp only [ContinuousMap.comp_apply]
-  refine ⟨A.curve_high Z image E hu (some j) _ (T.curve.ext _ _).source, ?_⟩
+  refine And.intro ?_ ?_
+  · exact A.curve_high Z image E hu (some j) (T.curveArc j (legEnd S j) 0)
+      (T.curve.ext (A.curve (.inl (some j))) (A.curve (legEnd S j))).source
   by_cases hj : pencilSigns S j = 1
   · have he : legEnd S j = .inl none := by simp [legEnd, hj]
     rw [if_pos hj, he]
-    exact A.curve_high Z image E hu none _ (T.curve.ext _ _).target
+    exact A.curve_high Z image E hu none (T.curveArc j (.inl none) 1)
+      (T.curve.ext (A.curve (.inl (some j))) (A.curve (.inl none))).target
   · have he : legEnd S j = .inr ⟨j, hj⟩ := by simp [legEnd, hj]
     rw [if_neg hj, he]
-    exact A.curve_low Z image E hu ⟨j, hj⟩ _ (T.curve.ext _ _).target
+    exact A.curve_low Z image E hu ⟨j, hj⟩ (T.curveArc j (.inr ⟨j, hj⟩) 1)
+      (T.curve.ext (A.curve (.inl (some j))) (A.curve (.inr ⟨j, hj⟩))).target
 
 /-- The line leg runs from the lower tree rim to the lower attachment rim. -/
 theorem lineArc_labels (E : A.Exteriors (O := O) u Z.old P.label)
@@ -86,8 +90,8 @@ theorem lineArc_labels (E : A.Exteriors (O := O) u Z.old P.label)
     (E.line.comp (T.lineArc j)) 0 = P.label (none, false) 1 ∧
     (E.line.comp (T.lineArc j)) 1 = P.label (some j.val, false) 1 := by
   simp only [ContinuousMap.comp_apply]
-  exact ⟨A.line_low Z E none _ (T.line.ext _ _).source,
-    A.line_low Z E (some j) _ (T.line.ext _ _).target⟩
+  exact ⟨A.line_low Z E none (T.lineArc j 0) (T.line.ext (A.line none) (A.line (some j))).source,
+    A.line_low Z E (some j) (T.lineArc j 1) (T.line.ext (A.line none) (A.line (some j))).target⟩
 
 end NormalizedPaths
 end SectionConjecture.LogBound.PlaneAnchor.Relative.PlaneSpread.Source.AxisDomains

@@ -38,8 +38,8 @@ theorem paired_closed_tests
     {A A₀ : Option E → Node.Chart S (Terms d → ℂ)}
     {H : Node.Chart.Cuts F A U K r u v} {H₀ : Node.Chart.Cuts F A₀ U₀ K₀ r₀ u v}
     (P : H.Product π j V O) (P₀ : H₀.Product π₀ j₀ V₀ O₀)
-    (hj : IsOpenEmbedding j) (base : ∀ z, π (j z) = z.val.1)
-    (hj₀ : IsOpenEmbedding j₀) (base₀ : ∀ z, π₀ (j₀ z) = z.val.1)
+    (hj : IsOpenEmbedding j) (base : ∀ z : (F).locus U, π (j z) = z.val.1)
+    (hj₀ : IsOpenEmbedding j₀) (base₀ : ∀ z : (F).locus U₀, π₀ (j₀ z) = z.val.1)
     (h : (p, g, (0 : ℂ)) ∈ V) (h₀ : (p, 0, (0 : ℂ)) ∈ V₀)
     (nodal : NodalForm (e p ∘ a) nodes) (he : ∀ x, AnalyticAt ℂ (fun t => e t x) p)
     (hol : ∀ i k z, AnalyticAt ℂ (N i) ((p, k, 0), z))
@@ -70,8 +70,8 @@ theorem paired_leg_tests
     {H : Node.Chart.Cuts F (fun i => (A i).chart g) U K r u v}
     {H₀ : Node.Chart.Cuts F (fun i => (A i).chart 0) U₀ K₀ r₀ u v}
     (P : H.Product π j V O) (P₀ : H₀.Product π₀ j₀ V₀ O₀)
-    (hj : IsOpenEmbedding j) (base : ∀ y, π (j y) = y.val.1)
-    (hj₀ : IsOpenEmbedding j₀) (base₀ : ∀ y, π₀ (j₀ y) = y.val.1)
+    (hj : IsOpenEmbedding j) (base : ∀ y : (F).locus U, π (j y) = y.val.1)
+    (hj₀ : IsOpenEmbedding j₀) (base₀ : ∀ y : (F).locus U₀, π₀ (j₀ y) = y.val.1)
     (h : (p, g, (0 : ℂ)) ∈ V) (h₀ : (p, 0, (0 : ℂ)) ∈ V₀)
     (nodal : NodalForm (e p ∘ a) nodes) (he : ∀ x, AnalyticAt ℂ (fun t => e t x) p)
     (hol : ∀ i k w, AnalyticAt ℂ (N i) ((p, k, 0), w))

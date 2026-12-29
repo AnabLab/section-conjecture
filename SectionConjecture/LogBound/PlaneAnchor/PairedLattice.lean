@@ -46,7 +46,8 @@ theorem component_size [BettiMarkingLaws] [Cell.HBFinite]
     ((finrank_eq_card_basis A₀.α).symm.trans (finrank_eq_card_basis M.α)))
 
 variable [DecidableEq S.o] [DecidableEq S.a]
-    [TopologicalSpace (Option G)] [DiscreteTopology (Option G)]
+    [TopologicalSpace (Option ((S.o ⊕ S.a) ⊕ Unit))]
+    [DiscreteTopology (Option ((S.o ⊕ S.a) ⊕ Unit))]
     {O : Type} [TopologicalSpace O] {D' : Hall}
 
 local notation "X" => r.I.Z.pt (J.seat x)
