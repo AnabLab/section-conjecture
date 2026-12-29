@@ -1,3 +1,6 @@
+import SectionConjecture.Phase2.AllHigh.EndomorphismRank
+import SectionConjecture.Phase2.AllHigh.CountableOpens
+import SectionConjecture.Phase2.AllHigh.RankTest
 import SectionConjecture.Phase2.AllHigh.DiagonalRanks
 import SectionConjecture.Phase2.AllHigh.FlagDirections
 import SectionConjecture.Phase2.HighProjection.Differential
@@ -23,30 +26,6 @@ open AV
 noncomputable section
 
 variable {k : Type} [Field k] [Algebra k ℂ] {G : AbVar k}
-
-/-- The complex tangent space of the reduced closed subset `Z` at the rational point `z`, moved to
-the origin by the translation `p ↦ p - z`. It consists of the tangent vectors of `G` at the origin
-which kill every function that is regular near the origin and vanishes on `Z - z` there. A regular
-function `s` vanishes at `p` if its germ `s p` is not a unit of the local ring. -/
-def tangentSpaceAt (Z : Set G.sch.left) (z : G.Point k) : Submodule ℂ (LieC G) where
-  carrier := {v | ∀ s : G.sch.left.Raw,
-    (∀ᶠ p in 𝓝 (image (0 : G.Point k)),
-      G.sch.left.RegAt p s ∧ (p ∈ (shift z).left '' Z → ¬ IsUnit (s p))) → v.raw s = 0}
-  zero_mem' s _ := Scheme.Hom.Tangent.zero_raw s
-  add_mem' {v w} hv hw s hs := by
-    rw [Scheme.Hom.Tangent.add_raw, hv s hs, hw s hs, add_zero]
-  smul_mem' c v hv s hs := by
-    rw [Scheme.Hom.Tangent.smul_raw, hv s hs, mul_zero]
-
-/-- A larger set has the larger tangent space. -/
-theorem tangentSpaceAt_mono {Z Z' : Set G.sch.left} (h : Z ⊆ Z') (z : G.Point k) :
-    tangentSpaceAt Z z ≤ tangentSpaceAt Z' z := fun _ hv s hs =>
-  hv s (hs.mono fun _ hp => ⟨hp.1, fun hpZ => hp.2 (Set.image_mono h hpZ)⟩)
-
-/-- The rational point `z` is a smooth point of the reduced irreducible closed subset `Z`: it lies
-on `Z`, and the tangent space there has the dimension of `Z`. -/
-def IsSmoothPoint (Z : Set G.sch.left) (z : G.Point k) : Prop :=
-  image z ∈ Z ∧ (Module.finrank ℂ (tangentSpaceAt Z z) : WithBot ℕ∞) = topologicalKrullDim Z
 
 /-- The linear map `g` is injective on the tangent space of the product `∏ Z l` at some smooth
 point. For irreducible closed `Z l` this says that `P_Z(g) > 0` in `eq:tangent-integral` of §3 of
@@ -123,21 +102,35 @@ the field `k` of the section above. -/
 
 open HighProjection Module
 
+/-- On one factor meet an extra nonempty open along with the generic ranks of all
+endomorphisms. The identity endomorphism already supplies smoothness. -/
+private theorem exists_general_in_open {A : AbVar ℂ} {Z : Set A.sch.left} (hZ : IsClosed Z)
+    (hZi : IsIrreducible Z) (U : Set Z) (ho : IsOpen U) (hne : U.Nonempty) :
+    ∃ (z : A.Point ℂ) (hz : image z ∈ Z), (⟨image z, hz⟩ : Z) ∈ U ∧ IsSmoothPoint Z z ∧
+      ∀ f : endRing A, finrank ℂ (tangentSpaceAt Z z ⊓ LinearMap.ker (lieEnd f) :
+        Submodule ℂ (LieC A)) + dimN (act (rep f) '' Z) ≤ dimN Z := by
+  let : Countable (endRing A) := countable_endRing A
+  choose V hV hn hv using exists_open_endomorphism_rank hZ hZi
+  let family : Option (endRing A) → Set Z := fun i => i.elim U V
+  have hopen : ∀ i, IsOpen (family i) := by
+    rintro (_ | f)
+    · exact ho
+    · exact hV f
+  have hnonempty : ∀ i, (family i).Nonempty := by
+    rintro (_ | f)
+    · exact hne
+    · exact hn f
+  obtain ⟨z, hz, h⟩ := exists_point_mem_countable_opens hZ hZi family hopen hnonempty
+  exact ⟨z, hz, h none, (hv 1 z hz (h (some 1))).1, fun f => (hv f z hz (h (some f))).2⟩
+
 /-- A very general smooth complex point of a product of irreducible closed subsets, §3 of
 *The Abelian Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`
-(`03-tangent.tex`, lines 218–222). This needs further decomposition.
+(`03-tangent.tex`, lines 218–222).
 
-The rank of `g` on the tangent spaces at the smooth points of `∏ Z l` can only drop under
-specialization, so it is maximal on a nonempty Zariski open subset. For one factor and one
-endomorphism `f`, generic smoothness in characteristic zero makes the restriction of `f` to the
-smooth locus of `Z l` smooth over a dense open subset of the smooth locus of `f(Z l)`. At the
-points of `Z l` above it, the kernel of the differential has dimension `dim Z l - dim f(Z l)`,
-and translation by the point turns the differential into `lieEnd f`. There are countably many
-endomorphisms (`countable_endRing`), and an irreducible complex variety is not a countable union
-of proper closed subsets, so one point satisfies all these conditions. The source asks for the
-generic rank of the quotient maps `Z → A / C` by abelian subvarieties of product type; here it is
-asked for every endomorphism of each factor, which is the form of the kernel bounds in
-`exists_ax_tangent`. -/
+First maximize the rank among all smooth tuples. Varying one factor, a bound on the
+intersection of its tangent space with a single fixed subspace suffices to keep the rank
+maximal. Meet that open condition together with the endomorphism conditions on this
+factor. Iterating over the factors preserves the earlier choices. -/
 theorem exists_very_general_point {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
     {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
     (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) :
@@ -148,7 +141,67 @@ theorem exists_very_general_point {s : ℕ} {E : Type*} [AddCommGroup E] [Module
       ∀ l, ∀ f : endRing A,
         finrank ℂ (tangentSpaceAt (Z l) (w l) ⊓ LinearMap.ker (lieEnd f) :
           Submodule ℂ (LieC A)) + dimN (act (rep f) '' Z l) ≤ dimN (Z l) := by
-  sorry
+  classical
+  let T (w : Fin s → A.Point ℂ) (i : Fin s) := tangentSpaceAt (Z i) (w i)
+  let r (w : Fin s → A.Point ℂ) := finrank ℂ ((Submodule.pi Set.univ (T w)).map g)
+  let S : Set (Fin s → A.Point ℂ) := {w | ∀ i, IsSmoothPoint (Z i) (w i)}
+  let good (i : Fin s) (x : A.Point ℂ) := ∀ f : endRing A,
+    finrank ℂ (tangentSpaceAt (Z i) x ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC A)) +
+      dimN (act (rep f) '' Z i) ≤ dimN (Z i)
+  have hS : S.Nonempty := by
+    have hex (i : Fin s) : ∃ x, IsSmoothPoint (Z i) x := by
+      have hne : (Set.univ : Set (Z i)).Nonempty :=
+        ⟨⟨(hZi i).nonempty.choose, (hZi i).nonempty.choose_spec⟩, Set.mem_univ _⟩
+      obtain ⟨x, _, _, hx, _⟩ := exists_general_in_open (hZ i) (hZi i) _ isOpen_univ hne
+      exact ⟨x, hx⟩
+    choose w hw using hex
+    exact ⟨w, hw⟩
+  have hb : ∃ N, ∀ n ∈ r '' S, n ≤ N := by
+    refine ⟨finrank ℂ (Fin s → LieC A), ?_⟩
+    rintro _ ⟨w, _, rfl⟩
+    exact (Submodule.finrank_map_le g _).trans (Submodule.finrank_le _)
+  have hmax {w} (hw : w ∈ S) : r w ≤ sSup (r '' S) :=
+    le_csSup hb (Set.mem_image_of_mem r hw)
+  -- Impose the countable family of conditions on one new factor without losing rank.
+  have step (I : Finset (Fin s)) :
+      ∃ w ∈ S, r w = sSup (r '' S) ∧ ∀ i ∈ I, good i (w i) := by
+    induction I using Finset.induction_on with
+    | empty =>
+      obtain ⟨w, hw, he⟩ := Nat.sSup_mem (hS.image r) hb
+      exact ⟨w, hw, he, by simp⟩
+    | @insert j I hj ih =>
+      obtain ⟨w, hw, he, hgood⟩ := ih
+      obtain ⟨W, test⟩ := exists_rank_test (T w) g j
+      obtain ⟨U, hop, hu, bound⟩ :=
+        exists_open_tangent_intersection (hw j).1 W
+      obtain ⟨x, hxZ, hxU, hx, hxgood⟩ :=
+        exists_general_in_open (hZ j) (hZi j) U hop ⟨_, hu⟩
+      let v := Function.update w j x
+      have vj : v j = x := Function.update_self j x w
+      have vi (i : Fin s) (hi : i ≠ j) : v i = w i := Function.update_of_ne hi x w
+      have hv : v ∈ S := by
+        intro i
+        by_cases hi : i = j
+        · rw [hi, vj]
+          exact hx
+        · rw [vi i hi]
+          exact hw i
+      have hle : r w ≤ r v := by
+        apply test (T v)
+        · exact fun i hi => by simp only [T, vi i hi]
+        · have e := (hv j).2.trans (hw j).2.symm
+          exact_mod_cast e
+        · exact (congrArg (fun y => finrank ℂ (tangentSpaceAt (Z j) y ⊓ W :
+            Submodule ℂ (LieC A))) vj).trans_le (bound x hxZ hxU)
+      refine ⟨v, hv, (hmax hv).antisymm (he.symm.trans_le hle), ?_⟩
+      intro i hi
+      rcases Finset.mem_insert.mp hi with rfl | hi
+      · rw [vj]
+        exact hxgood
+      · rw [vi i (ne_of_mem_of_not_mem hi hj)]
+        exact hgood i hi
+  obtain ⟨w, hw, he, hgood⟩ := step Finset.univ
+  exact ⟨w, hw, fun w' hw' => (hmax hw').trans_eq he.symm, fun i => hgood i (Finset.mem_univ i)⟩
 
 /-- The theorem of Ax at a smooth complex point where `g` has maximal rank, §3 of *The Abelian
 Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`,
