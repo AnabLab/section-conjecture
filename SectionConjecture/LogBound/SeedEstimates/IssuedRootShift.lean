@@ -148,12 +148,35 @@ private theorem markers_shift [BandRules M] {k : ★ℝ} {X : Case I} {μ ν : I
 
 end
 
-/-- Shift the gauge of the moving root and recover all readings on the displayed band. -/
-theorem issuedRootShift (b₀ : CentralBand) : IssuedRootShift Ib Rb W b₀ := by
-  unfold IssuedRootShift
+/-- Shift the centre before using the readings on either a prescribed
+page or a page chosen by the measurement. -/
+theorem issuedShiftCentre (b₀ : CentralBand) :
+  ∀ᵂ M, ∀ [BandRules M] {k β : ★ℝ} {a d}
+    (_o : OrientationData k β a d)
+    (w : ★ℕ) {I : Type} [DecidableEq I] [Fintype I] [FrameIx I]
+    {p : ★ℝ → Prop} [Alcove p] (A : AnalyticFrame p I)
+    (G : Tape (★ℂ) I) (D : GL I (★ℝ))
+    (μ : I → ℝ) (E Y : Case I) (F₀ G₀ : iFlt ℂ I) (ω : iVec ℝ I)
+    (P : ℕ),
+    let b : ★CentralBand := ☆b₀
+    let n : ★ℤ := ☆(-b.move (w ^ 2))
+    let X : Case I := ⟨A.F 0, G, D⟩
+    let C := X.shift n
+    let ν := fun i => st (asVec ℝ I ω i)
+    k = ☆((w ^ 2 : ℕ) : ℝ) →
+    JointPlan.DiskCentre.CentralDisplay k Y F₀ G₀ ω → Y.Costs k P →
+    BoundLE (Cost k P) p →
+    NearFlags (sharp k (d + 3)) (A.F 0) (asFlt ℂ I F₀) →
+    (∃ ε : ℝ, 0 < ε ∧ NearFlags (vague k β ε) G (asFlt ℂ I G₀)) →
+    (∀ i, ν i = μ i + st (☆(b₀.twist) : ★ℝ)) →
+    Active.Markers k E μ → GaugeClose (Subpower k) D E.D →
+    level (sLog k) n = realEmbed (-st (☆(b₀.twist) : ★ℝ)) ∧ Limited (level (sLog k) n) ∧
+    Active.Markers k (E.shift n) ν ∧
+    (D = E.D → Active.Markers k C ν) ∧
+    C.Costs k P ∧ Both p C.rack ∧ C.NearCases k β (d + 3) Y := by
   eventually M =>
-  intro _ k β a d o t width U K v e w I _ _ _ p _ A G D g μ E Y F₀ G₀ ω P L z song
-    b n X C ν eq valid display cost bound active dormant twist markers gauge good reads
+  intro _ k β a d o w I _ _ _ p _ A G D μ E Y F₀ G₀ ω P b n X C ν eq display cost
+    bound active dormant twist markers gauge
   have := o.giant
   have := o.giant'
   have hn := ‡(level_move b₀) w eq o.huge_k
@@ -171,13 +194,24 @@ theorem issuedRootShift (b₀ : CentralBand) : IssuedRootShift Ib Rb W b₀ := b
   have back : Y.NearCases k β (d + 3) C :=
     ⟨active.symm, ⟨ε, pos, near.symm⟩, close.symm⟩
   have budget := cost.of_haze back
-  refine ⟨hn, limited, shifted, ?_, budget, budget.gauge.cx.relax bound, cmp, ?_⟩
-  · intro same
-    have hm : Active.Markers k X μ := by
-      obtain ⟨m, he, hm⟩ := markers
-      exact ⟨m, (congrArg Units.val same).trans he, hm⟩
-    exact markers_shift hn twist hm
-  · exact ‡(local_circle (I := Ib) (R := Rb) (W := W)) o width v e b w z song g X A.F
+  refine ⟨hn, limited, shifted, ?_, budget, budget.gauge.cx.relax bound, cmp⟩
+  intro same
+  have hm : Active.Markers k X μ := by
+    obtain ⟨m, he, hm⟩ := markers
+    exact ⟨m, (congrArg Units.val same).trans he, hm⟩
+  exact markers_shift hn twist hm
+
+/-- Shift the gauge of the moving root and recover all readings on the displayed band. -/
+theorem issuedRootShift (b₀ : CentralBand) : IssuedRootShift Ib Rb W b₀ := by
+  unfold IssuedRootShift
+  eventually M =>
+  intro _ k β a d o t width U K v e w I _ _ _ p _ A G D g μ E Y F₀ G₀ ω P L z song
+    b n X C ν eq valid display cost bound active dormant twist markers gauge good reads
+  obtain ⟨hn, limited, shifted, same, budget, rack, near⟩ :=
+    ‡(issuedShiftCentre b₀) o w A G D μ E Y F₀ G₀ ω P eq display cost bound active dormant
+      twist markers gauge
+  refine ⟨hn, limited, shifted, same, budget, rack, near, ?_⟩
+  exact ‡(local_circle (I := Ib) (R := Rb) (W := W)) o width v e b w z song g X A.F
       valid limited good reads
 
 end

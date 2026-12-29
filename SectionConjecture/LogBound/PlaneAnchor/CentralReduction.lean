@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.PlaneAnchor.CentralIndependence
+import SectionConjecture.LogBound.PlaneAnchor.CentralFormsLift
 
 /-!
 # The central de Rham comparison for the labelled pencil
@@ -53,7 +54,7 @@ class and correct its restriction by the connecting homomorphism
 from the unchanged marked source. -/
 theorem realize [Geo.Comparison] :
     ∃ T : Matrix M.c κ J.A, Realizes M U Z T := by
-  sorry
+  exact realize_forms r e M U Z
 
 /-- An exact affine form yields a primitive with
 equal values on the two branches of each self-node, and a common
