@@ -3,6 +3,7 @@ import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Phase2.CollarCompletion
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.Patching.Geometric
+import SectionConjecture.Phase2.CircuitLevels
 import SectionConjecture.Phase2.DeepLevels
 import SectionConjecture.Phase2.InertiaIndex
 import SectionConjecture.Phase2.StableEdgeKummer
@@ -1499,6 +1500,43 @@ theorem exists_conjugate_circuit [CharZero k]
         AlgEquiv.smul_def, AlgEquiv.aut_inv, ← he]
       exact_mod_cast hmem (e.symm y)
 
+open scoped NNReal in
+/-- The geometric step of *The p-adic section conjecture* (6 October 2026), §4,
+`lem:stable-edge-root` (lines 145–178 of `04-tame-roots.tex`). Make a circuit through
+two prescribed positive-genus components, recording their restrictions to the base.
+After finite descent, choose a split semistable model with the two valuations as
+vertices. Take connected cyclic covers of the same prime degree away from the
+residue characteristic on those two components and trivial covers on the others.
+Match the fibres over each node and lift the finite étale cover. Two lifts of a
+simple path between the vertices close up to a circuit since the endpoints are
+connected and the interior components split. The node charts give the valuations
+on its edges, as in `onCircuit_of_split_nodes`.
+
+This needs further decomposition. -/
+theorem exists_circuit_over_two_components [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (V₁ V₂ : ValuationSubring (Ω F))
+    (hc₁ : ∀ c : Kbar k F, (c : Ω F) ∈ V₁ ↔ (c : Ω F) ∈ W) (hr₁ : IsCoatom V₁)
+    (hc₂ : ∀ c : Kbar k F, (c : Ω F) ∈ V₂ ↔ (c : Ω F) ∈ W) (hr₂ : IsCoatom V₂)
+    (hne : V₁.comap (algebraMap K₀ (Ω F)) ≠ V₂.comap (algebraMap K₀ (Ω F)))
+    (E : IntermediateField K₀ (Ω F)) (hE : FiniteDimensional K₀ E) (hgal : IsGalois K₀ E)
+    (het : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ y ∈ E, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F))
+    (hg₁ : 2 ≤ residueGenus (constantsHom E) (V₁.comap (algebraMap E (Ω F))))
+    (hg₂ : 2 ≤ residueGenus (constantsHom E) (V₂.comap (algebraMap E (Ω F)))) :
+    ∃ D : IntermediateField K₀ (Ω F), E ≤ D ∧ FiniteDimensional K₀ D ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ y ∈ D, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
+      ∃ (v : AddCircle (1 : ℝ) → Valuation D ℝ≥0) (b c : AddCircle (1 : ℝ)),
+        Function.Injective v ∧ (∀ y : D, Continuous fun t ↦ v t y) ∧
+        (∀ t, (v t (p : D) : ℝ) = (p : ℝ)⁻¹) ∧
+        (∀ t, ∀ y : D, (y : Ω F) ∈ Kbar k F → v t y = v b y) ∧
+        (∀ y : K₀, v b (algebraMap K₀ D y) ≤ 1 ↔ (y : Ω F) ∈ V₁) ∧
+        (∀ y : K₀, v c (algebraMap K₀ D y) ≤ 1 ↔ (y : Ω F) ∈ V₂) := by
+  sorry
+
 /-- The preliminary cover of *The p-adic section conjecture* (6 October 2026), §4,
 `lem:stable-edge-root` (lines 145–178 of `04-tame-roots.tex`), at the irrational level of
 `lem:etale-collars`. As in `exists_etale_expansion_of_genus_on_both_sides` below, the genus
@@ -1531,7 +1569,28 @@ theorem exists_etale_circuit_of_genus_on_both_sides [CharZero k]
       (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
         ∀ y ∈ D, ∃ a : K₀, V.valuation y = V.valuation (a : Ω F)) ∧
       OnCircuit p D U := by
-  sorry
+  clear hu hxi
+  have h₁ : DeepLevels.IsLevel (V₁.valuation (p : Ω F))
+      (V₁.valuation (algebraMap K₀ (Ω F) u)) x₁ := hV₁.2
+  have h₂ : DeepLevels.IsLevel (V₂.valuation (p : Ω F))
+      (V₂.valuation (algebraMap K₀ (Ω F) u)) x₂ := hV₂.2
+  have hp0 : (p : Ω F) ≠ 0 := fun h ↦ hp (by rw [h, inv_zero]; exact W.zero_mem)
+  have hne := DeepLevels.IsLevel.comap_ne_of_lt (K := K₀) (u := u) h₁ h₂
+    (V₁.valuation.pos_iff.mpr hp0) (valuation_natCast_lt_one hV₁ hp) hx₁ (hx₁x.trans hxx₂)
+  obtain ⟨D, hED, hd, hetD, v, b, c, hv, hcont, hnorm, hconst, hb, hc⟩ :=
+    exists_circuit_over_two_components p k F hF hg W hW hp hr V₁ V₂ hV₁.1 hr₁ hV₂.1 hr₂
+      hne E hE hgal het hg₁ hg₂
+  let : Algebra.IsAlgebraic K₀ (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) K₀
+  let : Algebra.IsAlgebraic D (Ω F) := Algebra.IsAlgebraic.tower_top (K := K₀) D
+  obtain ⟨s, U', hs, hr', hmem, hbase⟩ :=
+    DeepLevels.exists_intermediate_circuit_point (K := K₀) (u := u) hx₁ hx₁x hxx₂
+      v hcont hnorm h₁ h₂ hb hc
+  have hU' : AtCollarLevel p W u x U' := by
+    refine ⟨fun z ↦ ?_, hs⟩
+    let y : K₀ := ⟨z, IntermediateField.subset_adjoin F _ z.2⟩
+    exact (hbase y (hconst s _ z.2)).trans (hV₁.1 z)
+  exact exists_conjugate_circuit hgal hED hd hetD v hv hcont hnorm s
+    (fun t y hy ↦ (hconst t y hy).trans (hconst s y hy).symm) hmem (huniq U' U hU' hr' hU hrU)
 
 /-- An alternative to the nonseparating construction in *The p-adic section conjecture*
 (6 October 2026), §4, `lem:stable-edge-root` (lines 101–144 of `04-tame-roots.tex`).
