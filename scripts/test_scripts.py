@@ -959,7 +959,8 @@ class Gate(unittest.TestCase):
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
                   mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
                   mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
-                  mock.patch.dict(gate._change, clear=True)):
+                  mock.patch.dict(gate._change, clear=True), mock.patch.object(gate, "TEAM_REVIEW", False),
+                  mock.patch.object(gate, "meta_code", lambda number, head: False)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -993,6 +994,27 @@ class Gate(unittest.TestCase):
         for value, state in [("na", "success"), ("n/a", "success"), ("red", "pending"), ("", "pending")]:
             msg["body"] = original.replace('"green"', json.dumps(value), 1)
             self.assertEqual(self.state(), state)
+
+    def test_team_review(self):
+        self.files = ["SectionConjecture/A.lean"]
+        gate.TEAM_REVIEW = True
+        self.verdict("bob", "approve")
+        with mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "adamtopaz")):
+            self.assertEqual(gate.gate(1)[2], "awaiting an additional review by the maintainer's team")
+            with mock.patch.object(gate, "proof_only", return_value="r"):
+                self.assertEqual(self.state(), "success")
+            self.verdict("adamtopaz", "approve", "2")
+            self.assertEqual(self.state(), "success")
+            self.verdict("adamtopaz", "block", "3")
+            self.assertEqual(self.state(), "failure")
+
+    def test_meta_code_needs_a_review(self):
+        with mock.patch.object(gate, "proof_only", return_value="r"):
+            self.assertEqual(self.state(), "success")
+            with mock.patch.object(gate, "meta_code", lambda number, head: True):
+                self.assertEqual(self.state(), "pending")
+                self.verdict("bob", "approve")
+                self.assertEqual(self.state(), "success")
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -2733,6 +2755,22 @@ exit "$c"
         self.assertEqual(orders[3], queue_cache.ordered(dict(reversed(imports.items())), set(imports) - {"P.B"}, 3))
         chain = {f"P.M{i}": [f"P.M{i - 1}"] for i in range(5000)}  # deeper than Python may recurse
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
+
+
+class MetaCode(unittest.TestCase):
+    def found(self, diff):
+        with mock.patch.object(gate, "gh", return_value=diff), mock.patch.dict(gate._meta, clear=True):
+            return gate.meta_code(1, "h")
+
+    def test_lines(self):
+        head = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n"
+        self.assertFalse(self.found(head + "+theorem t : 1 = 1 := by simp\n+-- the integral prefix\n+local notation \"K\" => Nat\n"))
+        for line in ["set_option autoImplicit false in macro \"x\" : term => `(0)", "#eval 1",
+                     "  run_cmd pure ()", "import Lean", "@[extern \"f\"] opaque f : Nat",
+                     "example : 2 < 3 := by native_decide", "open Lean.Elab in def x := 1"]:
+            self.assertTrue(self.found(head + "+" + line + "\n"), line)
+        self.assertFalse(self.found("--- a/x.md\n+++ b/x.md\n+macro\n" + head + "-#eval 1\n+rfl\n"))
+        self.assertTrue(self.found(None))
 
 
 if __name__ == "__main__":
