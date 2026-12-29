@@ -105,6 +105,7 @@ theorem BothLists.scalar_floor (pay : M.BothLists menu floor probe d)
     have room := (paid.bounds.large z₁).1.trans ((le_max_left _ _).trans speed)
     exact max_le room ((menu.scalar.floor_le _ floor z₂).trans (width j z₂))
 
+/-- The common list depth covers both the pitch and the selected scalar floor. -/
 theorem PricedMenu.scalar_floor (pay : M.PricedMenu menu floor probe d)
     (z₁ : menu.frames.Z) (z₂ : menu.scalar.Z) (j : ℕ) :
     max v.regime.C (floor z₂) ≤ d.T₀ j :=

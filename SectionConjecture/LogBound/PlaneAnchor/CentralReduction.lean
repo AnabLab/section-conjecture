@@ -1,4 +1,7 @@
+import SectionConjecture.LogBound.PlaneAnchor.CentralKernel
 import SectionConjecture.LogBound.PlaneAnchor.CentralIndependence
+import SectionConjecture.LogBound.PlaneAnchor.ReturnRows
+import SectionConjecture.LogBound.PlaneAnchor.CentralFormsLift
 
 /-!
 # The central de Rham comparison for the labelled pencil
@@ -39,7 +42,36 @@ identities before the final restriction. -/
 theorem prepare (W : S.Source d) (gen : Function.Injective (H.eval s₀)) :
     ∃ a : H.A, H.eval s₀ a ≠ 0 ∧
       ∀ {J : Hall} (r : W.Restriction J), IsUnit (r.p.ψ a) → Prepared r := by
-  sorry
+  classical
+  let : IsDomain H.A := Function.Injective.isDomain (H.eval s₀) gen
+  let K := FractionRing H.A
+  let φ := algebraMap H.A K
+  have htop : IsUnit (infinityTest (φ ∘ W.a)) := by
+    rw [← map_infinityTest, isUnit_iff_ne_zero]
+    have ne : H.eval s₀ (infinityTest W.a) ≠ 0 := by
+      rw [map_infinityTest]
+      exact (infinity_cut W.hd _ (homogeneous _)).mpr
+        ⟨W.node.monic.trans_ne one_ne_zero, W.node.infinity⟩
+    exact fun h => ne (by
+      rw [IsFractionRing.injective H.A K (h.trans (map_zero φ).symm), map_zero])
+  obtain ⟨m, ⟨F⟩⟩ := Adjoint.residue_frame (W.nodeMatrix φ htop) (lowLabels d)
+  have hrep (k : Fin m) := W.generic_representative gen (W.enough_attachments gen)
+    htop (F.W.col k) (by
+      ext i
+      change (W.nodeMatrix φ htop * F.W) i k = 0
+      rw [F.vanish]
+      rfl)
+  choose P Q D eqn using hrep
+  let b : W.KernelData φ htop m := ⟨F, P, Q, D, eqn⟩
+  obtain ⟨u, hu, hu'⟩ := W.kernel_away gen b
+  obtain ⟨v, hv, hv'⟩ := W.finite_chart gen
+  refine ⟨u * v, by rw [map_mul]; exact mul_ne_zero hu hv, ?_⟩
+  intro J r h
+  rw [map_mul, IsUnit.mul_iff] at h
+  obtain ⟨Z⟩ := hu' r h.1
+  intro B _ _ _ _ e
+  obtain ⟨U⟩ := hv' r h.2 e
+  exact ⟨U, Fin m, inferInstance, W.kernel_numerators r Z e⟩
 
 variable (r : W.Restriction J) {B : Type} [Fintype B] [DecidableEq B]
   [DecidableEq S.o] [DecidableEq S.a] (e : Rows S B ≃ FrameLabels d)
@@ -53,7 +85,7 @@ class and correct its restriction by the connecting homomorphism
 from the unchanged marked source. -/
 theorem realize [Geo.Comparison] :
     ∃ T : Matrix M.c κ J.A, Realizes M U Z T := by
-  sorry
+  exact realize_forms r e M U Z
 
 /-- An exact affine form yields a primitive with
 equal values on the two branches of each self-node, and a common
@@ -349,6 +381,8 @@ theorem reindex_columns (h : Realizes M U Z T)
         mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc]
     · simp [map_sum, Z.line s _ z]
 
+open SFT Analytic
+open SectionConjecture.LogBound.AbelianPanel.TwoMarks
 /-- Pull back along the same two marked points on the affine open.
 Use the component, self-node and joining versions of the row formula.
 Identify the specialized one-form on the reversed path in the two
@@ -360,7 +394,26 @@ theorem represent_signed [Geo.Comparison] {P Q : MvPolynomial (Fin 2) H.A} {k : 
     (paths : Paths (B := B) M Y.eo Y.ea s (Y.view s) p A) (t : B ⊕ G) :
     Signed M s k (A (.inr t)) ((paths.ret t).integral
       (MvPolynomial.map (H.eval s) P) (MvPolynomial.map (H.eval s) Q)) := by
-  sorry
+  have lift := Return.lift_affine (H := H) (I := I) (s := s) (Y := Y) U (paths.ret t)
+  obtain ⟨L⟩ := lift
+  have hr := Paths.return_reading (H := H) (I := I) (s := s) (Y := Y)
+    (M := M) (U := U) (A := A) (p := p) joining_path_value paths t L
+  obtain ⟨i, e, read⟩ := hr
+  have hh := AffinePart.Represents.on_lift (s := s) (Y := Y) (r := paths.ret t)
+    (P := P) (Q := Q) (z := M.D k) (U := U) h L i e
+  have hz := Return.Lift.integrate (s := s) (Y := Y) (r := paths.ret t) (U := U) L P Q
+  let f := coneMap U.g I.cone (𝟙 _) (singleMap U.j) U.sq
+  let g := Along.cone (diff L.x) U.g i (Along.singleCart L.c) e
+  unfold Signed
+  refine ⟨L.X, L.smoothX, L.x, Cell.cone U.g, f, g, L.p, L.form P Q, 0, L.F, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact read
+  · exact hh.1
+  · with_reducible exact hh.2
+  · simp only [map_zero, Analytic.Form.value_zero]
+  · exact L.smooth
+  · exact L.path
+  · exact hz
 
 end IncidenceSpread
 
