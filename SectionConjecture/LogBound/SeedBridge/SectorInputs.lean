@@ -53,10 +53,6 @@ structure SectorInputs (hh : U.h ≠ 0)
   a : Basis (Fin (n + (model Gav).dim)) ℚ ((single G.alg).HB (AbelianPanel.base H) ℚ 1)
   A : Standard E Z a L
   hL : ∀ v, E.total.exp (AbelianPanel.base H) (L v) = atMark E.total Z v
-  /-- The descended group is an abelian variety. -/
-  abVar : G.AbVar
-  /-- The extension is universal. -/
-  universal : E.Universal
   /-- The original desk. -/
   D₀ : Desk F₀
   p₀ : Pass D₀ H

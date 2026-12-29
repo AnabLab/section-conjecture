@@ -147,8 +147,6 @@ theorem sector_inputs_of_level [Tangent.Current]
     a := P.a
     A := P.A
     hL := P.hL
-    abVar := P.abVar
-    universal := P.universal
     D₀ := P.D₀
     p₀ := P.p₀
     bij := P.bij
