@@ -47,6 +47,8 @@ jobs:
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.find.outputs.id != ''
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/publish-main
         if: steps.find.outputs.id != ''
         with:
@@ -112,6 +114,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 2
 
       # Before anything is compiled: the sources contain no compile-time code.
@@ -457,6 +460,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           ref: main
       - name: Say that the pull request needs a review
         run: |
@@ -492,6 +496,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/publish-main
         with:
           run-id: ${{ github.run_id }}
@@ -508,6 +514,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       # `actions/download-artifact` can stop early without an error; `--upload` checks the files.
       - name: Download what the build packed
         run: |
@@ -532,6 +540,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ci-deps

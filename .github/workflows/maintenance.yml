@@ -46,6 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           ref: main
 
       # Events caused by the workflow's own token start no workflows, so a pull
