@@ -77,7 +77,8 @@ theorem nested_turn [BettiMarkingLaws]
     exact ((congrFun h 1).trans a.target).symm
   have : PathConnectedSpace (Set.Ioi (0 : I)) := by
     have join (i : Set.Ioi (0 : I)) : Joined i one :=
-      ⟨⟨⟨fun j => ⟨max i.val j, lt_max_of_lt_left i.prop⟩, by fun_prop⟩,
+      ⟨⟨⟨fun j => ⟨max i.val j, Set.mem_Ioi.mpr (lt_max_of_lt_left i.prop)⟩,
+          (continuous_const.max continuous_id).subtype_mk _⟩,
         Subtype.ext (max_eq_left unitInterval.nonneg'),
         Subtype.ext (max_eq_right unitInterval.le_one')⟩⟩
     exact ⟨⟨one⟩, fun i j => (join i).trans (join j).symm⟩
