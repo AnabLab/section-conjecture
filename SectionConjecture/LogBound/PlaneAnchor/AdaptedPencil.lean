@@ -5,9 +5,19 @@ import SectionConjecture.LogBound.PlaneAnchor.NestedTurn
 import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
+import SectionConjecture.LogBound.PlaneAnchor.ReturnTurn
+import SectionConjecture.LogBound.PlaneAnchor.LineReturn
+import SectionConjecture.LogBound.PlaneAnchor.CentralSpan
+import SectionConjecture.LogBound.PlaneAnchor.SweptRow
+import SectionConjecture.LogBound.PlaneAnchor.ChainReading
+import SectionConjecture.LogBound.PlaneAnchor.TubeTest
+import SectionConjecture.LogBound.PlaneAnchor.CentralRegular
+import SectionConjecture.LogBound.PlaneAnchor.FibreTube
 import SectionConjecture.LogBound.PlaneAnchor.NodalWeights
 import SectionConjecture.LogBound.PlaneAnchor.PencilTrials
-import SectionConjecture.LogBound.PlaneAnchor.PairedSubdivisions
+import SectionConjecture.LogBound.PlaneAnchor.LogPencil
+import SectionConjecture.LogBound.PlaneAnchor.MatchedSheets
+import SectionConjecture.LogBound.PlaneAnchor.MatchingRows
 import SectionConjecture.LogBound.CurveAnchor.Ray
 import SectionConjecture.LogBound.PlaneAnchor.MeasuredRim
 import SectionConjecture.LogBound.PlaneAnchor.RayNumerators
@@ -285,6 +295,265 @@ theorem adapted_cycles :
 
 end Cuts
 
+/-- The labelled affine point is a singular point of the same equation
+that occurs in the numerator identity. -/
+private theorem zero_at_node (s : J.Mark) (i : G) :
+    let z := (r.face u.e).node s i
+    let f := (r.face u.e).f s
+    eval z f = 0 ∧ eval z (pderiv 1 f) = 0 ∧ eval z (pderiv 0 f) = 0 := by
+  intro z f
+  let F := form ((J.eval s).comp r.p.ψ ∘ W.a)
+  let v := (J.eval s).comp r.p.ψ ∘ W.ν (.inl i)
+  have h := r.nodal (J.eval s)
+  have hn : ordinaryAt F v := h.node (.inl i)
+  have hv : ![z 1, 1, z 0] = v := by
+    funext k
+    fin_cases k
+    · rfl
+    · exact (h.affine (.inl i)).symm
+    · rfl
+  have ev : (eval z).comp dehom = eval ![z 1, 1, z 0] := by
+    ext k
+    · simp [dehom]
+    · fin_cases k <;> simp [dehom]
+  rw [hv] at ev
+  have read (P : MvPolynomial (Fin 3) ℂ) : eval z (dehom P) = eval v P :=
+    DFunLike.congr_fun ev P
+  have hy : pderiv 1 f = dehom (pderiv 0 F) :=
+    Adjoint.affine_partial F ![X 1, 1, X 0] 0 1 (by intro k; fin_cases k <;> simp [pderiv_X])
+  have hx : pderiv 0 f = dehom (pderiv 2 F) :=
+    Adjoint.affine_partial F ![X 1, 1, X 0] 2 0 (by intro k; fin_cases k <;> simp [pderiv_X])
+  rw [hy, hx]
+  exact ⟨(read F).trans hn.1, (read _).trans hn.2.1, (read _).trans hn.2.2.1⟩
+
+private theorem return_of_collapse {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark) (t : B ⊕ G) (row : N → ℚ)
+    (hq : ∀ k, (∑ j, row j * c.A s j k) = c.A s (.inr t) k) :
+    ∀ w : N → ℂ, (∀ i : G, w (.inl i) = 0) →
+      (∑ j, φ (row j) * w j) = w (.inr t) := by
+  have same : row ᵥ* c.A s = c.A s (.inr t) := funext hq
+  have coord (j : B ⊕ G) : row (.inr j) = if t = j then 1 else 0 := by
+    have mem : Pi.single (.inr j : N) (1 : ℚ) ∈ LinearMap.range (c.A s).mulVecLin := by
+      rw [(c.paths s).exactRows, ← (Smoothing.logRows_spec (J := B) p).2.2]
+      refine ⟨Pi.single j 1, ?_⟩
+      rw [Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
+      ext (i | i) <;> simp [Smoothing.collapseRows, Matrix.one_apply, Pi.single_apply]
+    obtain ⟨v, hv⟩ := mem
+    rw [Matrix.mulVecLin_apply] at hv
+    have hit : row ⬝ᵥ (c.A s *ᵥ v) = (c.A s *ᵥ v) (.inr t) :=
+      (Matrix.dotProduct_mulVec row (c.A s) v).trans (congrArg (fun u => u ⬝ᵥ v) same)
+    rw [hv, dotProduct_single_one] at hit
+    simpa [Pi.single_apply] using hit
+  intro w hw
+  rw [Fintype.sum_sum_type]
+  simp only [hw, mul_zero, Finset.sum_const_zero, zero_add]
+  rw [Finset.sum_eq_single t]
+  · simp [coord]
+  · intro j _ hj
+    simp [coord, Ne.symm hj]
+  · simp
+
+set_option maxHeartbeats 400000 in
+include hq in
+/-- Extend each central cohomology class just once. All marked loops in
+sufficiently small tubes then read one common vector on each nearby fibre. -/
+private theorem trace_test {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1) :
+    ∃ h : I → N → ℚ, ∀ {x : r.I.Z.pt (J.seat (J.loc s))} (γ : Path x x) (row : N → ℚ),
+      (∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+        (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+        ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) row O) →
+      ∀ᶠ l in 𝓝[>] (0 : I), row ⬝ᵥ h l = loopValue γ w := by
+  let X := fun t => (model L.coeffsAt).sft.pt
+    (L.P.star.U.H.seat (L.P.star.U.H.loc ((a.ray s).lift t)))
+  let proj (t : I) : C(X t, (PSpace (Fin 3)).pt ℂ) :=
+    ⟨(model L.coeffsAt).incl, (model L.coeffsAt).j.continuous_pt.comp continuous_subtype_val⟩
+  let basis (t : I) : Module.Basis N ℚ (cohom ℚ (X t) 1) :=
+    (m.b ((a.ray s).lift t)).map (Cell.singleB _ ℚ 1 _)
+  obtain ⟨hz, hy, he⟩ := r.central_regular u.e s
+  obtain ⟨h, hh⟩ := Smoothing.tube_test (l := 𝓝[>] (0 : I))
+    hy hz (r.planeView (J.loc s)) he.isEmbedding w proj basis
+    (fun _ ho hv => fibre_tube r L hq u.e s (a.ray s) ho hv)
+  refine ⟨h, ?_⟩
+  intro x γ row hr
+  exact hh γ row hr
+
+set_option maxHeartbeats 400000 in
+include hq in
+private theorem trace_rows {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark) (t : B ⊕ G)
+    {z : r.I.Z.pt (J.seat (J.loc s))} (γ : Path z z) (row : N → ℚ)
+    (same : ∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1,
+      loopValue γ w = loopValue ((c.paths s).γ t) w)
+    (carried : ∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+      (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+      ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) :
+    ∀ k, (∑ j, row j * c.A s j k) = c.A s (.inr t) k := by
+  intro k
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  let w := Cell.singleB (J.seat (J.loc s)) ℚ 1 r.I.Z ((c.paths s).m₀ k)
+  obtain ⟨h, test⟩ := trace_test r L hq m u V a s w
+  have allRows : ∀ᶠ l in 𝓝[>] (0 : I), ∀ j : N,
+      ((a.change s).val *ᵥ h l) j = c.A s j k := by
+    refine eventually_all.mpr ?_
+    rintro (i | j)
+    · obtain ⟨x, rep⟩ := node_image r u.e s i
+      have e := test (Path.refl x) ((a.change s).val (.inl i)) (by
+        intro O ho near
+        apply c.waist s i O ho
+        intro j y hy
+        rw [← rep.unique hy]
+        exact near j)
+      filter_upwards [e] with l hl
+      rw [(c.paths s).waist]
+      exact hl.trans (loopValue_refl _ _)
+    · filter_upwards [test ((c.paths s).γ j) _ (c.returns s j)] with l hl
+      exact hl.trans ((c.paths s).read j k).symm
+  obtain ⟨l, hl, eq⟩ := (allRows.and (test γ _ carried)).exists
+  change row ⬝ᵥ (c.A s).col k = _
+  have col : (a.change s).val *ᵥ h l = (c.A s).col k := funext hl
+  rw [← col, Matrix.dotProduct_mulVec]
+  exact eq.trans ((same w).trans ((c.paths s).read t k).symm)
+
+/-- Read the same ordered pieces on the original lift and at the far end
+of its marked turn. The initial and terminal points of the turn lie over
+the same smooth fibre. -/
+def PencilRays.ReadsReturn {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (row : N → ℚ) (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) : Prop :=
+  ∀ᶠ i in 𝓝[>] (0 : I), ∀ t, ∀ γ : Path ((a.ray s).lift i) t,
+    (∀ j, L.P.coords (L.P.star.U.H.loc (γ j)) =
+      eval₂Hom (J.eval s) (axis₀ (Puiseux.q ((a.ray s).ray.z i + (j : ℂ))))) →
+    let w := (a.ray s).ray.point i (L.P.p (X none))
+    let z := (a.ray s).ray.z i
+    (φ ∘ row) ᵥ* ((a.change s).val.map φ * (V.P ((a.ray s).lift i)).val) =
+      D.integrated w z ∧
+    (φ ∘ row) ᵥ* ((a.change s).val.map φ * (V.P t).val) = D.integrated w (z + 1)
+
+set_option maxHeartbeats 400000 in
+private theorem return_finite_part {p : G → ℤ} (a : PencilRays r L V p)
+    (U : J.Pt → Matrix N N ℂ) (lim : a.Limit r L V U) (s : J.Mark)
+    (row : N → ℚ) (D : PeriodBlock N (0 : ℂ) id (0 : ℂ))
+    (h : a.ReadsReturn r L V s row D) :
+    (φ ∘ row) ᵥ* U (J.loc s) = fun k => D.total k 0 := by
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  let w := fun i => (a.ray s).ray.point i (L.P.p (X none))
+  have log : ∀ᶠ i in 𝓝[>] (0 : I), Puiseux.q ((a.ray s).ray.z i) = id (w i) := by
+    filter_upwards [self_mem_nhdsWithin] with i hi
+    exact (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have cont : Continuous (fun T : Matrix N N ℂ => (φ ∘ row) ᵥ* T) :=
+    continuous_const.matrix_vecMul continuous_id
+  refine tendsto_nhds_unique (cont.continuousAt.tendsto.comp (lim s))
+    (D.finite_row (c := w) (z := (a.ray s).ray.z) (ray_zero (a.ray s)) log
+      (φ ∘ row) ((Smoothing.logRows B p).map φ)
+      (fun i => (a.change s).val.map φ * (V.P ((a.ray s).lift i)).val) ?_)
+  filter_upwards [a.turn s, h] with i hi read
+  obtain ⟨t, γ, ht, action⟩ := hi
+  rw [← action]
+  exact read t γ ht
+
+/-- On the two sheets assemble actual closed chains in the affine
+fibre. Their projections in the complete fibres read the same rational
+numbers in the marking continued around the given turn. -/
+def returnSheets (s : J.Mark)
+    (b₀ : MarkedRay L.P.star.U.H (L.P.sectionEdge L.D.ρ L.D.h0 L.D.s) (J.eval s))
+    (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) (i : I) (row : N → ℚ) : Prop :=
+  let Y := L.measured W.hd m lat u
+  let w := b₀.ray.point i (L.P.p (X none))
+  let z := b₀.ray.z i
+  Y.RealizesLoop (b₀.lift i) D w z row ∧
+    ∀ t, ∀ γ : Path (b₀.lift i) t,
+      (∀ j, L.P.coords (L.P.star.U.H.loc (γ j)) =
+        eval₂Hom (J.eval s) (axis₀ (Puiseux.q (z + (j : ℂ))))) →
+      Y.RealizesLoop t D w (z + 1) row
+
+set_option maxHeartbeats 400000 in
+omit [BettiMarkingLaws] [TracePurity] [Purity] [BettiExcision] [ArtinKit]
+  [ConnectingMapLaws] [TopSite.LocalSlice] in
+include per in
+private theorem read_sheets {p : G → ℤ} (a : PencilRays r L V p) (s : J.Mark)
+    (D : PeriodBlock N (0 : ℂ) id (0 : ℂ)) (row : N → ℚ)
+    (h : ∀ᶠ i in 𝓝[>] (0 : I),
+      returnSheets r L m lat u s (a.ray s) D i (row ᵥ* (a.change s).val)) :
+    a.ReadsReturn r L V s row D := by
+  let Y := L.measured W.hd m lat u
+  have test := Y.read_loop (L.presentation W.hd m lat u) D
+  have map_row : φ ∘ (row ᵥ* (a.change s).val) = (φ ∘ row) ᵥ* (a.change s).val.map φ :=
+    funext (RingHom.map_vecMul φ _ _)
+  filter_upwards [self_mem_nhdsWithin, h, (ray_zero (a.ray s)).eventually test] with i hi hs read
+  intro t γ ht
+  have exp := (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have exp' := (Puiseux.q_add_one ((a.ray s).ray.z i)).trans exp
+  dsimp only
+  rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul, ← map_row, per, per]
+  exact ⟨read _ exp _ _ hs.1, read _ exp' _ _ (hs.2 t γ ht)⟩
+
+set_option maxHeartbeats 400000 in
+include hq hb in
+/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Subdivide a finite
+return on the normalization and its possible closing segment in the line.
+In exterior discs use chords with moving ends. In a nodal box lift through
+a radial cylinder and compare the two branch primitives of the weighted
+form, whose residue is zero. The central representative may be straightened
+inside these charts. Realize the ordered pieces on both sheets. Their finite
+parts at zero give the original integral because the line contributes zero.
+This needs further decomposition. -/
+theorem swept_subdivision (s : J.Mark)
+    (b₀ : MarkedRay L.P.star.U.H (L.P.sectionEdge L.D.ρ L.D.h0 L.D.s) (J.eval s))
+    (straight : ∃ w : ℝ, 0 < w ∧
+      (∀ i : I, (b₀.ray.point i).comp L.P.p.toRingHom =
+        eval₂Hom (J.eval s) (axis₀ ((i : ℂ) * w))) ∧
+      ∀ i : I, 0 < i → b₀.ray.z i =
+        (Real.log ((i : ℝ) * w) : ℂ) / (2 * Real.pi * Complex.I))
+    (R : r.I.Return s ((r.face u.e).view s))
+    {z : r.I.Z.pt (J.seat (J.loc s))} (δ : Path z z) (closed : R.FiniteTrace δ)
+    (v : N → ℂ) (P Q D : FormPoly)
+    (eq : (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) =
+      P * pderiv 1 ((r.face u.e).f s) - Q * pderiv 0 ((r.face u.e).f s) +
+        D * (r.face u.e).f s)
+    (line : ∀ z : ℂ, eval ![z, 0] P = 0) :
+    ∃ (y : r.I.Z.pt (J.seat (J.loc s))) (γ : Path y y)
+      (E : PeriodBlock N (0 : ℂ) id (0 : ℂ)),
+      (∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1, loopValue γ w = loopValue δ w) ∧
+      Smoothing.SweepsTo (model L.coeffsAt).sft m b₀.lift (model L.coeffsAt).j.pt
+        (fun j => (r.face u.e).view s (γ j)) (returnSheets r L m lat u s b₀ E) ∧
+      (fun k => E.total k 0) ⬝ᵥ v = R.integral P Q := by
+  sorry
+
+set_option maxHeartbeats 400000 in
+include hq hb per in
+/-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`. Subdivide one
+controlled lift of a representative of the return class on both sheets. The
+representative can be straightened on the normalization, and on the joining
+line one may replace the closing arc by a finite one. Keep its rational
+row fixed in the positive radial marking. For each collar use the two
+branch primitives to identify the finite part of its crossing. The
+numerator identity kills the residue at time zero and the line contributes
+zero. The waist ambiguity of this choice is handled separately. -/
+theorem controlled_return {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (s : J.Mark)
+    (v : N → ℂ) (P Q D : FormPoly)
+    (eq : (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) =
+      P * pderiv 1 ((r.face u.e).f s) - Q * pderiv 0 ((r.face u.e).f s) +
+        D * (r.face u.e).f s)
+    (line : ∀ z : ℂ, eval ![z, 0] P = 0) (t : B ⊕ G) :
+    ∃ (z : r.I.Z.pt (J.seat (J.loc s))) (γ : Path z z) (row : N → ℚ),
+      (∀ w : cohom ℚ (r.I.Z.pt (J.seat (J.loc s))) 1,
+        loopValue γ w = loopValue ((c.paths s).γ t) w) ∧
+      (∀ O : Set (I × (PSpace (Fin 3)).pt ℂ), IsOpen O →
+        (∀ j, (j, (r.face u.e).view s (γ j)) ∈ O) →
+        ∀ᶠ l in 𝓝[>] (0 : I), InTube r L m ((a.ray s).lift l) (row ᵥ* (a.change s).val) O) ∧
+      ∃ E : PeriodBlock N (0 : ℂ) id (0 : ℂ), a.ReadsReturn r L V s row E ∧
+        (fun k => E.total k 0) ⬝ᵥ v = ((c.paths s).ret t).integral P Q := by
+  obtain ⟨δ, finite, agree⟩ :=
+    finite_return r u.e s (t := t) ((c.paths s).traces t)
+  obtain ⟨z, γ, E, same, sweep, integral⟩ :=
+    swept_subdivision r L hq hb m lat u s (a.ray s) (a.straight s)
+      ((c.paths s).ret t) δ finite v P Q D eq line
+  obtain ⟨row, read, carried⟩ := Smoothing.SweepsTo.row _ _ _ _ _ _ sweep
+    (a.ray s).cont (a.change s)
+  exact ⟨z, γ, row, fun w => (same w).trans ((c.paths s).loopValue_eq m₀ agree w),
+    carried, E, read_sheets r L m lat u V per a s E row read, integral⟩
+
 local notation "par" => ((ι → ℂ) × (Terms d → ℂ) × ℂ)
 
 /-- The base, all free coefficients and the time, in that order. -/
@@ -295,13 +564,38 @@ local notation "zeroTime" => fun (s : J.Mark) (t : ℂ) =>
   ((J.loc s ∘ y), (0 : Terms d → ℂ), t)
 
 include hq hb in
+/-- C2.12–15, trperiod Lemma `lem:gen`. Keep the same central paths,
+the same branch coordinates and one logarithm of each first variation
+for the two charts. The two logarithmic lifts come with independent
+marks. Read the labelled cycles in each lattice, with the common
+monodromy matrix in this labelled order. Reserved for worker-4.
+This needs further decomposition. -/
+theorem compatible_cycles [Fintype ι] (s : J.Mark) (x : L.P.Y.Pt)
+    (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s)
+    (e : (ι → ℂ) → J.Pt) (he : HolAt e (J.loc s ∘ y))
+    (left : ∀ᶠ t : J.Pt in 𝓝 (J.loc s), e (t ∘ y) = t)
+    (right : ∀ᶠ t in 𝓝 (J.loc s ∘ y), e t ∘ y = t)
+    (mark ref : par → ℂ → L.P.star.U.H.Mark)
+    (hm : L.P.LogSheet e (J.loc s ∘ y) (fun i => x (L.P.p (X (some i)))) mark)
+    (hr : L.P.LogSheet e (J.loc s ∘ y) 0 ref) :
+    let Z := L.measured W.hd m lat u
+    let join : G → Prop := fun i => pencilSigns S i = 1
+    letI : DecidablePred join := fun i => inferInstanceAs (Decidable (pencilSigns S i = 1))
+    let D := Smoothing.logRows B (pencilSigns S)
+    ∃ (A : CycleBlocks B join (parameter r L x) (fun t : par => t.2.2) (zeroTime s 0))
+      (A₀ : CycleBlocks B join (zeroTime s 0) (fun t : par => t.2.2) (zeroTime s 0))
+      (c c₀ : Z.LoopCoordinates), A.SamePieces A₀ ∧
+        L.P.OnSheets Z c D A.row mark ∧ L.P.OnSheets Z c₀ D A₀.row ref := by
+  sorry
+
+include hq hb in
+set_option maxHeartbeats 400000 in
 /-- C2.12–15, trperiod Lemma `lem:gen`. Subdivide the adapted geometric
 loops on two small analytic charts above the same central curve. Match
 the exterior chains and the branch coordinates at time zero. Choose one
 logarithm of each first variation for both charts. On the reference
 chart use the continuation of the actual positive ray, with the full
-turn starting at the given lift. Reserved for worker-4.
-This needs further decomposition. -/
+turn starting at the given lift. -/
 theorem pencil_sheets {p : G → ℤ} (a : PencilRays r L V p)
     (s : J.Mark) (x : L.P.Y.Pt)
     (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s) :
@@ -313,7 +607,53 @@ theorem pencil_sheets {p : G → ℤ} (a : PencilRays r L V p)
           eval₂Hom (J.eval s) (axis₀ (Puiseux.q ((a.ray s).ray.z i + (j : ℂ)))))
       (fun t : par => t.2.2) (parameter r L) (zeroTime s 0)
       (fun i => zeroTime s ((a.ray s).ray.point i (L.P.p (X none))))) := by
-  sorry
+  let := Fintype.ofFinite ι
+  obtain ⟨e, he, left, right⟩ := (L.charted.iso (J.loc s)).exists_inverse
+  have heq : e (J.loc s ∘ y) = J.loc s := left.self_of_nhds
+  obtain ⟨mark, hm⟩ := (L.P.through_window L.face (J.loc s ∘ y)
+    (fun i => x (L.P.p (X (some i)))) e he).1
+  have log : ∀ i : I, 0 < i → Puiseux.q ((a.ray s).ray.z i) =
+      (a.ray s).ray.point i (L.P.p (X none)) :=
+    fun i hi => (a.ray s).runs.exp i (ray_ne (a.ray s) hi)
+  have lim : Tendsto (fun i => Puiseux.q ((a.ray s).ray.z i)) (𝓝[>] 0) (𝓝 0) := by
+    refine (ray_zero (a.ray s)).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with i hi
+    exact (log i hi).symm
+  have ray : ∀ i : I, 0 < i → L.P.coords (L.P.star.U.H.loc ((a.ray s).lift i)) =
+      eval₂Hom (e (J.loc s ∘ y)).toRingHom (axis₀ (Puiseux.q ((a.ray s).ray.z i))) := by
+    obtain ⟨w, _, straight, _⟩ := a.straight s
+    intro i hi
+    have time : (a.ray s).ray.point i (L.P.p (X none)) = (i : ℂ) * w :=
+      (RingHom.congr_fun (straight i) (X none)).trans (eval₂Hom_X' _ _ _)
+    rw [heq, log i hi, time]
+    refine Eq.trans ?_ (straight i)
+    rw [(a.ray s).loc i hi]
+    exact RingHom.ext fun _ => rfl
+  obtain ⟨ref, hr, align⟩ := (L.P.through_window L.face (J.loc s ∘ y) 0 e he).on_section
+    (a.ray s).ray.z (a.ray s).lift ((a.ray s).runs.arg.mono fun i hi => ray_ne (a.ray s) hi)
+    (a.ray s).cont lim ray
+  obtain ⟨A, A₀, c, c₀, same, h, h₀⟩ :=
+    compatible_cycles r L hq hb m lat u s x hx base e he left right mark ref hm hr
+  have hc : Continuous (parameter r L) :=
+    (continuous_pi fun i =>
+      (Sol.continuous_apply (y i)).comp L.P.x.pt.continuous).prodMk
+      ((continuous_pi fun j => Sol.continuous_apply (L.P.p (X (some j)))).prodMk
+        (Sol.continuous_apply (L.P.p (X none))))
+  let : DecidablePred (fun i => pencilSigns S i = 1) := fun i => inferInstance
+  refine PlaneChart.PairedSubdivisions.of_sheets (Smoothing.logRows B (pencilSigns S))
+    (Smoothing.logRows_spec (J := B) (pencilSigns S)).1 A.row A₀.row same.rows c c₀
+    mark ref h h₀ hc.continuousAt ?_ ?_ ?_
+  · exact hm.projects x (by rw [base]) (fun _ => rfl) hx (by rw [base]; exact left)
+  · exact tendsto_const_nhds.prodMk_nhds
+      (tendsto_const_nhds.prodMk_nhds (ray_zero (a.ray s)))
+  · filter_upwards [align, self_mem_nhdsWithin] with i hi pos
+    refine ⟨log i pos, ?_, ?_⟩
+    · rw [log i pos] at hi
+      exact hi.1
+    · rintro t ⟨γ, path⟩
+      have hturn := hi.2 t γ (by rw [heq]; exact path)
+      rw [log i pos] at hturn
+      exact hturn
 
 include hq hb per in
 set_option maxHeartbeats 400000 in
@@ -476,6 +816,7 @@ theorem waist_values {p : G → ℤ} (a : PencilRays r L V p)
   unfold b₀
   ring
 
+set_option maxHeartbeats 400000 in
 include hq hb per in
 /-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`.
 Lift the normalization return in a thin tube. Use controlled lifts of the
@@ -496,7 +837,19 @@ theorem return_values {p : G → ℤ} (a : PencilRays r L V p)
         D * (r.face u.e).f s)
     (line : ∀ z : ℂ, eval ![z, 0] P = 0) (t : B ⊕ G) :
     (U (J.loc s) *ᵥ v) (.inr t) = ((c.paths s).ret t).integral P Q := by
-  sorry
+  have := nhdsGT_neBot_of_exists_gt ⟨1, (zero_lt_one : (0 : I) < 1)⟩
+  obtain ⟨z, γ, row, same, carried, E, read, integral⟩ :=
+    controlled_return r L hq hb M m lat u m₀ V per a c s v P Q D eq line t
+  have collapse := trace_rows r L hq M m u m₀ V a c s t γ row same carried
+  have vanish (i : G) : (U (J.loc s) *ᵥ v) (.inl i) = 0 := by
+    obtain ⟨d, _, hd⟩ := waist_values r L hq hb M m lat u m₀ V per a c U lim s i
+    obtain ⟨hf, hy, hx⟩ := zero_at_node r L m u s i
+    rw [hd v, eq, map_add, map_sub, map_mul, map_mul, map_mul, hy, hx, hf]
+    simp
+  rw [← return_of_collapse r L M m u m₀ V a c s t row collapse _ vanish]
+  change (φ ∘ row) ⬝ᵥ (U (J.loc s) *ᵥ v) = _
+  rw [Matrix.dotProduct_mulVec, return_finite_part r L V a U lim s row E read]
+  exact integral
 
 set_option maxHeartbeats 400000 in
 include hq hb agree per in

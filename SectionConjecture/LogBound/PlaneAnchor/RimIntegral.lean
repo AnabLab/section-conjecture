@@ -60,19 +60,18 @@ private theorem integral_on_loop [Comparison]
     (b P.x) (b P.y) (b P.p) (b P.q) (b (P.A k)) (P.cop.map b) w hx hy
 
 set_option maxHeartbeats 400000 in
-/-- C2.13 of #2721, trperiod, Lemma `lem:gen`. Multiply the original
-period matrix by the rational readings of the rim in the complete
-curve. The result is the integral in the original time of the arc. -/
-theorem rim_integral [Comparison] [IsAffine (P.loops s).Y.X]
+/-- Read an arbitrary closed chain in the original measured columns.
+A single mark and the same change of coordinates serve every edge. -/
+theorem chain_integral [Comparison] {l : ℕ} [IsAffine (P.loops s).Y.X]
     (gen : let b := (P.cart s).hom.appTop.hom
       Function.Surjective (MvPolynomial.eval₂Hom (Sp.adj (P.loops s).Y.π) ![b P.x, b P.y]))
-    {x : P.X.pt (Sp.pt (H.eval s))} (γ : Path x x) (F : n → ℝ → ℂ)
+    {x : P.X.pt (Sp.pt (H.eval s))} (γ : Path x x) (F : n → Fin l → ℝ → ℂ)
     (row : let b := (P.cart s).hom.appTop.hom
       Clock.RealizesRow (Y := (P.loops s).Y) (b P.x) (b P.y) (b P.p) (b P.q)
-        (fun j => b (P.A j)) (P.toFull s) (n := 1) (fun j _ => F j) (fun w => pathEval γ w))
-    (k : n) (hc : ContinuousOn (F k) (Set.Icc 0 1)) :
+        (fun j => b (P.A j)) (P.toFull s) F (fun w => pathEval γ w))
+    (k : n) (hc : ∀ j, ContinuousOn (F k j) (Set.Icc 0 1)) :
     (∑ i, algebraMap ℚ ℂ (loopValue γ (Cell.singleB _ ℚ 1 P.X (P.m.b s i))) *
-      P.matrix s i k) = ∫ t in (0 : ℝ)..1, F k t := by
+      P.matrix s i k) = ∑ j, ∫ t in (0 : ℝ)..1, F k j t := by
   obtain ⟨hn, R, closed, read⟩ := row
   let δ := Clock.loop R.edge hn closed
   have eq (i : n) :
@@ -86,6 +85,23 @@ theorem rim_integral [Comparison] [IsAffine (P.loops s).Y.X]
     (R.coords.smooth hn gen R.analytic) (Clock.loop_apply R.edge hn closed) k
   simp_rw [eq] at h
   refine h.trans ?_
-  simpa only [Fintype.sum_unique] using (R.pieces hn).integral k (fun _ => hc)
+  exact (R.pieces hn).integral k hc
+
+set_option maxHeartbeats 400000 in
+/-- C2.13 of #2721, trperiod, Lemma `lem:gen`. Multiply the original
+period matrix by the rational readings of the rim in the complete
+curve. The result is the integral in the original time of the arc. -/
+theorem rim_integral [Comparison] [IsAffine (P.loops s).Y.X]
+    (gen : let b := (P.cart s).hom.appTop.hom
+      Function.Surjective (MvPolynomial.eval₂Hom (Sp.adj (P.loops s).Y.π) ![b P.x, b P.y]))
+    {x : P.X.pt (Sp.pt (H.eval s))} (γ : Path x x) (F : n → ℝ → ℂ)
+    (row : let b := (P.cart s).hom.appTop.hom
+      Clock.RealizesRow (Y := (P.loops s).Y) (b P.x) (b P.y) (b P.p) (b P.q)
+        (fun j => b (P.A j)) (P.toFull s) (n := 1) (fun j _ => F j) (fun w => pathEval γ w))
+    (k : n) (hc : ContinuousOn (F k) (Set.Icc 0 1)) :
+    (∑ i, algebraMap ℚ ℂ (loopValue γ (Cell.singleB _ ℚ 1 P.X (P.m.b s i))) *
+      P.matrix s i k) = ∫ t in (0 : ℝ)..1, F k t := by
+  simpa only [Fintype.sum_unique] using
+    P.chain_integral s gen γ (fun j (_ : Fin 1) => F j) row k (fun _ => hc)
 
 end SectionConjecture.LogBound.PlaneTest.MarkedPlane
