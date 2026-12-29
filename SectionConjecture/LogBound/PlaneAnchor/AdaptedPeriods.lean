@@ -49,6 +49,20 @@ private theorem exists_constant_change {X : Type} [TopologicalSpace X] [Preconne
     (eval x).symm.trans (constant.trans (eval x₀))
   exact (hg x).trans (congrArg (· * B x) he)
 
+/-- A rational change relating two continuous period matrices can be chosen
+once on a connected set, even if the matrices are only continuous there. -/
+theorem constant_change_on {X : Type} [TopologicalSpace X] {D : Set X}
+    (conn : IsConnected D) (A B : X → Matrix n n ℂ)
+    (hA : ContinuousOn A D) (hB : ContinuousOn B D)
+    (unit : ∀ x ∈ D, IsUnit (B x)) (rel : ∀ x ∈ D, ∃ g : GL n ℚ, A x = g.val.map φ * B x) :
+    ∃ g : GL n ℚ, ∀ x ∈ D, A x = g.val.map φ * B x := by
+  have : ConnectedSpace D := isConnected_iff_connectedSpace.mp conn
+  obtain ⟨x, hx⟩ := conn.nonempty
+  obtain ⟨g, hg⟩ := exists_constant_change (⟨x, hx⟩ : D) (fun y => A y) (fun y => B y)
+    (continuousOn_iff_continuous_domRestrict.mp hA) (continuousOn_iff_continuous_domRestrict.mp hB)
+    (fun y => unit y y.property) (fun y => rel y y.property)
+  exact ⟨g, fun y hy => hg ⟨y, hy⟩⟩
+
 /-- The rational comparison of two logarithmic expansions commutes with the common residue
 and extends to the regular values on the face. -/
 theorem compare_regular {N : Matrix n n ℚ} (sq : N * N = 0) (W₁ W₂ : ℂ → Matrix n n ℂ)
@@ -115,6 +129,37 @@ variable {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
     {f : MvPolynomial (Option τ) S.A} {P : PlaneChart S z f}
     {N : Matrix n n ℚ} {U : S.H.Pt → Matrix n n ℂ} {V : Panel 2 P.star.U.H n}
 
+/-- Compare a specified expansion at any time-zero point with its adapted
+value. The comparison respects the residue in the original coordinates. -/
+theorem Boundary.compare_on_face (h : P.Boundary V N U) (x : P.Y.Pt)
+    (hx : x (P.p (MvPolynomial.X none)) = 0) (B : GL n ℚ) (W : P.Y.Pt → Matrix n n ℂ)
+    (h₁ : ∀ᶠ y in 𝓝 x, ContinuousAt W y ∧
+      ∀ v, Puiseux.q v = y (P.p (MvPolynomial.X none)) →
+        ∃ t, P.star.loc.pt (P.star.U.H.loc t) = y ∧
+          B.val.map φ * (V.P t).val = (1 + v • N.map φ) * W y) :
+    ∃ g : GL n ℚ, g.val * N = N * g.val ∧ W x = g.val.map φ * U (P.x.pt x) := by
+  obtain ⟨C, Z, hz, h₂⟩ := h.expansion x hx
+  obtain ⟨d, hd, hd'⟩ := P.time_slice x hx
+  have td : Tendsto d (𝓝 0) (𝓝 x) := hd ▸ hd'.self_of_nhds.1.tendsto
+  suffices ∃ g : GL n ℚ, g.val * N = N * g.val ∧
+      (W ∘ d) 0 = g.val.map φ * (Z ∘ d) 0 by
+    simpa only [Function.comp_apply, hd, hz] using this
+  apply compare_regular h.square
+  filter_upwards [hd', td.eventually h₁, td.eventually h₂] with w hw hw₁ hw₂
+  refine ⟨hw₁.1.comp hw.1, hw₂.1.comp hw.1, ?_⟩
+  intro v hv
+  obtain ⟨u, hu, eu⟩ := hw₁.2 v (hv.trans hw.2.symm)
+  obtain ⟨l, hl, el⟩ := hw₂.2 v (hv.trans hw.2.symm)
+  -- The two expansions use lifts of the same punctured point.
+  have e := P.star.inj (hl.trans hu.symm)
+  simp only [Function.comp_apply, ← eu, ← el]
+  refine ⟨(GeneralLinearGroup.map φ C).isUnit.mul (V.P l).isUnit,
+    B * V.shift l u e * C⁻¹, ?_⟩
+  change (GeneralLinearGroup.map φ B * V.P u).val =
+    (GeneralLinearGroup.map φ (B * V.shift l u e * C⁻¹) *
+      (GeneralLinearGroup.map φ C * V.P l)).val
+  simp only [V.P_eq l u e, map_mul, map_inv, mul_assoc, inv_mul_cancel_left]
+
 /-- Restrict a regular expansion to the constant zero section. Near its centre,
 each separately chosen adapted value is related to it by a rational matrix
 commuting with the residue. -/
@@ -135,27 +180,7 @@ theorem Boundary.base_patches (h : P.Boundary V N U) (s : S.H.Mark) :
   refine ⟨W ∘ a, ?_⟩
   filter_upwards [(ca.tendsto s).eventually hW.eventually_nhds] with t h₁
   refine ⟨h₁.self_of_nhds.1.comp ca.continuousAt, ?_⟩
-  obtain ⟨C, Z, hz, h₂⟩ := h.expansion (a t) (ha t)
-  obtain ⟨d, hd, hd'⟩ := P.time_slice (a t) (ha t)
-  have td : Tendsto d (𝓝 0) (𝓝 (a t)) := hd ▸ hd'.self_of_nhds.1.tendsto
-  suffices ∃ g : GL n ℚ, g.val * N = N * g.val ∧
-      (W ∘ d) 0 = g.val.map φ * (Z ∘ d) 0 by
-    simpa only [Function.comp_apply, hd, hz, proj] using this
-  apply compare_regular h.square
-  filter_upwards [hd', td.eventually h₁, td.eventually h₂] with w hw hw₁ hw₂
-  refine ⟨hw₁.1.comp hw.1, hw₂.1.comp hw.1, ?_⟩
-  intro v hv
-  obtain ⟨u, hu, eu⟩ := hw₁.2 v (hv.trans hw.2.symm)
-  obtain ⟨l, hl, el⟩ := hw₂.2 v (hv.trans hw.2.symm)
-  -- The two expansions use lifts of the same punctured point.
-  have e := P.star.inj (hl.trans hu.symm)
-  simp only [Function.comp_apply, ← eu, ← el]
-  refine ⟨(GeneralLinearGroup.map φ C).isUnit.mul (V.P l).isUnit,
-    B * V.shift l u e * C⁻¹, ?_⟩
-  change (GeneralLinearGroup.map φ B * V.P u).val =
-    (GeneralLinearGroup.map φ (B * V.shift l u e * C⁻¹) *
-      (GeneralLinearGroup.map φ C * V.P l)).val
-  simp only [V.P_eq l u e, map_mul, map_inv, mul_assoc, inv_mul_cancel_left]
+  simpa only [Function.comp_apply, proj] using h.compare_on_face (a t) (ha t) B W h₁
 
 /-- Glue the local rational corrections inside the centralizer of the turn,
 choosing the identity correction at the distinguished mark. -/
