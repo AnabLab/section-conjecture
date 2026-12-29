@@ -6,6 +6,7 @@ import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.DVRInertia
 import SectionConjecture.Standard.InertiaCharacterLine
 import SectionConjecture.Standard.LocalInertia
+import SectionConjecture.Standard.PicardFunction
 import SectionConjecture.Standard.SemistableBaseChange
 import SectionConjecture.Standard.SemistableGalois
 import SectionConjecture.Standard.SemistableReduction
@@ -1493,6 +1494,100 @@ theorem exists_localEquation_of_component {v : ValuationSubring E} (hv : v ∈ �
     ∃ c : ℕ, 0 < c ∧ ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y := by
   sorry
 
+omit hF het hW hℓ in
+open AlgebraicGeometry CategoryTheory OAI.NumberTheory.Transcendence in
+/-- A line bundle `L` with a regular section `σ` on a proper integral scheme over a strictly
+henselian ring, whose class on the closed fibre is divisible by a unit `n`, gives one nonzero
+element `g` of `S` that agrees with the value of `σ` up to an `n`-th power of `S` at every point
+`x`, for every valuation ring dominating the local ring at `x`. The class of `L` is divisible by
+proper base change (`PicardDivisibility.exists_nsmul_of_closedFiber`), and `g` is the function of
+`PicardDivisibility.exists_function_of_nsmul`. -/
+private theorem exists_element_of_closedFiber_nsmul {A B : Type} [Field A] [Field B]
+    [Algebra A B] (S : IntermediateField A B) {R κ : Type} [CommRing R] [StrictHenselian R]
+    [Field κ] [IsSepClosed κ] (ρ : R →+* κ) [IsLocalHom ρ] {X X₀ : Scheme.{0}} [IsIntegral X]
+    (f : X ⟶ Spec (.of R)) [IsProper f] {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of κ)}
+    (h : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom ρ))) {n : ℕ} [NeZero n]
+    (hn : IsUnit (n : R)) {L : X.Line} {σ : X.Raw} (hσ : L.Reg σ)
+    (hL : ∃ b, n • b = i.picMap (X.pic L)) (φ : X.functionField →+* B) (hφ : ∀ a, φ a ∈ S)
+    (hσ0 : ∀ x, Scheme.toFrac x (σ x) ≠ 0) :
+    ∃ g ∈ S, g ≠ 0 ∧ ∀ (W : ValuationSubring B) (x : X), (∀ a, φ (Scheme.toFrac x a) ∈ W) →
+      ∃ y ∈ S, y ≠ 0 ∧ W.valuation (g * y ^ n) = W.valuation (φ (Scheme.toFrac x (σ x))) := by
+  obtain ⟨g, hg⟩ := PicardDivisibility.exists_function_of_nsmul hσ
+    (PicardDivisibility.exists_nsmul_of_closedFiber ρ f h hn _ hL)
+  have hg0 : g ≠ 0 := by
+    obtain ⟨x⟩ : Nonempty X := inferInstance
+    obtain ⟨y, hy, he⟩ := hg x
+    let v := (⊤ : ValuationSubring X.functionField).valuation
+    have hv := he v fun a => (ValuationSubring.valuation_le_one_iff _ _).mpr trivial
+    intro hg0
+    rw [hg0, map_zero] at hv
+    exact mul_ne_zero ((Valuation.ne_zero_iff v).mpr (hσ0 x))
+      (pow_ne_zero _ ((Valuation.ne_zero_iff v).mpr hy)) hv.symm
+  refine ⟨φ g, hφ g, (map_ne_zero φ).mpr hg0, fun W x hx => ?_⟩
+  obtain ⟨y, hy, he⟩ := hg x
+  have hy' : φ y ≠ 0 := (map_ne_zero φ).mpr hy
+  refine ⟨(φ y)⁻¹, inv_mem (hφ y), inv_ne_zero hy', ?_⟩
+  have h1 := he (W.valuation.comap φ) fun a => (W.valuation_le_one_iff _).mpr (hx a)
+  simp only [Valuation.comap_apply] at h1
+  rw [map_mul, h1, map_pow, map_inv₀, inv_pow, mul_assoc,
+    mul_inv_cancel₀ (pow_ne_zero _ ((Valuation.ne_zero_iff _).mpr hy')), mul_one]
+
+open AlgebraicGeometry CategoryTheory OAI.NumberTheory.Transcendence in
+/-- **An étale cover on which the pullback of `c e D_v` is divisible on the closed fibre**
+(Pop–Stix, arXiv:1111.1354v1, §2.2–§2.6, pp. 5–7: by §2.6, p. 7, components of positive genus
+are dominated by components of degree any power of `ℓ`, and by the sequence of §2.3 the rest of
+the class lies in `Pic⁰` of the special fibre). Let `v` be a component of the sturdy model `𝒳` of
+`E`, `ℓ ≠ p` a prime and `M ⊆ Ω` the fixed field of the kernel of specialization of `E`. Suppose
+that `c e D_v`, the part of `c · div p` along `D_v`, has a local equation at every point of `𝒳`.
+Then for every `m` there are a proper integral scheme `𝒳'` over a strictly henselian ring `R` in
+which `ℓ ^ m` is a unit, its closed fibre `𝒳'₀` over a separably closed field, a ring map `φ` of
+its function field to `M`, and a line bundle `L` with a regular section `σ` with nonzero local
+values, such that the class of `L` on `𝒳'₀` is divisible by `ℓ ^ m`; a place of `Ω` over a place
+of `F` dominates the local ring of a point where `σ` is a unit; and a valuation ring `W'` over
+`ℤ_p` dominates the local ring of a point where `σ` has the valuation of a local equation of
+`c e D_v` at the centre of `W' ∩ E`.
+
+Every component has genus at least `2`, so after a finite extension of the residue field, over
+which the components are geometrically irreducible, it has a geometrically connected étale cover
+of degree `ℓ ^ m`. Glued at the nodes these give an étale cover of the special fibre, which lifts
+to an étale cover of the model (`exists_finiteEtale_isPullback_of_closedFiber`). Take for `𝒳'` the
+base change of its Galois closure to the valuation ring `R` of the maximal unramified extension of
+its constants in `Ω`, which is strictly henselian, and for `L` and `σ` the pullback of
+`O(c e D_v)` and of its canonical section, whose value at a point is a local equation there. The
+function field of `𝒳'` lies in `M`: inertia over the places of `F` fixes it, as `E` lies in the
+fixed field of `inertiaKernel` and the cover is étale; and an element of the inertia group over
+`E` of a valuation ring over `ℤ_p` fixes the unramified constants and acts trivially on the
+residue field of the centre on the Galois étale cover, whose stabilizers act faithfully on residue
+fields. On the geometric special fibre `𝒳'₀` the pullback has multidegree `ℓ ^ m` times that of
+`O(c e D_v)`. Dividing it by the `ℓ ^ m`-th power of a line bundle with `ℓ ^ (-m)` times that
+multidegree leaves a class of degree `0` on every component, hence in `Pic⁰` (S. Bosch,
+W. Lütkebohmert, M. Raynaud, *Néron Models*, §9.2, Corollary 13), a connected commutative
+algebraic group over an algebraically closed field, divisible by `ℓ ^ m` as `ℓ ≠ p`. The points
+are the centres, which exist by properness. Over `ℤ_p` the centre lies over the centre of
+`W' ∩ E`, where a local equation of `c e D_v` pulls back to one of the pullback divisor, which by
+normality differs from `σ` by a unit there. At a place of `F` the centre lies on the generic fibre,
+where the divisor is `0`. This needs further decomposition. -/
+theorem exists_closedFiber_nsmul_of_localEquation {v : ValuationSubring E} (hv : v ∈ 𝒳.comp)
+    {c : ℕ} (hc : ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y)
+    (m : ℕ) :
+    ∃ (R κ : Type) (_ : CommRing R) (_ : StrictHenselian R) (_ : Field κ) (_ : IsSepClosed κ)
+      (ρ : R →+* κ) (_ : IsLocalHom ρ) (X' X₀ : Scheme.{0}) (_ : IsIntegral X')
+      (f' : X' ⟶ Spec (.of R)) (_ : IsProper f') (i : X₀ ⟶ X') (f₀ : X₀ ⟶ Spec (.of κ))
+      (_ : IsPullback i f₀ f' (Spec.map (CommRingCat.ofHom ρ)))
+      (φ : X'.functionField →+* Ω F) (L : X'.Line) (σ : X'.Raw),
+      IsUnit ((ℓ ^ m : ℕ) : R) ∧ L.Reg σ ∧ (∃ b, ℓ ^ m • b = i.picMap (X'.pic L)) ∧
+      (∀ a, φ a ∈ IntermediateField.fixedField (specializationKernel p k E)) ∧
+      (∀ x', Scheme.toFrac x' (σ x') ≠ 0) ∧
+      (∀ (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ x', (∀ a, φ (Scheme.toFrac x' a) ∈ V) ∧
+          V.valuation (φ (Scheme.toFrac x' (σ x'))) = 1) ∧
+      ∀ (W' : ValuationSubring (Ω F)) (f : E), LiesOverPadic p k W' →
+        (∀ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z →
+          𝒳.IsLocalEquation v ((p : E) ^ c) f z) →
+        ∃ x', (∀ a, φ (Scheme.toFrac x' a) ∈ W') ∧
+          W'.valuation (φ (Scheme.toFrac x' (σ x'))) = W'.valuation (f : Ω F) := by
+  sorry
+
 /-- **The pullback of `c e D_v` to an étale cover is `div x + ℓ ^ m H`** (Pop–Stix,
 arXiv:1111.1354v1, §2.2–§2.6, pp. 5–7: the map `ρ_n` of §2.2 sends `(n_α)` to
 `i^* c_1 𝒪_𝒳(Σ n_α Y_α)`; by the sequence of §2.3 its kernel on the degrees is
@@ -1532,7 +1627,21 @@ theorem exists_divisor_element_of_localEquation {v : ValuationSubring E} (hv : v
           𝒳.IsLocalEquation v ((p : E) ^ c) f z) →
         ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
           y ≠ 0 ∧ W'.valuation (x * y ^ ℓ ^ m / (f : Ω F)) = 1 := by
-  sorry
+  obtain ⟨R, κ, _, _, _, _, ρ, _, X', X₀, _, f', _, i, f₀, h, φ, L, σ, hn, hσ, hL, hφ, hσ0,
+    hP, hpad⟩ := exists_closedFiber_nsmul_of_localEquation hF het hW 𝒳 hℓ hv hc m
+  have : NeZero (ℓ ^ m) := ⟨pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero⟩
+  obtain ⟨x, hxM, hx0, hx⟩ := exists_element_of_closedFiber_nsmul _ ρ f' h hn hσ hL φ hφ hσ0
+  refine ⟨x, hxM, hx0, fun V P hV => ?_, fun W' f hW' hf => ?_⟩
+  · obtain ⟨x', hdom, h1⟩ := hP V P hV
+    obtain ⟨y, hyM, hy0, hy⟩ := hx V x' hdom
+    exact ⟨y, hyM, hy0, hy.trans h1⟩
+  · obtain ⟨x', hdom, h1⟩ := hpad W' f hW' hf
+    obtain ⟨y, hyM, hy0, hy⟩ := hx W' x' hdom
+    have hne : W'.valuation (x * y ^ ℓ ^ m) ≠ 0 :=
+      (Valuation.ne_zero_iff _).mpr (mul_ne_zero hx0 (pow_ne_zero _ hy0))
+    refine ⟨y, hyM, hy0, ?_⟩
+    rw [map_div₀, ← hy.trans h1]
+    exact div_self hne
 
 /-- **The pullbacks of the Cartier divisor `c e D_v` are divisible by `ℓ ^ m` up to a principal
 divisor** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6, sequences (2.3)–(2.5), pp. 6–7: the residues
