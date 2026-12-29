@@ -132,8 +132,8 @@ theorem projection (cusp : C.cusp)
   let i : H.E := ⟨Complex.I, hi⟩
   let t : C.W.A := algebraMap H.E C.B i * C.w
   have value (x : C.W.Pt) : x t = Complex.I * x C.w := by
-    change x.toRingHom (algebraMap C.W.E C.W.A i * C.w) = _
-    rw [map_mul, Sol.coe_toRingHom, x.commutes] <;> rfl
+    exact (map_mul x.toRingHom (algebraMap C.W.E C.W.A i) C.w).trans
+      (congrArg (· * x C.w) (x.commutes i))
   have ok : (line H.E).Defined C.W le_rfl (fun _ => t) := by
     apply ((line H.E).defined_iff ..).mpr
     intro x
@@ -188,7 +188,7 @@ theorem placed_projection {π : T → H.Pt}
   obtain ⟨s, hs⟩ := (line H.E).H.surjective ((line H.E).point _ good)
   have root : coord s = Complex.I := by
     change (line H.E).coord ((line H.E).H.loc s) () = _
-    rw [hs, (line H.E).coord_point] <;> rfl
+    rw [hs, (line H.E).coord_point]
   refine ⟨f, s, root, square, par, ?_, ?_⟩
   · intro x hx
     apply loc_of_eq
