@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.TransverseStrip
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
 
@@ -75,7 +76,7 @@ theorem transverse_limit (D : P.ZeroSection) :
     ∃ R : Matrix n n (polyChart S τ).H.A, ∀ u,
       N.map φ * U (S.H.loc (D.π.lift u)) = tatePeriod •
         (U (S.H.loc (D.π.lift u)) * R.map ((polyChart S τ).H.eval u)) := by
-  sorry
+  exact Transverse.residue h sound good per C D
 
 include h C good per sound in
 /-- C2.13 for trperiod, Lemma `lem:gen`. Vary the base on a plot with
