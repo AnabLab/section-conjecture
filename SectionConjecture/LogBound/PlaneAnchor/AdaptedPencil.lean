@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.PencilWindows
 import SectionConjecture.LogBound.PlaneAnchor.PinchedMarking
 import SectionConjecture.LogBound.PlaneAnchor.ComponentRestrictionLoops
 import OAI.NumberTheory.Transcendence.Proofs.GeometricPeriodFields
@@ -565,12 +566,13 @@ local notation "zeroTime" => fun (s : J.Mark) (t : ℂ) =>
   ((J.loc s ∘ y), (0 : Terms d → ℂ), t)
 
 include hq hb in
+set_option maxHeartbeats 400000 in
 /-- C2.12–15, trperiod Lemma `lem:gen`. Keep the same central paths,
 the same branch coordinates and one logarithm of each first variation
 for the two charts. The two logarithmic lifts come with independent
 marks. Read the labelled cycles in each lattice, with the common
-monodromy matrix in this labelled order. Reserved for worker-4.
-This needs further decomposition. -/
+monodromy matrix in this labelled order. Use `paired_exteriors`,
+`sheet_coordinates`, `window_readings` and `window_on_sheets`. -/
 theorem compatible_cycles [Fintype ι] (s : J.Mark) (x : L.P.Y.Pt)
     (hx : x (L.P.p (X none)) = 0) (base : L.P.x.pt x = J.loc s)
     (e : (ι → ℂ) → J.Pt) (he : HolAt e (J.loc s ∘ y))
@@ -587,7 +589,31 @@ theorem compatible_cycles [Fintype ι] (s : J.Mark) (x : L.P.Y.Pt)
       (A₀ : CycleBlocks B join (zeroTime s 0) (fun t : par => t.2.2) (zeroTime s 0))
       (c c₀ : Z.LoopCoordinates), A.SamePieces A₀ ∧
         L.P.OnSheets Z c D A.row mark ∧ L.P.OnSheets Z c₀ D A₀.row ref := by
-  sorry
+  letI : TopologicalSpace (Option G) := ⊥
+  letI : DiscreteTopology (Option G) := ⟨rfl⟩
+  letI := Cell.HBFinite.assembled
+  have rank := component_rank r L m (J.loc s) (by
+    intro I fI dI h
+    obtain ⟨D, _, F⟩ := pinch_at_rank r L hq hb (J.loc s) h
+    exact ⟨D, F⟩)
+  letI : DecidablePred (fun i => pencilSigns S i = 1) := fun i => inferInstance
+  obtain ⟨A, A₀, same, ⟨F⟩, ⟨F₀⟩⟩ := paired_exteriors r L hq hb m lat u s _
+    rank e he left right mark ref hm hr
+  obtain ⟨c, eq⟩ := sheet_coordinates r L m lat u F.basis F.lattice
+  obtain ⟨c₀, eq₀⟩ := sheet_coordinates r L m lat u F₀.basis F₀.lattice
+  have signs : Smoothing.Necks.Loops.incidence (fun i => pencilSigns S i = 1) =
+      pencilSigns S := by
+    funext i
+    rcases i with (i | i) | i <;> simp [Smoothing.Necks.Loops.incidence, pencilSigns]
+  unfold parameter
+  rw [base, hx]
+  refine ⟨A, A₀, c, c₀, same, ?_, ?_⟩
+  · have h := PlaneChart.window_on_sheets L.P F c eq (PlaneChart.window_readings L.P F c)
+    rw [signs] at h
+    exact h
+  · have h := PlaneChart.window_on_sheets L.P F₀ c₀ eq₀ (PlaneChart.window_readings L.P F₀ c₀)
+    rw [signs] at h
+    exact h
 
 include hq hb in
 set_option maxHeartbeats 400000 in
