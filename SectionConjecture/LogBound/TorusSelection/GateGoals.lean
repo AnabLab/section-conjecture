@@ -143,10 +143,12 @@ set_option maxHeartbeats 400000 in
 * `inputs`: the admitted inputs of a model are the priced menus at its `menu`, `floor` and
   `probe` (worker-3, #5360) with the compact trace neighbourhood (`ModelCert.CompactAt`,
   worker-1, #5371);
+* `pages`: the pages of the rules (the pages of the seat of the ordinary banks) are the frame
+  pages of the menu;
 * `extra`: the extra stage condition puts the inputs in the seed discs of the model (relaxed
   form, worker-1 #544182), and it holds eventually for admitted inputs;
 * `ordinary`, `hbanks`: the ordinary banks and both H banks with their slices, for what their
-  producers record (`Ru.ordOk`, `Ru.hOk`);
+  producers record (`Ru.ordOk` at the seat of each packet, `Ru.hOk`);
 * `run`: the trials on the registered designs satisfying `seedOk Ru`, on the chart (worker-2).
 
 All at the stage `a`. With `pay` from `ModelCert.price_with_ink`, the opens from
@@ -165,6 +167,8 @@ def StageRules [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
     (ins : PriceInputs q cert),
     Ru.inputs m ins ↔ m.PricedMenu (menu m) (floor m) (probe m) ins ∧ m.CompactAt) ∧
   (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    (m : ModelCert r C R.lines R.family Mn C₁ q), Ru.pages m = (menu m).frames) ∧
+  (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
     (ins : PriceInputs q cert) (j i : ℕ), Ru.extra m ins j i → ins.InDiscs m.seed_discs.choose i) ∧
@@ -175,10 +179,10 @@ def StageRules [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
   (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-    (ins : PriceInputs q cert), Ru.inputs m ins →
+    (ins : PriceInputs q cert) (hin : Ru.inputs m ins),
     OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.ordOk m ins)) ∧
+      Ru.ξc Ru.lifts (Ru.extra m ins) (Ru.seatedOk m ins hin)) ∧
   (∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} (m : ModelCert r C R.lines R.family Mn C₁ q)
     {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
@@ -213,7 +217,7 @@ theorem seed_gate_inputs_of_stage_rules [NumberField f.π.F] [Algebra f.π.F ℂ
     (h : StageRules (S := S) (σ := σ) (i := i) (Y := Y) (r := r) (C := C) (R := R) base P energy
       bound extra Ru menu floor probe a) :
     SeedGateInputsAt S σ i Y r C R base P energy bound extra (fun m => m.CompactAt) Ru a := by
-  obtain ⟨hin, -, hextra, ordinary, hbanks, run⟩ := h
+  obtain ⟨hin, -, -, hextra, ordinary, hbanks, run⟩ := h
   refine ⟨fun z ⟨s⟩ => Opens.mono s.opens_compact fun q ⟨m, _, hm⟩ => ⟨m, hm⟩, ?_, hextra,
     nonempty_coefficients, ⟨u₀⟩, ordinary, hbanks, seed_packet_pairing (r := r), run⟩
   intro u z q ⟨m, hc⟩
@@ -362,7 +366,7 @@ theorem target_of_plan_rules
   exact ⟨_, seed_gate_tasks_at _ σ n _ r C R base P energy bound extra hr _ Ru a
     (seed_gate_inputs_of_stage_rules _ _ _ _ _ Ru u₀ h)⟩
 
-variable (d Bt) in
+variable (e d Bt) in
 /-- **`gate_lists` from the two goals**: the plan data at every stage (goal 2) with their rules
 (goal 1). -/
 theorem target_of_stage_goals (alg : ∀ w : K₀, IsAlgebraic K w.val)
