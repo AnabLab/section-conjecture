@@ -321,66 +321,6 @@ theorem DeskSeat.read_framed {v₁ v₂ : Σ t, J t}
     h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC).horizontal γ (σ.pointAt t))).symm.trans
     (σ.matrix_framed_at h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC e₁ e₂ _ hx₁ hx₂)
 
-variable {a F levels e₀ he₀} in
-omit [Fintype S] [∀ i, Fintype (J i)] in
-/-- **Framed and registered tickets.** If the seat is framed at the ticket `t` by the changes `g`
-at its two vertices and registered at the ticket `t₀`, then `g` carries the reading of the central
-arrow of two systems on one hall on `t` to its reading on `t₀`. -/
-theorem DeskSeat.act_framed {v₁ v₂ : Σ t, J t}
-    {hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes}
-    {hc₂ : (a.line v₂.1).M.centre v₂.2 ∉ (a.line v₂.1).M.line.holes}
-    (σ : a.DeskSeat F levels e₀ he₀ hc hc₂) {D₀ : Hall}
-    {X₁ : ArithmeticSystem 2 D₀ (F v₁.1).I} {X₂ : ArithmeticSystem 2 D₀ (F v₂.1).I}
-    (h₁ : X₁.Integral) (h₂ : X₂.Integral)
-    (f₁ : Pass (a.line v₁.1).cage.W D₀) (f₂ : Pass (a.line v₂.1).cage.W D₀)
-    (hX₁ : (F v₁.1).system = X₁.pull f₁) (hX₂ : (F v₂.1).system = X₂.pull f₂)
-    (common : ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ =
-      ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp f₂.ψ)
-    {K' : ℕ} (le₁ : K' ≤ levels v₁.1) (le₂ : K' ≤ levels v₂.1)
-    (C : Matrix (F v₂.1).I (F v₁.1).I ℤ_[2])
-    (hC : ∀ s t r, C * (h₁.trZ s t r).val = (h₂.trZ s t r).val * C)
-    (g : a.VertexChanges F levels) {m m₀ : D₀.Mark}
-    {t t₀ : AtOrder.joint a F levels e₀ he₀ →+* qbar}
-    (hT : σ.Framed h₁ h₂ f₁ f₂ le₁ le₂ m (g v₁.1 v₁.2) (g v₂.1 v₂.2) t)
-    (hreg : σ.Registered h₁ h₂ f₁ f₂ le₁ le₂ m₀ t₀) :
-    (ReadIncidence.ofCentralArrow a F levels e₀ he₀ (PairComparison.arrowOfHall hc hc₂ σ.hs₁
-      σ.hs₂ h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC)).act g
-      ((ReadIncidence.ofCentralArrow a F levels e₀ he₀ (PairComparison.arrowOfHall hc hc₂ σ.hs₁
-        σ.hs₂ h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC)).read t) =
-    (ReadIncidence.ofCentralArrow a F levels e₀ he₀ (PairComparison.arrowOfHall hc hc₂ σ.hs₁
-      σ.hs₂ h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC)).read t₀ :=
-  (σ.read_framed h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC hT).trans
-    (σ.read_registered h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC hreg).symm
-
-variable {a F levels e₀ he₀} in
-omit [Fintype S] [∀ i, Fintype (J i)] in
-/-- The same for any central arrow equal to the arrow of two systems on one hall. -/
-theorem DeskSeat.act_framed_of_eq {v₁ v₂ : Σ t, J t}
-    {hc : (a.line v₁.1).M.centre v₁.2 ∉ (a.line v₁.1).M.line.holes}
-    {hc₂ : (a.line v₂.1).M.centre v₂.2 ∉ (a.line v₂.1).M.line.holes}
-    (σ : a.DeskSeat F levels e₀ he₀ hc hc₂) {D₀ : Hall}
-    {X₁ : ArithmeticSystem 2 D₀ (F v₁.1).I} {X₂ : ArithmeticSystem 2 D₀ (F v₂.1).I}
-    (h₁ : X₁.Integral) (h₂ : X₂.Integral)
-    (f₁ : Pass (a.line v₁.1).cage.W D₀) (f₂ : Pass (a.line v₂.1).cage.W D₀)
-    (hX₁ : (F v₁.1).system = X₁.pull f₁) (hX₂ : (F v₂.1).system = X₂.pull f₂)
-    (common : ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase hc).comp f₁.ψ =
-      ((a.actualDesk F levels e₀ he₀ v₁ v₂).tipBase₂ hc₂).comp f₂.ψ)
-    {K' : ℕ} (le₁ : K' ≤ levels v₁.1) (le₂ : K' ≤ levels v₂.1)
-    (C : Matrix (F v₂.1).I (F v₁.1).I ℤ_[2])
-    (hC : ∀ s t r, C * (h₁.trZ s t r).val = (h₂.trZ s t r).val * C)
-    (A : a.CentralArrow F levels e₀ he₀ v₁ v₂)
-    (hA : A = PairComparison.arrowOfHall hc hc₂ σ.hs₁ σ.hs₂ h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂
-      C hC)
-    (g : a.VertexChanges F levels) {m m₀ : D₀.Mark}
-    {t t₀ : AtOrder.joint a F levels e₀ he₀ →+* qbar}
-    (hT : σ.Framed h₁ h₂ f₁ f₂ le₁ le₂ m (g v₁.1 v₁.2) (g v₂.1 v₂.2) t)
-    (hreg : σ.Registered h₁ h₂ f₁ f₂ le₁ le₂ m₀ t₀) :
-    (ReadIncidence.ofCentralArrow a F levels e₀ he₀ A).act g
-      ((ReadIncidence.ofCentralArrow a F levels e₀ he₀ A).read t) =
-    (ReadIncidence.ofCentralArrow a F levels e₀ he₀ A).read t₀ := by
-  subst hA
-  exact σ.act_framed h₁ h₂ f₁ f₂ hX₁ hX₂ common le₁ le₂ C hC g hT hreg
-
 end SeedLines
 end
 end SectionConjecture.LogBound.TraceCharts
@@ -682,15 +622,13 @@ def PlanFramed (m : D.1.Mark) (T : R.lines.VertexChanges R.frames levels)
 
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
-private theorem planEdge_normal_of_framed {m₀ m : D.1.Mark}
-    {T : R.lines.VertexChanges R.frames levels}
-    {u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
-    (hreg : PlanRegistered V σ m₀ u₀) (hT : PlanFramed V σ m T u) (e : s.plan.Edge) :
+private theorem planEdge_act_framed {m : D.1.Mark} {T : R.lines.VertexChanges R.frames levels}
+    {u : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
+    (hT : PlanFramed V σ m T u) (e : s.plan.Edge) :
     (planInc V σ (.inl e)).act T ((planInc V σ (.inl e)).read u) =
-      (planInc V σ (.inl e)).read u₀ := by
+      DigitWindows.dropZ L₀ (s.plan.edgeInt e) := by
   have H := hT (.inl e)
-  have H₀ := hreg (.inl e)
-  exact (σ (.inl e)).act_framed_of_eq
+  have key := (σ (.inl e)).read_framed
     (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeSrc e)))).integral
     (A.framesWith (planFrames a) (.inr (.inl (s.plan.edgeTgt e)))).integral
     (A.deskPass E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e))))
@@ -700,19 +638,18 @@ private theorem planEdge_normal_of_framed {m₀ m : D.1.Mark}
     (A.deskPass_common E (planFrames a) Y R (.inr (.inl (s.plan.edgeSrc e)))
       (.inr (.inl (s.plan.edgeTgt e))) (V.hc _) (V.hc _)) (V.le _) (V.le _)
     ((s.plan.edgeInt e).map (Int.castRingHom ℤ_[2])) (s.plan.edge_route planInputs e)
-    (planArrow V σ (.inl e)) rfl T H H₀
+    H
+  exact key.trans (TraceCharts.map_toZModPow_intCast _ _)
 
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
-private theorem planCold_normal_of_framed {m₀ m : D.1.Mark}
-    {T : R.lines.VertexChanges R.frames levels}
-    {u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
-    (hreg : PlanRegistered V σ m₀ u₀) (hT : PlanFramed V σ m T u) :
+private theorem planCold_act_framed {m : D.1.Mark} {T : R.lines.VertexChanges R.frames levels}
+    {u : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
+    (hT : PlanFramed V σ m T u) :
     (planInc V σ (.inr ())).act T ((planInc V σ (.inr ())).read u) =
-      (planInc V σ (.inr ())).read u₀ := by
+      DigitWindows.dropZ L₀ a.coldEdge.cleared.val := by
   have H := hT (.inr ())
-  have H₀ := hreg (.inr ())
-  exact (σ (.inr ())).act_framed_of_eq
+  have key := (σ (.inr ())).read_framed
     (A.framesWith (planFrames a) (.inr (.inl (.inl ())))).integral
     (A.framesWith (planFrames a) (.inr (.inr ()))).integral
     (A.deskPass E (planFrames a) Y R (.inr (.inl (.inl ()))))
@@ -723,18 +660,32 @@ private theorem planCold_normal_of_framed {m₀ m : D.1.Mark}
       (V.hc _) (V.hc _)) (V.le _) (V.le _)
     (a.coldEdge.cleared.val.map (Int.castRingHom ℤ_[2]))
     (fun u v r => Arrow.cleared_route a.cold.agrees s.sourceVertex a.outputVertex u v r)
-    (planArrow V σ (.inr ())) rfl T H H₀
+    H
+  exact key.trans (TraceCharts.map_toZModPow_intCast _ _)
 
 set_option linter.defProp false in
 set_option linter.unusedSectionVars false in
-/-- **A framed ticket is normalized by its frames.** If `u₀` is registered at one mark and `u` is
-framed at a mark by the changes `T`, then `T` normalizes `u` to `u₀`. -/
+/-- **A framed ticket is normalized by its frames.** If on the ticket `u₀` every edge of the plan
+reads its integral matrix and the last arrow reads the cleared cold arrow, and `u` is framed at a
+mark by the changes `T`, then `T` normalizes `u` to `u₀`. -/
+def planNormal_of_framed_reads {m : D.1.Mark} {T : R.lines.VertexChanges R.frames levels}
+    {u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
+    (hT : PlanFramed V σ m T u)
+    (hedge : ∀ e, planEdgeReads V σ u₀ e = DigitWindows.dropZ L₀ (s.plan.edgeInt e))
+    (hcold : planColdRead V σ u₀ = DigitWindows.dropZ L₀ a.coldEdge.cleared.val) :
+    PlanNormal V σ T u u₀ := by
+  rintro (e | ⟨⟩)
+  · exact (planEdge_act_framed V σ hT e).trans (hedge e).symm
+  · exact (planCold_act_framed V σ hT).trans hcold.symm
+
+set_option linter.defProp false in
+set_option linter.unusedSectionVars false in
+/-- The same with `u₀` registered at one mark. -/
 def planNormal_of_framed {m₀ m : D.1.Mark} {T : R.lines.VertexChanges R.frames levels}
     {u u₀ : SeedLines.AtOrder.joint R.lines R.frames levels e₀ he₀ →+* qbar}
-    (hreg : PlanRegistered V σ m₀ u₀) (hT : PlanFramed V σ m T u) : PlanNormal V σ T u u₀ := by
-  rintro (e | ⟨⟩)
-  · exact planEdge_normal_of_framed V σ hreg hT e
-  · exact planCold_normal_of_framed V σ hreg hT
+    (hreg : PlanRegistered V σ m₀ u₀) (hT : PlanFramed V σ m T u) : PlanNormal V σ T u u₀ :=
+  planNormal_of_framed_reads V σ hT (planEdgeReads_registered V σ hreg)
+    (planColdRead_registered V σ hreg)
 
 set_option linter.defProp false in
 set_option linter.unusedSectionVars false in
