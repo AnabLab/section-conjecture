@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.PlaneAnchor.CubicCalibration
 import SectionConjecture.LogBound.PlaneAnchor.AdaptedPeriods
 import SectionConjecture.LogBound.PlaneAnchor.FaceContinuation
 
@@ -36,14 +37,32 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
 over E at its two branches ±i. Use `calibrated_marked`, the invariant line
 read on the finite cubic probes, and compare the same sector on all edges.
 The scalar and the arithmetic line must use the same rational normalization.
-This needs further decomposition. -/
+Both normalizations are tied to the distinguished section ray. -/
 theorem calibrated_edge [BettiMarkingLaws] [MarkedGeneratorLaws] [GriffithsVariation]
     [Cell.Frames.PeriodBC] [Cell.HBFinite]
     (hi : Complex.I ∈ E) (D : P.ZeroSection) (g : Pass P.star.U.H (LegendreFamily.line E).H)
     (time : ∀ t, coord (g.lift t) = P.star.U.H.eval t (P.star.loc.ψ (P.p (MvPolynomial.X none))))
     (r : ∀ s, MarkedRay P.star.U.H (P.sectionEdge D.ρ D.h0 D.s) (S.H.eval s)) :
     Nonempty (Calibration D g r) := by
-  sorry
+  obtain ⟨Y, R, hb, hy, hs, hp, ha, v, hv, fix, loops⟩ := Cubic.split_class D g r hi time
+  obtain ⟨F⟩ := CurveAnchor.Legendre.frame hy
+  obtain ⟨H, hH⟩ := Cubic.time_coordinate D g time
+  choose B change limit using Cubic.correct_ray D g F hp H hH
+  obtain ⟨inertia, paths⟩ := Cubic.transports D g ha F H hH B change
+  obtain ⟨j, l, hj, hj₀, hne, align, law⟩ :=
+    Cubic.propagate (R := R) D g r F B inertia paths v hv fix loops
+  obtain ⟨row, c, hc, zero, cycle⟩ := Cubic.real_cycle hb F hi
+  obtain ⟨k, d, basis, step, hd, inv⟩ := Cubic.scaled_basis F j hj hj₀ row c hc zero cycle
+  refine ⟨⟨R, hs, Y, hp, F, F.T, ?_, j, k, 1, basis, one_ne_zero, hj₀, ?_, F.A.C,
+    algebraMap ℚ (polyChart S τ).H.A (1 / 3), ?_,
+    Units.map (algebraMap E S.A).toMonoidHom (Units.mk0 d hd), ?_, B, limit, inertia,
+    paths, l, hne, align, law⟩⟩
+  · rw [pow_two]
+    exact F.square_N
+  · rw [one_smul]
+    exact step
+  · exact Cubic.residue F
+  · exact Cubic.evaluate_scale F.A.C j d hd inv
 
 variable (h : P.Boundary V N U) (hu : ∀ x, IsUnit (U x))
     (sound : Continuous V.P) (good : X.Good) (per : X.P = V.P)
