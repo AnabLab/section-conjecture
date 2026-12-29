@@ -64,7 +64,11 @@ extension `E` of `K` inside `ℂ`, and the joined plane configuration `S` of `M`
   curve times the line equation `y`;
 * the node `e` represented by `ν₀ e`, whose middle coordinate is `1`;
 * `d ≥ 3`, and at `ε` the form is nodal with exactly the nodes `ν₀` (`NodalForm`), as piece II
-  needs for the smoothing.
+  needs for the smoothing;
+* the joining line is the line `y = 0` of the plane, read on its complex points, and the form has
+  no monomial free of `y` (`a₀ t = 0` when `t 0 = 0`);
+* at `ε` the projection is the plane map of `M` for its plane triple `(c, e)`, finite, with the
+  row tests and the vertical condition: the field level of `PlaneSpread.Projection`.
 
 Proof: `field_configuration` (#4873) gives `M`, the plane projection and the ordered lifts over `E`
 (`NodeField.ordered_lifts`). The fibre tests are `PlaneNodes.over`, `PlaneNodes.off` and
@@ -87,14 +91,32 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
         (j : S.C ⟶ Y.baseChange (Sp.map (algebraMap E₀ E)))
         (d : ℕ) (a₀ : Terms d → E) (m₀ : S.Z ≅ (model a₀).sft)
         (ν₀ : ((S.o ⊕ S.a) ⊕ Unit) ⊕ Unit → Fin 3 → E),
-        cM.Comm cX j M.f ∧
+        cM.Comm cX j M.f ∧ cX.hom ≫ bX.hom = (Y.cart (Sp.map (algebraMap E₀ E))).hom ∧
         (SFT.Cart.base _).Comm cM S.P (M.C.sectionEquiv M.P) ∧
         (SFT.Cart.base _).Comm cM S.Q (M.C.sectionEquiv M.Q) ∧
         (∀ e w, PSpace.Rep ((model a₀).incl ((m₀.hom.an (Sp.pt E.val.toRingHom))
           (planeNode S.φ S.ℓ S.r S.b S.k S.Q S.P S.jQ S.jP e w)))
           (E.val.toRingHom ∘ ν₀ e)) ∧
         (∀ e, ν₀ e 1 = 1) ∧ 3 ≤ d ∧
-        NodalForm (E.val.toRingHom ∘ a₀) (fun e => E.val.toRingHom ∘ ν₀ e) := by
+        NodalForm (E.val.toRingHom ∘ a₀) (fun e => E.val.toRingHom ∘ ν₀ e) ∧
+        (∀ t : Terms d, t.val 0 = 0 → a₀ t = 0) ∧
+        (∃ eL : S.L.pt (Sp.pt E.val.toRingHom) ≃ JoiningSection.Nodes.Line, ∀ w,
+          (model a₀).incl ((m₀.hom.an _) (S.ℓ.an _ w)) =
+            PSpace.relPt (JoiningSection.Nodes.line (eL w))) ∧
+        letI := Fintype.ofFinite M.sectionJ.ι
+        let b := SFT.cart M.C (Sp.map (algebraMap K ℂ))
+        letI : Fintype (M.sectionJ.baseChange b).ι := inferInstanceAs (Fintype M.sectionJ.ι)
+        ∃ (c e : (Fin n → M.sectionJ.ι) → K)
+          (hP : (M.sectionJ.L ^ n).Generates (M.sectionJ.planeTriple c e)),
+          IsFinite (JoiningSection.planeMap hP).hom ∧
+          RowSelection.Tests (M.sectionJ.baseChange b) (algebraMap K ℂ ∘ c) (algebraMap K ℂ ∘ e) ∧
+          RowSelection.Vertical (M.sectionJ.baseChange b) (algebraMap K ℂ ∘ c)
+            (algebraMap K ℂ ∘ e) ∧
+          ∀ y : S.C.pt (Sp.pt E.val.toRingHom),
+            (model a₀).incl ((m₀.hom.an _) (S.φ.an _ y)) =
+              PSpace.relPt ((JoiningSection.planeMap
+                (M.sectionJ.baseChange_plane_generates c e b hP)).pt
+                (b.ratEquiv.symm (cM.ptEquiv' (seat_over E) y))) := by
   classical
   obtain ⟨M, hM⟩ := field_configuration X m hm hpos hne hn
   let _ := Fintype.ofFinite M.sectionJ.ι
@@ -492,7 +514,11 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
     have := JoiningSection.two_le_chartDegree hX hP b M.dim hn M.ne T Vt hc hc' hk hk'
     omega
   refine ⟨M, E, fin, S, cE, cX, cE.liftMap cX M.f, m' + 1, a₀, Iso.refl _, ν₀,
-    cE.comm_liftMap cX M.f, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e)), hdeg, hnodal⟩
+    cE.comm_liftMap cX M.f, ?_, ?_, ?_, ?_, fun e => inv_mul_cancel₀ (hwv1 (lab e)), hdeg,
+    hnodal, fun t ht => ?_, ⟨eL, fun w => ?_⟩, ?_⟩
+  · change ((yE.iso ((xE.comp bX).cast eu)).hom.hom ≫ xE.hom) ≫ bX.hom = yE.hom
+    rw [Category.assoc]
+    exact SFT.Cart.iso_hom yE ((xE.comp bX).cast eu)
   · change (SFT.Cart.base _).Comm cE (secC (cpt xP)) _
     rw [hcpt_mark xP M.P hxP]
     exact hcomm M.P
@@ -505,5 +531,15 @@ theorem PlaneSpread.of_field {K : Type} [Field K] [CharZero K] [Algebra K ℂ]
         (secL (lpt xP)) e w))) (E.val.toRingHom ∘ ν₀ e)
     rw [SFT.id_an, ContinuousMap.id_apply, hnode]
     exact hrepν e
+  · show algebraMap K E (((Polynomial.X * H).coeff (t.val 0)).coeff (t.val 2)) = 0
+    rw [ht, Polynomial.coeff_X_mul_zero, Polynomial.coeff_zero, map_zero]
+  · change (model a₀).incl ((SFT.Hom.an (𝟙 (model a₀).sft) s₀) (ℓ.an s₀ w)) = _
+    rw [SFT.id_an, ContinuousMap.id_apply]
+    exact hΦL w
+  · -- the projection is the plane map of the pointed model, read through `cE`
+    refine ⟨c, d, hP, fP, T, Vt, fun y => ?_⟩
+    change (model a₀).incl ((SFT.Hom.an (𝟙 (model a₀).sft) s₀) (φ.an s₀ y)) = _
+    rw [SFT.id_an, ContinuousMap.id_apply]
+    exact hΦC y
 
 end SectionConjecture.LogBound.PlaneAnchor.Relative
