@@ -12,7 +12,8 @@ namespace SectionConjecture.Phase2.AllHigh
 
 open AV HighProjection
 
-private theorem IsLogDisk.differentiableAt_eval {P : AbVar ℂ} {r : ℝ} {a : ℂ → P.Point ℂ}
+/-- Regular functions on the abelian variety restrict to holomorphic functions along a disk. -/
+theorem IsLogDisk.differentiableAt_eval {P : AbVar ℂ} {r : ℝ} {a : ℂ → P.Point ℂ}
     {v : ℂ → LieC P} (hd : IsLogDisk r a v) {z : ℂ} (hz : z ∈ Metric.ball 0 r)
     {b : P.sch.left.Raw} (hb : P.sch.left.RegAt (image (a z)) b) :
     DifferentiableAt ℂ (fun t ↦ (schemePt (a t)).eval b) z := by

@@ -1,3 +1,5 @@
+import SectionConjecture.Phase2.AllHigh.AxChart
+import SectionConjecture.Phase2.AllHigh.AxDiskChart
 import SectionConjecture.Phase2.AllHigh.AxDisk
 import SectionConjecture.Phase2.AllHigh.AxSmooth
 import SectionConjecture.Phase2.AllHigh.FlagDegeneration
@@ -14,11 +16,9 @@ namespace SectionConjecture.Phase2.AllHigh
 open AV HighProjection Module
 
 /-- The local constant-rank step of §3, `lem:ax-product` (`03-tangent.tex`, lines 222–228).
-This needs further decomposition. Use a logarithmic chart of the ambient power and restrict
-the linear map to the product of smooth loci. Maximality gives constant rank nearby, and
-the kernel gives a nonzero direction in the fibre. Take a small disk in this fibre with that
-initial tangent. The exponential chart and the analytic fibre chart are available in OAI
-(`AGp.isExponential` and `AnalyticRank.exists_fiber_chart`). -/
+Use the logarithmic chart of the ambient power restricted to the product of smooth
+loci. Maximality gives constant rank nearby, and the kernel gives a nonzero direction
+in the fibre. -/
 theorem exists_log_disk_of_smooth {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
     [FiniteDimensional ℂ E] {A : AbVar ℂ} (Z : Fin s → Closeds A.sch.left)
     (hZi : ∀ l, IsIrreducible (Z l : Set A.sch.left))
@@ -35,7 +35,9 @@ theorem exists_log_disk_of_smooth {s : ℕ} {E : Type*} [AddCommGroup E] [Module
       (∀ z ∈ Metric.ball (0 : ℂ) r, g (powerDifferential A s (v z)) = 0) ∧
       ∀ z ∈ Metric.ball (0 : ℂ) r, ∀ i, image (powerProjection A ℂ i (a z)) ∈
         (shift (w i)).left '' Z i := by
-  sorry
+  obtain ⟨_, x, p, a, hp, hp0, ha, hchart⟩ :=
+    exists_log_chart_of_smooth Z hZi w a₀ ha₀ hw
+  exact exists_log_disk_of_chart Z g w hmax hker x p hp hp0 a ha hchart
 
 /-- Lift the marked points to the reduced factors and restrict the codomain of `g`
 to its finite-dimensional range before applying the analytic argument. -/
