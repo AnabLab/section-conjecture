@@ -21,8 +21,7 @@ status=0
 echo ">> scripts/Check.lean"
 # With every file of the project imported, so that all of them are checked.
 mkdir -p .lake/check
-{ if [ -n "${CHECK_MODULES:-}" ]; then printf 'import %s\n' $CHECK_MODULES
-  else find SectionConjecture -name '*.lean' | LC_ALL=C sort | sed 's#\.lean$##; s#/#.#g; s#^#import #'; fi
+{ python3 scripts/project_modules.py imports
   if [ -n "${CHECK_MODULES:-}" ]; then sed '/^import SectionConjecture$/d' scripts/Check.lean
   else cat scripts/Check.lean; fi; } > .lake/check/Check.lean
 lake env lean .lake/check/Check.lean

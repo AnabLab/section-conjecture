@@ -116,7 +116,9 @@ jobs:
 
       # Before anything is compiled: the sources contain no compile-time code.
       - name: Check the sources
-        run: scripts/check-sources.sh
+        run: |
+          python3 scripts/project_modules.py validate
+          scripts/check-sources.sh
 
       - name: Test the coordination scripts
         run: python3 scripts/test_scripts.py
@@ -248,7 +250,7 @@ jobs:
           LEAN_NUM_THREADS: 2
           CHECK_MODULES: ${{ steps.plan.outputs.modules }}
         run: |
-          lake build $CHECK_MODULES
+          python3 scripts/project_modules.py build
           scripts/check.sh /tmp/part/tasks.lock \
             || { echo "::warning::These checks failed. The full build decides."; exit 0; }
           python3 scripts/light-build.py verify /tmp/main /tmp/part .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
