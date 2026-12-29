@@ -959,7 +959,7 @@ class Gate(unittest.TestCase):
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
                   mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
                   mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
-                  mock.patch.dict(gate._change, clear=True), mock.patch.object(gate, "TEAM_REVIEW", False),
+                  mock.patch.dict(gate._change, clear=True),
                   mock.patch.object(gate, "meta_code", lambda number, head: False)):
             p.start()
             self.addCleanup(p.stop)
@@ -995,18 +995,20 @@ class Gate(unittest.TestCase):
             msg["body"] = original.replace('"green"', json.dumps(value), 1)
             self.assertEqual(self.state(), state)
 
-    def test_team_review(self):
+    def test_independent_peers(self):
         self.files = ["SectionConjecture/A.lean"]
-        gate.TEAM_REVIEW = True
-        self.verdict("bob", "approve")
-        with mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "adamtopaz")):
-            self.assertEqual(gate.gate(1)[2], "awaiting an additional review by the maintainer's team")
-            with mock.patch.object(gate, "proof_only", return_value="r"):
-                self.assertEqual(self.state(), "success")
-            self.verdict("adamtopaz", "approve", "2")
+        with mock.patch.object(gate, "APPROVALS", 2):
+            self.verdict("bob", "approve")
+            self.assertEqual(gate.gate(1)[2], "awaiting 1 more independent review(s)")
+            self.verdict("own", "approve", "2")
             self.assertEqual(self.state(), "success")
-            self.verdict("adamtopaz", "block", "3")
-            self.assertEqual(self.state(), "failure")
+            self.author, self.comments = "adamtopaz", []
+            with mock.patch.object(gate, "trusted", lambda l: l in ("bob", "adamtopaz")):
+                for agent in ("w2", "w3"):
+                    self.verdict("adamtopaz", "approve", "3", reviewer=agent, author="w1")
+                self.assertEqual(self.state(), "pending")  # two agents of one account are one peer
+                self.verdict("bob", "approve", "4")
+                self.assertEqual(self.state(), "success")
 
     def test_meta_code_needs_a_review(self):
         with mock.patch.object(gate, "proof_only", return_value="r"):
