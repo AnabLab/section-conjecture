@@ -147,8 +147,6 @@ theorem adapted_cycles :
     ∃ (p : G → ℤ) (a : PencilRays r L V p), Nonempty (PencilCycles r L M m u m₀ V a) := by
   sorry
 
-variable {p : G → ℤ} (a : PencilRays r L V p)
-
 include hq hb per in
 /-- C2.12–15 of #2721 for trperiod, Lemma `lem:gen`.
 Develop the measured periods on local marked plots
@@ -158,36 +156,40 @@ part. The exterior, branch coordinates and first variation on the face do
 not depend on the free coefficients. Match to the section along the positive
 ray, using the same rational matrix over the whole germ and all logarithms.
 This needs further decomposition. -/
-theorem full_face_periods :
+theorem full_face_periods {p : G → ℤ} (a : PencilRays r L V p) :
     ∃ U : J.Pt → Matrix N N ℂ, L.P.Boundary V (Smoothing.logRows B p) U ∧ a.Limit r L V U := by
   sorry
 
-variable (c : PencilCycles r L M m u m₀ V a) (U : J.Pt → Matrix N N ℂ)
-    (lim : a.Limit r L V U)
-
-include hq hb per c lim in
+include hq hb per in
 /-- C2.13 of #2721 for trperiod, Lemma `lem:gen`.
 On a neck a waist is homologous to an integral multiple
 of a small circle. Its winding is nonzero since the corresponding row of
 the basis change is nonzero. Read the constant Laurent coefficient on that
 circle and specialize at the node. The Jacobian factor and the orientation
 give one nonzero scalar independent of the column. -/
-theorem waist_values (s : J.Mark) (i : G) :
+theorem waist_values {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (U : J.Pt → Matrix N N ℂ)
+    (lim : a.Limit r L V U) (s : J.Mark) (i : G) :
     ∃ z : ℂ, z ≠ 0 ∧ ∀ v : N → ℂ,
       (U (J.loc s) *ᵥ v) (.inl i) = z * eval ((r.face u.e).node s i)
         (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) := by
   sorry
 
-include hq hb per lim in
+include hq hb per in
 /-- C2.14–16 of #2721 for trperiod, Lemma `lem:gen`.
-Lift the normalization return in a thin tube and
-split it into exterior pieces and neck crossings. The form P dx + Q dy
+Lift the normalization return in a thin tube. Use controlled lifts of the
+same specialization class. In the fixed radial trivialization the difference
+is a fixed linear combination of waist cycles by paths.exactRows and
+logRows_spec. Apply waist_values to kill their limits. The form P dx + Q dy
 is regular on both branches. In the collar the remaining numerator vanishes
 on the central fibre, so the logarithmic contribution tends to zero. The
 joining line contributes zero by the hypothesis on P. Use the actual path
 in the collapse rows with the indicated orientation.
 This needs further decomposition. -/
-theorem return_values (s : J.Mark) (v : N → ℂ) (P Q D : FormPoly)
+theorem return_values {p : G → ℤ} (a : PencilRays r L V p)
+    (c : PencilCycles r L M m u m₀ V a) (U : J.Pt → Matrix N N ℂ)
+    (lim : a.Limit r L V U) (s : J.Mark)
+    (v : N → ℂ) (P Q D : FormPoly)
     (eq : (∑ k : N, MvPolynomial.C (v k) * (r.face u.e).col s k) =
       P * pderiv 1 ((r.face u.e).f s) - Q * pderiv 0 ((r.face u.e).f s) +
         D * (r.face u.e).f s)
@@ -195,6 +197,7 @@ theorem return_values (s : J.Mark) (v : N → ℂ) (P Q D : FormPoly)
     (U (J.loc s) *ᵥ v) (.inr t) = ((c.paths s).ret t).integral P Q := by
   sorry
 
+set_option maxHeartbeats 400000 in
 include hq hb agree per in
 /-- C2.5, C2.12–16 of #2721 for trperiod, Lemma `lem:gen`.
 The same rays and path classes give the
@@ -207,14 +210,17 @@ theorem adapted_pencil_readings :
       Nonempty (Pinched r L M m m₀ V v) ∧
       ∃ paths : ∀ s, Paths (B := B) M r.eo r.ea s ((r.face u.e).view s) p (A s),
         ∀ s, (paths s).Reads (U (J.loc s)) ((r.face u.e).f s)
-          ((r.face u.e).col s) ((r.face u.e).node s) := by
-  obtain ⟨p, a, ⟨c⟩⟩ := adapted_cycles r L hq hb M m lat u m₀ agree V per
-  obtain ⟨U, bd, lim⟩ := full_face_periods r L hq hb m lat u V per a
-  let v : PlaneChart.SectionValues L.D V (Smoothing.logRows B p) U c.A :=
-    ⟨a.ray, c.collapse, a.change, c.rows, lim⟩
-  refine ⟨p, U, c.A, v, bd, ⟨⟨c.pinch, c.matrix, c.sweeps⟩⟩, c.paths, fun s => ?_⟩
-  exact ⟨waist_values r L hq hb M m lat u m₀ V per a c U lim s,
-    return_values r L hq hb M m lat u m₀ V per a c U lim s⟩
+          ((r.face u.e).col s) ((r.face u.e).node s) :=
+  (adapted_cycles r L hq hb M m lat u m₀ agree V per).elim fun signs cycles =>
+    cycles.elim fun rays packet =>
+      packet.elim fun pins =>
+        (full_face_periods r L hq hb m lat u V per (p := signs) rays).elim fun limit hlimit =>
+          let values : PlaneChart.SectionValues L.D V (Smoothing.logRows B signs) limit pins.A :=
+            ⟨rays.ray, pins.collapse, rays.change, pins.rows, hlimit.2⟩
+          ⟨signs, limit, pins.A, values, hlimit.1, ⟨⟨pins.pinch, pins.matrix, pins.sweeps⟩⟩,
+            pins.paths, fun s =>
+              ⟨waist_values r L hq hb M m lat u m₀ V per (p := signs) rays pins limit hlimit.2 s,
+               return_values r L hq hb M m lat u m₀ V per (p := signs) rays pins limit hlimit.2 s⟩⟩
 
 end Rows
 
