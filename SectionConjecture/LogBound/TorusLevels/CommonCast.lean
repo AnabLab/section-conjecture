@@ -126,6 +126,23 @@ theorem Entries.RequestTrials.simultaneous
   exact family ν good s b ready (restrictions ν) full
 
 set_option maxHeartbeats 400000 in
+/-- Fill one family of phases with the choices made at each request. On this family
+every request reads the actual cells, with the same receiver lists. -/
+theorem Entries.RequestTrials.live
+    (h : Entries.RequestTrials v (hr := hr) (κ := κ) (i₀ := i₀) (Γ := Γ) (u := u)
+      hsel hsq alt I tails hη herr ht ψ R P₀ t₀ ok) :
+    Entries.LiveTrial v (hr := hr) hsel hsq alt I tails hη herr ht ψ R P₀ t₀ ok := by
+  obtain ⟨tests, receivers, extra, season, all⟩ :=
+    Entries.RequestTrials.simultaneous v (hr := hr) hsel hsq alt I tails hη herr ht ψ R P₀ t₀ ok h
+  refine ⟨tests, extra, season, ?_⟩
+  filter_upwards [all] with m read good s b ready restrictions full
+  choose φ reads using read good s b ready restrictions full
+  refine Entries.fixed_phase v hsel hsq alt I tails hη herr ht ψ R P₀ t₀ m s b
+    (fun c => φ c.1 c.2) (receivers m) ?_
+  intro strikes₀ j₀ small hok ρ fixed c₀ fits keys c v₀ chosen ν
+  exact reads ν (fun c => φ c.1 c.2) (fun _ => rfl) j₀ small hok ρ fixed c₀ fits keys c v₀ chosen
+
+set_option maxHeartbeats 400000 in
 /-- Choose the cast at the successful replica before taking positions or
 phases. Every copied ordinal still has the paid installation with the
 same physical reference and targets, with no good-lift restriction. -/
