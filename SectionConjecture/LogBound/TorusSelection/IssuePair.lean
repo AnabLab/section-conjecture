@@ -364,59 +364,6 @@ def IssueReplay (j i : ℕ) : Prop :=
               Controlled m₀ ins ξc refs Ce pts pk.bs pk.rc d ∧
               invoice Ce pts pk.bs pk.rc pk.ac hn d prices ∧ trial Ce pts pk.bs pk.rc pk.ac
 
-set_option maxHeartbeats 400000 in
-/-- The page check of a replayed day of a registered issue: the page of the issue,
-read from the family, with the registration transported to the day's receipt. -/
-theorem checkAssignment_of_registered (pairs : Pairs)
-    (pr : IssuePair m₀ ins columns ξc (pl := pl) (hi := hi) Ce pts (rq := rq) (alt := alt))
-    (hpr : pairs (hi := hi) Ce pts rq alt = some pr)
-    (reg : ∀ (late : refs.start j ≤ i) (ready : m₀.site.Ready q j i),
-      pr.Registered origin (refs.reference j i late ready))
-    {Tp : Prescriptions (2 * f.π.a) a.d pl.plan.Active} {ηp : ℝ} {np jp : ℕ}
-    (bs : IssuedBelts pl hi P Tp ηp Δ₁ ins.r₀ (TorusLevels.ruleCharge m₀.site.Q).value np jp
-      rq alt)
-    (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs)
-    (same : pairPhysical m₀ ins ξc refs Ce pts bs rc ac = pr.pair) :
-    checkAssignment m₀ ins columns ξc refs (bookOf m₀ ins columns ξc pairs) origin
-      Ce pts bs rc ac := by
-  obtain ⟨page, pair⟩ := pr
-  subst same
-  have r := reg rc.late.down rc.ready.down
-  refine ⟨page, ?_, r.1, r.2.1, fun l m => ?_, fun l m => ?_⟩
-  · show Option.map _ (pairs (hi := hi) Ce pts rq alt) = _
-    rw [hpr]
-    rfl
-  · exact Eq.subst (motive := fun x => (refs.reference j i rc.late.down rc.ready.down).TableAt
-      (v := bs.v) rc.sources (rc.registered.arc l x))
-      ((rc.order.arc l).symm_apply_apply m) (r.2.2.1 l (rc.order.arc l m))
-  · exact Eq.subst (motive := fun x => (refs.reference j i rc.late.down rc.ready.down).TableAt
-      (v := bs.v) rc.sources (rc.registered.common l x))
-      ((rc.order.common l).symm_apply_apply m) (r.2.2.2 l (rc.order.common l m))
-
-set_option maxHeartbeats 400000 in
-/-- **The H issue from the issues and their replay** (trchoice 371–425, trmark
-298–332). Take a family of issues which has a registered issue with the inputs `Inputs`
-at every admitted stage, and the replay of every issue with these inputs. Then `IssueAt`
-holds for the page assignment read from the issues, with the physical issue of each
-issue, and the installation test is the page assignment together with the trial test. -/
-theorem issueAt_of_pairs (pairs : Pairs) {j i : ℕ}
-    (admitted : IssueAdmitted m₀ ins columns ξc refs origin Inputs pairs j i)
-    (replay : IssueReplay m₀ ins columns ξc refs lifts invoice trial Inputs j i) :
-    IssueAt m₀ ins ξc refs lifts (checkedAssignment m₀ ins columns ξc refs origin trial pairs)
-      invoice j i := by
-  intro w₀ G₁ b packet prepared hi stage accurate P Ce pts spread T
-  choose pr hpr reg inp using admitted w₀ G₁ b packet prepared hi stage accurate P Ce pts
-  refine ⟨fun ν alt => (pr ν alt).pair.toPhysicalIssue, fun j₀ ν alt => ?_⟩
-  obtain ⟨d, prices, tail⟩ :=
-    replay w₀ G₁ b packet prepared hi stage accurate P Ce pts j₀ ν alt (pr ν alt) (inp ν alt)
-  refine ⟨d, prices, tail.mono fun n day hn => ?_⟩
-  obtain ⟨pk, ctrl, bill, tri⟩ := day hn
-  exact ⟨pk.bs, pk.rc, pk.ac,
-    ⟨checkAssignment_of_registered (pairs := pairs) (pr := pr ν alt) (hpr := hpr ν alt)
-      (reg := reg ν alt) (bs := pk.bs) (rc := pk.rc) (ac := pk.ac) (same := pk.same) ..,
-      tri⟩,
-    congrArg PhysicalPair.toPhysicalIssue pk.same, ctrl, bill⟩
-
 end HReading
 end Coverage
 end

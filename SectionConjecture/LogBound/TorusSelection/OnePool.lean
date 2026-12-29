@@ -191,7 +191,7 @@ theorem BothLists.issue_ink (h : M.BothLists menu floor probe d) :
         Nonempty (M.OriginInk B menu.depth d i χ) := by
   cases h with
   | book c clock T paid large ranks width covered =>
-    exact ⟨c, clock, ⟨T, rfl⟩, rfl, fun _ => rfl, PaidPool.at_origin covered⟩
+    exact ⟨c, clock, ⟨T, rfl⟩, rfl, fun _ => rfl, PaidPool.at_origin _ covered⟩
 
 end ModelCert
 end Coverage

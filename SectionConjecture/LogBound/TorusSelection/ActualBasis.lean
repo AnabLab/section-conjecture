@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusSelection.AtEntry
+import SectionConjecture.LogBound.TorusSelection.OnePool
 import SectionConjecture.LogBound.TorusSelection.RootRegistration
 
 /-!
@@ -227,6 +228,7 @@ local notation "ticket₁" root:max =>
   refs.reference j i root.receipt.late.down root.receipt.ready.down
 
 variable (origin : PageOrigin (F := F) ins columns) (atEntry : EntryTest m₀ ins columns ξc)
+  (menu : PriceMenu q)
 
 set_option genInjectivity false in
 set_option genSizeOfSpec false in
@@ -275,6 +277,43 @@ structure RootChoice where
     root.belts.axes.dep.auxiliary = root.belts.axes.dep.Sm ∧
     root.belts.axes.dep.deep = root.belts.axes.dep.delta)
 
+set_option maxHeartbeats 400000 in
+/-- The price list of a booked certificate and clock (`BothLists.issue_ink`,
+`TorusSelection/OnePool.lean`). -/
+abbrev bookedList (c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar)
+    (clock : ClockBound (F := F) c menu.list) : PriceList q menu.frames menu.scalar :=
+  m₀.onProduct c menu.list menu.depth clock m₀.seed_discs.choose
+    m₀.seed_discs.choose_spec.1
+
+set_option genInjectivity false in
+set_option genSizeOfSpec false in
+set_option maxHeartbeats 400000 in
+/-- **The booked pool of the stage** (`BothLists.issue_ink`,
+`TorusSelection/OnePool.lean`), fixed before the root: the certificate and clock of
+the book, whose listed inputs are `ins` (so the whole certificate is retained, not
+only its count), the same count, the rates of the one tariff at every band, and one
+origin ink at `i` and `χ`, whose pool pays the scalar program. -/
+structure BookedInk (i : ℕ) where
+  /-- The booked certificate. -/
+  c : PriceCert v (SourceTerms.of_frames z menu.frames 6) menu.scalar
+  /-- Its clock. -/
+  clock : ClockBound (F := F) c menu.list
+  /-- The ordinary heights of the listing. -/
+  T₀ : ℕ → ℝ
+  /-- The listed inputs of the booked certificate are `ins`. -/
+  listed : PLift ((⟨_, _, c, m₀.listed (bookedList m₀ menu c clock) c T₀⟩ :
+    Σ s : SourceTerms, Σ t : ScalarFormats, Σ b : PriceCert v s t, PriceInputs q b) =
+      ⟨_, _, cert, ins⟩)
+  /-- The same count. -/
+  count : PLift (c.quote.reservation.count = cert.quote.reservation.count)
+  /-- The rates of `ins` are those of the one tariff. -/
+  rates : PLift (∀ j, ins.rates j =
+    (m₀.wireTariff (bookedList m₀ menu c clock) v j).table.rates)
+  /-- The embedding of the origin ink. -/
+  χ : k →+* qbar
+  /-- The origin ink. -/
+  ink : m₀.OriginInk (bookedList m₀ menu c clock) menu.depth ins i χ
+
 set_option genInjectivity false in
 set_option genSizeOfSpec false in
 set_option maxHeartbeats 400000 in
@@ -285,7 +324,8 @@ witnesses (`RootChoice`), the replay basis of the issue, its fee quote
 terminal estimate of the stage), the entry test (at the stage: worker-1's
 `Booking`, with both forms, the width, the sources and their support, visits,
 tests, room, band and the two fee clauses `InkPaid`, `ReservedBills`), and the
-costs of the label terms (`geometryWith`: actual rates, pool, tariff). -/
+costs of the label terms (`geometryWith`: actual rates, pool, tariff), and the booked
+pool (`BookedInk`) whose pool and tariff these are. -/
 structure StageIssue extends RootChoice m₀ ins columns ξc refs origin (pb := pb) (hi := hi)
     (Ce := Ce) (pts := pts) (ν := ν) (alt := alt) where
   /-- The replay basis of the issue. -/
@@ -297,6 +337,13 @@ structure StageIssue extends RootChoice m₀ ins columns ξc refs origin (pb := 
   /-- The costs of the label terms. -/
   costs : PLift ((issueOf m₀ ins columns ξc refs page root).geometryWith basis.extra
     basis.terms 0 0)
+  /-- The booked pool (`BothLists.issue_ink`). -/
+  booked : BookedInk m₀ ins menu i
+  /-- The scalar program of the issue uses the booked pool. -/
+  pool : PLift ((issueOf m₀ ins columns ξc refs page root).pair.scalar.P = booked.ink.pool)
+  /-- The tariff of every label is the one tariff of the booked list at `j`. -/
+  tariff : PLift (∀ lab, (basis.terms lab).tariff =
+    m₀.wireTariff (bookedList m₀ menu booked.c booked.clock) v j)
 
 set_option maxHeartbeats 400000 in
 /-- At every admitted packet there is the witness of the issue for every
@@ -312,18 +359,18 @@ def StageIssues (j i : ℕ) : Prop :=
         m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
         (SeedFrames.bottomProduct F.frames 1).val),
     ∀ (ν : Request (2 * f.π.a) a.d) (alt : b.plan.Active),
-      Nonempty (StageIssue m₀ ins columns ξc refs origin atEntry (pb := b) (hi := hi)
+      Nonempty (StageIssue m₀ ins columns ξc refs origin atEntry menu (pb := b) (hi := hi)
         (Ce := Ce) (pts := pts) (ν := ν) (alt := alt))
 
 section
 
-variable {origin atEntry}
+variable {origin atEntry menu}
 
 set_option maxHeartbeats 400000 in
 /-- **G1 (registration).** The issue of the witness is registered at the
 origin and at every reference of the stage. -/
 theorem registered_of_issue
-    (s : StageIssue m₀ ins columns ξc refs origin atEntry (pb := pb) (hi := hi)
+    (s : StageIssue m₀ ins columns ξc refs origin atEntry menu (pb := pb) (hi := hi)
       (Ce := Ce) (pts := pts) (ν := ν) (alt := alt))
     (late : refs.start j ≤ i) (ready : m₀.site.Ready q j i) :
     (issueOf m₀ ins columns ξc refs s.page s.root).Registered origin
@@ -404,7 +451,8 @@ end
 set_option maxHeartbeats 400000 in
 /-- The stamped book can issue wherever the witnesses exist: the issue of the
 witness with the stamp of its basis. -/
-theorem can_issue_of_stage {j i : ℕ} (h : StageIssues m₀ ins columns ξc refs origin atEntry j i) :
+theorem can_issue_of_stage {j i : ℕ}
+    (h : StageIssues m₀ ins columns ξc refs origin atEntry menu j i) :
     CanIssue m₀ ins columns ξc refs origin (fromEntry m₀ ins columns ξc atEntry) j i := by
   intro w₀ G₁ b packet prepared hi active accurate P Ce pts ν alt
   refine (h w₀ G₁ b packet prepared hi active accurate P Ce pts ν alt).elim fun s => ?_
