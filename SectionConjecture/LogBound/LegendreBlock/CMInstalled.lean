@@ -47,7 +47,7 @@ private theorem radial {ι : Type} [Finite ι] (B : BoundaryPair E ι) (x : B.D.
   have lim : Tendsto Puiseux.q high (𝓝 0) :=
     (tendsto_q.mono_right nhdsWithin_le_nhds).congr fun z => q_eq_exp z
   obtain ⟨z, hz⟩ := (lim.eventually (Metric.ball_mem_nhds _ εpos)).exists
-  rw [Metric.mem_ball, dist_zero_right] at hz
+  rw [dist_zero_right] at hz
   let w (i : I) : ℂ := (i : ℝ) * Puiseux.q z
   have cw : Continuous w := (Complex.continuous_ofReal.comp continuous_subtype_val).mul
     continuous_const
