@@ -19,15 +19,18 @@ live plan as a definition, not an existence statement:
   arrows are built from the reference ticket `u₀`, chosen before the diagram (worker-1);
 * `Single := Aux ⊕ Roots`: the auxiliary columns at ordinary vertices
   (`SpreadIncidence.ofTipColumn`) and the cusp roots (`SpreadIncidence.ofCuspRoot`), each with
-  its vertex. The plan has no index for these yet: they are given as finite families.
+  its vertex. The plan has no index for these: they are given as finite families. The tables
+  of the registered reference (`TableAt`, #5391) supply them: for each `z : B₀ × Fin v.N`,
+  `RootAt` gives a cusp root (`Roots := B₀ × Fin v.N`) and `ColumnAt` a tip column for each
+  `k : ι₀ z.1` (`Aux := Σ z, ι₀ z.1`).
 
-Coverage, by construction (`planDiagram_arrow`, `planDiagram_hot`, `planDiagram_single`): every
-arrow of the plan, the last arrow and every fuel occurrence has an index. The instruction of the
-diagram (`HDiagram.normalizes`) normalizes every central arrow and every hot block
-(`HDiagram.arrow_normal`, `HDiagram.hot_normal`); normalized arrows give `PlanNormal`, the premise
-of (S1) (`planNormal_of_arrows`); a normalized
-hot block gives the clause `openings` of `ticketGraph_eq` at its occurrence
-(`planTicketAt_openings`, from `Plan.openings_iff` and `opening_of_frameChange`).
+Coverage, by construction (`planDiagram_arrow`, `planDiagram_hot`): every arrow of the plan, the
+last arrow and every fuel occurrence has an index. The instruction of the diagram
+(`HDiagram.normalizes`) normalizes every central arrow and every hot block
+(`HDiagram.arrow_normal`, `HDiagram.hot_normal`). Normalized arrows give `PlanNormal`, the premise
+of (S1) (`planNormal_of_arrows`). A normalized hot block gives the clause `openings` of
+`ticketGraph_eq` at its occurrence (`planTicketAt_openings`, from `Plan.openings_iff` and
+`opening_of_frameChange`).
 
 The results are `def`s rather than `theorem`s, as in `PlanArrows`: writing the `.olean` scans the
 type of every public theorem, and this context is long.
