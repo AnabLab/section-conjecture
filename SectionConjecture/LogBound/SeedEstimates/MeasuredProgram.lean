@@ -123,13 +123,14 @@ theorem read_issued_spins
     rw [‡(level_move b) j₀ scale m.huge_k]
     exact Limited.map_real realEmbed _
   have song (l : ★Spin) : spinSong (A := fun i => (a i).c.fuel.A) W g ℓ i (ν, l) =
-      ☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
-        ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) := by
+      (☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
+        ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) :
+          ★(BlockStates n R ☆((a i).c.fuel.A))) := by
     unfold spinSong atSong
     transfer +merge
     rfl
   have notes : (fun l : ★Spin => out (spinSong (A := fun i => (a i).c.fuel.A) W g ℓ i (ν, l))) =
-      fun l : ★Spin => inputs (a := arena) v' e' ☆(GridInputs.cap.width)
+      fun l : ★Spin => inputs (a := ☆((a i).c.fuel.A)) v' e' ☆(GridInputs.cap.width)
         ☆(directNotes (A := fun t => (a t).c.fuel.A) (R := fun _ => R) W g i ν
           ⬡(☆(swirl ((ℓ i).S true) l)) ⬡(☆(rootAngle (ℓ i) l))) := by
     funext l
