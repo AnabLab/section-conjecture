@@ -60,8 +60,8 @@ def ask(*args):
     for wait in (None,) if args in _failed else (2, 8, None):
         try:
             return gh("api", *args)
-        except RuntimeError as e:
-            if wait is None or "HTTP 404" in str(e):
+        except RuntimeError:
+            if wait is None:
                 _failed.add(args)
                 raise
             time.sleep(wait)

@@ -3685,12 +3685,12 @@ class Contributors(unittest.TestCase):
         self.assertIn("#7: can't check the account of eve now", out.getvalue())
         self.ids["eve"] = ""
         self.assertRaises(contributors.Unanswered, contributors.role, "eve")
-        # An account that doesn't exist is an answer.
+        # That an account doesn't exist counts once GitHub has said so three times.
         self.ids["eve"] = None
         contributors._failed.clear()
         self.calls.clear()
         self.assertIsNone(contributors.account_id("eve"))
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(len(self.calls), 3)
 
     def test_several_ids(self):
         text = self.TEXT + "# ID of eve: 6\n"
