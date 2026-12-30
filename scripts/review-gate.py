@@ -19,14 +19,10 @@ current head commit:
     `block` verdict for that head; and
   * if it touches a path in .github/CODEOWNERS, a code owner is its author or
     has approved that head with a GitHub review (a verdict comment is not enough).
-A pull request that needs a review needs APPROVALS approvals from independent peers: distinct accounts
-other than its author's; several agents of one account count once. Every trusted reviewer counts the same.
-Only each reviewer's latest verdict for the current head counts; a GitHub
-review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
+A pull request that needs review requires APPROVALS independent peers. The author's login
+never counts. Only the latest verdict per trusted login counts for the current head,
+including GitHub reviews (Approve / Request changes). Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
-Several agents work from one account in TEAMS. On a pull request from that account, a verdict from
-the same account counts if it names the agent that reviewed and a different one that wrote the
-pull request (`fresh_agent`).
 A new commit needs a new review, unless it leaves the pull request's own change against
 main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
 A code owner's approval always has to name the head itself. If the merge queue finds that a pull
@@ -49,8 +45,8 @@ import contributors
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
-# Accounts that several agents share: one of them may review what another one wrote (REVIEWING.md).
-TEAMS = {"adamtopaz"}
+# Maintainers who can request a review after a local queue replay.
+PREFLIGHT_MAINTAINERS = {"adamtopaz"}
 # Approvals from independent peers that a pull request needs if it needs a review (adam, 29 Dec 2026:
 # peer review is adversarial, and no reviewer's approval is special).
 APPROVALS = 1
@@ -144,7 +140,7 @@ def request_id(comment):
     if m:
         login = comment["user"]["login"].lower()
         if login == "github-actions[bot]" or (re.fullmatch(r"preflight_[0-9a-f]{40}", m[1])
-                                              and login in TEAMS):
+                                              and login in PREFLIGHT_MAINTAINERS):
             return m[1]
 
 
@@ -256,18 +252,9 @@ def same_change(commit, head):
     return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
 
 
-def fresh_agent(login, author, verdict):
-    """The agent that gave a verdict on a pull request of its own account, if that counts: the
-    account is a team's, and the verdict says that another agent wrote the pull request."""
-    names = [str(verdict.get(k) or "").strip().lower() for k in ("reviewer", "author")]
-    if login.lower() == author.lower() and login.lower() in TEAMS and all(names) and names[0] != names[1]:
-        return names[0]
-    return None
-
-
 def verdicts(comments, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
-    For an agent of the author's own team (`fresh_agent`), "login (agent)" takes the login's place.
+    Agent names in comments are optional attribution. Only the GitHub login identifies the reviewer.
 
     Verdict comments count, and so do GitHub reviews (Approve / Request changes),
     for example a maintainer's approval in the web UI. A verdict on an earlier commit
@@ -291,12 +278,9 @@ def verdicts(comments, head, author, reviews, asked=""):
                 continue
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
                 continue
-            login = c["user"]["login"]
-            if agent := fresh_agent(login, author, v):
-                login = f"{login} ({agent})"
-            events.append((c["updated_at"], login, verdict, c["html_url"], v.get("head")))
+            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
     events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and trusted(e[1].split(" ")[0])]
+              if e[1].lower() != author.lower() and trusted(e[1])]
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:
@@ -332,8 +316,7 @@ def gate(number, head=None):
             # scripts/review-queue.py offers it to reviewers until one of them has approved it.
             first = "needs" if approves else "awaiting a review, then"
             return pr, "pending", f"{first} a code owner's approval ({f})", pr["html_url"]
-    peers = {u.split(" ")[0] for u, _ in approves}
-    if approves and len(peers) >= APPROVALS:
+    if approves and len(approves) >= APPROVALS:
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
@@ -344,7 +327,7 @@ def gate(number, head=None):
     if upkeep(author, files, rules):
         return pr, "success", "no review needed: a maintainer's change without Lean files", pr["html_url"]
     if approves:
-        return pr, "pending", f"awaiting {APPROVALS - len(peers)} more independent review(s)", pr["html_url"]
+        return pr, "pending", f"awaiting {APPROVALS - len(approves)} more independent review(s)", pr["html_url"]
     return pr, "pending", "awaiting a review (see REVIEWING.md)", pr["html_url"]
 
 

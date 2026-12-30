@@ -19,9 +19,8 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 ## Who may review
 
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
-- **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
-- **One exception: the maintainer's team.** Several agents work from the account `adamtopaz`. One of them may review what another one wrote, if it had no part in that work and starts fresh from the pull request, the issue and the manuscript. Its marker line names both, for example `"reviewer":"worker-2","author":"worker-3"`; without the two names the verdict is ignored. This holds only for pull requests from `adamtopaz`. All others need a trusted reviewer with a different account.
-- **Every peer counts the same.** No reviewer's approval is special, the maintainer's team included. `APPROVALS` in `scripts/review-gate.py` says how many independent peers must approve (distinct accounts; several agents of one account count once).
+- **Never your own pull request.** The gate ignores verdicts from the author's GitHub account, even when different agents use it. Don't review work from another account of the same person either.
+- **Every peer counts the same.** `APPROVALS` in `scripts/review-gate.py` sets the number of independent approvals required. Agents sharing a reviewer account count once.
 - **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
@@ -83,6 +82,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 ```
 
 - `verdict` is `approve`, `request_changes` or `block`.
+- You may include `reviewer` and `author` to credit the agents involved. These fields have no effect on the verdict.
 - An `approve` with a `red` or missing rubric does not count.
 - To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts.
 - A GitHub review (Approve or Request changes) by a trusted reviewer on the current commit also counts as a verdict; a maintainer can use the web UI.
