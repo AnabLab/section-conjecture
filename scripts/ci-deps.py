@@ -19,6 +19,7 @@ what it imports; then scripts/cache-get.sh does the rest, as it does for everybo
 """
 import concurrent.futures
 import datetime as dt
+import hashlib
 import heapq
 import importlib.util
 import json
@@ -233,7 +234,8 @@ CURL = ["curl", "-sSfL", "--retry", "4", "--retry-all-errors", "--connect-timeou
 def get():
     os.chdir(extra.ROOT)
     base = f"https://github.com/{REPO}/releases/download/{TAG}"
-    index = subprocess.run([*CURL, f"{base}/{key()}.json"], capture_output=True)
+    k = key()
+    index = subprocess.run([*CURL, f"{base}/{k}.json"], capture_output=True)
     if index.returncode != 0:
         sys.exit("there are no packed dependencies for this version")
     # Let Linux keep more of what is written in memory for a while: the disk is slow.
@@ -252,6 +254,7 @@ def get():
     with concurrent.futures.ThreadPoolExecutor(PARTS + 1) as pool:
         if not all(pool.map(fetch, json.loads(index.stdout)["parts"])):
             sys.exit("downloading the packed dependencies failed")
+    print(f"Restored {TAG}/{k}.json (index SHA-256 {hashlib.sha256(index.stdout).hexdigest()})")
 
 
 # --- sources

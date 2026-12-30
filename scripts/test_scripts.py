@@ -107,12 +107,70 @@ class CleanBuild(unittest.TestCase):
             c.execute(batches, "wave1", "1", False)
             prepare.assert_called_once_with({})
             run.assert_called_once_with(["lake", "build", "+B", "+D"])
+            traces = c.BUILD / "lib/lean"
+            traces.mkdir(parents=True)
+            for name in graph:
+                (traces / f"{name}.trace").touch()
             c.execute(batches, "finish", "0", False)
             prepare.assert_called_with({"wave1-0": ["A", "C"], "wave1-1": ["B", "D"], "wave2-0": ["E"]})
             run.assert_called_with(["lake", "build"])
             collect.assert_called_with(sorted(graph), True)
         with self.assertRaises(c.graphlib.CycleError):
             c.plan({"A": ["B"], "B": ["A"]})
+
+    def test_imports_complete_before_use(self):
+        graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"],
+                 "E": ["C", "D"], "F": ["D"], "G": ["E", "F"]}
+        for budget in (1, 20):
+            batches = self.clean.plan(graph, budget)
+            done = set()
+            for wave in range(1, self.clean.WAVES + 1):
+                current = set()
+                for slot in (0, 1):
+                    batch = batches[f"wave{wave}-{slot}"]
+                    for name in batch:
+                        self.assertNotIn(name, done | current)
+                        self.assertLessEqual(set(graph[name]) & graph.keys(), done | set(batch))
+                        current.add(name)
+                done.update(current)
+            self.assertEqual(done, set(graph))
+            # Even with space left, E needs both workers' checkpoints.
+            self.assertNotIn("E", batches["wave1-0"] + batches["wave1-1"])
+
+    def test_workflow_waves(self):
+        workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
+        waves = re.findall(r"^  wave(\d+):$", workflow, re.MULTILINE)
+        self.assertEqual(list(map(int, waves)), list(range(1, self.clean.WAVES + 1)))
+        needs = re.findall(r"^    needs: wave(\d+)$", workflow, re.MULTILINE)
+        self.assertEqual(needs, waves)
+
+    def test_failed_build_never_collected(self):
+        c = self.clean
+        with mock.patch.object(c, "queue_first"), mock.patch.object(subprocess, "Popen") as start, \
+                mock.patch.object(c, "collect") as collect:
+            child = start.return_value.__enter__.return_value
+            child.wait.return_value = 1
+            for wave in ("wave1", "finish"):
+                with self.assertRaisesRegex(SystemExit, "lake failed"):
+                    c.execute({wave + "-0": ["A"]}, wave, "0", False)
+            collect.assert_not_called()
+
+    def test_recompiled_imports_never_collected(self):
+        c = self.clean
+        a = c.BUILD / "lib/lean/Project/A.trace"
+        a.parent.mkdir(parents=True)
+        a.touch()
+        os.utime(a, (1, 1))
+        batches = {"wave1-0": ["Project.A"], "wave2-1": ["B"], "finish-0": ["Project.A", "B"]}
+        with mock.patch.object(c, "prepare"), mock.patch.object(c, "monitored") as run, \
+                mock.patch.object(c.time, "time_ns", return_value=2_000_000_000), \
+                mock.patch.object(c, "collect") as collect:
+            c.execute(batches, "wave2", "1", False)
+            collect.assert_called_once_with(["B"], False)
+            run.side_effect = lambda command: os.utime(a, (3, 3))
+            with self.assertRaisesRegex(SystemExit, "Project.A"):
+                c.execute(batches, "wave2", "1", False)
+            collect.assert_called_once()
 
     def test_queue_priority(self):
         c = self.clean
@@ -130,7 +188,7 @@ class CleanBuild(unittest.TestCase):
             child = start.return_value.__enter__.return_value
             child.pid, child.poll.return_value = 77, None
             def waited(timeout):
-                if timeout == 90:
+                if timeout == 300:
                     job["status"] = "queued"
                     raise subprocess.TimeoutExpired("lake", timeout)
             child.wait.side_effect = waited
@@ -140,6 +198,42 @@ class CleanBuild(unittest.TestCase):
             stop.assert_called_once_with(77, c.signal.SIGTERM)
             job["created_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
             c.queue_first()
+
+    def test_poll_budget_and_outage(self):
+        c = self.clean
+        runs = [{"id": i, "created_at": "2020-01-01T00:00:00Z"} for i in range(35)]
+        with mock.patch.object(c, "api") as api, mock.patch.object(subprocess, "Popen") as start:
+            api.side_effect = [{"total_count": 0, "workflow_runs": []},
+                               {"total_count": 35, "workflow_runs": runs},
+                               *[{"total_count": 0, "jobs": []}] * 5, subprocess.TimeoutExpired("gh", 30)]
+            child = start.return_value.__enter__.return_value
+            child.wait.side_effect = [subprocess.TimeoutExpired("lake", 300), 0]
+            c.monitored(["lake", "build"])
+            self.assertEqual(api.call_count, 8)
+            self.assertEqual(child.wait.call_args_list, [mock.call(timeout=300)] * 2)
+
+    def test_retry_artifact_requests(self):
+        c = self.clean
+        archive = pathlib.Path("part.zip")
+
+        def download(path, out):
+            if api.call_count == 1:
+                out.write(b"partial")
+                raise subprocess.TimeoutExpired("gh", 300)
+            out.write(b"ok")
+
+        with mock.patch.object(c, "api") as api, mock.patch.object(c.time, "sleep"):
+            api.side_effect = [subprocess.CalledProcessError(1, "gh"), {"artifacts": []}]
+            self.assertEqual(c.artifact_api("list"), {"artifacts": []})
+            api.reset_mock()
+            api.side_effect = download
+            c.artifact_api("zip", archive)
+            self.assertEqual(archive.read_bytes(), b"ok")
+            api.reset_mock()
+            api.side_effect = subprocess.TimeoutExpired("gh", 30)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                c.artifact_api("list")
+            self.assertEqual(api.call_count, 4)
 
     def archive(self, module, number, extra=None):
         c = self.clean
@@ -214,7 +308,8 @@ class CleanBuild(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.validate(dict.fromkeys(c.paths(["A"])[1], c.GIB + 1), ["A"])
         with self.assertRaises(ValueError):
-            c.validate(dict.fromkeys(c.paths(["A"])[1], 10), ["A"], limit=39)
+            modules = list("ABCDEFG")
+            c.validate(dict.fromkeys(c.paths(modules)[1], c.GIB), modules)
 
 
 class FirstFile(unittest.TestCase):
