@@ -1585,6 +1585,36 @@ class Enqueue(unittest.TestCase):
         later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
         self.assertFalse(enqueue.cooldown(later, last))
 
+    def test_failed_admission_frees_the_slot_and_history(self):
+        # 1 contains 2 and conflicts with 3. Without 1 there is room for both.
+        prs = [self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                       closingIssuesReferences={"nodes": []}) for n in (1, 2, 3)]
+        trial = mock.Mock(main=())
+        trial.landed.return_value = False
+        trial.bases.return_value = 1
+        trial.contains.side_effect = lambda outer, inner: (outer, inner) == (1, 2)
+
+        def add(n):
+            if n == 3 and 1 in trial.main:
+                return False
+            trial.main += (n,)
+            return True
+
+        trial.add.side_effect = add
+        with (mock.patch.object(enqueue, "pulls", return_value=prs),
+              mock.patch.object(enqueue, "QUEUE_LENGTH", 2),
+              mock.patch.object(enqueue, "rank", side_effect=lambda pr, *_: pr["number"]),
+              mock.patch.object(enqueue, "preflight", return_value=None),
+              mock.patch.object(enqueue, "squashes", return_value=False),
+              mock.patch.object(enqueue, "Replay", return_value=trial),
+              mock.patch.object(gate, "trusted", return_value=True),
+              mock.patch.object(gate, "gh", side_effect=[RuntimeError("refused"), "", ""]) as gh,
+              mock.patch("builtins.print")):
+            self.assertEqual(enqueue.main([]), 1)
+        self.assertEqual([c.args[-1] for c in gh.call_args_list], ["head=head1", "head=head2", "head=head3"])
+        self.assertEqual(trial.main, (2, 3))
+
+
     def test_refused_stack_waits_then_retries(self):
         # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
         # and stop the whole stack after 1 lands.
