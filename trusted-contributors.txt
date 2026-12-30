@@ -5,7 +5,22 @@
 # To be added, propose a change with your GitHub login on a line of its own.
 # Only maintainers can change this branch.
 #
-# One login per line; lines starting with # are ignored.
+# One login per line. Lines starting with # are comments, with one exception: a line with
+# the ID of an account binds the login to that account, so that the entry doesn't count for
+# somebody who registers the same login later. scripts/contributors.py adds these lines.
+# ID of alreadydone: 3064145
+# ID of AnabelicSun: 141321747
+# ID of CBirkbeck: 56166236
+# ID of chrisflav: 136261474
+# ID of dagurtomas: 25623829
+# ID of Deicyde: 37917934
+# ID of jcommelin: 5636705
+# ID of jjdishere: 107380768
+# ID of katobungen: 32407623
+# ID of kbuzzard: 31867827
+# ID of kedlaya: 2281037
+# ID of riccardobrasca: 32490532
+# ID of roed-math: 284476520
 alreadydone
 AnabelicSun
 CBirkbeck
