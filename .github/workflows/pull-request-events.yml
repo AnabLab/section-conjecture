@@ -1,0 +1,20 @@
+name: Pull request events
+run-name: Request a Maintenance run
+
+# Maintenance on main listens for the request. GitHub has also sent that event
+# for fork runs waiting for approval. The schedule backs up missed events.
+# Keep this signal independent of the contents of the pull request.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Maintenance requested"
