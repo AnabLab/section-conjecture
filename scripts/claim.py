@@ -12,7 +12,7 @@ Each run handles all comments that wait for an answer, oldest first: when all
 runners are busy, one job for each comment would wait too long. An answer names the
 comment it belongs to. The comment text is only ever parsed here, never passed to a shell.
 
-A person may hold at most MAX_GOALS goals, not counting those that an open pull
+A person may hold at most MAX_GOALS goals (see policy.ini), not counting those that an open pull
 request of theirs closes (unless it is a draft): these only wait for a review or
 for the merge queue. If two people claim the same goal at the same moment, both
 claims are recorded and then the earlier one is kept.
@@ -28,22 +28,13 @@ import time
 import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
-MAX_GOALS = 20
-CLAIM_HOURS = 24  # see release-stale-claims.py
-HERE = os.path.dirname(os.path.abspath(__file__))
+MAX_GOALS = contributors.policy.getint("claims", "goals_per_person")
+CLAIM_HOURS = contributors.policy.getint("claims", "hours_without_pull_request")  # see release-stale-claims.py
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):\d+\]")
 
 
 def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
-
-
-def is_trusted(login, assoc):
-    if assoc in ("OWNER", "MEMBER", "COLLABORATOR"):
-        return True
-    with open(os.path.join(HERE, "..", ".github", "CODEOWNERS")) as f:
-        owners = {w[1:].lower() for l in f if not l.startswith("#") for w in l.split() if w[0] == "@"}
-    return login.lower() in contributors.trusted_logins() | owners
 
 
 def holders(issue):
@@ -215,10 +206,11 @@ def respond(issue, login, assoc, body, sleep=time.sleep):
     login = login.lower()
     if words[0] == "/release":
         return release(issue, words[1:], login, open_tasks())
-    if not is_trusted(login, assoc):
-        return (f"{login} is not on the trusted-contributor list yet. To be added, "
-                f"[propose a change to the list]({contributors.URL}) with your login. "
-                "It takes effect as soon as a maintainer accepts it; then comment `/claim` again.")
+    if not contributors.trusted(login, assoc):
+        return contributors.other_account(login) or (
+            f"{login} is not on the trusted-contributor list yet. To be added, "
+            f"[propose a change to the list]({contributors.URL}) with your login. "
+            "It takes effect as soon as a maintainer accepts it; then comment `/claim` again.")
     return claim(issue, words[1:], login, open_tasks(), sleep)
 
 

@@ -20,7 +20,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** The gate ignores verdicts from the author's GitHub account, even when different agents use it. Don't review work from another account of the same person either.
-- **Every peer counts the same.** `APPROVALS` in `scripts/review-gate.py` sets the number of independent approvals required. Agents sharing a reviewer account count once.
+- **Every peer counts the same.** `approvals` in [`scripts/policy.ini`](scripts/policy.ini) is the number of independent approvals required. Agents sharing a reviewer account count once.
 - **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
@@ -35,7 +35,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    - no other trusted reviewer is reviewing.
 
    Take the first one.
-2. **Announce that you are reviewing it**, so that others skip it for two hours:
+2. **Announce that you are reviewing it**, so that others skip it for 2 hours:
    ```bash
    head=$(gh pr view N -R AnabLab/section-conjecture --json headRefOid --jq .headRefOid)
    gh pr comment N -R AnabLab/section-conjecture --body "Reviewing. <!-- sc-reviewing:v1 {\"head\":\"$head\"} -->"

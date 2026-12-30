@@ -4,9 +4,9 @@
 A goal that nobody holds is claimed for the author of an active pull request that
 says `closes #N`, so that nobody else starts on it.
 
-A claim lapses 24 hours after it was made unless an open pull request by the
-claimant mentions the issue. A draft keeps it for 48 hours after its last
-update, a pull request that is ready for 7 days (it may be waiting for others).
+A claim lapses if no open pull request by the claimant mentions the issue in time. A
+draft keeps it for a while after its last update, a pull request that is ready for
+longer (it may be waiting for others). The numbers of hours are in policy.ini.
 Needs `gh` authenticated with permission to write issues.
 """
 import datetime as dt
@@ -17,11 +17,12 @@ import re
 import subprocess
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
-DRAFT_HOURS, READY_HOURS = 48, 168
 _spec = importlib.util.spec_from_file_location(
     "claim", os.path.join(os.path.dirname(os.path.abspath(__file__)), "claim.py"))
 claim = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(claim)
+DRAFT_HOURS = claim.contributors.policy.getint("claims", "hours_with_draft")
+READY_HOURS = claim.contributors.policy.getint("claims", "hours_with_ready_pull_request")
 
 
 def gh(*args):
@@ -67,16 +68,22 @@ def unclaimed(prs, tasks, trusted, now):
         login = p["author"]["login"].lower()
         for n in map(int, CLOSES.findall(p["body"] or "")):
             t = tasks.get(n)
-            if t and not t["holders"] and "reserved" not in t["labels"] and trusted(login):
-                out.setdefault(n, login)
-    return sorted(out.items())
+            if n in out or not t or t["holders"] or "reserved" in t["labels"]:
+                continue
+            try:
+                if trusted(login):
+                    out[n] = login
+            except claim.contributors.Unanswered as e:
+                print(f"#{n}: {e}")
+                out[n] = None  # nobody gets it now; the next run asks again
+    return sorted((n, login) for n, login in out.items() if login)
 
 
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--base", "main", "--limit", "1000",
                         "--json", "number,title,body,isDraft,updatedAt,author"))
-    for n, login in unclaimed(prs, claim.open_tasks(), lambda l: claim.is_trusted(l, ""), now):
+    for n, login in unclaimed(prs, claim.open_tasks(), lambda l: claim.contributors.trusted(l, ""), now):
         claim.ensure_label(login)
         claim.hold(n, login)
         print(f"#{n} claimed for {login}: an open pull request closes it")
