@@ -1806,17 +1806,11 @@ class Gate(unittest.TestCase):
     def test_independent_peers(self):
         self.files = ["SectionConjecture/A.lean"]
         with mock.patch.object(gate, "APPROVALS", 2):
-            self.verdict("bob", "approve")
+            self.verdict("bob", "approve", reviewer="one")
+            self.verdict("bob", "approve", "2", reviewer="two")
             self.assertEqual(gate.gate(1)[2], "awaiting 1 more independent review(s)")
-            self.verdict("own", "approve", "2")
+            self.verdict("own", "approve", "3")
             self.assertEqual(self.state(), "success")
-            self.author, self.comments = "adamtopaz", []
-            with mock.patch.object(gate, "trusted", lambda l: l in ("bob", "adamtopaz")):
-                for agent in ("w2", "w3"):
-                    self.verdict("adamtopaz", "approve", "3", reviewer=agent, author="w1")
-                self.assertEqual(self.state(), "pending")  # two agents of one account are one peer
-                self.verdict("bob", "approve", "4")
-                self.assertEqual(self.state(), "success")
 
     def test_meta_code_needs_a_review(self):
         with mock.patch.object(gate, "proof_only", return_value="r"):
@@ -1838,31 +1832,27 @@ class Gate(unittest.TestCase):
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
 
-    def test_fresh_agent(self):
+    def test_author_verdicts_are_ignored(self):
         self.files = ["SectionConjecture/A.lean"]
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
-            self.verdict("ann", "approve")
-            self.verdict("ann", "approve", reviewer="worker-2")
-            self.verdict("ann", "approve", reviewer="worker-3", author=" Worker-3")
+        self.author = "AdamTopaz"
+        with mock.patch.object(gate, "trusted", return_value=True):
+            self.verdict("adamtopaz", "approve", reviewer="one", author="two")
+            self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": self.author},
+                                 "submitted_at": "2", "html_url": "v"})
             self.assertEqual(self.state(), "pending")
-            self.verdict("ann", "approve", "2", reviewer="worker-2", author="worker-3")
-            self.assertEqual(self.state(), "success")
-            self.verdict("ann", "request_changes", "3", reviewer="worker-4", author="worker-3")
-            self.assertEqual(self.state(), "failure")
-            self.verdict("ann", "approve", "4", reviewer="worker-4", author="worker-3")
-            self.assertEqual(self.state(), "success")
-            self.verdict("bob", "block", "5")
-            self.assertEqual(self.state(), "failure")
+            self.verdict("bob", "approve", "3")
+            self.verdict("adamtopaz", "request_changes", "4", reviewer="three", author="two")
+            self.verdict("adamtopaz", "block", "5", reviewer="four", author="two")
+            self.assertEqual(gate.gate(1)[1:3], ("success", "approved by bob"))
 
-    def test_fresh_agent_only_in_a_team(self):
+    def test_agent_names_are_attribution_only(self):
         self.files = ["SectionConjecture/A.lean"]
-        self.verdict("ann", "approve", reviewer="one", author="two")  # ann is no team
+        self.verdict("eve", "approve", reviewer="bob", author="ann")
         self.assertEqual(self.state(), "pending")
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
-            self.author = "bob"  # another contributor's pull request: the account counts
-            self.comments.clear()
-            self.verdict("bob", "approve", reviewer="one", author="two")
-            self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "2", reviewer="one", author="two")
+        self.assertEqual(gate.gate(1)[1:3], ("success", "approved by bob"))
+        self.verdict("bob", "request_changes", "3", reviewer="three", author="two")
+        self.assertEqual(self.state(), "failure")
 
     def test_change(self):
         def diff(at, before, text, after=" theorem b", index="1..2"):
@@ -1925,7 +1915,7 @@ class Gate(unittest.TestCase):
         self.files = ["SectionConjecture/A.lean"]
         self.run_ok(when="0")
         marker = "preflight_" + self.HEAD
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
+        with mock.patch.object(gate, "PREFLIGHT_MAINTAINERS", {"ann"}):
             self.asked("1", "eve", marker)
             self.asked("1", "ann", "deadbeef")  # only CI can vouch for untouched files
             self.assertEqual(gate.asked_for_review(1), ("", ""))
@@ -2588,7 +2578,7 @@ class Enqueue(unittest.TestCase):
             def post(*args):
                 comments.append({"user": {"login": login}, "created_at": "1", "body": args[-1][5:]})
 
-            with (mock.patch.object(gate, "TEAMS", {"ann"}),
+            with (mock.patch.object(gate, "PREFLIGHT_MAINTAINERS", {"ann"}),
                   mock.patch.object(gate, "comments_of", return_value=comments),
                   mock.patch.object(gate, "gh", side_effect=post),
                   mock.patch.object(gate, "gate", return_value=(pr, "pending", "awaiting a review", "url")),
