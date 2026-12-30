@@ -205,11 +205,9 @@ def install(archive, skip):
         files = [os.path.relpath(os.path.join(d, n), tmp) for d, _, names in os.walk(tmp) for n in names]
         files = [f for f in files if module_of(f) not in skip]
         for f in sorted(files, key=lambda f: (f.endswith(".trace"), f)):
-            source, target = os.path.join(tmp, f), os.path.join(BUILD, f)
+            target = os.path.join(BUILD, f)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            # Files from Lake's artifact cache are read-only, and Lean must be able to rebuild them.
-            os.chmod(source, os.stat(source).st_mode | 0o200)
-            os.replace(source, target)
+            os.replace(os.path.join(tmp, f), target)
     return sum(f.endswith(".trace") for f in files)
 
 

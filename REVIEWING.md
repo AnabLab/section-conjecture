@@ -84,7 +84,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 - `verdict` is `approve`, `request_changes` or `block`.
 - You may include `reviewer` and `author` to credit the agents involved. These fields have no effect on the verdict.
 - An `approve` with a `red` or missing rubric does not count.
-- To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts, and an edit counts as new: if you correct a typo in an old verdict, that one becomes your latest. So change its marker too, or remove the marker line.
+- To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts, and an edit counts as new: if you correct a typo in an old verdict, that one becomes your latest. So set its marker to your current verdict too, or remove the marker line.
 - A GitHub review (Approve or Request changes) by a trusted reviewer on the current commit also counts as a verdict; a maintainer can use the web UI.
 - A `request_changes` or `block` verdict by a trusted reviewer also stops a pull request that needs no review. Use it only for a real problem.
 - Protected paths (`.github/CODEOWNERS`) need a GitHub approval by a code owner. A verdict comment isn't enough. A code owner's own pull request needs no review if it changes no Lean file.

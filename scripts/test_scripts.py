@@ -3338,7 +3338,6 @@ class ProjectCache(unittest.TestCase):
                         f.write(text)
             write("theirs", "main")
             write(".lake/build", "mine")
-            os.chmod(os.path.join(tmp, "theirs/lib/lean/P/A.olean"), 0o444)
             archive, build = os.path.join(tmp, "a.tar.zst"), os.path.join(tmp, ".lake", "build")
             subprocess.run(["tar", "--zstd", "-cf", archive, "-C", os.path.join(tmp, "theirs"), "."], check=True)
             with mock.patch.object(project_cache, "BUILD", build), \
@@ -3347,7 +3346,6 @@ class ProjectCache(unittest.TestCase):
                 read = lambda n: open(os.path.join(build, "lib/lean/P", n)).read()
                 self.assertEqual([read(n) for n in ("A.olean", "A.trace", "B.olean", "B.trace")],
                                  ["main", "main", "mine", "mine"])
-                self.assertTrue(os.stat(os.path.join(build, "lib/lean/P/A.olean")).st_mode & 0o200)
                 self.assertFalse(project_cache.present("c", {"P.B"}))
                 with open(project_cache.STAMP, "w") as f:
                     f.write("c\nP.B\n")
