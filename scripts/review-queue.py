@@ -7,13 +7,12 @@ A pull request is listed when:
   * it is open and not a draft, and you did not author it;
   * its `build` check passed and its `review` status is still open: not passed,
     not waiting for the author's changes and not waiting for a code owner;
-  * no other trusted reviewer posted a "reviewing" marker for its current head in
-    the last 2 hours; and
+  * no other trusted reviewer has just posted a "reviewing" marker for its current
+    head (policy.ini says for how long it counts); and
   * you have not already posted a verdict for its current head.
 Read-only. See REVIEWING.md.
 """
 import datetime as dt
-import importlib.util
 import json
 import os
 import re
@@ -24,12 +23,7 @@ import contributors
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 REVIEWING = re.compile(r"<!--\s*sc-reviewing:v1\s*(\{.*?\})\s*-->", re.S)
 VERDICT = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
-HOLD = dt.timedelta(hours=2)
-_spec = importlib.util.spec_from_file_location(
-    "review_gate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "review-gate.py"))
-gate = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(gate)
-OWNERS = set().union(*(owners for _, owners in gate.code_owners()))
+HOLD = dt.timedelta(hours=contributors.policy.getint("reviews", "announcement_hours"))
 
 
 def gh(*args):
@@ -54,8 +48,7 @@ def heads(regex, body):
 def may_hold(comment, author):
     """Only trusted reviewers can hold a pull request, not its author."""
     who = comment["user"]["login"].lower()
-    return who != author and (who in OWNERS | contributors.trusted_logins() or comment.get("author_association") in
-                              ("OWNER", "MEMBER", "COLLABORATOR"))
+    return who != author and contributors.trusted(who, comment.get("author_association") or "")
 
 
 def main():

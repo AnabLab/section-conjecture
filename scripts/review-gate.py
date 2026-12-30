@@ -21,8 +21,8 @@ current head commit:
     has approved that head with a GitHub review (a verdict comment is not enough).
 A pull request that needs review requires APPROVALS independent peers. The author's login
 never counts. Only the latest verdict per trusted login counts for the current head,
-including GitHub reviews (Approve / Request changes). Trusted means
-write access to the repository or a login in the list that scripts/contributors.py reads.
+including GitHub reviews (Approve / Request changes). scripts/contributors.py says who is
+trusted, and policy.ini how many APPROVALS are needed.
 A new commit needs a new review, unless it leaves the pull request's own change against
 main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
 A code owner's approval always has to name the head itself. If the merge queue finds that a pull
@@ -45,30 +45,20 @@ import contributors
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
-# Maintainers who can request a review after a local queue replay.
-PREFLIGHT_MAINTAINERS = {"adamtopaz"}
-# Approvals from independent peers that a pull request needs if it needs a review (adam, 29 Dec 2026:
-# peer review is adversarial, and no reviewer's approval is special).
-APPROVALS = 1
+APPROVALS = contributors.policy.getint("reviews", "approvals")
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 # The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
 # changes in files that the pull request doesn't touch (scripts/queue-compare.py).
 NEEDS_REVIEW = re.compile(r"<!-- sc-needs-review:v1 (\w+) -->\s*\Z")
-HERE = os.path.dirname(os.path.abspath(__file__))
-OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
-
-
-def rate_limited(error):
-    return "api rate limit exceeded" in str(error).lower()
 
 
 def gh(*args, check=True, env=None):
     r = subprocess.run(["gh", *args], capture_output=True, text=True, env=env)
     if r.returncode != 0:
-        # Even an optional lookup (permissions, comparison) can affect a verdict.
+        # Even an optional lookup (such as a comparison) can affect a verdict.
         # Never treat an exhausted token as a negative answer.
-        if check or rate_limited(r.stderr):
+        if check or contributors.rate_limited(r.stderr):
             raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
         return None
     return r.stdout
@@ -77,33 +67,6 @@ def gh(*args, check=True, env=None):
 def lines(path):
     out = gh("api", "--paginate", path, "--jq", ".[]")
     return [json.loads(l) for l in out.splitlines() if l.strip()]
-
-
-_perm = {}
-
-
-def trusted(login):
-    key = login.lower()
-    if key in contributors.trusted_logins():
-        return True
-    if key.endswith("[bot]"):
-        return False  # a bot counts only if it is listed
-    if key not in _perm:
-        out = gh("api", f"repos/{REPO}/collaborators/{login}/permission",
-                 "--jq", ".permission", check=False)
-        _perm[key] = (out or "").strip() in ("admin", "maintain", "write")
-    return _perm[key]
-
-
-def code_owners():
-    """[(pattern, {logins})] from CODEOWNERS (only `/file` and `/dir/` patterns)."""
-    out = []
-    with open(OWNERS_FILE) as f:
-        for line in f:
-            parts = line.split("#")[0].split()
-            if parts:
-                out.append((parts[0], {o.lstrip("@").lower() for o in parts[1:]}))
-    return out
 
 
 def owners_of(path, rules):
@@ -140,7 +103,7 @@ def request_id(comment):
     if m:
         login = comment["user"]["login"].lower()
         if login == "github-actions[bot]" or (re.fullmatch(r"preflight_[0-9a-f]{40}", m[1])
-                                              and login in PREFLIGHT_MAINTAINERS):
+                                              and login in contributors.maintainers()):
             return m[1]
 
 
@@ -155,7 +118,7 @@ def proof_only(head, author, files, rules, asked):
     scripts never qualifies."""
     if not files or not all(FREE.fullmatch(f) and owners_of(f, rules) is None for f in files):
         return None
-    if not trusted(author):
+    if not contributors.trusted(author):
         return None
     runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
                                 "&per_page=100"))["check_runs"]
@@ -194,11 +157,10 @@ def meta_code(number, head):
     return _meta[head]
 
 
-def upkeep(author, files, rules):
+def upkeep(author, files):
     """A maintainer's change of documentation, scripts or CI. It needs no review, so that
     maintainers can use the merge queue instead of pushing to main, which would restart it."""
-    owners = set().union(*(o for _, o in rules))
-    return bool(files) and author.lower() in owners and not any(f.endswith(".lean") for f in files)
+    return bool(files) and author.lower() in contributors.maintainers() and not any(f.endswith(".lean") for f in files)
 
 
 def change(diff):
@@ -280,7 +242,7 @@ def verdicts(comments, head, author, reviews, asked=""):
                 continue
             events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
     events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and trusted(e[1])]
+              if e[1].lower() != author.lower() and contributors.trusted(e[1])]
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:
@@ -307,7 +269,7 @@ def gate(number, head=None):
         return pr, "failure", f"blocked by {', '.join(u for u, _ in blocks)}", blocks[0][1]
     if changes:
         return pr, "failure", f"changes requested by {', '.join(u for u, _ in changes)}", changes[0][1]
-    files, rules = changed_files(number), code_owners()
+    files, rules = changed_files(number), contributors.code_owners()
     own_approvals = {r["user"]["login"].lower() for r in reviews
                      if r["state"] == "APPROVED" and r.get("commit_id") == head and r.get("user")}
     for f in sorted(files):
@@ -324,7 +286,7 @@ def gate(number, head=None):
         return pr, "pending", "awaiting a review: it adds syntax or code that may run while compiling", pr["html_url"]
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
-    if upkeep(author, files, rules):
+    if upkeep(author, files):
         return pr, "success", "no review needed: a maintainer's change without Lean files", pr["html_url"]
     if approves:
         return pr, "pending", f"awaiting {APPROVALS - len(approves)} more independent review(s)", pr["html_url"]
@@ -427,7 +389,7 @@ def queue_check(number, check=None):
     try:
         return check(number)
     except RuntimeError as exc:
-        if not rate_limited(exc):
+        if not contributors.rate_limited(exc):
             raise
         core = json.loads(gh("api", "rate_limit", "--jq", ".resources.core"))
         delay = int(core["reset"]) - int(time.time())
@@ -438,9 +400,9 @@ def queue_check(number, check=None):
     wait = max(0, delay) + 5 + number % 30
     print(f"REST quota exhausted. Checking #{number} again in {wait}s.", flush=True)
     time.sleep(wait)
-    _perm.clear()
     _change.clear()
     contributors._cache.clear()
+    contributors._github.clear()
     return check(number)
 
 

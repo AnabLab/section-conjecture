@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import base64
 import contextlib
 import datetime as dt
 import importlib.util
@@ -27,10 +28,10 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
-    load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
+claim, classify, compare, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
+    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
-gate = enqueue.gate
+gate, contributors = enqueue.gate, claim.contributors
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
@@ -706,7 +707,7 @@ class Claim(unittest.TestCase):
         self.f.add(6, "SectionConjecture/A.lean", "claimed", holders=["bob"])
         self.f.add(7, "SectionConjecture/A.lean", "available", "needs-decomposition")
         for p in (mock.patch.object(claim, "gh", self.f.gh),
-                  mock.patch.object(claim, "is_trusted", lambda l, a: l != "eve")):
+                  mock.patch.object(contributors, "_cache", [dict.fromkeys(["ann", "bob"])])):
             p.start()
             self.addCleanup(p.stop)
 
@@ -1646,10 +1647,10 @@ class QueueCompare(unittest.TestCase):
 
     def test_review(self):
         """If GitHub doesn't answer a question of the gate, ask again, and don't blame anybody."""
-        cached = queue_compare.gate._perm
+        cached = contributors._github
         with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "success", "approved by bob", "u")):
             self.assertEqual(queue_compare.review("1", "c"), "approved by bob")
-        cached["bob"] = False
+        cached["write", "bob"] = False
         with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "pending", "awaiting", "u")):
             self.assertRaises(RuntimeError, queue_compare.review, "1", "c")
         self.assertEqual(cached, {})
@@ -1804,15 +1805,15 @@ class QueueReview(unittest.TestCase):
               mock.patch.object(gate, "gh", return_value=quota) as api,
               mock.patch.object(gate.time, "time", return_value=1000),
               mock.patch.object(gate.time, "sleep") as sleep,
-              mock.patch.dict(gate._perm, {"bob": True}),
+              mock.patch.dict(contributors._github, {("write", "bob"): True}),
               mock.patch.dict(gate._change, {"head": "change"}),
-              mock.patch.object(gate.contributors, "_cache", [{"bob"}]),
+              mock.patch.object(contributors, "_cache", [{"bob": None}]),
               contextlib.redirect_stdout(io.StringIO())):
             self.assertEqual(gate.main(["--check", "7"]), 1)
             self.assertEqual(check.call_args_list, [mock.call(7), mock.call(7)])
             api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
             sleep.assert_called_once_with(112)
-            self.assertFalse(gate._perm or gate._change or gate.contributors._cache)
+            self.assertFalse(contributors._github or gate._change or contributors._cache)
 
     def test_limits_do_not_bypass_checks(self):
         err = "gh: API rate limit exceeded for installation (HTTP 403)"
@@ -1851,8 +1852,8 @@ class Gate(unittest.TestCase):
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
-                  mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
-                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
+                  mock.patch.object(contributors, "trusted", lambda l: l in ("ann", "bob", "own")),
+                  mock.patch.object(contributors, "code_owners", lambda: [("/scripts/", {"own"})]),
                   mock.patch.dict(gate._change, clear=True),
                   mock.patch.object(gate, "meta_code", lambda number, head: False)):
             p.start()
@@ -1921,7 +1922,7 @@ class Gate(unittest.TestCase):
     def test_author_verdicts_are_ignored(self):
         self.files = ["SectionConjecture/A.lean"]
         self.author = "AdamTopaz"
-        with mock.patch.object(gate, "trusted", return_value=True):
+        with mock.patch.object(contributors, "trusted", return_value=True):
             self.verdict("adamtopaz", "approve", reviewer="one", author="two")
             self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": self.author},
                                  "submitted_at": "2", "html_url": "v"})
@@ -2001,7 +2002,7 @@ class Gate(unittest.TestCase):
         self.files = ["SectionConjecture/A.lean"]
         self.run_ok(when="0")
         marker = "preflight_" + self.HEAD
-        with mock.patch.object(gate, "PREFLIGHT_MAINTAINERS", {"ann"}):
+        with mock.patch.object(contributors, "maintainers", lambda: {"ann"}):
             self.asked("1", "eve", marker)
             self.asked("1", "ann", "deadbeef")  # only CI can vouch for untouched files
             self.assertEqual(gate.asked_for_review(1), ("", ""))
@@ -2271,7 +2272,7 @@ class Enqueue(unittest.TestCase):
                          "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
-        with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
+        with mock.patch.object(contributors, "trusted", lambda l: l == "ann"):
             self.assertIsNone(enqueue.skip_reason(self.pr()))
             earlier = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T11:00:00Z"}]})
             self.assertIsNone(enqueue.skip_reason(earlier))
@@ -2291,7 +2292,7 @@ class Enqueue(unittest.TestCase):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
 
     def test_required_results(self):
-        with mock.patch.object(gate, "trusted", return_value=True):
+        with mock.patch.object(contributors, "trusted", return_value=True):
             for state in ("UNSTABLE", "CLEAN"):
                 pr = self.pr(mergeStateStatus=state)
                 nodes = enqueue.checks(pr)
@@ -2374,7 +2375,7 @@ class Enqueue(unittest.TestCase):
               mock.patch.object(enqueue, "preflight", return_value=None),
               mock.patch.object(enqueue, "squashes", return_value=False),
               mock.patch.object(enqueue, "Replay", return_value=trial),
-              mock.patch.object(gate, "trusted", return_value=True),
+              mock.patch.object(contributors, "trusted", return_value=True),
               mock.patch.object(gate, "gh", side_effect=[RuntimeError("refused"), "", ""]) as gh,
               mock.patch("builtins.print")):
             self.assertEqual(enqueue.main([]), 1)
@@ -2396,7 +2397,7 @@ class Enqueue(unittest.TestCase):
                                    closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
             with (mock.patch.object(enqueue, "pulls", return_value=prs),
                   mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
-                  mock.patch.object(gate, "trusted", return_value=True),
+                  mock.patch.object(contributors, "trusted", return_value=True),
                   mock.patch.object(enqueue, "squashes", return_value=False),
                   mock.patch.object(enqueue, "Replay") as replay,
                   mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
@@ -2426,7 +2427,7 @@ class Enqueue(unittest.TestCase):
                            commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]},
                            timelineItems={"nodes": [{"createdAt": t, "reason": r} for t, r in removed]})
         out = ("2026-01-01T14:00:00Z", "manual")
-        with mock.patch.object(gate, "trusted", lambda l: True):
+        with mock.patch.object(contributors, "trusted", lambda l: True):
             self.assertIn("changes", enqueue.skip_reason(pr("FAILURE", "2026-01-01T13:00:00Z")))
             self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T13:00:00Z", removed=[out])))
             self.assertIsNone(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[out])))
@@ -2696,7 +2697,7 @@ class Enqueue(unittest.TestCase):
             def post(*args):
                 comments.append({"user": {"login": login}, "created_at": "1", "body": args[-1][5:]})
 
-            with (mock.patch.object(gate, "PREFLIGHT_MAINTAINERS", {"ann"}),
+            with (mock.patch.object(contributors, "maintainers", lambda: {"ann"}),
                   mock.patch.object(gate, "comments_of", return_value=comments),
                   mock.patch.object(gate, "gh", side_effect=post),
                   mock.patch.object(gate, "gate", return_value=(pr, "pending", "awaiting a review", "url")),
@@ -3602,27 +3603,125 @@ main codex
 
 
 class Contributors(unittest.TestCase):
-    TEXT = "# About\n# this list\nbob\nEve\n"
+    TEXT = "# About\n# this list\n# ID of Eve: 5\nbob\nEve\n"
+
+    def setUp(self):
+        self.ids, self.access, self.calls = {"eve": 5}, {}, []
+        for p in (mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "_github", {}),
+                  mock.patch.object(contributors, "gh", self.gh), mock.patch.object(contributors.time, "sleep"),
+                  mock.patch.object(contributors, "maintainers", lambda: {"own"})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def gh(self, *args, stdin=None):
+        self.calls.append(args)
+        path = args[1].split("/")
+        if "contents" in path:
+            return self.TEXT
+        answer = self.ids.get(path[1]) if path[0] == "users" else self.access.get(path[-2], "read")
+        if answer is None:
+            raise RuntimeError("gh api: gh: Not Found (HTTP 404)")
+        if isinstance(answer, Exception):
+            raise answer
+        return f"{answer}\n"
+
+    def test_roles(self):
+        self.access = {"writer": "write", "app[bot]": "write", "new": RuntimeError("Must have push access (HTTP 403)")}
+        for login, role in (("Own", "maintainer"), ("BOB", "trusted"), ("eve", "trusted"), ("Writer", "trusted"),
+                            ("mallory", "other"), ("app[bot]", "other"), ("new", "other")):
+            self.assertEqual(contributors.role(login), role, login)
+            self.assertEqual(contributors.trusted(login), role != "other")
+        # With what GitHub says on a comment, nobody asks for the permission.
+        self.calls.clear()
+        for login, association, role in (("own", "NONE", "maintainer"), ("ann", "MEMBER", "trusted"),
+                                         ("bob", "NONE", "trusted"), ("bob", "", "trusted"), ("writer", "", "other"),
+                                         ("mallory", "CONTRIBUTOR", "other")):
+            self.assertEqual(contributors.role(login, association), role, login)
+        self.assertEqual(self.calls, [])
+        self.access["late"] = RuntimeError("gh: API rate limit exceeded for user ID 1. (HTTP 403)")
+        self.assertRaises(RuntimeError, contributors.role, "late")
+
+    def test_account_ids(self):
+        self.assertEqual(contributors.role("bob"), "trusted")
+        self.assertEqual(len(self.calls), 1)  # without a recorded ID, only the list
+        for now, text in ((6, "reports 6"), (None, "reports no account")):
+            self.ids["eve"] = now
+            contributors._github.clear()
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual([contributors.role(l) for l in ("Eve", "eve", "bob")], ["other", "other", "trusted"])
+            self.assertEqual(err.getvalue().count(text), 1)
+            answer = claim.respond(1, "Eve", "NONE", "/claim")
+            self.assertIn(text, answer)
+            self.assertNotIn("To be added", answer)
+        self.ids["eve"] = RuntimeError("network")
+        contributors._github.clear()
+        self.assertRaises(RuntimeError, contributors.role, "eve")
+
+    def test_unreadable_list(self):
+        good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
+        with mock.patch.object(contributors, "gh", good):
+            self.assertEqual(contributors.trusted_logins(), {"bob": None, "eve": 5})
+        contributors._cache.clear()
+        with mock.patch.object(contributors, "gh", side_effect=RuntimeError("network")):
+            for login in ("bob", "mallory"):
+                self.assertRaises(RuntimeError, contributors.role, login)
 
     def test_with_added(self):
-        self.assertEqual(contributors.with_added(self.TEXT, ["Carl", "BOB", "ann", "Carl"]),
+        old = "# About\n# this list\nbob\nEve\n"
+        self.assertEqual(contributors.with_added(old, dict.fromkeys(["Carl", "BOB", "ann"])),
                          "# About\n# this list\nann\nbob\nCarl\nEve\n")
+        text = contributors.with_added(self.TEXT, {"Bob": 2, "ann": 1, "eve": 6})
+        self.assertEqual(text, "# About\n# this list\n# ID of ann: 1\n# ID of bob: 2\n# ID of Eve: 5\nann\nbob\nEve\n")
+        # Clones from before the IDs skip every line that starts with `#`.
+        self.assertEqual(contributors.parse(text), ["ann", "bob", "Eve"])
+        # The ID of a login that has left the list doesn't come back with it.
+        self.assertEqual(contributors.with_added("# ID of ann: 1\nbob\n", {"ann": 7}), "# ID of ann: 7\nann\nbob\n")
 
-    def test_trusted_logins(self):
-        good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
-        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", good):
-            self.assertEqual(contributors.trusted_logins(sleep=lambda s: None), {"bob", "eve"})
-        bad = mock.Mock(side_effect=RuntimeError("network"))
-        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", bad):
-            with self.assertRaises(RuntimeError):
-                contributors.trusted_logins(sleep=lambda s: None)
+    def test_print_ids(self):
+        self.ids = {"bob": 2, "Eve": 6}
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            text = contributors.with_ids()
+        self.assertEqual(text, "# About\n# this list\n# ID of bob: 2\n# ID of Eve: 5\nbob\nEve\n")
+        self.assertIn("Please check Eve: GitHub reports 6", err.getvalue())
+        self.assertFalse(any("-X" in c for c in self.calls))
 
-    def test_claim_and_gate_use_the_list(self):
-        with mock.patch.object(claim.contributors, "_cache", [{"eve"}]):
-            self.assertTrue(claim.is_trusted("Eve", "NONE"))
-            self.assertTrue(claim.is_trusted("adamtopaz", "NONE"))  # a code owner
-            self.assertFalse(claim.is_trusted("mallory", "NONE"))
-            self.assertTrue(gate.trusted("EVE"))
+    def test_add(self):
+        def add(login, number):
+            calls = []
+
+            def gh(*args, stdin=None):
+                calls.append(stdin and base64.b64decode(json.loads(stdin)["content"]).decode())
+                if args[1].startswith("users/"):
+                    return json.dumps({"login": login, "id": number, "name": None, "html_url": "u"})
+                return json.dumps({"sha": "s", "content": base64.b64encode(self.TEXT.encode()).decode()})
+            with mock.patch.object(contributors, "gh", gh), contextlib.redirect_stdout(io.StringIO()):
+                contributors.add([login])
+            return [c for c in calls if c]
+        self.assertEqual(add("ann", 1), ["# About\n# this list\n# ID of ann: 1\n# ID of Eve: 5\nann\nbob\nEve\n"])
+        self.assertEqual(add("bob", 2), ["# About\n# this list\n# ID of bob: 2\n# ID of Eve: 5\nbob\nEve\n"])
+        self.assertEqual(add("Eve", 5), [])  # nothing new
+        self.assertRaises(SystemExit, add, "Eve", 6)
+
+
+class Policy(unittest.TestCase):
+    def test_guides_say_the_same(self):
+        with open(os.path.join(HERE, "..", "AGENTS.md")) as f:
+            guide = f.read()
+        for text in (f"up to {claim.MAX_GOALS} goals", f"after {claim.CLAIM_HOURS} hours",
+                     f"for {stale.DRAFT_HOURS} hours", f"for {stale.READY_HOURS // 24} days"):
+            self.assertIn(text, guide)
+        self.assertGreaterEqual(gate.APPROVALS, 1)
+
+    def test_code_owners(self):
+        self.assertIn("adamtopaz", contributors.maintainers())
+        self.assertIn(("/scripts/", {"adamtopaz"}), contributors.code_owners())
+
+    def test_review_announcement(self):
+        may_hold = load("review-queue").may_hold
+        with mock.patch.object(contributors, "_cache", [{"bob": None}]):
+            for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
+                                              ("eve", "MEMBER", True), ("adamtopaz", "NONE", True)):
+                self.assertEqual(may_hold({"user": {"login": login}, "author_association": association}, "ann"), holds)
 
 
 class Tasks(unittest.TestCase):
