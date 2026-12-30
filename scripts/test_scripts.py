@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -718,6 +719,357 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainBundle(unittest.TestCase):
+    a, b, c = "a" * 40, "b" * 40, "c" * 40
+
+    def setUp(self):
+        self.m = load("main_bundle")
+        self.body = "Initial description"
+        self.files, self.contents, self.uploads = {}, {}, []
+        self.pages, self.deletes = [], []
+        self.exists, self.creates = True, 0
+        self.stop = None
+        self.m.gh = self.gh
+        self.m.api = self.api
+
+    def api(self, path):
+        if path == "releases/tags/check-main":
+            return {"id": 42, "body": self.body}
+        page = int(path.split("=")[-1])
+        self.assertEqual(path, f"releases/42/assets?per_page=100&page={page}")
+        self.pages.append(page)
+        return list(self.files.values())[100 * (page - 1):100 * page]
+
+    def gh(self, *args):
+        if args[0] == "api":
+            self.assertEqual(args[1:3], ("--method", "DELETE"))
+            asset_id = int(args[3].split("/")[-1])
+            self.assertEqual(args[3], f"repos/{self.m.REPO}/releases/assets/{asset_id}")
+            self.deletes.append(asset_id)
+            if self.stop == asset_id:
+                raise subprocess.CalledProcessError(1, args)
+            name = next(n for n, v in self.files.items() if v["id"] == asset_id)
+            del self.files[name]
+            self.contents.pop(name, None)
+            return
+        self.assertEqual(args[0], "release")
+        self.assertEqual(args[2], "check-main")
+        self.assertEqual(args[3:5], ("--repo", self.m.REPO))
+        action = args[1]
+        if action == "create":
+            self.assertIn("--prerelease", args)
+            self.creates += 1
+            self.exists = True
+        elif not self.exists:
+            raise subprocess.CalledProcessError(1, args)
+        elif action == "view":
+            return b'{"id":42}'
+        elif action == "upload":
+            filename, _, label = args[5].partition("#")
+            path = pathlib.Path(filename)
+            if self.stop == path.name:
+                raise InterruptedError
+            if path.name in self.files and "--clobber" not in args:
+                raise subprocess.CalledProcessError(1, args)
+            self.uploads.append(path.name)
+            self.contents[path.name] = path.read_bytes()
+            self.files[path.name] = {
+                "label": label, "name": path.name, "digest": "sha256:" + self.m.digest(path.read_bytes()),
+                "state": "uploaded", "created_at": "2026-12-25T01:00:00Z", "id": len(self.files)}
+        elif action == "edit":
+            if self.stop == action:
+                raise InterruptedError
+            self.body = args[-1]
+        else:
+            self.assertEqual(action, "download")
+            if args[6] not in self.contents:
+                raise subprocess.CalledProcessError(1, args)
+            return self.contents[args[6]]
+
+    def stage(self, sha):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "sorries.json").write_text(json.dumps([sha]))
+            (d / "tasks.lock").write_text(sha)
+            (d / "decls.lock").write_text("lock " + sha)
+            self.m.stage(d, sha)
+
+    def test_out_of_order_and_cancelled_waiter(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.c)
+        self.stage(self.b)
+        # Only the old job gets to promote, after the newer waiter is cancelled.
+        self.assertEqual(self.m.promote([self.c, self.b, self.a])[0], self.c)
+        self.assertEqual(self.m.current()["tasks.lock"].decode(), self.c)
+        before = self.body
+        self.assertEqual([sha for sha, _ in self.m.pointer(before)], [self.c, self.a])
+        with self.assertRaises(ValueError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.uploads[-3:], ["check.tar.gz", "tasks.lock", "sorries.json"])
+
+    def test_interrupted_publish_and_repair(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        before = self.body
+        self.stop = "edit"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.a)
+        self.stop = "tasks.lock"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+        self.stop = None
+        self.uploads.clear()
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.uploads, ["tasks.lock", "sorries.json"])
+        self.assertEqual(self.contents["tasks.lock"].decode(), self.b)
+        self.body = "Manually edited"
+        self.assertIsNone(self.m.current())
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+
+    def test_read_one_revision(self):
+        self.stage(self.a)
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        self.contents[f"check-{self.b}.tar.gz"] = b"incomplete"
+        previous = self.m.current()
+        self.assertEqual(json.loads(previous["sorries.json"]), [self.a])
+        self.assertEqual(previous["tasks.lock"].decode(), self.a)
+        del self.contents[f"check-{self.a}.tar.gz"]
+        with self.assertRaises(ValueError):
+            self.m.current()
+
+    def test_check_archive_even_with_matching_digest(self):
+        self.stage(self.a)
+        archive = self.contents[f"check-{self.a}.tar.gz"]
+        with self.assertRaises(ValueError):
+            self.m.unpack(archive, self.b)
+        for extra in ("other", "tasks.lock"):
+            data = io.BytesIO()
+            with tarfile.open(fileobj=io.BytesIO(archive)) as source, tarfile.open(fileobj=data, mode="w:gz") as out:
+                for member in source:
+                    out.addfile(member, source.extractfile(member))
+                out.addfile(tarfile.TarInfo(extra))
+            self.contents[f"check-{self.a}.tar.gz"] = data.getvalue()
+            with self.assertRaises(ValueError):
+                self.m.download(self.a, self.m.digest(data.getvalue()))
+
+    def test_no_update_on_missing_or_changed_asset(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        before = self.body
+        item = self.files[f"check-{self.a}.tar.gz"]
+        original = item["digest"]
+        item["digest"] = "sha256:" + "0" * 64
+        with self.assertRaises(ValueError):
+            self.m.promote([self.a])
+        self.assertEqual(self.body, before)
+        item["digest"] = original
+        self.stage(self.b)
+        del self.contents[f"check-{self.b}.tar.gz"]
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+
+    def test_create_and_resume_stage(self):
+        self.exists = False
+        self.stage(self.a)
+        self.assertEqual(self.creates, 1)
+        name = f"check-{self.b}.tar.gz"
+        self.files[name] = {"name": name, "id": 321, "state": "starter", "label": None}
+        self.assertNotIn(name, self.m.catalog()[1])
+        self.stage(self.b)
+        self.stage(self.b)
+        self.assertEqual(self.creates, 1)
+        self.assertEqual(self.deletes, [321])
+        self.assertEqual(self.uploads, [f"check-{self.a}.tar.gz", name])
+        self.assertEqual(self.files[name]["state"], "uploaded")
+        with tempfile.TemporaryDirectory() as tmp:
+            for member in ("tasks.lock", "decls.lock", "sorries.json"):
+                pathlib.Path(tmp, member).write_text("[]")
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                self.m.stage(pathlib.Path(tmp), self.b)
+        self.assertEqual(self.deletes, [321])
+
+    def test_resume_open_upload(self):
+        name = f"check-{self.a}.tar.gz"
+        self.files[name] = {"name": name, "id": 42, "state": "open", "label": None}
+        self.assertNotIn(name, self.m.catalog()[1])
+        self.stage(self.a)
+        self.assertEqual(self.deletes, [42])
+        self.assertEqual(self.files[name]["state"], "uploaded")
+
+    def test_repair_description_by_asset_identity(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        good = self.body
+        checksum = self.m.pointer(good)[0][1]
+        for sha, value in [(self.c, checksum), (self.a, "0" * 64)]:
+            self.body = self.m.description([(sha, value)])
+            self.m.promote([self.a])
+            self.assertEqual(self.body, good)
+        # Keep the valid current entry and repair just the second one.
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        good = self.body
+        self.body = good.replace(checksum, "0" * 64)
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, good)
+        # No label means the asset is from the older publication scheme.
+        self.files[f"check-{self.a}.tar.gz"]["label"] = ""
+        self.m.promote([self.b, self.a])
+        self.assertEqual([s for s, _ in self.m.pointer(self.body)], [self.b])
+
+    def test_pages_restore_sync_and_cleanup(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+
+        def git(*args):
+            return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                            "-c", "commit.gpgSign=false", *args], text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        root = pathlib.Path("SectionConjecture.lean")
+        leaf = pathlib.Path("SectionConjecture/Leaf.lean")
+        script = pathlib.Path("scripts/sync-issues.py")
+        leaf.parent.mkdir()
+        script.parent.mkdir()
+        for path in (root, leaf, script):
+            path.write_text("original")
+        git("add", ".")
+        # Without --first-parent the newer side commit must come first, even on fast machines.
+        with mock.patch.dict(os.environ, GIT_COMMITTER_DATE="2001-01-01T00:00:00Z"):
+            git("commit", "-qm", "staged on main")
+        main = git("rev-parse", "HEAD")
+        git("checkout", "-qb", "topic")
+        root.write_text("topic")
+        leaf.write_text("topic")
+        script.write_text("""import json, pathlib, sys
+pathlib.Path("sync").write_text(json.dumps([
+    sys.argv[2], json.loads(pathlib.Path(sys.argv[1]).read_bytes()),
+    pathlib.Path("SectionConjecture.lean").read_text(),
+    pathlib.Path("SectionConjecture/Leaf.lean").read_text()]))
+""")
+        with mock.patch.dict(os.environ, GIT_COMMITTER_DATE="2002-01-01T00:00:00Z"):
+            git("commit", "-qam", "also staged, but on the side branch")
+        side = git("rev-parse", "HEAD")
+        git("checkout", "-q", "main")
+        git("merge", "-q", "--no-ff", "-m", "unstaged merge", "topic")
+        self.assertEqual(git("rev-list", "HEAD").split()[1:], [side, main])
+
+        now = dt.datetime(2026, 12, 24, tzinfo=dt.timezone.utc)
+        for i in reversed(range(100)):
+            sha = f"{i:040x}"
+            name = f"check-{sha}.tar.gz"
+            self.files[name] = {"id": i, "name": name,
+                                "state": "uploaded", "label": "",
+                                "created_at": (now - dt.timedelta(minutes=i)).isoformat()}
+        self.files["other"] = {"id": 500, "name": "other", "state": "uploaded"}
+        self.stage(main)  # the selected asset is on page two
+        self.stage(side)
+        self.stop = 98
+
+        def gh(*args):
+            if args[0] == "api":
+                self.assertTrue(pathlib.Path("sync").exists())
+            return self.gh(*args)
+
+        self.m.gh = gh
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            self.m.publish_main()
+        self.assertEqual(self.pages, [1, 2])
+        self.assertEqual(json.loads(pathlib.Path("sync").read_text()), [main, [main], "original", "original"])
+        self.assertEqual(self.deletes, [98, 99])
+        self.assertIn("::warning::", errors.getvalue())
+        self.assertIn("other", self.files)
+        self.assertEqual(self.m.pointer(self.body)[0][0], main)
+
+    def test_retention_protects_both_pointers(self):
+        for i in range(104):
+            name = f"check-{i:040x}.tar.gz"
+            self.files[name] = {"name": name, "id": i, "created_at": i}
+        entries = [(f"{n:040x}", "0" * 64) for n in (3, 1)]
+        self.assertEqual(list(self.m.expired(self.files, entries)), [2, 0])
+
+    def test_gh_deadline(self):
+        with mock.patch.object(subprocess, "check_output") as command:
+            load("main_bundle").gh("api", "test")
+        command.assert_called_once_with(["gh", "api", "test"], timeout=90)
+
+    def test_dashboard_migration_and_unavailable_snapshots(self):
+        dashboard = load("dashboard/build")
+        self.stage(self.a)
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        valid = self.body
+        # A legacy archive with separate goals and no sorries.json.
+        old = io.BytesIO()
+        with tarfile.open(fileobj=old, mode="w:gz") as tar:
+            for name, text in [("main.sha", self.c), ("decls.lock", "x\ttheorem\ta\tb\n")]:
+                info = tarfile.TarInfo(name)
+                info.size = len(text)
+                tar.addfile(info, io.BytesIO(text.encode()))
+
+        def gh(*args):
+            if "--dir" not in args:
+                return self.gh(*args)
+            self.assertEqual(args[5:-2], ("--pattern", "sorries.json", "--pattern", "check.tar.gz"))
+            pathlib.Path(args[-1], "check.tar.gz").write_bytes(old.getvalue())
+            pathlib.Path(args[-1], "sorries.json").write_text('["goal"]')
+
+        self.m.gh = gh
+        with mock.patch.dict("sys.modules", main_bundle=self.m):
+            self.assertEqual(dashboard.collect_release(1)["goals"], [self.b])
+            self.contents.clear()
+            for self.body in ("initial", valid):
+                self.assertEqual(dashboard.collect_release(1),
+                                 {"sha": self.c, "goals": ["goal"], "kinds": {"theorem": 1}})
+
+    def test_dashboard_prefers_goals_inside_the_archive(self):
+        dashboard = load("dashboard/build")
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.stop = "sorries.json"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(json.loads(self.contents["sorries.json"]), [self.a])
+        self.body = "pending"  # exercise the compatibility links
+
+        def download(*args):
+            for name in ("check.tar.gz", "sorries.json"):
+                pathlib.Path(args[-1], name).write_bytes(self.contents[name])
+
+        self.m.gh = download
+        with mock.patch.dict("sys.modules", main_bundle=self.m):
+            result = dashboard.collect_release(1)
+        self.assertEqual(result["sha"], self.b)
+        self.assertEqual(result["goals"], [self.b])
+
+    def test_promotion_jobs_share_lock_and_retry(self):
+        ci = pathlib.Path(HERE, "..", ".github/workflows/ci.yml").read_text()
+        queue = ci.split("\n  promote-queue:\n")[1].split("\n  publish:\n")[0]
+        full = ci.split("\n  promote-full:\n")[1].split("\n\n")[0]
+        self.assertIn("concurrency: &promotion", queue)
+        self.assertIn("concurrency: *promotion", full)
+        for job in (queue, full):
+            self.assertIn("    timeout-minutes: 15", job.splitlines())
+        self.assertIn("needs: [publish, promote-queue]", full)
+        self.assertIn("!cancelled() && (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')",
+                      " ".join(full.split()))
+
+
 class MainState(unittest.TestCase):
     base, parent = "a" * 40, "b" * 40
 
@@ -747,24 +1099,27 @@ cp "public/${3##*/}" "$2"
         script("sleep", 'echo "sleep $1" >> calls\n')
         script("gh", """echo "$*" >> calls
 case "$1 $2" in
+  'api repos/example/project/releases/tags/check-main') cat metadata ;;
   'release view') cd api; ls ;;
   'release download') cat "api/$7" ;;
   *) exit 1 ;;
 esac
 """)
 
-    def archive(self, name, sha, location="public", omit=None):
+    def archive(self, name, sha, location="public", omit=None, bundle=False):
         os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
         data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        if bundle:
+            data["sorries.json"] = json.dumps([sha])
         data.pop(omit, None)
         for f, text in data.items():
             with open(os.path.join(self.tmp, f), "w") as out:
                 out.write(text)
         subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
 
-    def fetch(self, event="pull_request", ok=True):
+    def fetch(self, event="pull_request", ok=True, token=""):
         env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
-               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event, "GH_TOKEN": token}
         r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
                            env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode == 0, ok, r.stderr)
@@ -774,6 +1129,36 @@ esac
             return
         with open(os.path.join(self.tmp, "main", "main.sha")) as f:
             return f.read().strip()
+
+    def test_authenticated_group_prefers_verified_bundle(self):
+        m, path = load("main_bundle"), pathlib.Path(self.tmp)
+        entries = []
+        self.archive("check.tar.gz", "c" * 40)
+        for sha in [self.base, self.parent]:
+            name = f"check-{sha}.tar.gz"
+            self.archive(name, sha, "api", bundle=True)
+            entries.append((sha, m.digest((path / "api" / name).read_bytes())))
+        (path / "metadata").write_text(json.dumps({"body": m.description(entries)}))
+        for sha in [self.base, self.parent]:
+            self.assertEqual(self.fetch("merge_group", token="test"), sha)
+            self.assertEqual(json.loads((path / "main/sorries.json").read_bytes()), [sha])
+            (path / "api" / f"check-{sha}.tar.gz").write_bytes(b"bad digest")
+        self.assertNotIn("check.tar.gz", (path / "calls").read_text())
+        self.assertEqual(self.fetch("merge_group", token="test"), "c" * 40)
+        self.assertFalse((path / "main/sorries.json").exists())
+        self.assertEqual((path / "calls").read_text().splitlines()[-1], "check.tar.gz")
+
+    def test_authenticated_group_falls_back_on_api_errors(self):
+        path = pathlib.Path(self.tmp)
+        self.archive("check.tar.gz", self.parent)
+        for response in (None, "<html>error</html>", '{"body":"pending"}'):
+            if response is not None:
+                (path / "metadata").write_text(response)
+            self.assertEqual(self.fetch("merge_group", token="test"), self.parent)
+        calls = (path / "calls").read_text().splitlines()
+        self.assertEqual(calls, ["api repos/example/project/releases/tags/check-main", "check.tar.gz"] * 3)
+        self.archive("check.tar.gz", self.parent, omit="decls.lock")
+        self.fetch("merge_group", ok=False, token="test")
 
     def test_public_urls_need_no_api(self):
         name = f"check-{self.base}.tar.gz"

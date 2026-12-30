@@ -17,28 +17,21 @@ permissions:
   contents: read
 
 jobs:
-  # The merge queue has already built and checked the very commit that lands on
-  # main. Find that run, publish its results at once, and store its project build, so
-  # that the next runs compile only what they change. The build on main takes 20 to 30
-  # minutes, and a newer commit usually cancels it before it stores anything.
-  # When all runners are busy, each job on main waits long for one. So this is a single
-  # job, and only the newest waiting commit gets it: the results of the newest are enough.
-  queue-run:
+  # Both sources stage immutable bundles. Only the short promotion jobs
+  # share a lock. Either can promote all the snapshots staged so far.
+  queue-state:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    concurrency:
-      group: publish-queue-run
-      cancel-in-progress: false
-    permissions:
+    permissions: &stage-permissions
       actions: read
       contents: write
-      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
     outputs:
       id: ${{ steps.find.outputs.id }}
     steps:
-      - id: find
+      - &find-queue-run
+        id: find
         run: |
           id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
             --jq '.workflow_runs[0].id // empty')"
@@ -54,6 +47,25 @@ jobs:
         with:
           run-id: ${{ steps.find.outputs.id }}
 
+  # Start the compiled-file transfer immediately, independent of goal publication.
+  # Only the latest waiting project build needs to be saved.
+  queue-run:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-queue-run
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - *find-queue-run
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.find.outputs.id != ''
+        with:
+          persist-credentials: false
       - id: project-build
         if: steps.find.outputs.id != ''
         continue-on-error: true
@@ -478,21 +490,37 @@ jobs:
           gh pr comment "$pr" --body-file /tmp/comment
           python3 scripts/review-gate.py "$pr"
 
-  publish:
-    needs: [queue-run, build]
-    # When the queue's results were not found or not published.
-    if: >-
-      !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      (needs.queue-run.outputs.id == '' || needs.queue-run.result != 'success') &&
-      needs.build.result == 'success'
+  promote-queue:
+    needs: queue-state
+    if: needs.queue-state.outputs.id != ''
     runs-on: ubuntu-latest
-    concurrency:
+    timeout-minutes: 15
+    concurrency: &promotion
       group: publish-main
       cancel-in-progress: false
-    permissions:
-      actions: read
+    permissions: &promote-permissions
       contents: write
       issues: write
+    steps: &promote-steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: main
+          fetch-depth: 0
+          filter: tree:0
+      - name: Publish the newest checked revision of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/main_bundle.py promote
+
+  publish:
+    needs: [queue-state, build]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.queue-state.outputs.id == '' || needs.queue-state.result != 'success') &&
+      needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: *stage-permissions
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -502,6 +530,17 @@ jobs:
       - uses: ./.github/actions/publish-main
         with:
           run-id: ${{ github.run_id }}
+
+  promote-full:
+    needs: [publish, promote-queue]
+    if: >-
+      !cancelled() &&
+      (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: *promotion
+    permissions: *promote-permissions
+    steps: *promote-steps
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:
