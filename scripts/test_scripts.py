@@ -263,6 +263,44 @@ class CacheGet(unittest.TestCase):
             for suffix in (".setup.json.hash", ".c", ".c.hash"):
                 self.assertEqual((root / ir / ("M" + suffix)).read_text(), suffix)
 
+    def test_modules_that_no_archive_has(self):
+        # `extra-cache.py assets` then prints an empty line. lake build compiles the modules.
+        for restored in (False, True):
+            with self.subTest(restored=restored), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                scripts = root / "scripts"
+                scripts.mkdir()
+                shutil.copy(os.path.join(HERE, "cache-get.sh"), scripts)
+                (scripts / "extra-cache.py").write_text(
+                    "import sys\nprint('StacksFrontier.New' if sys.argv[1] == 'missing' else '')\n")
+                for name, body in {
+                    "cache-key.sh": "echo test",
+                    "fetch-stacks.sh": "exit 0",
+                    "patch-compat.sh": "exit 0",
+                    "curl": """case "$*" in
+                        *-fsSIL*) echo 'etag: test' ;;
+                        *part00*|*extra-index.json*)
+                            while [ "$#" -gt 0 ] && [ "$1" != -o ]; do shift; done
+                            cp "$PWD/archive" "$2" ;;
+                        *) exit 1 ;;
+                    esac""",
+                }.items():
+                    (scripts / name).write_text("#!/bin/sh\n" + body + "\n")
+                    (scripts / name).chmod(0o755)
+                (root / "old").mkdir()
+                subprocess.run(["tar", "--zstd", "-cf", root / "archive", "-C", root, "old"], check=True)
+                (root / ".lake").mkdir()
+                if restored:
+                    (root / ".lake/deps-cache-key").write_text("test restored\n")
+                env = dict(os.environ, PATH=f"{scripts}:{os.environ['PATH']}", GITHUB_ACTIONS="true",
+                           CACHE_RETRY_SECONDS="0", CACHE_BUILD_AT_MOST="20")
+                r = subprocess.run([scripts / "cache-get.sh"], cwd=root, env=env, text=True,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertIn("lake build will build", r.stdout)
+                self.assertNotIn("further modules", r.stdout)
+                self.assertEqual("unpacked dependency cache" in r.stdout, not restored)
+
     def test_bad_arguments_do_not_fetch_everything(self):
         # Keep the full-cache scripts out of reach even if argument checking regresses.
         with tempfile.TemporaryDirectory() as tmp:

@@ -89,7 +89,8 @@ fetch_extra() {
   missing="$(python3 "$root/scripts/extra-cache.py" missing)"
   if [ -n "$missing" ] && { [ -f "$tmp/extra-index.json" ] || fetch "deps-extra-$key" extra-index.json; }; then
     # Not mapfile: the bash of macOS is too old for it.
-    while IFS= read -r part; do parts+=("$part"); done \
+    # An empty line means that no archive has any of the missing modules.
+    while IFS= read -r part; do if [ -n "$part" ]; then parts+=("$part"); fi; done \
       < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
     if [ "${#parts[@]}" -gt 0 ]; then
       echo ">> fetching ${#parts[@]} archives with further modules"
