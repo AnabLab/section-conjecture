@@ -2085,9 +2085,10 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
 
     def test_changed(self):
-        def node(n, draft=False, state=None, checks=(), reviews=()):
+        def node(n, draft=False, state=None, checks=(), reviews=(), dismissed=None):
             status = {"context": {"state": state, "createdAt": "2026-01-01T12:00:00Z"}} if state else None
             return json.dumps({"number": n, "isDraft": draft, "headRefOid": f"h{n}",
+                "dismissals": {"nodes": [{"createdAt": dismissed}] if dismissed else []},
                 "latestReviews": {"nodes": [{"state": s, "submittedAt": t, "commit": {"oid": h}}
                                             for s, t, h in reviews]},
                 "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
@@ -2106,7 +2107,10 @@ class Gate(unittest.TestCase):
             # Verdicts from the second before the status, which a run posted that hadn't seen them.
             node(12, state="PENDING"), node(13, state="FAILURE"), node(14, state="SUCCESS"),
             node(15, state="SUCCESS"),
-            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")])])
+            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")]),
+            node(17, state="SUCCESS", reviews=[("DISMISSED", early, "h17")], dismissed=late),
+            node(18, state="FAILURE", dismissed=late),
+            node(19, state="SUCCESS", dismissed=early)])
 
         def comment(head, when, verdict="approve"):
             return {"updated_at": when,
@@ -2116,8 +2120,36 @@ class Gate(unittest.TestCase):
                     comment("h14", before), comment("h15", before, "request_changes"),
                     {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
         with mock.patch.object(gate, "gh", lambda *a: out), \
-                mock.patch.object(gate, "lines", lambda path: comments):
-            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
+                mock.patch.object(gate, "lines", lambda path: comments), \
+                mock.patch.object(gate.dt, "datetime", wraps=dt.datetime) as clock:
+            clock.now.return_value = clock.fromisoformat("2026-01-01T13:01:00+00:00")
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16, 17, 18])
+
+
+class MaintenanceEvents(unittest.TestCase):
+    folder = pathlib.Path(HERE, "../.github/workflows")
+
+    def test_signal(self):
+        signal = (self.folder / "pull-request-events.yml").read_text()
+        self.assertIn("name: Pull request events\n", signal)
+        self.assertIn("  pull_request:\n    types: [opened, reopened, synchronize, ready_for_review]", signal)
+        self.assertIn("  pull_request_review:\n    types: [submitted, dismissed]", signal)
+        self.assertIn("\npermissions: {}\n", signal)
+        self.assertEqual(signal.count("permissions:"), 1)
+        for text in ("uses:", "secrets", "${{", "github.event", "pull_request_target"):
+            self.assertNotIn(text, signal)
+        self.assertEqual(signal.split("    steps:\n")[1].strip(), '- run: echo "Maintenance requested"')
+
+    def test_wake_and_finish(self):
+        maintenance = (self.folder / "maintenance.yml").read_text()
+        self.assertIn("workflows: [CI, Review gate, Pull request events]", maintenance)
+        self.assertIn("types: [requested, completed]", maintenance)
+        self.assertIn("github.event.action == 'requested' && github.event.workflow_run.name == 'Pull request events'",
+                      maintenance)
+        self.assertIn("github.event.action == 'completed'", maintenance)
+        self.assertIn("github.event.workflow_run.name != 'Pull request events'", maintenance)
+        self.assertIn("ref: main", maintenance)
+        self.assertIn("run: python3 scripts/maintainer-notes.py", maintenance)
 
 
 class CancelStaleGroups(unittest.TestCase):

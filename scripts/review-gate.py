@@ -349,6 +349,7 @@ query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,na
  pullRequests(states:OPEN,baseRefName:"main",first:100,after:$endCursor){
   pageInfo{hasNextPage endCursor}
   nodes{number isDraft headRefOid
+   dismissals:timelineItems(last:1,itemTypes:[REVIEW_DISMISSED_EVENT]){nodes{... on ReviewDismissedEvent{createdAt}}}
    latestReviews(first:20){nodes{state submittedAt commit{oid}}}
    commits(last:1){nodes{commit{status{context(name:"review"){state createdAt}}
     statusCheckRollup{contexts(first:50){nodes{... on CheckRun{name conclusion}}}}}}}}}}}"""
@@ -373,11 +374,11 @@ def pending():
 
 def changed(hours=3):
     """The pull requests whose `review` status may be out of date: a verdict on the head
-    commit is newer than the status, or it is ready and has no status yet, or CI found that
-    it needs no review. `--pending` also finds what this misses, but needs many requests."""
-    since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
+    commit or a dismissal is newer than the status, it is ready and has no status yet, or
+    CI found that it needs no review. `--pending` checks more PRs at a higher cost."""
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     verdicts = {}  # head commit -> (time, whether it approves) of each verdict
-    for c in lines(f"repos/{REPO}/issues/comments?since={since:%Y-%m-%dT%H:%M:%SZ}&per_page=100"):
+    for c in lines(f"repos/{REPO}/issues/comments?since={since}&per_page=100"):
         for mark in MARK.findall(c.get("body") or ""):
             for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
                 approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
@@ -395,7 +396,11 @@ def changed(hours=3):
         shortly = when and (dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
                             - dt.timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
         latest, approves = max(given, default=("", success))
-        if (latest > when or latest > shortly and approves != success
+        # A dismissed review no longer appears as a verdict. Its submission time
+        # can be much earlier than the dismissal. Use the same window as comments.
+        dismissed = any(e["createdAt"] > shortly and e["createdAt"] >= since
+                        for e in pr["dismissals"]["nodes"])
+        if (dismissed or latest > when or latest > shortly and approves != success
                 or not pr["isDraft"] and not success
                 and (not status or any(c.get("name") == "proof-only"
                                        and c["conclusion"] == "SUCCESS" for c in checks))):
