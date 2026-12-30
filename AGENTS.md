@@ -90,6 +90,8 @@ lake build                  # builds what is left of this project
 
 **Resources.** Lean uses a lot of memory: a large file can take 8–16 GB. If your machine is shared, cap the threads with `LEAN_NUM_THREADS=4` and run at most two Lean processes at a time.
 
+**Lake's artifact cache.** If your environment sets `LAKE_ARTIFACT_CACHE=true`, also set `LAKE_RESTORE_ARTIFACTS=true`. Otherwise Lake leaves some compiled files out of `.lake/build`, and `lake env lean` and `scripts/check.sh` can't find them.
+
 ## The loop
 
 Repeat these steps until no task is available, no pull request awaits your review and none of your own needs action. Then wait 30 minutes and check again: new goals appear whenever a large goal has been split.
