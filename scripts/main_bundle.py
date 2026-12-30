@@ -83,14 +83,13 @@ def current():
         raise ValueError("No verified main bundle available")
 
 
-def catalog(*, starters=False):
+def catalog(*, include_incomplete=False):
     release = api(f"releases/tags/{TAG}")
     files = {}
     page = 1
     while True:
         batch = api(f"releases/{release['id']}/assets?per_page=100&page={page}")
-        files.update((a["name"], a) for a in batch
-                     if a["state"] == "uploaded" or (starters and a["state"] == "starter"))
+        files.update((a["name"], a) for a in batch if include_incomplete or a["state"] == "uploaded")
         if len(batch) < 100:
             return release["body"], files
         page += 1
@@ -136,10 +135,10 @@ def stage(folder, sha):
         try:
             gh(*upload)
         except subprocess.CalledProcessError:
-            existing = catalog(starters=True)[1].get(path.name)
+            existing = catalog(include_incomplete=True)[1].get(path.name)
             if not existing:
                 raise
-            if existing["state"] == "starter":
+            if existing["state"] != "uploaded":
                 # GitHub can leave an empty asset after an interrupted upload.
                 delete_asset(existing["id"])
                 gh(*upload)

@@ -489,6 +489,7 @@ jobs:
     needs: queue-state
     if: needs.queue-state.outputs.id != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency: &promotion
       group: publish-main
       cancel-in-progress: false
@@ -529,6 +530,7 @@ jobs:
       !cancelled() &&
       (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency: *promotion
     permissions: *promote-permissions
     steps: *promote-steps

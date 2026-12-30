@@ -712,6 +712,14 @@ class MainBundle(unittest.TestCase):
                 self.m.stage(pathlib.Path(tmp), self.b)
         self.assertEqual(self.deletes, [321])
 
+    def test_resume_open_upload(self):
+        name = f"check-{self.a}.tar.gz"
+        self.files[name] = {"name": name, "id": 42, "state": "open", "label": None}
+        self.assertNotIn(name, self.m.catalog()[1])
+        self.stage(self.a)
+        self.assertEqual(self.deletes, [42])
+        self.assertEqual(self.files[name]["state"], "uploaded")
+
     def test_repair_description_by_asset_identity(self):
         self.stage(self.a)
         self.m.promote([self.a])
@@ -841,12 +849,35 @@ pathlib.Path("sync").write_text(json.dumps([
                 self.assertEqual(dashboard.collect_release(1),
                                  {"sha": self.c, "goals": ["goal"], "kinds": {"theorem": 1}})
 
+    def test_dashboard_prefers_goals_inside_the_archive(self):
+        dashboard = load("dashboard/build")
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.stop = "sorries.json"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(json.loads(self.contents["sorries.json"]), [self.a])
+        self.body = "pending"  # exercise the compatibility links
+
+        def download(*args):
+            for name in ("check.tar.gz", "sorries.json"):
+                pathlib.Path(args[-1], name).write_bytes(self.contents[name])
+
+        self.m.gh = download
+        with mock.patch.dict("sys.modules", main_bundle=self.m):
+            result = dashboard.collect_release(1)
+        self.assertEqual(result["sha"], self.b)
+        self.assertEqual(result["goals"], [self.b])
+
     def test_promotion_jobs_share_lock_and_retry(self):
         ci = pathlib.Path(HERE, "..", ".github/workflows/ci.yml").read_text()
         queue = ci.split("\n  promote-queue:\n")[1].split("\n  publish:\n")[0]
         full = ci.split("\n  promote-full:\n")[1].split("\n\n")[0]
         self.assertIn("concurrency: &promotion", queue)
         self.assertIn("concurrency: *promotion", full)
+        for job in (queue, full):
+            self.assertIn("    timeout-minutes: 15", job.splitlines())
         self.assertIn("needs: [publish, promote-queue]", full)
         self.assertIn("!cancelled() && (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')",
                       " ".join(full.split()))
