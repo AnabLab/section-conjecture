@@ -34,35 +34,39 @@ def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def api(path, *args):
-    return json.loads(gh("api", f"repos/{REPO}/{path}", *args))
+def pages(path):
+    return json.loads(gh("api", "--paginate", "--slurp", f"repos/{REPO}/{path}"))
 
 
 def waiting(now):
     """{key: line}. A key names the commit or run, so a new commit is a new entry."""
     found = {}
-    for run in api("actions/runs?status=action_required&per_page=100")["workflow_runs"]:
-        source = run["head_repository"] or {"owner": {"login": "ghost"}}
-        for pr in api("pulls", "-X", "GET", "-f", "state=open", "-f",
-                      f"head={source['owner']['login']}:{run['head_branch']}"):
-            if pr["head"]["sha"] == run["head_sha"]:
-                found[f"run-{run['head_sha'][:12]}"] = (
-                    f"#{pr['number']} by `{pr['user']['login']}`: the checks wait for approval. Read the whole diff "
-                    f"first (`gh pr diff {pr['number']}`), then approve [the run]({run['html_url']}).")
-    for pr in api("pulls?state=open&base=contributors&per_page=100"):
-        found[f"join-{pr['number']}-{pr['head']['sha'][:12]}"] = (
-            f"#{pr['number']} by `{pr['user']['login']}` proposes a change to the list of trusted contributors.")
+    held = {(run["head_repository"]["id"], run["head_branch"], run["head_sha"])
+            for page in pages("actions/runs?status=action_required&per_page=100") for run in page["workflow_runs"]
+            if run["head_repository"]}
+    for pr in [pr for page in pages("pulls?state=open&per_page=100") for pr in page]:
+        number, head, login = pr["number"], pr["head"], (pr["user"] or {"login": "ghost"})["login"]
+        if head["repo"] and (head["repo"]["id"], head["ref"], head["sha"]) in held:
+            found[f"run-{number}-{head['sha']}"] = (
+                f"#{number} by `{login}`: the checks wait for approval. Read the whole diff first "
+                f"(`gh pr diff {number}`). If it is safe and its last commit is still {head['sha'][:12]}, approve them "
+                f"[here](https://github.com/{REPO}/pull/{number}/checks).")
+        if pr["base"]["ref"] == "contributors":
+            found[f"join-{number}-{head['sha']}"] = (
+                f"#{number} by `{login}` proposes a change to the list of trusted contributors.")
     owner, name = REPO.split("/")
     for page in json.loads(gh("api", "graphql", "--paginate", "--slurp", "-f", f"query={READY}",
                               "-f", f"owner={owner}", "-f", f"name={name}")):
         for pr in page["data"]["repository"]["pullRequests"]["nodes"]:
             status = pr["commits"]["nodes"][0]["commit"]["status"] or {}
-            review = status.get("context") or {"state": "", "description": ""}
-            if not pr["isDraft"] and review["state"] == "PENDING" and "code owner's approval" in review["description"]:
+            review = status.get("context") or {}
+            if (not pr["isDraft"] and review.get("state") == "PENDING"
+                    and "code owner's approval" in (review.get("description") or "")):
                 login = (pr["author"] or {"login": "ghost"})["login"]
-                found[f"owner-{pr['number']}-{pr['headRefOid'][:12]}"] = (
+                found[f"owner-{pr['number']}-{pr['headRefOid']}"] = (
                     f"#{pr['number']} by `{login}` changes protected files and needs a code owner's approval.")
-    for run in api("actions/runs?event=merge_group&status=in_progress&per_page=100")["workflow_runs"]:
+    for run in [run for page in pages("actions/runs?event=merge_group&status=in_progress&per_page=100")
+                for run in page["workflow_runs"]]:
         started = datetime.datetime.fromisoformat(run["run_started_at"].replace("Z", "+00:00"))
         if now - started > datetime.timedelta(hours=SLOW):
             found[f"slow-{run['id']}"] = (
@@ -76,8 +80,8 @@ def body(found):
 
 
 def update(found):
-    issues = [i for i in api(f"issues?state=all&labels={LABEL}&per_page=100")
-              if i["user"]["login"] == BOT and i["title"] == TITLE and "pull_request" not in i]
+    issues = [i for page in pages(f"issues?state=all&labels={LABEL}&per_page=100") for i in page
+              if (i["user"] or {}).get("login") == BOT and i["title"] == TITLE and "pull_request" not in i]
     if not issues:
         if not found:
             return
@@ -87,15 +91,18 @@ def update(found):
     issue = min(issues, key=lambda i: i["number"])
     old = re.search(r"<!-- keys: (.*?)-->", issue["body"] or "")
     new = [line for key, line in found.items() if key not in (old[1].split() if old else [])]
-    if issue["body"] != body(found) or issue["state"] == "closed" and found:
-        gh("api", "-X", "PATCH", f"repos/{REPO}/issues/{issue['number']}", "-f", f"body={body(found)}", "-f", "state=open")
+    # The comment first: if the edit then fails, the next run tells it again. The other way round nobody would hear of it.
     if new:
         gh("api", f"repos/{REPO}/issues/{issue['number']}/comments", "-f",
            "body=" + "\n".join(f"- {line}" for line in new))
+    if issue["body"] != body(found) or issue["state"] == "closed" and found:
+        gh("api", "-X", "PATCH", f"repos/{REPO}/issues/{issue['number']}", "-f", f"body={body(found)}", "-f", "state=open")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--dry-run"]):
+        sys.exit(__doc__)
     entries = waiting(datetime.datetime.now(datetime.timezone.utc))
     print("\n".join(entries.values()) or "nothing waits for a maintainer")
-    if sys.argv[1:] != ["--dry-run"]:
+    if not sys.argv[1:]:
         update(entries)

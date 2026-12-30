@@ -467,36 +467,49 @@ class MaintainerNotes(unittest.TestCase):
 
     def setUp(self):
         self.m = load("maintainer-notes")
-        self.calls, self.issues = [], []
-        pull = {"number": 7, "user": {"login": "eve"}, "head": {"sha": "a" * 40}}
-        ready = {"number": 8, "isDraft": False, "headRefOid": "b" * 40, "author": None, "commits": {"nodes": [
-            {"commit": {"status": {"context": {"state": "PENDING", "description": "needs a code owner's approval (x)"}}}}]}}
+        self.calls, self.issues, self.fail = [], [], None
+
+        def pull(number, sha="a", base="main", repo=5, user="eve"):
+            return {"number": number, "user": user and {"login": user}, "base": {"ref": base},
+                    "head": {"sha": sha * 40, "ref": "@all", "repo": repo and {"id": repo}}}
+
+        def ready(number, draft=False, status=None):
+            return {"number": number, "isDraft": draft, "headRefOid": "b" * 40, "author": None,
+                    "commits": {"nodes": [{"commit": {"status": status}}]}}
+
+        def held(sha, repo=5):
+            return {"head_sha": sha * 40, "head_branch": "@all", "head_repository": repo and {"id": repo}}
+
+        needs = {"context": {"state": "PENDING", "description": "needs a code owner's approval (x)"}}
         self.replies = {
-            "actions/runs?status=action_required": {"workflow_runs": [
-                {"head_sha": sha * 40, "head_branch": "@all", "html_url": "https://run",
-                 "head_repository": {"owner": {"login": "eve"}}} for sha in "aac"]},  # c: an older commit
-            "pulls?state=open&base=contributors": [dict(pull, number=9)],
-            "pulls": [pull],
+            "actions/runs?status=action_required": [{"workflow_runs": [held("a"), held("a"), held("c"), held("a", None)]},
+                                                    {"workflow_runs": [held("d")]}],
+            # 7 and 8: one commit, two pull requests. 10: a newer commit than the held run. 12: from another fork.
+            "pulls?state=open": [[pull(7), pull(8, user=None), pull(9, "e", "contributors")],
+                                 [pull(10, "f"), pull(11, "d"), pull(12, repo=6), pull(13, repo=None)]],
             "graphql": [{"data": {"repository": {"pullRequests": {"nodes": [
-                ready, dict(ready, number=10, isDraft=True),
-                dict(ready, number=11, commits={"nodes": [{"commit": {"status": None}}]})]}}}}],
-            "actions/runs?event=merge_group": {"workflow_runs": [
-                {"id": i, "html_url": f"https://group{i}", "run_started_at": f"2026-01-01T0{i}:00:00Z"} for i in (8, 9)]},
-            "issues?state=all": self.issues}
+                ready(20, status=needs), ready(21, draft=True, status=needs), ready(22),
+                ready(23, status={"context": {"state": "PENDING", "description": None}})]}}}}],
+            "actions/runs?event=merge_group": [{"workflow_runs": [
+                {"id": i, "html_url": f"https://group{i}", "run_started_at": f"2026-01-01T0{i}:00:00Z"} for i in (8, 9)]}],
+            "issues?state=all": [self.issues]}
         patcher = mock.patch.object(self.m, "gh", self.gh)
         patcher.start()
         self.addCleanup(patcher.stop)
 
     def gh(self, *args):
-        path = args[1].removeprefix(f"repos/{self.m.REPO}/")
         for start, reply in self.replies.items():
-            if path.startswith(start):
+            if start in args or any(a.startswith(f"repos/{self.m.REPO}/{start}") for a in args):
                 return json.dumps(reply)
-        self.calls.append(args)
+        self.calls.append(" ".join(args))
+        if self.fail and self.fail in self.calls[-1]:
+            raise subprocess.CalledProcessError(1, args)
 
     def test_list(self):
         found = self.m.waiting(self.NOW)
-        self.assertEqual(sorted(found), ["join-9-" + "a" * 12, "owner-8-" + "b" * 12, "run-" + "a" * 12, "slow-8"])
+        self.assertEqual(sorted(found), sorted(["run-7-" + "a" * 40, "run-8-" + "a" * 40, "run-11-" + "d" * 40,
+                                                "join-9-" + "e" * 40, "owner-20-" + "b" * 40, "slow-8"]))
+        self.assertIn("/pull/8/checks", found["run-8-" + "a" * 40])
         self.assertNotIn("@all", self.m.body(found))  # a branch name could mention people
 
     def test_tell_once(self):
@@ -504,19 +517,35 @@ class MaintainerNotes(unittest.TestCase):
         self.m.update({})
         self.assertEqual(self.calls, [])  # no issue without a reason
         self.m.update(found)
-        self.assertEqual([c[:2] for c in self.calls], [("label", "create"), ("api", f"repos/{self.m.REPO}/issues")])
+        self.assertEqual([c.split(" -")[0] for c in self.calls],
+                         [f"label create {self.m.LABEL}", f"api repos/{self.m.REPO}/issues"])
         issue = {"number": 3, "title": self.m.TITLE, "state": "open", "user": {"login": self.m.BOT}}
         self.issues += [dict(issue, number=1, user={"login": "eve"}, body=""), dict(issue, body=self.m.body(found))]
         self.calls.clear()
         self.m.update(found)
         self.assertEqual(self.calls, [])
-        self.m.update(dict(found, new="one more"))
-        self.assertEqual([c[-1] for c in self.calls], ["state=open", "body=- one more"])
-        self.assertTrue(all("/issues/3" in " ".join(c) for c in self.calls))
+        more = dict(found, new="one more")
+        self.fail = "/comments"
+        for _ in range(2):  # not delivered, so the list stays as it was and the next run tries again
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.m.update(more)
+        self.assertEqual([c.split(" -f ")[1:] for c in self.calls], [["body=- one more"]] * 2)
+        self.fail = None
+        self.calls.clear()
+        self.m.update(more)
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(all("/issues/3" in c for c in self.calls))
+        self.assertIn("one more", self.calls[1])
         self.calls.clear()
         self.m.update({})
         self.assertEqual(len(self.calls), 1)
-        self.assertIn("Nothing is waiting.", " ".join(self.calls[0]))
+        self.assertIn("Nothing is waiting.", self.calls[0])
+
+    def test_unknown_option(self):
+        r = subprocess.run([sys.executable, os.path.join(HERE, "maintainer-notes.py"), "--dry"], capture_output=True,
+                           env=dict(os.environ, PATH=""))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(b"--dry-run", r.stderr)
 
 
 class CacheGet(unittest.TestCase):
