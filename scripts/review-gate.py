@@ -67,8 +67,8 @@ def rate_limited(error):
     return "api rate limit exceeded" in str(error).lower()
 
 
-def gh(*args, check=True):
-    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+def gh(*args, check=True, env=None):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         # Even an optional lookup (permissions, comparison) can affect a verdict.
         # Never treat an exhausted token as a negative answer.
