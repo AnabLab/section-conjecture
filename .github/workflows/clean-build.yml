@@ -1,0 +1,137 @@
+name: Clean build rehearsal
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: clean-build-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  wave1:
+    if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: &workers
+      fail-fast: false
+      matrix:
+        slot: [0, 1]
+    steps: &steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Plan this batch and prepare the packed dependencies
+        id: setup
+        timeout-minutes: 25
+        env: &runner
+          GH_TOKEN: ${{ github.token }}
+          SLOT: ${{ matrix.slot }}
+          LEAN_NUM_THREADS: 2
+        run: |
+          python3 scripts/clean-build.py setup <<'SETUP'
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 45 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          fi
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 scripts/ci-deps.py get
+          scripts/fetch-stacks.sh
+          lake env true
+          python3 scripts/ci-deps.py sources
+          missing=$(python3 scripts/extra-cache.py missing)
+          if [ -n "$missing" ]; then
+            echo "$(scripts/cache-key.sh) restored" > .lake/deps-cache-key
+            scripts/cache-get.sh
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          SETUP
+      - name: Restore earlier waves and build
+        if: steps.setup.outputs.active == 'true'
+        timeout-minutes: 240
+        env: *runner
+        run: python3 scripts/clean-build.py
+      - name: Save this batch for later waves
+        if: steps.setup.outputs.active == 'true' && github.job != 'finish'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ github.job }}-${{ matrix.slot }}-${{ github.run_attempt }}
+          path: clean-checkpoint/
+          retention-days: 3
+          compression-level: 1
+          if-no-files-found: error
+
+  wave2:
+    needs: wave1
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave3:
+    needs: wave2
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave4:
+    needs: wave3
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave5:
+    needs: wave4
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave6:
+    needs: wave5
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave7:
+    needs: wave6
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave8:
+    needs: wave7
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave9:
+    needs: wave8
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  wave10:
+    needs: wave9
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: *workers
+    steps: *steps
+
+  finish:
+    needs: wave10
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      matrix:
+        slot: [0]
+    steps: *steps
