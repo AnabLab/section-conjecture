@@ -329,8 +329,11 @@ def skip_reason(pr, retry=()):
         return "the queue removed it at this commit; needs a fix or --retry"
     author = pr["author"] or {"login": "ghost", "__typename": "User"}
     login = author["login"] + ("[bot]" if author["__typename"] == "Bot" else "")
-    if not gate.contributors.trusted(login):
-        return f"{login} is not a trusted contributor"
+    try:
+        if not gate.contributors.trusted(login):
+            return f"{login} is not a trusted contributor"
+    except gate.contributors.Unanswered as e:  # only this author's pull requests wait
+        return str(e)
     return None
 
 

@@ -3614,6 +3614,7 @@ class Contributors(unittest.TestCase):
     def setUp(self):
         self.ids, self.access, self.calls = {"eve": 5}, {}, []
         for p in (mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "_github", {}),
+                  mock.patch.object(contributors, "_failed", set()),
                   mock.patch.object(contributors, "gh", self.gh), mock.patch.object(contributors.time, "sleep"),
                   mock.patch.object(contributors, "maintainers", lambda: {"own"})):
             p.start()
@@ -3632,7 +3633,7 @@ class Contributors(unittest.TestCase):
         return f"{answer}\n"
 
     def test_roles(self):
-        self.access = {"writer": "write", "app[bot]": "write", "new": RuntimeError("Must have push access (HTTP 403)")}
+        self.access = {"own": "write", "writer": "write", "app[bot]": "write", "new": RuntimeError("Must have push access (HTTP 403)")}
         for login, role in (("Own", "maintainer"), ("BOB", "trusted"), ("eve", "trusted"), ("Writer", "trusted"),
                             ("mallory", "other"), ("app[bot]", "other"), ("new", "other")):
             self.assertEqual(contributors.role(login), role, login)
@@ -3644,6 +3645,10 @@ class Contributors(unittest.TestCase):
                                          ("mallory", "CONTRIBUTOR", "other")):
             self.assertEqual(contributors.role(login, association), role, login)
         self.assertEqual(self.calls, [])
+        # A code owner whose write access is gone.
+        self.access["own"] = "read"
+        contributors._github.clear()
+        self.assertEqual([contributors.role("own"), contributors.role("own", "NONE")], ["other", "maintainer"])
         self.access["late"] = RuntimeError("gh: API rate limit exceeded for user ID 1. (HTTP 403)")
         self.assertRaises(RuntimeError, contributors.role, "late")
 
@@ -3659,14 +3664,57 @@ class Contributors(unittest.TestCase):
             answer = claim.respond(1, "Eve", "NONE", "/claim")
             self.assertIn(text, answer)
             self.assertNotIn("To be added", answer)
-        self.ids["eve"] = RuntimeError("network")
-        contributors._github.clear()
-        self.assertRaises(RuntimeError, contributors.role, "eve")
+
+    def test_unanswered_account(self):
+        """It holds up only this account, and nothing gets through."""
+        self.ids["eve"] = RuntimeError("gh: Bad Gateway (HTTP 502)")
+        for asked in (4, 1):  # the list and three attempts, then one more without waiting
+            self.calls.clear()
+            self.assertRaises(contributors.Unanswered, contributors.role, "eve")
+            self.assertEqual(len(self.calls), asked)
+        found = [enqueue.skip_reason(Enqueue().pr(author={"login": l, "__typename": "User"})) for l in ("Eve", "bob")]
+        self.assertIn("can't check the account of eve now", found[0])
+        self.assertIsNone(found[1])
+        now = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+        prs = [{"number": n, "body": body, "isDraft": False, "updatedAt": "2026-01-01T12:00:00Z", "author": {"login": l}}
+               for n, l, body in ((1, "eve", "closes #7"), (2, "bob", "closes #7, closes #8"))]
+        tasks = {n: {"holders": [], "labels": set()} for n in (7, 8)}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            claimed = stale.unclaimed(prs, tasks, lambda l: contributors.trusted(l, ""), now)
+        self.assertEqual(claimed, [(8, "bob")])
+        self.assertIn("#7: can't check the account of eve now", out.getvalue())
+        self.ids["eve"] = ""
+        self.assertRaises(contributors.Unanswered, contributors.role, "eve")
+        # An account that doesn't exist is an answer.
+        self.ids["eve"] = None
+        contributors._failed.clear()
+        self.calls.clear()
+        self.assertIsNone(contributors.account_id("eve"))
+        self.assertEqual(len(self.calls), 1)
+
+    def test_several_ids(self):
+        text = self.TEXT + "# ID of eve: 6\n"
+        contributors._cache.append(contributors.recorded(text))
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual([contributors.role(l) for l in ("eve", "bob")], ["other", "trusted"])
+        self.assertIn("with several account IDs", err.getvalue())
+        self.assertIn("# ID of Eve: 5\n# ID of Eve: 6\n", contributors.with_added(text, {"ann": 1}))
+        self.assertEqual(contributors.recorded(self.TEXT + "# ID of eve: 5\n"), {"bob": set(), "eve": {5}})
+
+    def test_form_of_the_lines(self):
+        """Only well-formed logins count. Mistakes are named, and stay for a maintainer to correct."""
+        wrong = ["@ann", "two words", "#ID of bob: 2", "# ID of @bob: 2", "# ID of bob : 2", "# ID of bob: 2 (Bob)"]
+        text = "\n".join(["# About", "# this list has IDs", *wrong, "app[bot]", " bob ", ""])
+        self.assertEqual(contributors.recorded(text), {"app[bot]": set(), "bob": set()})
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            contributors.report_mistakes(text)
+        self.assertEqual([l.split(": ", 1)[1] for l in err.getvalue().splitlines()], [ascii(l) for l in wrong])
+        self.assertTrue(set(wrong) < set(contributors.with_added(text, {"zoe": 9}).split("\n")))
 
     def test_unreadable_list(self):
         good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
         with mock.patch.object(contributors, "gh", good):
-            self.assertEqual(contributors.trusted_logins(), {"bob": None, "eve": 5})
+            self.assertEqual(contributors.trusted_logins(), {"bob": set(), "eve": {5}})
         contributors._cache.clear()
         with mock.patch.object(contributors, "gh", side_effect=RuntimeError("network")):
             for login in ("bob", "mallory"):
@@ -3717,6 +3765,8 @@ class Policy(unittest.TestCase):
                      f"for {stale.DRAFT_HOURS} hours", f"for {stale.READY_HOURS // 24} days"):
             self.assertIn(text, guide)
         self.assertGreaterEqual(gate.APPROVALS, 1)
+        with open(os.path.join(HERE, "..", "REVIEWING.md")) as f:
+            self.assertIn(f"skip it for {load('review-queue').HOLD // dt.timedelta(hours=1)} hours", f.read())
 
     def test_code_owners(self):
         self.assertIn("adamtopaz", contributors.maintainers())
@@ -3728,6 +3778,7 @@ class Policy(unittest.TestCase):
             for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
                                               ("eve", "MEMBER", True), ("adamtopaz", "NONE", True)):
                 self.assertEqual(may_hold({"user": {"login": login}, "author_association": association}, "ann"), holds)
+            self.assertFalse(may_hold({"user": {"login": "Bob"}, "author_association": "NONE"}, "bob"))  # the author
 
 
 class Tasks(unittest.TestCase):

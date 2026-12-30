@@ -403,6 +403,7 @@ def queue_check(number, check=None):
     _change.clear()
     contributors._cache.clear()
     contributors._github.clear()
+    contributors._failed.clear()
     return check(number)
 
 

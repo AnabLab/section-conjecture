@@ -68,9 +68,15 @@ def unclaimed(prs, tasks, trusted, now):
         login = p["author"]["login"].lower()
         for n in map(int, CLOSES.findall(p["body"] or "")):
             t = tasks.get(n)
-            if t and not t["holders"] and "reserved" not in t["labels"] and trusted(login):
-                out.setdefault(n, login)
-    return sorted(out.items())
+            if n in out or not t or t["holders"] or "reserved" in t["labels"]:
+                continue
+            try:
+                if trusted(login):
+                    out[n] = login
+            except claim.contributors.Unanswered as e:
+                print(f"#{n}: {e}")
+                out[n] = None  # nobody gets it now; the next run asks again
+    return sorted((n, login) for n, login in out.items() if login)
 
 
 def main():

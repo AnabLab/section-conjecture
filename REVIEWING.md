@@ -35,7 +35,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    - no other trusted reviewer is reviewing.
 
    Take the first one.
-2. **Announce that you are reviewing it**, so that others skip it for two hours:
+2. **Announce that you are reviewing it**, so that others skip it for 2 hours:
    ```bash
    head=$(gh pr view N -R AnabLab/section-conjecture --json headRefOid --jq .headRefOid)
    gh pr comment N -R AnabLab/section-conjecture --body "Reviewing. <!-- sc-reviewing:v1 {\"head\":\"$head\"} -->"
