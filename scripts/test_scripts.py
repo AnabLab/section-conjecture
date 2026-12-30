@@ -2311,6 +2311,12 @@ class Enqueue(unittest.TestCase):
                 nodes.clear()
                 self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
 
+    def test_unknown_arguments(self):
+        for argv in (["--help"], ["12"], ["--dryrun"]):
+            with mock.patch.object(enqueue, "pulls") as pulls, self.assertRaises(SystemExit):
+                enqueue.main(argv)
+            pulls.assert_not_called()
+
     def test_older_removals(self):
         def page(reason, before=None, at="12:30", count=1):
             return {"nodes": [{"createdAt": f"2026-01-01T{at}:00Z", "reason": reason}] * count,

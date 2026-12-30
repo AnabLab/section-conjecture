@@ -650,6 +650,9 @@ def change_queue(pr, token, *, add):
 
 
 def main(argv):
+    unknown = [a for a in argv if a not in ("--dry-run", "--retry") and not (a.isdigit() and "--retry" in argv)]
+    if unknown:
+        raise SystemExit(f"unknown argument: {' '.join(unknown)}\n\n{__doc__.split('Ready means')[0].strip()}")
     # Other gh calls and subprocesses use only the normal job credential.
     token = os.environ.pop("QUEUE_TOKEN", None)
     if token == "":
