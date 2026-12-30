@@ -8,8 +8,8 @@ grouped by prefix and Stacks modules grouped by the targets that import them.
   scripts/extra-cache.py missing
       The dependency modules that the project's files import, directly or not,
       and that have no .olean here.
-  scripts/extra-cache.py files
-      The build outputs that belong in the dependency cache (scripts/cache-put.sh).
+  scripts/extra-cache.py files | files0
+      The dependency cache outputs, one per line or NUL-delimited for tar.
   scripts/extra-cache.py assets INDEX
       The release assets that contain them, according to INDEX.
   scripts/extra-cache.py pack ARCHIVE... BASE OUT
@@ -385,6 +385,9 @@ if __name__ == "__main__":
         print("\n".join(missing()))
     elif command == "files" and not args:
         print("\n".join(files(include_stacks=False)))
+    elif command == "files0" and not args:
+        for name in files(include_stacks=False):
+            sys.stdout.buffer.write(os.fsencode(name) + b"\0")
     elif command == "assets" and len(args) == 1:
         print("\n".join(assets(json.load(open(args[0])))))
     elif command == "pack" and len(args) >= 3:

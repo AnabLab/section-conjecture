@@ -10,6 +10,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -40,6 +41,40 @@ def import_header(*names):
     # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
     items = [{"module": m} for m in ("Init", "Init", *names)]
     return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
+
+
+class BuildSample(unittest.TestCase):
+    def test_import_budget(self):
+        pick = load("sample-build").sample
+        graph = {"A": ["Mathlib"], "B": ["A"], "C": ["B"], "D": ["C"], "E": []}
+        sizes = {name: i * 100 for i, name in enumerate(graph)}
+        for count in range(1, 6):
+            names = pick(graph, sizes, count)
+            self.assertEqual(len(set(names)), count)
+            self.assertEqual(names, pick(dict(reversed(list(graph.items()))), sizes, count))
+            for name in names:
+                self.assertTrue(set(graph[name]).intersection(graph).issubset(names))
+
+    def test_fresh_and_exact(self):
+        measure = load("sample-build").measure
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(subprocess, "run") as build:
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                out = pathlib.Path(".lake/build/lib/lean/SectionConjecture")
+                def compile_one(*args, **kwargs):
+                    out.mkdir(parents=True)
+                    (out / "A.olean").touch()
+                build.side_effect = compile_one
+                self.assertGreaterEqual(measure(["SectionConjecture.A"]), 0)
+                with self.assertRaisesRegex(ValueError, "fresh"):
+                    measure(["SectionConjecture.A"])
+                build.assert_called_once_with(["lake", "build", "SectionConjecture.A"], check=True)
+                shutil.rmtree(".lake")
+                with self.assertRaisesRegex(ValueError, "extra"):
+                    measure(["SectionConjecture.B"])
+            finally:
+                os.chdir(old)
 
 
 class FirstFile(unittest.TestCase):
@@ -118,6 +153,77 @@ class FirstFile(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 first.main(self.file)
             self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
+
+
+class ElanInstaller(unittest.TestCase):
+    def test_download_and_verify(self):
+        import hashlib
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            init = d / "elan-init"
+            init.write_text('#!/bin/sh\necho "$@" > "$TEST_DIR/arguments"\n')
+            init.chmod(0o755)
+            with tarfile.open(d / "fixture", "w:gz") as archive:
+                archive.add(init, arcname=init.name)
+            sha = hashlib.sha256((d / "fixture").read_bytes()).hexdigest()
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + sha, install)
+            curl = d / "curl"
+            curl.write_text("""#!/usr/bin/env bash
+echo fetch >> "$TEST_DIR/attempts"
+[[ $MODE == offline ]] && exit 22
+[[ $MODE == retry && $(wc -l < "$TEST_DIR/attempts") == 1 ]] && exit 22
+while [[ $# -gt 0 && $1 != -o ]]; do shift; done
+cp "$TEST_DIR/fixture" "$2"
+""")
+            curl.chmod(0o755)
+            pause = d / "sleep"
+            pause.write_text('#!/bin/sh\necho "$1" >> "$TEST_DIR/delays"\n')
+            pause.chmod(0o755)
+            for mode, expected in (("offline", 2), ("bad-hash", 1), ("retry", 2), ("ok", 1)):
+                with self.subTest(mode=mode):
+                    (d / "attempts").write_text("")
+                    (d / "delays").write_text("")
+                    (d / "arguments").unlink(missing_ok=True)
+                    env = dict(os.environ, MODE=mode, TEST_DIR=tmp, PATH=tmp + ":" + os.environ["PATH"])
+                    result = subprocess.run(["bash", "-c", install if mode == "bad-hash" else script],
+                                            env=env, capture_output=True)
+                    self.assertEqual(len((d / "attempts").read_text().splitlines()), expected, result.stderr)
+                    self.assertEqual((d / "delays").read_text().splitlines(), ["10"] * (expected - 1))
+                    success = mode in ("ok", "retry")
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    self.assertEqual((d / "arguments").exists(), success)
+                    if success:
+                        self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
+
+
+    def test_windows_without_unzip(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            for tool in ("mktemp", "sha256sum", "mv", "rm", "chmod"):
+                (d / tool).symlink_to(shutil.which(tool))
+            for name, body in {
+                "uname": 'if [ "$1" = -s ]; then echo MINGW64_NT; else echo x86_64; fi',
+                "curl": 'while [ "$1" != -o ]; do shift; done; printf fixture > "$2"',
+                "powershell": """test -f archive.zip || exit 1
+echo "$@" > "$TEST_DIR/command"
+printf '#!/bin/sh\\necho "$@" > "$TEST_DIR/arguments"\\n' > elan-init.exe
+chmod +x elan-init.exe""",
+            }.items():
+                (d / name).write_text("#!/bin/sh\n" + body + "\n")
+                (d / name).chmod(0o755)
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + hashlib.sha256(b"fixture").hexdigest(), install)
+            subprocess.run([shutil.which("bash"), "-c", script], check=True, capture_output=True,
+                           env=dict(os.environ, PATH=tmp, TEST_DIR=tmp))
+            self.assertEqual((d / "command").read_text().strip(),
+                             "-NoProfile -NonInteractive -Command Expand-Archive -Path archive.zip "
+                             "-DestinationPath . -Force")
+            self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
 
 
 class CacheGet(unittest.TestCase):
@@ -425,6 +531,49 @@ class Classify(unittest.TestCase):
         moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new", None),
                  "v": ("SectionConjecture.B", "definition", "8", None)}
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
+
+
+class ProjectModules(unittest.TestCase):
+    def test_build_and_imports_use_same_targets(self):
+        import project_modules as modules
+        names = ["SectionConjecture.A", "SectionConjecture.B_2.X", "SectionConjecture.Γ"]
+        with mock.patch.dict(os.environ, CHECK_MODULES=" ".join(names)), \
+                mock.patch.object(modules.subprocess, "run") as run:
+            modules.main("build")
+            run.assert_called_once_with(["lake", "build", *names], check=True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                modules.main("imports")
+            self.assertEqual(out.getvalue().splitlines(), ["import " + name for name in names])
+
+    def test_invalid_target_lists(self):
+        import project_modules as modules
+        for value in ("", "Other.X", "SectionConjecture..X", "SectionConjecture.A-B",
+                      "SectionConjecture.1", "SectionConjecture.A\nSectionConjecture.B",
+                      "SectionConjecture.A SectionConjecture.*"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                modules.targets(value)
+
+    def test_full_imports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "SectionConjecture.lean").touch()
+            folder = root / "SectionConjecture"
+            folder.mkdir()
+            (folder / "X.lean").touch()
+            (folder / "A.lean").touch()
+            command = [sys.executable, os.path.join(HERE, "project_modules.py"), "imports"]
+            env = dict(os.environ, CHECK_MODULES="")
+            self.assertEqual(subprocess.check_output(command, cwd=root, env=env, text=True),
+                             "import SectionConjecture.A\nimport SectionConjecture.X\n")
+            for name in ("X Y", "X.Y", "X\nY"):
+                path = folder / (name + ".lean")
+                path.touch()
+                result = subprocess.run(command, cwd=root, env=env, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, b"")
+                path.unlink()
+            (folder / "Z.lean").symlink_to(folder / "A.lean")
+            self.assertNotEqual(subprocess.run(command, cwd=root, env=env, capture_output=True).returncode, 0)
 
 
 class LightBuild(unittest.TestCase):
@@ -1735,7 +1884,8 @@ class Enqueue(unittest.TestCase):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                    {}, {"name": "build", "conclusion": "SUCCESS",
+                    {"context": "review", "state": "SUCCESS", "createdAt": build},
+                    {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
@@ -1757,6 +1907,26 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_required_results(self):
+        with mock.patch.object(gate, "trusted", return_value=True):
+            for state in ("UNSTABLE", "CLEAN"):
+                pr = self.pr(mergeStateStatus=state)
+                nodes = enqueue.checks(pr)
+                nodes.append({"name": "optional", "conclusion": "FAILURE"})
+                self.assertIsNone(enqueue.skip_reason(pr))
+                nodes[0]["state"] = "PENDING"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes[0]["state"] = "SUCCESS"
+                nodes[1]["conclusion"] = None
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "FAILURE"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "SUCCESS"
+                nodes.pop(0)
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes.clear()
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
 
     def test_older_removals(self):
         def page(reason, before=None, at="12:30", count=1):
@@ -1799,6 +1969,36 @@ class Enqueue(unittest.TestCase):
             self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
         later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
         self.assertFalse(enqueue.cooldown(later, last))
+
+    def test_failed_admission_frees_the_slot_and_history(self):
+        # 1 contains 2 and conflicts with 3. Without 1 there is room for both.
+        prs = [self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                       closingIssuesReferences={"nodes": []}) for n in (1, 2, 3)]
+        trial = mock.Mock(main=())
+        trial.landed.return_value = False
+        trial.bases.return_value = 1
+        trial.contains.side_effect = lambda outer, inner: (outer, inner) == (1, 2)
+
+        def add(n):
+            if n == 3 and 1 in trial.main:
+                return False
+            trial.main += (n,)
+            return True
+
+        trial.add.side_effect = add
+        with (mock.patch.object(enqueue, "pulls", return_value=prs),
+              mock.patch.object(enqueue, "QUEUE_LENGTH", 2),
+              mock.patch.object(enqueue, "rank", side_effect=lambda pr, *_: pr["number"]),
+              mock.patch.object(enqueue, "preflight", return_value=None),
+              mock.patch.object(enqueue, "squashes", return_value=False),
+              mock.patch.object(enqueue, "Replay", return_value=trial),
+              mock.patch.object(gate, "trusted", return_value=True),
+              mock.patch.object(gate, "gh", side_effect=[RuntimeError("refused"), "", ""]) as gh,
+              mock.patch("builtins.print")):
+            self.assertEqual(enqueue.main([]), 1)
+        self.assertEqual([c.args[-1] for c in gh.call_args_list], ["head=head1", "head=head2", "head=head3"])
+        self.assertEqual(trial.main, (2, 3))
+
 
     def test_refused_stack_waits_then_retries(self):
         # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
@@ -2127,12 +2327,31 @@ class Enqueue(unittest.TestCase):
                 self.assertIn("changes definition d", comments[0]["body"])
                 status.assert_called_with(pr, "pending", "awaiting a review", "url")
 
-    def test_queue_token_restored(self):
-        with mock.patch.dict(os.environ, {"GH_TOKEN": "app", "PREFLIGHT_TOKEN": "ci"}):
-            with self.assertRaises(RuntimeError), enqueue.ci_token():
-                self.assertEqual(os.environ["GH_TOKEN"], "ci")
-                raise RuntimeError()
-            self.assertEqual(os.environ["GH_TOKEN"], "app")
+    def test_queue_credentials(self):
+        pr = {"id": "id1", "headRefOid": "a" * 40}
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "job", "QUEUE_TOKEN": "app"}):
+            def read_pulls():
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                return []
+
+            with mock.patch.object(enqueue, "pulls", side_effect=read_pulls), \
+                    mock.patch.object(enqueue, "culprit", return_value=None):
+                self.assertEqual(enqueue.main([]), 0)
+            with mock.patch.object(gate, "gh") as call:
+                enqueue.change_queue(pr, "app", add=True)
+                self.assertEqual(call.call_args.kwargs["env"]["GH_TOKEN"], "app")
+                self.assertIn("head=" + pr["headRefOid"], call.call_args.args)
+                call.side_effect = RuntimeError()
+                with self.assertRaises(RuntimeError):
+                    enqueue.change_queue(pr, "app", add=False)
+                self.assertIn("query=" + enqueue.DEQUEUE, call.call_args.args)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+
+    def test_empty_queue_credential(self):
+        with mock.patch.dict(os.environ, {"QUEUE_TOKEN": ""}), self.assertRaises(RuntimeError):
+            enqueue.main([])
 
     def test_preflight_does_not_spend_a_slot(self):
         r = mock.Mock(main="main")
@@ -2754,11 +2973,12 @@ class QueueCache(unittest.TestCase):
 
     def test_order_output(self):
         # Every line becomes a build target, including an empty line.
-        want = {"P.A": "a", "P.B": "b"}
-        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+        a, b = "SectionConjecture.A", "SectionConjecture.B"
+        want = {a: "a", b: "b"}
+        for have, expected in [(want, ""), ({a: "a"}, b + "\n")]:
             with mock.patch.object(queue_cache, "wanted", return_value=want), \
                     mock.patch.object(queue_cache, "load", return_value={"have": have}), \
-                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value={a: [], b: [a]}), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 queue_cache.order()
             self.assertEqual(out.getvalue(), expected)
@@ -2800,6 +3020,23 @@ class QueueCache(unittest.TestCase):
         page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
         newer = artifact(2, "10:03")
         self.assertEqual(find([page, [c, newer, b]]), [newer, b])
+
+    def test_archive_names(self):
+        import tarfile
+        with tempfile.TemporaryDirectory() as tmp:
+            build, output = pathlib.Path(tmp, "build"), pathlib.Path(tmp, "out")
+            names = ["lib/lean/P/A.olean", "lib/lean/P/A.one two", "lib/lean/P/A.two\nlines"]
+            for name in names:
+                (build / name).parent.mkdir(parents=True, exist_ok=True)
+                (build / name).write_text("fixture")
+            with mock.patch.object(queue_cache, "BUILD", build), \
+                    mock.patch.object(queue_cache, "wanted", return_value={}), \
+                    mock.patch.object(queue_cache, "load", return_value={"new": {"P.A": "hash"}}), \
+                    mock.patch.object(queue_cache, "save"):
+                queue_cache.put(output)
+            data = subprocess.check_output(["zstd", "-qdc", output / "modules.tar.zst"])
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                self.assertEqual(sorted(archive.getnames()), sorted(names))
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
@@ -2855,6 +3092,131 @@ class QueueCache(unittest.TestCase):
             self.assertEqual([read(m) for m in main], ["main", "first", "main", "main"])
             self.assertEqual(read("P.B", "ir/%s.c"), "first")
             self.assertEqual(read("P.B", "lib/lean/%s.setup.json"), "main")  # not shared
+
+
+class ContributorLoop(unittest.TestCase):
+    project = "https://github.com/AnabLab/section-conjecture.git"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL=os.devnull, AGENT_FLAGS="")
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        (self.checkout / "scripts").mkdir()
+        shutil.copy(pathlib.Path(HERE, "contributor-loop.sh"), self.checkout / "scripts")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "author@example.org")
+        self.git("config", "user.name", "Test")
+        self.git("add", "scripts")
+        self.git("commit", "-qm", "original")
+        self.git("remote", "add", "origin", "https://github.com/contributor/section-conjecture")
+        self.git("clone", "-q", ".", self.root / "project")
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        (self.root / "project/new").write_text("published")
+        self.git("-C", "../project", "add", "new")
+        self.git("-C", "../project", "-c", "user.email=test@example.org", "-c", "user.name=Test",
+                 "commit", "-qm", "next")
+        self.target = self.git("-C", "../project", "rev-parse", "HEAD")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.checkout, env=self.env, text=True).strip()
+
+    def loop(self, active=True, reload_test=False):
+        # Run main with a stub session, clock, work list and final re-exec.
+        stub = """
+source scripts/contributor-loop.sh
+codex() {
+    echo "agent $1 ${2%%Read AGENTS*}"
+    if [[ -e .git/started ]]; then exit 0; fi
+    touch .git/started
+    if [[ $RELOAD_TEST == True ]]; then git commit -qm local --allow-empty; fi
+}
+idle() { [[ $ACTIVE == False ]]; }
+sleep() { echo "wait $1"; if [[ ! -e .git/started ]]; then exit 0; fi; }
+exec() {
+    echo "reload $2"
+    if [[ $RELOAD_TEST == True ]]; then main "$2"; fi
+    exit 0
+}
+main codex
+"""
+        proc = subprocess.run(["bash", "-c", stub], cwd=self.checkout, text=True, timeout=10,
+                              capture_output=True, env=dict(self.env, ACTIVE=str(active),
+                                                            RELOAD_TEST=str(reload_test)))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        (self.checkout / ".git/started").unlink(missing_ok=True)
+        return proc.stdout
+
+    def test_fork_and_fetch(self):
+        start = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", start)
+        self.git("remote", "add", "upstream", "git@github-work:AnabLab/section-conjecture.git/")
+        self.git("config", "--unset", f"url.{self.root / 'project'}.insteadOf")
+        self.assertEqual(self.loop().strip(), "wait 300")
+        self.assertEqual(self.git("rev-parse", "HEAD"), start)
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        output = self.loop()
+        self.assertIn("agent exec The loop already synced", output)
+        self.assertIn("wait 60\nreload codex", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.target)
+        self.assertEqual(self.git("rev-parse", "origin/main"), start)
+        self.assertEqual(self.git("rev-parse", "upstream/main"), self.target)
+
+    def test_locked_fetch_starts_session(self):
+        ref = self.checkout / ".git/refs/contributor-loop/main.lock"
+        ref.parent.mkdir()
+        ref.touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_backup_survives_reload(self):
+        output = self.loop(reload_test=True)
+        branch = self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)")
+        self.assertEqual(len(branch.splitlines()), 1)
+        self.assertIn(branch, output.split("reload codex")[1])
+        self.git("switch", "-qC", "main", branch)
+        self.assertIn(branch, self.loop())
+        self.assertEqual(self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)"), branch)
+
+    def test_keep_local_history(self):
+        self.git("branch", "backup")
+        self.git("commit", "-qm", "local", "--allow-empty")
+        main = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "--detach")
+        self.git("commit", "-qm", "detached", "--allow-empty")
+        detached = self.git("rev-parse", "HEAD")
+        output = self.loop()
+        for kind, sha in [("main", main), ("detached", detached)]:
+            branch = self.git("branch", "--list", kind + "-backup-*", "--format=%(refname:short)")
+            self.assertEqual(self.git("rev-parse", branch), sha)
+            self.assertIn(branch, output)
+        self.assertEqual(self.git("rev-parse", "main"), self.target)
+
+    def test_obstruction_starts_repair_session(self):
+        self.git("commit", "-qm", "local", "--allow-empty")
+        obstruction = self.checkout / "new"
+        obstruction.write_text("mine")
+        output = self.loop()
+        self.assertIn("agent exec Could not switch", output)
+        self.assertNotIn("reload", output)
+        self.assertEqual(obstruction.read_text(), "mine")
+        self.assertEqual(len(self.git("branch", "--list", "main-backup-*").splitlines()), 1)
+        obstruction.unlink()
+        (self.checkout / ".git/index.lock").touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_resume_and_pause(self):
+        self.git("switch", "-qc", "task")
+        with (self.checkout / "scripts/contributor-loop.sh").open("a") as f:
+            f.write("# unfinished\n")
+        output = self.loop(active=False)
+        self.assertEqual(output.count("agent exec There are unfinished edits"), 2)
+        self.assertEqual(output.count("wait 300"), 6)
+        self.assertNotIn("reload", output)
+        self.assertEqual(self.git("branch", "--show-current"), "task")
+        self.assertIn("contributor-loop.sh", self.git("status", "--porcelain"))
 
 
 class Contributors(unittest.TestCase):
