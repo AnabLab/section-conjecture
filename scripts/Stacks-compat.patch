@@ -25,6 +25,7 @@ With local adjustments to
   StacksFrontier/AlgebraicGeometry/Cohomology/UniformVanishing/SheafComparison.lean
   StacksFrontier/AlgebraicGeometry/Descent/ModuleBaseChange.lean
   StacksFrontier/AlgebraicGeometry/Descent/QcohCoalgebraTransfer.lean
+  StacksFrontier/AlgebraicGeometry/FiberCotangentAssembly/Basic.lean
   StacksFrontier/AlgebraicGeometry/FormalFunctions/ReesComapLocallySurjective.lean
   StacksFrontier/AlgebraicGeometry/FormalFunctions/SpecReesRelativeSpec.lean
   StacksFrontier/AlgebraicGeometry/FormalGeometry/CompletionProjective.lean
@@ -48,6 +49,7 @@ With local adjustments to
   StacksFrontier/AlgebraicGeometry/ProjInclusionDegreeSection/Basic.lean
   StacksFrontier/AlgebraicGeometry/ProjectiveBundleProperFiniteType/Basic.lean
   StacksFrontier/AlgebraicGeometry/ProjectiveSpace/StandardAffineChart.lean
+  StacksFrontier/AlgebraicGeometry/PseudoCoherent/PushforwardPseudoCoherent.lean
   StacksFrontier/AlgebraicGeometry/QuasiCoherent/Extend/GraphKernel.lean
   StacksFrontier/AlgebraicGeometry/QuasiProjective/Basic.lean
   StacksFrontier/AlgebraicGeometry/QuasiProjective/HProjective.lean
@@ -55,17 +57,21 @@ With local adjustments to
   StacksFrontier/AlgebraicGeometry/SheafDescent/Basic.lean
   StacksFrontier/AlgebraicGeometry/Spaces/FibreProduct.lean
   StacksFrontier/AlgebraicGeometry/Spaces/Limits.lean
+  StacksFrontier/AlgebraicGeometry/Spaces/Morphisms/UnramifiedLocusBaseChange.lean
   StacksFrontier/CategoryTheory/Triangulated/Elementary.lean
   StacksFrontier/Homology/DerivedComplete.lean
   StacksFrontier/Homology/DerivedComplete/AdicDerivedCompletion/CompletionUnitIsIso.lean
   StacksFrontier/Homology/DerivedComplete/AdicKoszulCoefficientTower/Formulas.lean
   StacksFrontier/Homology/DerivedComplete/AdicKoszulTower.lean
+  StacksFrontier/Homology/DerivedComplete/CompletionAdjunction.lean
   StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
+  StacksFrontier/Homology/DerivedComplete/NoetherianCompleteFlatTensor.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppStep3Wild.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppUniverseLayer.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/EppWildCaseReduction.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/Inertia/DecompositionTower.lean
   StacksFrontier/RingTheory/DiscreteValuationRing/TameRamification.lean
+  StacksFrontier/RingTheory/Dualizing/ResidueFieldShift.lean
   StacksFrontier/RingTheory/Rig/ClosedPoint/LiftingAndCompletedAway.lean
   StacksFrontier/RingTheory/Smooth/RegularLocalRing/ClosedPointRegularity.lean
   StacksFrontier/Topology/Sheaves/Cohomology/DerivedFunctors/CompositeComparisonInDegreeZero.lean
@@ -226,6 +232,14 @@ index 5d8dc7f29..327833475 100644
 -      · simp
 +      simp
      simpa [sub_eq_zero, eq_comm (a := algebraMap F K a)]
+diff --git a/StacksCore/FieldTheory/Minpoly/Basic.lean b/StacksCore/FieldTheory/Minpoly/Basic.lean
+index 438cfa490..8cdac6e6e 100644
+--- a/StacksCore/FieldTheory/Minpoly/Basic.lean
++++ b/StacksCore/FieldTheory/Minpoly/Basic.lean
+@@ -23,3 +23,2 @@ theorem minpoly_smul {K A : Type*} [Field K] [Ring A] [Algebra K A]
+       · simp [Units.smul_def, smul_pow]
+-      · rfl
+   · have hcx : ¬IsIntegral K (c • x) := fun hcx ↦ hx <| by
 diff --git a/StacksCore/RingTheory/FiniteStability.lean b/StacksCore/RingTheory/FiniteStability.lean
 index c0617f63f..d5ba69f39 100644
 --- a/StacksCore/RingTheory/FiniteStability.lean
@@ -417,6 +431,80 @@ index eeaa6bf23..0a9e547be 100644
 -        rw [← coprod.inr_desc_assoc]
 +        rw [← coprod.inr_desc_assoc rel lift k]
          simpa using congrArg (fun q => coprod.inr ≫ q) hk'
+diff --git a/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsPresheafFunctorial.lean b/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsPresheafFunctorial.lean
+index 07cf71cb8..495e5c68a 100644
+--- a/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsPresheafFunctorial.lean
++++ b/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsPresheafFunctorial.lean
+@@ -35,3 +35,3 @@ respect identities and composition of squares.
+ Everything here is at the level of *presheaves* of modules: the universal property used is
+-`PresheafOfModules.Derivation.Universal`, which factors derivations with values in an
++`PresheafOfModulesOfCommRing.Derivation.Universal`, which factors derivations with values in an
+ arbitrary presheaf of modules.
+@@ -41,3 +41,3 @@ A presheaf of rings on `X` is a presheaf of commutative rings on the site of ope
+ `IsRingSheaf` but is nowhere used. A homomorphism `φ : O₁ → O₂` is recorded in the shape
+-`O₁ ⟶ (𝟭 (Opens X)).op ⋙ O₂` that `PresheafOfModules.Derivation` expects; since
++`O₁ ⟶ (𝟭 (Opens X)).op ⋙ O₂` that `PresheafOfModulesOfCommRing.Derivation` expects; since
+ `(𝟭 _).op ⋙ O₂ = O₂`, this is a morphism of presheaves of commutative rings.
+@@ -74,3 +74,3 @@ abbrev IsDerivation {O₁ O₂ : PreRing X} (φ : O₁ ⟶ (𝟭 (Opens X)).op 
+     (M : PresheafOfModules (O₂ ⋙ forget₂ CommRingCat RingCat)) : Type _ :=
+-  M.Derivation φ
++  PresheafOfModulesOfCommRing.Derivation M φ
+ 
+@@ -81,3 +81,4 @@ is the representability of the functor `M ↦ Der_{O₁}(O₂, M)`. -/
+ abbrev IsModuleOfDifferentials {O₁ O₂ : PreRing X} {φ : O₁ ⟶ (𝟭 (Opens X)).op ⋙ O₂}
+-    {Ω : PresheafOfModules (O₂ ⋙ forget₂ CommRingCat RingCat)} (d : Ω.Derivation φ) : Type _ :=
++    {Ω : PresheafOfModules (O₂ ⋙ forget₂ CommRingCat RingCat)}
++    (d : PresheafOfModulesOfCommRing.Derivation Ω φ) : Type _ :=
+   d.Universal
+@@ -114,4 +115,4 @@ def compDeriv {O₁ O₂ O₁' O₂' : PreRing X}
+     {Ω' : PresheafOfModules (O₂' ⋙ forget₂ CommRingCat RingCat)}
+-    (d' : Ω'.Derivation ι') (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁')
+-    (hcomm : ι ≫ φ = ψ ≫ ι') : (Ωres φ Ω').Derivation ι where
++    (d' : PresheafOfModulesOfCommRing.Derivation Ω' ι') (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁')
++    (hcomm : ι ≫ φ = ψ ≫ ι') : PresheafOfModulesOfCommRing.Derivation (Ωres φ Ω') ι where
+   d {U} := (d'.d (X := U)).comp ((φ.app U).hom : (O₂.obj U) →+* (O₂'.obj U)).toAddMonoidHom
+@@ -135,3 +136,3 @@ theorem compDeriv_d {O₁ O₂ O₁' O₂' : PreRing X}
+     {Ω' : PresheafOfModules (O₂' ⋙ forget₂ CommRingCat RingCat)}
+-    (d' : Ω'.Derivation ι') (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁')
++    (d' : PresheafOfModulesOfCommRing.Derivation Ω' ι') (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁')
+     (hcomm : ι ≫ φ = ψ ≫ ι') {U : (Opens X)ᵒᵖ} (f : O₂.obj U) :
+@@ -147,3 +148,4 @@ def inducedMap {O₁ O₂ O₁' O₂' : PreRing X}
+     {Ω' : PresheafOfModules (O₂' ⋙ forget₂ CommRingCat RingCat)}
+-    {d : Ω.Derivation ι} (hΩ : d.Universal) (d' : Ω'.Derivation ι')
++    {d : PresheafOfModulesOfCommRing.Derivation Ω ι} (hΩ : d.Universal)
++    (d' : PresheafOfModulesOfCommRing.Derivation Ω' ι')
+     (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁') (hcomm : ι ≫ φ = ψ ≫ ι') :
+@@ -158,3 +160,4 @@ theorem inducedMap_comp_d {O₁ O₂ O₁' O₂' : PreRing X}
+     {Ω' : PresheafOfModules (O₂' ⋙ forget₂ CommRingCat RingCat)}
+-    {d : Ω.Derivation ι} (hΩ : d.Universal) (d' : Ω'.Derivation ι')
++    {d : PresheafOfModulesOfCommRing.Derivation Ω ι} (hΩ : d.Universal)
++    (d' : PresheafOfModulesOfCommRing.Derivation Ω' ι')
+     (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁') (hcomm : ι ≫ φ = ψ ≫ ι')
+@@ -163,3 +166,3 @@ theorem inducedMap_comp_d {O₁ O₂ O₁' O₂' : PreRing X}
+       = d'.d ((φ.app U).hom f) :=
+-  congrArg (fun (D : (Ωres φ Ω').Derivation ι) => D.d (X := U) f)
++  congrArg (fun (D : PresheafOfModulesOfCommRing.Derivation (Ωres φ Ω') ι) => D.d (X := U) f)
+     (hΩ.fac (compDeriv d' φ ψ hcomm))
+@@ -172,3 +175,4 @@ theorem inducedMap_unique {O₁ O₂ O₁' O₂' : PreRing X}
+     {Ω' : PresheafOfModules (O₂' ⋙ forget₂ CommRingCat RingCat)}
+-    {d : Ω.Derivation ι} (hΩ : d.Universal) (d' : Ω'.Derivation ι')
++    {d : PresheafOfModulesOfCommRing.Derivation Ω ι} (hΩ : d.Universal)
++    (d' : PresheafOfModulesOfCommRing.Derivation Ω' ι')
+     (φ : O₂ ⟶ O₂') (ψ : O₁ ⟶ O₁') (hcomm : ι ≫ φ = ψ ≫ ι')
+@@ -188,3 +192,3 @@ theorem inducedMap_id {O₁ O₂ : PreRing X}
+     {Ω : PresheafOfModules (O₂ ⋙ forget₂ CommRingCat RingCat)}
+-    {d : Ω.Derivation ι} (hΩ : d.Universal)
++    {d : PresheafOfModulesOfCommRing.Derivation Ω ι} (hΩ : d.Universal)
+     (hcomm : ι ≫ 𝟙 O₂ = 𝟙 O₁ ≫ ι) :
+@@ -210,5 +214,5 @@ theorem inducedMap_comp {O₁ O₂ O₁' O₂' O₁'' O₂'' : PreRing X}
+     {Ω'' : PresheafOfModules (O₂'' ⋙ forget₂ CommRingCat RingCat)}
+-    {d : Ω.Derivation ι} (hΩ : d.Universal)
+-    {d' : Ω'.Derivation ι'} (hΩ' : d'.Universal)
+-    (d'' : Ω''.Derivation ι'')
++    {d : PresheafOfModulesOfCommRing.Derivation Ω ι} (hΩ : d.Universal)
++    {d' : PresheafOfModulesOfCommRing.Derivation Ω' ι'} (hΩ' : d'.Universal)
++    (d'' : PresheafOfModulesOfCommRing.Derivation Ω'' ι'')
+     (ψ : O₁ ⟶ O₁') (φ : O₂ ⟶ O₂') (hcomm : ι ≫ φ = ψ ≫ ι')
 diff --git a/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsRepresentable.lean b/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsRepresentable.lean
 index 1759b2483..158576600 100644
 --- a/StacksFrontier/Algebra/Category/ModuleCat/Sheaf/DifferentialsRepresentable.lean
@@ -1854,6 +1942,15 @@ index 97e2b22b6..5057412c6 100644
 +      F)) :=
 +    (isIso_rightDerivedFunctorPlusUnith_app_iff _ _).2 hF
    dsimp only [singlePushforwardUnit, NatTrans.comp_app, Functor.whiskerLeft_app,
+diff --git a/StacksFrontier/AlgebraicGeometry/AffineUniversalHomeo/Basic.lean b/StacksFrontier/AlgebraicGeometry/AffineUniversalHomeo/Basic.lean
+index 65daf2071..3467e8b48 100644
+--- a/StacksFrontier/AlgebraicGeometry/AffineUniversalHomeo/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/AffineUniversalHomeo/Basic.lean
+@@ -277,3 +277,3 @@ public theorem isSeparableExtension_of_isSeparablyGenerated
+   obtain ⟨s, hs, hsep⟩ :=
+-    Algebra.IsSeparablyGenerated.exists_isTranscendenceBasis_and_isSeparable (k := k) (K := K)
++    Algebra.IsSeparablyGenerated.isSeparable (k := k) (K := K)
+   constructor
 diff --git a/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean b/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean
 index 243b070a2..8393f9973 100644
 --- a/StacksFrontier/AlgebraicGeometry/Blowup/AwayBaseChange.lean
@@ -2154,6 +2251,14 @@ index 365d98549..121a42e72 100644
 +end
 +
  @[expose] public section
+diff --git a/StacksFrontier/AlgebraicGeometry/Chow/CalculationMultiplicities/Multiplication.lean b/StacksFrontier/AlgebraicGeometry/Chow/CalculationMultiplicities/Multiplication.lean
+index 03b1775d9..75b150461 100644
+--- a/StacksFrontier/AlgebraicGeometry/Chow/CalculationMultiplicities/Multiplication.lean
++++ b/StacksFrontier/AlgebraicGeometry/Chow/CalculationMultiplicities/Multiplication.lean
+@@ -2,2 +2,3 @@ module
+ 
++public import Mathlib.Algebra.GroupWithZero.Action.Regular
+ public import Mathlib.RingTheory.QuotSMulTop
 diff --git a/StacksFrontier/AlgebraicGeometry/ChowNoetherian/Refinements.lean b/StacksFrontier/AlgebraicGeometry/ChowNoetherian/Refinements.lean
 index 9921c8dfd..2bbd5cf71 100644
 --- a/StacksFrontier/AlgebraicGeometry/ChowNoetherian/Refinements.lean
@@ -2269,6 +2374,444 @@ index ea675099d..dc5b8b554 100644
 -    have : Projective (Stacks.Cohomology.Locality.freeYonedaSheaf
 +    have : Projective (freeYonedaSheaf
        (J := Opens.grothendieckTopology T) (⊥ : Opens T)) := hP.projective
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/FittingIdealJacobianMinors.lean b/StacksFrontier/AlgebraicGeometry/Curves/FittingIdealJacobianMinors.lean
+index fe561ce75..65df70eb4 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/FittingIdealJacobianMinors.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/FittingIdealJacobianMinors.lean
+@@ -161,3 +161,3 @@ theorem jacobianMinorIdealModulo_coe_eq_map_minorIdeal {n m : ℕ}
+   have hmat : (fun (i : Fin n) (j : Fin m) =>
+-        MvPowerSeries.pderiv k i ((f j : MvPowerSeries (Fin n) k))) =
++        MvPowerSeries.pderiv i ((f j : MvPowerSeries (Fin n) k))) =
+       (Matrix.of fun (i : Fin n) (j : Fin m) => pderiv i (f j)).map
+@@ -264,3 +264,3 @@ theorem idealOfVars_eq_ker_aeval_zero (n : ℕ) :
+     subst hx0
+-    have hval : (aeval (0 : Fin n → k)) q = MvPolynomial.coeff 0 q := by
++    have hval : (aeval (0 : Fin n → k)) q = q.coeff 0 := by
+       rw [MvPolynomial.aeval_zero]
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlane.lean b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlane.lean
+index c5755c3cb..331174423 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlane.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlane.lean
+@@ -49,3 +49,3 @@ quadratic term in `f` is nondegenerate".
+ The linear coefficient of a power series at `x_i` is `MvPowerSeries.coeff (Finsupp.single i 1)`,
+-which is `MvPowerSeries.constantCoeff ∘ MvPowerSeries.pderiv k i`; the second description is the
++which is `MvPowerSeries.constantCoeff ∘ MvPowerSeries.pderiv i`; the second description is the
+ one used in the proofs, because the Leibniz rule for `pderiv` then gives the behaviour of linear
+@@ -81,3 +81,3 @@ variable {k : Type u} [Field k]
+ private noncomputable def linCoeff {n : ℕ} (i : Fin n) (g : MvPowerSeries (Fin n) k) : k :=
+-  MvPowerSeries.constantCoeff (pderiv k i g)
++  MvPowerSeries.constantCoeff (pderiv (R := k) i g)
+ 
+@@ -106,3 +106,3 @@ private theorem linCoeff_mul {n : ℕ} (i : Fin n) (u v : MvPowerSeries (Fin n)
+       linCoeff i u * MvPowerSeries.constantCoeff v := by
+-  rw [linCoeff, linCoeff, linCoeff, (pderiv k i).leibniz]
++  rw [linCoeff, linCoeff, linCoeff, (pderiv (R := k) i).leibniz]
+   simp [mul_comm]
+@@ -327,3 +327,3 @@ private theorem pderiv_mem_maximalIdeal_of_mem_sq {n : ℕ} (i : Fin n)
+     {f : MvPowerSeries (Fin n) k} (hf : f ∈ (maximalIdeal (MvPowerSeries (Fin n) k)) ^ 2) :
+-    pderiv k i f ∈ maximalIdeal (MvPowerSeries (Fin n) k) :=
++    pderiv (R := k) i f ∈ maximalIdeal (MvPowerSeries (Fin n) k) :=
+   mem_maximalIdeal_of_constantCoeff_eq_zero (linCoeff_eq_zero_of_mem_sq i hf)
+@@ -332,3 +332,4 @@ private theorem pderiv_mem_maximalIdeal_of_mem_sq {n : ℕ} (i : Fin n)
+ private theorem range_pderiv_eq_pair (f : MvPowerSeries (Fin 2) k) :
+-    Set.range (fun i : Fin 2 => pderiv k i f) = {pderiv k 0 f, pderiv k 1 f} := by
++    Set.range (fun i : Fin 2 => pderiv (R := k) i f) =
++      {pderiv (R := k) 0 f, pderiv (R := k) 1 f} := by
+   ext x
+@@ -345,3 +346,3 @@ theorem span_pderiv_eq_maximalIdeal_iff {f : MvPowerSeries (Fin 2) k}
+     (hf : f ∈ (maximalIdeal (MvPowerSeries (Fin 2) k)) ^ 2) :
+-    Ideal.span {pderiv k 0 f, pderiv k 1 f} = maximalIdeal (MvPowerSeries (Fin 2) k) ↔
++    Ideal.span {pderiv (R := k) 0 f, pderiv (R := k) 1 f} = maximalIdeal (MvPowerSeries (Fin 2) k) ↔
+       4 * MvPowerSeries.coeff (Finsupp.single 0 2) f *
+@@ -350,3 +351,3 @@ theorem span_pderiv_eq_maximalIdeal_iff {f : MvPowerSeries (Fin 2) k}
+   classical
+-  set g : Fin 2 → MvPowerSeries (Fin 2) k := fun i => pderiv k i f with hgdef
++  set g : Fin 2 → MvPowerSeries (Fin 2) k := fun i => pderiv (R := k) i f with hgdef
+   have hg : ∀ i, g i ∈ maximalIdeal (MvPowerSeries (Fin 2) k) :=
+@@ -421,3 +422,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff {n m : ℕ}
+     jacobianMinorIdealModulo I f r = maximalIdeal (MvPowerSeries (Fin n) k ⧸ I) ↔
+-      minorIdeal (fun i j => pderiv k i (f j)) r ⊔ I =
++      minorIdeal (fun i j => pderiv (R := k) i (f j)) r ⊔ I =
+         maximalIdeal (MvPowerSeries (Fin n) k) :=
+@@ -448,4 +449,4 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_nondegenerate
+   have hminor :
+-      minorIdeal (fun (i : Fin 2) (j : Fin 1) => pderiv k i ((fun _ : Fin 1 => f) j)) 1 =
+-        Ideal.span {pderiv k 0 f, pderiv k 1 f} :=
++      minorIdeal (fun (i : Fin 2) (j : Fin 1) => pderiv (R := k) i ((fun _ : Fin 1 => f) j)) 1 =
++        Ideal.span {pderiv (R := k) 0 f, pderiv (R := k) 1 f} :=
+     (minorIdeal_one _).trans (by
+@@ -455,3 +456,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_nondegenerate
+       simp [eq_comm])
+-  have hJle : Ideal.span {pderiv k 0 f, pderiv k 1 f} ≤
++  have hJle : Ideal.span {pderiv (R := k) 0 f, pderiv (R := k) 1 f} ≤
+       maximalIdeal (MvPowerSeries (Fin 2) k) := by
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlaneFamily.lean b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlaneFamily.lean
+index 9394de137..a2c3aeb54 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlaneFamily.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionPlaneFamily.lean
+@@ -311,3 +311,3 @@ theorem sup_sq_eq_maximalIdeal_iff_span_linPart {S : Set (MvPowerSeries (Fin 2)
+ theorem linPart_pderiv_zero (g : MvPowerSeries (Fin 2) k) :
+-    linPart (pderiv k 0 g) = (2 * (quadPart g).1, (quadPart g).2.1) := by
++    linPart (pderiv (R := k) 0 g) = (2 * (quadPart g).1, (quadPart g).2.1) := by
+   refine Prod.ext ?_ ?_ <;> simp only [linPart_apply, quadPart_apply]
+@@ -324,3 +324,3 @@ theorem linPart_pderiv_zero (g : MvPowerSeries (Fin 2) k) :
+ theorem linPart_pderiv_one (g : MvPowerSeries (Fin 2) k) :
+-    linPart (pderiv k 1 g) = ((quadPart g).2.1, 2 * (quadPart g).2.2) := by
++    linPart (pderiv (R := k) 1 g) = ((quadPart g).2.1, 2 * (quadPart g).2.2) := by
+   refine Prod.ext ?_ ?_ <;> simp only [linPart_apply, quadPart_apply]
+@@ -339,3 +339,3 @@ theorem span_linPart_image_pderiv_eq_span_derivSet {m : ℕ}
+         (linPart '' {x : MvPowerSeries (Fin 2) k | ∃ (i : Fin 2) (j : Fin m),
+-          x = pderiv k i (h j)}) =
++          x = pderiv (R := k) i (h j)}) =
+       Submodule.span k (derivSet (Submodule.span k (Set.range (quadPart ∘ h)))) := by
+@@ -365,9 +365,9 @@ theorem span_linPart_image_pderiv_eq_span_derivSet {m : ℕ}
+     have hgen : ∀ (i : Fin 2) (j : Fin m),
+-        linPart (pderiv k i (h j)) ∈ Submodule.span k
++        linPart (pderiv (R := k) i (h j)) ∈ Submodule.span k
+           (linPart '' {x : MvPowerSeries (Fin 2) k | ∃ (i : Fin 2) (j : Fin m),
+-            x = pderiv k i (h j)}) :=
+-      fun i j => Submodule.subset_span ⟨pderiv k i (h j), ⟨i, j, rfl⟩, rfl⟩
++            x = pderiv (R := k) i (h j)}) :=
++      fun i j => Submodule.subset_span ⟨pderiv (R := k) i (h j), ⟨i, j, rfl⟩, rfl⟩
+     rcases hv with rfl | rfl
+     · have hsum : (2 * q.1, q.2.1) =
+-          ∑ j, c j • linPart (pderiv k 0 (h j)) := by
++          ∑ j, c j • linPart (pderiv (R := k) 0 (h j)) := by
+         refine Prod.ext ?_ ?_ <;>
+@@ -381,3 +381,3 @@ theorem span_linPart_image_pderiv_eq_span_derivSet {m : ℕ}
+     · have hsum : (q.2.1, 2 * q.2.2) =
+-          ∑ j, c j • linPart (pderiv k 1 (h j)) := by
++          ∑ j, c j • linPart (pderiv (R := k) 1 (h j)) := by
+         refine Prod.ext ?_ ?_ <;>
+@@ -402,3 +402,3 @@ theorem span_pderiv_sup_eq_maximalIdeal_iff_exists_nondegenerate {m : ℕ}
+     Ideal.span {x : MvPowerSeries (Fin 2) k | ∃ (i : Fin 2) (j : Fin m),
+-          x = pderiv k i (h j)} ⊔ Ideal.span (Set.range h) =
++          x = pderiv (R := k) i (h j)} ⊔ Ideal.span (Set.range h) =
+         maximalIdeal (MvPowerSeries (Fin 2) k) ↔
+@@ -406,3 +406,3 @@ theorem span_pderiv_sup_eq_maximalIdeal_iff_exists_nondegenerate {m : ℕ}
+   set D : Set (MvPowerSeries (Fin 2) k) :=
+-    {x | ∃ (i : Fin 2) (j : Fin m), x = pderiv k i (h j)} with hD
++    {x | ∃ (i : Fin 2) (j : Fin m), x = pderiv (R := k) i (h j)} with hD
+   set J : Ideal (MvPowerSeries (Fin 2) k) := Ideal.span (Set.range h) with hJ
+@@ -845,5 +845,5 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation {
+   have hJsq := span_range_le_sq hh
+-  have hminor : minorIdeal (fun (i : Fin 2) (j : Fin m) => pderiv k i (h j)) 1 =
++  have hminor : minorIdeal (fun (i : Fin 2) (j : Fin m) => pderiv (R := k) i (h j)) 1 =
+       Ideal.span {x : MvPowerSeries (Fin 2) k | ∃ (i : Fin 2) (j : Fin m),
+-        x = pderiv k i (h j)} := minorIdeal_one _
++        x = pderiv (R := k) i (h j)} := minorIdeal_one _
+   rw [jacobianMinorIdealModulo_eq_maximalIdeal_iff _
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionReduction.lean b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionReduction.lean
+index 46739d142..373839fe5 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionReduction.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/JacobianCriterionReduction.lean
+@@ -109,3 +109,3 @@ theorem pderiv_mem_maximalIdeal_of_mem_sq {n : ℕ} {u : MvPowerSeries (Fin n) k
+     (hu : u ∈ (maximalIdeal (MvPowerSeries (Fin n) k)) ^ 2) (i : Fin n) :
+-    pderiv k i u ∈ maximalIdeal (MvPowerSeries (Fin n) k) := by
++    pderiv i u ∈ maximalIdeal (MvPowerSeries (Fin n) k) := by
+   refine (Stacks.MvPowerSeries.RegularParameters.mem_maximalIdeal_iff_constantCoeff_eq_zero_field
+@@ -186,3 +186,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     have hdef : jacobianMinorIdealModulo (Ideal.span (Set.range h)) h 0 =
+-        (minorIdeal (Matrix.of fun i j => pderiv k i (h j)) 0).map
++        (minorIdeal (Matrix.of fun i j => pderiv i (h j)) 0).map
+           (Ideal.Quotient.mk (Ideal.span (Set.range h))) := rfl
+@@ -194,3 +194,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     rw [jacobianMinorIdealModulo_eq_maximalIdeal_iff _ hJm h (d - 1)] at hjac
+-    have hle : minorIdeal (fun (i : Fin d) (j : Fin m) => pderiv k i (h j)) (d - 1) ≤
++    have hle : minorIdeal (fun (i : Fin d) (j : Fin m) => pderiv i (h j)) (d - 1) ≤
+         (maximalIdeal (MvPowerSeries (Fin d) k)) ^ 2 :=
+@@ -291,8 +291,8 @@ theorem minorIdeal_sup_eq_of_generators {n m l : ℕ} (I : Ideal (MvPowerSeries
+     (hf : Ideal.span (Set.range f) = I) (hg : Ideal.span (Set.range g) = I) (t : ℕ) :
+-    minorIdeal (Matrix.of fun i j => pderiv k i (f j)) t ⊔ I =
+-      minorIdeal (Matrix.of fun i j => pderiv k i (g j)) t ⊔ I := by
++    minorIdeal (Matrix.of fun i j => pderiv i (f j)) t ⊔ I =
++      minorIdeal (Matrix.of fun i j => pderiv i (g j)) t ⊔ I := by
+   have hdeff : jacobianMinorIdealModulo I f t =
+-      (minorIdeal (Matrix.of fun i j => pderiv k i (f j)) t).map (Ideal.Quotient.mk I) := rfl
++      (minorIdeal (Matrix.of fun i j => pderiv i (f j)) t).map (Ideal.Quotient.mk I) := rfl
+   have hdefg : jacobianMinorIdealModulo I g t =
+-      (minorIdeal (Matrix.of fun i j => pderiv k i (g j)) t).map (Ideal.Quotient.mk I) := rfl
++      (minorIdeal (Matrix.of fun i j => pderiv i (g j)) t).map (Ideal.Quotient.mk I) := rfl
+   have hq := jacobianMinorIdealModulo_eq_of_generators I f g hf hg t
+@@ -468,3 +468,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+       maximalIdeal (MvPowerSeries (Fin n) k ⧸ I)) ↔
+-        minorIdeal (Matrix.of fun i j => pderiv k i (f' j)) (n - 1) ⊔ I' =
++        minorIdeal (Matrix.of fun i j => pderiv i (f' j)) (n - 1) ⊔ I' =
+           maximalIdeal (MvPowerSeries (Fin n) k) := by
+@@ -473,3 +473,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+         (minorIdeal (Matrix.of fun i j => (powerSeriesCoordinateEquiv y hy)
+-            (pderiv k i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) (n - 1)).map
++            (pderiv i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) (n - 1)).map
+           (Ideal.Quotient.mk I) := rfl
+@@ -478,5 +478,5 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+           (powerSeriesCoordinateEquiv y hy)
+-            (pderiv k i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) (n - 1) =
++            (pderiv i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) (n - 1) =
+         Ideal.map (τ : MvPowerSeries (Fin n) k →+* MvPowerSeries (Fin n) k)
+-          (minorIdeal (Matrix.of fun i j => pderiv k i (f' j)) (n - 1)) := by
++          (minorIdeal (Matrix.of fun i j => pderiv i (f' j)) (n - 1)) := by
+       rw [minorIdeal_map_matrix]
+@@ -508,3 +508,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     intro j; rw [hg, Fin.append_right]
+-  have hone : ∀ i j : Fin r, pderiv k (Fin.castLE hrn i)
++  have hone : ∀ i j : Fin r, pderiv (Fin.castLE hrn i)
+       (MvPowerSeries.X (Fin.castLE hrn j) : MvPowerSeries (Fin n) k) =
+@@ -518,4 +518,4 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+       simp [hij]
+-  have hgen : minorIdeal (Matrix.of fun i j => pderiv k i (f' j)) (n - 1) ⊔ I' =
+-      minorIdeal (Matrix.of fun i j => pderiv k i (g j)) (n - 1) ⊔ I' :=
++  have hgen : minorIdeal (Matrix.of fun i j => pderiv i (f' j)) (n - 1) ⊔ I' =
++      minorIdeal (Matrix.of fun i j => pderiv i (g j)) (n - 1) ⊔ I' :=
+     minorIdeal_sup_eq_of_generators I' f' g hI'span hgspan (n - 1)
+@@ -525,3 +525,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     have hnr : n - 1 ≤ r := by omega
+-    have htop : minorIdeal (Matrix.of fun i j => pderiv k i (g j)) (n - 1) = ⊤ := by
++    have htop : minorIdeal (Matrix.of fun i j => pderiv i (g j)) (n - 1) = ⊤ := by
+       rw [Ideal.eq_top_iff_one]
+@@ -529,3 +529,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+         fun t => Fin.castAdd m (Fin.castLE hnr t), ?_⟩
+-      have hsub : (Matrix.of fun i j => pderiv k i (g j)).submatrix
++      have hsub : (Matrix.of fun i j => pderiv i (g j)).submatrix
+             (fun t => Fin.castLE hrn (Fin.castLE hnr t))
+@@ -546,5 +546,5 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     set Mb : Matrix (Fin (n - r)) (Fin m) (MvPowerSeries (Fin n) k) :=
+-      Matrix.of fun i j => pderiv k (Stacks.MvPowerSeries.RegularParameters.QuotInitVars.embedFn hrn
++      Matrix.of fun i j => pderiv (Stacks.MvPowerSeries.RegularParameters.QuotInitVars.embedFn hrn
+         i) (f' j) with hMb
+-    have hblocks : (Matrix.of fun i j => pderiv k i (g j)).submatrix
++    have hblocks : (Matrix.of fun i j => pderiv i (g j)).submatrix
+           (finSumFinEquiv.trans (finCongr (by omega : r + (n - r) = n)))
+@@ -552,3 +552,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+         Matrix.fromBlocks 1
+-          (Matrix.of fun (i : Fin r) (j : Fin m) => pderiv k (Fin.castLE hrn i) (f' j)) 0 Mb := by
++          (Matrix.of fun (i : Fin r) (j : Fin m) => pderiv (Fin.castLE hrn i) (f' j)) 0 Mb := by
+       have hrow : ∀ i : Fin r,
+@@ -576,5 +576,5 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+         simp [hne]
+-    have hminorblocks : minorIdeal (Matrix.of fun i j => pderiv k i (g j)) (n - 1) =
++    have hminorblocks : minorIdeal (Matrix.of fun i j => pderiv i (g j)) (n - 1) =
+         minorIdeal Mb ((n - r) - 1) := by
+-      rw [← minorIdeal_submatrix_equiv (Matrix.of fun i j => pderiv k i (g j))
++      rw [← minorIdeal_submatrix_equiv (Matrix.of fun i j => pderiv i (g j))
+           (finSumFinEquiv.trans (finCongr (by omega : r + (n - r) = n)))
+@@ -584,3 +584,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     rw [hminorblocks]
+-    have hmat : Mb.map S = Matrix.of fun i j => pderiv k i (hfam j) :=
++    have hmat : Mb.map S = Matrix.of fun i j => pderiv i (hfam j) :=
+       Matrix.ext fun i j => by
+@@ -589,3 +589,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     have hSmap : Ideal.map S (minorIdeal Mb ((n - r) - 1)) =
+-        minorIdeal (fun i j => pderiv k i (hfam j)) ((n - r) - 1) := by
++        minorIdeal (fun i j => pderiv i (hfam j)) ((n - r) - 1) := by
+       rw [minorIdeal_map_matrix, hmat]
+@@ -593,3 +593,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+     have hmapsup : Ideal.map S (minorIdeal Mb ((n - r) - 1) ⊔ I') =
+-        minorIdeal (fun i j => pderiv k i (hfam j)) ((n - r) - 1) ⊔ J := by
++        minorIdeal (fun i j => pderiv i (hfam j)) ((n - r) - 1) ⊔ J := by
+       rw [Ideal.map_sup, hSmap, hJmap]
+@@ -597,3 +597,3 @@ theorem jacobianMinorIdealModulo_eq_maximalIdeal_iff_hasNodalQuadraticRelation_o
+         maximalIdeal (MvPowerSeries (Fin n) k)) ↔
+-          minorIdeal (fun i j => pderiv k i (hfam j)) ((n - r) - 1) ⊔ J =
++          minorIdeal (fun i j => pderiv i (hfam j)) ((n - r) - 1) ⊔ J =
+             maximalIdeal (MvPowerSeries (Fin (n - r)) k) := by
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/JacobianMinorIdeal.lean b/StacksFrontier/AlgebraicGeometry/Curves/JacobianMinorIdeal.lean
+index 2cfec421a..997201306 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/JacobianMinorIdeal.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/JacobianMinorIdeal.lean
+@@ -76,7 +76,7 @@ private theorem continuous_pderiv {n : ℕ} [TopologicalSpace k] [DiscreteTopolo
+     (i : Fin n) :
+-    Continuous (pderiv k i : MvPowerSeries (Fin n) k → MvPowerSeries (Fin n) k) := by
++    Continuous (pderiv (R := k) i : MvPowerSeries (Fin n) k → MvPowerSeries (Fin n) k) := by
+   classical
+   refine continuous_pi_iff.mpr fun d => ?_
+-  show Continuous (fun f : MvPowerSeries (Fin n) k => coeff d (pderiv k i f))
+-  have heq : (fun f : MvPowerSeries (Fin n) k => coeff d (pderiv k i f)) =
++  show Continuous (fun f : MvPowerSeries (Fin n) k => coeff d (pderiv (R := k) i f))
++  have heq : (fun f : MvPowerSeries (Fin n) k => coeff d (pderiv (R := k) i f)) =
+       fun f : MvPowerSeries (Fin n) k =>
+@@ -93,4 +93,4 @@ private theorem pderiv_subst_chain_poly {n : ℕ}
+     (p : MvPolynomial (Fin n) k) :
+-    pderiv k i (MvPolynomial.aeval a p) =
+-      ∑ j, MvPolynomial.aeval a (MvPolynomial.pderiv j p) * pderiv k i (a j) := by
++    pderiv (R := k) i (MvPolynomial.aeval a p) =
++      ∑ j, MvPolynomial.aeval a (MvPolynomial.pderiv j p) * pderiv (R := k) i (a j) := by
+   classical
+@@ -100,3 +100,3 @@ private theorem pderiv_subst_chain_poly {n : ℕ}
+   | mul_X p j hp =>
+-      rw [map_mul, MvPolynomial.aeval_X, (pderiv k i).leibniz]
++      rw [map_mul, MvPolynomial.aeval_X, (pderiv (R := k) i).leibniz]
+       simp only [MvPolynomial.pderiv_mul, map_add, map_mul, MvPolynomial.aeval_X, smul_eq_mul]
+@@ -111,5 +111,5 @@ private theorem pderiv_subst_chain_poly {n : ℕ}
+       have hsum₁ : (∑ x : Fin n,
+-          (MvPolynomial.aeval a (MvPolynomial.pderiv x p) * a j) * pderiv k i (a x)) =
++          (MvPolynomial.aeval a (MvPolynomial.pderiv x p) * a j) * pderiv (R := k) i (a x)) =
+           (∑ x : Fin n,
+-            MvPolynomial.aeval a (MvPolynomial.pderiv x p) * pderiv k i (a x)) * a j := by
++            MvPolynomial.aeval a (MvPolynomial.pderiv x p) * pderiv (R := k) i (a x)) * a j := by
+         rw [Finset.sum_mul]
+@@ -117,4 +117,4 @@ private theorem pderiv_subst_chain_poly {n : ℕ}
+       have hsum₂ : (∑ x : Fin n,
+-          (MvPolynomial.aeval a p * (if x = j then 1 else 0)) * pderiv k i (a x)) =
+-          MvPolynomial.aeval a p * pderiv k i (a j) := by
++          (MvPolynomial.aeval a p * (if x = j then 1 else 0)) * pderiv (R := k) i (a x)) =
++          MvPolynomial.aeval a p * pderiv (R := k) i (a j) := by
+         rw [Finset.sum_eq_single j]
+@@ -132,4 +132,4 @@ private theorem pderiv_subst_chain {n : ℕ}
+     (f : MvPowerSeries (Fin n) k) :
+-    pderiv k i (subst a f) =
+-      ∑ j, subst a (pderiv k j f) * pderiv k i (a j) := by
++    pderiv (R := k) i (subst a f) =
++      ∑ j, subst a (pderiv (R := k) j f) * pderiv (R := k) i (a j) := by
+   classical
+@@ -140,12 +140,12 @@ private theorem pderiv_subst_chain {n : ℕ}
+   have hcontR : Continuous (fun z : MvPowerSeries (Fin n) k =>
+-      ∑ j, subst a (pderiv k j z) * pderiv k i (a j)) :=
++      ∑ j, subst a (pderiv (R := k) j z) * pderiv (R := k) i (a j)) :=
+     continuous_finsetSum _ fun j _ =>
+       ((continuous_subst ha).comp (continuous_pderiv j)).mul continuous_const
+-  have hpoly : (fun z : MvPowerSeries (Fin n) k => pderiv k i (subst a z)) ∘
++  have hpoly : (fun z : MvPowerSeries (Fin n) k => pderiv (R := k) i (subst a z)) ∘
+       MvPolynomial.toMvPowerSeries =
+-      (fun z => ∑ j, subst a (pderiv k j z) * pderiv k i (a j)) ∘
++      (fun z => ∑ j, subst a (pderiv (R := k) j z) * pderiv (R := k) i (a j)) ∘
+         MvPolynomial.toMvPowerSeries := by
+     funext p
+-    show pderiv k i (subst a (MvPolynomial.toMvPowerSeries p)) =
+-      ∑ j, subst a (pderiv k j (MvPolynomial.toMvPowerSeries p)) * pderiv k i (a j)
++    show pderiv (R := k) i (subst a (MvPolynomial.toMvPowerSeries p)) =
++      ∑ j, subst a (pderiv (R := k) j (MvPolynomial.toMvPowerSeries p)) * pderiv (R := k) i (a j)
+     rw [subst_coe]
+@@ -161,3 +161,3 @@ noncomputable def jacobianMinorIdealModulo {σ : Type v} {τ : Type w}
+     Ideal (MvPowerSeries σ k ⧸ I) :=
+-  (minorIdeal (fun i j ↦ pderiv k i (f j)) r).map (Ideal.Quotient.mk I)
++  (minorIdeal (fun i j ↦ pderiv (R := k) i (f j)) r).map (Ideal.Quotient.mk I)
+ 
+@@ -166,6 +166,6 @@ private theorem jacobianMinorIdealModulo_eq_quotientMatrix {n m : ℕ}
+     jacobianMinorIdealModulo I f r =
+-      minorIdeal (fun i j => Ideal.Quotient.mk I (pderiv k i (f j))) r := by
++      minorIdeal (fun i j => Ideal.Quotient.mk I (pderiv (R := k) i (f j))) r := by
+   unfold jacobianMinorIdealModulo
+-  show (minorIdeal (Matrix.of fun i j => pderiv k i (f j)) r).map (Ideal.Quotient.mk I) =
+-    minorIdeal (Matrix.of fun i j => Ideal.Quotient.mk I (pderiv k i (f j))) r
++  show (minorIdeal (Matrix.of fun i j => pderiv (R := k) i (f j)) r).map (Ideal.Quotient.mk I) =
++    minorIdeal (Matrix.of fun i j => Ideal.Quotient.mk I (pderiv (R := k) i (f j))) r
+   rw [minorIdeal_map_matrix]
+@@ -178,4 +178,4 @@ private theorem exists_quotient_jacobian_factor {n m l : ℕ}
+     ∃ C : Matrix (Fin m) (Fin l) (MvPowerSeries (Fin n) k ⧸ I),
+-      (Matrix.of fun t j => Ideal.Quotient.mk I (pderiv k t (g j))) =
+-        (Matrix.of fun t i => Ideal.Quotient.mk I (pderiv k t (f i))) * C := by
++      (Matrix.of fun t j => Ideal.Quotient.mk I (pderiv (R := k) t (g j))) =
++        (Matrix.of fun t i => Ideal.Quotient.mk I (pderiv (R := k) t (f i))) * C := by
+   classical
+@@ -192,4 +192,4 @@ private theorem exists_quotient_jacobian_factor {n m l : ℕ}
+   have hentry (t : Fin n) (j : Fin l) :
+-      Ideal.Quotient.mk I (pderiv k t (g j)) =
+-        ∑ i, Ideal.Quotient.mk I (pderiv k t (f i)) * Ideal.Quotient.mk I (c j i) := by
++      Ideal.Quotient.mk I (pderiv (R := k) t (g j)) =
++        ∑ i, Ideal.Quotient.mk I (pderiv (R := k) t (f i)) * Ideal.Quotient.mk I (c j i) := by
+     rw [← hc j, map_sum, map_sum]
+@@ -197,3 +197,3 @@ private theorem exists_quotient_jacobian_factor {n m l : ℕ}
+     intro i hi
+-    rw [(pderiv k t).leibniz]
++    rw [(pderiv (R := k) t).leibniz]
+     simp only [smul_eq_mul, map_add, map_mul]
+@@ -232,3 +232,3 @@ noncomputable def powerSeriesCoordinateEquiv {n : ℕ}
+ /-- The Jacobian-minor ideal computed with respect to a regular system of parameters
+-`y`. Differentiation with respect to `y i` is the conjugate of `pderiv k i` by the
++`y`. Differentiation with respect to `y i` is the conjugate of `pderiv (R := k) i` by the
+ canonical coordinate automorphism carrying `X i` to `y i`. -/
+@@ -241,3 +241,3 @@ noncomputable def jacobianMinorIdealModuloInParameters {n : ℕ} {τ : Type w}
+   let e := powerSeriesCoordinateEquiv y hy
+-  (minorIdeal (fun i j ↦ e (pderiv k i (e.symm (f j)))) r).map (Ideal.Quotient.mk I)
++  (minorIdeal (fun i j ↦ e (pderiv (R := k) i (e.symm (f j)))) r).map (Ideal.Quotient.mk I)
+ 
+@@ -251,3 +251,3 @@ private theorem jacobianMinorIdealModuloInParameters_eq_quotientMatrix {n m : 
+           ((powerSeriesCoordinateEquiv y hy)
+-            (pderiv k i ((powerSeriesCoordinateEquiv y hy).symm (f j))))) r := by
++            (pderiv (R := k) i ((powerSeriesCoordinateEquiv y hy).symm (f j))))) r := by
+   unfold jacobianMinorIdealModuloInParameters
+@@ -255,3 +255,3 @@ private theorem jacobianMinorIdealModuloInParameters_eq_quotientMatrix {n m : 
+       (powerSeriesCoordinateEquiv y hy)
+-        (pderiv k i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) r).map
++        (pderiv (R := k) i ((powerSeriesCoordinateEquiv y hy).symm (f j)))) r).map
+         (Ideal.Quotient.mk I) = _
+@@ -288,5 +288,5 @@ private theorem jacobianMinorIdealModuloInParameters_eq {n m : ℕ}
+   let E : Matrix (Fin n) (Fin n) R :=
+-    Matrix.of fun i j => e (pderiv k i (b j))
++    Matrix.of fun i j => e (pderiv (R := k) i (b j))
+   let J : Matrix (Fin n) (Fin n) R :=
+-    Matrix.of fun i j => pderiv k i (y' j)
++    Matrix.of fun i j => pderiv (R := k) i (y' j)
+   have hJE : J * E = 1 := by
+@@ -302,12 +302,12 @@ private theorem jacobianMinorIdealModuloInParameters_eq {n m : ℕ}
+   have hparameterMatrix (i : Fin n) (j : Fin m) :
+-      e (pderiv k i (e.symm (g j))) =
+-        ∑ l, E i l * pderiv k l (g j) := by
++      e (pderiv (R := k) i (e.symm (g j))) =
++        ∑ l, E i l * pderiv (R := k) l (g j) := by
+     have h := pderiv_subst_chain (k := k) b hb i (g j)
+     calc
+-      e (pderiv k i (e.symm (g j))) = e (pderiv k i (subst b (g j))) := by rw [hsymm]
+-      _ = e (∑ l, subst b (pderiv k l (g j)) * pderiv k i (b l)) :=
++      e (pderiv (R := k) i (e.symm (g j))) = e (pderiv (R := k) i (subst b (g j))) := by rw [hsymm]
++      _ = e (∑ l, subst b (pderiv (R := k) l (g j)) * pderiv (R := k) i (b l)) :=
+         congrArg e h
+-      _ = ∑ l, e (subst b (pderiv k l (g j))) * e (pderiv k i (b l)) := by
++      _ = ∑ l, e (subst b (pderiv (R := k) l (g j))) * e (pderiv (R := k) i (b l)) := by
+         simp only [map_sum, map_mul]
+-      _ = ∑ l, E i l * pderiv k l (g j) := by
++      _ = ∑ l, E i l * pderiv (R := k) l (g j) := by
+         apply Finset.sum_congr rfl
+@@ -317,5 +317,5 @@ private theorem jacobianMinorIdealModuloInParameters_eq {n m : ℕ}
+   let A : Matrix (Fin n) (Fin m) Q :=
+-    Matrix.of fun i j => Ideal.Quotient.mk I (pderiv k i (g j))
++    Matrix.of fun i j => Ideal.Quotient.mk I (pderiv (R := k) i (g j))
+   let B : Matrix (Fin n) (Fin m) Q :=
+-    Matrix.of fun i j => Ideal.Quotient.mk I (e (pderiv k i (e.symm (g j))))
++    Matrix.of fun i j => Ideal.Quotient.mk I (e (pderiv (R := k) i (e.symm (g j))))
+   let C : Matrix (Fin n) (Fin n) Q := E.map (Ideal.Quotient.mk I)
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/Node/Algebra.lean b/StacksFrontier/AlgebraicGeometry/Curves/Node/Algebra.lean
+index e97a9d7e1..d50b004f1 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/Node/Algebra.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/Node/Algebra.lean
+@@ -1566,3 +1566,3 @@ private theorem pderiv_zero_nodalBinaryQuadratic
+     {K : Type*} [Field K] (a b c : K) :
+-    MvPowerSeries.pderiv K (0 : Fin 2) (nodalBinaryQuadratic a b c) =
++    MvPowerSeries.pderiv (R := K) (0 : Fin 2) (nodalBinaryQuadratic a b c) =
+       MvPowerSeries.C (2 * a) * MvPowerSeries.X 0 +
+@@ -1576,3 +1576,3 @@ private theorem pderiv_one_nodalBinaryQuadratic
+     {K : Type*} [Field K] (a b c : K) :
+-    MvPowerSeries.pderiv K (1 : Fin 2) (nodalBinaryQuadratic a b c) =
++    MvPowerSeries.pderiv (R := K) (1 : Fin 2) (nodalBinaryQuadratic a b c) =
+       MvPowerSeries.C b * MvPowerSeries.X 0 +
+@@ -1586,6 +1586,6 @@ private theorem dvd_pderiv_of_square_dvd
+     {K : Type*} [Field K] (f q : MvPowerSeries (Fin 2) K) (i : Fin 2)
+-    (h : f * f ∣ q) : f ∣ MvPowerSeries.pderiv K i q := by
++    (h : f * f ∣ q) : f ∣ MvPowerSeries.pderiv (R := K) i q := by
+   obtain ⟨g, rfl⟩ := h
+-  refine ⟨f * MvPowerSeries.pderiv K i g +
+-    2 * MvPowerSeries.pderiv K i f * g, ?_⟩
++  refine ⟨f * MvPowerSeries.pderiv (R := K) i g +
++    2 * MvPowerSeries.pderiv (R := K) i f * g, ?_⟩
+   simp only [Derivation.leibniz]
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/NodeQuadraticAlgebra/SeparableFibreDeltaOne.lean b/StacksFrontier/AlgebraicGeometry/Curves/NodeQuadraticAlgebra/SeparableFibreDeltaOne.lean
+index 99392f847..aad24b4d6 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/NodeQuadraticAlgebra/SeparableFibreDeltaOne.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/NodeQuadraticAlgebra/SeparableFibreDeltaOne.lean
+@@ -303,3 +303,3 @@ public theorem isSeparable_quadraticAlgebra_of_deltaInvariant_eq_one_of_two_bran
+     (IsLocalRing.eq_maximalIdeal
+-      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal m.asIdeal)).symm
++      (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) m.asIdeal)).symm
+   obtain ⟨t, -, -, hli, hsp, -⟩ :=
+diff --git a/StacksFrontier/AlgebraicGeometry/Curves/NormalizationClosedFibre.lean b/StacksFrontier/AlgebraicGeometry/Curves/NormalizationClosedFibre.lean
+index 65ee4d90c..742f07fb9 100644
+--- a/StacksFrontier/AlgebraicGeometry/Curves/NormalizationClosedFibre.lean
++++ b/StacksFrontier/AlgebraicGeometry/Curves/NormalizationClosedFibre.lean
+@@ -84,3 +84,3 @@ theorem map_maximalIdeal_le_of_isMaximal {A : Type u} [CommRing A] [IsLocalRing
+   have hm : (m.comap (algebraMap A B)).IsMaximal :=
+-    Ideal.isMaximal_comap_of_isIntegral_of_isMaximal m
++    Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) m
+   rw [Ideal.map_le_iff_le_comap]
 diff --git a/StacksFrontier/AlgebraicGeometry/DerivedVarieties/ExternalTensor/Basic.lean b/StacksFrontier/AlgebraicGeometry/DerivedVarieties/ExternalTensor/Basic.lean
 index f15de014e..62617cda2 100644
 --- a/StacksFrontier/AlgebraicGeometry/DerivedVarieties/ExternalTensor/Basic.lean
@@ -2574,6 +3117,81 @@ index 939541698..0aa6df4f5 100644
 -    (asIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnit)
 +    (asIso (smallEtalePullbackAb f').rightDerivedFunctorPlusUnith)
 
+diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GaloisDescentSheaf/FiberHom.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GaloisDescentSheaf/FiberHom.lean
+index e15d9d2d5..0d8ef2b17 100644
+--- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GaloisDescentSheaf/FiberHom.lean
++++ b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GaloisDescentSheaf/FiberHom.lean
+@@ -90,5 +90,5 @@ theorem fiberHom_apply_eq_of_map_eq {X : C} {R : Sieve X} {M : Type w'}
+   obtain ⟨Z, q₁, q₂, fac⟩ := IsCofiltered.cospan α₁ α₂
+-  have h' := congrFun (hx q₁.1 q₂.1 h₁ h₂ (congrArg Subtype.val fac)) Z.2
++  have h' := congrFun (hx q₁.hom q₂.hom h₁ h₂ (congrArg Functor.Elements.Hom.hom fac)) Z.val
+   simp only [fiberHomPresheaf_map_apply, unop_op, Quiver.Hom.unop_op] at h'
+-  rwa [CategoryOfElements.map_snd q₁, CategoryOfElements.map_snd q₂] at h'
++  rwa [Functor.Elements.Hom.map_val q₁, Functor.Elements.Hom.map_val q₂] at h'
+ 
+diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GeometricPointFiber.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GeometricPointFiber.lean
+index 671c427f0..396294659 100644
+--- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GeometricPointFiber.lean
++++ b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/GeometricPointFiber.lean
+@@ -91,11 +91,12 @@ private def neighborhoodInclusion : (geometricPointFiber B S hS s).Elements ⥤
+     (Scheme.pointSmallEtale s.hom).fiber.Elements where
+-  obj U := ⟨MorphismProperty.Over.mk _ (B.inclusion.map U.1.obj.hom) U.1.property,
+-    Over.homMk U.2.1 U.2.2⟩
+-  map {U V} f := ⟨MorphismProperty.Over.homMk ((SmallEtale.toScheme B S hS).map f.1)
+-    (SmallEtale.toScheme_map_comp B S hS f.1) (by trivial),
+-    Over.OverMorphism.ext (congrArg Subtype.val f.2)⟩
++  obj U := .mk (obj := MorphismProperty.Over.mk _ (B.inclusion.map U.obj.obj.hom) U.obj.property)
++    (Over.homMk U.val.1 U.val.2)
++  map {U V} f := Functor.Elements.homMk
++    (MorphismProperty.Over.homMk ((SmallEtale.toScheme B S hS).map f.hom)
++      (SmallEtale.toScheme_map_comp B S hS f.hom) (by trivial))
++    (Over.OverMorphism.ext (congrArg Subtype.val f.map_val))
+ 
+ private instance : (neighborhoodInclusion B S hS s).Faithful where
+-  map_injective h := Subtype.ext <| ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <|
+-    ObjectProperty.hom_ext _ <| congrArg (fun k => k.1.left) h
++  map_injective h := Functor.Elements.hom_ext <| ObjectProperty.hom_ext _ <|
++    Over.OverMorphism.ext <| ObjectProperty.hom_ext _ <| congrArg (fun k => k.hom.left) h
+ 
+@@ -103,5 +104,5 @@ private instance : (neighborhoodInclusion B S hS s).Full where
+   map_surjective f :=
+-    ⟨⟨ObjectProperty.homMk (Over.homMk (ObjectProperty.homMk f.1.left)
+-      (ObjectProperty.hom_ext _ f.1.w)), Subtype.ext (congrArg (fun k => k.left) f.2)⟩,
+-      Subtype.ext (MorphismProperty.Over.Hom.ext rfl)⟩
++    ⟨Functor.Elements.homMk (ObjectProperty.homMk (Over.homMk (ObjectProperty.homMk f.hom.left)
++      (ObjectProperty.hom_ext _ f.hom.w))) (Subtype.ext (congrArg (fun k => k.left) f.map_val)),
++      Functor.Elements.hom_ext (MorphismProperty.Over.Hom.ext rfl)⟩
+ 
+@@ -112,5 +113,5 @@ private theorem exists_neighborhood_refinement
+       Nonempty ((neighborhoodInclusion B S hS s).obj V ⟶ U) := by
+-  let p : s.source ⟶ U.1.left := U.2.left
+-  obtain ⟨R, j, hj, y, hy⟩ : ∃ (R : CommRingCat.{u}) (j : Spec R ⟶ U.1.left)
+-      (_ : IsOpenImmersion j) (y : s.source ⟶ Spec R), y ≫ j = U.2.left := by
++  let p : s.source ⟶ U.obj.left := U.val.left
++  obtain ⟨R, j, hj, y, hy⟩ : ∃ (R : CommRingCat.{u}) (j : Spec R ⟶ U.obj.left)
++      (_ : IsOpenImmersion j) (y : s.source ⟶ Spec R), y ≫ j = U.val.left := by
+     obtain ⟨R, j, _, hj, _⟩ := Scheme.exists_affine_mem_range_and_range_subset
+@@ -120,12 +121,13 @@ private theorem exists_neighborhood_refinement
+     rwa [Subsingleton.elim a default]
+-  have hjf : Etale (j ≫ U.1.hom) := inferInstance
++  have hjf : Etale (j ≫ U.obj.hom) := inferInstance
+   have hR : B.Contains (Spec R) :=
+-    (Scheme.size_le_of_locallyOfFiniteType (j ≫ U.1.hom)).trans_lt hS
++    (Scheme.size_le_of_locallyOfFiniteType (j ≫ U.obj.hom)).trans_lt hS
+   let V : SmallEtale B S hS :=
+-    ⟨Over.mk (ObjectProperty.homMk (j ≫ U.1.hom) : B.obj (Spec R) hR ⟶ B.obj S hS), hjf⟩
+-  have hyS : y ≫ (j ≫ U.1.hom) = s.hom := by
++    ⟨Over.mk (ObjectProperty.homMk (j ≫ U.obj.hom) : B.obj (Spec R) hR ⟶ B.obj S hS), hjf⟩
++  have hyS : y ≫ (j ≫ U.obj.hom) = s.hom := by
+     rw [← Category.assoc, hy]
+-    exact Over.w U.2
+-  refine ⟨⟨V, ⟨y, hyS⟩⟩, inferInstanceAs (IsAffine (Spec R)),
+-    ⟨⟨MorphismProperty.Over.homMk j rfl (by trivial), Over.OverMorphism.ext hy⟩⟩⟩
++    exact Over.w U.val
++  refine ⟨.mk (obj := V) ⟨y, hyS⟩, inferInstanceAs (IsAffine (Spec R)),
++    ⟨Functor.Elements.homMk (MorphismProperty.Over.homMk j rfl (by trivial))
++      (Over.OverMorphism.ext hy)⟩⟩
+ 
 diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean
 index 28e0717b3..3eb6010d6 100644
 --- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/HenselianRings/StrictlyHenselianFiniteAlgebras.lean
@@ -2669,6 +3287,47 @@ index 080d957a7..5b54a17be 100644
 -    PresheafOfModules.symmetricCategory (R := S.presheaf)
 +    PresheafOfModulesOfCommRing.symmetricCategory (R := S.presheaf)
    let β := tensorProductBraiding S.presheaf (ringSheafCond S) M N
+diff --git a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/PullbackStalk/SitePoint.lean b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/PullbackStalk/SitePoint.lean
+index 63dcc5af8..c1ebb0904 100644
+--- a/StacksFrontier/AlgebraicGeometry/EtaleCohomology/PullbackStalk/SitePoint.lean
++++ b/StacksFrontier/AlgebraicGeometry/EtaleCohomology/PullbackStalk/SitePoint.lean
+@@ -118,13 +118,13 @@ public theorem geometricPointFiber_jointly_surjective
+         ((geometricPointFiber B S hS s).map f x)
+-      let a : z' ⟶ t' := CategoryOfElements.homMk z' t' g hz
+-      let b : y' ⟶ t' := CategoryOfElements.homMk y' t' f rfl
++      let a : z' ⟶ t' := Functor.Elements.homMk (x := z') (y := t') g hz
++      let b : y' ⟶ t' := Functor.Elements.homMk (x := y') (y := t') f rfl
+       obtain ⟨W, p, q, hpq⟩ := IsCofilteredOrEmpty.cone_objs z' y'
+       obtain ⟨W', e, he⟩ := IsCofilteredOrEmpty.cone_maps (p ≫ a) (q ≫ b)
+-      let eBase : W'.1 ⟶ W.1 := e.val
+-      let pBase : W.1 ⟶ Z := p.val
+-      let qBase : W.1 ⟶ Y := q.val
++      let eBase : W'.obj ⟶ W.obj := e.hom
++      let pBase : W.obj ⟶ Z := p.hom
++      let qBase : W.obj ⟶ Y := q.hom
+       have heBase : eBase ≫ pBase ≫ g = eBase ≫ qBase ≫ f := by
+-        simpa [eBase, pBase, qBase, a, b, CategoryOfElements.comp_val,
+-          Category.assoc] using congrArg Subtype.val he
+-      refine ⟨W'.1, eBase ≫ qBase, ?_, W'.2, ?_⟩
++        simpa [eBase, pBase, qBase, a, b, Functor.Elements.comp_hom,
++          Category.assoc] using congrArg Functor.Elements.Hom.hom he
++      refine ⟨W'.obj, eBase ≫ qBase, ?_, W'.val, ?_⟩
+       · show R ((eBase ≫ qBase) ≫ f)
+@@ -132,4 +132,4 @@ public theorem geometricPointFiber_jointly_surjective
+         exact R.downward_closed hg _
+-      · have hePoint : (geometricPointFiber B S hS s).map eBase W'.2 = W.2 := e.property
+-        have hqPoint : (geometricPointFiber B S hS s).map qBase W.2 = x := q.property
++      · have hePoint : (geometricPointFiber B S hS s).map eBase W'.val = W.val := e.map_val
++        have hqPoint : (geometricPointFiber B S hS s).map qBase W.val = x := q.map_val
+         rw [Functor.map_comp_apply, hePoint, hqPoint]
+diff --git a/StacksFrontier/AlgebraicGeometry/FiberCotangentAssembly/Basic.lean b/StacksFrontier/AlgebraicGeometry/FiberCotangentAssembly/Basic.lean
+index ef0b14c6f..9949c3f62 100644
+--- a/StacksFrontier/AlgebraicGeometry/FiberCotangentAssembly/Basic.lean
++++ b/StacksFrontier/AlgebraicGeometry/FiberCotangentAssembly/Basic.lean
+@@ -378,2 +378,3 @@ public theorem fiberCongr_tmul_D
+ 
++set_option maxHeartbeats 400000 in
+ /-- **The identification carries universal relative differentials to universal relative
 diff --git a/StacksFrontier/AlgebraicGeometry/FiniteLocallyFree/FibreCardinality.lean b/StacksFrontier/AlgebraicGeometry/FiniteLocallyFree/FibreCardinality.lean
 index b36729597..8be4baa00 100644
 --- a/StacksFrontier/AlgebraicGeometry/FiniteLocallyFree/FibreCardinality.lean
@@ -3200,6 +3859,60 @@ index 8f92bec2d..3b0dab564 100644
 -  let T (ij) := (P ij).biprod (Q ij)
 +  let T (ij) := (P ij).biprodPresentation (Q ij)
    have hT (ij) : (T ij).IsFinite := Presentation.isFinite_biprod _ _
+diff --git a/StacksFrontier/AlgebraicGeometry/MoreMorphisms/FiniteOverSmooth/AffineSpaceSmooth.lean b/StacksFrontier/AlgebraicGeometry/MoreMorphisms/FiniteOverSmooth/AffineSpaceSmooth.lean
+index bce4a1740..6ab5ea058 100644
+--- a/StacksFrontier/AlgebraicGeometry/MoreMorphisms/FiniteOverSmooth/AffineSpaceSmooth.lean
++++ b/StacksFrontier/AlgebraicGeometry/MoreMorphisms/FiniteOverSmooth/AffineSpaceSmooth.lean
+@@ -20,4 +20,2 @@ factored through affine `n`-space over the base, and the smooth scheme of the co
+ 
+-* `Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial_fin`: `R[X_1, …, X_n]` is standard
+-  smooth of relative dimension `n` over `R`.
+ * `AlgebraicGeometry.smoothOfRelativeDimension_specMap_C`: the projection
+@@ -30,6 +28,5 @@ factored through affine `n`-space over the base, and the smooth scheme of the co
+ 
+-The submersive presentation is `Algebra.Generators.mvPolynomial` together with the empty family
+-of relations; its Jacobian is the determinant of the empty matrix, hence `1`. Mathlib's
+-`Algebra.Presentation.dimension` is the difference of the cardinalities of the variables and the
+-relations, so the dimension is `n - 0 = n`.
++That `R[X_1, …, X_n]` is standard smooth of relative dimension `n` over `R` is Mathlib's instance
++`Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial_fin`, built from the submersive
++presentation `Algebra.SubmersivePresentation.mvPolynomial` (the variables and no relations).
+ 
+@@ -47,26 +44,2 @@ universe u
+ 
+-namespace Algebra
+-
+-/-- The submersive presentation of a polynomial ring by its variables and no relations. -/
+-noncomputable def SubmersivePresentation.mvPolynomial (R : Type*) [CommRing R] (ι : Type) :
+-    Algebra.SubmersivePresentation R (MvPolynomial ι R) ι Empty where
+-  __ := Algebra.Generators.mvPolynomial R ι
+-  relation := Empty.elim
+-  span_range_relation_eq_ker := by
+-    simp [Generators.ker_mvPolynomial, Set.range_eq_empty]
+-  map := Empty.elim
+-  map_inj := Function.injective_of_subsingleton _
+-  jacobian_isUnit := by
+-    rw [Algebra.PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det]
+-    simp [Matrix.det_isEmpty]
+-
+-/-- **Stacks 02G2 for affine space.** The polynomial ring in `n` variables is standard smooth of
+-relative dimension `n`. -/
+-instance IsStandardSmoothOfRelativeDimension.mvPolynomial_fin (R : Type*) [CommRing R] (n : ℕ) :
+-    Algebra.IsStandardSmoothOfRelativeDimension n R (MvPolynomial (Fin n) R) :=
+-  (SubmersivePresentation.mvPolynomial R (Fin n)).isStandardSmoothOfRelativeDimension (by
+-    simp [Algebra.Presentation.dimension])
+-
+-end Algebra
+-
+ namespace AlgebraicGeometry
+diff --git a/StacksFrontier/AlgebraicGeometry/MoreMorphisms/GenericFibre/GeometricallyIrreducible.lean b/StacksFrontier/AlgebraicGeometry/MoreMorphisms/GenericFibre/GeometricallyIrreducible.lean
+index e8d2500ef..e6d16f23b 100644
+--- a/StacksFrontier/AlgebraicGeometry/MoreMorphisms/GenericFibre/GeometricallyIrreducible.lean
++++ b/StacksFrontier/AlgebraicGeometry/MoreMorphisms/GenericFibre/GeometricallyIrreducible.lean
+@@ -1019,3 +1019,2 @@ theorem exists_nonemptyOpen_finiteEtale_cover_geometricallyIrreducible_genericFi
+                     hCongCancel using 1
+-                  cat_disch
+                 _ = _ := by
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean
 index a149fa096..b71762957 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/Comorphism.lean
@@ -3215,6 +3928,44 @@ index a149fa096..b71762957 100644
 -      (t.hom.app (op W)).hom b) e)).trans (PresheafOfModules.Derivation'.d_app D _)
 +      (t.hom.app (op W)).hom b) e)).trans (PresheafOfModulesOfCommRing.Derivation'.d_app D _)
 
+diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/RestrictOpen.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/RestrictOpen.lean
+index fab9bb352..c1145299d 100644
+--- a/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/RestrictOpen.lean
++++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Differentials/RestrictOpen.lean
+@@ -71,3 +71,3 @@ condition over `(f|_U)⁻¹ 𝒪_V` is `restrictUniversalDerivation`. -/
+ noncomputable def restrictDerivationData :
+-    ((f.relativeDifferentials).restrict U.ι).val.Derivation'
++    PresheafOfModulesOfCommRing.Derivation' ((f.relativeDifferentials).restrict U.ι).val
+       (SheafOfModules.constIntMap U.toScheme.presheaf) where
+@@ -132,3 +132,3 @@ theorem restrict_hom_ext {N : U.toScheme.Modules}
+   have key (g : (f.relativeDifferentials).restrict U.ι ⟶ N) :
+-      (PresheafOfModules.Derivation.postcomp
++      (PresheafOfModulesOfCommRing.Derivation.postcomp
+           (SheafOfModules.universalDerivation (inverseImageStructureMap f))
+@@ -271,3 +271,3 @@ theorem postcomp_restrict_eq_iff (e : U ≤ f ⁻¹ᵁ V)
+           (f.resLE V U e).universalRelativeDerivation.d x := by
+-  refine ⟨fun hg W x => PresheafOfModules.Derivation.congr_d hg x, fun hg => ?_⟩
++  refine ⟨fun hg W x => PresheafOfModulesOfCommRing.Derivation.congr_d hg x, fun hg => ?_⟩
+   ext W x
+@@ -295,4 +295,4 @@ theorem restrictUniversalDerivation_isUniversal (e : U ≤ f ⁻¹ᵁ V) :
+   exact ⟨restrictToResLE f e ≫ huniv'.desc D, hex, fun g hg => restrict_hom_ext f fun W x =>
+-    (PresheafOfModules.Derivation.congr_d hg x).trans
+-      (PresheafOfModules.Derivation.congr_d hex x).symm⟩
++    (PresheafOfModulesOfCommRing.Derivation.congr_d hg x).trans
++      (PresheafOfModulesOfCommRing.Derivation.congr_d hex x).symm⟩
+ 
+diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Etale/AtPointCriteria.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Etale/AtPointCriteria.lean
+index 5cd012306..77d6a0ecd 100644
+--- a/StacksFrontier/AlgebraicGeometry/Morphisms/Etale/AtPointCriteria.lean
++++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Etale/AtPointCriteria.lean
+@@ -194,3 +194,2 @@ private theorem formallyUnramified_stalkMap_iff_residueCriterion
+       convert hmax using 1
+-      rfl
+     · let := (f.residueFieldMap x).hom.toAlgebra
+@@ -224,3 +223,2 @@ private theorem formallyUnramified_stalkMap_iff_residueCriterion
+       convert hmax using 1
+-      rfl
+ 
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/FibreDimension/CodimensionOne.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/FibreDimension/CodimensionOne.lean
 index eac6e56e7..f27bf292e 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/FibreDimension/CodimensionOne.lean
@@ -3223,6 +3974,45 @@ index eac6e56e7..f27bf292e 100644
    let algAB : Algebra A B := Localization.AtPrime.algebraOfLiesOver Q P
 -  have hliesAlg : Localization.AtPrime.IsLiesOverAlgebra Q P := ⟨rfl⟩
    have hlocalhom : IsLocalHom (algebraMap A B) := by infer_instance
+diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Fibres/PolynomialIrreducibility.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Fibres/PolynomialIrreducibility.lean
+index 9c327490e..241a2ff82 100644
+--- a/StacksFrontier/AlgebraicGeometry/Morphisms/Fibres/PolynomialIrreducibility.lean
++++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Fibres/PolynomialIrreducibility.lean
+@@ -184,3 +184,3 @@ private lemma not_isUnit_map_genericPolynomial
+   have hx (d : s) (hd : d.val ≠ 0) : x (i, d) = 0 := by
+-    have he := congrArg (coeff d.val) ha
++    have he := congrArg (·.coeff d.val) ha
+     simpa [coeff_map, coeff_genericPolynomial, coeff_C_of_ne_zero hd] using he
+@@ -232,3 +232,3 @@ private lemma not_forall_eval_factorizationIdeal
+     ext d
+-    rw [coeff_map, coeff_zero]
++    rw [coeff_map, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+     exact hx _ (Ideal.subset_span (Or.inl ⟨d, rfl⟩))
+@@ -284,4 +284,4 @@ private lemma exists_factorizationIdeal_le_ker
+   rintro a (⟨d, rfl⟩ | rfl | rfl)
+-  · simpa only [SetLike.mem_coe, RingHom.mem_ker, coeff_map, coeff_zero] using
+-      congrArg (coeff d) hE
++  · simpa only [SetLike.mem_coe, RingHom.mem_ker, coeff_map, AddMonoidAlgebra.coeff_zero,
++      Finsupp.zero_apply] using congrArg (·.coeff d) hE
+   · simpa only [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_one, sub_eq_zero] using hU
+@@ -335,3 +335,3 @@ theorem exists_away_irreducible_map
+   have hcoeff : (P.map ψ).coeff d ≠ 0 := by simpa only [coeff_map] using hψd
+-  have hzero : P.map ψ ≠ 0 := fun h => hcoeff (by rw [h, coeff_zero])
++  have hzero : P.map ψ ≠ 0 := fun h => hcoeff (by rw [h, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply])
+   refine ⟨not_isUnit_of_coeff_ne_zero hd hcoeff, fun q r hqr => ?_⟩
+diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Flat/FiniteTypeModuleLocalStructure.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Flat/FiniteTypeModuleLocalStructure.lean
+index ab999f66e..6664e8131 100644
+--- a/StacksFrontier/AlgebraicGeometry/Morphisms/Flat/FiniteTypeModuleLocalStructure.lean
++++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Flat/FiniteTypeModuleLocalStructure.lean
+@@ -4,2 +4,3 @@ public import Mathlib.AlgebraicGeometry.Fiber
+ public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
++public import Mathlib.Order.CompactlyGenerated.Basic
+ public import StacksFrontier.AlgebraicGeometry.ClosedPushforward.Basic
+@@ -77,3 +78,3 @@ private theorem exists_span_le_map_eq {R S : Type*} [CommRing R] [CommRing S]
+   obtain ⟨s, hs⟩ :=
+-    CompleteLattice.IsCompactElement.exists_finset_of_le_iSup (Ideal S) hc _ hle
++    hc.exists_finset_of_le_iSup _ hle
+   have hsub : Ideal.span ((s.image Subtype.val : Finset R) : Set R) ≤ I :=
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/BaseChange.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/BaseChange.lean
 index fceff7bce..a5be0ec56 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/Projective/BaseChange.lean
@@ -3489,6 +4279,18 @@ index c3ab742d4..45d26db91 100644
 -    Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (R := R) (S := S) q.asIdeal hcomapmax
 +    Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) (S := S) q.asIdeal hcomapmax
    obtain ⟨hevalAsurj, -⟩ := Γevaluation_surjective_and_eq_zero_iff (fLoc qSpec)
+diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/Unramified/AtPointCriteria.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/Unramified/AtPointCriteria.lean
+index f838c29df..a370f4233 100644
+--- a/StacksFrontier/AlgebraicGeometry/Morphisms/Unramified/AtPointCriteria.lean
++++ b/StacksFrontier/AlgebraicGeometry/Morphisms/Unramified/AtPointCriteria.lean
+@@ -158,3 +158,2 @@ private theorem formallyUnramified_stalkMap_iff_residueCriterion
+       convert hmax using 1
+-      rfl
+     · let := (f.residueFieldMap x).hom.toAlgebra
+@@ -182,3 +181,2 @@ private theorem formallyUnramified_stalkMap_iff_residueCriterion
+       convert hmax using 1
+-      rfl
+ 
 diff --git a/StacksFrontier/AlgebraicGeometry/Morphisms/WeaklyEtale/CokernelGenericFlatness.lean b/StacksFrontier/AlgebraicGeometry/Morphisms/WeaklyEtale/CokernelGenericFlatness.lean
 index 56ec25aa3..34040da97 100644
 --- a/StacksFrontier/AlgebraicGeometry/Morphisms/WeaklyEtale/CokernelGenericFlatness.lean
@@ -3778,6 +4580,24 @@ index df22af372..74b3df63b 100644
 -  obtain ⟨m, c, hc, hcS⟩ := exists_isClosedImmersion_affineSpace g
 +  obtain ⟨m, c, hc, hcS⟩ := exists_isClosedImmersion_affineSpace_of_isAffine g
    have := hc
+diff --git a/StacksFrontier/AlgebraicGeometry/ProperGeomConnected/Local.lean b/StacksFrontier/AlgebraicGeometry/ProperGeomConnected/Local.lean
+index f1588b92d..5a1229e12 100644
+--- a/StacksFrontier/AlgebraicGeometry/ProperGeomConnected/Local.lean
++++ b/StacksFrontier/AlgebraicGeometry/ProperGeomConnected/Local.lean
+@@ -48,3 +48,3 @@ theorem krullDimLE_zero [Algebra.IsIntegral K A] : Ring.KrullDimLE 0 A := by
+   obtain h | h := (I.comap (algebraMap K A)).eq_bot_or_top
+-  · rw [h]; exact Ideal.bot_isMaximal
++  · rw [Ideal.under, h]; exact Ideal.bot_isMaximal
+   · exact absurd h hp.ne_top
+diff --git a/StacksFrontier/AlgebraicGeometry/ProperSectionsGeom/Separable.lean b/StacksFrontier/AlgebraicGeometry/ProperSectionsGeom/Separable.lean
+index 6d69010a7..857d2622b 100644
+--- a/StacksFrontier/AlgebraicGeometry/ProperSectionsGeom/Separable.lean
++++ b/StacksFrontier/AlgebraicGeometry/ProperSectionsGeom/Separable.lean
+@@ -110,3 +110,3 @@ theorem isSeparable_of_isSeparablyGenerated (k F : Type*) [Field k] [Field F] [A
+   obtain ⟨s, hs, hsep⟩ :=
+-    Algebra.IsSeparablyGenerated.exists_isTranscendenceBasis_and_isSeparable (k := k) (K := F)
++    Algebra.IsSeparablyGenerated.isSeparable (k := k) (K := F)
+   have hempty : IsEmpty s := hs.1.isEmpty_of_isAlgebraic
 diff --git a/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean b/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean
 index 9c14e89e0..da9fa2190 100644
 --- a/StacksFrontier/AlgebraicGeometry/Properties/ExtendFiniteType/LerayDegreewise.lean
@@ -3816,6 +4636,21 @@ index ab0f85931..e3efa9a11 100644
 -    obtain ⟨t, ht⟩ := CompleteLattice.IsCompactElement.exists_finset_of_le_iSup _
 +    obtain ⟨t, ht⟩ := IsCompactElement.exists_finset_of_le_iSup
        ((Submodule.fg_iff_compact _).mp (h i)) (fun x : N ↦ (Ideal.span {(x : R)}).map (f i)) hsup
+diff --git a/StacksFrontier/AlgebraicGeometry/PseudoCoherent/PushforwardPseudoCoherent.lean b/StacksFrontier/AlgebraicGeometry/PseudoCoherent/PushforwardPseudoCoherent.lean
+index 5378efb90..225637c11 100644
+--- a/StacksFrontier/AlgebraicGeometry/PseudoCoherent/PushforwardPseudoCoherent.lean
++++ b/StacksFrontier/AlgebraicGeometry/PseudoCoherent/PushforwardPseudoCoherent.lean
+@@ -272,4 +272,3 @@ One does not need restriction to *preserve* the biproduct: it is additive, so th
+ comparison morphisms compose to the identity (`CategoryTheory.Functor.retractMapBiproduct`), and
+-it takes the unit sheaf of modules to the unit sheaf of modules over the slice
+-(`SheafOfModules.overUnitIso`). -/
++it takes the unit sheaf of modules to the unit sheaf of modules over the slice, by definition. -/
+ public def finiteFreeOverRetract (X : RingedSpace.{u, u}) (W : Opens X.carrier) (n : ℕ) :
+@@ -280,3 +279,3 @@ public def finiteFreeOverRetract (X : RingedSpace.{u, u}) (W : Opens X.carrier)
+     (Retract.ofIso (biproduct.mapIso fun _ : Fin n =>
+-      SheafOfModules.overUnitIso (structureSheafOfRings X) W))
++      Iso.refl (SheafOfModules.unit ((structureSheafOfRings X).over W))))
+ 
 diff --git a/StacksFrontier/AlgebraicGeometry/PullbackSections/Descent.lean b/StacksFrontier/AlgebraicGeometry/PullbackSections/Descent.lean
 index 52b27d619..03c02ae1b 100644
 --- a/StacksFrontier/AlgebraicGeometry/PullbackSections/Descent.lean
@@ -4037,6 +4872,89 @@ index b4e783ed1..122a0e1b1 100644
 -    ∃ t ∈ T, t * MvPolynomial.coeff e p ∈ Jid f := by
 +    ∃ t ∈ T, t * p.coeff e ∈ Jid f := by
    have hsupp : (MvPolynomial.map (algebraMap R S) p).support ⊆ T' :=
+diff --git a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Colimit.lean b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Colimit.lean
+index 2b54617fa..d8049a09c 100644
+--- a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Colimit.lean
++++ b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Colimit.lean
+@@ -66,3 +66,3 @@ the index-raising lemmas instead.
+ open CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite
+-open AlgebraicGeometry.SheafOfModules PresheafOfModules
++open AlgebraicGeometry.SheafOfModules PresheafOfModules PresheafOfModulesOfCommRing
+ 
+diff --git a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Sheafify.lean b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Sheafify.lean
+index 731ad465f..7a0da5ad9 100644
+--- a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Sheafify.lean
++++ b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Sheafify.lean
+@@ -62,3 +62,3 @@ public theorem toPresheaf_map_toSectionwiseDifferentialsSheaf :
+       CategoryTheory.toSheafify (Opens.grothendieckTopology X)
+-        (DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf :=
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf :=
+   rfl
+@@ -75,3 +75,3 @@ public theorem isIso_stalkFunctor_map_toSectionwiseDifferentialsSheaf (x : X) :
+   exact TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso x AddCommGrpCat.{u}
+-    (DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf
++    (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf
+ 
+@@ -112,3 +112,3 @@ public noncomputable def stalkSectionwiseLinearEquiv (x : X) :
+     ToType (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+-        (DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf x)
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf x)
+       ≃ₗ[ToType (O₂.presheaf.stalk x)]
+@@ -178,6 +178,6 @@ sheafification. -/
+ public theorem stalkSectionwiseLinearEquiv_germ (x : X) (U : Opens X) (hx : x ∈ U)
+-    (m : (DifferentialsConstruction.relativeDifferentials' φ.hom).obj (op U)) :
++    (m : (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).obj (op U)) :
+     stalkSectionwiseLinearEquiv φ x
+         (TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+-          (DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf U x hx m) =
++          (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf U x hx m) =
+       TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+@@ -236,4 +236,4 @@ public theorem stalkModuleOfDifferentialsKaehlerLinearEquiv_germ_d (x : X)
+         (TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+-          (DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf (nhdOpen i) x
+-          (mem_nhdOpen i) ((DifferentialsConstruction.derivation' φ.hom).d a)) =
++          (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom).presheaf (nhdOpen i) x
++          (mem_nhdOpen i) ((PresheafOfModulesOfCommRing.DifferentialsConstruction.derivation' φ.hom).d a)) =
+       stalkModuleOfDifferentialsLinearEquiv φ x
+diff --git a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Stalk.lean b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Stalk.lean
+index fa5729e0e..5e14dc713 100644
+--- a/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Stalk.lean
++++ b/StacksFrontier/AlgebraicGeometry/RelativeDifferentialStalk/Stalk.lean
+@@ -74,3 +74,3 @@ public noncomputable abbrev moduleSinfStalk :
+       (ToType (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+-        (DifferentialsConstruction.relativeDifferentials' φ).presheaf x)) :=
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf x)) :=
+   Module.compHom _ (stalkRingEquiv O₂ x).toRingHom
+@@ -84,3 +84,3 @@ public noncomputable def stalkSinfLinearEquiv :
+     ToType (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+-        (DifferentialsConstruction.relativeDifferentials' φ).presheaf x)
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf x)
+       ≃ₗ[Stacks.KaehlerDifferential.Colimit.Sinf (trans O₂ (x := x))]
+@@ -94,3 +94,3 @@ public noncomputable def stalkSinfLinearEquiv :
+       (m : ToType (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+-        (DifferentialsConstruction.relativeDifferentials' φ).presheaf x)),
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf x)),
+       (omegaColimStalkAddEquiv φ x).symm (s • m) =
+@@ -118,3 +118,3 @@ public noncomputable def stalkLinearEquiv :
+     ToType (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+-        (DifferentialsConstruction.relativeDifferentials' φ).presheaf x)
++        (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf x)
+       ≃ₗ[ToType (O₂.stalk x)]
+@@ -136,3 +136,3 @@ public theorem stalkLinearEquiv_germ_D (i : OrderDual (TopologicalSpace.OpenNhds
+         (TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+-          (DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
++          (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
+           (mem_nhdOpen i)
+@@ -149,3 +149,3 @@ public theorem stalkLinearEquiv_germ_D (i : OrderDual (TopologicalSpace.OpenNhds
+         (TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+-          (DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
++          (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
+           (mem_nhdOpen i)
+@@ -154,3 +154,3 @@ public theorem stalkLinearEquiv_germ_D (i : OrderDual (TopologicalSpace.OpenNhds
+         (TopCat.Presheaf.germ (C := AddCommGrpCat.{u})
+-          (DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
++          (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ).presheaf (nhdOpen i) x
+           (mem_nhdOpen i) (KaehlerDifferential.D (nhdRing O₁ i) (nhdRing O₂ i) a)) =
 diff --git a/StacksFrontier/AlgebraicGeometry/RelativeProjChain/PolynomialSurjection.lean b/StacksFrontier/AlgebraicGeometry/RelativeProjChain/PolynomialSurjection.lean
 index 496780bdb..1343d4f50 100644
 --- a/StacksFrontier/AlgebraicGeometry/RelativeProjChain/PolynomialSurjection.lean
@@ -4335,6 +5253,260 @@ index 3fc6ebe6c..035029387 100644
 +  · exact MorphismProperty.RespectsIso.precomp _ _ _ (MorphismProperty.prod_map_mem_of_isStableUnderBaseChange _ ha₁ hb₁)
 +  · exact MorphismProperty.RespectsIso.precomp _ _ _ (MorphismProperty.prod_map_mem_of_isStableUnderBaseChange _ ha₂ hb₂)
 
+diff --git a/StacksFrontier/AlgebraicGeometry/Spaces/Morphisms/UnramifiedLocusBaseChange.lean b/StacksFrontier/AlgebraicGeometry/Spaces/Morphisms/UnramifiedLocusBaseChange.lean
+index 75581f737..f1479c4fa 100644
+--- a/StacksFrontier/AlgebraicGeometry/Spaces/Morphisms/UnramifiedLocusBaseChange.lean
++++ b/StacksFrontier/AlgebraicGeometry/Spaces/Morphisms/UnramifiedLocusBaseChange.lean
+@@ -11,5 +11,2 @@ public import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.EtaleLocalSt
+ public import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.OpenLocus
+-public import StacksFrontier.AlgebraicGeometry.Spaces.Morphisms.Unramified
+-public import StacksFrontier.AlgebraicGeometry.Spaces.QuasiFiniteLocus
+-public import StacksFrontier.AlgebraicGeometry.Spaces.Support.CompatibleEtaleCharts
+ import StacksCore.Tactic.EgaSgaAttribute
+@@ -31,2 +28,6 @@ subspaces.
+ 
++section-conjecture leaves out the germ form and the comparison for algebraic spaces, and with them
++the imports of the theory of algebraic spaces; this file keeps the statements about rings and
++schemes, unchanged.
++
+ ## Main definitions
+@@ -44,6 +45,2 @@ No new definitions are introduced.
+ * `AlgebraicGeometry.unramifiedAt_isPullback_iff` is the comparison for morphisms of schemes.
+-* `AlgebraicGeometry.unramifiedAt_iff_hasRepresentativeWithProperty` identifies unramifiedness at
+-  a point with the germ property of Stacks 04R6 induced by unramifiedness.
+-* `AlgebraicGeometry.Space.setOf_isUnramifiedAt_eq_preimage_of_isPullback` is the comparison for
+-  morphisms of algebraic spaces, the second part of Stacks 05W2.
+ 
+@@ -369,229 +366,2 @@ theorem unramifiedAt_comp_ι {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteTy
+ 
+-/-- A morphism of schemes locally of finite type is unramified at a point exactly when the germ
+-it defines there has a representative which is unramified.
+-
+-Both directions are the open unramified locus of
+-`AlgebraicGeometry.isOpen_setOf_unramifiedAt`: it is an open neighbourhood of every point of
+-unramifiedness over which the morphism is unramified
+-(`AlgebraicGeometry.unramified_ι_comp_of_forall_unramifiedAt`), and conversely a representative
+-which is unramified is unramified at the point itself. -/
+-theorem unramifiedAt_iff_hasRepresentativeWithProperty {X Y : Scheme.{u}} (f : X ⟶ Y)
+-    [LocallyOfFiniteType f] (x : X) :
+-    UnramifiedAt f x ↔
+-      MorphismOfGerms.HasRepresentativeWithProperty
+-        (@AlgebraicGeometry.Unramified.{u} : MorphismProperty Scheme.{u})
+-        (MorphismOfGerms.ofSchemeHom f x) := by
+-  constructor
+-  · intro hx
+-    let W : X.Opens := ⟨{y | UnramifiedAt f y}, isOpen_setOf_unramifiedAt f⟩
+-    have hWx : x ∈ W := hx
+-    exact ⟨{ source := W, mem_source := hWx, hom := W.ι ≫ f, map_point := rfl },
+-      MorphismOfGerms.mk_eq_mk_iff.mpr ⟨W, hWx, le_rfl, le_top, by simp⟩,
+-      unramified_ι_comp_of_forall_unramifiedAt f W fun y hy => hy⟩
+-  · rintro ⟨r, hr, hP⟩
+-    have hagree : r.AgreeNear
+-        ({ source := ⊤, mem_source := by simp, hom := X.topIso.hom ≫ f,
+-            map_point := rfl } : MorphismOfGerms.Representative ⟨X, x⟩ ⟨Y, f x⟩) :=
+-      MorphismOfGerms.mk_eq_mk_iff.mp hr
+-    obtain ⟨W, hxW, hWr, hWtop, heq⟩ := hagree
+-    have hrestrict : W.ι ≫ f = X.homOfLE hWr ≫ r.hom := by
+-      rw [heq, ← Category.assoc]
+-      exact (congrArg (fun k => k ≫ f) (by simp : X.homOfLE hWtop ≫ X.topIso.hom = W.ι)).symm
+-    have hle : Unramified (X.homOfLE hWr) := by
+-      rw [unramified_iff_locallyOfFiniteType_and_formallyUnramified]
+-      exact ⟨inferInstance, inferInstance⟩
+-    have hW : Unramified (W.ι ≫ f) := by
+-      rw [hrestrict]
+-      exact MorphismProperty.comp_mem @Unramified _ _ hle hP
+-    exact unramifiedAt_comp_ι f hW ⟨x, hxW⟩
+-
+-/-! ### The unramified locus of a morphism of algebraic spaces commutes with base change -/
+-
+-namespace Space
+-
+-variable (B : BigFppfSite.{u}) (S : Scheme.{u}) (hS : B.Contains S)
+-
+-/-- Unramifiedness of a morphism of algebraic spaces over `S` at a point of its source is the
+-pointed-chart condition of Stacks 04NC for the germ property induced by unramifiedness of
+-morphisms of schemes.
+-
+-The two sides are the same existential statement read with the point condition inside or outside
+-the witnessing open subspace. -/
+-theorem isUnramifiedAt_iff_holdsOnEveryEtaleChartAtPoint
+-    {X Y : (BigFppfOver B S hS)ᵒᵖ ⥤ Type u}
+-    (hX : IsAlgebraicSpace B S hS X) (hY : IsAlgebraicSpace B S hS Y) (f : X ⟶ Y)
+-    (x : points B S hS X) :
+-    IsUnramifiedAt B S hS f x ↔
+-      HoldsOnEveryEtaleChartAtPoint B S hS
+-        (MorphismOfGerms.HasRepresentativeWithProperty
+-          (@AlgebraicGeometry.Unramified.{u} : MorphismProperty Scheme.{u})) f x := by
+-  rw [holdsOnEveryEtaleChartAtPoint_iff_exists_open B S hS
+-    (@AlgebraicGeometry.Unramified.{u} : MorphismProperty Scheme.{u})
+-    unramified_isEtaleLocalOnSourceAndTarget hX hY f x]
+-  exact ⟨fun ⟨U, hU, y, hy, hq⟩ => ⟨U, hU, ⟨y, hy⟩, hq⟩,
+-    fun ⟨U, hU, ⟨y, hy⟩, hq⟩ => ⟨U, hU, y, hy, hq⟩⟩
+-
+-/-- Unramifiedness of a morphism of algebraic spaces at a point is unramifiedness at the selected
+-scheme point of the scheme morphism of any one pointed étale chart. -/
+-private theorem isUnramifiedAt_iff_unramifiedAt_of_chart
+-    {X Y : (BigFppfOver B S hS)ᵒᵖ ⥤ Type u}
+-    (hX : IsAlgebraicSpace B S hS X) (hY : IsAlgebraicSpace B S hS Y) {f : X ⟶ Y}
+-    {x : points B S hS X} (c : EtaleChartAtPoint B S hS f x)
+-    [LocallyOfFiniteType ((BigFppfOver.toScheme B S hS).map c.h)] :
+-    IsUnramifiedAt B S hS f x ↔
+-      UnramifiedAt ((BigFppfOver.toScheme B S hS).map c.h) (c.sourcePoint B S hS) := by
+-  rw [isUnramifiedAt_iff_holdsOnEveryEtaleChartAtPoint B S hS hX hY,
+-    unramifiedAt_iff_hasRepresentativeWithProperty]
+-  exact ⟨fun h => h c, fun h => (holdsOnEveryEtaleChartAtPoint_iff_some B S hS _
+-    (MorphismOfGerms.hasRepresentativeWithProperty_isEtaleLocalOnSourceAndTarget _
+-      unramified_isEtaleLocalOnSourceAndTarget) hX hY _ _).mpr ⟨c, h⟩⟩
+-
+-/-- **Stacks 05W2, part (2).** For a morphism of algebraic spaces over `S` which is locally of
+-finite type, the locus of unramifiedness of a base change is the inverse image of the locus of
+-unramifiedness of the morphism.
+-
+-Compatible surjective étale charts of the cartesian square
+-(`AlgebraicGeometry.Space.exists_compatible_etale_charts`) give a chart `V` of the target, a
+-chart `U ⟶ V` of `f`, a chart `V' ⟶ V` of `g` and the induced chart `U' = U ×_V V' ⟶ V'` of the
+-base change, with `U'` an atlas of the fibre product. A field-valued point of `U'` lying over the
+-given point of `|X₁|` turns the two squares into pointed étale charts of `f'` at that point and
+-of `f` at its image, whose selected scheme points correspond under `U' ⟶ U`. Unramifiedness of
+-morphisms of schemes being étale local on the source and target (Stacks 04QZ), unramifiedness at
+-a point is the induced germ condition read in any one pointed chart (Stacks 04NC), so each side
+-becomes unramifiedness of a morphism of schemes at corresponding points of a cartesian square of
+-schemes, which is `AlgebraicGeometry.unramifiedAt_isPullback_iff`.
+-
+-This statement is left untagged: tag 05W2 is carried by the open subspaces
+-`AlgebraicGeometry.Space.unramifiedLocus` and
+-`AlgebraicGeometry.Space.range_pointsMap_unramifiedLocus`. -/
+-theorem setOf_isUnramifiedAt_eq_preimage_of_isPullback
+-    {X₁ X₀ Y₁ Y₀ : AlgebraicSpaces B S hS} {g' : X₁ ⟶ X₀} {f' : X₁ ⟶ Y₁} {f : X₀ ⟶ Y₀}
+-    {g : Y₁ ⟶ Y₀} (sq : IsPullback g' f' f g)
+-    (hf : IsLocallyOfFiniteType B S hS f.hom) :
+-    {x' | IsUnramifiedAt B S hS f'.hom x'} =
+-      pointsMap B S hS X₁.1 g'.hom ⁻¹' {x | IsUnramifiedAt B S hS f.hom x} := by
+-  let T := BigFppfOver.toScheme B S hS
+-  have _ : (MorphismProperty.inverseImage
+-      (@AlgebraicGeometry.Etale.{u} : MorphismProperty Scheme.{u}) T).IsStableUnderComposition :=
+-    inverseImage_isStableUnderComposition B S hS etale_isStableUnderComposition
+-  have hQbc := MorphismProperty.relative_isStableUnderBaseChange
+-    (MorphismProperty.inverseImage
+-      (@AlgebraicGeometry.Etale.{u} : MorphismProperty Scheme.{u}) T) (F := yoneda)
+-  have hQcomp := MorphismProperty.relative_isStableUnderComposition
+-    (MorphismProperty.inverseImage
+-      (@AlgebraicGeometry.Etale.{u} : MorphismProperty Scheme.{u}) T) (F := yoneda)
+-  obtain ⟨U, V, U', V', p, q, pU, pV', v, a, b, c, hcharts, hap, hbq, hcX, hcY,
+-      hvSurj, hvEtale, haSurj, haEtale, hbSurj, hbEtale, hcSurj, hcEtale⟩ :=
+-    exists_compatible_etale_charts B S hS f g
+-  let eAs : X₁ ≅ AlgebraicSpaces.fiberProduct B S hS f g :=
+-    sq.isoIsPullback _ _ (AlgebraicSpaces.isPullback_fiberProduct B S hS f g)
+-  let e : X₁.1 ≅ pullback f.hom g.hom :=
+-    { hom := eAs.hom.hom
+-      inv := eAs.inv.hom
+-      hom_inv_id := congrArg (fun k => k.hom) eAs.hom_inv_id
+-      inv_hom_id := congrArg (fun k => k.hom) eAs.inv_hom_id }
+-  have heFst : e.hom ≫ pullback.fst f.hom g.hom = g'.hom :=
+-    congrArg (fun k => k.hom) (IsPullback.isoIsPullback_hom_fst _ _ sq
+-      (AlgebraicSpaces.isPullback_fiberProduct B S hS f g))
+-  have heSnd : e.hom ≫ pullback.snd f.hom g.hom = f'.hom :=
+-    congrArg (fun k => k.hom) (IsPullback.isoIsPullback_hom_snd _ _ sq
+-      (AlgebraicSpaces.isPullback_fiberProduct B S hS f g))
+-  have heInvSnd : e.inv ≫ f'.hom = pullback.snd f.hom g.hom := by
+-    rw [← heSnd, ← Category.assoc, e.inv_hom_id, Category.id_comp]
+-  have hAEtale := MorphismProperty.comp_mem _ a (pullback.snd v f.hom) haEtale
+-    (hQbc.of_isPullback (IsPullback.of_hasPullback v f.hom) hvEtale)
+-  have hBEtale := MorphismProperty.comp_mem _ b (pullback.snd v g.hom) hbEtale
+-    (hQbc.of_isPullback (IsPullback.of_hasPullback v g.hom) hvEtale)
+-  have hcXEtale : (MorphismProperty.inverseImage
+-      (@AlgebraicGeometry.Etale.{u} : MorphismProperty Scheme.{u}) T).presheaf (c ≫ e.inv) :=
+-    have _ : IsIso e.inv := ⟨e.hom, e.inv_hom_id, e.hom_inv_id⟩
+-    MorphismProperty.RespectsIso.postcomp _ e.inv c hcEtale
+-  have hcommF : yoneda.map p ≫ v = (a ≫ pullback.snd v f.hom) ≫ f.hom := by
+-    calc yoneda.map p ≫ v = (a ≫ pullback.fst v f.hom) ≫ v := by rw [← hap]
+-      _ = (a ≫ pullback.snd v f.hom) ≫ f.hom := by
+-          simp only [Category.assoc, pullback.condition]
+-  have hcommF' : yoneda.map pV' ≫ (b ≫ pullback.snd v g.hom) = (c ≫ e.inv) ≫ f'.hom := by
+-    calc yoneda.map pV' ≫ (b ≫ pullback.snd v g.hom) = c ≫ pullback.snd f.hom g.hom := by
+-          simpa only [Category.assoc] using hcY.symm
+-      _ = (c ≫ e.inv) ≫ f'.hom := by rw [Category.assoc, heInvSnd]
+-  have hpLFT : LocallyOfFiniteType (T.map p) :=
+-    hf U V (a ≫ pullback.snd v f.hom) v p hAEtale hvEtale hcommF
+-  have _ : LocallyOfFiniteType (T.map pV') :=
+-    MorphismProperty.IsStableUnderBaseChange.of_isPullback hcharts hpLFT
+-  have hscheme : ∀ w : T.obj U',
+-      UnramifiedAt (T.map pV') w ↔ UnramifiedAt (T.map p) (T.map pU w) := fun w =>
+-    unramifiedAt_isPullback_iff hcharts w
+-  ext x'
+-  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
+-  obtain ⟨z, hz⟩ := (surjective_iff_surjective_pointsMap B S hS (pullback f.hom g.hom)
+-      (isAlgebraicSpace_pullback B S hS f.hom g.hom X₀.property Y₁.property Y₀.property)
+-      U' c).mp hcSurj
+-      (pointsMap B S hS X₁.1 e.hom x')
+-  obtain ⟨r, rfl⟩ := Quot.exists_rep z
+-  have hz' : pointsMap B S hS (yoneda.obj U') c (r.class B S hS (yoneda.obj U')) =
+-      pointsMap B S hS X₁.1 e.hom x' := hz
+-  let chartF : EtaleChartAtPoint B S hS f.hom (pointsMap B S hS X₁.1 g'.hom x') :=
+-    { U := U
+-      V := V
+-      a := a ≫ pullback.snd v f.hom
+-      b := v
+-      h := p
+-      a_etale := hAEtale
+-      b_etale := hvEtale
+-      comm := hcommF
+-      representative := FieldValuedPoint.map B S hS (yoneda.obj U') (yoneda.map pU) r
+-      point := IsLocalRing.closedPoint r.carrier
+-      maps_to := by
+-        have h₁ : pointsMap B S hS (yoneda.obj U) (a ≫ pullback.snd v f.hom)
+-            ((FieldValuedPoint.map B S hS (yoneda.obj U') (yoneda.map pU) r).class B S hS
+-              (yoneda.obj U)) =
+-            pointsMap B S hS (yoneda.obj U') (yoneda.map pU ≫ a ≫ pullback.snd v f.hom)
+-              (r.class B S hS (yoneda.obj U')) := rfl
+-        have h₂ : pointsMap B S hS (yoneda.obj U') (c ≫ pullback.fst f.hom g.hom)
+-            (r.class B S hS (yoneda.obj U')) =
+-            pointsMap B S hS (pullback f.hom g.hom) (pullback.fst f.hom g.hom)
+-              (pointsMap B S hS (yoneda.obj U') c (r.class B S hS (yoneda.obj U'))) := rfl
+-        have h₃ : pointsMap B S hS (pullback f.hom g.hom) (pullback.fst f.hom g.hom)
+-            (pointsMap B S hS X₁.1 e.hom x') =
+-            pointsMap B S hS X₁.1 (e.hom ≫ pullback.fst f.hom g.hom) x' :=
+-          (congrFun (pointsMap_comp B S hS X₁.1 e.hom (pullback.fst f.hom g.hom)) x').symm
+-        rw [h₁, ← hcX, h₂, hz', h₃, heFst] }
+-  let chartF' : EtaleChartAtPoint B S hS f'.hom x' :=
+-    { U := U'
+-      V := V'
+-      a := c ≫ e.inv
+-      b := b ≫ pullback.snd v g.hom
+-      h := pV'
+-      a_etale := hcXEtale
+-      b_etale := hBEtale
+-      comm := hcommF'
+-      representative := r
+-      point := IsLocalRing.closedPoint r.carrier
+-      maps_to := by
+-        have h₁ : pointsMap B S hS (yoneda.obj U') (c ≫ e.inv)
+-            (r.class B S hS (yoneda.obj U')) =
+-            pointsMap B S hS (pullback f.hom g.hom) e.inv
+-              (pointsMap B S hS (yoneda.obj U') c (r.class B S hS (yoneda.obj U'))) := rfl
+-        have h₂ : pointsMap B S hS (pullback f.hom g.hom) e.inv
+-            (pointsMap B S hS X₁.1 e.hom x') =
+-            pointsMap B S hS X₁.1 (e.hom ≫ e.inv) x' :=
+-          (congrFun (pointsMap_comp B S hS X₁.1 e.hom e.inv) x').symm
+-        rw [h₁, hz', h₂, e.hom_inv_id, pointsMap_id, id_eq] }
+-  have hsource : chartF.sourcePoint B S hS = T.map pU (chartF'.sourcePoint B S hS) := by
+-    show (T.map (r.value ≫ pU)) (IsLocalRing.closedPoint r.carrier) =
+-      T.map pU ((T.map r.value) (IsLocalRing.closedPoint r.carrier))
+-    rw [Functor.map_comp]
+-    exact Scheme.Hom.comp_apply _ _ _
+-  constructor
+-  · intro h
+-    rw [isUnramifiedAt_iff_unramifiedAt_of_chart B S hS X₀.property Y₀.property chartF, hsource,
+-      ← hscheme]
+-    exact (isUnramifiedAt_iff_unramifiedAt_of_chart B S hS X₁.property Y₁.property chartF').mp h
+-  · intro h
+-    rw [isUnramifiedAt_iff_unramifiedAt_of_chart B S hS X₁.property Y₁.property chartF',
+-      hscheme, ← hsource]
+-    exact (isUnramifiedAt_iff_unramifiedAt_of_chart B S hS X₀.property Y₀.property chartF).mp h
+-
+-end Space
+-
+ end AlgebraicGeometry
 diff --git a/StacksFrontier/AlgebraicGeometry/Spaces/SmallEtaleSitePoint.lean b/StacksFrontier/AlgebraicGeometry/Spaces/SmallEtaleSitePoint.lean
 index 4cdde90ad..2c5da18fd 100644
 --- a/StacksFrontier/AlgebraicGeometry/Spaces/SmallEtaleSitePoint.lean
@@ -4469,6 +5641,48 @@ index 2558e68eb..3d4706df8 100644
 -    PresheafOfModules.monoidalCategory (R := OU (X := X) U)
 +    PresheafOfModulesOfCommRing.monoidalCategory (R := OU (X := X) U)
    exact (Stacks.SheafOfModules.TensorSheafification.sheafify (OU (X := X) U) (hOU U)).mapIso
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/Curve/RamificationAlgebraicClosure.lean b/StacksFrontier/AlgebraicGeometry/Variety/Curve/RamificationAlgebraicClosure.lean
+index 199e184ad..489660e09 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/Curve/RamificationAlgebraicClosure.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/Curve/RamificationAlgebraicClosure.lean
+@@ -252,6 +252,5 @@ public theorem residueField_finite_of_closed_point (k : Type u) [Field k] {X : S
+     convert hcomp using 1
+-    · rfl
+-    · simp only [RingHom.algebraMap_toAlgebra]
+-      rw [← Scheme.Γevaluation_naturality]
+-      simp only [Scheme.Γevaluation, Scheme.evaluation, Category.assoc]
++    simp only [RingHom.algebraMap_toAlgebra]
++    rw [← Scheme.Γevaluation_naturality]
++    simp only [Scheme.Γevaluation, Scheme.evaluation, Category.assoc]
+   exact finite_of_finite_type_of_isJacobsonRing _ _
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/Defs/Dimension/ClosedPoint.lean b/StacksFrontier/AlgebraicGeometry/Variety/Defs/Dimension/ClosedPoint.lean
+index 5d7cc8791..778098b09 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/Defs/Dimension/ClosedPoint.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/Defs/Dimension/ClosedPoint.lean
+@@ -60,6 +60,5 @@ theorem topologicalKrullDimAt_eq_krullDimOfRing_stalk
+     convert hcomp using 1
+-    · rfl
+-    · simp only [RingHom.algebraMap_toAlgebra]
+-      rw [← Scheme.Γevaluation_naturality]
+-      simp only [Scheme.Γevaluation, Scheme.evaluation, Category.assoc]
++    simp only [RingHom.algebraMap_toAlgebra]
++    rw [← Scheme.Γevaluation_naturality]
++    simp only [Scheme.Γevaluation, Scheme.evaluation, Category.assoc]
+   let : Module.Finite k (X.residueField x) := finite_of_finite_type_of_isJacobsonRing _ _
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/DeltaBranches/NormalizationResidue.lean b/StacksFrontier/AlgebraicGeometry/Variety/DeltaBranches/NormalizationResidue.lean
+index 343063a7d..a11015e53 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/DeltaBranches/NormalizationResidue.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/DeltaBranches/NormalizationResidue.lean
+@@ -56,3 +56,3 @@ private theorem finite_maximalSpectrum_integralClosure
+       ⟨(IsLocalRing.eq_maximalIdeal
+-        (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal q.asIdeal)).symm⟩⟩
++        (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) q.asIdeal)).symm⟩⟩
+   exact Finite.of_injective f fun x y h => MaximalSpectrum.ext (congrArg Subtype.val h)
+@@ -74,3 +74,3 @@ public noncomputable def normalizationResidueProductMap (A : Type u) [CommRing A
+   toFun := fun b m => Ideal.Quotient.mk m.asIdeal b
+-  map_add' := by intros; ext m; simp
++  map_add' := by intros; funext m; exact map_add (Ideal.Quotient.mk m.asIdeal) _ _
+   map_smul' := by intros; ext m; simp [Algebra.smul_def]
 diff --git a/StacksFrontier/AlgebraicGeometry/Variety/DimensionOne/IntegralClosure.lean b/StacksFrontier/AlgebraicGeometry/Variety/DimensionOne/IntegralClosure.lean
 index 51cd549dc..a638f1bfe 100644
 --- a/StacksFrontier/AlgebraicGeometry/Variety/DimensionOne/IntegralClosure.lean
@@ -4489,6 +5703,62 @@ index 51cd549dc..a638f1bfe 100644
 -    have : P.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_comap P
 +    have : P.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := B) P
        (Ring.DimensionLEOne.maximalOfPrime hPcomapne (hPprime.comap (algebraMap B A)))
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/Geometric/BirationalIsomorphismLocus.lean b/StacksFrontier/AlgebraicGeometry/Variety/Geometric/BirationalIsomorphismLocus.lean
+index cadea4897..8f23b5c88 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/Geometric/BirationalIsomorphismLocus.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/Geometric/BirationalIsomorphismLocus.lean
+@@ -599,4 +599,2 @@ private theorem quasiFinite_local_residueField_finite
+   let := Localization.AtPrime.algebraOfLiesOver p q
+-  have : Localization.AtPrime.IsLiesOverAlgebra p q := by
+-    exact ⟨rfl⟩
+   have : IsScalarTower R (Localization.AtPrime p) (Localization.AtPrime q) :=
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaBranchBound.lean b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaBranchBound.lean
+index 44dbe07f4..84a9b2985 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaBranchBound.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaBranchBound.lean
+@@ -106,3 +106,3 @@ public lemma deltaInvariant_ge_numberOfGeometricBranches_sub_one_of_strictlyHens
+     (IsLocalRing.eq_maximalIdeal
+-      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) m.asIdeal)).symm
++      (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) m.asIdeal)).symm
+   let k := A ⧸ maximalIdeal A
+@@ -218,3 +218,3 @@ private theorem isLocalHom_algebraMap_of_finite (A B : Type u) [CommRing A] [Com
+     eq_maximalIdeal
+-      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) (maximalIdeal B))
++      (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) (maximalIdeal B))
+   refine ⟨fun a hu => ?_⟩
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaInvariantSeparableFieldChange.lean b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaInvariantSeparableFieldChange.lean
+index 741718a3a..137962a9c 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaInvariantSeparableFieldChange.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/DeltaInvariantSeparableFieldChange.lean
+@@ -835,3 +835,3 @@ public lemma deltaInvariant_stalk_baseChange
+     have hmb : (q.asIdeal.comap (algebraMap B C)).IsMaximal :=
+-      Ideal.isMaximal_comap_of_isIntegral_of_isMaximal q.asIdeal
++      Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := B) q.asIdeal
+     have hbclosed : b = IsLocalRing.closedPoint (CommRingCat.of B) := by
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/GeometricBranchesFieldChange.lean b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/GeometricBranchesFieldChange.lean
+index c474512dd..d68d544b9 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/GeometricBranchesFieldChange.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/GeometricBranchesFieldChange.lean
+@@ -344,4 +344,3 @@ private theorem tensorMap_pow_mem_range
+     intro z
+-    refine TensorProduct.induction_on z ?_ ?_ ?_
+-    · simp
++    refine TensorProduct.inductionOn z ?_ ?_
+     · intro x y
+diff --git a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/NormalizationFiber.lean b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/NormalizationFiber.lean
+index d8b5c9aa0..affd7b601 100644
+--- a/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/NormalizationFiber.lean
++++ b/StacksFrontier/AlgebraicGeometry/Variety/OneDimensional/NormalizationFiber.lean
+@@ -217,3 +217,3 @@ private theorem localizedPrime_isMaximal_and_liesOver
+       IsLocalization.isPrime_of_isPrime_disjoint N L q.asIdeal q.isPrime hdisj
+-    exact Ideal.isMaximal_of_isIntegral_of_isMaximal_comap
++    exact Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := A)
+       (q.asIdeal.map (algebraMap T L)) hmaxContract
+@@ -222,3 +222,3 @@ private theorem localizedPrime_isMaximal_and_liesOver
+       IsLocalRing.eq_maximalIdeal
+-        (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) (S := L) Q)
++        (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) (S := L) Q)
+     have hComp : (Q.comap (algebraMap T L)).comap φ =
 diff --git a/StacksFrontier/CategoryTheory/Representable/SolutionSet.lean b/StacksFrontier/CategoryTheory/Representable/SolutionSet.lean
 index 7a16abd1f..81d13bcf0 100644
 --- a/StacksFrontier/CategoryTheory/Representable/SolutionSet.lean
@@ -4839,6 +6109,14 @@ index 1bbcbf252..19d3decf0 100644
 -      rw [Pi.lift_π, dite_eq_left rfl]
 +      rw [Pi.lift_comp_π, dite_eq_left rfl]
        simp
+diff --git a/StacksFrontier/FieldTheory/InseparableDegreeTensorLength.lean b/StacksFrontier/FieldTheory/InseparableDegreeTensorLength.lean
+index cc9a9dec4..8d06423e2 100644
+--- a/StacksFrontier/FieldTheory/InseparableDegreeTensorLength.lean
++++ b/StacksFrontier/FieldTheory/InseparableDegreeTensorLength.lean
+@@ -220,3 +220,2 @@ theorem length_atPrime_algClosedTensor_eq_finInsepDegree
+     induction r with
+-    | zero => simp
+     | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
 diff --git a/StacksFrontier/FieldTheory/KaehlerDifferential/Separable.lean b/StacksFrontier/FieldTheory/KaehlerDifferential/Separable.lean
 index b7c3cc3f9..b8695b020 100644
 --- a/StacksFrontier/FieldTheory/KaehlerDifferential/Separable.lean
@@ -4932,6 +6210,14 @@ index 17c1cb65c..fb9acaa22 100644
 +/- `Algebra.IsSeparableExtension` is equivalent to its single field:
 +`Algebra.isSeparableExtension_iff` (Mathlib's `@[mk_iff]` gives `Algebra.isSeparablyGenerated_iff`). -/
  mk_iff_of_inductive_prop Algebra.IsSeparableExtension Algebra.isSeparableExtension_iff
+diff --git a/StacksFrontier/FieldTheory/Separable/PthRootsTensorLocal.lean b/StacksFrontier/FieldTheory/Separable/PthRootsTensorLocal.lean
+index ca668c340..8ed90994c 100644
+--- a/StacksFrontier/FieldTheory/Separable/PthRootsTensorLocal.lean
++++ b/StacksFrontier/FieldTheory/Separable/PthRootsTensorLocal.lean
+@@ -49,3 +49,2 @@ theorem exists_tmul_one_eq_pow_expChar_tensorAdjoinPthRoots
+   induction t with
+-  | zero => exact ⟨0, by simp [zero_pow hp]⟩
+   | tmul x a =>
 diff --git a/StacksFrontier/FieldTheory/SeparableAlgebraic/TensorProduct.lean b/StacksFrontier/FieldTheory/SeparableAlgebraic/TensorProduct.lean
 index 0c16f30b9..c210a06f1 100644
 --- a/StacksFrontier/FieldTheory/SeparableAlgebraic/TensorProduct.lean
@@ -4940,6 +6226,170 @@ index 0c16f30b9..c210a06f1 100644
    induction x with
 -  | zero => simp
    | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/EpiTowerLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/EpiTowerLimit.lean
+index 0aad3b892..8f5a6509a 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/EpiTowerLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/EpiTowerLimit.lean
+@@ -55,3 +55,3 @@ private theorem map_pi_sub_shift_comp_piComparison
+   rw [Category.assoc, piComparison_comp_π, ← G.map_comp]
+-  simp only [Pi.lift_π, G.map_sub, G.map_comp, Category.assoc,
++  simp only [Pi.lift_comp_π, G.map_sub, G.map_comp, Category.assoc,
+     Preadditive.comp_sub, piComparison_comp_π_assoc, piComparison_comp_π]
+@@ -104,3 +104,3 @@ private theorem epi_pi_sub_shift_of_epi
+     ((ModuleCat.piIsoPi X).inv x)) = _
+-  rw [Pi.lift_π]
++  rw [Pi.lift_comp_π]
+   change (Pi.π X n) ((ModuleCat.piIsoPi X).inv x) -
+@@ -155,3 +155,3 @@ private def kernelForkOfInverseSystemConeIsLimit
+         have h := congrArg (fun f ↦ f ≫ Pi.π (fun n : ℕ ↦ F.obj ⟨n⟩) n) t.condition
+-        simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub, zero_comp] at h
++        simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, zero_comp] at h
+         simpa using sub_eq_zero.mp h) }
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/AdicSystem.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/AdicSystem.lean
+index a6e157bf5..3a2d75294 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/AdicSystem.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/AdicSystem.lean
+@@ -166,3 +166,3 @@ private theorem delta_epi {A : Type u} [CommRing A] (F : ℕᵒᵖ ⥤ ModuleCat
+       CategoryTheory.Preadditive.sub_comp, Category.id_comp,
+-      CategoryTheory.Limits.Pi.lift_π]
++      CategoryTheory.Limits.Pi.lift_comp_π]
+   have hn := ConcreteCategory.congr_hom hd x
+@@ -192,3 +192,3 @@ private theorem delta_epi {A : Type u} [CommRing A] (F : ℕᵒᵖ ⥤ ModuleCat
+             F.map (homOfLE (Nat.le_succ n)).op :=
+-    CategoryTheory.Limits.Pi.lift_π _ n
++    CategoryTheory.Limits.Pi.lift_comp_π _ n
+   rw [← ConcreteCategory.comp_apply, htarget]
+@@ -561,6 +561,6 @@ private theorem isDerivedComplete_of_milnorTriangle
+           intro m
+-          rw [Category.assoc, shiftSubMul, Pi.lift_π, Preadditive.comp_sub,
++          rw [Category.assoc, shiftSubMul, Pi.lift_comp_π, Preadditive.comp_sub,
+             Linear.comp_smul, piComparison_comp_π, piComparison_comp_π,
+             Category.assoc, piComparison_comp_π, shiftSubMul, ← Functor.map_comp,
+-            Pi.lift_π, Functor.map_sub, Functor.Linear.map_smul]
++            Pi.lift_comp_π, Functor.map_sub, Functor.Linear.map_smul]
+         have hshift' : shiftSubMul ((shiftFunctor _ (1 : ℤ)).obj K) f ≫ inv pc =
+@@ -1150,3 +1150,3 @@ private theorem bounded_complete_and_reductions_of_flat_models
+     rw [← heK]
+-    simp only [q, Category.assoc, Pi.lift_π_assoc, heM]
++    simp only [q, Category.assoc, Pi.lift_comp_π_assoc, heM]
+   rw [hprojection, Adjunction.homEquiv_naturality_left_symm]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/AdicallyComplete.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/AdicallyComplete.lean
+index 472f3f437..4bb708a16 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/AdicallyComplete.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/AdicallyComplete.lean
+@@ -116,4 +116,5 @@ public theorem shiftSubMul_isIso_of_pow_smul_id_eq_zero {A : Type u} [CommRing A
+     (he : f ^ e • 𝟙 K = (0 : K ⟶ K)) : IsIso (shiftSubMul K f) := by
+-  let S : End (∏ᶜ fun _ : ℕ => K) :=
++  let S : (∏ᶜ fun _ : ℕ => K) ⟶ ∏ᶜ fun _ : ℕ => K :=
+     Pi.lift (fun n : ℕ ↦ f • Pi.π (fun _ : ℕ => K) (n + 1))
++  let S' : End (∏ᶜ fun _ : ℕ => K) := End.of S
+   have hSpi (m : ℕ) : S ≫ Pi.π (fun _ : ℕ => K) m =
+@@ -121,3 +122,3 @@ public theorem shiftSubMul_isIso_of_pow_smul_id_eq_zero {A : Type u} [CommRing A
+     simp [S]
+-  have key : ∀ (k n : ℕ), (S ^ k) ≫ Pi.π (fun _ : ℕ => K) n =
++  have key : ∀ (k n : ℕ), (S' ^ k).asHom ≫ Pi.π (fun _ : ℕ => K) n =
+       f ^ k • Pi.π (fun _ : ℕ => K) (n + k) := by
+@@ -128,6 +129,8 @@ public theorem shiftSubMul_isIso_of_pow_smul_id_eq_zero {A : Type u} [CommRing A
+       intro n
+-      rw [show (S ^ (k + 1) : End _) = S ≫ S ^ k by rw [pow_succ]; rfl,
++      rw [show (S' ^ (k + 1)).asHom = S ≫ (S' ^ k).asHom by rw [pow_succ]; rfl,
+         Category.assoc, ih n, Linear.comp_smul, hSpi, smul_smul, pow_succ]
+       rfl
+-  have hSe : (S ^ e : End (∏ᶜ fun _ : ℕ => K)) = 0 := by
++  have hSe : (S' ^ e : End (∏ᶜ fun _ : ℕ => K)) = 0 := by
++    apply End.ext
++    show (S' ^ e).asHom = (0 : (∏ᶜ fun _ : ℕ => K) ⟶ ∏ᶜ fun _ : ℕ => K)
+     apply Limits.limit.hom_ext
+@@ -141,11 +144,12 @@ public theorem shiftSubMul_isIso_of_pow_smul_id_eq_zero {A : Type u} [CommRing A
+     simp only [zero_comp]
+-  have hsplit : shiftSubMul K f = (1 : End (∏ᶜ fun _ : ℕ => K)) - S := by
++  have hsplit : shiftSubMul K f = ((1 : End (∏ᶜ fun _ : ℕ => K)) - S').asHom := by
++    have h1 : ((1 : End (∏ᶜ fun _ : ℕ => K)) - S').asHom = 𝟙 _ - S := rfl
++    rw [h1]
+     apply Limits.limit.hom_ext
+     intro j
+-    have h1 : (1 : End (∏ᶜ fun _ : ℕ => K)) = 𝟙 _ := rfl
+-    rw [shiftSubMul, Pi.lift_π, Preadditive.sub_comp, h1, Category.id_comp, hSpi]
+-  have hunit : IsUnit ((1 : End (∏ᶜ fun _ : ℕ => K)) - S) :=
+-    (show IsNilpotent S from ⟨e, hSe⟩).isUnit_one_sub
+-  rw [← hsplit] at hunit
+-  exact (CategoryTheory.isUnit_iff_isIso (shiftSubMul K f)).mp hunit
++    rw [shiftSubMul, Pi.lift_comp_π, Preadditive.sub_comp, Category.id_comp, hSpi]
++  have hunit : IsUnit ((1 : End (∏ᶜ fun _ : ℕ => K)) - S') :=
++    (show IsNilpotent S' from ⟨e, hSe⟩).isUnit_one_sub
++  rw [hsplit]
++  exact (CategoryTheory.isUnit_iff_isIso _).mp hunit
+ 
+@@ -190,3 +194,3 @@ public theorem oneSubSmulShift_eq_shiftSubMul {A : Type u} [CommRing A]
+   intro n
+-  rw [oneSubSmulShift_π, shiftSubMul, Pi.lift_π]
++  rw [oneSubSmulShift_π, shiftSubMul, Pi.lift_comp_π]
+ 
+@@ -232,6 +236,6 @@ private theorem isDerivedComplete_of_milnor {A : Type u} [CommRing A]
+           intro m
+-          rw [Category.assoc, shiftSubMul, Pi.lift_π, Preadditive.comp_sub,
++          rw [Category.assoc, shiftSubMul, Pi.lift_comp_π, Preadditive.comp_sub,
+             Linear.comp_smul, piComparison_comp_π, piComparison_comp_π,
+             Category.assoc, piComparison_comp_π, shiftSubMul, ← Functor.map_comp,
+-            Pi.lift_π, Functor.map_sub, Functor.Linear.map_smul]
++            Pi.lift_comp_π, Functor.map_sub, Functor.Linear.map_smul]
+         have hshift' : shiftSubMul ((shiftFunctor _ (1 : ℤ)).obj K) f ≫ inv pc =
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedLimit.lean
+index 747cc05b5..2dca77174 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedLimit.lean
+@@ -344,4 +344,4 @@ lemma exists_distTriang_of_degreewise_surjective_of_iso
+       inv_hom_id := by ext n; simp }
+-  have hE (n : ℕ) : E.hom ≫ Pi.π X n = Pi.π Y n ≫ (e n).hom := Pi.lift_π _ _
+-  have hEi (n : ℕ) : E.inv ≫ Pi.π Y n = Pi.π X n ≫ (e n).inv := Pi.lift_π _ _
++  have hE (n : ℕ) : E.hom ≫ Pi.π X n = Pi.π Y n ≫ (e n).hom := Pi.lift_comp_π _ _
++  have hEi (n : ℕ) : E.inv ≫ Pi.π Y n = Pi.π X n ≫ (e n).inv := Pi.lift_comp_π _ _
+   refine ⟨E.inv ≫ δ, ?_⟩
+@@ -353,5 +353,5 @@ lemma exists_distTriang_of_degreewise_surjective_of_iso
+     intro n
+-    simp only [Category.id_comp, Category.assoc, hEi, Pi.lift_π_assoc]
++    simp only [Category.id_comp, Category.assoc, hEi, Pi.lift_comp_π_assoc]
+     simp only [Iso.hom_inv_id, Category.comp_id]
+-    exact (Pi.lift_π (fun n : ℕ => DerivedCategory.Q.map (limit.π M (op n))) n).symm
++    exact (Pi.lift_comp_π (fun n : ℕ => DerivedCategory.Q.map (limit.π M (op n))) n).symm
+   · show (Pi.lift fun n => Pi.π X n - Pi.π X (n + 1) ≫ t n) ≫ E.inv =
+@@ -362,4 +362,4 @@ lemma exists_distTriang_of_degreewise_surjective_of_iso
+     intro n
+-    simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub, hE]
+-    have hd := Pi.lift_π (fun k : ℕ => Pi.π Y k - Pi.π Y (k + 1) ≫
++    simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, hE]
++    have hd := Pi.lift_comp_π (fun k : ℕ => Pi.π Y k - Pi.π Y (k + 1) ≫
+       DerivedCategory.Q.map (M.map (homOfLE (Nat.le_succ k)).op)) n
+@@ -486,3 +486,3 @@ public theorem derivedLimit_isPseudoCoherent_and_baseChange_iso
+   intro n
+-  rw [Pi.lift_π]
++  rw [Pi.lift_comp_π]
+   exact isIso_derivedBaseChangeComparison_of_complex_map (c.π.app (op n)).hom
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedTransitionLift.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedTransitionLift.lean
+index 0b32ac7ea..7fc7c0451 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedTransitionLift.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/DerivedTransitionLift.lean
+@@ -226,4 +226,4 @@ lemma map_pi_difference_comp_piComparison
+   intro n
+-  simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub]
+-  rw [piComparison_comp_π, ← F.map_comp, Pi.lift_π, F.map_sub, F.map_comp]
++  simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub]
++  rw [piComparison_comp_π, ← F.map_comp, Pi.lift_comp_π, F.map_sub, F.map_comp]
+   rw [← Category.assoc, piComparison_comp_π]
+@@ -286,3 +286,3 @@ lemma exists_distTriang_of_degreewise_surjective
+     intro n
+-    simp only [Category.assoc, Pi.lift_π]
++    simp only [Category.assoc, Pi.lift_comp_π]
+     show _ = DerivedCategory.Q.map p ≫ piComparison DerivedCategory.Q N ≫ Pi.π X n
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/FiniteFreeLift.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/FiniteFreeLift.lean
+index 447aecbcd..af05066e8 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/FiniteFreeLift.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Limits/PseudoCoherent/FiniteFreeLift.lean
+@@ -419,3 +419,3 @@ lemma epi_pi_difference_of_surjective
+     Pi.π M n x
+-  rw [← ConcreteCategory.comp_apply, Pi.lift_π]
++  rw [← ConcreteCategory.comp_apply, Pi.lift_comp_π]
+   show Pi.π M n z - g n (Pi.π M (n + 1) z) = Pi.π M n x
 diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MilnorShortExact.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MilnorShortExact.lean
 index 66ba9513f..9b4acae3e 100644
 --- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MilnorShortExact.lean
@@ -4971,6 +6421,214 @@ index fcf863c85..8acf7b02e 100644
 -    exact ConcreteCategory.congr_hom (Pi.lift_π
 +    exact ConcreteCategory.congr_hom (Pi.lift_comp_π
        (fun n => Pi.π (fun n : ℕ => A.obj (Opposite.op n)) (n + 1) ≫
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TermwiseComputation.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TermwiseComputation.lean
+index 6d1677afd..5594e7967 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TermwiseComputation.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TermwiseComputation.lean
+@@ -92,3 +92,3 @@ private theorem inverseLimitToProduct_pi (rings : ℕᵒᵖ ⥤ RingCat.{u})
+       limit.π (ModuleInverseLimit.moduleDiagram rings system) (Opposite.op index) :=
+-  Pi.lift_π (fun index : ℕ =>
++  Pi.lift_comp_π (fun index : ℕ =>
+     limit.π (ModuleInverseLimit.moduleDiagram rings system) (Opposite.op index)) index
+@@ -103,3 +103,3 @@ private theorem inverseLimitToProduct_naturality (rings : ℕᵒᵖ ⥤ RingCat.
+   intro index
+-  simp only [ModuleInverseLimit.productMap, Category.assoc, Pi.lift_π,
++  simp only [ModuleInverseLimit.productMap, Category.assoc, Pi.lift_comp_π,
+     inverseLimitToProduct_pi_assoc, inverseLimitToProduct_pi, ModuleInverseLimit.inverseLimit_map_π]
+@@ -112,3 +112,3 @@ private theorem shift_naturality (rings : ℕᵒᵖ ⥤ RingCat.{u})
+   intro index
+-  simp only [shift, ModuleInverseLimit.productMap, Category.assoc, Pi.lift_π_assoc, Pi.lift_π]
++  simp only [shift, ModuleInverseLimit.productMap, Category.assoc, Pi.lift_comp_π_assoc, Pi.lift_comp_π]
+   rw [(ModuleInverseLimit.moduleDiagramMap rings morphism).naturality]
+@@ -129,3 +129,3 @@ private theorem inverseLimitToProduct_delta (rings : ℕᵒᵖ ⥤ RingCat.{u})
+     intro index
+-    simp only [shift, Category.assoc, Pi.lift_π,
++    simp only [shift, Category.assoc, Pi.lift_comp_π,
+       inverseLimitToProduct_pi_assoc, inverseLimitToProduct_pi]
+@@ -164,3 +164,3 @@ private def kernelCone (rings : ℕᵒᵖ ⥤ RingCat.{u})
+           Pi.π (fun index : ℕ => diagram.obj (Opposite.op index)) index := by
+-        simp only [coordinate, shift, diagram, Category.assoc, Pi.lift_π]
++        simp only [coordinate, shift, diagram, Category.assoc, Pi.lift_comp_π]
+       _ = coordinate index := by rw [← fixed]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TwoTermModel.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TwoTermModel.lean
+index eac01f461..0991042a6 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TwoTermModel.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleInverseLimitFunctor/TwoTermModel.lean
+@@ -103,4 +103,5 @@ private theorem prefixRestricted_smul
+     (index : Fin (stage.unop + 1)) :
+-    ((((moduleDiagram rings (prefixSystem rings system)).obj stage).smul scalar).hom values) index =
+-      (((moduleDiagram rings system).obj (op index.val)).smul scalar).hom (values index) := by
++    ((((moduleDiagram rings (prefixSystem rings system)).obj stage).smul scalar).asHom.hom
++      values) index =
++      (((moduleDiagram rings system).obj (op index.val)).smul scalar).asHom.hom (values index) := by
+   show (rings.map (homOfLE (Nat.le_of_lt_succ index.isLt)).op)
+@@ -147,3 +148,4 @@ private def prefixLimitCone
+                   index.val) (scalar • values) =
+-                ((((moduleDiagram rings (prefixSystem rings system)).obj stage).smul scalar).hom
++                ((((moduleDiagram rings (prefixSystem rings system)).obj stage).smul
++                  scalar).asHom.hom
+                   (fun index => Pi.π (fun index : ℕ =>
+@@ -183,3 +185,3 @@ private def prefixLimitConeIsLimit
+             ⟨coordinate, Nat.lt_succ_self coordinate⟩) values) = cone.π.app stage values index
+-    rw [← ConcreteCategory.comp_apply, Pi.lift_π]
++    rw [← ConcreteCategory.comp_apply, Pi.lift_comp_π]
+     change cone.π.app (op index.val) values ⟨index.val, Nat.lt_succ_self index.val⟩ =
+@@ -195,3 +197,3 @@ private def prefixLimitConeIsLimit
+         (factors (op index))
+-    rw [Pi.lift_π]
++    rw [Pi.lift_comp_π]
+     rw [Category.assoc, prefixLimitCone_projection] at projected
+@@ -242,3 +244,3 @@ private theorem prefixLimitIso_identifies_unit
+     inverseLimit_map_π, Category.assoc, prefixUnitMap_restricted_last, Category.comp_id]
+-  exact (Pi.lift_π (fun index : ℕ =>
++  exact (Pi.lift_comp_π (fun index : ℕ =>
+     limit.π (moduleDiagram rings system) (op index)) index).symm
+@@ -469,5 +471,5 @@ private theorem shortPrefixRestricted_smul
+     (index : Fin stage.unop) :
+-    ((((moduleDiagram rings (shortPrefixSystem rings system)).obj stage).smul scalar).hom values)
+-      index =
+-      (((moduleDiagram rings system).obj (op index.val)).smul scalar).hom (values index) := by
++    ((((moduleDiagram rings (shortPrefixSystem rings system)).obj stage).smul scalar).asHom.hom
++      values) index =
++      (((moduleDiagram rings system).obj (op index.val)).smul scalar).asHom.hom (values index) := by
+   show (rings.map (homOfLE (Nat.le_of_lt index.isLt)).op)
+@@ -515,3 +517,3 @@ private def shortPrefixLimitCone
+                 ((((moduleDiagram rings (shortPrefixSystem rings system)).obj stage).smul
+-                  scalar).hom
++                  scalar).asHom.hom
+                   (fun index => Pi.π (fun index : ℕ =>
+@@ -551,3 +553,3 @@ private def shortPrefixLimitConeIsLimit
+             ⟨coordinate, Nat.lt_succ_self coordinate⟩) values) = cone.π.app stage values index
+-    rw [← ConcreteCategory.comp_apply, Pi.lift_π]
++    rw [← ConcreteCategory.comp_apply, Pi.lift_comp_π]
+     change cone.π.app (op (index.val + 1)) values ⟨index.val, Nat.lt_succ_self index.val⟩ =
+@@ -563,3 +565,3 @@ private def shortPrefixLimitConeIsLimit
+         (factors (op (index + 1)))
+-    rw [Pi.lift_π]
++    rw [Pi.lift_comp_π]
+     rw [Category.assoc, shortPrefixLimitCone_projection] at projected
+@@ -611,3 +613,3 @@ private theorem finiteDifference_limit_eq_delta
+     prefixLimitIso_inv_projection]
+-  simp only [productDelta, Preadditive.sub_comp, Category.id_comp, Pi.lift_π]
++  simp only [productDelta, Preadditive.sub_comp, Category.id_comp, Pi.lift_comp_π]
+   apply ModuleCat.hom_ext
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleKFlatComparison/TensorModel.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleKFlatComparison/TensorModel.lean
+index a66b1a8c1..d55ad283f 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleKFlatComparison/TensorModel.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleKFlatComparison/TensorModel.lean
+@@ -95,2 +95,7 @@ variable (A : ℕᵒᵖ ⥤ CommRingCat.{u})
+ 
++/-- The ring of sections of `A ⋙ forget₂ CommRingCat RingCat` at `n` is commutative. -/
++noncomputable instance commRingObjForget₂ (n : ℕᵒᵖ) :
++    CommRing ((A ⋙ forget₂ CommRingCat RingCat).obj n) :=
++  inferInstanceAs (CommRing (A.obj n))
++
+ /-- Pointwise tensor product, with the tensor products of the semilinear transition maps. -/
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRightDerivedLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRightDerivedLimit.lean
+index 7bc283b0b..a89d441f5 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRightDerivedLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRightDerivedLimit.lean
+@@ -141,3 +141,3 @@ private noncomputable abbrev productFunctor (_V : Type v)
+     intro n
+-    rw [ModuleInverseLimit.productMap, Pi.lift_π]
++    rw [ModuleInverseLimit.productMap, Pi.lift_comp_π]
+     simp
+@@ -156,5 +156,5 @@ private noncomputable abbrev limitToProductNatTrans (V : Type v)
+     intro n
+-    simp only [Category.assoc, ModuleInverseLimit.productMap, Pi.lift_π,
++    simp only [Category.assoc, ModuleInverseLimit.productMap, Pi.lift_comp_π,
+       ModuleInverseLimit.inverseLimitToProduct]
+-    rw [Pi.lift_π_assoc, ModuleInverseLimit.inverseLimit_map_π]
++    rw [Pi.lift_comp_π_assoc, ModuleInverseLimit.inverseLimit_map_π]
+ 
+@@ -171,4 +171,4 @@ private noncomputable abbrev differenceNatTrans (V : Type v)
+     simp only [ModuleInverseLimit.productMap, Preadditive.comp_sub, Preadditive.sub_comp,
+-      Category.assoc, Pi.lift_π, Category.comp_id, Category.id_comp]
+-    rw [Pi.lift_π_assoc, Pi.lift_π_assoc]
++      Category.assoc, Pi.lift_comp_π, Category.comp_id, Category.id_comp]
++    rw [Pi.lift_comp_π_assoc, Pi.lift_comp_π_assoc]
+     congr 1
+@@ -185,4 +185,4 @@ private noncomputable local instance productFunctor_additive (A : ℕᵒᵖ ⥤
+     intro n
+-    rw [ModuleInverseLimit.productMap, Pi.lift_π, Preadditive.add_comp,
+-      ModuleInverseLimit.productMap, Pi.lift_π, ModuleInverseLimit.productMap, Pi.lift_π]
++    rw [ModuleInverseLimit.productMap, Pi.lift_comp_π, Preadditive.add_comp,
++      ModuleInverseLimit.productMap, Pi.lift_comp_π, ModuleInverseLimit.productMap, Pi.lift_comp_π]
+     rfl
+@@ -237,3 +237,3 @@ private noncomputable def productProjection (A : ℕᵒᵖ ⥤ RingCat.{u}) (n :
+     change ModuleInverseLimit.productMap A f ≫ Pi.π _ n = _
+-    rw [ModuleInverseLimit.productMap, Pi.lift_π]
++    rw [ModuleInverseLimit.productMap, Pi.lift_comp_π]
+     rfl
+@@ -268,4 +268,4 @@ private noncomputable def productComplexIsLimit (A : ℕᵒᵖ ⥤ RingCat.{u})
+           (s.pt.d i j ≫ Pi.lift fun n => (s.π.app ⟨n⟩).f j) ≫ Pi.π _ n
+-        rw [Category.assoc, ModuleInverseLimit.productMap, Pi.lift_π, ← Category.assoc,
+-          Pi.lift_π, Category.assoc, Pi.lift_π]
++        rw [Category.assoc, ModuleInverseLimit.productMap, Pi.lift_comp_π, ← Category.assoc,
++          Pi.lift_comp_π, Category.assoc, Pi.lift_comp_π]
+         simpa [ModuleInverseLimit.moduleDiagramFunctor, ModuleInverseLimit.moduleDiagramMap] using
+@@ -274,6 +274,6 @@ private noncomputable def productComplexIsLimit (A : ℕᵒᵖ ⥤ RingCat.{u})
+   · rintro s ⟨n⟩
+-    exact HomologicalComplex.hom_ext _ _ fun i => Pi.lift_π _ _
++    exact HomologicalComplex.hom_ext _ _ fun i => Pi.lift_comp_π _ _
+   · intro s m hm
+     refine HomologicalComplex.hom_ext _ _ fun i => Pi.hom_ext _ _ fun n => ?_
+-    rw [Pi.lift_π]
++    rw [Pi.lift_comp_π]
+     simpa [productProjection] using congrArg (fun f => f.f i) (hm ⟨n⟩)
+@@ -310,3 +310,3 @@ public lemma isDerivedLimit_of_fan
+     show (_ ≫ a.inv) ≫ p n = (a.inv ≫ g) ≫ p n
+-    rw [Category.assoc, hai, Pi.lift_π, Category.assoc, hg,
++    rw [Category.assoc, hai, Pi.lift_comp_π, Category.assoc, hg,
+       Preadditive.comp_sub, ← Category.assoc, hai, hai]
+@@ -395,3 +395,3 @@ private lemma difference_comp_projection (A : ℕᵒᵖ ⥤ RingCat.{u})
+       (ModuleInverseLimit.moduleDiagram A (L.X p)).map (homOfLE (Nat.le_succ n)).op
+-  simp only [X, Preadditive.sub_comp, Category.id_comp, Pi.lift_π]
++  simp only [X, Preadditive.sub_comp, Category.id_comp, Pi.lift_comp_π]
+ 
+@@ -561,4 +561,4 @@ private lemma map_difference_comp
+   intro n
+-  simp only [Category.assoc, ha, difference, Pi.lift_π, Preadditive.comp_sub]
+-  rw [← Category.assoc, ← G.map_comp, Pi.lift_π, G.map_sub, G.map_comp,
++  simp only [Category.assoc, ha, difference, Pi.lift_comp_π, Preadditive.comp_sub]
++  rw [← Category.assoc, ← G.map_comp, Pi.lift_comp_π, G.map_sub, G.map_comp,
+     Preadditive.sub_comp, Category.assoc]
+@@ -700,3 +700,3 @@ public theorem inverseLimit_hasRightDerivedFunctor_and_homology_shortExact
+     exact Pi.hom_ext _ _ fun n => by
+-      simp only [δH, difference, MH, Preadditive.sub_comp, Category.id_comp, Pi.lift_π]
++      simp only [δH, difference, MH, Preadditive.sub_comp, Category.id_comp, Pi.lift_comp_π]
+   let eR1 := (H 1).mapIso eL ≪≫
+@@ -709,3 +709,3 @@ public theorem inverseLimit_hasRightDerivedFunctor_and_homology_shortExact
+   refine ⟨eH (p - 1), eH p, eP (p - 1), eP p, hP (p - 1), hP p,
+-    hd (p - 1), hd p, eR1, eLim, hc, ha, fun n => by rw [← Category.assoc, heLim, Pi.lift_π], ?_⟩
++    hd (p - 1), hd p, eR1, eLim, hc, ha, fun n => by rw [← Category.assoc, heLim, Pi.lift_comp_π], ?_⟩
+   let i := cokernel.desc (δH (p - 1)) ((eP (p - 1)).inv ≫ c) hc
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRlimTensorLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRlimTensorLimit.lean
+index 6dda0cd13..b94fa609f 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRlimTensorLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ModuleRlimTensorLimit.lean
+@@ -217,3 +217,3 @@ public theorem isDerivedLimit_map_of_iso
+     dsimp only [p]
+-    rw [← U.map_comp, Pi.lift_π, U.map_sub, U.map_comp]
++    rw [← U.map_comp, Pi.lift_comp_π, U.map_sub, U.map_comp]
+   show U.map _ ≫ (p n ≫ e.hom.app ⟨n⟩) = _
+@@ -726,3 +726,3 @@ private def tensorEvaluationIso (A : Type u) [CommRing A]
+   let V := PresheafOfModules.evaluation ((Functor.const ℕᵒᵖ).obj (RingCat.of A)) ⟨n⟩
+-  let P := ((complexEvaluationDiagram A).obj M).obj ⟨n⟩
++  let P : CochainComplex (ModuleCat.{u} A) ℤ := ((complexEvaluationDiagram A).obj M).obj ⟨n⟩
+   let F := S.tensor.obj (DerivedCategory.Q.obj M) ⋙ V.mapDerivedCategory
+@@ -730,3 +730,4 @@ private def tensorEvaluationIso (A : Type u) [CommRing A]
+   let s : DerivedCategory.Q ⋙ F ≅
+-      V.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ TleftCochain P ⋙ DerivedCategory.Q :=
++      V.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ TleftCochain (C := ModuleCat.{u} A) P ⋙
++        DerivedCategory.Q :=
+     NatIso.ofComponents (fun N => S.evaluationIso M N n hM)
+@@ -734,3 +735,4 @@ private def tensorEvaluationIso (A : Type u) [CommRing A]
+   let t : DerivedCategory.Q ⋙ G ≅
+-      V.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ TleftCochain P ⋙ DerivedCategory.Q :=
++      V.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ TleftCochain (C := ModuleCat.{u} A) P ⋙
++        DerivedCategory.Q :=
+     (Functor.associator _ _ _).symm ≪≫
 diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean
 index 4f9b3b701..f2b364882 100644
 --- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/MonoHomologyProjection.lean
@@ -4980,6 +6638,50 @@ index 4f9b3b701..f2b364882 100644
 -    rw [Rlim.delta_comp_π, Pi.lift_π]
 +    rw [Rlim.delta_comp_π, Pi.lift_comp_π]
    rw [← hd]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/DerivedLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/DerivedLimit.lean
+index 1e80dc4a8..bead3b8a6 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/DerivedLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/DerivedLimit.lean
+@@ -119,3 +119,3 @@ private lemma comparison_productFirst {C : Type u} [Category.{v} C]
+   simp only [SequentialRep.productFirst, refinedRep, proIsoProductFirst,
+-    Functor.comp_obj, Pi.map', Category.assoc, Pi.lift_π, piComparison_comp_π_assoc,
++    Functor.comp_obj, Pi.map', Category.assoc, Pi.lift_comp_π, piComparison_comp_π_assoc,
+     ← H.map_comp, map_lift_piComparison_assoc]
+@@ -131,3 +131,3 @@ private lemma comparison_productSecond {C : Type u} [Category.{v} C] [Preadditiv
+   simp only [SequentialRep.productSecond, refinedRep, proIsoProductSecond,
+-    Functor.comp_obj, Functor.comp_map, Category.assoc, Pi.lift_π,
++    Functor.comp_obj, Functor.comp_map, Category.assoc, Pi.lift_comp_π,
+     map_lift_piComparison, Functor.map_sum,
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/LimAndRlimOne.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/LimAndRlimOne.lean
+index a98b55971..7311fd808 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/LimAndRlimOne.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/LimAndRlimOne.lean
+@@ -274,3 +274,3 @@ private lemma second_projection {A B : Rlim.InvSystemAb.{w}} (r : SequentialRep
+       intervalSum A (r.index n) (r.index (n + 1)) ≫ r.component n := by
+-  simp only [SequentialRep.productSecond, projection, Pi.lift_π, intervalSum,
++  simp only [SequentialRep.productSecond, projection, Pi.lift_comp_π, intervalSum,
+     Preadditive.sum_comp]
+@@ -366,3 +366,3 @@ private lemma representative_refines_cokernel {A B : Rlim.InvSystemAb.{w}}
+       Preadditive.sub_comp, second_projection, second_projection, en]
+-    simp only [H, projection, Pi.lift_π, Pi.lift_π_assoc]
++    simp only [H, projection, Pi.lift_comp_π, Pi.lift_comp_π_assoc]
+     show _ = _ - intervalSum A (s.index n) (s.index (n + 1)) ≫ InverseSequence.tr A hn ≫
+@@ -576,4 +576,4 @@ private lemma representative_limit_square {A B : Rlim.InvSystemAb.{w}} (r : Sequ
+   intro n
+-  simp only [Category.assoc, first_projection, Rlim.limitToProduct, projection, Pi.lift_π]
+-  rw [← Category.assoc, Pi.lift_π, mapLim_projection]
++  simp only [Category.assoc, first_projection, Rlim.limitToProduct, projection, Pi.lift_comp_π]
++  rw [← Category.assoc, Pi.lift_comp_π, mapLim_projection]
+ 
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/RightDerivedLimit.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/RightDerivedLimit.lean
+index adfd9ea3d..e427dc193 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/RightDerivedLimit.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/ProIsomorphism/RightDerivedLimit.lean
+@@ -413,3 +413,3 @@ private lemma derivedLimit_isZero_of_proZero
+       intro n
+-      rw [Pi.lift_π, Preadditive.sub_comp, Category.id_comp, Pi.lift_π]
++      rw [Pi.lift_comp_π, Preadditive.sub_comp, Category.id_comp, Pi.lift_comp_π]
+     show IsZero (cokernel _)
 diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean
 index 9f476c2bd..d7b1ceab7 100644
 --- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/Rlim.lean
@@ -5028,6 +6730,67 @@ index f26d870a5..cb1b810db 100644
 -    simpa only [Category.assoc, delta_eq_lift, Pi.lift_π, Preadditive.comp_sub,
 +    simpa only [Category.assoc, delta_eq_lift, Pi.lift_comp_π, Preadditive.comp_sub,
        zero_comp, sub_eq_zero] using h
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimHom.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimHom.lean
+index 9b20b7bfc..a801be556 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimHom.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimHom.lean
+@@ -261,5 +261,5 @@ private lemma map_systemDelta (J : D ⥤ Ab.{v}) [J.Additive] (F : ℕᵒᵖ ⥤
+   dsimp only [Functor.comp_obj, Functor.comp_map]
+-  simp only [Category.assoc, piComparison_comp_π, Pi.lift_π,
++  simp only [Category.assoc, piComparison_comp_π, Pi.lift_comp_π,
+     Preadditive.comp_sub, piComparison_comp_π_assoc, ← J.map_comp, systemDelta,
+-    Pi.lift_π, J.map_sub]
++    Pi.lift_comp_π, J.map_sub]
+ 
+@@ -566,3 +566,3 @@ private lemma yonedaCoproductIsoProduct_map_difference
+   simp only [Category.assoc, yonedaCoproductIsoProduct_hom_π,
+-    Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Pi.lift_π]
++    Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Pi.lift_comp_π]
+   rw [← Functor.map_comp, ← op_comp, Sigma.ι_desc]
+diff --git a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimTriangle.lean b/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimTriangle.lean
+index e353355e6..b649b4ac6 100644
+--- a/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimTriangle.lean
++++ b/StacksFrontier/Homology/DerivedCategory/InverseSystem/RlimTriangle.lean
+@@ -206,4 +206,4 @@ private noncomputable def productComplexFanIsLimit
+         rw [Category.assoc, prodMap_π, ← Category.assoc]
+-        erw [Pi.lift_π]
+-        simp only [Pi.lift_π]
++        erw [Pi.lift_comp_π]
++        simp only [Pi.lift_comp_π]
+         exact (s.proj n).comm i j })
+@@ -213,3 +213,3 @@ private noncomputable def productComplexFanIsLimit
+         Pi.π (fun n ↦ (L.X p).obj (op n)) n = _
+-      exact Pi.lift_π _ n)
++      exact Pi.lift_comp_π _ n)
+     (fun s m hm ↦ by
+@@ -218,3 +218,3 @@ private noncomputable def productComplexFanIsLimit
+       intro n
+-      simpa only [Category.assoc, Pi.lift_π, HomologicalComplex.comp_f,
++      simpa only [Category.assoc, Pi.lift_comp_π, HomologicalComplex.comp_f,
+         productComplexFan, fan_mk_proj, productComplexπ] using
+@@ -344,3 +344,3 @@ private lemma isDerivedLimit_of_isLimit_fan
+     intro n
+-    simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub]
++    simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub]
+     rw [heP, ← Category.assoc, heP]
+@@ -442,3 +442,3 @@ private lemma map_pi_lift_comp_piComparison {A : Type u'} {D : Type u}
+   intro n
+-  rw [Category.assoc, piComparison_comp_π, ← H.map_comp, Pi.lift_π, Pi.lift_π]
++  rw [Category.assoc, piComparison_comp_π, ← H.map_comp, Pi.lift_comp_π, Pi.lift_comp_π]
+ 
+@@ -454,3 +454,3 @@ private lemma map_pi_lift_sub_comp_piComparison {A : Type u'} {D : Type u}
+   intro n
+-  rw [Pi.lift_π, Category.assoc, Pi.lift_π, Preadditive.comp_sub,
++  rw [Pi.lift_comp_π, Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub,
+     piComparison_comp_π, H.map_sub, H.map_comp, ← Category.assoc,
+@@ -484,5 +484,5 @@ private lemma isDerivedLimit_of_iso {D : Type u} [Category.{v} D]
+     dsimp only [d', d]
+-    rw [Category.assoc, peπ, ← Category.assoc, Pi.lift_π,
++    rw [Category.assoc, peπ, ← Category.assoc, Pi.lift_comp_π,
+       Preadditive.sub_comp]
+-    simp only [Category.assoc, Pi.lift_π, Preadditive.comp_sub]
++    simp only [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub]
+     congr 1
 diff --git a/StacksFrontier/Homology/DerivedComplete.lean b/StacksFrontier/Homology/DerivedComplete.lean
 index 58da9309f..7a8cc3b27 100644
 --- a/StacksFrontier/Homology/DerivedComplete.lean
@@ -5302,6 +7065,15 @@ index 54f5d16a7..eaae73537 100644
 -    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_π,
 +    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_comp_π,
        Preadditive.comp_sub, Linear.comp_smul, Category.comp_id,
+diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionAdjunction.lean b/StacksFrontier/Homology/DerivedComplete/CompletionAdjunction.lean
+index ff9695851..7c8c59a81 100644
+--- a/StacksFrontier/Homology/DerivedComplete/CompletionAdjunction.lean
++++ b/StacksFrontier/Homology/DerivedComplete/CompletionAdjunction.lean
+@@ -376,3 +376,3 @@ private lemma epi_pi_lift_sub
+     congrArg (fun f ↦ (ConcreteCategory.hom f) z) (ModuleCat.piIsoPi_hom_ker_subtype X n)
+-  rw [he, he, ← ModuleCat.comp_apply, Pi.lift_π]
++  rw [he, he, ← ModuleCat.comp_apply, Pi.lift_comp_π]
+   show (Pi.π X n) (e.inv v) - (τ n) ((Pi.π X (n + 1)) (e.inv v)) = (Pi.π X n) y
 diff --git a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean b/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
 index bddda4e0d..1093b9e03 100644
 --- a/StacksFrontier/Homology/DerivedComplete/CompletionSequences/KoszulTowerComparison.lean
@@ -5372,6 +7144,24 @@ index ce15ee5a0..b81f148a8 100644
 -      rw [Category.assoc, Pi.lift_π, Preadditive.comp_sub, he n, ← Category.assoc (f := e.hom)
 +      rw [Category.assoc, Pi.lift_comp_π, Preadditive.comp_sub, he n, ← Category.assoc (f := e.hom)
          (g := Pi.π (fun n : ℕ ↦ DerivedCategory.Q.obj (K n)) (n + 1)), he (n + 1)]
+diff --git a/StacksFrontier/Homology/DerivedComplete/DerivedHomCompletionTorSequence.lean b/StacksFrontier/Homology/DerivedComplete/DerivedHomCompletionTorSequence.lean
+index a5ec3b2d7..8fa0593b4 100644
+--- a/StacksFrontier/Homology/DerivedComplete/DerivedHomCompletionTorSequence.lean
++++ b/StacksFrontier/Homology/DerivedComplete/DerivedHomCompletionTorSequence.lean
+@@ -568,3 +568,3 @@ private def firstDerivedInverseLimitIso
+     intro n
+-    simp only [Category.assoc, Pi.map_π, Pi.lift_π_assoc, Pi.lift_π, Preadditive.sub_comp,
++    simp only [Category.assoc, Pi.map_π, Pi.lift_comp_π_assoc, Pi.lift_comp_π, Preadditive.sub_comp,
+       Preadditive.comp_sub, Pi.map_π_assoc]
+@@ -1001,6 +1001,6 @@ private theorem isDerivedLimit_reflect_of_equivalence
+     intro n
+-    rw [Category.assoc, he n, Category.assoc, Pi.lift_π,
++    rw [Category.assoc, he n, Category.assoc, Pi.lift_comp_π,
+       Preadditive.comp_sub, he n, ← Category.assoc, he (n + 1)]
+     dsimp only [p, dF]
+-    rw [← U.map_comp, Pi.lift_π, U.map_sub, U.map_comp]
++    rw [← U.map_comp, Pi.lift_comp_π, U.map_sub, U.map_comp]
+     rfl
 diff --git a/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean b/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean
 index 8fe758f72..57069e493 100644
 --- a/StacksFrontier/Homology/DerivedComplete/NakayamaModule.lean
@@ -5381,6 +7171,55 @@ index 8fe758f72..57069e493 100644
 -    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_π,
 +    simp only [oneSubSmulShift, milnorMap, e, Category.assoc, Pi.lift_comp_π,
        Preadditive.comp_sub, Linear.comp_smul, Category.comp_id,
+diff --git a/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteFlatTensor.lean b/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteFlatTensor.lean
+index f861e36fb..b347012a6 100644
+--- a/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteFlatTensor.lean
++++ b/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteFlatTensor.lean
+@@ -146,3 +146,3 @@ private theorem isIso_difference_of_uniform_proZero
+         show t ≫ Pi.π X (n + k) = Pi.π X (n + k + 1) ≫
+-          F.map (homOfLE (Nat.le_succ (n + k))).op from Pi.lift_π _ _,
++          F.map (homOfLE (Nat.le_succ (n + k))).op from Pi.lift_comp_π _ _,
+         Category.assoc, ← F.map_comp]
+@@ -162,3 +162,3 @@ private theorem isIso_difference_of_uniform_proZero
+     rw [Preadditive.sub_comp, Category.id_comp]
+-    simp only [t, Pi.lift_π]
++    simp only [t, Pi.lift_comp_π]
+   rwa [hd]
+diff --git a/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteIdealPowers.lean b/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteIdealPowers.lean
+index cfb25fd05..b6e2e5349 100644
+--- a/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteIdealPowers.lean
++++ b/StacksFrontier/Homology/DerivedComplete/NoetherianCompleteIdealPowers.lean
+@@ -441,3 +441,3 @@ private theorem productMap_delta {D : Type u} [Category.{v} D] [Preadditive D]
+   intro n
+-  simp only [Rlim.Hom.systemDelta, Category.assoc, Pi.map_π, Pi.lift_π, Pi.lift_π_assoc,
++  simp only [Rlim.Hom.systemDelta, Category.assoc, Pi.map_π, Pi.lift_comp_π, Pi.lift_comp_π_assoc,
+     Preadditive.sub_comp, Preadditive.comp_sub, Pi.map_π_assoc, NatTrans.naturality]
+@@ -625,6 +625,6 @@ public theorem isDerivedLimitWithProjections_of_map_of_equivalence
+     intro n
+-    rw [Category.assoc, he n, Category.assoc, Pi.lift_π,
++    rw [Category.assoc, he n, Category.assoc, Pi.lift_comp_π,
+       Preadditive.comp_sub, he n, ← Category.assoc, he (n + 1)]
+     dsimp only [pr, dF]
+-    rw [← U.map_comp, Pi.lift_π, U.map_sub, U.map_comp]
++    rw [← U.map_comp, Pi.lift_comp_π, U.map_sub, U.map_comp]
+     rfl
+@@ -636,5 +636,5 @@ public theorem isDerivedLimitWithProjections_of_map_of_equivalence
+     dsimp only [a]
+-    rw [Pi.lift_π]
++    rw [Pi.lift_comp_π]
+     dsimp only [pr]
+-    rw [← U.map_comp, Pi.lift_π]
++    rw [← U.map_comp, Pi.lift_comp_π]
+   let g : P ⟶ X⟦(1 : ℤ)⟧ := U.preimage
+diff --git a/StacksFrontier/Homology/DerivedComplete/NoetherianTorPseudoCoherent.lean b/StacksFrontier/Homology/DerivedComplete/NoetherianTorPseudoCoherent.lean
+index 8b8525ec3..1d23be499 100644
+--- a/StacksFrontier/Homology/DerivedComplete/NoetherianTorPseudoCoherent.lean
++++ b/StacksFrontier/Homology/DerivedComplete/NoetherianTorPseudoCoherent.lean
+@@ -664,3 +664,3 @@ private theorem isDerivedLimit_of_natIso
+     simp only [q, Category.assoc, Pi.map_π, Pi.map_π_assoc, d, d',
+-      Pi.lift_π, Pi.lift_π_assoc, Preadditive.comp_sub, Preadditive.sub_comp, Category.assoc]
++      Pi.lift_comp_π, Pi.lift_comp_π_assoc, Preadditive.comp_sub, Preadditive.sub_comp, Category.assoc]
+     rw [e.hom.naturality]
 diff --git a/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean b/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean
 index e2aeed8e3..f1e87dae6 100644
 --- a/StacksFrontier/Homology/DerivedComplete/PrincipalCompletionKernel.lean
@@ -5439,6 +7278,57 @@ index 7b86bc71e..3ee1168a5 100644
 -        F₂.rightDerivedFunctorPlusUnit.app P :=
 +        F₂.rightDerivedFunctorPlusUnith.app P :=
    Functor.rightDerivedNatTrans_app _ _ _ _ _ _ P
+diff --git a/StacksFrontier/Homology/Ext/DerivedCoyoneda.lean b/StacksFrontier/Homology/Ext/DerivedCoyoneda.lean
+index 83a0b12c5..296261570 100644
+--- a/StacksFrontier/Homology/Ext/DerivedCoyoneda.lean
++++ b/StacksFrontier/Homology/Ext/DerivedCoyoneda.lean
+@@ -171,3 +171,3 @@ public noncomputable def homologyRightDerivedIso
+   let L := (InjectiveObject.ι A).mapCochainComplexPlus.obj J
+-  have : IsIso (F.rightDerivedFunctorPlusUnit.app
++  have : IsIso (F.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.quotient A).obj L)) := by
+@@ -177,3 +177,3 @@ public noncomputable def homologyRightDerivedIso
+     (F.rightDerivedFunctorPlus.mapIso ((plusQuotientCompQhIso A).app L).symm ≪≫
+-    (asIso (F.rightDerivedFunctorPlusUnit.app
++    (asIso (F.rightDerivedFunctorPlusUnith.app
+       ((HomotopyCategory.Plus.quotient A).obj L))).symm ≪≫
+diff --git a/StacksFrontier/Homology/Perfect/Characterizing.lean b/StacksFrontier/Homology/Perfect/Characterizing.lean
+index 2d09c3527..5922cd923 100644
+--- a/StacksFrontier/Homology/Perfect/Characterizing.lean
++++ b/StacksFrontier/Homology/Perfect/Characterizing.lean
+@@ -279,5 +279,6 @@ private lemma finiteFree_mem_retractClosure {R : Type u} [Ring R] (n : ℕ) :
+   | zero =>
++      have hz : IsZero (ModuleCat.of R (Fin 0 → R)) :=
++        ModuleCat.isZero_iff_subsingleton.mpr inferInstance
+       exact ObjectProperty.prop_retractClosure
+-        regularModule_mem_binaryProductsClosure
+-        ((ModuleCat.isZero_iff_subsingleton.mpr inferInstance).retract _)
++        regularModule_mem_binaryProductsClosure (hz.retract _)
+   | succ n =>
+@@ -501,3 +502,2 @@ theorem isWeakTriangulatedGenerator_single_of_projective_separator
+         HomologicalComplex.singleObjCyclesSelfIso_hom, Category.assoc]
+-      rfl
+     have hg : (HomologicalComplex.singleObjCyclesSelfIso (.up ℤ) n P).hom ≫ g = 0 := by
+diff --git a/StacksFrontier/Homology/Perfect/Duality/DerivedDual.lean b/StacksFrontier/Homology/Perfect/Duality/DerivedDual.lean
+index 3c77466bc..29b840d66 100644
+--- a/StacksFrontier/Homology/Perfect/Duality/DerivedDual.lean
++++ b/StacksFrontier/Homology/Perfect/Duality/DerivedDual.lean
+@@ -372,5 +372,4 @@ private theorem unitToHomology_bijective
+   convert h' using 1
+-  · rfl
+-  · funext f
+-    rfl
++  funext f
++  rfl
+ 
+diff --git a/StacksFrontier/Homology/RelativelyPerfect/FlatComplex.lean b/StacksFrontier/Homology/RelativelyPerfect/FlatComplex.lean
+index 823d0be78..8d9660876 100644
+--- a/StacksFrontier/Homology/RelativelyPerfect/FlatComplex.lean
++++ b/StacksFrontier/Homology/RelativelyPerfect/FlatComplex.lean
+@@ -111,3 +111,2 @@ private lemma baseChange_injective_of_isPushout
+     induction z with
+-    | zero => simp
+     | tmul s m => simp [eM, eN, Algebra.IsPushout.cancelBaseChange_symm_tmul]
 diff --git a/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean b/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean
 index e1c31d684..d5f317220 100644
 --- a/StacksFrontier/Homology/Tor/DerivedChangeOfRings.lean
@@ -5600,6 +7490,27 @@ index cc095a14b..84fbafff4 100644
 -      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) (S := B) R)
 +      (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) (S := B) R)
    refine Ideal.ext fun x => ?_
+diff --git a/StacksFrontier/RingTheory/AdicCompletion/IteratedMvPolynomial.lean b/StacksFrontier/RingTheory/AdicCompletion/IteratedMvPolynomial.lean
+index 5c332d9e7..441c56c01 100644
+--- a/StacksFrontier/RingTheory/AdicCompletion/IteratedMvPolynomial.lean
++++ b/StacksFrontier/RingTheory/AdicCompletion/IteratedMvPolynomial.lean
+@@ -107,4 +107,4 @@ public theorem mvPolynomialMap_apply (p : MvPolynomial τ R) :
+ @[simp] public theorem coeff_mvPolynomialMap (p : MvPolynomial τ R) (m : τ →₀ ℕ) :
+-    coeff m (mvPolynomialMap (A := A) 𝔟 τ p) =
+-      algebraMap R (AdicCompletion 𝔟 R) (coeff m p) := by
++    (mvPolynomialMap (A := A) 𝔟 τ p).coeff m =
++      algebraMap R (AdicCompletion 𝔟 R) (p.coeff m) := by
+   rw [mvPolynomialMap_apply, MvPolynomial.coeff_map]
+@@ -125,3 +125,3 @@ do. -/
+ public theorem mem_map_algebraMap_mvPolynomial_iff {n : ℕ} {p : MvPolynomial τ R} :
+-    p ∈ ((𝔟 ^ n).map (algebraMap R (MvPolynomial τ R))) ↔ ∀ m, coeff m p ∈ 𝔟 ^ n := by
++    p ∈ ((𝔟 ^ n).map (algebraMap R (MvPolynomial τ R))) ↔ ∀ m, p.coeff m ∈ 𝔟 ^ n := by
+   rw [MvPolynomial.algebraMap_eq]
+@@ -134,3 +134,3 @@ public theorem mem_map_algebraMap_mvPolynomial_completion_iff {n : ℕ}
+     q ∈ ((𝔟 ^ n).map (algebraMap R (MvPolynomial τ (AdicCompletion 𝔟 R)))) ↔
+-      ∀ m, coeff m q ∈ (𝔟 ^ n).map (algebraMap R (AdicCompletion 𝔟 R)) := by
++      ∀ m, q.coeff m ∈ (𝔟 ^ n).map (algebraMap R (AdicCompletion 𝔟 R)) := by
+   have htower : (algebraMap R (MvPolynomial τ (AdicCompletion 𝔟 R))) =
 diff --git a/StacksFrontier/RingTheory/AdjoinRoot/LocalRing.lean b/StacksFrontier/RingTheory/AdjoinRoot/LocalRing.lean
 index 72c034c0e..4b13e8d78 100644
 --- a/StacksFrontier/RingTheory/AdjoinRoot/LocalRing.lean
@@ -6176,6 +8087,15 @@ index 41a5e04ce..67f09b20e 100644
 -  have : Localization.AtPrime.IsLiesOverAlgebra P Q :=
 -    Localization.AtPrime.instIsLiesOverAlgebra P Q
    have e := Polynomial.residueFieldMapCAlgEquiv P Q hQeqC
+diff --git a/StacksFrontier/RingTheory/DimensionFormulaMinimalPrimes.lean b/StacksFrontier/RingTheory/DimensionFormulaMinimalPrimes.lean
+index fd269039b..f1645b8ed 100644
+--- a/StacksFrontier/RingTheory/DimensionFormulaMinimalPrimes.lean
++++ b/StacksFrontier/RingTheory/DimensionFormulaMinimalPrimes.lean
+@@ -130,3 +130,3 @@ theorem Ideal.exists_mem_minimalPrimes_le_height_map (q : Ideal S) [hq : q.IsPri
+   rw [Ideal.height_map_quotientMk_eq_orderHeight r q hrq, ← hlen, ← hc'last]
+-  exact Order.length_le_height_last
++  exact Order.length_le_height_last (p := c')
+ 
 diff --git a/StacksFrontier/RingTheory/DiscreteValuationRing/Abhyankar/AbhyankarLemma.lean b/StacksFrontier/RingTheory/DiscreteValuationRing/Abhyankar/AbhyankarLemma.lean
 index d620e1e5e..3b115dda6 100644
 --- a/StacksFrontier/RingTheory/DiscreteValuationRing/Abhyankar/AbhyankarLemma.lean
@@ -6656,6 +8576,206 @@ index dc00f9aae..52b7e1692 100644
 -      rw [heq]
 +      rw [Ideal.under_def, heq]
        infer_instance
+diff --git a/StacksFrontier/RingTheory/DividedPowers/Rodicio/Basic.lean b/StacksFrontier/RingTheory/DividedPowers/Rodicio/Basic.lean
+index 59f634a1d..f36b54295 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/Rodicio/Basic.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/Rodicio/Basic.lean
+@@ -70,3 +70,3 @@ public def GulliksenObstruction : Prop :=
+     (_ : ∀ (j : Fin m) (d : Fin n →₀ ℕ),
+-      MvPolynomial.coeff d (r j) ∈ Ideal.map q (Ideal.span {f}).annihilator)
++      (r j).coeff d ∈ Ideal.map q (Ideal.span {f}).annihilator)
+     (F' r' : Fin m → MvPolynomial (Fin n) R')
+@@ -190,3 +190,3 @@ public theorem injective_mapQ_maximalIdeal_of_gulliksenObstruction
+   have hcoeff (j : Fin d) (e : Fin 0 →₀ ℕ) :
+-      MvPolynomial.coeff e (rr j) ∈ Ideal.map q (Ideal.span {f}).annihilator := by
++      (rr j).coeff e ∈ Ideal.map q (Ideal.span {f}).annihilator := by
+     obtain rfl : e = 0 := Subsingleton.elim e 0
+diff --git a/StacksFrontier/RingTheory/DividedPowers/Rodicio/GulliksenObstruction.lean b/StacksFrontier/RingTheory/DividedPowers/Rodicio/GulliksenObstruction.lean
+index 6a0367959..f7995b7ce 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/Rodicio/GulliksenObstruction.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/Rodicio/GulliksenObstruction.lean
+@@ -140,3 +140,3 @@ public theorem not_exists_tor_vanishing_of_lifted_relation
+     (hcoeff : ∀ (j : Fin m) (e : Fin n →₀ ℕ),
+-      MvPolynomial.coeff e (r j) ∈ squareZeroAnnihilator q f)
++      (r j).coeff e ∈ squareZeroAnnihilator q f)
+     (F' r' : Fin m → MvPolynomial (Fin n) R')
+diff --git a/StacksFrontier/RingTheory/DividedPowers/TateResolution/EvenVariableDividedPowers/Transport.lean b/StacksFrontier/RingTheory/DividedPowers/TateResolution/EvenVariableDividedPowers/Transport.lean
+index 70ab046fd..2d2af13c1 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/TateResolution/EvenVariableDividedPowers/Transport.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/TateResolution/EvenVariableDividedPowers/Transport.lean
+@@ -529,3 +529,2 @@ private theorem evenExtensionDpow_mem_grade
+           convert h using 1
+-          simp
+         have hcoef :
+diff --git a/StacksFrontier/RingTheory/DividedPowers/TateResolution/InfiniteTorDimension.lean b/StacksFrontier/RingTheory/DividedPowers/TateResolution/InfiniteTorDimension.lean
+index d19c99d81..42f874a68 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/TateResolution/InfiniteTorDimension.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/TateResolution/InfiniteTorDimension.lean
+@@ -129,4 +129,3 @@ private theorem Resolution.tensorQuotEquiv_rTensor_differentialAt
+   let : Algebra R T.A := T.algebra
+-  refine TensorProduct.induction_on w ?_ ?_ ?_
+-  · simp
++  refine TensorProduct.inductionOn w ?_ ?_
+   · intro a b
+diff --git a/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftKernel.lean b/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftKernel.lean
+index 34446451a..4bd7fb4e1 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftKernel.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftKernel.lean
+@@ -319,3 +319,3 @@ public theorem reduceCoeff_apply (c : (GB.Variable →₀ ℕ) →₀ MvPolynomi
+     h.reduceCoeff c (h.exponentEquiv.symm μ) = MvPolynomial.map q (c μ) := by
+-  rw [reduceCoeff, Finsupp.mapDomain_apply h.exponentEquiv.symm.injective,
++  rw [reduceCoeff, Finsupp.mapDomain_apply_of_injective h.exponentEquiv.symm.injective,
+     Finsupp.mapRange_apply]
+@@ -469,7 +469,7 @@ public theorem map_mem_annihilatorSMul_of_mem_grade {n : ℕ} {b : B} (hb : b 
+   have hann : ∀ (μ : GB.Variable →₀ ℕ) (ex : σ →₀ ℕ),
+-      MvPolynomial.coeff ex (c μ) ∈ (Ideal.span {f}).annihilator := by
++      (c μ).coeff ex ∈ (Ideal.span {f}).annihilator := by
+     intro μ ex
+     refine (Submodule.mem_annihilator_span_singleton f _).2 ?_
+-    have hco := congrArg (MvPolynomial.coeff ex) (hCf μ)
+-    rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_zero] at hco
++    have hco := congrArg (fun p : MvPolynomial σ R' => p.coeff ex) (hCf μ)
++    rw [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hco
+     rw [smul_eq_mul, mul_comm]
+diff --git a/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftedRelation.lean b/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftedRelation.lean
+index 4095de947..1ccb800ba 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftedRelation.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/TateResolution/LiftedRelation.lean
+@@ -148,3 +148,3 @@ private theorem differential_sum_mul_eq_generator_mul
+     (r F : Fin m → MvPolynomial ν R') (g : MvPolynomial ν R')
+-    (hrann : ∀ j e, MvPolynomial.coeff e (r j) ∈ (Ideal.span {f}).annihilator)
++    (hrann : ∀ j e, (r j).coeff e ∈ (Ideal.span {f}).annihilator)
+     (hrel : ∑ j, r j * F j = g * MvPolynomial.C f)
+@@ -156,3 +156,3 @@ private theorem differential_sum_mul_eq_generator_mul
+     simpa [smul_eq_mul, mul_comm] using (Submodule.mem_annihilator_span_singleton f
+-      (MvPolynomial.coeff e (r j))).mp (hrann j e)
++      ((r j).coeff e)).mp (hrann j e)
+   have hprod (j : Fin m) : ψ (r j) * D (v j) = ψ (r j) * ψ (F j) := by
+@@ -206,3 +206,3 @@ public theorem exists_mem_grade_two_derivation_eq_lift
+     (hcoeff : ∀ (j : Fin m) (e : Fin n →₀ ℕ),
+-      MvPolynomial.coeff e (r j) ∈ squareZeroAnnihilator q f)
++      (r j).coeff e ∈ squareZeroAnnihilator q f)
+     (F' r' : Fin m → MvPolynomial (Fin n) R')
+diff --git a/StacksFrontier/RingTheory/DividedPowers/TateResolution/PolynomialLift.lean b/StacksFrontier/RingTheory/DividedPowers/TateResolution/PolynomialLift.lean
+index 951755caa..36c2578b4 100644
+--- a/StacksFrontier/RingTheory/DividedPowers/TateResolution/PolynomialLift.lean
++++ b/StacksFrontier/RingTheory/DividedPowers/TateResolution/PolynomialLift.lean
+@@ -64,3 +64,3 @@ public theorem coeff_polynomialOfSupportCoeffs
+     (p : MvPolynomial σ R₁) (c : (σ →₀ ℕ) → R₂) (e : σ →₀ ℕ) :
+-    MvPolynomial.coeff e (polynomialOfSupportCoeffs p c) =
++    (polynomialOfSupportCoeffs p c).coeff e =
+       if e ∈ p.support then c e else 0 := by
+@@ -81,7 +81,7 @@ public theorem exists_eq_C_mul_of_map_eq_zero
+   classical
+-  have hcoeff (e : σ →₀ ℕ) : q (MvPolynomial.coeff e p) = 0 := by
+-    have he := congrArg (MvPolynomial.coeff e) hp
++  have hcoeff (e : σ →₀ ℕ) : q (p.coeff e) = 0 := by
++    have he := congrArg (fun r : MvPolynomial σ R => r.coeff e) hp
+     simpa [MvPolynomial.coeff_map] using he
+-  have hdiv (e : σ →₀ ℕ) : ∃ c : R', MvPolynomial.coeff e p = f * c := by
+-    have he : MvPolynomial.coeff e p ∈ RingHom.ker q := RingHom.mem_ker.mpr (hcoeff e)
++  have hdiv (e : σ →₀ ℕ) : ∃ c : R', p.coeff e = f * c := by
++    have he : p.coeff e ∈ RingHom.ker q := RingHom.mem_ker.mpr (hcoeff e)
+     rw [hker] at he
+@@ -105,8 +105,8 @@ public theorem exists_map_eq_and_coeff_mem_annihilator
+     (p : MvPolynomial σ R)
+-    (hp : ∀ e, MvPolynomial.coeff e p ∈ Ideal.map q (Ideal.span {f}).annihilator) :
++    (hp : ∀ e, p.coeff e ∈ Ideal.map q (Ideal.span {f}).annihilator) :
+     ∃ a : MvPolynomial σ R', MvPolynomial.map q a = p ∧
+-      ∀ e, MvPolynomial.coeff e a ∈ (Ideal.span {f}).annihilator := by
++      ∀ e, a.coeff e ∈ (Ideal.span {f}).annihilator := by
+   classical
+   have hcoeff (e : σ →₀ ℕ) :
+-      ∃ a : R', a ∈ (Ideal.span {f}).annihilator ∧ q a = MvPolynomial.coeff e p :=
++      ∃ a : R', a ∈ (Ideal.span {f}).annihilator ∧ q a = p.coeff e :=
+     (Ideal.mem_map_iff_of_surjective q hq).mp (hp e)
+@@ -118,3 +118,3 @@ public theorem exists_map_eq_and_coeff_mem_annihilator
+         simp [polynomialOfSupportCoeffs]
+-      _ = ∑ e ∈ p.support, MvPolynomial.monomial e (MvPolynomial.coeff e p) := by
++      _ = ∑ e ∈ p.support, MvPolynomial.monomial e (p.coeff e) := by
+         apply Finset.sum_congr rfl
+@@ -155,3 +155,3 @@ public theorem eval_mul_mem_smul_top
+     (I : Ideal R) (ψ : MvPolynomial σ R →ₐ[R] A)
+-    (p : MvPolynomial σ R) (hp : ∀ e, MvPolynomial.coeff e p ∈ I)
++    (p : MvPolynomial σ R) (hp : ∀ e, p.coeff e ∈ I)
+     (a : A) : ψ p * a ∈ I • (⊤ : Submodule R A) := by
+diff --git a/StacksFrontier/RingTheory/Dualizing/CoextendRestrictComparison/HomologyExt.lean b/StacksFrontier/RingTheory/Dualizing/CoextendRestrictComparison/HomologyExt.lean
+index 4cf77ea41..9221a2d1e 100644
+--- a/StacksFrontier/RingTheory/Dualizing/CoextendRestrictComparison/HomologyExt.lean
++++ b/StacksFrontier/RingTheory/Dualizing/CoextendRestrictComparison/HomologyExt.lean
+@@ -390,4 +390,4 @@ lemma derivedUnit_single_eq (q : ℤ) (N : (ModuleCat.{max v u} B)) :
+           ((ModuleCat.restrictScalars.{max v u} f).obj N)))) := by
+-    rw [← Category.assoc, ← DerivedCategory.quotientCompQhIso_hom_naturality]
+-    simp [CategoryTheory.Functor.map_comp]
++    simp [CategoryTheory.Functor.map_comp, ← DerivedCategory.Q_map_single_map,
++      DerivedCategory.quotientCompQhIso_inv_naturality_assoc]
+   have hB : (HomotopyCategory.quotient (ModuleCat.{max v u} B) (ComplexShape.up ℤ)).map
+diff --git a/StacksFrontier/RingTheory/Dualizing/DualizingComplexes/FaithfullyFlatDescent.lean b/StacksFrontier/RingTheory/Dualizing/DualizingComplexes/FaithfullyFlatDescent.lean
+index e80c652a2..fd73cb9cc 100644
+--- a/StacksFrontier/RingTheory/Dualizing/DualizingComplexes/FaithfullyFlatDescent.lean
++++ b/StacksFrontier/RingTheory/Dualizing/DualizingComplexes/FaithfullyFlatDescent.lean
+@@ -206,3 +206,3 @@ private theorem derivedHom_isLE_of_injectiveAmplitude
+     show (m.inverse.mapDerivedCategory.{(max u v) + 1, (max u v) + 1,
+-      max u v, max u v, max (u + 1) (v + 1), max (u + 1) (v + 1)}.obj X).IsGE n
++      max u v, max (u + 1) (v + 1), max u v, max (u + 1) (v + 1)}.obj X).IsGE n
+     exact isGE_mapDerivedCategory m.inverse X n hX
+@@ -237,3 +237,3 @@ private theorem derivedHom_isLE_of_injectiveAmplitude
+       (m.inverse.mapDerivedCategoryFactors.{(max u v) + 1,
+-        (max u v) + 1, max u v, max u v, max (u + 1) (v + 1),
++        (max u v) + 1, max u v, max (u + 1) (v + 1), max u v,
+         max (u + 1) (v + 1)}.app I)⟩
+diff --git a/StacksFrontier/RingTheory/Dualizing/FiniteLengthMatlisDuality/MatlisComparison.lean b/StacksFrontier/RingTheory/Dualizing/FiniteLengthMatlisDuality/MatlisComparison.lean
+index d94c2204e..e1afcef41 100644
+--- a/StacksFrontier/RingTheory/Dualizing/FiniteLengthMatlisDuality/MatlisComparison.lean
++++ b/StacksFrontier/RingTheory/Dualizing/FiniteLengthMatlisDuality/MatlisComparison.lean
+@@ -594,7 +594,7 @@ private lemma finiteLength_restrictScalars_ringEquiv
+   · intro h
+-    exact ⟨isNoetherian_mk ⟨q.dual.toOrderEmbedding.wellFounded h.1.wf⟩,
+-      ⟨q.toOrderEmbedding.wellFounded h.2.wf⟩⟩
++    exact ⟨isNoetherian_mk (q.dual.toOrderEmbedding.wellFounded h.1.wf),
++      q.toOrderEmbedding.wellFounded h.2⟩
+   · intro h
+-    exact ⟨isNoetherian_mk ⟨q.symm.dual.toOrderEmbedding.wellFounded h.1.wf⟩,
+-      ⟨q.symm.toOrderEmbedding.wellFounded h.2.wf⟩⟩
++    exact ⟨isNoetherian_mk (q.symm.dual.toOrderEmbedding.wellFounded h.1.wf),
++      q.symm.toOrderEmbedding.wellFounded h.2⟩
+ 
+diff --git a/StacksFrontier/RingTheory/Dualizing/ResidueFieldHull/ChainConditions.lean b/StacksFrontier/RingTheory/Dualizing/ResidueFieldHull/ChainConditions.lean
+index 059bde046..9a0eb124d 100644
+--- a/StacksFrontier/RingTheory/Dualizing/ResidueFieldHull/ChainConditions.lean
++++ b/StacksFrontier/RingTheory/Dualizing/ResidueFieldHull/ChainConditions.lean
+@@ -225,3 +225,3 @@ public theorem isArtinian_of_finite_matlisDual
+     rw [lt_iff_le_not_ge, lt_iff_le_not_ge, hle P Q, hle Q P]
+-  refine ⟨RelEmbedding.wellFounded
++  exact RelEmbedding.wellFounded (r := (· < ·)) (s := (· > ·))
+     { toFun := ann
+@@ -230,3 +230,3 @@ public theorem isArtinian_of_finite_matlisDual
+       map_rel_iff' := fun {P Q} ↦ (hlt P Q).symm }
+-    ((isNoetherian_iff' (R := A) (M := (N →ₗ[R] E))).mp hNoeth).wf⟩
++    ((isNoetherian_iff' (R := A) (M := (N →ₗ[R] E))).mp hNoeth)
+ 
+diff --git a/StacksFrontier/RingTheory/Dualizing/ResidueFieldShift.lean b/StacksFrontier/RingTheory/Dualizing/ResidueFieldShift.lean
+index 228c7085e..c63ad449c 100644
+--- a/StacksFrontier/RingTheory/Dualizing/ResidueFieldShift.lean
++++ b/StacksFrontier/RingTheory/Dualizing/ResidueFieldShift.lean
+@@ -152,3 +152,3 @@ theorem simple_of_isDualizingComplex_field
+           (S.mapCyclesIso F).hom ≫ F.map (H.homologyπ 0) :=
+-        ShortComplex.homologyπ_comp_mapHomologyIso_hom S F
++        ShortComplex.homologyπ_comp_mapHomologyIso_hom_eq S F
+       have hsi : (HomologicalComplex.singleObjCyclesSelfIso (ComplexShape.up ℤ) 0 B).inv ≫
+diff --git a/StacksFrontier/RingTheory/Dualizing/TrivialDualityRing/Ext.lean b/StacksFrontier/RingTheory/Dualizing/TrivialDualityRing/Ext.lean
+index 28801bd03..6a2eead06 100644
+--- a/StacksFrontier/RingTheory/Dualizing/TrivialDualityRing/Ext.lean
++++ b/StacksFrontier/RingTheory/Dualizing/TrivialDualityRing/Ext.lean
+@@ -720,3 +720,3 @@ private theorem coextendSingleUnit_eq_derivedAdjunctionUnit
+             mF.inv.app M := by
+-        ext n : 1
++        refine HomologicalComplex.hom_ext _ _ (fun n => ?_)
+         by_cases hn : n = q
+@@ -796,3 +796,2 @@ private theorem coextendSingleUnit_eq_derivedAdjunctionUnit
+       · rw [hpath]
+-        rfl
+       · rw [hnatE, H.map_comp]
 diff --git a/StacksFrontier/RingTheory/Equidimensional/FlatLocal.lean b/StacksFrontier/RingTheory/Equidimensional/FlatLocal.lean
 index 6542b2127..4c9c4c09c 100644
 --- a/StacksFrontier/RingTheory/Equidimensional/FlatLocal.lean
@@ -6856,6 +8976,26 @@ index 9b992c797..f6e1566bb 100644
    let : Algebra Sq D := Localization.AtPrime.algebraOfLiesOver q q'
 -  let : Localization.AtPrime.IsLiesOverAlgebra q q' := ⟨rfl⟩
    let eMq : Mq ≃ₗ[Sq] Sq ⊗[S] M :=
+diff --git a/StacksFrontier/RingTheory/Flat/CompleteDevissageSpecTransport.lean b/StacksFrontier/RingTheory/Flat/CompleteDevissageSpecTransport.lean
+index 75cceb37c..3d59e94c7 100644
+--- a/StacksFrontier/RingTheory/Flat/CompleteDevissageSpecTransport.lean
++++ b/StacksFrontier/RingTheory/Flat/CompleteDevissageSpecTransport.lean
+@@ -252,3 +252,3 @@ public noncomputable def Ideal.fiberRingEquivOfRingEquiv {R : Type u} [CommRing
+     left_inv := fun x => by
+-      refine TensorProduct.induction_on x (by simp) (fun x b => ?_) (fun y z hy hz => ?_)
++      refine TensorProduct.inductionOn x (fun x b => ?_) (fun y z hy hz => ?_)
+       · rw [hF, hG, RingEquiv.symm_apply_apply]
+@@ -256,3 +256,3 @@ public noncomputable def Ideal.fiberRingEquivOfRingEquiv {R : Type u} [CommRing
+     right_inv := fun y => by
+-      refine TensorProduct.induction_on y (by simp) (fun y b => ?_) (fun u v hu hv => ?_)
++      refine TensorProduct.inductionOn y (fun y b => ?_) (fun u v hu hv => ?_)
+       · rw [hG, hF, RingEquiv.apply_symm_apply]
+@@ -324,4 +324,3 @@ public lemma TensorProduct.congrRingEquiv_smul {B : Type u} [CommRing B] {T : Ty
+       = Φ t • TensorProduct.congrRingEquiv Φ hΦ M x := by
+-  induction x using TensorProduct.induction_on with
+-  | zero => simp
++  induction x using TensorProduct.inductionOn with
+   | tmul t₀ m =>
 diff --git a/StacksFrontier/RingTheory/Flat/DirectLimit.lean b/StacksFrontier/RingTheory/Flat/DirectLimit.lean
 index 8e2899943..104abcd5d 100644
 --- a/StacksFrontier/RingTheory/Flat/DirectLimit.lean
@@ -7123,6 +9263,26 @@ index fa5fc8da4..94f42238e 100644
 -    instFlatAtPrimeOfIsLiesOverAlgebra p q
 +    inferInstance
    have hLocalHom : IsLocalHom (algebraMap (Localization.AtPrime p) (Localization.AtPrime q)) := by
+diff --git a/StacksFrontier/RingTheory/Flat/ProjectiveCompletedDirectSum.lean b/StacksFrontier/RingTheory/Flat/ProjectiveCompletedDirectSum.lean
+index 59da7fcd0..270a36046 100644
+--- a/StacksFrontier/RingTheory/Flat/ProjectiveCompletedDirectSum.lean
++++ b/StacksFrontier/RingTheory/Flat/ProjectiveCompletedDirectSum.lean
+@@ -176,3 +176,3 @@ private theorem map_id_rTensor_lTensor_comm {R : Type uR} [CommRing R] {A A' B B
+         (TensorProduct.map u (LinearMap.id : T' →ₗ[R] T') x) := by
+-  refine TensorProduct.induction_on x (by simp) (fun p t => by simp [h]) ?_
++  refine TensorProduct.inductionOn x (fun p t => by simp [h]) ?_
+   intro x y hx hy
+diff --git a/StacksFrontier/RingTheory/Flat/ProjectiveOfIntegralFibres.lean b/StacksFrontier/RingTheory/Flat/ProjectiveOfIntegralFibres.lean
+index 80250951c..fa96c1953 100644
+--- a/StacksFrontier/RingTheory/Flat/ProjectiveOfIntegralFibres.lean
++++ b/StacksFrontier/RingTheory/Flat/ProjectiveOfIntegralFibres.lean
+@@ -176,4 +176,4 @@ theorem Module.Projective.baseChange_of_geometricallyIntegral (R S : Type u) [Co
+       RingHom.ker (algebraMap R A) = I → Module.Projective A (A ⊗[R] S) := by
+-  refine IsWellFounded.induction (α := Ideal R) (· > ·)
+-    (motive := fun I => ∀ (A : Type u) [CommRing A] [Algebra R A],
++  refine (wellFounded_gt (α := Ideal R)).induction
++    (C := fun I => ∀ (A : Type u) [CommRing A] [Algebra R A],
+       Function.Surjective (algebraMap R A) → RingHom.ker (algebraMap R A) = I →
 diff --git a/StacksFrontier/RingTheory/Flat/TorCriterion/NilpotentIdeal.lean b/StacksFrontier/RingTheory/Flat/TorCriterion/NilpotentIdeal.lean
 index d83d2cdf5..40dcb7737 100644
 --- a/StacksFrontier/RingTheory/Flat/TorCriterion/NilpotentIdeal.lean
@@ -7190,6 +9350,30 @@ index d8e465852..555b91f0f 100644
 -    Algebra.IsSeparablyGenerated.exists_isTranscendenceBasis_and_isSeparable (k := k) (K := K)
 +    Algebra.IsSeparablyGenerated.isSeparable (k := k) (K := K)
    have := hsep
+diff --git a/StacksFrontier/RingTheory/GeometricallyIntegral/FibrewiseDensity.lean b/StacksFrontier/RingTheory/GeometricallyIntegral/FibrewiseDensity.lean
+index a54f84a29..37090bc21 100644
+--- a/StacksFrontier/RingTheory/GeometricallyIntegral/FibrewiseDensity.lean
++++ b/StacksFrontier/RingTheory/GeometricallyIntegral/FibrewiseDensity.lean
+@@ -356,3 +356,2 @@ theorem injective_bigPhi_tmul_of_free [Module.Free A' (A' ⊗[A] B)]
+       induction x with
+-      | zero => simp [hrhodef]
+       | tmul a b => simp [hrhodef, Algebra.smul_def]
+diff --git a/StacksFrontier/RingTheory/GeometricallyIntegral/GenericFibre.lean b/StacksFrontier/RingTheory/GeometricallyIntegral/GenericFibre.lean
+index f47b08c39..995db94cd 100644
+--- a/StacksFrontier/RingTheory/GeometricallyIntegral/GenericFibre.lean
++++ b/StacksFrontier/RingTheory/GeometricallyIntegral/GenericFibre.lean
+@@ -235,3 +235,2 @@ theorem forall_not_mem_geometricallyIntegralFibreLocus_of_subsingleton
+       induction z with
+-      | zero => rfl
+       | tmul c m => rw [Subsingleton.elim m 0, TensorProduct.tmul_zero]
+diff --git a/StacksFrontier/RingTheory/GeometricallyIntegral/SpreadOut.lean b/StacksFrontier/RingTheory/GeometricallyIntegral/SpreadOut.lean
+index 88c9504cd..34d1bb6a6 100644
+--- a/StacksFrontier/RingTheory/GeometricallyIntegral/SpreadOut.lean
++++ b/StacksFrontier/RingTheory/GeometricallyIntegral/SpreadOut.lean
+@@ -210,3 +210,2 @@ theorem subalgebraTensorMap_injective {K : Type u} [Field K] [Algebra D K] (E :
+     induction z with
+-    | zero => simp
+     | tmul e t => simp [Algebra.smul_def]
 diff --git a/StacksFrontier/RingTheory/GeometricallyIrreducible/SeparableClosure/SeparableTensor.lean b/StacksFrontier/RingTheory/GeometricallyIrreducible/SeparableClosure/SeparableTensor.lean
 index 90fa27ab7..5f32bf044 100644
 --- a/StacksFrontier/RingTheory/GeometricallyIrreducible/SeparableClosure/SeparableTensor.lean
@@ -7200,6 +9384,28 @@ index 90fa27ab7..5f32bf044 100644
 -      inferInstance
 +  have hE_fin : Module.rank (↥F₀) ↥E < Cardinal.aleph0 := Module.rank_lt_aleph0 _ _
    have hkk'_fin : Module.rank k ↥k' < Cardinal.aleph0 := by
+diff --git a/StacksFrontier/RingTheory/GeometricallyIrreducible/TFAE/RationalFunctionField.lean b/StacksFrontier/RingTheory/GeometricallyIrreducible/TFAE/RationalFunctionField.lean
+index d28c2c3d2..2d1c7800c 100644
+--- a/StacksFrontier/RingTheory/GeometricallyIrreducible/TFAE/RationalFunctionField.lean
++++ b/StacksFrontier/RingTheory/GeometricallyIrreducible/TFAE/RationalFunctionField.lean
+@@ -306,5 +306,5 @@ lemma geomIrred_lemmaX_subF
+   have hcoeff : ∀ (p : MvPolynomial σ E) (m : σ →₀ ℕ),
+-      MvPolynomial.coeff m (F p) = f (MvPolynomial.coeff m p) := by
++      (F p).coeff m = f (p.coeff m) := by
+     intro p m
+-    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe, MvPolynomial.coeff,
++    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe,
+       AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeffLinearEquiv_symm_apply,
+@@ -456,6 +456,6 @@ lemma geomIrred_lemmaX_viaSubF
+     rw [MvPolynomial.coeff_map]
+-    have hcm : MvPolynomial.coeff m η₀
+-        = Function.invFun (algebraMap L E) (MvPolynomial.coeff m η) := by
++    have hcm : η₀.coeff m
++        = Function.invFun (algebraMap L E) (η.coeff m) := by
+       rw [hη₀def]
+-      simp only [MvPolynomial.coeff, Finsupp.mapRange_apply]
++      simp only [AddMonoidAlgebra.coeff_ofCoeff, Finsupp.mapRange_apply]
+     rw [hcm]
 diff --git a/StacksFrontier/RingTheory/GeometricallyNormal/TFAE.lean b/StacksFrontier/RingTheory/GeometricallyNormal/TFAE.lean
 index 8bcfcaf1f..7b1cc39c1 100644
 --- a/StacksFrontier/RingTheory/GeometricallyNormal/TFAE.lean
@@ -7368,6 +9574,14 @@ index 9bf2e15ad..21b9bd760 100644
 -  exact sInf_le ⟨bot_le, Ideal.isMaximal_comap_of_isIntegral_of_isMaximal J⟩
 +  exact sInf_le ⟨bot_le, Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) J⟩
 
+diff --git a/StacksFrontier/RingTheory/Henselian/Pair/Lifting/Projective.lean b/StacksFrontier/RingTheory/Henselian/Pair/Lifting/Projective.lean
+index b831d97b9..804ae2d51 100644
+--- a/StacksFrontier/RingTheory/Henselian/Pair/Lifting/Projective.lean
++++ b/StacksFrontier/RingTheory/Henselian/Pair/Lifting/Projective.lean
+@@ -184,3 +184,2 @@ private theorem exists_finiteProjective_lift {R : Type u} [CommRing R] (I : Idea
+         induction x with
+-        | zero => simp
+         | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
 diff --git a/StacksFrontier/RingTheory/Henselian/QuasiFinite.lean b/StacksFrontier/RingTheory/Henselian/QuasiFinite.lean
 index 918973cd5..79e0c237b 100644
 --- a/StacksFrontier/RingTheory/Henselian/QuasiFinite.lean
@@ -7593,6 +9807,34 @@ index 5b3f805cf..0c8a699f0 100644
      have := hq
 -    exact Ideal.isMaximal_comap_of_isIntegral_of_isMaximal q.asIdeal
 +    exact Ideal.isMaximal_under_of_isIntegral_of_isMaximal q.asIdeal
+diff --git a/StacksFrontier/RingTheory/LocalCompleteIntersection/FlatDescent.lean b/StacksFrontier/RingTheory/LocalCompleteIntersection/FlatDescent.lean
+index 04e8ae8d2..5831500e1 100644
+--- a/StacksFrontier/RingTheory/LocalCompleteIntersection/FlatDescent.lean
++++ b/StacksFrontier/RingTheory/LocalCompleteIntersection/FlatDescent.lean
+@@ -128,3 +128,2 @@ theorem isLocalCompleteIntersectionRing_of_faithfullyFlat (R : Type u) (S : Type
+     Localization.AtPrime.algebraOfLiesOver p P.asIdeal
+-  let _ : Localization.AtPrime.IsLiesOverAlgebra p P.asIdeal := ⟨rfl⟩
+   let _ : IsLocalHom (algebraMap (Localization.AtPrime p) (Localization.AtPrime P.asIdeal)) :=
+diff --git a/StacksFrontier/RingTheory/Localization/IntegralMaximalIdeals.lean b/StacksFrontier/RingTheory/Localization/IntegralMaximalIdeals.lean
+index 904f9742f..a276f87a5 100644
+--- a/StacksFrontier/RingTheory/Localization/IntegralMaximalIdeals.lean
++++ b/StacksFrontier/RingTheory/Localization/IntegralMaximalIdeals.lean
+@@ -74,3 +74,3 @@ public theorem isMaximal_map_of_under_eq {q : Ideal T} [q.IsPrime] (hq : q.under
+       (disjoint_algebraMapSubmonoid_of_under_eq p hq)
+-  refine Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (R := A) _ ?_
++  refine Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := A) _ ?_
+   have hle : p.map (algebraMap R A) ≤ (q.map (algebraMap T L)).under A := by
+@@ -85,4 +85,3 @@ public theorem isMaximal_map_of_under_eq {q : Ideal T} [q.IsPrime] (hq : q.under
+     le_antisymm (IsLocalRing.le_maximalIdeal (Ideal.IsPrime.ne_top inferInstance)) hle
+-  rw [show (q.map (algebraMap T L)).comap (algebraMap A L) =
+-    (q.map (algebraMap T L)).under A from rfl, heq]
++  rw [heq]
+   exact IsLocalRing.maximalIdeal.isMaximal A
+@@ -97,3 +96,3 @@ public theorem under_under_eq_of_isMaximal (Q : Ideal L) [Q.IsMaximal] :
+   obtain ⟨_, _⟩ := isScalarTower_isIntegral_localizationAlgebra (R := R) (T := T) (L := L) p
+-  have : (Q.under A).IsMaximal := Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) Q
++  have : (Q.under A).IsMaximal := Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) Q
+   have hA : Q.under A = IsLocalRing.maximalIdeal A :=
 diff --git a/StacksFrontier/RingTheory/Module/DirectLimit/FinitePresentation.lean b/StacksFrontier/RingTheory/Module/DirectLimit/FinitePresentation.lean
 index 64d3d8d79..7169611f5 100644
 --- a/StacksFrontier/RingTheory/Module/DirectLimit/FinitePresentation.lean
@@ -7671,6 +9913,89 @@ index bc6a65517..8cc2b25ab 100644
 +    (fun v ↦ (tilt f ((monomial v) (f.coeff v))).degreeOf 0) (support_nonempty.mpr fne)
 +  set h := fun w ↦ (MvPolynomial.monomial w) (f.coeff w)
    simp only [← natDegree_finSuccEquiv] at vs
+diff --git a/StacksFrontier/RingTheory/MvPowerSeries/InitialVarsSubst.lean b/StacksFrontier/RingTheory/MvPowerSeries/InitialVarsSubst.lean
+index 17eb0f515..dfd75f7c7 100644
+--- a/StacksFrontier/RingTheory/MvPowerSeries/InitialVarsSubst.lean
++++ b/StacksFrontier/RingTheory/MvPowerSeries/InitialVarsSubst.lean
+@@ -158,4 +158,4 @@ theorem initialVarsAlgHom_pderiv (hr : r ≤ n) (i : Fin (n - r))
+     (u : MvPowerSeries (Fin n) R) :
+-    initialVarsAlgHom R hr (MvPowerSeries.pderiv R (embedFn hr i) u) =
+-      MvPowerSeries.pderiv R i (initialVarsAlgHom R hr u) := by
++    initialVarsAlgHom R hr (MvPowerSeries.pderiv (embedFn hr i) u) =
++      MvPowerSeries.pderiv i (initialVarsAlgHom R hr u) := by
+   ext β
+@@ -167,3 +167,3 @@ theorem initialVarsAlgHom_pderiv (hr : r ≤ n) (i : Fin (n - r))
+   have happ : embedIdx hr β (embedFn hr i) = β i := by
+-    rw [embedIdx, Finsupp.mapDomain_apply (embedFn_injective hr)]
++    rw [embedIdx, Finsupp.mapDomain_apply_of_injective (embedFn_injective hr)]
+   rw [hadd, happ]
+diff --git a/StacksFrontier/RingTheory/MvPowerSeries/MixedCompletion.lean b/StacksFrontier/RingTheory/MvPowerSeries/MixedCompletion.lean
+index ae38ab65a..c2ac1c37a 100644
+--- a/StacksFrontier/RingTheory/MvPowerSeries/MixedCompletion.lean
++++ b/StacksFrontier/RingTheory/MvPowerSeries/MixedCompletion.lean
+@@ -204,3 +204,3 @@ public theorem mem_polyMixed_pow_of_coeff_mem {I : Ideal B} {n N : ℕ}
+     {p : MvPolynomial (Fin n) B}
+-    (hp : ∀ d : Fin n →₀ ℕ, MvPolynomial.coeff d p ∈ I ^ (N - ∑ i, d i)) :
++    (hp : ∀ d : Fin n →₀ ℕ, p.coeff d ∈ I ^ (N - ∑ i, d i)) :
+     p ∈ polyMixed I n ^ N := by
+@@ -218,3 +218,3 @@ public theorem mem_polyMixed_pow_of_coeff_mem {I : Ideal B} {n N : ℕ}
+     rw [MvPolynomial.coeff_monomial, if_neg hne]
+-  have hC : (MvPolynomial.C (MvPolynomial.coeff d p)) ∈ polyMixed I n ^ (N - ∑ i, d i) := by
++  have hC : (MvPolynomial.C (p.coeff d)) ∈ polyMixed I n ^ (N - ∑ i, d i) := by
+     refine Ideal.pow_right_mono (map_C_le_polyMixed I n) _ ?_
+@@ -222,3 +222,3 @@ public theorem mem_polyMixed_pow_of_coeff_mem {I : Ideal B} {n N : ℕ}
+     exact Ideal.mem_map_of_mem _ (hp d)
+-  have hprod : MvPolynomial.C (MvPolynomial.coeff d p) * MvPolynomial.monomial d (1 : B) ∈
++  have hprod : MvPolynomial.C (p.coeff d) * MvPolynomial.monomial d (1 : B) ∈
+       polyMixed I n ^ ((N - ∑ i, d i) + ∑ i, d i) := by
+@@ -226,3 +226,3 @@ public theorem mem_polyMixed_pow_of_coeff_mem {I : Ideal B} {n N : ℕ}
+     exact Ideal.mul_mem_mul hC hmon
+-  have hmem : MvPolynomial.C (MvPolynomial.coeff d p) * MvPolynomial.monomial d (1 : B) ∈
++  have hmem : MvPolynomial.C (p.coeff d) * MvPolynomial.monomial d (1 : B) ∈
+       polyMixed I n ^ N := Ideal.pow_le_pow_right (by omega) hprod
+@@ -256,3 +256,3 @@ public theorem polyMixed_eq_ker_eval (I : Ideal B) (n : ℕ) :
+   · intro p hp
+-    have hsplit : p - MvPolynomial.C (MvPolynomial.coeff 0 p) ∈
++    have hsplit : p - MvPolynomial.C (p.coeff 0) ∈
+         Ideal.span (Set.range (MvPolynomial.X : Fin n → MvPolynomial (Fin n) B)) := by
+@@ -264,5 +264,5 @@ public theorem polyMixed_eq_ker_eval (I : Ideal B) (n : ℕ) :
+       simp
+-    have hc : MvPolynomial.coeff 0 p ∈ I := by
++    have hc : p.coeff 0 ∈ I := by
+       have h2 : (MvPolynomial.eval₂Hom (Ideal.Quotient.mk I) (fun _ : Fin n => (0 : B ⧸ I)))
+-          (p - MvPolynomial.C (MvPolynomial.coeff 0 p)) = 0 :=
++          (p - MvPolynomial.C (p.coeff 0)) = 0 :=
+         RingHom.mem_ker.1 (span_X_le_ker_eval I n hsplit)
+@@ -271,4 +271,4 @@ public theorem polyMixed_eq_ker_eval (I : Ideal B) (n : ℕ) :
+       simpa using h2
+-    have hdecomp : p = MvPolynomial.C (MvPolynomial.coeff 0 p) +
+-        (p - MvPolynomial.C (MvPolynomial.coeff 0 p)) := by ring
++    have hdecomp : p = MvPolynomial.C (p.coeff 0) +
++        (p - MvPolynomial.C (p.coeff 0)) := by ring
+     rw [hdecomp]
+@@ -353,3 +353,3 @@ coefficient of `p` at `d`. -/
+     MvPowerSeries.coeff d (toSeries R n p) =
+-      algebraMap R (AdicCompletion (maximalIdeal R) R) (MvPolynomial.coeff d p) := by
++      algebraMap R (AdicCompletion (maximalIdeal R) R) (p.coeff d) := by
+   rw [toSeries_apply, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
+@@ -432,6 +432,6 @@ private theorem exists_sub_map_mem_map_C (N : ℕ)
+   choose r hr using fun d : Fin n →₀ ℕ =>
+-    AdicCompletion.exists_sub_mem_map_pow (maximalIdeal R) hfg N (MvPolynomial.coeff d q)
++    AdicCompletion.exists_sub_mem_map_pow (maximalIdeal R) hfg N (q.coeff d)
+   set p : MvPolynomial (Fin n) R := ∑ d ∈ q.support, MvPolynomial.monomial d (r d) with hpdef
+   have hcoeffp : ∀ e : Fin n →₀ ℕ,
+-      MvPolynomial.coeff e p = if e ∈ q.support then r e else 0 := by
++      p.coeff e = if e ∈ q.support then r e else 0 := by
+     intro e
+diff --git a/StacksFrontier/RingTheory/MvPowerSeries/PolynomialTruncation.lean b/StacksFrontier/RingTheory/MvPowerSeries/PolynomialTruncation.lean
+index 9f076b884..bb921f75a 100644
+--- a/StacksFrontier/RingTheory/MvPowerSeries/PolynomialTruncation.lean
++++ b/StacksFrontier/RingTheory/MvPowerSeries/PolynomialTruncation.lean
+@@ -151,3 +151,3 @@ theorem mem_pow_span_range_MvPolynomial_X_iff {t : ℕ} {p : MvPolynomial (Fin n
+     p ∈ Ideal.span (Set.range (MvPolynomial.X : Fin n → MvPolynomial (Fin n) R)) ^ t ↔
+-      ∀ d : Fin n →₀ ℕ, (∑ i, d i) < t → MvPolynomial.coeff d p = 0 := by
++      ∀ d : Fin n →₀ ℕ, (∑ i, d i) < t → p.coeff d = 0 := by
+   constructor
 diff --git a/StacksFrontier/RingTheory/Nagata/MonogenicN1.lean b/StacksFrontier/RingTheory/Nagata/MonogenicN1.lean
 index 75e704e63..e7d131c23 100644
 --- a/StacksFrontier/RingTheory/Nagata/MonogenicN1.lean
@@ -8156,6 +10481,18 @@ index 6f5a9dde2..ad306a9a4 100644
 -  rw [coeff_bcMap, MvPolynomial.coeff_zero]
 +  rw [coeff_bcMap, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
    by_cases he : e ∈ z.support
+diff --git a/StacksFrontier/RingTheory/TensorProduct/Connected.lean b/StacksFrontier/RingTheory/TensorProduct/Connected.lean
+index 4c392906a..bcd061392 100644
+--- a/StacksFrontier/RingTheory/TensorProduct/Connected.lean
++++ b/StacksFrontier/RingTheory/TensorProduct/Connected.lean
+@@ -199,3 +199,2 @@ private theorem repr_rTensor (b : Module.Basis ι k R) (π : S →ₐ[k] T) (y :
+   induction y with
+-  | zero => simp
+   | tmul s r => simp [Algebra.TensorProduct.map_tmul, map_smul]
+@@ -281,3 +280,2 @@ private theorem baseChange_val_injective {k : Type u} (R : Type v) {S : Type w}
+     induction z with
+-    | zero => simp
+     | tmul a s => simp
 diff --git a/StacksFrontier/RingTheory/TensorProduct/IsBaseChangeSpan.lean b/StacksFrontier/RingTheory/TensorProduct/IsBaseChangeSpan.lean
 index cc52ef084..72f085043 100644
 --- a/StacksFrontier/RingTheory/TensorProduct/IsBaseChangeSpan.lean
@@ -9009,6 +11346,76 @@ index dc21dad99..4064b8d68 100644
 +      (PresheafOfModulesOfCommRing.Derivation.congr_d hg x) |>.trans
 +        (PresheafOfModulesOfCommRing.Derivation.congr_d hf x)
 
+diff --git a/StacksFrontier/Topology/Sheaves/Modules/Differentials/Functoriality.lean b/StacksFrontier/Topology/Sheaves/Modules/Differentials/Functoriality.lean
+index 90d381bab..91feed4cf 100644
+--- a/StacksFrontier/Topology/Sheaves/Modules/Differentials/Functoriality.lean
++++ b/StacksFrontier/Topology/Sheaves/Modules/Differentials/Functoriality.lean
+@@ -238,3 +238,3 @@ theorem existsUnique_compositeDerivation {X' X S' S : RingedSpace.{u, u}}
+     (Opens.map f.hom.base) X'.presheaf |>.obj M'.val
+-  let dpush : Ωpush.Derivation (F := 𝟭 (Opens X.carrier)) ι' := {
++  let dpush : PresheafOfModulesOfCommRing.Derivation (F := 𝟭 (Opens X.carrier)) Ωpush ι' := {
+     d := fun {U} => (universalDerivation
+@@ -250,4 +250,4 @@ theorem existsUnique_compositeDerivation {X' X S' S : RingedSpace.{u, u}}
+       ((RingedSpaceModuleAdjunction.modulePushforward f).obj M') := by
+-    show (PresheafOfModules.restrictScalars
+-      (Functor.whiskerRight φ (forget₂ CommRingCat RingCat))).obj Ωpush |>.Derivation'
++    show PresheafOfModulesOfCommRing.Derivation' ((PresheafOfModules.restrictScalars
++      (Functor.whiskerRight φ (forget₂ CommRingCat RingCat))).obj Ωpush)
+         (inverseImageStructureMap h).hom
+@@ -261,3 +261,3 @@ theorem existsUnique_compositeDerivation {X' X S' S : RingedSpace.{u, u}}
+   · intro D' hD'
+-    apply PresheafOfModules.Derivation.ext
++    apply PresheafOfModulesOfCommRing.Derivation.ext
+     ext U a
+diff --git a/StacksFrontier/Topology/Sheaves/Modules/Differentials/InverseImage.lean b/StacksFrontier/Topology/Sheaves/Modules/Differentials/InverseImage.lean
+index f6dd2c067..2d75f5742 100644
+--- a/StacksFrontier/Topology/Sheaves/Modules/Differentials/InverseImage.lean
++++ b/StacksFrontier/Topology/Sheaves/Modules/Differentials/InverseImage.lean
+@@ -230,3 +230,3 @@ theorem postcomp_postcomp {Z : TopCat.{u}} {R : (Opens Z)ᵒᵖ ⥤ CommRingCat.
+     {M M' M'' : PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat)}
+-    (d : M.Derivation' psi) (a : M ⟶ M') (b : M' ⟶ M'') :
++    (d : PresheafOfModulesOfCommRing.Derivation' M psi) (a : M ⟶ M') (b : M' ⟶ M'') :
+     (d.postcomp a).postcomp b = d.postcomp (a ≫ b) :=
+@@ -400,3 +400,3 @@ theorem isInverseImageDerivationComparison (phi : O₁ ⟶ O₂) :
+         TrivSqZeroExt.inl (inverseImageRingUnitApp f O₂ U b) + TrivSqZeroExt.inr z) ?_
+-      exact PresheafOfModules.Derivation.congr_d hδ b
++      exact PresheafOfModulesOfCommRing.Derivation.congr_d hδ b
+     refine derivation_ext O' N phi' fun V a ↦ ?_
+@@ -465,3 +465,3 @@ noncomputable def inverseImageDerivation
+       (d.postcomp (inverseImageModuleUnit f O₂ M).val)),
+-    fun _U b => PresheafOfModules.Derivation.congr_d
++    fun _U b => PresheafOfModulesOfCommRing.Derivation.congr_d
+       (Classical.choose_spec
+diff --git a/StacksFrontier/Topology/Sheaves/Modules/Differentials/SectionwiseComparison.lean b/StacksFrontier/Topology/Sheaves/Modules/Differentials/SectionwiseComparison.lean
+index 1dd56fc6f..1baa1b2bf 100644
+--- a/StacksFrontier/Topology/Sheaves/Modules/Differentials/SectionwiseComparison.lean
++++ b/StacksFrontier/Topology/Sheaves/Modules/Differentials/SectionwiseComparison.lean
+@@ -91,3 +91,3 @@ theorem relativeDifferentialsIsoSectionwise_hom_app_d (h : X ⟶ S) (U : Opens X
+       (Stacks.Sheaves.RingedSpaceDifferentials.universalDerivation h).d a :=
+-  PresheafOfModules.Derivation.congr_d
++  PresheafOfModulesOfCommRing.Derivation.congr_d
+     (universalDerivation_postcomp_relativeDifferentialsIsoSectionwise h) a
+diff --git a/StacksFrontier/Topology/Sheaves/Modules/Differentials/Stalk.lean b/StacksFrontier/Topology/Sheaves/Modules/Differentials/Stalk.lean
+index 34fe11709..4b9fe4bb0 100644
+--- a/StacksFrontier/Topology/Sheaves/Modules/Differentials/Stalk.lean
++++ b/StacksFrontier/Topology/Sheaves/Modules/Differentials/Stalk.lean
+@@ -77,3 +77,3 @@ noncomputable def toSectionwiseDifferentialsSheaf {X : TopCat.{u}}
+     {O₁ O₂ : TopCat.Sheaf CommRingCat.{max u v} X} (φ : O₁ ⟶ O₂) :
+-    PresheafOfModules.DifferentialsConstruction.relativeDifferentials' φ.hom ⟶
++    PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom ⟶
+       (sectionwiseDifferentialsSheaf φ).val := by
+@@ -85,3 +85,3 @@ noncomputable def toSectionwiseDifferentialsSheaf {X : TopCat.{u}}
+     (𝟙 (underlyingRingSheaf O₂).obj)).unit.app
+-      (PresheafOfModules.DifferentialsConstruction.relativeDifferentials' φ.hom)
++      (PresheafOfModulesOfCommRing.DifferentialsConstruction.relativeDifferentials' φ.hom)
+ 
+@@ -100,4 +100,4 @@ theorem moduleOfDifferentialsIsoSectionwise_hom_app_d {X : TopCat.{u}}
+       ((toSectionwiseDifferentialsSheaf φ).app U).hom
+-        ((PresheafOfModules.DifferentialsConstruction.derivation' φ.hom).d f) :=
+-  PresheafOfModules.Derivation.congr_d
++        ((PresheafOfModulesOfCommRing.DifferentialsConstruction.derivation' φ.hom).d f) :=
++  PresheafOfModulesOfCommRing.Derivation.congr_d
+     (moduleOfDifferentialsIsoSectionwise_compatible φ) f
 diff --git a/StacksFrontier/Topology/Sheaves/Modules/SquareZeroExtension.lean b/StacksFrontier/Topology/Sheaves/Modules/SquareZeroExtension.lean
 index b0eb73a6b..51f8ed40b 100644
 --- a/StacksFrontier/Topology/Sheaves/Modules/SquareZeroExtension.lean
@@ -9071,3 +11478,11 @@ index 74fdbe5c8..98f24edea 100644
  public import Mathlib.Topology.Spectral.ConstructibleTopology
 +public import Mathlib.Topology.WithTopology
  import StacksCore.Tactic.EgaSgaAttribute
+diff --git a/StacksFrontier/Topology/Spectral/LimitGeneralizations.lean b/StacksFrontier/Topology/Spectral/LimitGeneralizations.lean
+index 92d03b5cb..a8ff4886c 100644
+--- a/StacksFrontier/Topology/Spectral/LimitGeneralizations.lean
++++ b/StacksFrontier/Topology/Spectral/LimitGeneralizations.lean
+@@ -4,2 +4,3 @@ import StacksFrontier.Topology.Spectral.ConstructiblyClosed
+ public import Mathlib.Topology.Spectral.ConstructibleTopology
++public import Mathlib.Topology.Spectral.Basic
+ import Mathlib.Order.CompletePartialOrder
