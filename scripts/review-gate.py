@@ -144,21 +144,42 @@ def proof_only(head, author, files, rules, asked):
 
 # Lean syntax that can define or run code while a file compiles (adam, 29 Dec 2026). A pull request
 # that adds such a line needs a review even if the `proof-only` check passes. Plain `notation` and
-# `infix` are left out: they only abbreviate terms. Matched anywhere in an added line, so comments and
-# docstrings can match too; that only costs a review. Lean allows `public`, `meta`, `all`, comments and line
-# ends around `import`, so an import whose module is on another line or after a comment matches as well.
-META = re.compile(r"\b(macro|macro_rules|elab|elab_rules|syntax|declare_syntax_cat|"
-                  r"initialize|builtin_initialize|run_cmd|run_elab|run_meta|run_tac|by_elab|simproc|dsimproc|"
-                  r"unsafe|implemented_by|extern|native_decide|unsafeIO|unsafeCast|ofReduceBool|"
-                  r"skipKernelTC|addDecl|addDeclWithoutChecking)\b|#(eval|exit|guard|reduce|synth)\b|"
-                  r"\bimport\s*(all\b\s*)?(«?Lean\b|--|/-|$)|"
-                  r"\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
+# `infix` are left out: they only abbreviate terms. The patterns are wide on purpose. They match in
+# comments and docstrings too, and that only costs a review. They look at one line at a time, so none
+# needs two things that Lean lets stand on different lines: `Lean` counts wherever it is a word,
+# whether after `import`, `open` or `namespace` or in a name.
+META = re.compile(r"\b(Lean|Aesop|Qq|\w*IO|macro|macro_rules|elab|elab_rules|syntax|tactic|tactic_extension|"
+                  r"declare_\w+|(builtin_)?initialize|run_(cmd|elab|meta|tac|io)|by_elab|binder_predicate|"
+                  r"add_aesop_rules|\w*simproc\w*|\w*grind_propagator|"
+                  r"register_(simp|sym|label|grind|option|builtin|linter|parser|tactic|aesop|hint)\w*|"
+                  r"include_(str|bytes)|dbg_trace\w*|unsafe\w*|implemented_by|extern|native_decide|"
+                  r"(of)?[rR]educe(Bool|Nat)|skipKernelTC|addDecl\w*|discharger|preprocessors|oracle)\b|"
+                  r"#(eval|exit|guard|reduce|synth|html|widget|sample|test)\b|\beval%|\+native\b|"
+                  r"(?<![.\w])(native|config)\s*(:=|$)|(?<!import )\bMathlib\.(Meta|Tactic|Util)\b")
+# Many attributes hand a definition to Lean as code: `term_elab`, `init`, `norm_num`, linters and so on, and
+# any library can add more. So every attribute counts except these, which only label a declaration or
+# derive others from it. A list of attributes has to be complete on its line, without comments or strings.
+HARMLESS = ("simp|instance|reassoc|elementwise|simps|ext|fun_prop|continuity|measurability|to_additive|norm_cast|"
+            "push_cast|gcongr|mono|grind|congr|symm|refl|trans|reducible|irreducible|semireducible|"
+            "implicit_reducible|instance_reducible|expose|inherit_doc|nolint|deprecated|elab_as_elim|"
+            "match_pattern|class|coe|stacks|inline|noinline|specialize")
+_name = rf"\s*(?:(?:local|scoped)\s+)?-?\s*(?:{HARMLESS})\b(?!\.)"
+_text = r"""(?:[^()\[\],"'«-]|(?<=[\w'])')"""  # nothing that could contain a comma or a bracket: comments, "]", «]»
+_one = (rf"{_name}(?:{_text}|\(\s*attr\s*:=(?:{_name}{_text}*,)*{_name}{_text}*\)|"  # such as `reassoc (attr := simp)`
+        rf"\((?!\s*attr\b){_text}*\))*")
+LABELS = re.compile(rf"(?:@|\battribute\s*)\[(?:{_one},)*{_one}\]")
+ATTRIBUTES = re.compile(r"@\[|\battribute\s*(\[|--|/-|$)")
 LEAN = re.compile(r'\.lean"?$')  # the end of a path in a diff; git puts unusual ones in quotes
 _meta = {}
 
 
+def is_meta(line):
+    """Can this line of a Lean file define or run code while the file compiles?"""
+    return bool(META.search(line) or ATTRIBUTES.search(LABELS.sub(" ", line)))
+
+
 def adds_meta(diff):
-    """Does a diff add a line to a Lean file that matches META? Also True for a Lean file whose contents
+    """Does a diff add a line to a Lean file that `is_meta`? Also True for a Lean file whose contents
     it doesn't show: a binary one, or one that had another ending before."""
     lean = header = False
     for line in diff:
@@ -169,7 +190,7 @@ def adds_meta(diff):
         elif lean and header:
             if line.startswith("Binary files ") or line.startswith("rename from ") and not LEAN.search(line):
                 return True
-        elif lean and line.startswith("+") and META.search(line[1:]):
+        elif lean and line.startswith("+") and is_meta(line[1:]):
             return True
     return False
 

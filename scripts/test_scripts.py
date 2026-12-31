@@ -4245,15 +4245,68 @@ class MetaCode(unittest.TestCase):
         self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
         self.assertFalse(self.found(head + "+rfl\n" + text))
 
-    def test_imports(self):
-        for line in ("import Lean", " import Lean", "public import Lean", "meta import Lean.Util", "import all Lean",
-                     "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean",
-                     "import «Lean»", "import /- a -/ Lean", "import -- a", "import", "public meta import",
-                     "import all"):
-            self.assertTrue(self.found(f"{self.HEAD}+{line}\n"), line)
-        for line in ("import Mathlib.Tactic", "public import SectionConjecture.Lean", "import LeanSearchClient.Basic",
-                     "import all Mathlib.Order", "-- it imports", "theorem important : True := trivial"):
-            self.assertFalse(self.found(f"{self.HEAD}+{line}\n"), line)
+    def assert_meta(self, *texts):
+        for text in texts:
+            self.assertTrue(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n"))), text)
+
+    def assert_plain(self, *texts):
+        for text in texts:
+            self.assertFalse(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n"))), text)
+
+    def test_names_of_lean(self):
+        self.assert_meta(
+            "import Lean", " import Lean", "public import Lean", "meta import Lean.Util",
+            "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean", "import «Lean»",
+            "import /- a -/ Lean", "import\nLean", "import all -- a\n  Lean", "open Lean",
+            "open Lean Elab Command in", "open Nat Lean.Elab", "open scoped Lean", "open Nat\n\n\n\n\n  Lean Meta",
+            "namespace Lean", "namespace\nLean.Elab", "open Lean (Expr)", "open _root_.Lean renaming Expr → E",
+            "def f : Lean.Expr := .bvar 0", "variable (e : «Lean».Expr)",
+            "def f : Mathlib.Meta.NormNum.NormNumExt where", "def f : Aesop.RuleTac := g",
+            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()")
+        self.assert_plain(
+            "import Mathlib.Tactic.Ring", "public import SectionConjecture.LeanStep",
+            "theorem clean : True := trivial", "import LeanSearchClient.Basic", "import all Mathlib.Order",
+            "open Nat Function in", "have := h.isIO_iff")
+
+    def test_attributes(self):
+        # A selection of those that Lean and Mathlib register.
+        for name in ("term_elab x", "tactic x", "command_elab x", "macro x", "init", "init x", "builtin_init",
+                     "builtin_term_elab x", "builtin_tactic x", "term_parser", "command_parser high",
+                     "tactic_parser", "builtin_term_parser", "simproc", "simproc_decl", "sevalproc", "env_linter",
+                     "tacticAnalysis x", "norm_num _ + _", "positivity _ * _", "delab app.x", "app_delab X",
+                     "app_unexpander X", "category_parenthesizer x", "combinator_formatter x", "quot_precheck x",
+                     "incremental", "widget_module", "server_rpc_method", "command_code_action", "csimp",
+                     "extern \"f\"", "export f", "implemented_by f", "aesop safe", "unknown", "simp.x", "Simp"):
+            self.assert_meta(
+                f"@[{name}] def f := g", f"@[simp, {name}]", f"@[{name}, simp]", f"@[local {name}]",
+                f"@[scoped {name}] def f := g", f"attribute [{name}] f", f"attribute [local {name}] f in",
+                f"attribute [simp, scoped {name}] f", f"@[reassoc (attr := {name})]", f"@[simp] @[{name}] def f := g",
+                f"@[to_additive (attr := simp, {name}) f]", f"@[simp,\n  {name}] def f := g", f"@[\n{name}] def f := g",
+                f"attribute\n  [{name}] f", f"attribute [\n{name}] f", f"@[simp --]\n, {name}] def f := g",
+                f"@[simps (a := '\"'), {name}, simps (a := '\"')]", f"@[deprecated \"\", {name}] def f",
+                f"@[stacks 09HI \"]\", {name}] def f := g", f"@[to_additive «]», {name}] def f := g",
+                f"@[simps (a := ')'), {name}] def f := g", f"@[simp ']', {name}] def f := g",
+                f"@[/- a -/ {name}] def f := g", f"@[simp /- ] -/, {name}] def f := g")
+        self.assert_plain(
+            "@[simp]", "@[simp, reassoc (attr := simp)]", "@[simps! apply, ext]", "@[ext high] structure A where",
+            "@[simp (high + 1)]", "attribute [local instance 1001] f", "attribute [-instance] f",
+            "attribute [local simp ←] f in", "@[fun_prop, continuity]",
+            "@[reassoc (attr := simp, grind =), local simp] theorem", "@[to_additive (attr := simp) f] theorem",
+            "attribute[instance] f", "instance (priority := low) : A := B", "@[stacks 09HI] theorem",
+            "@[to_additive f''] theorem", "@[simp] attribute [local instance] f in", "/-- The attribute `simp`. -/")
+
+    def test_commands_and_options(self):
+        self.assert_meta(
+            "simproc_decl f (_ + _) := fun e => g", "dsimproc f (_) := g", "builtin_initialize f", "initialize",
+            "register_simp_attr f", "register_option a.b : Bool := {", "declare_config_elab f G",
+            "declare_syntax_cat x", "run_io f", "add_aesop_rules safe f", "  aesop (add safe tactic f)",
+            "example := by decide +native", "  decide +kernel +native; simp", "  decide (native := true)",
+            "  decide (config := { native := true })", "  decide (config\n    := f)",
+            "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f")
+        self.assert_plain(
+            "  have h := G.native", "  exact (A.digits l).config hw", "  decide +revert",
+            "initialize_simps_projections A", "theorem macroscopic : f #s = 0",
+            "theorem run_time (elaborate : A) : first_register_extension A")
 
     def test_text_that_looks_like_a_header(self):
         for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
