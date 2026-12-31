@@ -281,8 +281,8 @@ def verdicts_in(comment):
         try:
             v = json.loads(text)
             verdict, rubrics, head = v.get("verdict"), v.get("rubrics") or {}, v.get("head")
-            if not isinstance(head, (str, type(None))):
-                raise TypeError("head")
+            if not all(isinstance(value, (str, type(None))) for value in (verdict, head)):
+                raise TypeError("verdict or head")
             if verdict in ("request_changes", "block") or verdict == "approve" and all(
                     rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
                 found.append((verdict, head))

@@ -45,7 +45,9 @@ first = load("first-file")
 # What a marker or a number in somebody's text can contain.
 UNREADABLE = ['{"verdict": "approve", "rubrics": [1]}', '{"verdict": "approve", "rubrics": "green"}',
               '{"verdict": "block", "head": ["a"]}', '{"verdict": "block", "head": 7}', '{"verdict": }',
-              '{"verdict": "block", "n": ' + "9" * 5000 + "}", '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
+              '{"verdict": 7}', '{"verdict": "block", "n": ' + "9" * 5000 + "}",
+              # How deep a list may be depends on the version of Python.
+              '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
 
 
 def import_header(*names):
