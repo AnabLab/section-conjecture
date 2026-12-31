@@ -68,7 +68,7 @@ def main():
     owner, name = REPO.split("/")
     out = gh("api", "graphql", "--paginate", "-f", f"query={QUERY}", "-f", f"owner={owner}",
              "-f", f"name={name}", "--jq", ".data.repository.issues.nodes[]")
-    done, changes = plan([json.loads(line) for line in out.splitlines()])
+    done, changes = plan([json.loads(l) for l in out.split("\n") if l.strip()])
     for n, pr in sorted(done.items()):
         gh("issue", "close", str(n), "--repo", REPO, "--comment", f"Done in #{pr}. Closing.")
         print(f"closed #{n} (#{pr})")

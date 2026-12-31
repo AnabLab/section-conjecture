@@ -40,6 +40,7 @@ import subprocess
 import sys
 import time
 
+import check_sources
 import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
@@ -66,7 +67,24 @@ def gh(*args, check=True, env=None):
 
 def lines(path):
     out = gh("api", "--paginate", path, "--jq", ".[]")
-    return [json.loads(l) for l in out.splitlines() if l.strip()]
+    return [json.loads(l) for l in out.split("\n") if l.strip()]
+
+
+def diff_of(path):
+    """The lines of the diff that GitHub shows at `path`, divided as git does it: only at newlines, whereas
+    `splitlines` and `text=True` know more line ends, such as U+2028. None if GitHub answers that there is
+    no such commit or that the diff is too large. A request that fails otherwise is an error, after two
+    more attempts."""
+    for wait in (2, 8, None):
+        r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.diff", path], capture_output=True)
+        if r.returncode == 0:
+            return r.stdout.decode(errors="surrogateescape").removesuffix("\n").split("\n") if r.stdout else []
+        error = r.stderr.decode(errors="replace").strip()
+        if re.search(r"HTTP 4(04|06|22)\b", error):
+            return None
+        if wait is None or contributors.rate_limited(error):
+            raise RuntimeError(f"gh api {path}: {error}")
+        time.sleep(wait)
 
 
 def owners_of(path, rules):
@@ -101,7 +119,7 @@ def request_id(comment):
     A local maintainer can also request a review, but never attest to such changes."""
     m = NEEDS_REVIEW.search(comment.get("body") or "")
     if m:
-        login = comment["user"]["login"].lower()
+        login = (comment.get("user") or {"login": "ghost"})["login"].lower()
         if login == "github-actions[bot]" or (re.fullmatch(r"preflight_[0-9a-f]{40}", m[1])
                                               and login in contributors.maintainers()):
             return m[1]
@@ -131,29 +149,67 @@ def proof_only(head, author, files, rules, asked):
 
 # Lean syntax that can define or run code while a file compiles (adam, 29 Dec 2026). A pull request
 # that adds such a line needs a review even if the `proof-only` check passes. Plain `notation` and
-# `infix` are left out: they only abbreviate terms. Matched anywhere in an added line, so comments and
-# docstrings can match too; that only costs a review.
-META = re.compile(r"\b(macro|macro_rules|elab|elab_rules|syntax|declare_syntax_cat|"
-                  r"initialize|builtin_initialize|run_cmd|run_elab|run_meta|run_tac|by_elab|simproc|dsimproc|"
-                  r"unsafe|implemented_by|extern|native_decide|unsafeIO|unsafeCast|ofReduceBool|"
-                  r"skipKernelTC|addDecl|addDeclWithoutChecking)\b|#(eval|exit|guard|reduce|synth)\b|"
-                  r"^import\s+Lean\b|\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
+# `infix` are left out: they only abbreviate terms. The patterns are wide on purpose. They match in
+# comments and docstrings too, and that only costs a review. They look at one line at a time, so none
+# needs two things that Lean lets stand on different lines: `Lean` counts wherever it is a word,
+# whether after `import`, `open` or `namespace` or in a name. Lean also begins a new word right after a
+# number or a symbol, as in `1macro`, so a pattern says what must not stand before it only if it has to.
+# Some of the words need a review because they can be harmless. scripts/check-sources.sh rejects the others.
+META = re.compile(rf"({check_sources.WORDS}|Lean|Aesop|IO|macro|elab|syntax|tactic_extension|(?<![a-z])tactic|"
+                  r"declare_\w+|binder_predicate|add_aesop_rules|simproc\w*|"
+                  r"register_(simp|sym|label|grind|option|builtin|linter|parser|tactic|aesop|hint)\w*|"
+                  r"dbg_trace\w*|unsafe\w*|extern|discharger|preprocessors|oracle|solver)\b|"
+                  rf"{check_sources.COMMANDS}|(?<![A-Za-z_])Qq\b|\+«?native\b|"
+                  r"(?<![.\w])(native|config|discharge|proc|suspend)»?\s*(:=|--|/-|$)|"
+                  r"(?<!import )Mathlib»?\.«?(Meta|Tactic|Util)\b", re.ASCII)
+# Many attributes hand a definition to Lean as code: `term_elab`, `init`, `norm_num`, linters and so on, and
+# any library can add more. So every attribute counts except these, which only label a declaration or
+# derive others from it. A list of attributes has to be complete on its line, without comments or strings.
+HARMLESS = ("simp|instance|reassoc|elementwise|simps|ext|fun_prop|continuity|measurability|to_additive|norm_cast|"
+            "push_cast|gcongr|mono|grind|congr|symm|refl|trans|reducible|irreducible|semireducible|"
+            "implicit_reducible|instance_reducible|expose|inherit_doc|nolint|deprecated|elab_as_elim|"
+            "match_pattern|class|coe|stacks|inline|noinline|specialize")
+_name = rf"\s*(?:(?:local|scoped)\s+)?(?:-\s*)?(?:{HARMLESS})\b(?!\.)"
+_text = r"""(?:[^()\[\],"'«-]|(?<=[\w'])')"""  # nothing that could contain a comma or a bracket: comments, "]", «]»
+_one = (rf"{_name}(?:{_text}|\(\s*attr\s*:=(?:{_name}{_text}*,)*{_name}{_text}*\)|"  # such as `reassoc (attr := simp)`
+        rf"\((?!\s*attr\b){_text}*\))*")
+LABELS = re.compile(rf"(?:@|\battribute\s*)\[(?:{_one},)*{_one}\]")
+ATTRIBUTES = re.compile(r"@\[|attribute\s*(\[|--|/-|$)")
+LEAN = re.compile(r'\.lean"?$')  # the end of a path in a diff; git puts unusual ones in quotes
 _meta = {}
 
 
+def is_meta(line):
+    """What in this line of a Lean file can define or run code while the file compiles, or None."""
+    m = META.search(line) or ATTRIBUTES.search(LABELS.sub(" ", line))
+    return m and " ".join(m[0].split())
+
+
+def adds_meta(diff):
+    """The first line that a diff adds to a Lean file and that `is_meta`, as `"macro" in A.lean`, or None. A
+    Lean file whose contents it doesn't show counts too: a binary one, or one that had another ending before.
+    Names are without `SectionConjecture/`, since a status holds only 140 characters."""
+    file = header = None
+    for line in diff:
+        if line.startswith("diff --git "):  # each line of a file's contents has " ", "+" or "-" before it
+            file = line.split(" b/")[-1].removeprefix("SectionConjecture/") if LEAN.search(line) else None
+            header = True
+        elif line.startswith("@@ "):
+            header = False
+        elif file and header:
+            if line.startswith("Binary files ") or line.startswith("rename from ") and not LEAN.search(line):
+                return f"{file} isn't shown"
+        elif file and line.startswith("+") and (word := is_meta(line[1:])):
+            return f'"{word}" in {file}'
+    return None
+
+
 def meta_code(number, head):
-    """Does the pull request's change (as GitHub shows it for `head`) add a line to a Lean file that
-    matches META? Also True if the change can't be read, so that only a review can clear it."""
+    """`adds_meta` for the pull request's change, as GitHub shows it for `head`. If GitHub doesn't show
+    the change, for example because it is too large, only a review can clear it."""
     if head not in _meta:
-        out = gh("api", "-H", "Accept: application/vnd.github.diff", f"repos/{REPO}/pulls/{number}", check=False)
-        lean, found = False, out is None
-        for line in (out or "").splitlines():
-            if line.startswith("+++ "):
-                lean = line.endswith(".lean")
-            elif lean and line.startswith("+") and META.search(line[1:]):
-                found = True
-                break
-        _meta[head] = found
+        diff = diff_of(f"repos/{REPO}/pulls/{number}")
+        _meta[head] = adds_meta(diff) if diff else "GitHub doesn't show the change"
     return _meta[head]
 
 
@@ -164,9 +220,9 @@ def upkeep(author, files):
 
 
 def change(diff):
-    """What a diff changes, without what a merge of main can shift: line numbers, blob names,
-    and the import lines around a change. Two commits with the same `change` need one review."""
-    out, hunk = [], None
+    """What a diff (its lines) changes, without what a merge of main can shift: line numbers, blob names
+    of text files, and the import lines around a change. Two commits with the same `change` need one review."""
+    out, hunk, blobs = [], None, ""
 
     def close():
         if hunk is None:
@@ -178,7 +234,7 @@ def change(diff):
         else:
             out.extend([hunk[0], *(l for l in body if not l.startswith(" import "))])
 
-    for line in diff.splitlines():
+    for line in diff:
         if line.startswith("diff --git "):
             close()
             hunk = None
@@ -188,7 +244,11 @@ def change(diff):
             hunk = ["@@" + ("" if m[1].startswith(" import ") else m[1])]
         elif hunk is not None:
             hunk.append(line)
-        elif not line.startswith("index "):
+        elif line.startswith("index "):
+            blobs = line
+        else:
+            if line.startswith("Binary files "):
+                out.append(blobs)  # nothing else shows that its contents changed
             out.append(line)
     close()
     return out
@@ -199,19 +259,37 @@ _change = {}
 
 def change_at(commit):
     """The `change` of a commit against its merge base with main, or None if GitHub doesn't
-    give it (an unknown commit, or a very large diff)."""
+    give it (an unknown commit, or a very large diff). A failed request is an error: it doesn't
+    say whether a verdict still holds."""
     if commit not in _change:
-        out = None
-        if re.fullmatch(r"[0-9a-f]{40}", commit or ""):
-            out = gh("api", "-H", "Accept: application/vnd.github.diff",
-                     f"repos/{REPO}/compare/main...{commit}", check=False)
-        _change[commit] = change(out) if out else None
+        known = re.fullmatch(r"[0-9a-f]{40}", commit or "")
+        diff = diff_of(f"repos/{REPO}/compare/main...{commit}") if known else None
+        _change[commit] = change(diff) if diff else None
     return _change[commit]
 
 
 def same_change(commit, head):
     """Does a verdict on `commit` still hold for `head`?"""
     return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
+
+
+def verdicts_in(comment):
+    """[(verdict, head)] for the markers in a trusted reviewer's comment. One that can't be read is no
+    verdict: no comment may stop the decision about a pull request."""
+    found = []
+    for text in contributors.marked(MARK, comment["body"]):
+        try:
+            v = json.loads(text)
+            verdict, rubrics, head = v.get("verdict"), v.get("rubrics") or {}, v.get("head")
+            if not all(isinstance(value, (str, type(None))) for value in (verdict, head)):
+                raise TypeError("verdict or head")
+            if verdict in ("request_changes", "block") or verdict == "approve" and all(
+                    rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
+                found.append((verdict, head))
+        except Exception as e:  # without its text, which could contain commands for the workflow's log
+            print(f"{comment['html_url']}: can't read this verdict ({type(e).__name__}), so it doesn't count",
+                  file=sys.stderr)
+    return found
 
 
 def verdicts(comments, head, author, reviews, asked=""):
@@ -223,26 +301,21 @@ def verdicts(comments, head, author, reviews, asked=""):
     counts if the change is still the same (`same_change`); an approval of an earlier
     commit doesn't if somebody has requested changes since, on whatever commit. No approval
     counts from before the merge queue asked for a review (`asked`)."""
+    def counts(user):
+        return user and user["login"].lower() != author.lower() and contributors.trusted(user["login"])
+
     events = []
     for r in reviews:
         verdict = {"APPROVED": "approve", "CHANGES_REQUESTED": "request_changes"}.get(r["state"])
-        if verdict and r.get("user"):
+        if verdict and counts(r.get("user")):
             events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
                            r.get("commit_id")))
     for c in comments:
-        for m in MARK.finditer(c.get("body") or ""):
-            try:
-                v = json.loads(m.group(1))
-            except json.JSONDecodeError:
-                continue
-            verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
-            if verdict not in ("approve", "request_changes", "block"):
-                continue
-            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
-                continue
-            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
-    events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and contributors.trusted(e[1])]
+        # Who wrote it comes first, and that takes a request only if there may be a verdict.
+        if "sc-review:v1" in (c.get("body") or "") and counts(c.get("user")):
+            events += [(c["updated_at"], c["user"]["login"], verdict, c["html_url"], commit)
+                       for verdict, commit in verdicts_in(c)]
+    events.sort(key=lambda e: e[0])
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:
@@ -272,6 +345,7 @@ def gate(number, head=None):
     files, rules = changed_files(number), contributors.code_owners()
     own_approvals = {r["user"]["login"].lower() for r in reviews
                      if r["state"] == "APPROVED" and r.get("commit_id") == head and r.get("user")}
+    own_approvals = {u for u in own_approvals if contributors.role(u) == "maintainer"}
     for f in sorted(files):
         owners = owners_of(f, rules)
         if owners and author.lower() not in owners and not owners & own_approvals:
@@ -282,8 +356,8 @@ def gate(number, head=None):
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
-    if url and meta_code(number, pr["head"]["sha"]):
-        return pr, "pending", "awaiting a review: it adds syntax or code that may run while compiling", pr["html_url"]
+    if url and (found := meta_code(number, pr["head"]["sha"])):
+        return pr, "pending", f"awaiting a review: may run code while compiling ({found})", pr["html_url"]
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files):
@@ -323,7 +397,7 @@ def open_pulls():
     owner, name = REPO.split("/")
     out = gh("api", "graphql", "--paginate", "-f", f"query={OPEN}", "-f", f"owner={owner}",
              "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
-    for pr in map(json.loads, out.splitlines()):
+    for pr in (json.loads(l) for l in out.split("\n") if l.strip()):
         commit = pr["commits"]["nodes"][0]["commit"]
         yield pr, commit, (commit["status"] or {}).get("context") or {}
 
@@ -341,7 +415,7 @@ def changed(hours=3):
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     verdicts = {}  # head commit -> (time, whether it approves) of each verdict
     for c in lines(f"repos/{REPO}/issues/comments?since={since}&per_page=100"):
-        for mark in MARK.findall(c.get("body") or ""):
+        for mark in contributors.marked(MARK, c.get("body") or ""):
             for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
                 approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
                 verdicts.setdefault(head, []).append((c["updated_at"], approves))

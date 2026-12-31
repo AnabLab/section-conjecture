@@ -31,23 +31,28 @@ def gh(*args):
 
 
 def lines(path):
-    return [json.loads(l) for l in gh("api", "--paginate", path, "--jq", ".[]").splitlines()
+    return [json.loads(l) for l in gh("api", "--paginate", path, "--jq", ".[]").split("\n")
             if l.strip()]
 
 
 def heads(regex, body):
+    """The commits that the markers in a comment name. One that can't be read names none."""
     out = []
-    for m in regex.finditer(body or ""):
+    for text in contributors.marked(regex, body or ""):
         try:
-            out.append(json.loads(m.group(1)).get("head"))
-        except json.JSONDecodeError:
+            out.append(json.loads(text).get("head"))
+        except Exception:
             pass
     return out
 
 
+def writer(comment):
+    return (comment["user"] or {"login": "ghost"})["login"].lower()
+
+
 def may_hold(comment, author):
     """Only trusted reviewers can hold a pull request, not its author."""
-    who = comment["user"]["login"].lower()
+    who = writer(comment)
     return who != author and contributors.trusted(who, comment.get("author_association") or "")
 
 
@@ -70,12 +75,12 @@ def main():
             continue
         skip = False
         for c in lines(f"repos/{REPO}/issues/{pr['number']}/comments?per_page=100"):
-            who = c["user"]["login"].lower()
+            who = writer(c)
             when = dt.datetime.fromisoformat(c["created_at"].replace("Z", "+00:00"))
             if who == me and head in heads(VERDICT, c["body"]):
                 skip = True
-            if who != me and now - when < HOLD and head in heads(REVIEWING, c["body"]) \
-                    and may_hold(c, pr["user"]["login"].lower()):
+            if who != me and now - when < HOLD and "sc-reviewing:v1" in (c["body"] or "") \
+                    and may_hold(c, pr["user"]["login"].lower()) and head in heads(REVIEWING, c["body"]):
                 skip = True
         if not skip:
             print(f"#{pr['number']}\t{pr['user']['login']}\t{pr['title']}\t{pr['html_url']}")

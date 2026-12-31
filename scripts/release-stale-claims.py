@@ -55,7 +55,7 @@ def stale(n, login, claimed_at, prs, now):
     return None
 
 
-CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
+CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d{1,9})\b", re.I)
 
 
 def unclaimed(prs, tasks, trusted, now):

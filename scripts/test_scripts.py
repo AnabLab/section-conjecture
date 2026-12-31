@@ -5,11 +5,13 @@ import contextlib
 import datetime as dt
 import importlib.util
 import io
+import itertools
 import json
 import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -32,10 +34,20 @@ claim, classify, compare, enqueue, extra, project_cache, queue_cache, stale, syn
     load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate, contributors = enqueue.gate, claim.contributors
+check_sources = gate.check_sources
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+review_queue = load("review-queue")
 first = load("first-file")
+
+
+# What a marker or a number in somebody's text can contain.
+UNREADABLE = ['{"verdict": "approve", "rubrics": [1]}', '{"verdict": "approve", "rubrics": "green"}',
+              '{"verdict": "block", "head": ["a"]}', '{"verdict": "block", "head": 7}', '{"verdict": }',
+              '{"verdict": 7}', '{"verdict": "block", "n": ' + "9" * 5000 + "}",
+              # How deep a list may be depends on the version of Python.
+              '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
 
 
 def import_header(*names):
@@ -716,6 +728,28 @@ class Claim(unittest.TestCase):
 
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
+
+    def test_long_numbers_and_answers(self):
+        big = "9" * 5000
+        self.assertEqual(claim.numbers(["#7", "8", "x", big, "#" + "0" * 5000 + "12", "#0"]), [7, 8, 9999999999, 12, 0])
+        self.say(1, "ann", "/claim")
+        self.assertEqual(self.say(1, "ann", f"/release #{big}"), "#9999999999: you don't hold it.")
+        self.assertEqual(self.held("ann"), [1])
+        self.assertIn("Claimed by bob: #2", self.say(2, "bob", f"/claim #{big}"))
+        user = {"login": "app[bot]", "type": "Bot"}
+        first = {"id": 5, "issue_url": "x/1", "html_url": "x", "author_association": "NONE", "body": "/release",
+                 "user": {"login": "eve", "type": "User"}}
+        other = dict(first, id=6, body=f"<!-- answers {big} -->", user=user)
+        self.assertEqual([c["id"] for _, c in claim.waiting([first, other])], [5])
+        self.assertEqual(claim.waiting([first, other, dict(other, id=7, body="<!-- answers 5 -->")]), [])
+        asked = json.dumps(dict(first, body="/release " + "#1 " * 20000)) + "\n"
+        real, posted = claim.gh, []
+        with mock.patch.object(claim, "gh", lambda *a: asked if "--paginate" in a else
+                               posted.append(a[-1]) if a[:2] == ("issue", "comment") else real(*a)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(claim.main(), 0)
+        self.assertLess(len(posted[0]), 65536)
+        self.assertTrue(posted[0].endswith("<!-- answers 5 -->"))
 
     def test_waiting(self):
         def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
@@ -1845,14 +1879,14 @@ class Gate(unittest.TestCase):
                     "files": [{"filename": f} for f in self.files]}[part]
 
         def gh(*a, check=True):
-            if "/compare/" in a[-1]:
-                return None
             if "check-runs" in a[1]:
                 return json.dumps({"check_runs": self.runs})
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
+        self.roles = {"ann": "trusted", "bob": "trusted", "own": "maintainer"}
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
-                  mock.patch.object(contributors, "trusted", lambda l: l in ("ann", "bob", "own")),
+                  mock.patch.object(gate, "diff_of", return_value=None),
+                  mock.patch.object(contributors, "role", lambda l, association=None: self.roles.get(l, "other")),
                   mock.patch.object(contributors, "code_owners", lambda: [("/scripts/", {"own"})]),
                   mock.patch.dict(gate._change, clear=True),
                   mock.patch.object(gate, "meta_code", lambda number, head: False)):
@@ -1902,8 +1936,9 @@ class Gate(unittest.TestCase):
     def test_meta_code_needs_a_review(self):
         with mock.patch.object(gate, "proof_only", return_value="r"):
             self.assertEqual(self.state(), "success")
-            with mock.patch.object(gate, "meta_code", lambda number, head: True):
-                self.assertEqual(self.state(), "pending")
+            with mock.patch.object(gate, "meta_code", lambda number, head: '"macro" in A.lean'):
+                self.assertEqual(gate.gate(1)[1:3], (
+                    "pending", 'awaiting a review: may run code while compiling ("macro" in A.lean)'))
                 self.verdict("bob", "approve")
                 self.assertEqual(self.state(), "success")
 
@@ -1918,6 +1953,26 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_unreadable_verdict(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "approve")
+        for login, notes in (("eve", 0), ("own", 1), (None, 0)):
+            for text in UNREADABLE:
+                self.comments[1:] = [{"user": login and {"login": login}, "updated_at": "2", "html_url": "the-comment",
+                                      "body": f"<!-- sc-review:v1 {text} -->"}]
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(self.state(), "success", (login, text[:50]))
+                self.assertEqual(err.getvalue().count("\n"), notes)
+                self.assertEqual(err.getvalue().count("the-comment: can't read this verdict"), notes)
+                self.assertNotIn(text[:12], err.getvalue())
+        # Another marker in the same comment counts, and only that of a trusted reviewer.
+        self.verdict("own", "request_changes", "2")
+        self.comments[1]["body"] += self.comments.pop()["body"]
+        for login, state in (("eve", "success"), ("own", "failure")):
+            self.comments[1]["user"] = {"login": login}
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(self.state(), state)
 
     def test_author_verdicts_are_ignored(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -1947,14 +2002,36 @@ class Gate(unittest.TestCase):
                 "diff --git a/A.lean b/A.lean", f"index {index}", "--- a/A.lean", "+++ b/A.lean",
                 f"@@ -{at},3 +{at},4 @@{before}", before, "+import New", " ", " /-! doc -/",
                 f"@@ -9{at},2 +9{at},3 @@ theorem a", " theorem a", f"+{text}", after])
-        old = gate.change(diff(1, " import A", "  simp"))
+
+        def change(text):
+            return gate.change(text.split("\n"))
+        old = change(diff(1, " import A", "  simp"))
         # A merge of main moves lines and adds other imports.
-        self.assertEqual(old, gate.change(diff(2, " import B", "  simp", index="3..4")))
+        self.assertEqual(old, change(diff(2, " import B", "  simp", index="3..4")))
         # The change itself, its surroundings and its imports count.
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  sorry")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp", " theorem c")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("import New", "import X")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  sorry")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp", " theorem c")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("import New", "import X")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+
+    def test_change_of_a_binary_file(self):
+        def change(blobs):
+            return gate.change(["diff --git a/a.png b/a.png", f"index {blobs} 100644",
+                                "Binary files a/a.png and b/a.png differ"])
+        self.assertEqual(change("1..2"), change("1..2"))
+        self.assertNotEqual(change("1..2"), change("1..3"))
+
+    def test_no_verdict_without_the_comparison(self):
+        """If GitHub doesn't answer, an objection to an earlier commit neither holds nor is out of date."""
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "request_changes", head="b" * 40)
+        self.verdict("own", "approve", "2")
+        self.assertEqual(self.state(), "success")  # GitHub knows no such commit
+        gate._change.clear()
+        with mock.patch.object(gate, "diff_of", side_effect=RuntimeError("gh: Bad Gateway (HTTP 502)")):
+            self.assertRaises(RuntimeError, self.state)
+        with mock.patch.object(gate, "diff_of", return_value=["+x"]):  # nothing of the failure is remembered
+            self.assertEqual(self.state(), "failure")
 
     def test_verdict_survives_merge_of_main(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -2056,6 +2133,8 @@ class Gate(unittest.TestCase):
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
                              "submitted_at": "1", "html_url": "v"})
         self.assertEqual(self.state(), "success")
+        self.roles["own"] = "trusted"  # without write access
+        self.assertEqual(gate.gate(1)[1:3], ("pending", "needs a code owner's approval (scripts/check.sh)"))
 
     def test_upkeep(self):
         self.author, self.files = "own", ["scripts/check.sh", "README.md"]
@@ -3649,8 +3728,25 @@ class Contributors(unittest.TestCase):
         self.access["own"] = "read"
         contributors._github.clear()
         self.assertEqual([contributors.role("own"), contributors.role("own", "NONE")], ["other", "maintainer"])
+
+    def test_unanswered_access(self):
+        """Only GitHub's answer that somebody has no access counts, and it comes at once."""
+        self.access = {"new": RuntimeError("gh: Must have push access to view collaborator permission. (HTTP 403)"),
+                       "gone": None}
+        self.assertEqual([contributors.can_write(l) for l in ("new", "gone")], [False, False])
+        self.assertEqual(len(self.calls), 2)
         self.access["late"] = RuntimeError("gh: API rate limit exceeded for user ID 1. (HTTP 403)")
-        self.assertRaises(RuntimeError, contributors.role, "late")
+        with self.assertRaises(RuntimeError) as caught:
+            contributors.role("late")
+        self.assertNotIsInstance(caught.exception, contributors.Unanswered)  # it concerns everybody
+        self.assertEqual(len([c for c in self.calls if "late" in c[1]]), 1)
+        for error in ("You have exceeded a secondary rate limit. Please wait a few minutes. (HTTP 403)",
+                      "You have triggered an abuse detection mechanism. (HTTP 403)", "Bad Gateway (HTTP 502)"):
+            self.access["own"] = RuntimeError(f"gh: {error}")
+            self.assertRaises(contributors.Unanswered, contributors.role, "own")
+            self.assertNotIn(("write", "own"), contributors._github)
+        self.access["own"] = "write"
+        self.assertEqual(contributors.role("own"), "maintainer")
 
     def test_account_ids(self):
         self.assertEqual(contributors.role("bob"), "trusted")
@@ -3682,6 +3778,11 @@ class Contributors(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             claimed = stale.unclaimed(prs, tasks, lambda l: contributors.trusted(l, ""), now)
         self.assertEqual(claimed, [(8, "bob")])
+        prs[0]["body"] = f"closes #{'9' * 5000}, closes #7"
+        prs[0]["author"] = {"login": "bob"}
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
+        prs[0].update(body=f"closes #{'0' * 8}71", author={"login": "ann"})  # not #7
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
         self.assertIn("#7: can't check the account of eve now", out.getvalue())
         self.ids["eve"] = ""
         self.assertRaises(contributors.Unanswered, contributors.role, "eve")
@@ -3773,7 +3874,7 @@ class Policy(unittest.TestCase):
         self.assertIn(("/scripts/", {"adamtopaz"}), contributors.code_owners())
 
     def test_review_announcement(self):
-        may_hold = load("review-queue").may_hold
+        may_hold = review_queue.may_hold
         with mock.patch.object(contributors, "_cache", [{"bob": None}]):
             for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
                                               ("eve", "MEMBER", True), ("adamtopaz", "NONE", True)):
@@ -4044,20 +4145,468 @@ exit "$c"
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
+@contextlib.contextmanager
+def answers(out=b"", error="", failures=9):
+    """A `gh` that prints this, or fails with this error the first times. Nobody waits for the next attempt."""
+    done = subprocess.CompletedProcess([], 0, out, b"")
+    failed = [subprocess.CompletedProcess([], 1, b"", error.encode())] * (failures if error else 0)
+    with mock.patch.object(subprocess, "run", side_effect=itertools.chain(failed, itertools.repeat(done))) as run, \
+            mock.patch.object(gate.time, "sleep"):
+        yield run
+
+
+@contextlib.contextmanager
+def time_limit(seconds):
+    """An error if this takes longer. Python looks for signals while it searches for a pattern."""
+    def stop(*args):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
+
+class ReadGitHub(unittest.TestCase):
+    ODD = "\x85 \u2028 \u2029"
+
+    def test_diff(self):
+        with answers(b"+a\r-- b\n+c\x0c\xc2\x85 \xe2\x80\xa8\r\n+\xff\n"):
+            self.assertEqual(gate.diff_of("x"), ["+a\r-- b", "+c\x0c\x85 \u2028\r", "+\udcff"])
+        with answers():
+            self.assertEqual(gate.diff_of("x"), [])
+        for error in ("Not Found (HTTP 404)", "Sorry, the diff exceeded the maximum number of lines (HTTP 406)"):
+            with answers(error=f"gh: {error}") as run:
+                self.assertIsNone(gate.diff_of("x"))
+                self.assertEqual(run.call_count, 1)
+        for error, attempts in (("Bad Gateway (HTTP 502)", 3), ("You have exceeded a secondary rate limit (HTTP 403)", 3),
+                                ("reset", 3), ("API rate limit exceeded (HTTP 403)", 1)):
+            with answers(error=f"gh: {error}") as run:
+                self.assertRaises(RuntimeError, gate.diff_of, "x")
+                self.assertEqual(run.call_count, attempts)
+        with answers(b"+a\n", "gh: Bad Gateway (HTTP 502)", failures=2):
+            self.assertEqual(gate.diff_of("x"), ["+a"])
+
+    def test_change_sees_whole_lines(self):
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            seen = []
+            for text in (" import A", " import B"):
+                diff = f"diff --git a/A.lean b/A.lean\n@@ -1 +1,2 @@\n theorem a\n+-- {c}{text}\n"
+                with answers(diff.encode()):
+                    seen.append(gate.change(gate.diff_of("x")))
+            self.assertNotEqual(*seen, ascii(c))
+
+    def test_one_json_value_per_line(self):
+        """`gh --jq` prints characters such as U+0085 inside a value as they are."""
+        def printed(value):
+            return json.dumps({**value, "body": self.ODD}, ensure_ascii=False) + "\n"
+        value = json.loads(printed({"id": 1}))
+        out = printed({"id": 1}) * 2
+        for module, read in ((gate, lambda: gate.lines("x")), (review_queue, lambda: review_queue.lines("x")),
+                             (claim, lambda: claim.events_of(1))):
+            with mock.patch.object(module, "gh", return_value=out):
+                self.assertEqual(read(), [value] * 2, module.__name__)
+        seen = []
+        with mock.patch.object(claim, "gh", return_value=out), \
+                mock.patch.object(claim, "waiting", side_effect=lambda comments: seen.extend(comments) or []):
+            claim.main()
+            self.assertEqual(seen, [value] * 2)
+        with mock.patch.object(work, "gh", return_value=out), \
+                mock.patch.object(work, "plan", return_value=({}, [])) as plan:
+            work.main()
+            plan.assert_called_once_with([value] * 2)
+        with mock.patch.object(ci_deps, "run", side_effect=['{"id": 1}', out]):
+            self.assertEqual(ci_deps.assets(), [value] * 2)
+        commit = {"status": None}
+        with mock.patch.object(gate, "gh", return_value=printed({"commits": {"nodes": [{"commit": commit}]}})):
+            self.assertEqual([c for _, c, _ in gate.open_pulls()], [commit])
+
+
+class ReviewQueue(unittest.TestCase):
+    HEAD = "a" * 40
+
+    def listed(self, *comments):
+        """Is a pull request that waits for a review offered, with these comments [(login, text of the marker)]?"""
+        def lines(path):
+            if "/pulls?" in path:
+                return [{"number": 1, "draft": False, "created_at": "1", "title": "t", "html_url": "u",
+                         "user": {"login": "ann"}, "head": {"sha": self.HEAD}}]
+            return [{"user": login and {"login": login}, "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                     "body": f"<!-- sc-reviewing:v1 {text} -->"} for login, text in comments]
+
+        def gh(*args):
+            return "me\n" if args[1] == "user" else json.dumps(
+                {"statuses": [], "check_runs": [{"name": "build", "conclusion": "success"}]})
+        with mock.patch.object(review_queue, "lines", lines), mock.patch.object(review_queue, "gh", gh), \
+                mock.patch.object(contributors, "trusted", lambda l, a=None: l == "bob"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            review_queue.main()
+        return bool(out.getvalue())
+
+    def test_announcements(self):
+        mine = json.dumps({"head": self.HEAD})
+        self.assertTrue(self.listed())
+        self.assertFalse(self.listed(("bob", mine)))
+        self.assertTrue(self.listed(("eve", mine), (None, mine)))
+        for text in UNREADABLE:
+            self.assertTrue(self.listed(("eve", text), ("bob", text), ("me", text)), text[:50])
+            self.assertFalse(self.listed(("eve", text), ("bob", text), ("bob", mine)), text[:50])
+
+    def test_the_writer_comes_first(self):
+        with mock.patch.object(review_queue, "heads", side_effect=AssertionError):
+            self.assertTrue(self.listed(("eve", "{}")))
+
+
 class MetaCode(unittest.TestCase):
+    """What the review gate finds in a diff, and what check-sources.sh rejects in a file."""
+    HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"
+
     def found(self, diff):
-        with mock.patch.object(gate, "gh", return_value=diff), mock.patch.dict(gate._meta, clear=True):
+        with answers(diff.encode()), mock.patch.dict(gate._meta, clear=True):
             return gate.meta_code(1, "h")
 
     def test_lines(self):
-        head = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n"
+        head = self.HEAD
         self.assertFalse(self.found(head + "+theorem t : 1 = 1 := by simp\n+-- the integral prefix\n+local notation \"K\" => Nat\n"))
         for line in ["set_option autoImplicit false in macro \"x\" : term => `(0)", "#eval 1",
                      "  run_cmd pure ()", "import Lean", "@[extern \"f\"] opaque f : Nat",
                      "example : 2 < 3 := by native_decide", "open Lean.Elab in def x := 1"]:
             self.assertTrue(self.found(head + "+" + line + "\n"), line)
-        self.assertFalse(self.found("--- a/x.md\n+++ b/x.md\n+macro\n" + head + "-#eval 1\n+rfl\n"))
-        self.assertTrue(self.found(None))
+        text = "diff --git a/x.md b/x.md\n--- a/x.md\n+++ b/x.md\n@@ -1 +1,2 @@\n+macro\n"
+        self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
+        self.assertFalse(self.found(head + "+rfl\n" + text))
+
+    def check(self, gate, rejected, texts):
+        for text in texts:
+            self.assertEqual(bool(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n")))), gate, text)
+            self.assertEqual(bool(check_sources.findings(text + "\n")), rejected, text)
+
+    def assert_rejected(self, *texts):
+        self.check(True, True, texts)
+
+    def assert_review(self, *texts):
+        """It can be harmless, so it isn't rejected and only needs a review."""
+        self.check(True, False, texts)
+
+    def assert_plain(self, *texts):
+        self.check(False, False, texts)
+
+    def test_names_of_lean(self):
+        self.assert_review(
+            "import Lean", " import Lean", "public import Lean", "meta import Lean.Util",
+            "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean", "import «Lean»",
+            "import /- a -/ Lean", "import\nLean", "import all -- a\n  Lean", "open Lean",
+            "open Lean Elab Command in", "open Nat Lean.Elab", "open scoped Lean", "open Nat\n\n\n\n\n  Lean Meta",
+            "namespace Lean", "namespace\nLean.Elab", "open Lean (Expr)", "open _root_.Lean renaming Expr → E",
+            "def f : Lean.Expr := .bvar 0", "variable (e : «Lean».Expr)",
+            "def f : Mathlib.Meta.NormNum.NormNumExt where", "def f : Aesop.RuleTac := g",
+            "def f := «Mathlib».«Tactic».g", "def f : IO Unit := g")
+        self.assert_rejected(
+            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()", "def f := IO.g", "def f := «IO».g",
+            "open IO", "open Nat IO in", "open scoped IO", "open É\n  /- a -/ IO", "namespace IO", "export IO (g)")
+        self.assert_plain(
+            "import Mathlib.Tactic.Ring", "public import SectionConjecture.LeanStep",
+            "theorem clean : True := trivial", "import LeanSearchClient.Basic", "import all Mathlib.Order",
+            "open Nat Function in", "have := h.isIO_iff")
+
+    def test_attributes(self):
+        # A selection of those that Lean and Mathlib register.
+        for name in ("term_elab x", "tactic x", "command_elab x", "macro x", "init", "init x", "builtin_init",
+                     "builtin_term_elab x", "builtin_tactic x", "term_parser", "command_parser high",
+                     "tactic_parser", "builtin_term_parser", "simproc", "simproc_decl", "sevalproc", "env_linter",
+                     "tacticAnalysis x", "norm_num _ + _", "positivity _ * _", "delab app.x", "app_delab X",
+                     "app_unexpander X", "category_parenthesizer x", "combinator_formatter x", "quot_precheck x",
+                     "widget_module", "server_rpc_method", "command_code_action", "extern \"f\"", "implemented_by f",
+                     "aesop safe (tactic := f)", "«term_elab» x",
+                     "incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp"):
+            only_review = name in ("incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp")
+            (self.assert_review if only_review else self.assert_rejected)(
+                f"@[{name}] def f := g", f"@[simp, {name}]", f"@[{name}, simp]", f"@[local {name}]",
+                f"@[scoped {name}] def f := g", f"attribute [{name}] f", f"attribute [local {name}] f in",
+                f"attribute [simp, scoped {name}] f", f"@[reassoc (attr := {name})]", f"@[simp] @[{name}] def f := g",
+                f"@[to_additive (attr := simp, {name}) f]", f"@[simp,\n  {name}] def f := g", f"@[\n{name}] def f := g",
+                f"attribute\n  [{name}] f", f"attribute [\n{name}] f", f"@[simp --]\n, {name}] def f := g",
+                f"@[simps (a := '\"'), {name}, simps (a := '\"')]", f"@[deprecated \"\", {name}] def f",
+                f"@[stacks 09HI \"]\", {name}] def f := g", f"@[to_additive «]», {name}] def f := g",
+                f"@[simps (a := ')'), {name}] def f := g", f"@[simp ']', {name}] def f := g",
+                f"@[/- a -/ {name}] def f := g", f"@[simp /- ] -/, {name}] def f := g")
+        self.assert_plain(
+            "@[simp]", "@[simp, reassoc (attr := simp)]", "@[simps! apply, ext]", "@[ext high] structure A where",
+            "@[simp (high + 1)]", "attribute [local instance 1001] f", "attribute [-instance] f",
+            "attribute [local simp ←] f in", "@[fun_prop, continuity]",
+            "@[reassoc (attr := simp, grind =), local simp] theorem", "@[to_additive (attr := simp) f] theorem",
+            "attribute[instance] f", "instance (priority := low) : A := B", "@[stacks 09HI] theorem",
+            "@[to_additive f''] theorem", "@[simp] attribute [local instance] f in", "/-- The attribute `simp`. -/")
+
+    def test_commands_and_options(self):
+        self.assert_review("register_simp_attr f", "register_option a.b : Bool := {", "add_aesop_rules safe f",
+                           "  simp (config\n    := f)", "  simp (discharger := f)", "binder_predicate x \" ~ \" y:term => f",
+                           "  linarith (oracle := .fourierMotzkin)", "  linarith (config := {splitNe := true})",
+                           "  linarith [f.oracle]")
+        self.assert_rejected(
+            "simproc_decl f (_ + _) := fun e => g", "dsimproc f (_) := g", "builtin_initialize f", "initialize",
+            "declare_config_elab f G", "declare_syntax_cat x", "run_io f", "add_aesop_rules safe\n  tactic f",
+            "  aesop (add safe tactic f)", "  aesop? (add norm f) (add\n    safe (tactic := f))",
+            "example := by decide +native", "  decide +kernel +native; simp", "  decide (native := true)",
+            "  decide (config := { native := true })", "  decide (config\n    := f)",
+            "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f", "  conv => run_conv f",
+            "set_library_suggestions f", "example : A := by_elabq f", "  run_tacq g => f", "  decide +«native» +kernel",
+            "  decide («native» := true)", "  decide (native /- a -/ := true)", "  linarith (config -- a\n    := c)",
+            "  solve_by_elim (discharge := f)", "  apply_rules { proc := f } [g]", "set_option sat.solver \"f\" in",
+            "  linarith (oracle := f)", "  nlinarith [g (a := b), h] (config := f)", "  linarith (config := { f with a := b })",
+            "  linarith! only [g]\n    (preprocessors := f)", "  apply_assumption (config := { a := b, .. })",
+            "set_option debug.skipKernelTC true in",
+            "-- implemented_by", "set_option «sat».solver \"f\" in", "set_option sat /- a -/ .solver \"f\"", "decide +kernel (config := {native := g})",
+            "example := Lean.ofReduceBool f", "example := Lean.reduceNat f", "simproc_pattern% f => g",
+            "macro_rules | `(f) => g", "private unsafe def f := g", "  1macro x:term \" ~ \" y:term : term => f",
+            "open A in elab (name := f) (priority := low + 1)\n  \"x\" y:term : term <= T =>\n  f",
+            "open A in macro:50 /- a -/ x:term:51 -- => b\n  \"=>\" : term => f", "scoped[A] macro \"x\" : term => f",
+            "open A in syntax (name := f) \"x\" term,* : tactic", "open A in syntax term \"~\" term : term",
+            "def f := unsafeCast g", "open A in unsafe abbrev f := g", "open A in private unsafe\n  instance : A := B")
+        self.assert_plain(
+            "  have h := G.native", "  exact (A.digits l).config hw", "  decide +revert",
+            "initialize_simps_projections A", "theorem macroscopic : f #s = 0",
+            "theorem run_time (elaborate : A) : first_register_extension A", "-- a syntactic condition",
+            "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.",
+            "  have eq : A.b = G.nat := by decide", "  aesop (add safe apply f)", "set_option maxHeartbeats 400000 in")
+
+    def test_programs_network_and_files(self):
+        self.assert_rejected(
+            "#leansearch \"f.\"", "example : A := #leansearch \"f.\"", "  #statesearch", "example := by #search \"f.\"", "#search",
+            "#loogle f, _ * _", "def f := 1#loogle g", "  exact #loogle \u22a2 g", "#clear_deprecations \"a\" \"b\" really",
+            "  bv_decide", "  bv_decide? (timeout := 1)", "  bv_check \"f\"", "  simp; bv_decide +a", "def f := do idbg g",
+            "set_option trace.profiler.serve true", "set_option trace.«profiler».«serve» true in",
+            "set_option trace.profiler.output \"f\"", "set_option aesop.stats.file \"f\" in", "set_option aesop.«stats».file \"f\"")
+        self.assert_plain("set_option trace.profiler true in", "theorem f : #s = g.search", "-- We search for #1.", "  bv_omega",
+                          "set_option aesop.collectStats true in", "-- the stats of a file")
+        for line in ("#search", "  bv_decide", "set_option trace.profiler.serve true", "set_option aesop.stats.file \"f\""):
+            self.assertEqual(messages(line), {1: check_sources.STARTS})
+
+    def test_where_words_begin(self):
+        """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
+        for before in ("1", "0b1", "0xA", "1.5", "R\u02e3", "C\u1d52\u1d56", "\U0001d7da", "f \U0001d7d9", "\u2080", ")", "\""):
+            self.assert_rejected(*(f"def x := {before}{command}" for command in (
+                "run_cmd f", "macro \"a\" : term => f", "elab \"x\" : term => f", "elab_rules : term", "initialize f",
+                "syntax \"x\" : term", "simproc f (_) := g", "attribute [init] f", "attribute\n  [init] f",
+                "IO.f", "declare_config_elab f G", "unsafe def f", "eval% f")))
+            self.assert_review(*(f"def x := {before}{command}" for command in ("Lean.f", "Mathlib.Tactic.f", "register_option f")))
+        self.assert_rejected("run_cmd\U0001d7daf", "#evalf", "eval%f")
+        self.assert_review("def f : \U0001d7daLean.Expr", "import\u00a0Lean", "Lean\u1d52\u1d56")
+
+    def test_what_was_found(self):
+        lines = "+rfl\n+  1run_cmd  f\n+macro\n"
+        self.assertEqual(self.found(self.HEAD + lines), '"run_cmd" in A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "S/B/A.lean") + "+  (native  :=\ttrue)\n"), '"native :=" in S/B/A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "SectionConjecture/B/A.lean") + "+attribute  [init] f\n"),
+                         '"attribute [" in B/A.lean')
+        self.assertIsNone(self.found(self.HEAD + "+rfl\n"))
+
+    def test_long_lines(self):
+        """No pattern takes long for a line that almost matches, whoever writes it."""
+        for start in ("", "-- @[", "attribute [", "@[simp (attr := ", "@[simp, "):
+            for part in ("simp, ", "simp,  ", " ", "- ", "local ", "simp (attr := simp), ", "(attr := simp, ", "simp (", "@[simp, ",
+                         "attribute ", "native ", "declare_", "_", "a", "simproc", "'", "\u00e9", "Mathlib.", "run_", "\u00ab"):
+                line = start + part * (30000 // len(part))
+                with self.subTest(line=line[:40]), time_limit(5):
+                    gate.is_meta(line + " x]")
+                    gate.is_meta(line)
+
+    def test_text_that_looks_like_a_header(self):
+        for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
+            self.assertTrue(self.found(f"{self.HEAD}+{line}\n+#eval 1\n"), ascii(line))
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            self.assertTrue(self.found(f"{self.HEAD}+/- {c} -/ run_cmd pure ()\n"), ascii(c))
+
+    def test_files(self):
+        for path in ('"b/\\303\\251.lean"', "b/a b.lean"):  # git's spelling of unusual names
+            tab = "\t" if " " in path else ""
+            head = f"diff --git a/x {path}\nnew file mode 100644\n--- /dev/null\n+++ {path}{tab}\n@@ -0,0 +1 @@\n"
+            self.assertTrue(self.found(head + "+#eval 1\n"), path)
+            self.assertFalse(self.found(head + "+rfl\n"), path)
+        # Lean files whose contents the diff doesn't show.
+        for f, found in (("A.lean", "A.lean isn't shown"), ("a.png", None)):
+            self.assertEqual(self.found(f"diff --git a/{f} b/{f}\nindex 1..2 100644\n"
+                                        f"Binary files a/{f} and b/{f} differ\n"), found)
+        for old, found in (("x.md", "A.lean isn't shown"), ("B.lean", None)):
+            self.assertEqual(self.found(f"diff --git a/{old} b/A.lean\nsimilarity index 100%\nrename from {old}\n"
+                                        "rename to A.lean\n"), found)
+
+    def test_unreadable(self):
+        with answers(error="gh: Sorry, the diff exceeded the maximum number of files (300). (HTTP 406)"), \
+                mock.patch.dict(gate._meta, clear=True):
+            self.assertTrue(gate.meta_code(1, "h"))
+        self.assertTrue(self.found(""))  # there are changed files, so an empty diff can't be right
+
+
+def messages(text):
+    return {number: message for number, (message, what) in check_sources.findings(text).items()}
+
+
+class CheckSources(unittest.TestCase):
+    """More about check-sources.sh, for whole files. See also `MetaCode`."""
+
+    def test_prose(self):
+        for text in ("/-- The macro scale of `f`: a syntax tree. -/\ntheorem t : (fun x : A => x) = id := rfl\n",
+                     "-- by the axiom of choice, and a macro \"small\" step\nmatch x with\n| .a => b\n",
+                     "/-! An unsafe section: the uniform syntax bound, \"x\". It is native := fast. -/\n",
+                     "/-- An attribute (see [A, tactic]), as `@[simp`, and an open set IOU -/\n",
+                     "@[to_additive /-- The first, norm_num, positivity ] or\n  tactic -/]\ntheorem f := g\n",
+                     "@[simp, deprecated \"norm_num, positivity\"\n  (since := \"a\")]\ntheorem f' := h' ∘ «a b»\n",
+                     "attribute [-norm_num] f\n", "attribute [simp] [norm_num, positivity]\n", "theorem uninitialized (hg : g.native = f) : A\n",
+                     "/-- The proof is\naxiom-clean, by the\n  axiom, or an\naxiom). See\nunsafe-free. -/\ntheorem f := g\n",
+                     "-- the macro scale\nlocal notation3:50 a:51 \" ~ \" b:c => f a b\n", "macroscopic\nelaborate\nsyntaxes\n",
+                     "-- the macro scale\nscoped notation:50 a \" ~ \" b:c => f a b\n", "-- a macro\n  | 0 =>.b\n  | (n : A) | n : A => c\n"):
+            self.assertEqual(check_sources.findings(text), {}, text)
+
+    def test_words(self):
+        for word in ("implemented_by", "skipKernelTC", "addDecl", "addDeclWithoutChecking", "the_native_decide_x", "grind_propagator",
+                     "run_elab", "run_meta", "run_tac", "by_elab", "builtin_initialize", "dsimproc_decl", "cbv_simproc",
+                     *(f"#{c}" for c in ("eval", "exit", "guard", "reduce", "synth", "html", "widget", "sample", "test"))):
+            self.assertTrue(check_sources.findings(f"-- a {word} b\n"), word)
+        for line in ("axiom f : A", "private axiom f : A", "@[simp] unsafe f", "axiom\n  f : A", "axiom«f» : A",
+                     "axiom/- a -/f : A", "axiom--\n  f : A", "set_option debug.a true", "set_option\n  debug.a true",
+                     "  foo (native := true)", "@[extern \"f\"] opaque f : A", "@[simp /- extern -/]", "attribute [simps \"extern\"] f"):
+            self.assertEqual(messages(line), {1: check_sources.BYPASS}, line)
+        for line in ("elab", "local macro", "@[simp] scoped syntax", "@[simp \"tactic\"]", "attribute [simp /- init -/] f",
+                     "  solve_by_elim (suspend := f)", "open A in macro (name := open.foo) \"x\" : term => f",
+                     "open A in elab (name := a.end) \"x\" : term => f", "open A in macro (name := by.«a b») \"x\" : term => f"):
+            self.assertEqual(messages(line), {1: check_sources.RUNS}, line)
+
+    def test_names_of_attributes(self):
+        for name in ("doElem_elab", "command_elab", "term_elab", "run_parser_attribute_hooks", "cpass", "frameproc", "sym_discharger",
+                     "doElem_control_info", "grind_tactic", "try_tactic", "try_suggestion", "gcongr_forward", "doc_role",
+                     "deferred_doc_check", "library_suggestions", "missing_docs_handler", "package_code_quality_check",
+                     "expr_presenter", "prime_cert", "program_certificate", "inclusion_ext", "inclusion_op", "hypothesis_ext",
+                     "hypothesis_op", "bareiss_ext", "polynomial_infer_base", "category_parser", "sym_simproc"):
+            self.assertEqual(check_sources.findings(f"@[simp,\n  {name} f] def f := g"), {2: (check_sources.RUNS, name)})
+
+    def test_lines(self):
+        text = "theorem a := b\n\n@[simp, /- x /- ] -/ y -/\n  tactic f]\ndef g := h\n  1run_cmd x\r\naxiom c : d\n"
+        self.assertEqual(check_sources.findings(text), {4: (check_sources.RUNS, "tactic"), 6: (check_sources.RUNS, "1run_cmd"),
+                                                        7: (check_sources.BYPASS, "axiom")})
+        for text, number, what in (
+                ("@[simp, to_additive (attr := simp, /- ] -/\n  norm_num _ + _)] def f := g", 2, "norm_num"),
+                ("@[simps (a := ']'),\n  local positivity _]", 2, "positivity"),
+                ("@[deprecated r\"\\\", norm_num _, foo \"a\"]", 1, "norm_num"),
+                ("@[foo #[a, b], -- ]\n  env_linter]", 2, "env_linter"),
+                ("@[deprecated \"\\\"]\n\", simp\",\n  env_linter]", 3, "env_linter"),
+                ("attribute -- a [b]\n  [local /-\n -/ \n    delab] f", 4, "delab"), ("attribute [simp, «norm_num»] f", 1, "norm_num"),
+                ("@[simp /- extern -/] def f := g", 1, "extern"), ("@[simp] private unsafe\n  def f := g", 1, "unsafe"),
+                ("  aesop (add norm f)\n    (add safe /- a -/ (\n    tactic f))", 1, "add norm f) (add safe ( tactic"),
+                ("  linarith (config := {}) [f,\n    g] (preprocessors := h)", 2, "preprocessors :="),
+                ("open A in\nopen B\n  «IO»", 2, "open B IO"), ("def f := «IO».g", 1, "IO."),
+                ("open IO" + "A" * 80 + " IO", 1, "open IO" + "A" * 53), ("set_option /- a -/\n  debug.b true", 1, "set_option debug."),
+                ("theorem f :=\n  g; elab \"x\" y:term : term => h", 2, "elab \"\" y:term : term =>")):
+            self.assertEqual([(n, w) for n, (m, w) in check_sources.findings("\n" + text).items()], [(number + 1, what)], text)
+
+    def test_long_files(self):
+        for part in ("macro ", "macro a:b ", "syntax \"a\" ", "elab \"a\" : b <= c ", "linarith (a) ", "aesop (add a) ", "@[a] ", "\n",
+                     "unsafe private ", "a := native ", "open IOU ", "1", "decide +a config ", "set_option debug ", "@[local] ",
+                     "@[", "@[a, ", "attribute [a ", "linarith (", "aesop [a ", "export a IOU ", "macro /- ", "@[ /- "):
+            with self.subTest(part=part), time_limit(5):
+                check_sources.findings(part * (60000 // len(part)))
+        self.assertEqual(set(messages("theorem a := b\n" + "@[ " * 20000).values()), {check_sources.UNREAD})
+        self.assertEqual(set(messages("a macro /- " * 5000).values()), {check_sources.UNREAD})
+        for text in ("@[" * 300, "  linarith [f (a := {b}), g]\n" * 20000):
+            self.assertEqual(check_sources.findings(text), {})
+
+    def test_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name, text in (("scripts/check-sources.sh", None), ("scripts/check_sources.py", None),
+                               ("SectionConjecture.lean", "import A\n"), ("SectionConjecture/B/A.lean", "theorem a := b\n"),
+                               ("blueprint/a.md", "#eval\n"), ("SectionConjecture/notes.txt", "#eval\n")):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text or pathlib.Path(HERE, os.path.basename(name)).read_text())
+
+            def run(*args):
+                r = subprocess.run(["bash", str(root / "scripts/check-sources.sh"), *args], cwd="/", capture_output=True, text=True)
+                self.assertNotIn("Traceback", r.stderr)
+                self.notes = r.stderr
+                return r.returncode, r.stdout
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            git = ["git", "-C", tmp]
+            subprocess.run([*git, "add", "."], check=True)
+            self.assertEqual(run(), (0, ""))
+            file = root / "SectionConjecture/B/A.lean"
+            file.write_bytes(b"theorem a := b\n  run_cmd \xff\n@[simp,\n  tactic f] def f := g\n")
+            code, out = run()
+            self.assertEqual(code, 1)
+            self.assertEqual(out.split("\n"), ["SectionConjecture/B/A.lean:2: `run_cmd` in:   run_cmd \\udcff",
+                                               "SectionConjecture/B/A.lean:4: `tactic` in:   tactic f] def f := g",
+                                               f"::error::{check_sources.RUNS}", ""])
+            self.assertEqual(run("SectionConjecture.lean"), (0, ""))
+            self.assertEqual(run(str(root / "SectionConjecture/B")), (1, out.replace("SectionConjecture/B", f"{tmp}/SectionConjecture/B")))
+            file.write_text("theorem a := b\n")
+            # A link to nothing that git doesn't have, as some editors make them.
+            (root / "SectionConjecture/B/.#A.lean").symlink_to("user@host.1")
+            self.assertEqual(run(), (0, ""))
+            self.assertEqual(self.notes, "left out, a link to nothing: SectionConjecture/B/.#A.lean\n")
+            subprocess.run([*git, "add", "SectionConjecture/B/.#A.lean"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/.#A.lean\n::error::{check_sources.MODE}\n"))
+            subprocess.run([*git, "rm", "-qf", "SectionConjecture/B/.#A.lean"], check=True)
+            subprocess.run([*git, "update-index", "--chmod=+x", "blueprint/a.md", "SectionConjecture/B/A.lean", "scripts/check_sources.py"],
+                           check=True)
+            (root / "SectionConjecture/C").symlink_to("../scripts")
+            subprocess.run([*git, "add", "SectionConjecture/C"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/A.lean\nSectionConjecture/C\nblueprint/a.md\n::error::{check_sources.MODE}\n"))
+            self.assertEqual(run("SectionConjecture"), (0, ""))
+
+            def assert_unread(name, *args):
+                code, out = run(*args)
+                self.assertEqual((code, out.count("\n")), (1, 1), out)
+                self.assertTrue(out.startswith(f"::error::can't read {name}: "), out)
+            assert_unread("SectionConjecture/D", "SectionConjecture/D")
+            assert_unread("SectionConjecture/D.lean", "SectionConjecture", "SectionConjecture/D.lean")
+            if os.geteuid():
+                for path, mode, name in ((file, 0, file), (file.parent, 0, file.parent), (file.parent, 0o400, file)):
+                    before = path.stat().st_mode
+                    path.chmod(mode)
+                    try:
+                        assert_unread(name.relative_to(root))
+                    finally:
+                        path.chmod(before)
+            (root / ".git/index").write_text("a")
+            assert_unread("the file modes")
+            self.assertEqual(run("SectionConjecture"), (0, ""))
+            (root / ".git").rename(root / "git")
+            self.assertEqual(run(), (0, ""))
+            self.assertIn("file modes not checked: ", self.notes)
+            (root / "SectionConjecture").rename(root / "D")
+            assert_unread("SectionConjecture")
+
+
+class ForeignText(unittest.TestCase):
+    """Anybody can write a comment or the text of a pull request, up to 65536 characters."""
+
+    def test_time(self):
+        queue, stale, sync = load("review-queue"), load("release-stale-claims"), load("sync-issues")
+        for name, pattern in (("sc-review", gate.MARK), ("sc-review", queue.VERDICT), ("sc-reviewing", queue.REVIEWING)):
+            mark = f"<!-- {name}:v1 "
+            for part in (mark, mark + "{", mark + "{} ", mark + "{}" + " " * 50, mark + "{" + "}" * 20, "} ", "<!-- "):
+                text = part * (65536 // len(part))
+                with self.subTest(text=text[:40]), time_limit(5):
+                    for i in range(20):
+                        self.assertEqual(contributors.marked(pattern, mark + "{" + text + " x-->"), [])
+        for read, parts in ((claim.ANSWER.findall, ["<!-- answers 1"]), (claim.OLD_ANSWER.match, ["a", "#1"]),
+                            (gate.NEEDS_REVIEW.search, ["<!-- sc-needs-review:v1 a -->  ", "<!-- sc-needs-review:v1 a"]),
+                            (stale.CLOSES.findall, ["close ", "closes: ", "fixes #"]), (sync.MARK.search, ["<!-- task: "]),
+                            (lambda text: stale.mentions({"title": "", "body": text}, 5), ["#5a", "/issues/5"])):
+            for part in [*parts, " ", "a", "1"]:
+                with self.subTest(part=part), time_limit(5):
+                    for i in range(20):
+                        read(parts[0] + part * (65536 // len(part)) + "x")
+
+    def test_markers(self):
+        def marks(text):
+            return contributors.marked(gate.MARK, text)
+        self.assertEqual(marks('a <!-- sc-review:v1 {"a": {}} --> b <!--sc-review:v1{"b":\n1}\n--> <!-- sc-review:v1 {} --'),
+                         ['{"a": {}}', '{"b":\n1}'])
+        self.assertEqual(marks("<!-- sc-review:v1 {a <!-- sc-review:v1 {b} --> c -->"), ["{a <!-- sc-review:v1 {b}"])
+        self.assertEqual(marks("{} --> <!-- sc-review:v1 {"), [])
+        self.assertEqual(marks(""), [])
 
 
 if __name__ == "__main__":
