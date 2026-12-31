@@ -78,7 +78,7 @@ def ask(*args, refusal=False):
 
 def marked(pattern, text):
     """The JSON texts in the markers `<!-- name {...} -->` of a comment. `pattern` runs only up to the last
-    end of a marker: anybody can write a comment, and without an end each beginning would cost a search."""
+    end of a marker, so it takes linear time."""
     ends = [m.end() for m in re.finditer(r"\}\s*-->", text)]
     return [m[1] for m in pattern.finditer(text, 0, max(ends, default=0))]
 

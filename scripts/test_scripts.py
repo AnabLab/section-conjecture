@@ -34,6 +34,7 @@ claim, classify, compare, enqueue, extra, project_cache, queue_cache, stale, syn
     load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate, contributors = enqueue.gate, claim.contributors
+check_sources = gate.check_sources
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
@@ -1935,7 +1936,7 @@ class Gate(unittest.TestCase):
             self.assertEqual(self.state(), "success")
             with mock.patch.object(gate, "meta_code", lambda number, head: '"macro" in A.lean'):
                 self.assertEqual(gate.gate(1)[1:3], (
-                    "pending", 'awaiting a review: syntax or code that may run while compiling ("macro" in A.lean)'))
+                    "pending", 'awaiting a review: may run code while compiling ("macro" in A.lean)'))
                 self.verdict("bob", "approve")
                 self.assertEqual(self.state(), "success")
 
@@ -4257,6 +4258,7 @@ class ReviewQueue(unittest.TestCase):
 
 
 class MetaCode(unittest.TestCase):
+    """What the review gate finds in a diff, and what check-sources.sh rejects in a file."""
     HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"
 
     def found(self, diff):
@@ -4274,16 +4276,23 @@ class MetaCode(unittest.TestCase):
         self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
         self.assertFalse(self.found(head + "+rfl\n" + text))
 
-    def assert_meta(self, *texts):
+    def check(self, gate, rejected, texts):
         for text in texts:
-            self.assertTrue(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n"))), text)
+            self.assertEqual(bool(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n")))), gate, text)
+            self.assertEqual(bool(check_sources.findings(text + "\n")), rejected, text)
+
+    def assert_rejected(self, *texts):
+        self.check(True, True, texts)
+
+    def assert_review(self, *texts):
+        """It can be harmless, so it isn't rejected and only needs a review."""
+        self.check(True, False, texts)
 
     def assert_plain(self, *texts):
-        for text in texts:
-            self.assertFalse(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n"))), text)
+        self.check(False, False, texts)
 
     def test_names_of_lean(self):
-        self.assert_meta(
+        self.assert_review(
             "import Lean", " import Lean", "public import Lean", "meta import Lean.Util",
             "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean", "import «Lean»",
             "import /- a -/ Lean", "import\nLean", "import all -- a\n  Lean", "open Lean",
@@ -4291,7 +4300,10 @@ class MetaCode(unittest.TestCase):
             "namespace Lean", "namespace\nLean.Elab", "open Lean (Expr)", "open _root_.Lean renaming Expr → E",
             "def f : Lean.Expr := .bvar 0", "variable (e : «Lean».Expr)",
             "def f : Mathlib.Meta.NormNum.NormNumExt where", "def f : Aesop.RuleTac := g",
-            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()", "def f := «Mathlib».«Tactic».g")
+            "def f := «Mathlib».«Tactic».g", "def f : IO Unit := g")
+        self.assert_rejected(
+            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()", "def f := IO.g", "def f := «IO».g",
+            "open IO", "open Nat IO in", "open scoped IO", "open É\n  /- a -/ IO", "namespace IO", "export IO (g)")
         self.assert_plain(
             "import Mathlib.Tactic.Ring", "public import SectionConjecture.LeanStep",
             "theorem clean : True := trivial", "import LeanSearchClient.Basic", "import all Mathlib.Order",
@@ -4304,9 +4316,11 @@ class MetaCode(unittest.TestCase):
                      "tactic_parser", "builtin_term_parser", "simproc", "simproc_decl", "sevalproc", "env_linter",
                      "tacticAnalysis x", "norm_num _ + _", "positivity _ * _", "delab app.x", "app_delab X",
                      "app_unexpander X", "category_parenthesizer x", "combinator_formatter x", "quot_precheck x",
-                     "incremental", "widget_module", "server_rpc_method", "command_code_action", "csimp",
-                     "extern \"f\"", "export f", "implemented_by f", "aesop safe", "unknown", "simp.x", "Simp"):
-            self.assert_meta(
+                     "widget_module", "server_rpc_method", "command_code_action", "extern \"f\"", "implemented_by f",
+                     "aesop safe (tactic := f)", "«term_elab» x",
+                     "incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp"):
+            only_review = name in ("incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp")
+            (self.assert_review if only_review else self.assert_rejected)(
                 f"@[{name}] def f := g", f"@[simp, {name}]", f"@[{name}, simp]", f"@[local {name}]",
                 f"@[scoped {name}] def f := g", f"attribute [{name}] f", f"attribute [local {name}] f in",
                 f"attribute [simp, scoped {name}] f", f"@[reassoc (attr := {name})]", f"@[simp] @[{name}] def f := g",
@@ -4325,36 +4339,54 @@ class MetaCode(unittest.TestCase):
             "@[to_additive f''] theorem", "@[simp] attribute [local instance] f in", "/-- The attribute `simp`. -/")
 
     def test_commands_and_options(self):
-        self.assert_meta(
+        self.assert_review("register_simp_attr f", "register_option a.b : Bool := {", "add_aesop_rules safe f",
+                           "  simp (config\n    := f)", "  simp (discharger := f)", "binder_predicate x \" ~ \" y:term => f",
+                           "  linarith (oracle := .fourierMotzkin)", "  linarith (config := {splitNe := true})",
+                           "  linarith [f.oracle]")
+        self.assert_rejected(
             "simproc_decl f (_ + _) := fun e => g", "dsimproc f (_) := g", "builtin_initialize f", "initialize",
-            "register_simp_attr f", "register_option a.b : Bool := {", "declare_config_elab f G",
-            "declare_syntax_cat x", "run_io f", "add_aesop_rules safe f", "  aesop (add safe tactic f)",
+            "declare_config_elab f G", "declare_syntax_cat x", "run_io f", "add_aesop_rules safe\n  tactic f",
+            "  aesop (add safe tactic f)", "  aesop? (add norm f) (add\n    safe (tactic := f))",
             "example := by decide +native", "  decide +kernel +native; simp", "  decide (native := true)",
             "  decide (config := { native := true })", "  decide (config\n    := f)",
             "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f", "  conv => run_conv f",
             "set_library_suggestions f", "example : A := by_elabq f", "  run_tacq g => f", "  decide +«native» +kernel",
             "  decide («native» := true)", "  decide (native /- a -/ := true)", "  linarith (config -- a\n    := c)",
-            "  solve_by_elim (discharge := f)", "  apply_rules { proc := f } [g]", "set_option sat.solver \"f\" in")
+            "  solve_by_elim (discharge := f)", "  apply_rules { proc := f } [g]", "set_option sat.solver \"f\" in",
+            "  linarith (oracle := f)", "  nlinarith [g (a := b), h] (config := f)", "  linarith (config := { f with a := b })",
+            "  linarith! only [g]\n    (preprocessors := f)", "  apply_assumption (config := { a := b, .. })",
+            "set_option debug.skipKernelTC true in",
+            "-- implemented_by", "set_option «sat».solver \"f\" in", "set_option sat /- a -/ .solver \"f\"", "decide +kernel (config := {native := g})",
+            "example := Lean.ofReduceBool f", "example := Lean.reduceNat f", "simproc_pattern% f => g",
+            "macro_rules | `(f) => g", "private unsafe def f := g", "  1macro x:term \" ~ \" y:term : term => f",
+            "open A in elab (name := f) (priority := low + 1)\n  \"x\" y:term : term <= T =>\n  f",
+            "open A in macro:50 /- a -/ x:term:51 -- => b\n  \"=>\" : term => f", "scoped[A] macro \"x\" : term => f",
+            "open A in syntax (name := f) \"x\" term,* : tactic", "open A in syntax term \"~\" term : term",
+            "def f := unsafeCast g", "open A in unsafe abbrev f := g", "open A in private unsafe\n  instance : A := B")
         self.assert_plain(
             "  have h := G.native", "  exact (A.digits l).config hw", "  decide +revert",
             "initialize_simps_projections A", "theorem macroscopic : f #s = 0",
             "theorem run_time (elaborate : A) : first_register_extension A", "-- a syntactic condition",
-            "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.")
+            "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.",
+            "  have eq : A.b = G.nat := by decide", "  aesop (add safe apply f)", "set_option maxHeartbeats 400000 in")
 
     def test_where_words_begin(self):
         """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
         for before in ("1", "0b1", "0xA", "1.5", "R\u02e3", "C\u1d52\u1d56", "\U0001d7da", "f \U0001d7d9", "\u2080", ")", "\""):
-            self.assert_meta(*(f"def x := {before}{command}" for command in (
+            self.assert_rejected(*(f"def x := {before}{command}" for command in (
                 "run_cmd f", "macro \"a\" : term => f", "elab \"x\" : term => f", "elab_rules : term", "initialize f",
-                "syntax \"x\" : term", "simproc f (_) := g", "attribute [init] f", "attribute\n  [init] f", "Lean.f",
-                "Mathlib.Tactic.f", "IO.f", "declare_config_elab f G", "register_option f", "unsafe def f", "eval% f")))
-        self.assert_meta("run_cmd\U0001d7daf", "def f : \U0001d7daLean.Expr", "#evalf", "eval%f", "import\u00a0Lean", "Lean\u1d52\u1d56")
+                "syntax \"x\" : term", "simproc f (_) := g", "attribute [init] f", "attribute\n  [init] f",
+                "IO.f", "declare_config_elab f G", "unsafe def f", "eval% f")))
+            self.assert_review(*(f"def x := {before}{command}" for command in ("Lean.f", "Mathlib.Tactic.f", "register_option f")))
+        self.assert_rejected("run_cmd\U0001d7daf", "#evalf", "eval%f")
+        self.assert_review("def f : \U0001d7daLean.Expr", "import\u00a0Lean", "Lean\u1d52\u1d56")
 
     def test_what_was_found(self):
         lines = "+rfl\n+  1run_cmd  f\n+macro\n"
         self.assertEqual(self.found(self.HEAD + lines), '"run_cmd" in A.lean')
         self.assertEqual(self.found(self.HEAD.replace("A.lean", "S/B/A.lean") + "+  (native  :=\ttrue)\n"), '"native :=" in S/B/A.lean')
-        self.assertEqual(self.found(self.HEAD + "+attribute  [init] f\n"), '"attribute [" in A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "SectionConjecture/B/A.lean") + "+attribute  [init] f\n"),
+                         '"attribute [" in B/A.lean')
         self.assertIsNone(self.found(self.HEAD + "+rfl\n"))
 
     def test_long_lines(self):
@@ -4392,6 +4424,86 @@ class MetaCode(unittest.TestCase):
                 mock.patch.dict(gate._meta, clear=True):
             self.assertTrue(gate.meta_code(1, "h"))
         self.assertTrue(self.found(""))  # there are changed files, so an empty diff can't be right
+
+
+class CheckSources(unittest.TestCase):
+    """More about check-sources.sh, for whole files. See also `MetaCode`."""
+
+    def test_prose(self):
+        for text in ("/-- The macro scale of `f`: a syntax tree. -/\ntheorem t : (fun x : A => x) = id := rfl\n",
+                     "-- by the axiom of choice, and a macro \"small\" step\nmatch x with\n| .a => b\n",
+                     "/-! An unsafe section: the uniform syntax bound, \"x\". It is native := fast. -/\n",
+                     "/-- An attribute (see [A, tactic]), as `@[simp`, and an open set IOU -/\n",
+                     "@[to_additive /-- The first, norm_num, positivity ] or\n  tactic -/]\ntheorem f := g\n",
+                     "@[simp, deprecated \"norm_num, positivity\"\n  (since := \"a\")]\ntheorem f' := h' ∘ «a b»\n",
+                     "attribute [-norm_num] f\n", "attribute [simp] [norm_num, positivity]\n", "theorem uninitialized (hg : g.native = f) : A\n"):
+            self.assertEqual(check_sources.findings(text), {}, text)
+
+    def test_words(self):
+        for word in ("implemented_by", "skipKernelTC", "addDecl", "addDeclWithoutChecking", "the_native_decide_x", "grind_propagator",
+                     "run_elab", "run_meta", "run_tac", "by_elab", "builtin_initialize", "dsimproc_decl", "cbv_simproc",
+                     *(f"#{c}" for c in ("eval", "exit", "guard", "reduce", "synth", "html", "widget", "sample", "test"))):
+            self.assertTrue(check_sources.findings(f"-- a {word} b\n"), word)
+        for line in ("axiom f : A", "private axiom f : A", "@[simp] unsafe f", "set_option debug.a true", "set_option\n  debug.a true",
+                     "  foo (native := true)", "@[extern \"f\"] opaque f : A", "@[simp /- extern -/]", "attribute [simps \"extern\"] f"):
+            self.assertEqual(check_sources.findings(line), {1: check_sources.BYPASS}, line)
+        for line in ("elab", "local macro", "@[simp] scoped syntax", "@[simp \"tactic\"]", "attribute [simp /- init -/] f",
+                     "  solve_by_elim (suspend := f)"):
+            self.assertEqual(check_sources.findings(line), {1: check_sources.RUNS}, line)
+
+    def test_names_of_attributes(self):
+        for name in ("doElem_elab", "command_elab", "term_elab", "run_parser_attribute_hooks", "cpass", "frameproc", "sym_discharger",
+                     "doElem_control_info", "grind_tactic", "try_tactic", "try_suggestion", "gcongr_forward", "doc_role",
+                     "deferred_doc_check", "library_suggestions", "missing_docs_handler", "package_code_quality_check",
+                     "expr_presenter", "prime_cert", "program_certificate", "inclusion_ext", "inclusion_op", "hypothesis_ext",
+                     "hypothesis_op", "bareiss_ext", "polynomial_infer_base", "category_parser", "sym_simproc"):
+            self.assertEqual(check_sources.findings(f"@[simp,\n  {name} f] def f := g"), {1: check_sources.RUNS}, name)
+
+    def test_lines(self):
+        text = "theorem a := b\n\n@[simp, /- x /- ] -/ y -/\n  tactic f]\ndef g := h\n  1run_cmd x\r\naxiom c : d\n"
+        self.assertEqual(check_sources.findings(text),
+                         {3: check_sources.RUNS, 6: check_sources.RUNS, 7: check_sources.BYPASS})
+        for text in ("@[simp, to_additive (attr := simp, /- ] -/\n  norm_num _ + _)] def f := g",
+                     "@[simps (a := ']'),\n  positivity _]", "@[deprecated r\"\\\", norm_num _, foo \"a\"]", "@[foo #[a, b], -- ]\n  env_linter]",
+                     "@[deprecated \"\\\"]\", simp\",\n  env_linter]", "attribute -- a [b]\n  [local\n    delab] f"):
+            self.assertEqual(list(check_sources.findings("\n" + text)), [2], text)
+
+    def test_long_files(self):
+        for part in ("macro ", "macro a:b ", "syntax \"a\" ", "elab \"a\" : b <= c ", "linarith (a) ", "aesop (add a) ", "@[a] ", "\n",
+                     "unsafe private ", "a := native ", "open IOU ", "1", "decide +a config ", "set_option debug ", "@[local] "):
+            with self.subTest(part=part), time_limit(5):
+                check_sources.findings(part * (60000 // len(part)))
+
+    def test_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name, text in (("scripts/check-sources.sh", None), ("scripts/check_sources.py", None),
+                               ("SectionConjecture.lean", "import A\n"), ("SectionConjecture/B/A.lean", "theorem a := b\n"),
+                               ("blueprint/a.md", "#eval\n"), ("SectionConjecture/notes.txt", "#eval\n")):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text or pathlib.Path(HERE, os.path.basename(name)).read_text())
+
+            def run(*args):
+                r = subprocess.run(["bash", str(root / "scripts/check-sources.sh"), *args], cwd="/", capture_output=True, text=True)
+                return r.returncode, r.stdout
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            git = ["git", "-C", tmp]
+            subprocess.run([*git, "add", "."], check=True)
+            self.assertEqual(run(), (0, ""))
+            (root / "SectionConjecture/B/A.lean").write_bytes(b"theorem a := b\n  run_cmd \xff\nrun_cmd\n")
+            code, out = run()
+            self.assertEqual(code, 1)
+            self.assertEqual(out.split("\n"), ["SectionConjecture/B/A.lean:2:  run_cmd \\udcff", "SectionConjecture/B/A.lean:3:run_cmd",
+                                               f"::error::{check_sources.RUNS}", ""])
+            self.assertEqual(run("SectionConjecture.lean"), (0, ""))
+            self.assertEqual(run(str(root / "SectionConjecture/B")), (1, out.replace("SectionConjecture/B", f"{tmp}/SectionConjecture/B")))
+            (root / "SectionConjecture/B/A.lean").write_text("theorem a := b\n")
+            subprocess.run([*git, "update-index", "--chmod=+x", "blueprint/a.md", "SectionConjecture/B/A.lean", "scripts/check_sources.py"],
+                           check=True)
+            (root / "SectionConjecture/C").symlink_to("../scripts")
+            subprocess.run([*git, "add", "SectionConjecture/C"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/A.lean\nSectionConjecture/C\nblueprint/a.md\n::error::{check_sources.MODE}\n"))
+            self.assertEqual(run("SectionConjecture"), (0, ""))
 
 
 class ForeignText(unittest.TestCase):

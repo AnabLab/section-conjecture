@@ -40,6 +40,7 @@ import subprocess
 import sys
 import time
 
+import check_sources
 import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
@@ -153,13 +154,12 @@ def proof_only(head, author, files, rules, asked):
 # needs two things that Lean lets stand on different lines: `Lean` counts wherever it is a word,
 # whether after `import`, `open` or `namespace` or in a name. Lean also begins a new word right after a
 # number or a symbol, as in `1macro`, so a pattern says what must not stand before it only if it has to.
-META = re.compile(r"(Lean|Aesop|IO|macro|macro_rules|elab|elab_rules|syntax|tactic_extension|(?<![a-z])tactic|"
-                  r"declare_\w+|initialize|run_(cmd|conv|elab|meta|tacq?|io)|by_elabq?|binder_predicate|"
-                  r"add_aesop_rules|simproc\w*|grind_propagator|set_library_suggestions|"
+# Some of the words need a review because they can be harmless. scripts/check-sources.sh rejects the others.
+META = re.compile(rf"({check_sources.WORDS}|Lean|Aesop|IO|macro|elab|syntax|tactic_extension|(?<![a-z])tactic|"
+                  r"declare_\w+|binder_predicate|add_aesop_rules|simproc\w*|"
                   r"register_(simp|sym|label|grind|option|builtin|linter|parser|tactic|aesop|hint)\w*|"
-                  r"include_(str|bytes)|dbg_trace\w*|unsafe\w*|implemented_by|extern|native_decide|"
-                  r"[rR]educe(Bool|Nat)|skipKernelTC|addDecl\w*|discharger|preprocessors|oracle|solver)\b|"
-                  r"(?<![A-Za-z_])Qq\b|#(eval|exit|guard|reduce|synth|html|widget|sample|test)|eval%|\+«?native\b|"
+                  r"dbg_trace\w*|unsafe\w*|extern|discharger|preprocessors|oracle|solver)\b|"
+                  rf"{check_sources.COMMANDS}|(?<![A-Za-z_])Qq\b|\+«?native\b|"
                   r"(?<![.\w])(native|config|discharge|proc|suspend)»?\s*(:=|--|/-|$)|"
                   r"(?<!import )Mathlib»?\.«?(Meta|Tactic|Util)\b", re.ASCII)
 # Many attributes hand a definition to Lean as code: `term_elab`, `init`, `norm_num`, linters and so on, and
@@ -187,11 +187,13 @@ def is_meta(line):
 
 def adds_meta(diff):
     """The first line that a diff adds to a Lean file and that `is_meta`, as `"macro" in A.lean`, or None. A
-    Lean file whose contents it doesn't show counts too: a binary one, or one that had another ending before."""
+    Lean file whose contents it doesn't show counts too: a binary one, or one that had another ending before.
+    Names are without `SectionConjecture/`, since a status holds only 140 characters."""
     file = header = None
     for line in diff:
         if line.startswith("diff --git "):  # each line of a file's contents has " ", "+" or "-" before it
-            file, header = line.split(" b/")[-1] if LEAN.search(line) else None, True
+            file = line.split(" b/")[-1].removeprefix("SectionConjecture/") if LEAN.search(line) else None
+            header = True
         elif line.startswith("@@ "):
             header = False
         elif file and header:
@@ -355,7 +357,7 @@ def gate(number, head=None):
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
     if url and (found := meta_code(number, pr["head"]["sha"])):
-        return pr, "pending", f"awaiting a review: syntax or code that may run while compiling ({found})", pr["html_url"]
+        return pr, "pending", f"awaiting a review: may run code while compiling ({found})", pr["html_url"]
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files):
