@@ -2069,6 +2069,14 @@ class Gate(unittest.TestCase):
         self.comments.clear()
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
+        self.run_ok(i=4)
+        self.run_ok("cancelled", i=5)
+        self.assertEqual(self.state(), "success")
+        self.run_ok(None, i=6)
+        self.assertEqual(self.state(), "pending")
+        self.runs[:] = []
+        self.run_ok("cancelled")
+        self.assertEqual(self.state(), "pending")
 
     def asked(self, when, login="github-actions[bot]", fingerprint="ab1"):
         """The merge queue has found a change in another file."""
@@ -2343,6 +2351,7 @@ class Sync(unittest.TestCase):
 class Enqueue(unittest.TestCase):
     def pr(self, build="2026-01-01T12:00:00Z", **kw):
         kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
+        kw.setdefault("headRefOid", f"{kw.get('number', 1):040x}")
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
@@ -2383,6 +2392,14 @@ class Enqueue(unittest.TestCase):
                 nodes[1]["conclusion"] = None
                 self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
                 nodes[1]["conclusion"] = "FAILURE"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                for others, reason in ((["CANCELLED"], None), (["CANCELLED", None], "waiting for build"),
+                                       (["CANCELLED", "FAILURE"], "waiting for build")):
+                    nodes[1]["conclusion"] = "SUCCESS"
+                    nodes[2:] = [{"name": "build", "conclusion": c} for c in others]
+                    self.assertEqual(enqueue.skip_reason(pr), reason)
+                nodes[1]["conclusion"] = "CANCELLED"
+                nodes[2:] = []
                 self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
                 nodes[1]["conclusion"] = "SUCCESS"
                 nodes.pop(0)
@@ -2785,15 +2802,29 @@ class Enqueue(unittest.TestCase):
             with (mock.patch.object(contributors, "maintainers", lambda: {"ann"}),
                   mock.patch.object(gate, "comments_of", return_value=comments),
                   mock.patch.object(gate, "gh", side_effect=post),
-                  mock.patch.object(gate, "gate", return_value=(pr, "pending", "awaiting a review", "url")),
-                  mock.patch.object(gate, "post") as status):
+                  mock.patch.object(gate, "open_heads", return_value="heads"),
+                  mock.patch.object(gate, "publish") as status):
                 for letter in "aab":
                     pr["headRefOid"] = letter * 40
                     enqueue.request_review(pr, ["changes definition d"])
                     self.assertEqual(gate.asked_for_review(1)[1], "preflight_" + letter * 40)
                 self.assertEqual(len(comments), 2)
                 self.assertIn("changes definition d", comments[0]["body"])
-                status.assert_called_with(pr, "pending", "awaiting a review", "url")
+                status.assert_called_with("b" * 40, "heads")
+
+    def test_pulls(self):
+        """The `review` status is asked for by its name, so the number of checks doesn't matter."""
+        self.assertIn('status{context(name:"review")', enqueue.QUERY)
+        builds, review = [{"name": "build", "conclusion": "SUCCESS"}] * 100, {"context": "review", "state": "SUCCESS"}
+        page = [{"number": n, "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": rollup}}]}} for n, status, rollup in (
+            (1, {"context": review}, {"contexts": {"nodes": list(builds)}}), (2, {"context": None}, {"contexts": {"nodes": list(builds)}}),
+            (3, None, None), (4, {"context": review}, None))]
+        replies = [{"data": {"repository": {"pullRequests": {"nodes": nodes, "pageInfo": {"hasNextPage": more, "endCursor": "c"}}}}}
+                   for nodes, more in ((page[:1], True), (page[1:], False))]
+        with mock.patch.object(gate, "gh", side_effect=map(json.dumps, replies)) as gh:
+            prs = list(enqueue.pulls())
+        self.assertEqual([enqueue.checks(pr) for pr in prs], [[*builds, review], builds, [], [review]])
+        self.assertIn("cursor=c", gh.call_args.args)
 
     def test_queue_credentials(self):
         pr = {"id": "id1", "headRefOid": "a" * 40}
@@ -2956,6 +2987,455 @@ class Enqueue(unittest.TestCase):
                 self.assertEqual([replay.bases(1), replay.bases(2)], [1, 1])
                 self.assertTrue(replay.add(1))
                 self.assertEqual([replay.bases(2), replay.bases(2, "refs/heads/main")], [2, 1])
+
+
+class SharedCommit(unittest.TestCase):
+    """Pull requests with the same head share the checks of that commit. The real scripts, with a small GitHub."""
+    HEAD, OTHER = "a" * 40, "b" * 40
+    APPROVALS = 1
+
+    def setUp(self):
+        self.pulls, self.statuses, self.queued, self.unreadable, self.runs = {}, {}, [], set(), []
+        self.asked, self.writes, self.minute = [], [], 0
+        test = self
+
+        class Replay(enqueue.Replay):  # with its real `contains`
+            def __init__(self, folder, numbers, squash=False):
+                self.main = "main"
+
+            def git(self, *args, ok=(0,)):
+                return mock.Mock(returncode=1, stdout="")
+
+            head = staticmethod(lambda n: test.pulls[n]["head"]["sha"])
+            bases = staticmethod(lambda n, main=None: 1)
+            landed = staticmethod(lambda n: False)
+            add = staticmethod(lambda n: True)
+
+        for p in (mock.patch.object(gate, "gh", self.gh), mock.patch.object(gate, "lines", self.lines),
+                  mock.patch.object(gate, "open_pulls", self.open_pulls), mock.patch.object(gate, "APPROVALS", self.APPROVALS),
+                  mock.patch.object(gate, "meta_code", lambda number, head: False),
+                  mock.patch.object(enqueue, "pulls", self.queue_pulls), mock.patch.object(enqueue, "Replay", Replay),
+                  mock.patch.object(enqueue, "squashes", lambda: False),
+                  mock.patch.object(contributors, "role", lambda l, association=None: "other" if l == "eve" else "trusted"),
+                  mock.patch.object(contributors, "code_owners", lambda: []),
+                  mock.patch.dict(gate._change, clear=True), mock.patch("builtins.print"),
+                  mock.patch.object(gate.dt, "datetime", wraps=dt.datetime)):
+            p.start()
+            self.addCleanup(p.stop)
+        gate.dt.datetime.now.return_value = dt.datetime.fromisoformat("2026-01-01T13:00:00+00:00")
+
+    def now(self):
+        self.minute += 5  # more than the two minutes in `changed`
+        return f"2026-01-01T{11 + self.minute // 60}:{self.minute % 60:02}:00Z"
+
+    def add(self, *numbers, author="ann", base="main", head=None, draft=False):
+        for n in numbers:
+            self.pulls[n] = {"number": n, "state": "open", "user": {"login": author}, "base": {"ref": base}, "draft": draft,
+                             "head": {"sha": head or self.HEAD}, "html_url": f"https://github.com/o/r/pull/{n}", "comments": [], "removals": []}
+
+    def verdict(self, n, verdict="approve", by=None):
+        for login in by or ["bob", "cat"][:self.APPROVALS]:
+            body = json.dumps({"head": self.pulls[n]["head"]["sha"], "verdict": verdict, "rubrics": {k: "green" for k in gate.RUBRICS}})
+            self.pulls[n]["comments"].append({
+                "user": {"login": login}, "created_at": "", "updated_at": self.now(), "body": f"<!-- sc-review:v1 {body} -->",
+                "html_url": f"https://github.com/o/r/pull/{n}#issuecomment-{self.minute}"})
+
+    def gh(self, *a, check=True, env=None):
+        fields = dict(x.split("=", 1) for x in a if "=" in x and not x.startswith("repos/"))
+        if a[1] == "graphql":
+            n = int(fields["id"])
+            self.queued = [m for m in self.queued if m != n]
+            if fields["query"] == enqueue.MUTATION:
+                self.queued.append(n)
+            else:
+                self.pulls[n]["removals"].append({"createdAt": self.now(), "reason": "manual"})
+            return ""
+        path = (a[3] if a[1] == "-X" else a[1]).split("?")[0].split("/")[3:]
+        if path[0] == "statuses":
+            self.writes.append((path[1], fields["state"], gate.about(fields["target_url"])))
+            self.statuses[path[1]] = {**fields, "createdAt": self.now()}
+            return ""
+        if path[0] == "pulls":
+            self.asked.append(int(path[1]))
+            if int(path[1]) in self.unreadable:
+                raise RuntimeError("no answer")
+            return json.dumps(self.pulls[int(path[1])])
+        return json.dumps({"check_runs": self.runs} if path[-1] == "check-runs" else
+                          {"statuses": [self.statuses[path[1]]] if path[1] in self.statuses else []})
+
+    def lines(self, path):
+        path, _, query = path.partition("?")
+        path = path.split("/")[3:]
+        if path == ["pulls"]:
+            self.assertTrue({"state=open", "base=main"} <= set(query.split("&")))
+            return self.main_pulls()
+        if path == ["issues", "comments"]:
+            return [c for pr in self.pulls.values() for c in pr["comments"]]
+        return {"reviews": [], "files": [{"filename": "SectionConjecture/A.lean"}],
+                "comments": self.pulls[int(path[1])]["comments"]}[path[2]]
+
+    def main_pulls(self):
+        return [p for n, p in sorted(self.pulls.items(), reverse=True) if p["state"] == "open" and p["base"]["ref"] == "main"]
+
+    def open_pulls(self):
+        for p in self.main_pulls():
+            s = self.statuses.get(p["head"]["sha"])
+            yield ({"number": p["number"], "isDraft": p["draft"], "headRefOid": p["head"]["sha"], "dismissals": {"nodes": []},
+                    "latestReviews": {"nodes": []}}, {"statusCheckRollup": None},
+                   s and {"state": s["state"].upper(), "createdAt": s["createdAt"], "targetUrl": s["target_url"]} or {})
+
+    def queue_pulls(self):
+        for p in self.main_pulls():
+            n, s = p["number"], self.statuses.get(p["head"]["sha"])
+            nodes = [{"name": "build", "conclusion": "SUCCESS", "completedAt": "2026-01-01T10:00:00Z"}] + ([
+                {"context": "review", "state": s["state"].upper(), "createdAt": s["createdAt"], "description": s["description"],
+                 "targetUrl": s["target_url"]}] if s else [])
+            yield {"number": n, "id": str(n), "headRefOid": p["head"]["sha"], "title": "", "body": "", "isDraft": p["draft"],
+                   "mergeStateStatus": "CLEAN", "author": {"login": p["user"]["login"], "__typename": "User"},
+                   "mergeQueueEntry": {"position": self.queued.index(n) + 1, "state": "QUEUED"} if n in self.queued else None,
+                   "closingIssuesReferences": {"nodes": []},
+                   "timelineItems": {"nodes": list(p["removals"]), "pageInfo": {"hasPreviousPage": False}},
+                   "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]}}
+
+    def decide(self, *argv):
+        """What a run of review-gate.py writes: (commit, state, the pull request that the link names)."""
+        self.writes = []
+        gate.main(list(argv))
+        return self.writes
+
+    def test_one_of_two_passes(self):
+        for copy in (5, 30):
+            for argv in ([], ["20", str(copy)], [str(copy), "20"], [str(copy)], ["--pending"], ["--changed"]):
+                self.pulls, self.statuses = {}, {}
+                self.add(20, copy)
+                self.verdict(20)
+                self.assertEqual(self.decide(*argv), [(self.HEAD, "success", 20)], (copy, argv))
+                self.assertEqual(self.decide(*argv), [])
+
+    def test_the_best_decision(self):
+        self.add(20, 30)
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide(), [(self.HEAD, "pending", 30)])
+        self.verdict(30, "block")
+        self.assertEqual(self.decide(), [(self.HEAD, "failure", 30)])  # of two equal ones, the one that is named
+        self.statuses.clear()
+        self.assertEqual(self.decide(), [(self.HEAD, "failure", 20)])  # and then the smallest number
+        self.verdict(30)
+        self.assertEqual(self.decide("20"), [(self.HEAD, "success", 30)])
+
+    def test_the_passing_one_changes(self):
+        def objection():
+            self.verdict(20, "request_changes")
+        for event in (objection, lambda: self.pulls[20].update(state="closed"),
+                      lambda: self.pulls[20].update(head={"sha": self.OTHER}),
+                      lambda: self.pulls[20].update(base={"ref": "dev"})):
+            self.pulls, self.statuses = {}, {}
+            self.add(20, 30)
+            self.verdict(20)
+            self.decide()
+            self.assertEqual(self.decide("--changed"), [])
+            event()
+            self.assertIn((self.HEAD, "pending", 30), self.decide("--changed"))
+            self.assertEqual(self.decide("--changed"), [])
+
+    def test_the_status_keeps_its_age(self):
+        """The queue goes by the age of a status. So it isn't written again only because of its link, as long
+        as that one is open and has this head."""
+        self.add(20, 30)
+        self.add(8, head=self.OTHER)
+        for n in (20, 30):
+            self.verdict(n)
+        self.decide()
+        for link, writes in ((None, 0), ("", 0), ("https://github.com/o/r/actions/runs/1/job/2", 0),
+                             ("https://github.com/o/r/pull/30", 0), ("https://github.com/o/r/pull/7", 1),
+                             ("https://github.com/o/r/actions/runs/1/job/2?pr=8", 1)):
+            for argv in ([], ["--changed"]):
+                self.statuses[self.HEAD]["target_url"] = link
+                self.assertEqual(self.decide(*argv), [(self.HEAD, "success", 20)] * writes, (link, argv))
+                self.assertEqual(self.decide(*argv), [])
+
+    def test_a_link_to_one_that_no_longer_passes(self):
+        """The same text can now be about another pull request than the link names. The queue asks about both."""
+        self.add(20, 30)
+        self.verdict(30)
+        self.decide()
+        self.verdict(20)
+        self.verdict(30, "request_changes")
+        self.assertEqual(self.decide("--changed"), [])
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_other_branch_or_commit(self):
+        self.add(20)
+        self.add(7, base="dev")
+        self.add(8, head=self.OTHER)
+        self.verdict(7)
+        self.verdict(8)
+        self.assertEqual(self.decide("7"), [])
+        self.assertEqual(self.decide("20"), [(self.HEAD, "pending", 20)])
+        self.pulls[8]["state"] = "closed"
+        self.assertEqual(self.decide("7", "8"), [])
+
+    def test_moved_during_the_run(self):
+        for news in ({"head": {"sha": self.OTHER}}, {"base": {"ref": "dev"}}, {"state": "closed"}):
+            self.pulls, self.statuses, self.writes = {}, {}, []
+            self.add(20, 30)
+            heads = gate.open_heads()
+            self.pulls[30].update(news)
+            self.verdict(30)
+            self.assertTrue(gate.publish(self.HEAD, heads))
+            self.assertEqual(self.writes, [(self.HEAD, "pending", 20)])
+
+    def test_moved_before_the_queue(self):
+        self.add(20, draft=True)
+        self.add(30)
+        self.verdict(20)
+        self.decide()
+        seen = list(self.queue_pulls())
+        self.pulls[30]["head"] = {"sha": self.OTHER}
+        self.verdict(30)
+        with mock.patch.object(enqueue, "pulls", lambda: seen):
+            enqueue.main([])
+        self.assertEqual(self.queued, [])
+
+    def test_unreadable(self):
+        """One that can't be read may be the one that passes. The status waits for the next run."""
+        for copy in (5, 30):
+            for link in (None, "https://github.com/o/r/actions/runs/1/job/2"):
+                self.pulls, self.statuses, self.queued, self.unreadable = {}, {}, [], {copy}
+                self.add(20, copy)
+                self.verdict(20)
+                self.assertEqual(gate.main([]), int(copy < 20))
+                self.assertEqual(gate.about(self.statuses[self.HEAD]["target_url"]), 20)
+                self.assertEqual(gate.main([]), 0)  # nobody asks about the other one
+                enqueue.main([])
+                self.statuses[self.HEAD]["target_url"] = link or self.statuses[self.HEAD]["target_url"]
+                self.unreadable = {20}
+                self.verdict(copy, "request_changes")
+                self.assertEqual(self.decide("--changed"), [])
+                self.assertEqual(gate.main([]), 1)
+                enqueue.main([])
+                self.assertEqual(self.queued, [20])
+                self.unreadable = set()
+                self.assertEqual(self.decide("--changed"), [])
+        self.unreadable = {30}
+        self.statuses[self.HEAD]["target_url"] = self.pulls[20]["html_url"]
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "failure", 20)])
+        self.assertEqual(gate.main([]), 1)
+        self.unreadable = {20, 30}
+        self.assertEqual(self.decide(), [])
+
+    def test_unreadable_before_it_passes(self):
+        for before in (False, True):
+            self.pulls, self.statuses, self.unreadable = {}, {}, set()
+            self.add(5, 20)
+            if before:
+                self.assertEqual(self.decide(), [(self.HEAD, "pending", 5)])
+            self.verdict(20)
+            self.verdict(5, "request_changes")
+            self.unreadable = {20}
+            self.assertEqual(self.decide("--changed"), [])
+            self.unreadable = set()
+            self.assertEqual(self.decide("--changed"), [(self.HEAD, "success", 20)])
+
+    def test_unreadable_after_the_passing_one_has_gone(self):
+        self.add(5, 20, 30)
+        self.verdict(20)
+        self.decide()
+        self.pulls[20]["state"] = "closed"
+        self.unreadable = {30}
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "pending", 5)])
+
+    def test_each_by_itself(self):
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.assertEqual([gate.main(["--check", str(n)]) for n in (20, 30)], [0, 1])
+
+    def test_queue(self):
+        for copy in (5, 30):
+            self.pulls, self.statuses, self.queued = {}, {}, []
+            self.add(20, copy)
+            self.verdict(20)
+            self.decide()
+            self.assertEqual(enqueue.main([]), 0)
+            self.assertEqual(self.queued, [20])
+            enqueue.main([])
+            self.assertEqual(self.queued, [20])
+        self.verdict(30)  # both pass, and the commit is already in the queue
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+        self.queued = []
+        self.verdict(30)
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_none_ready_passes(self):
+        self.add(20, draft=True)
+        self.add(5, 30)
+        self.verdict(20)
+        self.assertEqual(self.decide(), [(self.HEAD, "success", 20)])
+        enqueue.main([])
+        self.assertEqual(self.queued, [])
+        for n in (5, 30):
+            self.pulls[n]["removals"] = [{"createdAt": "2026-01-01T12:59:00Z", "reason": "failed_checks"}]
+        enqueue.main(["--retry", "5", "30"])
+        self.assertEqual(self.queued, [])
+        self.pulls[30]["removals"] = []
+        # The status is still about a pull request that has another head now.
+        self.pulls = {n: p for n, p in self.pulls.items() if n == 30}
+        enqueue.main([])
+        self.assertEqual(self.queued, [])
+        self.unreadable = {30}
+        self.assertEqual(enqueue.main([]), 0)
+        self.assertEqual(self.queued, [])
+
+    def test_objection_to_a_queued_one(self):
+        self.add(5, 20)
+        self.verdict(20)
+        self.decide()
+        enqueue.main([])
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "pending", 5)])
+        self.writes = []
+        enqueue.main(["--dry-run"])
+        self.assertEqual((self.queued, self.writes), ([20], []))
+        enqueue.main([])
+        self.assertEqual((self.queued, self.writes), ([], [(self.HEAD, "pending", 5)]))
+
+    def test_objection_to_one_of_two_queued(self):
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.verdict(30, "request_changes")
+        self.queued = [20, 30]
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_objection_to_another(self):
+        self.add(5, 20)
+        self.verdict(20)
+        self.decide()
+        enqueue.main([])
+        self.verdict(5, "request_changes")
+        self.assertEqual(self.decide(), [])
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_settled_objection(self):
+        """The queue script took it out. That counts only until the review succeeds again, whatever the status said."""
+        for copy in ({"author": "eve"}, {}, {"draft": True}):
+            for seen in (False, True):
+                self.pulls, self.statuses, self.queued = {}, {}, []
+                self.add(20)
+                self.add(30, **copy)
+                self.verdict(20)
+                if copy != {"author": "eve"}:
+                    self.verdict(30)
+                self.decide()
+                enqueue.main([])
+                self.assertEqual(self.queued, [20])
+                self.verdict(20, "request_changes")
+                if seen:
+                    self.decide("--changed")
+                self.pulls[30]["draft"] = True
+                enqueue.main([])
+                self.assertEqual(self.queued, [])
+                self.verdict(20)
+                self.decide("--changed")
+                enqueue.main([])
+                self.assertEqual(self.queued, [20], (copy, seen))
+
+    def test_many(self):
+        """At most two decisions about each pull request in a round, and one status."""
+        self.add(*range(1, 31))
+        for passing in (None, 30):
+            self.asked = []
+            if passing:
+                self.verdict(passing)
+            self.assertEqual(len(self.decide()), 1)
+            enqueue.main([])
+            self.assertLessEqual(max(self.asked.count(n) for n in self.pulls), 2)
+            self.assertEqual(self.queued, [passing] if passing else [])
+        for queued in ([30], []):  # Once it passes, a run asks only about this one.
+            self.asked, self.queued = [], queued
+            self.assertEqual(self.decide(), [])
+            enqueue.main([])
+            self.assertEqual((self.asked, self.queued), ([30, 30], [30]))
+        self.verdict(20)  # Another one passes too, but this one is in the queue already.
+        for named in (20, 30):
+            self.statuses[self.HEAD]["target_url"] = self.pulls[named]["html_url"]
+            self.asked = []
+            enqueue.main([])
+            self.assertEqual((self.asked, self.queued), ([30], [30]))
+        self.asked = []
+        self.pulls[30]["draft"], self.queued = True, []
+        enqueue.main([])
+        self.assertEqual(self.asked, list(range(1, enqueue.SAME_COMMIT + 1)))
+        self.assertEqual(self.queued, [])
+
+    def test_trusted_authors_first(self):
+        """Queued ones go first, then those by trusted authors, whichever one the status names."""
+        self.add(*range(1, 16), author="eve")
+        self.add(20, 30)
+        self.verdict(30)
+        self.decide()
+        with mock.patch.object(contributors, "trusted", lambda login: True):  # everybody joins the queue
+            for link, order in (("https://github.com/o/r/pull/5", [20, 30]), ("https://github.com/o/r/pull/30", [30]),
+                                ("https://github.com/o/r/actions/runs/1", [20, 30])):
+                for queued in ([], [7]):
+                    self.statuses[self.HEAD]["target_url"] = link
+                    self.asked, self.queued = [], queued
+                    prs = list(self.queue_pulls())
+                    enqueue.own_reviews(prs)
+                    self.assertEqual(self.asked, queued + order, link)
+                    self.assertEqual([pr["number"] for pr in prs if not enqueue.skip_reason(pr)], [30])
+        # No request about the author of a queued one.
+        with mock.patch.object(contributors, "role", side_effect=contributors.Unanswered):
+            enqueue.own_reviews([pr for pr in self.queue_pulls() if pr["mergeQueueEntry"]])
+
+    def test_no_request_for_other_commits(self):
+        self.add(20)
+        self.add(30, head=self.OTHER)
+        self.add(5, 40, author="eve")  # don't join the queue by themselves
+        for n in (20, 30):
+            self.verdict(n)
+        self.decide()
+        self.assertEqual(sorted(self.asked), [5, 20, 30])  # 20 passes, so 40 doesn't matter
+        self.asked = []
+        enqueue.main([])
+        self.assertEqual((self.asked, self.queued), ([20], [20, 30]))  # only 20 shares its head
+
+    def test_link_of_proof_only(self):
+        self.add(20, 30)
+        self.pulls[20]["user"]["login"] = "eve"
+        self.runs = [{"id": 1, "conclusion": "success", "app": {"slug": "github-actions"}, "started_at": "1",
+                      "html_url": "https://github.com/o/r/actions/runs/1/job/2"}]
+        self.assertEqual(self.decide(), [(self.HEAD, "success", 30)])
+        self.assertEqual(self.statuses[self.HEAD]["target_url"], "https://github.com/o/r/actions/runs/1/job/2?pr=30")
+
+    def test_own_reviews(self):
+        """The queue script goes by the text of the status too, so the whole decision takes its place."""
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.pulls[20]["draft"] = True
+        self.runs = [{"id": 1, "conclusion": "success", "app": {"slug": "github-actions"}, "started_at": "1", "html_url": "job"}]
+        reviews = []
+        for own in (False, True):
+            prs = list(self.queue_pulls())
+            if own:
+                enqueue.own_reviews(prs)
+            reviews.append({pr["number"]: enqueue.checks(pr)[1] for pr in prs})
+        before, after = reviews
+        self.assertEqual(after[20], before[20])
+        self.assertEqual(after[30], {**before[30], "targetUrl": "job?pr=30",
+                                     "description": "no review needed: CI verified that it only adds proved results"})
+
+
+class SharedCommitTwoApprovals(SharedCommit):
+    APPROVALS = 2
 
 
 class ExtraCache(unittest.TestCase):
@@ -3870,14 +4350,18 @@ class Policy(unittest.TestCase):
             self.assertIn(f"skip it for {load('review-queue').HOLD // dt.timedelta(hours=1)} hours", f.read())
 
     def test_code_owners(self):
-        self.assertIn("adamtopaz", contributors.maintainers())
-        self.assertIn(("/scripts/", {"adamtopaz"}), contributors.code_owners())
+        """Every protected path has one or more owners. Each is a login: a team or an address is no account."""
+        self.assertIn("/scripts/", [path for path, _ in contributors.code_owners()])
+        for path, owners in contributors.code_owners():
+            self.assertTrue(owners, path)
+            for owner in owners:
+                self.assertRegex(owner, r"\A[a-z0-9]+(-[a-z0-9]+)*\Z", path)
 
     def test_review_announcement(self):
-        may_hold = review_queue.may_hold
+        may_hold, owner = review_queue.may_hold, min(contributors.maintainers())
         with mock.patch.object(contributors, "_cache", [{"bob": None}]):
             for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
-                                              ("eve", "MEMBER", True), ("adamtopaz", "NONE", True)):
+                                              ("eve", "MEMBER", True), (owner, "NONE", True)):
                 self.assertEqual(may_hold({"user": {"login": login}, "author_association": association}, "ann"), holds)
             self.assertFalse(may_hold({"user": {"login": "Bob"}, "author_association": "NONE"}, "bob"))  # the author
 
@@ -4432,6 +4916,13 @@ class MetaCode(unittest.TestCase):
         for old, found in (("x.md", "A.lean isn't shown"), ("B.lean", None)):
             self.assertEqual(self.found(f"diff --git a/{old} b/A.lean\nsimilarity index 100%\nrename from {old}\n"
                                         "rename to A.lean\n"), found)
+
+    def test_two_with_one_head(self):
+        """The change of a pull request also depends on its base."""
+        lines = {1: "+#eval 1", 2: "+rfl"}
+        with mock.patch.object(gate, "diff_of", lambda path: (self.HEAD + lines[int(path[-1])]).split("\n")), \
+                mock.patch.dict(gate._meta, clear=True):
+            self.assertEqual([bool(gate.meta_code(n, "h")) for n in (1, 2, 1)], [True, False, True])
 
     def test_unreadable(self):
         with answers(error="gh: Sorry, the diff exceeded the maximum number of files (300). (HTTP 406)"), \

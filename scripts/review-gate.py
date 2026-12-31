@@ -28,6 +28,9 @@ main as it was, as a merge of main does: then the earlier verdicts still count (
 A code owner's approval always has to name the head itself. If the merge queue finds that a pull
 request changes what other files say (scripts/queue-compare.py), only approvals and `proof-only`
 checks from after that count.
+GitHub keeps the status for a commit. If several open pull requests to main have the same head, it says
+whether one of them passes, and its link names that one (`publish`). --check, the merge group and
+scripts/enqueue.py decide about each pull request by itself.
 
 Never reads or runs code from pull requests. Needs `gh` with permission to read
 pull requests and issues and to write commit statuses.
@@ -45,6 +48,7 @@ import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
+BEST_FIRST = ["success", "pending", "failure"]
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 APPROVALS = contributors.policy.getint("reviews", "approvals")
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
@@ -133,14 +137,15 @@ def last_request(comments):
 def proof_only(head, author, files, rules, asked):
     """CI found that the pull request needs no review. The file check here is
     what makes that check trustworthy: a pull request that edits CI or the
-    scripts never qualifies."""
+    scripts never qualifies. A cancelled check says nothing, so the latest other one counts."""
     if not files or not all(FREE.fullmatch(f) and owners_of(f, rules) is None for f in files):
         return None
     if not contributors.trusted(author):
         return None
     runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
                                 "&per_page=100"))["check_runs"]
-    runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions"), key=lambda r: r["id"])
+    runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions" and r["conclusion"] != "cancelled"),
+                  key=lambda r: r["id"])
     if not runs or runs[-1]["conclusion"] != "success":
         return None
     # After the merge queue has found a change, CI compiles the whole project (scripts/light-build.py).
@@ -207,10 +212,11 @@ def adds_meta(diff):
 def meta_code(number, head):
     """`adds_meta` for the pull request's change, as GitHub shows it for `head`. If GitHub doesn't show
     the change, for example because it is too large, only a review can clear it."""
-    if head not in _meta:
+    key = number, head  # the change depends on the base too
+    if key not in _meta:
         diff = diff_of(f"repos/{REPO}/pulls/{number}")
-        _meta[head] = adds_meta(diff) if diff else "GitHub doesn't show the change"
-    return _meta[head]
+        _meta[key] = adds_meta(diff) if diff else "GitHub doesn't show the change"
+    return _meta[key]
 
 
 def upkeep(author, files):
@@ -359,7 +365,7 @@ def gate(number, head=None):
     if url and (found := meta_code(number, pr["head"]["sha"])):
         return pr, "pending", f"awaiting a review: may run code while compiling ({found})", pr["html_url"]
     if url:
-        return pr, "success", "no review needed: CI verified that it only adds proved results", url
+        return pr, "success", "no review needed: CI verified that it only adds proved results", f"{url}?pr={number}"
     if upkeep(author, files):
         return pr, "success", "no review needed: a maintainer's change without Lean files", pr["html_url"]
     if approves:
@@ -367,17 +373,55 @@ def gate(number, head=None):
     return pr, "pending", "awaiting a review (see REVIEWING.md)", pr["html_url"]
 
 
-def post(pr, state, desc, url):
-    head = pr["head"]["sha"]
-    current = json.loads(gh("api", f"repos/{REPO}/commits/{head}/status"))
-    for s in current.get("statuses", []):
-        if s["context"] == CONTEXT:
-            if s["state"] == state and s["description"] == desc[:140]:
-                return
+def about(url):
+    """The pull request that a `review` status is about, by its link, or None."""
+    m = re.search(r"/pull/(\d+)|[?&]pr=(\d+)", url or "")
+    return int(m[1] or m[2]) if m else None
+
+
+def open_heads():
+    """The head commits of the open pull requests to main, by number."""
+    return {p["number"]: p["head"]["sha"] for p in lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")}
+
+
+def publish(head, heads, again=False):
+    """Write the `review` status of a commit: the most favourable decision about the pull requests that have it,
+    the one that the status names first and then from the oldest on. `heads` are the `open_heads`.
+
+    The queue goes by the age of a status. If it says the same already, it isn't written again (except with
+    `again`), as long as its link names no pull request or one that still has this head.
+
+    False if one of them couldn't be read. It may be the one that passes. So then only a success is written, or
+    what takes back the success of another one. Otherwise `--changed` still finds what is newer than the status."""
+    statuses = json.loads(gh("api", f"repos/{REPO}/commits/{head}/status")).get("statuses", [])
+    old = next((s for s in statuses if s["context"] == CONTEXT), {})
+    named, best, unread = about(old.get("target_url")), None, set()
+    for n in sorted((n for n, sha in heads.items() if sha == head), key=lambda n: (n != named, n)):
+        try:
+            decision = gate(n)
+        except Exception as e:
+            print(f"#{n}: {e}", file=sys.stderr)
+            unread.add(n)
+            continue
+        pr, state = decision[:2]
+        if (pr["state"], pr["base"]["ref"], pr["head"]["sha"]) != ("open", "main", head):
+            continue  # it has changed since
+        if not best or BEST_FIRST.index(state) < BEST_FIRST.index(best[1]):
+            best = decision
+        if state == "success":
             break
+    if not best:
+        return not unread
+    pr, state, desc, url = best
+    if (old.get("state"), old.get("description")) == (state, desc[:140]) and (not named or heads.get(named) == head):
+        if not again:
+            return not unread
+    if unread and state != "success" and (old.get("state") != "success" or not named or named in unread):
+        return False
     gh("api", "-X", "POST", f"repos/{REPO}/statuses/{head}", "-f", f"state={state}",
        "-f", f"context={CONTEXT}", "-f", f"description={desc[:140]}", "-f", f"target_url={url}")
     print(f"#{pr['number']} {head[:8]}: {state} ({desc})")
+    return not unread
 
 
 OPEN = """
@@ -387,8 +431,8 @@ query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,na
   nodes{number isDraft headRefOid
    dismissals:timelineItems(last:1,itemTypes:[REVIEW_DISMISSED_EVENT]){nodes{... on ReviewDismissedEvent{createdAt}}}
    latestReviews(first:20){nodes{state submittedAt commit{oid}}}
-   commits(last:1){nodes{commit{status{context(name:"review"){state createdAt}}
-    statusCheckRollup{contexts(first:50){nodes{... on CheckRun{name conclusion}}}}}}}}}}}"""
+   commits(last:1){nodes{commit{status{context(name:"review"){state createdAt targetUrl}}
+    statusCheckRollup{contexts(first:100){nodes{... on CheckRun{name conclusion}}}}}}}}}}}"""
 
 
 def open_pulls():
@@ -410,8 +454,9 @@ def pending():
 
 def changed(hours=3):
     """The pull requests whose `review` status may be out of date: a verdict on the head
-    commit or a dismissal is newer than the status, it is ready and has no status yet, or
-    CI found that it needs no review. `--pending` checks more PRs at a higher cost."""
+    commit or a dismissal is newer than the status, it is ready and has no status yet, CI
+    found that it needs no review, or the status is about a pull request that is closed or has
+    another head now. `--pending` checks more PRs at a higher cost."""
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     verdicts = {}  # head commit -> (time, whether it approves) of each verdict
     for c in lines(f"repos/{REPO}/issues/comments?since={since}&per_page=100"):
@@ -419,8 +464,9 @@ def changed(hours=3):
             for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
                 approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
                 verdicts.setdefault(head, []).append((c["updated_at"], approves))
-    numbers = []
-    for pr, commit, status in open_pulls():
+    numbers, found = [], list(open_pulls())
+    pulls = {pr["number"]: pr["headRefOid"] for pr, _, _ in found}
+    for pr, commit, status in found:
         head, when = pr["headRefOid"], status.get("createdAt") or ""
         success = status.get("state") == "SUCCESS"
         checks = ((commit["statusCheckRollup"] or {}).get("contexts") or {"nodes": []})["nodes"]
@@ -436,7 +482,9 @@ def changed(hours=3):
         # can be much earlier than the dismissal. Use the same window as comments.
         dismissed = any(e["createdAt"] > shortly and e["createdAt"] >= since
                         for e in pr["dismissals"]["nodes"])
-        if (dismissed or latest > when or latest > shortly and approves != success
+        named = about(status.get("targetUrl"))
+        gone = named and pulls.get(named) != head
+        if (dismissed or gone or latest > when or latest > shortly and approves != success
                 or not pr["isDraft"] and not success
                 and (not status or any(c.get("name") == "proof-only"
                                        and c["conclusion"] == "SUCCESS" for c in checks))):
@@ -452,8 +500,7 @@ def selected(argv):
         return changed()
     if argv and argv[0] != "--head":
         return [int(a) for a in argv]
-    return [p["number"] for p in lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")
-            if not argv or p["head"]["sha"] == argv[1]]
+    return [n for n, head in open_heads().items() if not argv or head == argv[1]]
 
 
 def queue_check(number, check=None):
@@ -487,14 +534,16 @@ def main(argv):
         print(f"#{argv[1]}: {state} ({desc})")
         return 0 if state == "success" else 1
     numbers = selected(argv)
+    heads = open_heads() if numbers else {}
+    for n in set(numbers) - set(heads):
+        print(f"#{n}: not an open pull request to main")
     status = 0
-    for n in numbers:
+    for head in dict.fromkeys(heads[n] for n in numbers if n in heads):
         try:
-            pr, state, desc, url = gate(n)
-            if pr["state"] == "open":
-                post(pr, state, desc, url)
+            if not publish(head, heads):
+                status = 1
         except Exception as e:  # keep going for the other pull requests
-            print(f"#{n}: {e}", file=sys.stderr)
+            print(f"{head[:8]}: {e}", file=sys.stderr)
             status = 1
     return status
 
