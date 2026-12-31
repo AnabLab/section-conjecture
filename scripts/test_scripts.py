@@ -4370,15 +4370,17 @@ class MetaCode(unittest.TestCase):
             "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.",
             "  have eq : A.b = G.nat := by decide", "  aesop (add safe apply f)", "set_option maxHeartbeats 400000 in")
 
-    def test_programs_and_network(self):
+    def test_programs_network_and_files(self):
         self.assert_rejected(
             "#leansearch \"f.\"", "example : A := #leansearch \"f.\"", "  #statesearch", "example := by #search \"f.\"", "#search",
             "#loogle f, _ * _", "def f := 1#loogle g", "  exact #loogle \u22a2 g", "#clear_deprecations \"a\" \"b\" really",
             "  bv_decide", "  bv_decide? (timeout := 1)", "  bv_check \"f\"", "  simp; bv_decide +a", "def f := do idbg g",
-            "set_option trace.profiler.serve true", "set_option trace.«profiler».«serve» true in")
-        self.assert_plain("set_option trace.profiler true in", "theorem f : #s = g.search", "-- We search for #1.", "  bv_omega")
-        for line in ("#search", "  bv_decide", "set_option trace.profiler.serve true"):
-            self.assertEqual(check_sources.findings(line), {1: check_sources.STARTS})
+            "set_option trace.profiler.serve true", "set_option trace.«profiler».«serve» true in",
+            "set_option trace.profiler.output \"f\"", "set_option aesop.stats.file \"f\" in", "set_option aesop.«stats».file \"f\"")
+        self.assert_plain("set_option trace.profiler true in", "theorem f : #s = g.search", "-- We search for #1.", "  bv_omega",
+                          "set_option aesop.collectStats true in", "-- the stats of a file")
+        for line in ("#search", "  bv_decide", "set_option trace.profiler.serve true", "set_option aesop.stats.file \"f\""):
+            self.assertEqual(messages(line), {1: check_sources.STARTS})
 
     def test_where_words_begin(self):
         """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
@@ -4436,6 +4438,10 @@ class MetaCode(unittest.TestCase):
         self.assertTrue(self.found(""))  # there are changed files, so an empty diff can't be right
 
 
+def messages(text):
+    return {number: message for number, (message, what) in check_sources.findings(text).items()}
+
+
 class CheckSources(unittest.TestCase):
     """More about check-sources.sh, for whole files. See also `MetaCode`."""
 
@@ -4446,7 +4452,10 @@ class CheckSources(unittest.TestCase):
                      "/-- An attribute (see [A, tactic]), as `@[simp`, and an open set IOU -/\n",
                      "@[to_additive /-- The first, norm_num, positivity ] or\n  tactic -/]\ntheorem f := g\n",
                      "@[simp, deprecated \"norm_num, positivity\"\n  (since := \"a\")]\ntheorem f' := h' ∘ «a b»\n",
-                     "attribute [-norm_num] f\n", "attribute [simp] [norm_num, positivity]\n", "theorem uninitialized (hg : g.native = f) : A\n"):
+                     "attribute [-norm_num] f\n", "attribute [simp] [norm_num, positivity]\n", "theorem uninitialized (hg : g.native = f) : A\n",
+                     "/-- The proof is\naxiom-clean, by the\n  axiom, or an\naxiom). See\nunsafe-free. -/\ntheorem f := g\n",
+                     "-- the macro scale\nlocal notation3:50 a:51 \" ~ \" b:c => f a b\n", "macroscopic\nelaborate\nsyntaxes\n",
+                     "-- the macro scale\nscoped notation:50 a \" ~ \" b:c => f a b\n", "-- a macro\n  | 0 =>.b\n  | (n : A) | n : A => c\n"):
             self.assertEqual(check_sources.findings(text), {}, text)
 
     def test_words(self):
@@ -4454,12 +4463,14 @@ class CheckSources(unittest.TestCase):
                      "run_elab", "run_meta", "run_tac", "by_elab", "builtin_initialize", "dsimproc_decl", "cbv_simproc",
                      *(f"#{c}" for c in ("eval", "exit", "guard", "reduce", "synth", "html", "widget", "sample", "test"))):
             self.assertTrue(check_sources.findings(f"-- a {word} b\n"), word)
-        for line in ("axiom f : A", "private axiom f : A", "@[simp] unsafe f", "set_option debug.a true", "set_option\n  debug.a true",
+        for line in ("axiom f : A", "private axiom f : A", "@[simp] unsafe f", "axiom\n  f : A", "axiom«f» : A",
+                     "axiom/- a -/f : A", "axiom--\n  f : A", "set_option debug.a true", "set_option\n  debug.a true",
                      "  foo (native := true)", "@[extern \"f\"] opaque f : A", "@[simp /- extern -/]", "attribute [simps \"extern\"] f"):
-            self.assertEqual(check_sources.findings(line), {1: check_sources.BYPASS}, line)
+            self.assertEqual(messages(line), {1: check_sources.BYPASS}, line)
         for line in ("elab", "local macro", "@[simp] scoped syntax", "@[simp \"tactic\"]", "attribute [simp /- init -/] f",
-                     "  solve_by_elim (suspend := f)"):
-            self.assertEqual(check_sources.findings(line), {1: check_sources.RUNS}, line)
+                     "  solve_by_elim (suspend := f)", "open A in macro (name := open.foo) \"x\" : term => f",
+                     "open A in elab (name := a.end) \"x\" : term => f", "open A in macro (name := by.«a b») \"x\" : term => f"):
+            self.assertEqual(messages(line), {1: check_sources.RUNS}, line)
 
     def test_names_of_attributes(self):
         for name in ("doElem_elab", "command_elab", "term_elab", "run_parser_attribute_hooks", "cpass", "frameproc", "sym_discharger",
@@ -4467,22 +4478,37 @@ class CheckSources(unittest.TestCase):
                      "deferred_doc_check", "library_suggestions", "missing_docs_handler", "package_code_quality_check",
                      "expr_presenter", "prime_cert", "program_certificate", "inclusion_ext", "inclusion_op", "hypothesis_ext",
                      "hypothesis_op", "bareiss_ext", "polynomial_infer_base", "category_parser", "sym_simproc"):
-            self.assertEqual(check_sources.findings(f"@[simp,\n  {name} f] def f := g"), {1: check_sources.RUNS}, name)
+            self.assertEqual(check_sources.findings(f"@[simp,\n  {name} f] def f := g"), {2: (check_sources.RUNS, name)})
 
     def test_lines(self):
         text = "theorem a := b\n\n@[simp, /- x /- ] -/ y -/\n  tactic f]\ndef g := h\n  1run_cmd x\r\naxiom c : d\n"
-        self.assertEqual(check_sources.findings(text),
-                         {3: check_sources.RUNS, 6: check_sources.RUNS, 7: check_sources.BYPASS})
-        for text in ("@[simp, to_additive (attr := simp, /- ] -/\n  norm_num _ + _)] def f := g",
-                     "@[simps (a := ']'),\n  positivity _]", "@[deprecated r\"\\\", norm_num _, foo \"a\"]", "@[foo #[a, b], -- ]\n  env_linter]",
-                     "@[deprecated \"\\\"]\", simp\",\n  env_linter]", "attribute -- a [b]\n  [local\n    delab] f"):
-            self.assertEqual(list(check_sources.findings("\n" + text)), [2], text)
+        self.assertEqual(check_sources.findings(text), {4: (check_sources.RUNS, "tactic"), 6: (check_sources.RUNS, "1run_cmd"),
+                                                        7: (check_sources.BYPASS, "axiom")})
+        for text, number, what in (
+                ("@[simp, to_additive (attr := simp, /- ] -/\n  norm_num _ + _)] def f := g", 2, "norm_num"),
+                ("@[simps (a := ']'),\n  local positivity _]", 2, "positivity"),
+                ("@[deprecated r\"\\\", norm_num _, foo \"a\"]", 1, "norm_num"),
+                ("@[foo #[a, b], -- ]\n  env_linter]", 2, "env_linter"),
+                ("@[deprecated \"\\\"]\n\", simp\",\n  env_linter]", 3, "env_linter"),
+                ("attribute -- a [b]\n  [local /-\n -/ \n    delab] f", 4, "delab"), ("attribute [simp, «norm_num»] f", 1, "norm_num"),
+                ("@[simp /- extern -/] def f := g", 1, "extern"), ("@[simp] private unsafe\n  def f := g", 1, "unsafe"),
+                ("  aesop (add norm f)\n    (add safe /- a -/ (\n    tactic f))", 1, "add norm f) (add safe ( tactic"),
+                ("  linarith (config := {}) [f,\n    g] (preprocessors := h)", 2, "preprocessors :="),
+                ("open A in\nopen B\n  «IO»", 2, "open B IO"), ("def f := «IO».g", 1, "IO."),
+                ("open IO" + "A" * 80 + " IO", 1, "open IO" + "A" * 53), ("set_option /- a -/\n  debug.b true", 1, "set_option debug."),
+                ("theorem f :=\n  g; elab \"x\" y:term : term => h", 2, "elab \"\" y:term : term =>")):
+            self.assertEqual([(n, w) for n, (m, w) in check_sources.findings("\n" + text).items()], [(number + 1, what)], text)
 
     def test_long_files(self):
         for part in ("macro ", "macro a:b ", "syntax \"a\" ", "elab \"a\" : b <= c ", "linarith (a) ", "aesop (add a) ", "@[a] ", "\n",
-                     "unsafe private ", "a := native ", "open IOU ", "1", "decide +a config ", "set_option debug ", "@[local] "):
+                     "unsafe private ", "a := native ", "open IOU ", "1", "decide +a config ", "set_option debug ", "@[local] ",
+                     "@[", "@[a, ", "attribute [a ", "linarith (", "aesop [a ", "export a IOU ", "macro /- ", "@[ /- "):
             with self.subTest(part=part), time_limit(5):
                 check_sources.findings(part * (60000 // len(part)))
+        self.assertEqual(set(messages("theorem a := b\n" + "@[ " * 20000).values()), {check_sources.UNREAD})
+        self.assertEqual(set(messages("a macro /- " * 5000).values()), {check_sources.UNREAD})
+        for text in ("@[" * 300, "  linarith [f (a := {b}), g]\n" * 20000):
+            self.assertEqual(check_sources.findings(text), {})
 
     def test_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -4495,25 +4521,59 @@ class CheckSources(unittest.TestCase):
 
             def run(*args):
                 r = subprocess.run(["bash", str(root / "scripts/check-sources.sh"), *args], cwd="/", capture_output=True, text=True)
+                self.assertNotIn("Traceback", r.stderr)
+                self.notes = r.stderr
                 return r.returncode, r.stdout
             subprocess.run(["git", "init", "-q", tmp], check=True)
             git = ["git", "-C", tmp]
             subprocess.run([*git, "add", "."], check=True)
             self.assertEqual(run(), (0, ""))
-            (root / "SectionConjecture/B/A.lean").write_bytes(b"theorem a := b\n  run_cmd \xff\nrun_cmd\n")
+            file = root / "SectionConjecture/B/A.lean"
+            file.write_bytes(b"theorem a := b\n  run_cmd \xff\n@[simp,\n  tactic f] def f := g\n")
             code, out = run()
             self.assertEqual(code, 1)
-            self.assertEqual(out.split("\n"), ["SectionConjecture/B/A.lean:2:  run_cmd \\udcff", "SectionConjecture/B/A.lean:3:run_cmd",
+            self.assertEqual(out.split("\n"), ["SectionConjecture/B/A.lean:2: `run_cmd` in:   run_cmd \\udcff",
+                                               "SectionConjecture/B/A.lean:4: `tactic` in:   tactic f] def f := g",
                                                f"::error::{check_sources.RUNS}", ""])
             self.assertEqual(run("SectionConjecture.lean"), (0, ""))
             self.assertEqual(run(str(root / "SectionConjecture/B")), (1, out.replace("SectionConjecture/B", f"{tmp}/SectionConjecture/B")))
-            (root / "SectionConjecture/B/A.lean").write_text("theorem a := b\n")
+            file.write_text("theorem a := b\n")
+            # A link to nothing that git doesn't have, as some editors make them.
+            (root / "SectionConjecture/B/.#A.lean").symlink_to("user@host.1")
+            self.assertEqual(run(), (0, ""))
+            self.assertEqual(self.notes, "left out, a link to nothing: SectionConjecture/B/.#A.lean\n")
+            subprocess.run([*git, "add", "SectionConjecture/B/.#A.lean"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/.#A.lean\n::error::{check_sources.MODE}\n"))
+            subprocess.run([*git, "rm", "-qf", "SectionConjecture/B/.#A.lean"], check=True)
             subprocess.run([*git, "update-index", "--chmod=+x", "blueprint/a.md", "SectionConjecture/B/A.lean", "scripts/check_sources.py"],
                            check=True)
             (root / "SectionConjecture/C").symlink_to("../scripts")
             subprocess.run([*git, "add", "SectionConjecture/C"], check=True)
             self.assertEqual(run(), (1, f"SectionConjecture/B/A.lean\nSectionConjecture/C\nblueprint/a.md\n::error::{check_sources.MODE}\n"))
             self.assertEqual(run("SectionConjecture"), (0, ""))
+
+            def assert_unread(name, *args):
+                code, out = run(*args)
+                self.assertEqual((code, out.count("\n")), (1, 1), out)
+                self.assertTrue(out.startswith(f"::error::can't read {name}: "), out)
+            assert_unread("SectionConjecture/D", "SectionConjecture/D")
+            assert_unread("SectionConjecture/D.lean", "SectionConjecture", "SectionConjecture/D.lean")
+            if os.geteuid():
+                for path, mode, name in ((file, 0, file), (file.parent, 0, file.parent), (file.parent, 0o400, file)):
+                    before = path.stat().st_mode
+                    path.chmod(mode)
+                    try:
+                        assert_unread(name.relative_to(root))
+                    finally:
+                        path.chmod(before)
+            (root / ".git/index").write_text("a")
+            assert_unread("the file modes")
+            self.assertEqual(run("SectionConjecture"), (0, ""))
+            (root / ".git").rename(root / "git")
+            self.assertEqual(run(), (0, ""))
+            self.assertIn("file modes not checked: ", self.notes)
+            (root / "SectionConjecture").rename(root / "D")
+            assert_unread("SectionConjecture")
 
 
 class ForeignText(unittest.TestCase):

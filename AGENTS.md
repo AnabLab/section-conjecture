@@ -223,7 +223,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - New files go under `SectionConjecture/`. Don't add them to `SectionConjecture.lean`: `lake build` and CI cover every file in that directory, and edits to the shared list only cause merge conflicts.
 - In an existing file, put a new `import` next to related ones, not at the end of the list. Two pull requests that both add a last line conflict, and one of them then has to wait for the other to land.
 - Keep `set_option maxHeartbeats` at or below `400000`. Don't use `native_decide`, `axiom`, `unsafe`, `implemented_by`, `extern` or `debug.*` options.
-- No code that runs at compile time: no `#eval`, `run_cmd`, `run_tac`, `initialize`, and no custom `syntax`, `macro` or `elab`. It would run on every contributor's machine. `local notation` is fine.
+- No code that runs at compile time: no `#eval`, `run_cmd`, `run_tac`, `initialize`, no custom `syntax`, `macro` or `elab`, and no attributes or tactic options that take code (`@[norm_num ...]`, `@[positivity ...]`, `simproc`, `linarith (preprocessors := ...)`). Nothing that starts a program, uses the network or writes a file either (`bv_decide`, `#loogle`). It would run on every contributor's machine. `local notation` is fine. `scripts/check-sources.sh` looks for these words, also in comments.
 - Follow the style of the surrounding code: Mathlib naming conventions, docstrings on public declarations, no `autoImplicit`.
 
 ### 6. Check, then mark the pull request ready
