@@ -31,7 +31,7 @@ def gh(*args):
 
 
 def lines(path):
-    return [json.loads(l) for l in gh("api", "--paginate", path, "--jq", ".[]").splitlines()
+    return [json.loads(l) for l in gh("api", "--paginate", path, "--jq", ".[]").split("\n")
             if l.strip()]
 
 

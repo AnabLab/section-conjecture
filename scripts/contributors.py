@@ -40,7 +40,7 @@ with open(os.path.join(HERE, "policy.ini"), encoding="utf-8") as f:
 
 
 class Unanswered(RuntimeError):
-    """GitHub doesn't say which account has a login now. That concerns only this login."""
+    """GitHub doesn't say who has a login now, or what this account may do. That concerns only this login."""
 
 
 def gh(*args, stdin=None):
@@ -54,13 +54,22 @@ def rate_limited(error):
     return "api rate limit exceeded" in str(error).lower()
 
 
-def ask(*args):
+def refused(error):
+    """Did GitHub answer that this isn't there, or not for us to see? Some of its limits on the number of
+    requests come as HTTP 403 too, and they say nothing about what was asked."""
+    limit = re.search(r"rate limit|abuse detection", str(error), re.I)
+    return not limit and bool(re.search(r"HTTP 40[34]\b", str(error)))
+
+
+def ask(*args, refusal=False):
     """`gh api`, with two more attempts. Then an error: nobody should lose or gain trust
-    because of a network problem."""
+    because of a network problem. With `refusal`, being `refused` is an answer, so it comes at once."""
     for wait in (None,) if args in _failed else (2, 8, None):
         try:
             return gh("api", *args)
-        except RuntimeError:
+        except RuntimeError as e:
+            if refusal and (refused(e) or rate_limited(e)):
+                raise
             if wait is None:
                 _failed.add(args)
                 raise
@@ -145,10 +154,12 @@ def can_write(login):
     """Write access to the repository. GitHub tells only those who have it themselves."""
     if ("write", login) not in _github:
         try:
-            permission = gh("api", f"repos/{REPO}/collaborators/{login}/permission", "--jq", ".permission")
+            permission = ask(f"repos/{REPO}/collaborators/{login}/permission", "--jq", ".permission", refusal=True)
         except RuntimeError as e:
             if rate_limited(e):  # never treat an exhausted token as a negative answer
                 raise
+            if not refused(e):
+                raise Unanswered(f"can't check the access of {login} now ({e})") from e
             permission = ""
         _github["write", login] = permission.strip() in ("admin", "maintain", "write")
     return _github["write", login]

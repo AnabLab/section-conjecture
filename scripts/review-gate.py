@@ -66,7 +66,20 @@ def gh(*args, check=True, env=None):
 
 def lines(path):
     out = gh("api", "--paginate", path, "--jq", ".[]")
-    return [json.loads(l) for l in out.splitlines() if l.strip()]
+    return [json.loads(l) for l in out.split("\n") if l.strip()]
+
+
+def diff_of(path):
+    """The lines of the diff that GitHub shows at `path`, divided as git does it: only at newlines, whereas
+    `splitlines` and `text=True` know more line ends, such as U+2028. None if GitHub answers that there is
+    no such commit or that the diff is too large. A request that fails otherwise is an error."""
+    r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.diff", path], capture_output=True)
+    if r.returncode != 0:
+        error = r.stderr.decode(errors="replace").strip()
+        if re.search(r"HTTP 4(04|06|22)\b", error):
+            return None
+        raise RuntimeError(f"gh api {path}: {error}")
+    return r.stdout.decode(errors="surrogateescape").removesuffix("\n").split("\n") if r.stdout else []
 
 
 def owners_of(path, rules):
@@ -138,22 +151,33 @@ META = re.compile(r"\b(macro|macro_rules|elab|elab_rules|syntax|declare_syntax_c
                   r"unsafe|implemented_by|extern|native_decide|unsafeIO|unsafeCast|ofReduceBool|"
                   r"skipKernelTC|addDecl|addDeclWithoutChecking)\b|#(eval|exit|guard|reduce|synth)\b|"
                   r"^import\s+Lean\b|\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
+LEAN = re.compile(r'\.lean"?$')  # the end of a path in a diff; git puts unusual ones in quotes
 _meta = {}
 
 
+def adds_meta(diff):
+    """Does a diff add a line to a Lean file that matches META? Also True for a Lean file whose contents
+    it doesn't show: a binary one, or one that had another ending before."""
+    lean = header = False
+    for line in diff:
+        if line.startswith("diff --git "):  # each line of a file's contents has " ", "+" or "-" before it
+            lean, header = bool(LEAN.search(line)), True
+        elif line.startswith("@@ "):
+            header = False
+        elif lean and header:
+            if line.startswith("Binary files ") or line.startswith("rename from ") and not LEAN.search(line):
+                return True
+        elif lean and line.startswith("+") and META.search(line[1:]):
+            return True
+    return False
+
+
 def meta_code(number, head):
-    """Does the pull request's change (as GitHub shows it for `head`) add a line to a Lean file that
-    matches META? Also True if the change can't be read, so that only a review can clear it."""
+    """`adds_meta` for the pull request's change, as GitHub shows it for `head`. Also True if the change
+    is too large to be shown, so that only a review can clear it."""
     if head not in _meta:
-        out = gh("api", "-H", "Accept: application/vnd.github.diff", f"repos/{REPO}/pulls/{number}", check=False)
-        lean, found = False, out is None
-        for line in (out or "").splitlines():
-            if line.startswith("+++ "):
-                lean = line.endswith(".lean")
-            elif lean and line.startswith("+") and META.search(line[1:]):
-                found = True
-                break
-        _meta[head] = found
+        diff = diff_of(f"repos/{REPO}/pulls/{number}")
+        _meta[head] = diff is None or adds_meta(diff)
     return _meta[head]
 
 
@@ -164,9 +188,9 @@ def upkeep(author, files):
 
 
 def change(diff):
-    """What a diff changes, without what a merge of main can shift: line numbers, blob names,
-    and the import lines around a change. Two commits with the same `change` need one review."""
-    out, hunk = [], None
+    """What a diff (its lines) changes, without what a merge of main can shift: line numbers, blob names
+    of text files, and the import lines around a change. Two commits with the same `change` need one review."""
+    out, hunk, blobs = [], None, ""
 
     def close():
         if hunk is None:
@@ -178,7 +202,7 @@ def change(diff):
         else:
             out.extend([hunk[0], *(l for l in body if not l.startswith(" import "))])
 
-    for line in diff.splitlines():
+    for line in diff:
         if line.startswith("diff --git "):
             close()
             hunk = None
@@ -188,7 +212,11 @@ def change(diff):
             hunk = ["@@" + ("" if m[1].startswith(" import ") else m[1])]
         elif hunk is not None:
             hunk.append(line)
-        elif not line.startswith("index "):
+        elif line.startswith("index "):
+            blobs = line
+        else:
+            if line.startswith("Binary files "):
+                out.append(blobs)  # nothing else shows that its contents changed
             out.append(line)
     close()
     return out
@@ -199,13 +227,12 @@ _change = {}
 
 def change_at(commit):
     """The `change` of a commit against its merge base with main, or None if GitHub doesn't
-    give it (an unknown commit, or a very large diff)."""
+    give it (an unknown commit, or a very large diff). A failed request is an error: it doesn't
+    say whether a verdict still holds."""
     if commit not in _change:
-        out = None
-        if re.fullmatch(r"[0-9a-f]{40}", commit or ""):
-            out = gh("api", "-H", "Accept: application/vnd.github.diff",
-                     f"repos/{REPO}/compare/main...{commit}", check=False)
-        _change[commit] = change(out) if out else None
+        known = re.fullmatch(r"[0-9a-f]{40}", commit or "")
+        diff = diff_of(f"repos/{REPO}/compare/main...{commit}") if known else None
+        _change[commit] = change(diff) if diff else None
     return _change[commit]
 
 
@@ -272,6 +299,7 @@ def gate(number, head=None):
     files, rules = changed_files(number), contributors.code_owners()
     own_approvals = {r["user"]["login"].lower() for r in reviews
                      if r["state"] == "APPROVED" and r.get("commit_id") == head and r.get("user")}
+    own_approvals = {u for u in own_approvals if contributors.role(u) == "maintainer"}
     for f in sorted(files):
         owners = owners_of(f, rules)
         if owners and author.lower() not in owners and not owners & own_approvals:
@@ -323,7 +351,7 @@ def open_pulls():
     owner, name = REPO.split("/")
     out = gh("api", "graphql", "--paginate", "-f", f"query={OPEN}", "-f", f"owner={owner}",
              "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
-    for pr in map(json.loads, out.splitlines()):
+    for pr in (json.loads(l) for l in out.split("\n") if l.strip()):
         commit = pr["commits"]["nodes"][0]["commit"]
         yield pr, commit, (commit["status"] or {}).get("context") or {}
 

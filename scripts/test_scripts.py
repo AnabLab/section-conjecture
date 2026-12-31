@@ -35,6 +35,7 @@ gate, contributors = enqueue.gate, claim.contributors
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+review_queue = load("review-queue")
 first = load("first-file")
 
 
@@ -1845,14 +1846,14 @@ class Gate(unittest.TestCase):
                     "files": [{"filename": f} for f in self.files]}[part]
 
         def gh(*a, check=True):
-            if "/compare/" in a[-1]:
-                return None
             if "check-runs" in a[1]:
                 return json.dumps({"check_runs": self.runs})
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
+        self.roles = {"ann": "trusted", "bob": "trusted", "own": "maintainer"}
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
-                  mock.patch.object(contributors, "trusted", lambda l: l in ("ann", "bob", "own")),
+                  mock.patch.object(gate, "diff_of", return_value=None),
+                  mock.patch.object(contributors, "role", lambda l, association=None: self.roles.get(l, "other")),
                   mock.patch.object(contributors, "code_owners", lambda: [("/scripts/", {"own"})]),
                   mock.patch.dict(gate._change, clear=True),
                   mock.patch.object(gate, "meta_code", lambda number, head: False)):
@@ -1947,14 +1948,36 @@ class Gate(unittest.TestCase):
                 "diff --git a/A.lean b/A.lean", f"index {index}", "--- a/A.lean", "+++ b/A.lean",
                 f"@@ -{at},3 +{at},4 @@{before}", before, "+import New", " ", " /-! doc -/",
                 f"@@ -9{at},2 +9{at},3 @@ theorem a", " theorem a", f"+{text}", after])
-        old = gate.change(diff(1, " import A", "  simp"))
+
+        def change(text):
+            return gate.change(text.split("\n"))
+        old = change(diff(1, " import A", "  simp"))
         # A merge of main moves lines and adds other imports.
-        self.assertEqual(old, gate.change(diff(2, " import B", "  simp", index="3..4")))
+        self.assertEqual(old, change(diff(2, " import B", "  simp", index="3..4")))
         # The change itself, its surroundings and its imports count.
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  sorry")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp", " theorem c")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("import New", "import X")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  sorry")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp", " theorem c")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("import New", "import X")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+
+    def test_change_of_a_binary_file(self):
+        def change(blobs):
+            return gate.change(["diff --git a/a.png b/a.png", f"index {blobs} 100644",
+                                "Binary files a/a.png and b/a.png differ"])
+        self.assertEqual(change("1..2"), change("1..2"))
+        self.assertNotEqual(change("1..2"), change("1..3"))
+
+    def test_no_verdict_without_the_comparison(self):
+        """If GitHub doesn't answer, an objection to an earlier commit neither holds nor is out of date."""
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "request_changes", head="b" * 40)
+        self.verdict("own", "approve", "2")
+        self.assertEqual(self.state(), "success")  # GitHub knows no such commit
+        gate._change.clear()
+        with mock.patch.object(gate, "diff_of", side_effect=RuntimeError("gh: Bad Gateway (HTTP 502)")):
+            self.assertRaises(RuntimeError, self.state)
+        with mock.patch.object(gate, "diff_of", return_value=["+x"]):  # nothing of the failure is remembered
+            self.assertEqual(self.state(), "failure")
 
     def test_verdict_survives_merge_of_main(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -2056,6 +2079,8 @@ class Gate(unittest.TestCase):
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
                              "submitted_at": "1", "html_url": "v"})
         self.assertEqual(self.state(), "success")
+        self.roles["own"] = "trusted"  # without write access
+        self.assertEqual(gate.gate(1)[1:3], ("pending", "needs a code owner's approval (scripts/check.sh)"))
 
     def test_upkeep(self):
         self.author, self.files = "own", ["scripts/check.sh", "README.md"]
@@ -3649,8 +3674,25 @@ class Contributors(unittest.TestCase):
         self.access["own"] = "read"
         contributors._github.clear()
         self.assertEqual([contributors.role("own"), contributors.role("own", "NONE")], ["other", "maintainer"])
+
+    def test_unanswered_access(self):
+        """Only GitHub's answer that somebody has no access counts, and it comes at once."""
+        self.access = {"new": RuntimeError("gh: Must have push access to view collaborator permission. (HTTP 403)"),
+                       "gone": None}
+        self.assertEqual([contributors.can_write(l) for l in ("new", "gone")], [False, False])
+        self.assertEqual(len(self.calls), 2)
         self.access["late"] = RuntimeError("gh: API rate limit exceeded for user ID 1. (HTTP 403)")
-        self.assertRaises(RuntimeError, contributors.role, "late")
+        with self.assertRaises(RuntimeError) as caught:
+            contributors.role("late")
+        self.assertNotIsInstance(caught.exception, contributors.Unanswered)  # it concerns everybody
+        self.assertEqual(len([c for c in self.calls if "late" in c[1]]), 1)
+        for error in ("You have exceeded a secondary rate limit. Please wait a few minutes. (HTTP 403)",
+                      "You have triggered an abuse detection mechanism. (HTTP 403)", "Bad Gateway (HTTP 502)"):
+            self.access["own"] = RuntimeError(f"gh: {error}")
+            self.assertRaises(contributors.Unanswered, contributors.role, "own")
+            self.assertNotIn(("write", "own"), contributors._github)
+        self.access["own"] = "write"
+        self.assertEqual(contributors.role("own"), "maintainer")
 
     def test_account_ids(self):
         self.assertEqual(contributors.role("bob"), "trusted")
@@ -4044,20 +4086,104 @@ exit "$c"
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
+def answers(out=b"", error=""):
+    """A `gh` that prints this, or fails with this error."""
+    result = subprocess.CompletedProcess([], 1 if error else 0, out, error.encode())
+    return mock.patch.object(subprocess, "run", return_value=result)
+
+
+class ReadGitHub(unittest.TestCase):
+    ODD = "\x85 \u2028 \u2029"
+
+    def test_diff(self):
+        with answers(b"+a\r-- b\n+c\x0c\xc2\x85 \xe2\x80\xa8\r\n+\xff\n"):
+            self.assertEqual(gate.diff_of("x"), ["+a\r-- b", "+c\x0c\x85 \u2028\r", "+\udcff"])
+        with answers():
+            self.assertEqual(gate.diff_of("x"), [])
+        for error in ("Not Found (HTTP 404)", "Sorry, the diff exceeded the maximum number of lines (HTTP 406)"):
+            with answers(error=f"gh: {error}"):
+                self.assertIsNone(gate.diff_of("x"))
+        for error in ("Bad Gateway (HTTP 502)", "You have exceeded a secondary rate limit (HTTP 403)", "reset"):
+            with answers(error=f"gh: {error}"):
+                self.assertRaises(RuntimeError, gate.diff_of, "x")
+
+    def test_change_sees_whole_lines(self):
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            seen = []
+            for text in (" import A", " import B"):
+                diff = f"diff --git a/A.lean b/A.lean\n@@ -1 +1,2 @@\n theorem a\n+-- {c}{text}\n"
+                with answers(diff.encode()):
+                    seen.append(gate.change(gate.diff_of("x")))
+            self.assertNotEqual(*seen, ascii(c))
+
+    def test_one_json_value_per_line(self):
+        """`gh --jq` prints characters such as U+0085 inside a value as they are."""
+        def printed(value):
+            return json.dumps({**value, "body": self.ODD}, ensure_ascii=False) + "\n"
+        value = json.loads(printed({"id": 1}))
+        out = printed({"id": 1}) * 2
+        for module, read in ((gate, lambda: gate.lines("x")), (review_queue, lambda: review_queue.lines("x")),
+                             (claim, lambda: claim.events_of(1))):
+            with mock.patch.object(module, "gh", return_value=out):
+                self.assertEqual(read(), [value] * 2, module.__name__)
+        seen = []
+        with mock.patch.object(claim, "gh", return_value=out), \
+                mock.patch.object(claim, "waiting", side_effect=lambda comments: seen.extend(comments) or []):
+            claim.main()
+            self.assertEqual(seen, [value] * 2)
+        with mock.patch.object(work, "gh", return_value=out), \
+                mock.patch.object(work, "plan", return_value=({}, [])) as plan:
+            work.main()
+            plan.assert_called_once_with([value] * 2)
+        with mock.patch.object(ci_deps, "run", side_effect=['{"id": 1}', out]):
+            self.assertEqual(ci_deps.assets(), [value] * 2)
+        commit = {"status": None}
+        with mock.patch.object(gate, "gh", return_value=printed({"commits": {"nodes": [{"commit": commit}]}})):
+            self.assertEqual([c for _, c, _ in gate.open_pulls()], [commit])
+
+
 class MetaCode(unittest.TestCase):
+    HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"
+
     def found(self, diff):
-        with mock.patch.object(gate, "gh", return_value=diff), mock.patch.dict(gate._meta, clear=True):
+        with answers(diff.encode()), mock.patch.dict(gate._meta, clear=True):
             return gate.meta_code(1, "h")
 
     def test_lines(self):
-        head = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n"
+        head = self.HEAD
         self.assertFalse(self.found(head + "+theorem t : 1 = 1 := by simp\n+-- the integral prefix\n+local notation \"K\" => Nat\n"))
         for line in ["set_option autoImplicit false in macro \"x\" : term => `(0)", "#eval 1",
                      "  run_cmd pure ()", "import Lean", "@[extern \"f\"] opaque f : Nat",
                      "example : 2 < 3 := by native_decide", "open Lean.Elab in def x := 1"]:
             self.assertTrue(self.found(head + "+" + line + "\n"), line)
-        self.assertFalse(self.found("--- a/x.md\n+++ b/x.md\n+macro\n" + head + "-#eval 1\n+rfl\n"))
-        self.assertTrue(self.found(None))
+        text = "diff --git a/x.md b/x.md\n--- a/x.md\n+++ b/x.md\n@@ -1 +1,2 @@\n+macro\n"
+        self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
+        self.assertFalse(self.found(head + "+rfl\n" + text))
+
+    def test_text_that_looks_like_a_header(self):
+        for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
+            self.assertTrue(self.found(f"{self.HEAD}+{line}\n+#eval 1\n"), ascii(line))
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            self.assertTrue(self.found(f"{self.HEAD}+/- {c} -/ run_cmd pure ()\n"), ascii(c))
+
+    def test_files(self):
+        for path in ('"b/\\303\\251.lean"', "b/a b.lean"):  # git's spelling of unusual names
+            tab = "\t" if " " in path else ""
+            head = f"diff --git a/x {path}\nnew file mode 100644\n--- /dev/null\n+++ {path}{tab}\n@@ -0,0 +1 @@\n"
+            self.assertTrue(self.found(head + "+#eval 1\n"), path)
+            self.assertFalse(self.found(head + "+rfl\n"), path)
+        # Lean files whose contents the diff doesn't show.
+        for f, found in (("A.lean", True), ("a.png", False)):
+            self.assertEqual(self.found(f"diff --git a/{f} b/{f}\nindex 1..2 100644\n"
+                                        f"Binary files a/{f} and b/{f} differ\n"), found)
+        for old, found in (("x.md", True), ("B.lean", False)):
+            self.assertEqual(self.found(f"diff --git a/{old} b/A.lean\nsimilarity index 100%\nrename from {old}\n"
+                                        "rename to A.lean\n"), found)
+
+    def test_unreadable(self):
+        with answers(error="gh: Sorry, the diff exceeded the maximum number of files (300). (HTTP 406)"), \
+                mock.patch.dict(gate._meta, clear=True):
+            self.assertTrue(gate.meta_code(1, "h"))
 
 
 if __name__ == "__main__":

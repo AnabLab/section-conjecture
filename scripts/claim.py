@@ -58,7 +58,7 @@ def held_since(events, login):
 
 def events_of(n):
     out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/events?per_page=100", "--jq", ".[]")
-    return [json.loads(line) for line in out.splitlines()]
+    return [json.loads(l) for l in out.split("\n") if l.strip()]
 
 
 def ensure_label(login):
@@ -241,7 +241,7 @@ def main(hours=6):
              "&per_page=100", "--jq", ".[] | {id, issue_url, html_url, body, author_association,"
              " user: {login: .user.login, type: .user.type}}")
     status = 0
-    for n, c in waiting(map(json.loads, out.splitlines())):
+    for n, c in waiting(json.loads(l) for l in out.split("\n") if l.strip()):
         try:
             text = respond(n, c["user"]["login"], c["author_association"], c["body"])
             if text:

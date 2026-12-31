@@ -182,7 +182,7 @@ def pack(out):
 def assets():
     release = json.loads(run("gh", "api", f"repos/{REPO}/releases/tags/{TAG}"))["id"]
     out = run("gh", "api", "--paginate", f"repos/{REPO}/releases/{release}/assets?per_page=100", "--jq", ".[]", text=True)
-    return [json.loads(line) for line in out.splitlines()]
+    return [json.loads(l) for l in out.split("\n") if l.strip()]
 
 
 def outdated(found, indexes, now, hours=3, days=14):
