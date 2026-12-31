@@ -114,7 +114,7 @@ def request_id(comment):
     A local maintainer can also request a review, but never attest to such changes."""
     m = NEEDS_REVIEW.search(comment.get("body") or "")
     if m:
-        login = comment["user"]["login"].lower()
+        login = (comment.get("user") or {"login": "ghost"})["login"].lower()
         if login == "github-actions[bot]" or (re.fullmatch(r"preflight_[0-9a-f]{40}", m[1])
                                               and login in contributors.maintainers()):
             return m[1]
@@ -145,12 +145,14 @@ def proof_only(head, author, files, rules, asked):
 # Lean syntax that can define or run code while a file compiles (adam, 29 Dec 2026). A pull request
 # that adds such a line needs a review even if the `proof-only` check passes. Plain `notation` and
 # `infix` are left out: they only abbreviate terms. Matched anywhere in an added line, so comments and
-# docstrings can match too; that only costs a review.
+# docstrings can match too; that only costs a review. Lean allows `public`, `meta`, `all`, comments and line
+# ends around `import`, so an import whose module is on another line or after a comment matches as well.
 META = re.compile(r"\b(macro|macro_rules|elab|elab_rules|syntax|declare_syntax_cat|"
                   r"initialize|builtin_initialize|run_cmd|run_elab|run_meta|run_tac|by_elab|simproc|dsimproc|"
                   r"unsafe|implemented_by|extern|native_decide|unsafeIO|unsafeCast|ofReduceBool|"
                   r"skipKernelTC|addDecl|addDeclWithoutChecking)\b|#(eval|exit|guard|reduce|synth)\b|"
-                  r"^import\s+Lean\b|\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
+                  r"\bimport\s*(all\b\s*)?(«?Lean\b|--|/-|$)|"
+                  r"\bLean\.(Elab|Meta|Parser|Compiler|Environment|Macro)\b|\bIO\b|\beval%")
 LEAN = re.compile(r'\.lean"?$')  # the end of a path in a diff; git puts unusual ones in quotes
 _meta = {}
 
@@ -241,6 +243,25 @@ def same_change(commit, head):
     return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
 
 
+def verdicts_in(comment):
+    """[(verdict, head)] for the markers in a trusted reviewer's comment. One that can't be read is no
+    verdict: no comment may stop the decision about a pull request."""
+    found = []
+    for m in MARK.finditer(comment["body"]):
+        try:
+            v = json.loads(m.group(1))
+            verdict, rubrics, head = v.get("verdict"), v.get("rubrics") or {}, v.get("head")
+            if not isinstance(head, (str, type(None))):
+                raise TypeError("head")
+            if verdict in ("request_changes", "block") or verdict == "approve" and all(
+                    rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
+                found.append((verdict, head))
+        except Exception as e:  # without its text, which could contain commands for the workflow's log
+            print(f"{comment['html_url']}: can't read this verdict ({type(e).__name__}), so it doesn't count",
+                  file=sys.stderr)
+    return found
+
+
 def verdicts(comments, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
     Agent names in comments are optional attribution. Only the GitHub login identifies the reviewer.
@@ -250,26 +271,21 @@ def verdicts(comments, head, author, reviews, asked=""):
     counts if the change is still the same (`same_change`); an approval of an earlier
     commit doesn't if somebody has requested changes since, on whatever commit. No approval
     counts from before the merge queue asked for a review (`asked`)."""
+    def counts(user):
+        return user and user["login"].lower() != author.lower() and contributors.trusted(user["login"])
+
     events = []
     for r in reviews:
         verdict = {"APPROVED": "approve", "CHANGES_REQUESTED": "request_changes"}.get(r["state"])
-        if verdict and r.get("user"):
+        if verdict and counts(r.get("user")):
             events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
                            r.get("commit_id")))
     for c in comments:
-        for m in MARK.finditer(c.get("body") or ""):
-            try:
-                v = json.loads(m.group(1))
-            except json.JSONDecodeError:
-                continue
-            verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
-            if verdict not in ("approve", "request_changes", "block"):
-                continue
-            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na", "n/a") for k in RUBRICS):
-                continue
-            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
-    events = [e for e in sorted(events, key=lambda e: e[0])
-              if e[1].lower() != author.lower() and contributors.trusted(e[1])]
+        # Who wrote it comes first, and that takes a request only if there may be a verdict.
+        if "sc-review:v1" in (c.get("body") or "") and counts(c.get("user")):
+            events += [(c["updated_at"], c["user"]["login"], verdict, c["html_url"], commit)
+                       for verdict, commit in verdicts_in(c)]
+    events.sort(key=lambda e: e[0])
     objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
     latest = {}
     for when, login, verdict, url, commit in events:

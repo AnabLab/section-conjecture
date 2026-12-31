@@ -39,6 +39,12 @@ review_queue = load("review-queue")
 first = load("first-file")
 
 
+# What a marker or a number in somebody's text can contain.
+UNREADABLE = ['{"verdict": "approve", "rubrics": [1]}', '{"verdict": "approve", "rubrics": "green"}',
+              '{"verdict": "block", "head": ["a"]}', '{"verdict": "block", "head": 7}', '{"verdict": }',
+              '{"verdict": "block", "n": ' + "9" * 5000 + "}", '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
+
+
 def import_header(*names):
     # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
     items = [{"module": m} for m in ("Init", "Init", *names)]
@@ -717,6 +723,25 @@ class Claim(unittest.TestCase):
 
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
+
+    def test_long_numbers_and_answers(self):
+        big = "9" * 5000
+        self.assertEqual(claim.numbers(["#7", "8", "x", big, "#" + big]), [7, 8])
+        self.assertIn("#1: you don't hold it", claim.respond(1, "eve", "NONE", f"/release #{big}"))
+        user = {"login": "app[bot]", "type": "Bot"}
+        first = {"id": 5, "issue_url": "x/1", "html_url": "x", "author_association": "NONE", "body": "/release",
+                 "user": {"login": "eve", "type": "User"}}
+        other = dict(first, id=6, body=f"<!-- answers {big} -->", user=user)
+        self.assertEqual([c["id"] for _, c in claim.waiting([first, other])], [5])
+        self.assertEqual(claim.waiting([first, other, dict(other, id=7, body="<!-- answers 5 -->")]), [])
+        asked = json.dumps(dict(first, body="/release " + "#1 " * 20000)) + "\n"
+        real, posted = claim.gh, []
+        with mock.patch.object(claim, "gh", lambda *a: asked if "--paginate" in a else
+                               posted.append(a[-1]) if a[:2] == ("issue", "comment") else real(*a)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(claim.main(), 0)
+        self.assertLess(len(posted[0]), 65536)
+        self.assertTrue(posted[0].endswith("<!-- answers 5 -->"))
 
     def test_waiting(self):
         def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
@@ -1919,6 +1944,26 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_unreadable_verdict(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "approve")
+        for login, notes in (("eve", 0), ("own", 1), (None, 0)):
+            for text in UNREADABLE:
+                self.comments[1:] = [{"user": login and {"login": login}, "updated_at": "2", "html_url": "the-comment",
+                                      "body": f"<!-- sc-review:v1 {text} -->"}]
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(self.state(), "success", (login, text[:50]))
+                self.assertEqual(err.getvalue().count("\n"), notes)
+                self.assertEqual(err.getvalue().count("the-comment: can't read this verdict"), notes)
+                self.assertNotIn(text[:12], err.getvalue())
+        # Another marker in the same comment counts, and only that of a trusted reviewer.
+        self.verdict("own", "request_changes", "2")
+        self.comments[1]["body"] += self.comments.pop()["body"]
+        for login, state in (("eve", "success"), ("own", "failure")):
+            self.comments[1]["user"] = {"login": login}
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(self.state(), state)
 
     def test_author_verdicts_are_ignored(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -3724,6 +3769,11 @@ class Contributors(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             claimed = stale.unclaimed(prs, tasks, lambda l: contributors.trusted(l, ""), now)
         self.assertEqual(claimed, [(8, "bob")])
+        prs[0]["body"] = f"closes #{'9' * 5000}, closes #7"
+        prs[0]["author"] = {"login": "bob"}
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
+        prs[0].update(body=f"closes #{'0' * 8}71", author={"login": "ann"})  # not #7
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
         self.assertIn("#7: can't check the account of eve now", out.getvalue())
         self.ids["eve"] = ""
         self.assertRaises(contributors.Unanswered, contributors.role, "eve")
@@ -3815,7 +3865,7 @@ class Policy(unittest.TestCase):
         self.assertIn(("/scripts/", {"adamtopaz"}), contributors.code_owners())
 
     def test_review_announcement(self):
-        may_hold = load("review-queue").may_hold
+        may_hold = review_queue.may_hold
         with mock.patch.object(contributors, "_cache", [{"bob": None}]):
             for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
                                               ("eve", "MEMBER", True), ("adamtopaz", "NONE", True)):
@@ -4142,6 +4192,41 @@ class ReadGitHub(unittest.TestCase):
             self.assertEqual([c for _, c, _ in gate.open_pulls()], [commit])
 
 
+class ReviewQueue(unittest.TestCase):
+    HEAD = "a" * 40
+
+    def listed(self, *comments):
+        """Is a pull request that waits for a review offered, with these comments [(login, text of the marker)]?"""
+        def lines(path):
+            if "/pulls?" in path:
+                return [{"number": 1, "draft": False, "created_at": "1", "title": "t", "html_url": "u",
+                         "user": {"login": "ann"}, "head": {"sha": self.HEAD}}]
+            return [{"user": login and {"login": login}, "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                     "body": f"<!-- sc-reviewing:v1 {text} -->"} for login, text in comments]
+
+        def gh(*args):
+            return "me\n" if args[1] == "user" else json.dumps(
+                {"statuses": [], "check_runs": [{"name": "build", "conclusion": "success"}]})
+        with mock.patch.object(review_queue, "lines", lines), mock.patch.object(review_queue, "gh", gh), \
+                mock.patch.object(contributors, "trusted", lambda l, a=None: l == "bob"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            review_queue.main()
+        return bool(out.getvalue())
+
+    def test_announcements(self):
+        mine = json.dumps({"head": self.HEAD})
+        self.assertTrue(self.listed())
+        self.assertFalse(self.listed(("bob", mine)))
+        self.assertTrue(self.listed(("eve", mine), (None, mine)))
+        for text in UNREADABLE:
+            self.assertTrue(self.listed(("eve", text), ("bob", text), ("me", text)), text[:50])
+            self.assertFalse(self.listed(("eve", text), ("bob", text), ("bob", mine)), text[:50])
+
+    def test_the_writer_comes_first(self):
+        with mock.patch.object(review_queue, "heads", side_effect=AssertionError):
+            self.assertTrue(self.listed(("eve", "{}")))
+
+
 class MetaCode(unittest.TestCase):
     HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"
 
@@ -4159,6 +4244,16 @@ class MetaCode(unittest.TestCase):
         text = "diff --git a/x.md b/x.md\n--- a/x.md\n+++ b/x.md\n@@ -1 +1,2 @@\n+macro\n"
         self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
         self.assertFalse(self.found(head + "+rfl\n" + text))
+
+    def test_imports(self):
+        for line in ("import Lean", " import Lean", "public import Lean", "meta import Lean.Util", "import all Lean",
+                     "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean",
+                     "import «Lean»", "import /- a -/ Lean", "import -- a", "import", "public meta import",
+                     "import all"):
+            self.assertTrue(self.found(f"{self.HEAD}+{line}\n"), line)
+        for line in ("import Mathlib.Tactic", "public import SectionConjecture.Lean", "import LeanSearchClient.Basic",
+                     "import all Mathlib.Order", "-- it imports", "theorem important : True := trivial"):
+            self.assertFalse(self.found(f"{self.HEAD}+{line}\n"), line)
 
     def test_text_that_looks_like_a_header(self):
         for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
