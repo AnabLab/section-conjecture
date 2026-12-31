@@ -13,6 +13,10 @@ CI; push a fix, or use --retry if the failure was not its fault.
 If a reviewer asks for changes while the pull request is in the queue, this script takes
 it out. After a new approval it goes back in.
 
+Several pull requests can have the same head commit, and GitHub keeps its statuses only once.
+Then this script decides about the review of each of them by itself (`own_reviews`), until one that
+is ready passes. The others wait for that one.
+
 If a pull request fails its test in the queue, everything behind it is tested together with it
 and fails too, but GitHub takes it out only when it has reached the front, up to an hour later.
 This script takes it out after a compiler error if the preceding test has passed or the
@@ -47,6 +51,7 @@ Auto-merge turned on by a workflow does not put a pull request into the queue,
 hence this script. It fetches the commits of pull requests to compare them, but
 never runs code from them.
 """
+import collections
 import datetime
 import functools
 import importlib.util
@@ -76,6 +81,7 @@ classify = load("classify-pr")
 QUEUE_LENGTH = 34  # GitHub tests up to 35 at once
 PATIENCE = 6  # hours
 LOGBOUND_PATIENCE = 3  # hours
+SAME_COMMIT = 10  # so many ready pull requests with the same commit get a decision in each run
 
 QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
@@ -83,9 +89,8 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
   id number title body isDraft mergeStateStatus headRefOid author{login __typename}
   mergeQueueEntry{position state baseCommit{oid} headCommit{oid statusCheckRollup{state}}}
   closingIssuesReferences(first:20){nodes{number}}
-  commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
-   ... on CheckRun{name conclusion completedAt detailsUrl}
-   ... on StatusContext{context state createdAt description}}}}}}}
+  commits(last:1){nodes{commit{status{context(name:"review"){context state createdAt description targetUrl}}
+   statusCheckRollup{contexts(first:100){nodes{... on CheckRun{name conclusion completedAt detailsUrl}}}}}}}
   timelineItems(last:3,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
    pageInfo{hasPreviousPage startCursor}
    nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
@@ -112,15 +117,22 @@ def pulls():
         if cursor:
             args += ["-f", f"cursor={cursor}"]
         page = json.loads(gate.gh("api", "graphql", *args))["data"]["repository"]["pullRequests"]
-        yield from page["nodes"]
+        for pr in page["nodes"]:
+            # Asked for by its name: GitHub lists the statuses last, and a commit can have more checks than one page.
+            commit = pr["commits"]["nodes"][0]["commit"]
+            if review := (commit["status"] or {}).get("context"):
+                checks(pr).append(review)
+            yield pr
         if not page["pageInfo"]["hasNextPage"]:
             return
         cursor = page["pageInfo"]["endCursor"]
 
 
 def checks(pr):
-    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
-    return (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
+    """The checks of its head commit and the `review` status."""
+    commit = pr["commits"]["nodes"][0]["commit"]
+    commit["statusCheckRollup"] = commit["statusCheckRollup"] or {"contexts": {"nodes": []}}
+    return commit["statusCheckRollup"]["contexts"]["nodes"]
 
 
 def rejected(pr):
@@ -310,31 +322,73 @@ def cooldown(pr, now):
         max(times).replace("Z", "+00:00")) < datetime.timedelta(hours=1)
 
 
+def author(pr):
+    who = pr["author"] or {"login": "ghost", "__typename": "User"}
+    return who["login"] + ("[bot]" if who["__typename"] == "Bot" else "")
+
+
 def skip_reason(pr, retry=()):
     if pr["isDraft"]:
         return "draft"
     if pr["mergeQueueEntry"]:
         return f"already queued at position {pr['mergeQueueEntry']['position']}"
+    if pr.get("behind"):
+        return "others with the same commit go first"
     if rejected(pr):
         return "a reviewer asked for changes"
     # The merge state depends on the reader. Check both required results directly.
     if pr["mergeStateStatus"] not in ("CLEAN", "UNSTABLE"):
         return f"not ready ({pr['mergeStateStatus'].lower()})"
-    contexts = checks(pr)
+    # A cancelled run says nothing about the commit. GitHub also calls one cancelled that has reached its time limit.
+    contexts = [c for c in checks(pr) if c.get("conclusion") != "CANCELLED"]
     for name, key, result in (("build", "name", "conclusion"), ("review", "context", "state")):
         states = [c.get(result) for c in contexts if c.get(key) == name]
         if not states or any(state != "SUCCESS" for state in states):
             return f"waiting for {name}"
     if was_removed(pr) and pr["number"] not in retry:
         return "the queue removed it at this commit; needs a fix or --retry"
-    author = pr["author"] or {"login": "ghost", "__typename": "User"}
-    login = author["login"] + ("[bot]" if author["__typename"] == "Bot" else "")
     try:
-        if not gate.contributors.trusted(login):
-            return f"{login} is not a trusted contributor"
+        if not gate.contributors.trusted(author(pr)):
+            return f"{author(pr)} is not a trusted contributor"
     except gate.contributors.Unanswered as e:  # only this author's pull requests wait
         return str(e)
     return None
+
+
+def own_reviews(prs, retry=()):
+    """The `review` status belongs to a commit, so it can be about another pull request that has or had the
+    same head (gate.publish). If such a pull request is in the queue or seems ready, put the decision about
+    itself in the place of that status. Queued ones go first, then those by trusted authors; among these the one
+    that the status names, then the oldest. Once a ready or queued one passes, or SAME_COMMIT of them have been
+    asked about, the other ready ones wait."""
+    def review(pr):
+        return next((c for c in checks(pr) if c.get("context") == "review"), {})
+
+    def named(pr):
+        return gate.about(review(pr).get("targetUrl"))
+
+    def order(pr):  # `skip_reason` has already asked about the author
+        queued = bool(pr["mergeQueueEntry"])
+        unknown = not queued and gate.contributors.role(author(pr)) == "other"
+        return not queued, unknown, named(pr) != pr["number"], pr["number"]
+
+    heads, asked = collections.Counter(pr["headRefOid"] for pr in prs), collections.Counter()
+    ready = [pr for pr in prs if review(pr) and (pr["mergeQueueEntry"] or not skip_reason(pr, retry))]
+    for pr in sorted(ready, key=order):
+        head = pr["headRefOid"]
+        if heads[head] == 1 and named(pr) in (None, pr["number"]):
+            continue
+        if not pr["mergeQueueEntry"] and asked[head] >= SAME_COMMIT:
+            pr["behind"] = True
+            continue
+        try:
+            _, state, text, url = gate.gate(pr["number"])
+        except Exception as e:  # keep going for the others
+            state, text, url = "pending", f"can't decide about its review now ({e})", None
+        print(f"#{pr['number']}: another pull request has or had the same commit; its own review: {state} ({text})")
+        review(pr).update(state=state.upper(), description=text, targetUrl=url)
+        pr["own_review"] = True
+        asked[head] += SAME_COMMIT if state == "success" else 1
 
 
 def issues(pr):
@@ -441,7 +495,7 @@ Please explain the changes for a reviewer, or push a correction. Reviewers, plea
 the list and post a verdict after this comment. The full build still checks other files.
 <!-- sc-needs-review:v1 {key} -->"""
         gate.gh("api", f"repos/{gate.REPO}/issues/{n}/comments", "-f", f"body={body}")
-    gate.post(*gate.gate(n))
+    gate.publish(head, gate.open_heads())
 
 
 def preflight(pr, replay, before, publish=False):
@@ -670,6 +724,7 @@ def main(argv):
             break
         time.sleep(10)
         prs = list(pulls())
+    own_reviews(prs, retry)
     for pr in prs:
         if pr["mergeQueueEntry"] and rejected(pr):
             what = "would take" if dry else "taking"
@@ -677,6 +732,9 @@ def main(argv):
             try:
                 dry or change_queue(pr, token, add=False)
                 pr["mergeQueueEntry"] = None
+                if pr.get("own_review") and not dry:
+                    # The status may say something else, and `removals` goes by its age. So write it after this.
+                    gate.publish(pr["headRefOid"], gate.open_heads(), again=True)
             except RuntimeError as e:
                 failed = True
                 print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)

@@ -142,7 +142,7 @@ def code(text, i):
     out = []
     for piece, i in pieces(text, i):
         out.append(piece)
-        if STOP.fullmatch(piece) and not (piece.isalpha() and (out[-2:-1] == ["."] or GOES_ON.match(text, i))):
+        if piece in ("=>", "-/") or STOP.fullmatch(piece) and out[-2:-1] != ["."] and not GOES_ON.match(text, i):
             break
     return "".join(out), i
 
