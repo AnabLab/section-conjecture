@@ -21,6 +21,10 @@ import zipfile
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# As in CI, `gh` has no login here. So a test that asks GitHub by mistake fails everywhere.
+for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+    os.environ.pop(name, None)
+os.environ["GH_CONFIG_DIR"] = os.path.join(HERE, "no-login")
 
 
 def load(name):
@@ -2442,6 +2446,8 @@ class Enqueue(unittest.TestCase):
         for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
                     response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
             with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(contributors, "trusted", return_value=True),
+                  mock.patch.object(contributors, "role", return_value="trusted"),
                   mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
                 enqueue.main([])
             replay.assert_not_called()
@@ -2479,6 +2485,7 @@ class Enqueue(unittest.TestCase):
               mock.patch.object(enqueue, "squashes", return_value=False),
               mock.patch.object(enqueue, "Replay", return_value=trial),
               mock.patch.object(contributors, "trusted", return_value=True),
+              mock.patch.object(contributors, "role", return_value="trusted"),
               mock.patch.object(gate, "gh", side_effect=[RuntimeError("refused"), "", ""]) as gh,
               mock.patch("builtins.print")):
             self.assertEqual(enqueue.main([]), 1)
@@ -2501,6 +2508,7 @@ class Enqueue(unittest.TestCase):
             with (mock.patch.object(enqueue, "pulls", return_value=prs),
                   mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
                   mock.patch.object(contributors, "trusted", return_value=True),
+                  mock.patch.object(contributors, "role", return_value="trusted"),
                   mock.patch.object(enqueue, "squashes", return_value=False),
                   mock.patch.object(enqueue, "Replay") as replay,
                   mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
@@ -3019,6 +3027,7 @@ class SharedCommit(unittest.TestCase):
                   mock.patch.object(enqueue, "squashes", lambda: False),
                   mock.patch.object(contributors, "role", lambda l, association=None: "other" if l == "eve" else "trusted"),
                   mock.patch.object(contributors, "code_owners", lambda: []),
+                  mock.patch.object(gate, "diff_of", return_value=None),  # no two commits have the same change
                   mock.patch.dict(gate._change, clear=True), mock.patch("builtins.print"),
                   mock.patch.object(gate.dt, "datetime", wraps=dt.datetime)):
             p.start()
