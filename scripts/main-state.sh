@@ -20,6 +20,17 @@ fail() {
 }
 
 state=check.tar.gz
+# Pull requests still use their own base. A group wants the latest verified
+# bundle. Older installations and the first deployment use the public link.
+if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ -n "${GH_TOKEN:-}" ]; then
+  mkdir "$tmp/state"
+  if python3 "$(dirname "$0")/main_bundle.py" read "$tmp/state"; then
+    mv "$tmp/state" "$dir"
+    exit 0
+  fi
+  # The public archive is also available during API outages and rate limits.
+  rm -rf -- "$tmp/state"
+fi
 if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
   base="$(git rev-parse HEAD^1)"
   state="check-$base.tar.gz"

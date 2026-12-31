@@ -1474,6 +1474,299 @@ def SturdyModel.IsLocalEquation {K M : Type} [Field K] [Field M] [Algebra K M]
     (w = v → w.valuation f = w.valuation a) ∧ (w ∈ 𝒳.comp → w ≠ v → w.valuation f = 1) ∧
       (w.comap (algebraMap K M) = ⊤ → w.valuation f = 1)
 
+omit hF het hW hℓ in
+/-- `IsLocalEquation` is compatible with powers. -/
+theorem SturdyModel.IsLocalEquation.pow {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} {𝒳 : SturdyModel K M O} {v : ValuationSubring M} {a f : M}
+    {y : 𝒳.model.sch.left} (h : 𝒳.IsLocalEquation v a f y) (n : ℕ) :
+    𝒳.IsLocalEquation v (a ^ n) (f ^ n) y := by
+  intro w z hw hz
+  obtain ⟨h₁, h₂, h₃⟩ := h w z hw hz
+  exact ⟨fun hwv => by rw [map_pow, map_pow, h₁ hwv], fun hwc hwv => by
+    rw [map_pow, h₂ hwc hwv, one_pow], fun hwK => by rw [map_pow, h₃ hwK, one_pow]⟩
+
+omit hF het hW hℓ in
+/-- A nonzero element of `K` is a unit at every valuation ring of `M` that contains `K`. -/
+theorem valuation_algebraMap_eq_one_of_comap_eq_top {K M : Type} [Field K] [Field M]
+    [Algebra K M] {w : ValuationSubring M} (hw : w.comap (algebraMap K M) = ⊤) {a : K}
+    (ha : a ≠ 0) : w.valuation (algebraMap K M a) = 1 := by
+  have hle (b : K) : w.valuation (algebraMap K M b) ≤ 1 := by
+    rw [w.valuation_le_one_iff, ← ValuationSubring.mem_comap, hw]
+    exact ValuationSubring.mem_top b
+  have h1 := congrArg w.valuation
+    (show algebraMap K M a * algebraMap K M a⁻¹ = 1 by rw [← map_mul, mul_inv_cancel₀ ha, map_one])
+  rw [map_mul, map_one] at h1
+  exact (hle a).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle _)))
+
+omit hF het hW hℓ in
+open AlgebraicGeometry in
+/-- **The thickness of a node of a sturdy model is finite** (Q. Liu, *Algebraic Geometry and
+Arithmetic Curves*, §10.3, the local structure of a semistable curve at a singular point of the
+special fibre and its thickness; used in Pop–Stix, arXiv:1111.1354v1, §2.2, p. 6). Let `A` be the
+local ring of a chart of the sturdy model at a prime `𝔭`, and `ϖ` a uniformizer of `O`. Suppose
+that the special fibre has in `A` two branches `P = (ϖ, y)` and `Q = (ϖ, x)` as in
+`NodeMiddle.IsNode`. Then `x` and `y` can be chosen with `x y = ϖ ^ e u` for a unit `u` and some
+`e ≥ 1`.
+
+By Liu, §10.3, the completed strict henselization `B` of `A` is `R⟦s, t⟧ / (s t - c)` with `R` the
+completed strict henselization of `O`, and `c ≠ 0`, as the generic fibre is smooth. `B` is
+faithfully flat over `A`, and `P B`, `Q B` are its branches `(ϖ, s)` and `(ϖ, t)`. Generators
+`x`, `y` of the branches modulo `ϖ` are units times `t` and `s` modulo `(ϖ, s)` and `(ϖ, t)`, so
+for the monomial valuation with values `2`, `v(c)`, `v(c)` on `ϖ`, `s`, `t` their product has value
+at most `2 v(c)`. So `x y` is never divisible by `ϖ ^ n` for `n > v(c)`, and the dichotomy
+`NodeMiddle.IsNode.finite_or_infinite` gives the finite case. This needs further decomposition. -/
+theorem SturdyModel.exists_level_of_isNode {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {S : Type} [CommRing S] [Algebra O S]
+    {ι : Spec (.of S) ⟶ 𝒳.model.sch.left} {j : S →+* M} (h : 𝒳.model.Chart 𝒳.η S ι j)
+    (𝔭 : PrimeSpectrum S) {ϖ : O} (hϖ : Irreducible ϖ)
+    {P Q : Ideal (Localization.AtPrime 𝔭.asIdeal)}
+    (hN : NodeMiddle.IsNode
+      (algebraMap S (Localization.AtPrime 𝔭.asIdeal) (algebraMap O S ϖ)) P Q) :
+    ∃ e ≠ 0, ∃ x y u, NodeMiddle.Level
+      (algebraMap S (Localization.AtPrime 𝔭.asIdeal) (algebraMap O S ϖ)) P Q e x y u ∧
+        IsUnit u := by
+  sorry
+
+omit hF het hW hℓ in
+open AlgebraicGeometry IsLocalRing in
+/-- **A multiple of a component has a local equation at a node** (Pop–Stix, arXiv:1111.1354v1,
+§2.2, p. 6). Let `y` be a common point of the components of `v ≠ u` of a sturdy model, and `ϖ` a
+uniformizer of `O`. For some `r ≥ 1`, `r` times the component of `v` has a local equation at `y`.
+
+In the local ring `A` at `y` the two components are the prime ideals `P = (ϖ, s)` and
+`Q = (ϖ, t)` of `NodeMiddle.IsNode` (`NodeMiddle.isNode_of_chart`), with `t s = ϖ ^ r w` for a
+unit `w` (`SturdyModel.exists_level_of_isNode`). As `t ∉ P`, `s` has the valuation of `ϖ ^ r`
+along `v`. At a horizontal valuation ring `ϖ` is a unit, hence so is `s`. A component on which `s`
+vanishes contains `P`, so the component of `v` specializes to it and it is the component of
+`v`. -/
+theorem SturdyModel.exists_localEquation_of_node {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {v u : ValuationSubring M} (huv : u ≠ v)
+    {ξ ξ' y : 𝒳.model.sch.left} (hξ : 𝒳.model.IsComponentValuation 𝒳.η v ξ)
+    (hξ' : 𝒳.model.IsComponentValuation 𝒳.η u ξ') (hy : ξ ⤳ y) (hy' : ξ' ⤳ y) {ϖ : O}
+    (hϖ : Irreducible ϖ) :
+    ∃ r ≠ 0, ∃ s : M, 𝒳.IsLocalEquation v (algebraMap K M ϖ ^ r) s y := by
+  have := 𝒳.dvr
+  have hϖm := hϖ.maximalIdeal_eq
+  have hϖ0 : (ϖ : K) ≠ 0 := fun h0 => hϖ.ne_zero (Subtype.ext h0)
+  obtain ⟨S, _, _, ι, j, 𝔭, h, rfl⟩ := 𝒳.model.exists_chart 𝒳.η ⟨𝒳.flat, 𝒳.mono⟩ y
+  have := h.isOpenImmersion
+  have heq (hξξ : ξ = ξ') : v = u := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ
+    exact hξ'.eq_of_center _ φ hφ (hφξ.trans hξξ)
+  -- the point is a closed point of the special fibre
+  have hyO : 𝒳.model.sch.hom.base (ι 𝔭) = closedPoint O := by
+    have h1 := hy.map 𝒳.model.sch.hom.continuous
+    rw [show 𝒳.model.sch.hom ξ = closedPoint O from hξ.1.1] at h1
+    exact (isClosed_singleton_closedPoint O).stableUnderSpecialization h1 rfl
+  have hyc : IsClosed {ι 𝔭} := by
+    by_contra hncl
+    have h1 := (𝒳.model.isComponentPoint_iff_not_isClosed _ hyO).mpr hncl
+    exact huv (heq ((h1.2 ξ hξ.1.1 hy).trans (h1.2 ξ' hξ'.1.1 hy').symm)).symm
+  have hpO := h.base_eq_iff.mp hyO
+  have := h.finiteType
+  have hpm := h.isMaximal hyc
+  -- the local ring at the point
+  let A := Localization.AtPrime 𝔭.asIdeal
+  have hu (s : 𝔭.asIdeal.primeCompl) : IsUnit (j s) := by
+    refine isUnit_iff_ne_zero.mpr fun h0 => s.2 ?_
+    rw [(map_eq_zero_iff j h.injective).mp h0]
+    exact zero_mem _
+  let : Algebra A M := (IsLocalization.lift hu).toAlgebra
+  have hA (s : S) : algebraMap A M (algebraMap S A s) = j s := IsLocalization.lift_eq hu s
+  have hAO (o : O) : algebraMap A M (algebraMap S A (algebraMap O S o)) = algebraMap K M o := by
+    rw [hA, h.apply_algebraMap]
+  -- a valuation ring centred at a generization of the point contains `A`
+  have hcen {w : ValuationSubring M} {z : 𝒳.model.sch.left} (hw : 𝒳.model.IsCentre 𝒳.η w z)
+      (hz : z ⤳ ι 𝔭) : ∃ q : PrimeSpectrum S, ι q = z ∧ (∀ a : A, algebraMap A M a ∈ w) ∧
+        ∀ s, w.valuation (j s) < 1 ↔ s ∈ q.asIdeal := by
+    obtain ⟨φ, hφ, rfl⟩ := hw
+    obtain ⟨q, hq⟩ : φ.base (closedPoint w) ∈ Set.range ι :=
+      hz.mem_open ι.isOpenEmbedding.isOpen_range ⟨𝔭, rfl⟩
+    obtain ⟨hSw, hqw⟩ := h.of_centre φ hφ hq
+    have hqp : q.asIdeal ≤ 𝔭.asIdeal := h.specializes_iff.mp (by rw [hq]; exact hz)
+    refine ⟨q, hq, fun a => ?_, hqw⟩
+    obtain ⟨b, t, rfl⟩ := IsLocalization.exists_mk'_eq 𝔭.asIdeal.primeCompl a
+    have h1 : w.valuation (j t) = 1 := ((w.valuation_le_one_iff _).mpr (hSw t)).antisymm
+      (not_lt.mp fun h' => t.2 (hqp ((hqw t).mp h')))
+    have h2 := congrArg (fun a => w.valuation (algebraMap A M a)) (IsLocalization.mk'_spec A b t)
+    simp only [map_mul, hA, h1, mul_one] at h2
+    rw [← w.valuation_le_one_iff, h2, w.valuation_le_one_iff]
+    exact hSw b
+  -- the two branches
+  obtain ⟨P, hP, hPv⟩ := SmoothProjCurve.NormalModel.exists_minimalPrimes h 𝔭 (A := A) hA hϖm hξ hy
+  obtain ⟨Q, hQ, hQv⟩ :=
+    SmoothProjCurve.NormalModel.exists_minimalPrimes h 𝔭 (A := A) hA hϖm hξ' hy'
+  have hξc : 𝒳.model.IsCentre 𝒳.η v ξ := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ
+    exact ⟨φ, hφ, hφξ⟩
+  have hξc' : 𝒳.model.IsCentre 𝒳.η u ξ' := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ'
+    exact ⟨φ, hφ, hφξ⟩
+  obtain ⟨r, hr, -, hrv⟩ := hcen hξc hy
+  obtain ⟨r', hr', -, hrv'⟩ := hcen hξc' hy'
+  have hPQ : P ≠ Q := by
+    intro hPQ
+    refine huv (heq ?_).symm
+    rw [← hr, ← hr']
+    congr 1
+    refine PrimeSpectrum.ext (Ideal.ext fun s => ?_)
+    rw [← hrv, ← hrv', ← hA, ← hPv, ← hQv, hPQ]
+  have hN : NodeMiddle.IsNode (algebraMap S A (algebraMap O S ϖ)) P Q := by
+    refine NodeMiddle.isNode_of_chart hϖm 𝔭.asIdeal (hpO ϖ hϖ.not_isUnit) ?_ ?_ hP hQ hPQ
+    · intro h0
+      have h1 := congrArg (algebraMap A M) h0
+      rw [hAO, map_zero, map_eq_zero] at h1
+      exact hϖ0 h1
+    · intro κ _ _ _ hκ 𝔫 h𝔫 hrat
+      obtain ⟨x, hx, ⟨e⟩⟩ :=
+        NodeCompletion.exists_stalk_ringEquiv (κ := κ) 𝒳.model.sch.hom ι h.comp_hom 𝔫 hrat
+      exact ⟨_, _, inferInstance, ⟨e⟩, 𝒳.semistable κ (algebraMap O κ) hκ x hx⟩
+  obtain ⟨e, he, x₀, y₀, u₀, hL, hu₀⟩ := 𝒳.exists_level_of_isNode h 𝔭 hϖ hN
+  refine ⟨e, he, algebraMap A M y₀, fun w z hw hz => ?_⟩
+  obtain ⟨q, rfl, hAw, hqw⟩ := hcen hw hz
+  have hle (a : A) : w.valuation (algebraMap A M a) ≤ 1 := (w.valuation_le_one_iff _).mpr (hAw a)
+  have hu₁ : w.valuation (algebraMap A M u₀) = 1 := by
+    obtain ⟨b, hb⟩ := hu₀.exists_right_inv
+    have h1 := congrArg (fun a => w.valuation (algebraMap A M a)) hb
+    simp only [map_mul, map_one] at h1
+    exact (hle u₀).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle b)))
+  have hxy : w.valuation (algebraMap A M x₀) * w.valuation (algebraMap A M y₀) =
+      w.valuation (algebraMap K M ϖ) ^ e := by
+    rw [← map_mul, ← map_mul, hL.2.2]
+    simp only [map_mul, map_pow, hu₁, mul_one]
+    exact congrArg (· ^ e) (congrArg w.valuation (hAO ϖ))
+  refine ⟨fun hwv => ?_, fun hwc hwv => ?_, fun hwK => ?_⟩
+  · -- along `v`, the other generator is a unit
+    subst hwv
+    have hx₀ : w.valuation (algebraMap A M x₀) = 1 :=
+      (hle x₀).antisymm (not_lt.mp fun h' => hL.x_notMem hN ((hPv x₀).mpr h'))
+    rw [map_pow, ← hxy, hx₀, one_mul]
+  · -- a component on which `y₀` vanishes is that of `v`
+    obtain ⟨ξw, hξw⟩ := (𝒳.mem_comp w).mp hwc
+    obtain ⟨-, φw, hφw, hφwξ, -⟩ := id hξw
+    obtain rfl := 𝒳.isCentre_unique hw ⟨φw, hφw, hφwξ⟩
+    have hwO := 𝒳.comap_eq hwc
+    have hϖw : w.valuation (algebraMap K M ϖ) < 1 := by
+      have hmem : algebraMap K M ϖ ∈ w := by
+        rw [← ValuationSubring.mem_comap, hwO]
+        exact ϖ.2
+      refine lt_of_le_of_ne ((w.valuation_le_one_iff _).mpr hmem) fun h1 => hϖ.not_isUnit ?_
+      have hinv : (ϖ : K)⁻¹ ∈ w.comap (algebraMap K M) := by
+        rw [ValuationSubring.mem_comap, ← w.valuation_le_one_iff, map_inv₀, map_inv₀, h1, inv_one]
+      rw [hwO] at hinv
+      exact IsUnit.of_mul_eq_one (a := ϖ) ⟨_, hinv⟩ (Subtype.ext (mul_inv_cancel₀ hϖ0))
+    refine (hle y₀).antisymm (not_lt.mp fun hlt => hwv ?_)
+    have hPw (a : A) (ha : a ∈ P) : w.valuation (algebraMap A M a) < 1 := by
+      rw [hL.1] at ha
+      obtain ⟨α, β, rfl⟩ := Ideal.mem_span_pair.mp ha
+      rw [map_add]
+      refine w.valuation.map_add_lt ?_ ?_
+      · rw [map_mul, map_mul, hAO]
+        exact (mul_le_of_le_one_left' (hle α)).trans_lt hϖw
+      · rw [map_mul, map_mul]
+        exact (mul_le_of_le_one_left' (hle β)).trans_lt hlt
+    have hrq : r.asIdeal ≤ q.asIdeal := fun s hs => by
+      rw [← hqw, ← hA]
+      exact hPw _ ((hPv _).mpr (by rw [hA]; exact (hrv s).mpr hs))
+    have hξq : ξ = ι q :=
+      hξw.1.2 ξ hξ.1.1 (by rw [← hr]; exact h.specializes_iff.mpr hrq)
+    exact hξ.eq_of_center _ φw hφw (hφwξ.trans hξq.symm)
+  · -- at a horizontal valuation ring, `ϖ` and so `y₀` are units
+    rw [valuation_algebraMap_eq_one_of_comap_eq_top hwK hϖ0, one_pow] at hxy
+    exact (hle y₀).antisymm (hxy.symm.trans_le (mul_le_of_le_one_left' (hle x₀)))
+
+omit hF het hW hℓ in
+/-- **A multiple of `div a` along a component has local equations** (Pop–Stix,
+arXiv:1111.1354v1, §2.2, p. 6). Let `v` be a component of a sturdy model and `a ≠ 0` in `O`. For
+some `c > 0`, the part of `c · div a` along the component of `v` has a local equation at every
+point of the model.
+
+Write `a = ϖ ^ n w` with `ϖ` a uniformizer and `w` a unit of `O`. Off the component take `1`, and
+where it is the only component take `a ^ c`. The other points are the common points of `v` and one
+of the finitely many other components `u`, at most one for each `u` (`SturdyModel.meet`); there
+`ϖ ^ r_u` has a local equation `s_u` (`SturdyModel.exists_localEquation_of_node`). For `c` the
+product of the `r_u`, `s_u ^ (n c / r_u)` is a local equation of `a ^ c`. -/
+theorem SturdyModel.exists_localEquation_pow {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {v : ValuationSubring M} (hv : v ∈ 𝒳.comp)
+    {a : K} (haO : a ∈ O) (ha0 : a ≠ 0) :
+    ∃ c : ℕ, 0 < c ∧ ∀ y, ∃ f : M, 𝒳.IsLocalEquation v (algebraMap K M a ^ c) f y := by
+  have := 𝒳.dvr
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨n, w₀, hn⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible (x := ⟨a, haO⟩)
+    (fun h0 => ha0 (congrArg Subtype.val h0)) hϖ
+  obtain ⟨ξ, hξ⟩ := (𝒳.mem_comp v).mp hv
+  have hvO := 𝒳.comap_eq hv
+  -- the valuation of `a` along `v`
+  have hle (o : O) : v.valuation (algebraMap K M o) ≤ 1 := by
+    rw [v.valuation_le_one_iff, ← ValuationSubring.mem_comap, hvO]
+    exact o.2
+  have hunit (o : O) (ho : IsUnit o) : v.valuation (algebraMap K M o) = 1 := by
+    obtain ⟨o', ho'⟩ := ho.exists_right_inv
+    have h1 := congrArg v.valuation (show algebraMap K M o * algebraMap K M o' = 1 by
+      rw [← map_mul, ← map_one (algebraMap K M)]
+      exact congrArg (algebraMap K M) (congrArg Subtype.val ho'))
+    rw [map_mul, map_one] at h1
+    exact (hle o).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle o')))
+  have hva : v.valuation (algebraMap K M a) = v.valuation (algebraMap K M ϖ) ^ n := by
+    have h1 : a = ((w₀ : O) : K) * (ϖ : K) ^ n := congrArg Subtype.val hn
+    rw [h1, map_mul, map_mul, hunit _ w₀.isUnit, one_mul, map_pow, map_pow]
+  -- component points and components through a centre
+  have hpt {u : ValuationSubring M} {ξ₁ ξ₂ : 𝒳.model.sch.left}
+      (h₁ : 𝒳.model.IsComponentValuation 𝒳.η u ξ₁)
+      (h₂ : 𝒳.model.IsComponentValuation 𝒳.η u ξ₂) : ξ₁ = ξ₂ := by
+    obtain ⟨-, φ₁, hφ₁, hφξ₁, -⟩ := h₁
+    obtain ⟨-, φ₂, hφ₂, hφξ₂, -⟩ := h₂
+    exact 𝒳.isCentre_unique ⟨φ₁, hφ₁, hφξ₁⟩ ⟨φ₂, hφ₂, hφξ₂⟩
+  have hcomp {w : ValuationSubring M} {z : 𝒳.model.sch.left} (hwc : w ∈ 𝒳.comp)
+      (hw : 𝒳.model.IsCentre 𝒳.η w z) : 𝒳.model.IsComponentValuation 𝒳.η w z := by
+    obtain ⟨ξw, hξw⟩ := (𝒳.mem_comp w).mp hwc
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := id hξw
+    obtain rfl := 𝒳.isCentre_unique hw ⟨φ, hφ, hφξ⟩
+    exact hξw
+  -- one exponent for the common point with each other component
+  have hR (u : ValuationSubring M) : ∃ r ≠ 0, ∀ ξ' y, u ≠ v →
+      𝒳.model.IsComponentValuation 𝒳.η u ξ' → ξ ⤳ y → ξ' ⤳ y →
+        ∃ s : M, 𝒳.IsLocalEquation v (algebraMap K M ϖ ^ r) s y := by
+    by_cases hex : ∃ ξ' y, u ≠ v ∧ 𝒳.model.IsComponentValuation 𝒳.η u ξ' ∧ ξ ⤳ y ∧ ξ' ⤳ y
+    · obtain ⟨ξ₀, y₀, huv, hξ₀, hy₀, hy₀'⟩ := hex
+      obtain ⟨r, hr, s, hs⟩ := 𝒳.exists_localEquation_of_node huv hξ hξ₀ hy₀ hy₀' hϖ
+      refine ⟨r, hr, fun ξ' y _ hξ' hy hy' => ⟨s, ?_⟩⟩
+      have hξξ : ξ' = ξ₀ := hpt hξ' hξ₀
+      have hne : ξ ≠ ξ₀ := by
+        rintro rfl
+        obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ₀
+        exact huv (hξ.eq_of_center _ φ hφ hφξ)
+      have hyy : y = y₀ := 𝒳.meet ξ ξ₀ hξ.1 hξ₀.1 hne ⟨hy, hξξ ▸ hy'⟩ ⟨hy₀, hy₀'⟩
+      rw [hyy]
+      exact hs
+    · exact ⟨1, one_ne_zero, fun ξ' y huv hξ' hy hy' => absurd ⟨ξ', y, huv, hξ', hy, hy'⟩ hex⟩
+  choose R hR0 hRs using hR
+  obtain ⟨c, hc, hRc⟩ : ∃ c, 0 < c ∧ ∀ u ∈ 𝒳.comp, R u ∣ c :=
+    ⟨∏ t ∈ 𝒳.comp, R t, Finset.prod_pos fun t _ => Nat.pos_of_ne_zero (hR0 t),
+      fun t ht => Finset.dvd_prod_of_mem R ht⟩
+  refine ⟨c, hc, fun y => ?_⟩
+  by_cases hy : ξ ⤳ y
+  · by_cases hnd : ∃ u ∈ 𝒳.comp, u ≠ v ∧
+        ∃ ξ', 𝒳.model.IsComponentValuation 𝒳.η u ξ' ∧ ξ' ⤳ y
+    · -- a node: a power of the local equation of `ϖ ^ R u`
+      obtain ⟨u, hu, huv, ξ', hξ', hy'⟩ := hnd
+      obtain ⟨s, hs⟩ := hRs u ξ' y huv hξ' hy hy'
+      refine ⟨s ^ (n * (c / R u)), fun w z hw hz => ?_⟩
+      obtain ⟨h₁, h₂, h₃⟩ := (hs.pow (n * (c / R u))) w z hw hz
+      refine ⟨fun hwv => ?_, h₂, h₃⟩
+      rw [h₁ hwv, hwv]
+      simp only [map_pow]
+      rw [hva, ← pow_mul, ← pow_mul, mul_left_comm, Nat.mul_div_cancel' (hRc u hu)]
+    · -- only the component of `v` passes through `y`
+      refine ⟨algebraMap K M a ^ c, fun w z hw hz =>
+        ⟨fun _ => rfl, fun hwc hwv => absurd ⟨w, hwc, hwv, z, hcomp hwc hw, hz⟩ hnd,
+          fun hwK => ?_⟩⟩
+      rw [map_pow, valuation_algebraMap_eq_one_of_comap_eq_top hwK ha0, one_pow]
+  · -- off the component of `v`
+    refine ⟨1, fun w z hw hz => ⟨fun hwv => ?_, fun _ _ => map_one _, fun _ => map_one _⟩⟩
+    subst hwv
+    exact (hy (by rw [← hpt (hcomp hv hw) hξ]; exact hz)).elim
+
 omit het hℓ in
 /-- **`c e D_v` is a Cartier divisor** (Pop–Stix, arXiv:1111.1354v1, §2.2, p. 6: the map
 `⊕_α ℤ/n → Pic(𝒳) ⊗ ℤ/n` sending `(n_α)` to `𝒪_𝒳(Σ n_α Y_α)`, there on a regular model). Let `v`
@@ -1491,7 +1784,15 @@ along `D_v` and is a unit along `D_w`, and `r D_v` is the divisor of `s`. A comm
 the finitely many thicknesses makes `s ^ (c e / r)` a local equation at every such node. -/
 theorem exists_localEquation_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
     ∃ c : ℕ, 0 < c ∧ ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y := by
-  sorry
+  have hp : ((p : E) : Ω F) = p := map_natCast (algebraMap E (Ω F)) p
+  have hp0 : (p : E) ≠ 0 := fun h => hW.2 (by rw [← hp, h]; simp)
+  have hpK : (p : algebraicClosure k E) ≠ 0 := fun h => hp0 (by
+    rw [← map_natCast (algebraMap (algebraicClosure k E) E) p, h, map_zero])
+  obtain ⟨c, hc, hloc⟩ := 𝒳.exists_localEquation_pow hv (natCast_mem _ p) hpK
+  refine ⟨c, hc, fun y => ?_⟩
+  obtain ⟨f, hf⟩ := hloc y
+  rw [map_natCast] at hf
+  exact ⟨f, hf⟩
 
 /-- **The pullback of `c e D_v` to an étale cover is `div x + ℓ ^ m H`** (Pop–Stix,
 arXiv:1111.1354v1, §2.2–§2.6, pp. 5–7: the map `ρ_n` of §2.2 sends `(n_α)` to

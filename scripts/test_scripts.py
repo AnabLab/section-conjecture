@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
 """Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import base64
 import contextlib
 import datetime as dt
 import importlib.util
 import io
+import itertools
 import json
 import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
+import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# As in CI, `gh` has no login here. So a test that asks GitHub by mistake fails everywhere.
+for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+    os.environ.pop(name, None)
+os.environ["GH_CONFIG_DIR"] = os.path.join(HERE, "no-login")
 
 
 def load(name):
@@ -25,20 +34,301 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
-    load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
+claim, classify, compare, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
+    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
-gate = enqueue.gate
+gate, contributors = enqueue.gate, claim.contributors
+check_sources = gate.check_sources
 ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
+review_queue = load("review-queue")
 first = load("first-file")
+
+
+# What a marker or a number in somebody's text can contain.
+UNREADABLE = ['{"verdict": "approve", "rubrics": [1]}', '{"verdict": "approve", "rubrics": "green"}',
+              '{"verdict": "block", "head": ["a"]}', '{"verdict": "block", "head": 7}', '{"verdict": }',
+              '{"verdict": 7}',
+              # How long a number and how deep a list may be depends on the version of Python.
+              '{"verdict": ' + "9" * 5000 + "}",
+              '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
 
 
 def import_header(*names):
     # Lean 4.34.1 emits two implicit Init imports in an ordinary file.
     items = [{"module": m} for m in ("Init", "Init", *names)]
     return json.dumps({"imports": [{"errors": [], "result": {"imports": items}}]})
+
+
+class BuildSample(unittest.TestCase):
+    def test_import_budget(self):
+        pick = load("sample-build").sample
+        graph = {"A": ["Mathlib"], "B": ["A"], "C": ["B"], "D": ["C"], "E": []}
+        sizes = {name: i * 100 for i, name in enumerate(graph)}
+        for count in range(1, 6):
+            names = pick(graph, sizes, count)
+            self.assertEqual(len(set(names)), count)
+            self.assertEqual(names, pick(dict(reversed(list(graph.items()))), sizes, count))
+            for name in names:
+                self.assertTrue(set(graph[name]).intersection(graph).issubset(names))
+
+    def test_fresh_and_exact(self):
+        measure = load("sample-build").measure
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(subprocess, "run") as build:
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                out = pathlib.Path(".lake/build/lib/lean/SectionConjecture")
+                def compile_one(*args, **kwargs):
+                    out.mkdir(parents=True)
+                    (out / "A.olean").touch()
+                build.side_effect = compile_one
+                self.assertGreaterEqual(measure(["SectionConjecture.A"]), 0)
+                with self.assertRaisesRegex(ValueError, "fresh"):
+                    measure(["SectionConjecture.A"])
+                build.assert_called_once_with(["lake", "build", "SectionConjecture.A"], check=True)
+                shutil.rmtree(".lake")
+                with self.assertRaisesRegex(ValueError, "extra"):
+                    measure(["SectionConjecture.B"])
+            finally:
+                os.chdir(old)
+
+
+class CleanBuild(unittest.TestCase):
+    def setUp(self):
+        self.clean = load("clean-build")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+        pathlib.Path(".lake").mkdir()
+        env = mock.patch.dict(os.environ, GITHUB_STEP_SUMMARY="summary", GITHUB_OUTPUT="output",
+                              GITHUB_RUN_ID="12", GITHUB_RUN_ATTEMPT="2", GITHUB_SHA="abc")
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_disjoint_batches_and_tail(self):
+        c = self.clean
+        graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"], "E": ["C", "D"]}
+        batches = c.plan(graph, budget=2)
+        self.assertEqual(batches, c.plan(dict(reversed(list(graph.items()))), budget=2))
+        self.assertEqual(batches["wave1-0"], ["A", "C"])
+        self.assertEqual(batches["wave1-1"], ["B", "D"])
+        self.assertEqual(batches["wave2-0"], ["E"])
+        with mock.patch.object(c, "prepare") as prepare, mock.patch.object(c, "monitored") as run, \
+                mock.patch.object(c, "collect") as collect:
+            c.execute(batches, "wave2", "1", True)
+            c.execute(batches, "wave2", "1", False)
+            run.assert_not_called()
+            prepare.assert_not_called()
+            self.assertFalse(pathlib.Path("output").exists())
+            c.execute(batches, "wave1", "1", False)
+            prepare.assert_called_once_with({})
+            run.assert_called_once_with(["lake", "build", "+B", "+D"])
+            traces = c.BUILD / "lib/lean"
+            traces.mkdir(parents=True)
+            for name in graph:
+                (traces / f"{name}.trace").touch()
+            c.execute(batches, "finish", "0", False)
+            prepare.assert_called_with({"wave1-0": ["A", "C"], "wave1-1": ["B", "D"], "wave2-0": ["E"]})
+            run.assert_called_with(["lake", "build"])
+            collect.assert_called_with(sorted(graph), True)
+        with self.assertRaises(c.graphlib.CycleError):
+            c.plan({"A": ["B"], "B": ["A"]})
+
+    def test_imports_complete_before_use(self):
+        graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"],
+                 "E": ["C", "D"], "F": ["D"], "G": ["E", "F"]}
+        for budget in (1, 20):
+            batches = self.clean.plan(graph, budget)
+            done = set()
+            for wave in range(1, self.clean.WAVES + 1):
+                current = set()
+                for slot in (0, 1):
+                    batch = batches[f"wave{wave}-{slot}"]
+                    for name in batch:
+                        self.assertNotIn(name, done | current)
+                        self.assertLessEqual(set(graph[name]) & graph.keys(), done | set(batch))
+                        current.add(name)
+                done.update(current)
+            self.assertEqual(done, set(graph))
+            # Even with space left, E needs both workers' checkpoints.
+            self.assertNotIn("E", batches["wave1-0"] + batches["wave1-1"])
+
+    def test_workflow_waves(self):
+        workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
+        waves = re.findall(r"^  wave(\d+):$", workflow, re.MULTILINE)
+        self.assertEqual(list(map(int, waves)), list(range(1, self.clean.WAVES + 1)))
+        needs = re.findall(r"^    needs: wave(\d+)$", workflow, re.MULTILINE)
+        self.assertEqual(needs, waves)
+
+    def test_failed_build_never_collected(self):
+        c = self.clean
+        with mock.patch.object(c, "queue_first"), mock.patch.object(subprocess, "Popen") as start, \
+                mock.patch.object(c, "collect") as collect:
+            child = start.return_value.__enter__.return_value
+            child.wait.return_value = 1
+            for wave in ("wave1", "finish"):
+                with self.assertRaisesRegex(SystemExit, "lake failed"):
+                    c.execute({wave + "-0": ["A"]}, wave, "0", False)
+            collect.assert_not_called()
+
+    def test_recompiled_imports_never_collected(self):
+        c = self.clean
+        a = c.BUILD / "lib/lean/Project/A.trace"
+        a.parent.mkdir(parents=True)
+        a.touch()
+        os.utime(a, (1, 1))
+        batches = {"wave1-0": ["Project.A"], "wave2-1": ["B"], "finish-0": ["Project.A", "B"]}
+        with mock.patch.object(c, "prepare"), mock.patch.object(c, "monitored") as run, \
+                mock.patch.object(c.time, "time_ns", return_value=2_000_000_000), \
+                mock.patch.object(c, "collect") as collect:
+            c.execute(batches, "wave2", "1", False)
+            collect.assert_called_once_with(["B"], False)
+            run.side_effect = lambda command: os.utime(a, (3, 3))
+            with self.assertRaisesRegex(SystemExit, "Project.A"):
+                c.execute(batches, "wave2", "1", False)
+            collect.assert_called_once()
+
+    def test_queue_priority(self):
+        c = self.clean
+        old = "2020-01-01T00:00:00Z"
+        job = {"status": "in_progress", "created_at": old}
+        def api(path):
+            if "/jobs?" in path:
+                return {"total_count": 1, "jobs": [job]}
+            self.assertIn("event=merge_group", path)
+            runs = [] if "status=queued" in path else [{"id": 8, "created_at": old}]
+            return {"total_count": len(runs), "workflow_runs": runs}
+
+        with mock.patch.object(c, "api", api), mock.patch.object(subprocess, "Popen") as start, \
+                mock.patch.dict(os.environ, GH_TOKEN="read"), mock.patch.object(os, "killpg") as stop:
+            child = start.return_value.__enter__.return_value
+            child.pid, child.poll.return_value = 77, None
+            def waited(timeout):
+                if timeout == 300:
+                    job["status"] = "queued"
+                    raise subprocess.TimeoutExpired("lake", timeout)
+            child.wait.side_effect = waited
+            with self.assertRaisesRegex(SystemExit, "waiting"):
+                c.monitored(["lake", "build"])
+            self.assertNotIn("GH_TOKEN", start.call_args.kwargs["env"])
+            stop.assert_called_once_with(77, c.signal.SIGTERM)
+            job["created_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+            c.queue_first()
+
+    def test_poll_budget_and_outage(self):
+        c = self.clean
+        runs = [{"id": i, "created_at": "2020-01-01T00:00:00Z"} for i in range(35)]
+        with mock.patch.object(c, "api") as api, mock.patch.object(subprocess, "Popen") as start:
+            api.side_effect = [{"total_count": 0, "workflow_runs": []},
+                               {"total_count": 35, "workflow_runs": runs},
+                               *[{"total_count": 0, "jobs": []}] * 5, subprocess.TimeoutExpired("gh", 30)]
+            child = start.return_value.__enter__.return_value
+            child.wait.side_effect = [subprocess.TimeoutExpired("lake", 300), 0]
+            c.monitored(["lake", "build"])
+            self.assertEqual(api.call_count, 8)
+            self.assertEqual(child.wait.call_args_list, [mock.call(timeout=300)] * 2)
+
+    def test_retry_artifact_requests(self):
+        c = self.clean
+        archive = pathlib.Path("part.zip")
+
+        def download(path, out):
+            if api.call_count == 1:
+                out.write(b"partial")
+                raise subprocess.TimeoutExpired("gh", 300)
+            out.write(b"ok")
+
+        with mock.patch.object(c, "api") as api, mock.patch.object(c.time, "sleep"):
+            api.side_effect = [subprocess.CalledProcessError(1, "gh"), {"artifacts": []}]
+            self.assertEqual(c.artifact_api("list"), {"artifacts": []})
+            api.reset_mock()
+            api.side_effect = download
+            c.artifact_api("zip", archive)
+            self.assertEqual(archive.read_bytes(), b"ok")
+            api.reset_mock()
+            api.side_effect = subprocess.TimeoutExpired("gh", 30)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                c.artifact_api("list")
+            self.assertEqual(api.call_count, 4)
+
+    def archive(self, module, number, extra=None):
+        c = self.clean
+        path = pathlib.Path(f"{number}.zip")
+        data = pathlib.Path("data")
+        data.write_bytes(b"test")
+        with zipfile.ZipFile(path, "w") as z:
+            for name in sorted(c.paths([module])[1]):
+                z.write(data, name)
+            if extra:
+                z.writestr(extra, b"other")
+        return {"id": number, "size_in_bytes": path.stat().st_size, "expired": False,
+                "digest": "sha256:" + c.hashlib.sha256(path.read_bytes()).hexdigest(),
+                "workflow_run": {"id": 12, "head_branch": "main", "head_sha": "abc"}}
+
+    def test_resume_same_run(self):
+        c = self.clean
+        first = dict(self.archive("A", 1), name="wave1-0-1")
+        other = dict(self.archive("B", 2), name="wave1-1-2")
+        assets = [other, first, dict(other, name="wave1-1-1", id=3)]
+        for field, value in [("id", 13), ("head_branch", "topic"), ("head_sha", "def")]:
+            bad = dict(first, workflow_run={**first["workflow_run"], field: value})
+            with self.assertRaisesRegex(ValueError, "source"):
+                c.checkpoints([bad], 12, 2, "abc")
+
+        def api(path, out=None):
+            if out is None:
+                self.assertEqual(path, "runs/12/artifacts?per_page=100")
+                return {"total_count": len(assets), "artifacts": assets}
+            out.write(pathlib.Path(path.split("/")[1] + ".zip").read_bytes())
+
+        previous = {"wave1-0": ["A"], "wave1-1": ["B"]}
+        with mock.patch.object(c, "api", api), mock.patch.object(c, "queue_first"):
+            other["expired"] = True
+            with self.assertRaisesRegex(ValueError, "expired"):
+                c.prepare(previous)
+            other["expired"] = False
+            wrong = dict(other, digest="sha256:wrong")
+            assets[0] = wrong
+            with self.assertRaisesRegex(ValueError, "digest"):
+                c.prepare(previous)
+            self.assertFalse(c.BUILD.exists())
+            assets[0] = other
+            c.prepare(previous)
+            with self.assertRaisesRegex(ValueError, "empty"):
+                c.prepare({})
+        for name in c.paths(["A", "B"])[1]:
+            self.assertEqual((c.BUILD / name).read_bytes(), b"test")
+        (c.BUILD / "ir/A.setup.json").touch()
+        c.collect(["A"], False)
+        files = {p.relative_to(c.STAGE).as_posix() for p in c.STAGE.rglob("*") if p.is_file()}
+        self.assertEqual(files, c.paths(["A"])[1])
+        with mock.patch.object(subprocess, "check_output", return_value=b"2468\n") as archive:
+            c.collect(["A", "B"], True)
+            names = archive.call_args.kwargs["input"].decode().rstrip("\0").split("\0")
+            self.assertEqual(set(names), c.paths(["A", "B"])[1])
+            self.assertIn("2,468 bytes", pathlib.Path("summary").read_text())
+
+    def test_file_contract(self):
+        c = self.clean
+        link = zipfile.ZipInfo("lib/lean/A.ir")
+        link.external_attr = 0o120777 << 16
+        extra = zipfile.ZipInfo("../unexpected")
+        extra.external_attr = 0o100644 << 16
+        for member in [link, extra]:
+            info = self.archive("A", 1, member)
+            with self.assertRaises(ValueError):
+                c.restore("1.zip", info["digest"], ["A"], c.BUILD)
+            self.assertFalse(c.BUILD.exists())
+        with self.assertRaises(ValueError):
+            c.validate({"lib/lean/A.olean": 10}, ["A"])
+        with self.assertRaises(ValueError):
+            c.validate(dict.fromkeys(c.paths(["A"])[1], c.GIB + 1), ["A"])
+        with self.assertRaises(ValueError):
+            modules = list("ABCDEFG")
+            c.validate(dict.fromkeys(c.paths(modules)[1], c.GIB), modules)
 
 
 class FirstFile(unittest.TestCase):
@@ -119,6 +409,163 @@ class FirstFile(unittest.TestCase):
             self.assertEqual(self.calls[-1][:len(self.fail)], self.fail)
 
 
+class ElanInstaller(unittest.TestCase):
+    def test_download_and_verify(self):
+        import hashlib
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            init = d / "elan-init"
+            init.write_text('#!/bin/sh\necho "$@" > "$TEST_DIR/arguments"\n')
+            init.chmod(0o755)
+            with tarfile.open(d / "fixture", "w:gz") as archive:
+                archive.add(init, arcname=init.name)
+            sha = hashlib.sha256((d / "fixture").read_bytes()).hexdigest()
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + sha, install)
+            curl = d / "curl"
+            curl.write_text("""#!/usr/bin/env bash
+echo fetch >> "$TEST_DIR/attempts"
+[[ $MODE == offline ]] && exit 22
+[[ $MODE == retry && $(wc -l < "$TEST_DIR/attempts") == 1 ]] && exit 22
+while [[ $# -gt 0 && $1 != -o ]]; do shift; done
+cp "$TEST_DIR/fixture" "$2"
+""")
+            curl.chmod(0o755)
+            pause = d / "sleep"
+            pause.write_text('#!/bin/sh\necho "$1" >> "$TEST_DIR/delays"\n')
+            pause.chmod(0o755)
+            for mode, expected in (("offline", 2), ("bad-hash", 1), ("retry", 2), ("ok", 1)):
+                with self.subTest(mode=mode):
+                    (d / "attempts").write_text("")
+                    (d / "delays").write_text("")
+                    (d / "arguments").unlink(missing_ok=True)
+                    env = dict(os.environ, MODE=mode, TEST_DIR=tmp, PATH=tmp + ":" + os.environ["PATH"])
+                    result = subprocess.run(["bash", "-c", install if mode == "bad-hash" else script],
+                                            env=env, capture_output=True)
+                    self.assertEqual(len((d / "attempts").read_text().splitlines()), expected, result.stderr)
+                    self.assertEqual((d / "delays").read_text().splitlines(), ["10"] * (expected - 1))
+                    success = mode in ("ok", "retry")
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    self.assertEqual((d / "arguments").exists(), success)
+                    if success:
+                        self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
+
+
+    def test_windows_without_unzip(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            for tool in ("mktemp", "sha256sum", "mv", "rm", "chmod"):
+                (d / tool).symlink_to(shutil.which(tool))
+            for name, body in {
+                "uname": 'if [ "$1" = -s ]; then echo MINGW64_NT; else echo x86_64; fi',
+                "curl": 'while [ "$1" != -o ]; do shift; done; printf fixture > "$2"',
+                "powershell": """test -f archive.zip || exit 1
+echo "$@" > "$TEST_DIR/command"
+printf '#!/bin/sh\\necho "$@" > "$TEST_DIR/arguments"\\n' > elan-init.exe
+chmod +x elan-init.exe""",
+            }.items():
+                (d / name).write_text("#!/bin/sh\n" + body + "\n")
+                (d / name).chmod(0o755)
+            install = pathlib.Path(HERE, "install-elan.sh").read_text()
+            script = re.sub(r"hash=[0-9a-f]{64}", "hash=" + hashlib.sha256(b"fixture").hexdigest(), install)
+            subprocess.run([shutil.which("bash"), "-c", script], check=True, capture_output=True,
+                           env=dict(os.environ, PATH=tmp, TEST_DIR=tmp))
+            self.assertEqual((d / "command").read_text().strip(),
+                             "-NoProfile -NonInteractive -Command Expand-Archive -Path archive.zip "
+                             "-DestinationPath . -Force")
+            self.assertEqual((d / "arguments").read_text(), "-y --default-toolchain none\n")
+
+
+class MaintainerNotes(unittest.TestCase):
+    NOW = dt.datetime(2026, 1, 1, 12, tzinfo=dt.timezone.utc)
+
+    def setUp(self):
+        self.m = load("maintainer-notes")
+        self.calls, self.issues, self.fail = [], [], None
+
+        def pull(number, sha="a", base="main", repo=5, user="eve"):
+            return {"number": number, "user": user and {"login": user}, "base": {"ref": base},
+                    "head": {"sha": sha * 40, "ref": "@all", "repo": repo and {"id": repo}}}
+
+        def ready(number, draft=False, status=None):
+            return {"number": number, "isDraft": draft, "headRefOid": "b" * 40, "author": None,
+                    "commits": {"nodes": [{"commit": {"status": status}}]}}
+
+        def held(sha, repo=5):
+            return {"head_sha": sha * 40, "head_branch": "@all", "head_repository": repo and {"id": repo}}
+
+        needs = {"context": {"state": "PENDING", "description": "needs a code owner's approval (x)"}}
+        self.replies = {
+            "actions/runs?status=action_required": [{"workflow_runs": [held("a"), held("a"), held("c"), held("a", None)]},
+                                                    {"workflow_runs": [held("d")]}],
+            # 7 and 8: one commit, two pull requests. 10: a newer commit than the held run. 12: from another fork.
+            "pulls?state=open": [[pull(7), pull(8, user=None), pull(9, "e", "contributors")],
+                                 [pull(10, "f"), pull(11, "d"), pull(12, repo=6), pull(13, repo=None)]],
+            "graphql": [{"data": {"repository": {"pullRequests": {"nodes": [
+                ready(20, status=needs), ready(21, draft=True, status=needs), ready(22),
+                ready(23, status={"context": {"state": "PENDING", "description": None}})]}}}}],
+            "actions/runs?event=merge_group": [{"workflow_runs": [
+                {"id": i, "html_url": f"https://group{i}", "run_started_at": f"2026-01-01T0{i}:00:00Z"} for i in (8, 9)]}],
+            "issues?state=all": [self.issues]}
+        patcher = mock.patch.object(self.m, "gh", self.gh)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def gh(self, *args):
+        for start, reply in self.replies.items():
+            if start in args or any(a.startswith(f"repos/{self.m.REPO}/{start}") for a in args):
+                return json.dumps(reply)
+        self.calls.append(" ".join(args))
+        if self.fail and self.fail in self.calls[-1]:
+            raise subprocess.CalledProcessError(1, args)
+
+    def test_list(self):
+        found = self.m.waiting(self.NOW)
+        self.assertEqual(sorted(found), sorted(["run-7-" + "a" * 40, "run-8-" + "a" * 40, "run-11-" + "d" * 40,
+                                                "join-9-" + "e" * 40, "owner-20-" + "b" * 40, "slow-8"]))
+        self.assertIn("/pull/8/checks", found["run-8-" + "a" * 40])
+        self.assertNotIn("@all", self.m.body(found))  # a branch name could mention people
+
+    def test_tell_once(self):
+        found = self.m.waiting(self.NOW)
+        self.m.update({})
+        self.assertEqual(self.calls, [])  # no issue without a reason
+        self.m.update(found)
+        self.assertEqual([c.split(" -")[0] for c in self.calls],
+                         [f"label create {self.m.LABEL}", f"api repos/{self.m.REPO}/issues"])
+        issue = {"number": 3, "title": self.m.TITLE, "state": "open", "user": {"login": self.m.BOT}}
+        self.issues += [dict(issue, number=1, user={"login": "eve"}, body=""), dict(issue, body=self.m.body(found))]
+        self.calls.clear()
+        self.m.update(found)
+        self.assertEqual(self.calls, [])
+        more = dict(found, new="one more")
+        self.fail = "/comments"
+        for _ in range(2):  # not delivered, so the list stays as it was and the next run tries again
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.m.update(more)
+        self.assertEqual([c.split(" -f ")[1:] for c in self.calls], [["body=- one more"]] * 2)
+        self.fail = None
+        self.calls.clear()
+        self.m.update(more)
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(all("/issues/3" in c for c in self.calls))
+        self.assertIn("one more", self.calls[1])
+        self.calls.clear()
+        self.m.update({})
+        self.assertEqual(len(self.calls), 1)
+        self.assertIn("Nothing is waiting.", self.calls[0])
+
+    def test_unknown_option(self):
+        r = subprocess.run([sys.executable, os.path.join(HERE, "maintainer-notes.py"), "--dry"], capture_output=True,
+                           env=dict(os.environ, PATH=""))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(b"--dry-run", r.stderr)
+
+
 class CacheGet(unittest.TestCase):
     def test_unpack_legacy_dependency_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,6 +603,44 @@ class CacheGet(unittest.TestCase):
             self.assertFalse((root / ir / "M.setup.json").exists())
             for suffix in (".setup.json.hash", ".c", ".c.hash"):
                 self.assertEqual((root / ir / ("M" + suffix)).read_text(), suffix)
+
+    def test_modules_that_no_archive_has(self):
+        # `extra-cache.py assets` then prints an empty line. lake build compiles the modules.
+        for restored in (False, True):
+            with self.subTest(restored=restored), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                scripts = root / "scripts"
+                scripts.mkdir()
+                shutil.copy(os.path.join(HERE, "cache-get.sh"), scripts)
+                (scripts / "extra-cache.py").write_text(
+                    "import sys\nprint('StacksFrontier.New' if sys.argv[1] == 'missing' else '')\n")
+                for name, body in {
+                    "cache-key.sh": "echo test",
+                    "fetch-stacks.sh": "exit 0",
+                    "patch-compat.sh": "exit 0",
+                    "curl": """case "$*" in
+                        *-fsSIL*) echo 'etag: test' ;;
+                        *part00*|*extra-index.json*)
+                            while [ "$#" -gt 0 ] && [ "$1" != -o ]; do shift; done
+                            cp "$PWD/archive" "$2" ;;
+                        *) exit 1 ;;
+                    esac""",
+                }.items():
+                    (scripts / name).write_text("#!/bin/sh\n" + body + "\n")
+                    (scripts / name).chmod(0o755)
+                (root / "old").mkdir()
+                subprocess.run(["tar", "--zstd", "-cf", root / "archive", "-C", root, "old"], check=True)
+                (root / ".lake").mkdir()
+                if restored:
+                    (root / ".lake/deps-cache-key").write_text("test restored\n")
+                env = dict(os.environ, PATH=f"{scripts}:{os.environ['PATH']}", GITHUB_ACTIONS="true",
+                           CACHE_RETRY_SECONDS="0", CACHE_BUILD_AT_MOST="20")
+                r = subprocess.run([scripts / "cache-get.sh"], cwd=root, env=env, text=True,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertIn("lake build will build", r.stdout)
+                self.assertNotIn("further modules", r.stdout)
+                self.assertEqual("unpacked dependency cache" in r.stdout, not restored)
 
     def test_bad_arguments_do_not_fetch_everything(self):
         # Keep the full-cache scripts out of reach even if argument checking regresses.
@@ -239,7 +724,7 @@ class Claim(unittest.TestCase):
         self.f.add(6, "SectionConjecture/A.lean", "claimed", holders=["bob"])
         self.f.add(7, "SectionConjecture/A.lean", "available", "needs-decomposition")
         for p in (mock.patch.object(claim, "gh", self.f.gh),
-                  mock.patch.object(claim, "is_trusted", lambda l, a: l != "eve")):
+                  mock.patch.object(contributors, "_cache", [dict.fromkeys(["ann", "bob"])])):
             p.start()
             self.addCleanup(p.stop)
 
@@ -248,6 +733,28 @@ class Claim(unittest.TestCase):
 
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
+
+    def test_long_numbers_and_answers(self):
+        big = "9" * 5000
+        self.assertEqual(claim.numbers(["#7", "8", "x", big, "#" + "0" * 5000 + "12", "#0"]), [7, 8, 9999999999, 12, 0])
+        self.say(1, "ann", "/claim")
+        self.assertEqual(self.say(1, "ann", f"/release #{big}"), "#9999999999: you don't hold it.")
+        self.assertEqual(self.held("ann"), [1])
+        self.assertIn("Claimed by bob: #2", self.say(2, "bob", f"/claim #{big}"))
+        user = {"login": "app[bot]", "type": "Bot"}
+        first = {"id": 5, "issue_url": "x/1", "html_url": "x", "author_association": "NONE", "body": "/release",
+                 "user": {"login": "eve", "type": "User"}}
+        other = dict(first, id=6, body=f"<!-- answers {big} -->", user=user)
+        self.assertEqual([c["id"] for _, c in claim.waiting([first, other])], [5])
+        self.assertEqual(claim.waiting([first, other, dict(other, id=7, body="<!-- answers 5 -->")]), [])
+        asked = json.dumps(dict(first, body="/release " + "#1 " * 20000)) + "\n"
+        real, posted = claim.gh, []
+        with mock.patch.object(claim, "gh", lambda *a: asked if "--paginate" in a else
+                               posted.append(a[-1]) if a[:2] == ("issue", "comment") else real(*a)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(claim.main(), 0)
+        self.assertLess(len(posted[0]), 65536)
+        self.assertTrue(posted[0].endswith("<!-- answers 5 -->"))
 
     def test_waiting(self):
         def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
@@ -426,6 +933,49 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
 
 
+class ProjectModules(unittest.TestCase):
+    def test_build_and_imports_use_same_targets(self):
+        import project_modules as modules
+        names = ["SectionConjecture.A", "SectionConjecture.B_2.X", "SectionConjecture.Γ"]
+        with mock.patch.dict(os.environ, CHECK_MODULES=" ".join(names)), \
+                mock.patch.object(modules.subprocess, "run") as run:
+            modules.main("build")
+            run.assert_called_once_with(["lake", "build", *names], check=True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                modules.main("imports")
+            self.assertEqual(out.getvalue().splitlines(), ["import " + name for name in names])
+
+    def test_invalid_target_lists(self):
+        import project_modules as modules
+        for value in ("", "Other.X", "SectionConjecture..X", "SectionConjecture.A-B",
+                      "SectionConjecture.1", "SectionConjecture.A\nSectionConjecture.B",
+                      "SectionConjecture.A SectionConjecture.*"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                modules.targets(value)
+
+    def test_full_imports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "SectionConjecture.lean").touch()
+            folder = root / "SectionConjecture"
+            folder.mkdir()
+            (folder / "X.lean").touch()
+            (folder / "A.lean").touch()
+            command = [sys.executable, os.path.join(HERE, "project_modules.py"), "imports"]
+            env = dict(os.environ, CHECK_MODULES="")
+            self.assertEqual(subprocess.check_output(command, cwd=root, env=env, text=True),
+                             "import SectionConjecture.A\nimport SectionConjecture.X\n")
+            for name in ("X Y", "X.Y", "X\nY"):
+                path = folder / (name + ".lean")
+                path.touch()
+                result = subprocess.run(command, cwd=root, env=env, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, b"")
+                path.unlink()
+            (folder / "Z.lean").symlink_to(folder / "A.lean")
+            self.assertNotEqual(subprocess.run(command, cwd=root, env=env, capture_output=True).returncode, 0)
+
+
 class LightBuild(unittest.TestCase):
     A = ("M", "SectionConjecture/A.lean")
 
@@ -531,6 +1081,357 @@ class LightBuild(unittest.TestCase):
         self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
+class MainBundle(unittest.TestCase):
+    a, b, c = "a" * 40, "b" * 40, "c" * 40
+
+    def setUp(self):
+        self.m = load("main_bundle")
+        self.body = "Initial description"
+        self.files, self.contents, self.uploads = {}, {}, []
+        self.pages, self.deletes = [], []
+        self.exists, self.creates = True, 0
+        self.stop = None
+        self.m.gh = self.gh
+        self.m.api = self.api
+
+    def api(self, path):
+        if path == "releases/tags/check-main":
+            return {"id": 42, "body": self.body}
+        page = int(path.split("=")[-1])
+        self.assertEqual(path, f"releases/42/assets?per_page=100&page={page}")
+        self.pages.append(page)
+        return list(self.files.values())[100 * (page - 1):100 * page]
+
+    def gh(self, *args):
+        if args[0] == "api":
+            self.assertEqual(args[1:3], ("--method", "DELETE"))
+            asset_id = int(args[3].split("/")[-1])
+            self.assertEqual(args[3], f"repos/{self.m.REPO}/releases/assets/{asset_id}")
+            self.deletes.append(asset_id)
+            if self.stop == asset_id:
+                raise subprocess.CalledProcessError(1, args)
+            name = next(n for n, v in self.files.items() if v["id"] == asset_id)
+            del self.files[name]
+            self.contents.pop(name, None)
+            return
+        self.assertEqual(args[0], "release")
+        self.assertEqual(args[2], "check-main")
+        self.assertEqual(args[3:5], ("--repo", self.m.REPO))
+        action = args[1]
+        if action == "create":
+            self.assertIn("--prerelease", args)
+            self.creates += 1
+            self.exists = True
+        elif not self.exists:
+            raise subprocess.CalledProcessError(1, args)
+        elif action == "view":
+            return b'{"id":42}'
+        elif action == "upload":
+            filename, _, label = args[5].partition("#")
+            path = pathlib.Path(filename)
+            if self.stop == path.name:
+                raise InterruptedError
+            if path.name in self.files and "--clobber" not in args:
+                raise subprocess.CalledProcessError(1, args)
+            self.uploads.append(path.name)
+            self.contents[path.name] = path.read_bytes()
+            self.files[path.name] = {
+                "label": label, "name": path.name, "digest": "sha256:" + self.m.digest(path.read_bytes()),
+                "state": "uploaded", "created_at": "2026-12-25T01:00:00Z", "id": len(self.files)}
+        elif action == "edit":
+            if self.stop == action:
+                raise InterruptedError
+            self.body = args[-1]
+        else:
+            self.assertEqual(action, "download")
+            if args[6] not in self.contents:
+                raise subprocess.CalledProcessError(1, args)
+            return self.contents[args[6]]
+
+    def stage(self, sha):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "sorries.json").write_text(json.dumps([sha]))
+            (d / "tasks.lock").write_text(sha)
+            (d / "decls.lock").write_text("lock " + sha)
+            self.m.stage(d, sha)
+
+    def test_out_of_order_and_cancelled_waiter(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.c)
+        self.stage(self.b)
+        # Only the old job gets to promote, after the newer waiter is cancelled.
+        self.assertEqual(self.m.promote([self.c, self.b, self.a])[0], self.c)
+        self.assertEqual(self.m.current()["tasks.lock"].decode(), self.c)
+        before = self.body
+        self.assertEqual([sha for sha, _ in self.m.pointer(before)], [self.c, self.a])
+        with self.assertRaises(ValueError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.uploads[-3:], ["check.tar.gz", "tasks.lock", "sorries.json"])
+
+    def test_interrupted_publish_and_repair(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        before = self.body
+        self.stop = "edit"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.a)
+        self.stop = "tasks.lock"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+        self.stop = None
+        self.uploads.clear()
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.uploads, ["tasks.lock", "sorries.json"])
+        self.assertEqual(self.contents["tasks.lock"].decode(), self.b)
+        self.body = "Manually edited"
+        self.assertIsNone(self.m.current())
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.m.current()["main.sha"].strip().decode(), self.b)
+
+    def test_read_one_revision(self):
+        self.stage(self.a)
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        self.contents[f"check-{self.b}.tar.gz"] = b"incomplete"
+        previous = self.m.current()
+        self.assertEqual(json.loads(previous["sorries.json"]), [self.a])
+        self.assertEqual(previous["tasks.lock"].decode(), self.a)
+        del self.contents[f"check-{self.a}.tar.gz"]
+        with self.assertRaises(ValueError):
+            self.m.current()
+
+    def test_check_archive_even_with_matching_digest(self):
+        self.stage(self.a)
+        archive = self.contents[f"check-{self.a}.tar.gz"]
+        with self.assertRaises(ValueError):
+            self.m.unpack(archive, self.b)
+        for extra in ("other", "tasks.lock"):
+            data = io.BytesIO()
+            with tarfile.open(fileobj=io.BytesIO(archive)) as source, tarfile.open(fileobj=data, mode="w:gz") as out:
+                for member in source:
+                    out.addfile(member, source.extractfile(member))
+                out.addfile(tarfile.TarInfo(extra))
+            self.contents[f"check-{self.a}.tar.gz"] = data.getvalue()
+            with self.assertRaises(ValueError):
+                self.m.download(self.a, self.m.digest(data.getvalue()))
+
+    def test_no_update_on_missing_or_changed_asset(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        before = self.body
+        item = self.files[f"check-{self.a}.tar.gz"]
+        original = item["digest"]
+        item["digest"] = "sha256:" + "0" * 64
+        with self.assertRaises(ValueError):
+            self.m.promote([self.a])
+        self.assertEqual(self.body, before)
+        item["digest"] = original
+        self.stage(self.b)
+        del self.contents[f"check-{self.b}.tar.gz"]
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, before)
+
+    def test_create_and_resume_stage(self):
+        self.exists = False
+        self.stage(self.a)
+        self.assertEqual(self.creates, 1)
+        name = f"check-{self.b}.tar.gz"
+        self.files[name] = {"name": name, "id": 321, "state": "starter", "label": None}
+        self.assertNotIn(name, self.m.catalog()[1])
+        self.stage(self.b)
+        self.stage(self.b)
+        self.assertEqual(self.creates, 1)
+        self.assertEqual(self.deletes, [321])
+        self.assertEqual(self.uploads, [f"check-{self.a}.tar.gz", name])
+        self.assertEqual(self.files[name]["state"], "uploaded")
+        with tempfile.TemporaryDirectory() as tmp:
+            for member in ("tasks.lock", "decls.lock", "sorries.json"):
+                pathlib.Path(tmp, member).write_text("[]")
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                self.m.stage(pathlib.Path(tmp), self.b)
+        self.assertEqual(self.deletes, [321])
+
+    def test_resume_open_upload(self):
+        name = f"check-{self.a}.tar.gz"
+        self.files[name] = {"name": name, "id": 42, "state": "open", "label": None}
+        self.assertNotIn(name, self.m.catalog()[1])
+        self.stage(self.a)
+        self.assertEqual(self.deletes, [42])
+        self.assertEqual(self.files[name]["state"], "uploaded")
+
+    def test_repair_description_by_asset_identity(self):
+        self.stage(self.a)
+        self.m.promote([self.a])
+        good = self.body
+        checksum = self.m.pointer(good)[0][1]
+        for sha, value in [(self.c, checksum), (self.a, "0" * 64)]:
+            self.body = self.m.description([(sha, value)])
+            self.m.promote([self.a])
+            self.assertEqual(self.body, good)
+        # Keep the valid current entry and repair just the second one.
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        good = self.body
+        self.body = good.replace(checksum, "0" * 64)
+        self.m.promote([self.b, self.a])
+        self.assertEqual(self.body, good)
+        # No label means the asset is from the older publication scheme.
+        self.files[f"check-{self.a}.tar.gz"]["label"] = ""
+        self.m.promote([self.b, self.a])
+        self.assertEqual([s for s, _ in self.m.pointer(self.body)], [self.b])
+
+    def test_pages_restore_sync_and_cleanup(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+
+        def git(*args):
+            return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                            "-c", "commit.gpgSign=false", *args], text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        root = pathlib.Path("SectionConjecture.lean")
+        leaf = pathlib.Path("SectionConjecture/Leaf.lean")
+        script = pathlib.Path("scripts/sync-issues.py")
+        leaf.parent.mkdir()
+        script.parent.mkdir()
+        for path in (root, leaf, script):
+            path.write_text("original")
+        git("add", ".")
+        # Without --first-parent the newer side commit must come first, even on fast machines.
+        with mock.patch.dict(os.environ, GIT_COMMITTER_DATE="2001-01-01T00:00:00Z"):
+            git("commit", "-qm", "staged on main")
+        main = git("rev-parse", "HEAD")
+        git("checkout", "-qb", "topic")
+        root.write_text("topic")
+        leaf.write_text("topic")
+        script.write_text("""import json, pathlib, sys
+pathlib.Path("sync").write_text(json.dumps([
+    sys.argv[2], json.loads(pathlib.Path(sys.argv[1]).read_bytes()),
+    pathlib.Path("SectionConjecture.lean").read_text(),
+    pathlib.Path("SectionConjecture/Leaf.lean").read_text()]))
+""")
+        with mock.patch.dict(os.environ, GIT_COMMITTER_DATE="2002-01-01T00:00:00Z"):
+            git("commit", "-qam", "also staged, but on the side branch")
+        side = git("rev-parse", "HEAD")
+        git("checkout", "-q", "main")
+        git("merge", "-q", "--no-ff", "-m", "unstaged merge", "topic")
+        self.assertEqual(git("rev-list", "HEAD").split()[1:], [side, main])
+
+        now = dt.datetime(2026, 12, 24, tzinfo=dt.timezone.utc)
+        for i in reversed(range(100)):
+            sha = f"{i:040x}"
+            name = f"check-{sha}.tar.gz"
+            self.files[name] = {"id": i, "name": name,
+                                "state": "uploaded", "label": "",
+                                "created_at": (now - dt.timedelta(minutes=i)).isoformat()}
+        self.files["other"] = {"id": 500, "name": "other", "state": "uploaded"}
+        self.stage(main)  # the selected asset is on page two
+        self.stage(side)
+        self.stop = 98
+
+        def gh(*args):
+            if args[0] == "api":
+                self.assertTrue(pathlib.Path("sync").exists())
+            return self.gh(*args)
+
+        self.m.gh = gh
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            self.m.publish_main()
+        self.assertEqual(self.pages, [1, 2])
+        self.assertEqual(json.loads(pathlib.Path("sync").read_text()), [main, [main], "original", "original"])
+        self.assertEqual(self.deletes, [98, 99])
+        self.assertIn("::warning::", errors.getvalue())
+        self.assertIn("other", self.files)
+        self.assertEqual(self.m.pointer(self.body)[0][0], main)
+
+    def test_retention_protects_both_pointers(self):
+        for i in range(104):
+            name = f"check-{i:040x}.tar.gz"
+            self.files[name] = {"name": name, "id": i, "created_at": i}
+        entries = [(f"{n:040x}", "0" * 64) for n in (3, 1)]
+        self.assertEqual(list(self.m.expired(self.files, entries)), [2, 0])
+
+    def test_gh_deadline(self):
+        with mock.patch.object(subprocess, "check_output") as command:
+            load("main_bundle").gh("api", "test")
+        command.assert_called_once_with(["gh", "api", "test"], timeout=90)
+
+    def test_dashboard_migration_and_unavailable_snapshots(self):
+        dashboard = load("dashboard/build")
+        self.stage(self.a)
+        self.stage(self.b)
+        self.m.promote([self.b, self.a])
+        valid = self.body
+        # A legacy archive with separate goals and no sorries.json.
+        old = io.BytesIO()
+        with tarfile.open(fileobj=old, mode="w:gz") as tar:
+            for name, text in [("main.sha", self.c), ("decls.lock", "x\ttheorem\ta\tb\n")]:
+                info = tarfile.TarInfo(name)
+                info.size = len(text)
+                tar.addfile(info, io.BytesIO(text.encode()))
+
+        def gh(*args):
+            if "--dir" not in args:
+                return self.gh(*args)
+            self.assertEqual(args[5:-2], ("--pattern", "sorries.json", "--pattern", "check.tar.gz"))
+            pathlib.Path(args[-1], "check.tar.gz").write_bytes(old.getvalue())
+            pathlib.Path(args[-1], "sorries.json").write_text('["goal"]')
+
+        self.m.gh = gh
+        with mock.patch.dict("sys.modules", main_bundle=self.m):
+            self.assertEqual(dashboard.collect_release(1)["goals"], [self.b])
+            self.contents.clear()
+            for self.body in ("initial", valid):
+                self.assertEqual(dashboard.collect_release(1),
+                                 {"sha": self.c, "goals": ["goal"], "kinds": {"theorem": 1}})
+
+    def test_dashboard_prefers_goals_inside_the_archive(self):
+        dashboard = load("dashboard/build")
+        self.stage(self.a)
+        self.m.promote([self.a])
+        self.stage(self.b)
+        self.stop = "sorries.json"
+        with self.assertRaises(InterruptedError):
+            self.m.promote([self.b, self.a])
+        self.assertEqual(json.loads(self.contents["sorries.json"]), [self.a])
+        self.body = "pending"  # exercise the compatibility links
+
+        def download(*args):
+            for name in ("check.tar.gz", "sorries.json"):
+                pathlib.Path(args[-1], name).write_bytes(self.contents[name])
+
+        self.m.gh = download
+        with mock.patch.dict("sys.modules", main_bundle=self.m):
+            result = dashboard.collect_release(1)
+        self.assertEqual(result["sha"], self.b)
+        self.assertEqual(result["goals"], [self.b])
+
+    def test_promotion_jobs_share_lock_and_retry(self):
+        ci = pathlib.Path(HERE, "..", ".github/workflows/ci.yml").read_text()
+        queue = ci.split("\n  promote-queue:\n")[1].split("\n  publish:\n")[0]
+        full = ci.split("\n  promote-full:\n")[1].split("\n\n")[0]
+        self.assertIn("concurrency: &promotion", queue)
+        self.assertIn("concurrency: *promotion", full)
+        for job in (queue, full):
+            self.assertIn("    timeout-minutes: 15", job.splitlines())
+        self.assertIn("needs: [publish, promote-queue]", full)
+        self.assertIn("!cancelled() && (needs.publish.result == 'success' || needs.promote-queue.result == 'failure')",
+                      " ".join(full.split()))
+
+
 class MainState(unittest.TestCase):
     base, parent = "a" * 40, "b" * 40
 
@@ -560,24 +1461,27 @@ cp "public/${3##*/}" "$2"
         script("sleep", 'echo "sleep $1" >> calls\n')
         script("gh", """echo "$*" >> calls
 case "$1 $2" in
+  'api repos/example/project/releases/tags/check-main') cat metadata ;;
   'release view') cd api; ls ;;
   'release download') cat "api/$7" ;;
   *) exit 1 ;;
 esac
 """)
 
-    def archive(self, name, sha, location="public", omit=None):
+    def archive(self, name, sha, location="public", omit=None, bundle=False):
         os.makedirs(os.path.join(self.tmp, location), exist_ok=True)
         data = {"main.sha": sha + "\n", "decls.lock": "A\ttheorem\t1\ta\t2:1\n", "tasks.lock": ""}
+        if bundle:
+            data["sorries.json"] = json.dumps([sha])
         data.pop(omit, None)
         for f, text in data.items():
             with open(os.path.join(self.tmp, f), "w") as out:
                 out.write(text)
         subprocess.run(["tar", "-czf", f"{location}/{name}", *data], check=True, cwd=self.tmp)
 
-    def fetch(self, event="pull_request", ok=True):
+    def fetch(self, event="pull_request", ok=True, token=""):
         env = {**os.environ, "PATH": self.tmp + ":" + os.environ["PATH"],
-               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event}
+               "GITHUB_REPOSITORY": "example/project", "GITHUB_EVENT_NAME": event, "GH_TOKEN": token}
         r = subprocess.run([os.path.join(HERE, "main-state.sh"), "main"], cwd=self.tmp,
                            env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode == 0, ok, r.stderr)
@@ -587,6 +1491,36 @@ esac
             return
         with open(os.path.join(self.tmp, "main", "main.sha")) as f:
             return f.read().strip()
+
+    def test_authenticated_group_prefers_verified_bundle(self):
+        m, path = load("main_bundle"), pathlib.Path(self.tmp)
+        entries = []
+        self.archive("check.tar.gz", "c" * 40)
+        for sha in [self.base, self.parent]:
+            name = f"check-{sha}.tar.gz"
+            self.archive(name, sha, "api", bundle=True)
+            entries.append((sha, m.digest((path / "api" / name).read_bytes())))
+        (path / "metadata").write_text(json.dumps({"body": m.description(entries)}))
+        for sha in [self.base, self.parent]:
+            self.assertEqual(self.fetch("merge_group", token="test"), sha)
+            self.assertEqual(json.loads((path / "main/sorries.json").read_bytes()), [sha])
+            (path / "api" / f"check-{sha}.tar.gz").write_bytes(b"bad digest")
+        self.assertNotIn("check.tar.gz", (path / "calls").read_text())
+        self.assertEqual(self.fetch("merge_group", token="test"), "c" * 40)
+        self.assertFalse((path / "main/sorries.json").exists())
+        self.assertEqual((path / "calls").read_text().splitlines()[-1], "check.tar.gz")
+
+    def test_authenticated_group_falls_back_on_api_errors(self):
+        path = pathlib.Path(self.tmp)
+        self.archive("check.tar.gz", self.parent)
+        for response in (None, "<html>error</html>", '{"body":"pending"}'):
+            if response is not None:
+                (path / "metadata").write_text(response)
+            self.assertEqual(self.fetch("merge_group", token="test"), self.parent)
+        calls = (path / "calls").read_text().splitlines()
+        self.assertEqual(calls, ["api repos/example/project/releases/tags/check-main", "check.tar.gz"] * 3)
+        self.archive("check.tar.gz", self.parent, omit="decls.lock")
+        self.fetch("merge_group", ok=False, token="test")
 
     def test_public_urls_need_no_api(self):
         name = f"check-{self.base}.tar.gz"
@@ -752,10 +1686,10 @@ class QueueCompare(unittest.TestCase):
 
     def test_review(self):
         """If GitHub doesn't answer a question of the gate, ask again, and don't blame anybody."""
-        cached = queue_compare.gate._perm
+        cached = contributors._github
         with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "success", "approved by bob", "u")):
             self.assertEqual(queue_compare.review("1", "c"), "approved by bob")
-        cached["bob"] = False
+        cached["write", "bob"] = False
         with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "pending", "awaiting", "u")):
             self.assertRaises(RuntimeError, queue_compare.review, "1", "c")
         self.assertEqual(cached, {})
@@ -910,15 +1844,15 @@ class QueueReview(unittest.TestCase):
               mock.patch.object(gate, "gh", return_value=quota) as api,
               mock.patch.object(gate.time, "time", return_value=1000),
               mock.patch.object(gate.time, "sleep") as sleep,
-              mock.patch.dict(gate._perm, {"bob": True}),
+              mock.patch.dict(contributors._github, {("write", "bob"): True}),
               mock.patch.dict(gate._change, {"head": "change"}),
-              mock.patch.object(gate.contributors, "_cache", [{"bob"}]),
+              mock.patch.object(contributors, "_cache", [{"bob": None}]),
               contextlib.redirect_stdout(io.StringIO())):
             self.assertEqual(gate.main(["--check", "7"]), 1)
             self.assertEqual(check.call_args_list, [mock.call(7), mock.call(7)])
             api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
             sleep.assert_called_once_with(112)
-            self.assertFalse(gate._perm or gate._change or gate.contributors._cache)
+            self.assertFalse(contributors._github or gate._change or contributors._cache)
 
     def test_limits_do_not_bypass_checks(self):
         err = "gh: API rate limit exceeded for installation (HTTP 403)"
@@ -950,15 +1884,15 @@ class Gate(unittest.TestCase):
                     "files": [{"filename": f} for f in self.files]}[part]
 
         def gh(*a, check=True):
-            if "/compare/" in a[-1]:
-                return None
             if "check-runs" in a[1]:
                 return json.dumps({"check_runs": self.runs})
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
+        self.roles = {"ann": "trusted", "bob": "trusted", "own": "maintainer"}
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
-                  mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
-                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
+                  mock.patch.object(gate, "diff_of", return_value=None),
+                  mock.patch.object(contributors, "role", lambda l, association=None: self.roles.get(l, "other")),
+                  mock.patch.object(contributors, "code_owners", lambda: [("/scripts/", {"own"})]),
                   mock.patch.dict(gate._change, clear=True),
                   mock.patch.object(gate, "meta_code", lambda number, head: False)):
             p.start()
@@ -998,23 +1932,18 @@ class Gate(unittest.TestCase):
     def test_independent_peers(self):
         self.files = ["SectionConjecture/A.lean"]
         with mock.patch.object(gate, "APPROVALS", 2):
-            self.verdict("bob", "approve")
+            self.verdict("bob", "approve", reviewer="one")
+            self.verdict("bob", "approve", "2", reviewer="two")
             self.assertEqual(gate.gate(1)[2], "awaiting 1 more independent review(s)")
-            self.verdict("own", "approve", "2")
+            self.verdict("own", "approve", "3")
             self.assertEqual(self.state(), "success")
-            self.author, self.comments = "adamtopaz", []
-            with mock.patch.object(gate, "trusted", lambda l: l in ("bob", "adamtopaz")):
-                for agent in ("w2", "w3"):
-                    self.verdict("adamtopaz", "approve", "3", reviewer=agent, author="w1")
-                self.assertEqual(self.state(), "pending")  # two agents of one account are one peer
-                self.verdict("bob", "approve", "4")
-                self.assertEqual(self.state(), "success")
 
     def test_meta_code_needs_a_review(self):
         with mock.patch.object(gate, "proof_only", return_value="r"):
             self.assertEqual(self.state(), "success")
-            with mock.patch.object(gate, "meta_code", lambda number, head: True):
-                self.assertEqual(self.state(), "pending")
+            with mock.patch.object(gate, "meta_code", lambda number, head: '"macro" in A.lean'):
+                self.assertEqual(gate.gate(1)[1:3], (
+                    "pending", 'awaiting a review: may run code while compiling ("macro" in A.lean)'))
                 self.verdict("bob", "approve")
                 self.assertEqual(self.state(), "success")
 
@@ -1030,31 +1959,47 @@ class Gate(unittest.TestCase):
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
 
-    def test_fresh_agent(self):
+    def test_unreadable_verdict(self):
         self.files = ["SectionConjecture/A.lean"]
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
-            self.verdict("ann", "approve")
-            self.verdict("ann", "approve", reviewer="worker-2")
-            self.verdict("ann", "approve", reviewer="worker-3", author=" Worker-3")
-            self.assertEqual(self.state(), "pending")
-            self.verdict("ann", "approve", "2", reviewer="worker-2", author="worker-3")
-            self.assertEqual(self.state(), "success")
-            self.verdict("ann", "request_changes", "3", reviewer="worker-4", author="worker-3")
-            self.assertEqual(self.state(), "failure")
-            self.verdict("ann", "approve", "4", reviewer="worker-4", author="worker-3")
-            self.assertEqual(self.state(), "success")
-            self.verdict("bob", "block", "5")
-            self.assertEqual(self.state(), "failure")
+        self.verdict("bob", "approve")
+        for login, notes in (("eve", 0), ("own", 1), (None, 0)):
+            for text in UNREADABLE:
+                self.comments[1:] = [{"user": login and {"login": login}, "updated_at": "2", "html_url": "the-comment",
+                                      "body": f"<!-- sc-review:v1 {text} -->"}]
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(self.state(), "success", (login, text[:50]))
+                self.assertEqual(err.getvalue().count("\n"), notes)
+                self.assertEqual(err.getvalue().count("the-comment: can't read this verdict"), notes)
+                self.assertNotIn(text[:12], err.getvalue())
+        # Another marker in the same comment counts, and only that of a trusted reviewer.
+        self.verdict("own", "request_changes", "2")
+        self.comments[1]["body"] += self.comments.pop()["body"]
+        for login, state in (("eve", "success"), ("own", "failure")):
+            self.comments[1]["user"] = {"login": login}
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(self.state(), state)
 
-    def test_fresh_agent_only_in_a_team(self):
+    def test_author_verdicts_are_ignored(self):
         self.files = ["SectionConjecture/A.lean"]
-        self.verdict("ann", "approve", reviewer="one", author="two")  # ann is no team
-        self.assertEqual(self.state(), "pending")
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
-            self.author = "bob"  # another contributor's pull request: the account counts
-            self.comments.clear()
-            self.verdict("bob", "approve", reviewer="one", author="two")
+        self.author = "AdamTopaz"
+        with mock.patch.object(contributors, "trusted", return_value=True):
+            self.verdict("adamtopaz", "approve", reviewer="one", author="two")
+            self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": self.author},
+                                 "submitted_at": "2", "html_url": "v"})
             self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "3")
+            self.verdict("adamtopaz", "request_changes", "4", reviewer="three", author="two")
+            self.verdict("adamtopaz", "block", "5", reviewer="four", author="two")
+            self.assertEqual(gate.gate(1)[1:3], ("success", "approved by bob"))
+
+    def test_agent_names_are_attribution_only(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("eve", "approve", reviewer="bob", author="ann")
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "2", reviewer="one", author="two")
+        self.assertEqual(gate.gate(1)[1:3], ("success", "approved by bob"))
+        self.verdict("bob", "request_changes", "3", reviewer="three", author="two")
+        self.assertEqual(self.state(), "failure")
 
     def test_change(self):
         def diff(at, before, text, after=" theorem b", index="1..2"):
@@ -1062,14 +2007,36 @@ class Gate(unittest.TestCase):
                 "diff --git a/A.lean b/A.lean", f"index {index}", "--- a/A.lean", "+++ b/A.lean",
                 f"@@ -{at},3 +{at},4 @@{before}", before, "+import New", " ", " /-! doc -/",
                 f"@@ -9{at},2 +9{at},3 @@ theorem a", " theorem a", f"+{text}", after])
-        old = gate.change(diff(1, " import A", "  simp"))
+
+        def change(text):
+            return gate.change(text.split("\n"))
+        old = change(diff(1, " import A", "  simp"))
         # A merge of main moves lines and adds other imports.
-        self.assertEqual(old, gate.change(diff(2, " import B", "  simp", index="3..4")))
+        self.assertEqual(old, change(diff(2, " import B", "  simp", index="3..4")))
         # The change itself, its surroundings and its imports count.
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  sorry")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp", " theorem c")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("import New", "import X")))
-        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  sorry")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp", " theorem c")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("import New", "import X")))
+        self.assertNotEqual(old, change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+
+    def test_change_of_a_binary_file(self):
+        def change(blobs):
+            return gate.change(["diff --git a/a.png b/a.png", f"index {blobs} 100644",
+                                "Binary files a/a.png and b/a.png differ"])
+        self.assertEqual(change("1..2"), change("1..2"))
+        self.assertNotEqual(change("1..2"), change("1..3"))
+
+    def test_no_verdict_without_the_comparison(self):
+        """If GitHub doesn't answer, an objection to an earlier commit neither holds nor is out of date."""
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "request_changes", head="b" * 40)
+        self.verdict("own", "approve", "2")
+        self.assertEqual(self.state(), "success")  # GitHub knows no such commit
+        gate._change.clear()
+        with mock.patch.object(gate, "diff_of", side_effect=RuntimeError("gh: Bad Gateway (HTTP 502)")):
+            self.assertRaises(RuntimeError, self.state)
+        with mock.patch.object(gate, "diff_of", return_value=["+x"]):  # nothing of the failure is remembered
+            self.assertEqual(self.state(), "failure")
 
     def test_verdict_survives_merge_of_main(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -1107,6 +2074,14 @@ class Gate(unittest.TestCase):
         self.comments.clear()
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
+        self.run_ok(i=4)
+        self.run_ok("cancelled", i=5)
+        self.assertEqual(self.state(), "success")
+        self.run_ok(None, i=6)
+        self.assertEqual(self.state(), "pending")
+        self.runs[:] = []
+        self.run_ok("cancelled")
+        self.assertEqual(self.state(), "pending")
 
     def asked(self, when, login="github-actions[bot]", fingerprint="ab1"):
         """The merge queue has found a change in another file."""
@@ -1117,7 +2092,7 @@ class Gate(unittest.TestCase):
         self.files = ["SectionConjecture/A.lean"]
         self.run_ok(when="0")
         marker = "preflight_" + self.HEAD
-        with mock.patch.object(gate, "TEAMS", {"ann"}):
+        with mock.patch.object(contributors, "maintainers", lambda: {"ann"}):
             self.asked("1", "eve", marker)
             self.asked("1", "ann", "deadbeef")  # only CI can vouch for untouched files
             self.assertEqual(gate.asked_for_review(1), ("", ""))
@@ -1171,6 +2146,8 @@ class Gate(unittest.TestCase):
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
                              "submitted_at": "1", "html_url": "v"})
         self.assertEqual(self.state(), "success")
+        self.roles["own"] = "trusted"  # without write access
+        self.assertEqual(gate.gate(1)[1:3], ("pending", "needs a code owner's approval (scripts/check.sh)"))
 
     def test_upkeep(self):
         self.author, self.files = "own", ["scripts/check.sh", "README.md"]
@@ -1201,9 +2178,10 @@ class Gate(unittest.TestCase):
             self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
 
     def test_changed(self):
-        def node(n, draft=False, state=None, checks=(), reviews=()):
+        def node(n, draft=False, state=None, checks=(), reviews=(), dismissed=None):
             status = {"context": {"state": state, "createdAt": "2026-01-01T12:00:00Z"}} if state else None
             return json.dumps({"number": n, "isDraft": draft, "headRefOid": f"h{n}",
+                "dismissals": {"nodes": [{"createdAt": dismissed}] if dismissed else []},
                 "latestReviews": {"nodes": [{"state": s, "submittedAt": t, "commit": {"oid": h}}
                                             for s, t, h in reviews]},
                 "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
@@ -1222,7 +2200,10 @@ class Gate(unittest.TestCase):
             # Verdicts from the second before the status, which a run posted that hadn't seen them.
             node(12, state="PENDING"), node(13, state="FAILURE"), node(14, state="SUCCESS"),
             node(15, state="SUCCESS"),
-            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")])])
+            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")]),
+            node(17, state="SUCCESS", reviews=[("DISMISSED", early, "h17")], dismissed=late),
+            node(18, state="FAILURE", dismissed=late),
+            node(19, state="SUCCESS", dismissed=early)])
 
         def comment(head, when, verdict="approve"):
             return {"updated_at": when,
@@ -1232,8 +2213,36 @@ class Gate(unittest.TestCase):
                     comment("h14", before), comment("h15", before, "request_changes"),
                     {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
         with mock.patch.object(gate, "gh", lambda *a: out), \
-                mock.patch.object(gate, "lines", lambda path: comments):
-            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
+                mock.patch.object(gate, "lines", lambda path: comments), \
+                mock.patch.object(gate.dt, "datetime", wraps=dt.datetime) as clock:
+            clock.now.return_value = clock.fromisoformat("2026-01-01T13:01:00+00:00")
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16, 17, 18])
+
+
+class MaintenanceEvents(unittest.TestCase):
+    folder = pathlib.Path(HERE, "../.github/workflows")
+
+    def test_signal(self):
+        signal = (self.folder / "pull-request-events.yml").read_text()
+        self.assertIn("name: Pull request events\n", signal)
+        self.assertIn("  pull_request:\n    types: [opened, reopened, synchronize, ready_for_review]", signal)
+        self.assertIn("  pull_request_review:\n    types: [submitted, dismissed]", signal)
+        self.assertIn("\npermissions: {}\n", signal)
+        self.assertEqual(signal.count("permissions:"), 1)
+        for text in ("uses:", "secrets", "${{", "github.event", "pull_request_target"):
+            self.assertNotIn(text, signal)
+        self.assertEqual(signal.split("    steps:\n")[1].strip(), '- run: echo "Maintenance requested"')
+
+    def test_wake_and_finish(self):
+        maintenance = (self.folder / "maintenance.yml").read_text()
+        self.assertIn("workflows: [CI, Review gate, Pull request events]", maintenance)
+        self.assertIn("types: [requested, completed]", maintenance)
+        self.assertIn("github.event.action == 'requested' && github.event.workflow_run.name == 'Pull request events'",
+                      maintenance)
+        self.assertIn("github.event.action == 'completed'", maintenance)
+        self.assertIn("github.event.workflow_run.name != 'Pull request events'", maintenance)
+        self.assertIn("ref: main", maintenance)
+        self.assertIn("run: python3 scripts/maintainer-notes.py", maintenance)
 
 
 class CancelStaleGroups(unittest.TestCase):
@@ -1347,14 +2356,16 @@ class Sync(unittest.TestCase):
 class Enqueue(unittest.TestCase):
     def pr(self, build="2026-01-01T12:00:00Z", **kw):
         kw.setdefault("timelineItems", {"nodes": []}).setdefault("pageInfo", {"hasPreviousPage": False})
+        kw.setdefault("headRefOid", f"{kw.get('number', 1):040x}")
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
                 "author": {"login": "ann", "__typename": "User"},
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                    {}, {"name": "build", "conclusion": "SUCCESS",
+                    {"context": "review", "state": "SUCCESS", "createdAt": build},
+                    {"name": "build", "conclusion": "SUCCESS",
                          "completedAt": build}]}}}}]}, **kw}
 
     def test_skip(self):
-        with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
+        with mock.patch.object(contributors, "trusted", lambda l: l == "ann"):
             self.assertIsNone(enqueue.skip_reason(self.pr()))
             earlier = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T11:00:00Z"}]})
             self.assertIsNone(enqueue.skip_reason(earlier))
@@ -1372,6 +2383,40 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_required_results(self):
+        with mock.patch.object(contributors, "trusted", return_value=True):
+            for state in ("UNSTABLE", "CLEAN"):
+                pr = self.pr(mergeStateStatus=state)
+                nodes = enqueue.checks(pr)
+                nodes.append({"name": "optional", "conclusion": "FAILURE"})
+                self.assertIsNone(enqueue.skip_reason(pr))
+                nodes[0]["state"] = "PENDING"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes[0]["state"] = "SUCCESS"
+                nodes[1]["conclusion"] = None
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "FAILURE"
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                for others, reason in ((["CANCELLED"], None), (["CANCELLED", None], "waiting for build"),
+                                       (["CANCELLED", "FAILURE"], "waiting for build")):
+                    nodes[1]["conclusion"] = "SUCCESS"
+                    nodes[2:] = [{"name": "build", "conclusion": c} for c in others]
+                    self.assertEqual(enqueue.skip_reason(pr), reason)
+                nodes[1]["conclusion"] = "CANCELLED"
+                nodes[2:] = []
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+                nodes[1]["conclusion"] = "SUCCESS"
+                nodes.pop(0)
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for review")
+                nodes.clear()
+                self.assertEqual(enqueue.skip_reason(pr), "waiting for build")
+
+    def test_unknown_arguments(self):
+        for argv in (["--help"], ["12"], ["--dryrun"]):
+            with mock.patch.object(enqueue, "pulls") as pulls, self.assertRaises(SystemExit):
+                enqueue.main(argv)
+            pulls.assert_not_called()
 
     def test_older_removals(self):
         def page(reason, before=None, at="12:30", count=1):
@@ -1401,6 +2446,8 @@ class Enqueue(unittest.TestCase):
         for bad in (RuntimeError("offline"), json.dumps({"errors": [{}]}),
                     response(page("manual"), head="new"), response(page("invalid_merge_commit", "c"))):
             with (mock.patch.object(gate, "gh", side_effect=[bad]), mock.patch.object(enqueue, "pulls", return_value=[pr()]),
+                  mock.patch.object(contributors, "trusted", return_value=True),
+                  mock.patch.object(contributors, "role", return_value="trusted"),
                   mock.patch.object(enqueue, "Replay") as replay, self.assertRaises(RuntimeError)):
                 enqueue.main([])
             replay.assert_not_called()
@@ -1414,6 +2461,37 @@ class Enqueue(unittest.TestCase):
             self.assertFalse(enqueue.cooldown(p, last + dt.timedelta(hours=1)))
         later = self.pr(build="2026-01-01T12:05:00Z", timelineItems={"nodes": events})
         self.assertFalse(enqueue.cooldown(later, last))
+
+    def test_failed_admission_frees_the_slot_and_history(self):
+        # 1 contains 2 and conflicts with 3. Without 1 there is room for both.
+        prs = [self.pr(number=n, id=f"ID{n}", headRefOid=f"head{n}", title="", body="",
+                       closingIssuesReferences={"nodes": []}) for n in (1, 2, 3)]
+        trial = mock.Mock(main=())
+        trial.landed.return_value = False
+        trial.bases.return_value = 1
+        trial.contains.side_effect = lambda outer, inner: (outer, inner) == (1, 2)
+
+        def add(n):
+            if n == 3 and 1 in trial.main:
+                return False
+            trial.main += (n,)
+            return True
+
+        trial.add.side_effect = add
+        with (mock.patch.object(enqueue, "pulls", return_value=prs),
+              mock.patch.object(enqueue, "QUEUE_LENGTH", 2),
+              mock.patch.object(enqueue, "rank", side_effect=lambda pr, *_: pr["number"]),
+              mock.patch.object(enqueue, "preflight", return_value=None),
+              mock.patch.object(enqueue, "squashes", return_value=False),
+              mock.patch.object(enqueue, "Replay", return_value=trial),
+              mock.patch.object(contributors, "trusted", return_value=True),
+              mock.patch.object(contributors, "role", return_value="trusted"),
+              mock.patch.object(gate, "gh", side_effect=[RuntimeError("refused"), "", ""]) as gh,
+              mock.patch("builtins.print")):
+            self.assertEqual(enqueue.main([]), 1)
+        self.assertEqual([c.args[-1] for c in gh.call_args_list], ["head=head1", "head=head2", "head=head3"])
+        self.assertEqual(trial.main, (2, 3))
+
 
     def test_refused_stack_waits_then_retries(self):
         # 3 contains 2, which contains 1. Three refusals must not mark 2 as broken
@@ -1429,7 +2507,8 @@ class Enqueue(unittest.TestCase):
                                    closingIssuesReferences={"nodes": []}, timelineItems={"nodes": events}))
             with (mock.patch.object(enqueue, "pulls", return_value=prs),
                   mock.patch.object(enqueue, "cooldown", side_effect=lambda p, now: cooling and p["number"] == 2),
-                  mock.patch.object(gate, "trusted", return_value=True),
+                  mock.patch.object(contributors, "trusted", return_value=True),
+                  mock.patch.object(contributors, "role", return_value="trusted"),
                   mock.patch.object(enqueue, "squashes", return_value=False),
                   mock.patch.object(enqueue, "Replay") as replay,
                   mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print")):
@@ -1459,7 +2538,7 @@ class Enqueue(unittest.TestCase):
                            commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]},
                            timelineItems={"nodes": [{"createdAt": t, "reason": r} for t, r in removed]})
         out = ("2026-01-01T14:00:00Z", "manual")
-        with mock.patch.object(gate, "trusted", lambda l: True):
+        with mock.patch.object(contributors, "trusted", lambda l: True):
             self.assertIn("changes", enqueue.skip_reason(pr("FAILURE", "2026-01-01T13:00:00Z")))
             self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T13:00:00Z", removed=[out])))
             self.assertIsNone(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[out])))
@@ -1729,25 +2808,58 @@ class Enqueue(unittest.TestCase):
             def post(*args):
                 comments.append({"user": {"login": login}, "created_at": "1", "body": args[-1][5:]})
 
-            with (mock.patch.object(gate, "TEAMS", {"ann"}),
+            with (mock.patch.object(contributors, "maintainers", lambda: {"ann"}),
                   mock.patch.object(gate, "comments_of", return_value=comments),
                   mock.patch.object(gate, "gh", side_effect=post),
-                  mock.patch.object(gate, "gate", return_value=(pr, "pending", "awaiting a review", "url")),
-                  mock.patch.object(gate, "post") as status):
+                  mock.patch.object(gate, "open_heads", return_value="heads"),
+                  mock.patch.object(gate, "publish") as status):
                 for letter in "aab":
                     pr["headRefOid"] = letter * 40
                     enqueue.request_review(pr, ["changes definition d"])
                     self.assertEqual(gate.asked_for_review(1)[1], "preflight_" + letter * 40)
                 self.assertEqual(len(comments), 2)
                 self.assertIn("changes definition d", comments[0]["body"])
-                status.assert_called_with(pr, "pending", "awaiting a review", "url")
+                status.assert_called_with("b" * 40, "heads")
 
-    def test_queue_token_restored(self):
-        with mock.patch.dict(os.environ, {"GH_TOKEN": "app", "PREFLIGHT_TOKEN": "ci"}):
-            with self.assertRaises(RuntimeError), enqueue.ci_token():
-                self.assertEqual(os.environ["GH_TOKEN"], "ci")
-                raise RuntimeError()
-            self.assertEqual(os.environ["GH_TOKEN"], "app")
+    def test_pulls(self):
+        """The `review` status is asked for by its name, so the number of checks doesn't matter."""
+        self.assertIn('status{context(name:"review")', enqueue.QUERY)
+        builds, review = [{"name": "build", "conclusion": "SUCCESS"}] * 100, {"context": "review", "state": "SUCCESS"}
+        page = [{"number": n, "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": rollup}}]}} for n, status, rollup in (
+            (1, {"context": review}, {"contexts": {"nodes": list(builds)}}), (2, {"context": None}, {"contexts": {"nodes": list(builds)}}),
+            (3, None, None), (4, {"context": review}, None))]
+        replies = [{"data": {"repository": {"pullRequests": {"nodes": nodes, "pageInfo": {"hasNextPage": more, "endCursor": "c"}}}}}
+                   for nodes, more in ((page[:1], True), (page[1:], False))]
+        with mock.patch.object(gate, "gh", side_effect=map(json.dumps, replies)) as gh:
+            prs = list(enqueue.pulls())
+        self.assertEqual([enqueue.checks(pr) for pr in prs], [[*builds, review], builds, [], [review]])
+        self.assertIn("cursor=c", gh.call_args.args)
+
+    def test_queue_credentials(self):
+        pr = {"id": "id1", "headRefOid": "a" * 40}
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "job", "QUEUE_TOKEN": "app"}):
+            def read_pulls():
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                return []
+
+            with mock.patch.object(enqueue, "pulls", side_effect=read_pulls), \
+                    mock.patch.object(enqueue, "culprit", return_value=None):
+                self.assertEqual(enqueue.main([]), 0)
+            with mock.patch.object(gate, "gh") as call:
+                enqueue.change_queue(pr, "app", add=True)
+                self.assertEqual(call.call_args.kwargs["env"]["GH_TOKEN"], "app")
+                self.assertIn("head=" + pr["headRefOid"], call.call_args.args)
+                call.side_effect = RuntimeError()
+                with self.assertRaises(RuntimeError):
+                    enqueue.change_queue(pr, "app", add=False)
+                self.assertIn("query=" + enqueue.DEQUEUE, call.call_args.args)
+                self.assertEqual(os.environ["GH_TOKEN"], "job")
+                self.assertNotIn("QUEUE_TOKEN", os.environ)
+
+    def test_empty_queue_credential(self):
+        with mock.patch.dict(os.environ, {"QUEUE_TOKEN": ""}), self.assertRaises(RuntimeError):
+            enqueue.main([])
 
     def test_preflight_does_not_spend_a_slot(self):
         r = mock.Mock(main="main")
@@ -1884,6 +2996,456 @@ class Enqueue(unittest.TestCase):
                 self.assertEqual([replay.bases(1), replay.bases(2)], [1, 1])
                 self.assertTrue(replay.add(1))
                 self.assertEqual([replay.bases(2), replay.bases(2, "refs/heads/main")], [2, 1])
+
+
+class SharedCommit(unittest.TestCase):
+    """Pull requests with the same head share the checks of that commit. The real scripts, with a small GitHub."""
+    HEAD, OTHER = "a" * 40, "b" * 40
+    APPROVALS = 1
+
+    def setUp(self):
+        self.pulls, self.statuses, self.queued, self.unreadable, self.runs = {}, {}, [], set(), []
+        self.asked, self.writes, self.minute = [], [], 0
+        test = self
+
+        class Replay(enqueue.Replay):  # with its real `contains`
+            def __init__(self, folder, numbers, squash=False):
+                self.main = "main"
+
+            def git(self, *args, ok=(0,)):
+                return mock.Mock(returncode=1, stdout="")
+
+            head = staticmethod(lambda n: test.pulls[n]["head"]["sha"])
+            bases = staticmethod(lambda n, main=None: 1)
+            landed = staticmethod(lambda n: False)
+            add = staticmethod(lambda n: True)
+
+        for p in (mock.patch.object(gate, "gh", self.gh), mock.patch.object(gate, "lines", self.lines),
+                  mock.patch.object(gate, "open_pulls", self.open_pulls), mock.patch.object(gate, "APPROVALS", self.APPROVALS),
+                  mock.patch.object(gate, "meta_code", lambda number, head: False),
+                  mock.patch.object(enqueue, "pulls", self.queue_pulls), mock.patch.object(enqueue, "Replay", Replay),
+                  mock.patch.object(enqueue, "squashes", lambda: False),
+                  mock.patch.object(contributors, "role", lambda l, association=None: "other" if l == "eve" else "trusted"),
+                  mock.patch.object(contributors, "code_owners", lambda: []),
+                  mock.patch.object(gate, "diff_of", return_value=None),  # no two commits have the same change
+                  mock.patch.dict(gate._change, clear=True), mock.patch("builtins.print"),
+                  mock.patch.object(gate.dt, "datetime", wraps=dt.datetime)):
+            p.start()
+            self.addCleanup(p.stop)
+        gate.dt.datetime.now.return_value = dt.datetime.fromisoformat("2026-01-01T13:00:00+00:00")
+
+    def now(self):
+        self.minute += 5  # more than the two minutes in `changed`
+        return f"2026-01-01T{11 + self.minute // 60}:{self.minute % 60:02}:00Z"
+
+    def add(self, *numbers, author="ann", base="main", head=None, draft=False):
+        for n in numbers:
+            self.pulls[n] = {"number": n, "state": "open", "user": {"login": author}, "base": {"ref": base}, "draft": draft,
+                             "head": {"sha": head or self.HEAD}, "html_url": f"https://github.com/o/r/pull/{n}", "comments": [], "removals": []}
+
+    def verdict(self, n, verdict="approve", by=None):
+        for login in by or ["bob", "cat"][:self.APPROVALS]:
+            body = json.dumps({"head": self.pulls[n]["head"]["sha"], "verdict": verdict, "rubrics": {k: "green" for k in gate.RUBRICS}})
+            self.pulls[n]["comments"].append({
+                "user": {"login": login}, "created_at": "", "updated_at": self.now(), "body": f"<!-- sc-review:v1 {body} -->",
+                "html_url": f"https://github.com/o/r/pull/{n}#issuecomment-{self.minute}"})
+
+    def gh(self, *a, check=True, env=None):
+        fields = dict(x.split("=", 1) for x in a if "=" in x and not x.startswith("repos/"))
+        if a[1] == "graphql":
+            n = int(fields["id"])
+            self.queued = [m for m in self.queued if m != n]
+            if fields["query"] == enqueue.MUTATION:
+                self.queued.append(n)
+            else:
+                self.pulls[n]["removals"].append({"createdAt": self.now(), "reason": "manual"})
+            return ""
+        path = (a[3] if a[1] == "-X" else a[1]).split("?")[0].split("/")[3:]
+        if path[0] == "statuses":
+            self.writes.append((path[1], fields["state"], gate.about(fields["target_url"])))
+            self.statuses[path[1]] = {**fields, "createdAt": self.now()}
+            return ""
+        if path[0] == "pulls":
+            self.asked.append(int(path[1]))
+            if int(path[1]) in self.unreadable:
+                raise RuntimeError("no answer")
+            return json.dumps(self.pulls[int(path[1])])
+        return json.dumps({"check_runs": self.runs} if path[-1] == "check-runs" else
+                          {"statuses": [self.statuses[path[1]]] if path[1] in self.statuses else []})
+
+    def lines(self, path):
+        path, _, query = path.partition("?")
+        path = path.split("/")[3:]
+        if path == ["pulls"]:
+            self.assertTrue({"state=open", "base=main"} <= set(query.split("&")))
+            return self.main_pulls()
+        if path == ["issues", "comments"]:
+            return [c for pr in self.pulls.values() for c in pr["comments"]]
+        return {"reviews": [], "files": [{"filename": "SectionConjecture/A.lean"}],
+                "comments": self.pulls[int(path[1])]["comments"]}[path[2]]
+
+    def main_pulls(self):
+        return [p for n, p in sorted(self.pulls.items(), reverse=True) if p["state"] == "open" and p["base"]["ref"] == "main"]
+
+    def open_pulls(self):
+        for p in self.main_pulls():
+            s = self.statuses.get(p["head"]["sha"])
+            yield ({"number": p["number"], "isDraft": p["draft"], "headRefOid": p["head"]["sha"], "dismissals": {"nodes": []},
+                    "latestReviews": {"nodes": []}}, {"statusCheckRollup": None},
+                   s and {"state": s["state"].upper(), "createdAt": s["createdAt"], "targetUrl": s["target_url"]} or {})
+
+    def queue_pulls(self):
+        for p in self.main_pulls():
+            n, s = p["number"], self.statuses.get(p["head"]["sha"])
+            nodes = [{"name": "build", "conclusion": "SUCCESS", "completedAt": "2026-01-01T10:00:00Z"}] + ([
+                {"context": "review", "state": s["state"].upper(), "createdAt": s["createdAt"], "description": s["description"],
+                 "targetUrl": s["target_url"]}] if s else [])
+            yield {"number": n, "id": str(n), "headRefOid": p["head"]["sha"], "title": "", "body": "", "isDraft": p["draft"],
+                   "mergeStateStatus": "CLEAN", "author": {"login": p["user"]["login"], "__typename": "User"},
+                   "mergeQueueEntry": {"position": self.queued.index(n) + 1, "state": "QUEUED"} if n in self.queued else None,
+                   "closingIssuesReferences": {"nodes": []},
+                   "timelineItems": {"nodes": list(p["removals"]), "pageInfo": {"hasPreviousPage": False}},
+                   "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]}}
+
+    def decide(self, *argv):
+        """What a run of review-gate.py writes: (commit, state, the pull request that the link names)."""
+        self.writes = []
+        gate.main(list(argv))
+        return self.writes
+
+    def test_one_of_two_passes(self):
+        for copy in (5, 30):
+            for argv in ([], ["20", str(copy)], [str(copy), "20"], [str(copy)], ["--pending"], ["--changed"]):
+                self.pulls, self.statuses = {}, {}
+                self.add(20, copy)
+                self.verdict(20)
+                self.assertEqual(self.decide(*argv), [(self.HEAD, "success", 20)], (copy, argv))
+                self.assertEqual(self.decide(*argv), [])
+
+    def test_the_best_decision(self):
+        self.add(20, 30)
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide(), [(self.HEAD, "pending", 30)])
+        self.verdict(30, "block")
+        self.assertEqual(self.decide(), [(self.HEAD, "failure", 30)])  # of two equal ones, the one that is named
+        self.statuses.clear()
+        self.assertEqual(self.decide(), [(self.HEAD, "failure", 20)])  # and then the smallest number
+        self.verdict(30)
+        self.assertEqual(self.decide("20"), [(self.HEAD, "success", 30)])
+
+    def test_the_passing_one_changes(self):
+        def objection():
+            self.verdict(20, "request_changes")
+        for event in (objection, lambda: self.pulls[20].update(state="closed"),
+                      lambda: self.pulls[20].update(head={"sha": self.OTHER}),
+                      lambda: self.pulls[20].update(base={"ref": "dev"})):
+            self.pulls, self.statuses = {}, {}
+            self.add(20, 30)
+            self.verdict(20)
+            self.decide()
+            self.assertEqual(self.decide("--changed"), [])
+            event()
+            self.assertIn((self.HEAD, "pending", 30), self.decide("--changed"))
+            self.assertEqual(self.decide("--changed"), [])
+
+    def test_the_status_keeps_its_age(self):
+        """The queue goes by the age of a status. So it isn't written again only because of its link, as long
+        as that one is open and has this head."""
+        self.add(20, 30)
+        self.add(8, head=self.OTHER)
+        for n in (20, 30):
+            self.verdict(n)
+        self.decide()
+        for link, writes in ((None, 0), ("", 0), ("https://github.com/o/r/actions/runs/1/job/2", 0),
+                             ("https://github.com/o/r/pull/30", 0), ("https://github.com/o/r/pull/7", 1),
+                             ("https://github.com/o/r/actions/runs/1/job/2?pr=8", 1)):
+            for argv in ([], ["--changed"]):
+                self.statuses[self.HEAD]["target_url"] = link
+                self.assertEqual(self.decide(*argv), [(self.HEAD, "success", 20)] * writes, (link, argv))
+                self.assertEqual(self.decide(*argv), [])
+
+    def test_a_link_to_one_that_no_longer_passes(self):
+        """The same text can now be about another pull request than the link names. The queue asks about both."""
+        self.add(20, 30)
+        self.verdict(30)
+        self.decide()
+        self.verdict(20)
+        self.verdict(30, "request_changes")
+        self.assertEqual(self.decide("--changed"), [])
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_other_branch_or_commit(self):
+        self.add(20)
+        self.add(7, base="dev")
+        self.add(8, head=self.OTHER)
+        self.verdict(7)
+        self.verdict(8)
+        self.assertEqual(self.decide("7"), [])
+        self.assertEqual(self.decide("20"), [(self.HEAD, "pending", 20)])
+        self.pulls[8]["state"] = "closed"
+        self.assertEqual(self.decide("7", "8"), [])
+
+    def test_moved_during_the_run(self):
+        for news in ({"head": {"sha": self.OTHER}}, {"base": {"ref": "dev"}}, {"state": "closed"}):
+            self.pulls, self.statuses, self.writes = {}, {}, []
+            self.add(20, 30)
+            heads = gate.open_heads()
+            self.pulls[30].update(news)
+            self.verdict(30)
+            self.assertTrue(gate.publish(self.HEAD, heads))
+            self.assertEqual(self.writes, [(self.HEAD, "pending", 20)])
+
+    def test_moved_before_the_queue(self):
+        self.add(20, draft=True)
+        self.add(30)
+        self.verdict(20)
+        self.decide()
+        seen = list(self.queue_pulls())
+        self.pulls[30]["head"] = {"sha": self.OTHER}
+        self.verdict(30)
+        with mock.patch.object(enqueue, "pulls", lambda: seen):
+            enqueue.main([])
+        self.assertEqual(self.queued, [])
+
+    def test_unreadable(self):
+        """One that can't be read may be the one that passes. The status waits for the next run."""
+        for copy in (5, 30):
+            for link in (None, "https://github.com/o/r/actions/runs/1/job/2"):
+                self.pulls, self.statuses, self.queued, self.unreadable = {}, {}, [], {copy}
+                self.add(20, copy)
+                self.verdict(20)
+                self.assertEqual(gate.main([]), int(copy < 20))
+                self.assertEqual(gate.about(self.statuses[self.HEAD]["target_url"]), 20)
+                self.assertEqual(gate.main([]), 0)  # nobody asks about the other one
+                enqueue.main([])
+                self.statuses[self.HEAD]["target_url"] = link or self.statuses[self.HEAD]["target_url"]
+                self.unreadable = {20}
+                self.verdict(copy, "request_changes")
+                self.assertEqual(self.decide("--changed"), [])
+                self.assertEqual(gate.main([]), 1)
+                enqueue.main([])
+                self.assertEqual(self.queued, [20])
+                self.unreadable = set()
+                self.assertEqual(self.decide("--changed"), [])
+        self.unreadable = {30}
+        self.statuses[self.HEAD]["target_url"] = self.pulls[20]["html_url"]
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "failure", 20)])
+        self.assertEqual(gate.main([]), 1)
+        self.unreadable = {20, 30}
+        self.assertEqual(self.decide(), [])
+
+    def test_unreadable_before_it_passes(self):
+        for before in (False, True):
+            self.pulls, self.statuses, self.unreadable = {}, {}, set()
+            self.add(5, 20)
+            if before:
+                self.assertEqual(self.decide(), [(self.HEAD, "pending", 5)])
+            self.verdict(20)
+            self.verdict(5, "request_changes")
+            self.unreadable = {20}
+            self.assertEqual(self.decide("--changed"), [])
+            self.unreadable = set()
+            self.assertEqual(self.decide("--changed"), [(self.HEAD, "success", 20)])
+
+    def test_unreadable_after_the_passing_one_has_gone(self):
+        self.add(5, 20, 30)
+        self.verdict(20)
+        self.decide()
+        self.pulls[20]["state"] = "closed"
+        self.unreadable = {30}
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "pending", 5)])
+
+    def test_each_by_itself(self):
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.assertEqual([gate.main(["--check", str(n)]) for n in (20, 30)], [0, 1])
+
+    def test_queue(self):
+        for copy in (5, 30):
+            self.pulls, self.statuses, self.queued = {}, {}, []
+            self.add(20, copy)
+            self.verdict(20)
+            self.decide()
+            self.assertEqual(enqueue.main([]), 0)
+            self.assertEqual(self.queued, [20])
+            enqueue.main([])
+            self.assertEqual(self.queued, [20])
+        self.verdict(30)  # both pass, and the commit is already in the queue
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+        self.queued = []
+        self.verdict(30)
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_none_ready_passes(self):
+        self.add(20, draft=True)
+        self.add(5, 30)
+        self.verdict(20)
+        self.assertEqual(self.decide(), [(self.HEAD, "success", 20)])
+        enqueue.main([])
+        self.assertEqual(self.queued, [])
+        for n in (5, 30):
+            self.pulls[n]["removals"] = [{"createdAt": "2026-01-01T12:59:00Z", "reason": "failed_checks"}]
+        enqueue.main(["--retry", "5", "30"])
+        self.assertEqual(self.queued, [])
+        self.pulls[30]["removals"] = []
+        # The status is still about a pull request that has another head now.
+        self.pulls = {n: p for n, p in self.pulls.items() if n == 30}
+        enqueue.main([])
+        self.assertEqual(self.queued, [])
+        self.unreadable = {30}
+        self.assertEqual(enqueue.main([]), 0)
+        self.assertEqual(self.queued, [])
+
+    def test_objection_to_a_queued_one(self):
+        self.add(5, 20)
+        self.verdict(20)
+        self.decide()
+        enqueue.main([])
+        self.verdict(20, "request_changes")
+        self.assertEqual(self.decide("--changed"), [(self.HEAD, "pending", 5)])
+        self.writes = []
+        enqueue.main(["--dry-run"])
+        self.assertEqual((self.queued, self.writes), ([20], []))
+        enqueue.main([])
+        self.assertEqual((self.queued, self.writes), ([], [(self.HEAD, "pending", 5)]))
+
+    def test_objection_to_one_of_two_queued(self):
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.verdict(30, "request_changes")
+        self.queued = [20, 30]
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_objection_to_another(self):
+        self.add(5, 20)
+        self.verdict(20)
+        self.decide()
+        enqueue.main([])
+        self.verdict(5, "request_changes")
+        self.assertEqual(self.decide(), [])
+        enqueue.main([])
+        self.assertEqual(self.queued, [20])
+
+    def test_settled_objection(self):
+        """The queue script took it out. That counts only until the review succeeds again, whatever the status said."""
+        for copy in ({"author": "eve"}, {}, {"draft": True}):
+            for seen in (False, True):
+                self.pulls, self.statuses, self.queued = {}, {}, []
+                self.add(20)
+                self.add(30, **copy)
+                self.verdict(20)
+                if copy != {"author": "eve"}:
+                    self.verdict(30)
+                self.decide()
+                enqueue.main([])
+                self.assertEqual(self.queued, [20])
+                self.verdict(20, "request_changes")
+                if seen:
+                    self.decide("--changed")
+                self.pulls[30]["draft"] = True
+                enqueue.main([])
+                self.assertEqual(self.queued, [])
+                self.verdict(20)
+                self.decide("--changed")
+                enqueue.main([])
+                self.assertEqual(self.queued, [20], (copy, seen))
+
+    def test_many(self):
+        """At most two decisions about each pull request in a round, and one status."""
+        self.add(*range(1, 31))
+        for passing in (None, 30):
+            self.asked = []
+            if passing:
+                self.verdict(passing)
+            self.assertEqual(len(self.decide()), 1)
+            enqueue.main([])
+            self.assertLessEqual(max(self.asked.count(n) for n in self.pulls), 2)
+            self.assertEqual(self.queued, [passing] if passing else [])
+        for queued in ([30], []):  # Once it passes, a run asks only about this one.
+            self.asked, self.queued = [], queued
+            self.assertEqual(self.decide(), [])
+            enqueue.main([])
+            self.assertEqual((self.asked, self.queued), ([30, 30], [30]))
+        self.verdict(20)  # Another one passes too, but this one is in the queue already.
+        for named in (20, 30):
+            self.statuses[self.HEAD]["target_url"] = self.pulls[named]["html_url"]
+            self.asked = []
+            enqueue.main([])
+            self.assertEqual((self.asked, self.queued), ([30], [30]))
+        self.asked = []
+        self.pulls[30]["draft"], self.queued = True, []
+        enqueue.main([])
+        self.assertEqual(self.asked, list(range(1, enqueue.SAME_COMMIT + 1)))
+        self.assertEqual(self.queued, [])
+
+    def test_trusted_authors_first(self):
+        """Queued ones go first, then those by trusted authors, whichever one the status names."""
+        self.add(*range(1, 16), author="eve")
+        self.add(20, 30)
+        self.verdict(30)
+        self.decide()
+        with mock.patch.object(contributors, "trusted", lambda login: True):  # everybody joins the queue
+            for link, order in (("https://github.com/o/r/pull/5", [20, 30]), ("https://github.com/o/r/pull/30", [30]),
+                                ("https://github.com/o/r/actions/runs/1", [20, 30])):
+                for queued in ([], [7]):
+                    self.statuses[self.HEAD]["target_url"] = link
+                    self.asked, self.queued = [], queued
+                    prs = list(self.queue_pulls())
+                    enqueue.own_reviews(prs)
+                    self.assertEqual(self.asked, queued + order, link)
+                    self.assertEqual([pr["number"] for pr in prs if not enqueue.skip_reason(pr)], [30])
+        # No request about the author of a queued one.
+        with mock.patch.object(contributors, "role", side_effect=contributors.Unanswered):
+            enqueue.own_reviews([pr for pr in self.queue_pulls() if pr["mergeQueueEntry"]])
+
+    def test_no_request_for_other_commits(self):
+        self.add(20)
+        self.add(30, head=self.OTHER)
+        self.add(5, 40, author="eve")  # don't join the queue by themselves
+        for n in (20, 30):
+            self.verdict(n)
+        self.decide()
+        self.assertEqual(sorted(self.asked), [5, 20, 30])  # 20 passes, so 40 doesn't matter
+        self.asked = []
+        enqueue.main([])
+        self.assertEqual((self.asked, self.queued), ([20], [20, 30]))  # only 20 shares its head
+
+    def test_link_of_proof_only(self):
+        self.add(20, 30)
+        self.pulls[20]["user"]["login"] = "eve"
+        self.runs = [{"id": 1, "conclusion": "success", "app": {"slug": "github-actions"}, "started_at": "1",
+                      "html_url": "https://github.com/o/r/actions/runs/1/job/2"}]
+        self.assertEqual(self.decide(), [(self.HEAD, "success", 30)])
+        self.assertEqual(self.statuses[self.HEAD]["target_url"], "https://github.com/o/r/actions/runs/1/job/2?pr=30")
+
+    def test_own_reviews(self):
+        """The queue script goes by the text of the status too, so the whole decision takes its place."""
+        self.add(20, 30)
+        self.verdict(20)
+        self.decide()
+        self.pulls[20]["draft"] = True
+        self.runs = [{"id": 1, "conclusion": "success", "app": {"slug": "github-actions"}, "started_at": "1", "html_url": "job"}]
+        reviews = []
+        for own in (False, True):
+            prs = list(self.queue_pulls())
+            if own:
+                enqueue.own_reviews(prs)
+            reviews.append({pr["number"]: enqueue.checks(pr)[1] for pr in prs})
+        before, after = reviews
+        self.assertEqual(after[20], before[20])
+        self.assertEqual(after[30], {**before[30], "targetUrl": "job?pr=30",
+                                     "description": "no review needed: CI verified that it only adds proved results"})
+
+
+class SharedCommitTwoApprovals(SharedCommit):
+    APPROVALS = 2
 
 
 class ExtraCache(unittest.TestCase):
@@ -2369,11 +3931,12 @@ class QueueCache(unittest.TestCase):
 
     def test_order_output(self):
         # Every line becomes a build target, including an empty line.
-        want = {"P.A": "a", "P.B": "b"}
-        for have, expected in [(want, ""), ({"P.A": "a"}, "P.B\n")]:
+        a, b = "SectionConjecture.A", "SectionConjecture.B"
+        want = {a: "a", b: "b"}
+        for have, expected in [(want, ""), ({a: "a"}, b + "\n")]:
             with mock.patch.object(queue_cache, "wanted", return_value=want), \
                     mock.patch.object(queue_cache, "load", return_value={"have": have}), \
-                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value=self.IMPORTS), \
+                    mock.patch.object(queue_cache.project_cache.extra, "project", return_value={a: [], b: [a]}), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 queue_cache.order()
             self.assertEqual(out.getvalue(), expected)
@@ -2415,6 +3978,23 @@ class QueueCache(unittest.TestCase):
         page = [a] * 97 + [artifact(1, "10:09"), artifact(5, "10:08"), {**b, "expired": True}]
         newer = artifact(2, "10:03")
         self.assertEqual(find([page, [c, newer, b]]), [newer, b])
+
+    def test_archive_names(self):
+        import tarfile
+        with tempfile.TemporaryDirectory() as tmp:
+            build, output = pathlib.Path(tmp, "build"), pathlib.Path(tmp, "out")
+            names = ["lib/lean/P/A.olean", "lib/lean/P/A.one two", "lib/lean/P/A.two\nlines"]
+            for name in names:
+                (build / name).parent.mkdir(parents=True, exist_ok=True)
+                (build / name).write_text("fixture")
+            with mock.patch.object(queue_cache, "BUILD", build), \
+                    mock.patch.object(queue_cache, "wanted", return_value={}), \
+                    mock.patch.object(queue_cache, "load", return_value={"new": {"P.A": "hash"}}), \
+                    mock.patch.object(queue_cache, "save"):
+                queue_cache.put(output)
+            data = subprocess.check_output(["zstd", "-qdc", output / "modules.tar.zst"])
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                self.assertEqual(sorted(archive.getnames()), sorted(names))
 
     def test_two_runs(self):
         """A run takes from another what it needs, and no more."""
@@ -2472,28 +4052,328 @@ class QueueCache(unittest.TestCase):
             self.assertEqual(read("P.B", "lib/lean/%s.setup.json"), "main")  # not shared
 
 
+class ContributorLoop(unittest.TestCase):
+    project = "https://github.com/AnabLab/section-conjecture.git"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL=os.devnull, AGENT_FLAGS="")
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        (self.checkout / "scripts").mkdir()
+        shutil.copy(pathlib.Path(HERE, "contributor-loop.sh"), self.checkout / "scripts")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "author@example.org")
+        self.git("config", "user.name", "Test")
+        self.git("add", "scripts")
+        self.git("commit", "-qm", "original")
+        self.git("remote", "add", "origin", "https://github.com/contributor/section-conjecture")
+        self.git("clone", "-q", ".", self.root / "project")
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        (self.root / "project/new").write_text("published")
+        self.git("-C", "../project", "add", "new")
+        self.git("-C", "../project", "-c", "user.email=test@example.org", "-c", "user.name=Test",
+                 "commit", "-qm", "next")
+        self.target = self.git("-C", "../project", "rev-parse", "HEAD")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.checkout, env=self.env, text=True).strip()
+
+    def loop(self, active=True, reload_test=False):
+        # Run main with a stub session, clock, work list and final re-exec.
+        stub = """
+source scripts/contributor-loop.sh
+codex() {
+    echo "agent $1 ${2%%Read AGENTS*}"
+    if [[ -e .git/started ]]; then exit 0; fi
+    touch .git/started
+    if [[ $RELOAD_TEST == True ]]; then git commit -qm local --allow-empty; fi
+}
+idle() { [[ $ACTIVE == False ]]; }
+sleep() { echo "wait $1"; if [[ ! -e .git/started ]]; then exit 0; fi; }
+exec() {
+    echo "reload $2"
+    if [[ $RELOAD_TEST == True ]]; then main "$2"; fi
+    exit 0
+}
+main codex
+"""
+        proc = subprocess.run(["bash", "-c", stub], cwd=self.checkout, text=True, timeout=10,
+                              capture_output=True, env=dict(self.env, ACTIVE=str(active),
+                                                            RELOAD_TEST=str(reload_test)))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        (self.checkout / ".git/started").unlink(missing_ok=True)
+        return proc.stdout
+
+    def test_fork_and_fetch(self):
+        start = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", start)
+        self.git("remote", "add", "upstream", "git@github-work:AnabLab/section-conjecture.git/")
+        self.git("config", "--unset", f"url.{self.root / 'project'}.insteadOf")
+        self.assertEqual(self.loop().strip(), "wait 300")
+        self.assertEqual(self.git("rev-parse", "HEAD"), start)
+        self.git("config", f"url.{self.root / 'project'}.insteadOf", self.project)
+        output = self.loop()
+        self.assertIn("agent exec The loop already synced", output)
+        self.assertIn("wait 60\nreload codex", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.target)
+        self.assertEqual(self.git("rev-parse", "origin/main"), start)
+        self.assertEqual(self.git("rev-parse", "upstream/main"), self.target)
+
+    def test_locked_fetch_starts_session(self):
+        ref = self.checkout / ".git/refs/contributor-loop/main.lock"
+        ref.parent.mkdir()
+        ref.touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_backup_survives_reload(self):
+        output = self.loop(reload_test=True)
+        branch = self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)")
+        self.assertEqual(len(branch.splitlines()), 1)
+        self.assertIn(branch, output.split("reload codex")[1])
+        self.git("switch", "-qC", "main", branch)
+        self.assertIn(branch, self.loop())
+        self.assertEqual(self.git("branch", "--list", "main-backup-*", "--format=%(refname:short)"), branch)
+
+    def test_keep_local_history(self):
+        self.git("branch", "backup")
+        self.git("commit", "-qm", "local", "--allow-empty")
+        main = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "--detach")
+        self.git("commit", "-qm", "detached", "--allow-empty")
+        detached = self.git("rev-parse", "HEAD")
+        output = self.loop()
+        for kind, sha in [("main", main), ("detached", detached)]:
+            branch = self.git("branch", "--list", kind + "-backup-*", "--format=%(refname:short)")
+            self.assertEqual(self.git("rev-parse", branch), sha)
+            self.assertIn(branch, output)
+        self.assertEqual(self.git("rev-parse", "main"), self.target)
+
+    def test_obstruction_starts_repair_session(self):
+        self.git("commit", "-qm", "local", "--allow-empty")
+        obstruction = self.checkout / "new"
+        obstruction.write_text("mine")
+        output = self.loop()
+        self.assertIn("agent exec Could not switch", output)
+        self.assertNotIn("reload", output)
+        self.assertEqual(obstruction.read_text(), "mine")
+        self.assertEqual(len(self.git("branch", "--list", "main-backup-*").splitlines()), 1)
+        obstruction.unlink()
+        (self.checkout / ".git/index.lock").touch()
+        self.assertIn("agent exec Could not switch", self.loop())
+
+    def test_resume_and_pause(self):
+        self.git("switch", "-qc", "task")
+        with (self.checkout / "scripts/contributor-loop.sh").open("a") as f:
+            f.write("# unfinished\n")
+        output = self.loop(active=False)
+        self.assertEqual(output.count("agent exec There are unfinished edits"), 2)
+        self.assertEqual(output.count("wait 300"), 6)
+        self.assertNotIn("reload", output)
+        self.assertEqual(self.git("branch", "--show-current"), "task")
+        self.assertIn("contributor-loop.sh", self.git("status", "--porcelain"))
+
+
 class Contributors(unittest.TestCase):
-    TEXT = "# About\n# this list\nbob\nEve\n"
+    TEXT = "# About\n# this list\n# ID of Eve: 5\nbob\nEve\n"
+
+    def setUp(self):
+        self.ids, self.access, self.calls = {"eve": 5}, {}, []
+        for p in (mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "_github", {}),
+                  mock.patch.object(contributors, "_failed", set()),
+                  mock.patch.object(contributors, "gh", self.gh), mock.patch.object(contributors.time, "sleep"),
+                  mock.patch.object(contributors, "maintainers", lambda: {"own"})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def gh(self, *args, stdin=None):
+        self.calls.append(args)
+        path = args[1].split("/")
+        if "contents" in path:
+            return self.TEXT
+        answer = self.ids.get(path[1]) if path[0] == "users" else self.access.get(path[-2], "read")
+        if answer is None:
+            raise RuntimeError("gh api: gh: Not Found (HTTP 404)")
+        if isinstance(answer, Exception):
+            raise answer
+        return f"{answer}\n"
+
+    def test_roles(self):
+        self.access = {"own": "write", "writer": "write", "app[bot]": "write", "new": RuntimeError("Must have push access (HTTP 403)")}
+        for login, role in (("Own", "maintainer"), ("BOB", "trusted"), ("eve", "trusted"), ("Writer", "trusted"),
+                            ("mallory", "other"), ("app[bot]", "other"), ("new", "other")):
+            self.assertEqual(contributors.role(login), role, login)
+            self.assertEqual(contributors.trusted(login), role != "other")
+        # With what GitHub says on a comment, nobody asks for the permission.
+        self.calls.clear()
+        for login, association, role in (("own", "NONE", "maintainer"), ("ann", "MEMBER", "trusted"),
+                                         ("bob", "NONE", "trusted"), ("bob", "", "trusted"), ("writer", "", "other"),
+                                         ("mallory", "CONTRIBUTOR", "other")):
+            self.assertEqual(contributors.role(login, association), role, login)
+        self.assertEqual(self.calls, [])
+        # A code owner whose write access is gone.
+        self.access["own"] = "read"
+        contributors._github.clear()
+        self.assertEqual([contributors.role("own"), contributors.role("own", "NONE")], ["other", "maintainer"])
+
+    def test_unanswered_access(self):
+        """Only GitHub's answer that somebody has no access counts, and it comes at once."""
+        self.access = {"new": RuntimeError("gh: Must have push access to view collaborator permission. (HTTP 403)"),
+                       "gone": None}
+        self.assertEqual([contributors.can_write(l) for l in ("new", "gone")], [False, False])
+        self.assertEqual(len(self.calls), 2)
+        self.access["late"] = RuntimeError("gh: API rate limit exceeded for user ID 1. (HTTP 403)")
+        with self.assertRaises(RuntimeError) as caught:
+            contributors.role("late")
+        self.assertNotIsInstance(caught.exception, contributors.Unanswered)  # it concerns everybody
+        self.assertEqual(len([c for c in self.calls if "late" in c[1]]), 1)
+        for error in ("You have exceeded a secondary rate limit. Please wait a few minutes. (HTTP 403)",
+                      "You have triggered an abuse detection mechanism. (HTTP 403)", "Bad Gateway (HTTP 502)"):
+            self.access["own"] = RuntimeError(f"gh: {error}")
+            self.assertRaises(contributors.Unanswered, contributors.role, "own")
+            self.assertNotIn(("write", "own"), contributors._github)
+        self.access["own"] = "write"
+        self.assertEqual(contributors.role("own"), "maintainer")
+
+    def test_account_ids(self):
+        self.assertEqual(contributors.role("bob"), "trusted")
+        self.assertEqual(len(self.calls), 1)  # without a recorded ID, only the list
+        for now, text in ((6, "reports 6"), (None, "reports no account")):
+            self.ids["eve"] = now
+            contributors._github.clear()
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual([contributors.role(l) for l in ("Eve", "eve", "bob")], ["other", "other", "trusted"])
+            self.assertEqual(err.getvalue().count(text), 1)
+            answer = claim.respond(1, "Eve", "NONE", "/claim")
+            self.assertIn(text, answer)
+            self.assertNotIn("To be added", answer)
+
+    def test_unanswered_account(self):
+        """It holds up only this account, and nothing gets through."""
+        self.ids["eve"] = RuntimeError("gh: Bad Gateway (HTTP 502)")
+        for asked in (4, 1):  # the list and three attempts, then one more without waiting
+            self.calls.clear()
+            self.assertRaises(contributors.Unanswered, contributors.role, "eve")
+            self.assertEqual(len(self.calls), asked)
+        found = [enqueue.skip_reason(Enqueue().pr(author={"login": l, "__typename": "User"})) for l in ("Eve", "bob")]
+        self.assertIn("can't check the account of eve now", found[0])
+        self.assertIsNone(found[1])
+        now = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+        prs = [{"number": n, "body": body, "isDraft": False, "updatedAt": "2026-01-01T12:00:00Z", "author": {"login": l}}
+               for n, l, body in ((1, "eve", "closes #7"), (2, "bob", "closes #7, closes #8"))]
+        tasks = {n: {"holders": [], "labels": set()} for n in (7, 8)}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            claimed = stale.unclaimed(prs, tasks, lambda l: contributors.trusted(l, ""), now)
+        self.assertEqual(claimed, [(8, "bob")])
+        prs[0]["body"] = f"closes #{'9' * 5000}, closes #7"
+        prs[0]["author"] = {"login": "bob"}
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
+        prs[0].update(body=f"closes #{'0' * 8}71", author={"login": "ann"})  # not #7
+        self.assertEqual(stale.unclaimed(prs, tasks, lambda l: True, now), [(7, "bob"), (8, "bob")])
+        self.assertIn("#7: can't check the account of eve now", out.getvalue())
+        self.ids["eve"] = ""
+        self.assertRaises(contributors.Unanswered, contributors.role, "eve")
+        # That an account doesn't exist counts once GitHub has said so three times.
+        self.ids["eve"] = None
+        contributors._failed.clear()
+        self.calls.clear()
+        self.assertIsNone(contributors.account_id("eve"))
+        self.assertEqual(len(self.calls), 3)
+
+    def test_several_ids(self):
+        text = self.TEXT + "# ID of eve: 6\n"
+        contributors._cache.append(contributors.recorded(text))
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual([contributors.role(l) for l in ("eve", "bob")], ["other", "trusted"])
+        self.assertIn("with several account IDs", err.getvalue())
+        self.assertIn("# ID of Eve: 5\n# ID of Eve: 6\n", contributors.with_added(text, {"ann": 1}))
+        self.assertEqual(contributors.recorded(self.TEXT + "# ID of eve: 5\n"), {"bob": set(), "eve": {5}})
+
+    def test_form_of_the_lines(self):
+        """Only well-formed logins count. Mistakes are named, and stay for a maintainer to correct."""
+        wrong = ["@ann", "two words", "#ID of bob: 2", "# ID of @bob: 2", "# ID of bob : 2", "# ID of bob: 2 (Bob)"]
+        text = "\n".join(["# About", "# this list has IDs", *wrong, "app[bot]", " bob ", ""])
+        self.assertEqual(contributors.recorded(text), {"app[bot]": set(), "bob": set()})
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            contributors.report_mistakes(text)
+        self.assertEqual([l.split(": ", 1)[1] for l in err.getvalue().splitlines()], [ascii(l) for l in wrong])
+        self.assertTrue(set(wrong) < set(contributors.with_added(text, {"zoe": 9}).split("\n")))
+
+    def test_unreadable_list(self):
+        good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
+        with mock.patch.object(contributors, "gh", good):
+            self.assertEqual(contributors.trusted_logins(), {"bob": set(), "eve": {5}})
+        contributors._cache.clear()
+        with mock.patch.object(contributors, "gh", side_effect=RuntimeError("network")):
+            for login in ("bob", "mallory"):
+                self.assertRaises(RuntimeError, contributors.role, login)
 
     def test_with_added(self):
-        self.assertEqual(contributors.with_added(self.TEXT, ["Carl", "BOB", "ann", "Carl"]),
+        old = "# About\n# this list\nbob\nEve\n"
+        self.assertEqual(contributors.with_added(old, dict.fromkeys(["Carl", "BOB", "ann"])),
                          "# About\n# this list\nann\nbob\nCarl\nEve\n")
+        text = contributors.with_added(self.TEXT, {"Bob": 2, "ann": 1, "eve": 6})
+        self.assertEqual(text, "# About\n# this list\n# ID of ann: 1\n# ID of bob: 2\n# ID of Eve: 5\nann\nbob\nEve\n")
+        # Clones from before the IDs skip every line that starts with `#`.
+        self.assertEqual(contributors.parse(text), ["ann", "bob", "Eve"])
+        # The ID of a login that has left the list doesn't come back with it.
+        self.assertEqual(contributors.with_added("# ID of ann: 1\nbob\n", {"ann": 7}), "# ID of ann: 7\nann\nbob\n")
 
-    def test_trusted_logins(self):
-        good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
-        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", good):
-            self.assertEqual(contributors.trusted_logins(sleep=lambda s: None), {"bob", "eve"})
-        bad = mock.Mock(side_effect=RuntimeError("network"))
-        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", bad):
-            with self.assertRaises(RuntimeError):
-                contributors.trusted_logins(sleep=lambda s: None)
+    def test_print_ids(self):
+        self.ids = {"bob": 2, "Eve": 6}
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            text = contributors.with_ids()
+        self.assertEqual(text, "# About\n# this list\n# ID of bob: 2\n# ID of Eve: 5\nbob\nEve\n")
+        self.assertIn("Please check Eve: GitHub reports 6", err.getvalue())
+        self.assertFalse(any("-X" in c for c in self.calls))
 
-    def test_claim_and_gate_use_the_list(self):
-        with mock.patch.object(claim.contributors, "_cache", [{"eve"}]):
-            self.assertTrue(claim.is_trusted("Eve", "NONE"))
-            self.assertTrue(claim.is_trusted("adamtopaz", "NONE"))  # a code owner
-            self.assertFalse(claim.is_trusted("mallory", "NONE"))
-            self.assertTrue(gate.trusted("EVE"))
+    def test_add(self):
+        def add(login, number):
+            calls = []
+
+            def gh(*args, stdin=None):
+                calls.append(stdin and base64.b64decode(json.loads(stdin)["content"]).decode())
+                if args[1].startswith("users/"):
+                    return json.dumps({"login": login, "id": number, "name": None, "html_url": "u"})
+                return json.dumps({"sha": "s", "content": base64.b64encode(self.TEXT.encode()).decode()})
+            with mock.patch.object(contributors, "gh", gh), contextlib.redirect_stdout(io.StringIO()):
+                contributors.add([login])
+            return [c for c in calls if c]
+        self.assertEqual(add("ann", 1), ["# About\n# this list\n# ID of ann: 1\n# ID of Eve: 5\nann\nbob\nEve\n"])
+        self.assertEqual(add("bob", 2), ["# About\n# this list\n# ID of bob: 2\n# ID of Eve: 5\nbob\nEve\n"])
+        self.assertEqual(add("Eve", 5), [])  # nothing new
+        self.assertRaises(SystemExit, add, "Eve", 6)
+
+
+class Policy(unittest.TestCase):
+    def test_guides_say_the_same(self):
+        with open(os.path.join(HERE, "..", "AGENTS.md")) as f:
+            guide = f.read()
+        for text in (f"up to {claim.MAX_GOALS} goals", f"after {claim.CLAIM_HOURS} hours",
+                     f"for {stale.DRAFT_HOURS} hours", f"for {stale.READY_HOURS // 24} days"):
+            self.assertIn(text, guide)
+        self.assertGreaterEqual(gate.APPROVALS, 1)
+        with open(os.path.join(HERE, "..", "REVIEWING.md")) as f:
+            self.assertIn(f"skip it for {load('review-queue').HOLD // dt.timedelta(hours=1)} hours", f.read())
+
+    def test_code_owners(self):
+        """Every protected path has one or more owners. Each is a login: a team or an address is no account."""
+        self.assertIn("/scripts/", [path for path, _ in contributors.code_owners()])
+        for path, owners in contributors.code_owners():
+            self.assertTrue(owners, path)
+            for owner in owners:
+                self.assertRegex(owner, r"\A[a-z0-9]+(-[a-z0-9]+)*\Z", path)
+
+    def test_review_announcement(self):
+        may_hold, owner = review_queue.may_hold, min(contributors.maintainers())
+        with mock.patch.object(contributors, "_cache", [{"bob": None}]):
+            for login, association, holds in (("Bob", "NONE", True), ("ann", "NONE", False), ("eve", "NONE", False),
+                                              ("eve", "MEMBER", True), (owner, "NONE", True)):
+                self.assertEqual(may_hold({"user": {"login": login}, "author_association": association}, "ann"), holds)
+            self.assertFalse(may_hold({"user": {"login": "Bob"}, "author_association": "NONE"}, "bob"))  # the author
 
 
 class Tasks(unittest.TestCase):
@@ -2510,26 +4390,58 @@ class Tasks(unittest.TestCase):
 
 
 class WorkItems(unittest.TestCase):
+    def setUp(self):
+        self.asked = []  # whose level
+
+        def role(login, association=None):
+            self.asked.append(login)
+            if login == "dan":
+                raise contributors.Unanswered("no answer")
+            return "trusted" if login in ("ann", "queue[bot]") else "other"
+        p = mock.patch.object(contributors, "role", role)
+        p.start()
+        self.addCleanup(p.stop)
+
     def item(self, n, *labels, waits=(), prs=()):
+        """`prs`: (number, whether it is merged, why it left the merge queue the last time or "", its author)"""
         return {"number": n, "labels": {"nodes": [{"name": l} for l in ("task", "work-item", *labels)]},
                 "blockedBy": {"nodes": [{"number": b, "state": s} for b, s in waits]},
-                "closedByPullRequestsReferences": {"nodes": [{"number": p, "merged": m} for p, m in prs]}}
+                "closedByPullRequestsReferences": {"nodes": [
+                    {"number": p, "merged": m, "timelineItems": {"nodes": [{"reason": r}] if r else []},
+                     "author": who and {"login": who.removesuffix("[bot]"), "__typename": "Bot" if "[bot]" in who else "User"}}
+                    for p, m, r, who in prs]}}
 
     def test_plan(self):
         done, changes = work.plan([
-            self.item(1, "claimed", "by:ann", prs=[(20, True), (21, False)]),
+            self.item(1, "claimed", "by:ann", prs=[(20, True, "merged", "eve"), (21, False, "", "ann"), (23, True, "", "eve")]),
             self.item(2, "blocked", waits=[(1, "OPEN"), (9, "CLOSED")]),      # freed by 1
             self.item(3, "blocked", waits=[(2, "OPEN"), (1, "OPEN")]),        # still waits for 2
             self.item(4, "available", waits=[(2, "OPEN"), (3, "OPEN")]),      # released, or a new link
-            self.item(5), self.item(6, "available", prs=[(22, False)]),
+            self.item(5), self.item(6, "available", prs=[(22, False, "merged", "ann")]),
             self.item(7, "claimed", "by:bob", waits=[(2, "OPEN")])])
         self.assertEqual(done, {1: 20})
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
 
+    def test_merged_with_another_one(self):
+        """GitHub marks a pull request as merged if its commits are on main."""
+        for why in ("", "manual", "failed_checks"):
+            for who, counts in (("ann", True), ("queue[bot]", True), ("queue", False), ("eve", False), (None, False)):
+                self.assertEqual(work.plan([self.item(1, "available", prs=[(20, True, why, who)])]),
+                                 ({1: 20} if counts else {}, []), (why, who))
+        self.assertEqual(self.asked, ["ann", "queue[bot]", "queue", "eve", "ghost"] * 3)
+        self.assertIn("timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT])", work.QUERY)
+
+    def test_unknown_level(self):
+        """If GitHub doesn't say who somebody is, only the items of that account wait."""
+        items = [self.item(n, "available", prs=[(20 + n, True, "", who)]) for n, who in ((1, "dan"), (2, "ann"))]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(work.plan(items), ({2: 22}, []))
+        self.assertEqual(out.getvalue(), "#21: no answer\n")
+
     def test_reserved(self):
         done, changes = work.plan([
-            self.item(1, "reserved", prs=[(20, True)]),
+            self.item(1, "reserved", prs=[(20, True, "merged", "eve")]),
             self.item(2, "reserved", "blocked", waits=[(1, "OPEN")]),
             self.item(3, "reserved", "available", waits=[(2, "OPEN")]),
             self.item(4, "reserved", "available"),
@@ -2759,6 +4671,120 @@ exit "$c"
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
+@contextlib.contextmanager
+def answers(out=b"", error="", failures=9):
+    """A `gh` that prints this, or fails with this error the first times. Nobody waits for the next attempt."""
+    done = subprocess.CompletedProcess([], 0, out, b"")
+    failed = [subprocess.CompletedProcess([], 1, b"", error.encode())] * (failures if error else 0)
+    with mock.patch.object(subprocess, "run", side_effect=itertools.chain(failed, itertools.repeat(done))) as run, \
+            mock.patch.object(gate.time, "sleep"):
+        yield run
+
+
+@contextlib.contextmanager
+def time_limit(seconds):
+    """An error if this takes longer. Python looks for signals while it searches for a pattern."""
+    def stop(*args):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
+
+class ReadGitHub(unittest.TestCase):
+    ODD = "\x85 \u2028 \u2029"
+
+    def test_diff(self):
+        with answers(b"+a\r-- b\n+c\x0c\xc2\x85 \xe2\x80\xa8\r\n+\xff\n"):
+            self.assertEqual(gate.diff_of("x"), ["+a\r-- b", "+c\x0c\x85 \u2028\r", "+\udcff"])
+        with answers():
+            self.assertEqual(gate.diff_of("x"), [])
+        for error in ("Not Found (HTTP 404)", "Sorry, the diff exceeded the maximum number of lines (HTTP 406)"):
+            with answers(error=f"gh: {error}") as run:
+                self.assertIsNone(gate.diff_of("x"))
+                self.assertEqual(run.call_count, 1)
+        for error, attempts in (("Bad Gateway (HTTP 502)", 3), ("You have exceeded a secondary rate limit (HTTP 403)", 3),
+                                ("reset", 3), ("API rate limit exceeded (HTTP 403)", 1)):
+            with answers(error=f"gh: {error}") as run:
+                self.assertRaises(RuntimeError, gate.diff_of, "x")
+                self.assertEqual(run.call_count, attempts)
+        with answers(b"+a\n", "gh: Bad Gateway (HTTP 502)", failures=2):
+            self.assertEqual(gate.diff_of("x"), ["+a"])
+
+    def test_change_sees_whole_lines(self):
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            seen = []
+            for text in (" import A", " import B"):
+                diff = f"diff --git a/A.lean b/A.lean\n@@ -1 +1,2 @@\n theorem a\n+-- {c}{text}\n"
+                with answers(diff.encode()):
+                    seen.append(gate.change(gate.diff_of("x")))
+            self.assertNotEqual(*seen, ascii(c))
+
+    def test_one_json_value_per_line(self):
+        """`gh --jq` prints characters such as U+0085 inside a value as they are."""
+        def printed(value):
+            return json.dumps({**value, "body": self.ODD}, ensure_ascii=False) + "\n"
+        value = json.loads(printed({"id": 1}))
+        out = printed({"id": 1}) * 2
+        for module, read in ((gate, lambda: gate.lines("x")), (review_queue, lambda: review_queue.lines("x")),
+                             (claim, lambda: claim.events_of(1))):
+            with mock.patch.object(module, "gh", return_value=out):
+                self.assertEqual(read(), [value] * 2, module.__name__)
+        seen = []
+        with mock.patch.object(claim, "gh", return_value=out), \
+                mock.patch.object(claim, "waiting", side_effect=lambda comments: seen.extend(comments) or []):
+            claim.main()
+            self.assertEqual(seen, [value] * 2)
+        with mock.patch.object(work, "gh", return_value=out), \
+                mock.patch.object(work, "plan", return_value=({}, [])) as plan:
+            work.main()
+            plan.assert_called_once_with([value] * 2)
+        with mock.patch.object(ci_deps, "run", side_effect=['{"id": 1}', out]):
+            self.assertEqual(ci_deps.assets(), [value] * 2)
+        commit = {"status": None}
+        with mock.patch.object(gate, "gh", return_value=printed({"commits": {"nodes": [{"commit": commit}]}})):
+            self.assertEqual([c for _, c, _ in gate.open_pulls()], [commit])
+
+
+class ReviewQueue(unittest.TestCase):
+    HEAD = "a" * 40
+
+    def listed(self, *comments):
+        """Is a pull request that waits for a review offered, with these comments [(login, text of the marker)]?"""
+        def lines(path):
+            if "/pulls?" in path:
+                return [{"number": 1, "draft": False, "created_at": "1", "title": "t", "html_url": "u",
+                         "user": {"login": "ann"}, "head": {"sha": self.HEAD}}]
+            return [{"user": login and {"login": login}, "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                     "body": f"<!-- sc-reviewing:v1 {text} -->"} for login, text in comments]
+
+        def gh(*args):
+            return "me\n" if args[1] == "user" else json.dumps(
+                {"statuses": [], "check_runs": [{"name": "build", "conclusion": "success"}]})
+        with mock.patch.object(review_queue, "lines", lines), mock.patch.object(review_queue, "gh", gh), \
+                mock.patch.object(contributors, "trusted", lambda l, a=None: l == "bob"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            review_queue.main()
+        return bool(out.getvalue())
+
+    def test_announcements(self):
+        mine = json.dumps({"head": self.HEAD})
+        self.assertTrue(self.listed())
+        self.assertFalse(self.listed(("bob", mine)))
+        self.assertTrue(self.listed(("eve", mine), (None, mine)))
+        for text in UNREADABLE:
+            self.assertTrue(self.listed(("eve", text), ("bob", text), ("me", text)), text[:50])
+            self.assertFalse(self.listed(("eve", text), ("bob", text), ("bob", mine)), text[:50])
+
+    def test_the_writer_comes_first(self):
+        with mock.patch.object(review_queue, "heads", side_effect=AssertionError):
+            self.assertTrue(self.listed(("eve", "{}")))
+
+
 class ObserveCompilation(unittest.TestCase):
     def test_selection(self):
         observer = load("observe-compilation")
@@ -2785,19 +4811,361 @@ class ObserveCompilation(unittest.TestCase):
 
 
 class MetaCode(unittest.TestCase):
+    """What the review gate finds in a diff, and what check-sources.sh rejects in a file."""
+    HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"
+
     def found(self, diff):
-        with mock.patch.object(gate, "gh", return_value=diff), mock.patch.dict(gate._meta, clear=True):
+        with answers(diff.encode()), mock.patch.dict(gate._meta, clear=True):
             return gate.meta_code(1, "h")
 
     def test_lines(self):
-        head = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n"
+        head = self.HEAD
         self.assertFalse(self.found(head + "+theorem t : 1 = 1 := by simp\n+-- the integral prefix\n+local notation \"K\" => Nat\n"))
         for line in ["set_option autoImplicit false in macro \"x\" : term => `(0)", "#eval 1",
                      "  run_cmd pure ()", "import Lean", "@[extern \"f\"] opaque f : Nat",
                      "example : 2 < 3 := by native_decide", "open Lean.Elab in def x := 1"]:
             self.assertTrue(self.found(head + "+" + line + "\n"), line)
-        self.assertFalse(self.found("--- a/x.md\n+++ b/x.md\n+macro\n" + head + "-#eval 1\n+rfl\n"))
-        self.assertTrue(self.found(None))
+        text = "diff --git a/x.md b/x.md\n--- a/x.md\n+++ b/x.md\n@@ -1 +1,2 @@\n+macro\n"
+        self.assertFalse(self.found(text + head + "-#eval 1\n+rfl\n"))
+        self.assertFalse(self.found(head + "+rfl\n" + text))
+
+    def check(self, gate, rejected, texts):
+        for text in texts:
+            self.assertEqual(bool(self.found(self.HEAD + "".join(f"+{l}\n" for l in text.split("\n")))), gate, text)
+            self.assertEqual(bool(check_sources.findings(text + "\n")), rejected, text)
+
+    def assert_rejected(self, *texts):
+        self.check(True, True, texts)
+
+    def assert_review(self, *texts):
+        """It can be harmless, so it isn't rejected and only needs a review."""
+        self.check(True, False, texts)
+
+    def assert_plain(self, *texts):
+        self.check(False, False, texts)
+
+    def test_names_of_lean(self):
+        self.assert_review(
+            "import Lean", " import Lean", "public import Lean", "meta import Lean.Util",
+            "public meta import all Lean", "import Mathlib import Lean", "/- a -/ import Lean", "import «Lean»",
+            "import /- a -/ Lean", "import\nLean", "import all -- a\n  Lean", "open Lean",
+            "open Lean Elab Command in", "open Nat Lean.Elab", "open scoped Lean", "open Nat\n\n\n\n\n  Lean Meta",
+            "namespace Lean", "namespace\nLean.Elab", "open Lean (Expr)", "open _root_.Lean renaming Expr → E",
+            "def f : Lean.Expr := .bvar 0", "variable (e : «Lean».Expr)",
+            "def f : Mathlib.Meta.NormNum.NormNumExt where", "def f : Aesop.RuleTac := g",
+            "def f := «Mathlib».«Tactic».g", "def f : IO Unit := g")
+        self.assert_rejected(
+            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()", "def f := IO.g", "def f := «IO».g",
+            "open IO", "open Nat IO in", "open scoped IO", "open É\n  /- a -/ IO", "namespace IO", "export IO (g)")
+        self.assert_plain(
+            "import Mathlib.Tactic.Ring", "public import SectionConjecture.LeanStep",
+            "theorem clean : True := trivial", "import LeanSearchClient.Basic", "import all Mathlib.Order",
+            "open Nat Function in", "have := h.isIO_iff")
+
+    def test_attributes(self):
+        # A selection of those that Lean and Mathlib register.
+        for name in ("term_elab x", "tactic x", "command_elab x", "macro x", "init", "init x", "builtin_init",
+                     "builtin_term_elab x", "builtin_tactic x", "term_parser", "command_parser high",
+                     "tactic_parser", "builtin_term_parser", "simproc", "simproc_decl", "sevalproc", "env_linter",
+                     "tacticAnalysis x", "norm_num _ + _", "positivity _ * _", "delab app.x", "app_delab X",
+                     "app_unexpander X", "category_parenthesizer x", "combinator_formatter x", "quot_precheck x",
+                     "widget_module", "server_rpc_method", "command_code_action", "extern \"f\"", "implemented_by f",
+                     "aesop safe (tactic := f)", "«term_elab» x",
+                     "incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp"):
+            only_review = name in ("incremental", "csimp", "export f", "aesop safe", "unknown", "simp.x", "Simp")
+            (self.assert_review if only_review else self.assert_rejected)(
+                f"@[{name}] def f := g", f"@[simp, {name}]", f"@[{name}, simp]", f"@[local {name}]",
+                f"@[scoped {name}] def f := g", f"attribute [{name}] f", f"attribute [local {name}] f in",
+                f"attribute [simp, scoped {name}] f", f"@[reassoc (attr := {name})]", f"@[simp] @[{name}] def f := g",
+                f"@[to_additive (attr := simp, {name}) f]", f"@[simp,\n  {name}] def f := g", f"@[\n{name}] def f := g",
+                f"attribute\n  [{name}] f", f"attribute [\n{name}] f", f"@[simp --]\n, {name}] def f := g",
+                f"@[simps (a := '\"'), {name}, simps (a := '\"')]", f"@[deprecated \"\", {name}] def f",
+                f"@[stacks 09HI \"]\", {name}] def f := g", f"@[to_additive «]», {name}] def f := g",
+                f"@[simps (a := ')'), {name}] def f := g", f"@[simp ']', {name}] def f := g",
+                f"@[/- a -/ {name}] def f := g", f"@[simp /- ] -/, {name}] def f := g")
+        self.assert_plain(
+            "@[simp]", "@[simp, reassoc (attr := simp)]", "@[simps! apply, ext]", "@[ext high] structure A where",
+            "@[simp (high + 1)]", "attribute [local instance 1001] f", "attribute [-instance] f",
+            "attribute [local simp ←] f in", "@[fun_prop, continuity]",
+            "@[reassoc (attr := simp, grind =), local simp] theorem", "@[to_additive (attr := simp) f] theorem",
+            "attribute[instance] f", "instance (priority := low) : A := B", "@[stacks 09HI] theorem",
+            "@[to_additive f''] theorem", "@[simp] attribute [local instance] f in", "/-- The attribute `simp`. -/")
+
+    def test_commands_and_options(self):
+        self.assert_review("register_simp_attr f", "register_option a.b : Bool := {", "add_aesop_rules safe f",
+                           "  simp (config\n    := f)", "  simp (discharger := f)", "binder_predicate x \" ~ \" y:term => f",
+                           "  linarith (oracle := .fourierMotzkin)", "  linarith (config := {splitNe := true})",
+                           "  linarith [f.oracle]")
+        self.assert_rejected(
+            "simproc_decl f (_ + _) := fun e => g", "dsimproc f (_) := g", "builtin_initialize f", "initialize",
+            "declare_config_elab f G", "declare_syntax_cat x", "run_io f", "add_aesop_rules safe\n  tactic f",
+            "  aesop (add safe tactic f)", "  aesop? (add norm f) (add\n    safe (tactic := f))",
+            "example := by decide +native", "  decide +kernel +native; simp", "  decide (native := true)",
+            "  decide (config := { native := true })", "  decide (config\n    := f)",
+            "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f", "  conv => run_conv f",
+            "set_library_suggestions f", "example : A := by_elabq f", "  run_tacq g => f", "  decide +«native» +kernel",
+            "  decide («native» := true)", "  decide (native /- a -/ := true)", "  linarith (config -- a\n    := c)",
+            "  solve_by_elim (discharge := f)", "  apply_rules { proc := f } [g]", "set_option sat.solver \"f\" in",
+            "  linarith (oracle := f)", "  nlinarith [g (a := b), h] (config := f)", "  linarith (config := { f with a := b })",
+            "  linarith! only [g]\n    (preprocessors := f)", "  apply_assumption (config := { a := b, .. })",
+            "set_option debug.skipKernelTC true in",
+            "-- implemented_by", "set_option «sat».solver \"f\" in", "set_option sat /- a -/ .solver \"f\"", "decide +kernel (config := {native := g})",
+            "example := Lean.ofReduceBool f", "example := Lean.reduceNat f", "simproc_pattern% f => g",
+            "macro_rules | `(f) => g", "private unsafe def f := g", "  1macro x:term \" ~ \" y:term : term => f",
+            "open A in elab (name := f) (priority := low + 1)\n  \"x\" y:term : term <= T =>\n  f",
+            "open A in macro:50 /- a -/ x:term:51 -- => b\n  \"=>\" : term => f", "scoped[A] macro \"x\" : term => f",
+            "open A in syntax (name := f) \"x\" term,* : tactic", "open A in syntax term \"~\" term : term",
+            "def f := unsafeCast g", "open A in unsafe abbrev f := g", "open A in private unsafe\n  instance : A := B")
+        self.assert_plain(
+            "  have h := G.native", "  exact (A.digits l).config hw", "  decide +revert",
+            "initialize_simps_projections A", "theorem macroscopic : f #s = 0",
+            "theorem run_time (elaborate : A) : first_register_extension A", "-- a syntactic condition",
+            "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.",
+            "  have eq : A.b = G.nat := by decide", "  aesop (add safe apply f)", "set_option maxHeartbeats 400000 in")
+
+    def test_programs_network_and_files(self):
+        self.assert_rejected(
+            "#leansearch \"f.\"", "example : A := #leansearch \"f.\"", "  #statesearch", "example := by #search \"f.\"", "#search",
+            "#loogle f, _ * _", "def f := 1#loogle g", "  exact #loogle \u22a2 g", "#clear_deprecations \"a\" \"b\" really",
+            "  bv_decide", "  bv_decide? (timeout := 1)", "  bv_check \"f\"", "  simp; bv_decide +a", "def f := do idbg g",
+            "set_option trace.profiler.serve true", "set_option trace.«profiler».«serve» true in",
+            "set_option trace.profiler.output \"f\"", "set_option aesop.stats.file \"f\" in", "set_option aesop.«stats».file \"f\"")
+        self.assert_plain("set_option trace.profiler true in", "theorem f : #s = g.search", "-- We search for #1.", "  bv_omega",
+                          "set_option aesop.collectStats true in", "-- the stats of a file")
+        for line in ("#search", "  bv_decide", "set_option trace.profiler.serve true", "set_option aesop.stats.file \"f\""):
+            self.assertEqual(messages(line), {1: check_sources.STARTS})
+
+    def test_where_words_begin(self):
+        """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
+        for before in ("1", "0b1", "0xA", "1.5", "R\u02e3", "C\u1d52\u1d56", "\U0001d7da", "f \U0001d7d9", "\u2080", ")", "\""):
+            self.assert_rejected(*(f"def x := {before}{command}" for command in (
+                "run_cmd f", "macro \"a\" : term => f", "elab \"x\" : term => f", "elab_rules : term", "initialize f",
+                "syntax \"x\" : term", "simproc f (_) := g", "attribute [init] f", "attribute\n  [init] f",
+                "IO.f", "declare_config_elab f G", "unsafe def f", "eval% f")))
+            self.assert_review(*(f"def x := {before}{command}" for command in ("Lean.f", "Mathlib.Tactic.f", "register_option f")))
+        self.assert_rejected("run_cmd\U0001d7daf", "#evalf", "eval%f")
+        self.assert_review("def f : \U0001d7daLean.Expr", "import\u00a0Lean", "Lean\u1d52\u1d56")
+
+    def test_what_was_found(self):
+        lines = "+rfl\n+  1run_cmd  f\n+macro\n"
+        self.assertEqual(self.found(self.HEAD + lines), '"run_cmd" in A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "S/B/A.lean") + "+  (native  :=\ttrue)\n"), '"native :=" in S/B/A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "SectionConjecture/B/A.lean") + "+attribute  [init] f\n"),
+                         '"attribute [" in B/A.lean')
+        self.assertIsNone(self.found(self.HEAD + "+rfl\n"))
+
+    def test_long_lines(self):
+        """No pattern takes long for a line that almost matches, whoever writes it."""
+        for start in ("", "-- @[", "attribute [", "@[simp (attr := ", "@[simp, "):
+            for part in ("simp, ", "simp,  ", " ", "- ", "local ", "simp (attr := simp), ", "(attr := simp, ", "simp (", "@[simp, ",
+                         "attribute ", "native ", "declare_", "_", "a", "simproc", "'", "\u00e9", "Mathlib.", "run_", "\u00ab"):
+                line = start + part * (30000 // len(part))
+                with self.subTest(line=line[:40]), time_limit(5):
+                    gate.is_meta(line + " x]")
+                    gate.is_meta(line)
+
+    def test_text_that_looks_like_a_header(self):
+        for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
+            self.assertTrue(self.found(f"{self.HEAD}+{line}\n+#eval 1\n"), ascii(line))
+        for c in "\r\x0b\x0c\x1c\x85\u2028":
+            self.assertTrue(self.found(f"{self.HEAD}+/- {c} -/ run_cmd pure ()\n"), ascii(c))
+
+    def test_files(self):
+        for path in ('"b/\\303\\251.lean"', "b/a b.lean"):  # git's spelling of unusual names
+            tab = "\t" if " " in path else ""
+            head = f"diff --git a/x {path}\nnew file mode 100644\n--- /dev/null\n+++ {path}{tab}\n@@ -0,0 +1 @@\n"
+            self.assertTrue(self.found(head + "+#eval 1\n"), path)
+            self.assertFalse(self.found(head + "+rfl\n"), path)
+        # Lean files whose contents the diff doesn't show.
+        for f, found in (("A.lean", "A.lean isn't shown"), ("a.png", None)):
+            self.assertEqual(self.found(f"diff --git a/{f} b/{f}\nindex 1..2 100644\n"
+                                        f"Binary files a/{f} and b/{f} differ\n"), found)
+        for old, found in (("x.md", "A.lean isn't shown"), ("B.lean", None)):
+            self.assertEqual(self.found(f"diff --git a/{old} b/A.lean\nsimilarity index 100%\nrename from {old}\n"
+                                        "rename to A.lean\n"), found)
+
+    def test_two_with_one_head(self):
+        """The change of a pull request also depends on its base."""
+        lines = {1: "+#eval 1", 2: "+rfl"}
+        with mock.patch.object(gate, "diff_of", lambda path: (self.HEAD + lines[int(path[-1])]).split("\n")), \
+                mock.patch.dict(gate._meta, clear=True):
+            self.assertEqual([bool(gate.meta_code(n, "h")) for n in (1, 2, 1)], [True, False, True])
+
+    def test_unreadable(self):
+        with answers(error="gh: Sorry, the diff exceeded the maximum number of files (300). (HTTP 406)"), \
+                mock.patch.dict(gate._meta, clear=True):
+            self.assertTrue(gate.meta_code(1, "h"))
+        self.assertTrue(self.found(""))  # there are changed files, so an empty diff can't be right
+
+
+def messages(text):
+    return {number: message for number, (message, what) in check_sources.findings(text).items()}
+
+
+class CheckSources(unittest.TestCase):
+    """More about check-sources.sh, for whole files. See also `MetaCode`."""
+
+    def test_prose(self):
+        for text in ("/-- The macro scale of `f`: a syntax tree. -/\ntheorem t : (fun x : A => x) = id := rfl\n",
+                     "-- by the axiom of choice, and a macro \"small\" step\nmatch x with\n| .a => b\n",
+                     "/-! An unsafe section: the uniform syntax bound, \"x\". It is native := fast. -/\n",
+                     "/-- An attribute (see [A, tactic]), as `@[simp`, and an open set IOU -/\n",
+                     "@[to_additive /-- The first, norm_num, positivity ] or\n  tactic -/]\ntheorem f := g\n",
+                     "@[simp, deprecated \"norm_num, positivity\"\n  (since := \"a\")]\ntheorem f' := h' ∘ «a b»\n",
+                     "attribute [-norm_num] f\n", "attribute [simp] [norm_num, positivity]\n", "theorem uninitialized (hg : g.native = f) : A\n",
+                     "/-- The proof is\naxiom-clean, by the\n  axiom, or an\naxiom). See\nunsafe-free. -/\ntheorem f := g\n",
+                     "-- the macro scale\nlocal notation3:50 a:51 \" ~ \" b:c => f a b\n", "macroscopic\nelaborate\nsyntaxes\n",
+                     "-- the macro scale\nscoped notation:50 a \" ~ \" b:c => f a b\n", "-- a macro\n  | 0 =>.b\n  | (n : A) | n : A => c\n"):
+            self.assertEqual(check_sources.findings(text), {}, text)
+
+    def test_words(self):
+        for word in ("implemented_by", "skipKernelTC", "addDecl", "addDeclWithoutChecking", "the_native_decide_x", "grind_propagator",
+                     "run_elab", "run_meta", "run_tac", "by_elab", "builtin_initialize", "dsimproc_decl", "cbv_simproc",
+                     *(f"#{c}" for c in ("eval", "exit", "guard", "reduce", "synth", "html", "widget", "sample", "test"))):
+            self.assertTrue(check_sources.findings(f"-- a {word} b\n"), word)
+        for line in ("axiom f : A", "private axiom f : A", "@[simp] unsafe f", "axiom\n  f : A", "axiom«f» : A",
+                     "axiom/- a -/f : A", "axiom--\n  f : A", "set_option debug.a true", "set_option\n  debug.a true",
+                     "  foo (native := true)", "@[extern \"f\"] opaque f : A", "@[simp /- extern -/]", "attribute [simps \"extern\"] f"):
+            self.assertEqual(messages(line), {1: check_sources.BYPASS}, line)
+        for line in ("elab", "local macro", "@[simp] scoped syntax", "@[simp \"tactic\"]", "attribute [simp /- init -/] f",
+                     "  solve_by_elim (suspend := f)", "open A in macro (name := open.foo) \"x\" : term => f",
+                     "open A in elab (name := a.end) \"x\" : term => f", "open A in macro (name := f.set_option) \"x\" : term => f",
+                     "open A in macro (name := by.«a b») \"x\" : term => f"):
+            self.assertEqual(messages(line), {1: check_sources.RUNS}, line)
+
+    def test_names_of_attributes(self):
+        for name in ("doElem_elab", "command_elab", "term_elab", "run_parser_attribute_hooks", "cpass", "frameproc", "sym_discharger",
+                     "doElem_control_info", "grind_tactic", "try_tactic", "try_suggestion", "gcongr_forward", "doc_role",
+                     "deferred_doc_check", "library_suggestions", "missing_docs_handler", "package_code_quality_check",
+                     "expr_presenter", "prime_cert", "program_certificate", "inclusion_ext", "inclusion_op", "hypothesis_ext",
+                     "hypothesis_op", "bareiss_ext", "polynomial_infer_base", "category_parser", "sym_simproc"):
+            self.assertEqual(check_sources.findings(f"@[simp,\n  {name} f] def f := g"), {2: (check_sources.RUNS, name)})
+
+    def test_lines(self):
+        text = "theorem a := b\n\n@[simp, /- x /- ] -/ y -/\n  tactic f]\ndef g := h\n  1run_cmd x\r\naxiom c : d\n"
+        self.assertEqual(check_sources.findings(text), {4: (check_sources.RUNS, "tactic"), 6: (check_sources.RUNS, "1run_cmd"),
+                                                        7: (check_sources.BYPASS, "axiom")})
+        for text, number, what in (
+                ("@[simp, to_additive (attr := simp, /- ] -/\n  norm_num _ + _)] def f := g", 2, "norm_num"),
+                ("@[simps (a := ']'),\n  local positivity _]", 2, "positivity"),
+                ("@[deprecated r\"\\\", norm_num _, foo \"a\"]", 1, "norm_num"),
+                ("@[foo #[a, b], -- ]\n  env_linter]", 2, "env_linter"),
+                ("@[deprecated \"\\\"]\n\", simp\",\n  env_linter]", 3, "env_linter"),
+                ("attribute -- a [b]\n  [local /-\n -/ \n    delab] f", 4, "delab"), ("attribute [simp, «norm_num»] f", 1, "norm_num"),
+                ("@[simp /- extern -/] def f := g", 1, "extern"), ("@[simp] private unsafe\n  def f := g", 1, "unsafe"),
+                ("  aesop (add norm f)\n    (add safe /- a -/ (\n    tactic f))", 1, "add norm f) (add safe ( tactic"),
+                ("  linarith (config := {}) [f,\n    g] (preprocessors := h)", 2, "preprocessors :="),
+                ("open A in\nopen B\n  «IO»", 2, "open B IO"), ("def f := «IO».g", 1, "IO."),
+                ("open IO" + "A" * 80 + " IO", 1, "open IO" + "A" * 53), ("set_option /- a -/\n  debug.b true", 1, "set_option debug."),
+                ("theorem f :=\n  g; elab \"x\" y:term : term => h", 2, "elab \"\" y:term : term =>")):
+            self.assertEqual([(n, w) for n, (m, w) in check_sources.findings("\n" + text).items()], [(number + 1, what)], text)
+
+    def test_long_files(self):
+        for part in ("macro ", "macro a:b ", "syntax \"a\" ", "elab \"a\" : b <= c ", "linarith (a) ", "aesop (add a) ", "@[a] ", "\n",
+                     "unsafe private ", "a := native ", "open IOU ", "1", "decide +a config ", "set_option debug ", "@[local] ",
+                     "@[", "@[a, ", "attribute [a ", "linarith (", "aesop [a ", "export a IOU ", "macro /- ", "@[ /- "):
+            with self.subTest(part=part), time_limit(5):
+                check_sources.findings(part * (60000 // len(part)))
+        self.assertEqual(set(messages("theorem a := b\n" + "@[ " * 20000).values()), {check_sources.UNREAD})
+        self.assertEqual(set(messages("a macro /- " * 5000).values()), {check_sources.UNREAD})
+        for text in ("@[" * 300, "  linarith [f (a := {b}), g]\n" * 20000):
+            self.assertEqual(check_sources.findings(text), {})
+
+    def test_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name, text in (("scripts/check-sources.sh", None), ("scripts/check_sources.py", None),
+                               ("SectionConjecture.lean", "import A\n"), ("SectionConjecture/B/A.lean", "theorem a := b\n"),
+                               ("blueprint/a.md", "#eval\n"), ("SectionConjecture/notes.txt", "#eval\n")):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text or pathlib.Path(HERE, os.path.basename(name)).read_text())
+
+            def run(*args):
+                r = subprocess.run(["bash", str(root / "scripts/check-sources.sh"), *args], cwd="/", capture_output=True, text=True)
+                self.assertNotIn("Traceback", r.stderr)
+                self.notes = r.stderr
+                return r.returncode, r.stdout
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            git = ["git", "-C", tmp]
+            subprocess.run([*git, "add", "."], check=True)
+            self.assertEqual(run(), (0, ""))
+            file = root / "SectionConjecture/B/A.lean"
+            file.write_bytes(b"theorem a := b\n  run_cmd \xff\n@[simp,\n  tactic f] def f := g\n")
+            code, out = run()
+            self.assertEqual(code, 1)
+            self.assertEqual(out.split("\n"), ["SectionConjecture/B/A.lean:2: `run_cmd` in:   run_cmd \\udcff",
+                                               "SectionConjecture/B/A.lean:4: `tactic` in:   tactic f] def f := g",
+                                               f"::error::{check_sources.RUNS}", ""])
+            self.assertEqual(run("SectionConjecture.lean"), (0, ""))
+            self.assertEqual(run(str(root / "SectionConjecture/B")), (1, out.replace("SectionConjecture/B", f"{tmp}/SectionConjecture/B")))
+            file.write_text("theorem a := b\n")
+            # A link to nothing that git doesn't have, as some editors make them.
+            (root / "SectionConjecture/B/.#A.lean").symlink_to("user@host.1")
+            self.assertEqual(run(), (0, ""))
+            self.assertEqual(self.notes, "left out, a link to nothing: SectionConjecture/B/.#A.lean\n")
+            subprocess.run([*git, "add", "SectionConjecture/B/.#A.lean"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/.#A.lean\n::error::{check_sources.MODE}\n"))
+            subprocess.run([*git, "rm", "-qf", "SectionConjecture/B/.#A.lean"], check=True)
+            subprocess.run([*git, "update-index", "--chmod=+x", "blueprint/a.md", "SectionConjecture/B/A.lean", "scripts/check_sources.py"],
+                           check=True)
+            (root / "SectionConjecture/C").symlink_to("../scripts")
+            subprocess.run([*git, "add", "SectionConjecture/C"], check=True)
+            self.assertEqual(run(), (1, f"SectionConjecture/B/A.lean\nSectionConjecture/C\nblueprint/a.md\n::error::{check_sources.MODE}\n"))
+            self.assertEqual(run("SectionConjecture"), (0, ""))
+
+            def assert_unread(name, *args):
+                code, out = run(*args)
+                self.assertEqual((code, out.count("\n")), (1, 1), out)
+                self.assertTrue(out.startswith(f"::error::can't read {name}: "), out)
+            assert_unread("SectionConjecture/D", "SectionConjecture/D")
+            assert_unread("SectionConjecture/D.lean", "SectionConjecture", "SectionConjecture/D.lean")
+            if os.geteuid():
+                for path, mode, name in ((file, 0, file), (file.parent, 0, file.parent), (file.parent, 0o400, file)):
+                    before = path.stat().st_mode
+                    path.chmod(mode)
+                    try:
+                        assert_unread(name.relative_to(root))
+                    finally:
+                        path.chmod(before)
+            (root / ".git/index").write_text("a")
+            assert_unread("the file modes")
+            self.assertEqual(run("SectionConjecture"), (0, ""))
+            (root / ".git").rename(root / "git")
+            self.assertEqual(run(), (0, ""))
+            self.assertIn("file modes not checked: ", self.notes)
+            (root / "SectionConjecture").rename(root / "D")
+            assert_unread("SectionConjecture")
+
+
+class ForeignText(unittest.TestCase):
+    """Anybody can write a comment or the text of a pull request, up to 65536 characters."""
+
+    def test_time(self):
+        queue, stale, sync = load("review-queue"), load("release-stale-claims"), load("sync-issues")
+        for name, pattern in (("sc-review", gate.MARK), ("sc-review", queue.VERDICT), ("sc-reviewing", queue.REVIEWING)):
+            mark = f"<!-- {name}:v1 "
+            for part in (mark, mark + "{", mark + "{} ", mark + "{}" + " " * 50, mark + "{" + "}" * 20, "} ", "<!-- "):
+                text = part * (65536 // len(part))
+                with self.subTest(text=text[:40]), time_limit(5):
+                    for i in range(20):
+                        self.assertEqual(contributors.marked(pattern, mark + "{" + text + " x-->"), [])
+        for read, parts in ((claim.ANSWER.findall, ["<!-- answers 1"]), (claim.OLD_ANSWER.match, ["a", "#1"]),
+                            (gate.NEEDS_REVIEW.search, ["<!-- sc-needs-review:v1 a -->  ", "<!-- sc-needs-review:v1 a"]),
+                            (stale.CLOSES.findall, ["close ", "closes: ", "fixes #"]), (sync.MARK.search, ["<!-- task: "]),
+                            (lambda text: stale.mentions({"title": "", "body": text}, 5), ["#5a", "/issues/5"])):
+            for part in [*parts, " ", "a", "1"]:
+                with self.subTest(part=part), time_limit(5):
+                    for i in range(20):
+                        read(parts[0] + part * (65536 // len(part)) + "x")
+
+    def test_markers(self):
+        def marks(text):
+            return contributors.marked(gate.MARK, text)
+        self.assertEqual(marks('a <!-- sc-review:v1 {"a": {}} --> b <!--sc-review:v1{"b":\n1}\n--> <!-- sc-review:v1 {} --'),
+                         ['{"a": {}}', '{"b":\n1}'])
+        self.assertEqual(marks("<!-- sc-review:v1 {a <!-- sc-review:v1 {b} --> c -->"), ["{a <!-- sc-review:v1 {b}"])
+        self.assertEqual(marks("{} --> <!-- sc-review:v1 {"), [])
+        self.assertEqual(marks(""), [])
 
 
 if __name__ == "__main__":

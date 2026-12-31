@@ -1,0 +1,43 @@
+name: Project build sample
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-build-sample
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare the packed dependencies
+        timeout-minutes: 25
+        run: |
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 45 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          fi
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 scripts/ci-deps.py get
+          scripts/fetch-stacks.sh
+          lake env true
+          python3 scripts/ci-deps.py sources
+          missing=$(python3 scripts/extra-cache.py missing)
+          if [ -n "$missing" ]; then
+            echo "$(scripts/cache-key.sh) restored" > .lake/deps-cache-key
+            scripts/cache-get.sh
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Measure a clean sample including its project imports
+        env:
+          LEAN_NUM_THREADS: 2
+        run: python3 scripts/sample-build.py

@@ -67,7 +67,7 @@ def patient(f, *args):
         try:
             return f(*args)
         except Exception as e:
-            if attempt == 6 or gate.rate_limited(e):
+            if attempt == 6 or gate.contributors.rate_limited(e):
                 raise Unknown(str(e)) from e
             time.sleep(5 * 2 ** attempt)
 
@@ -90,7 +90,7 @@ def review(number, head):
         return text
     # It could land when it entered the queue. Either GitHub didn't answer a question of the
     # gate, which then says no, or the review has changed. So ask again, and then give up.
-    gate._perm.clear()
+    gate.contributors._github.clear()
     gate._change.clear()
     raise RuntimeError(f"its review is {state}: {text}")
 

@@ -219,11 +219,13 @@ def ordered(imports, missing, seed):
 
 
 def order():
+    from project_modules import checked
+
     want = wanted()
     state = load(want)
     missing = {m for m in want if want[m] != state["have"].get(m)}
     if missing:
-        print("\n".join(ordered(project_cache.extra.project(), missing, RUN)))
+        print("\n".join(checked(ordered(project_cache.extra.project(), missing, RUN))))
 
 
 def record():
@@ -248,11 +250,9 @@ def put(folder):
                 names += [os.path.relpath(os.path.join(where, n), BUILD) for n in os.listdir(where)
                           if n.split(".")[0] == path[-1] and not n.endswith(".setup.json")
                           and os.path.isfile(os.path.join(where, n))]
-    with tempfile.NamedTemporaryFile("w", suffix=".txt") as f:
-        f.write("\n".join(names))
-        f.flush()
-        subprocess.run(["bash", "-c", 'set -o pipefail; tar -cf - -C "$1" -T "$2" | zstd -q -T0 -3 -f -o "$3"',
-                        "put", BUILD, f.name, os.path.join(folder, "modules.tar.zst")], check=True)
+    subprocess.run(["bash", "-c", 'set -o pipefail; tar -cf - -C "$1" --null -T - | zstd -q -T0 -3 -f -o "$2"',
+                    "put", BUILD, os.path.join(folder, "modules.tar.zst")],
+                   input=b"".join(os.fsencode(n) + b"\0" for n in names), check=True)
     with open(os.path.join(folder, INDEX), "w") as f:
         json.dump(new, f)
     print(f">> packed {len(new)} modules")

@@ -41,6 +41,8 @@ def load(name):
 
 
 sys.path.insert(0, HERE)  # review-gate.py imports contributors.py
+import project_modules
+
 classify = load("classify-pr")
 gate = load("review-gate")
 
@@ -109,9 +111,7 @@ def scope(changes):
     extra = cache.affected(graph, expanded) - changed_modules if expanded else set()
     if len(extra) > MAX_IMPORTERS:
         raise ValueError(f"new imports require {len(extra)} extra targets (limit {MAX_IMPORTERS})")
-    if any(not re.fullmatch(r"SectionConjecture(?:\.\w+)*", m) for m in extra):
-        raise ValueError("unexpected importer name")
-    targets = sorted(changed_modules | extra)
+    targets = project_modules.checked(sorted(changed_modules | extra))
     return targets, closure(graph, targets)
 
 

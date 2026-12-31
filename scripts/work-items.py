@@ -13,8 +13,11 @@ What an item waits for is recorded with GitHub's own "blocked by" links:
 ID is the `id` of the blocking issue (gh api repos/OWNER/REPO/issues/M --jq .id).
 This script does the rest:
 
-- An item closes when a merged pull request says `closes #N`. (GitHub doesn't do
-  it, because goals close only when their `sorry` is gone from main.)
+- An item closes when a pull request that says `closes #N` has landed. (GitHub doesn't
+  do it, because goals close only when their `sorry` is gone from main.) GitHub also marks
+  a pull request as merged whose commits came to main with another one, like the parts of
+  a stack. That counts if its author is a maintainer or a trusted contributor. Any other
+  pull request has to go through the merge queue itself.
 - An unclaimed item is `blocked` while a blocker is open. Once unblocked it is
   `available` unless a maintainer has marked it `reserved`.
 
@@ -24,17 +27,34 @@ import json
 import os
 import subprocess
 
+import contributors
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 QUERY = """query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){
- issues(labels:["work-item"],states:OPEN,first:50,after:$endCursor){
+ issues(labels:["work-item"],states:OPEN,first:20,after:$endCursor){
   pageInfo{hasNextPage endCursor}
   nodes{number labels(first:50){nodes{name}}
    blockedBy(first:50){nodes{number state}}
-   closedByPullRequestsReferences(first:20,includeClosedPrs:true){nodes{number merged}}}}}}"""
+   closedByPullRequestsReferences(first:20,includeClosedPrs:true){nodes{number merged author{login __typename}
+    timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{
+     ... on RemovedFromMergeQueueEvent{reason}}}}}}}}}"""
 
 
 def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def landed(pr):
+    """Has it come to main through the merge queue, as itself (then it left the queue as `merged`) or with
+    another one? The second counts only for a maintainer or a trusted contributor."""
+    if not pr["merged"] or any(e["reason"] == "merged" for e in pr["timelineItems"]["nodes"]):
+        return pr["merged"]
+    author = pr["author"] or {"login": "ghost", "__typename": "User"}
+    try:
+        return contributors.trusted(author["login"] + ("[bot]" if author["__typename"] == "Bot" else ""))
+    except contributors.Unanswered as e:  # only this item waits
+        print(f"#{pr['number']}: {e}")
+        return False
 
 
 def plan(items):
@@ -43,7 +63,7 @@ def plan(items):
     If the label to add is None, only remove the listed labels."""
     done = {}
     for i in items:
-        merged = [p["number"] for p in i["closedByPullRequestsReferences"]["nodes"] if p["merged"]]
+        merged = [p["number"] for p in i["closedByPullRequestsReferences"]["nodes"] if landed(p)]
         if merged:
             done[i["number"]] = max(merged)
     changes = []
@@ -68,7 +88,7 @@ def main():
     owner, name = REPO.split("/")
     out = gh("api", "graphql", "--paginate", "-f", f"query={QUERY}", "-f", f"owner={owner}",
              "-f", f"name={name}", "--jq", ".data.repository.issues.nodes[]")
-    done, changes = plan([json.loads(line) for line in out.splitlines()])
+    done, changes = plan([json.loads(l) for l in out.split("\n") if l.strip()])
     for n, pr in sorted(done.items()):
         gh("issue", "close", str(n), "--repo", REPO, "--comment", f"Done in #{pr}. Closing.")
         print(f"closed #{n} (#{pr})")

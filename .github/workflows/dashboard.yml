@@ -40,8 +40,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: main
           fetch-depth: 0 # the history of the line counts
 
@@ -50,14 +51,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/dashboard/build.py _site
 
-      - uses: actions/upload-pages-artifact@v3
+      # Pages accepts one tar file in an artifact named github-pages.
+      - name: Pack the site
+        run: tar -C _site --exclude=.git --exclude=.github --hard-dereference -cf "$RUNNER_TEMP/artifact.tar" .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: _site
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
       # deploy-pages sometimes finds no artifact right after the upload ("Found 0 artifact(s)"),
       # before GitHub lists it. It fails before creating a deployment, so trying again is safe.
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
 
       - if: steps.deploy.outcome == 'failure'
@@ -65,4 +73,4 @@ jobs:
 
       - id: deploy_again
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
