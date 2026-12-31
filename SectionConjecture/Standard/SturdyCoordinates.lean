@@ -1,8 +1,13 @@
+import SectionConjecture.PartI.ConstantExtension
+import SectionConjecture.PartI.DiagonalCentre
 import SectionConjecture.Standard.ChartInertia
 import SectionConjecture.Standard.ComponentInertia
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.DVRInertia
+import SectionConjecture.Standard.InertiaCharacterLine
 import SectionConjecture.Standard.LocalInertia
+import SectionConjecture.Standard.SemistableBaseChange
+import SectionConjecture.Standard.SemistableGalois
 import SectionConjecture.Standard.SemistableReduction
 import SectionConjecture.Standard.SpecializationKernel
 import TauCeti.FieldTheory.FunctionField.ConstantField
@@ -14,10 +19,18 @@ The proof of Theorem 27 in Pop and Stix, *Arithmetic in the fundamental group of
 arXiv:1111.1354v1, §5.2, pp. 18–20, uses the following about the finite étale covers of a curve
 of genus at least `2` over a finite extension `k` of `ℚ_p`.
 
-* `exists_sturdyModel` (Lemmas 11 and 28): some cover above a given one has a sturdy model.
+* `exists_sturdyModel` (Lemmas 11 and 28): some cover above a given one has a sturdy model. It is
+  proved from three steps: a semistable model over the constants of a cover
+  (`exists_semistableModel_over_constants`), components of genus at least `2` (Lemma 28,
+  `exists_semistableModel_two_le_genus`), and distinct components meeting at most once
+  (Lemma 11, `exists_sturdyModel_of_two_le_genus`).
 * `exists_component_character` (§2, sequence (2.6), and Proposition 4): the inertia groups of
   the components of a sturdy model are independent in the kernel of specialization, so each
-  component has its own coordinate.
+  component has its own coordinate. It is proved from a family of functions whose Kummer classes
+  have the residue of `p^c` along the component and `0` along the others (sequences (2.3)–(2.5),
+  `exists_compatible_family_of_component`), the description of residues by restriction to
+  inertia and the tame character ((2.2) and §3.1, `exists_kummerCharacter_of_compatible`), and
+  Lemma 30 (`exists_eq_mul_of_ne_zero`).
 * `eq_zero_of_component_inertia` (Corollary 10 and Proposition 17): up to finite index, the
   inertia group of a valuation comes from the components through its centre.
 
@@ -119,10 +132,344 @@ theorem LiesOverPadic.constants_facts (hF : IsCurveFunctionField k F)
 
 end Constants
 
+section Compositum
+
+open AlgebraicGeometry CategoryTheory
+open scoped TensorProduct
+
+/-- The generic point after a finite extension of constants, in a prescribed compositum.
+The same identification works first for the field of a potential semistable model and
+then for the field of the Galois cover in Pop–Stix, §5.2. -/
+private theorem curve_and_generic_of_compositum {K E C T : Type}
+    [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [Algebra K C]
+    [Algebra.IsAlgebraic K C] [Field T] [Algebra C T] (hE : IsCurveFunctionField K E)
+    (j : E →+* T) (hj : ∀ a : K, j (algebraMap K E a) = algebraMap C T (algebraMap K C a))
+    (hT : IntermediateField.adjoin C (Set.range j) = ⊤) :
+    IsCurveFunctionField C T ∧ ∀ (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver),
+      Flat η.left → Mono η.left →
+      ∃ η' : SAV.spec C T ⟶ (X.baseChangeCurve C).toOver, Flat η'.left ∧ Mono η'.left := by
+  let : Algebra K T := ((algebraMap C T).comp (algebraMap K C)).toAlgebra
+  have : IsScalarTower K C T := .of_algebraMap_eq fun _ => rfl
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap K C).injective
+  let f : E →ₐ[K] T := ⟨j, hj⟩
+  let μ : C ⊗[K] E →ₐ[C] T :=
+    Algebra.TensorProduct.lift (Algebra.ofId C T) f (fun _ _ => mul_comm _ _)
+  have := ConstantExtension.tensor_domain C hE
+  let : Field (C ⊗[K] E) := (Algebra.TensorProduct.isField_of_isAlgebraic K C E
+    (Or.inl (inferInstance : Algebra.IsAlgebraic K C))).toField
+  have hμ : ⊤ ≤ μ.fieldRange := by
+    rw [← hT]
+    refine IntermediateField.adjoin_le_iff.mpr ?_
+    rintro _ ⟨x, rfl⟩
+    refine ⟨1 ⊗ₜ[K] x, ?_⟩
+    exact (Algebra.TensorProduct.lift_tmul (Algebra.ofId C T) f (fun _ _ => mul_comm _ _) 1 x).trans
+      (by rw [map_one, one_mul]; rfl)
+  let : Algebra (C ⊗[K] E) T := μ.toAlgebra
+  have : IsScalarTower C (C ⊗[K] E) T := .of_algebraMap_eq fun a => (μ.commutes a).symm
+  have : IsFractionRing (C ⊗[K] E) T := IsFractionRing.of_algEquiv
+    (AlgEquiv.ofBijective (Algebra.ofId (C ⊗[K] E) T)
+      ⟨μ.injective, fun x => hμ (by trivial : x ∈ ⊤)⟩)
+  refine ⟨ConstantExtension.curve hE T, ?_⟩
+  intro X η hη mη
+  exact ⟨ConstantExtension.tensorGenericPoint (k := C) (L := T) η,
+    ConstantExtension.tensorGenericPoint_flat η hη, ConstantExtension.tensorGenericPoint_mono η mη⟩
+
+/-- The extension of the valuation to a finite extension of the constants is unique.
+Both valuation rings cut out the spectral valuation on the finite extension of ℚₚ. -/
+private theorem eq_comap_of_padic {p : ℕ} [Fact p.Prime] {k : Type} [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] {F : Type} [Field F] [Algebra k F]
+    {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional k (algebraicClosure k E)]
+    {L : Type} [Field L] [Algebra (algebraicClosure k E) L]
+    [FiniteDimensional (algebraicClosure k E) L] (O' : ValuationSubring L)
+    (hO' : O'.comap (algebraMap (algebraicClosure k E) L) = constantRing k E W)
+    (j : L →+* Ω F)
+    (hj : ∀ a : algebraicClosure k E, j (algebraMap (algebraicClosure k E) L a) = (a : Ω F)) :
+    W.comap j = O' := by
+  let K := algebraicClosure k E
+  let : Algebra ℚ_[p] K := ((algebraMap k K).comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k K := .of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional ℚ_[p] K := FiniteDimensional.trans ℚ_[p] k K
+  let : Algebra ℚ_[p] L := ((algebraMap K L).comp (algebraMap ℚ_[p] K)).toAlgebra
+  have : IsScalarTower ℚ_[p] K L := .of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional ℚ_[p] L := FiniteDimensional.trans ℚ_[p] K L
+  let : Algebra L (Ω F) := j.toAlgebra
+  have hj' (x : K) : algebraMap L (Ω F) (algebraMap K L x) ∈ W ↔ algebraMap K L x ∈ O' := by
+    change j _ ∈ W ↔ x ∈ O'.comap (algebraMap K L)
+    rw [hj, hO']
+    rfl
+  have h (a : ℚ_[p]) (ha : ‖a‖ ≤ 1) : algebraMap L (Ω F) (algebraMap ℚ_[p] L a) ∈ W := by
+    change j (algebraMap K L (algebraMap ℚ_[p] K a)) ∈ W
+    rw [hj]
+    exact hW.1 a ha
+  have h' (a : ℚ_[p]) (ha : ‖a‖ ≤ 1) : algebraMap L L (algebraMap ℚ_[p] L a) ∈ O' :=
+    (hj' (algebraMap ℚ_[p] K a)).mp (h a ha)
+  have hp : (p : L)⁻¹ ∉ O' := by
+    intro hp
+    apply hW.2
+    simpa using (hj' (p : K)⁻¹).mpr (by simpa using hp)
+  ext a
+  exact (algebraMap_mem_iff_valuation_le_one p L W h hW.2 a).trans
+    (algebraMap_mem_iff_valuation_le_one p L O' h' hp a).symm
+
+/-- The extension is generated over its new constants by the old cover. -/
+private theorem adjoin_new_constants {k F : Type} [Field k] [Field F] [Algebra k F]
+    {E E₁ : IntermediateField F (Ω F)}
+    (hgen : E₁ ≤ E ⊔ IntermediateField.adjoin F (↑E₁ ∩ ↑(Kbar k F) : Set (Ω F)))
+    {N : Type} [Field N] [Algebra E N] (f : N →+* E₁)
+    (hf : ∀ a : E, (f (algebraMap E N a) : Ω F) = (a : Ω F)) :
+    IntermediateField.adjoin (algebraicClosure k E₁) (Set.range f) = ⊤ := by
+  let C := algebraicClosure k E₁
+  let A := IntermediateField.adjoin C (Set.range f)
+  let B := A.toSubfield.map E₁.val.toRingHom
+  have he : E.toSubfield ≤ B := by
+    intro x hx
+    let a : E := ⟨x, hx⟩
+    exact ⟨_, IntermediateField.subset_adjoin C (Set.range f) ⟨algebraMap E N a, rfl⟩, hf a⟩
+  have hb : E₁.toSubfield ≤ B := by
+    refine le_trans (show E₁.toSubfield ≤
+      (E ⊔ IntermediateField.adjoin F (↑E₁ ∩ ↑(Kbar k F) : Set (Ω F))).toSubfield from hgen) ?_
+    rw [IntermediateField.sup_toSubfield, IntermediateField.adjoin_toSubfield]
+    refine sup_le he (Subfield.closure_le.mpr (Set.union_subset (fun x hx =>
+      he (E.set_range_subset hx)) ?_))
+    rintro x ⟨hx, hx'⟩
+    let y : E₁ := ⟨x, hx⟩
+    have := isScalarTower_Ω (k := k) E₁
+    have hy : y ∈ C := mem_algebraicClosure_iff.mpr
+      ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom k E₁ (Ω F))
+        (IsScalarTower.toAlgHom k E₁ (Ω F)).injective).mp (mem_algebraicClosure_iff.mp hx'))
+    exact ⟨y, A.algebraMap_mem ⟨y, hy⟩, rfl⟩
+  refine eq_top_iff.mpr fun x _ => ?_
+  obtain ⟨y, hy, hyx⟩ := hb x.property
+  have h : y = x := Subtype.ext hyx
+  exact h ▸ (show y ∈ A from hy)
+
+/-- Embed the compositum in the fixed algebraic closure, and choose a single generator
+of the new constants. -/
+private theorem compositum_embedding {k F : Type} [Field k] [Field F] [Algebra k F]
+    (E : IntermediateField F (Ω F))
+    {L N : Type} [Field L] [Field N] [Algebra (algebraicClosure k E) L]
+    [FiniteDimensional (algebraicClosure k E) L] [Algebra.IsSeparable (algebraicClosure k E) L]
+    [Algebra L N] [Algebra E N]
+    (ht : ∀ a : algebraicClosure k E,
+      algebraMap L N (algebraMap (algebraicClosure k E) L a) =
+        algebraMap E N (algebraMap (algebraicClosure k E) E a))
+    (hN : IntermediateField.adjoin E (Set.range (algebraMap L N)) = ⊤) :
+    ∃ (g : N →ₐ[E] Ω F) (x : Ω F), x ∈ Kbar k F ∧
+      (∀ a : L, g (algebraMap L N a) ∈ Kbar k F) ∧
+      ∀ D : IntermediateField F (Ω F), E ≤ D → x ∈ D → ∀ y, g y ∈ D := by
+  let K := algebraicClosure k E
+  have : IsScalarTower K L N := IsScalarTower.of_algebraMap_eq (R := K) (S := L) (A := N)
+    fun x => (ht x).symm
+  have halg : Algebra.IsAlgebraic E N := by
+    refine ⟨fun x => ?_⟩
+    have hx : x ∈ IntermediateField.adjoin E (Set.range (algebraMap L N)) := by
+      rw [hN]
+      trivial
+    have := IntermediateField.isAlgebraic_adjoin (K := E) (S := Set.range (algebraMap L N))
+      (by
+        rintro _ ⟨a, rfl⟩
+        exact ((Algebra.IsAlgebraic.isAlgebraic (R := K) a).algHom
+          (IsScalarTower.toAlgHom K L N)).tower_top E |>.isIntegral)
+    exact IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic ⟨x, hx⟩)
+  let g : N →ₐ[E] Ω F := IsAlgClosed.lift
+  obtain ⟨a, ha⟩ := Field.exists_primitive_element K L
+  have hconst (b : L) : g (algebraMap L N b) ∈ Kbar k F := by
+    have := isScalarTower_Ω (k := k) E
+    have : IsScalarTower k K (Ω F) := IsScalarTower.of_algebraMap_eq (R := k) (S := K)
+      (A := Ω F) fun x => IsScalarTower.algebraMap_apply k E (Ω F) x
+    let j := (g.restrictScalars K).comp (IsScalarTower.toAlgHom K L N)
+    exact mem_algebraicClosure_iff.mpr
+      (((Algebra.IsAlgebraic.isAlgebraic (R := K) b).algHom j).restrictScalars k)
+  refine ⟨g, _, hconst a, hconst, ?_⟩
+  intro D hD hx
+  have hg (b : E) : g (algebraMap E N b) ∈ D := by
+    rw [g.commutes]
+    exact hD b.property
+  let B : IntermediateField E N := { D.toSubfield.comap g.toRingHom with algebraMap_mem' := hg }
+  let C : IntermediateField K L := { B.toSubfield.comap (algebraMap L N) with
+    algebraMap_mem' := fun a => show algebraMap L N (algebraMap K L a) ∈ B by
+      rw [ht]
+      exact B.algebraMap_mem _ }
+  have hc : ⊤ ≤ C := ha.ge.trans (IntermediateField.adjoin_le_iff.mpr
+    (Set.singleton_subset_iff.mpr hx))
+  have hb : ⊤ ≤ B := hN.ge.trans (IntermediateField.adjoin_le_iff.mpr (by
+    rintro _ ⟨y, rfl⟩
+    exact hc (show y ∈ (⊤ : IntermediateField K L) from trivial)))
+  exact fun y => hb (show y ∈ (⊤ : IntermediateField E N) from trivial)
+
+end Compositum
+
 section Covers
 
 variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+
+/-- **Semistable models over the constants of a cover** (Pop–Stix, arXiv:1111.1354v1, §5.2,
+proof of Theorem 27, p. 19). Let `E/F` be finite Galois and unramified over the curve, and suppose
+that the curve of `E` over its constants has potentially semistable reduction. Then extending the
+constants of `E` by a finite Galois extension of `k` inside `Ω` gives a finite Galois extension
+`E₁/F`, unramified over the curve, whose curve has a semistable model over the valuation ring of
+its own constants. Pop and Stix get a stable model over the constants by passing to a
+characteristic cover; here the model given by `hE` is moved to a constant extension instead.
+
+`hE` gives a finite separable extension `L` of the constants `K` of `E`, a valuation ring `O'` of
+`L` over `O = constantRing k E W`, and a semistable model over `O'` of the curve with function
+field `N = E·L`. Embed `N` over `E` in `Ω`. The conjugates of a primitive element of `L/K`
+generate a finite Galois extension `E₁/F` together with `E`. These conjugates lie in `k̄`, so
+`E₁` is unramified over the curve by `inertiaKernel_le_ker_res`. Its constants `K₁` contain
+the image of `L` and the valuation on `K₁` restricts to `O'` by uniqueness of the valuation
+over `ℚ_p`. The base change remains normal and semistable by
+`NormalModel.exists_semistable_baseChange`. The generic point over `K₁` has field `E₁`,
+since `N` and `K₁` generate `E₁` and `K₁ ⊗[L] N` is a field. -/
+theorem exists_semistableModel_over_constants (hF : IsCurveFunctionField k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W)
+    (hE : HasPotentiallySemistableReduction (algebraicClosure k E) E (constantRing k E W)) :
+    ∃ E₁ : IntermediateField F (Ω F), E ≤ E₁ ∧ FiniteDimensional F E₁ ∧ IsGalois F E₁ ∧
+      E₁ ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      ∃ (X : SmoothProjCurve (algebraicClosure k E₁))
+        (η : SAV.spec (algebraicClosure k E₁) E₁ ⟶ X.toOver)
+        (𝒳 : X.NormalModel (constantRing k E₁ W)),
+        AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left ∧ 𝒳.IsSemistable := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let K := algebraicClosure k E
+  have : Algebra.EssFiniteType k F := IntermediateField.fg_top_iff.mp hF.fg
+  have hcurve : TauCeti.IsFunctionField k E :=
+    (TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hF.trdeg_eq_one).finite_extension (F := F)
+  have := hcurve.finiteDimensional_algebraicClosure
+  have hK := (hW.constants_facts hF E).1
+  obtain ⟨L, N, _, _, _, _, _, O', Y, η, 𝒴, hL, hsep, ht, hN, _, hO', hflat, hmono, hss⟩ := hE
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+  have hN' : IntermediateField.adjoin L (Set.range (algebraMap E N)) = ⊤ := by
+    apply IntermediateField.toSubfield_injective
+    rw [IntermediateField.adjoin_toSubfield, Set.union_comm,
+      ← IntermediateField.adjoin_toSubfield, hN, IntermediateField.top_toSubfield,
+      IntermediateField.top_toSubfield]
+  have hLN := (curve_and_generic_of_compositum hK (algebraMap E N)
+    (fun a => (ht a).symm) hN').1
+  -- Enlarge the constants by the conjugates of one primitive element of L.
+  obtain ⟨g, x, hx, hconst, hg⟩ := compositum_embedding E ht hN
+  obtain ⟨E₁, hle, hfin, hgal, hur, hx₁, hgen⟩ :=
+    exists_finite_galois_constant_extension E het {x} (Set.finite_singleton _)
+      (Set.singleton_subset_iff.mpr hx)
+  refine ⟨E₁, hle, hfin, hgal, hur, ?_⟩
+  let f : N →+* E₁ := g.toRingHom.codRestrict E₁ (hg E₁ hle (hx₁ rfl))
+  have hf (a : E) : (f (algebraMap E N a) : Ω F) = (a : Ω F) := g.commutes a
+  let C := algebraicClosure k E₁
+  have := isScalarTower_Ω (k := k) E₁
+  let i : L →+* C := (f.comp (algebraMap L N)).codRestrict C fun a =>
+    mem_algebraicClosure_iff.mpr
+      ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom k E₁ (Ω F))
+        (IsScalarTower.toAlgHom k E₁ (Ω F)).injective).mp (mem_algebraicClosure_iff.mp (hconst a)))
+  let : Algebra L C := i.toAlgebra
+  have hi (a : K) : ((i (algebraMap K L a) : E₁) : Ω F) = (a : Ω F) := by
+    change (f (algebraMap L N (algebraMap K L a)) : Ω F) = _
+    rw [ht]
+    exact hf _
+  have : Algebra.IsAlgebraic L C := by
+    let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
+    have : IsScalarTower k L C := by
+      apply IsScalarTower.of_algebraMap_eq (R := k) (S := L) (A := C)
+      intro a
+      apply Subtype.ext
+      apply Subtype.ext
+      exact (hi (algebraMap k K a)).symm
+    exact Algebra.IsAlgebraic.extendScalars (algebraMap k L).injective
+  -- Base change the model and its generic point along the same embedding of L.
+  have hO : (constantRing k E₁ W).comap (algebraMap L C) = O' :=
+    eq_comap_of_padic hW E O' hO' (g.toRingHom.comp (algebraMap L N)) hi
+  have := (hW.constants_facts hF E₁).2
+  obtain ⟨𝒳, h𝒳⟩ := 𝒴.exists_semistable_baseChange hss hO
+  obtain ⟨η', hη', hm'⟩ := (curve_and_generic_of_compositum hLN f (fun _ => rfl)
+    (adjoin_new_constants hgen f hf)).2 Y η hflat hmono
+  exact ⟨Y.baseChangeCurve C, η', 𝒳, hη', hm', h𝒳⟩
+
+/-- **Covers whose semistable models have components of genus at least `2`** (Pop–Stix,
+arXiv:1111.1354v1, Lemma 28, p. 18, and condition (i) in the proof of Theorem 27, p. 19, after
+S. Mochizuki, *The profinite Grothendieck conjecture for closed hyperbolic curves over number
+fields*, J. Math. Sci. Univ. Tokyo 3 (1996), 571–627, Lemma 2.9, p. 585). Let `F/k` be the
+function field of a curve of genus at least `2`, and `E/F` finite Galois and unramified over the
+curve, whose curve has a semistable model over the valuation ring of its constants. Then `E` lies
+in a finite Galois extension `E₁/F`, unramified over the curve, whose curve has a semistable model
+over the valuation ring of its constants all of whose components have genus at least `2`. The
+genus of a component is that of its normalization, as in Mochizuki's definition of sturdy curves
+(Definition 1.1, p. 575).
+
+By the Hurwitz formula the curve of `E` has genus at least `2`, so it has a stable model. After a
+tame extension of the constants, the covers of the geometric curve given by quotients of order
+prime to `p` of its fundamental group are admissible over that model (Mochizuki, Definition 2.1
+and Corollary 2.8), so their stable models lie over it component by component. By Lemma 2.9 one
+of them is sturdy, and an admissible cover of a sturdy curve is sturdy (Mochizuki, after
+Lemma 2.9), so a small enough characteristic subgroup of index prime to `p` works. No abelian
+quotient is enough: abelian covers are unramified at the separating nodes, so an elliptic tail
+keeps genus `1`. A characteristic subgroup of the geometric fundamental group of `E` is normal in
+the fundamental group of the curve of `F` (Pop–Stix pass to a characteristic cover on p. 19), and
+`exists_openNormalSubgroup_inf_eq` gives an open normal subgroup with that trace. A finite Galois
+extension of the constants makes the stable model of the cover semistable over its constants.
+This needs further decomposition. -/
+theorem exists_semistableModel_two_le_genus (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) (X : SmoothProjCurve (algebraicClosure k E))
+    (η : SAV.spec (algebraicClosure k E) E ⟶ X.toOver)
+    (hη : AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left)
+    (𝒳 : X.NormalModel (constantRing k E W)) (h𝒳 : 𝒳.IsSemistable) :
+    ∃ E₁ : IntermediateField F (Ω F), E ≤ E₁ ∧ FiniteDimensional F E₁ ∧ IsGalois F E₁ ∧
+      E₁ ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      ∃ (X₁ : SmoothProjCurve (algebraicClosure k E₁))
+        (η₁ : SAV.spec (algebraicClosure k E₁) E₁ ⟶ X₁.toOver)
+        (𝒳₁ : X₁.NormalModel (constantRing k E₁ W)),
+        AlgebraicGeometry.Flat η₁.left ∧ CategoryTheory.Mono η₁.left ∧ 𝒳₁.IsSemistable ∧
+        ∀ (v : ValuationSubring E₁)
+          (hv : v.comap (algebraMap (algebraicClosure k E₁) E₁) = constantRing k E₁ W),
+          (∃ ξ, 𝒳₁.IsComponentValuation η₁ v ξ) →
+            letI := FundamentalInequality.residueAlgebra hv
+            2 ≤ genus (algebraicClosure (IsLocalRing.ResidueField (constantRing k E₁ W))
+              (IsLocalRing.ResidueField v)) (IsLocalRing.ResidueField v) := by
+  sorry
+
+/-- **Graph covers: distinct components meet at most once** (Pop–Stix, arXiv:1111.1354v1,
+Lemma 11, p. 12, applied twice, and condition (ii) in the proof of Theorem 27, p. 19). Let `E/F` be
+finite Galois and unramified over the curve, whose curve has a semistable model over the valuation
+ring of its constants all of whose components have genus at least `2`, so that it is the stable
+model. Then `E` lies in a finite Galois extension `E'/F`, unramified over the curve, whose curve
+has a sturdy model over the valuation ring of its constants.
+
+After a finite Galois extension of the constants, the components are geometrically irreducible
+and the nodes and their branches are rational. The cover given by the maximal quotient of exponent
+`2` of the homology of the dual graph is completely split over the normalization of each
+component. It lifts to a finite étale cover of the model
+(`exists_finiteEtale_isPullback_of_closedFiber`), whose special fibre is geometrically connected
+and reduced, so the constants do not grow and the components keep their genus. The new dual graph
+has no loops, and after a second such cover no two distinct components meet twice. Lemma 11 as
+printed takes one cover, which is not enough when the dual graph has a loop: for an irreducible
+special fibre with one node, the cover is two copies of the normalization glued crosswise, which
+meet twice. The automorphisms of `Ω/F` permute the valuations of the components
+(`NormalModel.exists_isComponentValuation_of_genus_ne_zero`, as in `SturdyModel.comap_mem_comp`),
+so the normal closure over `F` is still completely split over the components. Its dual graph
+covers one without loops or multiple edges, so it has none either, and a sturdy model whose
+components, nodes and branches are rational stays sturdy under extension of the constants. This
+needs further decomposition. -/
+theorem exists_sturdyModel_of_two_le_genus (hF : IsCurveFunctionField k F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) (X : SmoothProjCurve (algebraicClosure k E))
+    (η : SAV.spec (algebraicClosure k E) E ⟶ X.toOver)
+    (hη : AlgebraicGeometry.Flat η.left ∧ CategoryTheory.Mono η.left)
+    (𝒳 : X.NormalModel (constantRing k E W)) (h𝒳 : 𝒳.IsSemistable)
+    (hgenus : ∀ (v : ValuationSubring E)
+      (hv : v.comap (algebraMap (algebraicClosure k E) E) = constantRing k E W),
+      (∃ ξ, 𝒳.IsComponentValuation η v ξ) →
+        letI := FundamentalInequality.residueAlgebra hv
+        2 ≤ genus (algebraicClosure (IsLocalRing.ResidueField (constantRing k E W))
+          (IsLocalRing.ResidueField v)) (IsLocalRing.ResidueField v)) :
+    ∃ E' : IntermediateField F (Ω F), E ≤ E' ∧ FiniteDimensional F E' ∧ IsGalois F E' ∧
+      E' ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
+      Nonempty (SturdyModel (algebraicClosure k E') E' (constantRing k E' W)) := by
+  sorry
 
 /-- **Sturdy covers** (Pop–Stix, arXiv:1111.1354v1, Lemma 11, p. 12, and Lemma 28, p. 18, after
 S. Mochizuki, *The profinite Grothendieck conjecture for closed hyperbolic curves over number
@@ -145,7 +492,9 @@ the graph covers are attached to the stable model, which is unique, so they are 
 automorphisms of the geometric curve over the curve of `F`. Hence all of them are normal in the
 fundamental group of the curve of `F`. An open normal subgroup of the latter meets the geometric
 fundamental group in the given one, and a finite Galois extension of the constants makes the
-components, the nodes and the model rational. This needs further decomposition. -/
+components, the nodes and the model rational. The three steps are
+`exists_semistableModel_over_constants`, `exists_semistableModel_two_le_genus` and
+`exists_sturdyModel_of_two_le_genus`. -/
 theorem exists_sturdyModel (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F)
     (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsGalois F E]
     (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
@@ -154,15 +503,1554 @@ theorem exists_sturdyModel (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F
     ∃ E' : IntermediateField F (Ω F), E ≤ E' ∧ FiniteDimensional F E' ∧ IsGalois F E' ∧
       E' ≤ IntermediateField.fixedField (inertiaKernel k F) ∧
       Nonempty (SturdyModel (algebraicClosure k E') E' (constantRing k E' W)) := by
-  sorry
+  obtain ⟨E₀, hE₀, _, _, het₀, X₀, η₀, 𝒳₀, hf₀, hm₀, hs₀⟩ :=
+    exists_semistableModel_over_constants p k F hF E het hW hE
+  obtain ⟨E₁, hE₁, _, _, het₁, X₁, η₁, 𝒳₁, hf₁, hm₁, hs₁, hgenus⟩ :=
+    exists_semistableModel_two_le_genus p k F hF hg E₀ het₀ hW X₀ η₀ ⟨hf₀, hm₀⟩ 𝒳₀ hs₀
+  obtain ⟨E', hE', hfin, hgal, het', h𝒳⟩ :=
+    exists_sturdyModel_of_two_le_genus p k F hF E₁ het₁ hW X₁ η₁ ⟨hf₁, hm₁⟩ 𝒳₁ hs₁ hgenus
+  exact ⟨E', hE₀.trans (hE₁.trans hE'), hfin, hgal, het', h𝒳⟩
 
 variable {p k F}
+
+namespace LadicKummer
+
+variable {L : Type*} [Field L] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
+
+/-- Compatible primitive roots of unity of `ℓ`-power order. -/
+theorem exists_compatible_roots [IsAlgClosed L] (h : (ℓ : L) ≠ 0) :
+    ∃ ζ : ℕ → L, (∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) ∧ ∀ n, ζ (n + 1) ^ ℓ = ζ n := by
+  have : NeZero (ℓ : L) := ⟨h⟩
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot L ℓ
+  let g : ℕ → L := fun n => Nat.rec z (fun _ w => (IsAlgClosed.exists_pow_nat_eq w
+    hℓ.out.pos).choose) n
+  have hg (n : ℕ) : g (n + 1) ^ ℓ = g n :=
+    (IsAlgClosed.exists_pow_nat_eq (g n) hℓ.out.pos).choose_spec
+  have hgp (n : ℕ) : IsPrimitiveRoot (g n) (ℓ ^ (n + 1)) := by
+    induction n with
+    | zero => show IsPrimitiveRoot z (ℓ ^ (0 + 1)); simpa using hz
+    | succ n ih =>
+      rw [IsPrimitiveRoot.iff_orderOf]
+      refine orderOf_eq_prime_pow ?_ ?_
+      · rw [pow_succ, pow_mul', hg, ih.pow_eq_one_iff_dvd]
+        exact fun hd => absurd (Nat.le_of_dvd (pow_pos hℓ.out.pos _) hd)
+          (not_le.mpr (pow_lt_pow_right₀ hℓ.out.one_lt (Nat.lt_succ_self n)))
+      · rw [pow_succ, pow_mul', hg, ih.pow_eq_one]
+  refine ⟨fun n => Nat.casesOn n 1 g, fun n => ?_, fun n => ?_⟩
+  · cases n with
+    | zero => simp
+    | succ n => exact hgp n
+  · cases n with
+    | zero => simpa using (hgp 0).pow_eq_one
+    | succ n => exact hg n
+
+variable {ζ : ℕ → L}
+
+/-- The discrete logarithm to the base `ζ n` is well defined modulo `ℓ ^ n`. -/
+theorem pow_val_inj (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {n : ℕ} {a b : ZMod (ℓ ^ n)}
+    (h : ζ n ^ a.val = ζ n ^ b.val) : a = b := by
+  have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+  exact ZMod.val_injective _ ((hζ n).pow_inj (ZMod.val_lt a) (ZMod.val_lt b) h)
+
+omit hℓ in
+/-- Powers of `ζ n` only depend on the exponent modulo `ℓ ^ n`. -/
+theorem pow_mod_eq (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) (n j : ℕ) :
+    ζ n ^ (j % ℓ ^ n) = ζ n ^ j := by
+  conv_rhs => rw [← Nat.mod_add_div j (ℓ ^ n), pow_add, pow_mul, (hζ n).pow_eq_one, one_pow,
+    mul_one]
+
+omit hℓ in
+/-- `ζ n ^ ℓ ^ (n - m) = ζ m` for compatible roots. -/
+theorem pow_sub_eq (hζc : ∀ n, ζ (n + 1) ^ ℓ = ζ n) {m n : ℕ} (h : m ≤ n) :
+    ζ n ^ ℓ ^ (n - m) = ζ m := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n hmn ih => rw [Nat.sub_add_comm hmn, pow_succ', pow_mul, hζc, ih]
+
+/-- **The `ℓ`-adic character of a compatible family of characters with values in the
+`ℓ ^ n`-th roots of unity**, for compatible primitive roots `ζ n`: its reduction modulo `ℓ ^ n` is
+the discrete logarithm of the `n`-th character. -/
+theorem exists_padicHom (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n))
+    (hζc : ∀ n, ζ (n + 1) ^ ℓ = ζ n) {G : Type*} [Group G] (r : ℕ → G → L)
+    (hmul : ∀ n g h, r n (g * h) = r n g * r n h)
+    (hpow : ∀ n g, r n g ^ ℓ ^ n = 1) (hc : ∀ n g, r (n + 1) g ^ ℓ = r n g) :
+    ∃ φ : G →* Multiplicative ℤ_[ℓ],
+      ∀ n g, ζ n ^ (PadicInt.toZModPow n (φ g).toAdd).val = r n g := by
+  have hex (n : ℕ) (g : G) : ∃ j : ZMod (ℓ ^ n), ζ n ^ j.val = r n g := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    obtain ⟨i, -, hi⟩ := (hζ n).eq_pow_of_pow_eq_one (hpow n g)
+    exact ⟨i, by rw [ZMod.val_natCast, pow_mod_eq hζ, hi]⟩
+  choose d hd using hex
+  have hdmul (n : ℕ) (g h : G) : d n (g * h) = d n g + d n h := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    refine pow_val_inj hζ ?_
+    rw [hd, ZMod.val_add, pow_mod_eq hζ, pow_add, hd, hd, hmul]
+  have hrc (g : G) {m n : ℕ} (h : m ≤ n) : r n g ^ ℓ ^ (n - m) = r m g := by
+    induction n, h using Nat.le_induction with
+    | base => simp
+    | succ n hmn ih => rw [Nat.sub_add_comm hmn, pow_succ', pow_mul, hc, ih]
+  have hdc (g : G) {m n : ℕ} (h : m ≤ n) : ((d n g).val : ZMod (ℓ ^ m)) = d m g := by
+    refine pow_val_inj hζ ?_
+    rw [ZMod.val_natCast, pow_mod_eq hζ, hd, ← pow_sub_eq hζc h, ← pow_mul, mul_comm,
+      pow_mul, hd, hrc g h]
+  have hcast {m n : ℕ} (h : m ≤ n) (a : ZMod (ℓ ^ n)) :
+      ZMod.castHom (pow_dvd_pow ℓ h) (ZMod (ℓ ^ m)) a = (a.val : ZMod (ℓ ^ m)) := by
+    have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ hℓ.out.ne_zero⟩
+    rw [ZMod.castHom_apply, ZMod.cast_eq_val]
+  let R : Subring (∀ n : ℕ, ZMod (ℓ ^ n)) :=
+    { carrier := {s | ∀ m n (h : m ≤ n), ((s n).val : ZMod (ℓ ^ m)) = s m}
+      mul_mem' := fun {a b} ha hb m n h => by
+        rw [← hcast h, Pi.mul_apply, map_mul, hcast h, hcast h, ha m n h, hb m n h]; rfl
+      one_mem' := fun m n h => by rw [← hcast h, Pi.one_apply, map_one]; rfl
+      add_mem' := fun {a b} ha hb m n h => by
+        rw [← hcast h, Pi.add_apply, map_add, hcast h, hcast h, ha m n h, hb m n h]; rfl
+      zero_mem' := fun m n h => by rw [← hcast h, Pi.zero_apply, map_zero]; rfl
+      neg_mem' := fun {a} ha m n h => by
+        rw [← hcast h, Pi.neg_apply, map_neg, hcast h, ha m n h]; rfl }
+  let f (n : ℕ) : R →+* ZMod (ℓ ^ n) := (Pi.evalRingHom _ n).comp R.subtype
+  have f_compat : ∀ (k1 k2) (hk : k1 ≤ k2),
+      (ZMod.castHom (pow_dvd_pow ℓ hk) _).comp (f k2) = f k1 := by
+    intro k1 k2 hk
+    ext s
+    change ZMod.castHom (pow_dvd_pow ℓ hk) _ (s.1 k2) = s.1 k1
+    rw [hcast hk]
+    exact s.2 k1 k2 hk
+  let seq (g : G) : R := ⟨fun n => d n g, fun m n h => hdc g h⟩
+  let φ : G →* Multiplicative ℤ_[ℓ] :=
+    MonoidHom.mk' (fun g => Multiplicative.ofAdd (PadicInt.lift f_compat (seq g))) fun g h => by
+      rw [← ofAdd_add, ← map_add]
+      congr 2
+      exact Subtype.ext (funext fun n => hdmul n g h)
+  refine ⟨φ, fun n g => ?_⟩
+  have h := congrArg (fun F => F (seq g)) (PadicInt.lift_spec f_compat n)
+  change PadicInt.toZModPow n (PadicInt.lift f_compat (seq g)) = d n g at h
+  change ζ n ^ (PadicInt.toZModPow n (PadicInt.lift f_compat (seq g))).val = r n g
+  rw [h, hd]
+
+/-- A map to `ℤ_ℓ` whose reductions are locally constant is continuous. -/
+theorem continuous_of_isLocallyConstant {X : Type*} [TopologicalSpace X] (f : X → ℤ_[ℓ])
+    (hf : ∀ n, IsLocallyConstant fun x => PadicInt.toZModPow n (f x)) : Continuous f := by
+  refine continuous_iff_continuousAt.mpr fun x₀ => Metric.tendsto_nhds.mpr fun ε hε => ?_
+  have hl : (ℓ : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hℓ.out.one_lt)
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hl
+  have hU : IsOpen {x | PadicInt.toZModPow n (f x) = PadicInt.toZModPow n (f x₀)} :=
+    (hf n).isOpen_fiber _
+  filter_upwards [hU.mem_nhds rfl] with x hx
+  have hmem : f x - f x₀ ∈ RingHom.ker (PadicInt.toZModPow (p := ℓ) n) := by
+    rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact hx
+  rw [PadicInt.ker_toZModPow, ← PadicInt.norm_le_pow_iff_mem_span_pow] at hmem
+  rw [dist_eq_norm]
+  refine lt_of_le_of_lt hmem ?_
+  rwa [zpow_neg, zpow_natCast, ← inv_pow]
+
+/-- A reduction of an `ℓ`-adic character vanishes where the level is trivial. -/
+theorem toZModPow_eq_zero (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {φ : ℤ_[ℓ]} {n : ℕ}
+    (h : ζ n ^ (PadicInt.toZModPow n φ).val = 1) : PadicInt.toZModPow n φ = 0 :=
+  pow_val_inj hζ (by rw [h, ZMod.val_zero, pow_zero])
+
+/-- The reductions of an `ℓ`-adic character are locally constant where its levels are. -/
+theorem isLocallyConstant_toZModPow (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {X : Type*}
+    [TopologicalSpace X] (φ : X → ℤ_[ℓ]) (r : X → L) {n : ℕ}
+    (hspec : ∀ x, ζ n ^ (PadicInt.toZModPow n (φ x)).val = r x) (hr : IsLocallyConstant r) :
+    IsLocallyConstant fun x => PadicInt.toZModPow n (φ x) := by
+  refine IsLocallyConstant.iff_isOpen_fiber.mpr fun c => ?_
+  have h : (fun x => PadicInt.toZModPow n (φ x)) ⁻¹' {c} = r ⁻¹' {ζ n ^ c.val} := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, ← hspec]
+    exact ⟨fun h => h ▸ rfl, fun h => pow_val_inj hζ h⟩
+  rw [h]
+  exact hr.isOpen_fiber _
+
+omit hℓ in
+/-- `ζ ^ (x a).val = (ζ ^ x.val) ^ a`. -/
+theorem pow_val_mul_natCast (hζ : ∀ n, IsPrimitiveRoot (ζ n) (ℓ ^ n)) {n : ℕ}
+    (x : ZMod (ℓ ^ n)) (a : ℕ) : ζ n ^ (x * (a : ZMod (ℓ ^ n))).val = (ζ n ^ x.val) ^ a := by
+  rw [← pow_mul, ← pow_mod_eq hζ n (x.val * a), ← pow_mod_eq hζ n (x * (a : ZMod (ℓ ^ n))).val]
+  congr 1
+  simp [ZMod.val_mul, ZMod.val_natCast, Nat.mul_mod]
+
+end LadicKummer
+
+omit [FiniteDimensional ℚ_[p] k] in
+/-- `ℓ ^ n` is a unit at a valuation ring over `ℤ_p`, for a prime `ℓ ≠ p`. -/
+theorem LiesOverPadic.valuation_pow_prime {W : ValuationSubring (Ω F)}
+    (hW : LiesOverPadic p k W) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) (n : ℕ) :
+    W.valuation ((ℓ ^ n : ℕ) : Ω F) = 1 :=
+  CyclicNorm.valuation_natCast_eq_one W (W.mem_nonunits_iff_or.mpr (Or.inr hW.2)) fun h =>
+    hℓ ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).mp
+      ((Fact.out : p.Prime).dvd_of_dvd_pow h)).symm
+
+/-- A nonzero integer is a unit at a valuation ring over a place of `F/k`. -/
+theorem valuation_natCast_of_liesOver [CharZero k] {V : ValuationSubring (Ω F)}
+    {P : Place k F} (hV : LiesOver k F V P) {c : ℕ} (hc : c ≠ 0) :
+    V.valuation (c : Ω F) = 1 := by
+  have hc' : (c : Ω F) ≠ 0 := by
+    have : CharZero (Ω F) := charZero_of_injective_algebraMap
+      ((algebraMap k (Ω F)).injective)
+    exact_mod_cast hc
+  have h1 : (c : Ω F) ∈ V := coe_mem_of_liesOver hV ⟨c, natCast_mem _ c⟩
+  have h2 : (c : Ω F)⁻¹ ∈ V := coe_mem_of_liesOver hV ⟨(c : Ω F)⁻¹, inv_mem (natCast_mem _ c)⟩
+  refine le_antisymm ((V.valuation_le_one_iff _).mpr h1) ?_
+  have h3 := (V.valuation_le_one_iff _).mpr h2
+  rw [map_inv₀] at h3
+  exact (inv_le_one₀ ((Valuation.pos_iff _).mpr hc')).mp h3
+
+/-- An element of the inertia group of `w` fixes `γ` when it fixes `γ ^ N`, `γ` is a unit and
+`N` is a unit. -/
+theorem apply_eq_of_valuation_pow_eq_one {w : ValuationSubring (Ω F)} {N : ℕ} (hN0 : 0 < N)
+    (hN : w.valuation (N : Ω F) = 1) {σ : Gal(Ω F / F)} (hσ : σ ∈ inertiaIn F w) {γ : Ω F}
+    (hγ0 : γ ≠ 0) (hfix : σ (γ ^ N) = γ ^ N) (hu : w.valuation (γ ^ N) = 1) : σ γ = γ := by
+  have hv : w.valuation γ = 1 :=
+    (pow_eq_one_iff_of_nonneg zero_le hN0.ne').mp (by rw [← map_pow]; exact hu)
+  have hγw : γ ∈ w := (w.valuation_le_one_iff _).mp hv.le
+  have hsub := (mem_inertiaIn_iff.mp hσ).2 γ hγw
+  have hq : (σ γ / γ) ^ N = 1 := by
+    rw [div_pow, ← map_pow, hfix, div_self (pow_ne_zero _ hγ0)]
+  have hq1 : σ γ / γ - 1 ∈ w.nonunits := by
+    rw [w.mem_nonunits_iff, div_sub_one hγ0, map_div₀, hv, div_one]
+    exact w.mem_nonunits_iff.mp hsub
+  exact (div_eq_one_iff_eq hγ0).mp (CyclicNorm.eq_one_of_pow_eq_one w hN hq hq1)
+
+omit [FiniteDimensional ℚ_[p] k] in
+/-- The kernel of specialization fixes the roots of unity of order prime to `p`. -/
+theorem apply_eq_of_mem_specializationKernel (E : IntermediateField F (Ω F)) {ℓ : ℕ}
+    [Fact ℓ.Prime] (hℓ : ℓ ≠ p) {n : ℕ} {z : Ω F} (hz : z ^ ℓ ^ n = 1) {σ : Gal(Ω F / F)}
+    (hσ : σ ∈ specializationKernel p k E) : σ z = z := by
+  have hpos : 0 < ℓ ^ n := pow_pos (Fact.out : ℓ.Prime).pos n
+  have : NeZero (ℓ ^ n) := ⟨hpos.ne'⟩
+  let S := MulAction.stabilizer Gal(Ω F / F) z
+  have hc : IsClosed (S : Set Gal(Ω F / F)) := (isLocallyConstant_apply z).isClosed_fiber z
+  have hle : specializationKernel p k E ≤ S := by
+    refine Subgroup.topologicalClosure_minimal _ ((Subgroup.closure_le _).mpr ?_) hc
+    rintro τ (⟨-, W, hW, hτ⟩ | hτ)
+    · have hzW : z ∈ W := (W.valuation_le_one_iff _).mp
+        (CyclicNorm.valuation_eq_one_of_pow_eq_one W hpos hz).le
+      exact CyclicNorm.smul_eq_of_sub_mem W hpos (hW.valuation_pow_prime hℓ n) hz τ
+        ((mem_inertiaIn_iff.mp hτ).2 z hzW)
+    · exact (mem_ker_res_iff k F τ).mp (inertiaKernel_le_ker_res hτ) z
+        (mem_algebraicClosure_iff.mp (KummerCharacters.mem_Kbar_of_pow_eq_one (K := k) hz))
+  exact MulAction.mem_stabilizer_iff.mp (hle hσ)
+
+/-- **Inertia of `k` moves a root of `p` of `ℓ`-power order** (J.-P. Serre, *Local Fields*,
+Chapter IV, §2, Proposition 7 and its corollaries). Write `p = ϖ ^ e u` with `ϖ` a uniformizer of
+`k`, `u` a unit and `e ≠ 0`, and take `ℓ ^ n ∤ e`. At level `ℓ ^ n` the Kummer character of `ϖ` on
+inertia is onto (`TauCeti.inertiaKummerCharacter_surjective`) and that of `u` is trivial, so that
+of `p` is not. Inertia is transported along `k̄ ≃ AlgebraicClosure k`
+(`mem_inertiaSubgroup_of_forall_pow_eq_one`). -/
+theorem exists_baseInertia_apply_root_ne {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W)
+    {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) :
+    ∃ (n : ℕ) (g : GK k F) (π : Kbar k F), g ∈ baseInertia k W ∧ π ^ ℓ ^ n = (p : Kbar k F) ∧
+      g π ≠ π := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have := TauCeti.finiteExtension_valuativeExtension ℚ_[p] k
+  have hchar := ringChar_residueField_of_padic p k
+  have hp0 : (p : k) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  let R := W.comap (algebraMap (Kbar k F) (Ω F))
+  have hpR : (p : Kbar k F)⁻¹ ∉ R := by
+    change algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∉ W
+    simpa only [map_inv₀, map_natCast] using hW.2
+  have hR := algebraMap_mem_iff_valuation_le_one p k R hW.1 hpR
+  obtain ⟨ϖ, hϖ⟩ := TauCeti.exists_isUniformizer (K := k)
+  let pk : kˣ := Units.mk0 (p : k) hp0
+  obtain ⟨⟨e, u⟩, he, -⟩ :=
+    TauCeti.existsUnique_eq_zpow_mul ((TauCeti.isUniformizer_def ϖ).mp hϖ) pk
+  have he0 : e ≠ 0 := by
+    rintro rfl
+    have hu := (TauCeti.mem_unitFiltration_zero (u : kˣ)).mp u.2
+    have h1 : (p : k) = ((u : kˣ) : k) := by simpa [pk] using congrArg Units.val he
+    refine hpR ?_
+    have h2 := (hR (p : k)⁻¹).mpr (by rw [map_inv₀, h1, hu, inv_one])
+    simpa only [map_inv₀, map_natCast] using h2
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ¬ ((ℓ ^ n : ℕ) : ℤ) ∣ e := by
+    refine ⟨e.natAbs, fun h => ?_⟩
+    have h1 := Nat.le_of_dvd (Int.natAbs_pos.mpr he0) (Int.natCast_dvd.mp h)
+    exact absurd h1 (not_le.mpr (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt))
+  have hm : (ℓ ^ n).Coprime (ringChar 𝓀[k]) := by
+    rw [hchar]
+    exact Nat.Coprime.pow_left n ((Nat.coprime_primes Fact.out Fact.out).mpr hℓ)
+  have : NeZero (ℓ ^ n) := ⟨pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero⟩
+  have : CharZero (AlgebraicClosure k) :=
+    charZero_of_injective_algebraMap (algebraMap k (AlgebraicClosure k)).injective
+  have : NeZero ((ℓ ^ n : ℕ) : AlgebraicClosure k) :=
+    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero)⟩
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (AlgebraicClosure k) (ℓ ^ n)
+  let zr := hz.toRootsOfUnity
+  have hzr : IsPrimitiveRoot zr (ℓ ^ n) :=
+    IsPrimitiveRoot.coe_submonoidClass_iff.mp (IsPrimitiveRoot.coe_units_iff.mp (by simpa [zr]))
+  obtain ⟨⟨σ₀, hσ⟩, hσz⟩ := TauCeti.inertiaKummerCharacter_surjective hϖ (ℓ ^ n) hm zr
+  let σ : Gal(AlgebraicClosure k / k) := σ₀
+  let ψ : kˣ →* rootsOfUnity (ℓ ^ n) (AlgebraicClosure k) :=
+    MonoidHom.mk' (fun a => TauCeti.inertiaKummerCharacter k (ℓ ^ n) hm a ⟨σ, hσ⟩) fun a b => by
+      simp only [TauCeti.inertiaKummerCharacter_mul, MonoidHom.mul_apply]
+  have hψu : ψ (u : kˣ) = 1 := by
+    change TauCeti.inertiaKummerCharacter k (ℓ ^ n) hm (u : kˣ) ⟨σ, hσ⟩ = 1
+    rw [TauCeti.inertiaKummerCharacter_eq_one_of_mem_unitFiltration_zero (ℓ ^ n) hm u.2,
+      MonoidHom.one_apply]
+  have hψ : ψ pk ≠ 1 := by
+    have h1 : ψ ϖ = zr := hσz
+    rw [he, map_mul, map_zpow, hψu, mul_one, h1]
+    show zr ^ e ≠ 1
+    rw [Ne, hzr.zpow_eq_one_iff_dvd]
+    exact_mod_cast hn
+  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k (AlgebraicClosure k) (pk : k))
+    (pow_pos (Fact.out : ℓ.Prime).pos n)
+  have hσβ : σ β ≠ β := fun h => hψ
+    ((TauCeti.inertiaKummerCharacter_apply_eq_one_iff (hm := hm) hσ hβ).mpr h)
+  let φ := IsAlgClosure.equiv k (Kbar k F) (AlgebraicClosure k)
+  let g : GK k F := AlgEquiv.autCongr φ.symm σ
+  have hg (y : Kbar k F) : g y = φ.symm (σ (φ y)) := rfl
+  refine ⟨n, g, φ.symm β, ?_, ?_, ?_⟩
+  · refine mem_inertiaSubgroup_of_forall_pow_eq_one R hR g fun ζ m hm' hζ => ?_
+    rw [hg, TauCeti.apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one hσ hm'
+      (by rw [← map_pow, hζ, map_one]), AlgEquiv.symm_apply_apply]
+  · rw [← map_pow, hβ, AlgEquiv.commutes]
+    simp [pk]
+  · rw [hg, AlgEquiv.apply_symm_apply]
+    exact fun h => hσβ (φ.symm.injective h)
+
+/-- **The Kummer character of a compatible family** (Pop–Stix, arXiv:1111.1354v1, §2.2, diagram
+(2.2), and §3.1, pp. 6 and 8: the residue of a Kummer class along a component is its restriction
+to the inertia group composed with the tame character). Let `M ⊆ Ω` be the fixed field of the
+kernel of specialization `N` of `E`, and `ℓ ≠ p` a prime. Let `x m ∈ M`, `m : ℕ`, be nonzero,
+with `x (m + 1) ∈ x m · (M^×)^(ℓ^m)`, and such that at every place of `Ω` over a place of `F` the
+element `x m` is a unit times an `ℓ^m`-th power of `M`. Then the Kummer characters of the `x m`
+form a continuous character `φ` of `N` with values in `ℚ_ℓ`, trivial on `inertiaKernel k F`. Let
+`θ` be the Kummer character of `p` on the inertia group of `k`, for the same identification of
+`ℤ_ℓ(1)` with `ℤ_ℓ`; it is continuous and not zero. If at a valuation ring `W'` over `ℤ_p` every
+`x m` is `p^a` times a unit times an `ℓ^m`-th power of `M`, then `φ = a · θ ∘ res` on the inertia
+group of `W'` in `N`.
+
+The group `N` fixes the roots of unity of `ℓ`-power order. It is topologically generated by
+`inertiaKernel k F`, which fixes `k̄`, and by elements of the inertia groups of valuation rings
+over `ℤ_p`, at which these roots of unity are units with distinct residues
+(`CyclicNorm.smul_eq_of_sub_mem`). So for `α^(ℓ^m) = x m` the value `n α / α` is a homomorphism
+on `N`: `KummerFixing.kummerChar` for the field `M`, whose fixing subgroup is `N` as `N` is
+closed. It does not depend on the choice of `α`, and it is locally constant in `n`
+(`KummerFixing.isOpen_ker_kummerChar`). The hypothesis on `x (m + 1)` makes these values
+compatible, which defines `φ` once compatible roots of unity identify `ℤ_ℓ(1)` with `ℤ_ℓ`. An
+element of the inertia group of a valuation ring that fixes a unit also fixes its `ℓ^m`-th roots,
+since `ℓ` is prime to the residue characteristic. Hence `φ` vanishes on the inertia groups over
+the places of `F` (`KummerCharacters.inertia_apply_root`), so on the closed normal subgroup that
+they generate (`KummerCharacters.fixes_of_inertiaSet`). At `W'`, write `x m · y^(ℓ^m) = p^a u`
+with `u` a unit; as `n` fixes `y`, `u`, the roots of unity and the `ℓ^m`-th roots of `u`, we get
+`n α / α = (n π / π)^a` for `π^(ℓ^m) = p`. Finally `θ ≠ 0`: if the inertia group of `k` fixed an
+`ℓ^m`-th root of `p` with `ℓ^m` greater than the ramification index of `k` over `ℚ_p`, this root
+would lie in the maximal unramified extension of `k`, whose value group is that of `k`
+(alternatively, `TauCeti.inertiaKummerCharacter_surjective`). Kummer theory: S. Lang, *Algebra*,
+Chapter VI, §8; the local facts: J.-P. Serre, *Local Fields*, Chapter IV. This needs further
+decomposition: the `ℓ`-adic character of a compatible family and its vanishing on
+`inertiaKernel k F`, the computation at `W'`, and `θ`. -/
+theorem exists_kummerCharacter_of_compatible (E : IntermediateField F (Ω F))
+    {W : ValuationSubring (Ω F)} (hW : LiesOverPadic p k W) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p)
+    (x : ℕ → Ω F) (hx0 : ∀ m, x m ≠ 0)
+    (hxN : ∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E))
+    (hcompat : ∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+      y ≠ 0 ∧ x (m + 1) = x m * y ^ ℓ ^ m)
+    (hplace : ∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+      ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1) :
+    ∃ (θ : baseInertia k W →* Multiplicative ℚ_[ℓ])
+      (φ : specializationKernel p k E →* Multiplicative ℚ_[ℓ]),
+      Continuous (fun g => (θ g).toAdd) ∧ (∃ g, (θ g).toAdd ≠ 0) ∧
+      Continuous (fun n => (φ n).toAdd) ∧
+      (∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaKernel k F →
+        (φ n).toAdd = 0) ∧
+      ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' → ∀ a : ℕ,
+        (∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / (p : Ω F) ^ a) = 1) →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' →
+          ∀ h : res k F n ∈ baseInertia k W, (φ n).toAdd = a * (θ ⟨res k F n, h⟩).toAdd := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap k (Ω F)).injective
+  have hne (n : ℕ) : ℓ ^ n ≠ 0 := pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero
+  have hpos (n : ℕ) : 0 < ℓ ^ n := Nat.pos_of_ne_zero (hne n)
+  set N := specializationKernel p k E with hNdef
+  set M := IntermediateField.fixedField N
+  have hNM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) : σ ∈ M.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun y hy =>
+      (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hfixM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) {y : Ω F} (hy : y ∈ M) : σ y = y :=
+    (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hμ (n : ℕ) : ∀ z : Ω F, z ^ ℓ ^ n = 1 → z ∈ M := fun z hz =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ =>
+      apply_eq_of_mem_specializationKernel E hℓ hz hσ
+  obtain ⟨ζ, hζ, hζc⟩ := LadicKummer.exists_compatible_roots (L := Ω F) (ℓ := ℓ)
+    (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero)
+  -- the character `φ`
+  let α (n : ℕ) : Ω F := KummerFixing.root (hne n) (x n)
+  have hαpow (n : ℕ) : α n ^ ℓ ^ n = x n := KummerFixing.root_pow (hne n) (x n)
+  have hα0 (n : ℕ) : α n ≠ 0 := KummerFixing.root_ne_zero (hne n) (hx0 n)
+  let r (n : ℕ) (σ : N) : Ω F := (σ : Gal(Ω F / F)) (α n) / α n
+  have hrmul (n : ℕ) (σ τ : N) : r n (σ * τ) = r n σ * r n τ :=
+    KummerFixing.mul_apply_div (hμ n) (hNM σ.2) (hNM τ.2) (hα0 n)
+      (by rw [hαpow]; exact hxN n)
+  have hrpow (n : ℕ) (σ : N) : r n σ ^ ℓ ^ n = 1 :=
+    KummerFixing.div_pow_eq_one (hNM σ.2) (hα0 n) (by rw [hαpow]; exact hxN n)
+  have hrc (n : ℕ) (σ : N) : r (n + 1) σ ^ ℓ = r n σ := by
+    obtain ⟨y, hyM, hy0, hy⟩ := hcompat n
+    have hβ : (α (n + 1) ^ ℓ / y) ^ ℓ ^ n = α n ^ ℓ ^ n := by
+      rw [div_pow, ← pow_mul, ← pow_succ', hαpow, hαpow, hy, mul_div_cancel_right₀ _
+        (pow_ne_zero _ hy0)]
+    have h := KummerFixing.apply_div_eq_of_pow_eq (hμ n) (hne n) (hNM σ.2) (hα0 n) hβ
+    have hσy := hfixM σ.2 hyM
+    change ((σ : Gal(Ω F / F)) (α (n + 1)) / α (n + 1)) ^ ℓ =
+      (σ : Gal(Ω F / F)) (α n) / α n
+    rw [← h, map_div₀, map_pow, hσy, div_pow]
+    have := hα0 (n + 1)
+    field_simp
+  obtain ⟨φℤ, hφℤ⟩ := LadicKummer.exists_padicHom hζ hζc r hrmul hrpow hrc
+  -- the character `θ`
+  have hpK : ((p : Kbar k F)⁻¹) ∉ W.comap (algebraMap (Kbar k F) (Ω F)) := by
+    change algebraMap (Kbar k F) (Ω F) (p : Kbar k F)⁻¹ ∉ W
+    simpa only [map_inv₀, map_natCast] using hW.2
+  have hμK (n : ℕ) {g : GK k F} (hg : g ∈ baseInertia k W) {z : Kbar k F}
+      (hz : z ^ ℓ ^ n = 1) : g z = z := by
+    let R := W.comap (algebraMap (Kbar k F) (Ω F))
+    have hzR : z ∈ R := (R.valuation_le_one_iff _).mp
+      (CyclicNorm.valuation_eq_one_of_pow_eq_one R (hpos n) hz).le
+    have hR : R.valuation ((ℓ ^ n : ℕ) : Kbar k F) = 1 :=
+      CyclicNorm.valuation_natCast_eq_one R (R.mem_nonunits_iff_or.mpr (Or.inr hpK)) fun h =>
+        hℓ ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).mp
+          ((Fact.out : p.Prime).dvd_of_dvd_pow h)).symm
+    exact CyclicNorm.smul_eq_of_sub_mem R (hpos n) hR hz g ((mem_inertiaIn_iff.mp hg).2 z hzR)
+  let LK := IntermediateField.fixedField (baseInertia k W)
+  have hIL {g : GK k F} (hg : g ∈ baseInertia k W) : g ∈ LK.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun y hy =>
+      (IntermediateField.mem_fixedField_iff _ _).mp hy g hg
+  have hμL (n : ℕ) : ∀ z : Kbar k F, z ^ ℓ ^ n = 1 → z ∈ LK := fun z hz =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun g hg => hμK n hg hz
+  have hpL : ((p : Kbar k F)) ∈ LK := natCast_mem _ p
+  have hπmem (n : ℕ) : KummerFixing.root (hne n) (p : Ω F) ∈ Kbar k F := by
+    refine mem_algebraicClosure_iff.mpr ⟨Polynomial.X ^ ℓ ^ n - Polynomial.C (p : k),
+      Polynomial.X_pow_sub_C_ne_zero (hpos n) _, ?_⟩
+    simp [KummerFixing.root_pow]
+  let π (n : ℕ) : Kbar k F := ⟨KummerFixing.root (hne n) (p : Ω F), hπmem n⟩
+  have hπpow (n : ℕ) : π n ^ ℓ ^ n = (p : Kbar k F) :=
+    Subtype.ext (by simpa using KummerFixing.root_pow (hne n) (p : Ω F))
+  have hπ0 (n : ℕ) : π n ≠ 0 := fun h => by
+    have := hπpow n
+    rw [h, zero_pow (hne n)] at this
+    exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) this.symm
+  let r' (n : ℕ) (g : baseInertia k W) : Ω F := (((g : GK k F) (π n) / π n : Kbar k F) : Ω F)
+  have hr'mul (n : ℕ) (g h : baseInertia k W) : r' n (g * h) = r' n g * r' n h := by
+    change (((g * h : GK k F) (π n) / π n : Kbar k F) : Ω F) = _
+    rw [KummerFixing.mul_apply_div (hμL n) (hIL g.2) (hIL h.2) (hπ0 n)
+      (by rw [hπpow]; exact hpL)]
+    rfl
+  have hr'pow (n : ℕ) (g : baseInertia k W) : r' n g ^ ℓ ^ n = 1 := by
+    change ((((g : GK k F) (π n) / π n) ^ ℓ ^ n : Kbar k F) : Ω F) = 1
+    rw [KummerFixing.div_pow_eq_one (hIL g.2) (hπ0 n) (by rw [hπpow]; exact hpL)]
+    rfl
+  have hr'c (n : ℕ) (g : baseInertia k W) : r' (n + 1) g ^ ℓ = r' n g := by
+    have hβ : (π (n + 1) ^ ℓ) ^ ℓ ^ n = π n ^ ℓ ^ n := by
+      rw [← pow_mul, ← pow_succ', hπpow, hπpow]
+    have h := KummerFixing.apply_div_eq_of_pow_eq (hμL n) (hne n) (hIL g.2) (hπ0 n) hβ
+    change ((((g : GK k F) (π (n + 1)) / π (n + 1)) ^ ℓ : Kbar k F) : Ω F) = _
+    rw [div_pow, ← map_pow, h]
+  obtain ⟨θℤ, hθℤ⟩ := LadicKummer.exists_padicHom hζ hζc r' hr'mul hr'pow hr'c
+  let ι : Multiplicative ℤ_[ℓ] →* Multiplicative ℚ_[ℓ] :=
+    AddMonoidHom.toMultiplicative PadicInt.Coe.ringHom.toAddMonoidHom
+  refine ⟨ι.comp θℤ, ι.comp φℤ, ?_, ?_, ?_, ?_, ?_⟩
+  · refine continuous_subtype_val.comp (LadicKummer.continuous_of_isLocallyConstant _ fun n =>
+      LadicKummer.isLocallyConstant_toZModPow hζ _ (r' n) (hθℤ n) ?_)
+    have h1 := ((ValuationConjugate.isLocallyConstant_apply (K := k) (π n)).comp_continuous
+      (continuous_subtype_val (p := fun g => g ∈ baseInertia k W)))
+    exact h1.comp fun z => ((z / π n : Kbar k F) : Ω F)
+  · obtain ⟨n, g, π', hg, hπ', hgπ⟩ := exists_baseInertia_apply_root_ne hW hℓ
+    refine ⟨⟨g, hg⟩, fun h0 => hgπ ?_⟩
+    have h0' : (θℤ ⟨g, hg⟩).toAdd = 0 := Subtype.ext h0
+    have h := hθℤ n ⟨g, hg⟩
+    rw [h0', map_zero, ZMod.val_zero, pow_zero] at h
+    have hπ'0 : π' ≠ 0 := fun h => by
+      rw [h, zero_pow (hne n)] at hπ'
+      exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hπ'.symm
+    have h2 := KummerFixing.apply_div_eq_of_pow_eq (hμL n) (hne n) (hIL hg) (hπ0 n)
+      (hπ'.trans (hπpow n).symm)
+    have h3 : (g (π n) / π n : Kbar k F) = 1 := Subtype.ext h.symm
+    rw [h3] at h2
+    exact (div_eq_one_iff_eq hπ'0).mp h2
+  · refine continuous_subtype_val.comp (LadicKummer.continuous_of_isLocallyConstant _ fun n =>
+      LadicKummer.isLocallyConstant_toZModPow hζ _ (r n) (hφℤ n) ?_)
+    exact ((isLocallyConstant_apply (α n)).comp_continuous continuous_subtype_val).comp
+      fun z => z / α n
+  · intro σ hσ
+    have hfix (n : ℕ) : (σ : Gal(Ω F / F)) (α n) = α n := by
+      refine KummerCharacters.fixes_of_inertiaSet (K := k) (fun τ hτ => ?_) _ hσ
+      obtain ⟨V, P, hVP, τ', hτ', rfl⟩ := hτ
+      have hτN : (τ' : Gal(Ω F / F)) ∈ N := inertiaKernel_le_specializationKernel p E
+        (Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure ⟨V, P, hVP, τ', hτ', rfl⟩))
+      obtain ⟨y, hyM, hy0, hval⟩ := hplace n V P hVP
+      have hγ : (τ' : Gal(Ω F / F)) (α n * y) = α n * y := by
+        refine apply_eq_of_valuation_pow_eq_one (σ := (τ' : Gal(Ω F / F))) (hpos n)
+          (valuation_natCast_of_liesOver hVP (hne n)) ⟨τ', hτ', rfl⟩
+          (mul_ne_zero (hα0 n) hy0) ?_ (by rwa [mul_pow, hαpow])
+        rw [mul_pow, hαpow, map_mul, map_pow, hfixM hτN (hxN n), hfixM hτN hyM]
+      rw [map_mul, hfixM hτN hyM] at hγ
+      exact mul_right_cancel₀ hy0 hγ
+    have h0 : (φℤ σ).toAdd = 0 := by
+      refine PadicInt.ext_of_toZModPow.mp fun n => ?_
+      rw [map_zero]
+      refine LadicKummer.toZModPow_eq_zero hζ ?_
+      rw [hφℤ n σ]
+      change (σ : Gal(Ω F / F)) (α n) / α n = 1
+      rw [hfix, div_self (hα0 n)]
+    change ((φℤ σ).toAdd : ℚ_[ℓ]) = 0
+    rw [h0, PadicInt.coe_zero]
+  · intro W' hW' a ha σ hσ h
+    have hlev (n : ℕ) : r n σ = r' n ⟨res k F σ, h⟩ ^ a := by
+      obtain ⟨y, hyM, hy0, hval⟩ := ha n
+      have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+      have hπΩ : ((π n : Kbar k F) : Ω F) ≠ 0 := fun h0 => hπ0 n (Subtype.ext h0)
+      have hπΩpow : ((π n : Kbar k F) : Ω F) ^ ℓ ^ n = p := by
+        rw [← IntermediateField.coe_pow, hπpow]; rfl
+      have hγ : (σ : Gal(Ω F / F)) (α n * y / (π n : Ω F) ^ a) = α n * y / (π n : Ω F) ^ a := by
+        refine apply_eq_of_valuation_pow_eq_one (hpos n) (hW'.valuation_pow_prime hℓ n) hσ
+          (div_ne_zero (mul_ne_zero (hα0 n) hy0) (pow_ne_zero _ hπΩ)) ?_ ?_
+        · rw [div_pow, mul_pow, hαpow, ← pow_mul, mul_comm a, pow_mul, hπΩpow, map_div₀,
+            map_mul, map_pow, map_pow, map_natCast, hfixM σ.2 (hxN n), hfixM σ.2 hyM]
+        · rwa [div_pow, mul_pow, hαpow, ← pow_mul, mul_comm a, pow_mul, hπΩpow]
+      have hres : ((res k F σ (π n) : Kbar k F) : Ω F) = (σ : Gal(Ω F / F)) (π n) :=
+        res_apply_coe k F σ (π n)
+      change (σ : Gal(Ω F / F)) (α n) / α n =
+        (((res k F σ (π n) / π n : Kbar k F) : Ω F)) ^ a
+      rw [IntermediateField.coe_div, hres]
+      rw [map_div₀, map_mul, map_pow, hfixM σ.2 hyM] at hγ
+      have hσπ : (σ : Gal(Ω F / F)) (π n) ≠ 0 := (map_ne_zero _).mpr hπΩ
+      have := hα0 n
+      field_simp at hγ
+      rw [div_pow, div_eq_div_iff (hα0 n) (pow_ne_zero _ hπΩ)]
+      exact hγ
+    have hz : (φℤ σ).toAdd = a * (θℤ ⟨res k F σ, h⟩).toAdd := by
+      refine PadicInt.ext_of_toZModPow.mp fun n => LadicKummer.pow_val_inj hζ ?_
+      rw [map_mul, map_natCast, mul_comm, LadicKummer.pow_val_mul_natCast hζ, hφℤ, hθℤ, hlev]
+    change ((φℤ σ).toAdd : ℚ_[ℓ]) = a * ((θℤ ⟨res k F σ, h⟩).toAdd : ℚ_[ℓ])
+    rw [hz, PadicInt.coe_mul, PadicInt.coe_natCast]
+
 variable (hF : IsCurveFunctionField k F) {E : IntermediateField F (Ω F)} [FiniteDimensional F E]
   (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {W : ValuationSubring (Ω F)}
   (hW : LiesOverPadic p k W)
   (𝒳 : SturdyModel (algebraicClosure k E) E (constantRing k E W)) {ℓ : ℕ} [Fact ℓ.Prime]
   (hℓ : ℓ ≠ p)
 include hF het hW hℓ
+
+omit hF het hW hℓ in
+/-- An element of `Ω` fixed by the inertia group of `W` over `K` is a unit of `W` times an element
+of `K`, when `W ∩ K` is a discrete valuation ring: it lies in the inertia field, whose valuation
+ring has a uniformizer of `W ∩ K` as uniformizer
+(`InertiaFieldUnramified.exists_mem_mul_zpow_of_mem_inertiaField`). -/
+theorem exists_valuation_mul_algebraMap_eq_one {K L : Type} [Field K] [CharZero K] [Field L]
+    [Algebra K L] [IsAlgClosure K L] (W : ValuationSubring L)
+    [IsDiscreteValuationRing (W.comap (algebraMap K L))] {α : L} (hα0 : α ≠ 0)
+    (hα : ∀ σ ∈ inertiaIn K W, σ α = α) :
+    ∃ t : K, t ≠ 0 ∧ W.valuation (α * algebraMap K L t) = 1 := by
+  have : Algebra.IsAlgebraic K L := IsAlgClosure.isAlgebraic
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (W.comap (algebraMap K L))
+  have hx : α ∈ IntermediateField.fixedField
+      ((W.inertiaSubgroup K).map (W.decompositionSubgroup K).subtype) ⊓ separableClosure K L :=
+    ⟨(IntermediateField.mem_fixedField_iff _ _).mpr hα,
+      mem_separableClosure_iff.mpr (Algebra.IsSeparable.isSeparable K α)⟩
+  obtain ⟨n, u, hu, hu', hαu⟩ :=
+    InertiaFieldUnramified.exists_mem_mul_zpow_of_mem_inertiaField W hπ hx hα0
+  have hπ0 : (π : K) ≠ 0 := fun h => hπ.ne_zero (Subtype.ext h)
+  have hπ0' : algebraMap K L π ≠ 0 := (map_ne_zero _).mpr hπ0
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    rw [zero_mul] at hαu
+    exact hα0 hαu
+  refine ⟨(π : K) ^ (-n), zpow_ne_zero _ hπ0, ?_⟩
+  rw [hαu, map_zpow₀, mul_assoc, ← zpow_add₀ hπ0', add_neg_cancel, zpow_zero, mul_one]
+  have h1 := (W.valuation_le_one_iff _).mpr hu
+  have h2 := (W.valuation_le_one_iff _).mpr hu'
+  rw [map_inv₀, inv_le_one₀ (zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hu0))] at h2
+  exact le_antisymm h1 h2
+
+omit hF het hW hℓ in
+/-- The valuation ring that a valuation ring of `Ω` over a place `P` of `F/k` induces on `F` is a
+discrete valuation ring: it is the valuation ring of `P`. -/
+theorem isDiscreteValuationRing_comap_of_liesOver [CharZero k] (hF : IsCurveFunctionField k F)
+    {V : ValuationSubring (Ω F)} {P : Place k F} (hV : LiesOver k F V P) :
+    IsDiscreteValuationRing (V.comap (algebraMap F (Ω F))) := by
+  have : WeilCurves.FunctionField.IsFunctionField k F := hF.isFunctionField
+  have h : V.comap (algebraMap F (Ω F)) = P.valuationSubring := by
+    ext x
+    exact hV x
+  rw [h]
+  exact WeilCurves.FunctionField.Place.isDiscreteValuationRing P.toWC
+
+omit hF het hW hℓ in
+/-- An element of the inertia group over `E` is an element of the inertia group over `F` that
+fixes `E`. -/
+theorem restrictScalars_mem_inertiaIn {E : IntermediateField F (Ω F)} {W : ValuationSubring (Ω F)}
+    {τ : Ω F ≃ₐ[E] Ω F} (hτ : τ ∈ inertiaIn E W) :
+    τ.restrictScalars F ∈ inertiaIn F W ∧ τ.restrictScalars F ∈ E.fixingSubgroup :=
+  ⟨mem_inertiaIn_iff.mpr (mem_inertiaIn_iff (K := E).mp hτ),
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx => τ.commutes ⟨x, hx⟩⟩
+
+omit [FiniteDimensional ℚ_[p] k] hF het hW hℓ in
+/-- The kernel of specialization fixes `E`, when `inertiaKernel` does. -/
+theorem mem_fixedField_specializationKernel {E : IntermediateField F (Ω F)}
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {z : Ω F} (hz : z ∈ E) :
+    z ∈ IntermediateField.fixedField (specializationKernel p k E) := by
+  refine (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ => ?_
+  let S := MulAction.stabilizer Gal(Ω F / F) z
+  have hc : IsClosed (S : Set Gal(Ω F / F)) := (isLocallyConstant_apply z).isClosed_fiber z
+  have hle : specializationKernel p k E ≤ S := by
+    refine Subgroup.topologicalClosure_minimal _ ((Subgroup.closure_le _).mpr ?_) hc
+    rintro τ (⟨hτE, -⟩ | hτ)
+    · exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hτE z hz
+    · exact (IntermediateField.mem_fixedField_iff _ _).mp (het hz) τ hτ
+  exact MulAction.mem_stabilizer_iff.mp (hle hσ)
+
+omit [FiniteDimensional ℚ_[p] k] hF het hW hℓ in
+/-- **Kummer elements from compatible characters** (Hilbert 90). Let `N` be the kernel of
+specialization of `E`, `M` its fixed field, and `χ m` compatible characters of `N` with open kernels
+and values in the `ℓ ^ m`-th roots of unity, trivial on the inertia groups over the places of `F`,
+equal to the `c`-th power of the Kummer character of `p` on the inertia groups of the valuation
+rings over `v`, and trivial on those over the other valuations in `C`. Then the `χ m` are the Kummer
+characters of elements `x m` of `M` with the conclusion of `exists_compatible_family_of_component`.
+
+By Hilbert 90 (`KummerFixing.exists_kummerChar_eq`), `χ m` is the Kummer character of some
+`x m ∈ M`. The compatibility of the `χ m` says that `x (m + 1) / x m` has trivial Kummer character
+at level `ℓ ^ m`, so it is an `ℓ ^ m`-th power in `M` (`KummerFixing.kummerChar_eq_one_iff`). At a
+valuation ring `W'` of `Ω`, the hypothesis on `χ m` says that an `ℓ ^ m`-th root of `x m` (divided
+by a root of `p ^ c` over `v`) is fixed by the inertia group of `W'` over `E`, or over `F` at the
+places of `F`, which lies in `N`. So it lies in the inertia field, and it is a unit times an
+element of `E` (`exists_valuation_mul_algebraMap_eq_one`). -/
+theorem exists_compatible_family_of_characters (hF : IsCurveFunctionField k F)
+    {E : IntermediateField F (Ω F)}
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {ℓ : ℕ} [Fact ℓ.Prime]
+    (hℓ : ℓ ≠ p) (C : Finset (ValuationSubring E)) (hC : ∀ w ∈ C, IsDiscreteValuationRing w)
+    {v : ValuationSubring E} (hv : v ∈ C) (c : ℕ)
+    (χ : ℕ → specializationKernel p k E →* (Ω F)ˣ)
+    (hopen : ∀ m, IsOpen ((χ m).ker : Set (specializationKernel p k E)))
+    (hpow : ∀ m n, χ m n ^ ℓ ^ m = 1) (hcompat : ∀ m n, χ (m + 1) n ^ ℓ = χ m n)
+    (hplace : ∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+      ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F V → χ m n = 1)
+    (hχv : ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+      W'.comap (algebraMap E (Ω F)) = v → ∀ β : Ω F, β ^ ℓ ^ m = p →
+      ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' →
+        (χ m n : Ω F) = ((n : Gal(Ω F / F)) β / β) ^ c)
+    (hχo : ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+      W'.comap (algebraMap E (Ω F)) ∈ C → W'.comap (algebraMap E (Ω F)) ≠ v →
+      ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' → χ m n = 1) :
+    ∃ x : ℕ → Ω F, (∀ m, x m ≠ 0) ∧
+      (∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E)) ∧
+      (∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ x (m + 1) = x m * y ^ ℓ ^ m) ∧
+      (∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1) ∧
+      (∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / (p : Ω F) ^ c) = 1) ∧
+      ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ C → W'.comap (algebraMap E (Ω F)) ≠ v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m) = 1 := by
+  classical
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap F (Ω F)).injective
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap F E).injective
+  have : IsGalois F (Ω F) := {}
+  have : Algebra.IsAlgebraic E (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) E
+  have : IsAlgClosure E (Ω F) := ⟨inferInstance, inferInstance⟩
+  let N := specializationKernel p k E
+  let M := IntermediateField.fixedField N
+  have hNM : M.fixingSubgroup = N :=
+    InfiniteGalois.fixingSubgroup_fixedField ⟨N, isClosed_specializationKernel p E⟩
+  have hm (m : ℕ) : ℓ ^ m ≠ 0 := pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero
+  have hμ (m : ℕ) : ∀ ζ : Ω F, ζ ^ ℓ ^ m = 1 → ζ ∈ M := fun ζ hζ =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ =>
+      apply_eq_of_mem_specializationKernel E hℓ hζ hσ
+  have hEM : ∀ z ∈ E, z ∈ M := fun z hz => mem_fixedField_specializationKernel het hz
+  let e : M.fixingSubgroup ≃* N := MulEquiv.subgroupCongr hNM
+  have he : Continuous e := continuous_induced_rng.mpr continuous_subtype_val
+  let χ' (m : ℕ) : M.fixingSubgroup →* (Ω F)ˣ := (χ m).comp e.toMonoidHom
+  have hχ' (m : ℕ) (σ : M.fixingSubgroup) : χ' m σ = χ m (e σ) := rfl
+  have hex (m : ℕ) : ∃ a : Mˣ, KummerFixing.kummerChar M (hm m) (hμ m) a = χ' m := by
+    refine KummerFixing.exists_kummerChar_eq (χ' m) ?_ fun σ => hpow m (e σ)
+    rw [← MonoidHom.comap_ker]
+    exact (hopen m).preimage he
+  choose a ha using hex
+  set x : ℕ → Ω F := fun m => ((a m : M) : Ω F) with hxdef
+  have hx0 (m : ℕ) : x m ≠ 0 := fun h => (a m).ne_zero (Subtype.ext h)
+  -- the Kummer character of `x m` is `χ m`
+  have hkey (m : ℕ) (n : N) {α : Ω F} (hα : α ^ ℓ ^ m = x m) :
+      (n : Gal(Ω F / F)) α / α = (χ m n : Ω F) := by
+    have h := KummerFixing.coe_kummerChar_apply (hm := hm m) (hμ := hμ m) (a m) (e.symm n) hα
+    rw [ha m, hχ', MulEquiv.apply_symm_apply] at h
+    exact h.symm
+  -- a root of `x m` fixed by the inertia group of `W'` over `E` gives the condition at `W'`
+  have hloc (m : ℕ) (W' : ValuationSubring (Ω F)) (hW' : LiesOverPadic p k W')
+      (hdvr : IsDiscreteValuationRing (W'.comap (algebraMap E (Ω F)))) {γ : Ω F} (hγ0 : γ ≠ 0)
+      (hγ : ∀ n : N, (n : Gal(Ω F / F)) ∈ inertiaIn F W' → (n : Gal(Ω F / F)) γ = γ) :
+      ∃ t ∈ M, t ≠ 0 ∧ W'.valuation (γ * t) = 1 := by
+    obtain ⟨t, ht0, ht⟩ := exists_valuation_mul_algebraMap_eq_one W' hγ0 fun τ hτ => by
+      obtain ⟨hσ, hσE⟩ := restrictScalars_mem_inertiaIn hτ
+      exact hγ ⟨_, mem_specializationKernel p E hW' hσ hσE⟩ hσ
+    exact ⟨(t : Ω F), hEM _ t.2, fun h => ht0 (Subtype.ext h), ht⟩
+  refine ⟨x, hx0, fun m => (a m : M).2, fun m => ?_, fun m V P hV => ?_,
+    fun m W' hW' hWv => ?_, fun m W' hW' hWC hWv => ?_⟩
+  · -- compatibility
+    have h1 : KummerFixing.kummerChar M (hm m) (hμ m) (a (m + 1)) = χ' m := by
+      refine MonoidHom.ext fun σ => Units.ext ?_
+      set α := KummerFixing.root (hm (m + 1)) (x (m + 1))
+      have hα : (α ^ ℓ) ^ ℓ ^ m = ((a (m + 1) : M) : Ω F) := by
+        rw [← pow_mul, ← pow_succ']
+        exact KummerFixing.root_pow (hm (m + 1)) (x (m + 1))
+      rw [KummerFixing.coe_kummerChar_apply (a (m + 1)) σ hα, hχ', ← hcompat m (e σ),
+        Units.val_pow_eq_pow_val, ← hkey (m + 1) (e σ) (KummerFixing.root_pow _ _), map_pow,
+        div_pow]
+      rfl
+    have h2 : KummerFixing.kummerChar M (hm m) (hμ m) (a (m + 1) * (a m)⁻¹) = 1 := by
+      rw [← KummerFixing.kummerHom_apply, map_mul, map_inv, KummerFixing.kummerHom_apply,
+        KummerFixing.kummerHom_apply, h1, ha, mul_inv_cancel]
+    obtain ⟨d, hd⟩ := (KummerFixing.kummerChar_eq_one_iff _).mp h2
+    have had : a (m + 1) = a m * d ^ ℓ ^ m := by
+      rw [hd, mul_comm, inv_mul_cancel_right]
+    refine ⟨((d : M) : Ω F), (d : M).2, fun h => d.ne_zero (Subtype.ext h), ?_⟩
+    simp only [hxdef, had, Units.val_mul, Units.val_pow_eq_pow_val, MulMemClass.coe_mul,
+      SubmonoidClass.coe_pow]
+  · -- places of `F`
+    have hα := KummerFixing.root_pow (hm m) (x m)
+    have hα0 := KummerFixing.root_ne_zero (hm m) (hx0 m)
+    have := isDiscreteValuationRing_comap_of_liesOver hF hV
+    obtain ⟨t, ht0, ht⟩ := exists_valuation_mul_algebraMap_eq_one V hα0 fun σ hσ => by
+      have hσk : σ ∈ inertiaKernel k F := by
+        obtain ⟨τ, hτ, rfl⟩ := hσ
+        exact Subgroup.le_topologicalClosure _
+          (Subgroup.subset_normalClosure ⟨V, P, hV, τ, hτ, rfl⟩)
+      have hσN : σ ∈ N := inertiaKernel_le_specializationKernel p E hσk
+      have h := hkey m ⟨σ, hσN⟩ hα
+      rw [hplace m V P hV ⟨σ, hσN⟩ hσ, Units.val_one] at h
+      exact (div_eq_one_iff_eq hα0).mp h
+    refine ⟨algebraMap F (Ω F) t, M.algebraMap_mem t, (map_ne_zero _).mpr ht0, ?_⟩
+    rw [← hα, ← mul_pow, map_pow, ht, one_pow]
+  · -- valuation rings over `v`
+    have hα := KummerFixing.root_pow (hm m) (x m)
+    have hα0 := KummerFixing.root_ne_zero (hm m) (hx0 m)
+    have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+    have hβ := KummerFixing.root_pow (hm m) (p : Ω F)
+    have hβ0 := KummerFixing.root_ne_zero (hm m) hp0
+    set α := KummerFixing.root (hm m) (x m)
+    set β := KummerFixing.root (hm m) (p : Ω F)
+    have hdvr : IsDiscreteValuationRing (W'.comap (algebraMap E (Ω F))) := by
+      rw [hWv]
+      exact hC v hv
+    obtain ⟨y, hyM, hy0, hy⟩ := hloc m W' hW' hdvr (div_ne_zero hα0 (pow_ne_zero c hβ0))
+      fun n hn => by
+        have h := hkey m n hα
+        rw [hχv m W' hW' hWv β hβ n hn, div_eq_iff hα0] at h
+        have hnβ : (n : Gal(Ω F / F)) β ≠ 0 := (map_ne_zero _).mpr hβ0
+        rw [map_div₀, map_pow, h, div_pow]
+        field_simp
+    refine ⟨y, hyM, hy0, ?_⟩
+    have hβc : (β ^ c) ^ ℓ ^ m = (p : Ω F) ^ c := by
+      rw [← pow_mul, mul_comm, pow_mul, hβ]
+    have : x m * y ^ ℓ ^ m / (p : Ω F) ^ c = (α / β ^ c * y) ^ ℓ ^ m := by
+      rw [mul_pow, div_pow, hβc, hα]
+      ring
+    rw [this, map_pow, hy, one_pow]
+  · -- valuation rings over the other valuations in `C`
+    have hα := KummerFixing.root_pow (hm m) (x m)
+    have hα0 := KummerFixing.root_ne_zero (hm m) (hx0 m)
+    obtain ⟨y, hyM, hy0, hy⟩ := hloc m W' hW' (hC _ hWC) hα0 fun n hn => by
+      have h := hkey m n hα
+      rw [hχo m W' hW' hWC hWv n hn, Units.val_one] at h
+      exact (div_eq_one_iff_eq hα0).mp h
+    refine ⟨y, hyM, hy0, ?_⟩
+    rw [← hα, ← mul_pow, map_pow, hy, one_pow]
+
+omit hF het hW hℓ in
+open AlgebraicGeometry IsLocalRing in
+/-- The valuation rings of the components of a sturdy model are discrete valuation rings: their
+residue fields are function fields of one variable over the residue field of `O`
+(`NormalModel.isFunctionField_residueField`), so they contain an element with transcendental
+residue, over which the function field is finite
+(`GaussValuation.isDiscreteValuationRing_of_transcendental_residue`). -/
+theorem SturdyModel.isDiscreteValuationRing_of_mem_comp {K M : Type} [Field K] [Field M]
+    [Algebra K M] {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {v : ValuationSubring M}
+    (hv : v ∈ 𝒳.comp) : IsDiscreteValuationRing v := by
+  have := 𝒳.dvr
+  obtain ⟨ξ, hξ⟩ := (𝒳.mem_comp v).mp hv
+  have hvO := 𝒳.comap_eq hv
+  let := FundamentalInequality.residueAlgebra hvO
+  have hL := 𝒳.model.isFunctionField_residueField 𝒳.η ⟨𝒳.flat, 𝒳.mono⟩ hvO hξ
+  obtain ⟨h₀, hh₀⟩ := hL.exists_transcendental
+  obtain ⟨f, hf⟩ := residue_surjective h₀
+  let : Algebra O M := ((algebraMap K M).comp (algebraMap O K)).toAlgebra
+  have : IsScalarTower O K M := .of_algebraMap_eq' rfl
+  have hF := 𝒳.X.isFunctionField_of_flat_mono 𝒳.η ⟨𝒳.flat, 𝒳.mono⟩
+  have hf' : Transcendental (ResidueField O) (residue v ⟨f, f.2⟩) := by
+    rw [Subtype.coe_eta, hf]
+    exact hh₀
+  have := hF.finiteDimensional_adjoin
+    (GaussValuation.transcendental_of_transcendental_residue hvO f.2 hf')
+  exact GaussValuation.isDiscreteValuationRing_of_transcendental_residue hvO f.2 hf'
+
+omit [FiniteDimensional ℚ_[p] k] hF het hW hℓ in
+/-- **Compatible Kummer characters from local equations** (Pop–Stix, arXiv:1111.1354v1, §2.2,
+diagram (2.2), and §2.5, injectivity on the left of (2.5), pp. 6–7). Let `N` be the kernel of
+specialization of `E`, `M` its fixed field, `c : ℕ`, and `g W' ∈ E` for each valuation ring `W'`
+of `Ω`, equal to `p ^ c` over `v` and to `1` over the other valuations in `C`. Let `x m ∈ M`,
+`m : ℕ`, be nonzero, a unit times an `ℓ ^ m`-th power of `M` at the places of `Ω` over places of
+`F`, and `g W'` times a unit times an `ℓ ^ m`-th power of `M` at every valuation ring `W'` over
+`ℤ_p`. Then the Kummer characters `n ↦ n α / α`, `α ^ ℓ ^ m = x m`, of the `x m` on `N` have the
+properties of `exists_compatible_kummerCharacters_of_component`.
+
+At `W'`, write `x m · y ^ ℓ ^ m = g W' · u`. An element of `N` in the inertia group of `W'` fixes
+`M`, hence `u`, and so the `ℓ ^ m`-th roots of the unit `u` (`apply_eq_of_valuation_pow_eq_one`).
+So on that inertia group the character of `x m` is the Kummer character of `g W'` at level `ℓ ^ m`,
+and that of `x (m + 1)`, raised to the power `ℓ`, is the same. The characters `χ (m + 1) ^ ℓ` and
+`χ m` thus agree on the inertia groups over `E` of the valuation rings over `ℤ_p` and are trivial on
+`inertiaKernel k F` (`KummerCharacters.fixes_of_inertiaSet`); these generate `N`, and the set where
+they agree is an open, hence closed, subgroup, so they are equal. -/
+theorem exists_compatible_kummerCharacters_of_local {E : IntermediateField F (Ω F)}
+    (het : E ≤ IntermediateField.fixedField (inertiaKernel k F)) {ℓ : ℕ} [Fact ℓ.Prime]
+    (hℓ : ℓ ≠ p) (C : Finset (ValuationSubring E)) {v : ValuationSubring E} {c : ℕ}
+    {g : ValuationSubring (Ω F) → Ω F} (hgE : ∀ W', g W' ∈ E)
+    (hgv : ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
+      W'.comap (algebraMap E (Ω F)) = v → g W' = (p : Ω F) ^ c)
+    (hgo : ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
+      W'.comap (algebraMap E (Ω F)) ∈ C → W'.comap (algebraMap E (Ω F)) ≠ v → g W' = 1)
+    {x : ℕ → Ω F} (hx0 : ∀ m, x m ≠ 0)
+    (hxN : ∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E))
+    (hplace : ∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+      ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1)
+    (hloc : ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+      ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / g W') = 1) :
+    ∃ χ : ℕ → specializationKernel p k E →* (Ω F)ˣ,
+      (∀ m, IsOpen ((χ m).ker : Set (specializationKernel p k E))) ∧
+      (∀ m n, χ m n ^ ℓ ^ m = 1) ∧ (∀ m n, χ (m + 1) n ^ ℓ = χ m n) ∧
+      (∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F V → χ m n = 1) ∧
+      (∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v → ∀ β : Ω F, β ^ ℓ ^ m = p →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' →
+          (χ m n : Ω F) = ((n : Gal(Ω F / F)) β / β) ^ c) ∧
+      ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ C → W'.comap (algebraMap E (Ω F)) ≠ v →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' → χ m n = 1 := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  set N := specializationKernel p k E with hNdef
+  set M := IntermediateField.fixedField N
+  have hne (m : ℕ) : ℓ ^ m ≠ 0 := pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero
+  have hpos (m : ℕ) : 0 < ℓ ^ m := Nat.pos_of_ne_zero (hne m)
+  have hNM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) : σ ∈ M.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun y hy =>
+      (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hfixM {σ : Gal(Ω F / F)} (hσ : σ ∈ N) {y : Ω F} (hy : y ∈ M) : σ y = y :=
+    (IntermediateField.mem_fixedField_iff _ _).mp hy σ hσ
+  have hμ (m : ℕ) : ∀ z : Ω F, z ^ ℓ ^ m = 1 → z ∈ M := fun z hz =>
+    (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ =>
+      apply_eq_of_mem_specializationKernel E hℓ hz hσ
+  have hEM {z : Ω F} (hz : z ∈ E) : z ∈ M := mem_fixedField_specializationKernel het hz
+  let α (m : ℕ) : Ω F := KummerFixing.root (hne m) (x m)
+  have hαpow (m : ℕ) : α m ^ ℓ ^ m = x m := KummerFixing.root_pow (hne m) (x m)
+  have hα0 (m : ℕ) : α m ≠ 0 := KummerFixing.root_ne_zero (hne m) (hx0 m)
+  have hαM (m : ℕ) : α m ^ ℓ ^ m ∈ M := by rw [hαpow]; exact hxN m
+  -- the Kummer character of `x m`
+  let χ (m : ℕ) : N →* (Ω F)ˣ :=
+    { toFun := fun σ => Units.mk0 ((σ : Gal(Ω F / F)) (α m) / α m)
+        (div_ne_zero ((map_ne_zero _).mpr (hα0 m)) (hα0 m))
+      map_one' := Units.ext (by simp [div_self (hα0 m)])
+      map_mul' := fun σ τ => Units.ext
+        (KummerFixing.mul_apply_div (hμ m) (hNM σ.2) (hNM τ.2) (hα0 m) (hαM m)) }
+  have hχ (m : ℕ) (σ : N) : (χ m σ : Ω F) = (σ : Gal(Ω F / F)) (α m) / α m := rfl
+  -- at a valuation ring over `ℤ_p`, the Kummer character of `x m` is that of `g W'`
+  have hχW (m : ℕ) {W' : ValuationSubring (Ω F)} (hW' : LiesOverPadic p k W') (σ : N)
+      (hσ : (σ : Gal(Ω F / F)) ∈ inertiaIn F W') {β : Ω F} (hβ : β ^ ℓ ^ m = g W') :
+      (χ m σ : Ω F) = (σ : Gal(Ω F / F)) β / β := by
+    obtain ⟨y, hyM, hy0, hy⟩ := hloc m W' hW'
+    have hg0 : g W' ≠ 0 := by
+      intro h
+      rw [h, div_zero, map_zero] at hy
+      exact zero_ne_one hy
+    have hβ0 : β ≠ 0 := by
+      rintro rfl
+      rw [zero_pow (hne m)] at hβ
+      exact hg0 hβ.symm
+    have hγ0 : α m * y / β ≠ 0 := div_ne_zero (mul_ne_zero (hα0 m) hy0) hβ0
+    have hγpow : (α m * y / β) ^ ℓ ^ m = x m * y ^ ℓ ^ m / g W' := by
+      rw [div_pow, mul_pow, hαpow, hβ]
+    have hσγ : (σ : Gal(Ω F / F)) (α m * y / β) = α m * y / β := by
+      refine apply_eq_of_valuation_pow_eq_one (hpos m) (hW'.valuation_pow_prime hℓ m) hσ hγ0
+        ?_ (by rw [hγpow]; exact hy)
+      rw [hγpow, map_div₀, map_mul, map_pow, hfixM σ.2 (hxN m), hfixM σ.2 hyM,
+        hfixM σ.2 (hEM (hgE W'))]
+    rw [map_div₀, map_mul, hfixM σ.2 hyM] at hσγ
+    have hσβ : (σ : Gal(Ω F / F)) β ≠ 0 := (map_ne_zero _).mpr hβ0
+    rw [hχ, div_eq_div_iff (hα0 m) hβ0]
+    rw [div_eq_div_iff hσβ hβ0] at hσγ
+    refine mul_right_cancel₀ hy0 ?_
+    linear_combination hσγ
+  -- the Kummer character of `x m` is trivial on `inertiaKernel k F`
+  have hχIK (m : ℕ) (σ : N) (hσ : (σ : Gal(Ω F / F)) ∈ inertiaKernel k F) : χ m σ = 1 := by
+    have hfix : (σ : Gal(Ω F / F)) (α m) = α m := by
+      refine KummerCharacters.fixes_of_inertiaSet (K := k) (fun τ hτ => ?_) _ hσ
+      obtain ⟨V, P, hVP, τ', hτ', rfl⟩ := hτ
+      have hτN : (τ' : Gal(Ω F / F)) ∈ N := inertiaKernel_le_specializationKernel p E
+        (Subgroup.le_topologicalClosure _
+          (Subgroup.subset_normalClosure ⟨V, P, hVP, τ', hτ', rfl⟩))
+      obtain ⟨y, hyM, hy0, hval⟩ := hplace m V P hVP
+      have hγ : (τ' : Gal(Ω F / F)) (α m * y) = α m * y := by
+        refine apply_eq_of_valuation_pow_eq_one (σ := (τ' : Gal(Ω F / F))) (hpos m)
+          (valuation_natCast_of_liesOver hVP (hne m)) ⟨τ', hτ', rfl⟩
+          (mul_ne_zero (hα0 m) hy0) ?_ (by rwa [mul_pow, hαpow])
+        rw [mul_pow, hαpow, map_mul, map_pow, hfixM hτN (hxN m), hfixM hτN hyM]
+      rw [map_mul, hfixM hτN hyM] at hγ
+      exact mul_right_cancel₀ hy0 hγ
+    exact Units.ext (by rw [hχ, hfix, div_self (hα0 m), Units.val_one])
+  have hopen (m : ℕ) : IsOpen ((χ m).ker : Set N) := by
+    let S : Subgroup N := (MulAction.stabilizer Gal(Ω F / F) (α m)).comap N.subtype
+    have hS : IsOpen (S : Set N) :=
+      ((isLocallyConstant_apply (α m)).isOpen_fiber (α m)).preimage continuous_subtype_val
+    refine Subgroup.isOpen_mono (fun σ hσ => ?_) hS
+    have hσ' : (σ : Gal(Ω F / F)) (α m) = α m := MulAction.mem_stabilizer_iff.mp hσ
+    exact (MonoidHom.mem_ker).mpr (Units.ext (by rw [hχ, hσ', div_self (hα0 m), Units.val_one]))
+  refine ⟨χ, hopen, fun m σ => Units.ext ?_, fun m σ => ?_, fun m V P hV n hn => ?_,
+    fun m W' hW' hWv β hβ n hn => ?_, fun m W' hW' hWC hWv n hn => ?_⟩
+  · rw [Units.val_pow_eq_pow_val, hχ, Units.val_one]
+    exact KummerFixing.div_pow_eq_one (hNM σ.2) (hα0 m) (hαM m)
+  · -- compatibility: both sides agree on the generators of `N`
+    let f : N →* (Ω F)ˣ := (powMonoidHom ℓ).comp (χ (m + 1))
+    let H : Subgroup N := f.eqLocus (χ m)
+    have hH : IsClosed (H.map N.subtype : Set Gal(Ω F / F)) := by
+      have hHo : IsOpen (H : Set N) := by
+        refine Subgroup.isOpen_mono (H₁ := (χ (m + 1)).ker ⊓ (χ m).ker) (fun τ hτ => ?_)
+          ((hopen (m + 1)).inter (hopen m))
+        change (χ (m + 1) τ) ^ ℓ = χ m τ
+        rw [(MonoidHom.mem_ker).mp hτ.1, (MonoidHom.mem_ker).mp hτ.2, one_pow]
+      exact (isClosed_specializationKernel p E).isClosedMap_subtype_val _
+        (Subgroup.isClosed_of_isOpen H hHo)
+    have hle : N ≤ H.map N.subtype := by
+      refine Subgroup.topologicalClosure_minimal _ ((Subgroup.closure_le _).mpr ?_) hH
+      rintro τ (⟨hτE, W, hW, hτ⟩ | hτ)
+      · refine ⟨⟨τ, mem_specializationKernel p E hW hτ hτE⟩, Units.ext ?_, rfl⟩
+        set τ' : N := ⟨τ, mem_specializationKernel p E hW hτ hτE⟩
+        set β := KummerFixing.root (hne (m + 1)) (g W)
+        have hβ := KummerFixing.root_pow (hne (m + 1)) (g W)
+        have hβ' : (β ^ ℓ) ^ ℓ ^ m = g W := by rw [← pow_mul, ← pow_succ', hβ]
+        change ((χ (m + 1) τ' ^ ℓ : (Ω F)ˣ) : Ω F) = χ m τ'
+        rw [Units.val_pow_eq_pow_val, hχW (m + 1) hW τ' hτ hβ, hχW m hW τ' hτ hβ', div_pow,
+          map_pow]
+      · refine ⟨⟨τ, inertiaKernel_le_specializationKernel p E hτ⟩, ?_, rfl⟩
+        change χ (m + 1) _ ^ ℓ = χ m _
+        rw [hχIK (m + 1) _ hτ, hχIK m _ hτ, one_pow]
+    obtain ⟨σ', hσ', hσσ'⟩ := hle σ.2
+    have : σ' = σ := Subtype.ext hσσ'
+    exact this ▸ hσ'
+  · obtain ⟨τ, hτ, hτn⟩ := hn
+    exact hχIK m n (Subgroup.le_topologicalClosure _
+      (Subgroup.subset_normalClosure ⟨V, P, hV, τ, hτ, hτn⟩))
+  · have hβc : (β ^ c) ^ ℓ ^ m = g W' := by
+      rw [← pow_mul, mul_comm, pow_mul, hβ, hgv W' hW' hWv]
+    rw [hχW m hW' n hn hβc, map_pow, div_pow]
+  · exact Units.ext (by
+      rw [hχW m hW' n hn (β := 1) (by rw [one_pow, hgo W' hW' hWC hWv]), map_one, div_one,
+        Units.val_one])
+
+omit hF het hW hℓ in
+/-- **Local equations of a vertical divisor.** `f` is a local equation at the point `y` of the
+model of the Weil divisor formed by the part of `div a` along the component of `v`: at every
+prime divisor through `y`, `f` has the valuation of `a` along `v`, valuation `1` along the other
+components, and is a unit at the horizontal ones (the valuation rings of `M` containing `K`).
+These are the valuation rings centred at the height-one primes of the local ring at `y`, so on the
+normal model `f` then generates the ideal of the divisor there (H. Matsumura, *Commutative Ring
+Theory*, Thm. 11.5). For `a = p ^ c` the divisor is `c e D_v`, with `e` the valuation of `p` along
+`v`, as the special fibre is reduced. -/
+def SturdyModel.IsLocalEquation {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) (v : ValuationSubring M) (a f : M)
+    (y : 𝒳.model.sch.left) : Prop :=
+  ∀ (w : ValuationSubring M) (y' : 𝒳.model.sch.left), 𝒳.model.IsCentre 𝒳.η w y' → y' ⤳ y →
+    (w = v → w.valuation f = w.valuation a) ∧ (w ∈ 𝒳.comp → w ≠ v → w.valuation f = 1) ∧
+      (w.comap (algebraMap K M) = ⊤ → w.valuation f = 1)
+
+omit hF het hW hℓ in
+/-- `IsLocalEquation` is compatible with powers. -/
+theorem SturdyModel.IsLocalEquation.pow {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} {𝒳 : SturdyModel K M O} {v : ValuationSubring M} {a f : M}
+    {y : 𝒳.model.sch.left} (h : 𝒳.IsLocalEquation v a f y) (n : ℕ) :
+    𝒳.IsLocalEquation v (a ^ n) (f ^ n) y := by
+  intro w z hw hz
+  obtain ⟨h₁, h₂, h₃⟩ := h w z hw hz
+  exact ⟨fun hwv => by rw [map_pow, map_pow, h₁ hwv], fun hwc hwv => by
+    rw [map_pow, h₂ hwc hwv, one_pow], fun hwK => by rw [map_pow, h₃ hwK, one_pow]⟩
+
+omit hF het hW hℓ in
+/-- A nonzero element of `K` is a unit at every valuation ring of `M` that contains `K`. -/
+theorem valuation_algebraMap_eq_one_of_comap_eq_top {K M : Type} [Field K] [Field M]
+    [Algebra K M] {w : ValuationSubring M} (hw : w.comap (algebraMap K M) = ⊤) {a : K}
+    (ha : a ≠ 0) : w.valuation (algebraMap K M a) = 1 := by
+  have hle (b : K) : w.valuation (algebraMap K M b) ≤ 1 := by
+    rw [w.valuation_le_one_iff, ← ValuationSubring.mem_comap, hw]
+    exact ValuationSubring.mem_top b
+  have h1 := congrArg w.valuation
+    (show algebraMap K M a * algebraMap K M a⁻¹ = 1 by rw [← map_mul, mul_inv_cancel₀ ha, map_one])
+  rw [map_mul, map_one] at h1
+  exact (hle a).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle _)))
+
+omit hF het hW hℓ in
+open AlgebraicGeometry in
+/-- **The thickness of a node of a sturdy model is finite** (Q. Liu, *Algebraic Geometry and
+Arithmetic Curves*, §10.3, the local structure of a semistable curve at a singular point of the
+special fibre and its thickness; used in Pop–Stix, arXiv:1111.1354v1, §2.2, p. 6). Let `A` be the
+local ring of a chart of the sturdy model at a prime `𝔭`, and `ϖ` a uniformizer of `O`. Suppose
+that the special fibre has in `A` two branches `P = (ϖ, y)` and `Q = (ϖ, x)` as in
+`NodeMiddle.IsNode`. Then `x` and `y` can be chosen with `x y = ϖ ^ e u` for a unit `u` and some
+`e ≥ 1`.
+
+By Liu, §10.3, the completed strict henselization `B` of `A` is `R⟦s, t⟧ / (s t - c)` with `R` the
+completed strict henselization of `O`, and `c ≠ 0`, as the generic fibre is smooth. `B` is
+faithfully flat over `A`, and `P B`, `Q B` are its branches `(ϖ, s)` and `(ϖ, t)`. Generators
+`x`, `y` of the branches modulo `ϖ` are units times `t` and `s` modulo `(ϖ, s)` and `(ϖ, t)`, so
+for the monomial valuation with values `2`, `v(c)`, `v(c)` on `ϖ`, `s`, `t` their product has value
+at most `2 v(c)`. So `x y` is never divisible by `ϖ ^ n` for `n > v(c)`, and the dichotomy
+`NodeMiddle.IsNode.finite_or_infinite` gives the finite case. This needs further decomposition. -/
+theorem SturdyModel.exists_level_of_isNode {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {S : Type} [CommRing S] [Algebra O S]
+    {ι : Spec (.of S) ⟶ 𝒳.model.sch.left} {j : S →+* M} (h : 𝒳.model.Chart 𝒳.η S ι j)
+    (𝔭 : PrimeSpectrum S) {ϖ : O} (hϖ : Irreducible ϖ)
+    {P Q : Ideal (Localization.AtPrime 𝔭.asIdeal)}
+    (hN : NodeMiddle.IsNode
+      (algebraMap S (Localization.AtPrime 𝔭.asIdeal) (algebraMap O S ϖ)) P Q) :
+    ∃ e ≠ 0, ∃ x y u, NodeMiddle.Level
+      (algebraMap S (Localization.AtPrime 𝔭.asIdeal) (algebraMap O S ϖ)) P Q e x y u ∧
+        IsUnit u := by
+  sorry
+
+omit hF het hW hℓ in
+open AlgebraicGeometry IsLocalRing in
+/-- **A multiple of a component has a local equation at a node** (Pop–Stix, arXiv:1111.1354v1,
+§2.2, p. 6). Let `y` be a common point of the components of `v ≠ u` of a sturdy model, and `ϖ` a
+uniformizer of `O`. For some `r ≥ 1`, `r` times the component of `v` has a local equation at `y`.
+
+In the local ring `A` at `y` the two components are the prime ideals `P = (ϖ, s)` and
+`Q = (ϖ, t)` of `NodeMiddle.IsNode` (`NodeMiddle.isNode_of_chart`), with `t s = ϖ ^ r w` for a
+unit `w` (`SturdyModel.exists_level_of_isNode`). As `t ∉ P`, `s` has the valuation of `ϖ ^ r`
+along `v`. At a horizontal valuation ring `ϖ` is a unit, hence so is `s`. A component on which `s`
+vanishes contains `P`, so the component of `v` specializes to it and it is the component of
+`v`. -/
+theorem SturdyModel.exists_localEquation_of_node {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {v u : ValuationSubring M} (huv : u ≠ v)
+    {ξ ξ' y : 𝒳.model.sch.left} (hξ : 𝒳.model.IsComponentValuation 𝒳.η v ξ)
+    (hξ' : 𝒳.model.IsComponentValuation 𝒳.η u ξ') (hy : ξ ⤳ y) (hy' : ξ' ⤳ y) {ϖ : O}
+    (hϖ : Irreducible ϖ) :
+    ∃ r ≠ 0, ∃ s : M, 𝒳.IsLocalEquation v (algebraMap K M ϖ ^ r) s y := by
+  have := 𝒳.dvr
+  have hϖm := hϖ.maximalIdeal_eq
+  have hϖ0 : (ϖ : K) ≠ 0 := fun h0 => hϖ.ne_zero (Subtype.ext h0)
+  obtain ⟨S, _, _, ι, j, 𝔭, h, rfl⟩ := 𝒳.model.exists_chart 𝒳.η ⟨𝒳.flat, 𝒳.mono⟩ y
+  have := h.isOpenImmersion
+  have heq (hξξ : ξ = ξ') : v = u := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ
+    exact hξ'.eq_of_center _ φ hφ (hφξ.trans hξξ)
+  -- the point is a closed point of the special fibre
+  have hyO : 𝒳.model.sch.hom.base (ι 𝔭) = closedPoint O := by
+    have h1 := hy.map 𝒳.model.sch.hom.continuous
+    rw [show 𝒳.model.sch.hom ξ = closedPoint O from hξ.1.1] at h1
+    exact (isClosed_singleton_closedPoint O).stableUnderSpecialization h1 rfl
+  have hyc : IsClosed {ι 𝔭} := by
+    by_contra hncl
+    have h1 := (𝒳.model.isComponentPoint_iff_not_isClosed _ hyO).mpr hncl
+    exact huv (heq ((h1.2 ξ hξ.1.1 hy).trans (h1.2 ξ' hξ'.1.1 hy').symm)).symm
+  have hpO := h.base_eq_iff.mp hyO
+  have := h.finiteType
+  have hpm := h.isMaximal hyc
+  -- the local ring at the point
+  let A := Localization.AtPrime 𝔭.asIdeal
+  have hu (s : 𝔭.asIdeal.primeCompl) : IsUnit (j s) := by
+    refine isUnit_iff_ne_zero.mpr fun h0 => s.2 ?_
+    rw [(map_eq_zero_iff j h.injective).mp h0]
+    exact zero_mem _
+  let : Algebra A M := (IsLocalization.lift hu).toAlgebra
+  have hA (s : S) : algebraMap A M (algebraMap S A s) = j s := IsLocalization.lift_eq hu s
+  have hAO (o : O) : algebraMap A M (algebraMap S A (algebraMap O S o)) = algebraMap K M o := by
+    rw [hA, h.apply_algebraMap]
+  -- a valuation ring centred at a generization of the point contains `A`
+  have hcen {w : ValuationSubring M} {z : 𝒳.model.sch.left} (hw : 𝒳.model.IsCentre 𝒳.η w z)
+      (hz : z ⤳ ι 𝔭) : ∃ q : PrimeSpectrum S, ι q = z ∧ (∀ a : A, algebraMap A M a ∈ w) ∧
+        ∀ s, w.valuation (j s) < 1 ↔ s ∈ q.asIdeal := by
+    obtain ⟨φ, hφ, rfl⟩ := hw
+    obtain ⟨q, hq⟩ : φ.base (closedPoint w) ∈ Set.range ι :=
+      hz.mem_open ι.isOpenEmbedding.isOpen_range ⟨𝔭, rfl⟩
+    obtain ⟨hSw, hqw⟩ := h.of_centre φ hφ hq
+    have hqp : q.asIdeal ≤ 𝔭.asIdeal := h.specializes_iff.mp (by rw [hq]; exact hz)
+    refine ⟨q, hq, fun a => ?_, hqw⟩
+    obtain ⟨b, t, rfl⟩ := IsLocalization.exists_mk'_eq 𝔭.asIdeal.primeCompl a
+    have h1 : w.valuation (j t) = 1 := ((w.valuation_le_one_iff _).mpr (hSw t)).antisymm
+      (not_lt.mp fun h' => t.2 (hqp ((hqw t).mp h')))
+    have h2 := congrArg (fun a => w.valuation (algebraMap A M a)) (IsLocalization.mk'_spec A b t)
+    simp only [map_mul, hA, h1, mul_one] at h2
+    rw [← w.valuation_le_one_iff, h2, w.valuation_le_one_iff]
+    exact hSw b
+  -- the two branches
+  obtain ⟨P, hP, hPv⟩ := SmoothProjCurve.NormalModel.exists_minimalPrimes h 𝔭 (A := A) hA hϖm hξ hy
+  obtain ⟨Q, hQ, hQv⟩ :=
+    SmoothProjCurve.NormalModel.exists_minimalPrimes h 𝔭 (A := A) hA hϖm hξ' hy'
+  have hξc : 𝒳.model.IsCentre 𝒳.η v ξ := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ
+    exact ⟨φ, hφ, hφξ⟩
+  have hξc' : 𝒳.model.IsCentre 𝒳.η u ξ' := by
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ'
+    exact ⟨φ, hφ, hφξ⟩
+  obtain ⟨r, hr, -, hrv⟩ := hcen hξc hy
+  obtain ⟨r', hr', -, hrv'⟩ := hcen hξc' hy'
+  have hPQ : P ≠ Q := by
+    intro hPQ
+    refine huv (heq ?_).symm
+    rw [← hr, ← hr']
+    congr 1
+    refine PrimeSpectrum.ext (Ideal.ext fun s => ?_)
+    rw [← hrv, ← hrv', ← hA, ← hPv, ← hQv, hPQ]
+  have hN : NodeMiddle.IsNode (algebraMap S A (algebraMap O S ϖ)) P Q := by
+    refine NodeMiddle.isNode_of_chart hϖm 𝔭.asIdeal (hpO ϖ hϖ.not_isUnit) ?_ ?_ hP hQ hPQ
+    · intro h0
+      have h1 := congrArg (algebraMap A M) h0
+      rw [hAO, map_zero, map_eq_zero] at h1
+      exact hϖ0 h1
+    · intro κ _ _ _ hκ 𝔫 h𝔫 hrat
+      obtain ⟨x, hx, ⟨e⟩⟩ :=
+        NodeCompletion.exists_stalk_ringEquiv (κ := κ) 𝒳.model.sch.hom ι h.comp_hom 𝔫 hrat
+      exact ⟨_, _, inferInstance, ⟨e⟩, 𝒳.semistable κ (algebraMap O κ) hκ x hx⟩
+  obtain ⟨e, he, x₀, y₀, u₀, hL, hu₀⟩ := 𝒳.exists_level_of_isNode h 𝔭 hϖ hN
+  refine ⟨e, he, algebraMap A M y₀, fun w z hw hz => ?_⟩
+  obtain ⟨q, rfl, hAw, hqw⟩ := hcen hw hz
+  have hle (a : A) : w.valuation (algebraMap A M a) ≤ 1 := (w.valuation_le_one_iff _).mpr (hAw a)
+  have hu₁ : w.valuation (algebraMap A M u₀) = 1 := by
+    obtain ⟨b, hb⟩ := hu₀.exists_right_inv
+    have h1 := congrArg (fun a => w.valuation (algebraMap A M a)) hb
+    simp only [map_mul, map_one] at h1
+    exact (hle u₀).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle b)))
+  have hxy : w.valuation (algebraMap A M x₀) * w.valuation (algebraMap A M y₀) =
+      w.valuation (algebraMap K M ϖ) ^ e := by
+    rw [← map_mul, ← map_mul, hL.2.2]
+    simp only [map_mul, map_pow, hu₁, mul_one]
+    exact congrArg (· ^ e) (congrArg w.valuation (hAO ϖ))
+  refine ⟨fun hwv => ?_, fun hwc hwv => ?_, fun hwK => ?_⟩
+  · -- along `v`, the other generator is a unit
+    subst hwv
+    have hx₀ : w.valuation (algebraMap A M x₀) = 1 :=
+      (hle x₀).antisymm (not_lt.mp fun h' => hL.x_notMem hN ((hPv x₀).mpr h'))
+    rw [map_pow, ← hxy, hx₀, one_mul]
+  · -- a component on which `y₀` vanishes is that of `v`
+    obtain ⟨ξw, hξw⟩ := (𝒳.mem_comp w).mp hwc
+    obtain ⟨-, φw, hφw, hφwξ, -⟩ := id hξw
+    obtain rfl := 𝒳.isCentre_unique hw ⟨φw, hφw, hφwξ⟩
+    have hwO := 𝒳.comap_eq hwc
+    have hϖw : w.valuation (algebraMap K M ϖ) < 1 := by
+      have hmem : algebraMap K M ϖ ∈ w := by
+        rw [← ValuationSubring.mem_comap, hwO]
+        exact ϖ.2
+      refine lt_of_le_of_ne ((w.valuation_le_one_iff _).mpr hmem) fun h1 => hϖ.not_isUnit ?_
+      have hinv : (ϖ : K)⁻¹ ∈ w.comap (algebraMap K M) := by
+        rw [ValuationSubring.mem_comap, ← w.valuation_le_one_iff, map_inv₀, map_inv₀, h1, inv_one]
+      rw [hwO] at hinv
+      exact IsUnit.of_mul_eq_one (a := ϖ) ⟨_, hinv⟩ (Subtype.ext (mul_inv_cancel₀ hϖ0))
+    refine (hle y₀).antisymm (not_lt.mp fun hlt => hwv ?_)
+    have hPw (a : A) (ha : a ∈ P) : w.valuation (algebraMap A M a) < 1 := by
+      rw [hL.1] at ha
+      obtain ⟨α, β, rfl⟩ := Ideal.mem_span_pair.mp ha
+      rw [map_add]
+      refine w.valuation.map_add_lt ?_ ?_
+      · rw [map_mul, map_mul, hAO]
+        exact (mul_le_of_le_one_left' (hle α)).trans_lt hϖw
+      · rw [map_mul, map_mul]
+        exact (mul_le_of_le_one_left' (hle β)).trans_lt hlt
+    have hrq : r.asIdeal ≤ q.asIdeal := fun s hs => by
+      rw [← hqw, ← hA]
+      exact hPw _ ((hPv _).mpr (by rw [hA]; exact (hrv s).mpr hs))
+    have hξq : ξ = ι q :=
+      hξw.1.2 ξ hξ.1.1 (by rw [← hr]; exact h.specializes_iff.mpr hrq)
+    exact hξ.eq_of_center _ φw hφw (hφwξ.trans hξq.symm)
+  · -- at a horizontal valuation ring, `ϖ` and so `y₀` are units
+    rw [valuation_algebraMap_eq_one_of_comap_eq_top hwK hϖ0, one_pow] at hxy
+    exact (hle y₀).antisymm (hxy.symm.trans_le (mul_le_of_le_one_left' (hle x₀)))
+
+omit hF het hW hℓ in
+/-- **A multiple of `div a` along a component has local equations** (Pop–Stix,
+arXiv:1111.1354v1, §2.2, p. 6). Let `v` be a component of a sturdy model and `a ≠ 0` in `O`. For
+some `c > 0`, the part of `c · div a` along the component of `v` has a local equation at every
+point of the model.
+
+Write `a = ϖ ^ n w` with `ϖ` a uniformizer and `w` a unit of `O`. Off the component take `1`, and
+where it is the only component take `a ^ c`. The other points are the common points of `v` and one
+of the finitely many other components `u`, at most one for each `u` (`SturdyModel.meet`); there
+`ϖ ^ r_u` has a local equation `s_u` (`SturdyModel.exists_localEquation_of_node`). For `c` the
+product of the `r_u`, `s_u ^ (n c / r_u)` is a local equation of `a ^ c`. -/
+theorem SturdyModel.exists_localEquation_pow {K M : Type} [Field K] [Field M] [Algebra K M]
+    {O : ValuationSubring K} (𝒳 : SturdyModel K M O) {v : ValuationSubring M} (hv : v ∈ 𝒳.comp)
+    {a : K} (haO : a ∈ O) (ha0 : a ≠ 0) :
+    ∃ c : ℕ, 0 < c ∧ ∀ y, ∃ f : M, 𝒳.IsLocalEquation v (algebraMap K M a ^ c) f y := by
+  have := 𝒳.dvr
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨n, w₀, hn⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible (x := ⟨a, haO⟩)
+    (fun h0 => ha0 (congrArg Subtype.val h0)) hϖ
+  obtain ⟨ξ, hξ⟩ := (𝒳.mem_comp v).mp hv
+  have hvO := 𝒳.comap_eq hv
+  -- the valuation of `a` along `v`
+  have hle (o : O) : v.valuation (algebraMap K M o) ≤ 1 := by
+    rw [v.valuation_le_one_iff, ← ValuationSubring.mem_comap, hvO]
+    exact o.2
+  have hunit (o : O) (ho : IsUnit o) : v.valuation (algebraMap K M o) = 1 := by
+    obtain ⟨o', ho'⟩ := ho.exists_right_inv
+    have h1 := congrArg v.valuation (show algebraMap K M o * algebraMap K M o' = 1 by
+      rw [← map_mul, ← map_one (algebraMap K M)]
+      exact congrArg (algebraMap K M) (congrArg Subtype.val ho'))
+    rw [map_mul, map_one] at h1
+    exact (hle o).antisymm (h1.symm.trans_le (mul_le_of_le_one_right' (hle o')))
+  have hva : v.valuation (algebraMap K M a) = v.valuation (algebraMap K M ϖ) ^ n := by
+    have h1 : a = ((w₀ : O) : K) * (ϖ : K) ^ n := congrArg Subtype.val hn
+    rw [h1, map_mul, map_mul, hunit _ w₀.isUnit, one_mul, map_pow, map_pow]
+  -- component points and components through a centre
+  have hpt {u : ValuationSubring M} {ξ₁ ξ₂ : 𝒳.model.sch.left}
+      (h₁ : 𝒳.model.IsComponentValuation 𝒳.η u ξ₁)
+      (h₂ : 𝒳.model.IsComponentValuation 𝒳.η u ξ₂) : ξ₁ = ξ₂ := by
+    obtain ⟨-, φ₁, hφ₁, hφξ₁, -⟩ := h₁
+    obtain ⟨-, φ₂, hφ₂, hφξ₂, -⟩ := h₂
+    exact 𝒳.isCentre_unique ⟨φ₁, hφ₁, hφξ₁⟩ ⟨φ₂, hφ₂, hφξ₂⟩
+  have hcomp {w : ValuationSubring M} {z : 𝒳.model.sch.left} (hwc : w ∈ 𝒳.comp)
+      (hw : 𝒳.model.IsCentre 𝒳.η w z) : 𝒳.model.IsComponentValuation 𝒳.η w z := by
+    obtain ⟨ξw, hξw⟩ := (𝒳.mem_comp w).mp hwc
+    obtain ⟨-, φ, hφ, hφξ, -⟩ := id hξw
+    obtain rfl := 𝒳.isCentre_unique hw ⟨φ, hφ, hφξ⟩
+    exact hξw
+  -- one exponent for the common point with each other component
+  have hR (u : ValuationSubring M) : ∃ r ≠ 0, ∀ ξ' y, u ≠ v →
+      𝒳.model.IsComponentValuation 𝒳.η u ξ' → ξ ⤳ y → ξ' ⤳ y →
+        ∃ s : M, 𝒳.IsLocalEquation v (algebraMap K M ϖ ^ r) s y := by
+    by_cases hex : ∃ ξ' y, u ≠ v ∧ 𝒳.model.IsComponentValuation 𝒳.η u ξ' ∧ ξ ⤳ y ∧ ξ' ⤳ y
+    · obtain ⟨ξ₀, y₀, huv, hξ₀, hy₀, hy₀'⟩ := hex
+      obtain ⟨r, hr, s, hs⟩ := 𝒳.exists_localEquation_of_node huv hξ hξ₀ hy₀ hy₀' hϖ
+      refine ⟨r, hr, fun ξ' y _ hξ' hy hy' => ⟨s, ?_⟩⟩
+      have hξξ : ξ' = ξ₀ := hpt hξ' hξ₀
+      have hne : ξ ≠ ξ₀ := by
+        rintro rfl
+        obtain ⟨-, φ, hφ, hφξ, -⟩ := hξ₀
+        exact huv (hξ.eq_of_center _ φ hφ hφξ)
+      have hyy : y = y₀ := 𝒳.meet ξ ξ₀ hξ.1 hξ₀.1 hne ⟨hy, hξξ ▸ hy'⟩ ⟨hy₀, hy₀'⟩
+      rw [hyy]
+      exact hs
+    · exact ⟨1, one_ne_zero, fun ξ' y huv hξ' hy hy' => absurd ⟨ξ', y, huv, hξ', hy, hy'⟩ hex⟩
+  choose R hR0 hRs using hR
+  obtain ⟨c, hc, hRc⟩ : ∃ c, 0 < c ∧ ∀ u ∈ 𝒳.comp, R u ∣ c :=
+    ⟨∏ t ∈ 𝒳.comp, R t, Finset.prod_pos fun t _ => Nat.pos_of_ne_zero (hR0 t),
+      fun t ht => Finset.dvd_prod_of_mem R ht⟩
+  refine ⟨c, hc, fun y => ?_⟩
+  by_cases hy : ξ ⤳ y
+  · by_cases hnd : ∃ u ∈ 𝒳.comp, u ≠ v ∧
+        ∃ ξ', 𝒳.model.IsComponentValuation 𝒳.η u ξ' ∧ ξ' ⤳ y
+    · -- a node: a power of the local equation of `ϖ ^ R u`
+      obtain ⟨u, hu, huv, ξ', hξ', hy'⟩ := hnd
+      obtain ⟨s, hs⟩ := hRs u ξ' y huv hξ' hy hy'
+      refine ⟨s ^ (n * (c / R u)), fun w z hw hz => ?_⟩
+      obtain ⟨h₁, h₂, h₃⟩ := (hs.pow (n * (c / R u))) w z hw hz
+      refine ⟨fun hwv => ?_, h₂, h₃⟩
+      rw [h₁ hwv, hwv]
+      simp only [map_pow]
+      rw [hva, ← pow_mul, ← pow_mul, mul_left_comm, Nat.mul_div_cancel' (hRc u hu)]
+    · -- only the component of `v` passes through `y`
+      refine ⟨algebraMap K M a ^ c, fun w z hw hz =>
+        ⟨fun _ => rfl, fun hwc hwv => absurd ⟨w, hwc, hwv, z, hcomp hwc hw, hz⟩ hnd,
+          fun hwK => ?_⟩⟩
+      rw [map_pow, valuation_algebraMap_eq_one_of_comap_eq_top hwK ha0, one_pow]
+  · -- off the component of `v`
+    refine ⟨1, fun w z hw hz => ⟨fun hwv => ?_, fun _ _ => map_one _, fun _ => map_one _⟩⟩
+    subst hwv
+    exact (hy (by rw [← hpt (hcomp hv hw) hξ]; exact hz)).elim
+
+omit het hℓ in
+/-- **`c e D_v` is a Cartier divisor** (Pop–Stix, arXiv:1111.1354v1, §2.2, p. 6: the map
+`⊕_α ℤ/n → Pic(𝒳) ⊗ ℤ/n` sending `(n_α)` to `𝒪_𝒳(Σ n_α Y_α)`, there on a regular model). Let `v`
+be a component of the sturdy model `𝒳` of `E`. For some `c > 0`, the part of `c · div p` along the
+component `D_v` of `v` has a local equation at every point of `𝒳`.
+
+Write `p = π ^ e u` with `π` a uniformizer of the constants of `E`; the special fibre is reduced,
+so the divisor is `c e D_v`. Where `v` is the only component through the point, `p ^ c` is a local
+equation, and where `D_v` does not pass, `1` is one. A point on `D_v` and another component `D_w`
+is a node. In the local ring `A` there, `D_v` and `D_w` are the prime ideals `(π, s)` and
+`(π, t)` with `s t = π ^ r u'` for a unit `u'`: this holds in the completed strict henselization by
+Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Corollary 10.3.22, with `r` the thickness of
+the node, and descends to `A` (cf. `NodeInvariantValuation.IsNode`). So `s` has valuation `r`
+along `D_v` and is a unit along `D_w`, and `r D_v` is the divisor of `s`. A common multiple `c` of
+the finitely many thicknesses makes `s ^ (c e / r)` a local equation at every such node. -/
+theorem exists_localEquation_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
+    ∃ c : ℕ, 0 < c ∧ ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y := by
+  have hp : ((p : E) : Ω F) = p := map_natCast (algebraMap E (Ω F)) p
+  have hp0 : (p : E) ≠ 0 := fun h => hW.2 (by rw [← hp, h]; simp)
+  have hpK : (p : algebraicClosure k E) ≠ 0 := fun h => hp0 (by
+    rw [← map_natCast (algebraMap (algebraicClosure k E) E) p, h, map_zero])
+  obtain ⟨c, hc, hloc⟩ := 𝒳.exists_localEquation_pow hv (natCast_mem _ p) hpK
+  refine ⟨c, hc, fun y => ?_⟩
+  obtain ⟨f, hf⟩ := hloc y
+  rw [map_natCast] at hf
+  exact ⟨f, hf⟩
+
+/-- **The pullback of `c e D_v` to an étale cover is `div x + ℓ ^ m H`** (Pop–Stix,
+arXiv:1111.1354v1, §2.2–§2.6, pp. 5–7: the map `ρ_n` of §2.2 sends `(n_α)` to
+`i^* c_1 𝒪_𝒳(Σ n_α Y_α)`; by the sequence of §2.3 its kernel on the degrees is
+`H¹(𝔽, H¹(Ȳ, μ_n))`, the `Pic⁰` part; and by §2.6, p. 7, components of positive genus are
+dominated by components of degree any power of `ℓ`). Let `v` be a component of the sturdy model
+`𝒳` of `E`, `ℓ ≠ p` a prime and `M ⊆ Ω` the fixed field of the kernel of specialization of `E`.
+Suppose that `c e D_v`, the part of `c · div p` along `D_v`, has a local equation at every point
+of `𝒳`. Then for every `m` some nonzero `x ∈ M` is, up to an `ℓ ^ m`-th power of `M`, a unit at
+every place of `Ω` over a place of `F`, and at every valuation ring `W'` over `ℤ_p` a local
+equation of `c e D_v` at the centre of `W' ∩ E` times a unit.
+
+Every component has genus at least `2`, so after a finite extension of the residue field it has a
+geometrically connected étale cover of degree `ℓ ^ m`. Glued at the nodes these give an étale
+cover of the special fibre, which lifts to an étale cover `𝒳'` of the model
+(`exists_finiteEtale_isPullback_of_closedFiber`). After an unramified extension of the constants
+its function field lies in `M`: the inertia groups over `E` of the valuation rings over `ℤ_p` and
+over the places of `F` (as `E` lies in the fixed field of `inertiaKernel`) fix the function field
+of an étale cover of the model at its centre. The pullback `D'` of `c e D_v` has multidegree
+divisible by `ℓ ^ m` on the special fibre. Dividing by the `ℓ ^ m`-th power of a line bundle of
+`ℓ ^ (-m)` times that multidegree leaves a class in `Pic⁰` of the special fibre, a semiabelian
+variety, which becomes divisible by `ℓ ^ m` after a finite extension of the residue field. The
+Picard group of `𝒳'` maps onto that of the special fibre with a pro-`p` kernel (Grothendieck
+existence, EGA III₁, Thm. 5.1.4, and `H² = 0` for coherent sheaves on a curve), on which `ℓ ^ m`
+is invertible. So `D' = div x + ℓ ^ m H` with `H` Cartier. At the centre of `W'` on `𝒳'` write
+`H = div h`; a local equation `f` of `c e D_v` pulls back to one of `D'`, so `x h ^ ℓ ^ m / f` is a
+unit of the local ring there, hence of `W'`. At a place of `F` the centre lies on the generic
+fibre, where `D' = 0`. This needs further decomposition. -/
+theorem exists_divisor_element_of_localEquation {v : ValuationSubring E} (hv : v ∈ 𝒳.comp)
+    {c : ℕ} (hc : ∀ y : 𝒳.model.sch.left, ∃ f : E, 𝒳.IsLocalEquation v ((p : E) ^ c) f y)
+    (m : ℕ) :
+    ∃ x ∈ IntermediateField.fixedField (specializationKernel p k E), x ≠ 0 ∧
+      (∀ (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ V.valuation (x * y ^ ℓ ^ m) = 1) ∧
+      ∀ (W' : ValuationSubring (Ω F)) (f : E), LiesOverPadic p k W' →
+        (∀ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z →
+          𝒳.IsLocalEquation v ((p : E) ^ c) f z) →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x * y ^ ℓ ^ m / (f : Ω F)) = 1 := by
+  sorry
+
+/-- **The pullbacks of the Cartier divisor `c e D_v` are divisible by `ℓ ^ m` up to a principal
+divisor** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6, sequences (2.3)–(2.5), pp. 6–7: the residues
+`c e` along `v`, `0` along the other components and affine along the chains over the nodes are
+those of Kummer classes on étale covers of the model). Let `v` be a component of the sturdy model
+`𝒳` of `E`, `D_v` its component of the special fibre, `ℓ ≠ p` a prime and `M ⊆ Ω` the fixed field
+of the kernel of specialization of `E`. There are `c > 0` and, for each valuation ring `W'` of `Ω`,
+some `g W' ∈ E`, equal to `p ^ c` over `v` and to `1` over the other components, such that for
+every `m` some nonzero `x ∈ M` is, up to an `ℓ ^ m`-th power of `M`, a unit at every place of `Ω`
+over a place of `F`, and `g W'` times a unit at every valuation ring `W'` over `ℤ_p`.
+
+Let `p = π ^ e u` with `π` a uniformizer of the constants of `E`. At a node of thickness `r` with
+local equation `s t = π ^ r`, `r D_v` is the divisor of `s`, and at a node of `D_v` with itself
+`D_v` is the divisor of `π`; so `c e D_v` is a Cartier divisor when `r ∣ c e` for every thickness
+`r`. Take for `g W'` a local equation of `c e D_v` at the centre of `W' ∩ E` on `𝒳`: `p ^ c` at the
+generic point of `D_v`, and `1` at those of the other components. Every component has genus at
+least `2`, so after a finite extension of the residue field it has geometrically connected étale
+covers of degree `ℓ ^ m`. Glued at the nodes they give an étale cover of the special fibre, which
+lifts to an étale cover `𝒳'` of the model, as the constants are complete (Grothendieck
+existence). Its function field lies in `M`: the inertia group over `E` of a valuation ring over
+`ℤ_p` or over a place of `F` fixes the function field of an étale cover of the model at its
+centre. On the special fibre of `𝒳'` the pullback of `O(c e D_v)` has multidegree divisible by
+`ℓ ^ m`; divide it by the `ℓ ^ m`-th power of a line bundle of `ℓ ^ (-m)` times that multidegree.
+The rest lies in `Pic⁰` of the special fibre, which is divisible over an algebraic closure of the
+residue field, so it becomes divisible by `ℓ ^ m` after a finite extension. The Picard group of
+`𝒳'` maps onto that of the special fibre with a pro-`p` kernel, so the pullback of `c e D_v` is
+`div x + ℓ ^ m H` with `H` Cartier. At the centre of `W'` on `𝒳'` write `H = div h`; then
+`x h ^ ℓ ^ m / g W'` is a unit of the local ring there, so of `W'`, and `h ∈ M`. At a place of `F`
+the centre lies on the generic fibre, away from `D_v`. This needs further decomposition. -/
+theorem exists_divisor_elements_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
+    ∃ (c : ℕ) (g : ValuationSubring (Ω F) → Ω F), 0 < c ∧ (∀ W', g W' ∈ E) ∧
+      (∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v → g W' = (p : Ω F) ^ c) ∧
+      (∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
+          g W' = 1) ∧
+      ∀ m, ∃ x ∈ IntermediateField.fixedField (specializationKernel p k E), x ≠ 0 ∧
+        (∀ (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+          ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+            y ≠ 0 ∧ V.valuation (x * y ^ ℓ ^ m) = 1) ∧
+        ∀ W' : ValuationSubring (Ω F), LiesOverPadic p k W' →
+          ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+            y ≠ 0 ∧ W'.valuation (x * y ^ ℓ ^ m / g W') = 1 := by
+  classical
+  obtain ⟨c, hc, hloc⟩ := exists_localEquation_of_component hF hW 𝒳 hv
+  choose f hf using hloc
+  -- two components whose centres specialize to each other are equal
+  have hcomp {w w₁ : ValuationSubring E} {z z' : 𝒳.model.sch.left} (hw : w ∈ 𝒳.comp)
+      (hw₁ : w₁ ∈ 𝒳.comp) (hz : 𝒳.model.IsCentre 𝒳.η w₁ z)
+      (hz' : 𝒳.model.IsCentre 𝒳.η w z') (hzz : z' ⤳ z) : w = w₁ := by
+    obtain ⟨ξ₁, hξ₁⟩ := (𝒳.mem_comp w₁).mp hw₁
+    obtain ⟨ξ, ⟨hξO, -⟩, φ, hφ, hφξ, -⟩ := (𝒳.mem_comp w).mp hw
+    obtain rfl := 𝒳.isCentre_unique hz' ⟨φ, hφ, hφξ⟩
+    obtain ⟨-, φ₁, hφ₁, hφξ₁, -⟩ := id hξ₁
+    obtain rfl := 𝒳.isCentre_unique hz ⟨φ₁, hφ₁, hφξ₁⟩
+    exact hξ₁.eq_of_center _ φ hφ (hφξ.trans (hξ₁.1.2 _ hξO hzz))
+  have hp : ((p : E) : Ω F) = p := map_natCast (algebraMap E (Ω F)) p
+  have hp0 : (p : E) ≠ 0 := fun h => hW.2 (by rw [← hp, h]; simp)
+  -- `p` is a unit at the horizontal valuation rings
+  have hpw (w : ValuationSubring E) (hw : w.comap (algebraMap (algebraicClosure k E) E) = ⊤) :
+      w.valuation ((p : E) ^ c) = 1 := by
+    have hmem (a : algebraicClosure k E) : algebraMap (algebraicClosure k E) E a ∈ w := by
+      have h : a ∈ w.comap (algebraMap (algebraicClosure k E) E) := by
+        rw [hw]
+        exact ValuationSubring.mem_top a
+      exact ValuationSubring.mem_comap.mp h
+    have h1 : (p : E) ∈ w := by simpa using hmem (p : algebraicClosure k E)
+    have h2 : (p : E)⁻¹ ∈ w := by simpa using hmem (p : algebraicClosure k E)⁻¹
+    have hu : IsUnit (⟨p, h1⟩ : w) :=
+      IsUnit.of_mul_eq_one ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ hp0))
+    have hv1 : w.valuation (p : E) = 1 := (w.valuation_eq_one_iff ⟨p, h1⟩).mp hu
+    rw [map_pow, hv1, one_pow]
+  obtain ⟨G, hGv, hGo, hGz⟩ : ∃ G : ValuationSubring (Ω F) → E,
+      (∀ W', W'.comap (algebraMap E (Ω F)) = v → G W' = (p : E) ^ c) ∧
+      (∀ W', W'.comap (algebraMap E (Ω F)) ≠ v → W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp →
+        G W' = 1) ∧
+      ∀ W' z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z →
+        W'.comap (algebraMap E (Ω F)) ∉ 𝒳.comp → G W' = f z := by
+    refine ⟨fun W' => if W'.comap (algebraMap E (Ω F)) = v then (p : E) ^ c
+      else if W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp then 1
+      else if h : ∃ z, 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z then f h.choose
+      else 1, fun W' h => by simp [h], fun W' h h' => by simp [h, h'], fun W' z hz h => ?_⟩
+    have hne : W'.comap (algebraMap E (Ω F)) ≠ v := fun h' => h (h' ▸ hv)
+    beta_reduce
+    split_ifs with h₁ h₂
+    · exact absurd h₁ hne
+    · rw [𝒳.isCentre_unique h₂.choose_spec hz]
+    · exact absurd ⟨z, hz⟩ h₂
+  -- `G W'` is a local equation of `c e D_v` at the centre of `W' ∩ E`
+  have hG (W' : ValuationSubring (Ω F)) (z : 𝒳.model.sch.left)
+      (hz : 𝒳.model.IsCentre 𝒳.η (W'.comap (algebraMap E (Ω F))) z) :
+      𝒳.IsLocalEquation v ((p : E) ^ c) (G W') z := by
+    by_cases h₁ : W'.comap (algebraMap E (Ω F)) = v
+    · rw [hGv W' h₁]
+      intro w z' hz' hzz
+      exact ⟨fun _ => rfl,
+        fun hw hwv => absurd (hcomp hw hv (by rw [← h₁]; exact hz) hz' hzz) hwv, hpw w⟩
+    · by_cases h₂ : W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp
+      · rw [hGo W' h₁ h₂]
+        intro w z' hz' hzz
+        refine ⟨?_, fun _ _ => map_one _, fun _ => map_one _⟩
+        rintro rfl
+        exact absurd (hcomp hv h₂ hz hz' hzz).symm h₁
+      · rw [hGz W' z hz h₂]
+        exact hf z
+  refine ⟨c, fun W' => (G W' : Ω F), hc, fun W' => (G W').2, fun W' _ h => ?_,
+    fun W' _ h h' => ?_, fun m => ?_⟩
+  · change ((G W' : E) : Ω F) = _
+    rw [hGv W' h, IntermediateField.coe_pow, hp]
+  · change ((G W' : E) : Ω F) = _
+    rw [hGo W' h' h, IntermediateField.coe_one]
+  · obtain ⟨x, hxM, hx0, hplace, hloc⟩ :=
+      exists_divisor_element_of_localEquation hF het hW 𝒳 hℓ hv (fun z => ⟨f z, hf z⟩) m
+    exact ⟨x, hxM, hx0, hplace, fun W' hW' => hloc W' (G W') hW' (hG W')⟩
+
+/-- **Compatible Kummer characters for a component** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6,
+sequences (2.3)–(2.5), pp. 6–7). Let `v` be a component of a sturdy model `𝒳` of the cover `E`,
+`ℓ ≠ p` a prime and `N` the kernel of specialization of `E`. There are `c > 0` and characters
+`χ m` of `N`, `m : ℕ`, with open kernels and values in the `ℓ ^ m`-th roots of unity, with
+`χ (m + 1) ^ ℓ = χ m`, such that `χ m` is trivial on the inertia groups of the valuation rings of
+`Ω` over the places of `F` and over the other components of `𝒳`, and is the `c`-th power of the
+Kummer character `n ↦ n β / β` of `p`, `β ^ ℓ ^ m = p`, on those over `v`.
+
+This is `exists_compatible_family_of_component` on the side of the group:
+`exists_compatible_family_of_characters` (Hilbert 90) turns the `χ m` into the `x m`, and
+conversely the Kummer characters of the `x m` have these properties, since inertia fixes the
+`ℓ ^ m`-th roots of a unit when `ℓ` is prime to the residue characteristic. In the terms of
+Pop–Stix, (2.3) computes the residue of a Kummer class along a component as its restriction to
+inertia, and by (2.5) the characters of `N` with values in `μ_ℓ^m` are, in the limit over étale
+covers of a regular model, the functions on the components that the intersection matrix sends to
+zero at the components of genus `0`. The `χ m` are the Kummer characters of the functions of the
+direct argument in `exists_compatible_family_of_component`: `c D` is a Cartier divisor for `c` a
+common multiple of the thicknesses of the nodes, its pullback to an étale cover of the model, glued
+from étale covers of degree `ℓ ^ m` of the components (of genus at least `2`), is
+`div (x m) + ℓ ^ m H` with `H` Cartier, by the divisibility of `Pic⁰` of the special fibre and the
+surjectivity of `Pic` of the model onto that of the special fibre, and the levels differ by étale
+`μ_ℓ^m`-torsors `(O(G), z)`. This needs further decomposition. -/
+theorem exists_compatible_kummerCharacters_of_component {v : ValuationSubring E}
+    (hv : v ∈ 𝒳.comp) :
+    ∃ (c : ℕ) (χ : ℕ → specializationKernel p k E →* (Ω F)ˣ), 0 < c ∧
+      (∀ m, IsOpen ((χ m).ker : Set (specializationKernel p k E))) ∧
+      (∀ m n, χ m n ^ ℓ ^ m = 1) ∧ (∀ m n, χ (m + 1) n ^ ℓ = χ m n) ∧
+      (∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F V → χ m n = 1) ∧
+      (∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v → ∀ β : Ω F, β ^ ℓ ^ m = p →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' →
+          (χ m n : Ω F) = ((n : Gal(Ω F / F)) β / β) ^ c) ∧
+      ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
+        ∀ n : specializationKernel p k E, (n : Gal(Ω F / F)) ∈ inertiaIn F W' → χ m n = 1 := by
+  obtain ⟨c, g, hc, hgE, hgv, hgo, hx⟩ := exists_divisor_elements_of_component hF het hW 𝒳 hℓ hv
+  choose x hxN hx0 hplace hloc using hx
+  obtain ⟨χ, hχ⟩ :=
+    exists_compatible_kummerCharacters_of_local het hℓ 𝒳.comp hgE hgv hgo hx0 hxN hplace hloc
+  exact ⟨c, χ, hc, hχ⟩
+
+/-- **A Kummer family for a component** (Pop–Stix, arXiv:1111.1354v1, §2.3–§2.6, sequences
+(2.3)–(2.5), pp. 6–7). Let `v` be a component of a sturdy model `𝒳` of the cover `E`, `ℓ ≠ p` a
+prime and `M ⊆ Ω` the fixed field of the kernel of specialization of `E`. There are `c > 0` and
+nonzero `x m ∈ M`, `m : ℕ`, with `x (m + 1) ∈ x m · (M^×)^(ℓ^m)`, such that up to a unit and an
+`ℓ^m`-th power of `M`, the element `x m` is `1` at every place of `Ω` over a place of `F` and at
+every valuation ring over `ℤ_p` above another component, and `p^c` at every valuation ring over
+`ℤ_p` above `v`. If `v` is the only component, `x m = p` and `c = 1` will do.
+
+Let `p = π^e u` with `π` a uniformizer of the constants of `E` and `u` a unit. In the terms of
+Pop–Stix, the Kummer classes of the `x m` lie in `H¹(X' ×_k k^nr, μ_ℓ^m)` for étale covers `X'` of
+the model, and their residues in (2.3) are `c e` on the components over `v`, `0` on those over the
+other components of `𝒳`, and affine on the chains of projective lines over the nodes of a regular
+model. By (2.4)–(2.5), in the limit over étale covers, a function on the components that the
+intersection matrix sends to zero at the components of genus `0` comes from such classes; `c` is a
+common multiple of the thicknesses of the nodes, so that the function is integral on the chains.
+Pop–Stix state (2.3)–(2.5) for regular models whose special fibre has strict normal crossings
+(Appendix A.1.1, p. 25), with `ℚ_ℓ/ℤ_ℓ` coefficients; the following direct argument avoids both.
+
+At a node of thickness `r`, where the model is `x y = π^r`, `r` times the component `D` of `v` is
+the divisor of `x`, so `c D` is a Cartier divisor (at a node of `D` with itself, `D` is the
+divisor of `π`). Every component has genus at least `2`, so after a finite extension of the
+residue field it has geometrically connected étale covers of degree `ℓ^m`. Glued at the nodes,
+they give an étale cover of the special fibre on whose components the pullback of `O(c e D)` has
+degree divisible by `ℓ^m`. The cover lifts to the model, as the constants are complete, and its
+function field lies in `M`: the inertia group of a valuation ring over `ℤ_p` or over a place of
+`F` fixes the function field of an étale cover of the model at its centre. Divide the pullback of
+`O(c e D)` by the `ℓ^m`-th power of a line bundle of the same multidegree divided by `ℓ^m`. The
+rest is a class in `Pic⁰` of the special fibre, which is divisible over an algebraic closure of
+the residue field, so the class becomes divisible by `ℓ^m` after a finite extension. The Picard
+group of the model maps onto that of the special fibre with a pro-`p` kernel, so the pullback of
+`c e D` is `div (x m) + ℓ^m H` with `H` Cartier. The functions at the levels `m` and `m + 1`
+differ by a function `z` with divisor `ℓ^m G`, `G` Cartier; `(O(G), z)` defines an étale
+`μ_ℓ^m`-torsor on which `z` is an `ℓ^m`-th power, and its function field lies in `M`. This gives
+the compatibility; for a Weil divisor `G` at a node whose thickness is divisible by `ℓ` it would
+fail. Alternatively, `KummerFixing.exists_kummerChar_eq` (Hilbert 90) turns compatible characters
+of the kernel of specialization with values in `μ_ℓ^m`, as given by (2.5), into the `x m`. This
+needs further decomposition. -/
+theorem exists_compatible_family_of_component {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
+    ∃ (c : ℕ) (x : ℕ → Ω F), 0 < c ∧ (∀ m, x m ≠ 0) ∧
+      (∀ m, x m ∈ IntermediateField.fixedField (specializationKernel p k E)) ∧
+      (∀ m, ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+        y ≠ 0 ∧ x (m + 1) = x m * y ^ ℓ ^ m) ∧
+      (∀ m (V : ValuationSubring (Ω F)) (P : Place k F), LiesOver k F V P →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ V.valuation (x m * y ^ ℓ ^ m) = 1) ∧
+      (∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) = v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m / (p : Ω F) ^ c) = 1) ∧
+      ∀ m (W' : ValuationSubring (Ω F)), LiesOverPadic p k W' →
+        W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
+        ∃ y ∈ IntermediateField.fixedField (specializationKernel p k E),
+          y ≠ 0 ∧ W'.valuation (x m * y ^ ℓ ^ m) = 1 := by
+  obtain ⟨c, χ, hc, hopen, hpow, hcompat, hplace, hχv, hχo⟩ :=
+    exists_compatible_kummerCharacters_of_component hF het hW 𝒳 hℓ hv
+  obtain ⟨x, hx0, hxN, hxc, hxp, hxv, hxo⟩ :=
+    exists_compatible_family_of_characters hF het hℓ 𝒳.comp
+      (fun _ hw => 𝒳.isDiscreteValuationRing_of_mem_comp hw) hv c χ hopen hpow hcompat hplace
+      hχv hχo
+  exact ⟨c, x, hc, hx0, hxN, hxc, hxp, hxv, hxo⟩
 
 /-- **The coordinate of a component** (Pop–Stix, arXiv:1111.1354v1, §2.6, sequence (2.6), and
 Proposition 4, pp. 7–8). Let `v` be a component of a sturdy model of the finite étale cover `E`,
@@ -186,7 +2074,12 @@ then have multiplicity one, so the map from the tame inertia of a component to t
 of the constants of `E` is an isomorphism (Proposition 8 (3)). Its composite with the restriction
 to the inertia of `k` is the same for all components, and the value on a component is measured
 by `χ` composed with it; `χ` factors through the `ℓ`-part of tame inertia.
-This needs further decomposition. -/
+
+In the proof, `exists_compatible_family_of_component` gives functions `x m` whose Kummer classes
+have the residue of `p^c` along `v` and `0` along the other components, and
+`exists_kummerCharacter_of_compatible` turns them into a character `φ` with `φ = c · θ ∘ res` on
+the inertia groups over `v`, `θ ≠ 0` the Kummer character of `p`. By Lemma 30 (p. 19,
+`exists_eq_mul_of_ne_zero`), `χ = a · θ`, and `f = (a / c) · φ`. -/
 theorem exists_component_character
     (χ : baseInertia k W →* Multiplicative ℚ_[ℓ]) (hχ : Continuous fun x => (χ x).toAdd)
     {v : ValuationSubring E} (hv : v ∈ 𝒳.comp) :
@@ -200,7 +2093,23 @@ theorem exists_component_character
             (f n).toAdd = (χ ⟨res k F n, h⟩).toAdd) ∧
           (W'.comap (algebraMap E (Ω F)) ∈ 𝒳.comp → W'.comap (algebraMap E (Ω F)) ≠ v →
             (f n).toAdd = 0) := by
-  sorry
+  obtain ⟨c, x, hc, hx0, hxN, hcompat, hplace, hxv, hxo⟩ :=
+    exists_compatible_family_of_component hF het hW 𝒳 hℓ hv
+  obtain ⟨θ, φ, hθ, ⟨g₀, hg₀⟩, hφ, hφker, hφW⟩ :=
+    exists_kummerCharacter_of_compatible E hW hℓ x hx0 hxN hcompat hplace
+  obtain ⟨a, ha⟩ := exists_eq_mul_of_ne_zero hW hℓ θ χ hθ hχ hg₀
+  have hc0 : (c : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
+  refine ⟨(AddMonoidHom.toMultiplicative (AddMonoidHom.mulLeft (a / c))).comp φ,
+    continuous_const.mul hφ, fun n hn => ?_, fun W' hW' n hn => ⟨fun hWv h => ?_,
+      fun hWc hWv => ?_⟩⟩
+  · change a / c * (φ n).toAdd = 0
+    rw [hφker n hn, mul_zero]
+  · change a / c * (φ n).toAdd = (χ ⟨res k F n, h⟩).toAdd
+    rw [hφW W' hW' c (fun m => hxv m W' hW' hWv) n hn h, ha, ← mul_assoc,
+      div_mul_cancel₀ a hc0]
+  · change a / c * (φ n).toAdd = 0
+    rw [hφW W' hW' 0 (fun m => by simpa only [pow_zero, div_one] using hxo m W' hW' hWc hWv) n
+      hn (res_mem_of_mem_specializationKernel p E hW n.2), Nat.cast_zero, zero_mul, mul_zero]
 
 set_option linter.unusedSectionVars false in
 /-- **Inertia comes from the components through the centre** (Pop–Stix, arXiv:1111.1354v1,

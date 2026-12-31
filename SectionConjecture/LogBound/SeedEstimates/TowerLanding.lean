@@ -57,15 +57,48 @@ variable {J : Type} {w : J → L} {s₀ : Set L} {t₀ : Set R}
         (fun j => h ∘ plan.eqs.base j) (fun j => h ∘ plan.eqs.slope j))
       (tupleCoeffs (GradePresentation.O (u.atArcs q.template))
         (fun j => h ∘ plan.eqs.base j) (fun j => h ∘ plan.eqs.slope j) ∪ s₀) t₀ plan.formula)
-    {bound : ℕ}
-    (G : NamedFrame (GradePresentation.V (u.atArcs q.template)) D.legs.arm (π := id)
-      (canonical (H := D.hall) D.M.line)
-      (M₀ + 1) plan.det bound)
+
+/-- The named frames on the line of `D`: for the arcs of `u`, the arms of `D` and the canonical
+placement on `D.M.line`, at level `M₀ + 1` with determinant `plan.det`. An abbreviation, so
+that the binder type of `G` stays short: writing the `.olean` scans the type of every public
+theorem, and this type is very large once unfolded. -/
+abbrev TowerPlan.Frame (bound : ℕ) :=
+  NamedFrame (GradePresentation.V (u.atArcs q.template)) D.legs.arm (π := id)
+    (canonical (H := D.hall) D.M.line)
+    (M₀ + 1) plan.det bound
+
+variable {bound : ℕ} (G : plan.Frame D bound)
     {Tag : Type} (V : Tag → Set D.hall.Pt)
 
 /-- At the selected ordered tuple we take the full space of markings. -/
 abbrev TowerPlan.cover : FrameCover s.n.α (M₀ + 1) bound :=
   G.cover (cover_id _) V
+
+/-- The landing data of `TowerPlan.landings`, under the algebra structure `D.M.D.param` on
+`D.hall.A` over the polynomials of `D.M.A.R`. It is a definition so that the type of the theorem
+stays short: writing the `.olean` scans the type of every public theorem. -/
+def TowerPlan.Landings : Prop :=
+  letI : Algebra D.M.A.R[X] D.hall.A := D.M.D.param
+  ∃ (Z : Set (TupleIndex (GradePresentation.O (u.atArcs q.template)) → ℂ))
+    (χ : (Fin g → ℂ) → D.M.A.R →+* ℂ) (ε δ r : ℝ),
+    0 < ε ∧ 0 < δ ∧ 0 < r ∧ χ 0 = D.base.point.comp D.M.A.incl ∧
+    (∀ a : D.M.A.R, ContinuousOn (fun v => χ v a) (closedBall 0 ε)) ∧
+    (∀ v ∈ closedBall 0 ε,
+      (∀ j, χ v (D.M.A.chart (MvPolynomial.X j)) = z₀ (f (MvPolynomial.X j)) + v j) ∧
+      ((χ v).comp D.M.D.ev).comp (algebraMap D.hall.E D.hall.A) = algebraMap D.hall.E ℂ ∧
+      Nonempty (CuspLine.DiskLift (J := D.hall) D.M.D.ev D.M.line D.u (χ v) Z δ)) ∧
+    ∀ (b : (Fin g → ℂ) → L →+* ℂ) (η : ℝ), b 0 = z₀ →
+    (∀ v ∈ closedBall 0 η, ∀ j, b v (f (MvPolynomial.X j)) = z₀ (f (MvPolynomial.X j)) + v j) →
+    (∀ a : L, ContinuousOn (fun v => b v a) (closedBall 0 η)) →
+    ∀ v ∈ closedBall 0 ε, v ∈ closedBall 0 η → ∀ (p₀ : EmbeddingReturn E.1),
+    E.1.eval p₀.y = (b v).comp h → ∀ (ℓ : PrescribedBranch ℂ),
+      let y := a.direct ℓ (atLanding p₀)
+      (u.atArcs (q.arcsAt ℓ p₀)).Home ℓ y y →
+      ∀ {A : Region} {τ : qbar →+* ℂ} {wire : Wire ⟨FI.of s.n.α, A⟩ ℓ τ}
+        (pt : TablePoint G wire), pt.Motion D.M.D.ev (χ v) →
+        ∃ endpt : (plan.cover D G V).Landing ℓ y, endpt.r = r ∧ endpt.δ = δ ∧
+          letI : Algebra endpt.R[X] D.hall.A := endpt.param
+          Nonempty (pt.Motion endpt.ev endpt.χ)
 
 set_option maxHeartbeats 400000 in
 /-- Choose this window before the return and the wire. Every motion
@@ -73,28 +106,9 @@ ending at its specified point on the chart gives the landing data
 needed for the two angular comparisons with these same radii. -/
 theorem TowerPlan.landings
     (cost : u.fee ≤ M₀) (hf : f.Etale) :
-    letI : Algebra D.M.A.R[X] D.hall.A := D.M.D.param
-    ∃ (Z : Set (TupleIndex (GradePresentation.O (u.atArcs q.template)) → ℂ))
-      (χ : (Fin g → ℂ) → D.M.A.R →+* ℂ) (ε δ r : ℝ),
-      0 < ε ∧ 0 < δ ∧ 0 < r ∧ χ 0 = D.base.point.comp D.M.A.incl ∧
-      (∀ a : D.M.A.R, ContinuousOn (fun v => χ v a) (closedBall 0 ε)) ∧
-      (∀ v ∈ closedBall 0 ε,
-        (∀ j, χ v (D.M.A.chart (MvPolynomial.X j)) = z₀ (f (MvPolynomial.X j)) + v j) ∧
-        ((χ v).comp D.M.D.ev).comp (algebraMap D.hall.E D.hall.A) = algebraMap D.hall.E ℂ ∧
-        Nonempty (CuspLine.DiskLift (J := D.hall) D.M.D.ev D.M.line D.u (χ v) Z δ)) ∧
-      ∀ (b : (Fin g → ℂ) → L →+* ℂ) (η : ℝ), b 0 = z₀ →
-      (∀ v ∈ closedBall 0 η, ∀ j, b v (f (MvPolynomial.X j)) = z₀ (f (MvPolynomial.X j)) + v j) →
-      (∀ a : L, ContinuousOn (fun v => b v a) (closedBall 0 η)) →
-      ∀ v ∈ closedBall 0 ε, v ∈ closedBall 0 η → ∀ (p₀ : EmbeddingReturn E.1),
-      E.1.eval p₀.y = (b v).comp h → ∀ (ℓ : PrescribedBranch ℂ),
-        let y := a.direct ℓ (atLanding p₀)
-        (u.atArcs (q.arcsAt ℓ p₀)).Home ℓ y y →
-        ∀ {A : Region} {τ : qbar →+* ℂ} {wire : Wire ⟨FI.of s.n.α, A⟩ ℓ τ}
-          (pt : TablePoint G wire), pt.Motion D.M.D.ev (χ v) →
-          ∃ endpt : (plan.cover D G V).Landing ℓ y, endpt.r = r ∧ endpt.δ = δ ∧
-            letI : Algebra endpt.R[X] D.hall.A := endpt.param
-            Nonempty (pt.Motion endpt.ev endpt.χ) := by
+    plan.Landings D G V := by
   let : Algebra D.M.A.R[X] D.hall.A := D.M.D.param
+  unfold TowerPlan.Landings
   have all := plan.reading_window D cost hf
   have atZ := all.choose_spec
   have atχ := atZ.choose_spec

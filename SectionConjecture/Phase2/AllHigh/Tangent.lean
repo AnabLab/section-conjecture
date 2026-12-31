@@ -1,3 +1,8 @@
+import SectionConjecture.Phase2.AllHigh.AxFibre
+import SectionConjecture.Phase2.AllHigh.AxApply
+import SectionConjecture.Phase2.AllHigh.EndomorphismRank
+import SectionConjecture.Phase2.AllHigh.CountableOpens
+import SectionConjecture.Phase2.AllHigh.RankTest
 import SectionConjecture.Phase2.AllHigh.DiagonalRanks
 import SectionConjecture.Phase2.AllHigh.FlagDirections
 import SectionConjecture.Phase2.HighProjection.Differential
@@ -23,30 +28,6 @@ open AV
 noncomputable section
 
 variable {k : Type} [Field k] [Algebra k ℂ] {G : AbVar k}
-
-/-- The complex tangent space of the reduced closed subset `Z` at the rational point `z`, moved to
-the origin by the translation `p ↦ p - z`. It consists of the tangent vectors of `G` at the origin
-which kill every function that is regular near the origin and vanishes on `Z - z` there. A regular
-function `s` vanishes at `p` if its germ `s p` is not a unit of the local ring. -/
-def tangentSpaceAt (Z : Set G.sch.left) (z : G.Point k) : Submodule ℂ (LieC G) where
-  carrier := {v | ∀ s : G.sch.left.Raw,
-    (∀ᶠ p in 𝓝 (image (0 : G.Point k)),
-      G.sch.left.RegAt p s ∧ (p ∈ (shift z).left '' Z → ¬ IsUnit (s p))) → v.raw s = 0}
-  zero_mem' s _ := Scheme.Hom.Tangent.zero_raw s
-  add_mem' {v w} hv hw s hs := by
-    rw [Scheme.Hom.Tangent.add_raw, hv s hs, hw s hs, add_zero]
-  smul_mem' c v hv s hs := by
-    rw [Scheme.Hom.Tangent.smul_raw, hv s hs, mul_zero]
-
-/-- A larger set has the larger tangent space. -/
-theorem tangentSpaceAt_mono {Z Z' : Set G.sch.left} (h : Z ⊆ Z') (z : G.Point k) :
-    tangentSpaceAt Z z ≤ tangentSpaceAt Z' z := fun _ hv s hs =>
-  hv s (hs.mono fun _ hp => ⟨hp.1, fun hpZ => hp.2 (Set.image_mono h hpZ)⟩)
-
-/-- The rational point `z` is a smooth point of the reduced irreducible closed subset `Z`: it lies
-on `Z`, and the tangent space there has the dimension of `Z`. -/
-def IsSmoothPoint (Z : Set G.sch.left) (z : G.Point k) : Prop :=
-  image z ∈ Z ∧ (Module.finrank ℂ (tangentSpaceAt Z z) : WithBot ℕ∞) = topologicalKrullDim Z
 
 /-- The linear map `g` is injective on the tangent space of the product `∏ Z l` at some smooth
 point. For irreducible closed `Z l` this says that `P_Z(g) > 0` in `eq:tangent-integral` of §3 of
@@ -113,9 +94,194 @@ theorem TangentInjective.of_scaled_range {s : ℕ} {E : Type*} [AddCommGroup E] 
     rw [he, hzero]
   exact he.symm.trans (by rw [hy, map_zero])
 
+end
+
+/-! ### The steps over `ℂ`
+
+The first two steps of the proof of `lem:ax-product` take place on a complex abelian variety `A`:
+the choice of a very general smooth point, and the theorem of Ax at that point. They do not use
+the field `k` of the section above. -/
+
+open HighProjection Module
+
+/-- On one factor meet an extra nonempty open along with the generic ranks of all
+endomorphisms. The identity endomorphism already supplies smoothness. -/
+private theorem exists_general_in_open {A : AbVar ℂ} {Z : Set A.sch.left} (hZ : IsClosed Z)
+    (hZi : IsIrreducible Z) (U : Set Z) (ho : IsOpen U) (hne : U.Nonempty) :
+    ∃ (z : A.Point ℂ) (hz : image z ∈ Z), (⟨image z, hz⟩ : Z) ∈ U ∧ IsSmoothPoint Z z ∧
+      ∀ f : endRing A, finrank ℂ (tangentSpaceAt Z z ⊓ LinearMap.ker (lieEnd f) :
+        Submodule ℂ (LieC A)) + dimN (act (rep f) '' Z) ≤ dimN Z := by
+  let : Countable (endRing A) := countable_endRing A
+  choose V hV hn hv using exists_open_endomorphism_rank hZ hZi
+  let family : Option (endRing A) → Set Z := fun i => i.elim U V
+  have hopen : ∀ i, IsOpen (family i) := by
+    rintro (_ | f)
+    · exact ho
+    · exact hV f
+  have hnonempty : ∀ i, (family i).Nonempty := by
+    rintro (_ | f)
+    · exact hne
+    · exact hn f
+  obtain ⟨z, hz, h⟩ := exists_point_mem_countable_opens hZ hZi family hopen hnonempty
+  exact ⟨z, hz, h none, (hv 1 z hz (h (some 1))).1, fun f => (hv f z hz (h (some f))).2⟩
+
+/-- A very general smooth complex point of a product of irreducible closed subsets, §3 of
+*The Abelian Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`
+(`03-tangent.tex`, lines 218–222).
+
+First maximize the rank among all smooth tuples. Varying one factor, a bound on the
+intersection of its tangent space with a single fixed subspace suffices to keep the rank
+maximal. Meet that open condition together with the endomorphism conditions on this
+factor. Iterating over the factors preserves the earlier choices. -/
+theorem exists_very_general_point {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
+    {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) :
+    ∃ w : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w l)) ∧
+      (∀ w' : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w' l)) →
+        finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w' l)).map g) ≤
+          finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w l)).map g)) ∧
+      ∀ l, ∀ f : endRing A,
+        finrank ℂ (tangentSpaceAt (Z l) (w l) ⊓ LinearMap.ker (lieEnd f) :
+          Submodule ℂ (LieC A)) + dimN (act (rep f) '' Z l) ≤ dimN (Z l) := by
+  classical
+  let T (w : Fin s → A.Point ℂ) (i : Fin s) := tangentSpaceAt (Z i) (w i)
+  let r (w : Fin s → A.Point ℂ) := finrank ℂ ((Submodule.pi Set.univ (T w)).map g)
+  let S : Set (Fin s → A.Point ℂ) := {w | ∀ i, IsSmoothPoint (Z i) (w i)}
+  let good (i : Fin s) (x : A.Point ℂ) := ∀ f : endRing A,
+    finrank ℂ (tangentSpaceAt (Z i) x ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC A)) +
+      dimN (act (rep f) '' Z i) ≤ dimN (Z i)
+  have hS : S.Nonempty := by
+    have hex (i : Fin s) : ∃ x, IsSmoothPoint (Z i) x := by
+      have hne : (Set.univ : Set (Z i)).Nonempty :=
+        ⟨⟨(hZi i).nonempty.choose, (hZi i).nonempty.choose_spec⟩, Set.mem_univ _⟩
+      obtain ⟨x, _, _, hx, _⟩ := exists_general_in_open (hZ i) (hZi i) _ isOpen_univ hne
+      exact ⟨x, hx⟩
+    choose w hw using hex
+    exact ⟨w, hw⟩
+  have hb : ∃ N, ∀ n ∈ r '' S, n ≤ N := by
+    refine ⟨finrank ℂ (Fin s → LieC A), ?_⟩
+    rintro _ ⟨w, _, rfl⟩
+    exact (Submodule.finrank_map_le g _).trans (Submodule.finrank_le _)
+  have hmax {w} (hw : w ∈ S) : r w ≤ sSup (r '' S) :=
+    le_csSup hb (Set.mem_image_of_mem r hw)
+  -- Impose the countable family of conditions on one new factor without losing rank.
+  have step (I : Finset (Fin s)) :
+      ∃ w ∈ S, r w = sSup (r '' S) ∧ ∀ i ∈ I, good i (w i) := by
+    induction I using Finset.induction_on with
+    | empty =>
+      obtain ⟨w, hw, he⟩ := Nat.sSup_mem (hS.image r) hb
+      exact ⟨w, hw, he, by simp⟩
+    | @insert j I hj ih =>
+      obtain ⟨w, hw, he, hgood⟩ := ih
+      obtain ⟨W, test⟩ := exists_rank_test (T w) g j
+      obtain ⟨U, hop, hu, bound⟩ :=
+        exists_open_tangent_intersection (hw j).1 W
+      obtain ⟨x, hxZ, hxU, hx, hxgood⟩ :=
+        exists_general_in_open (hZ j) (hZi j) U hop ⟨_, hu⟩
+      let v := Function.update w j x
+      have vj : v j = x := Function.update_self j x w
+      have vi (i : Fin s) (hi : i ≠ j) : v i = w i := Function.update_of_ne hi x w
+      have hv : v ∈ S := by
+        intro i
+        by_cases hi : i = j
+        · rw [hi, vj]
+          exact hx
+        · rw [vi i hi]
+          exact hw i
+      have hle : r w ≤ r v := by
+        apply test (T v)
+        · exact fun i hi => by simp only [T, vi i hi]
+        · have e := (hv j).2.trans (hw j).2.symm
+          exact_mod_cast e
+        · exact (congrArg (fun y => finrank ℂ (tangentSpaceAt (Z j) y ⊓ W :
+            Submodule ℂ (LieC A))) vj).trans_le (bound x hxZ hxU)
+      refine ⟨v, hv, (hmax hv).antisymm (he.symm.trans_le hle), ?_⟩
+      intro i hi
+      rcases Finset.mem_insert.mp hi with rfl | hi
+      · rw [vj]
+        exact hxgood
+      · rw [vi i (ne_of_mem_of_not_mem hi hj)]
+        exact hgood i hi
+  obtain ⟨w, hw, he, hgood⟩ := step Finset.univ
+  exact ⟨w, hw, fun w' hw' => (hmax hw').trans_eq he.symm, fun i => hgood i (Finset.mem_univ i)⟩
+
+/-- The theorem of Ax at a smooth complex point where `g` has maximal rank, §3 of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026), proof of `lem:ax-product`,
+`eq:ax-tangent-before-degeneration` (`03-tangent.tex`, lines 223–258 and 390–396).
+
+It suffices to take an immersed holomorphic disk through the marked point in the local
+logarithmic fibre. Translate the point to zero. The disk and the defect inequality for it
+are isolated in `exists_log_disk_in_fibre` and `ax_defect_lt_of_log_disk`. The latter uses
+Habegger–Pila, *O-minimality and certain atypical intersections*, Theorem 5.3.
+
+Writing `V` for the Zariski closure of the disk in the smallest abelian subvariety `B`
+containing it, the defect bound gives `rank (g on Lie B) < dim V`. The tangent space to `V`
+at zero has dimension at least `dim V` even if zero is singular. Its projections land in
+the translated tangent spaces of the factors. By complete reducibility, the image of
+`Lie B` in the direct sum is the column space of a matrix of endomorphisms. -/
+theorem exists_ax_direction {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
+    {A : AbVar ℂ} (Z : Fin s → Set A.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC A) →ₗ[ℂ] E) (w : Fin s → A.Point ℂ)
+    (hw : ∀ l, IsSmoothPoint (Z l) (w l))
+    (hmax : ∀ w' : Fin s → A.Point ℂ, (∀ l, IsSmoothPoint (Z l) (w' l)) →
+      finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w' l)).map g) ≤
+        finrank ℂ ((Submodule.pi Set.univ fun l => tangentSpaceAt (Z l) (w l)).map g))
+    (hker : ¬ ∀ v : Fin s → LieC A, (∀ l, v l ∈ tangentSpaceAt (Z l) (w l)) → g v = 0 → v = 0) :
+    ∃ X : Fin s → Fin s → endRing A,
+      let S := columnSpace (differentialAction A) X
+      finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ
+        (fun l => tangentSpaceAt (Z l) (w l)) : Submodule ℂ (Fin s → LieC A)) := by
+  obtain ⟨r, a, v, hd, hg, ha⟩ := exists_log_disk_in_fibre Z hZ hZi g w hw hmax hker
+  exact exists_column_direction_of_disk Z hZ g w hd hg ha
+
+noncomputable section
+
+variable {k : Type} [Field k] [Algebra k ℂ] {G : AbVar k}
+
+/-- Descent from the complex abelian variety `G.baseChange ℂ` to `G`, §3 of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026), `Uniform positivity for the sequence`
+(`03-tangent.tex`, lines 390–396). This needs further decomposition.
+
+Apply `hC` to the inverse images of the `Z l`, which are closed and irreducible of the same
+dimension (`irreducible_preimage_baseChange`, `dim_preimage_baseChange`), and to `g` composed with
+the identification of the Lie algebras (`Scheme.Hom.bijective_dPt_of_isPullback`). Injectivity on
+the smooth tangent spaces is a Zariski open condition and the `k`-points are dense, so `g` is
+injective at no smooth complex point either. This step is not in the source: it is needed because
+`TangentInjective` asks for `k`-points. Base change preserves the tangent spaces at the `k`-points
+(`image_baseChange_point`, `shift_baseChange_apply`) and the dimensions of images
+(`range_baseChange_endomorphism`). Homomorphisms of abelian varieties are unchanged by
+algebraically closed field extension, so every endomorphism of `G.baseChange ℂ` comes from one of
+`G` with the same differential (`exists_endomorphism_of_baseChange`, `baseChangeHom`). Transport
+the subspaces along the identification of the Lie algebras and the matrix along that of the
+endomorphisms. -/
+theorem exists_ax_tangent_of_baseChange [IsAlgClosed k] {s : ℕ} {E : Type*} [AddCommGroup E]
+    [Module ℂ E] (Z : Fin s → Set G.sch.left) (hZ : ∀ l, IsClosed (Z l))
+    (hZi : ∀ l, IsIrreducible (Z l)) (g : (Fin s → LieC G) →ₗ[ℂ] E)
+    (hg : ¬ TangentInjective Z g)
+    (hC : ∀ Z' : Fin s → Set (G.baseChange ℂ).sch.left, (∀ l, IsClosed (Z' l)) →
+      (∀ l, IsIrreducible (Z' l)) → ∀ g' : (Fin s → LieC (G.baseChange ℂ)) →ₗ[ℂ] E,
+      ¬ TangentInjective Z' g' →
+      ∃ (T : Fin s → Submodule ℂ (LieC (G.baseChange ℂ)))
+        (X : Fin s → Fin s → endRing (G.baseChange ℂ)),
+        (∀ l, ∀ f : endRing (G.baseChange ℂ),
+          finrank ℂ (T l ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC (G.baseChange ℂ))) +
+            dimN (act (rep f) '' Z' l) ≤ dimN (Z' l)) ∧
+        let S := columnSpace (differentialAction (G.baseChange ℂ)) X
+        finrank ℂ (S.map g') < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
+          Submodule ℂ (Fin s → LieC (G.baseChange ℂ)))) :
+    ∃ (T : Fin s → Submodule ℂ (LieC G)) (X : Fin s → Fin s → endRing G),
+      (∀ l, ∀ f : endRing G,
+        finrank ℂ (T l ⊓ LinearMap.ker (lieEnd f) : Submodule ℂ (LieC G)) +
+          dimN (act (rep f) '' Z l) ≤ dimN (Z l)) ∧
+      let S := columnSpace (differentialAction G) X
+      finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
+        Submodule ℂ (Fin s → LieC G)) := by
+  sorry
+
 /-- The input from the theorem of Ax before degeneration, §3 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026), `lem:ax-product`, `eq:ax-tangent-before-degeneration`
-(`03-tangent.tex`, lines 214–265 and 388–398). This needs further decomposition.
+(`03-tangent.tex`, lines 214–258 and 388–398). It follows from `exists_very_general_point`,
+`exists_ax_direction` and `exists_ax_tangent_of_baseChange`.
 
 Injectivity on smooth tangent spaces is Zariski open by the minors of the bundle map.
 By density of the `k`-points and base change of tangent spaces, failure on `k`-points implies
@@ -143,7 +309,10 @@ theorem exists_ax_tangent [IsAlgClosed k] {s : ℕ} {E : Type*} [AddCommGroup E]
       let S := columnSpace (differentialAction G) X
       finrank ℂ (S.map g) < finrank ℂ (S ⊓ Submodule.pi Set.univ T :
         Submodule ℂ (Fin s → LieC G)) := by
-  sorry
+  refine exists_ax_tangent_of_baseChange Z hZ hZi g hg fun Z' hZ' hZi' g' hg' => ?_
+  obtain ⟨w, hw, hmax, hbd⟩ := exists_very_general_point Z' hZ' hZi' g'
+  obtain ⟨X, hX⟩ := exists_ax_direction Z' hZ' hZi' g' w hw hmax fun h => hg' ⟨w, hw, h⟩
+  exact ⟨fun l => tangentSpaceAt (Z' l) (w l), X, hbd, hX⟩
 
 /-- **Product tangent obstruction**, §3, `lem:ax-product` (`03-tangent.tex`, lines 178–303), of
 *The Abelian Zilber–Pink Conjecture* (24 September 2026), for rational points and factors in one
