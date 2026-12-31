@@ -72,14 +72,18 @@ def lines(path):
 def diff_of(path):
     """The lines of the diff that GitHub shows at `path`, divided as git does it: only at newlines, whereas
     `splitlines` and `text=True` know more line ends, such as U+2028. None if GitHub answers that there is
-    no such commit or that the diff is too large. A request that fails otherwise is an error."""
-    r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.diff", path], capture_output=True)
-    if r.returncode != 0:
+    no such commit or that the diff is too large. A request that fails otherwise is an error, after two
+    more attempts."""
+    for wait in (2, 8, None):
+        r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.diff", path], capture_output=True)
+        if r.returncode == 0:
+            return r.stdout.decode(errors="surrogateescape").removesuffix("\n").split("\n") if r.stdout else []
         error = r.stderr.decode(errors="replace").strip()
         if re.search(r"HTTP 4(04|06|22)\b", error):
             return None
-        raise RuntimeError(f"gh api {path}: {error}")
-    return r.stdout.decode(errors="surrogateescape").removesuffix("\n").split("\n") if r.stdout else []
+        if wait is None or contributors.rate_limited(error):
+            raise RuntimeError(f"gh api {path}: {error}")
+        time.sleep(wait)
 
 
 def owners_of(path, rules):
@@ -147,15 +151,17 @@ def proof_only(head, author, files, rules, asked):
 # `infix` are left out: they only abbreviate terms. The patterns are wide on purpose. They match in
 # comments and docstrings too, and that only costs a review. They look at one line at a time, so none
 # needs two things that Lean lets stand on different lines: `Lean` counts wherever it is a word,
-# whether after `import`, `open` or `namespace` or in a name.
-META = re.compile(r"\b(Lean|Aesop|Qq|\w*IO|macro|macro_rules|elab|elab_rules|syntax|tactic|tactic_extension|"
-                  r"declare_\w+|(builtin_)?initialize|run_(cmd|elab|meta|tac|io)|by_elab|binder_predicate|"
-                  r"add_aesop_rules|\w*simproc\w*|\w*grind_propagator|"
+# whether after `import`, `open` or `namespace` or in a name. Lean also begins a new word right after a
+# number or a symbol, as in `1macro`, so a pattern says what must not stand before it only if it has to.
+META = re.compile(r"(Lean|Aesop|IO|macro|macro_rules|elab|elab_rules|syntax|tactic_extension|(?<![a-z])tactic|"
+                  r"declare_\w+|initialize|run_(cmd|conv|elab|meta|tacq?|io)|by_elabq?|binder_predicate|"
+                  r"add_aesop_rules|simproc\w*|grind_propagator|set_library_suggestions|"
                   r"register_(simp|sym|label|grind|option|builtin|linter|parser|tactic|aesop|hint)\w*|"
                   r"include_(str|bytes)|dbg_trace\w*|unsafe\w*|implemented_by|extern|native_decide|"
-                  r"(of)?[rR]educe(Bool|Nat)|skipKernelTC|addDecl\w*|discharger|preprocessors|oracle)\b|"
-                  r"#(eval|exit|guard|reduce|synth|html|widget|sample|test)\b|\beval%|\+native\b|"
-                  r"(?<![.\w])(native|config)\s*(:=|$)|(?<!import )\bMathlib\.(Meta|Tactic|Util)\b")
+                  r"[rR]educe(Bool|Nat)|skipKernelTC|addDecl\w*|discharger|preprocessors|oracle|solver)\b|"
+                  r"(?<![A-Za-z_])Qq\b|#(eval|exit|guard|reduce|synth|html|widget|sample|test)|eval%|\+«?native\b|"
+                  r"(?<![.\w])(native|config|discharge|proc|suspend)»?\s*(:=|--|/-|$)|"
+                  r"(?<!import )Mathlib»?\.«?(Meta|Tactic|Util)\b", re.ASCII)
 # Many attributes hand a definition to Lean as code: `term_elab`, `init`, `norm_num`, linters and so on, and
 # any library can add more. So every attribute counts except these, which only label a declaration or
 # derive others from it. A list of attributes has to be complete on its line, without comments or strings.
@@ -163,44 +169,45 @@ HARMLESS = ("simp|instance|reassoc|elementwise|simps|ext|fun_prop|continuity|mea
             "push_cast|gcongr|mono|grind|congr|symm|refl|trans|reducible|irreducible|semireducible|"
             "implicit_reducible|instance_reducible|expose|inherit_doc|nolint|deprecated|elab_as_elim|"
             "match_pattern|class|coe|stacks|inline|noinline|specialize")
-_name = rf"\s*(?:(?:local|scoped)\s+)?-?\s*(?:{HARMLESS})\b(?!\.)"
+_name = rf"\s*(?:(?:local|scoped)\s+)?(?:-\s*)?(?:{HARMLESS})\b(?!\.)"
 _text = r"""(?:[^()\[\],"'«-]|(?<=[\w'])')"""  # nothing that could contain a comma or a bracket: comments, "]", «]»
 _one = (rf"{_name}(?:{_text}|\(\s*attr\s*:=(?:{_name}{_text}*,)*{_name}{_text}*\)|"  # such as `reassoc (attr := simp)`
         rf"\((?!\s*attr\b){_text}*\))*")
 LABELS = re.compile(rf"(?:@|\battribute\s*)\[(?:{_one},)*{_one}\]")
-ATTRIBUTES = re.compile(r"@\[|\battribute\s*(\[|--|/-|$)")
+ATTRIBUTES = re.compile(r"@\[|attribute\s*(\[|--|/-|$)")
 LEAN = re.compile(r'\.lean"?$')  # the end of a path in a diff; git puts unusual ones in quotes
 _meta = {}
 
 
 def is_meta(line):
-    """Can this line of a Lean file define or run code while the file compiles?"""
-    return bool(META.search(line) or ATTRIBUTES.search(LABELS.sub(" ", line)))
+    """What in this line of a Lean file can define or run code while the file compiles, or None."""
+    m = META.search(line) or ATTRIBUTES.search(LABELS.sub(" ", line))
+    return m and " ".join(m[0].split())
 
 
 def adds_meta(diff):
-    """Does a diff add a line to a Lean file that `is_meta`? Also True for a Lean file whose contents
-    it doesn't show: a binary one, or one that had another ending before."""
-    lean = header = False
+    """The first line that a diff adds to a Lean file and that `is_meta`, as `"macro" in A.lean`, or None. A
+    Lean file whose contents it doesn't show counts too: a binary one, or one that had another ending before."""
+    file = header = None
     for line in diff:
         if line.startswith("diff --git "):  # each line of a file's contents has " ", "+" or "-" before it
-            lean, header = bool(LEAN.search(line)), True
+            file, header = line.split(" b/")[-1] if LEAN.search(line) else None, True
         elif line.startswith("@@ "):
             header = False
-        elif lean and header:
+        elif file and header:
             if line.startswith("Binary files ") or line.startswith("rename from ") and not LEAN.search(line):
-                return True
-        elif lean and line.startswith("+") and is_meta(line[1:]):
-            return True
-    return False
+                return f"{file} isn't shown"
+        elif file and line.startswith("+") and (word := is_meta(line[1:])):
+            return f'"{word}" in {file}'
+    return None
 
 
 def meta_code(number, head):
-    """`adds_meta` for the pull request's change, as GitHub shows it for `head`. Also True if the change
-    is too large to be shown, so that only a review can clear it."""
+    """`adds_meta` for the pull request's change, as GitHub shows it for `head`. If GitHub doesn't show
+    the change, for example because it is too large, only a review can clear it."""
     if head not in _meta:
         diff = diff_of(f"repos/{REPO}/pulls/{number}")
-        _meta[head] = diff is None or adds_meta(diff)
+        _meta[head] = adds_meta(diff) if diff else "GitHub doesn't show the change"
     return _meta[head]
 
 
@@ -268,9 +275,9 @@ def verdicts_in(comment):
     """[(verdict, head)] for the markers in a trusted reviewer's comment. One that can't be read is no
     verdict: no comment may stop the decision about a pull request."""
     found = []
-    for m in MARK.finditer(comment["body"]):
+    for text in contributors.marked(MARK, comment["body"]):
         try:
-            v = json.loads(m.group(1))
+            v = json.loads(text)
             verdict, rubrics, head = v.get("verdict"), v.get("rubrics") or {}, v.get("head")
             if not isinstance(head, (str, type(None))):
                 raise TypeError("head")
@@ -347,8 +354,8 @@ def gate(number, head=None):
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
     # Re-running the same proof-only check cannot clear a preflight finding on this head.
     url = None if request == f"preflight_{head}" else proof_only(head, author, files, rules, asked)
-    if url and meta_code(number, pr["head"]["sha"]):
-        return pr, "pending", "awaiting a review: it adds syntax or code that may run while compiling", pr["html_url"]
+    if url and (found := meta_code(number, pr["head"]["sha"])):
+        return pr, "pending", f"awaiting a review: syntax or code that may run while compiling ({found})", pr["html_url"]
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files):
@@ -406,7 +413,7 @@ def changed(hours=3):
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     verdicts = {}  # head commit -> (time, whether it approves) of each verdict
     for c in lines(f"repos/{REPO}/issues/comments?since={since}&per_page=100"):
-        for mark in MARK.findall(c.get("body") or ""):
+        for mark in contributors.marked(MARK, c.get("body") or ""):
             for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
                 approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
                 verdicts.setdefault(head, []).append((c["updated_at"], approves))

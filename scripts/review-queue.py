@@ -38,9 +38,9 @@ def lines(path):
 def heads(regex, body):
     """The commits that the markers in a comment name. One that can't be read names none."""
     out = []
-    for m in regex.finditer(body or ""):
+    for text in contributors.marked(regex, body or ""):
         try:
-            out.append(json.loads(m.group(1)).get("head"))
+            out.append(json.loads(text).get("head"))
         except Exception:
             pass
     return out
@@ -79,7 +79,7 @@ def main():
             when = dt.datetime.fromisoformat(c["created_at"].replace("Z", "+00:00"))
             if who == me and head in heads(VERDICT, c["body"]):
                 skip = True
-            if who != me and now - when < HOLD and REVIEWING.search(c["body"] or "") \
+            if who != me and now - when < HOLD and "sc-reviewing:v1" in (c["body"] or "") \
                     and may_hold(c, pr["user"]["login"].lower()) and head in heads(REVIEWING, c["body"]):
                 skip = True
         if not skip:

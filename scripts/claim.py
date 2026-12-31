@@ -139,8 +139,8 @@ def first_holder(n):
 
 
 def numbers(words):
-    """The issues that a command names."""
-    return [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d{1,9}", w)]
+    """The issues that a command names. Ten digits are enough to say that there is no such goal."""
+    return [int(w.lstrip("#0")[:10] or 0) for w in words if re.fullmatch(r"#?\d+", w)]
 
 
 def claim(issue, words, login, tasks, sleep=time.sleep):

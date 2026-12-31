@@ -76,6 +76,13 @@ def ask(*args, refusal=False):
             time.sleep(wait)
 
 
+def marked(pattern, text):
+    """The JSON texts in the markers `<!-- name {...} -->` of a comment. `pattern` runs only up to the last
+    end of a marker: anybody can write a comment, and without an end each beginning would cost a search."""
+    ends = [m.end() for m in re.finditer(r"\}\s*-->", text)]
+    return [m[1] for m in pattern.finditer(text, 0, max(ends, default=0))]
+
+
 def parse(text):
     """The logins on the list. Only well-formed ones count."""
     return [l.strip() for l in text.split("\n") if LOGIN.fullmatch(l.strip())]

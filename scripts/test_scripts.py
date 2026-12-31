@@ -5,11 +5,13 @@ import contextlib
 import datetime as dt
 import importlib.util
 import io
+import itertools
 import json
 import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -726,8 +728,11 @@ class Claim(unittest.TestCase):
 
     def test_long_numbers_and_answers(self):
         big = "9" * 5000
-        self.assertEqual(claim.numbers(["#7", "8", "x", big, "#" + big]), [7, 8])
-        self.assertIn("#1: you don't hold it", claim.respond(1, "eve", "NONE", f"/release #{big}"))
+        self.assertEqual(claim.numbers(["#7", "8", "x", big, "#" + "0" * 5000 + "12", "#0"]), [7, 8, 9999999999, 12, 0])
+        self.say(1, "ann", "/claim")
+        self.assertEqual(self.say(1, "ann", f"/release #{big}"), "#9999999999: you don't hold it.")
+        self.assertEqual(self.held("ann"), [1])
+        self.assertIn("Claimed by bob: #2", self.say(2, "bob", f"/claim #{big}"))
         user = {"login": "app[bot]", "type": "Bot"}
         first = {"id": 5, "issue_url": "x/1", "html_url": "x", "author_association": "NONE", "body": "/release",
                  "user": {"login": "eve", "type": "User"}}
@@ -1928,8 +1933,9 @@ class Gate(unittest.TestCase):
     def test_meta_code_needs_a_review(self):
         with mock.patch.object(gate, "proof_only", return_value="r"):
             self.assertEqual(self.state(), "success")
-            with mock.patch.object(gate, "meta_code", lambda number, head: True):
-                self.assertEqual(self.state(), "pending")
+            with mock.patch.object(gate, "meta_code", lambda number, head: '"macro" in A.lean'):
+                self.assertEqual(gate.gate(1)[1:3], (
+                    "pending", 'awaiting a review: syntax or code that may run while compiling ("macro" in A.lean)'))
                 self.verdict("bob", "approve")
                 self.assertEqual(self.state(), "success")
 
@@ -4136,10 +4142,28 @@ exit "$c"
         self.assertLess(queue_cache.ordered(chain, set(chain), 1).index("P.M0"), 2500)
 
 
-def answers(out=b"", error=""):
-    """A `gh` that prints this, or fails with this error."""
-    result = subprocess.CompletedProcess([], 1 if error else 0, out, error.encode())
-    return mock.patch.object(subprocess, "run", return_value=result)
+@contextlib.contextmanager
+def answers(out=b"", error="", failures=9):
+    """A `gh` that prints this, or fails with this error the first times. Nobody waits for the next attempt."""
+    done = subprocess.CompletedProcess([], 0, out, b"")
+    failed = [subprocess.CompletedProcess([], 1, b"", error.encode())] * (failures if error else 0)
+    with mock.patch.object(subprocess, "run", side_effect=itertools.chain(failed, itertools.repeat(done))) as run, \
+            mock.patch.object(gate.time, "sleep"):
+        yield run
+
+
+@contextlib.contextmanager
+def time_limit(seconds):
+    """An error if this takes longer. Python looks for signals while it searches for a pattern."""
+    def stop(*args):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
 
 
 class ReadGitHub(unittest.TestCase):
@@ -4151,11 +4175,16 @@ class ReadGitHub(unittest.TestCase):
         with answers():
             self.assertEqual(gate.diff_of("x"), [])
         for error in ("Not Found (HTTP 404)", "Sorry, the diff exceeded the maximum number of lines (HTTP 406)"):
-            with answers(error=f"gh: {error}"):
+            with answers(error=f"gh: {error}") as run:
                 self.assertIsNone(gate.diff_of("x"))
-        for error in ("Bad Gateway (HTTP 502)", "You have exceeded a secondary rate limit (HTTP 403)", "reset"):
-            with answers(error=f"gh: {error}"):
+                self.assertEqual(run.call_count, 1)
+        for error, attempts in (("Bad Gateway (HTTP 502)", 3), ("You have exceeded a secondary rate limit (HTTP 403)", 3),
+                                ("reset", 3), ("API rate limit exceeded (HTTP 403)", 1)):
+            with answers(error=f"gh: {error}") as run:
                 self.assertRaises(RuntimeError, gate.diff_of, "x")
+                self.assertEqual(run.call_count, attempts)
+        with answers(b"+a\n", "gh: Bad Gateway (HTTP 502)", failures=2):
+            self.assertEqual(gate.diff_of("x"), ["+a"])
 
     def test_change_sees_whole_lines(self):
         for c in "\r\x0b\x0c\x1c\x85\u2028":
@@ -4262,7 +4291,7 @@ class MetaCode(unittest.TestCase):
             "namespace Lean", "namespace\nLean.Elab", "open Lean (Expr)", "open _root_.Lean renaming Expr → E",
             "def f : Lean.Expr := .bvar 0", "variable (e : «Lean».Expr)",
             "def f : Mathlib.Meta.NormNum.NormNumExt where", "def f : Aesop.RuleTac := g",
-            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()")
+            "def x : BaseIO Unit := pure ()", "def x : EIO Nat Unit := pure ()", "def f := «Mathlib».«Tactic».g")
         self.assert_plain(
             "import Mathlib.Tactic.Ring", "public import SectionConjecture.LeanStep",
             "theorem clean : True := trivial", "import LeanSearchClient.Basic", "import all Mathlib.Order",
@@ -4302,11 +4331,41 @@ class MetaCode(unittest.TestCase):
             "declare_syntax_cat x", "run_io f", "add_aesop_rules safe f", "  aesop (add safe tactic f)",
             "example := by decide +native", "  decide +kernel +native; simp", "  decide (native := true)",
             "  decide (config := { native := true })", "  decide (config\n    := f)",
-            "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f")
+            "  linarith (discharger := f)", "#html f", "example := include_str \"f\"", "#eval! f", "  conv => run_conv f",
+            "set_library_suggestions f", "example : A := by_elabq f", "  run_tacq g => f", "  decide +«native» +kernel",
+            "  decide («native» := true)", "  decide (native /- a -/ := true)", "  linarith (config -- a\n    := c)",
+            "  solve_by_elim (discharge := f)", "  apply_rules { proc := f } [g]", "set_option sat.solver \"f\" in")
         self.assert_plain(
             "  have h := G.native", "  exact (A.digits l).config hw", "  decide +revert",
             "initialize_simps_projections A", "theorem macroscopic : f #s = 0",
-            "theorem run_time (elaborate : A) : first_register_extension A")
+            "theorem run_time (elaborate : A) : first_register_extension A", "-- a syntactic condition",
+            "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.")
+
+    def test_where_words_begin(self):
+        """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
+        for before in ("1", "0b1", "0xA", "1.5", "R\u02e3", "C\u1d52\u1d56", "\U0001d7da", "f \U0001d7d9", "\u2080", ")", "\""):
+            self.assert_meta(*(f"def x := {before}{command}" for command in (
+                "run_cmd f", "macro \"a\" : term => f", "elab \"x\" : term => f", "elab_rules : term", "initialize f",
+                "syntax \"x\" : term", "simproc f (_) := g", "attribute [init] f", "attribute\n  [init] f", "Lean.f",
+                "Mathlib.Tactic.f", "IO.f", "declare_config_elab f G", "register_option f", "unsafe def f", "eval% f")))
+        self.assert_meta("run_cmd\U0001d7daf", "def f : \U0001d7daLean.Expr", "#evalf", "eval%f", "import\u00a0Lean", "Lean\u1d52\u1d56")
+
+    def test_what_was_found(self):
+        lines = "+rfl\n+  1run_cmd  f\n+macro\n"
+        self.assertEqual(self.found(self.HEAD + lines), '"run_cmd" in A.lean')
+        self.assertEqual(self.found(self.HEAD.replace("A.lean", "S/B/A.lean") + "+  (native  :=\ttrue)\n"), '"native :=" in S/B/A.lean')
+        self.assertEqual(self.found(self.HEAD + "+attribute  [init] f\n"), '"attribute [" in A.lean')
+        self.assertIsNone(self.found(self.HEAD + "+rfl\n"))
+
+    def test_long_lines(self):
+        """No pattern takes long for a line that almost matches, whoever writes it."""
+        for start in ("", "-- @[", "attribute [", "@[simp (attr := ", "@[simp, "):
+            for part in ("simp, ", "simp,  ", " ", "- ", "local ", "simp (attr := simp), ", "(attr := simp, ", "simp (", "@[simp, ",
+                         "attribute ", "native ", "declare_", "_", "a", "simproc", "'", "\u00e9", "Mathlib.", "run_", "\u00ab"):
+                line = start + part * (30000 // len(part))
+                with self.subTest(line=line[:40]), time_limit(5):
+                    gate.is_meta(line + " x]")
+                    gate.is_meta(line)
 
     def test_text_that_looks_like_a_header(self):
         for line in ("++ b/x.md", "++ /dev/null", "a \r+++ b/x.md", "a \u2028diff --git a/x.md b/x.md"):
@@ -4321,10 +4380,10 @@ class MetaCode(unittest.TestCase):
             self.assertTrue(self.found(head + "+#eval 1\n"), path)
             self.assertFalse(self.found(head + "+rfl\n"), path)
         # Lean files whose contents the diff doesn't show.
-        for f, found in (("A.lean", True), ("a.png", False)):
+        for f, found in (("A.lean", "A.lean isn't shown"), ("a.png", None)):
             self.assertEqual(self.found(f"diff --git a/{f} b/{f}\nindex 1..2 100644\n"
                                         f"Binary files a/{f} and b/{f} differ\n"), found)
-        for old, found in (("x.md", True), ("B.lean", False)):
+        for old, found in (("x.md", "A.lean isn't shown"), ("B.lean", None)):
             self.assertEqual(self.found(f"diff --git a/{old} b/A.lean\nsimilarity index 100%\nrename from {old}\n"
                                         "rename to A.lean\n"), found)
 
@@ -4332,6 +4391,38 @@ class MetaCode(unittest.TestCase):
         with answers(error="gh: Sorry, the diff exceeded the maximum number of files (300). (HTTP 406)"), \
                 mock.patch.dict(gate._meta, clear=True):
             self.assertTrue(gate.meta_code(1, "h"))
+        self.assertTrue(self.found(""))  # there are changed files, so an empty diff can't be right
+
+
+class ForeignText(unittest.TestCase):
+    """Anybody can write a comment or the text of a pull request, up to 65536 characters."""
+
+    def test_time(self):
+        queue, stale, sync = load("review-queue"), load("release-stale-claims"), load("sync-issues")
+        for name, pattern in (("sc-review", gate.MARK), ("sc-review", queue.VERDICT), ("sc-reviewing", queue.REVIEWING)):
+            mark = f"<!-- {name}:v1 "
+            for part in (mark, mark + "{", mark + "{} ", mark + "{}" + " " * 50, mark + "{" + "}" * 20, "} ", "<!-- "):
+                text = part * (65536 // len(part))
+                with self.subTest(text=text[:40]), time_limit(5):
+                    for i in range(20):
+                        self.assertEqual(contributors.marked(pattern, mark + "{" + text + " x-->"), [])
+        for read, parts in ((claim.ANSWER.findall, ["<!-- answers 1"]), (claim.OLD_ANSWER.match, ["a", "#1"]),
+                            (gate.NEEDS_REVIEW.search, ["<!-- sc-needs-review:v1 a -->  ", "<!-- sc-needs-review:v1 a"]),
+                            (stale.CLOSES.findall, ["close ", "closes: ", "fixes #"]), (sync.MARK.search, ["<!-- task: "]),
+                            (lambda text: stale.mentions({"title": "", "body": text}, 5), ["#5a", "/issues/5"])):
+            for part in [*parts, " ", "a", "1"]:
+                with self.subTest(part=part), time_limit(5):
+                    for i in range(20):
+                        read(parts[0] + part * (65536 // len(part)) + "x")
+
+    def test_markers(self):
+        def marks(text):
+            return contributors.marked(gate.MARK, text)
+        self.assertEqual(marks('a <!-- sc-review:v1 {"a": {}} --> b <!--sc-review:v1{"b":\n1}\n--> <!-- sc-review:v1 {} --'),
+                         ['{"a": {}}', '{"b":\n1}'])
+        self.assertEqual(marks("<!-- sc-review:v1 {a <!-- sc-review:v1 {b} --> c -->"), ["{a <!-- sc-review:v1 {b}"])
+        self.assertEqual(marks("{} --> <!-- sc-review:v1 {"), [])
+        self.assertEqual(marks(""), [])
 
 
 if __name__ == "__main__":
