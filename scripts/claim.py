@@ -12,7 +12,7 @@ Each run handles all comments that wait for an answer, oldest first: when all
 runners are busy, one job for each comment would wait too long. An answer names the
 comment it belongs to. The comment text is only ever parsed here, never passed to a shell.
 
-A person may hold at most MAX_GOALS goals, not counting those that an open pull
+A person may hold at most MAX_GOALS goals (see policy.ini), not counting those that an open pull
 request of theirs closes (unless it is a draft): these only wait for a review or
 for the merge queue. If two people claim the same goal at the same moment, both
 claims are recorded and then the earlier one is kept.
@@ -28,22 +28,13 @@ import time
 import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
-MAX_GOALS = 20
-CLAIM_HOURS = 24  # see release-stale-claims.py
-HERE = os.path.dirname(os.path.abspath(__file__))
+MAX_GOALS = contributors.policy.getint("claims", "goals_per_person")
+CLAIM_HOURS = contributors.policy.getint("claims", "hours_without_pull_request")  # see release-stale-claims.py
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):\d+\]")
 
 
 def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
-
-
-def is_trusted(login, assoc):
-    if assoc in ("OWNER", "MEMBER", "COLLABORATOR"):
-        return True
-    with open(os.path.join(HERE, "..", ".github", "CODEOWNERS")) as f:
-        owners = {w[1:].lower() for l in f if not l.startswith("#") for w in l.split() if w[0] == "@"}
-    return login.lower() in contributors.trusted_logins() | owners
 
 
 def holders(issue):
@@ -67,7 +58,7 @@ def held_since(events, login):
 
 def events_of(n):
     out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/events?per_page=100", "--jq", ".[]")
-    return [json.loads(line) for line in out.splitlines()]
+    return [json.loads(l) for l in out.split("\n") if l.strip()]
 
 
 def ensure_label(login):
@@ -147,6 +138,11 @@ def first_holder(n):
     return min(since, key=lambda h: since[h]["id"] if since[h] else 0, default=None)
 
 
+def numbers(words):
+    """The issues that a command names. Ten digits are enough to say that there is no such goal."""
+    return [int(w.lstrip("#0")[:10] or 0) for w in words if re.fullmatch(r"#?\d+", w)]
+
+
 def claim(issue, words, login, tasks, sleep=time.sleep):
     if words[:1] == ["file"]:
         here = tasks.get(issue, {}).get("file")
@@ -154,7 +150,7 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
                   if here and n != issue and t["file"] == here and "available" in t["labels"]
                   and "needs-decomposition" not in t["labels"] and refusal(n, login, tasks) is None]
     else:
-        others = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)]
+        others = numbers(words)
     wanted = list(dict.fromkeys([issue, *others]))
     mine = {n for n, t in tasks.items() if login in t["holders"]}
     if len(mine) + len(wanted) > MAX_GOALS:
@@ -196,7 +192,7 @@ def release(issue, words, login, tasks):
     if words[:1] == ["all"]:
         wanted = [n for n, t in sorted(tasks.items()) if login in t["holders"]]
     else:
-        wanted = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)] or [issue]
+        wanted = numbers(words) or [issue]
     done, notes = [], []
     for n in wanted:
         if login not in tasks.get(n, {}).get("holders", []):
@@ -215,10 +211,11 @@ def respond(issue, login, assoc, body, sleep=time.sleep):
     login = login.lower()
     if words[0] == "/release":
         return release(issue, words[1:], login, open_tasks())
-    if not is_trusted(login, assoc):
-        return (f"{login} is not on the trusted-contributor list yet. To be added, "
-                f"[propose a change to the list]({contributors.URL}) with your login. "
-                "It takes effect as soon as a maintainer accepts it; then comment `/claim` again.")
+    if not contributors.trusted(login, assoc):
+        return contributors.other_account(login) or (
+            f"{login} is not on the trusted-contributor list yet. To be added, "
+            f"[propose a change to the list]({contributors.URL}) with your login. "
+            "It takes effect as soon as a maintainer accepts it; then comment `/claim` again.")
     return claim(issue, words[1:], login, open_tasks(), sleep)
 
 
@@ -235,12 +232,12 @@ def waiting(comments):
         if c["user"]["type"] != "Bot" and c["author_association"] not in ("OWNER", "MEMBER"):
             continue
         body = c["body"] or ""
-        answered |= {int(i) for i in ANSWER.findall(body)}
+        answered |= set(ANSWER.findall(body))
         if c["user"]["type"] == "Bot" and OLD_ANSWER.match(body) and not ANSWER.search(body):
             old[number(c)] = c["id"]  # an answer from before they named the comment
     return [(number(c), c) for c in comments
             if re.match(r"/(claim|release)\b", c["body"] or "") and "/pull/" not in c["html_url"]
-            and c["id"] not in answered and c["id"] > old.get(number(c), 0)]
+            and str(c["id"]) not in answered and c["id"] > old.get(number(c), 0)]
 
 
 def main(hours=6):
@@ -249,10 +246,11 @@ def main(hours=6):
              "&per_page=100", "--jq", ".[] | {id, issue_url, html_url, body, author_association,"
              " user: {login: .user.login, type: .user.type}}")
     status = 0
-    for n, c in waiting(map(json.loads, out.splitlines())):
+    for n, c in waiting(json.loads(l) for l in out.split("\n") if l.strip()):
         try:
             text = respond(n, c["user"]["login"], c["author_association"], c["body"])
             if text:
+                text = text[:60000]  # GitHub takes 65536 characters
                 print(f"#{n}: {text}")
                 gh("issue", "comment", str(n), "--repo", REPO, "--body", f"{text}\n\n<!-- answers {c['id']} -->")
         except Exception as e:  # keep going for the others

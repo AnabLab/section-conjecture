@@ -28,7 +28,7 @@ pack() {
   if [ -n "$(scripts/extra-cache.py missing)" ]; then
     echo "some imported modules are not built; run lake build first" >&2; exit 1
   fi
-  scripts/extra-cache.py files | tar -cf - -T - | zstd -q -T4 -12 \
+  scripts/extra-cache.py files0 | tar -cf - --null -T - | zstd -q -T4 -12 \
     | split -b 1900m -d -a 2 - "$1/deps-$key.tar.zst.part"
   (cd "$1" && sha256sum deps-* > SHA256SUMS && ls -l && cat SHA256SUMS)
 }
