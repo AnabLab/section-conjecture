@@ -45,8 +45,9 @@ first = load("first-file")
 # What a marker or a number in somebody's text can contain.
 UNREADABLE = ['{"verdict": "approve", "rubrics": [1]}', '{"verdict": "approve", "rubrics": "green"}',
               '{"verdict": "block", "head": ["a"]}', '{"verdict": "block", "head": 7}', '{"verdict": }',
-              '{"verdict": 7}', '{"verdict": "block", "n": ' + "9" * 5000 + "}",
-              # How deep a list may be depends on the version of Python.
+              '{"verdict": 7}',
+              # How long a number and how deep a list may be depends on the version of Python.
+              '{"verdict": ' + "9" * 5000 + "}",
               '{"verdict": ' + "[" * 30000 + "]" * 30000 + "}"]
 
 
@@ -4962,7 +4963,8 @@ class CheckSources(unittest.TestCase):
             self.assertEqual(messages(line), {1: check_sources.BYPASS}, line)
         for line in ("elab", "local macro", "@[simp] scoped syntax", "@[simp \"tactic\"]", "attribute [simp /- init -/] f",
                      "  solve_by_elim (suspend := f)", "open A in macro (name := open.foo) \"x\" : term => f",
-                     "open A in elab (name := a.end) \"x\" : term => f", "open A in macro (name := by.«a b») \"x\" : term => f"):
+                     "open A in elab (name := a.end) \"x\" : term => f", "open A in macro (name := f.set_option) \"x\" : term => f",
+                     "open A in macro (name := by.«a b») \"x\" : term => f"):
             self.assertEqual(messages(line), {1: check_sources.RUNS}, line)
 
     def test_names_of_attributes(self):
