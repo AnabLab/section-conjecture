@@ -14,6 +14,7 @@ import sys
 
 BYPASS = "forbidden construct (axiom, unsafe code, native_decide or kernel bypass)"
 RUNS = "code that runs at compile time (#eval, run_cmd, IO, initialize, custom syntax, macros or elaborators)"
+STARTS = "a program or the network at compile time (#leansearch, #loogle, bv_decide, trace.profiler.serve)"
 MODE = "not an ordinary file: it is executable or a link"
 
 # What is rejected wherever it stands, also in comments: {a text that all its matches contain: pattern}.
@@ -25,8 +26,11 @@ CODE = {"run_": r"run_(?:cmd|conv|elab|meta|tacq?|io)", "by_elab": r"by_elabq?",
         "initialize": r"(?:builtin_)?initialize(?:_decl)?", "include_": r"include_(?:str|bytes)", "IO": r"BaseIO|EIO",
         "simproc": r"(?:builtin_)?(?:d|cbv_)?simproc(?:_decl|_pattern)?", "grind_prop": r"(?:builtin_)?grind_propagator",
         "declare_": r"declare_(?:\w+_)?(?:syntax_cat|config_elab|like_tactic)\w*", "set_lib": r"set_library_suggestions"}
-WORDS = "|".join([*KERNEL.values(), *CODE.values()])
-COMMANDS = r"#(?:eval|exit|guard|reduce|synth|html|widget|sample|test)|eval%"
+# Tactics, terms and an option of the libraries that start a program or use the network.
+PROGRAMS = {"bv_": r"bv_(?:decide|check)", "idbg": r"idbg", "profiler": r"profiler»?\.«?serve"}
+WORDS = "|".join([*KERNEL.values(), *CODE.values(), *PROGRAMS.values()])
+SEARCHES = r"#(?:leansearch|statesearch|loogle|search|clear_deprecations)"  # they are commands, terms and tactics
+COMMANDS = rf"#(?:eval|exit|guard|reduce|synth|html|widget|sample|test)|eval%|{SEARCHES}"
 # Lean ends a number where a letter comes that can't belong to it, and begins a new word, as in `1macro`.
 BEGIN = r"(?:\b|(?<!\w)\d\w*?)"
 
@@ -60,6 +64,8 @@ RULES = [
     *(_rule(BYPASS, k, rf"{BEGIN}(?:{p})\b") for k, p in KERNEL.items()),
     *(_rule(BYPASS, k, k) for k in ("implemented_by", "native_decide", "skipKernelTC", "addDeclWithoutChecking")),
     *(_rule(RUNS, k, rf"{BEGIN}(?:{p})\b") for k, p in CODE.items()),
+    *(_rule(STARTS, k, rf"{BEGIN}(?:{p})\b") for k, p in PROGRAMS.items()),
+    _rule(STARTS, "#", SEARCHES),
     *(_rule(RUNS, k, COMMANDS) for k in ("#", "eval%")),
     _rule(RUNS, "IO", rf"{BEGIN}IO»?\."),
     _rule(RUNS, "IO", rf"{BEGIN}(?:open|namespace|export)\b", r"\s+(?:[^\s()]+\s+)*(?:_root_\.)?IO\b"),

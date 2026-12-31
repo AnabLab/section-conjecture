@@ -4370,6 +4370,16 @@ class MetaCode(unittest.TestCase):
             "@[simp] theorem hQq : f = g", "  simp [foo2]", "-- We discharge the condition.",
             "  have eq : A.b = G.nat := by decide", "  aesop (add safe apply f)", "set_option maxHeartbeats 400000 in")
 
+    def test_programs_and_network(self):
+        self.assert_rejected(
+            "#leansearch \"f.\"", "example : A := #leansearch \"f.\"", "  #statesearch", "example := by #search \"f.\"", "#search",
+            "#loogle f, _ * _", "def f := 1#loogle g", "  exact #loogle \u22a2 g", "#clear_deprecations \"a\" \"b\" really",
+            "  bv_decide", "  bv_decide? (timeout := 1)", "  bv_check \"f\"", "  simp; bv_decide +a", "def f := do idbg g",
+            "set_option trace.profiler.serve true", "set_option trace.«profiler».«serve» true in")
+        self.assert_plain("set_option trace.profiler true in", "theorem f : #s = g.search", "-- We search for #1.", "  bv_omega")
+        for line in ("#search", "  bv_decide", "set_option trace.profiler.serve true"):
+            self.assertEqual(check_sources.findings(line), {1: check_sources.STARTS})
+
     def test_where_words_begin(self):
         """Lean ends a number or a symbol where a letter comes that can't belong to it, and begins a new word."""
         for before in ("1", "0b1", "0xA", "1.5", "R\u02e3", "C\u1d52\u1d56", "\U0001d7da", "f \U0001d7d9", "\u2080", ")", "\""):
