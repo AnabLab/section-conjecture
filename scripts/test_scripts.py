@@ -4381,26 +4381,58 @@ class Tasks(unittest.TestCase):
 
 
 class WorkItems(unittest.TestCase):
+    def setUp(self):
+        self.asked = []  # whose level
+
+        def role(login, association=None):
+            self.asked.append(login)
+            if login == "dan":
+                raise contributors.Unanswered("no answer")
+            return "trusted" if login in ("ann", "queue[bot]") else "other"
+        p = mock.patch.object(contributors, "role", role)
+        p.start()
+        self.addCleanup(p.stop)
+
     def item(self, n, *labels, waits=(), prs=()):
+        """`prs`: (number, whether it is merged, why it left the merge queue the last time or "", its author)"""
         return {"number": n, "labels": {"nodes": [{"name": l} for l in ("task", "work-item", *labels)]},
                 "blockedBy": {"nodes": [{"number": b, "state": s} for b, s in waits]},
-                "closedByPullRequestsReferences": {"nodes": [{"number": p, "merged": m} for p, m in prs]}}
+                "closedByPullRequestsReferences": {"nodes": [
+                    {"number": p, "merged": m, "timelineItems": {"nodes": [{"reason": r}] if r else []},
+                     "author": who and {"login": who.removesuffix("[bot]"), "__typename": "Bot" if "[bot]" in who else "User"}}
+                    for p, m, r, who in prs]}}
 
     def test_plan(self):
         done, changes = work.plan([
-            self.item(1, "claimed", "by:ann", prs=[(20, True), (21, False)]),
+            self.item(1, "claimed", "by:ann", prs=[(20, True, "merged", "eve"), (21, False, "", "ann"), (23, True, "", "eve")]),
             self.item(2, "blocked", waits=[(1, "OPEN"), (9, "CLOSED")]),      # freed by 1
             self.item(3, "blocked", waits=[(2, "OPEN"), (1, "OPEN")]),        # still waits for 2
             self.item(4, "available", waits=[(2, "OPEN"), (3, "OPEN")]),      # released, or a new link
-            self.item(5), self.item(6, "available", prs=[(22, False)]),
+            self.item(5), self.item(6, "available", prs=[(22, False, "merged", "ann")]),
             self.item(7, "claimed", "by:bob", waits=[(2, "OPEN")])])
         self.assertEqual(done, {1: 20})
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
 
+    def test_merged_with_another_one(self):
+        """GitHub marks a pull request as merged if its commits are on main."""
+        for why in ("", "manual", "failed_checks"):
+            for who, counts in (("ann", True), ("queue[bot]", True), ("queue", False), ("eve", False), (None, False)):
+                self.assertEqual(work.plan([self.item(1, "available", prs=[(20, True, why, who)])]),
+                                 ({1: 20} if counts else {}, []), (why, who))
+        self.assertEqual(self.asked, ["ann", "queue[bot]", "queue", "eve", "ghost"] * 3)
+        self.assertIn("timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT])", work.QUERY)
+
+    def test_unknown_level(self):
+        """If GitHub doesn't say who somebody is, only the items of that account wait."""
+        items = [self.item(n, "available", prs=[(20 + n, True, "", who)]) for n, who in ((1, "dan"), (2, "ann"))]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(work.plan(items), ({2: 22}, []))
+        self.assertEqual(out.getvalue(), "#21: no answer\n")
+
     def test_reserved(self):
         done, changes = work.plan([
-            self.item(1, "reserved", prs=[(20, True)]),
+            self.item(1, "reserved", prs=[(20, True, "merged", "eve")]),
             self.item(2, "reserved", "blocked", waits=[(1, "OPEN")]),
             self.item(3, "reserved", "available", waits=[(2, "OPEN")]),
             self.item(4, "reserved", "available"),
