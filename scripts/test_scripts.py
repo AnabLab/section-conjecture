@@ -3,6 +3,7 @@
 import base64
 import contextlib
 import datetime as dt
+import hashlib
 import importlib.util
 import io
 import itertools
@@ -4126,29 +4127,66 @@ class ProjectCache(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "No published"):
                 project_cache.check_age(now)
 
-    def test_parts_round_trip(self):
-        cache = project_cache
-        commit = "a" * 40
-        base = commit + cache.SUFFIX
-        release = {}
+    @contextlib.contextmanager
+    def stored_build(self):
+        release, uploads = {}, []
         run = subprocess.run
+
+        def assets():
+            return {name: {"size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest()}
+                    for name, data in release.items()}
 
         def upload(args, **kw):
             if args[0] == "split":
                 return run(args, **kw)
             self.assertEqual(args[:3], ["gh", "release", "upload"])
-            for arg in args[args.index("--clobber") + 1:]:
-                p = pathlib.Path(arg)
+            paths = [pathlib.Path(arg) for arg in args[args.index("--clobber") + 1:]]
+            uploads.append([p.name for p in paths])
+            for p in paths:
                 release[p.name] = p.read_bytes()
 
         def fetch(name, path):
             pathlib.Path(path).write_bytes(release[name])
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(cache, "fetch", fetch):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(project_cache, "fetch", fetch), \
+                mock.patch.object(project_cache, "release_assets", assets), mock.patch.object(subprocess, "run", upload):
             archive = os.path.join(tmp, "project")
             pathlib.Path(archive).write_bytes(b"abcdefg")
-            with mock.patch.object(subprocess, "run", upload):
-                cache.publish(commit, archive, part_size="4")
+            yield archive, release, uploads
+
+    def test_publish_again(self):
+        commit = "a" * 40
+        first, last, marker = [commit + ".tar.zst." + n for n in ("part00", "part01", "parts")]
+        with self.stored_build() as (archive, release, uploads):
+            def publish():
+                uploads.clear()
+                project_cache.publish(commit, archive, part_size="4")
+                return uploads
+
+            self.assertEqual(publish(), [[first, last], [marker]])
+            with mock.patch.object(project_cache, "fetch", side_effect=subprocess.CalledProcessError(1, "curl")):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    publish()
+                self.assertFalse(uploads)
+            del release[first]
+            self.assertEqual(publish(), [[first]])
+            del release[marker]
+            self.assertEqual(publish(), [[marker]])
+            release[last] = b"xyz"  # same length, different digest
+            self.assertEqual(publish(), [[last]])
+            pathlib.Path(archive).write_bytes(b"abcdefh")
+            self.assertEqual(publish(), [])  # the old set is complete
+            self.assertEqual(release[last], b"efg")
+            release[marker] = b"[]"
+            self.assertEqual(publish(), [[last], [marker]])
+            self.assertEqual(publish(), [])
+
+    def test_parts_round_trip(self):
+        cache = project_cache
+        commit = "a" * 40
+        base = commit + cache.SUFFIX
+        with self.stored_build() as (archive, release, uploads):
+            cache.publish(commit, archive, part_size="4")
             self.assertEqual(list(release), [base + ".part00", base + ".part01", base + ".parts"])
             sizes = {name: len(data) for name, data in release.items()}
             cache.download(commit, sizes, archive)
