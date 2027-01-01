@@ -46,6 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COLD: ${{ inputs.cold }}
+          PUBLISH: ${{ inputs.publish }}
         run: python3 scripts/clean-lane.py start
 
   # Each slot reports its own checkpoint. All consumers depend directly on the jobs

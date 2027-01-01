@@ -183,12 +183,19 @@ class CleanBuild(unittest.TestCase):
         # Match the actual guards and output wiring. Keep the offline tests stdlib only.
         workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
         header, body = workflow.split("\njobs:\n")
-        self.assertRegex(header, r"\non:\n  workflow_dispatch:\n")
+        self.assertEqual(re.findall(r"^  (\w+):", header.split("\non:\n")[1].split("\npermissions:")[0],
+                                    re.MULTILINE), ["workflow_dispatch"])
+        self.assertIn("\nconcurrency:\n  group: clean-build\n  cancel-in-progress: false\n", header)
+        uploads = re.findall(r"uses: actions/upload-artifact@(\S+)", workflow)
+        self.assertEqual(len(uploads), 2)
+        for revision in uploads:
+            self.assertRegex(revision, r"^[0-9a-f]{40}$")
         self.assertRegex(header, r"\n      publish:\n        description: .*\n        type: boolean\n        default: false\n")
         fields = re.split(r"^  ([\w-]+):\n", body, flags=re.MULTILINE)
         jobs = dict(zip(fields[1::2], fields[2::2]))
         self.assertIn("    if: github.repository == 'AnabLab/section-conjecture' && "
                       "github.ref == 'refs/heads/main'\n", jobs["plan"])
+        self.assertIn("          PUBLISH: ${{ inputs.publish }}\n", jobs["plan"])
         self.assertIn("      base: ${{ steps.start.outputs.base }}\n", jobs["plan"])
         self.assertIn("      mode: ${{ steps.start.outputs.mode }}\n", jobs["plan"])
 
@@ -525,6 +532,7 @@ class CleanLane(unittest.TestCase):
             self.assertEqual(lane.newest(), f"{self.A} {digest}")
             command = run.call_args.args[0]
             self.assertEqual(command[:3], ["gh", "attestation", "verify"])
+            self.assertIn("--deny-self-hosted-runners", command)
             options = dict(zip(command[4::2], command[5::2]))
             self.assertEqual(options["--source-digest"], self.A)
             self.assertEqual(options["--source-ref"], "refs/heads/main")
@@ -535,6 +543,23 @@ class CleanLane(unittest.TestCase):
                 lane.newest()
             del self.releases["clean-builds"]
             self.assertEqual(lane.newest(), "")
+
+    def test_preflight(self):
+        self.publish(self.A, {}, "project-builds")
+        empty = self.build.plan({}, {})
+        with mock.patch.object(self.build, "work", return_value=(set(), empty)) as work, \
+                mock.patch.dict(os.environ, COLD="true", PUBLISH="true"), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(SystemExit, "No ordinary archive"):
+                self.lane.main("start")
+            work.assert_not_called()
+            os.environ["PUBLISH"] = "false"
+            self.lane.main("start")
+            self.assertIn("No ordinary archive", pathlib.Path("summary").read_text())
+            work.assert_called_once_with("")
+            self.publish(self.B, {}, "project-builds")
+            os.environ["PUBLISH"] = "true"
+            self.lane.main("start")
+            self.assertEqual(work.call_count, 2)
 
     def test_modes(self):
         empty = self.build.plan({}, {})
