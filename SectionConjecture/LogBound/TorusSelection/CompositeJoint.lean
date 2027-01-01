@@ -42,7 +42,8 @@ open SectionConjecture.LogBound.LegendreBlock
 variable [CharZero k] [IsAlgClosed k]
 
 omit [IsAlgClosed k] in
-/-- Reindex a line by a new list of sections, retaining its two charts. The cusp is lifted by zero. -/
+/-- Reindex a line by a new list of sections, retaining its two charts. The cusp is lifted
+by zero. -/
 private def replaceSections {E T J J' : Type} [CommRing E] [CommRing T] {g : ℕ}
     {f : MvPolynomial (Fin g) k →+* E} {p : Polynomial E →+* T} {q : T →+* E}
     {N : PuncturedLineData T} {w : J → E} (M : LineModel f p q N 0 w)
@@ -118,7 +119,8 @@ variable [Algebra.IsAlgebraic ℚ k] (σ) (e : Setup l) {T : Type} [CommRing T] 
     (lift : B.ring[X] →+* T) (spec : T →+* B.ring) (P : PuncturedLineData B.ring) (c : B.ring)
     (Q : PuncturedLineData T) (c₀ : T) (J₀ : Hall) (C₀ : Cage J₀) (ψ : J₀.A →+* T)
 
-/-- One row of `SeedBase.Tables`: the data of the table at a single seed. -/
+/-- One row of `SeedBase.Tables`: the data of the table at a single seed. The rows of the
+displays are built one at a time, and `tablesOfRows` collects them. -/
 private structure Row where
   J : Type
   I : Type
@@ -143,12 +145,6 @@ variable {σ e lift spec P c Q c₀ J₀ C₀ ψ}
 private def Row.ledger (r : Row σ e lift spec P c Q c₀ J₀ C₀ ψ) (frames : SeedFrames C₀.W) :
     Σ J, SeedFrames J :=
   ⟨r.line.cage.W, frames.pull r.pass⟩
-
-/-- The record of a row, as in `SeedBase.Tables.record`. -/
-private def Row.record (r : Row σ e lift spec P c Q c₀ J₀ C₀ ψ) (frames : SeedFrames C₀.W)
-    {V : Type} (v : V → r.J) : LineRecord V B.ring :=
-  ⟨r.line.hall, r.line.cage, frames.pull r.pass, r.line.M.D.toSpread, r.line.M.cusp,
-    fun j => r.line.M.centre (v j)⟩
 
 /-- A table is a family of rows. -/
 private def tablesOfRows (S : SeedBase B σ)
@@ -306,6 +302,11 @@ namespace Display
 open TraceCharts
 
 variable (d : a.Display e n det)
+
+/- The terms of a display are large, with much sharing. The linter for section variables walks
+the proofs below without using the sharing, so it is switched off for them, as in
+`TowerStops.change_cover`. For the same reason the proofs below do not rewrite, and they compare
+the row with the display by `rfl` on functions that are not yet applied. -/
 
 set_option linter.unusedSectionVars false in
 include d in
