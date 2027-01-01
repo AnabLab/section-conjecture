@@ -5,18 +5,22 @@ They use main's packed dependencies. The optional release `clean-builds` uses th
 `project-builds`. It is **on trial**. Contributors and CI continue to use the ordinary release.
 
 **Start it** in **Actions → Clean build → Run workflow** on `main`. `cold` compiles everything, otherwise the run
-starts from the newest clean build among main's ancestors. Leave `publish` off for a trial.
+starts from the newest clean build among main's ancestors. Even with `cold` off, a first run or a new
+toolchain can take about 14 hours. Leave `publish` off for a trial.
 If no module needs compiling, the run ends after planning. Otherwise `publish` uploads the
 parts, checks their sizes and digests on GitHub and makes the signed list available last.
 
 | Job | What it does | Rights |
 |---|---|---|
 | `plan` | finds the earlier clean build, and GitHub confirms that this workflow signed it on main for that commit | read |
-| `wave1`–`wave12` | two workers compile batches of about 75 minutes, only if there is that much to do | read |
+| `wave1-0`–`wave12-1` | two workers compile batches of about 75 minutes, only if there is that much to do | read |
 | `finish` | compiles the rest, and `lake build` without targets checks that nothing is missing | read |
 | `validate` | on a fresh runner without Lean, takes the compiled modules from these jobs and all others from the earlier build, checks names, sizes and digests, and writes one archive | read |
-| `compare` | compares each file with any ordinary or clean build available for the same commit | read |
+| `compare` | requires the ordinary build of this commit and compares every file with it and any existing clean build | read |
 | `publish` | uploads the numbered parts, signs the list of their digests and uploads it last | write to releases, sign |
+
+Every worker reports its artifact ID and digest. Later jobs check both. Validation computes
+the assignments again from the planned base and the checked-out sources.
 
 The planner reuses modules whose source and transitive project imports are unchanged. A new Lean
 version or a change to the Lake manifest forces a cold run. Changes to compatibility patches may
@@ -32,10 +36,11 @@ Then they stop, and the run fails. That is expected.
   Start validation within three days of the first checkpoint. The validated artifact lasts one day.
   If an artifact expires, start a new run.
 - *Lake rebuilt earlier modules.* Check for changes in dependencies and try a cold run.
+- *Missing ordinary build.* Wait for the ordinary archive of this revision and re-run failed jobs.
 - *Files differ* (`compare`). Nothing is published. Investigate the files in the summary. The comparison
   ignores the initial compiler command in Lake traces and known leftovers in ordinary builds.
 - *Attestation verification* (`plan`). Ask a maintainer to investigate before using that build.
-- *The waves don't cover the project.* Add a `wave` job to the workflow and raise `WAVES` in `clean-build.py`.
+- *The waves don't cover the project.* Add both jobs for another wave, extend the lists of prerequisites and raise `WAVES` in `clean-build.py`.
 
 **Verify a build.** Download the `.parts` file and check its attestation with the GitHub CLI.
 Replace `COMMIT` with the full commit ID.

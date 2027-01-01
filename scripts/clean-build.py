@@ -11,6 +11,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import stat
@@ -243,19 +244,25 @@ def queue_first():
         print("Merge queue poll failed. Continuing until the next poll.", flush=True)
 
 
-def checkpoints(artifacts, run, attempt, sha):
-    """Latest eligible attempt for each batch in this run, including successful siblings on retry."""
-    found = {}
-    for a in artifacts:
-        key, _, number = a["name"].rpartition("-")
-        if not number.isdecimal() or not 1 <= int(number) <= attempt:
-            continue
-        source = a["workflow_run"]
-        if (source["id"], source["head_branch"], source["head_sha"]) != (run, "main", sha):
-            raise ValueError("Wrong checkpoint source")
-        if key not in found or int(number) > found[key][0]:
-            found[key] = int(number), a
-    return {k: a for k, (_, a) in found.items() if not a["expired"]}
+def checkpoint(job, result, assets):
+    """Bind one batch to its producing job, including successful siblings on retry."""
+    outputs = result.get("outputs", {})
+    ident, digest = outputs.get("artifact", ""), outputs.get("digest", "").removeprefix("sha256:")
+    if (result.get("result") != "success" or not re.fullmatch("[1-9][0-9]*", ident)
+            or not re.fullmatch("[a-f0-9]{64}", digest)):
+        raise ValueError(f"Missing checkpoint outputs for {job}")
+    a = assets.get(int(ident))
+    if not a or a["expired"]:
+        raise ValueError("Missing or expired checkpoint. Start a new run.")
+    source = a["workflow_run"]
+    key, _, number = a["name"].rpartition("-")
+    if (source["id"] != int(os.environ["GITHUB_RUN_ID"]) or source["head_branch"] != "main"
+            or source["head_sha"] != os.environ["GITHUB_SHA"] or key != job
+            or not re.fullmatch("[1-9][0-9]*", number) or int(number) > int(os.environ["GITHUB_RUN_ATTEMPT"])):
+        raise ValueError("Wrong checkpoint source")
+    if a["digest"] != "sha256:" + digest:
+        raise ValueError("Checkpoint digest differs from the job output")
+    return a
 
 
 def saved(batches):
@@ -263,13 +270,12 @@ def saved(batches):
     if not batches:
         return
     checked = time.monotonic()
-    run, attempt = int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"])
+    run = int(os.environ["GITHUB_RUN_ID"])
     assets = artifact_api(f"runs/{run}/artifacts?per_page=100")
     if assets["total_count"] != len(assets["artifacts"]):
         raise ValueError("Too many artifacts. Start a new run.")
-    found = checkpoints(assets["artifacts"], run, attempt, os.environ["GITHUB_SHA"])
-    if not batches.keys() <= found.keys():
-        raise ValueError("Missing or expired checkpoint. Start a new run.")
+    needs = json.loads(os.environ["CHECKPOINTS"])
+    by_id = {a["id"]: a for a in assets["artifacts"]}
     total = 0
     with tempfile.TemporaryDirectory(dir=".lake") as temp:
         archive = Path(temp, "checkpoint.zip")
@@ -277,7 +283,8 @@ def saved(batches):
             if time.monotonic() - checked >= POLL_SECONDS:
                 queue_first()
                 checked = time.monotonic()
-            a = found[key]
+            job = "finish" if key == "finish-0" else key
+            a = checkpoint(job, needs.get(job, {}), by_id)
             if not 0 < a["size_in_bytes"] <= 6 * GIB:
                 raise ValueError("Unexpected checkpoint size")
             print(f"Restoring {key}, artifact {a['id']}, {a['size_in_bytes']} bytes", flush=True)
@@ -377,4 +384,7 @@ def execute(batches, reused, wave, slot, setup):
 
 if __name__ == "__main__":
     reused, batches = work(os.environ["BASE"])
-    execute(batches, reused, os.environ["GITHUB_JOB"], os.environ["SLOT"], sys.argv[1:] == ["setup"])
+    job = os.environ["GITHUB_JOB"]
+    wave, slot = ("finish", "0") if job == "finish" else job.split("-")
+    os.environ["SLOT"] = slot
+    execute(batches, reused, wave, slot, sys.argv[1:] == ["setup"])

@@ -151,6 +151,8 @@ def compare(commit, parts, modules):
     for release in (ORDINARY, LANE):
         sizes = {name: a["size"] for name, a in stored(release).items()}
         if f"{commit}{cache.SUFFIX}.parts" not in sizes:
+            if release == ORDINARY:
+                sys.exit("No ordinary build for comparison. Re-run failed jobs after publication.")
             build.report(f"`{release}` has no build of this commit to compare with.")
             continue
         with tempfile.TemporaryDirectory() as temp:

@@ -179,17 +179,67 @@ class CleanBuild(unittest.TestCase):
             self.assertEqual(c.unchanged(graph, "abc"), set())
 
     def test_workflow(self):
+        # Match the actual guards and output wiring. Keep the offline tests stdlib only.
         workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
-        waves = re.findall(r"^  wave(\d+):$", workflow, re.MULTILINE)
-        self.assertEqual(list(map(int, waves)), list(range(1, self.clean.WAVES + 1)))
-        needs = re.findall(r"^    needs: \[plan, wave(\d+)\]$", workflow, re.MULTILINE)
-        self.assertEqual(needs, waves)
-        slots = ", ".join(map(str, range(self.clean.WORKERS)))
-        self.assertIn(f"slot: [{slots}]", workflow)
-        self.assertIn(f"LEAN_NUM_THREADS: {self.clean.COMPILERS}\n", workflow)
-        # Only the last job can write, and it has no step that compiles or unpacks.
-        before, publish = workflow.split("\n  publish:\n")
-        self.assertNotIn(": write", before)
+        header, body = workflow.split("\njobs:\n")
+        self.assertRegex(header, r"\non:\n  workflow_dispatch:\n")
+        self.assertRegex(header, r"\n      publish:\n        description: .*\n        type: boolean\n        default: false\n")
+        fields = re.split(r"^  ([\w-]+):\n", body, flags=re.MULTILINE)
+        jobs = dict(zip(fields[1::2], fields[2::2]))
+        self.assertIn("    if: github.repository == 'AnabLab/section-conjecture' && "
+                      "github.ref == 'refs/heads/main'\n", jobs["plan"])
+        self.assertIn("      base: ${{ steps.start.outputs.base }}\n", jobs["plan"])
+        self.assertIn("      mode: ${{ steps.start.outputs.mode }}\n", jobs["plan"])
+
+        def needs(job, expected, anchor=""):
+            actual = re.search(r"^    needs: " + anchor + r"\[([^]]+)\]", jobs[job], re.MULTILINE)
+            self.assertIsNotNone(actual, job)
+            self.assertEqual([s.strip() for s in actual[1].split(",")], expected, job)
+
+        prior = ["plan"]
+        for wave in range(1, self.clean.WAVES + 1):
+            slots = [f"wave{wave}-{n}" for n in range(self.clean.WORKERS)]
+            needs(slots[0], prior, f"&before{wave} ")
+            for job in slots[1:]:
+                self.assertIn(f"    needs: *before{wave}\n", jobs[job])
+            for job in slots:
+                if wave == 1:
+                    self.assertIn("    if: needs.plan.outputs.mode == 'waves'\n", jobs[job])
+                else:
+                    self.assertNotRegex(jobs[job], r"(?m)^    if:")
+            prior += slots
+        needs("finish", prior)
+        needs("validate", prior + ["finish"])
+        self.assertEqual(fields[1::2], prior + ["finish", "validate", "compare", "publish"])
+        first = jobs["wave1-0"]
+        self.assertIn("    outputs: &checkpoint\n      artifact: ${{ steps.save.outputs.artifact-id }}\n"
+                      "      digest: ${{ steps.save.outputs.artifact-digest }}\n    steps: &steps\n", first)
+        self.assertIn("        id: save\n        if: steps.build.outputs.saved == 'true'\n", first)
+        self.assertIn(f"LEAN_NUM_THREADS: {self.clean.COMPILERS}\n", first)
+        for job in prior[2:] + ["finish"]:
+            self.assertIn("    outputs: *checkpoint\n    steps: *steps\n", jobs[job])
+        for job in ("wave1-0", "validate"):
+            self.assertIn("BASE: ${{ needs.plan.outputs.base }}\n", jobs[job])
+            self.assertIn("CHECKPOINTS: ${{ toJSON(needs) }}\n", jobs[job])
+        self.assertIn("    if: >-\n      !cancelled() && needs.plan.result == 'success' &&\n"
+                      "      (needs.plan.outputs.mode == 'finish' || (needs.plan.outputs.mode == 'waves' && success()))\n",
+                      jobs["finish"])
+        self.assertIn('    if: "!cancelled() && needs.finish.result == \'success\'"\n', jobs["validate"])
+        self.assertIn("      digest: ${{ steps.pack.outputs.digest }}\n", jobs["validate"])
+        self.assertIn("      artifact: ${{ steps.upload.outputs.artifact-id }}\n", jobs["validate"])
+        self.assertIn('    needs: validate\n    if: "!cancelled() && needs.validate.result == \'success\'"\n',
+                      jobs["compare"])
+        self.assertIn("DIGEST: ${{ needs.validate.outputs.digest }}\n", jobs["compare"])
+        self.assertIn("artifact-ids: ${{ needs.validate.outputs.artifact || '0' }}\n", jobs["compare"])
+        self.assertIn("      - run: python3 scripts/clean-lane.py compare\n", jobs["compare"])
+        publish = jobs["publish"]
+        needs("publish", ["validate", "compare"])
+        self.assertIn("    if: >-\n      !cancelled() && needs.compare.result == 'success' &&\n"
+                      "      inputs.publish\n", publish)
+        self.assertIn("    env: *result\n", publish)
+        self.assertIn("      - *download\n", publish)
+        self.assertRegex(publish, r"uses: actions/attest@[0-9a-f]{40} ")
+        self.assertNotIn(": write", workflow.split("\n  publish:\n")[0])
         self.assertEqual(re.findall(r"run: (.*)", publish),
                          [f"python3 scripts/clean-lane.py {step}" for step in ("parts", "list")])
 
@@ -303,16 +353,32 @@ class CleanBuild(unittest.TestCase):
         c = self.clean
         first = dict(self.archive("A", 1), name="wave1-0-1")
         other = dict(self.archive("B", 2), name="wave1-1-2")
-        assets = [other, first, dict(other, name="wave1-1-1", id=3)]
+        def result(asset):
+            return {"result": "success", "outputs": {"artifact": str(asset["id"]), "digest": asset["digest"][7:]}}
+
+        needs = {"wave1-0": result(first), "wave1-1": result(other)}
+        os.environ["CHECKPOINTS"] = json.dumps(needs)
+        assets = [first, other, dict(first, id=3, name="wave1-0-2"), dict(first, id=4, name="wave1-0-01")]
         for field, value in [("id", 13), ("head_branch", "topic"), ("head_sha", "def")]:
             bad = dict(first, workflow_run={**first["workflow_run"], field: value})
             with self.assertRaisesRegex(ValueError, "source"):
-                c.checkpoints([bad], 12, 2, "abc")
+                c.checkpoint("wave1-0", result(first), {1: bad})
+        for name in ("wave1-0-01", "wave1-1-1", "wave1-0-3"):
+            with self.assertRaisesRegex(ValueError, "source"):
+                c.checkpoint("wave1-0", result(first), {1: dict(first, name=name)})
+        for bad in ({}, {"result": "success"}, dict(result(first), result="failure")):
+            with self.assertRaisesRegex(ValueError, "outputs"):
+                c.checkpoint("wave1-0", bad, {1: first})
+        with self.assertRaisesRegex(ValueError, "expired"):
+            c.checkpoint("wave1-0", result(first), {3: dict(first, id=3)})
+        with self.assertRaisesRegex(ValueError, "digest"):
+            c.checkpoint("wave1-0", result(first), {1: dict(first, digest="sha256:" + "b" * 64)})
 
         def api(path, out=None):
             if out is None:
                 self.assertEqual(path, "runs/12/artifacts?per_page=100")
                 return {"total_count": len(assets), "artifacts": assets}
+            self.assertIn(path, ("artifacts/1/zip", "artifacts/2/zip"))
             out.write(pathlib.Path(path.split("/")[1] + ".zip").read_bytes())
 
         previous = {"wave1-0": ["A"], "wave1-1": ["B"]}
@@ -321,12 +387,11 @@ class CleanBuild(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expired"):
                 c.prepare(previous, set())
             other["expired"] = False
-            wrong = dict(other, digest="sha256:wrong")
-            assets[0] = wrong
-            with self.assertRaisesRegex(ValueError, "digest"):
-                c.prepare(previous, set())
+            with self.assertRaisesRegex(ValueError, "checkpoint files"):
+                c.prepare({"wave1-0": ["B"]}, set())
+            with self.assertRaisesRegex(ValueError, "outputs"):
+                c.prepare({"wave2-1": ["B"]}, set())
             self.assertFalse(c.BUILD.exists())
-            assets[0] = other
             c.prepare(previous, set())
             with self.assertRaisesRegex(ValueError, "empty"):
                 c.prepare({}, set())
@@ -512,6 +577,14 @@ class CleanLane(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "1 files differ"):
                 self.compare(other)
             self.assertIn(f"project-builds: {name}", pathlib.Path("summary").read_text())
+
+    def test_requires_ordinary_build(self):
+        files = self.files(self.NEW, "x")
+        self.publish(self.A, files, "project-builds")
+        self.publish(self.B, files, "clean-builds")
+        digest = self.pack(self.B, set(), {self.NEW: files})
+        with self.assertRaisesRegex(SystemExit, "No ordinary build"):
+            self.lane.compare(self.B, self.lane.checked(self.B, digest)[1], {self.NEW})
 
     def test_clean_comparison_has_no_leftovers(self):
         same = self.files(self.OLD, "x") | self.files(self.NEW, "x")
