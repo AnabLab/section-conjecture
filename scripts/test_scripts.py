@@ -108,60 +108,90 @@ class CleanBuild(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_disjoint_batches_and_tail(self):
+    def test_jobs_of_a_whole_build(self):
         c = self.clean
-        graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"], "E": ["C", "D"]}
-        batches = c.plan(graph, budget=2)
-        self.assertEqual(batches, c.plan(dict(reversed(list(graph.items()))), budget=2))
-        self.assertEqual(batches["wave1-0"], ["A", "C"])
-        self.assertEqual(batches["wave1-1"], ["B", "D"])
-        self.assertEqual(batches["wave2-0"], ["E"])
+        graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"], "E": ["C", "D"], "F": ["E"]}
+        seconds = dict.fromkeys("ABCD", 30) | {"E": 20, "F": 1}
+        batches = c.plan(graph, seconds, budget=35)
+        self.assertEqual(batches, c.plan(dict(reversed(list(graph.items()))), seconds, budget=35))
+        self.assertEqual((batches["wave1-0"], batches["wave1-1"]), (["A", "C"], ["B", "D"]))
+        # E needs both workers' checkpoints. What remains then is little, so the last job does it.
+        self.assertEqual((batches["wave2-0"], batches["finish-0"]), ([], ["E", "F"]))
         with mock.patch.object(c, "prepare") as prepare, mock.patch.object(c, "monitored") as run, \
                 mock.patch.object(c, "collect") as collect:
-            c.execute(batches, "wave2", "1", True)
-            c.execute(batches, "wave2", "1", False)
+            c.execute(batches, set(), "wave2", "1", True)
+            c.execute(batches, set(), "wave2", "1", False)
             run.assert_not_called()
             prepare.assert_not_called()
             self.assertFalse(pathlib.Path("output").exists())
-            c.execute(batches, "wave1", "1", False)
-            prepare.assert_called_once_with({})
+            c.execute(batches, set(), "wave1", "1", False)
+            prepare.assert_called_once_with({}, set())
             run.assert_called_once_with(["lake", "build", "+B", "+D"])
             traces = c.BUILD / "lib/lean"
             traces.mkdir(parents=True)
             for name in graph:
                 (traces / f"{name}.trace").touch()
-            c.execute(batches, "finish", "0", False)
-            prepare.assert_called_with({"wave1-0": ["A", "C"], "wave1-1": ["B", "D"], "wave2-0": ["E"]})
+            c.execute(batches, set(), "finish", "0", False)
+            prepare.assert_called_with({"wave1-0": ["A", "C"], "wave1-1": ["B", "D"]}, set())
             run.assert_called_with(["lake", "build"])
-            collect.assert_called_with(sorted(graph), True)
+            collect.assert_called_with(["E", "F"])
         with self.assertRaises(c.graphlib.CycleError):
-            c.plan({"A": ["B"], "B": ["A"]})
+            c.plan({"A": ["B"], "B": ["A"]}, {})
 
     def test_imports_complete_before_use(self):
         graph = {"A": ["Mathlib"], "B": [], "C": ["A"], "D": ["B"],
-                 "E": ["C", "D"], "F": ["D"], "G": ["E", "F"]}
-        for budget in (1, 20):
-            batches = self.clean.plan(graph, budget)
-            done = set()
+                 "E": ["C", "D"], "F": ["D"], "G": ["E", "F"], "H": ["G"]}
+        for budget, reused in itertools.product((1, 7, 20), (set(), {"A"}, {"A", "B", "D"})):
+            batches = self.clean.plan(graph, {"G": 50}, reused, budget)
+            done = set(reused)
             for wave in range(1, self.clean.WAVES + 1):
                 current = set()
-                for slot in (0, 1):
+                for slot in range(self.clean.WORKERS):
                     batch = batches[f"wave{wave}-{slot}"]
                     for name in batch:
                         self.assertNotIn(name, done | current)
                         self.assertLessEqual(set(graph[name]) & graph.keys(), done | set(batch))
                         current.add(name)
                 done.update(current)
-            self.assertEqual(done, set(graph))
-            # Even with space left, E needs both workers' checkpoints.
-            self.assertNotIn("E", batches["wave1-0"] + batches["wave1-1"])
+            self.assertFalse(done & set(batches["finish-0"]))
+            self.assertEqual(done | set(batches["finish-0"]), set(graph))
 
-    def test_workflow_waves(self):
+    def test_little_work_needs_one_job(self):
+        c = self.clean
+        graph = {"A": [], "B": ["A"], "C": ["A"], "D": ["C"]}
+        batches = c.plan(graph, {}, {"A", "B"})
+        self.assertEqual({k: names for k, names in batches.items() if names}, {"finish-0": ["C", "D"]})
+        self.assertFalse(any(c.plan(graph, {}, set(graph)).values()))
+        times = c.measured()
+        self.assertTrue(times and all(name.startswith("SectionConjecture") and s >= 60 for name, s in times.items()))
+
+    def test_unchanged_modules(self):
+        c = self.clean
+        graph = {"A": [], "B": ["A"], "C": [], "D": ["C"]}
+        for name in c.OUTSIDE:
+            self.assertTrue(pathlib.Path(HERE, "..", name).is_file(), name)
+        graph.update({"SectionConjecture.α": [], "SectionConjecture.B": ["SectionConjecture.α"]})
+        with mock.patch.object(c.cache, "git") as git:
+            git.side_effect = ["", "A.lean\0SectionConjecture/α.lean\0Removed.lean\0", "lean-toolchain\n"]
+            self.assertEqual(c.unchanged(graph, "abc"), {"C", "D"})
+            self.assertEqual(git.call_args_list[0].args, ("diff", "--name-only", "abc", "--", *c.OUTSIDE))
+            self.assertIn("-z", git.call_args.args)
+            self.assertEqual(c.unchanged(graph, "abc"), set())
+
+    def test_workflow(self):
         workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
         waves = re.findall(r"^  wave(\d+):$", workflow, re.MULTILINE)
         self.assertEqual(list(map(int, waves)), list(range(1, self.clean.WAVES + 1)))
-        needs = re.findall(r"^    needs: wave(\d+)$", workflow, re.MULTILINE)
+        needs = re.findall(r"^    needs: \[plan, wave(\d+)\]$", workflow, re.MULTILINE)
         self.assertEqual(needs, waves)
+        slots = ", ".join(map(str, range(self.clean.WORKERS)))
+        self.assertIn(f"slot: [{slots}]", workflow)
+        self.assertIn(f"LEAN_NUM_THREADS: {self.clean.COMPILERS}\n", workflow)
+        # Only the last job can write, and it has no step that compiles or unpacks.
+        before, publish = workflow.split("\n  publish:\n")
+        self.assertNotIn(": write", before)
+        self.assertEqual(re.findall(r"run: (.*)", publish),
+                         [f"python3 scripts/clean-lane.py {step}" for step in ("parts", "list")])
 
     def test_failed_build_never_collected(self):
         c = self.clean
@@ -171,7 +201,7 @@ class CleanBuild(unittest.TestCase):
             child.wait.return_value = 1
             for wave in ("wave1", "finish"):
                 with self.assertRaisesRegex(SystemExit, "lake failed"):
-                    c.execute({wave + "-0": ["A"]}, wave, "0", False)
+                    c.execute({wave + "-0": ["A"]}, set(), wave, "0", False)
             collect.assert_not_called()
 
     def test_recompiled_imports_never_collected(self):
@@ -180,15 +210,16 @@ class CleanBuild(unittest.TestCase):
         a.parent.mkdir(parents=True)
         a.touch()
         os.utime(a, (1, 1))
-        batches = {"wave1-0": ["Project.A"], "wave2-1": ["B"], "finish-0": ["Project.A", "B"]}
+        batches = {"wave1-0": ["Project.A"], "wave2-1": ["B"], "finish-0": []}
         with mock.patch.object(c, "prepare"), mock.patch.object(c, "monitored") as run, \
                 mock.patch.object(c.time, "time_ns", return_value=2_000_000_000), \
                 mock.patch.object(c, "collect") as collect:
-            c.execute(batches, "wave2", "1", False)
-            collect.assert_called_once_with(["B"], False)
+            c.execute(batches, set(), "wave2", "1", False)
+            collect.assert_called_once_with(["B"])
             run.side_effect = lambda command: os.utime(a, (3, 3))
-            with self.assertRaisesRegex(SystemExit, "Project.A"):
-                c.execute(batches, "wave2", "1", False)
+            for earlier, reused in (batches, set()), ({"wave2-1": ["B"]}, {"Project.A"}):
+                with self.assertRaisesRegex(SystemExit, "Project.A"):
+                    c.execute(earlier, reused, "wave2", "1", False)
             collect.assert_called_once()
 
     def test_queue_priority(self):
@@ -265,7 +296,7 @@ class CleanBuild(unittest.TestCase):
             if extra:
                 z.writestr(extra, b"other")
         return {"id": number, "size_in_bytes": path.stat().st_size, "expired": False,
-                "digest": "sha256:" + c.hashlib.sha256(path.read_bytes()).hexdigest(),
+                "digest": "sha256:" + c.cache.digest(path),
                 "workflow_run": {"id": 12, "head_branch": "main", "head_sha": "abc"}}
 
     def test_resume_same_run(self):
@@ -288,28 +319,25 @@ class CleanBuild(unittest.TestCase):
         with mock.patch.object(c, "api", api), mock.patch.object(c, "queue_first"):
             other["expired"] = True
             with self.assertRaisesRegex(ValueError, "expired"):
-                c.prepare(previous)
+                c.prepare(previous, set())
             other["expired"] = False
             wrong = dict(other, digest="sha256:wrong")
             assets[0] = wrong
             with self.assertRaisesRegex(ValueError, "digest"):
-                c.prepare(previous)
+                c.prepare(previous, set())
             self.assertFalse(c.BUILD.exists())
             assets[0] = other
-            c.prepare(previous)
+            c.prepare(previous, set())
             with self.assertRaisesRegex(ValueError, "empty"):
-                c.prepare({})
+                c.prepare({}, set())
         for name in c.paths(["A", "B"])[1]:
             self.assertEqual((c.BUILD / name).read_bytes(), b"test")
         (c.BUILD / "ir/A.setup.json").touch()
-        c.collect(["A"], False)
+        c.collect(["A"])
         files = {p.relative_to(c.STAGE).as_posix() for p in c.STAGE.rglob("*") if p.is_file()}
         self.assertEqual(files, c.paths(["A"])[1])
-        with mock.patch.object(subprocess, "check_output", return_value=b"2468\n") as archive:
-            c.collect(["A", "B"], True)
-            names = archive.call_args.kwargs["input"].decode().rstrip("\0").split("\0")
-            self.assertEqual(set(names), c.paths(["A", "B"])[1])
-            self.assertIn("2,468 bytes", pathlib.Path("summary").read_text())
+        c.collect([])
+        self.assertEqual(pathlib.Path("output").read_text(), "saved=true\nsaved=false\n")
 
     def test_file_contract(self):
         c = self.clean
@@ -320,8 +348,7 @@ class CleanBuild(unittest.TestCase):
         for member in [link, extra]:
             info = self.archive("A", 1, member)
             with self.assertRaises(ValueError):
-                c.restore("1.zip", info["digest"], ["A"], c.BUILD)
-            self.assertFalse(c.BUILD.exists())
+                list(c.members("1.zip", info["digest"], ["A"]))
         with self.assertRaises(ValueError):
             c.validate({"lib/lean/A.olean": 10}, ["A"])
         with self.assertRaises(ValueError):
@@ -329,6 +356,215 @@ class CleanBuild(unittest.TestCase):
         with self.assertRaises(ValueError):
             modules = list("ABCDEFG")
             c.validate(dict.fromkeys(c.paths(modules)[1], c.GIB), modules)
+
+
+class CleanLane(unittest.TestCase):
+    """A commit B after A, where only the module `New` differs."""
+    A, B = "a" * 40, "b" * 40
+    OLD, NEW = "SectionConjecture.Old", "SectionConjecture.New"
+
+    def setUp(self):
+        self.lane = load("clean-lane")
+        self.build, self.cache = self.lane.build, self.lane.cache
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+        env = mock.patch.dict(os.environ, GITHUB_STEP_SUMMARY="summary", GITHUB_OUTPUT="output", GITHUB_SHA=self.B)
+        env.start()
+        self.addCleanup(env.stop)
+        # Releases as folders.
+        self.releases = {"project-builds": pathlib.Path("ordinary"), "clean-builds": pathlib.Path("clean")}
+        for folder in self.releases.values():
+            folder.mkdir()
+        for name, new in [("api", lambda path: [{"tag_name": name} for name in self.releases]),
+                          ("release_assets", self.assets),
+                          ("fetch", lambda name, path: shutil.copy(self.releases[self.cache.RELEASE] / name, path))]:
+            patch = mock.patch.object(self.cache, name, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def assets(self):
+        return {p.name: {"size": p.stat().st_size, "digest": "sha256:" + self.cache.digest(p)}
+                for p in self.releases[self.cache.RELEASE].iterdir()}
+
+    def files(self, module, text, command="lean"):
+        log = [{"level": "trace", "message": f".> LEAN_PATH=x {command} {module}"},
+               {"level": "warning", "message": "declaration uses `sorry`"}]
+        return {name: json.dumps({"depHash": text, "log": log}).encode() if name.endswith(".trace") else text.encode()
+                for name in self.build.paths([module])[1]}
+
+    def pack(self, commit, base, saved):
+        """`base`: reused modules. `saved`: the files from the build jobs, by module."""
+        def members(batches):
+            for m in itertools.chain(*batches.values()):
+                for name, data in saved[m].items():
+                    yield name, len(data), io.BytesIO(data)
+        shutil.rmtree("clean-result", ignore_errors=True)
+        with mock.patch.object(self.build, "saved", members), contextlib.redirect_stdout(io.StringIO()):
+            self.lane.pack(base, {"finish-0": sorted(saved)}, commit)
+        return pathlib.Path("output").read_text().split("digest=")[-1].strip()
+
+    def publish(self, commit, files, release):
+        path = pathlib.Path("upload")
+        with tarfile.open(path, "w") as tar:
+            for name, data in files.items():
+                info = tarfile.TarInfo("./" + name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        part = self.releases[release] / f"{commit}.tar.zst.part00"
+        subprocess.run(["zstd", "-q", "-f", path, "-o", part], check=True)
+        part.with_suffix(".parts").write_text(json.dumps([[part.stat().st_size, self.cache.digest(part)]]))
+
+    def test_increment_reuses_only_verified_modules(self):
+        digest = self.pack(self.A, set(), {m: self.files(m, "first") for m in (self.OLD, self.NEW)})
+        listing, parts = self.lane.checked(self.A, digest)
+        for p in (listing, *parts):
+            shutil.copy(p, "clean")
+        with mock.patch.dict(os.environ, BASE=f"{self.A} {digest}"):
+            self.pack(self.B, {self.OLD}, {self.NEW: self.files(self.NEW, "second")})
+            found = self.lane.digests(*sorted(pathlib.Path("clean-result").glob("*.part??")))
+            expected = {**self.files(self.OLD, "first"), **self.files(self.NEW, "second")}
+            self.assertEqual(found.keys(), expected.keys())
+            for name, data in expected.items():
+                if not name.endswith(".trace"):
+                    self.assertEqual(found[name], self.lane.hashlib.sha256(data).hexdigest())
+            # The same archive installs on a build runner.
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.build.prepare({}, {self.OLD})
+            installed = {p.relative_to(self.build.BUILD).as_posix() for p in self.build.BUILD.rglob("*") if p.is_file()}
+            self.assertEqual(installed, self.files(self.OLD, "").keys())
+            # A build job can't replace a reused module, and a base can't lack one.
+            with self.assertRaisesRegex(ValueError, "distinct"):
+                self.pack(self.B, {self.OLD}, {self.NEW: self.files(self.OLD, "other")})
+            with self.assertRaisesRegex(ValueError, "missing"):
+                self.pack(self.B, {self.OLD, "SectionConjecture.Third"}, {self.NEW: self.files(self.NEW, "second")})
+        with mock.patch.dict(os.environ, BASE=f"{self.A} {'0' * 64}"), self.assertRaisesRegex(ValueError, "digest"):
+            self.pack(self.B, {self.OLD}, {self.NEW: self.files(self.NEW, "second")})
+
+    def test_release_on_a_later_page(self):
+        (self.releases["clean-builds"] / "asset").touch()
+        pages = [[{"tag_name": "other"}] * 100, [{"tag_name": "clean-builds"}]]
+        with mock.patch.object(self.cache, "api", side_effect=pages) as api:
+            self.assertIn("asset", self.lane.stored("clean-builds"))
+            self.assertTrue(api.call_args.args[0].endswith("&page=2"))
+
+    def test_start_from_signed_ancestor(self):
+        lane = self.lane
+        self.publish(self.A, {}, "clean-builds")
+        self.publish("c" * 40, {}, "clean-builds")  # not an ancestor
+        digest = self.cache.digest(f"clean/{self.A}.tar.zst.parts")
+        with mock.patch.object(self.cache, "git", return_value=f"{self.B}\n{self.A}\n"), \
+                mock.patch.object(lane.subprocess, "run") as run:
+            self.assertEqual(lane.newest(), f"{self.A} {digest}")
+            command = run.call_args.args[0]
+            self.assertEqual(command[:3], ["gh", "attestation", "verify"])
+            options = dict(zip(command[4::2], command[5::2]))
+            self.assertEqual(options["--source-digest"], self.A)
+            self.assertEqual(options["--source-ref"], "refs/heads/main")
+            self.assertEqual(options["--signer-workflow"], f"{self.cache.REPO}/.github/workflows/clean-build.yml")
+            self.assertTrue(run.call_args.kwargs["check"])
+            run.side_effect = subprocess.CalledProcessError(1, "gh")
+            with self.assertRaises(subprocess.CalledProcessError):
+                lane.newest()
+            del self.releases["clean-builds"]
+            self.assertEqual(lane.newest(), "")
+
+    def test_modes(self):
+        empty = self.build.plan({}, {})
+        for base, changes, mode in [("x y", {}, "none"), ("x y", {"finish-0": ["A"]}, "finish"),
+                                    ("", {"wave1-0": ["A"]}, "waves")]:
+            pathlib.Path("output").unlink(missing_ok=True)
+            with mock.patch.object(self.lane, "newest", return_value=base) as newest, \
+                    mock.patch.object(self.build, "work", return_value=(set(), empty | changes)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.lane.start(not base)
+                self.assertEqual(newest.called, bool(base))
+            self.assertEqual(pathlib.Path("output").read_text(), f"base={base}\nmode={mode}\n")
+        with mock.patch.object(self.build, "work", return_value=(set(), empty | {"finish-0": ["A"] * 5000})):
+            with self.assertRaisesRegex(SystemExit, "WAVES"):
+                self.lane.start(True)
+
+    def compare(self, ordinary):
+        self.publish(self.B, ordinary, "project-builds")
+        digest = self.pack(self.B, set(), {m: self.files(m, "x") for m in (self.OLD, self.NEW)})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.lane.compare(self.B, self.lane.checked(self.B, digest)[1], {self.OLD, self.NEW})
+
+    def test_compare(self):
+        same = self.files(self.OLD, "x", "/tmp/lean") | self.files(self.NEW, "x")
+        stem = "lib/lean/SectionConjecture/"
+        self.compare(same | {"modules.json": b"{}", stem + "Old.olean.tmp.12": b"", stem + "Gone.olean": b"y"})
+        report = pathlib.Path("summary").read_text()
+        self.assertIn("6 equal files, 2 equal traces, apart from the command line", report)
+        self.assertIn(", 1 files of modules that the project no longer has", report)
+        self.assertIn("`clean-builds` has no build of this commit", report)
+        trace = json.loads(same[stem + "Old.trace"])
+        trace["log"].append({"level": "trace", "message": ".> LEAN_PATH=another command"})
+        with self.assertRaisesRegex(SystemExit, "1 files differ"):
+            self.compare(same | {stem + "Old.trace": json.dumps(trace).encode()})
+        trace["log"].pop()
+        trace["log"][1]["message"] = "another warning"
+        for name, data in [(stem + "Old.olean", b"z"), (stem + "Old.trace", json.dumps(trace).encode()),
+                           (stem + "Old.ir", b"only there"), ("run.sh", b"only there"),
+                           (stem + "Old.ilean", None)]:
+            other = {k: v for k, v in (same | {name: data}).items() if v is not None}
+            with self.assertRaisesRegex(SystemExit, "1 files differ"):
+                self.compare(other)
+            self.assertIn(f"project-builds: {name}", pathlib.Path("summary").read_text())
+
+    def test_clean_comparison_has_no_leftovers(self):
+        same = self.files(self.OLD, "x") | self.files(self.NEW, "x")
+        self.publish(self.B, same | {"modules.json": b"{}"}, "clean-builds")
+        with self.assertRaisesRegex(SystemExit, "1 files differ"):
+            self.compare(same)
+
+    def test_publish_list_last_and_once(self):
+        digest = self.pack(self.B, set(), {self.NEW: self.files(self.NEW, "x")})
+        listing, parts = self.lane.checked(self.B, digest)
+        with mock.patch.object(self.lane.subprocess, "run") as run, mock.patch.object(self.cache, "prune") as prune, \
+                contextlib.redirect_stdout(io.StringIO()):
+            run.return_value.returncode = 0
+            self.lane.publish(self.B, listing, parts)
+            self.assertEqual(run.call_args.args[0][-1], str(parts[-1]))
+            prune.assert_not_called()
+            count = run.call_count
+            remote = pathlib.Path("clean", parts[0].name)
+            for data in (None, b"short", bytes(parts[0].stat().st_size)):
+                if data is not None:
+                    remote.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "incomplete upload"):
+                    self.lane.publish(self.B, listing, [])
+            self.assertEqual(run.call_count, count)
+            prune.assert_not_called()
+            shutil.copyfile(parts[0], remote)
+            # Uploading and deleting stay in the clean release, whichever one was read before.
+            self.cache.RELEASE = "project-builds"
+            prune.side_effect = lambda keep: self.assertEqual(self.cache.RELEASE, "clean-builds")
+            self.lane.publish(self.B, listing, [])
+            self.assertEqual(run.call_args.args[0][-1], str(listing))
+            self.assertNotIn("--clobber", run.call_args.args[0])
+            self.assertTrue(all(c.args[0][3] == "clean-builds" for c in run.call_args_list))
+            prune.assert_called_once_with(self.lane.KEEP)
+            run.reset_mock()
+            shutil.copyfile(listing, pathlib.Path("clean", listing.name))
+            self.lane.publish(self.B, listing, parts)
+            run.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "list"):
+            self.lane.checked(self.B, "0" * 64)
+        pathlib.Path("clean-result/extra").touch()
+        with self.assertRaisesRegex(ValueError, "parts"):
+            self.lane.checked(self.B, digest)
+        pathlib.Path("clean-result/extra").unlink()
+        parts[0].write_bytes(parts[0].read_bytes()[::-1])
+        with self.assertRaisesRegex(ValueError, "parts"):
+            self.lane.checked(self.B, digest)
+
+    def test_times(self):
+        log = pathlib.Path("log")
+        log.write_text("Z \u2714 [1/9] Built SectionConjecture.A (61s)\nZ \u26a0 [2/9] Built SectionConjecture.B (9.9s)\n"
+                       "Z \u2714 [3/9] Built Mathlib.C (99s)\nZ \u2714 [4/9] Built SectionConjecture.D (120s)\n")
+        self.assertEqual(self.lane.times([log]), ["120 SectionConjecture.D", "61 SectionConjecture.A"])
 
 
 class FirstFile(unittest.TestCase):
