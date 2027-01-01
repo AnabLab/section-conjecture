@@ -73,8 +73,9 @@ def author_active(pr, since):
             who = e["user"]
         else:
             continue
-        if (who or "").lower() == login and e["created_at"] and ts(e["created_at"]) >= since:
-            return True
+        if e["created_at"] and ts(e["created_at"]) >= since:
+            if e["event"] == "convert_to_draft" or (who or "").lower() == login:
+                return True
 
     # A single reply in a review thread can be absent from the timeline.
     reviews = events(f"repos/{REPO}/pulls/{pr['number']}/reviews?per_page=100",

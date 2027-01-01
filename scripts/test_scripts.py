@@ -2639,7 +2639,7 @@ class Stale(unittest.TestCase):
         timeline = [{"event": "commented", "user": "ann", "created_at": old},
                     {"event": "commented", "user": "bob", "created_at": now},
                     {"event": "reopened", "actor": "bob", "created_at": now},
-                    {"event": "convert_to_draft", "actor": "bob", "created_at": now},
+                    {"event": "convert_to_draft", "actor": "bob", "created_at": old},
                     {"event": "labeled", "actor": "ann", "created_at": now}]
         reviews = [dict(user="bob", state="COMMENTED", submitted_at=now),
                    dict(user="ann", state="COMMENTED", submitted_at=old)]
@@ -2650,6 +2650,12 @@ class Stale(unittest.TestCase):
             self.assertTrue(self.lapsed([pr], claimed=99))
             self.assertEqual(stale.unclaimed([pr], {12: {"holders": [], "labels": set()}}, bool, self.now), [])
             self.assertEqual(events.call_count, 3)  # share the decision across both paths
+
+    def test_maintainer_returns_to_draft(self):
+        at = (self.now - dt.timedelta(hours=48)).isoformat()
+        event = dict(event="convert_to_draft", actor="bob", created_at=at)
+        with mock.patch.object(stale, "events", side_effect=[[event]]):
+            self.assertIsNone(self.lapsed([self.old_draft()], claimed=99))
 
     def test_author_actions(self):
         at = (self.now - dt.timedelta(hours=48)).isoformat()
@@ -2675,10 +2681,11 @@ class Stale(unittest.TestCase):
         recent = dict(old, editor={"login": "ann"}, lastEditedAt=old["updatedAt"])
         def page(pr):
             return {"data": {"repository": {"pullRequests": {"nodes": [pr]}}}}
-        with mock.patch.object(stale, "gh", return_value=json.dumps([page(old), page(recent)])) as gh:
+        bot = dict(old, author={})  # the User fragment returns no fields for a Bot
+        with mock.patch.object(stale, "gh", return_value=json.dumps([page(old), page(bot), page(recent)])) as gh:
             self.assertEqual(stale.open_prs(), [old, recent])
             self.assertIn("--paginate", gh.call_args.args)
-            for field in ("lastEditedAt", "editor", "headRepository", "nameWithOwner"):
+            for field in ("lastEditedAt", "editor", "headRepository", "nameWithOwner", "author{... on User{login}}"):
                 self.assertIn(field, stale.OPEN)
             self.assertTrue(stale.active(recent, self.now))
             gh.assert_called_once()
