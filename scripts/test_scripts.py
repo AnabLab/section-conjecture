@@ -4785,6 +4785,31 @@ class ReviewQueue(unittest.TestCase):
             self.assertTrue(self.listed(("eve", "{}")))
 
 
+class ObserveCompilation(unittest.TestCase):
+    def test_selection(self):
+        observer = load("observe-compilation")
+        graph = {"A": ["Lean"], "B": ["A"], "C": [], "D": []}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {name: pathlib.Path(tmp, name + ".lean") for name in graph}
+            for name, path in paths.items():
+                path.write_text("local notation" if name == "A" else "")
+            chosen = observer.select(graph, paths, "sample", 1)
+            self.assertIn(paths["A"], chosen)
+            self.assertNotIn(paths["B"], chosen)
+            self.assertEqual(len(chosen), 2)
+            self.assertEqual(chosen, observer.select(graph, dict(reversed(list(paths.items()))), "sample", 1))
+
+    def test_outcomes(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(observer, "check", side_effect=[
+                "error", "passed", "passed", "passed", "timeout", "passed", "no plugin", "passed", "error"]):
+            groups = observer.compare("ABCDE", "plugin")
+        self.assertEqual(groups["ordinary check failed"], ["A"])
+        self.assertEqual(groups["both passed"], ["B"])
+        self.assertEqual(groups["inconclusive"], ["C", "D"])
+        self.assertEqual(groups["observed error"], ["E"])
+
+
 class MetaCode(unittest.TestCase):
     """What the review gate finds in a diff, and what check-sources.sh rejects in a file."""
     HEAD = "diff --git a/A.lean b/A.lean\n--- a/A.lean\n+++ b/A.lean\n@@ -1 +1,3 @@\n"

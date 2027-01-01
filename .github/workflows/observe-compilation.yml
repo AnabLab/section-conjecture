@@ -1,0 +1,37 @@
+name: Compiler compatibility sample
+
+on: workflow_dispatch
+
+permissions: {}
+
+concurrency:
+  group: compiler-compatibility-sample
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Read the public main revision
+        run: |
+          git init -q
+          git fetch -q --no-tags --depth=1 https://github.com/AnabLab/section-conjecture.git "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+      - name: Prepare the packed dependencies
+        timeout-minutes: 25
+        run: |
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 45 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          fi
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 scripts/ci-deps.py get
+          scripts/fetch-stacks.sh
+          lake env true
+          python3 scripts/ci-deps.py sources
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare with ordinary elaboration
+        run: lake env python3 scripts/observe-compilation.py
