@@ -117,17 +117,53 @@ def digest(path):
     return h.hexdigest()
 
 
+def read_manifest(path):
+    with open(path) as f:
+        parts = json.load(f)
+    if not isinstance(parts, list) or not 1 <= len(parts) <= 100:
+        raise ValueError("invalid part count")
+    for row in parts:
+        if (not isinstance(row, list) or len(row) != 2 or type(row[0]) is not int or row[0] <= 0
+                or not isinstance(row[1], str) or not re.fullmatch("[0-9a-f]{64}", row[1])):
+            raise ValueError("invalid part description")
+    return parts
+
+
+def matches(asset, size, sha):
+    return asset.get("size") == size and asset.get("digest") == "sha256:" + sha
+
+
 def publish(commit, archive, part_size="1900m"):
+    files = release_assets()
+    name = commit + SUFFIX
+    marker = name + ".parts"
     with tempfile.TemporaryDirectory() as tmp:
-        base = os.path.join(tmp, commit + SUFFIX)
-        subprocess.run(["split", "-b", part_size, "-d", "-a", "2", archive, base + ".part"], check=True)
-        parts = [os.path.join(tmp, name) for name in sorted(os.listdir(tmp))]
+        base = os.path.join(tmp, name)
         manifest = base + ".parts"
-        with open(manifest, "w") as f:
-            json.dump([[os.path.getsize(p), digest(p)] for p in parts], f)
+        if marker in files:
+            # A second build need not be byte-identical. Keep a complete first
+            # build even then. A network failure stops us before any replacement.
+            fetch(marker, manifest)
+            try:
+                stored = read_manifest(manifest)
+            except ValueError:
+                stored = None
+            if stored and all(matches(files.get(f"{name}.part{i:02}", {}), *row)
+                              for i, row in enumerate(stored)):
+                print(f"Already published the build of {commit}")
+                return
+        subprocess.run(["split", "-b", part_size, "-d", "-a", "2", archive, base + ".part"], check=True)
+        parts = [os.path.join(tmp, n) for n in sorted(os.listdir(tmp)) if n != marker]
+        rows = [[os.path.getsize(p), digest(p)] for p in parts]
+        missing = [p for p, row in zip(parts, rows)
+                   if not matches(files.get(os.path.basename(p), {}), *row)]
         upload = ["gh", "release", "upload", RELEASE, "--repo", REPO, "--clobber"]
-        subprocess.run(upload + parts, check=True)
-        subprocess.run(upload + [manifest], check=True)
+        if missing:
+            subprocess.run(upload + missing, check=True)
+        with open(manifest, "w") as f:
+            json.dump(rows, f)
+        if not matches(files.get(marker, {}), os.path.getsize(manifest), digest(manifest)):
+            subprocess.run(upload + [manifest], check=True)
 
 
 def fetch(name, path):
@@ -142,14 +178,11 @@ def download(commit, sizes, archive):
         return
     manifest = base + ".parts"
     fetch(manifest, archive + ".parts")
-    with open(archive + ".parts") as f:
-        parts = json.load(f)
-    if not isinstance(parts, list) or not 1 <= len(parts) <= 100:
-        raise ValueError("invalid part count")
+    parts = read_manifest(archive + ".parts")
     with open(archive, "wb") as out:
         for i, (size, expected) in enumerate(parts):
             name = f"{base}.part{i:02}"
-            if sizes.get(name) != size or not isinstance(size, int) or size <= 0:
+            if sizes.get(name) != size:
                 raise ValueError(f"missing or incomplete {name}")
             part = archive + ".part"
             fetch(name, part)
