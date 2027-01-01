@@ -13,11 +13,11 @@ vertices are those of the displayed tour (`CodeSeed.Display.vertices`). A tour h
 ## Why the proof is arranged this way
 
 The terms of a plan are very large, with much sharing: the type of `D.table.matched.down t` has
-about 6000 distinct subterms, and about `4 * 10 ^ 14` nodes when written as a tree. Lean
-compares two such terms at once when they are syntactically equal. When they differ in many
-places, even only by a beta-redex, the comparison does not finish, and no heartbeat limit stops
-it. The direct proof, `CodeSeed.TableAt.nonempty_vertex (D.table.matched.down t)`, is of this
-kind. So each step below compares equal terms, or small ones.
+about 6000 distinct subterms, and about `4 * 10 ^ 14` nodes when written as a tree. Two such
+terms are compared at once when they are syntactically equal. When they differ in many places,
+even only by a beta-redex, the comparison does not finish, and no heartbeat limit stops it. The
+direct proof, `CodeSeed.TableAt.nonempty_vertex (D.table.matched.down t)`, is of this kind. So
+each step below compares equal terms, or small ones.
 
 * `descentTables.of_agrees` reads a property of the table from the agreement with its frames,
   for an abstract descent. Its arguments here mention only variables, so the unification of
@@ -27,9 +27,15 @@ kind. So each step below compares equal terms, or small ones.
   `descentTables.of_agrees` returns has them reduced. `beta_reduce` brings both sides to the
   same form before `exact`.
 * `D.T` unfolds to `D.table.T` with other auxiliary proofs than those in the type of `D.table`
-  (`StagePlan.B._proof_1` for `StageTowers._proof_1`). Lean checks `D.T = D.table.T` by `rfl`
-  at once, but not `Nonempty (D.T.J t) = Nonempty (D.table.T.J t)`. So the last step uses the
-  equation of the two tables, with `SeedBase.Tables.nonempty_vertex_congr`.
+  (`StagePlan.B._proof_1` for `StageTowers._proof_1`). The check of `D.T = D.table.T` by `rfl`
+  is immediate, but that of `Nonempty (D.T.J t) = Nonempty (D.table.T.J t)` does not finish. So
+  the last step uses the equation of the two tables, with
+  `SeedBase.Tables.nonempty_vertex_congr`.
+* The statement is the one that `GateGoals` uses. Hiding it in a `def … : Prop` does not help:
+  using such a definition for `∀ t, Nonempty (D.T.J t)` does not finish either.
+* The variables of this file are exactly the parameters of `CodeSeed.TableAt` and of
+  `StagePlan`. With an unused one in scope, the linter for section variables does not finish on
+  this file.
 -/
 
 set_option autoImplicit false
@@ -80,9 +86,6 @@ variable {N : ℕ} {K L' : Type} [Field K] [Field L']
   [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K L']
   {B : Centre U N K L'} {σ : k →+* ℂ}
 
--- The linter for section variables does not finish on proof terms that mention a display.
--- The variables above are exactly the parameters of `CodeSeed.TableAt`.
-set_option linter.unusedSectionVars false in
 /-- **A matched table has a vertex.** At a seed where the table `A` is compared with a display
 (`CodeSeed.TableAt`), the vertices of `A` are those of the displayed tour
 (`CodeSeed.Display.vertices`), and a tour has the vertex `Sum.inl none`. -/
@@ -96,7 +99,7 @@ theorem CodeSeed.TableAt.nonempty_vertex {Λ : Type} [Finite Λ] {O : Λ → Var
   exact ⟨v (Sum.inl none)⟩
 
 /-- Equal tables have vertices at the same seeds. The hypothesis is an equation of tables,
-which Lean checks at once for the tables of a stage plan. -/
+which is checked at once for the tables of a stage plan. -/
 theorem SeedBase.Tables.nonempty_vertex_congr {S : SeedBase B σ} {A A' : S.Tables e}
     (hA : A = A') (h : ∀ t, Nonempty (A'.J t)) : ∀ t, Nonempty (A.J t) := by
   subst hA
@@ -114,9 +117,6 @@ variable {a : StageAt e}
   {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
   (D : StagePlan σ ε (d := d) (Bt := Bt) (U := U) (K := K) a n)
 
--- The linter for section variables does not finish on the proof terms of a plan either.
--- The variables above are exactly the parameters of `StagePlan`.
-set_option linter.unusedSectionVars false in
 /-- `nonempty_vertex` for the table as a field of `D.table`. -/
 private theorem nonempty_vertex_table : ∀ t, Nonempty (D.table.T.J t) := by
   have h := descentTables.of_agrees D.table
@@ -125,11 +125,16 @@ private theorem nonempty_vertex_table : ∀ t, Nonempty (D.table.T.J t) := by
   beta_reduce at h ⊢
   exact h
 
-set_option linter.unusedSectionVars false in
+/-! `nonempty_vertex` is a `def` rather than a `theorem`, as the results of `PlanArrows.lean`:
+writing the `.olean` scans the type of every public theorem (`symbolFrequency`, toolchain
+4.34.1), and on this statement the scan does not finish. Definitions are not scanned. -/
+
+set_option linter.defProp false in
 /-- **Every composite of plan data has a vertex.** The image of a vertex of its display under
 the vertex equivalence of the table (`CodeSeed.Display.vertices`, kept by `D.table.matched`).
 Trmark 163–220. -/
-theorem nonempty_vertex : ∀ t, Nonempty (D.T.J t) := by
+@[instance_reducible]
+def nonempty_vertex : ∀ t, Nonempty (D.T.J t) := by
   have table : D.T = D.table.T := rfl
   have vertex := D.nonempty_vertex_table
   exact SeedBase.Tables.nonempty_vertex_congr table vertex
