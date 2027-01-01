@@ -2591,8 +2591,9 @@ class Stale(unittest.TestCase):
 
     def pr(self, hours, body, draft=False, login="ann"):
         when = (self.now - dt.timedelta(hours=hours)).isoformat()
-        return {"number": 1, "title": "t", "body": body, "isDraft": draft, "updatedAt": when,
-                "author": {"login": login}}
+        return {"number": 1, "title": "t", "body": body, "isDraft": draft, "createdAt": when,
+                "updatedAt": when, "author": {"login": login}, "headRepository": {"nameWithOwner": "ann/fork"},
+                "headRefName": "task/a&b"}
 
     def lapsed(self, prs, claimed=1):
         return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
@@ -2611,6 +2612,51 @@ class Stale(unittest.TestCase):
              3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
         prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
         self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve", self.now), [(1, "ann")])
+
+    def test_others_cannot_renew_or_reclaim(self):
+        now = self.now.isoformat()
+        for draft, hours in ((True, 48), (False, 168)):
+            pr = self.pr(hours + 1, "Closes #12", draft=draft)
+            old = pr["createdAt"]
+            pr["updatedAt"] = now
+            timeline = [{"event": "commented", "user": "ann", "created_at": old},
+                        {"event": "commented", "user": "bob", "created_at": now},
+                        {"event": "ready_for_review", "actor": "bob", "created_at": now},
+                        {"event": "convert_to_draft", "actor": "bob", "created_at": now},
+                        {"event": "labeled", "actor": "ann", "created_at": now}]
+            push = dict(activity_type="push", ref="refs/heads/task/a&b", actor="ann", timestamp=now)
+            pushes = [dict(push, actor="bob"), dict(push, ref="refs/heads/main"),
+                      dict(push, timestamp=old), dict(push, activity_type="branch_deletion")]
+            with mock.patch.object(stale, "events", side_effect=[timeline, pushes]) as events:
+                self.assertTrue(self.lapsed([pr]))
+                self.assertEqual(stale.unclaimed([pr], {12: {"holders": [], "labels": set()}}, bool, self.now), [])
+                self.assertEqual(events.call_count, 2)  # share the decision across both paths
+
+    def test_author_actions(self):
+        pr = self.pr(72, "Closes #12", draft=True)
+        pr["updatedAt"] = self.now.isoformat()
+        at = (self.now - dt.timedelta(hours=48)).isoformat()
+        for kind in ("commented", "reviewed", "ready_for_review", "convert_to_draft", "head_ref_force_pushed"):
+            row = dict(event=kind, actor="ANN", user="ANN", state="commented", created_at=at, submitted_at=at)
+            with self.subTest(kind=kind), mock.patch.object(stale, "gh", return_value=json.dumps(row)) as gh:
+                self.assertIsNone(self.lapsed([pr.copy()]))
+                gh.assert_called_once()
+                self.assertIn("--paginate", gh.call_args.args)
+        for kind in ("push", "force_push"):
+            row = dict(activity_type=kind, ref="refs/heads/task/a&b", actor="Ann", timestamp=at)
+            with self.subTest(kind=kind), mock.patch.object(stale, "gh", side_effect=["", json.dumps(row)]) as gh:
+                self.assertIsNone(self.lapsed([pr.copy()]))
+                self.assertIn("repos/ann/fork/activity?ref=refs%2Fheads%2Ftask%2Fa%26b&actor=ann&per_page=100",
+                              gh.call_args.args)
+
+    def test_unknown_activity_neither_claims_nor_releases(self):
+        pr = self.pr(72, "Closes #12", draft=True)
+        pr["updatedAt"] = self.now.isoformat()
+        tasks = {12: {"holders": [], "labels": set()}}
+        with mock.patch.object(stale, "gh", side_effect=subprocess.CalledProcessError(1, "gh")) as gh:
+            self.assertIsNone(self.lapsed([pr]))
+            self.assertEqual(stale.unclaimed([pr], tasks, bool, self.now), [])
+            gh.assert_called_once()
 
     def test_no_reclaim_after_release(self):
         tasks = {12: {"holders": [], "labels": set()}}
@@ -4571,7 +4617,7 @@ class Contributors(unittest.TestCase):
         self.assertIn("can't check the account of eve now", found[0])
         self.assertIsNone(found[1])
         now = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
-        prs = [{"number": n, "body": body, "isDraft": False, "updatedAt": "2026-01-01T12:00:00Z", "author": {"login": l}}
+        prs = [{"number": n, "body": body, "isDraft": False, "createdAt": "2026-01-01T12:00:00Z", "author": {"login": l}}
                for n, l, body in ((1, "eve", "closes #7"), (2, "bob", "closes #7, closes #8"))]
         tasks = {n: {"holders": [], "labels": set()} for n in (7, 8)}
         with contextlib.redirect_stdout(io.StringIO()) as out:
