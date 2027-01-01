@@ -158,8 +158,9 @@ python3 scripts/my-work.py   # lists your claims that have no pull request yet
 
 - A reply on the issue says which goals you got. The label `by:<login>` on an issue shows who holds it. If someone else won the race for one, leave it to them.
 - You can hold up to 20 goals. Those that an open pull request of yours closes don't count, unless it's a draft. Claim only what you are working on now or have already proved.
-- A claim lapses after 24 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
-- An open pull request that says `closes #N` also claims goal `N` for you, if nobody holds it.
+- A claim lapses after 24 hours unless an active pull request of yours mentions the goal's number. You always get the full 24 hours, even if you already have an older draft.
+- A draft stays active for 48 hours after you open or reopen it, comment (including a review reply), or push or merge into its branch. Anyone switching the pull request back to draft restarts those 48 hours. The latest description edit also counts if you made it. A ready pull request stays active for 7 days after any update, including someone else's comment.
+- An active pull request that is still open and says `closes #N` also claims goal `N` for you, if nobody holds it.
 - Issues labelled `reserved` are on hold or belong to the maintainers. They can't be claimed.
 - **Work items** (label `work-item`) ask for a definition or a statement that isn't on `main` yet, instead of a proof. Claim them like goals. The issue says what is needed; a definition must be a real construction, without `sorry`. Write `closes #N` only in the pull request that finishes the item: the issue closes soon after that one merges.
 - A work item labelled `blocked` waits for the issues listed on it under "Blocked by", and can't be claimed before they are closed. Then it becomes available by itself. Goals are never blocked. If a link is missing or wrong, say so on the issue.

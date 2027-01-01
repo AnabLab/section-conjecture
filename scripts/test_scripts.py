@@ -2592,8 +2592,9 @@ class Stale(unittest.TestCase):
 
     def pr(self, hours, body, draft=False, login="ann"):
         when = (self.now - dt.timedelta(hours=hours)).isoformat()
-        return {"number": 1, "title": "t", "body": body, "isDraft": draft, "updatedAt": when,
-                "author": {"login": login}}
+        return {"number": 1, "title": "t", "body": body, "isDraft": draft, "createdAt": when,
+                "updatedAt": when, "author": {"login": login}, "headRepository": {"nameWithOwner": "ann/fork"},
+                "headRefName": "task/a&b"}
 
     def lapsed(self, prs, claimed=1):
         return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
@@ -2613,12 +2614,113 @@ class Stale(unittest.TestCase):
         prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
         self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve", self.now), [(1, "ann")])
 
+    def test_grace_even_with_inactive_pr(self):
+        for draft in (True, False):
+            old = self.pr(200, "Closes #12", draft=draft)
+            for hours in (1, 24):
+                self.assertIsNone(self.lapsed([old], claimed=hours))
+            self.assertTrue(self.lapsed([old], claimed=25))
+
+    def test_ready_waiting_for_review(self):
+        pr = self.pr(200, "Closes #12")
+        pr["updatedAt"] = (self.now - dt.timedelta(days=7)).isoformat()
+        with mock.patch.object(stale, "gh") as gh:
+            self.assertIsNone(self.lapsed([pr], claimed=99))
+            self.assertEqual(stale.unclaimed([pr], {12: {"holders": [], "labels": set()}}, bool, self.now),
+                             [(12, "ann")])
+            gh.assert_not_called()
+
+    def old_draft(self):
+        return dict(self.pr(72, "Closes #12", draft=True, login="AnN"), updatedAt=self.now.isoformat())
+
+    def test_others_cannot_renew_or_reclaim(self):
+        pr = self.old_draft()
+        old, now = pr["createdAt"], pr["updatedAt"]
+        pr.update(editor={"login": "bob"}, lastEditedAt=now)
+        timeline = [{"event": "commented", "user": "ann", "created_at": old},
+                    {"event": "commented", "user": "bob", "created_at": now},
+                    {"event": "reopened", "actor": "bob", "created_at": now},
+                    {"event": "convert_to_draft", "actor": "bob", "created_at": old},
+                    {"event": "labeled", "actor": "ann", "created_at": now}]
+        reviews = [dict(user="bob", state="COMMENTED", submitted_at=now),
+                   dict(user="ann", state="COMMENTED", submitted_at=old)]
+        push = dict(activity_type="push", ref="refs/heads/task/a&b", actor="ann", timestamp=now)
+        pushes = [dict(push, actor="bob"), dict(push, ref="refs/heads/main"),
+                  dict(push, timestamp=old), dict(push, activity_type="branch_deletion")]
+        with mock.patch.object(stale, "events", side_effect=[timeline, reviews, pushes]) as events:
+            self.assertTrue(self.lapsed([pr], claimed=99))
+            self.assertEqual(stale.unclaimed([pr], {12: {"holders": [], "labels": set()}}, bool, self.now), [])
+            self.assertEqual(events.call_count, 3)  # share the decision across both paths
+
+    def test_maintainer_returns_to_draft(self):
+        at = (self.now - dt.timedelta(hours=48)).isoformat()
+        event = dict(event="convert_to_draft", actor="bob", created_at=at)
+        with mock.patch.object(stale, "events", side_effect=[[event]]):
+            self.assertIsNone(self.lapsed([self.old_draft()], claimed=99))
+
+    def test_author_actions(self):
+        at = (self.now - dt.timedelta(hours=48)).isoformat()
+        for kind in ("commented", "reopened", "ready_for_review", "convert_to_draft", "head_ref_force_pushed"):
+            row = dict(event=kind, actor="ANN", user="ann", created_at=at)
+            with self.subTest(kind=kind), mock.patch.object(stale, "gh", return_value=json.dumps(row)) as gh:
+                self.assertTrue(stale.active(self.old_draft(), self.now))
+                gh.assert_called_once()
+                self.assertIn("--paginate", gh.call_args.args)
+        reply = dict(user="ANN", state="COMMENTED", submitted_at=at)
+        with mock.patch.object(stale, "gh", side_effect=["", json.dumps(reply)]) as gh:
+            self.assertTrue(stale.active(self.old_draft(), self.now))
+            self.assertIn(f"repos/{stale.REPO}/pulls/1/reviews?per_page=100", gh.call_args.args)
+        for kind in ("push", "force_push", "pr_merge", "merge_queue_merge"):
+            row = dict(activity_type=kind, ref="refs/heads/task/a&b", actor="Ann", timestamp=at)
+            with self.subTest(kind=kind), mock.patch.object(stale, "gh", side_effect=["", "", json.dumps(row)]) as gh:
+                self.assertTrue(stale.active(self.old_draft(), self.now))
+                self.assertIn("repos/ann/fork/activity?ref=refs%2Fheads%2Ftask%2Fa%26b&actor=ann&per_page=100",
+                              gh.call_args.args)
+
+    def test_description_edit(self):
+        old = self.old_draft()
+        recent = dict(old, editor={"login": "ann"}, lastEditedAt=old["updatedAt"])
+        def page(pr):
+            return {"data": {"repository": {"pullRequests": {"nodes": [pr]}}}}
+        bot = dict(old, author={})  # the User fragment returns no fields for a Bot
+        with mock.patch.object(stale, "gh", return_value=json.dumps([page(old), page(bot), page(recent)])) as gh:
+            self.assertEqual(stale.open_prs(), [old, recent])
+            self.assertIn("--paginate", gh.call_args.args)
+            for field in ("lastEditedAt", "editor", "headRepository", "nameWithOwner", "author{... on User{login}}"):
+                self.assertIn(field, stale.OPEN)
+            self.assertTrue(stale.active(recent, self.now))
+            gh.assert_called_once()
+        with mock.patch.object(stale, "events", return_value=[]):
+            self.assertFalse(stale.active(dict(old, editor={"login": "ann"}, lastEditedAt=old["createdAt"]), self.now))
+
+    def test_deleted_fork(self):
+        for who in ("ANN", "bob"):
+            comment = dict(event="commented", user=who, created_at=self.now.isoformat())
+            with mock.patch.object(stale, "events", side_effect=[[comment], []]) as events:
+                pr = dict(self.old_draft(), headRepository=None)
+                self.assertIs(stale.active(pr, self.now), who == "ANN")
+                self.assertLessEqual(events.call_count, 2)
+
+    def test_unknown_activity_neither_claims_nor_releases(self):
+        tasks = {12: {"holders": [], "labels": set()}}
+        for missing in (True, False):
+            pr = self.old_draft()
+            answers = ["", ""]
+            if missing:
+                del pr["headRepository"]
+            else:
+                answers.append(subprocess.CalledProcessError(1, "gh"))
+            with mock.patch.object(stale, "gh", side_effect=answers) as gh:
+                self.assertIsNone(self.lapsed([pr], claimed=99))
+                self.assertEqual(stale.unclaimed([pr], tasks, bool, self.now), [])
+                self.assertEqual(gh.call_count, len(answers))
+
     def test_no_reclaim_after_release(self):
         tasks = {12: {"holders": [], "labels": set()}}
         for draft, hours in ((True, 48), (False, 168)):
             with self.subTest(draft=draft):
                 old = self.pr(hours + 1, "Closes #12", draft=draft)
-                self.assertTrue(self.lapsed([old]))
+                self.assertTrue(self.lapsed([old], claimed=99))
                 self.assertEqual(stale.unclaimed([old], tasks, bool, self.now), [])
                 fresh = dict(self.pr(hours, "Closes #12", draft=draft, login="bob"), number=2)
                 self.assertIsNone(stale.stale(12, "bob", lambda: None, [fresh], self.now))
