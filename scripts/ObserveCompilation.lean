@@ -33,42 +33,60 @@ private def optionOK (stx : Syntax) : Bool := Id.run do
     [`autoImplicit, `relaxedAutoImplicit, `Elab.async, `genInjectivity, `genSizeOfSpec,
      `genSizeOf, `linter.unusedSectionVars, `linter.unusedVariables, `linter.defProp].contains name
 
--- Use the same two name shapes as Lean.Elab.elabAttr, with no macro expansion.
-private def attrOK (attr : Syntax) : Bool := Id.run do
-  let name := if attr.isOfKind ``Parser.Attr.simple then attr[0].getId
-              else match attr.getKind with
-                | .str _ s => Name.mkSimple s
-                | _ => Name.anonymous
-  return [`simp, `instance, `ext, `reassoc, `irreducible, `implicit_reducible,
-          `instance_reducible, `expose, `fun_prop, `continuity].contains name &&
-    (attr.getArgs.extract 1 attr.getNumArgs).all fun arg =>
-      arg.isOfKind nullKind && arg.getNumArgs == 0
+-- Match the plain forms, including the dedicated parsers in Mathlib.
+private def attrName (attr : Syntax) : Name :=
+  if attr.isOfKind ``Parser.Attr.simple then attr[0].getId
+  else if attr.isOfKind `attrContinuity then `continuity
+  else match attr.getKind with
+    | .str _ s => Name.mkSimple s
+    | _ => Name.anonymous
+
+private def attrOK (attr : Syntax) : Bool :=
+  if attr.isOfKind `Mathlib.Tactic.Reassoc.reassoc then
+    attr.getNumArgs == 3 && attr[1].getNumArgs == 0 && attr[2].getNumArgs == 1 &&
+      attr[2][0].getNumArgs == 0
+  else
+    [`simp, `instance, `ext, `irreducible, `implicit_reducible,
+     `instance_reducible, `expose, `fun_prop, `continuity].contains (attrName attr) &&
+      (attr.getArgs.extract 1 attr.getNumArgs).all fun arg =>
+        arg.isOfKind nullKind && arg.getNumArgs == 0
 
 private def notationCmd (stx : Syntax) : Bool :=
   stx.isOfKind ``Parser.Command.«notation» || stx.isOfKind ``Parser.Command.«mixfix»
 
-private partial def inspect (stx : Syntax) (inNotation : Bool) : Option String := do
+private partial def inspect (stx : Syntax) (inNotation : Bool) : Option (Syntax × String) := do
   let kind := stx.getKind
   if [``Parser.Command.«set_option», ``Parser.Term.«set_option»,
-      ``Parser.Tactic.«set_option»].contains kind && !optionOK stx then return "option"
-  if kind == ``Parser.Term.attrInstance && !attrOK stx[1] then return "attribute"
-  if kind == ``Parser.Command.eraseAttr then return "attribute"
-  if notationCmd stx && !inNotation then return "nested notation"
+      ``Parser.Tactic.«set_option»].contains kind && !optionOK stx then
+    return (stx[1], s!"option {stx[1].getId}")
+  if kind == ``Parser.Term.attrInstance && !attrOK stx[1] then
+    return (stx[1], s!"attribute {attrName stx[1]}")
+  if kind == ``Parser.Command.eraseAttr then return (stx, s!"remove attribute {stx[1].getId}")
+  if notationCmd stx && !inNotation then return (stx, s!"nested notation {kind}")
   if inNotation then
     if let some token := stx.isStrLit? then
-      if ["--", "/-", "-/", "\"", "`"].any (fun s => token.contains s) then return "notation"
+      if ["--", "/-", "-/", "\"", "`"].any (fun s => token.contains s) then
+        return (stx, "notation token")
   for arg in stx.getArgs do
     if let some reason := inspect arg inNotation then return reason
   none
 
-private partial def commandOK (stx : Syntax) : Bool :=
-  if stx.isOfKind ``Parser.Command.«in» then commandOK stx[0] && commandOK stx[2]
-  else notationCmd stx || [
-    `Lean.Parser.Command.declaration, `Lean.Parser.Command.moduleDoc, `Lean.Parser.Command.section,
+private partial def unknown? (stx : Syntax) : Option Syntax :=
+  if stx.isOfKind ``Parser.Command.«in» then unknown? stx[0] <|> unknown? stx[2]
+  else if notationCmd stx || [
+    `lemma, `Lean.Parser.Command.declaration, `Lean.Parser.Command.moduleDoc, `Lean.Parser.Command.section,
     `Lean.Parser.Command.namespace, `Lean.Parser.Command.end, `Lean.Parser.Command.open,
     `Lean.Parser.Command.variable, `Lean.Parser.Command.universe, `Lean.Parser.Command.include,
     `Lean.Parser.Command.omit, `Lean.Parser.Command.attribute, `Lean.Parser.Command.set_option,
-    `Lean.Parser.Command.export, `Lean.Parser.Command.eoi].contains stx.getKind
+    `Lean.Parser.Command.export, `Lean.Parser.Command.eoi].contains stx.getKind then none
+  else some stx
+
+private def diagnostic (code : UInt32) (msgs : MessageLog) : IO UInt32 := do
+  for msg in msgs.toList do
+    if msg.severity == .error then
+      IO.eprintln (← msg.toString)
+      break
+  return code
 
 -- Like Frontend.processCommand, with an observation between parsing and elaboration.
 private partial def observe (flag : IO.Ref Bool) : FrontendM UInt32 := do
@@ -79,10 +97,12 @@ private partial def observe (flag : IO.Ref Bool) : FrontendM UInt32 := do
   let ctx := { env := state.env, options := scope.opts, currNamespace := scope.currNamespace,
                openDecls := scope.openDecls : Parser.ParserModuleContext }
   let (cmd, ps, msgs) := Parser.parseCommand input ctx (← getParserState) state.messages
-  if msgs.hasErrors then return 1
-  let reason := if commandOK cmd then inspect cmd (notationCmd cmd) else some "command"
-  if let some reason := reason then
-    let pos := input.fileMap.toPosition (cmd.getPos?.getD ps.pos)
+  if msgs.hasErrors then return ← diagnostic 11 msgs
+  let finding := match unknown? cmd with
+    | some sub => some (sub, s!"command {sub.getKind}")
+    | none => inspect cmd (notationCmd cmd)
+  if let some (whereAt, reason) := finding then
+    let pos := input.fileMap.toPosition (whereAt.getPos?.getD ps.pos)
     IO.println s!"ObserveCompilation review {reason} at line {pos.line}"
     return 10
   setParserState ps
@@ -90,7 +110,8 @@ private partial def observe (flag : IO.Ref Bool) : FrontendM UInt32 := do
   flag.set (notationCmd cmd)
   elabCommandAtFrontend cmd
   flag.set false
-  if (← getCommandState).messages.hasErrors then return 1
+  let messages := (← getCommandState).messages
+  if messages.hasErrors then return ← diagnostic 12 messages
   if Parser.isTerminalCommand cmd then return 0
   observe flag
 
@@ -100,10 +121,11 @@ unsafe def run (file : String) : IO UInt32 := do
   let (header, ps, msgs) ← Parser.parseHeader input
   let opts := ({} : Options).setBool `autoImplicit false |>.setBool `relaxedAutoImplicit false
     |>.setBool `Elab.async false
+  if msgs.hasErrors then return ← diagnostic 11 msgs
   enableInitializersExecution
   let name := ((file.dropEnd 5).toString.replace "/" ".").toName
   let (env, msgs) ← processHeader header opts msgs input (mainModule := name)
-  if msgs.hasErrors then return 2
+  if msgs.hasErrors then return ← diagnostic 13 msgs
   let flag ← IO.mkRef false
   install flag
   let state := {commandState := Command.mkState env msgs opts, parserState := ps, cmdPos := ps.pos

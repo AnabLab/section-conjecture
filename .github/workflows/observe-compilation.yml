@@ -12,6 +12,8 @@ jobs:
   observe:
     if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 330
     strategy:
       fail-fast: false
@@ -44,6 +46,8 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch the ordinary project imports for this revision
         timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/project-cache.py
       - name: Compare with ordinary elaboration
         run: lake env python3 scripts/observe-compilation.py "${{ matrix.slot }}"

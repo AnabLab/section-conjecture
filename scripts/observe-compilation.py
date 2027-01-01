@@ -41,22 +41,27 @@ def outcome(code, log, observed):
     if observed:
         if code == 10:
             for line in log:
-                if re.fullmatch(rb"ObserveCompilation review [a-z ]+ at line [0-9]+", line.strip()):
+                if re.fullmatch(rb"ObserveCompilation review [^\r\n]+ at line [0-9]+", line.strip()):
                     return line.decode().strip().removeprefix("ObserveCompilation ")
             return "inconclusive"
-        if code == 2:
-            return "import error"
-        if code == 0 and not any(line.strip() == b"ObserveCompilation complete" for line in log):
-            return "inconclusive"
+        if code == 0 and any(line.strip() == b"ObserveCompilation complete" for line in log):
+            return "passed"
+        return {11: "parse error", 12: "elaboration error", 13: "import error"}.get(code, "inconclusive")
     return {0: "passed", 1: "error"}.get(code, "interrupted")
+
+
+def diagnostics(log):
+    log.seek(max(0, log.seek(0, 2) - 4096))
+    for line in log.read().decode(errors="replace").splitlines()[-16:]:
+        print("  |", line.replace("##[", "# ["), flush=True)
 
 
 def measure(path, observed, deadline):
     remaining = int(deadline - time.monotonic())
     if remaining <= 0:
         return "out of time"
-    limit = min(remaining, 3900 if path in FIXED_PATHS else 600)
-    lean = ["lean", "-j2"]
+    limit = min(remaining, 6000 if path in FIXED_PATHS else 1800)
+    lean = ["lean", "-j2", "-DElab.async=false"]
     if observed:
         lean.extend(["--run", "scripts/ObserveCompilation.lean"])
     else:
@@ -70,17 +75,21 @@ def measure(path, observed, deadline):
         log.seek(0)
         status = outcome(result.returncode, log, observed)
         print("observed" if observed else "ordinary", path, status, f"{seconds}s {int(rss)} KiB", flush=True)
+        if status != "passed" and not status.startswith("review "):
+            diagnostics(log)
         return status
 
 
-def compare(paths, deadline):
+def compare(paths, deadline, slot):
     counts = Counter()
-    for path in paths:
-        ordinary = measure(path, False, deadline)
+    for i, path in enumerate(paths):
+        # Balance which process gets the warm filesystem cache, including across slots.
+        first = bool((i + slot) % 2)
+        pair = {observed: measure(path, observed, deadline) for observed in (first, not first)}
+        ordinary, observed = pair[False], pair[True]
         if ordinary != "passed":
             counts["ordinary " + ordinary] += 1
             continue
-        observed = measure(path, True, deadline)
         counts["review" if observed.startswith("review ") else observed] += 1
     return counts
 
@@ -91,12 +100,16 @@ def main(slot):
     if slot not in (0, 1):
         raise ValueError("Expected slot 0 or 1")
     seed = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if Path(".lake/project-cache").read_text().splitlines() != [seed]:
+    try:
+        stamp = Path(".lake/project-cache").read_text().splitlines()
+    except FileNotFoundError:
+        stamp = []
+    if stamp != [seed]:
         raise SystemExit("This sample needs the complete ordinary build of this exact commit")
     paths = [Path(*name.split(".")).with_suffix(".lean") for name in project_modules.all_modules()]
     batch = select(paths, seed)[slot::2]
     print("Sample", seed, "slot", slot, *batch, sep="\n", flush=True)
-    counts = compare(batch, time.monotonic() + 285 * 60)
+    counts = compare(batch, time.monotonic() + 285 * 60, slot)
     print("Summary", dict(counts))
     if counts["passed"] + counts["review"] != len(batch):
         raise SystemExit("Incomplete sample. See per-file measurements above.")
