@@ -4255,7 +4255,7 @@ class ProjectCache(unittest.TestCase):
                 project_cache.check_age(now)
 
     @contextlib.contextmanager
-    def stored_build(self):
+    def stored_build(self, fail_part=None):
         release, uploads = {}, []
         run = subprocess.run
 
@@ -4270,6 +4270,11 @@ class ProjectCache(unittest.TestCase):
             paths = [pathlib.Path(arg) for arg in args[args.index("--clobber") + 1:]]
             uploads.append([p.name for p in paths])
             for p in paths:
+                if p.name == fail_part:
+                    result = subprocess.CompletedProcess(args, 1)
+                    if kw.get("check"):
+                        result.check_returncode()
+                    return result
                 release[p.name] = p.read_bytes()
 
         def fetch(name, path):
@@ -4280,6 +4285,30 @@ class ProjectCache(unittest.TestCase):
             archive = os.path.join(tmp, "project")
             pathlib.Path(archive).write_bytes(b"abcdefg")
             yield archive, release, uploads
+
+    def test_failed_part_stops_publication(self):
+        commit = "a" * 40
+        base = commit + project_cache.SUFFIX
+        with self.stored_build(fail_part=base + ".part01") as (archive, release, uploads):
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.publish(commit, archive, part_size="4")
+            self.assertEqual(list(release), [base + ".part00"])
+            self.assertEqual(len(uploads), 1)
+
+    def test_manifest_format(self):
+        sha = "a0" * 32
+        row = [1, sha]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp, "build.parts")
+            for good in ([row], [row] * 100):
+                path.write_text(json.dumps(good))
+                self.assertEqual(project_cache.read_manifest(path), good)
+            for bad in (None, {}, [], [row] * 101, [row, None], [[1]], [[1, sha, 1]],
+                        [[True, sha]], [[1.5, sha]], [[0, sha]], [[-1, sha]],
+                        [[1, None]], [[1, sha[:-1]]], [[1, sha + "0"]], [[1, "z" * 64]]):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    path.write_text(json.dumps(bad))
+                    project_cache.read_manifest(path)
 
     def test_publish_again(self):
         commit = "a" * 40
