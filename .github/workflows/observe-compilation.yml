@@ -12,7 +12,13 @@ jobs:
   observe:
     if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    permissions:
+      contents: read
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1]
     steps:
       - name: Read the public main revision
         run: |
@@ -32,6 +38,16 @@ jobs:
           scripts/fetch-stacks.sh
           lake env true
           python3 scripts/ci-deps.py sources
+          missing=$(python3 scripts/extra-cache.py missing)
+          if [ -n "$missing" ]; then
+            echo "$(scripts/cache-key.sh) restored" > .lake/deps-cache-key
+            scripts/cache-get.sh
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch the ordinary project imports for this revision
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/project-cache.py
       - name: Compare with ordinary elaboration
-        run: lake env python3 scripts/observe-compilation.py
+        run: lake env python3 scripts/observe-compilation.py "${{ matrix.slot }}"

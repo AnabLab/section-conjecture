@@ -5097,26 +5097,130 @@ class ReviewQueue(unittest.TestCase):
 class ObserveCompilation(unittest.TestCase):
     def test_selection(self):
         observer = load("observe-compilation")
-        graph = {"A": ["Lean"], "B": ["A"], "C": [], "D": []}
         with tempfile.TemporaryDirectory() as tmp:
-            paths = {name: pathlib.Path(tmp, name + ".lean") for name in graph}
-            for name, path in paths.items():
-                path.write_text("local notation" if name == "A" else "")
-            chosen = observer.select(graph, paths, "sample", 1)
-            self.assertIn(paths["A"], chosen)
-            self.assertNotIn(paths["B"], chosen)
-            self.assertEqual(len(chosen), 2)
-            self.assertEqual(chosen, observer.select(graph, dict(reversed(list(paths.items()))), "sample", 1))
+            paths = [pathlib.Path(tmp, name + ".lean") for name in "ABCDE"]
+            for i, path in enumerate(paths):
+                path.write_text("import SectionConjecture.Other\n" + ("local notation" if i < 3 else ""))
+            paths += list(observer.FIXED_PATHS)
+            chosen = observer.select(paths, "sample", 2)
+            self.assertEqual(chosen, observer.select(reversed(paths), "sample", 2))
+            self.assertEqual(chosen[:4], list(observer.FIXED_PATHS))
+            self.assertEqual(len(chosen), 8)
+            self.assertEqual(len(set(chosen)), 8)
+            self.assertEqual(set(paths[3:5]), set(chosen[4:6]))
+            self.assertTrue(set(chosen[6:]).issubset(paths[:3]))
+            with self.assertRaises(ValueError):
+                observer.select(paths[:-1], "sample", 2)
+            with self.assertRaises(ValueError):
+                observer.select(paths, "sample", 3)
+
+    def test_notation(self):
+        pattern = load("observe-compilation").NOTATION
+        for word in ("notation", "infix", "infixl", "infixr", "prefix", "postfix"):
+            for scope in ("local ", "scoped ", ""):
+                self.assertRegex("import A\n  " + scope + word + ':55 "symbol"', pattern)
+        self.assertNotRegex("-- local notation\ntheorem notation_lemma", pattern)
 
     def test_outcomes(self):
         observer = load("observe-compilation")
-        with mock.patch.object(observer, "check", side_effect=[
-                "error", "passed", "passed", "passed", "timeout", "passed", "no plugin", "passed", "error"]):
-            groups = observer.compare("ABCDE", "plugin")
-        self.assertEqual(groups["ordinary check failed"], ["A"])
-        self.assertEqual(groups["both passed"], ["B"])
-        self.assertEqual(groups["inconclusive"], ["C", "D"])
-        self.assertEqual(groups["observed error"], ["E"])
+        end = [b"ObserveCompilation complete\n"]
+        review = [b"ObserveCompilation review option pp.all at line 9\n"]
+        for code, log, expected in [(0, end, "passed"), (0, [], "inconclusive"), (0, review, "inconclusive"),
+                                    (10, review, "review option pp.all at line 9"), (10, end, "inconclusive"),
+                                    (1, end, "inconclusive"), (11, [], "parse error"), (12, [], "elaboration error"),
+                                    (13, [], "import error"), (124, end, "timeout"), (137, end, "inconclusive")]:
+            self.assertEqual(observer.outcome(code, log, True), expected)
+        self.assertEqual(observer.outcome(1, end, False), "error")
+
+    def test_measure(self):
+        observer = load("observe-compilation")
+        path = observer.FIXED_PATHS[0]
+        output = io.StringIO()
+
+        def run(args, stdout, stderr):
+            self.assertEqual(stderr, subprocess.STDOUT)
+            pathlib.Path(args[args.index("-o") + 1]).write_text("12.34 5678\n")
+            cmd = args[args.index("timeout"):]
+            self.assertIn("-DElab.async=false", cmd)
+            if "--run" in cmd:
+                self.assertEqual(cmd[:5], ["timeout", "-k", "10", "6000", "lean"])
+                self.assertEqual(cmd[-3:], ["--run", "scripts/ObserveCompilation.lean", path])
+                stdout.write(b"ObserveCompilation complete\nX.lean:5:2: error: example\n")
+                return subprocess.CompletedProcess(args, 12)
+            self.assertEqual(cmd[:5], ["timeout", "-k", "10", "1800", "lean"])
+            self.assertEqual(cmd[-1], "Short.lean")
+            return subprocess.CompletedProcess(args, 0)
+
+        with mock.patch.object(observer.time, "monotonic", return_value=0), \
+                mock.patch.object(subprocess, "run", side_effect=run) as invoke, contextlib.redirect_stdout(output):
+            self.assertEqual(observer.measure(path, True, 8000), "elaboration error")
+            self.assertEqual(observer.measure("Short.lean", False, 8000), "passed")
+            self.assertEqual(observer.measure(path, True, 0), "out of time")
+            self.assertEqual(invoke.call_count, 2)
+        self.assertIn("12.34s 5678 KiB", output.getvalue())
+        self.assertIn("X.lean:5:2", output.getvalue())
+
+    def test_paired(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(observer, "measure", side_effect=[
+                "error", "passed", "passed", "passed", "passed", "timeout", "review option x at line 1",
+                "passed", "passed", "inconclusive"]) as measure:
+            counts = observer.compare("ABCDE", 900, 0)
+        self.assertEqual(measure.call_args_list[:4], [
+            mock.call("A", False, 900), mock.call("A", True, 900),
+            mock.call("B", True, 900), mock.call("B", False, 900)])
+        self.assertEqual(counts, {"ordinary error": 1, "passed": 1, "timeout": 1, "review": 1, "inconclusive": 1})
+
+    def test_exact_build(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(subprocess, "check_output", return_value="current\n"), \
+                mock.patch.object(observer, "compare") as compare:
+            for stamp in ["old\n", "current\nSectionConjecture.Unavailable\n"]:
+                with mock.patch.object(pathlib.Path, "read_text", return_value=stamp):
+                    with self.assertRaisesRegex(SystemExit, "complete ordinary build"):
+                        observer.main(0)
+            with mock.patch.object(pathlib.Path, "read_text", side_effect=FileNotFoundError):
+                with self.assertRaisesRegex(SystemExit, "complete ordinary build"):
+                    observer.main(0)
+            compare.assert_not_called()
+
+    def test_main_sample(self):
+        import project_modules
+
+        observer = load("observe-compilation")
+        files = list(observer.FIXED_PATHS)
+        files.extend(pathlib.Path("SectionConjecture", f"{kind}{i}.lean")
+                     for kind in ("Notation", "Other") for i in range(23))
+
+        def read(path):
+            if path == pathlib.Path(".lake/project-cache"):
+                return "current\n"
+            return "local notation" if path.name.startswith("Notation") else ""
+
+        output = io.StringIO()
+        names = [".".join(p.with_suffix("").parts) for p in files]
+        with mock.patch.object(subprocess, "check_output", return_value="current\n"), \
+                mock.patch.object(pathlib.Path, "read_text", read), contextlib.redirect_stdout(output), \
+                mock.patch.object(project_modules, "all_modules", return_value=names), \
+                mock.patch.object(observer, "measure", return_value="passed") as measure:
+            for slot in (0, 1):
+                observer.main(slot)
+            self.assertEqual(output.getvalue().count("Summary {'passed': 25}"), 2)
+            self.assertCountEqual([call.args[:2] for call in measure.call_args_list],
+                                  [(f, observed) for f in files for observed in (True, False)])
+            measure.return_value = "timeout"
+            with self.assertRaisesRegex(SystemExit, "Incomplete sample"):
+                observer.main(1)
+        self.assertIn("ordinary timeout", output.getvalue())
+
+    def test_sample_workflow(self):
+        workflow = pathlib.Path(HERE, "../.github/workflows/observe-compilation.yml").read_text()
+        self.assertIn("on: workflow_dispatch\n", workflow)
+        self.assertIn("github.ref == 'refs/heads/main'\n", workflow)
+        self.assertIn("slot: [0, 1]", workflow)
+        self.assertIn('lake env python3 scripts/observe-compilation.py "${{ matrix.slot }}"', workflow)
+        self.assertIn("GH_TOKEN: ${{ github.token }}\n        run: python3 scripts/project-cache.py", workflow)
+        self.assertNotIn(": write", workflow)
 
 
 class MetaCode(unittest.TestCase):

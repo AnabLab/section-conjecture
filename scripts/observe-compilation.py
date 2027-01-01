@@ -1,77 +1,119 @@
-"""Compare ordinary elaboration with the notation-only compiler on a small main sample."""
+"""Manual main-only comparison. Both processes read the ordinary imports. Neither writes modules."""
+from collections import Counter
 import hashlib
 from pathlib import Path
 import re
-import runpy
 import subprocess
+import sys
 import tempfile
+import time
+
+# Balance three slow modules by their cold-build times (46 min vs 25 + 21 min).
+FIXED = (
+    "LogBound/CatalogueLevels/PaidCharts",
+    "LogBound/MarkedCentres/OrderedSeedTrace",
+    "Standard/PermutationModule",
+    "LogBound/TorusSelection/OriginPrices",
+)
+NOTATION = re.compile(r"^\s*(?:(?:local|scoped)\s+)?(?:notation|infix[lr]?|prefix|postfix)\b", re.M)
+FIXED_PATHS = tuple(Path("SectionConjecture", name + ".lean") for name in FIXED)
 
 
-def select(graph, paths, seed, per_group=12):
-    """Use only roots with no project imports. Include files using local syntax."""
+def select(paths, seed, per_group=23):
+    """Alternate slots on the same deterministic list. Include ordinary project imports."""
+    chosen = list(FIXED_PATHS)
+    paths = set(paths)
+    if not paths.issuperset(chosen):
+        raise ValueError("Missing fixed comparison file")
     groups = [[], []]
-    for name, path in paths.items():
-        if any(dep in graph for dep in graph[name]):
-            continue
-        notation = re.search(r"\b(notation|infix[lr]?|prefix|postfix)\b", path.read_text())
-        groups[bool(notation)].append(path)
-    return [p for group in groups for p in sorted(
-        group, key=lambda p: hashlib.sha256(f"{seed}/{p}".encode()).digest())[:per_group]]
+    for path in paths.difference(chosen):
+        groups[bool(NOTATION.search(path.read_text()))].append(path)
+    for group in groups:
+        if len(group) < per_group:
+            raise ValueError("Too few files for a complete sample")
+        chosen += sorted(group, key=lambda p: hashlib.sha256(f"{seed}/{p}".encode()).digest())[:per_group]
+    return chosen
 
 
-def check(path, plugin=None):
-    args = ["lean", "-j2", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false"]
-    if plugin:
-        args.append("--plugin=" + str(plugin))
-    with tempfile.TemporaryFile() as log:
-        try:
-            result = subprocess.run([*args, path], timeout=180, stdout=log, stderr=subprocess.STDOUT)
-        except subprocess.TimeoutExpired:
-            return "timeout"
+def outcome(code, log, observed):
+    if code == 124:
+        return "timeout"
+    if observed:
+        if code == 10:
+            for line in log:
+                if re.fullmatch(rb"ObserveCompilation review [^\r\n]+ at line [0-9]+", line.strip()):
+                    return line.decode().strip().removeprefix("ObserveCompilation ")
+            return "inconclusive"
+        if code == 0 and any(line.strip() == b"ObserveCompilation complete" for line in log):
+            return "passed"
+        return {11: "parse error", 12: "elaboration error", 13: "import error"}.get(code, "inconclusive")
+    return {0: "passed", 1: "error"}.get(code, "interrupted")
+
+
+def diagnostics(log):
+    log.seek(max(0, log.seek(0, 2) - 4096))
+    for line in log.read().decode(errors="replace").splitlines()[-16:]:
+        print("  |", line.replace("##[", "# ["), flush=True)
+
+
+def measure(path, observed, deadline):
+    remaining = int(deadline - time.monotonic())
+    if remaining <= 0:
+        return "out of time"
+    limit = min(remaining, 6000 if path in FIXED_PATHS else 1800)
+    lean = ["lean", "-j2", "-DElab.async=false"]
+    if observed:
+        lean.extend(["--run", "scripts/ObserveCompilation.lean"])
+    else:
+        lean.extend(["-DautoImplicit=false", "-DrelaxedAutoImplicit=false"])
+    # GNU time measures this invocation's peak RSS in KiB, including child processes.
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as log:
+        stats = Path(tmp, "stats")
+        result = subprocess.run(["time", "-q", "-f", "%e %M", "-o", stats, "timeout", "-k", "10",
+                                 str(limit), *lean, path], stdout=log, stderr=subprocess.STDOUT)
+        seconds, rss = stats.read_text().split()
         log.seek(0)
-        if plugin and not any(line.strip() == b"ObserveCompilation active" for line in log):
-            return "no plugin"
-        if result.returncode not in (0, 1):
-            return "interrupted"
-        return "passed" if result.returncode == 0 else "error"
+        status = outcome(result.returncode, log, observed)
+        print("observed" if observed else "ordinary", path, status, f"{seconds}s {int(rss)} KiB", flush=True)
+        if status != "passed" and not status.startswith("review "):
+            diagnostics(log)
+        return status
 
 
-def compare(paths, plugin):
-    groups = {k: [] for k in ("both passed", "ordinary check failed", "observed error", "inconclusive")}
-    for path in paths:
-        if check(path) != "passed":
-            key = "ordinary check failed"
-        else:
-            result = check(path, plugin)
-            key = {"passed": "both passed", "error": "observed error"}.get(result, "inconclusive")
-        groups[key].append(path)
-    return groups
+def compare(paths, deadline, slot):
+    counts = Counter()
+    for i, path in enumerate(paths):
+        # Balance which process gets the warm filesystem cache, including across slots.
+        first = bool((i + slot) % 2)
+        pair = {observed: measure(path, observed, deadline) for observed in (first, not first)}
+        ordinary, observed = pair[False], pair[True]
+        if ordinary != "passed":
+            counts["ordinary " + ordinary] += 1
+            continue
+        counts["review" if observed.startswith("review ") else observed] += 1
+    return counts
 
 
-def main():
+def main(slot):
     import project_modules
 
-    graph = runpy.run_path("scripts/extra-cache.py")["project"]()
-    paths = {m: Path(*m.split(".")).with_suffix(".lean") for m in project_modules.all_modules()}
+    if slot not in (0, 1):
+        raise ValueError("Expected slot 0 or 1")
     seed = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    chosen = select(graph, paths, seed)
-    if not chosen or Path(".lake/build").exists():
-        raise ValueError("Expected a nonempty sample and no project build outputs")
-    with tempfile.TemporaryDirectory() as tmp:
-        plugin = Path(tmp).resolve() / "ObserveCompilation.so"
-        source = plugin.with_suffix(".c")
-        subprocess.run(["lean", "-j2", "--root=scripts", "-c", source,
-                        "scripts/ObserveCompilation.lean"], check=True)
-        subprocess.run(["leanc", "-shared", "-fPIC", "-DLEAN_EXPORTING", "-o", plugin, source],
-                       check=True)
-        groups = compare(chosen, plugin)
-    for key, files in groups.items():
-        print(key, len(files))
-        for path in files:
-            print(path)
-    if not groups["both passed"] and not groups["observed error"]:
-        raise SystemExit("No completed comparisons")
+    try:
+        stamp = Path(".lake/project-cache").read_text().splitlines()
+    except FileNotFoundError:
+        stamp = []
+    if stamp != [seed]:
+        raise SystemExit("This sample needs the complete ordinary build of this exact commit")
+    paths = [Path(*name.split(".")).with_suffix(".lean") for name in project_modules.all_modules()]
+    batch = select(paths, seed)[slot::2]
+    print("Sample", seed, "slot", slot, *batch, sep="\n", flush=True)
+    counts = compare(batch, time.monotonic() + 285 * 60, slot)
+    print("Summary", dict(counts))
+    if counts["passed"] + counts["review"] != len(batch):
+        raise SystemExit("Incomplete sample. See per-file measurements above.")
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]))
