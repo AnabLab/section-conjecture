@@ -4788,26 +4788,52 @@ class ReviewQueue(unittest.TestCase):
 class ObserveCompilation(unittest.TestCase):
     def test_selection(self):
         observer = load("observe-compilation")
-        graph = {"A": ["Lean"], "B": ["A"], "C": [], "D": []}
         with tempfile.TemporaryDirectory() as tmp:
-            paths = {name: pathlib.Path(tmp, name + ".lean") for name in graph}
-            for name, path in paths.items():
-                path.write_text("local notation" if name == "A" else "")
-            chosen = observer.select(graph, paths, "sample", 1)
-            self.assertIn(paths["A"], chosen)
-            self.assertNotIn(paths["B"], chosen)
-            self.assertEqual(len(chosen), 2)
-            self.assertEqual(chosen, observer.select(graph, dict(reversed(list(paths.items()))), "sample", 1))
+            paths = [pathlib.Path(tmp, name + ".lean") for name in "ABCDE"]
+            for i, path in enumerate(paths):
+                path.write_text("import SectionConjecture.Other\n" + ("local notation" if i < 3 else ""))
+            paths += list(observer.FIXED_PATHS)
+            chosen = observer.select(paths, "sample", 2)
+            self.assertEqual(chosen, observer.select(reversed(paths), "sample", 2))
+            self.assertEqual(chosen[:4], list(observer.FIXED_PATHS))
+            self.assertEqual(len(chosen), 8)
+            self.assertEqual(len(set(chosen)), 8)
+            self.assertEqual(set(paths[3:5]), set(chosen[4:6]))
+            self.assertTrue(set(chosen[6:]).issubset(paths[:3]))
+            with self.assertRaises(ValueError):
+                observer.select(paths[:-1], "sample", 2)
+            with self.assertRaises(ValueError):
+                observer.select(paths, "sample", 3)
 
     def test_outcomes(self):
         observer = load("observe-compilation")
-        with mock.patch.object(observer, "check", side_effect=[
-                "error", "passed", "passed", "passed", "timeout", "passed", "no plugin", "passed", "error"]):
-            groups = observer.compare("ABCDE", "plugin")
-        self.assertEqual(groups["ordinary check failed"], ["A"])
-        self.assertEqual(groups["both passed"], ["B"])
-        self.assertEqual(groups["inconclusive"], ["C", "D"])
-        self.assertEqual(groups["observed error"], ["E"])
+        end = [b"ObserveCompilation complete\n"]
+        review = [b"ObserveCompilation review option at line 9\n"]
+        for code, log, expected in [(0, end, "passed"), (0, [], "inconclusive"), (0, review, "inconclusive"),
+                                    (10, review, "review option at line 9"), (10, end, "inconclusive"),
+                                    (1, end, "error"), (2, [], "import error"), (124, end, "timeout"),
+                                    (137, end, "interrupted")]:
+            self.assertEqual(observer.outcome(code, log, True), expected)
+
+    def test_paired(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(observer, "measure", side_effect=[
+                "error", "passed", "passed", "passed", "timeout", "passed", "review attribute at line 1",
+                "passed", "inconclusive"]) as measure:
+            counts = observer.compare("ABCDE", 900)
+        self.assertEqual(measure.call_args_list[:3], [
+            mock.call("A", False, 900), mock.call("B", False, 900), mock.call("B", True, 900)])
+        self.assertEqual(counts, {"ordinary error": 1, "passed": 1, "timeout": 1, "review": 1, "inconclusive": 1})
+
+    def test_exact_build(self):
+        observer = load("observe-compilation")
+        with mock.patch.object(subprocess, "check_output", return_value="current\n"), \
+                mock.patch.object(observer, "compare") as compare:
+            for stamp in ["old\n", "current\nSectionConjecture.Unavailable\n"]:
+                with mock.patch.object(pathlib.Path, "read_text", return_value=stamp):
+                    with self.assertRaises(SystemExit):
+                        observer.main(0)
+            compare.assert_not_called()
 
 
 class MetaCode(unittest.TestCase):
