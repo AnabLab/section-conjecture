@@ -10,7 +10,7 @@ the ordinals are the first coordinates of the window orders.
 -/
 
 set_option autoImplicit false
-
+set_option linter.unusedSectionVars false
 
 namespace SectionConjecture.LogBound.TorusSelection
 
@@ -124,35 +124,16 @@ variable {j : ℕ} {pl : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime}
       (SeedFrames.bottomProduct F.frames 1).val)
     {rq : Request (2 * f.π.a) a.d} {alt : pl.plan.Active}
 
-local notation "cover" => r.P.Cover Bᵣ.ring
 local notation "Δ₁" => Division.Slots e.Y e.Y f.π.a
 local notation "levels₁" => (fun _ : ϑ => ins.top i)
 set_option quotPrecheck false in
 local notation "order₁" => (Ls.family F.frames).orderUpTo (ins.top i)
 local notation "dvd₁" =>
   Ls.dvd_orderUpTo F.frames levels₁ (top := ins.top i) (fun _ => le_rfl)
-local notation "tower" => AtOrder.joint Ls F.frames levels₁ order₁ dvd₁
-set_option quotPrecheck false in
-local notation "five₁" =>
-  (fun u y => (ins.books j).templates (u, ins.pick j pl.plan i hi P u y))
-set_option quotPrecheck false in
-local notation "hk₁" => one_lt_two.trans_le (P.two (q.w j).w)
-set_option quotPrecheck false in
-local notation "twist" => pts.1.toRingEquiv.toRingHom
 set_option quotPrecheck false in
 local notation "ordA" l:max => marksLeft (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l
 set_option quotPrecheck false in
 local notation "ordB" l:max => marksRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l
-local notation "ys₀" => m₀.site.S.b
-set_option quotPrecheck false in
-local notation "inc₁" =>
-  (fun j : (ys₀).J => Sum.inr (Sum.inl ((ys₀).index j) : Δ₁))
-set_option quotPrecheck false in
-local notation "free₁" =>
-  (fun j : (ys₀).J => wire_free (Sum.inl ((ys₀).index j) : Δ₁))
-local notation "argsR" => m₀.site.right.r ∘ m₀.site.right.coord
-local notation "incl" => fromCover m₀.site.patch.plus.toRingHom cover
-
 
 open InternalSheets Circuit HodgeBounds.DiagramBounds
 open Seating Arena SeedCompilation Adapter Construction Schanuel.ThermalPrice
@@ -167,75 +148,126 @@ variable {m₀ ins columns ξc Ce pts}
 
 set_option quotPrecheck false in
 local notation "rowPair" => pr.pair
-local notation "scale₁" => (a.r.round.k i : ℝ)
-local notation "clock₁" => (rowPair).axes.ord.extra (Δ := Δ₁)
-local notation "mesh₁" => (rowPair).axes.ord.common ∘ (wire (Δ := Δ₁))
-set_option quotPrecheck false in
-local notation "inputA" =>
+
+/-- The prescribed arc inputs with the original change of embedding. -/
+def originalArcInputs :=
   (arcInputs m₀.site.Y (a.r.level i) (a.r.round.k i) (E₀ := ⊤)
-    (fun _ => IntermediateField.mem_top) clock₁ mesh₁ none (designated ys₀)
-    inc₁ (b' := wireAxes) free₁).transport twist
-local notation "inputB" => Axes.common (d := wireAxes) (⊤ : IntermediateField ℚ qbar)
-  mesh₁ inc₁ free₁
+    (fun _ => IntermediateField.mem_top)
+    (pr.pair.axes.ord.extra (Δ := (Division.Slots e.Y e.Y f.π.a)))
+    (pr.pair.axes.ord.common ∘ (wire (Δ := (Division.Slots e.Y e.Y f.π.a))))
+    none (designated m₀.site.S.b)
+    (fun j : m₀.site.S.b.J => Sum.inr (Sum.inl (m₀.site.S.b.index j) : (Division.Slots e.Y e.Y f.π.a)))
+    (b' := wireAxes)
+    (fun j : m₀.site.S.b.J => wire_free (Sum.inl (m₀.site.S.b.index j) : (Division.Slots e.Y e.Y f.π.a)))).transport
+      pts.1.toRingEquiv.toRingHom
+
+/-- The prescribed common inputs on the unpermuted list. -/
+def originalCommonInputs :=
+  Axes.common (d := wireAxes) (⊤ : IntermediateField ℚ qbar)
+    (pr.pair.axes.ord.common ∘ (wire (Δ := (Division.Slots e.Y e.Y f.π.a))))
+    (fun j : m₀.site.S.b.J => Sum.inr (Sum.inl (m₀.site.S.b.index j) : (Division.Slots e.Y e.Y f.π.a)))
+    (fun j : m₀.site.S.b.J => wire_free (Sum.inl (m₀.site.S.b.index j) : (Division.Slots e.Y e.Y f.π.a)))
+
+set_option cleanup.letToHave false in
+set_option maxHeartbeats 400000 in
+/-- Read every ordinal at its own prescribed arc lift. -/
+def arcSourceRows (rule : Ls.TicketInstruction F.frames levels₁ order₁ dvd₁)
+    (l : P.Label) (br : PrescribedBranch ℂ) (σ : qbar →+* ℂ)
+    (θ : ((rowPair).list l).Y → Circle) : Prop :=
+  let _ := coverAlgebra m₀.site.patch (r.P.Cover Bᵣ.ring) (m₀.site.right.r ∘ m₀.site.right.coord)
+  let A := (rowPair).list l
+  ∀ pos : Fin (ordA l).marks,
+    OrderedReading (κ := (a.r.round.k i : ℝ)) (J₀ := (rowPair).J) (ε := (rowPair).α)
+      (a := Ls) (F := F.frames) (b₀ := 1) (levels := fun _ => ins.top i) (e₀ := (Ls.family F.frames).orderUpTo (ins.top i))
+      (he₀ := Ls.dvd_orderUpTo F.frames (fun _ => ins.top i) (top := ins.top i) (fun _ => le_rfl))
+      (B₀ := (rowPair).B) (ι₀ := (rowPair).ι) (Λ := A.Y) (k₁ := k)
+      (A₁ := Pullback.Cover m₀.site.patch.plus.toRingHom (r.P.Cover Bᵣ.ring))
+      (X₁ := m₀.site.S.b.J ⊕ m₀.site.S.b.J)
+      (I₁ := m₀.site.S.b.J ⊕ m₀.site.S.b.J) (η := some)
+      (J₁ := Option Δ₁ ⊕ Bool ⊕ Δ₁) (d₁ := wireAxes.right (Option Δ₁))
+      (rowPair).moving (rowPair).sources rule.shift
+      (sheetLeft (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos) le_rfl
+      (liftLeft (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos)
+      (fromCover m₀.site.patch.plus.toRingHom (r.P.Cover Bᵣ.ring)) pr.originalArcInputs (arcWire.trans A.order.toEmbedding)
+      ⟨A.p pos, A.b pos⟩ A.depth A.S A.ax br σ θ
+
+set_option cleanup.letToHave false in
+set_option maxHeartbeats 400000 in
+/-- Read every ordinal at its own prescribed common lift. -/
+def commonSourceRows (rule : Ls.TicketInstruction F.frames levels₁ order₁ dvd₁)
+    (l : P.Label) (br : PrescribedBranch ℂ) (σ : qbar →+* ℂ)
+    (θ : ((rowPair).common l).Y → Circle) : Prop :=
+  let _ := coverAlgebra m₀.site.patch (r.P.Cover Bᵣ.ring) (m₀.site.right.r ∘ m₀.site.right.coord)
+  let B := (rowPair).common l
+  readInOrder (κ := (a.r.round.k i : ℝ)) (J₀ := (rowPair).J) (ε := (rowPair).α)
+    (a := Ls) (F := F.frames) (b₀ := 1) (levels := fun _ => ins.top i) (e₀ := (Ls.family F.frames).orderUpTo (ins.top i))
+    (he₀ := Ls.dvd_orderUpTo F.frames (fun _ => ins.top i) (top := ins.top i) (fun _ => le_rfl))
+    (B₀ := (rowPair).B) (ι₀ := (rowPair).ι) (Λ := B.Y) (k₁ := k)
+    (A₁ := Pullback.Cover m₀.site.patch.plus.toRingHom (r.P.Cover Bᵣ.ring))
+    (X₁ := m₀.site.S.b.J ⊕ m₀.site.S.b.J)
+    (I₁ := m₀.site.S.b.J) (η := freeze (X := m₀.site.S.b.J) (I := m₀.site.S.b.J))
+    (J₁ := Bool ⊕ Δ₁) (d₁ := wireAxes)
+    (E₁ := ⊤) (A := Fin (ordB l).marks) (count := (ordB l).marks)
+    (rowPair).moving (rowPair).sources rule.shift (Equiv.refl _)
+      (sheetRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l) le_rfl
+      (centreRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l)
+      (liftRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l)
+      (fromCover m₀.site.patch.plus.toRingHom (r.P.Cover Bᵣ.ring)) pr.originalCommonInputs (wire.trans B.order.toEmbedding)
+      B.p B.b B.depth B.S B.ax br σ θ
 
 set_option maxHeartbeats 400000 in
 /-- Both ordered lists are read at their own lift in the original
 receipt. The reference instruction acts on the same sources in both. -/
 def SourceRows (rule : Ls.TicketInstruction F.frames levels₁ order₁ dvd₁) : Prop :=
-  let _ := coverAlgebra m₀.site.patch cover (argsR)
   ∀ l,
     let A := (rowPair).list l
     let B := (rowPair).common l
     ∃ (σA σB : qbar →+* ℂ) (θA : A.Y → Circle) (θB : B.Y → Circle)
       (brA brB : PrescribedBranch ℂ),
       (rowPair).axes.ord.em = brA.d ∧ (rowPair).axes.ord.em = brB.d ∧
-      (∀ pos : Fin (ordA l).marks,
-        OrderedReading (rowPair).moving (rowPair).sources rule.shift
-          (sheetLeft (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos) le_rfl
-          (liftLeft (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos)
-          incl inputA (arcWire.trans A.order.toEmbedding)
-          ⟨A.p pos, A.b pos⟩ A.depth A.S A.ax brA σA θA) ∧
-      (∀ pos : Fin (ordB l).marks,
-        OrderedReading (rowPair).moving (rowPair).sources rule.shift
-          (sheetRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos) le_rfl
-          (liftRight (pl := pl) (hi := hi) (rq := rq) (alt := alt) m₀ ins ξc Ce pts l pos)
-          incl inputB (wire.trans B.order.toEmbedding)
-          ⟨B.p pos, B.b pos⟩ B.depth B.S B.ax brB σB θB)
-
-local notation "arc₁" lab:max => (rowPair).list lab
-local notation "common₁" lab:max => (rowPair).common lab
+      pr.arcSourceRows rule l brA σA θA ∧
+      pr.commonSourceRows rule l brB σB θB
 
 set_option maxHeartbeats 400000 in
+/-- The two orders are properties of the physical pair. The depth uses the
+clock parameter κ and the selected mode's exponent, separately from the
+parameter of the axes. No receipt or number of replicas is required. -/
+structure PairRoles {labels : Type} {marks marksB : labels → ℕ}
+    {Δ : Type} [Fintype Δ] {o₁ d r₀ : ℕ} {exponent charge κ : ℝ}
+    {level : ℕ} {frames : ∀ t, MarkedCharts.SeedFrames (Ls.line t).cage.W}
+    (pair : PhysicalPair labels marks marksB Δ o₁ d r₀ exponent charge κ level Ls frames)
+    (power : ℝ) (lab : labels) : Prop where
+  aMoving : ∀ x, (pair.list lab).order (shared (moving x)) = (pair.list lab).ax x
+  aScalar : ∀ x, (pair.list lab).order (shared (scalar x)) = (pair.list lab).ξ x
+  aDegree : ∀ x, (pair.list lab).depth ((pair.list lab).order x) = pair.axes.ord.arc x
+  aDepth : ∀ x, (pair.list lab).S ((pair.list lab).order x) = pair.axes.dep.arc κ power x
+  aSlot : ∀ x, (pair.list lab).slot ((pair.list lab).order x) = pair.axes.layout.arc x
+  aWind : ∀ x, (pair.list lab).wind ((pair.list lab).order x) = pair.axes.wind x
+  aPhase : ∀ x, (pair.list lab).shift ((pair.list lab).order x) = pair.axes.shift x
+  bMoving : ∀ x, (pair.common lab).order (moving x) = (pair.common lab).ax x
+  bScalar : ∀ x, (pair.common lab).order (scalar x) = (pair.common lab).ξ x
+  bDegree : ∀ x, (pair.common lab).depth ((pair.common lab).order x) = pair.axes.ord.arc (shared x)
+  bDepth : ∀ x, (pair.common lab).S ((pair.common lab).order x) = pair.axes.dep.arc κ power (shared x)
+  bSlot : ∀ x, (pair.common lab).slot ((pair.common lab).order x) = pair.axes.layout.arc (shared x)
+  bWind : ∀ x, (pair.common lab).wind ((pair.common lab).order x) = pair.axes.wind (shared x)
+  bPhase : ∀ x, (pair.common lab).shift ((pair.common lab).order x) = pair.axes.shift (shared x)
+  aAxis : ∀ h, ((pair.list lab).b h).axis = (pair.list lab).ax
+  bAxis : ∀ h, ((pair.common lab).b h).axis = (pair.common lab).ax
+  aOrder : ∀ h, (pair.list lab).depth = ((pair.list lab).b h).e
+  bOrder : ∀ h, (pair.common lab).depth = ((pair.common lab).b h).e
+  aRoutes : ∀ h, ↑((pair.list lab).p h).moving.routeTest ⊆ Set.range (pair.list lab).φ
+  bRoutes : ∀ h, ↑((pair.common lab).p h).moving.routeTest ⊆ Set.range (pair.common lab).φ
+  aInputs : ∀ h y, (((pair.list lab).p h).moving.r y).InputsOver (pair.list lab).φ
+  bInputs : ∀ h y, (((pair.common lab).p h).moving.r y).InputsOver (pair.common lab).φ
+  aCover : ↑pair.scalar.o.2.1 ⊆ Set.range (pair.list lab).φ
+  bCover : ↑pair.scalar.o.2.1 ⊆ Set.range (pair.common lab).φ
+  aMesh : (pair.list lab).depth ∘ (pair.list lab).ξ = CompositeHeights.mesh pair.scalar.P.e
+  bMesh : (pair.common lab).depth ∘ (pair.common lab).ξ = CompositeHeights.mesh pair.scalar.P.e
+  arcMesh : (pair.list lab).depth ∘ (pair.list lab).ξ = pair.scalar.ℓ.e
+  arcPitch : (pair.list lab).S ∘ (pair.list lab).ξ = pair.scalar.ℓ.S
+
 /-- Coordinate orders of the two original charts at one label. -/
-structure Roles (lab : P.Label) : Prop where
-  aMoving : ∀ x, (arc₁ lab).order (shared (moving x)) = (arc₁ lab).ax x
-  aScalar : ∀ x, (arc₁ lab).order (shared (scalar x)) = (arc₁ lab).ξ x
-  aDegree : ∀ x, (arc₁ lab).depth ((arc₁ lab).order x) = (rowPair).axes.ord.arc x
-  aDepth : ∀ x, (arc₁ lab).S ((arc₁ lab).order x) = (rowPair).axes.dep.arc scale₁ alt.1.exponent x
-  aSlot : ∀ x, (arc₁ lab).slot ((arc₁ lab).order x) = (rowPair).axes.layout.arc x
-  aWind : ∀ x, (arc₁ lab).wind ((arc₁ lab).order x) = (rowPair).axes.wind x
-  aPhase : ∀ x, (arc₁ lab).shift ((arc₁ lab).order x) = (rowPair).axes.shift x
-  bMoving : ∀ x, (common₁ lab).order (moving x) = (common₁ lab).ax x
-  bScalar : ∀ x, (common₁ lab).order (scalar x) = (common₁ lab).ξ x
-  bDegree : ∀ x, (common₁ lab).depth ((common₁ lab).order x) = (rowPair).axes.ord.arc (shared x)
-  bDepth : ∀ x, (common₁ lab).S ((common₁ lab).order x) = (rowPair).axes.dep.arc scale₁ alt.1.exponent (shared x)
-  bSlot : ∀ x, (common₁ lab).slot ((common₁ lab).order x) = (rowPair).axes.layout.arc (shared x)
-  bWind : ∀ x, (common₁ lab).wind ((common₁ lab).order x) = (rowPair).axes.wind (shared x)
-  bPhase : ∀ x, (common₁ lab).shift ((common₁ lab).order x) = (rowPair).axes.shift (shared x)
-  aAxis : ∀ h, ((arc₁ lab).b h).axis = (arc₁ lab).ax
-  bAxis : ∀ h, ((common₁ lab).b h).axis = (common₁ lab).ax
-  aOrder : ∀ h, (arc₁ lab).depth = ((arc₁ lab).b h).e
-  bOrder : ∀ h, (common₁ lab).depth = ((common₁ lab).b h).e
-  aRoutes : ∀ h, ↑((arc₁ lab).p h).moving.routeTest ⊆ Set.range (arc₁ lab).φ
-  bRoutes : ∀ h, ↑((common₁ lab).p h).moving.routeTest ⊆ Set.range (common₁ lab).φ
-  aInputs : ∀ h y, (((arc₁ lab).p h).moving.r y).InputsOver (arc₁ lab).φ
-  bInputs : ∀ h y, (((common₁ lab).p h).moving.r y).InputsOver (common₁ lab).φ
-  aCover : ↑(rowPair).scalar.o.2.1 ⊆ Set.range (arc₁ lab).φ
-  bCover : ↑(rowPair).scalar.o.2.1 ⊆ Set.range (common₁ lab).φ
-  aMesh : (arc₁ lab).depth ∘ (arc₁ lab).ξ = CompositeHeights.mesh (rowPair).scalar.P.e
-  bMesh : (common₁ lab).depth ∘ (common₁ lab).ξ = CompositeHeights.mesh (rowPair).scalar.P.e
-  arcMesh : (arc₁ lab).depth ∘ (arc₁ lab).ξ = (rowPair).scalar.ℓ.e
-  arcPitch : (arc₁ lab).S ∘ (arc₁ lab).ξ = (rowPair).scalar.ℓ.S
+abbrev Roles (lab : P.Label) : Prop := PairRoles pr.pair alt.1.exponent lab
 
 /-- Keep the arithmetic fields, marked axes and placement of both original lists. -/
 def Positions : Prop := ∀ lab, pr.Roles lab
@@ -283,6 +315,36 @@ theorem row_from_book {letters jets length : ℕ} {F₀ : ℝ}
   obtain ⟨m, rate, word, bound, charge, paid⟩ := bounds
   exact ⟨m, rate, word, bound, charge t, (paid.symm.trans (congrFun control.symm F₀)).le⟩
 
+set_option cleanup.letToHave false in
+set_option maxHeartbeats 400000 in
+/-- Bounds for one physical pair, with the letter count, common rates
+and the chosen word capacity supplied by the menu. -/
+def pairLimits {labels : Type} {marks marksB : labels → ℕ}
+    {Δ : Type} [Fintype Δ] {o₁ d r₀ : ℕ} {exponent charge κ : ℝ}
+    {level : ℕ} {frames : ∀ t, MarkedCharts.SeedFrames (Ls.line t).cage.W}
+    (pair : PhysicalPair labels marks marksB Δ o₁ d r₀ exponent charge κ level Ls frames)
+    (length jets letters order : ℕ) (amp C cap H room ceiling : ℝ) : Prop :=
+  let v₀ := pair.moving
+  let s₀ := pair.scalar
+  let a₀ := pair.axes
+  (∀ t, (pair.sources t).l ≤ length ∧ (pair.sources t).jets ≤ jets) ∧
+  Ready κ v₀.m v₀.p ∧
+  pair.η = amp ∧
+  a₀.ord.em.val = order ∧
+  a₀.dep.Sm.val = C * κ ∧
+  a₀.dep.delta.val = cap ∧ a₀.dep.error.val = cap ∧
+  (∀ τ : qbar →+* ℂ, s₀.P.w.s (Emb.ofCompleted none τ) ≤ a₀.dep.Ss.val) ∧
+  (∃ family : ∀ z, SeedEstimates.CuspPath.Family s₀.P s₀.o s₀.d
+        (SeedEstimates.band s₀.ι s₀.p z),
+      s₀.mesh = SeedEstimates.tateMesh family ∧ ↑s₀.o.2.1 ⊆ Set.range s₀.φ) ∧
+  ∃ (m : ℕ) (rate : ℝ),
+    letters ≤ m ∧
+    (m : ℝ) + 2 ≤ room ∧
+    DiagramBounds.size v₀.budget.invoice.recipe.pile *
+      movingRate H C (jets + 1) length + room ≤ rate ∧
+    rowControl room (rowRate m rate) ≤ ceiling
+
+set_option cleanup.letToHave false in
 set_option maxHeartbeats 400000 in
 /-- Bounds for both lists, before replication.
 
@@ -304,28 +366,15 @@ set_option maxHeartbeats 400000 in
 def Limits (length jets : ℕ) : Prop :=
   let v₀ := (rowPair).moving
   let s₀ := (rowPair).scalar
-  let a₀ := (rowPair).axes
   let entry := (ins.books j).entry rq (ins.pick j pl.plan i hi P rq alt) .H
   let room := pl.plan.env.F
   v₀.prep.meal.menu = (cert.bills.input entry.index).moving ∧
   s₀.prep.meal.menu = (cert.bills.input entry.index).scalar ∧
-  (∀ t, ((rowPair).sources t).l ≤ length ∧ ((rowPair).sources t).jets ≤ jets) ∧
-  Ready (a.r.round.k i) v₀.m v₀.p ∧
-  (rowPair).η = Flags.Amplitude.dyadic alt.1.val.val.2.2 ∧
-  a₀.ord.em.val = (order₁).val ∧
-  a₀.dep.Sm.val = v.regime.C * scale₁ ∧
-  a₀.dep.delta.val = ins.C ∧ a₀.dep.error.val = ins.C ∧
-  (∀ τ : qbar →+* ℂ, s₀.P.w.s (Emb.ofCompleted none τ) ≤ a₀.dep.Ss.val) ∧
-  (∃ family : ∀ z, SeedEstimates.CuspPath.Family s₀.P s₀.o s₀.d
-        (SeedEstimates.band s₀.ι s₀.p z),
-      s₀.mesh = SeedEstimates.tateMesh family ∧ ↑s₀.o.2.1 ⊆ Set.range s₀.φ) ∧
-  ∃ (m : ℕ) (rate : ℝ),
-    (entry.plan.design entry.pick).pair.letters ≤ m ∧
-    (m : ℝ) + 2 ≤ room ∧
-    DiagramBounds.size v₀.budget.invoice.recipe.pile *
-      movingRate m₀.seed_discs.choose v.regime.C (jets + 1) length + room ≤ rate ∧
-    rowControl room (rowRate m rate) ≤ ins.Emax j room
+  pairLimits (rowPair) length jets (entry.plan.design entry.pick).pair.letters
+    (order₁).val (Flags.Amplitude.dyadic alt.1.val.val.2.2) v.regime.C ins.C
+    m₀.seed_discs.choose room (ins.Emax j room)
 
+set_option cleanup.letToHave false in
 set_option maxHeartbeats 400000 in
 /-- The original table, source lines and cost hypotheses of the pair
 to be replayed. The geometric premise for the invoice applies to this
