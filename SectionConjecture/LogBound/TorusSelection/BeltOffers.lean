@@ -248,13 +248,11 @@ theorem packet_days (install : PageTest m₀ ins ξc refs) (V₀ : IntermediateF
           BanksCover e.g.roof (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num))
             day.lead day.inside (ins.R j) ins.hC ins.hc (ins.Emax j b.plan.env.F) ∧
           ∀ ℓ, day.Paid hn (G₁ i) ℓ (off ℓ) by
-    -- The delay lemma is applied to `tail` in a second step, once its parameters are known.
     have delays := hblocks_of_days (a := b) (hi := hi) (P := P) (lifts := lifts)
       (η := z.δ / 100) (growth := G₁ i)
       (keep := recordOrder m₀ ins ξc Ce pts refs install arcs) (V₀ := V₀) (Y := e.g.roof)
-      spread ins.hC ins.hc (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num)) htrace
-    have delayed := delays tail
-    obtain ⟨d, h⟩ := delayed
+      spread ins.hC ins.hc (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num)) htrace tail
+    obtain ⟨d, h⟩ := delays
     refine ⟨d, ?_⟩
     intro delay hd cost c issued o
     have blocks := h c (issued.2.1.symm ▸ hd) issued.1 issued.2.2.1 issued.2.2.2.2.1 o.1
