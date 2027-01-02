@@ -6,6 +6,7 @@ Use phase times and page faults to interpret differences between the two runs.
 """
 from collections import Counter
 import hashlib
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -40,21 +41,26 @@ def select(paths, seed, per_group=23):
     return chosen
 
 
+ERRORS = {11: "parse error", 12: "elaboration error", 13: "import error"}
+KILLED = (137, -9)
+REVIEW = re.compile(rb"ObserveCompilation review [^\r\n]+ at line [0-9]+")
+
+
 def outcome(code, log, observed):
     # timeout -k may kill its own process group. A 137 can also mean an OOM kill.
-    if code in (137, -9):
+    if code in KILLED:
         return "timeout or kill"
     if code == 124:
         return "timeout"
     if observed:
         if code == 10:
             for line in log:
-                if re.fullmatch(rb"ObserveCompilation review [^\r\n]+ at line [0-9]+", line.strip()):
+                if REVIEW.fullmatch(line.strip()):
                     return line.decode().strip().removeprefix("ObserveCompilation ")
             return "inconclusive"
         if code == 0 and any(line.strip() == b"ObserveCompilation complete" for line in log):
             return "passed"
-        return {11: "parse error", 12: "elaboration error", 13: "import error"}.get(code, "inconclusive")
+        return ERRORS.get(code, "inconclusive")
     return {0: "passed", 1: "error"}.get(code, "interrupted")
 
 
@@ -64,6 +70,21 @@ def diagnostics(log):
         print("  |", line.replace("##[", "# ["), flush=True)
 
 
+def resources(stats, code):
+    # After a forced kill GNU time may report only timeout's own resource use.
+    if code in KILLED:
+        return None
+    try:
+        fields = stats.read_bytes().split()
+    except FileNotFoundError:
+        return None
+    decimal = rb"[0-9]+(?:\.[0-9]+)?"
+    if len(fields) != 5 or not all(re.fullmatch(pattern, field) for pattern, field in
+                                   zip((decimal, rb"[0-9]+", decimal, decimal, rb"[0-9]+"), fields)):
+        return None
+    return [field.decode() for field in fields]
+
+
 def measure(path, observed, deadline):
     remaining = int(deadline - time.monotonic())
     if remaining <= 0:
@@ -71,7 +92,7 @@ def measure(path, observed, deadline):
     limit = min(remaining, 6000 if path in FIXED_PATHS else 1800)
     lean = ["lean", "-j2", "-DElab.async=false"]
     if observed:
-        lean.extend(["--run", "scripts/ObserveCompilation.lean"])
+        lean.extend(["--run", "scripts/ObserveCompilation.lean", "--survey"])
     else:
         lean.extend(["-DautoImplicit=false", "-DrelaxedAutoImplicit=false"])
     # GNU time measures this invocation's peak RSS in KiB, including child processes.
@@ -79,15 +100,24 @@ def measure(path, observed, deadline):
         stats = Path(tmp, "stats")
         result = subprocess.run(["time", "-q", "-f", "%e %M %U %S %F", "-o", stats, "timeout", "-k", "10",
                                  str(limit), *lean, path], stdout=log, stderr=subprocess.STDOUT)
-        seconds, rss, user, system, faults = stats.read_text().split()
         log.seek(0)
         status = outcome(result.returncode, log, observed)
-        print("observed" if observed else "ordinary", path, status, f"{seconds}s {int(rss)} KiB", flush=True)
-        print(f"  CPU {user}s user {system}s system, {faults} major page faults", flush=True)
+        label = "observed" if observed else "ordinary"
+        figures = resources(stats, result.returncode)
+        if figures is None:
+            if status == "passed" or status.startswith("review "):
+                status = "inconclusive"
+            print(label, path, status, "resource figures unavailable", flush=True)
+        else:
+            seconds, rss, user, system, faults = figures
+            print(label, path, status, f"{seconds}s {int(rss)} KiB", flush=True)
+            print(f"  CPU {user}s user {system}s system, {faults} major page faults", flush=True)
         if observed:
             log.seek(0)
             for line in log:
-                if re.fullmatch(rb"ObserveCompilation (?:imports|inspection|commands) [0-9]+ ms", line.strip()):
+                if REVIEW.fullmatch(line.strip()):
+                    print(" ", line.decode().strip(), flush=True)
+                elif re.fullmatch(rb"ObserveCompilation (?:imports|inspection|commands) [0-9]+ ms", line.strip()):
                     print(" ", line.decode().strip(), flush=True)
         if status != "passed" and not status.startswith("review "):
             diagnostics(log)
@@ -125,8 +155,16 @@ def main(slot):
     print("Sample", seed, "slot", slot, *batch, sep="\n", flush=True)
     counts = compare(batch, time.monotonic() + 285 * 60, slot)
     print("Summary", dict(counts))
-    if counts["elaboration error"]:
-        raise SystemExit("Observed elaboration failed where ordinary Lean passed. See per-file measurements above.")
+    rate = f"**Review requested for {counts['review']} of {len(batch)} files ({counts['review']/len(batch):.1%}).**"
+    print(rate)
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+            print(f"## Observer slot {slot}\n\n{rate}\n\nReview means an unfamiliar construct. "
+                  "It implies no fault in the contribution.", file=stream)
+    for error in ERRORS.values():
+        if counts[error]:
+            raise SystemExit(f"Observed {error.split()[0]} failed where ordinary Lean passed. "
+                             "See per-file measurements above.")
     if counts["passed"] + counts["review"] != len(batch):
         raise SystemExit("Incomplete sample. See per-file measurements above.")
 
