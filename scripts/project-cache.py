@@ -14,6 +14,7 @@ runs this. Don't run it during a `lake build`.
 The publishing job runs this with --publish COMMIT ARCHIVE. Each release asset
 must be smaller than 2 GiB. Upload the numbered parts first, then the manifest
 (a list of sizes and SHA-256 digests in part order) as the completion marker.
+To replace a complete but bad build, delete its .parts file before publishing again.
 """
 import datetime as dt
 import hashlib
