@@ -5297,6 +5297,9 @@ class ReviewQueue(unittest.TestCase):
 
 
 class ObserveCompilation(unittest.TestCase):
+    complete = [b"ObserveCompilation imports 4 ms\n", b"ObserveCompilation inspection 1 ms\n",
+                b"ObserveCompilation commands 9 ms\n", b"ObserveCompilation complete\n"]
+
     def test_selection(self):
         observer = load("observe-compilation")
         with tempfile.TemporaryDirectory() as tmp:
@@ -5325,13 +5328,15 @@ class ObserveCompilation(unittest.TestCase):
 
     def test_outcomes(self):
         observer = load("observe-compilation")
-        end = [b"ObserveCompilation complete\n"]
+        end = self.complete
         review = [b"ObserveCompilation review option pp.all at line 9\n"]
         for code, log, expected in [(0, end, "passed"), (0, [], "inconclusive"), (0, review, "inconclusive"),
                                     (10, review, "review option pp.all at line 9"), (10, end, "inconclusive"),
                                     (1, end, "inconclusive"), (11, [], "parse error"), (12, [], "elaboration error"),
                                     (13, [], "import error"), (124, end, "timeout"), (137, end, "timeout or kill")]:
             self.assertEqual(observer.outcome(code, log, True), expected)
+        for log in [end + review, review + end, *(end[:i] + end[i+1:] for i in range(len(end)))]:
+            self.assertEqual(observer.outcome(0, log, True), "inconclusive", log)
         self.assertEqual(observer.outcome(1, end, False), "error")
         for observed in (True, False):
             for code in (137, -9):
@@ -5352,6 +5357,7 @@ class ObserveCompilation(unittest.TestCase):
                 self.assertEqual(cmd[:5], ["timeout", "-k", "10", "6000", "lean"])
                 self.assertEqual(cmd[-4:], ["--run", "scripts/ObserveCompilation.lean", "--survey", path])
                 stdout.write(b"ObserveCompilation review syntax test at line 3\n")
+                stdout.write(b"ObserveCompilation after an unlisted tactic at line 3\n")
                 stdout.write(b"ObserveCompilation review syntax more at line 5\n")
                 stdout.write(b"ObserveCompilation imports 200 ms\n")
                 stdout.write(b"ObserveCompilation complete\nX.lean:5:2: error: example\n")
@@ -5374,7 +5380,7 @@ class ObserveCompilation(unittest.TestCase):
         self.assertIn("CPU 11.7s user 0.5s system, 15 major page faults", output.getvalue())
         self.assertIn("X.lean:5:2", output.getvalue())
         self.assertIn("  ObserveCompilation review syntax test at line 3", output.getvalue())
-        self.assertIn("  ObserveCompilation review syntax more at line 5", output.getvalue())
+        self.assertIn("review syntax more at line 5 (after an unlisted tactic at line 3)", output.getvalue())
 
     def test_incomplete_time(self):
         observer = load("observe-compilation")
@@ -5385,7 +5391,7 @@ class ObserveCompilation(unittest.TestCase):
             def run(args, stdout, stderr):
                 if stats is not None:
                     pathlib.Path(args[args.index("-o") + 1]).write_text(stats)
-                stdout.write(b"ObserveCompilation complete\n")
+                stdout.writelines(self.complete)
                 return subprocess.CompletedProcess(args, code)
 
             output = io.StringIO()
@@ -5625,6 +5631,14 @@ class ObserverHistory(unittest.TestCase):
             self.assertIn("30 of 30 merges", text)
             self.assertIn("inspection 0.85 s over 50 runs", text)
             self.assertIn("| Ordinary | 86 | 172.0 |", text)
+            def disagree(path, observed, deadline, stats):
+                if observed:
+                    stats["reviews"] = {"syntax test"}
+                    return "elaboration error"
+                return "passed"
+            call.side_effect = disagree
+            with self.assertRaisesRegex(SystemExit, "earlier review lines for 50"):
+                h.main(True)
             call.side_effect = [OSError("interrupt")]
             with self.assertRaisesRegex(OSError, "interrupt"):
                 h.main(False)

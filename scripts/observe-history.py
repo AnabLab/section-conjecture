@@ -222,7 +222,10 @@ def main(sample):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
                 print(body, file=stream)
     if counts["observer disagreed"]:
-        sys.exit("The observer disagreed with ordinary Lean. See the job summary.")
+        reviewed = sum(1 for files in results.values() for status, pair in files
+                       if status == "observer disagreed" and pair[True].get("reviews"))
+        note = f" The log records earlier review lines for {reviewed} of those files." if reviewed else ""
+        sys.exit("The observer disagreed with ordinary Lean." + note + " See the job summary.")
     if counts["not measured"]:
         sys.exit("Incomplete sample. See the job summary.")
 

@@ -34,6 +34,14 @@ means this check does not recognize a construct. It implies no fault in the
 contribution.
 On these trusted revisions the observer continues through unfamiliar syntax
 inside ordinary declarations. It logs each occurrence with its line number.
+Observations after an unlisted tactic can depend on that tactic's result.
+An error later in the file still counts as a disagreement if ordinary Lean
+passed. Check the earlier review lines for context. A pass requires all three
+phase timings, the completion marker and no review lines.
+
+The syntax check recognizes the `sorry` tactic as a placeholder. The separate
+proof checks still track open goals. A local notation inside
+`set_option quotPrecheck false in` still requires review.
 Unsupported commands, options, attributes, deriving clauses and notation
 registrations still stop observation of that file.
 
