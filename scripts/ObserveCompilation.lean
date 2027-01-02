@@ -93,7 +93,7 @@ private def coreKinds : NameSet :=
      `simpa, `simpaArgsRest, `simpaUsingBang, `simpaUsingBangArgsRest, `skip, `specialize, `split,
      `subst, `symm, `tacticErw___, `tacticExact_mod_cast_, `tacticExfalso, `tacticHave__,
      `tacticInfer_instance, `tacticLet__, `tacticNofun, `tacticNorm_cast__, `tacticRepeat_,
-     `tacticRfl, `tacticRwa__, `tacticSeq, `tacticSeq1Indented, `tacticSeqBracketed,
+     `tacticRfl, `tacticRwa__, `tacticSorry, `tacticSeq, `tacticSeq1Indented, `tacticSeqBracketed,
      `tacticSuffices_, `tacticTrivial, `tacticTry_, `unfold, `«tacticNext_=>_», `«tactic_<;>_»] ∪
   NameSet.ofList
     [`Array.«term__[:_]», `Lean.Elab.Tactic.Ext.ext, `Lean.Elab.Tactic.Ext.tacticExt1___,
@@ -122,16 +122,19 @@ private def allowed : NameSet :=
     [`Abel.abel, `ByContra.byContra!, `Choose.choose, `Choose.chooseBinder, `Conv.convLHS,
      `Conv.convRHS, `FieldSimp.fieldSimp, `GCongr.gcongr, `Group.group,
      `LinearCombination.linearCombination, `Positivity.positivity, `Push.pushStx, `Reassoc.reassoc,
+     `Reassoc.«termReassoc_of%_»,
      `RingNF.ring, `RingNF.ringNF, `algebraizeTermSeq, `betaReduceStx, `cases', `convert,
      `filterUpwards, `induction', `linarith, `linarithArgsRest, `nlinarith, `normNum, `optAttrArg,
      `optBinderIdent, `setArgsRest, `setTactic, `splitIfs, `subscript, `subscriptTerm,
      `tacticAlgebraize__, `tacticHave_, `tacticLet_, `tacticSimp_rw___] ∪
   under `OAI.AlgebraicGeometry.ZilberPink.Nonstandard
-    [`dslSplice, `dslValue, `stype, `«term‡_»] ∪
+    [`dslSplice, `dslValue, `stype, `«term‡_», `«term∀ᵂ_,_», `«tacticEventually_=>_»,
+     `«tacticTransfer_[_]»] ∪
   under `OAI.NumberTheory.Transcendence.Schanuel.Circuit
     [`«term_⇝_», `«term_⊠_», `«term_◇_», `«term_⨟_», `«term_⨷_»] ∪
   NameSet.ofList
-    [`AlgebraicGeometry.«term_⁻¹ᵁ_», `Batteries.ExtendedBinder.extBinder,
+    [`AlgebraicGeometry.«termΓ(_,_)», `AlgebraicGeometry.«termΓ(_,_)_1»,
+     `AlgebraicGeometry.«term_⁻¹ᵁ_», `Batteries.ExtendedBinder.extBinder,
      `Batteries.ExtendedBinder.extBinderCollection,
      `Batteries.ExtendedBinder.extBinderParenthesized, `Batteries.ExtendedBinder.extBinders,
      `Batteries.Tactic.byContra, `Batteries.Tactic.exacts, `Batteries.Tactic.tacticSwap,
@@ -148,6 +151,8 @@ private def allowed : NameSet :=
      `Mathlib.Meta.setBuilder, `Mathlib.Notation.«term∃!_,_», `Matrix.matrixNotation,
      `Matrix.termGL, `Matrix.vecNotation, `Matrix.«term_*ᵥ_», `Matrix.«term_ᵀ», `Matrix.«term_ᵥ*_»,
      `MeasureTheory.«term∀ᵐ_∂_,_», `Nat.«term⌈_⌉₊», `Nat.«term⌊_⌋₊», `NumberField.term𝓞,
+     `MatrixGroups.term𝒮ℒ, `Polynomial.«term_[X]», `UpperHalfPlane.termℍ, `unitInterval.termI,
+     `ValuativeRel.«term𝒪[_]», `ValuativeRel.«term𝓀[_]», `«DistribMulActionHomIdLocal≺»,
      `Real.«term√_», `Set.term_''_, `Set.«term_⁻¹'_», `Set.«term⋂_,_», `Set.«term⋃_,_»,
      `Submodule.«term_∙_», `TensorProduct.«term_⊗[_]_», `TensorProduct.«term_⊗_»,
      `TensorProduct.«term_⊗ₜ[_]_», `TensorProduct.«term⨂[_]_,_», `Topology.nhdsGE,
@@ -180,7 +185,7 @@ private def Findings.block (f : Findings) (stx : Syntax) (reason : String) : Fin
   ⟨f.reports.push (stx, reason), true⟩
 
 private partial def inspect (ks : NameSet) (stx : Syntax) (inNotation : Bool)
-    (f : Findings := {}) (simpConfig : Bool := false) : Findings := Id.run do
+    (f : Findings := {}) (configOwner : Name := .anonymous) : Findings := Id.run do
   if stx.isIdent || stx.isAtom then return f
   let kind := stx.getKind
   if [``Parser.Command.«set_option», ``Parser.Term.«set_option»,
@@ -194,9 +199,14 @@ private partial def inspect (ks : NameSet) (stx : Syntax) (inNotation : Bool)
   if kind == `Lean.Parser.Command.derivingClass then return f.block stx "deriving"
   if kind == `Lean.Parser.Tactic.configItem then
     let item := stx[0]
-    unless simpConfig && [`Lean.Parser.Tactic.posConfigItem,
-        `Lean.Parser.Tactic.negConfigItem].contains item.getKind &&
-        [`contextual, `zeta, `beta, `iota, `proj, `arith, `decide].contains item[1].getId do
+    let pos := item.isOfKind `Lean.Parser.Tactic.posConfigItem
+    let simple := [`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll,
+      `Lean.Parser.Tactic.dsimp, `Lean.Parser.Tactic.simpaArgsRest,
+      `Lean.Parser.Tactic.simpaUsingBangArgsRest].contains configOwner
+    let transfer := configOwner == `OAI.AlgebraicGeometry.ZilberPink.Nonstandard.«tacticTransfer_[_]»
+    unless (transfer && pos && item[1].getId == `merge) ||
+        (simple && (pos || item.isOfKind `Lean.Parser.Tactic.negConfigItem) &&
+          [`contextual, `zeta, `beta, `iota, `proj, `arith, `decide].contains item[1].getId) do
       return f.block stx "tactic configuration"
   if notationCmd stx then
     if !inNotation then return f.block stx s!"nested notation {kind}"
@@ -213,13 +223,12 @@ private partial def inspect (ks : NameSet) (stx : Syntax) (inNotation : Bool)
     if inNotation || (`Lean.Parser.Command).isPrefixOf kind then
       return f.block stx s!"syntax {kind}"
     result := {f with reports := f.reports.push (stx, s!"syntax {kind}")}
-  let simple := [`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll,
-    `Lean.Parser.Tactic.dsimp, `Lean.Parser.Tactic.simpaArgsRest,
-    `Lean.Parser.Tactic.simpaUsingBangArgsRest].contains kind
-  let config := simpConfig && (kind == `Lean.Parser.Tactic.optConfig || kind == nullKind)
+  -- Only carry the owning tactic through the wrappers of its own configuration.
+  let owner := if kind == `Lean.Parser.Tactic.optConfig || kind == nullKind then
+    configOwner else Name.anonymous
   for arg in stx.getArgs do
-    let inConfig := config || (simple && arg.isOfKind `Lean.Parser.Tactic.optConfig)
-    result := inspect ks arg inNotation result inConfig
+    let next := if arg.isOfKind `Lean.Parser.Tactic.optConfig then kind else owner
+    result := inspect ks arg inNotation result next
   return result
 
 private partial def unknown? (stx : Syntax) : Option Syntax :=
@@ -284,6 +293,12 @@ private partial def observe (flag : IO.Ref Bool) (ks : NameSet) (inspection : Na
   if finding.stop || (reviewed && !survey) then
     IO.println s!"ObserveCompilation inspection {elapsed} ms"
     return 10
+  -- In survey mode the rest of the file can depend on this tactic's result.
+  for (sub, _) in finding.reports do
+    if Parser.Tactic.Doc.isTactic state.env sub.getKind then
+      let pos := input.fileMap.toPosition (sub.getPos?.getD 0)
+      IO.println s!"ObserveCompilation after an unlisted tactic at line {pos.line}"
+      break
   setParserState ps
   setMessages msgs
   flag.set (notationCmd cmd)

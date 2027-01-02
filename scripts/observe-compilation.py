@@ -44,6 +44,8 @@ def select(paths, seed, per_group=23):
 ERRORS = {11: "parse error", 12: "elaboration error", 13: "import error"}
 KILLED = (137, -9)
 REVIEW = re.compile(rb"ObserveCompilation review [^\r\n]+ at line [0-9]+")
+PHASE = re.compile(rb"ObserveCompilation (imports|inspection|commands) [0-9]+ ms")
+AFTER_TACTIC = re.compile(rb"ObserveCompilation after an unlisted tactic at line [0-9]+")
 
 
 def outcome(code, log, observed):
@@ -58,8 +60,18 @@ def outcome(code, log, observed):
                 if REVIEW.fullmatch(line.strip()):
                     return line.decode().strip().removeprefix("ObserveCompilation ")
             return "inconclusive"
-        if code == 0 and any(line.strip() == b"ObserveCompilation complete" for line in log):
-            return "passed"
+        if code == 0:
+            markers = []
+            for raw in log:
+                line = raw.strip()
+                if REVIEW.fullmatch(line) or AFTER_TACTIC.fullmatch(line):
+                    return "inconclusive"
+                if match := PHASE.fullmatch(line):
+                    markers.append(match[1])
+                elif line == b"ObserveCompilation complete":
+                    markers.append(b"complete")
+            if markers == [b"imports", b"inspection", b"commands", b"complete"]:
+                return "passed"
         return ERRORS.get(code, "inconclusive")
     return {0: "passed", 1: "error"}.get(code, "interrupted")
 
@@ -117,14 +129,18 @@ def measure(path, observed, deadline, record=None):
                               faults=int(faults))
         if observed:
             log.seek(0)
+            context = ""
             for line in log:
-                if REVIEW.fullmatch(line.strip()):
+                if AFTER_TACTIC.fullmatch(line.strip()):
+                    context = " (" + line.decode().strip().removeprefix("ObserveCompilation ") + ")"
+                    print("  Later observations" + context, flush=True)
+                elif REVIEW.fullmatch(line.strip()):
                     review = line.decode().strip()
-                    print(" ", review, flush=True)
+                    print(" ", review + context, flush=True)
                     if record is not None:
                         reason = review.removeprefix("ObserveCompilation review ").rsplit(" at line ", 1)[0]
                         record.setdefault("reviews", set()).add(reason)
-                elif re.fullmatch(rb"ObserveCompilation (?:imports|inspection|commands) [0-9]+ ms", line.strip()):
+                elif PHASE.fullmatch(line.strip()):
                     print(" ", line.decode().strip(), flush=True)
                     if record is not None and figures is not None:
                         _, phase, millis, _ = line.decode().split()
