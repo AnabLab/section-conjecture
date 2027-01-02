@@ -127,7 +127,12 @@ local notation "inc" => algebraMap patch.A ringC
 
 open PriceChange.RoleSlots
 
+/-! The result is a `def` rather than a `theorem`: writing the `.olean` scans the type of every
+public theorem, which for this statement took about ten minutes; definitions are not scanned
+(see the note in `TorusSelection/PlanArrows.lean`). -/
+
 include hT hi base₀ in
+set_option linter.defProp false in
 set_option maxHeartbeats 400000 in
 /-- **The ordered trace comparison with the number of rows and the slots as variables**
 (trperiod 982–1013, trmean 190–268). This is `ordered_seed_trace` with two of its indices
@@ -140,7 +145,7 @@ At a packet the rows of the issued belts are indexed by the number that the plan
 the recorded inputs name the slots by the index of the chart; the receipt and the site give
 the two equations. With `count` and `δ` variables the two sides meet by substitution, and no
 statement about the rows has to be carried along an equation. -/
-theorem ordered_seed_trace_at [Algebra.IsAlgebraic ℚ k]
+def ordered_seed_trace_at [Algebra.IsAlgebraic ℚ k]
     {P₀ : ∀ t, ℝ → ((R.line t).M.D.R →+* ℂ) → Prop} (hP : ∀ t, Growth (P₀ t))
     (hH : 1 ≤ H₀) (hL : 0 ≤ L₀) {K₀ : ℝ} (hK : H₀ * (1 + L₀) < K₀)
     (hb : ∀ χ, overPeriod geom.q cuts hg (periodProjection target₀ Cᵣ) L₀ χ →
