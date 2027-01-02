@@ -317,6 +317,57 @@ theorem banks_for_rules_of_trace (V₀ : IntermediateField ℚ qbar) [FiniteDime
   obtain ⟨h, keep, slices⟩ := blocks delay hd cost c issued o
   exact ⟨h, fun _ => keep, slices⟩
 
+set_option maxHeartbeats 400000 in
+/-- **Trace on the two registered lists** (trperiod 982–1013, trmark 437–483,
+trmean 190–268 and 316–323). For each open first fix the compact for the common lifts
+by `compact_accepted` and `small`. Combine the arc half of `site.prices` at `site.ord`
+with the common half of `SeedLines.frame_estimates` on that compact. Take the scale
+cutoffs for `ModelCert.reads`, `pair_local_shots` and the observation disk uniformly
+in the mode. At a packet use the disk at the admitted exponent, then take the length
+cutoff of `ordered_seed_trace` at the program and bounds of `BeforeLength`.
+Use `Receipt.rows` in the two original orders, with `originalRight` before any event
+permutation. Apply `HDay.ofBelts_cover` using the rate in `Controlled`.
+Large, needs further decomposition. -/
+theorem trace_at_packet [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
+    (menu : PriceMenu q) (floor : menu.scalar.Z → ℝ) (probe : ℕ)
+    (priced : m₀.PricedMenu menu floor probe ins) :
+    ∀ j, ∀ᶠ i in atTop, TraceAt m₀ ins ξc refs lifts j i := by
+  sorry
+
+set_option maxHeartbeats 400000 in
+/-- At the admitted price take the common cutoff for the actual H offers, disks and trace
+(trmean 190–268, trchoice 407–416). -/
+theorem banks [∀ t, Nonempty (Jᵣ t)] (install : PageTest m₀ ins ξc refs)
+    (V₀ : IntermediateField ℚ qbar) [FiniteDimensional ℚ V₀]
+    (menu : PriceMenu q) (floor : menu.scalar.Z → ℝ) (probe : ℕ)
+    (priced : m₀.PricedMenu menu floor probe ins) (small : m₀.CompactAt)
+    (make : ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc refs lifts install j i) :
+    ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
+      HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        ξc lifts ins.r₀ V₀ extra (recordedOrder m₀ ins ξc refs install lifts V₀) :=
+  banks_of_trace m₀ ins ξc refs lifts install V₀ priced.discs
+    (trace_at_packet m₀ ins ξc refs lifts small menu floor probe priced) make
+
+set_option maxHeartbeats 400000 in
+/-- Apply the same trace to the references and page test selected by admission
+(trchoice 407–416). -/
+theorem banks_for_rules [∀ t, Nonempty (Jᵣ t)] (V₀ : IntermediateField ℚ qbar)
+    [FiniteDimensional ℚ V₀] (menu : PriceMenu q) (floor : menu.scalar.Z → ℝ)
+    (probe : ℕ) (priced : m₀.PricedMenu menu floor probe ins) (small : m₀.CompactAt)
+    {admit : Prop} (good : admit) (select : admit → References m₀ ins)
+    (checkPage : ∀ valid : admit, PageTest m₀ ins ξc (select valid))
+    (make : ∀ j, ∀ᶠ i in atTop,
+      OffersAt m₀ ins ξc (select good) lifts (checkPage good) j i) :
+    ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
+      HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        ξc lifts ins.r₀ V₀ extra (fun j b i hi P Ce pts c o h =>
+          ∀ valid : admit, recordedOrder m₀ ins ξc (select valid)
+            (checkPage valid) lifts V₀ j b i hi P Ce pts c o h) :=
+  banks_for_rules_of_trace m₀ ins ξc lifts V₀ priced.discs good select checkPage
+    (trace_at_packet m₀ ins ξc (select good) lifts small menu floor probe priced) make
+
 end HReading
 end Coverage
 end

@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusLevels.PhysicalPrograms
+import SectionConjecture.LogBound.TorusSelection.GateChoices
 import SectionConjecture.LogBound.TorusSelection.Inputs
 
 /-!
@@ -85,7 +86,10 @@ theorem gate_lists :
                 (∀ S ∈ 𝓝 (0 : (model f.π.A).pt (base f.π.F ℂ)), ∀ᶠ j in atTop, (w j).U ⊆ S) →
                 TorusLevels.PhysicalPrograms ha E B t d e.g.place e.pair L hv le_rfl w
                   shape width R₀ t₀ hδ := by
-  sorry
+  letI := OAI.AlgebraicGeometry.ZilberPink.Tangent.Edge.current
+  obtain ⟨e⟩ := setup l
+  exact Coverage.target_of_calibrated_rules e fun O integral a₀ one _ hε _ _ w original =>
+    Coverage.calibrated_rules O integral a₀ one hε w original
 
 end
 end SectionConjecture.LogBound.TorusSelection

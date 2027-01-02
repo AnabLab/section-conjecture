@@ -114,6 +114,39 @@ theorem target_of_calibrated_rules (e : Setup l)
   exact target_of_stage_goals (K := K) (L := F) (ε := 1) e A a₀ ⟨0, by omega⟩ one_pos
     fun O _ w original => rules O integral a₀ one one_pos w original
 
+set_option maxHeartbeats 400000 in
+/-- **Calibrated rules at one stage** (Sections 12–14 and 17–23.8, trmark 95–151
+and 163–220, trchoice 348–416, trsync 100–164, addendum Statement 9 with errata
+A-1 and A-3 through A-6). Large, needs further decomposition.
+
+Use the integral marking of the given sector. Calibrate the register on the finite
+family of reference windows including the original one (`original`). Fix the tours
+and the menu, floor and probe before admitting prices. For the same admitted data
+produce the ordinary and H banks, using `HReading.banks_for_rules` for the latter
+after constructing the offers. For the trial comparison use the prefix chart and
+the readings of those banks, keeping the same references through selection. -/
+theorem calibrated_rules [Tangent.Current] {e : Setup l}
+    {U : ScalarOpen l.φ.W.family} {K L : Type} [Field K] [CharZero K]
+    [Algebra (MvPolynomial (Fin f.π.a) U.C.R) K]
+    [IsFractionRing (MvPolynomial (Fin f.π.a) U.C.R) K] [Algebra K ℂ]
+    [Field L] [CharZero L] [Algebra k L] [Algebra L ℂ] [Algebra k ℂ] [IsScalarTower k L ℂ]
+    [Algebra (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [IsScalarTower k (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [Algebra.IsAlgebraic (MvPolynomial (Fin f.π.a) U.C.R) L]
+    [Algebra k K] [Algebra K L] [IsScalarTower K L ℂ] [Algebra.IsAlgebraic K L]
+    [IsScalarTower k K ℂ] [IsScalarTower k (MvPolynomial (Fin f.π.a) U.C.R) K]
+    [IsScalarTower (MvPolynomial (Fin f.π.a) U.C.R) K L]
+    {hh : U.h ≠ 0}
+    {hinj : Function.Injective (algebraMap (MvPolynomial (Fin f.π.a) U.C.R) L)}
+    {A : SectorInputs U hh hinj} (O : MarkedOrigin A) (integral : A.A.Calibrated A.abVar)
+    (a₀ : U.At 0) (one : ∀ j, evaluate a₀.χ (U.t.values 0) (U.z j) = 1)
+    {ε : ℝ} (hε : 0 < ε) {a : StageAt e}
+    {n : Fin (f.π.a + (model (Projection.Geometry.target f.π.toProjector)).dim)}
+    (w : StageOrder (U := U) (K := K) (algebraMap k ℂ) ε O.tests O.source O.closed a n)
+    (original : w.OriginalAt) :
+    w.toPlan.RulesWith w.IssuedPrefix := by
+  sorry
+
 end
 
 end SectionConjecture.LogBound.TorusSelection.Coverage
