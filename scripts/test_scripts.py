@@ -183,12 +183,19 @@ class CleanBuild(unittest.TestCase):
         # Match the actual guards and output wiring. Keep the offline tests stdlib only.
         workflow = pathlib.Path(HERE, "../.github/workflows/clean-build.yml").read_text()
         header, body = workflow.split("\njobs:\n")
-        self.assertRegex(header, r"\non:\n  workflow_dispatch:\n")
+        self.assertEqual(re.findall(r"^  (\w+):", header.split("\non:\n")[1].split("\npermissions:")[0],
+                                    re.MULTILINE), ["workflow_dispatch"])
+        self.assertIn("\nconcurrency:\n  group: clean-build\n  cancel-in-progress: false\n", header)
+        uploads = re.findall(r"uses: actions/upload-artifact@(\S+)", workflow)
+        self.assertEqual(len(uploads), 2)
+        for revision in uploads:
+            self.assertRegex(revision, r"^[0-9a-f]{40}$")
         self.assertRegex(header, r"\n      publish:\n        description: .*\n        type: boolean\n        default: false\n")
         fields = re.split(r"^  ([\w-]+):\n", body, flags=re.MULTILINE)
         jobs = dict(zip(fields[1::2], fields[2::2]))
         self.assertIn("    if: github.repository == 'AnabLab/section-conjecture' && "
                       "github.ref == 'refs/heads/main'\n", jobs["plan"])
+        self.assertIn("          PUBLISH: ${{ inputs.publish }}\n", jobs["plan"])
         self.assertIn("      base: ${{ steps.start.outputs.base }}\n", jobs["plan"])
         self.assertIn("      mode: ${{ steps.start.outputs.mode }}\n", jobs["plan"])
 
@@ -525,6 +532,7 @@ class CleanLane(unittest.TestCase):
             self.assertEqual(lane.newest(), f"{self.A} {digest}")
             command = run.call_args.args[0]
             self.assertEqual(command[:3], ["gh", "attestation", "verify"])
+            self.assertIn("--deny-self-hosted-runners", command)
             options = dict(zip(command[4::2], command[5::2]))
             self.assertEqual(options["--source-digest"], self.A)
             self.assertEqual(options["--source-ref"], "refs/heads/main")
@@ -535,6 +543,23 @@ class CleanLane(unittest.TestCase):
                 lane.newest()
             del self.releases["clean-builds"]
             self.assertEqual(lane.newest(), "")
+
+    def test_preflight(self):
+        self.publish(self.A, {}, "project-builds")
+        empty = self.build.plan({}, {})
+        with mock.patch.object(self.build, "work", return_value=(set(), empty)) as work, \
+                mock.patch.dict(os.environ, COLD="true", PUBLISH="true"), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(SystemExit, "No ordinary archive"):
+                self.lane.main("start")
+            work.assert_not_called()
+            os.environ["PUBLISH"] = "false"
+            self.lane.main("start")
+            self.assertIn("No ordinary archive", pathlib.Path("summary").read_text())
+            work.assert_called_once_with("")
+            self.publish(self.B, {}, "project-builds")
+            os.environ["PUBLISH"] = "true"
+            self.lane.main("start")
+            self.assertEqual(work.call_count, 2)
 
     def test_modes(self):
         empty = self.build.plan({}, {})
@@ -4230,7 +4255,7 @@ class ProjectCache(unittest.TestCase):
                 project_cache.check_age(now)
 
     @contextlib.contextmanager
-    def stored_build(self):
+    def stored_build(self, fail_part=None):
         release, uploads = {}, []
         run = subprocess.run
 
@@ -4245,6 +4270,11 @@ class ProjectCache(unittest.TestCase):
             paths = [pathlib.Path(arg) for arg in args[args.index("--clobber") + 1:]]
             uploads.append([p.name for p in paths])
             for p in paths:
+                if p.name == fail_part:
+                    result = subprocess.CompletedProcess(args, 1)
+                    if kw.get("check"):
+                        result.check_returncode()
+                    return result
                 release[p.name] = p.read_bytes()
 
         def fetch(name, path):
@@ -4255,6 +4285,30 @@ class ProjectCache(unittest.TestCase):
             archive = os.path.join(tmp, "project")
             pathlib.Path(archive).write_bytes(b"abcdefg")
             yield archive, release, uploads
+
+    def test_failed_part_stops_publication(self):
+        commit = "a" * 40
+        base = commit + project_cache.SUFFIX
+        with self.stored_build(fail_part=base + ".part01") as (archive, release, uploads):
+            with self.assertRaises(subprocess.CalledProcessError):
+                project_cache.publish(commit, archive, part_size="4")
+            self.assertEqual(list(release), [base + ".part00"])
+            self.assertEqual(len(uploads), 1)
+
+    def test_manifest_format(self):
+        sha = "a0" * 32
+        row = [1, sha]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp, "build.parts")
+            for good in ([row], [row] * 100):
+                path.write_text(json.dumps(good))
+                self.assertEqual(project_cache.read_manifest(path), good)
+            for bad in (None, {}, [], [row] * 101, [row, None], [[1]], [[1, sha, 1]],
+                        [[True, sha]], [[1.5, sha]], [[0, sha]], [[-1, sha]],
+                        [[1, None]], [[1, sha[:-1]]], [[1, sha + "0"]], [[1, "z" * 64]]):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    path.write_text(json.dumps(bad))
+                    project_cache.read_manifest(path)
 
     def test_publish_again(self):
         commit = "a" * 40

@@ -7,6 +7,8 @@ They use main's packed dependencies. The optional release `clean-builds` uses th
 **Start it** in **Actions → Clean build → Run workflow** on `main`. `cold` compiles everything, otherwise the run
 starts from the newest clean build among main's ancestors. Even with `cold` off, a first run or a new
 toolchain can take about 14 hours. Leave `publish` off for a trial.
+Wait for `project-builds` to list the same commit before selecting `publish`. Without it, planning
+stops a publishing run and warns on a trial. Comparison still requires that archive.
 If no module needs compiling, the run ends after planning. Otherwise `publish` uploads the
 parts, checks their sizes and digests on GitHub and makes the signed list available last.
 

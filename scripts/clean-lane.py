@@ -64,7 +64,13 @@ def newest():
     return ""
 
 
-def start(cold):
+def start(cold, publish=False):
+    commit = os.environ["GITHUB_SHA"]
+    if f"{commit}{cache.SUFFIX}.parts" not in stored(ORDINARY):
+        message = "No ordinary archive for this commit yet. Wait for project-builds before publishing."
+        build.report(message)
+        if publish:
+            sys.exit(message)
     base = "" if cold else newest()
     reused, batches = build.work(base)
     mode = "waves" if batches["wave1-0"] else "finish" if batches["finish-0"] else "none"
@@ -223,7 +229,7 @@ def main(action, *args):
         return
     commit = os.environ["GITHUB_SHA"]
     if action == "start":
-        start(os.environ["COLD"] == "true")
+        start(os.environ["COLD"] == "true", os.environ["PUBLISH"] == "true")
     elif action == "pack":
         reused, batches = build.work(os.environ["BASE"])
         pack(reused, {k: names for k, names in batches.items() if names}, commit)
