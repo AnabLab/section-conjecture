@@ -85,7 +85,10 @@ def RefChoice.AtFibre (u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring)) (loss : ℕ)
 
 variable (u₀ : Sol r.P.zeroPoint (r.P.Cover B.ring)) (loss : ℕ)
     (spec : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
-      (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
+      (m : ModelCert r C R.lines R.family
+        (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+        (SeedFrames.bottomProduct R.family.frames 1).val q)
+      {st : SourceTerms} {tf : ScalarFormats}
       {cert : PriceCert v st tf} (ins : PriceInputs q cert) (j i : ℕ),
       m.site.Ready q j i →
       HReading.StageFrames (Ls := R.lines) (F := R.family) ins i → Prop)
@@ -102,7 +105,10 @@ def RefChoice.Satisfies (refs : RefChoice a menu floor probe) : Prop :=
     spec m ins j i h ((refs m ins valid).reference j i hi h)
 
 variable (produce : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
-      (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
+      (m : ModelCert r C R.lines R.family
+        (seedMenus R.lines R.family (SeedFrames.bottomProduct R.family.frames 1).val)
+        (SeedFrames.bottomProduct R.family.frames 1).val q)
+      {st : SourceTerms} {tf : ScalarFormats}
       {cert : PriceCert v st tf} (ins : PriceInputs q cert),
       StageAdmitted a menu floor probe m ins →
       ∀ j, ∀ᶠ i in atTop, ∀ h : m.site.Ready q j i,
