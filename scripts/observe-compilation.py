@@ -1,4 +1,9 @@
-"""Manual main-only comparison. Both processes read the ordinary imports. Neither writes modules."""
+"""Manual main-only comparison. Both processes read the ordinary imports. Neither writes modules.
+
+Wall and CPU times cover the entire process. Observed runs also elaborate the
+observer and interpret the checks, and suppress compilation outside notation.
+Use phase times and page faults to interpret differences between the two runs.
+"""
 from collections import Counter
 import hashlib
 from pathlib import Path
@@ -36,6 +41,9 @@ def select(paths, seed, per_group=23):
 
 
 def outcome(code, log, observed):
+    # timeout -k may kill its own process group. A 137 can also mean an OOM kill.
+    if code in (137, -9):
+        return "timeout or kill"
     if code == 124:
         return "timeout"
     if observed:
@@ -69,12 +77,18 @@ def measure(path, observed, deadline):
     # GNU time measures this invocation's peak RSS in KiB, including child processes.
     with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as log:
         stats = Path(tmp, "stats")
-        result = subprocess.run(["time", "-q", "-f", "%e %M", "-o", stats, "timeout", "-k", "10",
+        result = subprocess.run(["time", "-q", "-f", "%e %M %U %S %F", "-o", stats, "timeout", "-k", "10",
                                  str(limit), *lean, path], stdout=log, stderr=subprocess.STDOUT)
-        seconds, rss = stats.read_text().split()
+        seconds, rss, user, system, faults = stats.read_text().split()
         log.seek(0)
         status = outcome(result.returncode, log, observed)
         print("observed" if observed else "ordinary", path, status, f"{seconds}s {int(rss)} KiB", flush=True)
+        print(f"  CPU {user}s user {system}s system, {faults} major page faults", flush=True)
+        if observed:
+            log.seek(0)
+            for line in log:
+                if re.fullmatch(rb"ObserveCompilation (?:imports|inspection|commands) [0-9]+ ms", line.strip()):
+                    print(" ", line.decode().strip(), flush=True)
         if status != "passed" and not status.startswith("review "):
             diagnostics(log)
         return status
@@ -111,6 +125,8 @@ def main(slot):
     print("Sample", seed, "slot", slot, *batch, sep="\n", flush=True)
     counts = compare(batch, time.monotonic() + 285 * 60, slot)
     print("Summary", dict(counts))
+    if counts["elaboration error"]:
+        raise SystemExit("Observed elaboration failed where ordinary Lean passed. See per-file measurements above.")
     if counts["passed"] + counts["review"] != len(batch):
         raise SystemExit("Incomplete sample. See per-file measurements above.")
 
