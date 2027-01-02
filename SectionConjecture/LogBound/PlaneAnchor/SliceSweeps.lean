@@ -1,7 +1,7 @@
 import SectionConjecture.LogBound.PlaneAnchor.RadialSweep
 import SectionConjecture.LogBound.PlaneAnchor.CarriedLoops
 import SectionConjecture.LogBound.PlaneAnchor.CurveMarkData
-import SectionConjecture.LogBound.PlaneAnchor.ShortPinchProbe
+import SectionConjecture.LogBound.PlaneAnchor.SegmentProbe
 import SectionConjecture.LogBound.PlaneAnchor.TailMotion
 
 /-!
@@ -97,6 +97,67 @@ private theorem sweep_after_probe [TracePurity] [Smooth Y.π] [IsProjective Y.π
     ⟨same.phase.symm, same.angle.symm, fun i u => (same.component i u).symm,
       fun e => (same.returns e).symm⟩, basis, descent, dual, free, sweep⟩⟩
 
+/-- The comparison from the projective pencil is required only on the
+pullback to each segment. All cuts use the same marked smooth endpoint. -/
+theorem segment_sweeps [TracePurity] [Smooth Y.π] [IsProjective Y.π] [GeometricallyConnected Y.π]
+    (hd : ∀ y, Y.π.rdim y = 1) (a : SFT.Cart (Sp.map edge.base) Z M)
+    (b : SFT.Cart (Sp.map edge.loc) Y M) (d : MarkedRay D edge x.toRingHom)
+    (P : H.Product π j V O) (hV : (p, g, (0 : ℂ)) ∈ interior V)
+    (hj : Function.Injective j) (base : ∀ z, π (j z) = z.val.1)
+    (T : Sheets F R π V Y loc) (y : C(PosTime, ↥W))
+    (hy : ∀ t : PosTime, D.loc (d.lift t.val) = loc (y t))
+    (w : ℂ) (hw : ∀ t : PosTime, (y t).val.1 = (p, g, (t.val : ℂ) * w))
+    (reg : BettiRegular (Z.pt (L.seat x))) {o : ↥V} (ho : o.val = (p, g, (0 : ℂ)))
+    {i₀ : C(Z.pt (L.seat x), X)} (D₀ : P.Slice o i₀)
+    (m₀ : ∀ e, (A e).Cylinder F o.val (u e) (v e) (cone (u e) (v e)))
+    (i : ∀ t : PosTime, C(Y.pt (D.seat (D.loc (d.lift t.val))), X))
+    (C' : ∀ t : PosTime, P.Slice (T.point (y t)) (i t))
+    (n : ∀ (t : PosTime) e, (R e).Realization F (y t).val.1 (y t).val.2)
+    (inc : ∀ t z h, T.map ⟨i t z, h⟩ = z.val)
+    (lift : ∀ (t : I) (ht : 0 < t),
+      ∃ k : C({q : X × I // π q.1 = rayParameter p g ((t : ℂ) * w) q.2}, M.X.pt ℂ),
+        (∀ q, M.π.pt (k q) = raySegment (cut d t ht) q.val.2) ∧
+        (∀ z h, k ⟨(i ⟨t * 1, mul_pos ht (zero_lt_one : (0 : I) < 1)⟩ z, 1), h⟩ =
+          ((b.an (raySegment_end (cut d t ht))) z).val) ∧
+        ∀ z h, k ⟨(i₀ z, 0), h⟩ = ((a.an (raySegment_start (cut d t ht))) z).val)
+    (long : Pinch D₀.old (C' lastPt).old
+      (Necks.assemble fun e => (m₀ e).place D₀.affine)
+      (Necks.assemble fun e => (n lastPt e).cylinder.place (C' lastPt).affine)
+      (placedNodes m₀ D₀.affine) waistTime)
+    {OC OJ N : Type} [TopologicalSpace OC] [TopologicalSpace OJ]
+    [DecidableEq N] [Fintype N] {iC : C(OC, O)} {iJ : C(OJ, O)} {join : E → Prop}
+    {pt : Y.pt (D.seat (D.loc (d.lift 1)))}
+    (loops : Loops N (C' lastPt).old
+      (Necks.assemble fun e => (n lastPt e).cylinder.place (C' lastPt).affine)
+      waistTime iC iJ join pt)
+    {basis : Basis (E ⊕ N ⊕ E) ℚ (cohom ℚ (Y.pt (D.seat (D.loc (d.lift 1)))) 1)}
+    (descent : Loops.Descent long.f basis)
+    (dual : ∀ i l, loopValue (loops.based i) (descent.d l) = if l = i then 1 else 0) :
+    ∀ᶠ t in 𝓝[>] (0 : I), ∀ ht : 0 < t,
+      Nonempty (RadialSweep a b (cut d t ht) t d long.f) := by
+  have tend : Tendsto (fun t : I => (t : ℂ) * w) (𝓝[>] 0) (𝓝 0) := by
+    simpa [ContinuousWithinAt] using (show Continuous (fun t : I => (t : ℂ) * w) by
+      fun_prop).continuousWithinAt (s := Set.Ioi (0 : I)) (x := 0)
+  refine (tend.eventually (P.segment_probe hV hj base)).mono ?_
+  intro t short ht
+  let z : PosTime := ⟨t * 1, mul_pos ht (zero_lt_one : (0 : I) < 1)⟩
+  have he : z.val = t := mul_one _
+  have geom := projective_curve_data Y hd (D.seat (D.loc (d.lift z.val)))
+  have regular := geom.2.2.2.1
+  have : IsProper Y.π := IsProjective.isProper _
+  let := Y.π.compactSpace_an (D.seat (D.loc (d.lift z.val)))
+  have endpt : (T.point (y z)).val = (p, g, (t : ℂ) * w) := by
+    change (y z).val.1 = _
+    rw [hw, he]
+  obtain ⟨k, proj, h₁, h₀⟩ := lift t ht
+  have both :=
+    short regular reg (i := i z) (i₀ := i₀) (a := o) (b := T.point (y z))
+      ho endpt D₀ (C' z) m₀ (fun e => (n z e).cylinder)
+      (fun e => (n z e).negative) M (raySegment (cut d t ht))
+      (b.an (raySegment_end (cut d t ht))) (a.an (raySegment_start (cut d t ht))) k proj h₁ h₀
+  exact sweep_after_probe hd a b d P base T y hy D₀ m₀ i C' n inc long
+    loops descent dual t ht both.choose both.choose_spec.some
+
 /-- Arbitrarily short cuts of a straight ray admit probes compatible
 with the marked collapse on its original smooth endpoint. -/
 theorem sweeps [TracePurity] [Smooth Y.π] [IsProjective Y.π] [GeometricallyConnected Y.π]
@@ -134,29 +195,12 @@ theorem sweeps [TracePurity] [Smooth Y.π] [IsProjective Y.π] [GeometricallyCon
     (dual : ∀ i l, loopValue (loops.based i) (descent.d l) = if l = i then 1 else 0) :
     ∀ᶠ t in 𝓝[>] (0 : I), ∀ ht : 0 < t,
       Nonempty (RadialSweep a b (cut d t ht) t d long.f) := by
-  have tend : Tendsto (fun t : I => (t : ℂ) * w) (𝓝[>] 0) (𝓝 0) := by
-    simpa [ContinuousWithinAt] using (show Continuous (fun t : I => (t : ℂ) * w) by
-      fun_prop).continuousWithinAt (s := Set.Ioi (0 : I)) (x := 0)
-  refine (tend.eventually (P.short_pinch_probe hV hj base)).mono ?_
-  intro t short ht
-  let z : PosTime := ⟨t * 1, mul_pos ht (zero_lt_one : (0 : I) < 1)⟩
-  have he : z.val = t := mul_one _
-  have geom := projective_curve_data Y hd (D.seat (D.loc (d.lift z.val)))
-  have regular := geom.2.2.2.1
-  have : IsProper Y.π := IsProjective.isProper _
-  let := Y.π.compactSpace_an (D.seat (D.loc (d.lift z.val)))
-  have endpt : (T.point (y z)).val = (p, g, (t : ℂ) * w) := by
-    change (y z).val.1 = _
-    rw [hw, he]
-  have both :=
-    short regular reg (i := i z) (i₀ := i₀) (a := o) (b := T.point (y z))
-      ho endpt D₀ (C' z) m₀ (fun e => (n z e).cylinder)
-      (fun e => (n z e).negative) M (raySegment (cut d t ht))
-      (b.an (raySegment_end (cut d t ht))) (a.an (raySegment_start (cut d t ht))) k
-      (fun l q hq => proj (t * l) q (by
-        rw [hq]
-        simp [rayParameter, mul_assoc, mul_left_comm])) (h₁ t ht) h₀
-  exact sweep_after_probe hd a b d P base T y hy D₀ m₀ i C' n inc long
-    loops descent dual t ht both.choose both.choose_spec.some
+  refine segment_sweeps hd a b d P hV hj base T y hy w hw reg ho D₀ m₀ i C' n inc ?_
+    long loops descent dual
+  intro t ht
+  refine ⟨⟨fun q => k q.val.1, k.continuous.comp continuous_subtype_val.fst⟩,
+    fun q => proj (t * q.val.2) q.val.1 ?_, fun z _ => h₁ t ht z, fun z _ => h₀ z⟩
+  rw [q.property]
+  simp [rayParameter, mul_assoc, mul_left_comm]
 
 end SectionConjecture.LogBound.PlaneAnchor.Node.Chart.Cuts.Product
