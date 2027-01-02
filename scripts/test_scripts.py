@@ -5322,9 +5322,12 @@ class ObserveCompilation(unittest.TestCase):
         for code, log, expected in [(0, end, "passed"), (0, [], "inconclusive"), (0, review, "inconclusive"),
                                     (10, review, "review option pp.all at line 9"), (10, end, "inconclusive"),
                                     (1, end, "inconclusive"), (11, [], "parse error"), (12, [], "elaboration error"),
-                                    (13, [], "import error"), (124, end, "timeout"), (137, end, "inconclusive")]:
+                                    (13, [], "import error"), (124, end, "timeout"), (137, end, "timeout or kill")]:
             self.assertEqual(observer.outcome(code, log, True), expected)
         self.assertEqual(observer.outcome(1, end, False), "error")
+        for observed in (True, False):
+            for code in (137, -9):
+                self.assertEqual(observer.outcome(code, end, observed), "timeout or kill")
 
     def test_measure(self):
         observer = load("observe-compilation")
@@ -5333,12 +5336,16 @@ class ObserveCompilation(unittest.TestCase):
 
         def run(args, stdout, stderr):
             self.assertEqual(stderr, subprocess.STDOUT)
-            pathlib.Path(args[args.index("-o") + 1]).write_text("12.34 5678\n")
+            self.assertEqual(args[args.index("-f") + 1], "%e %M %U %S %F")
+            pathlib.Path(args[args.index("-o") + 1]).write_text("12.34 5678 11.7 0.5 15\n")
             cmd = args[args.index("timeout"):]
             self.assertIn("-DElab.async=false", cmd)
             if "--run" in cmd:
                 self.assertEqual(cmd[:5], ["timeout", "-k", "10", "6000", "lean"])
-                self.assertEqual(cmd[-3:], ["--run", "scripts/ObserveCompilation.lean", path])
+                self.assertEqual(cmd[-4:], ["--run", "scripts/ObserveCompilation.lean", "--survey", path])
+                stdout.write(b"ObserveCompilation review syntax test at line 3\n")
+                stdout.write(b"ObserveCompilation review syntax more at line 5\n")
+                stdout.write(b"ObserveCompilation imports 200 ms\n")
                 stdout.write(b"ObserveCompilation complete\nX.lean:5:2: error: example\n")
                 return subprocess.CompletedProcess(args, 12)
             self.assertEqual(cmd[:5], ["timeout", "-k", "10", "1800", "lean"])
@@ -5352,7 +5359,30 @@ class ObserveCompilation(unittest.TestCase):
             self.assertEqual(observer.measure(path, True, 0), "out of time")
             self.assertEqual(invoke.call_count, 2)
         self.assertIn("12.34s 5678 KiB", output.getvalue())
+        self.assertIn("  ObserveCompilation imports 200 ms", output.getvalue())
+        self.assertIn("CPU 11.7s user 0.5s system, 15 major page faults", output.getvalue())
         self.assertIn("X.lean:5:2", output.getvalue())
+        self.assertIn("  ObserveCompilation review syntax test at line 3", output.getvalue())
+        self.assertIn("  ObserveCompilation review syntax more at line 5", output.getvalue())
+
+    def test_incomplete_time(self):
+        observer = load("observe-compilation")
+        for code, stats, expected in [(137, "0.00 4096 0.00 0.00 0", "timeout or kill"),
+                                      (-9, "", "timeout or kill"), (0, None, "inconclusive"),
+                                      (0, "", "inconclusive"), (0, "0.01 2", "inconclusive"),
+                                      (11, "", "parse error")]:
+            def run(args, stdout, stderr):
+                if stats is not None:
+                    pathlib.Path(args[args.index("-o") + 1]).write_text(stats)
+                stdout.write(b"ObserveCompilation complete\n")
+                return subprocess.CompletedProcess(args, code)
+
+            output = io.StringIO()
+            with self.subTest(code=code, stats=stats), contextlib.redirect_stdout(output), \
+                    mock.patch.object(subprocess, "run", side_effect=run):
+                self.assertEqual(observer.measure("A.lean", True, observer.time.monotonic() + 60), expected)
+                self.assertIn("resource figures unavailable", output.getvalue())
+                self.assertNotIn(" KiB", output.getvalue())
 
     def test_paired(self):
         observer = load("observe-compilation")
@@ -5393,7 +5423,9 @@ class ObserveCompilation(unittest.TestCase):
 
         output = io.StringIO()
         names = [".".join(p.with_suffix("").parts) for p in files]
-        with mock.patch.object(subprocess, "check_output", return_value="current\n"), \
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, GITHUB_STEP_SUMMARY=os.path.join(tmp, "summary")), \
+                mock.patch.object(subprocess, "check_output", return_value="current\n"), \
                 mock.patch.object(pathlib.Path, "read_text", read), contextlib.redirect_stdout(output), \
                 mock.patch.object(project_modules, "all_modules", return_value=names), \
                 mock.patch.object(observer, "measure", return_value="passed") as measure:
@@ -5402,6 +5434,15 @@ class ObserveCompilation(unittest.TestCase):
             self.assertEqual(output.getvalue().count("Summary {'passed': 25}"), 2)
             self.assertCountEqual([call.args[:2] for call in measure.call_args_list],
                                   [(f, observed) for f in files for observed in (True, False)])
+            measure.side_effect = ["passed", "review syntax x at line 3"] + ["passed"] * 48
+            observer.main(0)
+            with open(os.environ["GITHUB_STEP_SUMMARY"]) as summary:
+                self.assertIn("Review requested for 1 of 25 files (4.0%)", summary.read())
+            for phase in ("parse", "elaboration", "import"):
+                measure.side_effect = lambda path, observed, deadline: phase + " error" if observed else "passed"
+                with self.assertRaisesRegex(SystemExit, f"Observed {phase} failed"):
+                    observer.main(0)
+            measure.side_effect = None
             measure.return_value = "timeout"
             with self.assertRaisesRegex(SystemExit, "Incomplete sample"):
                 observer.main(1)
