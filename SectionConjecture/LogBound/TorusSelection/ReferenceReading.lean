@@ -54,7 +54,8 @@ theorem reference_tuple_ext {w : AtSpread.W a →+* ℂ}
 section
 
 variable (origin : Sol C.P.zeroPoint (C.P.Cover B.ring))
-    (vertex : ∀ v, Sol ((markAtFibre a F levels origin).comp ((spread).centre v))
+    (vertex : ∀ v, Sol ((markAtFibre a F levels origin).comp
+      ((AtSpread.jointSpread a F levels e₀ he₀).centre v))
       (AtOrder.room a F levels e₀ he₀ v).E)
     (embedding : k →+* qbar) (σ₀ : qbar →+* ℂ) (hσ : σ₀.comp embedding = σ)
 
