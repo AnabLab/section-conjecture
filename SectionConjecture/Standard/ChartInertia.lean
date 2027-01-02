@@ -1,6 +1,8 @@
 import SectionConjecture.Standard.SturdyModel
 import SectionConjecture.Standard.BranchPurity
 import SectionConjecture.Standard.NormalModelReducedFibre
+import SectionConjecture.Standard.NodeEtaleChart
+import SectionConjecture.Standard.SmoothPointRegular
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Ideal.HasGoingUp
@@ -22,9 +24,10 @@ import TemperedFundamentalGroups.SemistableReduction.Node
 
 For the local argument in #3707, step 1 (Pop–Stix, Corollary 10), we pass from the centre of
 a valuation on a sturdy model to a regular local ring inside a finite extension of the function
-field. At regular points we use the local ring itself. At singular points the only remaining
-input is `exists_etale_node_chart_of_singular`. We construct a finite regular cover using the power
-map of the node, lift the given valuation, and prove the dimension bound upstairs.
+field. At regular points we use the local ring itself. At singular points the input is
+`exists_etale_node_chart_of_singular`, an étale chart at a node, from the local structure of
+nodal families (`exists_etale_node_chart_of_node`). We construct a finite regular cover using
+the power map of the node, lift the given valuation, and prove the dimension bound upstairs.
 The height-one centres are classified by restriction to the coefficient field and the
 special fibre.
 -/
@@ -772,7 +775,28 @@ theorem exists_etale_node_chart_of_singular [CharZero K] (h : X.model.Chart X.η
         (q : Ideal A) (_ : q.IsPrime), q.under S = p ∧
           Node.u b ∈ q.under (Node D b) ∧
           Node.v b ∈ q.under (Node D b) := by
-  sorry
+  have := X.dvr
+  have := h.finiteType
+  have := h.isOpenImmersion
+  have : Module.Flat O S := by
+    have hf : Flat (Spec.map (CommRingCat.ofHom (algebraMap O S))) := h.comp_hom ▸ inferInstance
+    exact RingHom.flat_algebraMap_iff.1 ((HasRingHomProperty.Spec_iff (P := @Flat)).1 hf)
+  -- a rational point of the geometric special fibre over `p`
+  let κ := AlgebraicClosure (ResidueField O)
+  let : Algebra O κ := ((algebraMap (ResidueField O) κ).comp (residue O)).toAlgebra
+  have hκ : RingHom.ker (algebraMap O κ) = maximalIdeal O := by
+    rw [← ker_residue]
+    ext x
+    exact map_eq_zero (algebraMap (ResidueField O) κ)
+  obtain ⟨𝔫, h𝔫, hrat, hover⟩ :=
+    NodeMiddle.exists_isMaximal_over hκ p (Ideal.map_le_iff_le_comap.mpr hp.ge)
+  obtain ⟨x, hx, ⟨e⟩⟩ :=
+    NodeCompletion.exists_stalk_ringEquiv (κ := κ) X.model.sch.hom ι h.comp_hom 𝔫 hrat
+  -- semistability: a smooth point would be regular, so the point is a node
+  rcases X.semistable κ (algebraMap O κ) hκ x hx with hsm | hnd
+  · exact absurd (isRegularLocalRing_of_smooth_point hκ p 𝔫 hover
+      ⟨_, _, inferInstance, ⟨e⟩, hsm⟩) hs
+  · exact exists_etale_node_chart_of_node hκ p 𝔫 hrat hover ⟨_, _, inferInstance, ⟨e⟩, hnd⟩
 
 /-- At a regular point use the local ring itself. At a
 singular point lift the centre to the finite cover of an étale neighbourhood.
