@@ -1,14 +1,16 @@
 import SectionConjecture.LogBound.MarkedCentres.OrderedSeedTrace
 
 /-!
-# The ordered trace comparison for rows with a given count and given slots
+# The ordered trace comparison for rows with a given count, slots and common points
 
 Trperiod 982–1013 and trmean 190–268. `ordered_seed_trace` is stated for rows and gates
 indexed by `AtOrder.sheetCount R frames levels pitch hpitch w₀`, and for the slots
 `Sum.inr (ix (e₀ j))` of the chart increments. The belts issued at a packet are indexed by the
 number of rows of the plan, and the recorded inputs name the slots by the index of the chart.
-Both agree with the former by an equation, not by definition. Here the count and the slots are
-variables, with those equations as hypotheses.
+The common points are recorded through the enumeration of the packet, not through the order.
+Each agrees with the form in `ordered_seed_trace` by an equation that is not seen by unfolding
+in reasonable time. Here the count, the slots and the common points are variables, with those
+equations as hypotheses.
 
 Part of #2920 (`HReading.trace_at_packet`).
 -/
@@ -134,17 +136,19 @@ public theorem, which for this statement took about ten minutes; definitions are
 include hT hi base₀ in
 set_option linter.defProp false in
 set_option maxHeartbeats 400000 in
-/-- **The ordered trace comparison with the number of rows and the slots as variables**
-(trperiod 982–1013, trmean 190–268). This is `ordered_seed_trace` with two of its indices
-replaced by variables and equations:
+/-- **The ordered trace comparison with the number of rows, the slots and the common points as
+variables** (trperiod 982–1013, trmean 190–268). This is `ordered_seed_trace` with three of its
+terms replaced by variables and equations:
 * the rows and gates are indexed by any `count` with
   `count = AtOrder.sheetCount R frames levels pitch hpitch w₀`;
-* the slots of the chart increments are any `δ` with `δ j = Sum.inr (ix (e₀ j))`.
+* the slots of the chart increments are any `δ` with `δ j = Sum.inr (ix (e₀ j))`;
+* the common points are any `comm` with `comm a j = twist ∘ ptB a ((rB a).base j)`.
 
 At a packet the rows of the issued belts are indexed by the number that the plan issued, and
-the recorded inputs name the slots by the index of the chart; the receipt and the site give
-the two equations. With `count` and `δ` variables the two sides meet by substitution, and no
-statement about the rows has to be carried along an equation. -/
+the recorded inputs name the slots by the index of the chart and the common points by the
+enumeration of the packet; the receipt and the site give the equations. With `count`, `δ` and
+`comm` variables the two sides meet by substitution, and no statement about the rows has to be
+carried along an equation. -/
 def ordered_seed_trace_at [Algebra.IsAlgebraic ℚ k]
     {P₀ : ∀ t, ℝ → ((R.line t).M.D.R →+* ℂ) → Prop} (hP : ∀ t, Growth (P₀ t))
     (hH : 1 ≤ H₀) (hL : 0 ≤ L₀) {K₀ : ℝ} (hK : H₀ * (1 + L₀) < K₀)
@@ -261,8 +265,8 @@ def ordered_seed_trace_at [Algebra.IsAlgebraic ℚ k]
       (Pullback.fibre patch.plus.toRingHom patch.atOrigin hz₀).symm ((rA a).base j)
     let lead := fun a j => Pullback.origin patch.plus.toRingHom patch.atOrigin (χ a) (origin a j)
     -- These are the reference points before any choice of an event pairing.
-    let comm := fun a j =>
-      twist.toRingEquiv.toRingHom.comp (ptB a ((rB a).base j))
+    ∀ (comm : ∀ a, Γ a → ringC →+* qbar)
+      (_hcomm : ∀ a j, comm a j = twist.toRingEquiv.toRingHom.comp (ptB a ((rB a).base j))),
     let markA := fun a => orderedSheet (D := Towers) (N := N₁) Cᵣ.P.zeroPoint (χ a) (rA a)
     let markB := fun a => orderedSheet (D := Towers) (N := N₁) (bB a) (χ a) (rB a)
     (∀ a (τ : qbar →+* ℂ), accepted (W := U₀) P.point.Z.points P.point.C.sample.s
@@ -322,10 +326,12 @@ def ordered_seed_trace_at [Algebra.IsAlgebraic ℚ k]
     hz₀ k₀ _ _ σ₁ compact D₁ L₃ c₃ odd hdvd frame hcut hL₃ hP₂ hD₀ hB₂ ht₂ hκ hI hn
     hc' ht ht' hcusp hδ htime ha herr twist alg δ hslot hd eB uA uB χ ψB
     ψA same extra depth Γ _ _ bB rA rB labelsA labelsB pair ptB left right base
-    origin lead comm markA markB compactB la lb ℓA ℓB σA σB θA θB haxA haxB hsA hcA hsB hcB
+    origin lead comm hcomm markA markB compactB la lb ℓA ℓB σA σB θA θB haxA haxB hsA hcA hsB hcB
     hℓA hℓB dArc dWire issuedA issuedB
   subst hcount
   obtain rfl : δ = fun j => Sum.inr (ix (e₀ j)) := funext hslot
+  obtain rfl : comm = fun a j => twist.toRingEquiv.toRingHom.comp (ptB a ((rB a).base j)) :=
+    funext fun a => funext fun j => hcomm a j
   exact enough plan y hy j₁ v sources norm size ready M d hm hm' fit F q hc₂ K₂ hz D₀ hw
     hε dir gates price roof rate hrate arc common roleA roleB ix anchor hs he horder ink K'
     hk'' hU hL' hK₁ both hC₃ hc hm₀ hm₁ family hr own first second reads hopen U₂ weight P₁ y₂

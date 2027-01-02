@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.TorusSelection.BeltOffers
+import SectionConjecture.LogBound.MarkedCentres.OrderedSeedTraceAt
 import SectionConjecture.LogBound.TorusLevels.HDayCover
 import SectionConjecture.LogBound.TorusCharts.CentreDegree
 import SectionConjecture.LogBound.TorusSelection.SiteFrames
@@ -11,25 +12,41 @@ Trperiod 982–1013, trmark 437–483, trmean 190–268 and 316–323. Work in p
 `MarkedCentres.ordered_seed_trace`. When it is finished it moves into `BeltOffers.lean`,
 before `trace_at_packet`.
 
-What `trace_at` does so far, in the order of the choices:
+`trace_at` applies `MarkedCentres.ordered_seed_trace_at` completely: every argument that is
+data is given, and the statement follows from the proof obligations marked `sorry`. In the
+order of the choices:
 
 * before the length: the discs of the model at `L₀ = ins.c₀ * κ ^ σ` (`ModelCert.seed_discs`),
-  the two strict inequalities of `InDiscs` at the admitted mode (`ProgramMode.admitted`), which
-  give `hK` and `L₀ ≤ κ`, the site data `S.b`, `patch`, `right`, `pe`, the prime `p`, the order
-  `site.ord`, and the program, jets and length of `d`; this gives the tail in the length `n`;
-* at a day: the fields of the belts, with the program of `Controlled` identified with that of
-  `d`; `HDay.ofBelts_cover` for the conclusion, with the depth `ins.C` of `Controlled`.
+  the two strict inequalities of `InDiscs` at the admitted mode (`ProgramMode.admitted`), the
+  compact of `compact_accepted` with the frame estimates at `site.ord`
+  (`SeedSite.frame_estimates`), the site data `S.b`, `patch`, `right`, `pe`, the prime `p`, and
+  the program, jets and length of `d`; this gives the tail in the length `n`;
+* at a day: the fields of the belts, with the program, the page height (`rc.height`) and the
+  amplitude of `Controlled` substituted; `HDay.ofBelts_cover` for the conclusion, with the depth
+  `ins.C`; then the tail in stages `e1` to `e12`.
 
-What is open, each marked in the proof:
+Three things about the form, all for the time it takes to compare these terms:
 
-1. the constants `N₂`, `P₂`, `B₂`, `t₂`, fixed before the packet, and the cutoffs in the scale
-   (`ModelCert.reads`, `SeedLines.pair_local_shots`, `CommonAxes.observation_disk`); these make
-   the stage `i` late, so the result will take them as a hypothesis on `i`;
-2. the application of the tail at the day: the orders, lifts and points of the receipt, the two
-   row equations from `rc.rows`, the frame estimates (`SeedSite.frame_estimates`, at
-   `site.ord`) and the compact of `compact_accepted`. Three places need a transport:
-   `bs.m₀ = j₀ + 3` (`rc.height`), the number of rows (`rc.order.size`), and the slots
-   `Sum.inl (S.b.index j)` of the recorded inputs against `ix (pe j)` in the comparison.
+* the orders `marksLeft`, `marksRight` and the points `originalRight` are passed without a
+  `fun l =>`, and the base maps and the index types are left to unification: a lambda that is
+  passed explicitly stays applied in the later types, and comparing such a term with a field of
+  the packet points does not return;
+* the common points are passed in the recorded form `packetRight l o`, which
+  `ordered_seed_trace_at` allows, and the common lifts are written on exactly these points;
+* the number of rows is `rc.order.size`, again through `ordered_seed_trace_at`.
+
+What is open:
+
+1. the constants `N₂`, `P₂`, `B₂`, `t₂` (fixed before the packet: `N₂` the number of chart
+   variables, `P₂` the growth of the chart plus the rule, `B₂` below `1`, the regime, `ins.C`
+   and the rule charge, `t₂` below `1 - δ` and the lower edge of the band) and the cutoffs in
+   the scale (`ModelCert.reads`, `SeedLines.pair_local_shots`, `CommonAxes.observation_disk`);
+2. the obligations at the packet, each a `by sorry` in the stage where it is used: the region
+   and depth clauses of `Controlled` and `Prepared`, the port identities (`lead_coordinates`,
+   `inside_coordinates`), the point identities (`CommonPointsAt`), the compact
+   (`compact_accepted` with `small`), and the two row equations from `rc.rows`;
+3. the proof uses between 200,000 and 400,000 heartbeats as it stands, so the obligations have
+   to go into lemmas of their own.
 -/
 
 set_option autoImplicit false
@@ -131,7 +148,10 @@ attribute [local instance] Requirements.fin
 
 set_option maxHeartbeats 400000 in
 /-- **The trace at one stage** (trmean 190–268), work in progress: see the head of the file. -/
-theorem trace_at (j i : ℕ) : TraceAt m₀ ins ξc refs lifts j i := by
+theorem trace_at [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
+    (hR : ∀ j, ins.R j = ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).region q j)
+    (j i : ℕ) :
+    TraceAt m₀ ins ξc refs lifts j i := by
   intro w₀ G₁ b packet prepared hi stage accurate P Ce pts spread T j₀ ν alt d
   obtain ⟨len, jets, J, α, η', prog⟩ := d
   have N₂ : ℕ := sorry
@@ -164,7 +184,17 @@ theorem trace_at (j i : ℕ) : TraceAt m₀ ins ξc refs lifts j i := by
       nlinarith [hH, hL]
     exact (one.trans below.1.le).trans pow
   have hC : 0 ≤ v.regime.C := v.regime.depth.le
-  have trace := MarkedCentres.ordered_seed_trace (q.w j).w Ce Ls F.frames (fun _ => ins.top i)
+  let : Algebra f.π.F m₀.site.patch.A :=
+    ((algebraMap k m₀.site.patch.A).comp f.π.incl).toAlgebra
+  have cpt := compact_accepted (l := l) (f := f) m₀.site.patch.left m₀.site.patch.right
+    m₀.site.patch.plus.toRingHom (r.P.Cover Bᵣ.ring) m₀.site.patch.atOrigin m₀.site.patch.pointL
+    m₀.site.patch.pointR m₀.site.imm
+  have hKc := cpt.choose_spec.1
+  have frameE := m₀.site.frame_estimates (SeedFrames.bottomProduct F.frames 1).pos hKc
+    (freeze (X := m₀.site.S.b.J) (I := m₀.site.S.b.J))
+  obtain ⟨D₁, L₃, hD₁, hL₃, frame⟩ := frameE
+  have := m₀.site.Q.ground.finite
+  have trace := MarkedCentres.ordered_seed_trace_at (q.w j).w Ce Ls F.frames (fun _ => ins.top i)
     ((Ls.family F.frames).orderUpTo (ins.top i))
     (Ls.dvd_orderUpTo F.frames (fun _ => ins.top i) (top := ins.top i) (fun _ => le_rfl))
     m₀.site.Dp ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).cuts
@@ -178,6 +208,9 @@ theorem trace_at (j i : ℕ) : TraceAt m₀ ins ξc refs lifts j i := by
     r₁, fit, F₀, q₂, hc₂, K₂, hz, D₀, hw, axes, design, lead, inside, arc, common⟩ := bs
   obtain ⟨hprog, hsrc, hready, hη, hord, hSm, hdelta, herror, hSs, hfam, m, rate, hletters, hroom, hrate, hrow⟩ := ctl
   cases hprog
+  have height := rc.height.down
+  subst height
+  subst hη
   have hC : 0 < axes.dep.delta.val := hdelta ▸ ins.hC
   have day := HDay.ofBelts_cover (Y := e.g.roof) b hi P T (z.δ / 100) n j₀ ν alt axes
     design lead inside arc common (div_pos z.hδ (by norm_num)) (ins.R j)
@@ -196,7 +229,62 @@ theorem trace_at (j i : ℕ) : TraceAt m₀ ins ξc refs lifts j i := by
   apply transport _ hdelta hC
   apply day
   intro q₁ A₁ dir gates first second price
-  sorry
+  obtain ⟨family, hmesh, hown⟩ := hfam
+  choose σA σB θA θB brA brB emA emB readA readB using rc.rows.down
+  have hy : (b.plan.modes P hi).orders.start ≤ n := (PriceRows.ProgramModes.ready hn).1
+  have hε := Placements.fixedMargin_pos (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num))
+    (P.two (q.w j).w) j₀
+  have e1 := enough (b.plan.modes P hi) alt.1 hy j₀ vb rc.sources
+    (refs.reference j i rc.late.down rc.ready.down).fixedInstruction.rule.shift hsrc hready
+    (w₀ := w₀) rc.order.size M d₀ hm hm' fit F₀ q₂ hc₂ K₂ hz D₀ hw (env := b.plan.env) (q₁ := q₁)
+    (M₁ := b.plan.cutoff) (A₁ := A₁)
+    (ε := Placements.fixedMargin (a.r.round.k i) (z.δ / 100) j₀)
+  have e2 := e1 hε dir gates price e.g.roof rate hrate lead inside
+    (Δ := Division.Slots e.Y e.Y f.π.a) (layout := axes.layout) (wind := axes.wind)
+    (shift := axes.shift) (ord := axes.ord) (dep := axes.dep) (σ₀ := alt.1.exponent)
+  have e3 := e2 (fun ℓ => (arc ℓ).view) (fun ℓ => (common ℓ).view)
+  have e4 := e3 ⟨fun t => Sum.inl (m₀.site.S.b.index (m₀.site.pe.symm t)), fun _ _ h =>
+    m₀.site.pe.symm.injective (m₀.site.S.b.injective (Sum.inl_injective h))⟩ anchor below.1 hSm
+    hord hSs
+  have hU : (q.w j).U ⊆ TraceRows.good (Cut.divisors m₀.site.Dp.q
+      ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).cuts
+      (x.positive.trans_le f.dimension)).M := (m₀.holds.2.2 j).2
+  have e5 := e4 m₀.site.Q.ground.F m₀.contains_seeds hU (by sorry) (by sorry) (by sorry)
+    (C₃ := axes.dep.delta.val) (c₀ := ins.c₀)
+  have e6 := e5 hC ins.hc (m₀ := m) (by rw [design]; exact hletters) hroom family hmesh hown
+    first second
+  have e8 := e6 (by sorry) m₀.site.imm m₀.site.Q.rule (RationalRows.weight Complexity.lie)
+    m₀.site.A.expansion.chart (m₀.site.Y.targets (a.r.level i)) ⊤
+    (fun _ => IntermediateField.mem_top) (designated (ρ := e.Y) (f := f) m₀.site.S.b)
+    ⌊(a.r.round.k i : ℝ) ^ 2⌋₊ (fun j => .inl (.inl (m₀.site.S.b.index j)))
+    (by sorry) (by sorry) (by sorry) (OverSpread.pair_zero (C := r) m₀.site.patch)
+    (compact := cpt.choose) (D₁ := D₁) (L₃ := L₃) (c₃ := m₀.site.ord)
+    (odd := (SeedFrames.bottomProduct F.frames 1).val)
+  have e9 := e8 (by sorry) frame le_rfl hL₃ (by sorry) hD₁ (by sorry) (by sorry) (by sorry)
+    (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry)
+    (by sorry) (by sorry) pts.1
+  have e10 := e9 (fun j => Sum.inr (Sum.inl (m₀.site.S.b.index j))) (by sorry)
+    (fun _ => wire_free _)
+  have e11 := e10 (fun ℓ => (arc ℓ).leadPort) (by sorry) (by sorry) (by sorry) _
+    (marksLeft (pl := b) (hi := hi) (rq := ν) (alt := alt) m₀ ins ξc Ce pts)
+    (marksRight (pl := b) (hi := hi) (rq := ν) (alt := alt) m₀ ins ξc Ce pts)
+    rc.order.arc rc.order.common
+    (fun l => (packetLeft m₀ Ce pts l).symm.trans (packetRight m₀ Ce pts l))
+    (originalRight m₀ Ce pts) (by sorry) (by sorry) (by sorry)
+    (fun l o => pts.1.toRingEquiv.toRingHom.comp
+      (originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o))) (by sorry)
+  have e12 := e11 (by sorry)
+    (fun l o => arcLift (C := r) (u := fun y : e.Y => y.val) (ν := m₀.site.S.b)
+      (B := m₀.site.patch) (right := m₀.site.right.r ∘ m₀.site.right.coord)
+      m₀.site.right.etale (Ce l).ext.toQ (packetLeft m₀ Ce pts l o))
+    (fun l o => commonLift (C := r) (u := fun y : e.Y => y.val) (ν := m₀.site.S.b)
+      (B := m₀.site.patch) (right := m₀.site.right.r ∘ m₀.site.right.coord)
+      m₀.site.right.etale (pts.1.toRingEquiv.toRingHom.comp
+        (originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o))))
+    brA brB σA σB θA θB (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry)
+    emA emB
+  rw [hR j]
+  exact e12 (by sorry) (by sorry)
 
 end HReading
 end Coverage
