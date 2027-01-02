@@ -113,11 +113,11 @@ def scopes_at(lines):
 
 
 def tokens(ty):
-    """Identifiers in `ty`, with `p.Prime` also giving `p`."""
+    """Keep each identifier and its root, so `r.P.d` also gives `r`."""
     out = set()
     for t in IDENT.findall(ty):
         out.add(t)
-        out.update(t.split('.'))
+        out.add(t.partition('.')[0])
     return out
 
 
