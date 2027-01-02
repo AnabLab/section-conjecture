@@ -88,7 +88,7 @@ theorem gate_lists :
                   shape width R₀ t₀ hδ := by
   letI := OAI.AlgebraicGeometry.ZilberPink.Tangent.Edge.current
   obtain ⟨e⟩ := setup l
-  exact Coverage.target_of_calibrated_rules e fun O integral a₀ one {ε} hε {a} {n} w original =>
+  exact Coverage.target_of_calibrated_rules e fun O integral a₀ one _ hε _ _ w original =>
     Coverage.calibrated_rules O integral a₀ one hε w original
 
 end
