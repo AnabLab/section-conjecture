@@ -35,18 +35,28 @@ Three things about the form, all for the time it takes to compare these terms:
   `ordered_seed_trace_at` allows, and the common lifts are written on exactly these points;
 * the number of rows is `rc.order.size`, again through `ordered_seed_trace_at`.
 
-What is open:
+What is open, each a `by sorry` in the stage where it is used:
 
-1. the constants `N₂`, `P₂`, `B₂`, `t₂` (fixed before the packet: `N₂` the number of chart
-   variables, `P₂` the growth of the chart plus the rule, `B₂` below `1`, the regime, `ins.C`
-   and the rule charge, `t₂` below `1 - δ` and the lower edge of the band) and the cutoffs in
-   the scale (`ModelCert.reads`, `SeedLines.pair_local_shots`, `CommonAxes.observation_disk`);
-2. the obligations at the packet, each a `by sorry` in the stage where it is used: the region
-   and depth clauses of `Controlled` and `Prepared`, the port identities (`lead_coordinates`,
-   `inside_coordinates`), the point identities (`CommonPointsAt`), the compact
-   (`compact_accepted` with `small`), and the two row equations from `rc.rows`;
-3. the proof uses between 200,000 and 400,000 heartbeats as it stands, so the obligations have
-   to go into lemmas of their own.
+1. the two thresholds of `CommonAxes.observation_disk` (stage `e5`) and the cutoff of
+   `SeedLines.pair_local_shots` (stage `e9`). They make the stage `i` late and belong in the
+   statement as hypotheses, like `reads`. The cutoff of the shots mentions the frame estimates,
+   so the compact and the constants of `SeedSite.frame_estimates` have to be named outside the
+   proof;
+2. the branch depths `hsA`, `hcA`, `hsB`, `hcB` (stage `e12`) and the two row equations (the
+   last line), all from `rc.rows`: at a label take
+   `readA a ((rc.order.arc a).symm ⟨0, (marksLeft …).marks.pos⟩)` for the depths and
+   `readA a i` for the row. With these filled in as
+   `have r := readA a i; obtain ⟨_, paid, _, _, eq⟩ := r; exact ⟨paid, eq⟩` the proof passes
+   the limit of 400,000 heartbeats: it uses about 250,000 without them. So they need a lemma of
+   their own, stated for `bs` and `rc` without taking the belts apart. If the comparison of the
+   recorded row (`sheetLeft`, `liftLeft`, `packetArcInputs`) with the row of the trace
+   comparison (`orderedSheet`, `la`, `Axes.arc … |>.transport`) does not return there either,
+   the tickets and the inputs become variables of `ordered_seed_trace_at` with equations, as
+   the common points already are.
+
+Heartbeats at the steps, in thousands (of 400): 24 before the first application, 27 for taking
+the belts and `Controlled` apart, 45 for the three substitutions, 15 for `choose` on the rows,
+90 for the stages `e1` to `e12`, 17 for `rw [hR j]`.
 -/
 
 set_option autoImplicit false
