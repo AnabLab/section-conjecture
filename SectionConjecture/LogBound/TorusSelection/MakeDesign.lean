@@ -4,6 +4,7 @@ import SectionConjecture.LogBound.TorusSelection.PreparedCosts
 import SectionConjecture.LogBound.TorusLevels.IssuedReceiver
 import SectionConjecture.LogBound.TorusSelection.ModelSite
 import SectionConjecture.LogBound.TorusSelection.PriceCert
+import SectionConjecture.LogBound.TorusSelection.BudgetRoom
 
 /-!
 # The registered design from the local seed site
@@ -291,6 +292,9 @@ variable (s : SeedSite r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val 
   (OrdOk : ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i
     (hi : b.plan.threshold ≤ i) (P : Packet a.r q.E q.D z.B
       (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q)
+      (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (_ : SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
+        (fun _ => le_rfl) (SeedFrames.bottomProduct F.frames 1).val)
     (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d)
     (o : c.Ordinary), c.Origin o → Prop)
   (HOk : ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i
@@ -334,26 +338,30 @@ structure SeedChoices where
       q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
       PacketChoices F (w j) (books j) (G₁ j) (b j) hi P (pick j (b j).plan i hi P)
         (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
-        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀ (OrdOk j (b j) i hi P)
+        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀
+        (OrdOk j (b j) i hi P Ce (points j i hi P Ce))
         (HOk j (b j) i hi P Ce (points j i hi P Ce))
 
 set_option linter.unusedSectionVars false in
 /-- **The ordinary banks** (input of `SeedSite.choices`). For every plan prepared on the
 books, at every admitted stage of it at which the site's conclusion and `Extra` hold, every
-packet and family of centres: past some delay, the common choices issued on the seed spread
-have ordinary banks with an origin satisfying `OrdOk`. -/
+packet, family of centres `Ce` and receipt points `pts`: past some delay, the common choices
+issued on the seed spread have ordinary banks with an origin satisfying `OrdOk` at `Ce` and
+`pts`. -/
 def OrdinaryBanks : Prop :=
   ∀ j w₀ G₁ (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime),
     w₀.OnPacket (books j) G₁ b → Pre j w₀ G₁ b →
     ∀ i (hi : b.plan.threshold ≤ i), s.Ready q j i ∧ Extra j i →
     MarkedLimits.Accurate a.r q.D b.plan.watch i →
     ∀ (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-      q.t i (q.w j).w.q) (_ : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
+      q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+      (pts : SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
+        (fun _ => le_rfl) C₁),
     ∃ delayO : ℕ → ℕ, ∀ delay, delayO ≤ delay → ∀ cost
       (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d),
       SeedIssued F w₀ (books j) G₁ b hi P (pick j b.plan i hi P) (levels j b.plan i hi P)
         (top i) (fun ν y t => (hlev j b.plan i hi P ν y t).2) ξc cost delay c →
-      Nonempty (Σ o : c.Ordinary, Σ' g : c.Origin o, OrdOk j b i hi P c o g)
+      Nonempty (Σ o : c.Ordinary, Σ' g : c.Origin o, OrdOk j b i hi P Ce pts c o g)
 
 set_option linter.unusedSectionVars false in
 /-- **The H banks** (input of `SeedSite.choices`). In the same situation as
@@ -377,6 +385,35 @@ def HBanks : Prop :=
       ∀ o : Σ o : c.Ordinary, c.Origin o,
       ∃ h : c.HBlocks (Division.Slots e.Y e.Y f.π.a) r₀ (TorusLevels.ruleCharge s.Q).value V₀,
         HOk j b i hi P Ce pts c o.1 h ∧ PreparedPlan.DirectCommon.Slices o.1 h e.g.roof
+
+set_option linter.unusedSectionVars false in
+/-- **The seat of the ordinary banks at a packet** (section-manager #558168): the frame pages
+of the price menu, whose formats the quote of the source terms `st` reserved before the sample
+(`OrdinarySeat.res`), with the family of centres `Ce` and the receipt points `pts` of the
+packet. What the producer of the ordinary banks records (`SeedRules.ordOk`) sees the seat;
+later data of the seat go here, so that the signature of `ordOk` stays. -/
+structure OrdinarySeat (st : SourceTerms) {j i : ℕ} (P : Packet a.r q.E q.D z.B
+    (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i (q.w j).w.q) where
+  /-- The frame pages of the price menu. -/
+  pages : FramePages.{0}
+  /-- The source terms of the quote are those of the pages. -/
+  terms : PLift (st = SourceTerms.of_frames z pages 6)
+  /-- The family of centres of the packet. -/
+  Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl
+  /-- The receipt points of the packet. -/
+  pts : SeedPoints Ls s.patch s.right s.Y a.r P Ce s.R₀' s.ε s.δ' F.frames (fun _ => 1)
+    (fun _ => le_rfl) C₁
+
+set_option linter.unusedSectionVars false in
+/-- The reservation of a seat at the quote `rq`: the reservation of the quote, at the formats of
+the pages. It is made before the sample. -/
+def OrdinarySeat.res {st : SourceTerms} (rq : Quoted z st v) {j i : ℕ}
+    {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W q.t i
+      (q.w j).w.q} (x : OrdinarySeat s st P) :
+    (SourceTerms.of_frames z x.pages 6).formats.Reservation (2 * f.π.a) a.d a.r.window.toBand
+      z.hδ (JointPlan.Frame.sourceCap_nonneg (S := u.shape) (width := u.band.width)
+        (t := z.t₀) (ε := a.r.window.lambda₀)) (SourceTerms.of_frames z x.pages 6).L :=
+  x.terms.down ▸ rq.reservation
 
 variable {s books Pre pick top levels hlev ξc lifts r₀ V₀ Extra OrdOk HOk}
 
@@ -450,11 +487,12 @@ private theorem SeedSite.choices (hF : TorusCharts.Contains q.E s.Q.ground.F)
         q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
       Nonempty (PacketChoices F (w' j) (books j) (G₁ j) (b j) hi P (pick j (b j).plan i hi P)
         (levels j (b j).plan i hi P) (top i) (fun ν y t => (hlev j (b j).plan i hi P ν y t).2)
-        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀ (OrdOk j (b j) i hi P)
+        ξc lifts r₀ (TorusLevels.ruleCharge s.Q).value V₀
+        (OrdOk j (b j) i hi P Ce (Classical.choice (hpts j i hi P Ce)))
         (HOk j (b j) i hi P Ce (Classical.choice (hpts j i hi P Ce)))) := by
     intro j i hi hw P Ce
     obtain ⟨dO, hO⟩ := ordinary j (w' j) (G₁ j) (b j) (hb j).1 (hb j).2.1 i hi
-      ((hb j).2.2 i hi) hw P Ce
+      ((hb j).2.2 i hi) hw P Ce (Classical.choice (hpts j i hi P Ce))
     obtain ⟨dH, hH⟩ := hbanks j (w' j) (G₁ j) (b j) (hb j).1 (hb j).2.1 i hi
       ((hb j).2.2 i hi) hw P Ce (Classical.choice (hpts j i hi P Ce))
     obtain ⟨cost, -, hd⟩ := (hb j).1.issued hi P (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring))
@@ -547,16 +585,26 @@ structure SeedRules where
     {v : BudgetAt z}, ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q →
     ∀ {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf},
       PriceInputs q cert → ℕ → ℕ → Prop
-  /-- What the producer of the ordinary banks records of them and their origin. -/
+  /-- The frame pages of the price menu of a model. -/
+  pages : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z},
+    ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q → FramePages.{0}
+  /-- The admitted price inputs have the source terms of the pages of the model. -/
+  terms : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+    (ins : PriceInputs q cert), inputs m ins → st = SourceTerms.of_frames z (pages m) 6
+  /-- What the producer of the ordinary banks records of them and their origin, at the seat of
+  the packet: the pages of the price with the reservation `seat.res cert.quote`, the centres
+  and the receipt points. -/
   ordOk : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
-    {v : BudgetAt z}, ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q →
-    ∀ {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf},
+    {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf},
       PriceInputs q cert →
     ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i (hi : b.plan.threshold ≤ i)
       (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
-        q.t i (q.w j).w.q)
-      (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d)
-      (o : c.Ordinary), c.Origin o → Prop
+        q.t i (q.w j).w.q), OrdinarySeat m.site st P →
+      ∀ (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) lifts i hi P a.d)
+        (o : c.Ordinary), c.Origin o → Prop
   /-- What the producer of the H banks records of them, at the family of centres and the
   receipt points of the packet. -/
   hOk : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
@@ -575,6 +623,23 @@ structure SeedRules where
 
 attribute [local instance] SeedRules.finite
 
+set_option linter.unusedSectionVars false in
+/-- `ordOk` at admitted inputs, at the seat of each packet: the pages of the model with the
+reservation of the quote, the centres and the receipt points. -/
+abbrev SeedRules.seatedOk (R : SeedRules r C Ls F Menus) {a : StageAt e} {u : RegisterAt a}
+    {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
+    (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
+    {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+    (ins : PriceInputs q cert) (hin : R.inputs m ins) :
+    ∀ j (b : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime) i (hi : b.plan.threshold ≤ i)
+      (P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+        q.t i (q.w j).w.q) (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl),
+      SeedPoints Ls m.site.patch m.site.right m.site.Y a.r P Ce m.site.R₀' m.site.ε m.site.δ'
+        F.frames (fun _ => 1) (fun _ => le_rfl) (SeedFrames.bottomProduct F.frames 1).val →
+      ∀ (c : b.DirectCommon (SpreadSheets.Base (r.P.fromSpread Bᵣ.ring)) R.lifts i hi P a.d)
+        (o : c.Ordinary), c.Origin o → Prop :=
+  fun j b i hi P Ce pts => R.ordOk m ins j b i hi P ⟨R.pages m, ⟨R.terms m ins hin⟩, Ce, pts⟩
+
 set_option maxHeartbeats 400000 in
 set_option linter.unusedSectionVars false in
 /-- **The condition `ok` of the seed designs.** A registered design satisfies it if it is
@@ -586,10 +651,10 @@ def seedOk (R : SeedRules r C Ls F Menus) {a : StageAt e} {u : RegisterAt a}
     {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z} (d : RegisteredDesign q v) : Prop :=
   ∃ (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
     (st : SourceTerms) (tf : ScalarFormats) (cert : PriceCert v st tf)
-    (ins : PriceInputs q cert) (_ : R.inputs m ins)
+    (ins : PriceInputs q cert) (hin : R.inputs m ins)
     (D : SeedChoices m.site ins.books ins.Prepared ins.pick ins.top
       (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-      R.ξc R.lifts ins.r₀ R.V₀ (R.extra m ins) (R.ordOk m ins) (R.hOk m ins)),
+      R.ξc R.lifts ins.r₀ R.V₀ (R.extra m ins) (R.seatedOk m ins hin) (R.hOk m ins)),
     D.design = d
 
 /-- **The prices of the seed designs**: admitted price inputs of some price certificate
@@ -623,10 +688,10 @@ def SeedMake (R : SeedRules r C Ls F Menus) : Prop :=
     (ordinary : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
       {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
       {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-      (ins : PriceInputs q cert), R.inputs m ins →
+      (ins : PriceInputs q cert) (hin : R.inputs m ins),
       OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
         (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-        R.ξc R.lifts (R.extra m ins) (R.ordOk m ins))
+        R.ξc R.lifts (R.extra m ins) (R.seatedOk m ins hin))
     (hbanks : ∀ {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
       {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
       {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
@@ -654,7 +719,7 @@ theorem seed_make (R : SeedRules r C Ls F Menus) : SeedMake R := by
   obtain ⟨D⟩ := SeedSite.choices (s := m.site) (books := ins.books) (Pre := ins.Prepared)
     (pick := ins.pick) (top := ins.top) (levels := fun _ _ i _ _ _ _ _ => ins.top i)
     (hlev := fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩) (ξc := R.ξc) (lifts := R.lifts)
-    (r₀ := ins.r₀) (V₀ := R.V₀) (Extra := R.extra m ins) (OrdOk := R.ordOk m ins)
+    (r₀ := ins.r₀) (V₀ := R.V₀) (Extra := R.extra m ins) (OrdOk := R.seatedOk m ins hin)
     (HOk := R.hOk m ins) m.contains_arc (hextra m ins hin) χ₀ u₀ ins.prepared R.hlifts
     (ordinary m ins hin) (hbanks m ins hin) (pair q)
   exact ⟨D.design, m, st, tf, cert, ins, hin, D, rfl⟩
@@ -675,10 +740,10 @@ def SeedMakeAt (R : SeedRules r C Ls F Menus) (a : StageAt e) : Prop :=
     (ordinary : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
       {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
       {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
-      (ins : PriceInputs q cert), R.inputs m ins →
+      (ins : PriceInputs q cert) (hin : R.inputs m ins),
       OrdinaryBanks m.site ins.books ins.Prepared ins.pick ins.top
         (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
-        R.ξc R.lifts (R.extra m ins) (R.ordOk m ins))
+        R.ξc R.lifts (R.extra m ins) (R.seatedOk m ins hin))
     (hbanks : ∀ {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
       {v : BudgetAt z} (m : ModelCert r C Ls F Menus (SeedFrames.bottomProduct F.frames 1).val q)
       {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
@@ -705,7 +770,7 @@ theorem seed_make_at (R : SeedRules r C Ls F Menus) (a : StageAt e) : SeedMakeAt
   obtain ⟨D⟩ := SeedSite.choices (s := m.site) (books := ins.books) (Pre := ins.Prepared)
     (pick := ins.pick) (top := ins.top) (levels := fun _ _ i _ _ _ _ _ => ins.top i)
     (hlev := fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩) (ξc := R.ξc) (lifts := R.lifts)
-    (r₀ := ins.r₀) (V₀ := R.V₀) (Extra := R.extra m ins) (OrdOk := R.ordOk m ins)
+    (r₀ := ins.r₀) (V₀ := R.V₀) (Extra := R.extra m ins) (OrdOk := R.seatedOk m ins hin)
     (HOk := R.hOk m ins) m.contains_arc (hextra m ins hin) χ₀ u₀ ins.prepared R.hlifts
     (ordinary m ins hin) (hbanks m ins hin) (pair q)
   exact ⟨D.design, m, st, tf, cert, ins, hin, D, rfl⟩
