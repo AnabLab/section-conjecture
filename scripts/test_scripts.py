@@ -5354,7 +5354,10 @@ class ObserveCompilation(unittest.TestCase):
 
         with mock.patch.object(observer.time, "monotonic", return_value=0), \
                 mock.patch.object(subprocess, "run", side_effect=run) as invoke, contextlib.redirect_stdout(output):
-            self.assertEqual(observer.measure(path, True, 8000), "elaboration error")
+            record = {}
+            self.assertEqual(observer.measure(path, True, 8000, record), "elaboration error")
+            self.assertEqual(record, dict(wall=12.34, rss=5678, user=11.7, system=0.5, faults=15,
+                                          imports=200, reviews={"syntax test", "syntax more"}))
             self.assertEqual(observer.measure("Short.lean", False, 8000), "passed")
             self.assertEqual(observer.measure(path, True, 0), "out of time")
             self.assertEqual(invoke.call_count, 2)
@@ -5453,9 +5456,171 @@ class ObserveCompilation(unittest.TestCase):
         self.assertIn("on: workflow_dispatch\n", workflow)
         self.assertIn("github.ref == 'refs/heads/main'\n", workflow)
         self.assertIn("slot: [0, 1]", workflow)
-        self.assertIn('lake env python3 scripts/observe-compilation.py "${{ matrix.slot }}"', workflow)
-        self.assertIn("GH_TOKEN: ${{ github.token }}\n        run: python3 scripts/project-cache.py", workflow)
+        self.assertIn("max-parallel: 2", workflow)
+        self.assertIn("--shallow-since=2026-12-27", workflow)
+        self.assertIn('lake env python3 scripts/observe-history.py "${{ matrix.slot }}"', workflow)
+        self.assertNotIn("github.token", workflow)
+        self.assertNotIn("secrets.", workflow)
         self.assertNotIn(": write", workflow)
+
+
+class ObserverHistory(unittest.TestCase):
+    def setUp(self):
+        self.history = load("observe-history")
+        text = (self.history.ROOT / "observer-files.txt").read_text()
+        self.builds, self.groups = self.history.read_list(text.splitlines())
+
+    def test_list(self):
+        self.assertEqual(len(self.builds), 3)
+        self.assertEqual(len(self.groups), 31)
+        self.assertEqual(sum(len(fs) for fs in self.groups.values()), 136)
+        self.assertEqual(sum(len(fs) for (_, n, _), fs in self.groups.items() if n == "sample"), 50)
+        with self.assertRaises(ValueError):
+            self.history.read_list(["build a " + "1"*64 + " 2", "1 m SectionConjecture/../other.lean"])
+
+    def test_main_history(self):
+        h = self.history
+        for build, merge in [("outside", "main"), ("main", "outside")]:
+            with self.subTest(build=build, merge=merge), \
+                    mock.patch.object(h.cache, "git", return_value="main\n") as git, \
+                    self.assertRaisesRegex(ValueError, "first-parent history"):
+                h.verify({build: None}, {(build, "1", merge): []})
+            git.assert_called_once_with("rev-list", "--first-parent", "HEAD")
+
+    def test_merge_inputs(self):
+        h = self.history
+        key = next(k for k in self.groups if k[0] != k[2] and k[1] != "sample")
+        build, number, merge = key
+        paths = {m: fs.copy() for (_, n, m), fs in self.groups.items() if n != "sample"}
+        graph = {p: [] for files in self.groups.values() for p in h.project(files)}
+        graph[next(iter(h.project(paths[merge])))] = ["SectionConjecture.Middle"]
+        graph["SectionConjecture.Middle"] = ["SectionConjecture.Root"]
+        numbers = {m: n for (_, n, m) in self.groups if n != "sample"}
+        delta = set()
+
+        def git(*args):
+            if args[0] == "rev-list":
+                return "\n".join([*self.builds, *paths])
+            self.assertEqual(args[0], "show")
+            return f"Subject (#{numbers[args[-1]]})"
+
+        changed_build = None
+
+        def diff(a, b):
+            if a == changed_build and b == "HEAD":
+                return {"lean-toolchain"}
+            if a.endswith("^1"):
+                return set(paths[b])
+            return delta if a == merge else set()
+
+        with mock.patch.object(h.cache, "git", side_effect=git), \
+                mock.patch.object(h.cache.extra, "project", return_value=graph), \
+                mock.patch.object(h, "changed", side_effect=diff):
+            h.verify(self.builds, self.groups)
+            for changed_build in self.builds:
+                with self.subTest(build=changed_build), self.assertRaisesRegex(ValueError, "Dependency pins"):
+                    h.verify(self.builds, self.groups)
+            changed_build = None
+            delta.add("SectionConjecture/Root.lean")
+            with self.assertRaisesRegex(ValueError, "inputs differ"):
+                h.verify(self.builds, self.groups)
+            delta.clear()
+            delta.add("lake-manifest.json")
+            with self.assertRaisesRegex(ValueError, "inputs differ"):
+                h.verify(self.builds, self.groups)
+            delta.clear()
+            self.groups[key].pop()
+            with self.assertRaisesRegex(ValueError, "Wrong file list"):
+                h.verify(self.builds, self.groups)
+
+    def test_pinned_manifest_and_isolation(self):
+        h = self.history
+        build = next(iter(self.builds))
+        pin = self.builds[build]
+
+        def fetch(sha, parts, archive):
+            self.assertEqual(sha, build)
+            self.assertEqual(list(parts.values()), pin[1])
+            pathlib.Path(archive + ".parts").write_bytes(b"other list")
+            pathlib.Path(archive).touch()
+
+        old = os.getcwd()
+        with mock.patch.object(h.cache, "download", side_effect=fetch), mock.patch.object(subprocess, "run") as tar, \
+                mock.patch.dict(os.environ, LEAN_PATH=".lake/packages/P/lib:.lake/build/lib/lean"):
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                with h.snapshot(build, pin):
+                    self.fail("must not use a different build")
+            tar.assert_not_called()
+            with mock.patch.object(h.cache, "digest", return_value=pin[0]):
+                with h.snapshot(build, pin):
+                    work = pathlib.Path.cwd()
+                    self.assertEqual(os.environ["LEAN_PATH"].split(":"), [str(work / "lib/lean"),
+                                     str(pathlib.Path(old, ".lake/packages/P/lib").resolve())])
+                    self.assertEqual(pathlib.Path("scripts/ObserveCompilation.lean").read_bytes(),
+                                     (h.ROOT / "ObserveCompilation.lean").read_bytes())
+                self.assertFalse(work.exists())
+            self.assertEqual(os.getcwd(), old)
+            self.assertEqual(os.environ["LEAN_PATH"], ".lake/packages/P/lib:.lake/build/lib/lean")
+
+    def test_reporting(self):
+        h = self.history
+
+        def entry(a, b):
+            stats = dict(wall=1, rss=2, user=0.5, system=0, faults=0)
+            return h.classify(a, b), {False: stats, True: stats.copy()}
+        passed = entry("passed", "passed")
+        review = entry("passed", "review option x at line 2")
+        review[1][True]["reviews"] = {"option x", "syntax term"}
+        for phase in ("parse", "import", "elaboration"):
+            self.assertEqual(h.classify("passed", phase + " error"), "observer disagreed")
+            self.assertEqual(h.classify("error", phase + " error"), "not measured")
+        disagreed = entry("passed", "elaboration error")
+        lost = entry("passed", "timeout or kill")
+        lost[1][True] = {"reviews": {"syntax term"}}  # A partial log is no resource measurement.
+        results = {"1": [passed, passed], "2": [passed, review, review], "3": [lost, review],
+                   "4": [disagreed, lost], "5": [review]}
+        text, counts = h.report(results, False)
+        self.assertEqual(counts, {"passed": 1, "review": 2, "observer disagreed": 1, "not measured": 1})
+        self.assertIn("1 of 5 merges", text)
+        self.assertIn("Review requested for 2 of 5 merges (40.0%)", text)
+        self.assertIn("2 × option x", text)
+        self.assertIn("2 × syntax term", text)
+        self.assertIn("| Observed | 8 | 8.0 |", text)
+        self.assertIn("| 3 | 2 | not measured |", text)
+        self.assertIn("| 4 | 2 | observer disagreed |", text)
+        self.assertIn("**Observer disagreed** means ordinary Lean passed", text)
+        self.assertIn("**Not measured** means the comparison was incomplete", text)
+
+    def test_batches(self):
+        h = self.history
+        def measure(path, observed, deadline, stats):
+            self.assertEqual(path.read_bytes(), b"merged source")
+            stats.update(wall=2, rss=1000, user=1, system=0.5, faults=7)
+            if observed:
+                stats["inspection"] = 17
+            return "passed"
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), \
+                mock.patch.object(h, "verify"), mock.patch.object(h, "snapshot", side_effect=lambda *a: contextlib.nullcontext()), \
+                mock.patch.object(subprocess, "check_output", return_value=b"merged source") as show, \
+                mock.patch.object(h.observer, "measure", side_effect=measure) as call, \
+                mock.patch.dict(os.environ, GITHUB_STEP_SUMMARY="summary"), contextlib.redirect_stdout(io.StringIO()):
+            for sample, size in [(True, 50), (False, 86)]:
+                call.reset_mock()
+                show.reset_mock()
+                h.main(sample)
+                expected = [m + ":" + f for (_, n, m), fs in self.groups.items() if (n == "sample") == sample for f in fs]
+                self.assertEqual([c.args[0][-1] for c in show.call_args_list], expected)
+                self.assertEqual(call.call_count, 2 * size)
+                self.assertEqual([c.args[1] for c in call.call_args_list[:4]], [False, True, True, False])
+            text = pathlib.Path("summary").read_text()
+            self.assertIn("50 of 50 files", text)
+            self.assertIn("30 of 30 merges", text)
+            self.assertIn("inspection 0.85 s over 50 runs", text)
+            self.assertIn("| Ordinary | 86 | 172.0 |", text)
+            call.side_effect = [OSError("interrupt")]
+            with self.assertRaisesRegex(OSError, "interrupt"):
+                h.main(False)
+            self.assertIn("not measured 30", pathlib.Path("summary").read_text())
 
 
 class MetaCode(unittest.TestCase):

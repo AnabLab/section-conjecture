@@ -67,7 +67,8 @@ def newest():
 def start(cold, publish=False):
     commit = os.environ["GITHUB_SHA"]
     if f"{commit}{cache.SUFFIX}.parts" not in stored(ORDINARY):
-        message = "No ordinary archive for this commit yet. Wait for project-builds before publishing."
+        message = ("No ordinary archive for this commit yet. Wait for project-builds before publishing. "
+                   "If it never appears, rerun queue-run for that commit or use the next merge.")
         build.report(message)
         if publish:
             sys.exit(message)
