@@ -215,6 +215,65 @@ def OffersAt (install : PageTest m₀ ins ξc refs) (j i : ℕ) : Prop :=
             Controlled m₀ ins ξc refs Ce pts bs rc d ∧
             ∀ ℓ, Nonempty (bs.Charges hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))
 
+omit [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- The packet producer fixes all prototypes before applying the delay
+lemma, and retains the same family after increasing the delay. The
+ordinary bank and the cost of the schedule are quantified afterwards. -/
+theorem packet_days (install : PageTest m₀ ins ξc refs) (V₀ : IntermediateField ℚ qbar)
+    [FiniteDimensional ℚ V₀] {extra : ℕ → ℕ → Prop}
+    (ready : ∀ j i, extra j i → ins.InDiscs m₀.seed_discs.choose i ∧
+      TraceAt m₀ ins ξc refs lifts j i ∧ OffersAt m₀ ins ξc refs lifts install j i) :
+    HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+      (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+      ξc lifts ins.r₀ V₀ extra (recordedOrder m₀ ins ξc refs install lifts V₀) := by
+  intro j w₀ G₁ b packet prepared i hi stage accurate P Ce pts
+  -- Each fact is named before it is taken apart. `obtain` on an application would first
+  -- look for that application in the goal, which is long here.
+  have now := ready j i stage.2
+  obtain ⟨disc, trace, offer⟩ := now
+  have early := And.intro stage.1 disc
+  specialize trace w₀ G₁ b packet prepared hi early accurate P Ce pts
+  have offers := offer w₀ G₁ b packet prepared hi early accurate P Ce pts
+  obtain ⟨arcs, days⟩ := offers
+  obtain ⟨_, _, _, htrace, _⟩ := prepared
+  let spread := seedSpreadFrames F b (ins.books j) (ins.pick j b.plan i hi P)
+    (fun _ _ _ => ins.top i) (ins.top i) (fun _ _ _ => le_rfl) ξc
+  suffices tail : ∀ j₀ ν alt, ∃ off : P.Label → ℝ × ℝ, ∀ᶠ n in atTop,
+      ∀ hn : rawStart b hi P (spread.generic.table lifts).prescription j₀ ≤ n,
+        ∃ day : HDay b hi P (spread.generic.table lifts).prescription (z.δ / 100)
+            (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt,
+          recordOrder m₀ ins ξc Ce pts refs install arcs day ∧
+          BanksCover e.g.roof (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num))
+            day.lead day.inside (ins.R j) ins.hC ins.hc (ins.Emax j b.plan.env.F) ∧
+          ∀ ℓ, day.Paid hn (G₁ i) ℓ (off ℓ) by
+    -- The delay lemma is applied to `tail` in a second step, once its parameters are known.
+    have delays := hblocks_of_days (a := b) (hi := hi) (P := P) (lifts := lifts)
+      (η := z.δ / 100) (growth := G₁ i)
+      (keep := recordOrder m₀ ins ξc Ce pts refs install arcs) (V₀ := V₀) (Y := e.g.roof)
+      spread ins.hC ins.hc (show 0 < z.δ / 100 from div_pos z.hδ (by norm_num)) htrace
+    have delayed := delays tail
+    obtain ⟨d, h⟩ := delayed
+    refine ⟨d, ?_⟩
+    intro delay hd cost c issued o
+    have blocks := h c (issued.2.1.symm ▸ hd) issued.1 issued.2.2.1 issued.2.2.2.2.1 o.1
+    obtain ⟨h, keep, slices⟩ := blocks
+    exact ⟨h, ⟨arcs, keep⟩, slices⟩
+  intro j₀ ν alt
+  have issue := days j₀ ν alt
+  obtain ⟨d, U₁, U₂, U₃, issued⟩ := issue
+  refine ⟨fun ℓ => (U₁ ℓ, U₂ ℓ + U₃ ℓ), ?_⟩
+  filter_upwards [issued, trace j₀ ν alt d] with n make cover hn
+  have made := make hn
+  obtain ⟨bs, rc, ac, page, stable, limits, charges⟩ := made
+  -- The record and the payment are stated at `bs.day` before the day is given.
+  have record : recordOrder m₀ ins ξc Ce pts refs install arcs bs.day :=
+    ⟨bs, rc, ac, rfl, page, stable⟩
+  have pay : ∀ ℓ, bs.day.Paid hn (G₁ i) ℓ (U₁ ℓ, U₂ ℓ + U₃ ℓ) := fun ℓ =>
+    bs.paid hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ) (charges ℓ).some
+  exact ⟨bs.day, record, cover hn bs rc limits, pay⟩
+
 end HReading
 end Coverage
 end

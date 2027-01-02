@@ -156,6 +156,117 @@ def PhysicalOffersAt (lifts : ℕ+) (install : PageTest m₀ ins ξc refs) (j i 
             Controlled m₀ ins ξc refs Ce pts bs rc d ∧
             ∀ ℓ, Nonempty (bs.Charges hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))
 
+/-- Belts, a receipt and actions with a property give a representative with that property,
+whatever the three families. `offers_of_fixed` uses it for an `ArcPrototype`, so that the
+families are read off the prototype and not written again. -/
+theorem Representative.exists_of {T : Type*} {B : ℕ → ℕ → T → Type*}
+    {R : ∀ {j n t}, B j n t → Type*} {A : ∀ {j n t}, B j n t → Type*}
+    (Q : ∀ {j n t} (b : B j n t), R b → A b → Prop) {j n : ℕ} {t : T}
+    (h : ∃ (b : B j n t) (r : R b) (a : A b), Q b r a) :
+    ∃ root : Representative T B R A, Q root.belts root.receipt root.actions :=
+  let ⟨b, r, a, hq⟩ := h
+  ⟨⟨j, n, t, b, r, a⟩, hq⟩
+
+omit [NumberField f.π.F] [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- An installed realization of a physical issue at the margin `η₁` is one at any equal
+margin `η₂`. The two margins are variables, so that the step from the margin of
+`PhysicalOffersAt` to the one of `ArcPrototype` is a substitution. Both are `z.δ / 100`. -/
+private theorem issued_of_margin (install : PageTest m₀ ins ξc refs) {η₁ η₂ : ℝ} (h : η₁ = η₂)
+    {T₁ : Prescriptions (2 * f.π.a) a.d pl.plan.Active} {n₁ j₁ : ℕ}
+    {ν : Request (2 * f.π.a) a.d} {y : pl.plan.Active}
+    {fixed : PhysicalAt m₀ ins ξc (pl := pl) (hi := hi) (rq := ν) (alt := y) Ce pts}
+    (use : ∃ (bs : IssuedBelts pl hi P T₁ η₁ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+          (TorusLevels.ruleCharge m₀.site.Q).value n₁ j₁ ν y)
+        (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+        install Ce pts bs rc ac ∧ physical m₀ ins ξc Ce pts bs refs rc ac = fixed) :
+    ∃ (bs : IssuedBelts pl hi P T₁ η₂ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+          (TorusLevels.ruleCharge m₀.site.Q).value n₁ j₁ ν y)
+        (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+        install Ce pts bs rc ac ∧ physical m₀ ins ξc Ce pts bs refs rc ac = fixed := by
+  subst h
+  exact use
+
+set_option maxHeartbeats 400000 in
+/-- **The offers from one fixed physical issue, at one packet.** This is the step of
+`offers_of_physical` after the packet, the centres and the points are fixed.
+
+The table and the margin of the issue (`T₁`, `η₁`) and those of the offers (`T₂`, `η₂`) are
+separate variables, with `T₁ = T₂` and `η₁ = η₂ = z.δ / 100`. At the packet they are the same
+expressions, but `PhysicalOffersAt`, `OffersAt` and `ArcPrototype` each carry their own
+auxiliary proofs inside them. Stated on variables, every comparison at the packet is between
+equal terms, and the three equations hold by `rfl`. -/
+private theorem offers_of_fixed (install : PageTest m₀ ins ξc refs)
+    {T₁ T₂ : Prescriptions (2 * f.π.a) a.d pl.plan.Active} (hT : T₁ = T₂)
+    {η₁ η₂ : ℝ} (hη : η₁ = η₂) (margin : η₁ = z.δ / 100) {growth : ℝ}
+    (fixed : ∀ (ν : Request (2 * f.π.a) a.d) (alt : pl.plan.Active),
+      PhysicalAt m₀ ins ξc (pl := pl) (hi := hi) (rq := ν) (alt := alt) Ce pts)
+    (realize : ∀ j₀ ν alt, ∃ (d : BeforeLength (a.r.round.k i : ℝ)) (U₁ U₂ U₃ : P.Label → ℝ),
+      ∀ᶠ n in atTop, ∀ hn : rawStart pl hi P T₁ j₀ ≤ n,
+        ∃ (bs : IssuedBelts pl hi P T₁ η₁ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
+          (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+          install Ce pts bs rc ac ∧
+          physical m₀ ins ξc Ce pts bs refs rc ac = fixed ν alt ∧
+          Controlled m₀ ins ξc refs Ce pts bs rc d ∧
+          ∀ ℓ, Nonempty (bs.Charges hn ℓ growth (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))) :
+    ∃ arcs : Prototypes m₀ ins ξc Ce pts refs install pl hi,
+      ∀ j₀ ν alt, ∃ (d : BeforeLength (a.r.round.k i : ℝ)) (U₁ U₂ U₃ : P.Label → ℝ),
+        ∀ᶠ n in atTop, ∀ hn : rawStart pl hi P T₂ j₀ ≤ n,
+          ∃ (bs : IssuedBelts pl hi P T₂ η₂ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+              (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
+            (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+            install Ce pts bs rc ac ∧
+            Restricts m₀ ins ξc Ce pts bs refs (arcs.arc ν alt) rc ac ∧
+            Controlled m₀ ins ξc refs Ce pts bs rc d ∧
+            ∀ ℓ, Nonempty (bs.Charges hn ℓ growth (U₁ ℓ) (U₂ ℓ) (U₃ ℓ)) := by
+  classical
+  subst hT hη
+  -- Each fact is named before it is taken apart (see `packet_days`).
+  have exists_rep : ∀ ν alt, ∃ root : ArcPrototype m₀ ins ξc
+        (pl := pl) (hi := hi) Ce pts refs ν alt,
+      install Ce pts root.belts root.receipt root.actions ∧
+      physical m₀ ins ξc Ce pts root.belts refs root.receipt root.actions = fixed ν alt := by
+    intro ν alt
+    have first := realize 0 ν alt
+    obtain ⟨_, _, _, _, tail⟩ := first
+    have late := (tail.and (eventually_ge_atTop (rawStart pl hi P T₁ 0))).exists
+    obtain ⟨n, use, hn⟩ := late
+    have used := use hn
+    obtain ⟨bs, rc, ac, page, eq, _⟩ := used
+    -- The margin of the prototype is found by unification, and `margin` identifies it.
+    refine Representative.exists_of (j := 0) (n := n) (t := T₁)
+      (Q := fun {_ _ _} b r a => install Ce pts b r a ∧
+        physical m₀ ins ξc Ce pts b refs r a = fixed ν alt) ?_
+    refine issued_of_margin m₀ ins ξc Ce pts refs install ?_ ⟨bs, rc, ac, page, eq⟩
+    exact margin
+  choose arc page same using exists_rep
+  refine ⟨⟨arc, ⟨page⟩⟩, ?_⟩
+  intro j₀ ν alt
+  have later := realize j₀ ν alt
+  obtain ⟨d, U₁, U₂, U₃, tail⟩ := later
+  refine ⟨d, U₁, U₂, U₃, ?_⟩
+  filter_upwards [tail] with n use hn
+  have used := use hn
+  obtain ⟨bs, rc, ac, checkPage, eq, paid⟩ := used
+  have restricted := restricts_of_physical m₀ ins ξc Ce pts bs refs (arc ν alt) rc ac
+      (eq.trans (same ν alt).symm)
+  exact ⟨bs, rc, ac, checkPage, restricted, paid⟩
+
+set_option maxHeartbeats 400000 in
+/-- Choose a format for the planted reading at level zero. Every new
+replica then agrees at each marked ordinal by the projection of its
+physical issue, independently of the number of terminal windows. -/
+theorem offers_of_physical (lifts : ℕ+) (install : PageTest m₀ ins ξc refs)
+    {j i : ℕ} (issue : PhysicalOffersAt m₀ ins ξc refs lifts install j i) :
+    OffersAt m₀ ins ξc refs lifts install j i := by
+  intro w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  have issued := issue w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  obtain ⟨fixed, realize⟩ := issued
+  -- The table and the margin of each side are found by unification.
+  refine offers_of_fixed m₀ ins ξc Ce pts refs install ?_ ?_ ?_ fixed realize
+  all_goals rfl
+
 end HReading
 end Coverage
 end

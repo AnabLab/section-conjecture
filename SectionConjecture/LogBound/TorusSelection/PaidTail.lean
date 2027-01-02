@@ -188,6 +188,97 @@ def PaymentAt (j i : ℕ) : Prop :=
             invoice Ce pts bs rc ac hn d prices →
             ∀ ℓ, Nonempty (bs.Charges hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))
 
+omit [NumberField f.π.F] [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- **The physical offers from an issue and its payment, at one packet, request and
+alternative.** This is the step of `physical_offers` after these are fixed.
+
+The tables and margins of the issue (`T₁`, `η₁`), of the payment (`T₂`, `η₂`) and of the
+offers (`T₃`, `η₃`) are separate variables with equations between them, for the reason
+given at `offers_of_fixed`: at the packet the equations hold by `rfl`, and every other
+comparison there is between equal terms. -/
+private theorem physical_offers_of_fixed {j : ℕ}
+    {pl : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime} {i : ℕ} {hi : pl.plan.threshold ≤ i}
+    {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W
+      q.t i (q.w j).w.q}
+    (Ce : ∀ l : P.Label, MarkedCentres.Centre P l q.Hl)
+    (pts : SeedPoints Ls m₀.site.patch m₀.site.right m₀.site.Y a.r P Ce m₀.site.R₀'
+      m₀.site.ε m₀.site.δ' F.frames (fun _ => 1) (fun _ => le_rfl)
+      (SeedFrames.bottomProduct F.frames 1).val)
+    {T₁ T₂ T₃ : Prescriptions (2 * f.π.a) a.d pl.plan.Active} (hT : T₁ = T₃) (hT' : T₂ = T₃)
+    {η₁ η₂ η₃ : ℝ} (hη : η₁ = η₃) (hη' : η₂ = η₃) {growth : ℝ}
+    {j₀ : ℕ} {ν : Request (2 * f.π.a) a.d} {alt : pl.plan.Active}
+    (chosen : PhysicalAt m₀ ins ξc (pl := pl) (hi := hi) (rq := ν) (alt := alt) Ce pts)
+    (realize : ∃ (d : BeforeLength (a.r.round.k i : ℝ))
+        (prices : P.Label → Fare (a.r.round.k i : ℝ)),
+      ∀ᶠ n in atTop, ∀ hn : rawStart pl hi P T₁ j₀ ≤ n,
+        ∃ (bs : IssuedBelts pl hi P T₁ η₁ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
+          (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+          install Ce pts bs rc ac ∧
+          physical m₀ ins ξc Ce pts bs refs rc ac = chosen ∧
+          Controlled m₀ ins ξc refs Ce pts bs rc d ∧
+          invoice Ce pts bs rc ac hn d prices)
+    (price : ∀ (d : BeforeLength (a.r.round.k i : ℝ))
+        (prices : P.Label → Fare (a.r.round.k i : ℝ)), ∃ U₁ U₂ U₃ : P.Label → ℝ,
+      ∀ᶠ n in atTop, ∀ hn : rawStart pl hi P T₂ j₀ ≤ n,
+        ∀ (bs : IssuedBelts pl hi P T₂ η₂ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
+          (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+          install Ce pts bs rc ac →
+          physical m₀ ins ξc Ce pts bs refs rc ac = chosen →
+          Controlled m₀ ins ξc refs Ce pts bs rc d →
+          invoice Ce pts bs rc ac hn d prices →
+          ∀ ℓ, Nonempty (bs.Charges hn ℓ growth (U₁ ℓ) (U₂ ℓ) (U₃ ℓ))) :
+    ∃ (d : BeforeLength (a.r.round.k i : ℝ)) (U₁ U₂ U₃ : P.Label → ℝ),
+      ∀ᶠ n in atTop, ∀ hn : rawStart pl hi P T₃ j₀ ≤ n,
+        ∃ (bs : IssuedBelts pl hi P T₃ η₃ (Division.Slots e.Y e.Y f.π.a) ins.r₀
+            (TorusLevels.ruleCharge m₀.site.Q).value n j₀ ν alt)
+          (rc : Receipt m₀ ins ξc Ce pts bs refs) (ac : ArcActions m₀ ins bs),
+          install Ce pts bs rc ac ∧
+          physical m₀ ins ξc Ce pts bs refs rc ac = chosen ∧
+          Controlled m₀ ins ξc refs Ce pts bs rc d ∧
+          ∀ ℓ, Nonempty (bs.Charges hn ℓ growth (U₁ ℓ) (U₂ ℓ) (U₃ ℓ)) := by
+  subst hT hη
+  subst hT' hη'
+  obtain ⟨d, prices, tail⟩ := realize
+  have paid := price d prices
+  obtain ⟨U₁, U₂, U₃, pay⟩ := paid
+  refine ⟨d, U₁, U₂, U₃, ?_⟩
+  filter_upwards [tail, pay] with n day costs hn
+  have issued := day hn
+  obtain ⟨bs, rc, ac, page, eq, ctrl, bill⟩ := issued
+  exact ⟨bs, rc, ac, page, eq, ctrl, costs hn bs rc ac page eq ctrl bill⟩
+
+omit [NumberField f.π.F] [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- The offsets are chosen before using either realization at a length. -/
+theorem physical_offers {j i : ℕ}
+    (make : IssueAt m₀ ins ξc refs lifts install invoice j i)
+    (price : PaymentAt m₀ ins ξc refs lifts install invoice j i) :
+    PhysicalOffersAt m₀ ins ξc refs lifts install j i := by
+  intro w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  have made := make w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  obtain ⟨fixed, realize⟩ := made
+  have priced := price w₀ G₁ b packet prepared hi stage accurate P Ce pts
+  refine ⟨fixed, ?_⟩
+  intro j₀ ν alt
+  -- The table and the margin of each of the three sides are found by unification.
+  refine physical_offers_of_fixed m₀ ins ξc refs install invoice Ce pts ?_ ?_ ?_ ?_
+    (fixed ν alt) (realize j₀ ν alt) (priced j₀ ν alt (fixed ν alt))
+  all_goals rfl
+
+set_option maxHeartbeats 400000 in
+/-- Use one eventual cutoff on the scale for each working open. -/
+theorem offers_on_tail
+    (make : ∀ j, ∀ᶠ i in atTop, IssueAt m₀ ins ξc refs lifts install invoice j i)
+    (price : ∀ j, ∀ᶠ i in atTop, PaymentAt m₀ ins ξc refs lifts install invoice j i) :
+    ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc refs lifts install j i := by
+  intro j
+  filter_upwards [make j, price j] with i issue costs
+  exact offers_of_physical m₀ ins ξc refs lifts install
+    (physical_offers m₀ ins ξc refs lifts install invoice issue costs)
+
 end HReading
 end Coverage
 end
