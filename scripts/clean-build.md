@@ -9,6 +9,7 @@ starts from the newest clean build among main's ancestors. Even with `cold` off,
 toolchain can take about 14 hours. Leave `publish` off for a trial.
 Wait for `project-builds` to list the same commit before selecting `publish`. Without it, planning
 stops a publishing run and warns on a trial. Comparison still requires that archive.
+If the archive never appears, rerun `queue-run` for that commit or use the next merge.
 If no module needs compiling, the run ends after planning. Otherwise `publish` uploads the
 parts, checks their sizes and digests on GitHub and makes the signed list available last.
 
