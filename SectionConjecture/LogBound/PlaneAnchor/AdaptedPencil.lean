@@ -10,6 +10,10 @@ import SectionConjecture.LogBound.PlaneAnchor.CarriedTube
 import SectionConjecture.LogBound.PlaneAnchor.CentralReduction
 import SectionConjecture.LogBound.PlaneAnchor.FaceResidue
 import SectionConjecture.LogBound.PlaneAnchor.ReturnTurn
+import SectionConjecture.LogBound.PlaneAnchor.MarkedTracks
+import SectionConjecture.LogBound.PlaneAnchor.LoopTrack
+import SectionConjecture.LogBound.PlaneAnchor.TracePencil
+import SectionConjecture.LogBound.PlaneAnchor.CentralTrack
 import SectionConjecture.LogBound.PlaneAnchor.LineReturn
 import SectionConjecture.LogBound.PlaneAnchor.CentralSpan
 import SectionConjecture.LogBound.PlaneAnchor.SweptRow
@@ -497,8 +501,7 @@ In exterior discs use chords with moving ends. In a nodal box lift through
 a radial cylinder and compare the two branch primitives of the weighted
 form, whose residue is zero. The central representative may be straightened
 inside these charts. Realize the ordered pieces on both sheets. Their finite
-parts at zero give the original integral because the line contributes zero.
-This needs further decomposition. -/
+parts at zero give the original integral because the line contributes zero. -/
 theorem swept_subdivision (s : J.Mark)
     (b₀ : MarkedRay L.P.star.U.H (L.P.sectionEdge L.D.ρ L.D.h0 L.D.s) (J.eval s))
     (straight : ∃ w : ℝ, 0 < w ∧
@@ -519,7 +522,60 @@ theorem swept_subdivision (s : J.Mark)
       Smoothing.SweepsTo (model L.coeffsAt).sft m b₀.lift (model L.coeffsAt).j.pt
         (fun j => (r.face u.e).view s (γ j)) (returnSheets r L m lat u s b₀ E) ∧
       (fun k => E.total k 0) ⬝ᵥ v = R.integral P Q := by
-  sorry
+  classical
+  let F := analyticPencil (fun _ : ℂ => J.eval s) (r.p.ψ ∘ W.a) b
+  let time := fun i : I => b₀.ray.point i (L.P.p (X none))
+  let allowed := fun i (t : L.P.star.U.H.Mark) (γ : Path (b₀.lift i) t) =>
+    ∀ j, L.P.coords (L.P.star.U.H.loc (γ j)) =
+      eval₂Hom (J.eval s) (axis₀ (Puiseux.q (b₀.ray.z i + (j : ℂ))))
+  obtain ⟨ω, pos, along, phase⟩ := straight
+  have ht (i : I) : time i = (i : ℂ) * ω :=
+    (RingHom.congr_fun (along i) (X none)).trans (eval₂Hom_X' _ _ _)
+  obtain ⟨params, zero⟩ := Node.CrossingChain.Parameters.of_positive_ray
+    (time := time) (logTime := b₀.ray.z) pos ht phase
+  obtain ⟨A, reg, face, star⟩ := L.ray_numerators W.hd m u (J.eval s)
+  have hf (z : ℂ × ℂ) :
+      F.central (0,z) = eval ![z.1, z.2] ((r.face u.e).f s) :=
+    (eval_affine (form ((J.eval s).comp r.p.ψ ∘ W.a)) ![z.1,z.2]).symm
+  have hc (j : N) (z : ℂ × ℂ) : A j ((0,0,0), z) =
+      eval ![z.1, z.2] ((r.face u.e).col s j) := face j z
+  obtain ⟨T⟩ := trace_charts (J.eval s) (r.p.ψ ∘ W.a) b (fun i => r.p.ψ ∘ W.ν i)
+    (B := A) (col := (r.face u.e).col s) (f := (r.face u.e).f s) r.nodal hb reg hc v hf eq
+  have smooth := return_coordinates r u.e s R
+  obtain ⟨E, blocks, integral⟩ := closed.measured T smooth (trace_equation r u.e s b) line
+  obtain ⟨size, x, f, represented, track⟩ := blocks.loop smooth
+  let U := {t : ℂ | ∀ w : L.P.star.U.H.Mark,
+    L.P.coords (L.P.star.U.H.loc w) = eval₂Hom (J.eval s) (axis₀ t) →
+      L.FibreTest W.hd m u F 0 A t w}
+  have near : U ∈ 𝓝 (0 : ℂ) := by
+    filter_upwards [star] with t h
+    intro w hw
+    exact ⟨rim_equation L.P (r.p.ψ ∘ W.a) b (J.eval s) w hw, h w hw,
+      fun z => rim_differentiable (J.eval s) (r.p.ψ ∘ W.a) b _ z.val⟩
+  have initial (i : I) (hi : 0 < i) (inU : time i ∈ U) :
+      L.FibreTest W.hd m u F 0 A (time i) (b₀.lift i) := by
+    apply inU
+    rw [ht]
+    have h := along i
+    rw [b₀.loc i hi] at h
+    exact h
+  have alongTurn (i : I) (hi : 0 < i) (t : L.P.star.U.H.Mark) (γ : Path (b₀.lift i) t) (links : allowed i t γ)
+      (j : I) (inU : Node.turnParameter (time i) j ∈ U) :
+      L.FibreTest W.hd m u F 0 A (Node.turnParameter (time i) j) (γ j) := by
+    apply inU
+    have ex : Puiseux.q (b₀.ray.z i) = time i := b₀.runs.exp i (ray_ne b₀ hi)
+    exact (links j).trans (congrArg (fun t => eval₂Hom (J.eval s) (axis₀ t))
+      ((Puiseux.q_add _ _).trans (congrArg (· * Puiseux.q (j : ℂ)) ex)))
+  obtain ⟨y, γ, same, sweep⟩ := L.swept_track (allowed := allowed) W.hd m lat u b₀.cont params zero near
+    initial alongTurn f size track
+  obtain ⟨k, rep, _⟩ := central_track r u.e s b 0
+  refine ⟨k y, γ.map k.continuous, E,
+    central_loopValue_of_rep r u.e s b 0 k rep γ f δ represented same, ?_, integral⟩
+  have image : (fun j => (r.face u.e).view s ((γ.map k.continuous) j)) =
+      fun j => affineView (γ j).val :=
+    funext fun j => (rep (γ j)).unique (affineView_rep _)
+  rw [image]
+  exact sweep
 
 set_option maxHeartbeats 400000 in
 include hq hb per in
