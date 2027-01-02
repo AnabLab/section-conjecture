@@ -195,8 +195,8 @@ alternative.** This is the step of `physical_offers` after these are fixed.
 
 The tables and margins of the issue (`T₁`, `η₁`), of the payment (`T₂`, `η₂`) and of the
 offers (`T₃`, `η₃`) are separate variables with equations between them, for the reason
-given at `offers_of_fixed`: at the packet the equations hold by `rfl`, and every other
-comparison there is between equal terms. -/
+given at `offers_of_fixed` in `PhysicalIssue.lean`: at the packet the equations hold by
+`rfl`, and every other comparison there is between equal terms. -/
 private theorem physical_offers_of_fixed {j : ℕ}
     {pl : PreparedPlan a.r q.E z.B q.t (q.w j) v.regime} {i : ℕ} {hi : pl.plan.threshold ≤ i}
     {P : Packet a.r q.E q.D z.B (OrdinaryLevels.refineOpens q.Xp q.Hl (q.U₀ j)).W

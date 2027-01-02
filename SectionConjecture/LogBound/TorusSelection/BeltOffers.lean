@@ -274,6 +274,51 @@ theorem packet_days (install : PageTest m₀ ins ξc refs) (V₀ : IntermediateF
     bs.paid hn ℓ (G₁ i) (U₁ ℓ) (U₂ ℓ) (U₃ ℓ) (charges ℓ).some
   exact ⟨bs.day, record, cover hn bs rc limits, pay⟩
 
+omit [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- **The H banks from the trace and the offers.** At late stages the three inputs of
+`packet_days` hold together: the discs, the trace comparison `TraceAt` and the offers
+`OffersAt`. The limit at each working open is their common cutoff. -/
+theorem banks_of_trace (install : PageTest m₀ ins ξc refs) (V₀ : IntermediateField ℚ qbar)
+    [FiniteDimensional ℚ V₀]
+    (discs : ∀ᶠ i in atTop, ins.InDiscs m₀.seed_discs.choose i)
+    (trace : ∀ j, ∀ᶠ i in atTop, TraceAt m₀ ins ξc refs lifts j i)
+    (make : ∀ j, ∀ᶠ i in atTop, OffersAt m₀ ins ξc refs lifts install j i) :
+    ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
+      HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        ξc lifts ins.r₀ V₀ extra (recordedOrder m₀ ins ξc refs install lifts V₀) := by
+  choose limit h using fun j => eventually_atTop.1 (discs.and ((trace j).and (make j)))
+  refine ⟨limit, fun extra late => ?_⟩
+  exact packet_days m₀ ins ξc refs lifts install V₀ fun j i hi => h j i (late j i hi)
+
+omit [Nonempty ϑ] in
+set_option maxHeartbeats 400000 in
+/-- **The H banks for the rules, from the trace and the offers.** The rules have fields even
+on inputs outside the price menu. On admitted inputs one reference supplies every occurrence
+of the record, since the witness of admission is a proof. -/
+theorem banks_for_rules_of_trace (V₀ : IntermediateField ℚ qbar) [FiniteDimensional ℚ V₀]
+    (discs : ∀ᶠ i in atTop, ins.InDiscs m₀.seed_discs.choose i)
+    {admit : Prop} (good : admit) (select : admit → References m₀ ins)
+    (checkPage : ∀ valid : admit, PageTest m₀ ins ξc (select valid))
+    (trace : ∀ j, ∀ᶠ i in atTop, TraceAt m₀ ins ξc (select good) lifts j i)
+    (make : ∀ j, ∀ᶠ i in atTop,
+      OffersAt m₀ ins ξc (select good) lifts (checkPage good) j i) :
+    ∃ limit : ℕ → ℕ, ∀ extra : ℕ → ℕ → Prop, (∀ j i, extra j i → limit j ≤ i) →
+      HBanks m₀.site ins.books ins.Prepared ins.pick ins.top
+        (fun _ _ i _ _ _ _ _ => ins.top i) (fun _ _ i _ _ _ _ _ => ⟨ins.top_pos i, le_rfl⟩)
+        ξc lifts ins.r₀ V₀ extra (fun j b i hi P Ce pts c o h =>
+          ∀ valid : admit, recordedOrder m₀ ins ξc (select valid)
+            (checkPage valid) lifts V₀ j b i hi P Ce pts c o h) := by
+  obtain ⟨limit, build⟩ :=
+    banks_of_trace m₀ ins ξc (select good) lifts (checkPage good) V₀ discs trace make
+  refine ⟨limit, fun extra late j w₀ G₁ b packet prepared i hi stage accurate P Ce pts => ?_⟩
+  obtain ⟨delayH, blocks⟩ :=
+    build extra late j w₀ G₁ b packet prepared i hi stage accurate P Ce pts
+  refine ⟨delayH, fun delay hd cost c issued o => ?_⟩
+  obtain ⟨h, keep, slices⟩ := blocks delay hd cost c issued o
+  exact ⟨h, fun _ => keep, slices⟩
+
 end HReading
 end Coverage
 end
