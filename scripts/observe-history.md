@@ -1,0 +1,51 @@
+# Repeat the compiler comparison
+
+Start **Actions → Compiler compatibility sample → Run workflow** on `main` after review.
+Only this manual run uses the fixed sample. There are two jobs, no pull request comments,
+no uploads and no change to the merge rules. Stop it with **Cancel workflow**.
+
+- Job 0 repeats the 50 files of run 53197390518, attempt 2, at `e4f5837ac`.
+- Job 1 tests all 86 project files touched by the last 30 merged pull requests with a
+  successful CI `proof-only` check through #5943. It reads the source of each file at
+  the merge on main, including for a pull request with several commits.
+
+The list in [observer-files.txt](observer-files.txt) records the pull request number
+(or `sample`), merge commit and path under each build commit. The build lines pin the
+published part list by SHA-256 and give the sizes of its parts in order. Some merges
+have no stored build of their own. Before measuring, each job checks main's history,
+the changed file lists, dependency pins and transitive project imports. A build with
+different inputs stops the run. The three builds share the same toolchain and package
+versions. The newer Stacks patch adds support for further modules.
+
+The jobs use the observer from the selected main revision and its packed dependencies.
+They download each ordinary project build into a separate temporary directory and
+verify the manifest and parts before unpacking. If an archive expires, update the
+build and manifest pins to an equivalent published build and repeat the input checks.
+Keep the original merge commits. To repeat on a trusted checkout with dependencies
+installed and main's history since 27 December 2026, run
+`lake env python3 scripts/observe-history.py 0` and then replace `0` with `1`.
+
+## Reading the two summaries
+
+The headlines show the review count and share by file in job 0 and by pull
+request in job 1. Every file must pass both ways. **Review** means this check
+does not recognize a construct. It implies no fault in the contribution.
+On these trusted revisions the observer continues through unfamiliar syntax
+inside ordinary declarations. It logs each occurrence with its line number.
+Unsupported commands, options, attributes, deriving clauses and notation
+registrations still stop observation of that file.
+
+An observed parse, import or elaboration error after an ordinary pass is
+**failed**. Other missing comparisons, including ordinary errors, timeouts,
+forced kills and missing resource figures, are **not measured**. For a pull
+request, failed takes priority, followed by not measured, review and passed.
+The first two outcomes make the job red. The summary counts each reason once
+per file or pull request classified as review. See the logs for individual
+measurements, including cases where a file stopped early.
+
+Wall time, user and system CPU time and major page faults are totals. Memory is
+the largest per-process peak. Forced kills have no usable figures. The median
+difference uses paired passes only. Observed time includes running the observer
+and skips most compilation. The order alternates to share the effect of
+filesystem caching. Inspection time is included in command time. The comparison
+measures compatibility.

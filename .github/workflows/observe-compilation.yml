@@ -12,18 +12,17 @@ jobs:
   observe:
     if: github.repository == 'AnabLab/section-conjecture' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         slot: [0, 1]
     steps:
       - name: Read the public main revision
         run: |
           git init -q
-          git fetch -q --no-tags --depth=1 https://github.com/AnabLab/section-conjecture.git "$GITHUB_SHA"
+          git fetch -q --no-tags --shallow-since=2026-12-27T00:00:00Z https://github.com/AnabLab/section-conjecture.git "$GITHUB_SHA"
           git checkout -q --detach "$GITHUB_SHA"
       - name: Prepare the packed dependencies
         timeout-minutes: 25
@@ -44,10 +43,5 @@ jobs:
             scripts/cache-get.sh
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Fetch the ordinary project imports for this revision
-        timeout-minutes: 15
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/project-cache.py
-      - name: Compare with ordinary elaboration
-        run: lake env python3 scripts/observe-compilation.py "${{ matrix.slot }}"
+      - name: Repeat the fixed sample or replay the merged proof-only pull requests
+        run: lake env python3 scripts/observe-history.py "${{ matrix.slot }}"

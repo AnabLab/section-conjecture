@@ -85,7 +85,7 @@ def resources(stats, code):
     return [field.decode() for field in fields]
 
 
-def measure(path, observed, deadline):
+def measure(path, observed, deadline, record=None):
     remaining = int(deadline - time.monotonic())
     if remaining <= 0:
         return "out of time"
@@ -112,13 +112,23 @@ def measure(path, observed, deadline):
             seconds, rss, user, system, faults = figures
             print(label, path, status, f"{seconds}s {int(rss)} KiB", flush=True)
             print(f"  CPU {user}s user {system}s system, {faults} major page faults", flush=True)
+            if record is not None:
+                record.update(wall=float(seconds), rss=int(rss), user=float(user), system=float(system),
+                              faults=int(faults))
         if observed:
             log.seek(0)
             for line in log:
                 if REVIEW.fullmatch(line.strip()):
-                    print(" ", line.decode().strip(), flush=True)
+                    review = line.decode().strip()
+                    print(" ", review, flush=True)
+                    if record is not None:
+                        reason = review.removeprefix("ObserveCompilation review ").rsplit(" at line ", 1)[0]
+                        record.setdefault("reviews", set()).add(reason)
                 elif re.fullmatch(rb"ObserveCompilation (?:imports|inspection|commands) [0-9]+ ms", line.strip()):
                     print(" ", line.decode().strip(), flush=True)
+                    if record is not None and figures is not None:
+                        _, phase, millis, _ = line.decode().split()
+                        record[phase] = int(millis)
         if status != "passed" and not status.startswith("review "):
             diagnostics(log)
         return status
