@@ -1,5 +1,10 @@
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Phase2.NodeAnnulusDetection
+import SectionConjecture.Phase2.NodeAnnulusLifting
+import SectionConjecture.Phase2.NodeAnnulusNormClass
+import SectionConjecture.Phase2.OuterNorm.Existence
+import SectionConjecture.Phase2.NodeAnnulusTwo
 import SectionConjecture.Phase2.NodeAnnulusSlope
 
 /-!
@@ -17,6 +22,88 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- **The polynomial norm on the quadratic projection.** An algebraic route
+to the slope-one character of §5, `prop:arbitrary-roots`, of *The p-adic section
+conjecture* (6 October 2026), lines 118–158 and 185–198. Only the constants
+and a prime different from two and the degree of the cover occur here.
+The prime may be the residue characteristic.
+
+Write `L = 1 + X^ℓ`, take two distinct roots `a = η` and `b`, and put
+`J = (X-a)(X-b)`. For `α = u^q`, seek `P(P+LB) + α X^ℓ B² = H^q`, with
+`P = J P₁ + u^(q-1)e` and `H = J H₁ + u c` for affine polynomials `e,c`.
+In the reduction take `P = (X-b)(X-a)^(q-1)Q^q` and
+`P+LB = (X-a)(X-b)^(q-1)R^q`. Interpolate so they agree at the other
+roots of `L`. Fixing evaluations isolates this solution. To lift it we
+divide the norm equation and its first derivative at the two roots by
+`u^q` and `u^(q-1)`, respectively. The resulting system is square, and
+isolation suffices even when the Jacobian matrix is singular. -/
+theorem exists_outer_norm [CharZero k] (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (q : ℕ) (hq : q.Prime) (hq₂ : q ≠ 2) (hqt : q ≠ ℓ)
+    (α : Kbar k F) (hα : α ≠ 0) (hα1 : W.valuation (α : Ω F) < 1)
+    (η : Kbar k F) (hη : η ^ ℓ = -1) : NodeAnnulus.HasOuterNorm W α η ℓ q := by
+  have : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  let : Algebra ℚ_[p] (Kbar k F) := ((algebraMap k (Kbar k F)).comp (algebraMap ℚ_[p] k)).toAlgebra
+  have : IsScalarTower ℚ_[p] k (Kbar k F) := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic ℚ_[p] (Kbar k F) := Algebra.IsAlgebraic.trans ℚ_[p] k (Kbar k F)
+  have hℓ1 : W.valuation (ℓ : Ω F) = 1 :=
+    Standard.CyclicNorm.valuation_natCast_eq_one W (p := p) (W.mem_nonunits_iff_or.mpr (.inr hp))
+      fun h ↦ hne ((Nat.prime_dvd_prime_iff_eq Fact.out hℓ).mp h).symm
+  have hℓ2 : 2 < ℓ := by
+    obtain ⟨m, hm⟩ := ho
+    have := hℓ.two_le
+    omega
+  exact OuterNorm.exists_norm (K := Kbar k F) (p := p) W hW hp hℓ2 hℓ1
+    (lt_of_le_of_ne hq.two_le (Ne.symm hq₂)) hα1 hη
+
+/-- **Detect a prime on the chosen branch.** In §5 of *The p-adic section
+conjecture* (6 October 2026), proof of `prop:arbitrary-roots`, choose a single
+irrational level for all primes. The parameter itself works for `q = ℓ`.
+A ramification point gives the function for two, and an outer norm suffices
+for every remaining prime. -/
+theorem exists_prime_class_detected_on_branch [CharZero k]
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (q : ℕ) (hq : q.Prime)
+    (α : Kbar k F) (hα : α ≠ 0) (hα1 : W.valuation (α : Ω F) < 1)
+    (z : Ω F) (hz : z ^ ℓ = (t : Ω F) * ((t : Ω F) - 1) / ((t : Ω F) - α))
+    (η : Kbar k F) (hη : η ^ ℓ = -1) :
+    let K := IntermediateField.adjoin (Kbar k F) {(t : Ω F)}
+    ∃ g ∈ IntermediateField.adjoin K {z},
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∃ b ∈ IntermediateField.adjoin K {z}, V.valuation g = V.valuation b ^ q) ∧
+      ∃ U ∈ NodeAnnulus.annulus W (t : Ω F) z α η,
+        ∀ b ∈ IntermediateField.adjoin K {z}, U.valuation g ≠ U.valuation b ^ q := by
+  intro K
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let : CharZero (Kbar k F) := charZero_of_injective_algebraMap (algebraMap k _).injective
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  have hℓ1 : W.valuation (ℓ : Ω F) = 1 :=
+    Standard.CyclicNorm.valuation_natCast_eq_one W (p := p) (W.mem_nonunits_iff_or.mpr (.inr hp))
+      fun h ↦ hne ((Nat.prime_dvd_prime_iff_eq Fact.out hℓ).mp h).symm
+  have D : NodeAnnulus.IsCyclicCover W (t : Ω F) z α η ℓ :=
+    ⟨hr, trdeg_Kbar_eq_one hF, transcendental_of_notMem_Kbar ht, hℓ, ho, hℓ1, hα, hα1, hz, hη⟩
+  obtain ⟨U, hU, hi, hu⟩ := NodeAnnulus.exists_detecting_point hF hW hp ht D
+  by_cases hqt : q = ℓ
+  · subst q
+    have htZ : (t : Ω F) ∈ IntermediateField.adjoin K {z} :=
+      IntermediateField.algebraMap_mem (IntermediateField.adjoin K {z})
+        (⟨t, IntermediateField.mem_adjoin_simple_self _ _⟩ : K)
+    exact ⟨_, htZ, fun _ _ hV ↦ NodeAnnulus.horizontal_power_parameter D
+      (coe_mem_of_liesOver hV), U, hU, hu ℓ hℓ⟩
+  by_cases hq₂ : q = 2
+  · subst q
+    obtain ⟨g, hg, hd, hv⟩ := NodeAnnulus.exists_square_function D
+    exact ⟨g, hg, fun _ V hV ↦ hd V (coe_mem_of_liesOver hV), U, hU, by
+      rw [hv U hU]; exact hu 2 hq⟩
+  obtain ⟨g, hg, hd, hv⟩ := (exists_outer_norm p k F W hW hp hr ℓ hℓ ho hne q hq hq₂ hqt
+    α hα hα1 η hη).exists_function D
+  exact ⟨g, hg, fun _ V hV ↦ hd V (coe_mem_of_liesOver hV), U, hU, by
+    rw [hv U hU hi]; exact hu q hq⟩
+
 /-- **Detection of prime-power torsion on a node annulus**, *The p-adic section
 conjecture* (6 October 2026), §5, proof of `prop:arbitrary-roots` (lines 118–158
 and 185–198) and `lem:division-roots`.
@@ -31,7 +118,12 @@ the skeleton whose radius is independent of the constant values. There the
 value group of the function field modulo constants is generated freely by the
 value of `t` (the annulus projects isomorphically to the base annulus). The
 slope-one character gives a generator modulo `q`. This test also applies for
-`q = p`. This needs further decomposition. -/
+`q = p`.
+
+Apply this test only at the prime. If `div(g) = q D`, write the degree-zero
+divisor `D` as `div(f) + q^(r-1) E` using divisibility of the Jacobian.
+Then `g / f^q` has divisor divisible by `q^r` and retains the obstruction
+at the very same point. -/
 theorem exists_torsion_class_detected_on_branch [CharZero k]
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -47,7 +139,13 @@ theorem exists_torsion_class_detected_on_branch [CharZero k]
         ∃ b ∈ IntermediateField.adjoin K {z}, V.valuation g = V.valuation b ^ (q ^ r)) ∧
       ∃ U ∈ NodeAnnulus.annulus W (t : Ω F) z α η,
         ∀ b ∈ IntermediateField.adjoin K {z}, U.valuation g ≠ U.valuation b ^ q := by
-  sorry
+  intro K
+  let Z := (IntermediateField.adjoin K {z}).restrictScalars (Kbar k F)
+  obtain ⟨g, hg, hd, U, hU, hu⟩ := exists_prime_class_detected_on_branch p k F hF W hW
+    hp hr ℓ hℓ ho hne t ht q hq α hα hα1 z hz η hη
+  have hZ : IsCurveFunctionField (Kbar k F) Z := NodeAnnulus.curve_of_coordinates hF ht z
+  obtain ⟨a, ha, hd', hu'⟩ := NodeAnnulus.lift_detected hF hZ hq.pos hr₀ hg hd hu
+  exact ⟨a, ha, hd', U, hU, hu'⟩
 
 /-- **A torsion function of slope one on a node annulus**, *The p-adic section conjecture*
 (6 October 2026), §5, proof of `prop:arbitrary-roots` (`05-arbitrary-roots.tex`, lines 75–158 and
