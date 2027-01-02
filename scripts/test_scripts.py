@@ -4981,6 +4981,14 @@ class WorkItems(unittest.TestCase):
 
 
 class OmittedVariables(unittest.TestCase):
+    def test_dotted_names(self):
+        tokens = load("omitted-vars").tokens
+        # The packet P is omitted in #5949, but r.P is a field of the retained r.
+        cover = tokens("Module.Finite (Localization.Away r.P.d) (r.P.Cover Bᵣ.ring)")
+        self.assertEqual(cover & {"r", "P", "d", "Bᵣ", "ring"}, {"r", "Bᵣ"})
+        self.assertIn("P", tokens("Fact P.d.Prime"))
+        self.assertIn("P", tokens("Module.Free P (r.P.Cover Bᵣ.ring)"))
+
     def test_warnings(self):
         source = """namespace A
 variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
