@@ -79,16 +79,26 @@ variable [NumberField f.π.F] [Algebra f.π.F ℂ] [Nonempty S.Seed]
     [Module.Free (Localization.Away r.P.d) (r.P.Cover B.ring)] [Nontrivial (r.P.Cover B.ring)]
     [Algebra.Etale (Localization.Away r.P.d) (r.P.Cover B.ring)]
 
+set_option linter.unusedSectionVars false in
+/-- Read the index with the menu fixed, before specializing it at the
+seat count of the certificate. -/
+private theorem bothLists_terms {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
+    {v : BudgetAt z} {m : ModelCert r C R.lines R.family Mn C₁ q} {menu : PriceMenu q}
+    {floor : menu.scalar.Z → ℝ} {probe : ℕ} {st : SourceTerms} {tf : ScalarFormats}
+    {cert : PriceCert v st tf} {ins : PriceInputs q cert}
+    (h : m.BothLists menu floor probe ins) : st = SourceTerms.of_frames z menu.frames 6 := by
+  cases h
+  rfl
+
+set_option linter.unusedSectionVars false in
 /-- The priced inputs of a menu have the source terms of its frame pages: `BothLists` is indexed
 by a certificate on those terms. -/
 theorem pricedMenu_terms {a : StageAt e} {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z}
     {v : BudgetAt z} {m : ModelCert r C R.lines R.family Mn C₁ q} {menu : PriceMenu q}
     {floor : menu.scalar.Z → ℝ} {probe : ℕ} {st : SourceTerms} {tf : ScalarFormats}
     {cert : PriceCert v st tf} {ins : PriceInputs q cert}
-    (h : m.PricedMenu menu floor probe ins) : st = SourceTerms.of_frames z menu.frames 6 := by
-  unfold ModelCert.PricedMenu at h
-  cases h
-  rfl
+    (h : m.PricedMenu menu floor probe ins) : st = SourceTerms.of_frames z menu.frames 6 :=
+  bothLists_terms (menu := m.atBoth menu v cert.quote.reservation.count (m.commonCoeff menu)) h
 
 /-- **Admission at the stage `a`**: the inputs of a model at the stage `a`, priced by the menus,
 with the compact trace neighbourhood. The rules are total in the stage; off `a` nothing is
@@ -110,15 +120,21 @@ abbrev RefChoice (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R := R))
     {cert : PriceCert v st tf} (ins : PriceInputs q cert),
     StageAdmitted a menu floor probe m ins → HReading.References m ins
 
+-- Keep the binders visible at applications of the page family. Inferring
+-- the implicit arguments through the abbreviation is very expensive here.
+set_option quotPrecheck false in
+local notation "stagePages" a:max menu:max floor:max probe:max ξc:max refs:max =>
+  ∀ {a' : StageAt e} {u : RegisterAt a'} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
+    (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
+    {cert : PriceCert v st tf} (ins : PriceInputs q cert)
+    (valid : StageAdmitted a menu floor probe m ins), HReading.PageTest m ins ξc (refs m ins valid)
+
 /-- The page test of the H banks at admitted inputs, at their references. -/
 abbrev PageChoice (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R := R))
     (floor : FloorChoice (r := r) (C := C) (R := R) menu)
     (probe : ProbeChoice (r := r) (C := C) (R := R)) (ξc : r.P.Cover B.ring →+* ℂ)
     (refs : RefChoice a menu floor probe) :=
-  ∀ {a' : StageAt e} {u : RegisterAt a'} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
-    (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
-    {cert : PriceCert v st tf} (ins : PriceInputs q cert)
-    (valid : StageAdmitted a menu floor probe m ins), HReading.PageTest m ins ξc (refs m ins valid)
+  stagePages a menu floor probe ξc refs
 
 /-- What the producer of the ordinary banks records at the seat of a packet (the type of
 `SeedRules.ordOk` for `lifts` lifts). -/
@@ -140,7 +156,7 @@ abbrev OffersChoice (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R := R
     (floor : FloorChoice (r := r) (C := C) (R := R) menu)
     (probe : ProbeChoice (r := r) (C := C) (R := R)) (ξc : r.P.Cover B.ring →+* ℂ)
     (lifts : ℕ+) (refs : RefChoice a menu floor probe)
-    (page : PageChoice a menu floor probe ξc refs) : Prop :=
+    (page : stagePages a menu floor probe ξc refs) : Prop :=
   ∀ {a' : StageAt e} {u : RegisterAt a'} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
     (m : ModelCert r C R.lines R.family Mn C₁ q) {st : SourceTerms} {tf : ScalarFormats}
     {cert : PriceCert v st tf} (ins : PriceInputs q cert)
@@ -166,6 +182,32 @@ abbrev OrdinaryChoice (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R :=
         ξc lifts extra (fun j b i hi P Ce pts => ordRec m ins j b i hi P
           ⟨(menu m).frames, ⟨pricedMenu_terms hin.2.1⟩, Ce, pts⟩)
 
+-- Take the two thresholds before specializing to the large bank types.
+-- Each bound may depend on the admission proof. Proof irrelevance lets us
+-- use one such proof for the eventual estimate.
+section Cut
+
+variable {valid : Prop} {A B' : valid → (ℕ → ℕ → Prop) → Prop} (disc : ℕ → Prop)
+  (first : ∀ h : valid, ∃ n : ℕ → ℕ, ∀ d : ℕ → ℕ → Prop, (∀ j i, d j i → n j ≤ i) → A h d)
+  (second : ∀ h : valid, ∃ n : ℕ → ℕ, ∀ d : ℕ → ℕ → Prop, (∀ j i, d j i → n j ≤ i) → B' h d)
+
+/-- Intersect both cutoffs with the disc test before specializing to the banks. -/
+private def commonTail (j i : ℕ) : Prop :=
+  disc i ∧ ∀ h : valid, (first h).choose j ≤ i ∧ (second h).choose j ≤ i
+
+/-- Both banks work on the very same tail, even if their cutoffs differ. -/
+private theorem on_commonTail (h : valid) (hd : ∀ᶠ i in atTop, disc i) :
+    (∀ j, ∀ᶠ i in atTop, commonTail disc first second j i) ∧
+    A h (commonTail disc first second) ∧ B' h (commonTail disc first second) := by
+  refine ⟨?_, (first h).choose_spec _ (fun _ _ he => (he.2 h).1),
+    (second h).choose_spec _ (fun _ _ he => (he.2 h).2)⟩
+  intro j
+  filter_upwards [hd, eventually_ge_atTop ((first h).choose j),
+    eventually_ge_atTop ((second h).choose j)] with i h₁ h₂ h₃
+  exact ⟨h₁, fun _ => ⟨h₂, h₃⟩⟩
+
+end Cut
+
 set_option maxHeartbeats 400000 in
 /-- **The rules of the stage choices.** Admission is `StageAdmitted`; the pages are the frame
 pages of the menu; the extra stage condition is the seed discs and both thresholds (of the
@@ -177,7 +219,7 @@ def choiceRules (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R := R))
     (probe : ProbeChoice (r := r) (C := C) (R := R)) (ξc : r.P.Cover B.ring →+* ℂ)
     (lifts : ℕ+)
     (hlifts : (lifts : ℕ) = Module.finrank (Localization.Away r.P.d) (r.P.Cover B.ring))
-    (refs : RefChoice a menu floor probe) (page : PageChoice a menu floor probe ξc refs)
+    (refs : RefChoice a menu floor probe) (page : stagePages a menu floor probe ξc refs)
     (ordRec : OrdChoice (r := r) (C := C) (R := R) lifts) [∀ t, Nonempty (S.E t)]
     (offers : OffersChoice a menu floor probe ξc lifts refs page)
     (ordinary : OrdinaryChoice a menu floor probe ξc lifts ordRec) :
@@ -186,19 +228,21 @@ def choiceRules (a : StageAt e) (menu : MenuChoice (r := r) (C := C) (R := R))
   lifts := lifts
   hlifts := hlifts
   V₀ := ⊥
-  inputs m ins := StageAdmitted a menu floor probe m ins
-  extra m ins j i := ins.InDiscs m.seed_discs.choose i ∧
-    ∀ h : StageAdmitted a menu floor probe m ins, (ordinary m ins h).choose j ≤ i ∧
-      (HReading.banks_for_rules m ins ξc lifts ⊥ (menu m) (floor m) (probe m) h.2.1 h.2.2 h
-        (refs m ins) (page m ins) (offers m ins h)).choose j ≤ i
-  pages m := (menu m).frames
-  terms _ _ hin := pricedMenu_terms hin.2.1
+  inputs {_ _ _ _ _} m {_ _ _} ins := StageAdmitted a menu floor probe m ins
+  extra {_ _ _ _ _} m {_ _ _} ins := commonTail (valid := StageAdmitted a menu floor probe m ins)
+    (ins.InDiscs m.seed_discs.choose) (ordinary m ins)
+    (fun h => HReading.banks_for_rules m ins ξc lifts ⊥ (menu m) (floor m) (probe m)
+      h.2.1 h.2.2 h (refs m ins) (page m ins) (offers m ins h))
+  pages {_ _ _ _} m := (menu m).frames
+  terms {_ _ _ _ _} _ {_ _ _} _ hin := pricedMenu_terms hin.2.1
   ordOk := ordRec
-  hOk m ins j b i hi P Ce pts c o h := ∀ valid : StageAdmitted a menu floor probe m ins,
+  hOk {_ _ _ _ _} m {_ _ _} ins j b i hi P Ce pts c o h :=
+    ∀ valid : StageAdmitted a menu floor probe m ins,
     HReading.recordedOrder m ins ξc (refs m ins valid) (page m ins valid) lifts ⊥ j b i hi P Ce
       pts c o h
 
 set_option maxHeartbeats 400000 in
+set_option linter.unusedSectionVars false in
 /-- **The stage rules from the stage choices** (trchoice 371–416 and trsync 100–164).
 The three hypotheses are dependent. Fix one `RefChoice`, its H page test and the
 ordinary record at the actual seat. Supply `offers` and `ordinary` for those choices,
@@ -213,7 +257,7 @@ theorem stageRules_of_choices (a : StageAt e) (menu : MenuChoice (r := r) (C := 
     (probe : ProbeChoice (r := r) (C := C) (R := R)) (ξc : r.P.Cover B.ring →+* ℂ)
     (lifts : ℕ+)
     (hlifts : (lifts : ℕ) = Module.finrank (Localization.Away r.P.d) (r.P.Cover B.ring))
-    (refs : RefChoice a menu floor probe) (page : PageChoice a menu floor probe ξc refs)
+    (refs : RefChoice a menu floor probe) (page : stagePages a menu floor probe ξc refs)
     (ordRec : OrdChoice (r := r) (C := C) (R := R) lifts) [∀ t, Nonempty (S.E t)]
     (offers : OffersChoice a menu floor probe ξc lifts refs page)
     (ordinary : OrdinaryChoice a menu floor probe ξc lifts ordRec)
@@ -227,22 +271,23 @@ theorem stageRules_of_choices (a : StageAt e) (menu : MenuChoice (r := r) (C := 
     StageRules (S := S) (σ := σ) (i := i) (Y := Y) (r := r) (C := C) (R := R) base P energy
       bound extra (choiceRules a menu floor probe ξc lifts hlifts refs page ordRec offers ordinary)
       menu floor probe a := by
-  refine ⟨fun m ins => ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩, fun m => rfl, fun m ins j i h => h.1,
-    ?_, ?_, ?_, ?_⟩
-  · intro u z q v m st tf cert ins hin j
-    filter_upwards [hin.2.1.discs, eventually_ge_atTop ((ordinary m ins hin).choose j),
-      eventually_ge_atTop ((HReading.banks_for_rules m ins ξc lifts ⊥ (menu m) (floor m)
-        (probe m) hin.2.1 hin.2.2 hin (refs m ins) (page m ins) (offers m ins hin)).choose j)]
-      with i h₁ h₂ h₃
-    exact ⟨h₁, fun _ => ⟨h₂, h₃⟩⟩
-  · intro u z q v m st tf cert ins hin
-    exact (ordinary m ins hin).choose_spec _ fun j i h => (h.2 hin).1
-  · intro u z q v m st tf cert ins hin
-    exact (HReading.banks_for_rules m ins ξc lifts ⊥ (menu m) (floor m) (probe m) hin.2.1
-      hin.2.2 hin (refs m ins) (page m ins) (offers m ins hin)).choose_spec _
-      fun j i h => (h.2 hin).2
+  let tails := fun {u : RegisterAt a} {z : LocalAt u} {q : WorkingAt z} {v : BudgetAt z}
+      (m : ModelCert r C R.lines R.family Mn C₁ q)
+      {st : SourceTerms} {tf : ScalarFormats} {cert : PriceCert v st tf}
+      (ins : PriceInputs q cert) (hin : StageAdmitted a menu floor probe m ins) =>
+    on_commonTail (valid := StageAdmitted a menu floor probe m ins)
+      (ins.InDiscs m.seed_discs.choose) (ordinary m ins)
+      (fun h => HReading.banks_for_rules m ins ξc lifts ⊥ (menu m) (floor m) (probe m)
+        h.2.1 h.2.2 h (refs m ins) (page m ins) (offers m ins h)) hin hin.2.1.discs
+  refine ⟨fun {_ _ _ _} m {_ _ _} ins => ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩, fun {_ _ _} m => rfl,
+    fun {_ _ _ _} m {_ _ _} ins j i h => h.1,
+    fun {_ _ _ _} m {_ _ _} ins hin => (tails m ins hin).1,
+    fun {_ _ _ _} m {_ _ _} ins hin => (tails m ins hin).2.1,
+    fun {_ _ _ _} m {_ _ _} ins hin => (tails m ins hin).2.2, ?_⟩
   · intro u z q v d chart ok φ x pin tests realizes
-    exact SeedRules.trials _ (paid chart) d ok φ x pin tests realizes
+    exact SeedRules.trials
+      (choiceRules a menu floor probe ξc lifts hlifts refs page ordRec offers ordinary)
+      (paid (q := q) (v := v) chart) d ok φ x pin tests realizes
 
 end Choices
 
