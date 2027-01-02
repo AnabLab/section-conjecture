@@ -133,15 +133,15 @@ def classify(ordinary, observed):
     if observed.startswith("review "):
         return "review"
     if observed in observer.ERRORS.values():
-        return "failed"
+        return "observer disagreed"
     return "passed" if observed == "passed" else "not measured"
 
 
 def report(results, sample):
-    statuses = ["passed", "review", "not measured", "failed"]
+    statuses = ["passed", "review", "not measured", "observer disagreed"]
     counts, reasons = Counter(), Counter()
-    units = "files" if sample else "pull requests"
-    title = "Original sample" if sample else "Proof-only pull requests"
+    units = "files" if sample else "merges"
+    title = "Original sample" if sample else "Proof-only merges"
     rows = []
     for key, files in results.items():
         status = max((r[0] for r in files), key=statuses.index)
@@ -157,7 +157,10 @@ def report(results, sample):
              f"**Review requested for {counts['review']} of {total} {units} ({counts['review']/total:.1%}).**",
              "", f"{counts['passed']} of {total} {units} passed without human review.",
              "", " · ".join(f"{k} {counts[k]}" for k in statuses), "",
-             "Review means the check does not recognize a construct. It implies no fault in the contribution.",
+             "**Review** means the check does not recognize a construct. "
+             "**Observer disagreed** means ordinary Lean passed and the observer reported a parse, import "
+             "or elaboration error. **Not measured** means the comparison was incomplete. "
+             "These labels imply no fault in the contribution.",
              "", f"Review reasons by number of {units} (each reason once per unit)", ""]
     lines += [f"- {n} × {escape(k)}" for k, n in reasons.most_common()] or ["None"]
     lines += ["", "| Process | Runs | Wall s | User s | System s | Peak KiB | Major faults |",
@@ -218,8 +221,8 @@ def main(sample):
         if "GITHUB_STEP_SUMMARY" in os.environ:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
                 print(body, file=stream)
-    if counts["failed"]:
-        sys.exit("Observed parsing, import or elaboration failed where ordinary Lean passed. See the job summary.")
+    if counts["observer disagreed"]:
+        sys.exit("The observer disagreed with ordinary Lean. See the job summary.")
     if counts["not measured"]:
         sys.exit("Incomplete sample. See the job summary.")
 

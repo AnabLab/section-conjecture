@@ -5478,6 +5478,15 @@ class ObserverHistory(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.history.read_list(["build a " + "1"*64 + " 2", "1 m SectionConjecture/../other.lean"])
 
+    def test_main_history(self):
+        h = self.history
+        for build, merge in [("outside", "main"), ("main", "outside")]:
+            with self.subTest(build=build, merge=merge), \
+                    mock.patch.object(h.cache, "git", return_value="main\n") as git, \
+                    self.assertRaisesRegex(ValueError, "first-parent history"):
+                h.verify({build: None}, {(build, "1", merge): []})
+            git.assert_called_once_with("rev-list", "--first-parent", "HEAD")
+
     def test_merge_inputs(self):
         h = self.history
         key = next(k for k in self.groups if k[0] != k[2] and k[1] != "sample")
@@ -5495,7 +5504,11 @@ class ObserverHistory(unittest.TestCase):
             self.assertEqual(args[0], "show")
             return f"Subject (#{numbers[args[-1]]})"
 
+        changed_build = None
+
         def diff(a, b):
+            if a == changed_build and b == "HEAD":
+                return {"lean-toolchain"}
             if a.endswith("^1"):
                 return set(paths[b])
             return delta if a == merge else set()
@@ -5504,6 +5517,10 @@ class ObserverHistory(unittest.TestCase):
                 mock.patch.object(h.cache.extra, "project", return_value=graph), \
                 mock.patch.object(h, "changed", side_effect=diff):
             h.verify(self.builds, self.groups)
+            for changed_build in self.builds:
+                with self.subTest(build=changed_build), self.assertRaisesRegex(ValueError, "Dependency pins"):
+                    h.verify(self.builds, self.groups)
+            changed_build = None
             delta.add("SectionConjecture/Root.lean")
             with self.assertRaisesRegex(ValueError, "inputs differ"):
                 h.verify(self.builds, self.groups)
@@ -5555,21 +5572,24 @@ class ObserverHistory(unittest.TestCase):
         review = entry("passed", "review option x at line 2")
         review[1][True]["reviews"] = {"option x", "syntax term"}
         for phase in ("parse", "import", "elaboration"):
-            self.assertEqual(h.classify("passed", phase + " error"), "failed")
+            self.assertEqual(h.classify("passed", phase + " error"), "observer disagreed")
             self.assertEqual(h.classify("error", phase + " error"), "not measured")
-        failed = entry("passed", "elaboration error")
+        disagreed = entry("passed", "elaboration error")
         lost = entry("passed", "timeout or kill")
         lost[1][True] = {"reviews": {"syntax term"}}  # A partial log is no resource measurement.
-        results = {"1": [passed, passed], "2": [passed, review, review], "3": [lost, passed],
-                   "4": [failed], "5": [review]}
+        results = {"1": [passed, passed], "2": [passed, review, review], "3": [lost, review],
+                   "4": [disagreed, lost], "5": [review]}
         text, counts = h.report(results, False)
-        self.assertEqual(counts, {"passed": 1, "review": 2, "failed": 1, "not measured": 1})
-        self.assertIn("1 of 5 pull requests", text)
-        self.assertIn("Review requested for 2 of 5 pull requests (40.0%)", text)
+        self.assertEqual(counts, {"passed": 1, "review": 2, "observer disagreed": 1, "not measured": 1})
+        self.assertIn("1 of 5 merges", text)
+        self.assertIn("Review requested for 2 of 5 merges (40.0%)", text)
         self.assertIn("2 × option x", text)
         self.assertIn("2 × syntax term", text)
         self.assertIn("| Observed | 8 | 8.0 |", text)
         self.assertIn("| 3 | 2 | not measured |", text)
+        self.assertIn("| 4 | 2 | observer disagreed |", text)
+        self.assertIn("**Observer disagreed** means ordinary Lean passed", text)
+        self.assertIn("**Not measured** means the comparison was incomplete", text)
 
     def test_batches(self):
         h = self.history
@@ -5594,7 +5614,7 @@ class ObserverHistory(unittest.TestCase):
                 self.assertEqual([c.args[1] for c in call.call_args_list[:4]], [False, True, True, False])
             text = pathlib.Path("summary").read_text()
             self.assertIn("50 of 50 files", text)
-            self.assertIn("30 of 30 pull requests", text)
+            self.assertIn("30 of 30 merges", text)
             self.assertIn("inspection 0.85 s over 50 runs", text)
             self.assertIn("| Ordinary | 86 | 172.0 |", text)
             call.side_effect = [OSError("interrupt")]

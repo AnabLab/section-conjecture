@@ -5,9 +5,10 @@ Only this manual run uses the fixed sample. There are two jobs, no pull request 
 no uploads and no change to the merge rules. Stop it with **Cancel workflow**.
 
 - Job 0 repeats the 50 files of run 53197390518, attempt 2, at `e4f5837ac`.
-- Job 1 tests all 86 project files touched by the last 30 merged pull requests with a
-  successful CI `proof-only` check through #5943. It reads the source of each file at
-  the merge on main, including for a pull request with several commits.
+- Job 1 tests 86 Lean files from the 30 latest merge commits on main through
+  #5943 whose pull requests passed `proof-only`. It reads each file at the
+  corresponding merge commit. Each merge counts once in the percentages.
+  Pull requests merged inside another one do not count separately.
 
 The list in [observer-files.txt](observer-files.txt) records the pull request number
 (or `sample`), merge commit and path under each build commit. The build lines pin the
@@ -27,21 +28,23 @@ installed and main's history since 27 December 2026, run
 
 ## Reading the two summaries
 
-The headlines show the review count and share by file in job 0 and by pull
-request in job 1. Every file must pass both ways. **Review** means this check
-does not recognize a construct. It implies no fault in the contribution.
+The headlines show the review count and share by file in job 0 and by merge
+in job 1. For a merge to pass, every file must pass both ways. **Review**
+means this check does not recognize a construct. It implies no fault in the
+contribution.
 On these trusted revisions the observer continues through unfamiliar syntax
 inside ordinary declarations. It logs each occurrence with its line number.
 Unsupported commands, options, attributes, deriving clauses and notation
 registrations still stop observation of that file.
 
-An observed parse, import or elaboration error after an ordinary pass is
-**failed**. Other missing comparisons, including ordinary errors, timeouts,
-forced kills and missing resource figures, are **not measured**. For a pull
-request, failed takes priority, followed by not measured, review and passed.
-The first two outcomes make the job red. The summary counts each reason once
-per file or pull request classified as review. See the logs for individual
-measurements, including cases where a file stopped early.
+**Observer disagreed** means ordinary Lean passed and the observer reported
+a parse, import or elaboration error. **Not measured** means the comparison
+was incomplete, for example because of an ordinary Lean error, a timeout,
+a forced kill or missing resource figures. Both outcomes make the job red.
+For a merge, observer disagreed takes priority, followed by not measured,
+review and passed. The summary counts each reason once per file or merge
+classified as review. See the logs for individual measurements, including
+cases where a file stopped early.
 
 Wall time, user and system CPU time and major page faults are totals. Memory is
 the largest per-process peak. Forced kills have no usable figures. The median
