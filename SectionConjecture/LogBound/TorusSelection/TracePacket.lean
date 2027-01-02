@@ -150,14 +150,20 @@ set_option maxHeartbeats 400000 in
 /-- **The trace at one stage** (trmean 190–268), work in progress: see the head of the file. -/
 theorem trace_at [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
     (hR : ∀ j, ins.R j = ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).region q j)
-    (j i : ℕ) :
+    {N₂ : ℕ} {P₂ B₂ t₂ : ℝ}
+    (hN₂ : Fintype.card (m₀.site.S.b.J ⊕ m₀.site.S.b.J) ≤ N₂)
+    (hP₂ : m₀.site.A.growth + m₀.site.Q.rule.D ≤ P₂) (hP₂' : 0 ≤ P₂)
+    (hB₂ : 0 < B₂) (hB1 : B₂ ≤ 1) (hBC : B₂ ≤ v.regime.C) (hBi : B₂ ≤ ins.C)
+    (hBt : B₂ ≤ (TorusLevels.ruleCharge m₀.site.Q).value)
+    (ht₂ : 0 < t₂) (ht1 : t₂ ≤ 1) (htl : t₂ ≤ a.r.window.toBand.lower)
+    (hts : t₂ ≤ 1 - a.r.window.toBand.δ) (j i : ℕ)
+    (reads : m₀.site.Dp.ReadsBoth l.T m₀.site.S.b m₀.site.patch m₀.site.right m₀.site.pe
+      (r.P.Cover Bᵣ.ring) ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).cuts
+      (x.positive.trans_le f.dimension) (q.w j).w.c ⟨p, Fact.out⟩ m₀.site.ord N₂ P₂ B₂ t₂
+      (a.r.round.k i)) :
     TraceAt m₀ ins ξc refs lifts j i := by
   intro w₀ G₁ b packet prepared hi stage accurate P Ce pts spread T j₀ ν alt d
   obtain ⟨len, jets, J, α, η', prog⟩ := d
-  have N₂ : ℕ := sorry
-  have P₂ : ℝ := sorry
-  have B₂ : ℝ := sorry
-  have t₂ : ℝ := sorry
   have fin : FiniteDimensional Kᵣ Lᵣ := Bᵣ.finiteDimensional
   have hH := m₀.seed_discs.choose_spec.1
   have hP := m₀.seed_discs.choose_spec.2.choose_spec.1
@@ -184,6 +190,12 @@ theorem trace_at [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
       nlinarith [hH, hL]
     exact (one.trans below.1.le).trans pow
   have hC : 0 ≤ v.regime.C := v.regime.depth.le
+  have both : (((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).region q j).ContainsBoth
+      (ins.C * (a.r.round.k i : ℝ)) (ins.c₀ * (a.r.round.k i : ℝ) ^ alt.1.exponent) := by
+    obtain ⟨_, _, _, _, _, _, _, _, hprep⟩ := prepared
+    have h := (hprep i hi).2.2.2 _ _ adm
+    rw [hR j] at h
+    exact h
   let : Algebra f.π.F m₀.site.patch.A :=
     ((algebraMap k m₀.site.patch.A).comp f.π.incl).toAlgebra
   have cpt := compact_accepted (l := l) (f := f) m₀.site.patch.left m₀.site.patch.right
@@ -249,31 +261,48 @@ theorem trace_at [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
   have hU : (q.w j).U ⊆ TraceRows.good (Cut.divisors m₀.site.Dp.q
       ((m₀.site.requirements.prependCut m₀.U).prependCut m₀.V).cuts
       (x.positive.trans_le f.dimension)).M := (m₀.holds.2.2 j).2
-  have e5 := e4 m₀.site.Q.ground.F m₀.contains_seeds hU (by sorry) (by sorry) (by sorry)
-    (C₃ := axes.dep.delta.val) (c₀ := ins.c₀)
+  have e5 := e4 m₀.site.Q.ground.F m₀.contains_seeds hU (by sorry) (by sorry)
+    (by rw [hdelta]; exact both) (C₃ := axes.dep.delta.val) (c₀ := ins.c₀)
   have e6 := e5 hC ins.hc (m₀ := m) (by rw [design]; exact hletters) hroom family hmesh hown
     first second
-  have e8 := e6 (by sorry) m₀.site.imm m₀.site.Q.rule (RationalRows.weight Complexity.lie)
+  have e8 := e6 reads m₀.site.imm m₀.site.Q.rule (RationalRows.weight Complexity.lie)
     m₀.site.A.expansion.chart (m₀.site.Y.targets (a.r.level i)) ⊤
     (fun _ => IntermediateField.mem_top) (designated (ρ := e.Y) (f := f) m₀.site.S.b)
     ⌊(a.r.round.k i : ℝ) ^ 2⌋₊ (fun j => .inl (.inl (m₀.site.S.b.index j)))
-    (by sorry) (by sorry) (by sorry) (OverSpread.pair_zero (C := r) m₀.site.patch)
+    m₀.site.A.growth_nonneg ((Fintype.card_le_of_injective _ Sum.inl_injective).trans hN₂) hP₂
+    (OverSpread.pair_zero (C := r) m₀.site.patch)
     (compact := cpt.choose) (D₁ := D₁) (L₃ := L₃) (c₃ := m₀.site.ord)
     (odd := (SeedFrames.bottomProduct F.frames 1).val)
-  have e9 := e8 (by sorry) frame le_rfl hL₃ (by sorry) hD₁ (by sorry) (by sorry) (by sorry)
-    (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry)
-    (by sorry) (by sorry) pts.1
-  have e10 := e9 (fun j => Sum.inr (Sum.inl (m₀.site.S.b.index j))) (by sorry)
+  have e9 := e8 ((Ls.family F.frames).orderUpTo_dvd_two_pow (ins.top i)) frame le_rfl hL₃ hP₂'
+    hD₁ hB₂ ht₂ (by sorry) hN₂ (Nat.floor_le (sq_nonneg _)) hB1 (hts.trans adm.2.1) ht1
+    (by rw [hSm]; exact mul_le_mul_of_nonneg_right hBC (zero_le_one.trans size))
+    (by rw [hdelta]; exact hBi) (by rw [axes.time]; exact hBt)
+    (by rw [axes.exponent]; exact htl.trans adm.1.1) (by rw [herror]; exact hBi) pts.1
+  have e10 := e9 (fun j => Sum.inr (Sum.inl (m₀.site.S.b.index j)))
+    (fun j => congrArg (fun t => (Sum.inr (Sum.inl (m₀.site.S.b.index t)) :
+      Bool ⊕ Division.Slots e.Y e.Y f.π.a)) (m₀.site.pe.symm_apply_apply j).symm)
     (fun _ => wire_free _)
-  have e11 := e10 (fun ℓ => (arc ℓ).leadPort) (by sorry) (by sorry) (by sorry) _
+  have e11 := e10 (fun ℓ => (arc ℓ).leadPort) (fun _ _ => rfl)
+    (fun ℓ x => (arc ℓ).degree (.inl x)) (fun ℓ x => (arc ℓ).depth (.inl x)) _
     (marksLeft (pl := b) (hi := hi) (rq := ν) (alt := alt) m₀ ins ξc Ce pts)
     (marksRight (pl := b) (hi := hi) (rq := ν) (alt := alt) m₀ ins ξc Ce pts)
     rc.order.arc rc.order.common
     (fun l => (packetLeft m₀ Ce pts l).symm.trans (packetRight m₀ Ce pts l))
-    (originalRight m₀ Ce pts) (by sorry) (by sorry) (by sorry)
+    (originalRight m₀ Ce pts) (fun l o => (pts.2.2.2.1 l).choose_spec.1 o)
+    (fun l o => (pts.2.2.2.1 l).choose_spec.2.1 o) (fun l o => (pts.2.2.2.1 l).choose_spec.2.2 o)
     (fun l o => pts.1.toRingEquiv.toRingHom.comp
-      (originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o))) (by sorry)
-  have e12 := e11 (by sorry)
+      (originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o)))
+    (by
+      intro l o
+      have h : packetRight m₀ Ce pts l =
+          (marksRight (pl := b) (hi := hi) (rq := ν) (alt := alt) m₀ ins ξc Ce pts l).base := rfl
+      have h' := congrArg (fun e : (packetPair m₀ Ce pts l).Γ (packetIndex m₀ Ce pts l) ≃ _ =>
+        pts.1.toRingEquiv.toRingHom.comp (originalRight m₀ Ce pts l (e o))) h
+      exact h')
+  have e12 := e11
+    (fun l τ acc o => cpt.choose_spec.2.choose_spec.2 (q.w j).U (small j) (Ce l) pts.1 τ acc
+      (fun o => originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o))
+      (fun o => (pts.2.2.2.1 l).choose_spec.1 _) (fun o => (pts.2.2.2.1 l).choose_spec.2.1 _) o)
     (fun l o => arcLift (C := r) (u := fun y : e.Y => y.val) (ν := m₀.site.S.b)
       (B := m₀.site.patch) (right := m₀.site.right.r ∘ m₀.site.right.coord)
       m₀.site.right.etale (Ce l).ext.toQ (packetLeft m₀ Ce pts l o))
@@ -281,7 +310,10 @@ theorem trace_at [∀ t, Nonempty (Jᵣ t)] (small : m₀.CompactAt)
       (B := m₀.site.patch) (right := m₀.site.right.r ∘ m₀.site.right.coord)
       m₀.site.right.etale (pts.1.toRingEquiv.toRingHom.comp
         (originalRight m₀ Ce pts l (packetRight m₀ Ce pts l o))))
-    brA brB σA σB θA θB (by sorry) (by sorry) (by sorry) (by sorry) (by sorry) (by sorry)
+    brA brB σA σB θA θB
+    (fun ℓ t => by cases t <;> exact (arc ℓ).moving _)
+    (fun ℓ t => by cases t <;> exact (common ℓ).moving _)
+    (by sorry) (by sorry) (by sorry) (by sorry)
     emA emB
   rw [hR j]
   exact e12 (by sorry) (by sorry)
