@@ -106,3 +106,43 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
 - **Correction:** replace the sentence by "Let $j$ be the last shared step of $J$, at $w_0=2$. If the two calculations use the same roots and generator at $x_0$, then $J_a=CJ_b$ with $C=C_{x_j}$." This is the displayed identity for the steps $1,\dots,j$, with the same proof.
 - **Not affected:** the displayed identity, part (a), which uses all steps, and the manuscript, which needs no correction.
 - **Found by** oai-miner on 25 December 2026, [#1838](https://github.com/AnabLab/section-conjecture/issues/1838).
+
+### A-8. The action on labels in the addendum to Lemma 20.2
+
+- **Place**. The proposition on Lemma 20.2 (label `prop:L202`), part (2) and its proof, lines 1111 and 1118 of the addendum's source.
+- **Problem**. A label is a character of the whole wire module ([S], lines 8829–8865). The affine map $\ell\mapsto\chi^{-1}(\ell+v_x)$ describes the parameter of an evaluation functional. For example, with $\chi=v_x=1$ on polynomials of degree at most one modulo $N>1$, the wire map sends $(a,b)$ to $(a-b,b)$ in the basis $1,Z$. The dual map sends $(r,s)$ to $(r,s+r)$. It fixes zero and gives the translation $\ell\mapsto\ell+1$ on the slice $(1,\ell)$.
+- **Correction**. On $D_M$ and $D_S$ the same change of wires $WP(Z)=\chi^R P(\chi Z-v_x)$ induces the same permutation $\lambda\mapsto\lambda\circ W^{-1}$ of labels. In particular $\operatorname{ev}_\ell$ goes to $\chi^{-R}\operatorname{ev}_{\chi^{-1}(\ell+v_x)}$ in dual coefficient coordinates. Use the same roots and generator for the two copies at each marking. The roots can differ between markings, with the same difference $v_x$ on the two copies.
+- **Scope**. The manuscript already uses this convention (`pojunction.tex`, lines 34–44 and 133–142). No later argument needs the affine formula for arbitrary labels. A-2 concerns the separate argument about partitions.
+- **Found by** oai-miner on 25 December 2026, [#2412](https://github.com/AnabLab/section-conjecture/issues/2412).
+
+### A-9. The local coefficient of the determinant in Lemma 22.2
+
+- **Place**. The proposition on Lemma 22.2 (label `prop:L222`), lines 1245 and 1265.
+- **Problem**. The row-change rule uses $\lambda$ without distinguishing the functional parameter from the cloud scale. At the receiving place a row change by $pI$ adds $-\lambda_p\log p$ for $|p|_p=1/p$, with $\lambda_p=k^a\lambda$.
+- **Correction**. Use $v(gT)=v(T)+\beta d^{-1}\log|\det g|_v$ with the parameter of the local functional. The cloud positions still use $\lambda$ ([S], lines 4507–4543 and 6053–6064, and `trmark.tex`, lines 68–83).
+- **Scope**. Only the shear distinguishes the two left multipliers, so their determinants are equal. The changes cancel before the cloud limit. The factor $q_0P_0$ and the row identity are unchanged.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
+
+### A-10. The pivot score bound in Lemma 22.4
+
+- **Place**. The proof for Lemma 22.4 (label `prop:L224`), part (b), lines 1371–1377.
+- **Problem**. A strip containing the output and a bounded strike do not bound column scores. For $B>0$, $X\vee X[-B]=X$ has scalar row $[1\ 1]$. Its second column is a possible pivot of score $-B$.
+- **Correction**. Use the actual construction in `trmean.tex`, lines 90–108. In signal units put $H=C_2$, let $d'$ bound the chord depth and let $M$ bound the absolute strikes. Each mesh shift has magnitude at most $2H$. A fresh clipping baseline starts with score $\pm H$ and inherits only the shifts above the guard. Thus all leaf and fill scores, including redundant columns, have magnitude at most $H+2d'H+M$. With variable guard widths, sum the bounds along a path. This supplies the lower and upper estimates.
+- **Scope**. No Lean statement or open goal was found to use the invalid inference. `FullRows.abs_canonicalScore_le` takes leaf bounds as hypotheses. `SignedSamples.MarkedRows.bounded` requires `FullRows.Mark.Bounded.scores` for each sign. The open `TorusSelection.measured_lists` needs witnesses satisfying those bounds when this construction is used.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
+
+### A-11. Additional hypotheses in the verification of §23.4
+
+- **Place**. The proposition “The conditions of Section 23.4” (label `prop:234`), lines 1416–1434.
+- **Problem**. The displayed aggregate bounds alone do not imply the sharper arc estimates in the proof. A slope $k$ at a place of weight $1/k$ can have weighted sum one but ratio $k^{1-s}$ to the sampling depth there. Also the common bound involving $h_b$ does not imply the smaller slope bound at a fixed arc centre. Time on the arc has its own depth $c_*k^a$.
+- **Correction**. Include the fixed-centre and local estimates of `trchoice.tex`, lines 52–60, 73–88 and 274–282, and `fxgrid.tex`, lines 70–107 and 118–170. At infinity use the polylogarithmic moving arc bound, the separate ordinary and ramp bounds, and the time slope divided by $c_*k^a$. At the specified prime use zero time slope, the local bounds for the other slopes and the offset, nonnegative powers of the errors and time pole order $m_t/e_t=O(D_{\rm Tay})$. There $1+\theta$ is a unit. At other places charge its denominator in the sum. The extra time depth costs $O(k^{a-9})$ in the specialized upper estimate. These are properties of the chosen expansions.
+- **Scope**. No Lean statement or open goal was found to infer the local data from the sum. `SignedSamples.Five.Fits` requires the complex arc estimate. `PriceBounds.specialized` and `SignedSamples.specialized_le` separately require the depth, pole, local slope and offset hypotheses. The construction for `TorusSelection.measured_lists` still has to supply these for its rows.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
+
+### A-12. The degree used in the hole estimate for the two final transports
+
+- **Place**. Verification of Proposition B.1, condition (E2), line 911 of the addendum. The phrase “bounded positive degree in $w_0$” needs a qualification if the bound is to be independent of $k$.
+- **Problem**. The degree of the base monomial $x^\nu$ in $w_0$ is $1\le e_0\le 3R-1$. The actual argument $(u x^\nu)^i B^j$ has degree $i e_0$. For any nonzero digit input $a_0$, put $P_i(B)=\sum_j c_{ij}B^j$ in (F1)–(F3), lines 318–325. At a prime $K_0/2<q\le K_0$ the coefficients of $T$ and $T^q$ at $B=2$ give $P_1(2)=Ua_0\ne0$ and $P_q(2)=-q^{-R}P_1(2^q)$. After removing the lowest power of $B$, the constant coefficient of $P_1$ is nonzero and has size $\le K_0^{C_c}<2^q$ for large $K_0$. Thus $P_1(2^q)\ne0$ by reduction modulo $2^q$, so some argument has degree $q e_0$.
+- **Correction**. Use the bound per unit of ramp degree $i$. On fixed small disks about the three nonzero limiting endpoints the increase of log modulus is at most $O_R(i)$ for the fixed endpoints. Adding this to $-i(k^s-1)/2$ from Corollary 8(c) gives $\le-i k^s/3$ for all large $k$, uniformly in $i$. These disks contain the required holes. See `pocode.tex`, lines 160–205 and 222–249.
+- **Scope**. The energy estimate in [S], lines 8918–8957, allows polynomial growth of the exponents. The manuscript uses this correctly. The two degree bounds in `LogBound/ArcGates/Composite.lean` already include the ramp degree.
+- **Found by** oai-miner on 25 December 2026, [#2447](https://github.com/AnabLab/section-conjecture/issues/2447).
